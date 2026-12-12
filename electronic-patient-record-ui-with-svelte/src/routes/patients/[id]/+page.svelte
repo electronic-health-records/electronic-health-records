@@ -3,6 +3,7 @@
   import { untrack } from "svelte";
   import { page } from "$app/state";
   import { call, commonProblem, sendBytes } from "#lib/api.js";
+  import { cleanPhoto } from "#lib/photo-metadata.js";
   import { DEFAULT_LOCALE, localizePath } from "#lib/locales.js";
   import AllergySection from "#lib/AllergySection.svelte";
   import ReferralsSection from "#lib/ReferralsSection.svelte";
@@ -312,6 +313,9 @@
   async function sendPhotoNow(withdraw: boolean) {
     if (!stored) return;
     photoMessage = null;
+    // Taken before anything is awaited: the page may move to another patient while the file is read (H-016, H-017).
+    const forId = stored.id;
+    let body: Blob | null = null;
     if (!withdraw) {
       if (!photoFile) {
         photoMessage = TEXT.photoPick;
@@ -325,8 +329,23 @@
         photoMessage = TEXT.photoWrongType;
         return;
       }
+      // The place it was taken, the camera and the rest go before it leaves the browser; the picture is unchanged.
+      const type = photoFile.type;
+      const cleaned = cleanPhoto(
+        new Uint8Array(await photoFile.arrayBuffer()),
+        type,
+      );
+      if (stored?.id !== forId) return;
+      if (!cleaned) {
+        photoMessage = TEXT.photoWrongType;
+        return;
+      }
+      if (cleaned.length > MAX_PHOTO) {
+        photoMessage = TEXT.photoTooBig;
+        return;
+      }
+      body = new Blob([cleaned], { type });
     }
-    const forId = stored.id;
     // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a query string built once, not state
     const q = new URLSearchParams({
       // Not the version of the photo shown: after a withdrawal there is none, and numbering goes on.
@@ -338,7 +357,7 @@
     const res = await sendBytes<{ errors?: string[] }>(
       withdraw ? "POST" : "PUT",
       `/api/patients/${forId}/photo${withdraw ? "/withdraw" : ""}?${q}`,
-      withdraw ? null : photoFile,
+      body,
     );
     if (stored?.id !== forId) return;
     const common = commonProblem(res.status, res.body);

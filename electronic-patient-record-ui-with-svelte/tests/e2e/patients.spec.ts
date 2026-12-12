@@ -1,4 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import type { Page, Route } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import type { Json } from "./json";
@@ -1769,6 +1771,54 @@ test("a photo can be added again after one is withdrawn and the page reloaded", 
   // And once more straight after, without a reload.
   await upload();
   await expect.poll(() => expected).toEqual(["1", "2", "3"]);
+});
+
+// QA-9, ASVS V5: a phone photo carries the place it was taken. The fixture is a made-up 8x4 JPEG with GPS, a camera make,
+// a comment, XMP, a thumbnail and an orientation of 6 (turned a quarter): what is sent keeps none of the first five and
+// still draws upright, 4 wide and 8 high.
+test("an uploaded photo leaves without its place, camera or comment, and still draws upright", async ({
+  page,
+}) => {
+  const jpeg = readFileSync(resolve("tests/fixtures/photo-gps-rotated.jpg"));
+  let sent: Buffer | null = null;
+  await page.route(`**/api/proxy/api/patients/${ANN.id}`, (route) =>
+    json(route, 200, { ...ANN, photo_version: null }),
+  );
+  await page.route(`**/api/proxy/api/patients/${ANN.id}/photo**`, (route) => {
+    if (route.request().method() === "GET")
+      return route.fulfill({ status: 404 });
+    sent = route.request().postDataBuffer();
+    return json(route, 200, { version: 1, withdrawn: false });
+  });
+  await page.goto(`/en-001/patients/${ANN.id}`);
+  await page.getByLabel(/Photo file/).setInputFiles({
+    name: "ann.jpg",
+    mimeType: "image/jpeg",
+    buffer: jpeg,
+  });
+  await page.getByRole("button", { name: "Upload photo" }).click();
+  await expect(page.getByText("Photo saved.")).toBeVisible();
+  expect(jpeg.includes("TestCam")).toBe(true);
+  const body = sent as Buffer | null;
+  expect(body).not.toBeNull();
+  for (const s of [
+    "TestCam",
+    "made-up test photo",
+    "http://ns.adobe.com/xap",
+  ]) {
+    expect(body!.includes(s)).toBe(false);
+  }
+  expect(body!.length).toBeLessThan(jpeg.length);
+  // The browser draws what was sent turned by its orientation, as it would draw the original.
+  const drawn = async (b: Buffer) =>
+    page.evaluate(async (b64) => {
+      const img = new Image();
+      img.src = `data:image/jpeg;base64,${b64}`;
+      await img.decode();
+      return [img.naturalWidth, img.naturalHeight];
+    }, b.toString("base64"));
+  expect(await drawn(body!)).toEqual([4, 8]);
+  expect(await drawn(jpeg)).toEqual([4, 8]);
 });
 
 test("the banner shows the photo, fetched under the declared purpose; the page uploads and removes one", async ({
@@ -5032,7 +5082,7 @@ test("a look in flight while the photo changes does not bring the old photo stat
     .setInputFiles({
       name: "p.png",
       mimeType: "image/png",
-      buffer: Buffer.from([137, 80, 78, 71]),
+      buffer: PNG_BYTES,
     });
   await page.getByRole("button", { name: "Upload photo" }).click();
   const remove = page.getByRole("button", { name: "Remove photo" });
