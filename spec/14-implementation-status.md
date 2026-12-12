@@ -54,7 +54,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | PC | 1 | 8 |
 | PR | 8 | 1 |
 | LC | 15 | 10 |
-| XP | 5 | 13 |
+| XP | 6 | 12 |
 | VC | 0 | 12 |
 | SM | 2 | 3 |
 | MT | 0 | 4 |
@@ -101,6 +101,6 @@ no network, database or compilation; counts are source lines, not test runs):
 | OM | 1 | 15 |
 | AR | 1 | 1 |
 | NA | 15 | 7 |
-| **Total** | **230** | **599** |
+| **Total** | **231** | **598** |
 
 <!-- generated:end -->

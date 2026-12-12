@@ -27,6 +27,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Clinical risk:** none.
 - **Not done / not verified:** the amd64 build, the conformance report, publishing by digest, tagging and the release; `skopeo` is not installed here.
 
+## 2026-12-12 - A secondary-use export, as a design (XP-9)
+
+- **Added:** a design note in `spec/privacy-analytics.md` on the four points XP-9 names. Purpose: the policy has a `research` purpose that no role may claim; a secondary-use export would be a job per approved project, by a role holding nothing else, with the project in every audit row and opt-outs applied when it reads. Cell size: the AR-1 rule is the one implementation, plus suppressing totals that would reveal a suppressed cell. Keys: a pseudonymisation key separate from the audit and export keys, per project, held by the controller. OQ-HE1 is broadened to ask whether any secondary-use output is still personal data.
+- **Not done / not verified:** nothing is built. The EHDS dates come from the research-dataset page's law-firm summaries; the regulation's text was not read. No data protection officer has seen it.
+
 ## 2026-12-12 - The export files' encryption is in the cryptography inventory (PQ-1)
 
 - **Fixed:** `governance/crypto-inventory.csv` had no row for the export jobs' files (OF-4): AES-256-GCM under a per-job key derived with HKDF-SHA256 from `EPR_EXPORT_KEY`. Row CR-14 adds it. The inventory's test checks crates, and `aws-lc-rs` was already named for TLS, so a new use of a crate already listed could not fail it. Found while reading key custody for XP-9.

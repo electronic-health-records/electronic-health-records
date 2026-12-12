@@ -33,6 +33,31 @@ HE does not make an answer safe to publish. A result of "1 patient" is still a d
 4. **Start with a spike on synthetic data** (`XP-8`): an encrypted mean and count across two simulated sites, measuring time and size against plaintext and against differential privacy; adopt only if the result is useful at a cost the sites accept.
 5. **Post-1.0.** This is not on the path to 1.0.
 
+## A secondary-use export: purpose, cell size, keys and the DPO (XP-9, design note, 2026-12-12, unreviewed)
+
+What a first secondary-use export would need, built from what the service already has. The deeper designs are [analytics](analytics/index.md) (a reporting database and a pseudonymised exploration environment) and the [research dataset](research-dataset/index.md) (de-identified data pooled across organisations); this note settles the four points XP-9 names and changes nothing in either. Nothing here is built.
+
+**1. Purpose of use.** The policy already has a `research` purpose ("research or other secondary use", `policy.rs`), and **no role may claim it** (`access_table.csv` has no `research` row), so today nothing can be read for research at all. The only secondary use that works is `reporting`, held by `aggregate-reporter` alone, for whole-service counts (AR-1). Proposed:
+
+- Keep `research` unclaimable by any care role. A secondary-use export is a job (as OF-4 export jobs are) run under `research`, or a narrower purpose if a site needs to tell research from planning, by a role that holds nothing else, as `aggregate-reporter` does. A clinician who is also a researcher signs in to two roles and is audited under each.
+- The job names its approved project (an identifier from the site's approval, not free text), and every audit row of the job carries it, so "who read this patient, and why" answers "project X" and not "research".
+- A patient's objection to secondary use is applied when the job reads, not by the recipient (analytics Rule 13). Where the law gives one (EHDS Article 71 from 2029, England's national data opt-out), it needs a recorded kind of consent that does not exist yet (OQ-AN5).
+
+**2. Minimum cell size.** One rule, one place: the AR-1 rule (`aggregates.rs`: zero shown, 1 to 10 suppressed with a reason, the rest rounded to 5) is the single implementation, and an export's aggregate output goes through it, not a copy. Its values are a placeholder for each deployment to set (OQ-AR1). Two points it does not yet cover and an export would: a total from which a suppressed cell can be found by subtraction must be suppressed too (research-dataset Rule 9), and a breakdown (by age band, sex or place) multiplies small cells, so each breakdown is a separate decision. Row-level output (pseudonymised rows for an approved analyst) is not "aggregates only" and is outside this rule: it belongs in an environment from which only checked aggregates leave, as analytics proposes.
+
+**3. Key custody.** The service has three kinds of key today: the audit chain's MAC key (`EPR_INTEGRITY_MAC_KEY`, CR-06), the export files' key (`EPR_EXPORT_KEY`, CR-14) and the sign-in keys. A secondary-use export adds a **pseudonymisation key**, which turns a patient's identity into a stable token so rows about one person can be linked without naming them. Proposed rules:
+
+- It is a **separate key** from the other three, so that leaking or rotating one does not reveal or break another. Using the audit MAC key for tokens would let anyone with the audit key recompute them.
+- The **controller holds it**, outside the database, as with the export key (OQ-OF2); an analyst or recipient never does. Across organisations, a linkage unit holds it instead (research-dataset §Governance).
+- **Rotating it breaks linkage** between exports made before and after. That may be wanted (a new project gets tokens that cannot be joined to an old one's), so a key per project is the default, and a shared key is a decision with a reason.
+- It gets a row in the cryptography inventory when it exists. A keyed hash (HMAC-SHA-256) needs no post-quantum change.
+
+**4. The data protection officer's question (OQ-HE1, broadened).** The question is not only about homomorphic encryption: is anything a secondary-use export produces still personal data? The reading already in the research-dataset page (the Court of Justice in *EDPS v SRB*, C-413/23 P, 2025, from commentary) is that pseudonymised data stays personal data for whoever holds the key. So the proposal is to treat every row-level export, encrypted or pseudonymised, as personal data, needing a lawful basis and an Article 9 condition; and to treat only aggregates past the cell rule as possibly anonymous, which is the data protection officer's call and not the software's.
+
+**For a deployer in the European Union (OQ-NA1).** From 26 March 2029 the European Health Data Space's secondary-use chapter applies through health data access bodies, permits and secure processing environments (as summarised in the research-dataset page, from law-firm summaries). A deployer may then be asked to supply data to such a body. The design above (a purpose per job, the opt-out applied at read, a project identifier in the audit, a separate key the controller holds) is meant to fit that route; whether it does was not checked against the regulation's text.
+
+**What would be built first, if this is taken up:** a role and a policy row for `research` with a test that no care role may claim it; then a job that writes one aggregate through the AR-1 rule under a project identifier, with the audit rows tested. Pseudonymised rows only after the DPO's answer.
+
 ## Not done, not verified
 
-No library was installed or benchmarked; the speed and size figures are from two theses found by search, not from our data. The standards status is from search results. Rust bindings or maturity of any library were not checked. Legal status of encrypted personal data was not researched. Open questions: OQ-HE1, OQ-HE2. Tasks: `XP-8`, `XP-9`.
+No library was installed or benchmarked; the speed and size figures are from two theses found by search, not from our data. The standards status is from search results. Rust bindings or maturity of any library were not checked. Legal status of encrypted personal data was not researched. Open questions: OQ-HE1, OQ-HE2. Tasks: `XP-8`, `XP-9`. The XP-9 note (2026-12-12) is a design read from the code and the two related pages; the EHDS dates come from those pages' law-firm summaries, and no law was read for it.
