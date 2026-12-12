@@ -12,3 +12,4 @@ CR-10,Browser to UI and UI server outbound,Node 26 and the deployment's proxy,no
 CR-11,UI session encryption,session-crypto.ts,node:crypto,AES-256-GCM; SHA-256,not needed,no,,none
 CR-12,Commit and release signing,git; release.yml,,Ed25519; attestations not established,no,later,a forged build,forge and registries
 CR-13,Data at rest and backups,the deployment,,the deployment's,unknown,now if keys are wrapped with RSA or elliptic curves,the whole record,deploying organisation
+CR-14,Export files at rest (OF-4),exports.rs,aws-lc-rs,AES-256-GCM under a per-job key from HKDF-SHA256 of EPR_EXPORT_KEY and the job id; random nonce; job id as associated data,not needed (symmetric with a 256-bit key),no,a job's file opened if the export key leaks with the database; files expire after EPR_EXPORT_HOURS,none (the key is held outside the database; OQ-OF2)

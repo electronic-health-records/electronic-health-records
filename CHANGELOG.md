@@ -27,6 +27,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Clinical risk:** none.
 - **Not done / not verified:** the amd64 build, the conformance report, publishing by digest, tagging and the release; `skopeo` is not installed here.
 
+## 2026-12-12 - The export files' encryption is in the cryptography inventory (PQ-1)
+
+- **Fixed:** `governance/crypto-inventory.csv` had no row for the export jobs' files (OF-4): AES-256-GCM under a per-job key derived with HKDF-SHA256 from `EPR_EXPORT_KEY`. Row CR-14 adds it. The inventory's test checks crates, and `aws-lc-rs` was already named for TLS, so a new use of a crate already listed could not fail it. Found while reading key custody for XP-9.
+- **Not done / not verified:** the other uses of hashing (`link_token.rs`, `packs.rs`, `photos_store.rs`, `disclosure_rules.rs`) were read and are plain SHA-256 digests under CR-07 and CR-06; no test ties a use in the code to a row, only a crate.
+
 ## 2026-12-12 - What poor signal needs, as a design (XP-4)
 
 - **Added:** a design note in `spec/mobile-viewability.md`: what the UI does today when the connection drops (a failed request says not to assume anything; a create whose answer was lost keeps its key and its "Now", so it can be sent again by hand), why reading offline should be a defined snapshot (CA-7) and not a cache of pages, and what any queue of writes must meet. The first constraint: the API keeps an idempotency key for 24 hours, so a write sent again after that can be stored twice. It lists five hazards to write before either is built.
