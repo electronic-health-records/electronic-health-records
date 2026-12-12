@@ -78,6 +78,43 @@ Decided by the maintainer (OQ-XP1): there are many reasons, the list is the tena
 - **A reason can be sensitive** ("Scared of treatment", "Not brought by the person who brings them"). It is in the referral's history and nowhere else: not in an audit row, a task, a metric or a log. **The care team and the patient themselves see it** (decided 2026-11-25): anyone with a treating relationship, the care team's or an active encounter's; not a proxy, who reads no referral today and may be the person who did not bring them; and not someone reading in an emergency with no relationship. The list of reasons on offer is the same for everyone and is not withheld.
 - The words are the tenant's, in the tenant's language; they are not translated.
 
+## 7. Legal status as a pack (XP-7, design note, 2026-12-12, unreviewed)
+
+What a mental-health legal-status record needs, with no country's law in the core (design rule 3). Read from this repository's pages on other systems and on observation; no statute was read for this note, and no clinician, Mental Health Act administrator or lawyer has seen it. Nothing is built.
+
+**Why a record and not a flag.** One trust reported in 2017 a risk "of illegal detention" because its system could not fully monitor Mental Health Act status, and ran a manual register beside it ([Rio](access-rio/index.md)). A flag says "detained"; it cannot say under what, since when, until when, or what follows. A detention whose authority has run out, unnoticed, is unlawful; a patient treated as detained who is not loses a right; a patient treated as informal who is detained may be let leave.
+
+**The core: one country-neutral record.** A `LegalStatus` is append-only, versioned like the rest of the record, and holds:
+
+| Field | Meaning | From the pack |
+| --- | --- | --- |
+| status | The kind of authority (a code) | The value set of statuses, with names |
+| regime | Which law and version the status is under | The regimes the pack maps; a pack can hold two at once, because a new act can come into force piece by piece over years (the Mental Health Act 2025 for England and Wales, as read in [observation](suicide-watch/index.md#mental-health-act-and-mental-capacity)) |
+| start | When the authority began (date and time) | — |
+| ends | When it ends unless renewed, **computed** from start and the pack's duration rule, never typed | The duration rule per status (a period, renewable or not, and how a renewal's period differs) |
+| made by | The people and roles who applied, recommended and authorised, each by role | Which roles each status needs, and how many |
+| restrictions | What it permits or limits: leave, treatment without consent, conditions in the community | The restriction kinds per status |
+| who is told | Rights given to the patient, people to inform (a relative or nominated person), with a due time for each | The duties per status and their deadlines |
+| reviews | Tribunal or review dates, applications and outcomes | The review rights and periods |
+| state | active, ended, lapsed (ran out), revoked, superseded by another status | The allowed transitions between statuses |
+| evidence | Links to the documents (application, recommendations) | — |
+
+**Rules (proposed).**
+
+1. **Absent is "not recorded", never "informal".** A patient with no legal-status record shows "legal status: not recorded", as the project's rule for missing evidence requires; "informal" is a status someone records.
+2. **Expiry is computed and watched.** The service computes when each authority ends and keeps a worklist of everyone whose authority ends within a set time, has lapsed, or is missing where a status is expected (the [Rio](access-rio/index.md) recommendation: no manual register). A lapsed authority is shown as lapsed, not as active.
+3. **Transitions are the pack's.** Which status may follow which (for example, a short holding power followed by a longer detention) is a table in the pack; the core refuses a transition the pack does not list, and says why.
+4. **Times are legal times.** Whether a period ends at a moment or at the end of a day, and in which zone, is the pack's rule; the core computes it in the site's zone (OQ-TZ1 to OQ-TZ3) and shows the time it computed.
+5. **The banner shows it.** An active status is shown with the patient's identity, compact on a phone, as an allergy is: a clinician deciding whether a patient may leave must see it without opening a tab.
+6. **Who may see it is labelled.** Legal status reveals mental-health care, so it carries a sensitivity label (FR-4.3); showing it outside a mental-health setting is a disclosure decision, never a default (design rule 4).
+7. **The pack holds law, the core holds none.** Every status, period, role, duty and transition is pack data, with sources and a reviewer, as packs already are (`pack.toml`, `reviewed`). No pack ships with `reviewed = "none"` into a site that detains people.
+
+**Hazards to write before it is built:** an authority that lapses unnoticed; a status shown as active after it ended, or not shown while active; a wrongly computed end; a duty to inform missed; a status disclosed beyond the care team. None is in the hazard log, since nothing exists.
+
+**FHIR.** How this maps to FHIR was not researched: no profile was looked for in UK Core or elsewhere.
+
+**OQ-ST2: carried, not answered.** It is the maintainer's and the Clinical Safety Officer's. The recommendation stands: legal status is a pack per country, with nothing of any country's law in the core. This note adds what the core would hold so that a pack has somewhere to go.
+
 ## Not done, not verified
 
 No clinician reviewed any of this. The acute versus community comparison is the author's, supported only by examples. The ActCode values are to be checked. No renal system was examined. Section 5 is one reading by words and by the main lists, not a proof: the pages it does not name, the mobile apps and the translated words were not read for it. Section 4 is a list of requests; the drafts it links are proposals. Tasks: `XP-5` to `XP-7`, `XP-10`, `XP-11`, `CF-1` to `CF-4`.

@@ -27,6 +27,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Clinical risk:** none.
 - **Not done / not verified:** the amd64 build, the conformance report, publishing by digest, tagging and the release; `skopeo` is not installed here.
 
+## 2026-12-12 - Mental-health legal status as a pack, as a design (XP-7)
+
+- **Added:** `spec/care-settings.md` §7: what a legal-status record holds with no country's law in the core (status, regime, start, an end computed from the pack's rule, who made it, restrictions, who is told, reviews, state, evidence) and what each pack supplies. Rules: no record reads "not recorded", never "informal"; ends are computed and watched on a worklist so no manual register is needed; transitions, periods and legal times come from the pack; an active status shows in the banner and carries a sensitivity label. Five hazards are named to write before it is built. OQ-ST2 is carried with the same recommendation.
+- **Not done / not verified:** no statute was read; the reasons come from this repository's pages on other systems. No FHIR mapping was looked for. No clinician, Mental Health Act administrator or lawyer has seen it. Nothing is built and no hazard was added.
+
 ## 2026-12-12 - Log retention, drafted (QI-56)
 
 - **Added:** `governance/log-retention.md` lists every log the system writes or a deployment adds (the audit trail, refused HL7 messages, the service's and the UI server's logs, metrics, a reverse proxy's access log, PostgreSQL's log, Keycloak's events, the chain check's log), what personal data each holds and a draft period. The audit trail is kept as long as the record, from the Records Management Code; operational logs hold no personal data and are kept short. Two logs are personal data even so: a proxy's access log, because a URL holds a patient record's id, and PostgreSQL's log, because a constraint error's detail can name values.
