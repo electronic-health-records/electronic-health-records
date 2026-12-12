@@ -27,6 +27,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Clinical risk:** none.
 - **Not done / not verified:** the amd64 build, the conformance report, publishing by digest, tagging and the release; `skopeo` is not installed here.
 
+## 2026-12-12 - What poor signal needs, as a design (XP-4)
+
+- **Added:** a design note in `spec/mobile-viewability.md`: what the UI does today when the connection drops (a failed request says not to assume anything; a create whose answer was lost keeps its key and its "Now", so it can be sent again by hand), why reading offline should be a defined snapshot (CA-7) and not a cache of pages, and what any queue of writes must meet. The first constraint: the API keeps an idempotency key for 24 hours, so a write sent again after that can be stored twice. It lists five hazards to write before either is built.
+- **Not done / not verified:** nothing is built; no lost connection was tried. OQ-5 and OQ-MV1 stay open, as they depend on which sites deploy first. No hazard was added, since nothing it describes exists.
+
 ## 2026-12-12 - Draft retention periods, unreviewed (QA-4)
 
 - **Added:** `governance/retention-schedule.md` has a draft minimum for each retention class (adult, children's, maternity, mental health, cancer and deceased-patient records, referrals not accepted, photos, audit, refused feed messages, stored answers), each marked unreviewed and tied to a page of England's Records Management Code of Practice (2021, updated August 2023). It records what the Code says about a shared record (the longest period of any service that wrote into it), about audit trails (kept as long as the record) and about systems that cannot delete (mark the record dormant and take it out of daily use).

@@ -18,7 +18,7 @@ community, home-visit and mental-health staff, and clinicians on call, work from
 4. **Safety information is not the first thing dropped.** Allergies, alerts and unreviewed results are never hidden behind a "more" control on a small screen without a visible count.
 5. **Tables become stacked rows** at narrow widths (a row is a card with labelled values) rather than scrolling sideways; the same data, the same order.
 6. **A shared or lost device is a threat.** Idle lock (the UI has `idle.ts`), no record data in push notifications, nothing from the record kept in local storage beyond the session, remote sign-out. Details belong to the [MFA plan](../governance/mfa-plan.md) and the [data flow](../governance/data-flow.md).
-7. **Poor or no signal** (a home visit, a rural clinic): read the downtime snapshot and queue writes with their idempotency keys; whether offline entry is needed is OQ-5 and stays open.
+7. **Poor or no signal** (a home visit, a rural clinic): read the downtime snapshot and queue writes with their idempotency keys; whether offline entry is needed is OQ-5 and stays open. See [poor or no signal](#poor-or-no-signal-xp-4-design-note-2026-12-12-unreviewed).
 8. **Camera and location are optional** and asked for only when used (a wound photo reuses the patient photo path; location is not recorded without a stated purpose).
 
 ## Tests (proposed)
@@ -53,6 +53,30 @@ Measured at 320 by 640, 320 by 568 and 640 by 320 on one machine: 13 to 15 % of 
 
 On a window under 640 px wide the search results, the comparison, the possible duplicate and the vital signs trend are cards: a row is a card and each cell says what it is, in the same order. It is still a table to a screen reader (the roles are written out, as some browsers drop them with the layout), and a cell's name is its value alone. The privacy table scrolls in its own region, as before. Wherever a browser test runs axe, the page is now also looked at 320 px wide: it must not scroll sideways, and no link on its own, button or summary may be under 24 px high.
 
+## Poor or no signal (XP-4, design note, 2026-12-12, unreviewed)
+
+A home visit, a rural clinic, a lift, a basement ward. This note says what the UI does today when the connection drops, what reading and writing without a connection would need, and why OQ-5 and OQ-MV1 stay open. Nothing here is built.
+
+**Today (read from the code).** There is no service worker and nothing from the record is kept in the browser (requirement 6), so with no signal nothing can be read. A request that fails shows "The request failed. Do not assume that it was done, or that there is nothing to show." (`strings.ts`, `error`). A create carries an idempotency key made when the form opens (`idempotency.ts`, OF-1, H-043). If the answer is lost the form keeps that key and the instant it first sent as "Now" (`SentNow`, HO-6, H-087), so pressing save again when the signal returns cannot store the record twice and does not change its time. The patient page shows when it was last read (EC-12). That is the whole of today's support: a clinician can retry, by hand, a form still open on the screen.
+
+**Reading without signal: the downtime snapshot (CA-7).** The planned answer for reading is a read-only snapshot per location (active patients' summaries, medicines, allergies), not a cache of whatever pages were opened. A cache shows what one person happened to look at, possibly days ago, with nothing to say what is missing; a snapshot has a defined content and a time. What it needs before it is built:
+
+- Its age on every page and its content stated ("active patients of this ward at 06:00"), never presented as the current record (EC-12, H-016).
+- It breaks requirement 6 (nothing from the record kept on the device), so it needs its own decision, encryption at rest, a short life, and a wipe at sign-out or idle lock. On a phone this is OQ-MP4.
+- Allergies and alerts in it must say they may be out of date; an absent allergy in a snapshot is "not known at 06:00", never "none" (the project's rule that missing evidence is not agreement).
+
+**Writing without signal: a queue (CA-8, the spike that answers OQ-5).** The design keeps writes append-only so a later queue can merge them (plan §6.5). Facts that bound any queue, from what exists:
+
+- **The key's life bounds the queue.** The API keeps a key's answer for 24 hours (`axa_idempotency`, swept hourly; spec/09). A write that was sent, whose answer was lost, and that is sent again after 24 hours can be stored twice: the first may have landed and its key is gone. So a queued write must be sent within that window, or the window made longer for queued writes, or a write past it is shown to the clinician to check against the record instead of being sent. This is the first design constraint for CA-8.
+- **Two times.** A queued observation keeps the time it was taken (the clinical time, as "Now" does today); the record also shows when the service received it. A reading taken at 10:00 and arriving at 16:00 must not appear as the latest at 16:00 without both times shown, or an early-warning score or a trend is read wrong.
+- **Stale writes are refused, not merged.** Updates send the version they were based on (`expected_version`), so one based on a record that changed while offline is refused. A queue must bring each refusal back to the clinician who wrote it, with what changed; a refusal that only a log sees is a lost entry.
+- **Not sent is visible.** Every queued item says "not sent yet" until the service answers, on the screen where it was written and at sign-out; until it is sent, nobody else sees it (a colleague, the next shift, a pharmacist). Signing out, or a device lost, with items still queued is a hazard of its own.
+- **Not every write may wait.** A break-the-glass grant, a consent change, a patient merge and a signature decide what others can see or do; they are made only with a connection. Observations, notes and tasks are the candidates.
+
+**Hazards to write before either is built:** a snapshot read as current; an allergy absent from a snapshot read as no allergy; a queued entry nobody else can see; a queued entry stored twice after its key expired; a late reading shown as the latest. None is in the hazard log yet, because nothing is built.
+
+**OQ-5 and OQ-MV1: not settled here, and why.** Both are the maintainer's: they turn on which sites deploy first (a community team or a care home needs offline work far more than a hospital ward on hospital Wi-Fi), which no one has named. The recommendation stands: phones and tablets from 320 CSS px; the read-only snapshot (CA-7) first; no queued writes in 1.0 (plan §6.5); the CA-8 spike, with the constraints above, before any decision to queue.
+
 ## Not done, not verified
 
-One screen was changed (the strip) and no real phone was used (emulated), and the 24 px and 320 px values come from secondary summaries of WCAG 2.2, to be checked against the W3C pages. Tasks: `XP-1` to `XP-4`.
+One screen was changed (the strip) and no real phone was used (emulated), and the 24 px and 320 px values come from secondary summaries of WCAG 2.2, to be checked against the W3C pages. Tasks: `XP-1` to `XP-4`. The poor-signal note (XP-4) is a design only: no snapshot, queue or offline reading exists, and its 24-hour bound was read from spec/09 and the code, not tried with a lost connection.
