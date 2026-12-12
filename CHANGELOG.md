@@ -27,6 +27,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Clinical risk:** none.
 - **Not done / not verified:** the amd64 build, the conformance report, publishing by digest, tagging and the release; `skopeo` is not installed here.
 
+## 2026-12-12 - Draft retention periods, unreviewed (QA-4)
+
+- **Added:** `governance/retention-schedule.md` has a draft minimum for each retention class (adult, children's, maternity, mental health, cancer and deceased-patient records, referrals not accepted, photos, audit, refused feed messages, stored answers), each marked unreviewed and tied to a page of England's Records Management Code of Practice (2021, updated August 2023). It records what the Code says about a shared record (the longest period of any service that wrote into it), about audit trails (kept as long as the record) and about systems that cannot delete (mark the record dormant and take it out of daily use).
+- **Not done / not verified:** the official NHS pages could not be fetched from here (one does not resolve, one returns an empty answer), so the Code was read from a copy published by a GP practice; every row must be checked against the official Appendix II. No period is configured and nothing is deleted. An EU deployer's member-state periods are not given. A dormant marking, holds for access requests or proceedings, and a per-patient longest period are recorded as questions, not built. Nobody has reviewed any figure.
+
 ## 2026-12-12 - A token of post-quantum size gets through (PQ-7)
 
 - **Tested:** a signed token the size ML-DSA-65 makes (6.4 KB: a 3309-byte signature, base64url) is sent to the real binary with Keycloak on (`tests/start_binary.rs::a_token_of_post_quantum_size_reaches_the_verifier`): it reaches the verifier and is refused there with 401, the same answer as a short token. A 1 MiB bearer is cut off before the verifier; 500,000 bytes still reached it, tried by hand, so the limit lies between. The UI's proxy passes one whole through the real `fetch` to a listener (`tests/unit/proxy-handler.test.ts`). The browser holds only the session id, so the 4 KB cookie limit does not apply.
