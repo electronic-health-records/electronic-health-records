@@ -47,6 +47,8 @@ mod axa_defaults;
 mod balp_claim;
 #[path = "break_glass_store.rs"]
 mod break_glass_store;
+#[path = "built_sql_census.rs"]
+mod built_sql_census;
 #[path = "candidate_recall.rs"]
 mod candidate_recall;
 #[path = "chaos_api.rs"]

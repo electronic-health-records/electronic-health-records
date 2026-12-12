@@ -27,6 +27,14 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Clinical risk:** none.
 - **Not done / not verified:** the amd64 build, the conformance report, publishing by digest, tagging and the release; `skopeo` is not installed here.
 
+## 2026-12-12 - The built SQL reviewed, and a census that holds it (QA-9, ASVS V1)
+
+- **Reviewed:** the 134 places, in 32 files, where the service builds a query's text with `format!` and wraps it in `AssertSqlSafe`. Every spliced value was listed mechanically and each kind read ([`docs/security/built-sql.md`](docs/security/built-sql.md)): constants, fragments built from constants, numbers, timestamps the code formats, two settings checked against a fixed form at start-up, and an archived partition name checked by `plain_name`. Nothing from a request reaches a query's text; request values are bound.
+- **Added:** `tests/built_sql_census.rs` counts the calls per file against a reviewed list, so a new built query fails until it is read and the count raised. Lowering one count on purpose made it fail.
+- **Changed:** the ASVS reading's V1 row now points at the review instead of listing it as missing. It had said 32 places; there are 134 calls in 32 files.
+- **Clinical risk:** none; no behaviour changed.
+- **Not done / not verified:** the census counts calls, not what they splice, so a reviewer still reads each new one. `referral_worklist::list_with` is public and takes any periods; only checked settings and tests call it.
+
 ## 2026-12-12 - OWASP ASVS 5.0, read by chapter (QA-9, in part)
 
 - **Added:** [`docs/security/asvs.md`](docs/security/asvs.md): for each of the 17 chapters of ASVS 5.0 (names read from the standard's own repository), what in this repository bears on it and what is known to be missing. Level 3 is proposed as the target before real use and Level 2 as the next milestone, with the standard's own reasoning; the level is not decided. Linked from the security note.
