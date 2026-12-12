@@ -44,6 +44,7 @@ This service has no "dormant" or "archived" marking of a patient record, and no 
 ## What is not decided
 
 - **Erasure against append-only.** A period that ends in deletion conflicts with the rule that clinical data is never deleted. Which of retention, archive, redaction or a legal exemption applies is for the controller, the Clinical Safety Officer and a privacy lead. No deletion job exists and none should be written before that is decided.
+- **Logs.** Operational logs (the service's, a proxy's, the database server's) are not part of the record: see [log retention](log-retention.md).
 - **Sessions.** The UI keeps no personal data in the database; its server-side sessions are in the UI's memory. Their lifetime is a UI setting, not part of this schedule.
 - **Backups.** Not covered: no backup procedure exists yet.
 - **A dormant record (QA-4).** The Code's answer for a system that cannot delete is to mark a record whose period has ended as dormant or archived and take it out of daily use. Whether this service should offer that marking, who sets it, and what a clinician sees on such a record is a clinical question (it changes what is shown) and has a hazard to write first.

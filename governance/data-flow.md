@@ -43,7 +43,7 @@ One short entry per row above. S spoofing, T tampering, R repudiation, I informa
 | Out: `/metrics` | I counters visible to anyone who can reach the port; D scraping load | Off unless `EPR_METRICS` is `1` or `true` | **Public when on.** Bind it to an internal interface or put it behind the proxy |
 | Out: probes and `/_dependencies` | I which dependency is down, as labels; D probe load | Labels only | Public by design; whether the labels help an attacker was not assessed |
 | Out: the transactional outbox | T a changed payload; I a payload sent to the wrong recipient | Nothing is delivered yet: the only sink is a log line | The recipient, its authentication and its payload filtering are undesigned |
-| Out: the log | I personal data in a log line; R a log that can be edited | A line records outcomes and job results | What a log may contain is not audited; log retention and access are not described |
+| Out: the log | I personal data in a log line; R a log that can be edited | A line records outcomes and job results | What a log may contain is checked by `tests/http_log_privacy.rs` for the routes it calls; retention and access are drafted, unreviewed, in [log retention](log-retention.md) |
 | At rest: PostgreSQL | I a stolen disk or backup; T a changed row; D loss of the only copy | Append-only tables; audit triggers | No backups exist; encryption at rest is a deployment matter not checked here; patient photos sit in the database |
 
 Not done: a ranking by likelihood and impact, a data flow diagram, and a review by a security engineer. The [hazard log](clinical-safety/hazard-log.csv) is the place for a gap that could harm a patient; this table is not.

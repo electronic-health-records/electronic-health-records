@@ -27,6 +27,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Clinical risk:** none.
 - **Not done / not verified:** the amd64 build, the conformance report, publishing by digest, tagging and the release; `skopeo` is not installed here.
 
+## 2026-12-12 - Log retention, drafted (QI-56)
+
+- **Added:** `governance/log-retention.md` lists every log the system writes or a deployment adds (the audit trail, refused HL7 messages, the service's and the UI server's logs, metrics, a reverse proxy's access log, PostgreSQL's log, Keycloak's events, the chain check's log), what personal data each holds and a draft period. The audit trail is kept as long as the record, from the Records Management Code; operational logs hold no personal data and are kept short. Two logs are personal data even so: a proxy's access log, because a URL holds a patient record's id, and PostgreSQL's log, because a constraint error's detail can name values.
+- **Not done / not verified:** 90 days and 13 months are an engineer's figures, not sourced or reviewed. No log store, rotation or deletion is configured or tried. An EU deployer's national rules were not read. The PostgreSQL point is from how the server reports constraint errors, not from a log of this service.
+
 ## 2026-12-12 - A secondary-use export, as a design (XP-9)
 
 - **Added:** a design note in `spec/privacy-analytics.md` on the four points XP-9 names. Purpose: the policy has a `research` purpose that no role may claim; a secondary-use export would be a job per approved project, by a role holding nothing else, with the project in every audit row and opt-outs applied when it reads. Cell size: the AR-1 rule is the one implementation, plus suppressing totals that would reveal a suppressed cell. Keys: a pseudonymisation key separate from the audit and export keys, per project, held by the controller. OQ-HE1 is broadened to ask whether any secondary-use output is still personal data.
