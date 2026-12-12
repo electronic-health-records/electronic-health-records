@@ -113,6 +113,102 @@ fn offered_groups(listener: &TcpListener) -> Vec<rustls::NamedGroup> {
     }
 }
 
+/// The status line of `GET path` sent with `Authorization: Bearer token`, or the error that ended the exchange.
+fn status_with_bearer(port: u16, path: &str, token: &str) -> Result<String, String> {
+    let mut s = TcpStream::connect(("127.0.0.1", port)).map_err(|e| e.to_string())?;
+    s.set_read_timeout(Some(Duration::from_secs(10)))
+        .map_err(|e| e.to_string())?;
+    write!(
+        s,
+        "GET {path} HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer {token}\r\nConnection: close\r\n\r\n"
+    )
+    .map_err(|e| e.to_string())?;
+    let mut out = String::new();
+    s.read_to_string(&mut out).map_err(|e| e.to_string())?;
+    out.lines()
+        .next()
+        .map(String::from)
+        .ok_or_else(|| "closed with no answer".to_string())
+}
+
+/// A compact JWS the size an ML-DSA-65 signature makes: a header, a claims set of a Keycloak access token's size and
+/// a signature of 3309 bytes (FIPS 204), each base64url-encoded. The bytes are filler: only the size is under test.
+fn token_of_ml_dsa_65_size() -> String {
+    let b64 = |bytes: usize| "A".repeat(bytes.div_ceil(3) * 4);
+    format!("{}.{}.{}", b64(120), b64(1500), b64(3309))
+}
+
+/// PQ-7: a signed token of post-quantum size reaches the verifier through the real binary's HTTP server, and is
+/// refused there as a token (401), not by a header limit (431) or a dropped connection. The limit is named too: a
+/// bearer of 1 MiB is refused before the verifier.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn a_token_of_post_quantum_size_reaches_the_verifier() {
+    let url = std::env::var("DB_URL").expect("DB_URL must be set for --ignored tests");
+    let (base, _) = url.rsplit_once('/').expect("a database URL");
+    let name = format!("epr_pq7_{}", std::process::id());
+    let admin = PgPool::connect(&url).await.expect("connect admin");
+    let drop = format!("DROP DATABASE IF EXISTS {name} WITH (FORCE)");
+    for sql in [drop.clone(), format!("CREATE DATABASE {name}")] {
+        sqlx::raw_sql(AssertSqlSafe(sql))
+            .execute(&admin)
+            .await
+            .unwrap();
+    }
+    let port = free_port();
+    let mut command = Command::new(BINARY);
+    command
+        .args(["start", "--binding", "127.0.0.1", "--port"])
+        .arg(port.to_string())
+        .env_clear()
+        .env("APP_ENV", "test")
+        .env("DB_URL", format!("{base}/{name}"))
+        .env("DB_AUTO_MIGRATE", "true")
+        .env("EPR_REQUIRE_AUTH", "true")
+        // Nothing listens there: a token that reaches the verifier is refused, never accepted.
+        .env("EPR_KEYCLOAK_URL", "http://127.0.0.1:1")
+        .env("EPR_KEYCLOAK_REALM", "epr")
+        .env("EPR_KEYCLOAK_AUDIENCES", "epr-api")
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    if let Some(profile) = std::env::var_os("LLVM_PROFILE_FILE") {
+        command.env("LLVM_PROFILE_FILE", profile);
+    }
+    let mut child = command.spawn().expect("the binary starts");
+    let deadline = Instant::now() + Duration::from_secs(90);
+    let mut ready = false;
+    while Instant::now() < deadline && child.try_wait().unwrap().is_none() {
+        if status(port, "/_health/ready").is_some_and(|s| s.contains("200")) {
+            ready = true;
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(250)).await;
+    }
+    let token = token_of_ml_dsa_65_size();
+    let pq = status_with_bearer(port, "/api/patients?family=x", &token);
+    let short = status_with_bearer(port, "/api/patients?family=x", "AAAA.AAAA.AAAA");
+    let huge = status_with_bearer(port, "/api/patients?family=x", &"A".repeat(1 << 20));
+    let _ = child.kill();
+    let _ = child.wait();
+    sqlx::raw_sql(AssertSqlSafe(drop))
+        .execute(&admin)
+        .await
+        .unwrap();
+
+    assert!(ready, "the binary did not become ready");
+    assert!((6_000..7_000).contains(&token.len()), "{}", token.len());
+    // The same answer as a short token: the size changed nothing.
+    assert!(
+        short.as_ref().is_ok_and(|s| s.contains(" 401 ")),
+        "{short:?}"
+    );
+    assert!(pq.as_ref().is_ok_and(|s| s.contains(" 401 ")), "{pq:?}");
+    assert!(
+        !huge.as_ref().is_ok_and(|s| s.contains(" 401 ")),
+        "a bearer of 1 MiB reached the verifier: {huge:?}"
+    );
+}
+
 /// PQ-3: the real binary offers the hybrid when it fetches the sign-in keys, so `axa` or the verifier installing ring
 /// first would fail here. It does not show the database connection, which stays on ring (PQ-11).
 #[tokio::test]

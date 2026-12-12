@@ -27,6 +27,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Clinical risk:** none.
 - **Not done / not verified:** the amd64 build, the conformance report, publishing by digest, tagging and the release; `skopeo` is not installed here.
 
+## 2026-12-12 - A token of post-quantum size gets through (PQ-7)
+
+- **Tested:** a signed token the size ML-DSA-65 makes (6.4 KB: a 3309-byte signature, base64url) is sent to the real binary with Keycloak on (`tests/start_binary.rs::a_token_of_post_quantum_size_reaches_the_verifier`): it reaches the verifier and is refused there with 401, the same answer as a short token. A 1 MiB bearer is cut off before the verifier; 500,000 bytes still reached it, tried by hand, so the limit lies between. The UI's proxy passes one whole through the real `fetch` to a listener (`tests/unit/proxy-handler.test.ts`). The browser holds only the session id, so the 4 KB cookie limit does not apply.
+- **Not done / not verified:** the token is filler of the right size, not a real ML-DSA signature (Keycloak cannot issue one yet, PQ-8). No reverse proxy is shipped and none was tried; nginx's default limit of 8 KB per header line fits 6.4 KB, ML-DSA-87 (about 8.3 KB with the same claims) would not.
+
 ## 2026-12-12 - A patient photo leaves the browser without its place, camera or comments (QA-9, ASVS V5; H-017)
 
 - **Changed:** the clinician interface removes a photo's metadata before it uploads it (`src/lib/photo-metadata.ts`), working on the bytes alone, with nothing decoded or re-encoded: from a JPEG, EXIF (with GPS, camera and thumbnail), XMP, IPTC, MPF images, comments and anything after the end of the image; from a PNG, text, time and EXIF chunks. A phone photo taken at home carries that home's position. An orientation other than upright is kept as a minimal EXIF with that one tag, so the face is drawn as before. A file that does not read as the PNG or JPEG it claims is refused with the wrong-type sentence, and the size limit is checked on what is sent. The patient is fixed before the file is read; if the page moved to another patient meanwhile, nothing is sent.

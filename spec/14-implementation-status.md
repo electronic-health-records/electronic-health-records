@@ -22,9 +22,9 @@ no network, database or compilation; counts are source lines, not test runs):
 | Front-end version | 0.2.0 | `version` in the front-end `package.json` |
 | Migrations | 57 | files named `*.sql` in `migrations` |
 | Route registrations | 160 | `.add(` calls in `src/controllers/*.rs` |
-| Service tests | 1227, plus 315 `#[ignore]`d (database gated) | `#[test]` and `#[tokio::test]` lines; `#[ignore]` lines |
+| Service tests | 1228, plus 316 `#[ignore]`d (database gated) | `#[test]` and `#[tokio::test]` lines; `#[ignore]` lines |
 | Matcher tests | 157, plus 0 `#[ignore]`d | the same patterns in the matcher |
-| Front-end unit tests (vitest) | 497 | `it(` / `test(` lines in `tests/unit` |
+| Front-end unit tests (vitest) | 498 | `it(` / `test(` lines in `tests/unit` |
 | Front-end end-to-end tests (Playwright) | 173 | `test(` lines in `tests/e2e` |
 | Hazards | 93, of which 72 open and 0 accepted or closed; 64 name a test | `scripts/check-hazard-log.py --counts` |
 | Locales | 52 | entries of `LOCALES` in `src/lib/locales.ts` |
@@ -96,11 +96,11 @@ no network, database or compilation; counts are source lines, not test runs):
 | RF | 2 | 10 |
 | DR | 1 | 11 |
 | DM | 0 | 5 |
-| PQ | 1 | 2 |
+| PQ | 2 | 1 |
 | HO | 6 | 5 |
 | OM | 1 | 15 |
 | AR | 1 | 1 |
 | NA | 15 | 7 |
-| **Total** | **227** | **602** |
+| **Total** | **228** | **601** |
 
 <!-- generated:end -->

@@ -113,6 +113,52 @@ describe("proxy handler, a list's next page", () => {
   });
 });
 
+// PQ-7: a token signed with ML-DSA-65 is about 6.4 KB (a 3309-byte signature, base64url-encoded). The browser never
+// holds it (its cookie is the session id), so only this hop carries it: through the real fetch to a real listener.
+describe("a token of post-quantum size", () => {
+  it("reaches the API whole through the real fetch", async () => {
+    const { createServer } = await import("node:http");
+    const b64 = (bytes: number) => "A".repeat(Math.ceil(bytes / 3) * 4);
+    const token = `${b64(120)}.${b64(1500)}.${b64(3309)}`;
+    expect(token.length).toBeGreaterThan(6000);
+    let got: string | undefined;
+    const server = createServer((req, res) => {
+      got = req.headers.authorization;
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end("{}");
+    });
+    await new Promise<void>((ok) => server.listen(0, "127.0.0.1", ok));
+    try {
+      const port = (server.address() as { port: number }).port;
+      const handler = createProxyHandler({
+        apiUrl: `http://127.0.0.1:${port}`,
+        getAuth: () =>
+          ({
+            config: { publicUrl: PUBLIC },
+            store: { get: (id: string | undefined) => (id ? { id } : null) },
+            accessToken: async () => token,
+          }) as unknown as Auth,
+        cookieName: (base) => base,
+        sessionCookie: "epr_session",
+        sameOrigin: () => true,
+        forwardedProto: () => null,
+        insecureCookie: true,
+        fetchFn: fetch,
+      });
+      const res = await handler({
+        params: { path: "api/patients" },
+        url: new URL(`${PUBLIC}/api/proxy/api/patients`),
+        request: new Request(`${PUBLIC}/api/proxy/api/patients`),
+        cookies: { get: () => "sid", delete: () => undefined },
+      } as unknown as Parameters<typeof handler>[0]);
+      expect(res.status).toBe(200);
+      expect(got).toBe(`Bearer ${token}`);
+    } finally {
+      await new Promise((ok) => server.close(ok));
+    }
+  });
+});
+
 describe("proxy handler", () => {
   it("forwards the token, a known purpose and the API version header", async () => {
     const t = setup({});

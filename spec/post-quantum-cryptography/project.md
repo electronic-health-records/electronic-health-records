@@ -43,7 +43,7 @@ A larger first message can meet old equipment that drops it (H-084). On the HL7 
 | PQ-4 | Database and proxy settings | Advice above; no setting is shipped or tried |
 | PQ-5 | Count connections without the hybrid | Done for the feed |
 | PQ-6 | The audit chain verifies across a change of scheme | Not done here (SE-12's acceptance) |
-| PQ-7 | A token of ML-DSA-65 size through the proxy, UI and service | Not done |
+| PQ-7 | A token of ML-DSA-65 size through the proxy, UI and service | Done 2026-12-12: a 6.4 KB token reaches the verifier (401, as a short one); the service closes the connection on a 1 MiB header (500,000 bytes passed) |
 | PQ-8 | Keycloak ML-DSA | Waits for a release and a verifier |
 | PQ-9 | A migration plan for a deploying hospital, reviewed | Not done; by 2028 |
 | PQ-10 | Commit and release signing | Watch |
