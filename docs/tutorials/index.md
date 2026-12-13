@@ -28,7 +28,8 @@ After these:
 - **How the software is meant to work:** the [specification](../../spec/index.md).
 - **What must be true before any real use:** [the path to production](../../governance/production-readiness.md). On
   2026-12-10 no line of it is done.
-- **Changing the code:** [contributing](../../CONTRIBUTING.md) and the [local checks](../../spec/local-ci.md).
+- **Changing the code:** [contributing](../../CONTRIBUTING.md) and the [local checks](../../spec/local-ci.md); the
+  [testing workshop](../testing-workshop/index.md) and [Rust patterns for clinical software](../learning/rust-healthcare.md).
 - **Common questions:** the [FAQ](../faq/index.md).
 
 A tutorial that does not work as written is a defect: please

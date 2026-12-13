@@ -168,6 +168,12 @@
           "description": "Eight tutorials run as written: match two records; run the whole record locally with made-up patients; a duplicate, a merge and the audit trail; emergency access and its review; the patient's own view; a patient arrives by HL7 v2; exploring the API; the record as FHIR."
         },
         {
+          "title": "Testing workshop",
+          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/docs/testing-workshop/index.md",
+          "path": "docs/testing-workshop/index.md",
+          "description": "Five hands-on labs: a matcher test about missing data, the domain crate's tests, a census test caught failing, a database test, and the UI's unit and browser tests."
+        },
+        {
           "title": "Learning FHIR",
           "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/docs/learning/fhir.md",
           "path": "docs/learning/fhir.md",

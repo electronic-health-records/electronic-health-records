@@ -27,6 +27,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Clinical risk:** none.
 - **Not done / not verified:** the amd64 build, the conformance report, publishing by digest, tagging and the release; `skopeo` is not installed here.
 
+## 2026-12-13 - A testing workshop (QI-20)
+
+- **Added:** `docs/testing-workshop/index.md`, five labs. Lab 1 writes a matcher test saying a missing birth date is not agreement, with its solution. Lab 2 runs the domain crate's 366 tests with no database. Lab 3 plants a line that the built-SQL census catches, then removes it. Lab 4 runs the audit trail's database tests on a fresh database. Lab 5 runs the photo-metadata unit tests and the browser tests. Each says what it does not prove. Linked from the tutorials index and `llms.txt`.
+- **Not done / not verified:** labs 1 to 4 and lab 5's unit tests were run as written, with the solution test and the planted line removed afterwards. Not run: lab 4's step that starts the container (an existing one was used), lab 5's Playwright run, and lab 1's "make it fail" step. No newcomer has tried it, and the times are guesses.
+
 ## 2026-12-13 - Architecture decision records (QI-2)
 
 - **Added:** `spec/adrs/`, fourteen decision records with an index, linked from the spec index and `llms.txt`. Each gives context, the decision, its consequences, and where its reasons were read: Rust and `axa` from a reference stack; FHIR R4; the append-only record held by the database; versioning by header; the matcher as a separate crate; the domain crate; PostgreSQL; no token in the browser; Keycloak; country rules as data; missing is not zero; Podman; openEHR not the store.
