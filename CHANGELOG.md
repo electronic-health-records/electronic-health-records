@@ -27,6 +27,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Clinical risk:** none.
 - **Not done / not verified:** the amd64 build, the conformance report, publishing by digest, tagging and the release; `skopeo` is not installed here.
 
+## 2026-12-12 - When dependencies are upgraded (QI-27)
+
+- **Added:** a schedule in `docs/security/policy.md` §5: for each kind of dependency (an advisory, Dependabot's weekly groups, the five pins Dependabot leaves alone and what each moves with, `axa`, the Rust toolchain and the oldest Rust claimed, Node, the published crates), how it moves and when.
+- **Not done / not verified:** the times (7 or 30 days after an advisory, 14 days for each Dependabot pull request, a month after a stable Rust) are proposed, not decided by the maintainer. Four Dependabot pull requests (#26 to #29, opened 2026-12-11) are open and not looked at (HO-2, HO-9).
+
 ## 2026-12-12 - Mental-health legal status as a pack, as a design (XP-7)
 
 - **Added:** `spec/care-settings.md` §7: what a legal-status record holds with no country's law in the core (status, regime, start, an end computed from the pack's rule, who made it, restrictions, who is told, reviews, state, evidence) and what each pack supplies. Rules: no record reads "not recorded", never "informal"; ends are computed and watched on a worklist so no manual register is needed; transitions, periods and legal times come from the pack; an active status shows in the banner and carries a sensitivity label. Five hazards are named to write before it is built. OQ-ST2 is carried with the same recommendation.

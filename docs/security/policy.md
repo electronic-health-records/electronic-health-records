@@ -82,6 +82,25 @@ on purpose and seeing it fail (a mutation check), and say so in the changelog. T
 Prefer a dependency already in the tree over a new one; a new direct dependency is named, with why, in the commit
 that adds it.
 
+### When things are upgraded (QI-27, 2026-12-12)
+
+The schedule below is what the files above already do, plus the times the maintainer is asked to keep (marked
+**proposed**: not yet the maintainer's decision, and not kept today, see the end).
+
+| What | How it moves | When |
+|---|---|---|
+| A dependency with a published advisory | `cargo deny` or `pnpm audit` fails CI on `main`; the fix is the next commit. A fixed release younger than the cooldown is taken only by a recorded exception | **Proposed:** within 7 days of the advisory for one that touches a patient's data or sign-in, 30 days otherwise; an advisory carried instead has a reason and an expiry (`deny.toml`, `tests/advisory_expiry.rs`) |
+| Rust crates, npm packages, GitHub Actions, base images, Gradle | Dependabot opens one grouped pull request per ecosystem and directory, weekly (`.github/dependabot.yml`); a release younger than two days is not taken | **Proposed:** each weekly pull request merged or closed with a reason within 14 days, so no group falls more than a few weeks behind |
+| Pins that Dependabot is told to leave alone | `axum-test` majors (moves with `axa`), `er7` (moves with `hl7`), TypeScript majors (until SvelteKit reads TypeScript 7's configuration), the Rust toolchain action's ref (moves with `rust-toolchain.toml`), the Android Gradle plugin (moves with the pinned Lily checkout) | With the thing each is pinned to, never alone; the reason is a comment beside each pin |
+| `axa` | From crates.io only, never a git dependency | When a release is published and past the cooldown |
+| The Rust toolchain | `rust-toolchain.toml` (1.100.1), the API image's builder and CI's toolchain job agree; one commit that also re-runs `cargo fmt` everywhere | **Proposed:** within a month of a stable release; the oldest Rust a crate claims (`rust-version`, 1.98) moves only when a dependency needs it, and the `rust-msrv` gate proves it |
+| Node | `engines` `=26` in the UI and the `node:26-slim` images | A new major only after it is an LTS line and SvelteKit supports it, in one commit with both |
+| The published crates (matcher, domain) | Semantic versions; a breaking change is a new major (0.x: a new minor) | With the change that needs it; the service moves to it from crates.io |
+
+**Not kept yet.** Four Dependabot pull requests opened on 2026-12-11 are open on 2026-12-13 (#26 cargo, #27 the UI's
+npm group, #28 and #29 Android; HO-2, HO-9); none has been looked at. GitHub's Dependabot
+security updates are off (below), so an advisory reaches the project only through CI's checks.
+
 ## 6. Secrets and keys
 
 - No secret, key or token is committed. The full history is scanned in CI (`secrets` job, gitleaks); an accepted
