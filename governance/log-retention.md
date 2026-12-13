@@ -1,5 +1,7 @@
 # Log retention (DRAFT, unreviewed)
 
+The service's own log lines are one JSON object each in production, with a request id that joins them to the audit trail, the route's template and no query string (QI-50, service spec "Request id in the audit trail"). What a log line may still hold is in the table below.
+
 **No period on this page has been reviewed by anyone.** It is a starting point for the deploying organisation, which runs the logs and sets the periods with its records manager, information security lead and data protection officer. The record's own retention is in the [retention schedule](retention-schedule.md). QI-56, 2026-12-12.
 
 This page separates the **audit trail**, which is part of the record and kept with it, from **operational logs**, which help run and repair the service and should be short-lived and free of personal data.

@@ -27,6 +27,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Clinical risk:** none.
 - **Not done / not verified:** the amd64 build, the conformance report, publishing by digest, tagging and the release; `skopeo` is not installed here.
 
+## 2026-12-13 - The service's log format, read and held by a test (QI-50)
+
+- **Found:** `axa` 0.25 writes one JSON object per log line when the environment is production, and compact text otherwise, unless `LOG_FORMAT` (`compact`, `pretty`, `json`) says differently. Running the service with `LOG_FORMAT=json`, every line of a request carried `span.request_id` and `span.path`. The path is the route's template (`/api/patients/{id}`), not the id, and the query string was not logged.
+- **Added:** test `start_binary::a_request_is_logged_as_json_with_its_request_id_and_without_its_query_or_id`. It starts the real binary with JSON logs, sends a request with a marked request id, a patient-like id and a searched name, and checks the lines. Run with `LOG_FORMAT=compact`, it fails. The finding is recorded in the service spec and in `governance/log-retention.md`.
+- **Not done / not verified:** the production default was read in `axa`'s source, not run, because production needs settings this test does not give. The UI server's logs were not looked at. A field logged inside a request's span, other than the path and query, is not checked by this test.
+
 ## 2026-12-13 - The alert rules are checked in CI (docs-alert-rules)
 
 - **Added:** gate `docs-alert-rules` (`scripts/gates/docs-alert-rules.sh`). It runs `promtool check rules` and `promtool test rules` on `operations/monitoring/` in Podman, as a step of CI's docs job, and in `scripts/ci-local.sh`, which says SKIP when Podman does not answer. `check-gates.py` and its own test pass with the new gate.

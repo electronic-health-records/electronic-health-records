@@ -209,6 +209,102 @@ async fn a_token_of_post_quantum_size_reaches_the_verifier() {
     );
 }
 
+/// QI-50: a request is logged as one JSON line carrying its request id, with the route's template as the path. Neither
+/// the query string (a searched name) nor the id in the path reaches the log. JSON is chosen here with `LOG_FORMAT`;
+/// it is `axa`'s default in production, which this test does not start.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn a_request_is_logged_as_json_with_its_request_id_and_without_its_query_or_id() {
+    let url = std::env::var("DB_URL").expect("DB_URL must be set for --ignored tests");
+    let (base, _) = url.rsplit_once('/').expect("a database URL");
+    let name = format!("epr_logs_{}", std::process::id());
+    let admin = PgPool::connect(&url).await.expect("connect admin");
+    let drop = format!("DROP DATABASE IF EXISTS {name} WITH (FORCE)");
+    for sql in [drop.clone(), format!("CREATE DATABASE {name}")] {
+        sqlx::raw_sql(AssertSqlSafe(sql))
+            .execute(&admin)
+            .await
+            .unwrap();
+    }
+    let log_path = std::env::temp_dir().join(format!("{name}.log"));
+    let log = std::fs::File::create(&log_path).unwrap();
+    let port = free_port();
+    let mut command = Command::new(BINARY);
+    command
+        .args(["start", "--binding", "127.0.0.1", "--port"])
+        .arg(port.to_string())
+        .env_clear()
+        .env("APP_ENV", "test")
+        .env("DB_URL", format!("{base}/{name}"))
+        .env("DB_AUTO_MIGRATE", "true")
+        .env("EPR_REQUIRE_AUTH", "false")
+        .env("LOG_ENABLE", "true")
+        .env("LOG_FORMAT", "json")
+        .env("LOG_LEVEL", "info")
+        .stdout(Stdio::from(log.try_clone().unwrap()))
+        .stderr(Stdio::from(log));
+    if let Some(profile) = std::env::var_os("LLVM_PROFILE_FILE") {
+        command.env("LLVM_PROFILE_FILE", profile);
+    }
+    let mut child = command.spawn().expect("the binary starts");
+    let deadline = Instant::now() + Duration::from_secs(90);
+    let mut ready = false;
+    while Instant::now() < deadline && child.try_wait().unwrap().is_none() {
+        if status(port, "/_health/ready").is_some_and(|s| s.contains("200")) {
+            ready = true;
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(250)).await;
+    }
+    let (marker, id, query) = (
+        "qi50-trace-7f3a",
+        "6f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f",
+        "QiFiftySearchedName",
+    );
+    let answered = TcpStream::connect(("127.0.0.1", port)).and_then(|mut s| {
+        s.set_read_timeout(Some(Duration::from_secs(5)))?;
+        write!(
+            s,
+            "GET /api/patients/{id}?family={query} HTTP/1.1\r\nHost: x\r\nx-request-id: {marker}\r\nConnection: close\r\n\r\n"
+        )?;
+        let mut out = String::new();
+        s.read_to_string(&mut out)?;
+        Ok(out)
+    });
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    let _ = child.kill();
+    let _ = child.wait();
+    let text = std::fs::read_to_string(&log_path).unwrap_or_default();
+    let _ = std::fs::remove_file(&log_path);
+    sqlx::raw_sql(AssertSqlSafe(drop))
+        .execute(&admin)
+        .await
+        .unwrap();
+
+    assert!(ready, "the binary did not become ready: {text}");
+    assert!(answered.is_ok(), "{answered:?}");
+    let ours: Vec<serde_json::Value> = text
+        .lines()
+        .filter(|l| l.contains(marker))
+        .map(|l| {
+            serde_json::from_str(l).unwrap_or_else(|e| panic!("not one JSON object ({e}): {l}"))
+        })
+        .collect();
+    assert!(!ours.is_empty(), "no line carries the request id: {text}");
+    for line in &ours {
+        assert_eq!(line["span"]["request_id"], marker, "{line}");
+        assert_eq!(line["span"]["path"], "/api/patients/{id}", "{line}");
+    }
+    assert!(
+        !text.contains(query),
+        "the query string reached the log: {text}"
+    );
+    assert!(
+        !text.contains(id),
+        "the id in the path reached the log: {text}"
+    );
+}
+
 /// PQ-3: the real binary offers the hybrid when it fetches the sign-in keys, so `axa` or the verifier installing ring
 /// first would fail here. It does not show the database connection, which stays on ring (PQ-11).
 #[tokio::test]
