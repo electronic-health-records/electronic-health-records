@@ -1,0 +1,46 @@
+# Monitoring: alert rules
+
+Prometheus alert rules for the service's `GET /metrics` figures (QI-53). **Not for clinical use.** Every threshold is
+a starting point for the deployer; none was measured or reviewed. The service serves its figures only when
+`EPR_METRICS` is `1` or `true`, with no token, so scrape it on an internal network only.
+
+| File | What it is |
+| --- | --- |
+| [`alerts.yml`](alerts.yml) | Eleven rules in four groups: the audit trail, the HL7 feed, the outbox, the service |
+| [`alerts.test.yml`](alerts.test.yml) | promtool unit tests on synthetic series: each tested rule fires when it should and not before |
+
+## What fires, and why it matters
+
+- **EprAuditAppendFailing** (critical): an audit row failed to be written, so an access may be unrecorded.
+- **EprUnauditedRefusals** (warning): refusals that could not be audited (authentication failures, the service down).
+- **EprFeedCritical**, **EprFeedWarning**, **EprFeedHealthUnknown**: the HL7 feed's own judgement of its health
+  (IH-8). Unknown for 30 minutes is a warning, because no data is not "healthy".
+- **EprFeedRefusals** (warning): refused messages wait for a person in `/admin/feed`; until then the change they
+  carried is not in the record.
+- **EprOutboxStuck**, **EprOutboxBacklog**: events another system has not received.
+- **EprRateLimiterOverflowed**: request limits were not enforced for some requests.
+- **EprLockoutsRising** (info) and **EprSlowRequests** (warning).
+
+The daily audit-chain check is a separate script with its own exit codes (`scripts/audit-verify-check.sh`, QA-3);
+alert on its exit status from the scheduler that runs it.
+
+## Checking the rules
+
+With Podman, from this directory:
+
+```sh
+podman run --rm -v "$PWD":/rules:ro -w /rules --entrypoint /bin/promtool docker.io/prom/prometheus:v3.16.0 check rules alerts.yml
+podman run --rm -v "$PWD":/rules:ro -w /rules --entrypoint /bin/promtool docker.io/prom/prometheus:v3.16.0 test rules alerts.test.yml
+```
+
+Both printed `SUCCESS` on 2026-12-13, and raising the audit rule's threshold made the second fail. A Rust test,
+`tests/alert_rules.rs` in the service, runs with the service's tests and fails if a rule names a figure the service
+does not serve.
+
+## Not done
+
+- promtool is not run in CI: only the Rust test is. Run the two commands above after changing a rule.
+- No Alertmanager routing, no notifier, no dashboard (QI-52). Who is woken for a critical alert is the deployer's.
+- Not every rule has a promtool test: the feed warning, the outbox backlog, the lockouts and the slow-request rule
+  have none.
+- No rule has been tried against a running service's figures.

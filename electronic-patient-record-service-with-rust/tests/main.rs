@@ -8,6 +8,8 @@
 //! Run one file's tests with `cargo test --test main <module>::`.
 
 // Shared by more than one file below, so declared once here.
+#[path = "alert_rules.rs"]
+mod alert_rules;
 #[path = "audit_switch/mod.rs"]
 mod audit_switch;
 #[path = "chaos_support/mod.rs"]

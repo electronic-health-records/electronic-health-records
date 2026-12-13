@@ -27,6 +27,13 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Clinical risk:** none.
 - **Not done / not verified:** the amd64 build, the conformance report, publishing by digest, tagging and the release; `skopeo` is not installed here.
 
+## 2026-12-13 - Prometheus alert rules for the service's figures (QI-53)
+
+- **Added:** `operations/monitoring/alerts.yml`, eleven rules: audit appends failing (critical), unaudited refusals, the HL7 feed's health (critical, warning, and unknown for 30 minutes, since no data is not healthy), refused feed messages waiting for a person, stuck and backed-up outbox events, the rate limiter overflowing, lockouts, and slow requests. `alerts.test.yml` holds promtool tests on synthetic series, and `README.md` says how to run them.
+- **Added:** `tests/alert_rules.rs` in the service. It fails if a rule names a figure `src/metrics.rs` does not serve, so a renamed figure cannot leave an alert that never fires. The service spec's metrics row names it.
+- **Tested:** `promtool check rules` and `promtool test rules` (Prometheus 3.16.0, in Podman) both passed. Raising the audit rule's threshold made the promtool test fail. The Rust test passes.
+- **Not done / not verified:** promtool does not run in CI; only the Rust test does. Four rules have no promtool test. No rule was tried against a running service. There is no Alertmanager routing, notifier or dashboard. Every threshold is a starting point for the deployer, not measured.
+
 ## 2026-12-13 - A style guide that says what holds each rule (QI-23)
 
 - **Added:** `STYLE.md`, rules for Rust, TypeScript and Svelte, SQL migrations, Markdown and commits. Each rule names the gate, lint or test that holds it, or says "by review" when nothing does. Linked from `CONTRIBUTING.md` and `llms.txt`. QI-78 (a `STANDARDS.md`) is left open with a note that this page covers it.

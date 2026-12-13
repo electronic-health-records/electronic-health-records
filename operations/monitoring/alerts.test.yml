@@ -1,0 +1,62 @@
+# promtool test rules alerts.test.yml (run from this directory). Synthetic series only.
+rule_files:
+  - alerts.yml
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'epr_audit_append_failures_total{instance="a"}'
+        values: '0 0 0 1 1 1 1 1 1 1 1 1 1 1 1'
+      - series: 'epr_unaudited_refusals_total{instance="a"}'
+        values: '0x20'
+      - series: 'epr_feed_health{instance="a",sender="mllp:ward"}'
+        values: '3x5'
+      - series: 'epr_feed_health{instance="a",sender="mllp:lab"}'
+        values: '1x40'
+      - series: 'epr_feed_health{instance="a",sender="mllp:clinic"}'
+        values: '0x40'
+      - series: 'epr_outbox_stuck{instance="a"}'
+        values: '0 0 2 2'
+      - series: 'epr_rate_limit_overflowed_total{instance="a"}'
+        values: '0x10'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: EprAuditAppendFailing
+        exp_alerts:
+          - exp_labels: {severity: critical, instance: a}
+            exp_annotations:
+              summary: "An audit row failed to be written"
+              description: "1 audit appends failed in 5 minutes. An access may have no audit row; find the cause before the record is used further."
+      - eval_time: 2m
+        alertname: EprAuditAppendFailing
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: EprUnauditedRefusals
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: EprFeedCritical
+        exp_alerts:
+          - exp_labels: {severity: critical, instance: a, sender: "mllp:ward"}
+            exp_annotations:
+              summary: "HL7 feed mllp:ward is critical"
+              description: "The feed's own health check judged it critical: messages may have stopped, or refusals are waiting. Patient details from that sender may be out of date."
+      - eval_time: 20m
+        alertname: EprFeedHealthUnknown
+        exp_alerts: []
+      - eval_time: 35m
+        alertname: EprFeedHealthUnknown
+        exp_alerts:
+          - exp_labels: {severity: warning, instance: a, sender: "mllp:clinic"}
+            exp_annotations:
+              summary: "HL7 feed mllp:clinic has no judged health"
+              description: "Unknown is not healthy: the service has no data to judge the feed by."
+      - eval_time: 3m
+        alertname: EprOutboxStuck
+        exp_alerts:
+          - exp_labels: {severity: warning, instance: a}
+            exp_annotations:
+              summary: "2 outbox events failed too often and are left"
+              description: "Another system has not received them and will not without a person."
+      - eval_time: 9m
+        alertname: EprRateLimiterOverflowed
+        exp_alerts: []
