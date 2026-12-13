@@ -20,7 +20,7 @@ Here privacy means more than secrecy: lawful basis, purpose limitation, data min
 ## What the project says today
 
 - `governance/dpia.md` is a DRAFT, "needs a data protection officer"; no data protection officer, Clinical Safety Officer or privacy lead has reviewed it; residual risk is not assessed; the controller, lawful basis and Article 9 condition are "controller to decide".
-- `governance/personal-data-inventory.csv` (columns: table, column, category, purpose, retention_class) classifies every database column, and `tests/personal_data_inventory.rs` fails if a column is missing. `governance/record-of-processing.md` and `governance/data-flow.md` are drafts.
+- `governance/personal-data-inventory.csv` (columns: table, column, category, purpose, retention_class, research_release) classifies every database column, and `tests/personal_data_inventory.rs` fails if a column is missing. `governance/record-of-processing.md` and `governance/data-flow.md` are drafts.
 - `governance/retention-schedule.md`: **no period is set** for any class; the record, audit and feed classes are kept for ever; `axa_idempotency` keys are deleted after 24 hours (unreviewed). No deletion job exists, and none should be written before the erasure-versus-append-only question is decided.
 - Access: policy engine with care relationship, purpose of use and consent for clinical content (SE-1, SE-2 partly: identity only); national data opt-out and 42 CFR Part 2 via an `SUD` label are specified in `spec/access-control/index.md`, with sensitive masking (SE-4) not built; proxies get only granted scopes; break-glass is reviewed.
 - Minimisation: audit rows hold no values, unit, range or request text for observations and amendments (dpia section 3). NFR-12 forbids scores that reduce care.

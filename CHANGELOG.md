@@ -27,6 +27,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Clinical risk:** none.
 - **Not done / not verified:** the amd64 build, the conformance report, publishing by digest, tagging and the release; `skopeo` is not installed here.
 
+## 2026-12-13 - Every column has a research release class (RD-5)
+
+- **Added:** `governance/personal-data-inventory.csv` has a sixth column, `research_release`, set on all 736 rows. The counts are exclude 353, pseudonymise 125, release 149, date-shift 65, map 38 and generalise 6, following the de-identification steps in `spec/research-dataset/index.md`. Operational tables (audit, outbox, feed, tokens, exports) are excluded whole. Excluded too: free text, the patient's own words in an amendment, blood-group and HLA typing (genetic), who speaks for the patient, and security labels. A JSON body is `map`: nothing of it leaves except through a field-by-field mapping. Record ids and patient references are `pseudonymise`, and dates are `date-shift`.
+- **Test:** `personal_data_inventory::inventory_rows_are_well_formed_and_unique` fails on a missing or unknown class, and on an identifier, staff identifier, free text, biometric or staff-trace column that is not excluded; only a reference to the patient may be pseudonymised. Both failures were seen with a planted row. The database test still finds every column listed.
+- **Not done / not verified:** the classes were drafted by a rule on category and column name, then corrected by hand, by an AI coding agent. No privacy officer or data protection officer has reviewed a row. No extract exists to apply them (RD-3), and `map` has no mapping yet (IO-7). Whether a coded value such as a referral's state or an implant's MRI safety is safe to release unchanged depends on k-anonymity at the extract, which is not built.
+
 ## 2026-12-13 - A total cannot give away a suppressed count (RD-4)
 
 - **Added:** `aggregates::show_parts` in the domain crate shows a total beside its parts. A small part is suppressed as before. While the suppressed parts together count fewer than the threshold, the smallest part still shown is suppressed too, with its own reason. When nothing is left to hide, the total is suppressed instead. So subtracting the shown parts from the total never isolates one small count. A true zero stays shown.

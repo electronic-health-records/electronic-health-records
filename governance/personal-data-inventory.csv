@@ -1,737 +1,737 @@
-table,column,category,purpose,retention_class
-allergy_assertion_current,patient_id,identifier,Links a record to the patient,record
-allergy_assertion_current,version,none,Version counter,record
-allergy_assertion_current,recorded_at,none,When the version was written,record
-allergy_assertion_current,author,staff-identifier,Who wrote the version,record
-allergy_assertion_current,reason,free-text,Why the version was written as typed,record
-allergy_assertion_current,kind,none,Kind of record,record
-allergy_assertion_versions,patient_id,identifier,Links a record to the patient,record
-allergy_assertion_versions,version,none,Version counter,record
-allergy_assertion_versions,recorded_at,none,When the version was written,record
-allergy_assertion_versions,author,staff-identifier,Who wrote the version,record
-allergy_assertion_versions,reason,free-text,Why the version was written as typed,record
-allergy_assertion_versions,kind,none,Kind of record,record
-allergy_current,allergy_id,none,Random record id,record
-allergy_current,version,none,Version counter,record
-allergy_current,patient_id,identifier,Links a record to the patient,record
-allergy_current,recorded_at,none,When the version was written,record
-allergy_current,author,staff-identifier,Who wrote the version,record
-allergy_current,reason,free-text,Why the version was written as typed,record
-allergy_current,status,none,State of the record,record
-allergy_current,body,health,The allergy as recorded,record
-allergy_versions,allergy_id,none,Random record id,record
-allergy_versions,version,none,Version counter,record
-allergy_versions,patient_id,identifier,Links a record to the patient,record
-allergy_versions,recorded_at,none,When the version was written,record
-allergy_versions,author,staff-identifier,Who wrote the version,record
-allergy_versions,reason,free-text,Why the version was written as typed,record
-allergy_versions,status,none,State of the record,record
-allergy_versions,body,health,The allergy as recorded,record
-amendment_current,amendment_id,none,Random record id,record
-amendment_current,version,none,Version counter,record
-amendment_current,patient_id,identifier,Links a record to the patient,record
-amendment_current,recorded_at,none,When the version was written,record
-amendment_current,author,staff-identifier,Who wrote the version,record
-amendment_current,state,none,State of the request,record
-amendment_current,target_kind,none,Kind of record a request is about,record
-amendment_current,target_id,none,Id of the record a request is about,record
-amendment_current,event,none,Step of the request,record
-amendment_current,body,health,The patient request to correct a record ; in the patient own words,record
-amendment_versions,amendment_id,none,Random record id,record
-amendment_versions,version,none,Version counter,record
-amendment_versions,patient_id,identifier,Links a record to the patient,record
-amendment_versions,recorded_at,none,When the version was written,record
-amendment_versions,author,staff-identifier,Who wrote the version,record
-amendment_versions,state,none,State of the request,record
-amendment_versions,target_kind,none,Kind of record a request is about,record
-amendment_versions,target_id,none,Id of the record a request is about,record
-amendment_versions,event,none,Step of the request,record
-amendment_versions,body,health,The patient request to correct a record ; in the patient own words,record
-audit_events,id,none,Random record id,audit
-audit_events,recorded_at,none,When the version was written,audit
-audit_events,action,none,Audited action,audit
-audit_events,outcome,none,Outcome code,audit
-audit_events,agent,staff-identifier,Who or what acted,audit
-audit_events,patient_ref,identifier,Patient the action was about,audit
-audit_events,resource_ref,none,Resource the action was about,audit
-audit_events,purpose_of_use,none,Purpose of use declared,audit
-audit_events,break_glass,none,Whether emergency access applied,audit
-audit_events,network_address,staff-trace,Address the request came from (the browser's when TRUSTED_PROXIES lists the UI's server; else the nearest caller's),audit
-audit_events,detail,free-text,Structured detail of the audit row; it holds no values by design but is classified cautiously,audit
-audit_events,prev_digest,none,Hash chain,audit
-audit_events,digest,none,Hash chain,audit
-axa_idempotency,caller,staff-identifier,Whose key it is; keys are per token subject,transient
-axa_idempotency,key,none,The client's random retry key,transient
-axa_idempotency,fingerprint,health,A SHA-256 of the request's method; path; query and body so a changed request under the key is refused; derived from patient data,transient
-axa_idempotency,claim,none,Which run holds the key,transient
-axa_idempotency,state,none,Running; done; or ran with its answer not kept,transient
-axa_idempotency,status,none,The HTTP status of the kept answer,transient
-axa_idempotency,headers,none,The kept answer's content type and location headers,transient
-axa_idempotency,body,health,The answer as first sent; patient data for a create,transient
-axa_idempotency,lease_until,none,Until when a running request holds the key; the key's whole life here,transient
-axa_idempotency,expires_at,none,When the key and its answer stop being replayed; 24 hours after use,transient
-axa_idempotency,created_at,none,When the key was first used,transient
-break_glass_grants,grant_id,none,Random record id,audit
-break_glass_grants,patient_id,identifier,Links a record to the patient,audit
-break_glass_grants,subject,staff-identifier,The clinician given emergency access,audit
-break_glass_grants,reason,free-text,Why the version was written as typed,audit
-break_glass_grants,granted_at,none,When emergency access began,audit
-break_glass_grants,expires_at,none,When emergency access ends,audit
-break_glass_reviews,grant_id,none,Random record id,audit
-break_glass_reviews,reviewed_at,none,When the review was written,audit
-break_glass_reviews,reviewed_by,staff-identifier,Who reviewed the emergency access,audit
-break_glass_reviews,outcome,none,Outcome code,audit
-break_glass_reviews,note,free-text,Reviewer note as typed,audit
-consent_current,consent_id,none,Random record id,record
-consent_current,version,none,Version counter,record
-consent_current,patient_id,identifier,Links a record to the patient,record
-consent_current,recorded_at,none,When the version was written,record
-consent_current,author,staff-identifier,Who wrote the version,record
-consent_current,reason,free-text,Why the version was written as typed,record
-consent_current,status,none,State of the record,record
-consent_current,body,preference,The consent decision,record
-consent_versions,consent_id,none,Random record id,record
-consent_versions,version,none,Version counter,record
-consent_versions,patient_id,identifier,Links a record to the patient,record
-consent_versions,recorded_at,none,When the version was written,record
-consent_versions,author,staff-identifier,Who wrote the version,record
-consent_versions,reason,free-text,Why the version was written as typed,record
-consent_versions,status,none,State of the record,record
-consent_versions,body,preference,The consent decision,record
-adjustment_current,adjustment_id,none,Random record id,record
-adjustment_current,version,none,Version counter,record
-adjustment_current,patient_id,identifier,Links a record to the patient,record
-adjustment_current,recorded_at,none,When the version was written,record
-adjustment_current,author,staff-identifier,Who wrote the version,record
-adjustment_current,status,none,Whether the adjustment still applies,record
-adjustment_current,body,health,What a person needs ; its note and review date and reason,record
-adjustment_versions,adjustment_id,none,Random record id,record
-adjustment_versions,version,none,Version counter,record
-adjustment_versions,patient_id,identifier,Links a record to the patient,record
-adjustment_versions,recorded_at,none,When the version was written,record
-adjustment_versions,author,staff-identifier,Who wrote the version,record
-adjustment_versions,status,none,Whether the adjustment still applies,record
-adjustment_versions,body,health,What a person needs ; its note and review date and reason,record
-death_assertion_current,assertion_id,none,Random record id,record
-death_assertion_current,version,none,Version counter,record
-death_assertion_current,patient_id,identifier,Links a record to the patient,record
-death_assertion_current,recorded_at,none,When the version was written,record
-death_assertion_current,author,staff-identifier,Who or what wrote the version,record
-death_assertion_current,status,health,Whether a death is reported or confirmed,record
-death_assertion_current,body,health,The report of a death ; its source and date and reason,record
-death_assertion_versions,assertion_id,none,Random record id,record
-death_assertion_versions,version,none,Version counter,record
-death_assertion_versions,patient_id,identifier,Links a record to the patient,record
-death_assertion_versions,recorded_at,none,When the version was written,record
-death_assertion_versions,author,staff-identifier,Who or what wrote the version,record
-death_assertion_versions,status,health,Whether a death is reported or confirmed,record
-death_assertion_versions,body,health,The report of a death ; its source and date and reason,record
-feed_refusal_resolutions,refusal_id,none,Random record id,feed
-feed_refusal_resolutions,resolved_at,none,When the refusal was resolved,feed
-feed_refusal_resolutions,resolved_by,staff-identifier,Who resolved the refusal,feed
-feed_refusal_resolutions,outcome,none,Outcome code,feed
-feed_refusal_resolutions,reason,free-text,Why the version was written as typed,feed
-feed_refusals,refusal_id,none,Random record id,feed
-feed_refusals,received_at,none,When the message arrived,feed
-feed_refusals,agent,staff-identifier,Who or what acted,feed
-feed_refusals,peer,staff-trace,Address of the sending system,feed
-feed_refusals,event,none,Step of the request,feed
-feed_alarm_states,seq,none,Order of the stored states,feed
-feed_alarm_states,agent,staff-identifier,The HL7 feed's configured audit agent,feed
-feed_alarm_states,state,none,The feed's health state (IH-8),feed
-feed_alarm_states,reasons,none,Fixed words saying why; never message content,feed
-feed_alarm_states,recorded_at,none,When the state began,feed
-feed_message_times,agent,staff-identifier,The HL7 feed's configured audit agent,feed
-feed_message_times,patient_id,identifier,The patient a feed message was applied to,feed
-feed_message_times,message_time,none,When the sender says the event happened (EVN-2 or MSH-7) so a late message never undoes a newer one (IH-5),feed
-feed_message_times,control_id,none,The keyed fingerprint of the feed and the message control id (IH-3),feed
-feed_message_times,recorded_at,none,When the row was written,feed
-feed_refusals,control_id,none,A keyed fingerprint of the feed and the HL7 control id (MSH-10) since some senders build it from a patient number (IH-3); rows before 2026-11-17 hold the plain id,feed
-feed_refusals,kind,none,Kind of record,feed
-feed_refusals,reasons,none,Why the message was refused,feed
-feed_refusals,message,health,The raw HL7 message as received,feed
-hazard_current,hazard_id,none,Random hazard id,record
-hazard_current,version,none,Version counter,record
-hazard_current,recorded_at,none,When the version was written,record
-hazard_current,author,staff-identifier,Who wrote the version,record
-hazard_current,state,none,State of the hazard,record
-hazard_current,event,free-text,Step of the hazard ; controls and reasons are free text and must hold no patient data,record
-hazard_current,body,free-text,The hazard ; title and controls and evidence references and the note are free text and must hold no patient data,record
-hazard_versions,hazard_id,none,Random hazard id,record
-hazard_versions,version,none,Version counter,record
-hazard_versions,recorded_at,none,When the version was written,record
-hazard_versions,author,staff-identifier,Who wrote the version,record
-hazard_versions,state,none,State of the hazard,record
-hazard_versions,event,free-text,Step of the hazard ; controls and reasons are free text and must hold no patient data,record
-hazard_versions,body,free-text,The hazard ; title and controls and evidence references and the note are free text and must hold no patient data,record
-observation_current,observation_id,none,Random record id,record
-observation_current,version,none,Version counter,record
-observation_current,patient_id,identifier,Links a record to the patient,record
-observation_current,recorded_at,none,When the version was written,record
-observation_current,author,staff-identifier,Who wrote the version,record
-observation_current,reason,free-text,Why the version was written as typed,record
-observation_current,status,none,State of the record,record
-observation_current,effective_at,health,When the measurement was taken,record
-observation_current,site_zone,none,Time zone of the site,record
-observation_current,body,health,The vital sign as recorded,record
-observation_versions,observation_id,none,Random record id,record
-observation_versions,version,none,Version counter,record
-observation_versions,patient_id,identifier,Links a record to the patient,record
-observation_versions,recorded_at,none,When the version was written,record
-observation_versions,author,staff-identifier,Who wrote the version,record
-observation_versions,reason,free-text,Why the version was written as typed,record
-observation_versions,status,none,State of the record,record
-observation_versions,effective_at,health,When the measurement was taken,record
-observation_versions,site_zone,none,Time zone of the site,record
-observation_versions,body,health,The vital sign as recorded,record
-patient_current,patient_id,identifier,Links a record to the patient,record
-patient_current,version,none,Version counter,record
-patient_current,recorded_at,none,When the version was written,record
-patient_current,author,staff-identifier,Who wrote the version,record
-patient_current,reason,free-text,Why the version was written as typed,record
-patient_current,body,identifier,The patient identity record: names ; birth date ; sex ; identifiers ; addresses ; telecom,record
-patient_current,drill,none,Marks a drill record,record
-patient_link_current,link_id,none,Random record id,record
-patient_link_current,version,none,Version counter,record
-patient_link_current,recorded_at,none,When the version was written,record
-patient_link_current,author,staff-identifier,Who wrote the version,record
-patient_link_current,reason,free-text,Why the version was written as typed,record
-patient_link_current,source_patient_id,identifier,The patient a link leaves,record
-patient_link_current,target_patient_id,identifier,The patient a link points to,record
-patient_link_current,status,none,State of the record,record
-patient_link_current,match_score,none,Matcher score for the link,record
-patient_link_current,match_decision,none,Matcher decision for the link,record
-patient_link_versions,link_id,none,Random record id,record
-patient_link_versions,version,none,Version counter,record
-patient_link_versions,recorded_at,none,When the version was written,record
-patient_link_versions,author,staff-identifier,Who wrote the version,record
-patient_link_versions,reason,free-text,Why the version was written as typed,record
-patient_link_versions,source_patient_id,identifier,The patient a link leaves,record
-patient_link_versions,target_patient_id,identifier,The patient a link points to,record
-patient_link_versions,status,none,State of the record,record
-patient_link_versions,match_score,none,Matcher score for the link,record
-patient_link_versions,match_decision,none,Matcher decision for the link,record
-patient_photo_current,patient_id,identifier,Links a record to the patient,record
-patient_photo_current,version,none,Version counter,record
-patient_photo_current,recorded_at,none,When the version was written,record
-patient_photo_current,author,staff-identifier,Who wrote the version,record
-patient_photo_current,reason,free-text,Why the version was written as typed,record
-patient_photo_current,content_type,none,Image type,record
-patient_photo_current,bytes,biometric,The patient photo,record
-patient_photo_current,sha256,none,Digest of the photo,record
-patient_photos,patient_id,identifier,Links a record to the patient,record
-patient_photos,version,none,Version counter,record
-patient_photos,recorded_at,none,When the version was written,record
-patient_photos,author,staff-identifier,Who wrote the version,record
-patient_photos,reason,free-text,Why the version was written as typed,record
-patient_photos,content_type,none,Image type,record
-patient_photos,bytes,biometric,The patient photo,record
-patient_photos,sha256,none,Digest of the photo,record
-patient_versions,patient_id,identifier,Links a record to the patient,record
-patient_versions,version,none,Version counter,record
-patient_versions,recorded_at,none,When the version was written,record
-patient_versions,author,staff-identifier,Who wrote the version,record
-patient_versions,reason,free-text,Why the version was written as typed,record
-patient_versions,body,identifier,The patient identity record: names ; birth date ; sex ; identifiers ; addresses ; telecom,record
-patient_versions,drill,none,Marks a drill record,record
-relationship_current,relationship_id,none,Random record id,record
-relationship_current,version,none,Version counter,record
-relationship_current,patient_id,identifier,Links a record to the patient,record
-relationship_current,subject,identifier,The person given the relationship,record
-relationship_current,kind,none,Kind of record,record
-relationship_current,status,none,State of the record,record
-relationship_current,recorded_at,none,When the version was written,record
-relationship_current,author,staff-identifier,Who wrote the version,record
-relationship_current,reason,free-text,Why the version was written as typed,record
-relationship_current,body,identifier,The care or proxy relationship,record
-relationship_versions,relationship_id,none,Random record id,record
-relationship_versions,version,none,Version counter,record
-relationship_versions,patient_id,identifier,Links a record to the patient,record
-relationship_versions,subject,identifier,The person given the relationship,record
-relationship_versions,kind,none,Kind of record,record
-relationship_versions,status,none,State of the record,record
-relationship_versions,recorded_at,none,When the version was written,record
-relationship_versions,author,staff-identifier,Who wrote the version,record
-relationship_versions,reason,free-text,Why the version was written as typed,record
-relationship_versions,body,identifier,The care or proxy relationship,record
-outbox_events,id,none,Random event id; a sink uses it to recognise a repeat,feed
-outbox_events,created_at,none,When the event was written,feed
-outbox_events,kind,none,What happened as the recipient knows it,feed
-outbox_events,recipient,none,Name of the registered sink,feed
-outbox_events,recipient_roles,none,Roles the recipient acts under,feed
-outbox_events,purpose,none,Purpose of use the recipient acts under,feed
-outbox_events,resource,none,Kind of record the event discloses,feed
-outbox_events,patient_id,identifier,The patient concerned,feed
-outbox_events,payload,health,What is sent to the recipient ; patient data when a patient is named,feed
-outbox_attempts,id,none,Attempt counter,feed
-outbox_attempts,event_id,none,The event attempted,feed
-outbox_attempts,attempted_at,none,When the attempt was made,feed
-outbox_attempts,outcome,none,Delivered or refused or failed,feed
-outbox_attempts,reason,none,Stable reason code or the sink's error text ; names no clinical content,feed
-axa_outbox_events,id,none,Row number; rises with each event for a patient,feed
-axa_outbox_events,event_id,none,Random event id; a sink uses it to recognise a repeat,feed
-axa_outbox_events,topic,none,Name of the registered sink,feed
-axa_outbox_events,kind,none,What happened as the recipient knows it,feed
-axa_outbox_events,key,identifier,The patient concerned; the event id when there is none,feed
-axa_outbox_events,fingerprint,health,A SHA-256 of the event and its payload so a changed row is never sent; derived from patient data,feed
-axa_outbox_events,created_at,none,When the event was written,feed
-axa_outbox_events,tenant,none,The tenant an event is for (axa 0.14); always empty: this service names no tenant (SE-5 not built),feed
-axa_outbox_payloads,event_id,none,The event,feed
-axa_outbox_payloads,payload,health,The recipient's roles and purpose; the kind of record; the patient; and what is sent ; patient data when a patient is named,feed
-axa_outbox_payloads,sealed,health,The payload encrypted; unused while sealing is off,feed
-axa_outbox_attempts,id,none,Attempt counter,feed
-axa_outbox_attempts,event_id,none,The event attempted,feed
-axa_outbox_attempts,outcome,none,Claimed or delivered or refused or rejected or failed or lost or abandoned or returned or released or erased or imported,feed
-axa_outbox_attempts,relay,none,Random id of the relay process that wrote it,feed
-axa_outbox_attempts,claim,none,Random id of the claim it ends,feed
-axa_outbox_attempts,reason,none,A short code of at most 200 characters ; never free error text,feed
-axa_outbox_attempts,by,staff-identifier,Who released or erased the event,feed
-axa_outbox_attempts,retry_at,none,When a retry is due,feed
-axa_outbox_attempts,at,none,When the attempt was made,feed
-axa_outbox_owed,event_id,none,An event still owed,transient
-axa_outbox_owed,id,none,The event's row number,transient
-axa_outbox_owed,topic,none,Name of the registered sink,transient
-axa_outbox_owed,key,identifier,The patient concerned; the event id when there is none,transient
-axa_outbox_owed,state,none,Pending or claimed or failed,transient
-axa_outbox_owed,claim,none,The claim holding it,transient
-axa_outbox_owed,charges,none,Attempts charged so far,transient
-axa_outbox_owed,reason,none,The latest reason code,transient
-axa_outbox_owed,retry_at,none,When it may be tried again,transient
-axa_outbox_owed,held_since,none,When a hold began,transient
-axa_outbox_owed,recheck_at,none,When a hold is decided again,transient
-axa_outbox_owed,tenant,none,The owed event's tenant; always empty here,transient
-axa_outbox_owed,sending_since,none,When publishing a claimed event began,transient
-axa_outbox_leases,claim,none,A live claim,transient
-axa_outbox_leases,relay,none,The relay holding it,transient
-axa_outbox_leases,heard_at,none,When the relay last reported in,transient
-audit_archive_anchors,partition,none,Name of an archived audit partition,audit
-audit_archive_anchors,first_id,none,First audit row id in the partition,audit
-audit_archive_anchors,last_id,none,Last audit row id in the partition,audit
-audit_archive_anchors,row_count,none,Rows in the partition when archived,audit
-audit_archive_anchors,first_prev_digest,none,Hash chain link into the partition,audit
-audit_archive_anchors,last_digest,none,Hash chain link out of the partition,audit
-audit_archive_anchors,archived_at,none,When the partition was archived,audit
-audit_events_all,id,none,Random record id,audit
-audit_events_all,recorded_at,none,When the version was written,audit
-audit_events_all,action,none,Audited action,audit
-audit_events_all,outcome,none,Outcome code,audit
-audit_events_all,agent,staff-identifier,Who or what acted,audit
-audit_events_all,patient_ref,identifier,Patient the action was about,audit
-audit_events_all,resource_ref,none,Resource the action was about,audit
-audit_events_all,purpose_of_use,none,Purpose of use declared,audit
-audit_events_all,break_glass,none,Whether emergency access applied,audit
-audit_events_all,network_address,staff-trace,Address the request came from (the browser's when TRUSTED_PROXIES lists the UI's server; else the nearest caller's),audit
-audit_events_all,detail,free-text,Structured detail of the audit row; it holds no values by design but is classified cautiously,audit
-audit_events_all,prev_digest,none,Hash chain,audit
-audit_events_all,digest,none,Hash chain,audit
-referral_versions,referral_id,none,Random referral id; carried by every later message so an outcome can be matched,record
-referral_versions,version,none,1 for the request; each step is the next version,record
-referral_versions,patient_id,identifier,The patient referred,record
-referral_versions,recorded_at,none,When this step was written,record
-referral_versions,author,staff-identifier,Who wrote this step (the token subject),record
-referral_versions,state,health,Where the referral is; that a patient was referred and how far it got is health information,record
-referral_versions,event,free-text,What happened in this step: the event and who and when and the sender's note,record
-referral_versions,body,health,The request: recipient and reason and question and priority and external identifiers,record
-referral_current,referral_id,none,Random referral id,record
-referral_current,version,none,Version counter,record
-referral_current,patient_id,identifier,Links the referral to the patient,record
-referral_current,recorded_at,none,When the latest step was written,record
-referral_current,author,staff-identifier,Who wrote the latest step,record
-referral_current,state,health,Where the referral is,record
-referral_current,event,free-text,What happened in the latest step,record
-referral_current,body,health,The request,record
-referral_unmatched,unmatched_id,none,Random record id,record
-referral_unmatched,received_at,none,When the message arrived,record
-referral_unmatched,agent,staff-identifier,The sending system that delivered the message,record
-referral_unmatched,kind,none,Why it did not match (no id; unknown id; refused by the state table),record
-referral_unmatched,referral_ref,free-text,The referral id as the sender wrote it; may be mistyped or free text,record
-referral_unmatched,event,none,The event word as received,record
-referral_unmatched,reasons,none,Why the message did not match; names no patient data,record
-referral_unmatched,note,free-text,The sender's note as received,record
-referral_unmatched,message,health,The inbound message as received; it may carry a result or a decision,record
-referral_unmatched_clearances,unmatched_id,none,Which entry was cleared,record
-referral_unmatched_clearances,cleared_at,none,When it was cleared,record
-referral_unmatched_clearances,cleared_by,staff-identifier,Who cleared it,record
-referral_unmatched_clearances,how,none,Matched by hand or dismissed,record
-referral_unmatched_clearances,referral_id,none,The referral it was matched to; a random id,record
-referral_unmatched_clearances,reason,free-text,Why it was cleared as typed by the person,record
-referral_acknowledgements,referral_id,none,Which referral was acknowledged; a random id,record
-referral_acknowledgements,version,none,Which version of the referral the sender has seen,record
-referral_acknowledgements,acknowledged_at,none,When the sender said they had seen it,record
-referral_acknowledgements,acknowledged_by,staff-identifier,The sender who acknowledged it,record
-result_versions,result_id,none,Random record id,record
-result_versions,version,none,Version counter,record
-result_versions,patient_id,identifier,Links a record to the patient,record
-result_versions,recorded_at,none,When the version was filed,record
-result_versions,author,staff-identifier,Who filed the version,record
-result_versions,status,none,Where the result stands (preliminary to entered in error),record
-result_versions,reason,free-text,Why the result changed as typed,record
-result_versions,body,health,The result as the reporting service sent it,record
-result_current,result_id,none,Random record id,record
-result_current,version,none,Version counter,record
-result_current,patient_id,identifier,Links a record to the patient,record
-result_current,recorded_at,none,When the version was filed,record
-result_current,author,staff-identifier,Who filed the version,record
-result_current,status,none,Where the result stands (preliminary to entered in error),record
-result_current,reason,free-text,Why the result changed as typed,record
-result_current,body,health,The result as the reporting service sent it,record
-result_signoffs,signoff_id,none,Random record id,record
-result_signoffs,result_id,none,The result that was signed off,record
-result_signoffs,result_version,none,The version that was signed off,record
-result_signoffs,patient_id,identifier,Links a sign-off to the patient,record
-result_signoffs,recorded_at,none,When it was signed off,record
-result_signoffs,signed_by,staff-identifier,Who signed it off,record
-assessment_versions,assessment_id,none,Random record id,record
-assessment_versions,version,none,Version counter,record
-assessment_versions,patient_id,identifier,Links a record to the patient,record
-assessment_versions,recorded_at,none,When the assessment was recorded,record
-assessment_versions,author,staff-identifier,Who recorded it,record
-assessment_versions,form_id,none,The form it was made under,record
-assessment_versions,form_version,none,The form version it was made under,record
-assessment_versions,body,health,The answers and any reasons for no answer,record
-assessment_current,assessment_id,none,Random record id,record
-assessment_current,version,none,Version counter,record
-assessment_current,patient_id,identifier,Links a record to the patient,record
-assessment_current,recorded_at,none,When the assessment was recorded,record
-assessment_current,author,staff-identifier,Who recorded it,record
-assessment_current,form_id,none,The form it was made under,record
-assessment_current,form_version,none,The form version it was made under,record
-assessment_current,body,health,The answers and any reasons for no answer,record
-referral_suspicion_versions,referral_id,none,The referral the suspicion belongs to,record
-referral_suspicion_versions,version,none,Version counter,record
-referral_suspicion_versions,patient_id,identifier,Links a record to the patient,record
-referral_suspicion_versions,recorded_at,none,When the version was recorded,record
-referral_suspicion_versions,author,staff-identifier,Who recorded it,record
-referral_suspicion_versions,reason,health,Why the suspicion was amended,record
-referral_suspicion_versions,pathway_id,health,The pathway it was made under which names the suspected condition,record
-referral_suspicion_versions,pathway_version,none,The pathway version,record
-referral_suspicion_versions,body,health,The suspected condition and its grounds and point of suspicion and what the patient was told and any factors or agreement,record
-referral_suspicion_current,referral_id,none,The referral the suspicion belongs to,record
-referral_suspicion_current,version,none,Version counter,record
-referral_suspicion_current,patient_id,identifier,Links a record to the patient,record
-referral_suspicion_current,recorded_at,none,When the version was recorded,record
-referral_suspicion_current,author,staff-identifier,Who recorded it,record
-referral_suspicion_current,reason,health,Why the suspicion was amended,record
-referral_suspicion_current,pathway_id,health,The pathway it was made under which names the suspected condition,record
-referral_suspicion_current,pathway_version,none,The pathway version,record
-referral_suspicion_current,body,health,The suspected condition and its grounds and point of suspicion and what the patient was told and any factors or agreement,record
-referral_suspicion_versions,carried_from,none,The redirected referral the suspicion was carried from,record
-referral_suspicion_current,carried_from,none,The redirected referral the suspicion was carried from,record
-referral_suspicion_outcomes,referral_id,none,The referral whose suspicion ended,record
-referral_suspicion_outcomes,suspicion_version,none,The suspicion version it ended,record
-referral_suspicion_outcomes,patient_id,identifier,Links a record to the patient,record
-referral_suspicion_outcomes,recorded_at,none,When the outcome was recorded,record
-referral_suspicion_outcomes,author,staff-identifier,Who recorded it,record
-referral_suspicion_outcomes,kind,health,Confirmed or ruled out or withdrawn,record
-referral_suspicion_outcomes,body,health,The diagnosis or who ruled it out and on what or why it was withdrawn,record
-watch_entry_versions,entry_id,none,Random record id,record
-watch_entry_versions,version,none,Version counter,record
-watch_entry_versions,owner,staff-identifier,Whose watch list the entry is on,record
-watch_entry_versions,patient_id,identifier,Links a record to the patient,record
-watch_entry_versions,recorded_at,none,When the version was recorded,record
-watch_entry_versions,author,staff-identifier,Who wrote it,record
-watch_entry_versions,status,none,Active or ended,record
-watch_entry_versions,body,health,Why the patient is on the list and its last day and why it was ended,record
-watch_entry_current,entry_id,none,Random record id,record
-watch_entry_current,version,none,Version counter,record
-watch_entry_current,owner,staff-identifier,Whose watch list the entry is on,record
-watch_entry_current,patient_id,identifier,Links a record to the patient,record
-watch_entry_current,recorded_at,none,When the version was recorded,record
-watch_entry_current,author,staff-identifier,Who wrote it,record
-watch_entry_current,status,none,Active or ended,record
-watch_entry_current,body,health,Why the patient is on the list and its last day and why it was ended,record
-referral_suspicion_outcomes,seq,none,The outcome's number among the suspicion's outcomes,record
-referral_suspicion_outcome_errors,referral_id,none,The referral whose suspicion's outcome was entered in error,record
-referral_suspicion_outcome_errors,seq,none,Which outcome,record
-referral_suspicion_outcome_errors,patient_id,identifier,Links a record to the patient,record
-referral_suspicion_outcome_errors,recorded_at,none,When it was marked,record
-referral_suspicion_outcome_errors,author,staff-identifier,Who marked it,record
-referral_suspicion_outcome_errors,reason,health,Why the outcome was entered in error,record
-referral_suspicion_outcome_current,referral_id,none,The referral whose suspicion ended,record
-referral_suspicion_outcome_current,seq,none,The outcome's number,record
-referral_suspicion_outcome_current,suspicion_version,none,The suspicion version it ended,record
-referral_suspicion_outcome_current,patient_id,identifier,Links a record to the patient,record
-referral_suspicion_outcome_current,recorded_at,none,When the outcome was recorded,record
-referral_suspicion_outcome_current,author,staff-identifier,Who recorded it,record
-referral_suspicion_outcome_current,kind,health,Confirmed or ruled out or withdrawn,record
-referral_suspicion_outcome_current,body,health,The diagnosis or who ruled it out and on what or why it was withdrawn,record
-task_versions,task_id,none,Random record id,record
-task_versions,version,none,Version counter,record
-task_versions,patient_id,identifier,Links a record to the patient,record
-task_versions,rule_id,none,The rule that made the task,record
-task_versions,rule_version,none,The version of that rule,record
-task_versions,team,none,The role whose task it is,record
-task_versions,recorded_at,none,When the version was recorded,record
-task_versions,author,staff-identifier,Who or which rule wrote it,record
-task_versions,status,none,Open or done or cancelled,record
-task_versions,due_on,none,The day the task is due,record
-task_versions,body,health,What to do and its reminders and the record it came from and why it closed,record
-task_current,task_id,none,Random record id,record
-task_current,version,none,Version counter,record
-task_current,patient_id,identifier,Links a record to the patient,record
-task_current,rule_id,none,The rule that made the task,record
-task_current,rule_version,none,The version of that rule,record
-task_current,team,none,The role whose task it is,record
-task_current,recorded_at,none,When the version was recorded,record
-task_current,author,staff-identifier,Who or which rule wrote it,record
-task_current,status,none,Open or done or cancelled,record
-task_current,due_on,none,The day the task is due,record
-task_current,body,health,What to do and its reminders and the record it came from and why it closed,record
-task_reminder_decisions,task_id,none,The task reminded about,record
-task_reminder_decisions,remind_on,none,The day the reminder was for,record
-task_reminder_decisions,decision,none,Sent or skipped,record
-task_reminder_decisions,reason,none,Why a reminder was skipped,record
-task_reminder_decisions,recorded_at,none,When it was decided,record
-task_reminder_runs,ran_on,none,The site day the reminder sender ran,record
-task_reminder_runs,recorded_at,none,When it ran,record
-api_tokens,token_id,none,Random token id (not secret),record
-api_tokens,name,none,The token's name and audit agent,record
-api_tokens,hash,none,SHA-256 hash of the token's secret (never the token),record
-api_tokens,scopes,none,What the token may do,record
-api_tokens,expires_at,none,When the token stops working,record
-api_tokens,created_by,staff-identifier,Who issued the token,record
-api_tokens,created_at,none,When the token was issued,record
-api_token_versions,token_id,none,Random token id (not secret),record
-api_token_versions,version,none,Version counter,record
-api_token_versions,description,free-text,What the token is for,record
-api_token_versions,revoked,none,Whether the token was revoked,record
-api_token_versions,reason,free-text,Why the token was revoked,record
-api_token_versions,author,staff-identifier,Who wrote this version,record
-api_token_versions,recorded_at,none,When the version was written,record
-api_token_current,token_id,none,Random token id (not secret),record
-api_token_current,name,none,The token's name and audit agent,record
-api_token_current,hash,none,SHA-256 hash of the token's secret (never the token),record
-api_token_current,scopes,none,What the token may do,record
-api_token_current,expires_at,none,When the token stops working,record
-api_token_current,created_by,staff-identifier,Who issued the token,record
-api_token_current,created_at,none,When the token was issued,record
-api_token_current,version,none,Version counter,record
-api_token_current,description,free-text,What the token is for,record
-api_token_current,revoked,none,Whether the token was revoked,record
-api_token_current,reason,free-text,Why the token was revoked,record
-api_token_current,author,staff-identifier,Who wrote this version,record
-api_token_current,recorded_at,none,When the version was written,record
-api_token_uses,token_id,none,Random token id (not secret),transient
-api_token_uses,last_used_at,none,When the token was last used,transient
-problem_versions,problem_id,none,Random record id,record
-problem_versions,version,none,Version counter,record
-problem_versions,patient_id,identifier,Links a record to the patient,record
-problem_versions,recorded_at,none,When the version was written,record
-problem_versions,author,staff-identifier,Who wrote the version,record
-problem_versions,reason,free-text,Why the version was written as typed,record
-problem_versions,status,none,State of the record,record
-problem_versions,body,health,The problem as recorded,record
-problem_current,problem_id,none,Random record id,record
-problem_current,version,none,Version counter,record
-problem_current,patient_id,identifier,Links a record to the patient,record
-problem_current,recorded_at,none,When the version was written,record
-problem_current,author,staff-identifier,Who wrote the version,record
-problem_current,reason,free-text,Why the version was written as typed,record
-problem_current,status,none,State of the record,record
-problem_current,body,health,The problem as recorded,record
-relative_history_versions,entry_id,none,Random record id,record
-relative_history_versions,version,none,Version counter,record
-relative_history_versions,patient_id,identifier,Links a record to the patient,record
-relative_history_versions,recorded_at,none,When the version was written,record
-relative_history_versions,author,staff-identifier,Who wrote the version,record
-relative_history_versions,reason,free-text,Why the version was written as typed,record
-relative_history_versions,status,none,State of the record,record
-relative_history_versions,body,health,A finding about a relative as recorded; a relative is never named,record
-relative_history_current,entry_id,none,Random record id,record
-relative_history_current,version,none,Version counter,record
-relative_history_current,patient_id,identifier,Links a record to the patient,record
-relative_history_current,recorded_at,none,When the version was written,record
-relative_history_current,author,staff-identifier,Who wrote the version,record
-relative_history_current,reason,free-text,Why the version was written as typed,record
-relative_history_current,status,none,State of the record,record
-relative_history_current,body,health,A finding about a relative as recorded; a relative is never named,record
-typing_versions,typing_id,none,Random record id,record
-typing_versions,version,none,Version counter,record
-typing_versions,patient_id,identifier,Links a record to the patient,record
-typing_versions,recorded_at,none,When the version was written,record
-typing_versions,author,staff-identifier,Who wrote the version,record
-typing_versions,reason,free-text,Why the version was written as typed,record
-typing_versions,status,none,State of the record,record
-typing_versions,body,health,A laboratory report of a blood group or HLA type or antibody as recorded; genetic data,record
-entry_labels,kind,none,Which list the entry is on,record
-entry_labels,entry_id,none,Random record id,record
-entry_labels,seq,none,Counter,record
-entry_labels,patient_id,identifier,Links a label to the patient,record
-entry_labels,recorded_at,none,When the label was added or lifted,record
-entry_labels,act,none,Added or lifted,record
-entry_labels,label,health,A security label; it says what kind of thing the entry is (HIV or psychiatry or substance use),record
-entry_labels,author,staff-identifier,Who added or lifted it,record
-entry_labels,basis,health,On whose decision; custody says that the person was in custody,record
-entry_labels,reason,free-text,Why it was lifted as typed,record
-typing_current,typing_id,none,Random record id,record
-typing_current,version,none,Version counter,record
-typing_current,patient_id,identifier,Links a record to the patient,record
-typing_current,recorded_at,none,When the version was written,record
-typing_current,author,staff-identifier,Who wrote the version,record
-typing_current,reason,free-text,Why the version was written as typed,record
-typing_current,status,none,State of the record,record
-typing_current,body,health,A laboratory report of a blood group or HLA type or antibody as recorded; genetic data,record
-patient_versions,id_keys,identifier,Identifiers folded for lookup,record
-patient_versions,family_name_keys,identifier,Family names folded for lookup,record
-patient_versions,given_name_keys,identifier,Given names folded for lookup,record
-patient_current,id_keys,identifier,Identifiers folded for lookup,record
-patient_current,family_name_keys,identifier,Family names folded for lookup,record
-patient_current,given_name_keys,identifier,Given names folded for lookup,record
-treatment_refusal_versions,refusal_id,none,Random record id,record
-treatment_refusal_versions,version,none,Version counter,record
-treatment_refusal_versions,patient_id,identifier,Links a record to the patient,record
-treatment_refusal_versions,recorded_at,none,When the version was written,record
-treatment_refusal_versions,author,staff-identifier,Who wrote the version,record
-treatment_refusal_versions,reason,free-text,Why the version was written as typed,record
-treatment_refusal_versions,state,none,Where the refusal stands,record
-treatment_refusal_versions,kind,none,What kind of refusal it is,record
-treatment_refusal_versions,identity,none,Whether the person it is recorded on is certainly the person it is about,record
-treatment_refusal_versions,body,health,A refusal of treatment as recorded: what is refused and accepted and in what circumstances; who said it; a withdrawal that was heard,record
-treatment_refusal_current,refusal_id,none,Random record id,record
-treatment_refusal_current,version,none,Version counter,record
-treatment_refusal_current,patient_id,identifier,Links a record to the patient,record
-treatment_refusal_current,recorded_at,none,When the version was written,record
-treatment_refusal_current,author,staff-identifier,Who wrote the version,record
-treatment_refusal_current,reason,free-text,Why the version was written as typed,record
-treatment_refusal_current,state,none,Where the refusal stands,record
-treatment_refusal_current,kind,none,What kind of refusal it is,record
-treatment_refusal_current,identity,none,Whether the person it is recorded on is certainly the person it is about,record
-treatment_refusal_current,body,health,A refusal of treatment as recorded (the current version),record
-break_glass_grants,threat,health,What the opener said is at risk: a life or a limb or neither or not known,record
-break_glass_grants,time_to_harm,health,How soon the opener said harm would come,record
-break_glass_grants,can_be_asked,health,Whether the opener said the patient could be asked,record
-break_glass_grants,asked_and_said,free-text,What the patient said when asked as typed by the opener,record
-decision_ability_versions,judgement_id,none,Random record id,record
-decision_ability_versions,version,none,Version counter,record
-decision_ability_versions,patient_id,identifier,Links a record to the patient,record
-decision_ability_versions,recorded_at,none,When the version was written,record
-decision_ability_versions,author,staff-identifier,Who wrote the version,record
-decision_ability_versions,reason,free-text,Why it was marked entered in error as typed,record
-decision_ability_versions,state,none,Recorded or entered in error,record
-decision_ability_versions,decides,health,What the judge concluded about one decision,record
-decision_ability_versions,body,health,A judgement of whether the person could make one decision: how they communicated; the help given; the reasons; who judged,record
-decision_ability_current,judgement_id,none,Random record id,record
-decision_ability_current,version,none,Version counter,record
-decision_ability_current,patient_id,identifier,Links a record to the patient,record
-decision_ability_current,recorded_at,none,When the version was written,record
-decision_ability_current,author,staff-identifier,Who wrote the version,record
-decision_ability_current,reason,free-text,Why it was marked entered in error as typed,record
-decision_ability_current,state,none,Recorded or entered in error,record
-decision_ability_current,decides,health,What the judge concluded about one decision,record
-decision_ability_current,body,health,A judgement of whether the person could make one decision: how they communicated; the help given; the reasons; who judged,record
-asking_now_versions,record_id,none,Random record id,record
-asking_now_versions,version,none,Version counter,record
-asking_now_versions,patient_id,identifier,Links a record to the patient,record
-asking_now_versions,recorded_at,none,When the version was written,record
-asking_now_versions,author,staff-identifier,Who wrote the version,record
-asking_now_versions,reason,free-text,Why it was marked entered in error as typed,record
-asking_now_versions,state,none,Recorded or entered in error,record
-asking_now_versions,leaving_against_advice,health,Whether the person left or is leaving against advice,record
-asking_now_versions,body,health,What was offered and explained and how; what was refused and accepted; who was there; who asked,record
-asking_now_current,record_id,none,Random record id,record
-asking_now_current,version,none,Version counter,record
-asking_now_current,patient_id,identifier,Links a record to the patient,record
-asking_now_current,recorded_at,none,When the version was written,record
-asking_now_current,author,staff-identifier,Who wrote the version,record
-asking_now_current,reason,free-text,Why it was marked entered in error as typed,record
-asking_now_current,state,none,Recorded or entered in error,record
-asking_now_current,leaving_against_advice,health,Whether the person left or is leaving against advice,record
-asking_now_current,body,health,What was offered and explained and how; what was refused and accepted; who was there; who asked,record
-declined_refusal_versions,decline_id,none,Random record id,record
-declined_refusal_versions,version,none,Version counter,record
-declined_refusal_versions,patient_id,identifier,Links a record to the patient,record
-declined_refusal_versions,consent_id,none,The consent whose refusal was declined,record
-declined_refusal_versions,recorded_at,none,When the version was written,record
-declined_refusal_versions,author,staff-identifier,Who wrote the version,record
-declined_refusal_versions,reason,free-text,Why it was marked entered in error as typed,record
-declined_refusal_versions,state,none,Recorded or entered in error,record
-declined_refusal_versions,ground,preference,The ground on which a refusal of disclosure was declined,record
-declined_refusal_versions,pack_version,none,The version of the tenant's disclosure pack that allowed it,record
-declined_refusal_versions,body,preference,Who declined a refusal of disclosure and why; when and how the patient was told; how to complain,record
-declined_refusal_current,decline_id,none,Random record id,record
-declined_refusal_current,version,none,Version counter,record
-declined_refusal_current,patient_id,identifier,Links a record to the patient,record
-declined_refusal_current,consent_id,none,The consent whose refusal was declined,record
-declined_refusal_current,recorded_at,none,When the version was written,record
-declined_refusal_current,author,staff-identifier,Who wrote the version,record
-declined_refusal_current,reason,free-text,Why it was marked entered in error as typed,record
-declined_refusal_current,state,none,Recorded or entered in error,record
-declined_refusal_current,ground,preference,The ground on which a refusal of disclosure was declined,record
-declined_refusal_current,pack_version,none,The version of the tenant's disclosure pack that allowed it,record
-declined_refusal_current,body,preference,Who declined a refusal of disclosure and why; when and how the patient was told; how to complain,record
-speaker_versions,speaker_id,none,Random record id,record
-speaker_versions,version,none,Version counter,record
-speaker_versions,patient_id,identifier,Links a record to the patient,record
-speaker_versions,recorded_at,none,When the version was written,record
-speaker_versions,author,staff-identifier,Who wrote the version,record
-speaker_versions,reason,free-text,Why the version was written as typed,record
-speaker_versions,state,none,Stands or entered in error,record
-speaker_versions,role,none,What the person is to the patient: attorney or guardian or court or parent or relative or nobody,record
-speaker_versions,body,health,Who speaks for the patient: a name; what paper was seen and by whom; what it covers; their views on decisions,record
-speaker_current,speaker_id,none,Random record id,record
-speaker_current,version,none,Version counter,record
-speaker_current,patient_id,identifier,Links a record to the patient,record
-speaker_current,recorded_at,none,When the version was written,record
-speaker_current,author,staff-identifier,Who wrote the version,record
-speaker_current,reason,free-text,Why the version was written as typed,record
-speaker_current,state,none,Stands or entered in error,record
-speaker_current,role,none,What the person is to the patient: attorney or guardian or court or parent or relative or nobody,record
-speaker_current,body,health,Who speaks for the patient: a name; what paper was seen and by whom; what it covers; their views on decisions,record
-disclosure_versions,disclosure_id,none,Random record id,record
-disclosure_versions,version,none,Version counter,record
-disclosure_versions,patient_id,identifier,Links a record to the patient,record
-disclosure_versions,recorded_at,none,When the version was written,record
-disclosure_versions,author,staff-identifier,Who wrote the version,record
-disclosure_versions,reason,free-text,Why it was marked entered in error as typed,record
-disclosure_versions,state,none,Recorded or entered in error,record
-disclosure_versions,basis,preference,The basis on which information was disclosed outside,record
-disclosure_versions,told,preference,Whether the patient was told of a disclosure,record
-disclosure_versions,body,free-text,What was disclosed outside and to whom and why; who decided; whether the patient was told or why not,record
-disclosure_current,disclosure_id,none,Random record id,record
-disclosure_current,version,none,Version counter,record
-disclosure_current,patient_id,identifier,Links a record to the patient,record
-disclosure_current,recorded_at,none,When the version was written,record
-disclosure_current,author,staff-identifier,Who wrote the version,record
-disclosure_current,reason,free-text,Why it was marked entered in error as typed,record
-disclosure_current,state,none,Recorded or entered in error,record
-disclosure_current,basis,preference,The basis on which information was disclosed outside,record
-disclosure_current,told,preference,Whether the patient was told of a disclosure,record
-disclosure_current,body,free-text,What was disclosed outside and to whom and why; who decided; whether the patient was told or why not,record
-implant_versions,implant_id,none,Random record id,record
-implant_versions,version,none,Version counter,record
-implant_versions,patient_id,identifier,Links a record to the patient,record
-implant_versions,recorded_at,none,When the version was written,record
-implant_versions,author,staff-identifier,Who wrote the version,record
-implant_versions,reason,free-text,Why the version was written as typed,record
-implant_versions,state,none,Stands or entered in error,record
-implant_versions,mri,health,The MRI safety of an implanted device as recorded,record
-implant_versions,body,health,An implanted device: what it is and its UDI; where it is; when it went in and out; its MRI safety; where that is known from,record
-implant_current,implant_id,none,Random record id,record
-implant_current,version,none,Version counter,record
-implant_current,patient_id,identifier,Links a record to the patient,record
-implant_current,recorded_at,none,When the version was written,record
-implant_current,author,staff-identifier,Who wrote the version,record
-implant_current,reason,free-text,Why the version was written as typed,record
-implant_current,state,none,Stands or entered in error,record
-implant_current,mri,health,The MRI safety of an implanted device as recorded,record
-implant_current,body,health,An implanted device: what it is and its UDI; where it is; when it went in and out; its MRI safety; where that is known from,record
-export_jobs,id,none,Random job id,transient
-export_jobs,kind,none,What is exported,transient
-export_jobs,format,none,CSV or NDJSON,transient
-export_jobs,criteria,identifier,The criteria asked for; may name a patient or a staff member,transient
-export_jobs,requested_by,staff-identifier,Who asked for the export,transient
-export_jobs,purpose,none,The purpose of use,transient
-export_jobs,requested_at,none,When it was asked for,transient
-export_jobs,expires_at,none,When its file is deleted,transient
-export_jobs,state,none,Queued; running; ready; failed or expired,transient
-export_jobs,started_at,none,When the worker took it,transient
-export_jobs,finished_at,none,When it was written or failed,transient
-export_jobs,expired_at,none,When it expired,transient
-export_jobs,row_count,none,Rows in the file,transient
-export_jobs,truncated,none,Whether it stopped at the job's limit,transient
-export_jobs,next_before,none,Where the next export starts,transient
-export_jobs,byte_count,none,Size of the file,transient
-export_jobs,sha256,none,Digest of the file as fetched,transient
-export_files,job_id,none,The job the file belongs to,transient
-export_files,nonce,none,The AES-GCM nonce,transient
-export_files,ciphertext,health,The export sealed under a key held outside the database; deleted at expiry,transient
+table,column,category,purpose,retention_class,research_release
+allergy_assertion_current,patient_id,identifier,Links a record to the patient,record,pseudonymise
+allergy_assertion_current,version,none,Version counter,record,release
+allergy_assertion_current,recorded_at,none,When the version was written,record,date-shift
+allergy_assertion_current,author,staff-identifier,Who wrote the version,record,exclude
+allergy_assertion_current,reason,free-text,Why the version was written as typed,record,exclude
+allergy_assertion_current,kind,none,Kind of record,record,release
+allergy_assertion_versions,patient_id,identifier,Links a record to the patient,record,pseudonymise
+allergy_assertion_versions,version,none,Version counter,record,release
+allergy_assertion_versions,recorded_at,none,When the version was written,record,date-shift
+allergy_assertion_versions,author,staff-identifier,Who wrote the version,record,exclude
+allergy_assertion_versions,reason,free-text,Why the version was written as typed,record,exclude
+allergy_assertion_versions,kind,none,Kind of record,record,release
+allergy_current,allergy_id,none,Random record id,record,pseudonymise
+allergy_current,version,none,Version counter,record,release
+allergy_current,patient_id,identifier,Links a record to the patient,record,pseudonymise
+allergy_current,recorded_at,none,When the version was written,record,date-shift
+allergy_current,author,staff-identifier,Who wrote the version,record,exclude
+allergy_current,reason,free-text,Why the version was written as typed,record,exclude
+allergy_current,status,none,State of the record,record,release
+allergy_current,body,health,The allergy as recorded,record,map
+allergy_versions,allergy_id,none,Random record id,record,pseudonymise
+allergy_versions,version,none,Version counter,record,release
+allergy_versions,patient_id,identifier,Links a record to the patient,record,pseudonymise
+allergy_versions,recorded_at,none,When the version was written,record,date-shift
+allergy_versions,author,staff-identifier,Who wrote the version,record,exclude
+allergy_versions,reason,free-text,Why the version was written as typed,record,exclude
+allergy_versions,status,none,State of the record,record,release
+allergy_versions,body,health,The allergy as recorded,record,map
+amendment_current,amendment_id,none,Random record id,record,pseudonymise
+amendment_current,version,none,Version counter,record,release
+amendment_current,patient_id,identifier,Links a record to the patient,record,pseudonymise
+amendment_current,recorded_at,none,When the version was written,record,date-shift
+amendment_current,author,staff-identifier,Who wrote the version,record,exclude
+amendment_current,state,none,State of the request,record,release
+amendment_current,target_kind,none,Kind of record a request is about,record,release
+amendment_current,target_id,none,Id of the record a request is about,record,pseudonymise
+amendment_current,event,none,Step of the request,record,release
+amendment_current,body,health,The patient request to correct a record ; in the patient own words,record,exclude
+amendment_versions,amendment_id,none,Random record id,record,pseudonymise
+amendment_versions,version,none,Version counter,record,release
+amendment_versions,patient_id,identifier,Links a record to the patient,record,pseudonymise
+amendment_versions,recorded_at,none,When the version was written,record,date-shift
+amendment_versions,author,staff-identifier,Who wrote the version,record,exclude
+amendment_versions,state,none,State of the request,record,release
+amendment_versions,target_kind,none,Kind of record a request is about,record,release
+amendment_versions,target_id,none,Id of the record a request is about,record,pseudonymise
+amendment_versions,event,none,Step of the request,record,release
+amendment_versions,body,health,The patient request to correct a record ; in the patient own words,record,exclude
+audit_events,id,none,Random record id,audit,exclude
+audit_events,recorded_at,none,When the version was written,audit,exclude
+audit_events,action,none,Audited action,audit,exclude
+audit_events,outcome,none,Outcome code,audit,exclude
+audit_events,agent,staff-identifier,Who or what acted,audit,exclude
+audit_events,patient_ref,identifier,Patient the action was about,audit,exclude
+audit_events,resource_ref,none,Resource the action was about,audit,exclude
+audit_events,purpose_of_use,none,Purpose of use declared,audit,exclude
+audit_events,break_glass,none,Whether emergency access applied,audit,exclude
+audit_events,network_address,staff-trace,Address the request came from (the browser's when TRUSTED_PROXIES lists the UI's server; else the nearest caller's),audit,exclude
+audit_events,detail,free-text,Structured detail of the audit row; it holds no values by design but is classified cautiously,audit,exclude
+audit_events,prev_digest,none,Hash chain,audit,exclude
+audit_events,digest,none,Hash chain,audit,exclude
+axa_idempotency,caller,staff-identifier,Whose key it is; keys are per token subject,transient,exclude
+axa_idempotency,key,none,The client's random retry key,transient,exclude
+axa_idempotency,fingerprint,health,A SHA-256 of the request's method; path; query and body so a changed request under the key is refused; derived from patient data,transient,exclude
+axa_idempotency,claim,none,Which run holds the key,transient,exclude
+axa_idempotency,state,none,Running; done; or ran with its answer not kept,transient,exclude
+axa_idempotency,status,none,The HTTP status of the kept answer,transient,exclude
+axa_idempotency,headers,none,The kept answer's content type and location headers,transient,exclude
+axa_idempotency,body,health,The answer as first sent; patient data for a create,transient,exclude
+axa_idempotency,lease_until,none,Until when a running request holds the key; the key's whole life here,transient,exclude
+axa_idempotency,expires_at,none,When the key and its answer stop being replayed; 24 hours after use,transient,exclude
+axa_idempotency,created_at,none,When the key was first used,transient,exclude
+break_glass_grants,grant_id,none,Random record id,audit,exclude
+break_glass_grants,patient_id,identifier,Links a record to the patient,audit,exclude
+break_glass_grants,subject,staff-identifier,The clinician given emergency access,audit,exclude
+break_glass_grants,reason,free-text,Why the version was written as typed,audit,exclude
+break_glass_grants,granted_at,none,When emergency access began,audit,exclude
+break_glass_grants,expires_at,none,When emergency access ends,audit,exclude
+break_glass_reviews,grant_id,none,Random record id,audit,exclude
+break_glass_reviews,reviewed_at,none,When the review was written,audit,exclude
+break_glass_reviews,reviewed_by,staff-identifier,Who reviewed the emergency access,audit,exclude
+break_glass_reviews,outcome,none,Outcome code,audit,exclude
+break_glass_reviews,note,free-text,Reviewer note as typed,audit,exclude
+consent_current,consent_id,none,Random record id,record,pseudonymise
+consent_current,version,none,Version counter,record,release
+consent_current,patient_id,identifier,Links a record to the patient,record,pseudonymise
+consent_current,recorded_at,none,When the version was written,record,date-shift
+consent_current,author,staff-identifier,Who wrote the version,record,exclude
+consent_current,reason,free-text,Why the version was written as typed,record,exclude
+consent_current,status,none,State of the record,record,release
+consent_current,body,preference,The consent decision,record,map
+consent_versions,consent_id,none,Random record id,record,pseudonymise
+consent_versions,version,none,Version counter,record,release
+consent_versions,patient_id,identifier,Links a record to the patient,record,pseudonymise
+consent_versions,recorded_at,none,When the version was written,record,date-shift
+consent_versions,author,staff-identifier,Who wrote the version,record,exclude
+consent_versions,reason,free-text,Why the version was written as typed,record,exclude
+consent_versions,status,none,State of the record,record,release
+consent_versions,body,preference,The consent decision,record,map
+adjustment_current,adjustment_id,none,Random record id,record,pseudonymise
+adjustment_current,version,none,Version counter,record,release
+adjustment_current,patient_id,identifier,Links a record to the patient,record,pseudonymise
+adjustment_current,recorded_at,none,When the version was written,record,date-shift
+adjustment_current,author,staff-identifier,Who wrote the version,record,exclude
+adjustment_current,status,none,Whether the adjustment still applies,record,release
+adjustment_current,body,health,What a person needs ; its note and review date and reason,record,map
+adjustment_versions,adjustment_id,none,Random record id,record,pseudonymise
+adjustment_versions,version,none,Version counter,record,release
+adjustment_versions,patient_id,identifier,Links a record to the patient,record,pseudonymise
+adjustment_versions,recorded_at,none,When the version was written,record,date-shift
+adjustment_versions,author,staff-identifier,Who wrote the version,record,exclude
+adjustment_versions,status,none,Whether the adjustment still applies,record,release
+adjustment_versions,body,health,What a person needs ; its note and review date and reason,record,map
+death_assertion_current,assertion_id,none,Random record id,record,pseudonymise
+death_assertion_current,version,none,Version counter,record,release
+death_assertion_current,patient_id,identifier,Links a record to the patient,record,pseudonymise
+death_assertion_current,recorded_at,none,When the version was written,record,date-shift
+death_assertion_current,author,staff-identifier,Who or what wrote the version,record,exclude
+death_assertion_current,status,health,Whether a death is reported or confirmed,record,release
+death_assertion_current,body,health,The report of a death ; its source and date and reason,record,map
+death_assertion_versions,assertion_id,none,Random record id,record,pseudonymise
+death_assertion_versions,version,none,Version counter,record,release
+death_assertion_versions,patient_id,identifier,Links a record to the patient,record,pseudonymise
+death_assertion_versions,recorded_at,none,When the version was written,record,date-shift
+death_assertion_versions,author,staff-identifier,Who or what wrote the version,record,exclude
+death_assertion_versions,status,health,Whether a death is reported or confirmed,record,release
+death_assertion_versions,body,health,The report of a death ; its source and date and reason,record,map
+feed_refusal_resolutions,refusal_id,none,Random record id,feed,exclude
+feed_refusal_resolutions,resolved_at,none,When the refusal was resolved,feed,exclude
+feed_refusal_resolutions,resolved_by,staff-identifier,Who resolved the refusal,feed,exclude
+feed_refusal_resolutions,outcome,none,Outcome code,feed,exclude
+feed_refusal_resolutions,reason,free-text,Why the version was written as typed,feed,exclude
+feed_refusals,refusal_id,none,Random record id,feed,exclude
+feed_refusals,received_at,none,When the message arrived,feed,exclude
+feed_refusals,agent,staff-identifier,Who or what acted,feed,exclude
+feed_refusals,peer,staff-trace,Address of the sending system,feed,exclude
+feed_refusals,event,none,Step of the request,feed,exclude
+feed_alarm_states,seq,none,Order of the stored states,feed,exclude
+feed_alarm_states,agent,staff-identifier,The HL7 feed's configured audit agent,feed,exclude
+feed_alarm_states,state,none,The feed's health state (IH-8),feed,exclude
+feed_alarm_states,reasons,none,Fixed words saying why; never message content,feed,exclude
+feed_alarm_states,recorded_at,none,When the state began,feed,exclude
+feed_message_times,agent,staff-identifier,The HL7 feed's configured audit agent,feed,exclude
+feed_message_times,patient_id,identifier,The patient a feed message was applied to,feed,exclude
+feed_message_times,message_time,none,When the sender says the event happened (EVN-2 or MSH-7) so a late message never undoes a newer one (IH-5),feed,exclude
+feed_message_times,control_id,none,The keyed fingerprint of the feed and the message control id (IH-3),feed,exclude
+feed_message_times,recorded_at,none,When the row was written,feed,exclude
+feed_refusals,control_id,none,A keyed fingerprint of the feed and the HL7 control id (MSH-10) since some senders build it from a patient number (IH-3); rows before 2026-11-17 hold the plain id,feed,exclude
+feed_refusals,kind,none,Kind of record,feed,exclude
+feed_refusals,reasons,none,Why the message was refused,feed,exclude
+feed_refusals,message,health,The raw HL7 message as received,feed,exclude
+hazard_current,hazard_id,none,Random hazard id,record,exclude
+hazard_current,version,none,Version counter,record,exclude
+hazard_current,recorded_at,none,When the version was written,record,exclude
+hazard_current,author,staff-identifier,Who wrote the version,record,exclude
+hazard_current,state,none,State of the hazard,record,exclude
+hazard_current,event,free-text,Step of the hazard ; controls and reasons are free text and must hold no patient data,record,exclude
+hazard_current,body,free-text,The hazard ; title and controls and evidence references and the note are free text and must hold no patient data,record,exclude
+hazard_versions,hazard_id,none,Random hazard id,record,exclude
+hazard_versions,version,none,Version counter,record,exclude
+hazard_versions,recorded_at,none,When the version was written,record,exclude
+hazard_versions,author,staff-identifier,Who wrote the version,record,exclude
+hazard_versions,state,none,State of the hazard,record,exclude
+hazard_versions,event,free-text,Step of the hazard ; controls and reasons are free text and must hold no patient data,record,exclude
+hazard_versions,body,free-text,The hazard ; title and controls and evidence references and the note are free text and must hold no patient data,record,exclude
+observation_current,observation_id,none,Random record id,record,pseudonymise
+observation_current,version,none,Version counter,record,release
+observation_current,patient_id,identifier,Links a record to the patient,record,pseudonymise
+observation_current,recorded_at,none,When the version was written,record,date-shift
+observation_current,author,staff-identifier,Who wrote the version,record,exclude
+observation_current,reason,free-text,Why the version was written as typed,record,exclude
+observation_current,status,none,State of the record,record,release
+observation_current,effective_at,health,When the measurement was taken,record,date-shift
+observation_current,site_zone,none,Time zone of the site,record,release
+observation_current,body,health,The vital sign as recorded,record,map
+observation_versions,observation_id,none,Random record id,record,pseudonymise
+observation_versions,version,none,Version counter,record,release
+observation_versions,patient_id,identifier,Links a record to the patient,record,pseudonymise
+observation_versions,recorded_at,none,When the version was written,record,date-shift
+observation_versions,author,staff-identifier,Who wrote the version,record,exclude
+observation_versions,reason,free-text,Why the version was written as typed,record,exclude
+observation_versions,status,none,State of the record,record,release
+observation_versions,effective_at,health,When the measurement was taken,record,date-shift
+observation_versions,site_zone,none,Time zone of the site,record,release
+observation_versions,body,health,The vital sign as recorded,record,map
+patient_current,patient_id,identifier,Links a record to the patient,record,pseudonymise
+patient_current,version,none,Version counter,record,release
+patient_current,recorded_at,none,When the version was written,record,date-shift
+patient_current,author,staff-identifier,Who wrote the version,record,exclude
+patient_current,reason,free-text,Why the version was written as typed,record,exclude
+patient_current,body,identifier,The patient identity record: names ; birth date ; sex ; identifiers ; addresses ; telecom,record,exclude
+patient_current,drill,none,Marks a drill record,record,release
+patient_link_current,link_id,none,Random record id,record,pseudonymise
+patient_link_current,version,none,Version counter,record,release
+patient_link_current,recorded_at,none,When the version was written,record,date-shift
+patient_link_current,author,staff-identifier,Who wrote the version,record,exclude
+patient_link_current,reason,free-text,Why the version was written as typed,record,exclude
+patient_link_current,source_patient_id,identifier,The patient a link leaves,record,pseudonymise
+patient_link_current,target_patient_id,identifier,The patient a link points to,record,pseudonymise
+patient_link_current,status,none,State of the record,record,release
+patient_link_current,match_score,none,Matcher score for the link,record,release
+patient_link_current,match_decision,none,Matcher decision for the link,record,release
+patient_link_versions,link_id,none,Random record id,record,pseudonymise
+patient_link_versions,version,none,Version counter,record,release
+patient_link_versions,recorded_at,none,When the version was written,record,date-shift
+patient_link_versions,author,staff-identifier,Who wrote the version,record,exclude
+patient_link_versions,reason,free-text,Why the version was written as typed,record,exclude
+patient_link_versions,source_patient_id,identifier,The patient a link leaves,record,pseudonymise
+patient_link_versions,target_patient_id,identifier,The patient a link points to,record,pseudonymise
+patient_link_versions,status,none,State of the record,record,release
+patient_link_versions,match_score,none,Matcher score for the link,record,release
+patient_link_versions,match_decision,none,Matcher decision for the link,record,release
+patient_photo_current,patient_id,identifier,Links a record to the patient,record,pseudonymise
+patient_photo_current,version,none,Version counter,record,release
+patient_photo_current,recorded_at,none,When the version was written,record,date-shift
+patient_photo_current,author,staff-identifier,Who wrote the version,record,exclude
+patient_photo_current,reason,free-text,Why the version was written as typed,record,exclude
+patient_photo_current,content_type,none,Image type,record,release
+patient_photo_current,bytes,biometric,The patient photo,record,exclude
+patient_photo_current,sha256,none,Digest of the photo,record,exclude
+patient_photos,patient_id,identifier,Links a record to the patient,record,pseudonymise
+patient_photos,version,none,Version counter,record,release
+patient_photos,recorded_at,none,When the version was written,record,date-shift
+patient_photos,author,staff-identifier,Who wrote the version,record,exclude
+patient_photos,reason,free-text,Why the version was written as typed,record,exclude
+patient_photos,content_type,none,Image type,record,release
+patient_photos,bytes,biometric,The patient photo,record,exclude
+patient_photos,sha256,none,Digest of the photo,record,exclude
+patient_versions,patient_id,identifier,Links a record to the patient,record,pseudonymise
+patient_versions,version,none,Version counter,record,release
+patient_versions,recorded_at,none,When the version was written,record,date-shift
+patient_versions,author,staff-identifier,Who wrote the version,record,exclude
+patient_versions,reason,free-text,Why the version was written as typed,record,exclude
+patient_versions,body,identifier,The patient identity record: names ; birth date ; sex ; identifiers ; addresses ; telecom,record,exclude
+patient_versions,drill,none,Marks a drill record,record,release
+relationship_current,relationship_id,none,Random record id,record,pseudonymise
+relationship_current,version,none,Version counter,record,release
+relationship_current,patient_id,identifier,Links a record to the patient,record,pseudonymise
+relationship_current,subject,identifier,The person given the relationship,record,exclude
+relationship_current,kind,none,Kind of record,record,release
+relationship_current,status,none,State of the record,record,release
+relationship_current,recorded_at,none,When the version was written,record,date-shift
+relationship_current,author,staff-identifier,Who wrote the version,record,exclude
+relationship_current,reason,free-text,Why the version was written as typed,record,exclude
+relationship_current,body,identifier,The care or proxy relationship,record,exclude
+relationship_versions,relationship_id,none,Random record id,record,pseudonymise
+relationship_versions,version,none,Version counter,record,release
+relationship_versions,patient_id,identifier,Links a record to the patient,record,pseudonymise
+relationship_versions,subject,identifier,The person given the relationship,record,exclude
+relationship_versions,kind,none,Kind of record,record,release
+relationship_versions,status,none,State of the record,record,release
+relationship_versions,recorded_at,none,When the version was written,record,date-shift
+relationship_versions,author,staff-identifier,Who wrote the version,record,exclude
+relationship_versions,reason,free-text,Why the version was written as typed,record,exclude
+relationship_versions,body,identifier,The care or proxy relationship,record,exclude
+outbox_events,id,none,Random event id; a sink uses it to recognise a repeat,feed,exclude
+outbox_events,created_at,none,When the event was written,feed,exclude
+outbox_events,kind,none,What happened as the recipient knows it,feed,exclude
+outbox_events,recipient,none,Name of the registered sink,feed,exclude
+outbox_events,recipient_roles,none,Roles the recipient acts under,feed,exclude
+outbox_events,purpose,none,Purpose of use the recipient acts under,feed,exclude
+outbox_events,resource,none,Kind of record the event discloses,feed,exclude
+outbox_events,patient_id,identifier,The patient concerned,feed,exclude
+outbox_events,payload,health,What is sent to the recipient ; patient data when a patient is named,feed,exclude
+outbox_attempts,id,none,Attempt counter,feed,exclude
+outbox_attempts,event_id,none,The event attempted,feed,exclude
+outbox_attempts,attempted_at,none,When the attempt was made,feed,exclude
+outbox_attempts,outcome,none,Delivered or refused or failed,feed,exclude
+outbox_attempts,reason,none,Stable reason code or the sink's error text ; names no clinical content,feed,exclude
+axa_outbox_events,id,none,Row number; rises with each event for a patient,feed,exclude
+axa_outbox_events,event_id,none,Random event id; a sink uses it to recognise a repeat,feed,exclude
+axa_outbox_events,topic,none,Name of the registered sink,feed,exclude
+axa_outbox_events,kind,none,What happened as the recipient knows it,feed,exclude
+axa_outbox_events,key,identifier,The patient concerned; the event id when there is none,feed,exclude
+axa_outbox_events,fingerprint,health,A SHA-256 of the event and its payload so a changed row is never sent; derived from patient data,feed,exclude
+axa_outbox_events,created_at,none,When the event was written,feed,exclude
+axa_outbox_events,tenant,none,The tenant an event is for (axa 0.14); always empty: this service names no tenant (SE-5 not built),feed,exclude
+axa_outbox_payloads,event_id,none,The event,feed,exclude
+axa_outbox_payloads,payload,health,The recipient's roles and purpose; the kind of record; the patient; and what is sent ; patient data when a patient is named,feed,exclude
+axa_outbox_payloads,sealed,health,The payload encrypted; unused while sealing is off,feed,exclude
+axa_outbox_attempts,id,none,Attempt counter,feed,exclude
+axa_outbox_attempts,event_id,none,The event attempted,feed,exclude
+axa_outbox_attempts,outcome,none,Claimed or delivered or refused or rejected or failed or lost or abandoned or returned or released or erased or imported,feed,exclude
+axa_outbox_attempts,relay,none,Random id of the relay process that wrote it,feed,exclude
+axa_outbox_attempts,claim,none,Random id of the claim it ends,feed,exclude
+axa_outbox_attempts,reason,none,A short code of at most 200 characters ; never free error text,feed,exclude
+axa_outbox_attempts,by,staff-identifier,Who released or erased the event,feed,exclude
+axa_outbox_attempts,retry_at,none,When a retry is due,feed,exclude
+axa_outbox_attempts,at,none,When the attempt was made,feed,exclude
+axa_outbox_owed,event_id,none,An event still owed,transient,exclude
+axa_outbox_owed,id,none,The event's row number,transient,exclude
+axa_outbox_owed,topic,none,Name of the registered sink,transient,exclude
+axa_outbox_owed,key,identifier,The patient concerned; the event id when there is none,transient,exclude
+axa_outbox_owed,state,none,Pending or claimed or failed,transient,exclude
+axa_outbox_owed,claim,none,The claim holding it,transient,exclude
+axa_outbox_owed,charges,none,Attempts charged so far,transient,exclude
+axa_outbox_owed,reason,none,The latest reason code,transient,exclude
+axa_outbox_owed,retry_at,none,When it may be tried again,transient,exclude
+axa_outbox_owed,held_since,none,When a hold began,transient,exclude
+axa_outbox_owed,recheck_at,none,When a hold is decided again,transient,exclude
+axa_outbox_owed,tenant,none,The owed event's tenant; always empty here,transient,exclude
+axa_outbox_owed,sending_since,none,When publishing a claimed event began,transient,exclude
+axa_outbox_leases,claim,none,A live claim,transient,exclude
+axa_outbox_leases,relay,none,The relay holding it,transient,exclude
+axa_outbox_leases,heard_at,none,When the relay last reported in,transient,exclude
+audit_archive_anchors,partition,none,Name of an archived audit partition,audit,exclude
+audit_archive_anchors,first_id,none,First audit row id in the partition,audit,exclude
+audit_archive_anchors,last_id,none,Last audit row id in the partition,audit,exclude
+audit_archive_anchors,row_count,none,Rows in the partition when archived,audit,exclude
+audit_archive_anchors,first_prev_digest,none,Hash chain link into the partition,audit,exclude
+audit_archive_anchors,last_digest,none,Hash chain link out of the partition,audit,exclude
+audit_archive_anchors,archived_at,none,When the partition was archived,audit,exclude
+audit_events_all,id,none,Random record id,audit,exclude
+audit_events_all,recorded_at,none,When the version was written,audit,exclude
+audit_events_all,action,none,Audited action,audit,exclude
+audit_events_all,outcome,none,Outcome code,audit,exclude
+audit_events_all,agent,staff-identifier,Who or what acted,audit,exclude
+audit_events_all,patient_ref,identifier,Patient the action was about,audit,exclude
+audit_events_all,resource_ref,none,Resource the action was about,audit,exclude
+audit_events_all,purpose_of_use,none,Purpose of use declared,audit,exclude
+audit_events_all,break_glass,none,Whether emergency access applied,audit,exclude
+audit_events_all,network_address,staff-trace,Address the request came from (the browser's when TRUSTED_PROXIES lists the UI's server; else the nearest caller's),audit,exclude
+audit_events_all,detail,free-text,Structured detail of the audit row; it holds no values by design but is classified cautiously,audit,exclude
+audit_events_all,prev_digest,none,Hash chain,audit,exclude
+audit_events_all,digest,none,Hash chain,audit,exclude
+referral_versions,referral_id,none,Random referral id; carried by every later message so an outcome can be matched,record,pseudonymise
+referral_versions,version,none,1 for the request; each step is the next version,record,release
+referral_versions,patient_id,identifier,The patient referred,record,pseudonymise
+referral_versions,recorded_at,none,When this step was written,record,date-shift
+referral_versions,author,staff-identifier,Who wrote this step (the token subject),record,exclude
+referral_versions,state,health,Where the referral is; that a patient was referred and how far it got is health information,record,release
+referral_versions,event,free-text,What happened in this step: the event and who and when and the sender's note,record,exclude
+referral_versions,body,health,The request: recipient and reason and question and priority and external identifiers,record,map
+referral_current,referral_id,none,Random referral id,record,pseudonymise
+referral_current,version,none,Version counter,record,release
+referral_current,patient_id,identifier,Links the referral to the patient,record,pseudonymise
+referral_current,recorded_at,none,When the latest step was written,record,date-shift
+referral_current,author,staff-identifier,Who wrote the latest step,record,exclude
+referral_current,state,health,Where the referral is,record,release
+referral_current,event,free-text,What happened in the latest step,record,exclude
+referral_current,body,health,The request,record,map
+referral_unmatched,unmatched_id,none,Random record id,record,exclude
+referral_unmatched,received_at,none,When the message arrived,record,exclude
+referral_unmatched,agent,staff-identifier,The sending system that delivered the message,record,exclude
+referral_unmatched,kind,none,Why it did not match (no id; unknown id; refused by the state table),record,exclude
+referral_unmatched,referral_ref,free-text,The referral id as the sender wrote it; may be mistyped or free text,record,exclude
+referral_unmatched,event,none,The event word as received,record,exclude
+referral_unmatched,reasons,none,Why the message did not match; names no patient data,record,exclude
+referral_unmatched,note,free-text,The sender's note as received,record,exclude
+referral_unmatched,message,health,The inbound message as received; it may carry a result or a decision,record,exclude
+referral_unmatched_clearances,unmatched_id,none,Which entry was cleared,record,exclude
+referral_unmatched_clearances,cleared_at,none,When it was cleared,record,exclude
+referral_unmatched_clearances,cleared_by,staff-identifier,Who cleared it,record,exclude
+referral_unmatched_clearances,how,none,Matched by hand or dismissed,record,exclude
+referral_unmatched_clearances,referral_id,none,The referral it was matched to; a random id,record,exclude
+referral_unmatched_clearances,reason,free-text,Why it was cleared as typed by the person,record,exclude
+referral_acknowledgements,referral_id,none,Which referral was acknowledged; a random id,record,exclude
+referral_acknowledgements,version,none,Which version of the referral the sender has seen,record,exclude
+referral_acknowledgements,acknowledged_at,none,When the sender said they had seen it,record,exclude
+referral_acknowledgements,acknowledged_by,staff-identifier,The sender who acknowledged it,record,exclude
+result_versions,result_id,none,Random record id,record,pseudonymise
+result_versions,version,none,Version counter,record,release
+result_versions,patient_id,identifier,Links a record to the patient,record,pseudonymise
+result_versions,recorded_at,none,When the version was filed,record,date-shift
+result_versions,author,staff-identifier,Who filed the version,record,exclude
+result_versions,status,none,Where the result stands (preliminary to entered in error),record,release
+result_versions,reason,free-text,Why the result changed as typed,record,exclude
+result_versions,body,health,The result as the reporting service sent it,record,map
+result_current,result_id,none,Random record id,record,pseudonymise
+result_current,version,none,Version counter,record,release
+result_current,patient_id,identifier,Links a record to the patient,record,pseudonymise
+result_current,recorded_at,none,When the version was filed,record,date-shift
+result_current,author,staff-identifier,Who filed the version,record,exclude
+result_current,status,none,Where the result stands (preliminary to entered in error),record,release
+result_current,reason,free-text,Why the result changed as typed,record,exclude
+result_current,body,health,The result as the reporting service sent it,record,map
+result_signoffs,signoff_id,none,Random record id,record,pseudonymise
+result_signoffs,result_id,none,The result that was signed off,record,pseudonymise
+result_signoffs,result_version,none,The version that was signed off,record,release
+result_signoffs,patient_id,identifier,Links a sign-off to the patient,record,pseudonymise
+result_signoffs,recorded_at,none,When it was signed off,record,date-shift
+result_signoffs,signed_by,staff-identifier,Who signed it off,record,exclude
+assessment_versions,assessment_id,none,Random record id,record,pseudonymise
+assessment_versions,version,none,Version counter,record,release
+assessment_versions,patient_id,identifier,Links a record to the patient,record,pseudonymise
+assessment_versions,recorded_at,none,When the assessment was recorded,record,date-shift
+assessment_versions,author,staff-identifier,Who recorded it,record,exclude
+assessment_versions,form_id,none,The form it was made under,record,pseudonymise
+assessment_versions,form_version,none,The form version it was made under,record,release
+assessment_versions,body,health,The answers and any reasons for no answer,record,map
+assessment_current,assessment_id,none,Random record id,record,pseudonymise
+assessment_current,version,none,Version counter,record,release
+assessment_current,patient_id,identifier,Links a record to the patient,record,pseudonymise
+assessment_current,recorded_at,none,When the assessment was recorded,record,date-shift
+assessment_current,author,staff-identifier,Who recorded it,record,exclude
+assessment_current,form_id,none,The form it was made under,record,pseudonymise
+assessment_current,form_version,none,The form version it was made under,record,release
+assessment_current,body,health,The answers and any reasons for no answer,record,map
+referral_suspicion_versions,referral_id,none,The referral the suspicion belongs to,record,pseudonymise
+referral_suspicion_versions,version,none,Version counter,record,release
+referral_suspicion_versions,patient_id,identifier,Links a record to the patient,record,pseudonymise
+referral_suspicion_versions,recorded_at,none,When the version was recorded,record,date-shift
+referral_suspicion_versions,author,staff-identifier,Who recorded it,record,exclude
+referral_suspicion_versions,reason,health,Why the suspicion was amended,record,exclude
+referral_suspicion_versions,pathway_id,health,The pathway it was made under which names the suspected condition,record,pseudonymise
+referral_suspicion_versions,pathway_version,none,The pathway version,record,release
+referral_suspicion_versions,body,health,The suspected condition and its grounds and point of suspicion and what the patient was told and any factors or agreement,record,map
+referral_suspicion_current,referral_id,none,The referral the suspicion belongs to,record,pseudonymise
+referral_suspicion_current,version,none,Version counter,record,release
+referral_suspicion_current,patient_id,identifier,Links a record to the patient,record,pseudonymise
+referral_suspicion_current,recorded_at,none,When the version was recorded,record,date-shift
+referral_suspicion_current,author,staff-identifier,Who recorded it,record,exclude
+referral_suspicion_current,reason,health,Why the suspicion was amended,record,exclude
+referral_suspicion_current,pathway_id,health,The pathway it was made under which names the suspected condition,record,pseudonymise
+referral_suspicion_current,pathway_version,none,The pathway version,record,release
+referral_suspicion_current,body,health,The suspected condition and its grounds and point of suspicion and what the patient was told and any factors or agreement,record,map
+referral_suspicion_versions,carried_from,none,The redirected referral the suspicion was carried from,record,date-shift
+referral_suspicion_current,carried_from,none,The redirected referral the suspicion was carried from,record,date-shift
+referral_suspicion_outcomes,referral_id,none,The referral whose suspicion ended,record,pseudonymise
+referral_suspicion_outcomes,suspicion_version,none,The suspicion version it ended,record,release
+referral_suspicion_outcomes,patient_id,identifier,Links a record to the patient,record,pseudonymise
+referral_suspicion_outcomes,recorded_at,none,When the outcome was recorded,record,date-shift
+referral_suspicion_outcomes,author,staff-identifier,Who recorded it,record,exclude
+referral_suspicion_outcomes,kind,health,Confirmed or ruled out or withdrawn,record,release
+referral_suspicion_outcomes,body,health,The diagnosis or who ruled it out and on what or why it was withdrawn,record,map
+watch_entry_versions,entry_id,none,Random record id,record,pseudonymise
+watch_entry_versions,version,none,Version counter,record,release
+watch_entry_versions,owner,staff-identifier,Whose watch list the entry is on,record,exclude
+watch_entry_versions,patient_id,identifier,Links a record to the patient,record,pseudonymise
+watch_entry_versions,recorded_at,none,When the version was recorded,record,date-shift
+watch_entry_versions,author,staff-identifier,Who wrote it,record,exclude
+watch_entry_versions,status,none,Active or ended,record,release
+watch_entry_versions,body,health,Why the patient is on the list and its last day and why it was ended,record,map
+watch_entry_current,entry_id,none,Random record id,record,pseudonymise
+watch_entry_current,version,none,Version counter,record,release
+watch_entry_current,owner,staff-identifier,Whose watch list the entry is on,record,exclude
+watch_entry_current,patient_id,identifier,Links a record to the patient,record,pseudonymise
+watch_entry_current,recorded_at,none,When the version was recorded,record,date-shift
+watch_entry_current,author,staff-identifier,Who wrote it,record,exclude
+watch_entry_current,status,none,Active or ended,record,release
+watch_entry_current,body,health,Why the patient is on the list and its last day and why it was ended,record,map
+referral_suspicion_outcomes,seq,none,The outcome's number among the suspicion's outcomes,record,release
+referral_suspicion_outcome_errors,referral_id,none,The referral whose suspicion's outcome was entered in error,record,pseudonymise
+referral_suspicion_outcome_errors,seq,none,Which outcome,record,release
+referral_suspicion_outcome_errors,patient_id,identifier,Links a record to the patient,record,pseudonymise
+referral_suspicion_outcome_errors,recorded_at,none,When it was marked,record,date-shift
+referral_suspicion_outcome_errors,author,staff-identifier,Who marked it,record,exclude
+referral_suspicion_outcome_errors,reason,health,Why the outcome was entered in error,record,exclude
+referral_suspicion_outcome_current,referral_id,none,The referral whose suspicion ended,record,pseudonymise
+referral_suspicion_outcome_current,seq,none,The outcome's number,record,release
+referral_suspicion_outcome_current,suspicion_version,none,The suspicion version it ended,record,release
+referral_suspicion_outcome_current,patient_id,identifier,Links a record to the patient,record,pseudonymise
+referral_suspicion_outcome_current,recorded_at,none,When the outcome was recorded,record,date-shift
+referral_suspicion_outcome_current,author,staff-identifier,Who recorded it,record,exclude
+referral_suspicion_outcome_current,kind,health,Confirmed or ruled out or withdrawn,record,release
+referral_suspicion_outcome_current,body,health,The diagnosis or who ruled it out and on what or why it was withdrawn,record,map
+task_versions,task_id,none,Random record id,record,pseudonymise
+task_versions,version,none,Version counter,record,release
+task_versions,patient_id,identifier,Links a record to the patient,record,pseudonymise
+task_versions,rule_id,none,The rule that made the task,record,pseudonymise
+task_versions,rule_version,none,The version of that rule,record,release
+task_versions,team,none,The role whose task it is,record,release
+task_versions,recorded_at,none,When the version was recorded,record,date-shift
+task_versions,author,staff-identifier,Who or which rule wrote it,record,exclude
+task_versions,status,none,Open or done or cancelled,record,release
+task_versions,due_on,none,The day the task is due,record,date-shift
+task_versions,body,health,What to do and its reminders and the record it came from and why it closed,record,map
+task_current,task_id,none,Random record id,record,pseudonymise
+task_current,version,none,Version counter,record,release
+task_current,patient_id,identifier,Links a record to the patient,record,pseudonymise
+task_current,rule_id,none,The rule that made the task,record,pseudonymise
+task_current,rule_version,none,The version of that rule,record,release
+task_current,team,none,The role whose task it is,record,release
+task_current,recorded_at,none,When the version was recorded,record,date-shift
+task_current,author,staff-identifier,Who or which rule wrote it,record,exclude
+task_current,status,none,Open or done or cancelled,record,release
+task_current,due_on,none,The day the task is due,record,date-shift
+task_current,body,health,What to do and its reminders and the record it came from and why it closed,record,map
+task_reminder_decisions,task_id,none,The task reminded about,record,exclude
+task_reminder_decisions,remind_on,none,The day the reminder was for,record,exclude
+task_reminder_decisions,decision,none,Sent or skipped,record,exclude
+task_reminder_decisions,reason,none,Why a reminder was skipped,record,exclude
+task_reminder_decisions,recorded_at,none,When it was decided,record,exclude
+task_reminder_runs,ran_on,none,The site day the reminder sender ran,record,exclude
+task_reminder_runs,recorded_at,none,When it ran,record,exclude
+api_tokens,token_id,none,Random token id (not secret),record,exclude
+api_tokens,name,none,The token's name and audit agent,record,exclude
+api_tokens,hash,none,SHA-256 hash of the token's secret (never the token),record,exclude
+api_tokens,scopes,none,What the token may do,record,exclude
+api_tokens,expires_at,none,When the token stops working,record,exclude
+api_tokens,created_by,staff-identifier,Who issued the token,record,exclude
+api_tokens,created_at,none,When the token was issued,record,exclude
+api_token_versions,token_id,none,Random token id (not secret),record,exclude
+api_token_versions,version,none,Version counter,record,exclude
+api_token_versions,description,free-text,What the token is for,record,exclude
+api_token_versions,revoked,none,Whether the token was revoked,record,exclude
+api_token_versions,reason,free-text,Why the token was revoked,record,exclude
+api_token_versions,author,staff-identifier,Who wrote this version,record,exclude
+api_token_versions,recorded_at,none,When the version was written,record,exclude
+api_token_current,token_id,none,Random token id (not secret),record,exclude
+api_token_current,name,none,The token's name and audit agent,record,exclude
+api_token_current,hash,none,SHA-256 hash of the token's secret (never the token),record,exclude
+api_token_current,scopes,none,What the token may do,record,exclude
+api_token_current,expires_at,none,When the token stops working,record,exclude
+api_token_current,created_by,staff-identifier,Who issued the token,record,exclude
+api_token_current,created_at,none,When the token was issued,record,exclude
+api_token_current,version,none,Version counter,record,exclude
+api_token_current,description,free-text,What the token is for,record,exclude
+api_token_current,revoked,none,Whether the token was revoked,record,exclude
+api_token_current,reason,free-text,Why the token was revoked,record,exclude
+api_token_current,author,staff-identifier,Who wrote this version,record,exclude
+api_token_current,recorded_at,none,When the version was written,record,exclude
+api_token_uses,token_id,none,Random token id (not secret),transient,exclude
+api_token_uses,last_used_at,none,When the token was last used,transient,exclude
+problem_versions,problem_id,none,Random record id,record,pseudonymise
+problem_versions,version,none,Version counter,record,release
+problem_versions,patient_id,identifier,Links a record to the patient,record,pseudonymise
+problem_versions,recorded_at,none,When the version was written,record,date-shift
+problem_versions,author,staff-identifier,Who wrote the version,record,exclude
+problem_versions,reason,free-text,Why the version was written as typed,record,exclude
+problem_versions,status,none,State of the record,record,release
+problem_versions,body,health,The problem as recorded,record,map
+problem_current,problem_id,none,Random record id,record,pseudonymise
+problem_current,version,none,Version counter,record,release
+problem_current,patient_id,identifier,Links a record to the patient,record,pseudonymise
+problem_current,recorded_at,none,When the version was written,record,date-shift
+problem_current,author,staff-identifier,Who wrote the version,record,exclude
+problem_current,reason,free-text,Why the version was written as typed,record,exclude
+problem_current,status,none,State of the record,record,release
+problem_current,body,health,The problem as recorded,record,map
+relative_history_versions,entry_id,none,Random record id,record,pseudonymise
+relative_history_versions,version,none,Version counter,record,release
+relative_history_versions,patient_id,identifier,Links a record to the patient,record,pseudonymise
+relative_history_versions,recorded_at,none,When the version was written,record,date-shift
+relative_history_versions,author,staff-identifier,Who wrote the version,record,exclude
+relative_history_versions,reason,free-text,Why the version was written as typed,record,exclude
+relative_history_versions,status,none,State of the record,record,release
+relative_history_versions,body,health,A finding about a relative as recorded; a relative is never named,record,map
+relative_history_current,entry_id,none,Random record id,record,pseudonymise
+relative_history_current,version,none,Version counter,record,release
+relative_history_current,patient_id,identifier,Links a record to the patient,record,pseudonymise
+relative_history_current,recorded_at,none,When the version was written,record,date-shift
+relative_history_current,author,staff-identifier,Who wrote the version,record,exclude
+relative_history_current,reason,free-text,Why the version was written as typed,record,exclude
+relative_history_current,status,none,State of the record,record,release
+relative_history_current,body,health,A finding about a relative as recorded; a relative is never named,record,map
+typing_versions,typing_id,none,Random record id,record,pseudonymise
+typing_versions,version,none,Version counter,record,release
+typing_versions,patient_id,identifier,Links a record to the patient,record,pseudonymise
+typing_versions,recorded_at,none,When the version was written,record,date-shift
+typing_versions,author,staff-identifier,Who wrote the version,record,exclude
+typing_versions,reason,free-text,Why the version was written as typed,record,exclude
+typing_versions,status,none,State of the record,record,release
+typing_versions,body,health,A laboratory report of a blood group or HLA type or antibody as recorded; genetic data,record,exclude
+entry_labels,kind,none,Which list the entry is on,record,release
+entry_labels,entry_id,none,Random record id,record,pseudonymise
+entry_labels,seq,none,Counter,record,release
+entry_labels,patient_id,identifier,Links a label to the patient,record,pseudonymise
+entry_labels,recorded_at,none,When the label was added or lifted,record,date-shift
+entry_labels,act,none,Added or lifted,record,release
+entry_labels,label,health,A security label; it says what kind of thing the entry is (HIV or psychiatry or substance use),record,exclude
+entry_labels,author,staff-identifier,Who added or lifted it,record,exclude
+entry_labels,basis,health,On whose decision; custody says that the person was in custody,record,exclude
+entry_labels,reason,free-text,Why it was lifted as typed,record,exclude
+typing_current,typing_id,none,Random record id,record,pseudonymise
+typing_current,version,none,Version counter,record,release
+typing_current,patient_id,identifier,Links a record to the patient,record,pseudonymise
+typing_current,recorded_at,none,When the version was written,record,date-shift
+typing_current,author,staff-identifier,Who wrote the version,record,exclude
+typing_current,reason,free-text,Why the version was written as typed,record,exclude
+typing_current,status,none,State of the record,record,release
+typing_current,body,health,A laboratory report of a blood group or HLA type or antibody as recorded; genetic data,record,exclude
+patient_versions,id_keys,identifier,Identifiers folded for lookup,record,exclude
+patient_versions,family_name_keys,identifier,Family names folded for lookup,record,exclude
+patient_versions,given_name_keys,identifier,Given names folded for lookup,record,exclude
+patient_current,id_keys,identifier,Identifiers folded for lookup,record,exclude
+patient_current,family_name_keys,identifier,Family names folded for lookup,record,exclude
+patient_current,given_name_keys,identifier,Given names folded for lookup,record,exclude
+treatment_refusal_versions,refusal_id,none,Random record id,record,pseudonymise
+treatment_refusal_versions,version,none,Version counter,record,release
+treatment_refusal_versions,patient_id,identifier,Links a record to the patient,record,pseudonymise
+treatment_refusal_versions,recorded_at,none,When the version was written,record,date-shift
+treatment_refusal_versions,author,staff-identifier,Who wrote the version,record,exclude
+treatment_refusal_versions,reason,free-text,Why the version was written as typed,record,exclude
+treatment_refusal_versions,state,none,Where the refusal stands,record,release
+treatment_refusal_versions,kind,none,What kind of refusal it is,record,release
+treatment_refusal_versions,identity,none,Whether the person it is recorded on is certainly the person it is about,record,release
+treatment_refusal_versions,body,health,A refusal of treatment as recorded: what is refused and accepted and in what circumstances; who said it; a withdrawal that was heard,record,map
+treatment_refusal_current,refusal_id,none,Random record id,record,pseudonymise
+treatment_refusal_current,version,none,Version counter,record,release
+treatment_refusal_current,patient_id,identifier,Links a record to the patient,record,pseudonymise
+treatment_refusal_current,recorded_at,none,When the version was written,record,date-shift
+treatment_refusal_current,author,staff-identifier,Who wrote the version,record,exclude
+treatment_refusal_current,reason,free-text,Why the version was written as typed,record,exclude
+treatment_refusal_current,state,none,Where the refusal stands,record,release
+treatment_refusal_current,kind,none,What kind of refusal it is,record,release
+treatment_refusal_current,identity,none,Whether the person it is recorded on is certainly the person it is about,record,release
+treatment_refusal_current,body,health,A refusal of treatment as recorded (the current version),record,map
+break_glass_grants,threat,health,What the opener said is at risk: a life or a limb or neither or not known,record,exclude
+break_glass_grants,time_to_harm,health,How soon the opener said harm would come,record,exclude
+break_glass_grants,can_be_asked,health,Whether the opener said the patient could be asked,record,exclude
+break_glass_grants,asked_and_said,free-text,What the patient said when asked as typed by the opener,record,exclude
+decision_ability_versions,judgement_id,none,Random record id,record,pseudonymise
+decision_ability_versions,version,none,Version counter,record,release
+decision_ability_versions,patient_id,identifier,Links a record to the patient,record,pseudonymise
+decision_ability_versions,recorded_at,none,When the version was written,record,date-shift
+decision_ability_versions,author,staff-identifier,Who wrote the version,record,exclude
+decision_ability_versions,reason,free-text,Why it was marked entered in error as typed,record,exclude
+decision_ability_versions,state,none,Recorded or entered in error,record,release
+decision_ability_versions,decides,health,What the judge concluded about one decision,record,release
+decision_ability_versions,body,health,A judgement of whether the person could make one decision: how they communicated; the help given; the reasons; who judged,record,map
+decision_ability_current,judgement_id,none,Random record id,record,pseudonymise
+decision_ability_current,version,none,Version counter,record,release
+decision_ability_current,patient_id,identifier,Links a record to the patient,record,pseudonymise
+decision_ability_current,recorded_at,none,When the version was written,record,date-shift
+decision_ability_current,author,staff-identifier,Who wrote the version,record,exclude
+decision_ability_current,reason,free-text,Why it was marked entered in error as typed,record,exclude
+decision_ability_current,state,none,Recorded or entered in error,record,release
+decision_ability_current,decides,health,What the judge concluded about one decision,record,release
+decision_ability_current,body,health,A judgement of whether the person could make one decision: how they communicated; the help given; the reasons; who judged,record,map
+asking_now_versions,record_id,none,Random record id,record,pseudonymise
+asking_now_versions,version,none,Version counter,record,release
+asking_now_versions,patient_id,identifier,Links a record to the patient,record,pseudonymise
+asking_now_versions,recorded_at,none,When the version was written,record,date-shift
+asking_now_versions,author,staff-identifier,Who wrote the version,record,exclude
+asking_now_versions,reason,free-text,Why it was marked entered in error as typed,record,exclude
+asking_now_versions,state,none,Recorded or entered in error,record,release
+asking_now_versions,leaving_against_advice,health,Whether the person left or is leaving against advice,record,release
+asking_now_versions,body,health,What was offered and explained and how; what was refused and accepted; who was there; who asked,record,map
+asking_now_current,record_id,none,Random record id,record,pseudonymise
+asking_now_current,version,none,Version counter,record,release
+asking_now_current,patient_id,identifier,Links a record to the patient,record,pseudonymise
+asking_now_current,recorded_at,none,When the version was written,record,date-shift
+asking_now_current,author,staff-identifier,Who wrote the version,record,exclude
+asking_now_current,reason,free-text,Why it was marked entered in error as typed,record,exclude
+asking_now_current,state,none,Recorded or entered in error,record,release
+asking_now_current,leaving_against_advice,health,Whether the person left or is leaving against advice,record,release
+asking_now_current,body,health,What was offered and explained and how; what was refused and accepted; who was there; who asked,record,map
+declined_refusal_versions,decline_id,none,Random record id,record,pseudonymise
+declined_refusal_versions,version,none,Version counter,record,release
+declined_refusal_versions,patient_id,identifier,Links a record to the patient,record,pseudonymise
+declined_refusal_versions,consent_id,none,The consent whose refusal was declined,record,pseudonymise
+declined_refusal_versions,recorded_at,none,When the version was written,record,date-shift
+declined_refusal_versions,author,staff-identifier,Who wrote the version,record,exclude
+declined_refusal_versions,reason,free-text,Why it was marked entered in error as typed,record,exclude
+declined_refusal_versions,state,none,Recorded or entered in error,record,release
+declined_refusal_versions,ground,preference,The ground on which a refusal of disclosure was declined,record,generalise
+declined_refusal_versions,pack_version,none,The version of the tenant's disclosure pack that allowed it,record,release
+declined_refusal_versions,body,preference,Who declined a refusal of disclosure and why; when and how the patient was told; how to complain,record,map
+declined_refusal_current,decline_id,none,Random record id,record,pseudonymise
+declined_refusal_current,version,none,Version counter,record,release
+declined_refusal_current,patient_id,identifier,Links a record to the patient,record,pseudonymise
+declined_refusal_current,consent_id,none,The consent whose refusal was declined,record,pseudonymise
+declined_refusal_current,recorded_at,none,When the version was written,record,date-shift
+declined_refusal_current,author,staff-identifier,Who wrote the version,record,exclude
+declined_refusal_current,reason,free-text,Why it was marked entered in error as typed,record,exclude
+declined_refusal_current,state,none,Recorded or entered in error,record,release
+declined_refusal_current,ground,preference,The ground on which a refusal of disclosure was declined,record,generalise
+declined_refusal_current,pack_version,none,The version of the tenant's disclosure pack that allowed it,record,release
+declined_refusal_current,body,preference,Who declined a refusal of disclosure and why; when and how the patient was told; how to complain,record,map
+speaker_versions,speaker_id,none,Random record id,record,pseudonymise
+speaker_versions,version,none,Version counter,record,release
+speaker_versions,patient_id,identifier,Links a record to the patient,record,pseudonymise
+speaker_versions,recorded_at,none,When the version was written,record,date-shift
+speaker_versions,author,staff-identifier,Who wrote the version,record,exclude
+speaker_versions,reason,free-text,Why the version was written as typed,record,exclude
+speaker_versions,state,none,Stands or entered in error,record,release
+speaker_versions,role,none,What the person is to the patient: attorney or guardian or court or parent or relative or nobody,record,release
+speaker_versions,body,health,Who speaks for the patient: a name; what paper was seen and by whom; what it covers; their views on decisions,record,exclude
+speaker_current,speaker_id,none,Random record id,record,pseudonymise
+speaker_current,version,none,Version counter,record,release
+speaker_current,patient_id,identifier,Links a record to the patient,record,pseudonymise
+speaker_current,recorded_at,none,When the version was written,record,date-shift
+speaker_current,author,staff-identifier,Who wrote the version,record,exclude
+speaker_current,reason,free-text,Why the version was written as typed,record,exclude
+speaker_current,state,none,Stands or entered in error,record,release
+speaker_current,role,none,What the person is to the patient: attorney or guardian or court or parent or relative or nobody,record,release
+speaker_current,body,health,Who speaks for the patient: a name; what paper was seen and by whom; what it covers; their views on decisions,record,exclude
+disclosure_versions,disclosure_id,none,Random record id,record,pseudonymise
+disclosure_versions,version,none,Version counter,record,release
+disclosure_versions,patient_id,identifier,Links a record to the patient,record,pseudonymise
+disclosure_versions,recorded_at,none,When the version was written,record,date-shift
+disclosure_versions,author,staff-identifier,Who wrote the version,record,exclude
+disclosure_versions,reason,free-text,Why it was marked entered in error as typed,record,exclude
+disclosure_versions,state,none,Recorded or entered in error,record,release
+disclosure_versions,basis,preference,The basis on which information was disclosed outside,record,generalise
+disclosure_versions,told,preference,Whether the patient was told of a disclosure,record,generalise
+disclosure_versions,body,free-text,What was disclosed outside and to whom and why; who decided; whether the patient was told or why not,record,exclude
+disclosure_current,disclosure_id,none,Random record id,record,pseudonymise
+disclosure_current,version,none,Version counter,record,release
+disclosure_current,patient_id,identifier,Links a record to the patient,record,pseudonymise
+disclosure_current,recorded_at,none,When the version was written,record,date-shift
+disclosure_current,author,staff-identifier,Who wrote the version,record,exclude
+disclosure_current,reason,free-text,Why it was marked entered in error as typed,record,exclude
+disclosure_current,state,none,Recorded or entered in error,record,release
+disclosure_current,basis,preference,The basis on which information was disclosed outside,record,generalise
+disclosure_current,told,preference,Whether the patient was told of a disclosure,record,generalise
+disclosure_current,body,free-text,What was disclosed outside and to whom and why; who decided; whether the patient was told or why not,record,exclude
+implant_versions,implant_id,none,Random record id,record,pseudonymise
+implant_versions,version,none,Version counter,record,release
+implant_versions,patient_id,identifier,Links a record to the patient,record,pseudonymise
+implant_versions,recorded_at,none,When the version was written,record,date-shift
+implant_versions,author,staff-identifier,Who wrote the version,record,exclude
+implant_versions,reason,free-text,Why the version was written as typed,record,exclude
+implant_versions,state,none,Stands or entered in error,record,release
+implant_versions,mri,health,The MRI safety of an implanted device as recorded,record,release
+implant_versions,body,health,An implanted device: what it is and its UDI; where it is; when it went in and out; its MRI safety; where that is known from,record,map
+implant_current,implant_id,none,Random record id,record,pseudonymise
+implant_current,version,none,Version counter,record,release
+implant_current,patient_id,identifier,Links a record to the patient,record,pseudonymise
+implant_current,recorded_at,none,When the version was written,record,date-shift
+implant_current,author,staff-identifier,Who wrote the version,record,exclude
+implant_current,reason,free-text,Why the version was written as typed,record,exclude
+implant_current,state,none,Stands or entered in error,record,release
+implant_current,mri,health,The MRI safety of an implanted device as recorded,record,release
+implant_current,body,health,An implanted device: what it is and its UDI; where it is; when it went in and out; its MRI safety; where that is known from,record,map
+export_jobs,id,none,Random job id,transient,exclude
+export_jobs,kind,none,What is exported,transient,exclude
+export_jobs,format,none,CSV or NDJSON,transient,exclude
+export_jobs,criteria,identifier,The criteria asked for; may name a patient or a staff member,transient,exclude
+export_jobs,requested_by,staff-identifier,Who asked for the export,transient,exclude
+export_jobs,purpose,none,The purpose of use,transient,exclude
+export_jobs,requested_at,none,When it was asked for,transient,exclude
+export_jobs,expires_at,none,When its file is deleted,transient,exclude
+export_jobs,state,none,Queued; running; ready; failed or expired,transient,exclude
+export_jobs,started_at,none,When the worker took it,transient,exclude
+export_jobs,finished_at,none,When it was written or failed,transient,exclude
+export_jobs,expired_at,none,When it expired,transient,exclude
+export_jobs,row_count,none,Rows in the file,transient,exclude
+export_jobs,truncated,none,Whether it stopped at the job's limit,transient,exclude
+export_jobs,next_before,none,Where the next export starts,transient,exclude
+export_jobs,byte_count,none,Size of the file,transient,exclude
+export_jobs,sha256,none,Digest of the file as fetched,transient,exclude
+export_files,job_id,none,The job the file belongs to,transient,exclude
+export_files,nonce,none,The AES-GCM nonce,transient,exclude
+export_files,ciphertext,health,The export sealed under a key held outside the database; deleted at expiry,transient,exclude

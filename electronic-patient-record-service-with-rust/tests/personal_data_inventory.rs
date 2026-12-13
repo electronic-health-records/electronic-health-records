@@ -24,8 +24,28 @@ const CATEGORIES: [&str; 8] = [
     "none",
 ];
 const RETENTION: [&str; 4] = ["record", "audit", "feed", "transient"];
+/// What a research extract may do with a column (RD-5; the steps are in `spec/research-dataset/index.md`):
+/// never let it leave, replace it with a research identifier, shift it by the patient's date offset, coarsen it,
+/// let it out only through a field-by-field mapping (a JSON body), or release it as it is.
+const RESEARCH_RELEASE: [&str; 6] = [
+    "exclude",
+    "pseudonymise",
+    "date-shift",
+    "generalise",
+    "map",
+    "release",
+];
+/// Categories whose value is about a person directly: none of them may be released, mapped or coarsened, and only a
+/// reference to the patient may be pseudonymised.
+const NEVER_RELEASED: [&str; 5] = [
+    "identifier",
+    "staff-identifier",
+    "free-text",
+    "biometric",
+    "staff-trace",
+];
 
-fn inventory() -> Vec<[String; 5]> {
+fn inventory() -> Vec<[String; 6]> {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
         .unwrap()
@@ -34,13 +54,17 @@ fn inventory() -> Vec<[String; 5]> {
     let mut lines = text.lines();
     assert_eq!(
         lines.next(),
-        Some("table,column,category,purpose,retention_class"),
+        Some("table,column,category,purpose,retention_class,research_release"),
         "header"
     );
     lines
         .map(|l| {
             let f: Vec<&str> = l.split(',').collect();
-            assert_eq!(f.len(), 5, "malformed row (no commas in a purpose): {l}");
+            assert_eq!(
+                f.len(),
+                6,
+                "malformed row (no commas in a purpose; every column needs a research release class): {l}"
+            );
             std::array::from_fn(|i| f[i].to_string())
         })
         .collect()
@@ -49,11 +73,22 @@ fn inventory() -> Vec<[String; 5]> {
 #[test]
 fn inventory_rows_are_well_formed_and_unique() {
     let mut seen = BTreeSet::new();
-    for [t, c, cat, purpose, ret] in inventory() {
+    for [t, c, cat, purpose, ret, release] in inventory() {
         assert!(
             CATEGORIES.contains(&cat.as_str()),
             "{t}.{c}: unknown category {cat:?}"
         );
+        assert!(
+            RESEARCH_RELEASE.contains(&release.as_str()),
+            "{t}.{c}: unknown or missing research release class {release:?}"
+        );
+        if NEVER_RELEASED.contains(&cat.as_str()) {
+            let patient_reference = cat == "identifier" && c.ends_with("patient_id");
+            assert!(
+                release == "exclude" || (release == "pseudonymise" && patient_reference),
+                "{t}.{c}: a column of category {cat} may not be {release} in a research extract"
+            );
+        }
         assert!(
             RETENTION.contains(&ret.as_str()),
             "{t}.{c}: unknown retention class {ret:?}"
