@@ -1842,17 +1842,13 @@ async fn a_message_for_another_kind_of_deployment_is_kept_and_an_unreadable_msh_
     );
     if let Some(ack) = send(&mut s, &unreadable).await {
         assert_eq!(code(&ack), "AE", "{ack}");
-        assert_eq!(
-            code(
-                &send(
-                    &mut s,
-                    &adt("A28", &tag("W"), &tag("mrn"), &tag("After"), &dob(), "")
-                )
-                .await
-                .unwrap()
-            ),
-            "AA"
-        );
+        let after = send(
+            &mut s,
+            &adt("A28", &tag("W"), &tag("mrn"), &tag("After"), &dob(), ""),
+        )
+        .await
+        .unwrap();
+        assert_eq!(code(&after), "AA", "{after}");
     }
 }
 

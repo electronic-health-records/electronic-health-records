@@ -27,6 +27,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Clinical risk:** none.
 - **Not done / not verified:** the amd64 build, the conformance report, publishing by digest, tagging and the release; `skopeo` is not installed here.
 
+## 2026-12-13 - A flaky HL7 feed test says why it failed
+
+- **Seen:** on 45c6e09, whose change touched only metric files, `mllp_feed::a_message_for_another_kind_of_deployment_is_kept_and_an_unreadable_msh_is_answered` failed once in CI. Its last registration was answered `AR` where `AA` was expected. A re-run of the failed job passed.
+- **Changed:** the assertion now prints the whole acknowledgement, so the next failure says which reason kept the message.
+- **Not done / not verified:** the cause is not known. A guess, not checked: the random test patient sometimes resembles an earlier one in the shared CI database, and the duplicate rule rightly holds it for review. The test still uses random names and birth dates.
+
 ## 2026-12-13 - Every balancing metric named is in the registry
 
 - **Added:** two draft metrics that the first two name as their balance: `referral-unacknowledged-open` (open referrals by age band) and `result-signoff-delay` (median and 90th centile). The registry now holds two pairs, each a speed metric with a safety metric that guards it. `metric_registry::check_registry` refuses a file whose id is not its name, an id used twice, and a named balancing metric that is not in the registry.
