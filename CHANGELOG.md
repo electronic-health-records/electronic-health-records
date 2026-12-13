@@ -5,6 +5,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+
+## 2026-12-13 - ISO 14971 table marked (AS-16)
+
+- **Changed:** the ISO 14971 table in `spec/hazard/index.md` has a mark per row, with evidence: 0 met, 7 partial, 3 not met (acceptability criteria, control kind, benefit-risk).
+- **Not done / not verified:** the standard was not read (it is paywalled), so the rows rest on general knowledge and are uncertain. No acceptability matrix, intended-use statement, `harm` or `control_type` column was written; those are left to the manufacturer and the Clinical Safety Officer. AS-16 stays open. No conformity is claimed.
 ## 2026-12-13 - Hazard log: a sign-off needs a signed commit (AS-14)
 
 - **Added:** when a change accepts or closes a hazard, changes `reviewed_by`, or changes a closed hazard's closure, `scripts/check-hazard-log.py --base` now also needs every commit since the base that touches the log to carry an SSH signature by a key in `governance/clinical-safety/reviewer-keys` (new, empty, read from the base revision). Three tests on a scratch repository: a listed key passes, an unsigned commit fails, an unlisted key fails.

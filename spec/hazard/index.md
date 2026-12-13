@@ -134,18 +134,23 @@ module is a device** (the MHRA boundary in [`../12-compliance.md`](../12-complia
 so this is a mapping to prepare with, not a claim of conformity. The clause list below is from my general knowledge of the
 standard, which is paywalled and **was not read**: every row is **[uncertain]** until someone with the text checks it (AS-11).
 
-| 14971 activity | Where it lives here | Gap |
-|---|---|---|
-| Risk management plan, with the manufacturer's **criteria for acceptable risk** | [`risk-management-plan.md`](../../governance/clinical-safety/risk-management-plan.md) | The plan rates severity x likelihood but sets **no acceptability matrix**, so "accepted" has no yardstick |
-| Intended use and foreseeable misuse | `spec/01`, `spec/02` (scope) | No written intended-use statement or misuse list |
-| Hazard identification, hazardous situations, harms | hazard log columns `hazard`, `cause`, `effect` | No separate "hazardous situation" or "harm" field; one row mixes them |
-| Risk estimation (severity, probability of harm) | `severity`, `likelihood`, `score` | Likelihood is of the hazard, not of harm following it; ratings are the author's, unvalidated |
-| Risk control, in order: safe design, protective measures, information for safety | `controls` | The column does not say which kind each control is; a warning in the UI is the weakest kind |
-| Verification of control implementation and effectiveness | `evidence` | Two checks in one column; only existence of the path is machine-checked |
-| Residual risk evaluation, and overall residual risk | `residual` | No overall residual-risk judgement across all hazards |
-| Benefit-risk analysis where residual risk is not acceptable | none | Not started |
-| Risk management review before release; report | [`safety-case-report-template.md`](../../governance/clinical-safety/safety-case-report-template.md) | Unsigned template |
-| Production and post-production information | none | No complaint, incident or field-feedback loop |
+| 14971 activity | Where it lives here | Gap | Mark (2026-12-13) |
+|---|---|---|---|
+| Risk management plan, with the manufacturer's **criteria for acceptable risk** | [`risk-management-plan.md`](../../governance/clinical-safety/risk-management-plan.md) | The plan rates severity x likelihood but sets **no acceptability matrix**, so "accepted" has no yardstick | **Not met** |
+| Intended use and foreseeable misuse | `spec/01`, `spec/02` (scope) | No written intended-use statement or misuse list | **Partial**: `spec/02-scope.md` says what is in and out of scope; there is no intended-use sentence or misuse list a regulator would read |
+| Hazard identification, hazardous situations, harms | hazard log columns `hazard`, `cause`, `effect` | No separate "hazardous situation" or "harm" field; one row mixes them | **Partial**: Every hazard has a cause and an effect (100 rows); harm is not separated |
+| Risk estimation (severity, probability of harm) | `severity`, `likelihood`, `score` | Likelihood is of the hazard, not of harm following it; ratings are the author's, unvalidated | **Partial**: Every row is scored and the score is checked (`scripts/check-hazard-log.py`) |
+| Risk control, in order: safe design, protective measures, information for safety | `controls` | The column does not say which kind each control is; a warning in the UI is the weakest kind | **Not met** |
+| Verification of control implementation and effectiveness | `evidence` | Two checks in one column; only existence of the path is machine-checked | **Partial**: A path and, for any hazard not `open`, a named test must exist; closure evidence must exist and is watched (AS-13, AS-15). Effectiveness is not checked |
+| Residual risk evaluation, and overall residual risk | `residual` | No overall residual-risk judgement across all hazards | **Partial**: Every row has a `residual` text; nothing across rows |
+| Benefit-risk analysis where residual risk is not acceptable | none | Not started | **Not met** |
+| Risk management review before release; report | [`safety-case-report-template.md`](../../governance/clinical-safety/safety-case-report-template.md) | Unsigned template | **Partial**: The template exists; nothing has been reviewed or signed |
+| Production and post-production information | none | No complaint, incident or field-feedback loop | **Partial**: Measures watch hazard indicators in use (`governance/clinical-safety/measures.csv`, eight computed); the product holds a hazard register a deployer can raise hazards in (AS-17). No complaint or field-feedback loop back to the manufacturer |
+
+**Tally:** 0 met, 7 partial, 3 not met. A mark says what this repository holds, by this author's reading of a standard not
+read (above); it is **not a claim of conformity** to ISO 14971, and none is made anywhere. The three gaps that are decisions,
+not code (the acceptability criteria, the intended-use and misuse statement, and the benefit-risk method), belong to the
+manufacturer and the Clinical Safety Officer (OQ-2).
 
 Two differences matter for the removal rule above. ISO 14971 has no "closed" state: a hazard stays until verified and its
 residual risk is judged acceptable, and the file is kept as a **risk management file** for the product's life. And
