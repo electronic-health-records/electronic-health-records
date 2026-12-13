@@ -169,6 +169,24 @@ class Transitions(unittest.TestCase):
         self.assertTrue(any("closure changed" in p for p in chk.transitions(base, head, "agent", set())))
         self.assertEqual(chk.transitions(base, head, "cso", {"cso"}), [])
 
+    def test_changing_a_closed_hazards_evidence_needs_an_allowed_author(self):
+        # AS-15: a closed hazard's evidence files are watched; anyone else must reopen it first.
+        closed = row(status="closed", reviewed_by="A. Person", **CLOSURE)
+        changed = {"scripts/test_check_hazard_log.py"}
+        self.assertTrue(any("touches its evidence" in p
+                            for p in chk.closed_evidence_changed([closed], changed, "agent", {"cso"})))
+        self.assertEqual(chk.closed_evidence_changed([closed], changed, "cso", {"cso"}), [])
+        self.assertEqual(chk.closed_evidence_changed([row(**CLOSURE)], changed, "agent", set()), [])
+        self.assertEqual(chk.closed_evidence_changed([closed], {"README.md", chk.LOG}, "agent", set()), [])
+        inside = row(status="closed", reviewed_by="A. Person", **dict(CLOSURE, closure_evidence="scripts/"))
+        self.assertTrue(chk.closed_evidence_changed([inside], changed, "agent", set()))
+
+    def test_deleting_a_closed_hazards_evidence_fails_the_check(self):
+        # AS-15 acceptance: the docs job runs this check on every row, so a deleted file fails it.
+        closed = row(status="closed", reviewed_by="A. Person",
+                     **dict(CLOSURE, closure_evidence="scripts/deleted_since_closure.py"))
+        self.assertTrue(any("closure_evidence path does not exist" in p for p in chk.problems([closed], chk.COLUMNS, ROOT)))
+
     def test_a_base_from_before_the_closure_columns_compares(self):
         old = {k: v for k, v in row().items() if k not in chk.CLOSURE}
         self.assertEqual(chk.transitions([old], [row()], "agent", set()), [])

@@ -534,6 +534,9 @@ an exception is theirs to approve and is recorded here. Branch `audit/gpt-6.2-as
 - [ ] **AS-15 (M) — Closure evidence does not rot.** A closed hazard whose evidence path later disappears fails the
   check; each hazard may list watched code paths, and a change there asks for the CSO's review; a signed tag per release
   freezes the log. **Not clinical.** **Acceptance:** deleting a closed hazard's evidence file fails the docs job.
+  **Done 2026-12-13, but for the tag:** a deleted evidence path fails the docs job (test-held), and the sign-off job fails a change to
+  a closed hazard's evidence files by an author not on `reviewers.txt` (the evidence columns are the watched paths). **Open:** a
+  signed tag per release; no hazard is closed yet, so neither check has fired on a real change.
 - [ ] **AS-16 (M) — ISO 14971 readiness.** Per the table in [`spec/hazard/index.md`](spec/hazard/index.md): risk acceptability
   criteria in the risk plan, an intended-use and foreseeable-misuse statement, `harm` and `control_type` (design,
   protective, information) columns in the hazard log, an overall residual-risk judgement, and a post-production feedback

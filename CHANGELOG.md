@@ -3,6 +3,12 @@
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
 
+
+## 2026-12-13 - Hazard log: a closed hazard's evidence is watched (AS-15)
+
+- **Added:** `scripts/check-hazard-log.py --base` now fails a change to any file a closed hazard names in `evidence` or `closure_evidence` (or a file under a directory it names) unless the author is on `reviewers.txt`; anyone else reopens the hazard in the same change. Two tests; with the check disabled, the first failed.
+- **Already true, now test-held:** deleting a closed hazard's evidence file fails the docs job, since every row is checked on every run.
+- **Not done / not verified:** a signed tag per release to freeze the log. No hazard is closed, so neither check has fired on a real change. A file rename counts as a change to both names. Not clinical.
 ## 2026-12-11 - Identifiers kept by an edit, checked against the real API (CQ-47)
 
 - **Added:** a sign-in browser test (nightly, with the try-it stack) that registers a patient with two national numbers and a record number through the API, edits only the postcode through the page, and reads the API: all three are kept, in order; then corrects the second national number through the page and reads that only it changed. H-085's evidence lists it; its status is unchanged.

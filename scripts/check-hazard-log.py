@@ -198,6 +198,26 @@ def transitions(base_rows, head_rows, author, reviewers):
     return found
 
 
+def closed_evidence_changed(head_rows, changed, author, reviewers):
+    """AS-15: a change to a file a closed hazard names as evidence needs a listed reviewer. Reopening the
+    hazard in the same change is the way for anyone else (reopening is open to anyone)."""
+    if author in reviewers:
+        return []
+    found = []
+    for r in head_rows:
+        if r["status"] != "closed":
+            continue
+        hits = set()
+        for entry in split_evidence(r["evidence"]) + split_evidence(r["closure_evidence"]):
+            named = entry.partition("::")[0].rstrip("/")
+            hits |= {c for c in changed if c != LOG and (c == named or c.startswith(named + "/"))}
+        if hits:
+            found.append(f"{LOG}: {r['id']} is closed and this change touches its evidence "
+                         f"({', '.join(sorted(hits))}); {author} is not on {REVIEWERS}: ask a reviewer, "
+                         f"or reopen the hazard")
+    return found
+
+
 def git_show(root, ref, path):
     """The file at `ref`, or None when it does not exist there."""
     try:
@@ -287,6 +307,11 @@ def main(argv):
         if base_text is not None:
             reviewers = parse_reviewers(git_show(root, base_ref, REVIEWERS) or "")
             found += transitions(read_rows(base_text)[1], rows, author, reviewers)
+            changed = changed_paths(root, base_ref)
+            if changed is None:
+                found.append(f"git cannot compare with {base_ref}, so changes to closed hazards' evidence are unchecked")
+            else:
+                found += closed_evidence_changed(rows, changed, author, reviewers)
     for p in found:
         print(p, file=sys.stderr)
     if found:

@@ -42,6 +42,7 @@ column is never empty, even for a closed hazard).
 | `closed` needs a named reviewer | Enforced (`reviewed_by` must be non-empty) |
 | No row is deleted | Enforced on pull requests (a removed row fails) |
 | `closed` needs evidence of removal | **Enforced** (AS-13, 2026-12-13): `closed` needs `closed_on` (a date), `closure_evidence` (at least one entry; every path, and every `path::test` named, must exist) and `closure_note`; changing a closed hazard's closure needs a listed reviewer. `scripts/test_check_hazard_log.py` |
+| A closed hazard's evidence does not rot | **Enforced** (AS-15, 2026-12-13): every run checks that a closed hazard's `evidence` and `closure_evidence` paths exist, so deleting one fails the docs job; and the sign-off job fails a change to any file a closed hazard names, or a file under a directory it names, unless the author is a listed reviewer (anyone else reopens the hazard in the same change). The watched paths are the evidence columns; there is no separate column. A signed tag per release is **not built** |
 | Reopening is recorded with a reason | **Not built** |
 | The CSO is who they say they are | **Weak**: a GitHub login in a text file; no signature |
 | The check runs on every change | **Yes, on pull requests and pushes to `main`**: the `hazard-signoff` job compares with the pull request's base or the push's previous commit (`.github/workflows/ci.yml`). Not seen failing on a real push, since that would need a closing commit on `main` |
@@ -56,9 +57,9 @@ column is never empty, even for a closed hazard).
 3. **Closure evidence is now required** (AS-13): a closed hazard needs `closed_on`, `closure_evidence` (paths that exist) and
    `closure_note`, and the log's columns must include them. The checker cannot judge whether the evidence is good; the CSO
    does.
-4. **Evidence rots.** A path that existed on the day of closure can be deleted later and the hazard stays closed. Advice: the
-   checker fails when a closed hazard's evidence path disappears, and a change under a hazard's watched code paths asks for
-   a review (AS-15).
+4. **Evidence rots.** A path that existed on the day of closure could be deleted later while the hazard stayed closed. Now
+   (AS-15) the checker fails when a closed hazard's evidence path disappears, and a change to a file a closed hazard names
+   needs a listed reviewer or a reopening. Still open: a signed tag per release to freeze the log.
 5. **The CSO and the author may be one person.** On a one-maintainer project the maintainer would also be the CSO, which
    removes the point of a second pair of eyes. Advice: DCB0129 expects the CSO to be a registered clinician trained in
    clinical risk management; the maintainer may not hold both roles for a release.
