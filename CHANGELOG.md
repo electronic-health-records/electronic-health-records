@@ -30,7 +30,7 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 ## 2026-12-13 - SAFER Guides: Test Results Reporting mapped (AS-3, third slice)
 
 - **Added:** a Test Results section in `spec/clinical-safety/safer-guides.md` covering 17 practices: 0 met, 7 partial, 10 not met. The largest gap: the clinician UI has no results screen, so no practice about seeing, flagging, sorting or forwarding results is met. Critical results are stored but routed to no one.
-- **Not done / not verified:** four guides remain (CPOE, Clinician Communication, Contingency Planning, System Management, Organizational Responsibilities; five in all). No clinician reviewed the marks.
+- **Not done / not verified:** five guides remain (CPOE, Clinician Communication, Contingency Planning, System Management, Organizational Responsibilities). No clinician reviewed the marks.
 
 ## 2026-12-13 - SAFER Guides: Patient Identification mapped (AS-3, second slice)
 
