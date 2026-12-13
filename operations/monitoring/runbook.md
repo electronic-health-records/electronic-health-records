@@ -70,7 +70,9 @@ record** until then.
 will not without a person.
 
 1. The service log names the sink and its error.
-2. There is **no screen or route** for stuck events yet: they are in the database's outbox tables (axa's `axa_outbox_*`, read by `src/outbox.rs`); ask the service team. This is
+2. List them with the read-only data check [`outbox-stuck.sql`](../data-checks/outbox-stuck.sql): each event's topic, key,
+   age, failed attempts and last reason, with no payload. There is **no screen or route** yet, and releasing one for
+   another try (`axa::outbox::release`, audited with who and why) has no route either: ask the service team. This is
    a gap, not a procedure.
 3. Tell the receiving system's team which events they are missing.
 

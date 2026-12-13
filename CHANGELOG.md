@@ -8,6 +8,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+
+## 2026-12-13 - Data check: outbox events stuck for a person
+
+- **Added:** `operations/data-checks/outbox-stuck.sql`, which lists outbox events left `failed` after five failed deliveries, oldest first, with topic, key, age, failed attempts and the last reason, and no payload. The monitoring runbook's EprOutboxStuck section now points to it. The database test `outbox_store::depth_counts_owed_and_stuck_events` runs the check and finds the stuck event; with the check's filter changed to `pending`, the test failed. It passed on a fresh database.
+- **Not done / not verified:** there is still no screen or route to see or release a stuck event. Nothing in the service enqueues events yet, so the check is empty on a real deployment today. Not clinical.
 ## 2026-12-13 - Monitoring runbook: a section for every alert
 
 - **Added:** `operations/monitoring/runbook.md`, with a section for each of the 11 alerts: what it means, what to look at first, and what to tell clinical staff. It also covers what to do after an outage of more than 24 hours (SAFER Contingency Planning 3.3, which has no review procedure yet). A service test (`alert_rules::every_alert_has_a_runbook_section`) fails when an alert has no section under its exact name; with one heading renamed, it failed.

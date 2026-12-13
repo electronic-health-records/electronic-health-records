@@ -561,7 +561,23 @@ async fn depth_counts_owed_and_stuck_events() {
         stuck >= 1,
         "a failed event is stuck until a person releases it"
     );
+
+    // The runbook's data check lists it, with what it was for and how often it failed.
+    let check = STUCK_CHECK.trim_end().trim_end_matches(';');
+    let row = sqlx::query(AssertSqlSafe(format!(
+        "SELECT failed_attempts, last_attempt_at IS NOT NULL AS tried FROM ({check}\n) AS stuck \
+         WHERE event_id = $1::uuid"
+    )))
+    .bind(&id)
+    .fetch_one(&db)
+    .await
+    .expect("the data check lists the stuck event");
+    assert_eq!(row.get::<i32, _>("failed_attempts"), MAX_ATTEMPTS);
+    assert!(row.get::<bool, _>("tried"), "its last attempt is shown");
 }
+
+/// The read-only check the monitoring runbook points to for `EprOutboxStuck`.
+const STUCK_CHECK: &str = include_str!("../../operations/data-checks/outbox-stuck.sql");
 
 /// A sink that says when a publish has begun, then waits to be let go (or for ever).
 struct Gated {
