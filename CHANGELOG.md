@@ -27,6 +27,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Clinical risk:** none.
 - **Not done / not verified:** the amd64 build, the conformance report, publishing by digest, tagging and the release; `skopeo` is not installed here.
 
+## 2026-12-13 - Every alert rule has a promtool test
+
+- **Added:** promtool tests for the four rules that had none: the feed warning (not at 10 minutes, yes at 20), the outbox backlog (the same), lockouts, and slow requests (a histogram where every request takes between 1 and 5 seconds). The `docs-alert-rules` gate passes. Raising the slow-request threshold from 2 to 10 seconds made it fail.
+- **Not done / not verified:** the tests use synthetic series, not a running service's figures. Whether the `EprSlowRequests` 95th percentile is right for a site was not measured.
+
 ## 2026-12-13 - DTAC answers, the project's half (NA-10)
 
 - **Added:** `spec/adoption/dtac-answers.md`, draft answers to the NHS Digital Technology Assessment Criteria form, version 2.0 (24 February 2026, required from 6 April 2026), for sections B to D. Questions only the manufacturer or deploying organisation can answer are marked "theirs": company details, CSO, DSPT, ICO, Cyber Essentials, whether a release is a medical device. Four answers are "Yes", each backed by a file: support for direct care, logging defined, APIs exposed, NHS number used. The rest say plainly what is missing: no CSO or signed safety case, no penetration test, no PDS connection, no NHS login, no user testing, no accessibility audit, no service history. Linked from the adoption index and `llms.txt`.

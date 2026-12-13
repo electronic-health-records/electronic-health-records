@@ -60,3 +60,52 @@ tests:
       - eval_time: 9m
         alertname: EprRateLimiterOverflowed
         exp_alerts: []
+  - interval: 1m
+    input_series:
+      - series: 'epr_feed_health{instance="a",sender="mllp:ward"}'
+        values: '2x30'
+      - series: 'epr_outbox_pending{instance="a"}'
+        values: '500x30'
+      - series: 'epr_lockouts_total{instance="a"}'
+        values: '0 0 30 30 30'
+      - series: 'epr_http_request_duration_seconds_bucket{instance="a",method="GET",route="/api/patients",status="200",le="1"}'
+        values: '0+0x30'
+      - series: 'epr_http_request_duration_seconds_bucket{instance="a",method="GET",route="/api/patients",status="200",le="5"}'
+        values: '0+10x30'
+      - series: 'epr_http_request_duration_seconds_bucket{instance="a",method="GET",route="/api/patients",status="200",le="+Inf"}'
+        values: '0+10x30'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: EprFeedWarning
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: EprFeedWarning
+        exp_alerts:
+          - exp_labels: {severity: warning, instance: a, sender: "mllp:ward"}
+            exp_annotations:
+              summary: "HL7 feed mllp:ward has been at warning for 15 minutes"
+      - eval_time: 10m
+        alertname: EprOutboxBacklog
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: EprOutboxBacklog
+        exp_alerts:
+          - exp_labels: {severity: warning, instance: a}
+            exp_annotations:
+              summary: "500 outbox events have been waiting for 15 minutes"
+      - eval_time: 4m
+        alertname: EprLockoutsRising
+        exp_alerts:
+          - exp_labels: {severity: info, instance: a}
+            exp_annotations:
+              summary: "30 requests refused from locked-out addresses in 15 minutes"
+              description: "Possible password guessing, or a misconfigured client."
+      - eval_time: 8m
+        alertname: EprSlowRequests
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: EprSlowRequests
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: "The slowest 5 percent of requests take over 2 seconds"

@@ -7,7 +7,7 @@ a starting point for the deployer; none was measured or reviewed. The service se
 | File | What it is |
 | --- | --- |
 | [`alerts.yml`](alerts.yml) | Eleven rules in four groups: the audit trail, the HL7 feed, the outbox, the service |
-| [`alerts.test.yml`](alerts.test.yml) | promtool unit tests on synthetic series: each tested rule fires when it should and not before |
+| [`alerts.test.yml`](alerts.test.yml) | promtool unit tests on synthetic series: each of the eleven rules fires when it should, and the ones with a wait or a threshold not before |
 
 ## What fires, and why it matters
 
@@ -43,6 +43,4 @@ does not serve.
 
 - The promtool image is pinned by its version tag, not by digest.
 - No Alertmanager routing, no notifier, no dashboard (QI-52). Who is woken for a critical alert is the deployer's.
-- Not every rule has a promtool test: the feed warning, the outbox backlog, the lockouts and the slow-request rule
-  have none.
 - No rule has been tried against a running service's figures.
