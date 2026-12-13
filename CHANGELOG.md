@@ -27,6 +27,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Clinical risk:** none.
 - **Not done / not verified:** the amd64 build, the conformance report, publishing by digest, tagging and the release; `skopeo` is not installed here.
 
+## 2026-12-13 - Each measure given today names a test that shows it move (SM-5)
+
+- **Added:** a `moves` column in `governance/clinical-safety/measures.csv`. For each of the 8 measures with a figure given today (M-01, M-05, M-06, M-07, M-12, M-15, M-16, M-18), it names the existing tests that show that figure rise when the counted event happens. `scripts/generate-measures.py` refuses a measure given today with no such test, and refuses a named test that does not exist; both were seen failing. `spec/clinical-safety/measures.md` has a "Seen moving" column.
+- **Not done / not verified:** no new test was written; each named test already existed. They show the count moving when the event happens, not a control switched off. Two (referral queue, break-glass reviews) assert "at least one", not an exact step. The 10 measures not given today have no test.
+
 ## 2026-12-13 - DCF and EMRAM sources not readable (EM-14, open)
 
 - **Recorded on EM-14:** the HIMSS EMRAM pages refused automated reads (403 or a JavaScript challenge). The NHS England Digital Capabilities Framework catalogue is behind a login (Confluence and NHS Futures), per its public design history. No mapping table was written, because writing one from search summaries would claim more than was read.

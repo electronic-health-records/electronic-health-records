@@ -5,7 +5,8 @@ Usage: python3 scripts/generate-measures.py [--check] [repo-root]
 
 One row for each measure: what is counted, out of what, from where, who looks at it and how often, and the hazards it
 serves. A source is `table:<name>`, and what is given today is `route:<path>` or `metric:<name>`; each must exist. It fails
-on that, on a hazard that is not in the hazard log, on a measure with no numerator, denominator, owner, cadence or limits,
+on that, on a hazard that is not in the hazard log, on a measure given today (`computed`) that names no test in `moves`
+(SM-5: `path::test_name`, a test that shows the figure move when the thing it counts happens; each must exist), on a measure with no numerator, denominator, owner, cadence or limits,
 and, with `--check`, when the page is stale. A hazard with no measure is listed, and is not a failure. A measure sets no
 hazard's status, and there is no threshold here.
 """
@@ -18,7 +19,8 @@ DATA = os.path.join("governance", "clinical-safety", "measures.csv")
 LOG = os.path.join("governance", "clinical-safety", "hazard-log.csv")
 PAGE = os.path.join("spec", "clinical-safety", "measures.md")
 SERVICE = "electronic-patient-record-service-with-rust"
-COLUMNS = ["id", "measure", "numerator", "denominator", "source", "computed", "owner", "cadence", "hazards", "limits"]
+COLUMNS = ["id", "measure", "numerator", "denominator", "source", "computed", "owner", "cadence", "hazards", "limits",
+           "moves"]
 NEEDED = ["measure", "numerator", "denominator", "owner", "cadence", "limits"]
 
 
@@ -56,7 +58,28 @@ def problems(rows, header, hazard_ids, names):
                 kind, _, name = entry.partition(":")
                 if kind not in kinds or name not in names[kind]:
                     found.append(f"{i}: {column} names {entry}, which is not there")
+        if split(r["computed"]) and not split(r["moves"]):
+            found.append(f"{i}: given today, so moves must name a test that shows it move")
+        for entry in split(r["moves"]):
+            path, _, test = entry.partition("::")
+            if not test or test not in names["tests"].get(path, set()):
+                found.append(f"{i}: moves names {entry}, which is not there")
     return found
+
+
+def tests_in(root, rows):
+    """The test functions in each file that `moves` names (`fn name` in Rust, `def name` in Python)."""
+    out = {}
+    for r in rows:
+        for entry in split(r["moves"]):
+            path = entry.partition("::")[0]
+            try:
+                text = read(root, path)
+            except OSError:
+                out[path] = set()
+                continue
+            out[path] = set(re.findall(r"\b(?:fn|def)\s+(\w+)", text))
+    return out
 
 
 def unmeasured(rows, hazards):
@@ -83,14 +106,15 @@ def page(rows, hazards):
         f"**{len(rows)} measures. {len(given)} have some figure that the service gives today ({', '.join(given)}), and none is"
         f" computed whole. {len(missing)} of {len(hazards)} hazards have no measure:** {', '.join(i for i, _ in missing)}.",
         "",
-        "| Id | Measure | Counted | Out of | From | Given today | Owner | How often | Hazards | Limits |",
-        "|---|---|---|---|---|---|---|---|---|---|",
+        "| Id | Measure | Counted | Out of | From | Given today | Seen moving | Owner | How often | Hazards | Limits |",
+        "|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for r in rows:
         def names(column):
             return ", ".join(f"`{e.partition(':')[2]}`" for e in split(r[column])) or "nothing"
         out.append("| " + " | ".join([
             r["id"], cell(r["measure"]), cell(r["numerator"]), cell(r["denominator"]), names("source"), names("computed"),
+            ", ".join(f"`{e.rpartition('/')[2]}`" for e in split(r["moves"])) or "nothing",
             cell(r["owner"]), cell(r["cadence"]), ", ".join(split(r["hazards"])) or "none", cell(r["limits"])]) + " |")
     out += ["", "## Hazards with no measure", "", "| Hazard | |", "|---|---|"]
     out += [f"| {i} | {cell(title)} |" for i, title in missing]
@@ -98,12 +122,15 @@ def page(rows, hazards):
 
 
 def self_test():
-    names = {"table": {"t"}, "route": {"/api/x"}, "metric": {"epr_y"}}
-    good = dict(zip(COLUMNS, ["M-01", "m", "n", "d", "table:t", "route:/api/x; metric:epr_y", "o", "c", "H-001", "l"]))
+    names = {"table": {"t"}, "route": {"/api/x"}, "metric": {"epr_y"}, "tests": {"a.rs": {"t1"}}}
+    good = dict(zip(COLUMNS, ["M-01", "m", "n", "d", "table:t", "route:/api/x; metric:epr_y", "o", "c", "H-001", "l",
+                              "a.rs::t1"]))
     assert problems([good], COLUMNS, {"H-001"}, names) == []
     for column, value, words in (("source", "table:z", "which is not there"), ("source", "route:/api/x", "not there"),
                                  ("computed", "metric:z", "not there"), ("hazards", "H-9", "no hazard H-9"),
-                                 ("limits", " ", "no limits"), ("id", "M-1", "not an id")):
+                                 ("limits", " ", "no limits"), ("id", "M-1", "not an id"),
+                                 ("moves", "", "must name a test"), ("moves", "a.rs::gone", "not there"),
+                                 ("moves", "b.rs::t1", "not there")):
         said = "\n".join(problems([{**good, column: value}], COLUMNS, {"H-001"}, names))
         assert words in said, (column, said)
     assert "twice" in "\n".join(problems([good, good], COLUMNS, {"H-001"}, names))
@@ -118,7 +145,9 @@ def main(argv):
     reader = csv.DictReader(read(root, DATA).splitlines())
     rows = list(reader)
     hazards = [(h["id"], h["title"]) for h in csv.DictReader(read(root, LOG).splitlines())]
-    found = problems(rows, reader.fieldnames, {i for i, _ in hazards}, known(root))
+    names = known(root)
+    names["tests"] = tests_in(root, rows) if reader.fieldnames == COLUMNS else {}
+    found = problems(rows, reader.fieldnames, {i for i, _ in hazards}, names)
     for p in found:
         print(p, file=sys.stderr)
     if found:
