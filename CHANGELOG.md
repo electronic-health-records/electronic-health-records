@@ -27,6 +27,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Clinical risk:** none.
 - **Not done / not verified:** the amd64 build, the conformance report, publishing by digest, tagging and the release; `skopeo` is not installed here.
 
+## 2026-12-13 - A metric registry format, with two draft metrics (AN-4)
+
+- **Added:** `electronic-patient-record-domain/src/metric_registry.rs` and `src/metrics/`, one TOML file per metric. The fields are those in `spec/analytics/index.md`, plus `kind`. `parse` names every missing field at once, and also refuses an unknown kind, time basis or review state, a speed or volume metric with no balancing metric, `reviewed` without who and when, zero values and an empty source list. Two entries exist: referral acknowledgement time (speed) and unsigned results by age band (safety). Both are drafts, and their sources name the migrations that create the tables.
+- **Tests:** each of the 15 fields, removed in turn, is refused by name. The two entries parse. Every file in the directory is shipped. The extra refusals have their own test.
+- **Not done / not verified:** no report runner reads the registry (AN-5), so no number is computed. The balancing metrics (`referral-unacknowledged-open`, `result-signoff-delay`) are named but not defined, and nothing checks that a named balancing metric exists. No owner has approved either entry. The thresholds (11, rounding 5) copy AR-1's placeholder.
+
 ## 2026-12-13 - Every column has a research release class (RD-5)
 
 - **Added:** `governance/personal-data-inventory.csv` has a sixth column, `research_release`, set on all 736 rows. The counts are exclude 353, pseudonymise 125, release 149, date-shift 65, map 38 and generalise 6, following the de-identification steps in `spec/research-dataset/index.md`. Operational tables (audit, outbox, feed, tokens, exports) are excluded whole. Excluded too: free text, the patient's own words in an amendment, blood-group and HLA typing (genetic), who speaks for the patient, and security labels. A JSON body is `map`: nothing of it leaves except through a field-by-field mapping. Record ids and patient references are `pseudonymise`, and dates are `date-shift`.

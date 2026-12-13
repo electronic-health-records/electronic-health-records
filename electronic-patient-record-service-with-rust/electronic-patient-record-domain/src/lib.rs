@@ -34,6 +34,7 @@ pub mod implant;
 pub mod labelling;
 pub mod link_token;
 pub mod masking;
+pub mod metric_registry;
 pub mod missed;
 pub mod observations;
 pub mod order;

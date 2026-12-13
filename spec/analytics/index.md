@@ -76,6 +76,8 @@ One registry of metric definitions, as files in version control, read by both th
 
 Tools: dbt's MetricFlow defines semantic models and metrics in YAML (snippet) [MF]; dbt Labs says it relicensed MetricFlow to Apache 2.0 in October 2025, from version 0.209.0 (snippet; secondary sources only) [MFLIC] [uncertain]. The registry should be tool-neutral so it can be read by a small project-owned runner first and mapped to MetricFlow later if wanted.
 
+**Built (AN-4, 2026-12-13):** the format is one TOML file per metric in `electronic-patient-record-domain/src/metrics/`, read by `metric_registry::parse`. Two fields are added to the table above: `kind` (speed, volume, quality or safety, so that a speed or volume metric can be required to name its balancing metric) and `max_age` written as hours or days (`24h`, `7d`). `parse` refuses an entry that lacks any field, naming each one missing, and also refuses: an unknown kind, time basis or review state; `balancing = "none"` on a speed or volume metric; `reviewed` without who and when; a zero version, minimum cell or rounding; and an empty source list. Two entries exist, both `draft`: referral acknowledgement time and unsigned results by age band. Their balancing metrics are named but not yet in the registry, and no runner reads them yet (AN-5).
+
 Candidate first metrics, with their source today:
 
 | Metric | Source in this repo | Built today? |

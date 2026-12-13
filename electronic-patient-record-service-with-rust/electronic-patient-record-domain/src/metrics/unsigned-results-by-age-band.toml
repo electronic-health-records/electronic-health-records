@@ -1,0 +1,19 @@
+# A draft by an AI coding agent (AN-4): no owner has approved it. spec/analytics/index.md lists the fields.
+id = "unsigned-results-by-age-band"
+version = 1
+kind = "safety"
+owner = "Results lead (role, to be named by the site)"
+definition = "How many results nobody has signed off, by how long they have waited: under 24 hours, 1 to 3 days, 3 to 7 days, over 7 days."
+numerator = "Current results with no sign-off of their current version, entered-in-error excluded, by age band"
+denominator = "none"
+time_basis = "recorded_at"
+source = ["result_versions (migration 20261109000029_results)", "result_signoffs (migration 20261109000029_results)"]
+absent = "The source tables cannot be read: null with that reason; an empty band is a true zero"
+min_cell = 11
+rounding = 5
+max_age = "6h"
+# Not yet in the registry: the sign-off delay, so a short unsigned list is not bought by hurried sign-offs.
+balancing = "result-signoff-delay"
+
+[review_status]
+status = "draft"

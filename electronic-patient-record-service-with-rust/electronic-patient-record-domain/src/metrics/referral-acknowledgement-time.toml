@@ -1,0 +1,19 @@
+# A draft by an AI coding agent (AN-4): no owner has approved it. spec/analytics/index.md lists the fields.
+id = "referral-acknowledgement-time"
+version = 1
+kind = "speed"
+owner = "Referral service lead (role, to be named by the site)"
+definition = "How long a sent referral waits before the receiving service acknowledges it: the median and the 90th centile, for referrals sent in the period."
+numerator = "Hours from a referral's first version (sent) to its first acknowledgement, for referrals that have one"
+denominator = "Referrals sent in the period; those not yet acknowledged are counted separately and never as zero hours"
+time_basis = "recorded_at"
+source = ["referral_versions (migration 20261102000022_referrals)", "referral_acknowledgements (migration 20261103000024_referral_acknowledgements)"]
+absent = "No referral sent in the period, or the source tables cannot be read: null with that reason, never zero hours"
+min_cell = 11
+rounding = 5
+max_age = "24h"
+# Not yet in the registry: the open unacknowledged count by age band, so speed is not bought by leaving some waiting.
+balancing = "referral-unacknowledged-open"
+
+[review_status]
+status = "draft"
