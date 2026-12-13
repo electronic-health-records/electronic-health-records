@@ -27,6 +27,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Clinical risk:** none.
 - **Not done / not verified:** the amd64 build, the conformance report, publishing by digest, tagging and the release; `skopeo` is not installed here.
 
+## 2026-12-13 - Hazard rows for pain scoring (PN-5)
+
+- **Added:** H-095 to H-100 in `governance/clinical-safety/hazard-log.csv`. They cover a FACES score read as a numeric rating, pain not assessed recorded as no pain, a self-report scale used for a patient who cannot self-report, the wrong face or number tapped, altered FACES artwork, and a reassessment not linked to the intervention. Each is `open` and names the planned task for each control (PN-2 to PN-10). `spec/clinical-safety/measures.md` is regenerated.
+- **Not done / not verified:** nothing for pain is built, so no row has evidence. Severity and likelihood are the author's proposal, not reviewed by a clinician or the Clinical Safety Officer.
+
 ## 2026-12-13 - Clinical text in other languages (TR-13, PN-11)
 
 - **Added:** a "Clinical text" section in `spec/locales.md`. Triage flowchart text and pain-scale face labels and alt text are clinical content. Their translations stay machine-written until a clinically qualified speaker reviews them, and they are never translated at runtime. A locale without a table shows the source words, labelled as such. The record stores codes and the pack version, not translated words.

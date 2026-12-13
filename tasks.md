@@ -986,7 +986,7 @@ first, and no face artwork enters the repo before PN-1 is done.
 - [ ] **PN-4 (M) — Pain entry in the UI (NRS first).** Accessible single-choice 0-10 entry with text labels, a
   keyboard path, a confirm step, and "unable to self-report" and "declined" as explicit choices.
   **Acceptance:** a Playwright test records a score by keyboard, an axe check passes, and no inline `style=""`.
-- [ ] **PN-5 (S) — Hazard rows for pain.** Add rows to `governance/clinical-safety/hazard-log.csv` for: face score
+- [x] **PN-5 (S) — Hazard rows for pain.** Add rows to `governance/clinical-safety/hazard-log.csv` for: face score **Done 2026-12-13:** H-095 to H-100 (face score read as NRS, unassessed as no pain, self-report scale for a patient who cannot self-report, mis-tapped face, altered artwork, reassessment not linked), each `open` with causes, planned controls naming PN-2 to PN-10, and ratings proposed by the author.
   read as NRS, unassessed recorded as no pain, self-report scale used on a non-responsive patient, mis-tapped face,
   altered artwork, and reassessment not linked to the intervention. Status stays `open`.
   **Acceptance:** rows exist with causes, controls and the task that implements each control.

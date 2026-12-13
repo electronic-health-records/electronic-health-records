@@ -26,7 +26,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | Matcher tests | 157, plus 0 `#[ignore]`d | the same patterns in the matcher |
 | Front-end unit tests (vitest) | 498 | `it(` / `test(` lines in `tests/unit` |
 | Front-end end-to-end tests (Playwright) | 173 | `test(` lines in `tests/e2e` |
-| Hazards | 94, of which 72 open and 0 accepted or closed; 65 name a test | `scripts/check-hazard-log.py --counts` |
+| Hazards | 100, of which 78 open and 0 accepted or closed; 65 name a test | `scripts/check-hazard-log.py --counts` |
 | Locales | 52 | entries of `LOCALES` in `src/lib/locales.ts` |
 
 **Task boxes in [`tasks.md`](../tasks.md)** (ticked / open, by prefix):
@@ -45,7 +45,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | AS | 0 | 18 |
 | CQ | 44 | 25 |
 | TR | 3 | 10 |
-| PN | 1 | 10 |
+| PN | 2 | 9 |
 | EM | 0 | 16 |
 | PA | 1 | 16 |
 | EC | 0 | 13 |
@@ -101,6 +101,6 @@ no network, database or compilation; counts are source lines, not test runs):
 | OM | 1 | 15 |
 | AR | 1 | 1 |
 | NA | 16 | 6 |
-| **Total** | **250** | **579** |
+| **Total** | **251** | **578** |
 
 <!-- generated:end -->
