@@ -1,0 +1,19 @@
+# A draft by an AI coding agent: no owner has approved it. It balances unsigned-results-by-age-band.
+id = "result-signoff-delay"
+version = 1
+kind = "speed"
+owner = "Results lead (role, to be named by the site)"
+definition = "How long a result waits from its arrival to a clinician's sign-off of that version: the median and the 90th centile, for results signed off in the period."
+numerator = "Hours from a result version's recording to the sign-off of that version"
+denominator = "Results signed off in the period; results still unsigned are in unsigned-results-by-age-band, never counted here as zero hours"
+time_basis = "recorded_at"
+source = ["result_versions (migration 20261109000029_results)", "result_signoffs (migration 20261109000029_results)"]
+absent = "No result signed off in the period, or the source tables cannot be read: null with that reason, never zero hours"
+min_cell = 11
+rounding = 5
+max_age = "6h"
+# A short delay bought by leaving the hard results unsigned shows there.
+balancing = "unsigned-results-by-age-band"
+
+[review_status]
+status = "draft"

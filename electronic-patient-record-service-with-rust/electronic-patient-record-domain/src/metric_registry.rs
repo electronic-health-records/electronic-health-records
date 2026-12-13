@@ -3,7 +3,10 @@
 //! report runner (AN-5, not built) can never show a number whose meaning, owner, disclosure rule or age limit is
 //! unknown (rule 4). A speed or volume metric must name its balancing metric (PM-5).
 //!
-//! **The two entries are drafts by an AI coding agent.** No named owner has approved them; their `review_status` says
+//! [`check_registry`] holds the registry together: ids match file names, none repeats, and every balancing metric
+//! named exists.
+//!
+//! **The entries are drafts by an AI coding agent.** No named owner has approved them; their `review_status` says
 //! so, and a `reviewed` status needs who and when.
 
 use serde::Deserialize;
@@ -239,16 +242,63 @@ fn hours(text: &str) -> Option<u32> {
 }
 
 /// The registry's files, by name, as shipped with this crate.
-pub const FILES: [(&str, &str); 2] = [
+pub const FILES: [(&str, &str); 4] = [
     (
         "referral-acknowledgement-time.toml",
         include_str!("metrics/referral-acknowledgement-time.toml"),
+    ),
+    (
+        "referral-unacknowledged-open.toml",
+        include_str!("metrics/referral-unacknowledged-open.toml"),
+    ),
+    (
+        "result-signoff-delay.toml",
+        include_str!("metrics/result-signoff-delay.toml"),
     ),
     (
         "unsigned-results-by-age-band.toml",
         include_str!("metrics/unsigned-results-by-age-band.toml"),
     ),
 ];
+
+/// Check the registry as a whole: each file parses, its id is its file name, no id is used twice, and every
+/// balancing metric named (other than `none`) is itself in the registry, so a speed or volume figure is never shown
+/// without its safety pair existing.
+///
+/// # Errors
+///
+/// Every problem found, each naming its file.
+pub fn check_registry(files: &[(&str, &str)]) -> Result<Vec<Metric>, Vec<String>> {
+    let mut problems = Vec::new();
+    let mut metrics = Vec::new();
+    for (name, text) in files {
+        match parse(text) {
+            Ok(m) => {
+                if format!("{}.toml", m.id) != *name {
+                    problems.push(format!("{name}: id {} is not the file name", m.id));
+                }
+                if metrics.iter().any(|o: &Metric| o.id == m.id) {
+                    problems.push(format!("{name}: id {} is used twice", m.id));
+                }
+                metrics.push(m);
+            }
+            Err(e) => problems.extend(e.into_iter().map(|p| format!("{name}: {p}"))),
+        }
+    }
+    for m in &metrics {
+        if m.balancing != "none" && !metrics.iter().any(|o| o.id == m.balancing) {
+            problems.push(format!(
+                "{}: balancing metric {} is not in the registry",
+                m.id, m.balancing
+            ));
+        }
+    }
+    if problems.is_empty() {
+        Ok(metrics)
+    } else {
+        Err(problems)
+    }
+}
 
 #[cfg(test)]
 mod tests {
@@ -273,14 +323,39 @@ mod tests {
     ];
 
     #[test]
-    fn both_entries_parse_and_are_drafts_with_a_balancing_metric() {
-        for (name, text) in FILES {
-            let m = parse(text).unwrap_or_else(|e| panic!("{name}: {e:?}"));
-            assert_eq!(format!("{}.toml", m.id), name);
-            assert_eq!(m.review.status, "draft", "{name}: nobody has reviewed it");
-            assert_ne!(m.balancing, "none", "{name}");
-            assert!(m.min_cell > 1, "{name}");
+    fn every_entry_parses_and_is_a_draft_with_a_balancing_metric() {
+        let metrics = check_registry(&FILES).unwrap_or_else(|e| panic!("{e:?}"));
+        assert_eq!(metrics.len(), FILES.len());
+        for m in metrics {
+            assert_eq!(m.review.status, "draft", "{}: nobody has reviewed it", m.id);
+            assert_ne!(m.balancing, "none", "{}", m.id);
+            assert!(m.min_cell > 1, "{}", m.id);
         }
+    }
+
+    #[test]
+    fn a_balancing_metric_missing_from_the_registry_is_refused() {
+        let without_pair: Vec<(&str, &str)> = FILES
+            .iter()
+            .copied()
+            .filter(|(n, _)| *n != "referral-unacknowledged-open.toml")
+            .collect();
+        let problems = check_registry(&without_pair).unwrap_err();
+        assert_eq!(
+            problems,
+            [
+                "referral-acknowledgement-time: balancing metric referral-unacknowledged-open is not in the registry"
+            ]
+        );
+        let twice = [FILES[0], FILES[0]];
+        assert!(
+            check_registry(&twice)
+                .unwrap_err()
+                .iter()
+                .any(|p| p.contains("used twice"))
+        );
+        let misnamed = [("other.toml", FILES[0].1)];
+        assert!(check_registry(&misnamed).unwrap_err()[0].contains("is not the file name"));
     }
 
     /// The registry directory holds exactly the files [`FILES`] ships.

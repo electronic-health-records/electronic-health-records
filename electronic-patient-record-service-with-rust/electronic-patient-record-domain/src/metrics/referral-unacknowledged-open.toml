@@ -1,0 +1,19 @@
+# A draft by an AI coding agent: no owner has approved it. It balances referral-acknowledgement-time.
+id = "referral-unacknowledged-open"
+version = 1
+kind = "safety"
+owner = "Referral service lead (role, to be named by the site)"
+definition = "How many sent referrals the receiving service has not yet acknowledged, by how long they have waited: under 2 days, 2 to 7 days, 7 to 14 days, over 14 days."
+numerator = "Referrals in a sent state with no acknowledgement, by age band"
+denominator = "none"
+time_basis = "recorded_at"
+source = ["referral_versions (migration 20261102000022_referrals)", "referral_acknowledgements (migration 20261103000024_referral_acknowledgements)"]
+absent = "The source tables cannot be read: null with that reason; an empty band is a true zero"
+min_cell = 11
+rounding = 5
+max_age = "24h"
+# The speed it guards: a fast median bought by leaving some referrals unanswered shows here.
+balancing = "referral-acknowledgement-time"
+
+[review_status]
+status = "draft"

@@ -27,6 +27,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Clinical risk:** none.
 - **Not done / not verified:** the amd64 build, the conformance report, publishing by digest, tagging and the release; `skopeo` is not installed here.
 
+## 2026-12-13 - Every balancing metric named is in the registry
+
+- **Added:** two draft metrics that the first two name as their balance: `referral-unacknowledged-open` (open referrals by age band) and `result-signoff-delay` (median and 90th centile). The registry now holds two pairs, each a speed metric with a safety metric that guards it. `metric_registry::check_registry` refuses a file whose id is not its name, an id used twice, and a named balancing metric that is not in the registry.
+- **Tests:** the registry passes the check. Without `referral-unacknowledged-open` it fails, naming the metric that pointed to it. Duplicate and misnamed files fail too.
+- **Not done / not verified:** still no runner (AN-5). All four entries are drafts with no approving owner. The age bands were chosen by an AI coding agent.
+
 ## 2026-12-13 - A metric registry format, with two draft metrics (AN-4)
 
 - **Added:** `electronic-patient-record-domain/src/metric_registry.rs` and `src/metrics/`, one TOML file per metric. The fields are those in `spec/analytics/index.md`, plus `kind`. `parse` names every missing field at once, and also refuses an unknown kind, time basis or review state, a speed or volume metric with no balancing metric, `reviewed` without who and when, zero values and an empty source list. Two entries exist: referral acknowledgement time (speed) and unsigned results by age band (safety). Both are drafts, and their sources name the migrations that create the tables.

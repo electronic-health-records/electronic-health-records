@@ -12,7 +12,7 @@ absent = "The source tables cannot be read: null with that reason; an empty band
 min_cell = 11
 rounding = 5
 max_age = "6h"
-# Not yet in the registry: the sign-off delay, so a short unsigned list is not bought by hurried sign-offs.
+# the sign-off delay, so a short unsigned list is not bought by hurried sign-offs.
 balancing = "result-signoff-delay"
 
 [review_status]

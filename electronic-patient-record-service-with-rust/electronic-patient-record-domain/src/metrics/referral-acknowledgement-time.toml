@@ -12,7 +12,7 @@ absent = "No referral sent in the period, or the source tables cannot be read: n
 min_cell = 11
 rounding = 5
 max_age = "24h"
-# Not yet in the registry: the open unacknowledged count by age band, so speed is not bought by leaving some waiting.
+# the open unacknowledged count by age band, so speed is not bought by leaving some waiting.
 balancing = "referral-unacknowledged-open"
 
 [review_status]
