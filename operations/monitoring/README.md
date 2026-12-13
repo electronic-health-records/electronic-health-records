@@ -7,6 +7,7 @@ a starting point for the deployer; none was measured or reviewed. The service se
 | File | What it is |
 | --- | --- |
 | [`alerts.yml`](alerts.yml) | Eleven rules in four groups: the audit trail, the HL7 feed, the outbox, the service |
+| [`runbook.md`](runbook.md) | What to look at first, and what to tell staff, for each alert (a draft; a test fails if an alert has no section) |
 | [`alerts.test.yml`](alerts.test.yml) | promtool unit tests on synthetic series: each of the eleven rules fires when it should, and the ones with a wait or a threshold not before |
 
 ## What fires, and why it matters

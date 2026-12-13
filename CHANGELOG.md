@@ -7,6 +7,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+
+## 2026-12-13 - Monitoring runbook: a section for every alert
+
+- **Added:** `operations/monitoring/runbook.md`, with a section for each of the 11 alerts: what it means, what to look at first, and what to tell clinical staff. It also covers what to do after an outage of more than 24 hours (SAFER Contingency Planning 3.3, which has no review procedure yet). A service test (`alert_rules::every_alert_has_a_runbook_section`) fails when an alert has no section under its exact name; with one heading renamed, it failed.
+- **Changed:** the reliability page no longer says there is no runbook.
+- **Not done / not verified:** written from the code, not from an incident, and no operations lead has reviewed it. Stuck outbox events have no screen or route, so the runbook can only point at the database tables. No on-call, routing or downtime procedure. Not clinical: it changes no screen.
 ## 2026-12-13 - UI: every page says when it is not the live system (H-101)
 
 - **Added:** a notice at the top of every page unless `EPR_ENVIRONMENT` is exactly `production`: "Not the live system: {name}. Do not use it for real patients.", or, when the setting is unset or malformed, "This system does not say whether it is live or for testing…". It is in the reader's language and in English, with a heavier, dashed border than the other notices. This is from SAFER System Management 2.2, now partial. **Clinical:** it changes what a clinician sees on every page, so hazard H-101 is added (controlled-unreviewed).

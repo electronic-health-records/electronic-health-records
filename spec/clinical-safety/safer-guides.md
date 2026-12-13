@@ -103,7 +103,7 @@ monitoring and an orderly restart of its interfaces.
 | 2.4 | Users are trained against ransomware | Not met (the deployer's) | As High Priority 2.7 above |
 | 2.5 | Interfaces are stopped and restarted in order after downtime | Partial | The HL7 feed answers each message with an acknowledgement, keeps what it refuses, and going live says to go back first on any new refusal ([HL7 going live](../../operations/hl7/going-live.md)); the outbox holds and retries deliveries. No written stop-and-restart order across interfaces |
 | 3.1 | A testing, monitoring and audit strategy prevents, detects and manages downtime | Partial | Eleven alert rules, each with a test ([monitoring](../../operations/monitoring/README.md)); a daily audit-chain check ([verify daily](../../operations/audit/verify-daily.md)); load tests. No on-call and no downtime drill |
-| 3.2 | Slow response ("functional downtime") is found and handled early | Partial | `EprSlowRequests` alerts on slow requests, and the request histogram is labelled by route. What to do when it fires is not written |
+| 3.2 | Slow response ("functional downtime") is found and handled early | Partial | `EprSlowRequests` alerts on slow requests, the request histogram is labelled by route, and the runbook says how to find the slow route and what to tell staff ([runbook](../../operations/monitoring/runbook.md), a draft no operations lead has reviewed) |
 | 3.3 | Unexpected downtime over 24 hours gets an in-depth review (root cause or FMEA) | Not met | The incident response page asks for a review within a month for security incidents only |
 
 **Tally:** 0 met, 6 partial, 7 not met (1.2, 2.2 and 2.4 are the deployer's own).
