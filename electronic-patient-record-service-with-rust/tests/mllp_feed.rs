@@ -756,6 +756,37 @@ async fn a_kept_refusal_is_answered_ar_and_a_resend_adds_no_row() {
 
 #[tokio::test]
 #[ignore = "needs Postgres: set DB_URL"]
+async fn a_message_with_no_version_is_kept_answered_ar_and_creates_no_patient() {
+    // hl7 0.6 refuses a message with no MSH-12 (it was read as v2.5). It is refused before anything is stored, kept for a
+    // person, and answered `AR` like any kept refusal, though the HL7 layer cannot build the reply from it.
+    let db = db().await;
+    let addr = start(&db, |_| {}).await;
+    let (mrn, family, d) = (tag("mrn"), tag("Unversioned"), dob());
+    let control = tag("V");
+    let message = adt("A28", &control, &mrn, &family, &d, "").replace("|P|2.5\r", "|P|\r");
+    assert!(message.contains(&format!("|{control}|P|\r")), "{message}");
+    let mut s = TcpStream::connect(addr).await.unwrap();
+    let ack = send(&mut s, &message).await.unwrap();
+    assert_eq!(code(&ack), "AR", "{ack}");
+    assert!(ack.contains(&format!("MSA|AR|{control}|")), "{ack}");
+    assert!(ack.contains("MSH-12"), "{ack}");
+    assert!(by_mrn(&db, &mrn).await.is_empty(), "no patient is created");
+    let kept: i64 = sqlx::query("SELECT count(*) AS n FROM feed_refusals WHERE control_id = $1")
+        .bind(control_digest(FEED_AGENT, &control))
+        .fetch_one(&db)
+        .await
+        .unwrap()
+        .try_get("n")
+        .unwrap();
+    assert_eq!(kept, 1);
+    // The same message with its version is applied.
+    let versioned = adt("A28", &tag("V"), &mrn, &family, &d, "");
+    assert_eq!(code(&send(&mut s, &versioned).await.unwrap()), "AA");
+    assert_eq!(by_mrn(&db, &mrn).await.len(), 1);
+}
+
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
 async fn a_sender_that_needs_ae_for_kept_refusals_can_have_it_but_a_type_not_handled_stays_ar() {
     let db = db().await;
     let addr = start(&db, |c| c.kept_answer = KeptAnswer::Error).await;

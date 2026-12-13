@@ -20,6 +20,7 @@ Built (service spec, row "HL7 ADT feed (MLLP)"; task OR-3):
   acknowledgement. `AA` applied, `AE` refused for content (the reason in `MSA-3`) or a temporary failure, `AR` a type not
   handled.
 - A refused message kept in `feed_refusals` until an administrator closes it with an outcome; a screen at `/admin/feed`.
+- **MSH-12 is required (2026-12-13, `hl7` 0.6).** A message with no version ID, or one the reader does not know, is refused before anything is stored, kept, and answered `AR`. It used to be read as v2.5.
 - Fuzz tests on the parser and the framing; an unlabelled counter of refused messages.
 
 Two things here are already stronger than the hub, and should stay so: the change is committed before `AA` (the hub's

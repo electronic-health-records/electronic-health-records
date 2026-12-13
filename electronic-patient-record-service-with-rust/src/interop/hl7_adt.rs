@@ -247,10 +247,17 @@ pub fn patient_from_adt(text: &str) -> Result<Inbound, Rejection> {
         return Err(Rejection::Unsupported(why));
     }
     let mut warnings = Vec::new();
-    // The dictionary check is advice here: parse again through the HL7 layer and keep its findings.
+    // The dictionary's findings are advice here, but the HL7 layer must read the message: the acknowledgement is built
+    // from that reading, so a message it cannot read would be stored and still answered `AE`, telling the sender it
+    // failed. It is refused instead, before anything is stored. From hl7 0.6 this includes a message with no MSH-12
+    // (version ID), which used to be read as v2.5.
     match hl7::v2::parse(text) {
         Ok(m) => warnings.extend(m.validate().iter().map(|f| withhold_values(&f.to_string()))),
-        Err(e) => warnings.push(withhold_values(&format!("hl7 v2: {e}"))),
+        Err(e) => {
+            return Err(Rejection::Invalid(vec![withhold_values(&format!(
+                "hl7 v2: {e}"
+            ))]));
+        }
     }
     if message.segment_at("PID", 1).is_none() {
         return Err(Rejection::Invalid(vec!["no PID segment".into()]));
@@ -380,14 +387,21 @@ pub fn acknowledgement(
     let Ok(original) = hl7::v2::parse(text) else {
         // A frame that starts as an MSH but does not read: answer `AE`, echoing its MSH-10 when it can be found, so the
         // sender can match the answer (IH-2). Anything else has no sender to answer.
+        // The outcome's code, so a refusal kept for a person is still `AR` ("do not resend"); never `AA` for a message
+        // the HL7 layer cannot read.
+        let code = if code == "AA" { "AE" } else { code };
         return generic_nak(
             text,
+            code,
             note.as_deref().unwrap_or(NOT_HL7),
             control_id,
             timestamp,
         );
     };
-    let mut ack = hl7::v2::builder::acknowledge(&original, code, control_id, timestamp);
+    // The builder reports, rather than panics on, a header it cannot write; that is answered as a build failure is below.
+    let Ok(mut ack) = hl7::v2::builder::acknowledge(&original, code, control_id, timestamp) else {
+        return generic_nak(text, "AE", NOT_HL7, control_id, timestamp);
+    };
     // A message with no processing id is answered as production, `P`, as HL7 requires one in an ACK (IH-2).
     let processing = original.get("MSH-11.1").ok().flatten();
     let processing = processing.as_deref().unwrap_or("");
@@ -400,7 +414,7 @@ pub fn acknowledgement(
     ack.build()
         .ok()
         .map(|m| m.to_er7())
-        .or_else(|| generic_nak(text, NOT_HL7, control_id, timestamp))
+        .or_else(|| generic_nak(text, "AE", NOT_HL7, control_id, timestamp))
 }
 
 /// The longest `MSA-3` text sent (IH-2): HL7 v2.5 gives the field 80 characters and senders commonly allow more; the hub
@@ -438,7 +452,13 @@ fn escape(text: &str) -> String {
 /// An `AE` built by hand for a frame that starts with `MSH` and a separator but cannot be read: MSH-10 echoed when present
 /// (cut to 199 characters and escaped), MSH-11 copied when it is `P`, `T` or `D` and `P` otherwise. `None` when the
 /// text does not start as an MSH segment.
-fn generic_nak(text: &str, note: &str, control_id: &str, timestamp: &str) -> Option<String> {
+fn generic_nak(
+    text: &str,
+    code: &str,
+    note: &str,
+    control_id: &str,
+    timestamp: &str,
+) -> Option<String> {
     let first = text.split(['\r', '\n']).next()?;
     let sep = first.strip_prefix("MSH")?.chars().next()?;
     if sep.is_alphanumeric() || sep.is_whitespace() {
@@ -458,9 +478,10 @@ fn generic_nak(text: &str, note: &str, control_id: &str, timestamp: &str) -> Opt
         .filter(|c| matches!(c, 'P' | 'T' | 'D'))
         .unwrap_or('P');
     Some(format!(
-        "MSH|^~\\&|||||{}||ACK|{}|{processing}|2.5\rMSA|AE|{}|{}",
+        "MSH|^~\\&|||||{}||ACK|{}|{processing}|2.5\rMSA|{}|{}|{}",
         escape(timestamp),
         escape(control_id),
+        escape(code),
         escape(&control),
         escape(&msa_text(note))
     ))
@@ -648,6 +669,7 @@ mod tests {
         }
         let nak = generic_nak(
             "MSH|^~\\&|A|B|C|D|t||ADT^A28|C9|X|2.5",
+            "AE",
             NOT_HL7,
             "ACK1",
             "20261117090000",
@@ -657,9 +679,9 @@ mod tests {
             nak,
             "MSH|^~\\&|||||20261117090000||ACK|ACK1|P|2.5\rMSA|AE|C9|not an HL7 v2 message: it does not start with a readable MSH segment"
         );
-        assert!(generic_nak("hello", NOT_HL7, "1", "t").is_none());
-        assert!(generic_nak("MSHA|B", NOT_HL7, "1", "t").is_none());
-        let escaped = generic_nak("MSH|^~\\&||||||||id|with^caret", "a|b", "1", "t").unwrap();
+        assert!(generic_nak("hello", "AE", NOT_HL7, "1", "t").is_none());
+        assert!(generic_nak("MSHA|B", "AE", NOT_HL7, "1", "t").is_none());
+        let escaped = generic_nak("MSH|^~\\&||||||||id|with^caret", "AE", "a|b", "1", "t").unwrap();
         assert!(escaped.ends_with("MSA|AE|id|a\\F\\b"), "{escaped:?}");
     }
 
@@ -793,6 +815,47 @@ mod tests {
             patient_from_adt(no_pid),
             Err(Rejection::Invalid(vec!["no PID segment".into()]))
         );
+    }
+
+    #[test]
+    fn a_message_the_hl7_reader_cannot_read_is_refused_and_answered_ae_with_nothing_stored() {
+        // hl7 0.6 no longer reads a message with no MSH-12 as v2.5. With that reading only advice, such a message would
+        // be stored and answered `AE`.
+        let unversioned = ADT.replace("|MSG1|P|2.5\r", "|MSG1|P|\r");
+        assert_ne!(unversioned, ADT);
+        let outcome = patient_from_adt(&unversioned);
+        assert_eq!(
+            outcome,
+            Err(Rejection::Invalid(vec![
+                "hl7 v2: MSH-12 (version ID) is missing or empty".into()
+            ]))
+        );
+        let ack = acknowledgement(&unversioned, &outcome, "ACK9", "20261213000000").unwrap();
+        assert!(ack.contains("MSA|AE|MSG1|"), "{ack}");
+        // Kept for a person, it is `AR` ("do not resend"), though the reply is built by hand; never `AA`.
+        let kept = Err(Rejection::Kept(vec!["kept".into()]));
+        let ack = acknowledgement(&unversioned, &kept, "ACK9", "20261213000000").unwrap();
+        assert!(ack.contains("MSA|AR|MSG1|"), "{ack}");
+        let ack = acknowledgement(
+            &unversioned,
+            &Ok(patient_from_adt(ADT).unwrap()),
+            "ACK9",
+            "t",
+        )
+        .unwrap();
+        assert!(ack.contains("MSA|AE|MSG1|"), "{ack}");
+        // A release the reader does not know is refused too, and the value the sender wrote is not repeated.
+        let odd = ADT.replace("|MSG1|P|2.5\r", "|MSG1|P|2.5beta\r");
+        match patient_from_adt(&odd) {
+            Err(Rejection::Invalid(why)) => {
+                assert_eq!(why.len(), 1);
+                assert!(why[0].contains("MSH-12"), "{why:?}");
+                assert!(!why[0].contains("2.5beta"), "{why:?}");
+            }
+            other => panic!("{other:?}"),
+        }
+        // The same message with its version is still accepted.
+        assert!(patient_from_adt(ADT).is_ok());
     }
 
     #[test]
