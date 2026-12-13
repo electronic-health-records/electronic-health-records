@@ -27,6 +27,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Clinical risk:** none.
 - **Not done / not verified:** the amd64 build, the conformance report, publishing by digest, tagging and the release; `skopeo` is not installed here.
 
+## 2026-12-13 - The alert rules are checked in CI (docs-alert-rules)
+
+- **Added:** gate `docs-alert-rules` (`scripts/gates/docs-alert-rules.sh`). It runs `promtool check rules` and `promtool test rules` on `operations/monitoring/` in Podman, as a step of CI's docs job, and in `scripts/ci-local.sh`, which says SKIP when Podman does not answer. `check-gates.py` and its own test pass with the new gate.
+- **Not done / not verified:** the image is pinned by version tag, not digest: the digest read locally was the arm64 image's, not the multi-architecture list's. This entry was written before CI first ran the gate on a GitHub runner; whether that run passed is in the CI result for this commit.
+
 ## 2026-12-13 - Prometheus alert rules for the service's figures (QI-53)
 
 - **Added:** `operations/monitoring/alerts.yml`, eleven rules: audit appends failing (critical), unaudited refusals, the HL7 feed's health (critical, warning, and unknown for 30 minutes, since no data is not healthy), refused feed messages waiting for a person, stuck and backed-up outbox events, the rate limiter overflowing, lockouts, and slow requests. `alerts.test.yml` holds promtool tests on synthetic series, and `README.md` says how to run them.

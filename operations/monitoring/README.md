@@ -33,13 +33,15 @@ podman run --rm -v "$PWD":/rules:ro -w /rules --entrypoint /bin/promtool docker.
 podman run --rm -v "$PWD":/rules:ro -w /rules --entrypoint /bin/promtool docker.io/prom/prometheus:v3.16.0 test rules alerts.test.yml
 ```
 
-Both printed `SUCCESS` on 2026-12-13, and raising the audit rule's threshold made the second fail. A Rust test,
+Both printed `SUCCESS` on 2026-12-13, and raising the audit rule's threshold made the second fail. The gate
+`docs-alert-rules` (`scripts/gates/docs-alert-rules.sh`) runs both, in CI's docs job and in `scripts/ci-local.sh` when
+Podman answers (it says SKIP otherwise). A Rust test,
 `tests/alert_rules.rs` in the service, runs with the service's tests and fails if a rule names a figure the service
 does not serve.
 
 ## Not done
 
-- promtool is not run in CI: only the Rust test is. Run the two commands above after changing a rule.
+- The promtool image is pinned by its version tag, not by digest.
 - No Alertmanager routing, no notifier, no dashboard (QI-52). Who is woken for a critical alert is the deployer's.
 - Not every rule has a promtool test: the feed warning, the outbox backlog, the lockouts and the slow-request rule
   have none.

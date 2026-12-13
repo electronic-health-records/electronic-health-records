@@ -194,6 +194,11 @@ gate_script docs-backup-drill
 gate_script docs-gate-record
 gate_script docs-gates
 gate_script docs-load-harness
+if [ "$mode" = "--list" ] || podman info >/dev/null 2>&1; then
+  gate_script docs-alert-rules
+else
+  skip docs-alert-rules "podman is not answering"
+fi
 
 # The database gates run against a scratch database made for this run and dropped after it (LC-4).
 . "$root/scripts/scratch-db.sh"
