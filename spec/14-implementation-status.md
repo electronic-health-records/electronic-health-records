@@ -83,7 +83,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | PP | 0 | 10 |
 | AN | 1 | 9 |
 | PH | 0 | 10 |
-| RD | 2 | 5 |
+| RD | 3 | 4 |
 | TH | 0 | 1 |
 | IH | 12 | 0 |
 | DEP | 0 | 2 |
@@ -101,6 +101,6 @@ no network, database or compilation; counts are source lines, not test runs):
 | OM | 1 | 15 |
 | AR | 1 | 1 |
 | NA | 16 | 6 |
-| **Total** | **257** | **572** |
+| **Total** | **258** | **571** |
 
 <!-- generated:end -->

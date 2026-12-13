@@ -27,6 +27,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Clinical risk:** none.
 - **Not done / not verified:** the amd64 build, the conformance report, publishing by digest, tagging and the release; `skopeo` is not installed here.
 
+## 2026-12-13 - Research extract design note (RD-2)
+
+- **Added:** a section in `spec/privacy-analytics.md` covering minimum cell size, *k*, the date-shift method, excluded labels and linkage-key custody. Each has the author's proposal, the role that decides it, an empty "Decided by" column, and where it would live in the code.
+- **Not done / not verified:** nothing is decided or built. No date-shift range is proposed. The note was not reviewed by a data protection officer, a Caldicott guardian or a patient panel.
+
 ## 2026-12-13 - Each measure given today names a test that shows it move (SM-5)
 
 - **Added:** a `moves` column in `governance/clinical-safety/measures.csv`. For each of the 8 measures with a figure given today (M-01, M-05, M-06, M-07, M-12, M-15, M-16, M-18), it names the existing tests that show that figure rise when the counted event happens. `scripts/generate-measures.py` refuses a measure given today with no such test, and refuses a named test that does not exist; both were seen failing. `spec/clinical-safety/measures.md` has a "Seen moving" column.

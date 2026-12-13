@@ -58,6 +58,24 @@ What a first secondary-use export would need, built from what the service alread
 
 **What would be built first, if this is taken up:** a role and a policy row for `research` with a test that no care role may claim it; then a job that writes one aggregate through the AR-1 rule under a project identifier, with the audit rows tested. Pseudonymised rows only after the DPO's answer.
 
+## A research extract: the five parameters and who decides each (RD-2, design note, 2026-12-13, unreviewed)
+
+Refines the XP-9 note above for a row-level research extract ([research dataset](research-dataset/index.md)). Each parameter has a
+proposal and a named decider. **None is decided**: the "Decided by" column stays empty until the named role records the
+decision, and the project never fills it in. Nothing here is built.
+
+| Parameter | Proposal (the author's, unreviewed) | Who decides | Decided by | Where it would live |
+| --- | --- | --- | --- | --- |
+| Minimum cell size | The AR-1 rule as the one implementation: 1 to 10 suppressed with a reason, never 0; complementary suppression by `show_parts` (RD-4). The value 10 is a placeholder | Data access committee and data protection officer (OQ-RD3, OQ-AR1) | | `aggregates.rs`, one constant per deployment |
+| *k* on quasi-identifiers (age band, sex, region, year of first encounter) | No default; an extract is refused until *k* is set. The release's smallest equivalence class and share of unique records are reported with it | Data access committee (OQ-RD3) | | the extract job's settings, logged with each release |
+| Date-shift method | One random offset per patient, the same for every date of that patient, so intervals and order stay true; across organisations derived by the linkage unit from the token, never by a site from the identity; birth year in bands, ages over 89 as "90 or older". The offset range is not proposed | Data protection officer, with the linkage unit for cross-site extracts | | the linkage unit; within one site, a key held like the pseudonymisation key |
+| Excluded labels | Every record carrying any of the six labels (`R`, `V`, `PSY`, `HIV`, `SUD`, `ETH`, `policy::Label::ALL`) is left out whole, plus the protected categories of [protected information](access-control/protected-information.md); and every column whose `research_release` is `exclude` (RD-5) | Data protection officer and Caldicott guardian or local equivalent; a patient panel for any narrowing | | the personal data inventory and the policy's label list |
+| Linkage-key custody | A pseudonymisation key separate from the audit MAC, export and sign-in keys, held by the controller outside the database, one per project by default (XP-9 §3); across organisations, a linkage unit holds the second key and issues research identifiers | Controller (single site); contributing organisations (OQ-RD6) for a linkage unit | | outside the database; a row in the cryptography inventory once it exists |
+
+**What a reviewer should check first:** that excluding every labelled record does not bias a study of exactly those
+conditions (a study of HIV care cannot run on this extract, by design, and needs its own approval route), and that a
+per-project key matches what the approving body expects.
+
 ## Not done, not verified
 
 No library was installed or benchmarked; the speed and size figures are from two theses found by search, not from our data. The standards status is from search results. Rust bindings or maturity of any library were not checked. Legal status of encrypted personal data was not researched. Open questions: OQ-HE1, OQ-HE2. Tasks: `XP-8`, `XP-9`. The XP-9 note (2026-12-12) is a design read from the code and the two related pages; the EHDS dates come from those pages' law-firm summaries, and no law was read for it.
