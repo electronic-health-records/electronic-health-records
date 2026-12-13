@@ -1,5 +1,17 @@
 ## 17. References
 
+### The emergency care system repository (EC-1)
+
+`~/git/emergency-care-system` (its `origin` is `github.com/emergency-care-system/emergency-care-system`, last commit
+read 2026-11-21, MIT licence) is a teaching demonstration, not a clinical source. Its README says every part of it is
+synthetic and written by Claude for education. It plans one emergency department visit in 22 Gherkin feature files (171
+scenarios, its README's count), ports them to twelve Selenium and Playwright suites in six languages, and has a demo
+SvelteKit app with no backend. It is US-flavoured: ESI triage, insurance authorization and US billing, not the Manchester
+Triage System or NHS rules. **Here it is a source of scenario ideas only** ([plan.md §19](../plan.md)). None of its
+numbers (wait times, ratios, percentages), rules or wording is used, and every idea taken from it is checked against a
+real UK or international source first, marked **[uncertain]** until then.
+
+
 Full list with citations: [`../plan.md`](../plan.md) §13. Key standards: HL7 FHIR R4 (hl7.org/fhir), US Core, UK Core,
 IPS, SMART App Launch 2.2 (hl7.org/fhir/smart-app-launch), CDS Hooks (cds-hooks.hl7.org), Bulk Data
 (hl7.org/fhir/uv/bulkdata), SQL-on-FHIR (sql-on-fhir.org), IHE profiles (profiles.ihe.net), USCDI (healthit.gov/isa),

@@ -27,6 +27,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Clinical risk:** none.
 - **Not done / not verified:** the amd64 build, the conformance report, publishing by digest, tagging and the release; `skopeo` is not installed here.
 
+## 2026-12-13 - Status note on the emergency care system repository (EC-1)
+
+- **Added:** a paragraph in `spec/17-references.md`, linked from plan.md §19. The repository is synthetic, model-written and US-flavoured (ESI, US billing), with 22 features, 171 scenarios and an MIT licence. It is a source of scenario ideas only, and none of its numbers, rules or wording is used.
+- **Not done / not verified:** its app, test suites and site were not read. The scenario count is its README's, not recounted.
+
 ## 2026-12-13 - A closed hazard needs its closure evidence (AS-13)
 
 - **Changed:** `governance/clinical-safety/hazard-log.csv` gained three columns, `closed_on`, `closure_evidence` and `closure_note`, empty on every row; no hazard is closed. `scripts/check-hazard-log.py` now refuses a `closed` hazard without a real date, without at least one closure evidence entry whose path (and named test) exists, or without a note. A change to a closed hazard's closure needs an author on the reviewer list. A reopened hazard keeps its closure record. `spec/hazard/index.md` now says what is enforced, including that the sign-off job already runs on pushes to `main`.

@@ -1184,7 +1184,7 @@ Ranked in plan.md §19. The source is a synthetic, model-written, US-flavoured d
 source before it enters `spec/`, and items say **[uncertain]** where it matters. Items are **Clinical** unless they say
 otherwise. Nothing here is built.
 
-- [ ] **EC-1 (S) — Status note on the ECS repository.** **Not clinical.** One paragraph in `spec/17-references.md`
+- [x] **EC-1 (S) — Status note on the ECS repository.** **Not clinical.** One paragraph in `spec/17-references.md` **Done 2026-12-13:** [the note](spec/17-references.md#the-emergency-care-system-repository-ec-1), linked from plan.md §19.
   saying what `~/git/emergency-care-system` is (synthetic, model-written, ESI and US billing), that it is a source of
   scenario ideas only, and that none of its numbers or rules are used.
   **Acceptance:** the note is linked from plan.md §19 and the links check passes.
