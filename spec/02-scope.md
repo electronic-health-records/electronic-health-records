@@ -53,6 +53,17 @@ scheduler behind a **scheduling port** that the PAS can implement.
 
 Until the maintainer confirms, nothing here is built, and the CA items keep their text with a note.
 
+**Specialty modules watch (EM-15, post-1.0, 2026-12-13; a scope note, no module code).** Maternity, paediatrics, mental
+health and community care are not in the 1.0 claim ([module map](19-module-map.md)). Each would be a specialty pack
+([care settings §8](care-settings.md)) plus the core changes named here; none is designed or reviewed by a clinician.
+
+| Area | What the model already allows | What it would need |
+| --- | --- | --- |
+| Maternity | A record per person, so mother and baby are separate patients; the pathway-first model ([5.2.1](05-domain-model.md), not built); sensitivity labels | A link between mother and baby records, and one birth event written into both; pregnancy as a pathway; the decisions in [maternity](maternity/index.md) (OQ-MT1) |
+| Paediatrics | Identity by birth date; a proxy relationship in the access policy (`Relationship::Proxy`); triage shows a paediatric score beside the category and never changes it | Age-specific vital-sign ranges and an early-warning score for children; growth charts; weight-based dosing checks; rules for when a parent's proxy access ends or narrows for an adolescent (CA-5) |
+| Mental health | The `PSY` sensitivity label and consent decisions that withhold disclosure; [suicide watch](suicide-watch/index.md) as a design | Legal status under each country's mental health law (as a country pack); risk assessments and care plans with review dates; the comparison in [Access Rio](access-rio/index.md) |
+| Community | The pathway model; [care settings §5](care-settings.md) lists where the project assumes a hospital; [virtual ward](virtual-ward/index.md); [mobile viewability](mobile-viewability.md) | Caseloads and home visits (scheduling is the PAS's, OQ-PA1); working offline in a patient's home, which is not designed |
+
 **Ideas from the PAS not taken (PA-17, 2026-12-13; recorded so the question is not asked again).** From the
 Patient Administration System's documents (plan.md §18), these are not planned here: (1) **group consultations** (slot
 capacity for many patients in one appointment), because scheduling belongs to the PAS and this record keeps no scheduler

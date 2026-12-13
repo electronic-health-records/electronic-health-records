@@ -46,7 +46,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | CQ | 44 | 25 |
 | TR | 3 | 10 |
 | PN | 3 | 8 |
-| EM | 0 | 16 |
+| EM | 1 | 15 |
 | PA | 2 | 15 |
 | EC | 1 | 12 |
 | OS | 4 | 10 |
@@ -101,6 +101,6 @@ no network, database or compilation; counts are source lines, not test runs):
 | OM | 1 | 15 |
 | AR | 1 | 1 |
 | NA | 16 | 6 |
-| **Total** | **255** | **574** |
+| **Total** | **256** | **573** |
 
 <!-- generated:end -->

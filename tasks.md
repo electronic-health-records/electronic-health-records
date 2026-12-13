@@ -1075,7 +1075,7 @@ adds the hazard rows before any module code is written.
 - [ ] **EM-14 (S) — DCF and EMRAM mapping.** **Not clinical.** Map the Digital Capabilities Framework core
   requirements and the HIMSS EMRAM stages to our tasks, as buyer evidence. The DCF text needs a login **[uncertain]**.
   **Acceptance:** a table in `spec/` with a covered, partly covered or not covered column and no claim of compliance.
-- [ ] **EM-15 (S) — Specialty modules watch (post-1.0).** **Not clinical.** A scope note on maternity, paediatrics,
+- [x] **EM-15 (S) — Specialty modules watch (post-1.0).** **Not clinical.** A scope note on maternity, paediatrics, **Done 2026-12-13:** the table "Specialty modules watch" in [`spec/02-scope.md`](spec/02-scope.md); no module code added.
   mental health and community care: what the data model already allows and what it would need.
   **Acceptance:** the note is in `spec/02-scope.md`, and no module code is added.
 - [ ] **EM-16 (S) — Hazard rows for modules.** For each EM item EM-1 keeps in 1.0 or M7, add rows to
