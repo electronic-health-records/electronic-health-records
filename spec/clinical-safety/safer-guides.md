@@ -3,7 +3,7 @@
 **Read 2026-12-13** from the US Assistant Secretary for Technology Policy (ONC) page *SAFER Guides*
 (healthit.gov/topic/safety/safer-guides). It links eight 2025 guides as PDFs. This page maps the **High Priority Practices** guide
 (`SAFER-Guide-4.-High-Priorities-Final.pdf`, dated August 2024 inside, 35 pages, SHA-256 `452a6d83…a316`): 16 practices chosen
-from the other seven guides' 88. Patient Identification and Test Results Reporting follow. The other five guides are **not mapped yet** (AS-3 stays open).
+from the other seven guides' 88. Patient Identification, Test Results Reporting and Contingency Planning follow. The other four guides are **not mapped yet** (AS-3 stays open).
 
 **How to read it.** The guides assess an organization running an EHR, not a code base. "Met", "partial" and "not met" here
 say what **this software** gives a deployer towards the practice, with the evidence. Most practices also need the
@@ -83,6 +83,30 @@ Results are the first slice of OR-4: filed, versioned and signed off through the
 | 3.3 | Decision support based on laboratory results is checked when the laboratory system changes | Not met | No decision support |
 
 **Tally:** 0 met, 7 partial, 10 not met.
+
+## Contingency Planning guide
+
+`SAFER-Guide-2.-Contingency-Planning-Final.pdf` (26 pages, SHA-256 `57610d0a…72654`, read 2026-12-13): 13 practices. Most of this
+guide is about the hospital's buildings, people and paper, so most rows are the deployer's. The software's part is backups,
+monitoring and an orderly restart of its interfaces.
+
+| # | Practice (shortened from the guide) | This project | Evidence, or what is missing |
+| --- | --- | --- | --- |
+| 1.1 | Disaster recovery plans with hardware duplication, network redundancy and data replication, reviewed every year | Partial | Targets of RPO 5 minutes and RTO 4 hours, with WAL archiving and a timed restore drill ([backup](../../operations/backup/README.md)). Redundant infrastructure and the yearly review are the deployer's |
+| 1.2 | A generator and fuel for the EHR in a long power cut | Not met (the deployer's) | |
+| 1.3 | Paper forms replace key EHR functions during downtime | Not met | No downtime forms or read-only downtime summary (EC-11, [reliability](../../docs/reliability/index.md)) |
+| 1.4 | Data and critical configuration are backed up and the backups tested | Partial | As High Priority 1.3 above |
+| 1.5 | Accurate patient identification before, during and after downtime | Partial | After downtime, records made elsewhere go through the duplicate check and merge with a reason (Patient Identification 2.1, 2.2 above). No downtime registration procedure |
+| 2.1 | Staff are trained and tested on downtime and recovery | Not met | As High Priority 2.8 above |
+| 2.2 | Downtime communication does not depend on the EHR's own infrastructure | Not met (the deployer's) | |
+| 2.3 | Written downtime and recovery policies keep care and business running | Not met | Release rollback ([bad release](../../operations/release/bad-release.md)) and security incident response ([incident response](../../operations/security/incident-response.md)) exist; no downtime policy |
+| 2.4 | Users are trained against ransomware | Not met (the deployer's) | As High Priority 2.7 above |
+| 2.5 | Interfaces are stopped and restarted in order after downtime | Partial | The HL7 feed answers each message with an acknowledgement, keeps what it refuses, and going live says to go back first on any new refusal ([HL7 going live](../../operations/hl7/going-live.md)); the outbox holds and retries deliveries. No written stop-and-restart order across interfaces |
+| 3.1 | A testing, monitoring and audit strategy prevents, detects and manages downtime | Partial | Eleven alert rules, each with a test ([monitoring](../../operations/monitoring/README.md)); a daily audit-chain check ([verify daily](../../operations/audit/verify-daily.md)); load tests. No on-call and no downtime drill |
+| 3.2 | Slow response ("functional downtime") is found and handled early | Partial | `EprSlowRequests` alerts on slow requests, and the request histogram is labelled by route. What to do when it fires is not written |
+| 3.3 | Unexpected downtime over 24 hours gets an in-depth review (root cause or FMEA) | Not met | The incident response page asks for a review within a month for security incidents only |
+
+**Tally:** 0 met, 6 partial, 7 not met (1.2, 2.2 and 2.4 are the deployer's own).
 
 **Not verified:** each row was written from the guide's checklist wording and this repository's files, not from the guide's
 implementation advice for each practice, which is longer. No clinician or Clinical Safety Officer reviewed the marks.
