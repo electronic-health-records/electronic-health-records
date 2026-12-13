@@ -3,7 +3,7 @@
 **Read 2026-12-13** from the US Assistant Secretary for Technology Policy (ONC) page *SAFER Guides*
 (healthit.gov/topic/safety/safer-guides). It links eight 2025 guides as PDFs. This page maps the **High Priority Practices** guide
 (`SAFER-Guide-4.-High-Priorities-Final.pdf`, dated August 2024 inside, 35 pages, SHA-256 `452a6d83…a316`): 16 practices chosen
-from the other seven guides' 88. Patient Identification, Test Results Reporting, Contingency Planning, System Management and Clinician Communication follow. The other two guides are **not mapped yet** (AS-3 stays open).
+from the other seven guides' 88. Patient Identification, Test Results Reporting, Contingency Planning, System Management, Clinician Communication and CPOE follow. Organizational Responsibilities is **not mapped yet** (AS-3 stays open).
 
 **How to read it.** The guides assess an organization running an EHR, not a code base. "Met", "partial" and "not met" here
 say what **this software** gives a deployer towards the practice, with the evidence. Most practices also need the
@@ -145,6 +145,24 @@ closest to what a software project controls.
 | 3.1 | Communication patterns (messages, referrals, portal notifications) can be monitored | Partial | As High Priority 3.3 above |
 
 **Tally:** 0 met, 4 partial, 2 not met.
+
+## Computerized Provider Order Entry with Decision Support guide
+
+`SAFER-Guide-3.-CPOE-Final.pdf` (22 pages, SHA-256 `0d8e8adb…31726`, read 2026-12-13): 8 practices. Order entry and decision
+support are not built, so this guide shows the largest gap.
+
+| # | Practice (shortened from the guide) | This project | Evidence, or what is missing |
+| --- | --- | --- | --- |
+| 1.1 | Structured orders as far as possible for medicines, tests, procedures, referrals and transitions | Not met | The order state table is pure, tested code that nothing calls (domain `order.rs`, EH-4). Referrals are structured messages, not orders |
+| 1.2 | Allergies to medicines, contrast and latex are structured before ordering; environmental allergens are on the problem list | Partial | Allergies are structured, with category (food, medication, environment, biologic), criticality, status, coded substance and a "no known allergies" statement, versioned and in the banner (`src/allergies.rs`, RC-5). No ordering to come before; environmental allergens are not copied to a problem list |
+| 1.3 | Decision-support content is based on current guidance and reviewed by clinicians of several specialties | Not met | No decision support. The nearest rule: task rules stay drafts until a named person approves them (domain `task_rules.rs`) |
+| 2.1 | Alerts and reminders are unambiguous, in context, actionable and limited | Not met | As High Priority 2.6 above |
+| 2.2 | Ordering and decision support are safe for children, older people and other special populations | Not met | Not built |
+| 2.3 | Extra safeguards for high-risk medicines (pharmacy review, supervisor sign-off, double check) can be recorded | Not met | No prescribing or administration (eMAR, EM-2) |
+| 2.4 | Referral and transition orders are standard, structured and tracked to completion | Partial | Referrals are tracked to acknowledgement or decline (Clinician Communication 1.2 above). Transitions are not built |
+| 3.1 | Key measures of order entry and decision support are defined and watched | Not met | None defined |
+
+**Tally:** 0 met, 2 partial, 6 not met.
 
 **Not verified:** each row was written from the guide's checklist wording and this repository's files, not from the guide's
 implementation advice for each practice, which is longer. No clinician or Clinical Safety Officer reviewed the marks.
