@@ -67,6 +67,7 @@ SECTIONS = [
         ("Protected information", "spec/access-control/protected-information.md", "Especially sensitive information and every route it can leak by; a proposal, not built."),
         ("System quality attributes", "docs/index.md", "Twelve pages on quality attributes, from ISO/IEC 25010:2023."),
         ("Tutorials", "docs/tutorials/index.md", "Eight tutorials run as written: match two records; run the whole record locally with made-up patients; a duplicate, a merge and the audit trail; emergency access and its review; the patient's own view; a patient arrives by HL7 v2; exploring the API; the record as FHIR."),
+        ("Style", "STYLE.md", "How code and documents are written, by language, and which gate holds each rule or that only review does."),
         ("Testing workshop", "docs/testing-workshop/index.md", "Five hands-on labs: a matcher test about missing data, the domain crate's tests, a census test caught failing, a database test, and the UI's unit and browser tests."),
         ("Learning FHIR", "docs/learning/fhir.md", "A path for a developer new to FHIR R4: what to read, tutorial 8, and exercises against this server."),
         ("Rust patterns for clinical software", "docs/learning/rust-healthcare.md", "Ten rules the code keeps (missing is not zero, no panics, checked arithmetic, strict parsing, no values in logs, append-only, census tests), each with where it is and what holds it."),

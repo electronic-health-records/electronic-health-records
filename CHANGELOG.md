@@ -27,6 +27,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Clinical risk:** none.
 - **Not done / not verified:** the amd64 build, the conformance report, publishing by digest, tagging and the release; `skopeo` is not installed here.
 
+## 2026-12-13 - A style guide that says what holds each rule (QI-23)
+
+- **Added:** `STYLE.md`, rules for Rust, TypeScript and Svelte, SQL migrations, Markdown and commits. Each rule names the gate, lint or test that holds it, or says "by review" when nothing does. Linked from `CONTRIBUTING.md` and `llms.txt`. QI-78 (a `STANDARDS.md`) is left open with a note that this page covers it.
+- **Not done / not verified:** written from the configuration files, gate scripts, `AGENTS.md` and `CONTRIBUTING.md`; no gate was changed. Rules marked "by review" are not checked by any tool. The Swift and Kotlin apps are not covered.
+
 ## 2026-12-13 - A testing workshop (QI-20)
 
 - **Added:** `docs/testing-workshop/index.md`, five labs. Lab 1 writes a matcher test saying a missing birth date is not agreement, with its solution. Lab 2 runs the domain crate's 366 tests with no database. Lab 3 plants a line that the built-SQL census catches, then removes it. Lab 4 runs the audit trail's database tests on a fresh database. Lab 5 runs the photo-metadata unit tests and the browser tests. Each says what it does not prove. Linked from the tutorials index and `llms.txt`.

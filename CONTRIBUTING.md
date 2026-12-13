@@ -38,6 +38,8 @@ money, and you can help by telling the project what it gets wrong.
 
 ## House rules
 
+Code style by language, and which gate holds each rule: [STYLE.md](STYLE.md).
+
 - **Spelling:** Oxford English Dictionary spelling, `-ize` endings ("organization", not "organisation") (NFR-10).
 - **Durations in days** are always "calendar days" or "business days", never bare "days" (NFR-11).
 - **Words on screen** belong in the locale catalogue, not in a page. A test fails on literal English in a template (NFR-19).
