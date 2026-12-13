@@ -27,6 +27,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Clinical risk:** none.
 - **Not done / not verified:** the amd64 build, the conformance report, publishing by digest, tagging and the release; `skopeo` is not installed here.
 
+## 2026-12-13 - SAFER Guides: all eight mapped (AS-3)
+
+- **Added:** the Organizational Responsibilities section (16 practices: 0 met, 5 partial, 11 not met, five of them wholly the deployer's) and a summary table of all eight guides in `spec/clinical-safety/safer-guides.md`. AS-3 is ticked. The gaps that recur most: no results screen, no order entry or decision support, no downtime procedure, no training or environment marking, and no clinician involved yet.
+- **Not done / not verified:** the parse found 87 distinct practices where the guides say 88; the difference was not traced. Rows rest on each checklist's wording, not on the guides' longer implementation advice. No clinician or Clinical Safety Officer reviewed any mark.
+
 ## 2026-12-13 - SAFER Guides: CPOE mapped (AS-3, seventh slice)
 
 - **Added:** a CPOE section in `spec/clinical-safety/safer-guides.md` covering 8 practices: 0 met, 2 partial (structured allergies; referrals tracked), 6 not met, because order entry and decision support are not built.

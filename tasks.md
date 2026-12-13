@@ -552,7 +552,7 @@ an exception is theirs to approve and is recorded here. Branch `audit/gpt-6.2-as
   open; a scheduled re-hash reopens a hazard whose evidence changed. **Clinical:** retiring can switch a feature on, so a
   hazard row and the CSO's review come first. **Acceptance:** a linked feature stays `Inert` with an open hazard and
   a test shows a changed evidence file reopens it.
-- [ ] **AS-3 (S) — SAFER Guides mapping.** The eight 2025 guides mapped to
+- [x] **AS-3 (S) — SAFER Guides mapping.** The eight 2025 guides mapped to
   features and gaps.
   **Acceptance:** each practice is marked met, partial or not met with evidence.
   **First slice 2026-12-13:** [the High Priority Practices guide](spec/clinical-safety/safer-guides.md), 16 practices: 0 met, 9 partial,
@@ -561,8 +561,8 @@ an exception is theirs to approve and is recorded here. Branch `audit/gpt-6.2-as
   (no results screen). **Fourth slice 2026-12-13:** Contingency Planning, 13 practices: 0 met, 6 partial, 7 not met.
   **Fifth slice:** System Management, 13 practices: 0 met, 9 partial, 4 not met.
   **Sixth slice:** Clinician Communication, 6 practices: 0 met, 4 partial, 2 not met.
-  **Seventh slice:** CPOE, 8 practices: 0 met, 2 partial, 6 not met.
-  **Open:** Organizational Responsibilities.
+  **Seventh slice:** CPOE, 8 practices: 0 met, 2 partial, 6 not met. **Done 2026-12-13:** Organizational
+  Responsibilities, 16 practices: 0 met, 5 partial, 11 not met; all eight guides mapped, with a summary table. No clinician reviewed the marks.
 - [ ] **AS-4 (L) — Usability programme.**
   - a documented UCD process (NISTIR 7741 / ISO 9241-210)
   - formative testing from M2

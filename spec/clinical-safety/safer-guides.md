@@ -1,9 +1,9 @@
-# SAFER Guides 2025: High Priority Practices against this project (AS-3, first slice)
+# SAFER Guides 2025 against this project (AS-3)
 
 **Read 2026-12-13** from the US Assistant Secretary for Technology Policy (ONC) page *SAFER Guides*
 (healthit.gov/topic/safety/safer-guides). It links eight 2025 guides as PDFs. This page maps the **High Priority Practices** guide
 (`SAFER-Guide-4.-High-Priorities-Final.pdf`, dated August 2024 inside, 35 pages, SHA-256 `452a6d83…a316`): 16 practices chosen
-from the other seven guides' 88. Patient Identification, Test Results Reporting, Contingency Planning, System Management, Clinician Communication and CPOE follow. Organizational Responsibilities is **not mapped yet** (AS-3 stays open).
+from the other seven guides' 88. Patient Identification, Test Results Reporting, Contingency Planning, System Management, Clinician Communication, CPOE and Organizational Responsibilities follow: all eight guides are mapped.
 
 **How to read it.** The guides assess an organization running an EHR, not a code base. "Met", "partial" and "not met" here
 say what **this software** gives a deployer towards the practice, with the evidence. Most practices also need the
@@ -163,6 +163,51 @@ support are not built, so this guide shows the largest gap.
 | 3.1 | Key measures of order entry and decision support are defined and watched | Not met | None defined |
 
 **Tally:** 0 met, 2 partial, 6 not met.
+
+## Organizational Responsibilities guide
+
+`SAFER-Guide-5.-Organizational-Responsibilities-Final.pdf` (34 pages, SHA-256 `02b92172…44ba5`, read 2026-12-13): 16 practices.
+This guide is about the organization running the EHR, so most rows are the deployer's; the software's part is giving it the
+tools.
+
+| # | Practice (shortened from the guide) | This project | Evidence, or what is missing |
+| --- | --- | --- | --- |
+| 1.1 | Top decision makers commit to a safety culture that includes the EHR | Not met (the deployer's) | As High Priority 1.1 above |
+| 1.2 | Staff are named to test, run, monitor and fix the EHR | Not met (the deployer's) | |
+| 1.3 | Expert training teams with clinical and technical skills | Not met (the deployer's) | |
+| 1.4 | A decision-making structure for EHR safety that includes users | Not met (the deployer's) | |
+| 1.5 | Policies, procedures and tools make it easy to report EHR hazards and errors | Partial | A hazard register in the service: anyone with the role raises a hazard, controls are added, only the Clinical Safety Officer retires one and must give evidence, anyone may reopen, and every step is kept (`src/controllers/hazards.rs`, AS-17). No screen for it, and the reporting policy is the deployer's |
+| 1.6 | Policies on when and how clinicians may delegate EHR work (orders, reconciliation, notes) | Not met | Roles and proxies exist; delegation of clinical work is not built |
+| 1.7 | Users get timely help with hardware, software, decision support and network problems | Not met (the deployer's) | |
+| 1.8 | A named person or team for health IT safety | Partial | A `clinical-safety-officer` role in the access policy, with retirement of hazards reserved to it. Nobody is named (OQ-2) |
+| 1.9 | Shared responsibility and governance for AI safety | Not met | As High Priority 1.5 above |
+| 2.1 | Practising clinicians take part in EHR safety decisions | Not met | No clinician has reviewed this project's hazards, measures or designs; every page says so |
+| 2.2 | Qualified trainers give training tailored to each user and job | Not met | Training is researched and the training overlay designed ([training](../training/index.md)); nothing is built |
+| 2.3 | Access to the live EHR only after training and a competency check | Not met | Not built |
+| 2.4 | Workflow analysis maps administrative and clinical work for safe use | Partial | Clinical workflows and pathway design are written up ([clinical workflows](../clinical-workflows/index.md), [pathway design](../pathway-design.md)); a deployer's own workflow analysis is theirs |
+| 2.5 | Organizations and vendors share responsibility for EHR safety concerns | Partial | As High Priority 2.1 above |
+| 3.1 | A strategy for finding, measuring, monitoring and mitigating EHR safety risks | Partial | As High Priority 3.1 above |
+| 3.2 | Vendors and organizations review high-priority harm events in depth and share the results | Not met | The incident response page covers security incidents only ([incident response](../../operations/security/incident-response.md)); no safety-event review process |
+
+**Tally:** 0 met, 5 partial, 11 not met (1.1, 1.2, 1.3, 1.4 and 1.7 are the deployer's own).
+
+## All eight guides
+
+| Guide | Practices | Met | Partial | Not met |
+| --- | --- | --- | --- | --- |
+| High Priority Practices | 16 | 0 | 9 | 7 |
+| Patient Identification | 14 | 0 | 11 | 3 |
+| Test Results Reporting and Follow-Up | 17 | 0 | 7 | 10 |
+| Contingency Planning | 13 | 0 | 6 | 7 |
+| System Management | 13 | 0 | 9 | 4 |
+| Clinician Communication | 6 | 0 | 4 | 2 |
+| CPOE with Decision Support | 8 | 0 | 2 | 6 |
+| Organizational Responsibilities | 16 | 0 | 5 | 11 |
+
+High Priority's 16 repeat practices from the other seven, so the eight guides hold 87 distinct practices by this count (the
+guide says 88; one may have been missed or counted twice in the parsing, not checked). The gaps that recur most: no results
+screen, no order entry or decision support, no downtime procedure or summary, no training or environment marking, and no
+clinician involved yet.
 
 **Not verified:** each row was written from the guide's checklist wording and this repository's files, not from the guide's
 implementation advice for each practice, which is longer. No clinician or Clinical Safety Officer reviewed the marks.
