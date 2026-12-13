@@ -27,6 +27,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Clinical risk:** none.
 - **Not done / not verified:** the amd64 build, the conformance report, publishing by digest, tagging and the release; `skopeo` is not installed here.
 
+## 2026-12-13 - SAFER Guides: Patient Identification mapped (AS-3, second slice)
+
+- **Added:** a Patient Identification section in `spec/clinical-safety/safer-guides.md` covering 14 practices: 0 met, 11 partial, 3 not met (printed wristbands and barcodes, barcode scanning, biometrics). Each row gives evidence or what is missing.
+- **Not done / not verified:** the other six guides. A first download was cut short and its PDF did not parse; the second copy was read, and its hash is recorded. Visually distinct adjacent names and the banner on every page were not checked. No clinician reviewed the marks.
+
 ## 2026-12-13 - SAFER Guides: High Priority Practices mapped (AS-3, first slice)
 
 - **Added:** `spec/clinical-safety/safer-guides.md`, linked from the clinical safety index. It maps the 16 practices of the 2025 High Priority Practices guide (read from healthit.gov, SHA-256 recorded) against this software: 0 met, 9 partial, 7 not met. Each row gives evidence in this repository or says what is missing. It is not a self-assessment of any organization.

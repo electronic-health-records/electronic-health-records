@@ -3,7 +3,7 @@
 **Read 2026-12-13** from the US Assistant Secretary for Technology Policy (ONC) page *SAFER Guides*
 (healthit.gov/topic/safety/safer-guides). It links eight 2025 guides as PDFs. This page maps the **High Priority Practices** guide
 (`SAFER-Guide-4.-High-Priorities-Final.pdf`, dated August 2024 inside, 35 pages, SHA-256 `452a6d83…a316`): 16 practices chosen
-from the other seven guides' 88. The other seven guides are **not mapped yet** (AS-3 stays open).
+from the other seven guides' 88. The Patient Identification guide follows. The other six guides are **not mapped yet** (AS-3 stays open).
 
 **How to read it.** The guides assess an organization running an EHR, not a code base. "Met", "partial" and "not met" here
 say what **this software** gives a deployer towards the practice, with the evidence. Most practices also need the
@@ -31,6 +31,30 @@ organization, and it claims no conformance.** NOT FOR CLINICAL USE.
 
 **Tally:** 0 met, 9 partial, 7 not met (1.1 and 2.7 are the deployer's own). No "met": each partial row lacks either
 a deployer's part or a piece of software named in the row.
+
+## Patient Identification guide
+
+`Safer-Guide-6.-Patient-Identification-Final.pdf` (dated August 2024 inside, 30 pages, SHA-256 `765d92e1…7fdc5`, read 2026-12-13): 14 practices.
+Read in the same way as above.
+
+| # | Practice (shortened from the guide) | This project | Evidence, or what is missing |
+| --- | --- | --- | --- |
+| 1.1 | An enterprise master patient index, with demographics and every record number, identifies patients before data is imported | Partial | The matcher compares records before a link, and identifiers from several systems are keyed per system (`identifier_keys` migration); an inbound HL7 message is matched before it is applied. One organization's index only; no cross-organization index |
+| 1.2 | Clinicians make personal patient lists by several criteria, and names on adjacent lines look visually distinct | Partial | A personal watch list (`src/controllers/watch_list.rs`, WL-6). Lists by location, time or service are not built, and visually distinct adjacent names were not checked |
+| 1.3 | Identifying information shows clearly on every part of the user interface | Partial | The patient banner on patient pages (`PatientBanner.svelte`), with the photo and a death line. Not checked on every page |
+| 1.4 | Printed wristbands, labels and reports carry several identifiers and a barcode or QR code | Not met | A print is recorded in the audit log (`src/controllers/prints.rs`, OM-5). No wristband, label or barcode |
+| 1.5 | Record numbers carry a check digit | Partial | National numbers are checked by modulus 11 and repeated-digit numbers are refused (matcher `national_number.rs`). The service's own record ids are UUIDs, not typed by people, and carry no check digit |
+| 1.6 | Users are warned when a new patient's names match another's, or a search returns patients with the same or similar names | Partial | As High Priority 1.2 above |
+| 2.1 | Patients are registered in one central database by standard procedures | Partial | One database and one registration route with the duplicate check. The procedures are the deployer's |
+| 2.2 | Temporary unique ids for when registration is down or the legal name is unknown, merged into permanent ids later | Partial | A placeholder name counts as absent evidence in the matcher (EC-2, first slice), and records merge and unmerge with a reason (`src/controllers/links.rs`, ID-5). The temporary record and its flag are not built (EC-2) |
+| 2.3 | Barcode or RFID wristband scanning confirms identity at key points of care | Not met | Not built |
+| 2.4 | Biometrics verify identity at registration and before some care | Not met | Not built; the personal data inventory classes biometrics as never released for research, and none is stored |
+| 2.5 | Patient photographs are taken at registration and shown in several places | Partial | As High Priority 2.3 above |
+| 2.6 | Patients who have died are clearly and accurately shown as deceased | Partial | Death reports with their own route and audit (`src/controllers/deaths.rs`), a death line in the banner (`death.ts`), and outbound delivery held while a report stands (`tests/outbound_census.rs`). Not reviewed by a clinician |
+| 3.1 | The organization monitors for patient identification errors | Partial | Measures M-02 to M-04 are defined in the [registry](measures.md); none is given by the service yet |
+| 3.2 | Duplicates, overlays and overlaps are monitored and put right quickly | Partial | Duplicates are caught at registration; merges and unmerges keep both records and their history; link clashes are listed (`/api/patient-links/clashes`). No report of duplicates found after creation (M-03) |
+
+**Tally:** 0 met, 11 partial, 3 not met.
 
 **Not verified:** each row was written from the guide's checklist wording and this repository's files, not from the guide's
 implementation advice for each practice, which is longer. No clinician or Clinical Safety Officer reviewed the marks.
