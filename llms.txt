@@ -29,6 +29,7 @@
 - [Functional requirements](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/06-functional-requirements.md): Numbered functional requirements.
 - [Non-functional requirements](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/07-non-functional-requirements.md): Safety, security, performance, accessibility.
 - [Architecture](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/08-architecture.md): Components and data flow.
+- [Architecture decisions](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/adrs/index.md): Fourteen decision records (Rust from a reference stack, FHIR R4, append-only, header versioning, the matcher, PostgreSQL, no token in the browser, packs as data, Podman and others), each with its source; written after the fact, unconfirmed.
 - [API surface](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/09-api-surface.md): Routes, versioning by header, error bodies.
 - [Persistence](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/10-persistence.md): Append-only tables and audit triggers.
 - [Testing strategy](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/11-testing-strategy.md): Gates, census tests, oracles.

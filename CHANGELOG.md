@@ -27,6 +27,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Clinical risk:** none.
 - **Not done / not verified:** the amd64 build, the conformance report, publishing by digest, tagging and the release; `skopeo` is not installed here.
 
+## 2026-12-13 - Architecture decision records (QI-2)
+
+- **Added:** `spec/adrs/`, fourteen decision records with an index, linked from the spec index and `llms.txt`. Each gives context, the decision, its consequences, and where its reasons were read: Rust and `axa` from a reference stack; FHIR R4; the append-only record held by the database; versioning by header; the matcher as a separate crate; the domain crate; PostgreSQL; no token in the browser; Keycloak; country rules as data; missing is not zero; Podman; openEHR not the store.
+- **Not done / not verified:** the records were written after the fact from existing text and are not confirmed by the maintainer as the full reasoning. Two reasons were never written anywhere and are marked "not recorded": why Rust beyond reusing a known stack, and why Podman. ADR 0011 (packs) is a proposal, not a decision.
+
 ## 2026-12-13 - Rust patterns for clinical software (QI-18)
 
 - **Added:** `docs/learning/rust-healthcare.md`, ten rules this code keeps, each with why it matters for patient data, where it is in the code and what holds it: missing is not zero; a check digit is not proof; no panics; checked arithmetic; times keep their zone; strict parsing; no values in logs; append-only, held by the database; census tests; tests that try to break the code. Linked from the FHIR learning path and `llms.txt`.

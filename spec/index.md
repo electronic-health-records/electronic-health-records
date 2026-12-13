@@ -46,7 +46,7 @@ repositories read the same way.
 5. [Domain Model](05-domain-model.md) — canonical `Patient` (matcher crate), clinical resources mapped one-to-one to FHIR R4 / UK Core / US Core, versioning, provenance
 6. [Functional Requirements](06-functional-requirements.md) ([tests behind each](requirements-trace.md), generated) — FR-n, grouped by module (§6.1 identity … §6.14 reporting)
 7. [Non-Functional Requirements](07-non-functional-requirements.md) — safety, security, performance, availability, accessibility (WCAG 2.2 AA), i18n, observability
-8. [Architecture](08-architecture.md) — trio composition, FHIR facade, event outbox, search, terminology service, SMART on FHIR, CDS Hooks
+8. [Architecture](08-architecture.md) — trio composition, FHIR facade, event outbox, search, terminology service, SMART on FHIR, CDS Hooks; why, one decision a file: [architecture decision records](adrs/index.md)
 9. [API Surface](09-api-surface.md) — native REST (`/api/…`) and FHIR R4 (`/fhir/R4/…`), CapabilityStatement, SMART well-known, Bulk Data `$export`
 10. [Persistence](10-persistence.md) — PostgreSQL 19, append-only resource versions, JSONB, audit tables, retention, backup
 11. [Testing Strategy](11-testing-strategy.md) — unit, DB-gated request tests, FHIR conformance (Inferno / Touchstone style), Playwright + axe, chaos, clinical safety test cases

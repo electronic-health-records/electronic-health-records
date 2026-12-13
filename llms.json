@@ -108,6 +108,12 @@
           "description": "Components and data flow."
         },
         {
+          "title": "Architecture decisions",
+          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/adrs/index.md",
+          "path": "spec/adrs/index.md",
+          "description": "Fourteen decision records (Rust from a reference stack, FHIR R4, append-only, header versioning, the matcher, PostgreSQL, no token in the browser, packs as data, Podman and others), each with its source; written after the fact, unconfirmed."
+        },
+        {
           "title": "API surface",
           "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/09-api-surface.md",
           "path": "spec/09-api-surface.md",
