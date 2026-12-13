@@ -27,6 +27,13 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Clinical risk:** none.
 - **Not done / not verified:** the amd64 build, the conformance report, publishing by digest, tagging and the release; `skopeo` is not installed here.
 
+## 2026-12-13 - FHIR R6 watch; storage held version-neutral (IO-15)
+
+- **Added:** a section in `spec/interoperability/index.md` with R6's state as HL7's directory gave it on 2026-12-13. The published release is 5.0.0. R6 has a second full normative ballot (`6.0.0-ballot5`) and a snapshot, both draft, both dated 2026-07-17, with another ballot certain. The section explains why R6 would need no data migration, and when to revisit.
+- **Test:** `fhir_census::storage_holds_no_fhir_resource_and_the_domain_depends_on_no_fhir_crate`. A planted `resourceType` in a migration made it fail.
+- **Also recorded:** RD-1 was read and not built. A `planning` purpose reaches the policy table, the OpenAPI document and the UI's purpose lists in every locale, and which other purposes the opt-out should refuse is the maintainer's call.
+- **Not done / not verified:** no R6 package was read for changes to the six resources served. The dependency half of the test was not seen failing, because a planted FHIR dependency would stop the build first.
+
 ## 2026-12-13 - A flaky HL7 feed test says why it failed
 
 - **Seen:** on 45c6e09, whose change touched only metric files, `mllp_feed::a_message_for_another_kind_of_deployment_is_kept_and_an_unreadable_msh_is_answered` failed once in CI. Its last registration was answered `AR` where `AA` was expected. A re-run of the failed job passed.

@@ -231,3 +231,21 @@ Inferno and the UK Core validator.
 **Clinical risk.** Serving a second shape of the same record can change what a clinician or a partner's system sees. Treat
 the change that builds it as `clinical-impact` and add a hazard row first (AS-1). Tasks IO-16 and IO-17.
 
+## FHIR R6 watch (IO-15)
+
+**Read 2026-12-13 from HL7's directory of published versions** (hl7.org/fhir/directory.html): the current published
+release is 5.0.0. R6 is in ballot: `6.0.0-ballot5`, the second full ballot, and `6.0.0-snapshot1` ("FHIR R6 Stable
+(Sept 2026)"), both dated 2026-07-17 and both of status draft. The ballot5 introduction says the whole specification is
+balloted as normative and "There is certain to be another ballot after this". Secondary sources disagree on a final
+date (late 2026 to early 2028); none is relied on here.
+
+**What keeps the record ready for it:** storage is version-neutral. The tables hold this project's own JSON (the
+matcher's `Patient`, the domain crate's records), never a FHIR resource, and FHIR exists only at the edge: `/fhir/R4`
+renders from the stored records, and `/fhir/R5` converts the R4 answer (IO-16). R6 would be one more rendering, with
+no data migration. Held by `fhir_census::storage_holds_no_fhir_resource_and_the_domain_depends_on_no_fhir_crate`: no
+migration mentions `resourceType`, and the domain crate depends on no FHIR crate.
+
+**Revisit** when HL7 publishes 6.0.0 as a release (not a ballot or snapshot), or when a regulator this project targets
+names R6. Until then no `/fhir/R6` route is planned. Not done: no R6 package has been read for changes to the
+resources served (Patient, AllergyIntolerance, Observation, Flag, Device, AuditEvent).
+

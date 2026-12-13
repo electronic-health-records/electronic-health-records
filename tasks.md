@@ -900,7 +900,7 @@ confirms it before anything depends on it.
   **Acceptance:** a written spike result, with a decision recorded in `spec/16-open-questions.md`.
 - [ ] **RC-12 (M) — Genomics reporting (post-1.0).** FHIR Genomics Reporting STU3 results in the results inbox (OR-4).
   **Acceptance:** an example report renders, and its variants are searchable.
-- [ ] **IO-15 (S) — FHIR R6 watch.** A spec note that keeps storage version-neutral, revisited when R6 is final.
+- [x] **IO-15 (S) — FHIR R6 watch.** A spec note that keeps storage version-neutral, revisited when R6 is final. **Done 2026-12-13:** the note is [the R6 watch](spec/interoperability/index.md#fhir-r6-watch-io-15) (R6 in ballot: ballot5 and snapshot1 of 2026-07-17, both draft; another ballot certain), and `fhir_census` holds storage version-neutral (no `resourceType` in a migration, seen failing when planted; no FHIR crate in the domain). Revisit when 6.0.0 is a release.
   **Acceptance:** the note is in `spec/09-api-surface.md`, with a re-check date.
 
 ## Research 2026-10-23 — Manchester Triage System
@@ -2114,7 +2114,7 @@ Spec: [`spec/population-health/`](spec/population-health/index.md).
 
 Spec: [`spec/research-dataset/`](spec/research-dataset/index.md).
 
-- [ ] **RD-1 (S) — The opt-out covers every secondary purpose.** The local national data opt-out refuses `research` and any planning or operations request that is not individual care; this may need a distinct planning purpose code. Refines SE-2. **Acceptance:** a test finds the opt-out refusing a planning extract and still allowing treatment.
+- [ ] **RD-1 (S) — The opt-out covers every secondary purpose.** The local national data opt-out refuses `research` and any planning or operations request that is not individual care; this may need a distinct planning purpose code. Refines SE-2. **Acceptance:** a test finds the opt-out refusing a planning extract and still allowing treatment. **Read 2026-12-13, not built:** the opt-out (`consent::Kind::NationalDataOptOut`) denies only `research`. A `planning` purpose that no role may claim is the small way, but it touches the policy table, the OpenAPI enum and three UI purpose lists with labels in every locale; and whether `payment` (England's opt-out names invoice validation) or `operations` should be refused too is a policy decision for the maintainer, not taken here.
 - [ ] **RD-2 (S) — Research extract design note.** Minimum cell size, k, the date-shift method, excluded labels and linkage-key custody, each naming who decided it. Refines XP-9. **Acceptance:** a section in `spec/privacy-analytics.md`.
 - [ ] **RD-3 (M) — Extract job on synthetic data.** A service identity reads under `research`, honours opt-out and organisation participation, writes OMOP person, observation period, allergy and measurement tables with identifiers removed and dates shifted, and audits each run. Depends on IO-4 and IO-7. **Acceptance:** tests for the page's rules; nothing leaves the deployment.
 - [x] **RD-4 (S) — Suppressed aggregate query.** Counts with null-with-reason suppression and suppression of totals. **Acceptance:** tests for cohorts of 0, 1 and k-1; a differencing attempt fails. **Done 2026-12-13:** `show_parts` in the domain crate's `aggregates.rs`: complementary suppression of parts, then of the total; tests for 0, 1 and k-1 and a differencing attempt over every mix of three part sizes (seen failing without it). Not wired to a route (no breakdown exists); differencing across separate measures is still only blunted by rounding; the threshold is still OQ-AR1's placeholder.
