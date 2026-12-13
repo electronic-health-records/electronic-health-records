@@ -1,0 +1,36 @@
+# SAFER Guides 2025: High Priority Practices against this project (AS-3, first slice)
+
+**Read 2026-12-13** from the US Assistant Secretary for Technology Policy (ONC) page *SAFER Guides*
+(healthit.gov/topic/safety/safer-guides). It links eight 2025 guides as PDFs. This page maps the **High Priority Practices** guide
+(`SAFER-Guide-4.-High-Priorities-Final.pdf`, dated August 2024 inside, 35 pages, SHA-256 `452a6d83…a316`): 16 practices chosen
+from the other seven guides' 88. The other seven guides are **not mapped yet** (AS-3 stays open).
+
+**How to read it.** The guides assess an organization running an EHR, not a code base. "Met", "partial" and "not met" here
+say what **this software** gives a deployer towards the practice, with the evidence. Most practices also need the
+deploying organization's own policy, people and training, which no software meets. **This is not a self-assessment of any
+organization, and it claims no conformance.** NOT FOR CLINICAL USE.
+
+| # | Practice (shortened from the guide) | This project | Evidence, or what is missing |
+| --- | --- | --- | --- |
+| 1.1 | Top decision makers commit to a culture of safety that includes safe use of EHRs | Not met (the deployer's) | The project's own side: [risk management plan](../../governance/clinical-safety/risk-management-plan.md), [hazard log](../../governance/clinical-safety/hazard-log.csv). No organization has adopted it |
+| 1.2 | Users are warned when a new patient's names match another patient's, or a search returns several patients with the same or similar names | Partial | Registration runs the matcher's duplicate check and refuses without a reason to register anyway (`src/controllers/patients.rs`, `likely_duplicates`). Not checked: whether a search result warns of look-alike names |
+| 1.3 | Patient data and critical configuration are backed up regularly, and restores are tested | Partial | A restore drill and its test ([operations/backup](../../operations/backup/README.md), `scripts/test_backup_restore_drill.sh`). Running it on a schedule is the deployer's |
+| 1.4 | EHR secure messaging transmits high-risk information accurately and reliably | Partial | Referral messages with acknowledgement and a worklist of what came back (`src/controllers/referral_worklist.rs`); one way out, the outbox, held by `tests/outbound_census.rs`. No general clinical messaging |
+| 1.5 | Developers, vendors and organizations share responsibility for AI safety, with governance and monitoring | Not met | The product has no AI feature. No AI governance document exists; one is needed before any is added |
+| 2.1 | Organizations and vendors share responsibility for finding and fixing EHR safety concerns | Partial | The hazard log is public and checked on every push; a closed hazard needs evidence (AS-13). No route for a deployer to report a safety concern to the project is described |
+| 2.2 | The EHR inbox is set up to reduce inbox burden | Not met | Counts for worklists exist (referrals, overdue reviews); no inbox |
+| 2.3 | Patient photographs are taken at registration and shown in several places | Partial | A banner photo, audited, under the identity record's access rules (`src/controllers/photos.rs`, ID-7, `PatientBanner.svelte`). Shown in the banner only; taking it at registration is the deployer's workflow |
+| 2.4 | Written policies make responsibility for test-result follow-up unambiguous | Partial | Results carry a sign-off of the exact version seen, and a change after sign-off is refused as stale (`src/controllers/results.rs`). The written policy is the deployer's |
+| 2.5 | Updates and customizations are tested before and after go-live with realistic scenarios; users are told about changes | Partial | The project's side: CI gates on every push, database tests, load tests ([local CI](../local-ci.md), [performance testing](../performance-testing.md)), a changelog that says what was not verified. Testing as installed and telling users are the deployer's |
+| 2.6 | Decision-support alerts are unambiguous, in context, actionable and limited | Not met | No decision-support alerts are built (OR-7) |
+| 2.7 | Users are trained against ransomware and phishing for login details | Not met (the deployer's) | Phishing-resistant sign-in is planned ([MFA plan](../../governance/mfa-plan.md)); training is the deployer's |
+| 2.8 | Staff are trained and tested on downtime and recovery | Not met | A downtime snapshot is a requirement ([NFR](../07-non-functional-requirements.md)) and not built; training is the deployer's |
+| 3.1 | A strategy and mechanisms to prevent, find, measure, monitor and mitigate EHR safety risks | Partial | Hazard log, [safety measures](measures.md) each tested to move (SM-5), alert rules with tests (`operations/monitoring`). No measure is reviewed by a Clinical Safety Officer |
+| 3.2 | Patients are told of normal and abnormal results in time, and timeliness is monitored | Not met | No patient notification of results |
+| 3.3 | The EHR lets communication patterns (clinical messages, referrals, portal notifications) be monitored | Partial | Referral acknowledgement and the referral queue are counted (M-05, M-06) and draft metrics name acknowledgement time (AN-4). Nothing for portal notifications |
+
+**Tally:** 0 met, 9 partial, 7 not met (1.1 and 2.7 are the deployer's own). No "met": each partial row lacks either
+a deployer's part or a piece of software named in the row.
+
+**Not verified:** each row was written from the guide's checklist wording and this repository's files, not from the guide's
+implementation advice for each practice, which is longer. No clinician or Clinical Safety Officer reviewed the marks.

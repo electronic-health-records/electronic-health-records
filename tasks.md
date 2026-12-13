@@ -555,6 +555,8 @@ an exception is theirs to approve and is recorded here. Branch `audit/gpt-6.2-as
 - [ ] **AS-3 (S) — SAFER Guides mapping.** The eight 2025 guides mapped to
   features and gaps.
   **Acceptance:** each practice is marked met, partial or not met with evidence.
+  **First slice 2026-12-13:** [the High Priority Practices guide](spec/clinical-safety/safer-guides.md), 16 practices: 0 met, 9 partial,
+  7 not met, each with evidence or what is missing. **Open:** the other seven guides (88 practices).
 - [ ] **AS-4 (L) — Usability programme.**
   - a documented UCD process (NISTIR 7741 / ISO 9241-210)
   - formative testing from M2

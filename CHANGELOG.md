@@ -27,6 +27,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Clinical risk:** none.
 - **Not done / not verified:** the amd64 build, the conformance report, publishing by digest, tagging and the release; `skopeo` is not installed here.
 
+## 2026-12-13 - SAFER Guides: High Priority Practices mapped (AS-3, first slice)
+
+- **Added:** `spec/clinical-safety/safer-guides.md`, linked from the clinical safety index. It maps the 16 practices of the 2025 High Priority Practices guide (read from healthit.gov, SHA-256 recorded) against this software: 0 met, 9 partial, 7 not met. Each row gives evidence in this repository or says what is missing. It is not a self-assessment of any organization.
+- **Not done / not verified:** the other seven guides (88 practices) are not mapped. Rows rest on each checklist's wording, not on the guide's longer implementation advice. No clinician or Clinical Safety Officer reviewed the marks. Whether a search result warns of look-alike names was not checked.
+
 ## 2026-12-13 - Research extract design note (RD-2)
 
 - **Added:** a section in `spec/privacy-analytics.md` covering minimum cell size, *k*, the date-shift method, excluded labels and linkage-key custody. Each has the author's proposal, the role that decides it, an empty "Decided by" column, and where it would live in the code.
