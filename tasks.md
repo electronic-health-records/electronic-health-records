@@ -557,7 +557,8 @@ an exception is theirs to approve and is recorded here. Branch `audit/gpt-6.2-as
   **Acceptance:** each practice is marked met, partial or not met with evidence.
   **First slice 2026-12-13:** [the High Priority Practices guide](spec/clinical-safety/safer-guides.md), 16 practices: 0 met, 9 partial,
   7 not met, each with evidence or what is missing. **Second slice 2026-12-13:** Patient Identification, 14 practices: 0 met,
-  11 partial, 3 not met. **Open:** the other six guides.
+  11 partial, 3 not met. **Third slice 2026-12-13:** Test Results Reporting, 17 practices: 0 met, 7 partial, 10 not met
+  (no results screen). **Open:** the other five guides.
 - [ ] **AS-4 (L) — Usability programme.**
   - a documented UCD process (NISTIR 7741 / ISO 9241-210)
   - formative testing from M2

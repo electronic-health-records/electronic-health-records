@@ -3,7 +3,7 @@
 **Read 2026-12-13** from the US Assistant Secretary for Technology Policy (ONC) page *SAFER Guides*
 (healthit.gov/topic/safety/safer-guides). It links eight 2025 guides as PDFs. This page maps the **High Priority Practices** guide
 (`SAFER-Guide-4.-High-Priorities-Final.pdf`, dated August 2024 inside, 35 pages, SHA-256 `452a6d83…a316`): 16 practices chosen
-from the other seven guides' 88. The Patient Identification guide follows. The other six guides are **not mapped yet** (AS-3 stays open).
+from the other seven guides' 88. Patient Identification and Test Results Reporting follow. The other five guides are **not mapped yet** (AS-3 stays open).
 
 **How to read it.** The guides assess an organization running an EHR, not a code base. "Met", "partial" and "not met" here
 say what **this software** gives a deployer towards the practice, with the evidence. Most practices also need the
@@ -55,6 +55,34 @@ Read in the same way as above.
 | 3.2 | Duplicates, overlays and overlaps are monitored and put right quickly | Partial | Duplicates are caught at registration; merges and unmerges keep both records and their history; link clashes are listed (`/api/patient-links/clashes`). No report of duplicates found after creation (M-03) |
 
 **Tally:** 0 met, 11 partial, 3 not met.
+
+## Test Results Reporting and Follow-Up guide
+
+`SAFER-Guide-8.-Test-Results-Reporting-Final.pdf` (dated August 2024 inside, 34 pages, SHA-256 `673350e0…9732d`, read 2026-12-13): 17 practices.
+Results are the first slice of OR-4: filed, versioned and signed off through the API (`src/controllers/results.rs`, the domain's `results.rs`).
+**The clinician UI has no results screen**, so every practice about what a clinician sees is not met.
+
+| # | Practice (shortened from the guide) | This project | Evidence, or what is missing |
+| --- | --- | --- | --- |
+| 1.1 | Laboratory test names, values and interpretations are stored as structured data in a standard nomenclature | Partial | Value, unit, reference range and interpretation are separate fields (`ResultRecord`). The test name is the reporting service's text, not a LOINC code |
+| 1.2 | Text reports (radiology, pathology) are coded at least normal or abnormal by the interpreting clinician | Partial | `interpretation` holds normal, abnormal or critical, and absent means "said nothing", never normal. It is optional, not required for text reports |
+| 2.1 | The EHR tracks every test order's status (collected, received, completed, reported, acknowledged) | Not met | The order state table is designed and tested as pure code (domain `order.rs`, EH-4); nothing calls it |
+| 2.2 | The ordering clinician, and any other clinician responsible for follow-up, is identifiable on every test and report | Not met | A result records its performer and the signer; no orderer and no named follow-up clinician |
+| 2.3 | Changed or amended results notify the orderer and follow-up clinicians and are clearly flagged | Partial | Every version is kept with its status (amended, corrected, entered in error) and a reason; a sign-off of an older version is refused (409), so a signer cannot miss the change. No notification |
+| 2.4 | Written policies make follow-up responsibility unambiguous | Partial | As High Priority 2.4 above |
+| 2.5 | Vulnerable workflows for critical results are identified and fail-safe procedures make sure someone responsible receives them | Not met | `critical` is stored; nothing routes it to a person |
+| 2.6 | Abnormal results are flagged in a visually distinct way | Not met | The flag is stored; no screen shows results |
+| 2.7 | Results are displayed clearly, accessibly and hard to overlook | Not met | No results screen |
+| 2.8 | Clinicians can assign surrogates for result notifications or inboxes | Not met | Not built |
+| 2.9 | Results and notifications can be forwarded between clinicians | Not met | Not built |
+| 2.10 | Laboratory data can be trended and graphed | Not met | Not built for results |
+| 2.11 | Results in the inbox can be sorted and filtered by clinically relevant criteria | Not met | No inbox |
+| 2.12 | Clinicians can set reminders for themselves and others for follow-up tasks | Partial | Tasks carry due and reminder dates and a reminder sender (`src/controllers/tasks.rs`); not linked to results |
+| 3.1 | Acknowledgement of results and follow-up of abnormal results are monitored | Partial | Draft metrics for sign-off delay and unsigned results by age band ([metric registry](../analytics/index.md), AN-4); nothing computes them (AN-5) |
+| 3.2 | Results sent to the wrong clinician or never transmitted are monitored and addressed | Partial | Inbound HL7 messages that cannot be applied are kept and counted (M-07, `feed_refusals`). Results arriving by HL7 are not built |
+| 3.3 | Decision support based on laboratory results is checked when the laboratory system changes | Not met | No decision support |
+
+**Tally:** 0 met, 7 partial, 10 not met.
 
 **Not verified:** each row was written from the guide's checklist wording and this repository's files, not from the guide's
 implementation advice for each practice, which is longer. No clinician or Clinical Safety Officer reviewed the marks.
