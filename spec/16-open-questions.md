@@ -14,7 +14,7 @@
 | OQ-T3 | Which FHIR element and code system carry the triage category? Proposed in `spec/triage/index.md` §3, not confirmed (TR-3) | maintainer |
 | OQ-T4 | Do we support other triage systems (ESI, CTAS, ATS) through a pluggable pack? **Decided 2026-10-23: pluggable interface, build only MTS** (TR-2) | maintainer |
 | OQ-P1 | Does the project or each deploying organisation hold the Wong-Baker FACES licence? No artwork in the repo until settled (PN-1) | maintainer |
-| OQ-P2 | Which LOINC codes and value set bind pain observations (72514-3, 38221-8 unverified)? (PN-2) | maintainer |
+| OQ-P2 | Which LOINC codes and value set bind pain observations? **Checked 2026-12-13** (tx.fhir.org, LOINC 2.83): 72514-3 (Qn) and 38221-8 (Ord) are active; 56840-2 is discouraged. Open: whether the ordinal FACES code takes a coded answer rather than an integer ([pain](pain/index.md)). (PN-2) | maintainer |
 | OQ-P3 | Do we support observer pain scales (FLACC, CPOT, PAINAD)? (PN-10) | maintainer |
 | OQ-M1 | Which module groups are in the 1.0 claim, and which are post-1.0? **Proposed 2026-10-24, not yet confirmed by the maintainer:** eMAR, nursing assessments and discharge summary in M7, the rest post-1.0 (see [19](19-module-map.md)). (EM-1) | maintainer |
 | OQ-M2 | Which risk tools (Waterlow, Braden, MUST, falls, VTE) may we encode, and under what licence? (EM-3) | maintainer |

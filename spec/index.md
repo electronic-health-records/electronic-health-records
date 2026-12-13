@@ -140,6 +140,7 @@ Topics that span several numbered chapters and are kept whole:
 - [Licenses](licenses/index.md) — the licence options and the SPDX expression.
 - [Clinical documentation](clinical-documentation/index.md) — progress notes, co-signature, copy-forward provenance, AI-drafted content, discharge summaries and letters (CN).
 - [Order entry](order-entry/index.md) — lab and other orders, order sets, checks at ordering, results back to the orderer, wrong-patient guards (OE).
+- [Pain scores](pain/index.md) — pain as an Observation that names its instrument; LOINC codes checked; no score is a reason, never 0; nothing built (PN).
 - [Nursing flowsheets](nursing-flowsheets/index.md) — the observations grid, NEWS2 and escalation, fluid balance, assessments, the ward list (NF).
 - [Medication administration](medication-administration/index.md) — the drug chart, dose states, omitted doses, bedside scanning, controlled-drug witness (MA).
 - [Patient portal](patient-portal/index.md) — patients view results, message their care team, see appointments, reach billing and share records (PP).

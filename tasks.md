@@ -974,7 +974,7 @@ first, and no face artwork enters the repo before PN-1 is done.
   decide who holds a licence and how the artwork is loaded (licensed pack, not in the repo).
   **Acceptance:** the decision is recorded as OQ-P1 in `spec/16-open-questions.md`. Until then no face image is in
   the repo, and a CI guard or documented review step enforces it.
-- [ ] **PN-2 (S) — Pain instrument model.** A spec note for pain as an `Observation` that always carries its
+- [x] **PN-2 (S) — Pain instrument model.** A spec note for pain as an `Observation` that always carries its **Done 2026-12-13:** [spec/pain/index.md](spec/pain/index.md): FHIR mapping, worked example, `dataAbsentReason` table. LOINC 72514-3 (Qn) and 38221-8 (Ord) checked active on tx.fhir.org (LOINC 2.83); 56840-2 is DISCOURAGED. Still open (OQ-P2): 38221-8 is ordinal, so its value may need a coded answer; the answer list was not read. RC-6 is not built.
   instrument (NRS 0-10, Wong-Baker FACES 0-10 in steps of 2, others later), verifies the LOINC codes (OQ-P2:
   72514-3 and 38221-8 **[uncertain]**), and lists the `dataAbsentReason`s (unable to self-report, declined, not
   asked, asleep).

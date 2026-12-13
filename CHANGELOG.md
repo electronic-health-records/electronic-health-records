@@ -27,6 +27,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Clinical risk:** none.
 - **Not done / not verified:** the amd64 build, the conformance report, publishing by digest, tagging and the release; `skopeo` is not installed here.
 
+## 2026-12-13 - Pain score model (PN-2)
+
+- **Added:** `spec/pain/index.md`, linked from `spec/index.md`. It describes pain as an `Observation` whose code is the instrument, with a FHIR mapping, a `dataAbsentReason` table (declined, not asked, and unable to self-report or asleep as `not-performed` with text), and a worked example of a score, a reassessment linked to an analgesic, and an absent score. OQ-P2 is updated.
+- **Checked:** the LOINC codes were looked up on the HL7 terminology server (LOINC 2.83), and NLM Clinical Tables agreed on the names. 72514-3 is active and quantitative. 38221-8 is active and ordinal. 56840-2 is discouraged. loinc.org refused the automated read.
+- **Not done / not verified:** the LOINC answer list for 38221-8 was not read, so the FACES value type stays open. The examples were not run through the FHIR validator. Nothing for pain is built.
+
 ## 2026-12-13 - Hazard rows for pain scoring (PN-5)
 
 - **Added:** H-095 to H-100 in `governance/clinical-safety/hazard-log.csv`. They cover a FACES score read as a numeric rating, pain not assessed recorded as no pain, a self-report scale used for a patient who cannot self-report, the wrong face or number tapped, altered FACES artwork, and a reassessment not linked to the intervention. Each is `open` and names the planned task for each control (PN-2 to PN-10). `spec/clinical-safety/measures.md` is regenerated.
