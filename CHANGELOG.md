@@ -27,6 +27,13 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Clinical risk:** none.
 - **Not done / not verified:** the amd64 build, the conformance report, publishing by digest, tagging and the release; `skopeo` is not installed here.
 
+## 2026-12-13 - A closed hazard needs its closure evidence (AS-13)
+
+- **Changed:** `governance/clinical-safety/hazard-log.csv` gained three columns, `closed_on`, `closure_evidence` and `closure_note`, empty on every row; no hazard is closed. `scripts/check-hazard-log.py` now refuses a `closed` hazard without a real date, without at least one closure evidence entry whose path (and named test) exists, or without a note. A change to a closed hazard's closure needs an author on the reviewer list. A reopened hazard keeps its closure record. `spec/hazard/index.md` now says what is enforced, including that the sign-off job already runs on pushes to `main`.
+- **Tests:** five new tests in `scripts/test_check_hazard_log.py`; the suite has 28. With the closure check removed, the refusal test failed.
+- **Also:** `spec/pain/index.md` records that NLM gives no answer list for 38221-8 and tx.fhir.org has no value set for it.
+- **Not done / not verified:** no push that closes a hazard has been made, so the push-time failure is read from the workflow, not seen. Branch protection is the owner's setting. A signature by the Clinical Safety Officer is AS-14.
+
 ## 2026-12-13 - Pain score model (PN-2)
 
 - **Added:** `spec/pain/index.md`, linked from `spec/index.md`. It describes pain as an `Observation` whose code is the instrument, with a FHIR mapping, a `dataAbsentReason` table (declined, not asked, and unable to self-report or asleep as `not-performed` with text), and a worked example of a score, a reassessment linked to an analgesic, and an absent score. OQ-P2 is updated.

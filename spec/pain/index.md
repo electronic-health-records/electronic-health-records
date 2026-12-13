@@ -21,7 +21,8 @@ NLM Clinical Tables LOINC search agreeing on the names. Both codes are active. L
 scale [Score]* is DISCOURAGED there, so it is not used. loinc.org itself refused the automated read.
 
 **Open (OQ-P2, the maintainer's):** 38221-8 is ordinal, so LOINC may expect a coded answer (an answer list) rather than
-an integer. The answer list was not read. Until it is, the FACES value is proposed as `valueInteger` limited to the six
+an integer. The answer list was not read: NLM Clinical Tables returns no answers for 38221-8, and tx.fhir.org has no
+value set for it (both tried 2026-12-13), which suggests but does not show that LOINC gives none. Until it is, the FACES value is proposed as `valueInteger` limited to the six
 values, and this is the one part of the mapping that may change.
 
 ## 2. FHIR mapping

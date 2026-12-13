@@ -13,9 +13,13 @@ ROOT = os.path.dirname(HERE)
 def row(**over):
     base = dict(id="H-001", title="t", hazard="h", cause="c", effect="e", severity="3", likelihood="2",
                 score="6", controls="x", evidence="AGENTS.md", residual="r", status="open",
-                reviewed_by="", added="2026-10-21")
+                reviewed_by="", added="2026-10-21", closed_on="", closure_evidence="", closure_note="")
     base.update(over)
     return base
+
+
+CLOSURE = dict(closed_on="2026-12-13", closure_evidence="scripts/test_check_hazard_log.py::test_a_good_row_passes",
+              closure_note="the control's test fails when the control is removed")
 
 
 class HazardLog(unittest.TestCase):
@@ -35,7 +39,8 @@ class HazardLog(unittest.TestCase):
             bare = row(status=status, reviewed_by=who)
             self.assertTrue(any("named test" in p for p in self.check(bare)), status)
             named = row(status=status, reviewed_by=who,
-                        evidence="scripts/test_check_hazard_log.py::test_a_good_row_passes")
+                        evidence="scripts/test_check_hazard_log.py::test_a_good_row_passes",
+                        **(CLOSURE if status == "closed" else {}))
             self.assertEqual(self.check(named), [], status)
         self.assertEqual(self.check(row()), [])
 
@@ -56,7 +61,8 @@ class HazardLog(unittest.TestCase):
         for status in ("accepted", "closed"):
             self.assertTrue(any("reviewed_by" in p for p in self.check(row(status=status))))
             named = "scripts/test_check_hazard_log.py::test_a_good_row_passes"
-            self.assertEqual(self.check(row(status=status, reviewed_by="A. Person", evidence=named)), [])
+            closure = CLOSURE if status == "closed" else {}
+            self.assertEqual(self.check(row(status=status, reviewed_by="A. Person", evidence=named, **closure)), [])
 
     def test_controlled_needs_controls_and_unknown_status_is_refused(self):
         self.assertTrue(self.check(row(status="controlled-unreviewed", controls="")))
@@ -90,6 +96,27 @@ class HazardLog(unittest.TestCase):
     def test_a_revision_git_does_not_have_is_an_error_and_not_none(self):
         self.assertEqual(chk.main(["x", "--touched", "no-such-revision", ROOT]), 2)
         self.assertEqual(chk.main(["x", "--touched", "HEAD", ROOT]), 0)
+
+    def test_closing_without_closure_evidence_is_refused(self):
+        # AS-13: a reviewer is not enough; a closed hazard says when, on what evidence, and why.
+        named = "scripts/test_check_hazard_log.py::test_a_good_row_passes"
+        bare = row(status="closed", reviewed_by="A. Person", evidence=named)
+        found = self.check(bare)
+        for column in ("closed_on", "closure_evidence", "closure_note"):
+            self.assertTrue(any(column in p for p in found), column)
+        self.assertEqual(self.check(row(status="closed", reviewed_by="A. Person", evidence=named, **CLOSURE)), [])
+        gone = dict(CLOSURE, closure_evidence="no/such/file.md")
+        self.assertTrue(any("closure_evidence path" in p for p in
+                            self.check(row(status="closed", reviewed_by="A. Person", evidence=named, **gone))))
+        untested = dict(CLOSURE, closure_evidence="scripts/test_check_hazard_log.py::no_such_test")
+        self.assertTrue(any("no test called" in p for p in
+                            self.check(row(status="closed", reviewed_by="A. Person", evidence=named, **untested))))
+        self.assertTrue(any("closed_on" in p for p in
+                            self.check(row(status="closed", reviewed_by="A. Person", evidence=named,
+                                           **dict(CLOSURE, closed_on="13/12/2026")))))
+
+    def test_a_reopened_hazard_keeps_its_closure_record(self):
+        self.assertEqual(self.check(row(**CLOSURE)), [])
 
     def test_wrong_columns_are_caught(self):
         self.assertTrue(chk.problems([], ["id"], ROOT))
@@ -130,6 +157,21 @@ class Transitions(unittest.TestCase):
 
     def test_removing_a_hazard_is_refused(self):
         self.assertTrue(chk.transitions([row(), row(id="H-002")], [row()], "agent", {"agent"}))
+
+    def test_closing_with_evidence_by_a_listed_reviewer_passes_and_by_anyone_else_fails(self):
+        head = [row(status="closed", reviewed_by="A. Person", **CLOSURE)]
+        self.assertEqual(chk.transitions([row()], head, "cso", {"cso"}), [])
+        self.assertTrue(chk.transitions([row()], head, "agent", {"cso"}))
+
+    def test_changing_a_closed_hazards_closure_needs_an_allowed_author(self):
+        base = [row(status="closed", reviewed_by="A. Person", **CLOSURE)]
+        head = [row(status="closed", reviewed_by="A. Person", **dict(CLOSURE, closure_note="changed"))]
+        self.assertTrue(any("closure changed" in p for p in chk.transitions(base, head, "agent", set())))
+        self.assertEqual(chk.transitions(base, head, "cso", {"cso"}), [])
+
+    def test_a_base_from_before_the_closure_columns_compares(self):
+        old = {k: v for k, v in row().items() if k not in chk.CLOSURE}
+        self.assertEqual(chk.transitions([old], [row()], "agent", set()), [])
 
     def test_the_allow_list_ignores_comments_and_blanks(self):
         self.assertEqual(chk.parse_reviewers("# the CSO\n\n  cso-login  \n"), {"cso-login"})

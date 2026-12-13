@@ -10,6 +10,11 @@ It checks the shape, not the clinical judgement: the columns, unique ids, severi
 exist, and that no hazard is `accepted` or `closed` without a named reviewer. Only a person (the
 Clinical Safety Officer, OQ-2) may set those, so an automated change cannot close a hazard.
 
+A `closed` hazard also needs its closure (AS-13, spec/hazard/index.md): `closed_on` (an ISO date), `closure_evidence`
+(entries like `evidence`, each of which must exist, at least one) and `closure_note` (what was checked and why it no longer
+applies). The closure columns of a row that is not `closed` are left as they were: a reopened hazard keeps the record of
+its earlier closure.
+
 An evidence entry may be `path::test_name`: the control then names the test that proves it, and the check
 fails when the file or the test function is missing (renaming a named test fails it). A hazard that is not `open`
 must name at least one (PR-2, 2026-11-25): a control nobody can point to a test for is not in place. `--report` lists
@@ -20,7 +25,8 @@ that is a report, not a failure.
 block (scripts/generate-status.sh), so that no document keeps a count by hand (AG-9).
 
 With `--base` it also compares the log with that revision (CQ-21). A change that moves a hazard into
-`accepted` or `closed`, adds one in either status, or changes `reviewed_by` fails unless `--author`
+`accepted` or `closed`, adds one in either status, changes `reviewed_by`, or changes the closure columns of a
+hazard that is `closed` fails unless `--author`
 is listed in the reviewer allow-list AS IT IS IN THE BASE revision (so a change cannot add its own
 author). No row may be removed. The list is empty until a Clinical Safety Officer is named.
 
@@ -38,7 +44,9 @@ import subprocess
 import sys
 
 COLUMNS = ["id", "title", "hazard", "cause", "effect", "severity", "likelihood", "score",
-           "controls", "evidence", "residual", "status", "reviewed_by", "added"]
+           "controls", "evidence", "residual", "status", "reviewed_by", "added",
+           "closed_on", "closure_evidence", "closure_note"]
+CLOSURE = ("closed_on", "closure_evidence", "closure_note")
 STATUSES = {"open", "controlled-unreviewed", "accepted", "closed"}
 LOG = os.path.join("governance", "clinical-safety", "hazard-log.csv")
 MEASURES = os.path.join("governance", "clinical-safety", "measures.csv")
@@ -129,11 +137,38 @@ def problems(rows, header, root):
         if r["status"] != "open" and not named_tests(r):
             found.append(f"{where}: {r['status']} needs a named test in evidence (path::test_name)")
         for entry in split_evidence(r["evidence"]):
-            path, _, name = entry.partition("::")
-            if not os.path.exists(os.path.join(root, path)):
-                found.append(f"{where}: evidence path does not exist: {path}")
-            elif "::" in entry and not test_exists(root, path, name):
-                found.append(f"{where}: {path} has no test called {name}")
+            found += missing(root, where, "evidence", entry)
+        if r["status"] == "closed":
+            found += closure_problems(r, root, where)
+    return found
+
+
+def missing(root, where, column, entry):
+    """A problem when an evidence entry's path, or the test it names, does not exist."""
+    path, _, name = entry.partition("::")
+    if not os.path.exists(os.path.join(root, path)):
+        return [f"{where}: {column} path does not exist: {path}"]
+    if "::" in entry and not test_exists(root, path, name):
+        return [f"{where}: {path} has no test called {name}"]
+    return []
+
+
+def closure_problems(r, root, where):
+    """AS-13: a closed hazard says when, on what evidence, and why."""
+    found = []
+    try:
+        if len(r["closed_on"]) != 10:
+            raise ValueError
+        datetime.date.fromisoformat(r["closed_on"])
+    except ValueError:
+        found.append(f"{where}: closed needs closed_on, a real YYYY-MM-DD date")
+    entries = split_evidence(r["closure_evidence"])
+    if not entries:
+        found.append(f"{where}: closed needs closure_evidence (paths that exist)")
+    for entry in entries:
+        found += missing(root, where, "closure_evidence", entry)
+    if not r["closure_note"].strip():
+        found.append(f"{where}: closed needs closure_note (what was checked, and why it no longer applies)")
     return found
 
 
@@ -157,6 +192,9 @@ def transitions(base_rows, head_rows, author, reviewers):
             found.append(f"{LOG}: {r['id']} set to {r['status']} by {author}, who is not on {REVIEWERS}")
         if before and before["reviewed_by"] != r["reviewed_by"] and not allowed:
             found.append(f"{LOG}: {r['id']} reviewed_by changed by {author}, who is not on {REVIEWERS}")
+        if (r["status"] == "closed" and before and not allowed
+                and any(before.get(c, "") != r[c] for c in CLOSURE)):
+            found.append(f"{LOG}: {r['id']} closure changed by {author}, who is not on {REVIEWERS}")
     return found
 
 

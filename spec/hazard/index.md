@@ -41,22 +41,21 @@ column is never empty, even for a closed hazard).
 | Only the CSO may set `accepted` or `closed` | **Enforced on pull requests**: `scripts/check-hazard-log.py --base` fails unless the author's login is in `reviewers.txt` on the base branch. The list is empty, so every such change fails |
 | `closed` needs a named reviewer | Enforced (`reviewed_by` must be non-empty) |
 | No row is deleted | Enforced on pull requests (a removed row fails) |
-| `closed` needs evidence of removal | **Not enforced.** `evidence` may be empty, and it describes controls, not closure |
+| `closed` needs evidence of removal | **Enforced** (AS-13, 2026-12-13): `closed` needs `closed_on` (a date), `closure_evidence` (at least one entry; every path, and every `path::test` named, must exist) and `closure_note`; changing a closed hazard's closure needs a listed reviewer. `scripts/test_check_hazard_log.py` |
 | Reopening is recorded with a reason | **Not built** |
 | The CSO is who they say they are | **Weak**: a GitHub login in a text file; no signature |
-| The check runs on every change | **No**: the sign-off job runs on pull requests only (`.github/workflows/ci.yml`), and a direct push to `main` skips it |
+| The check runs on every change | **Yes, on pull requests and pushes to `main`**: the `hazard-signoff` job compares with the pull request's base or the push's previous commit (`.github/workflows/ci.yml`). Not seen failing on a real push, since that would need a closing commit on `main` |
 
 ## Weaknesses found, and advice
 
-1. **Direct pushes bypass the sign-off.** The job has `if: github.event_name == 'pull_request'`, and this repository's work goes
-   straight to `main`. Until branch protection requires pull requests (a repository setting only the owner can change), a
-   closed hazard can be committed without the check. Advice: require pull requests for `main`, and also run the base
-   comparison on `push` (against the previous commit). This is task AS-13.
+1. **Direct pushes are checked after the fact.** The sign-off job now also runs on pushes to `main`, against the previous
+   commit, so a closing push by someone not on the list turns CI red. It cannot stop the push itself: that needs branch
+   protection requiring pull requests (a repository setting only the owner can change).
 2. **A login is not a signature.** Anyone who controls the CSO's account, or a bot with its token, can close a hazard.
    Advice: require the closing commit to carry a signature by a key listed for the CSO, not just a login (AS-14).
-3. **No closure evidence is required**, so a CSO can close with an empty field and the checker passes. Advice: a closed
-   hazard needs `closed_on`, `closure_evidence` (paths that exist) and `closure_note`; and `closed` with the old columns fails
-   (AS-13).
+3. **Closure evidence is now required** (AS-13): a closed hazard needs `closed_on`, `closure_evidence` (paths that exist) and
+   `closure_note`, and the log's columns must include them. The checker cannot judge whether the evidence is good; the CSO
+   does.
 4. **Evidence rots.** A path that existed on the day of closure can be deleted later and the hazard stays closed. Advice: the
    checker fails when a closed hazard's evidence path disappears, and a change under a hazard's watched code paths asks for
    a review (AS-15).

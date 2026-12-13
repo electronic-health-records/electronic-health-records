@@ -519,12 +519,16 @@ an exception is theirs to approve and is recorded here. Branch `audit/gpt-6.2-as
   2023 and US ranges), DTAC 2026 checklist, accessibility statement, and a
   HIPAA Security Rule mapping (to the 2025 NPRM baseline, marked "not final").
   **Acceptance:** every document is linked from `governance/README.md`, and no document claims certification.
-- [ ] **AS-13 (S) — Hazard closure needs evidence, on every push.** Per [`spec/hazard/index.md`](spec/hazard/index.md):
+- [x] **AS-13 (S) — Hazard closure needs evidence, on every push.** Per [`spec/hazard/index.md`](spec/hazard/index.md):
   `closed` needs `closed_on`, `closure_evidence` (paths that exist) and `closure_note`; reopening anyone may do, with a reason;
   the sign-off comparison also runs on pushes to `main`. **Not clinical** (a check on the log, no hazard changes).
   **Acceptance:** a unit test closes a hazard without evidence and fails, one with evidence by a listed reviewer passes,
   and a push that closes a hazard without a listed author fails in CI. Needs OQ-2 and, for the push guard, pull requests
-  required on `main` (owner's setting).
+  required on `main` (owner's setting). **Done 2026-12-13:** the log gained `closed_on`, `closure_evidence` and
+  `closure_note`; `check-hazard-log.py` refuses a closed hazard without them (paths and named tests must exist) and a closure
+  changed by someone off the list; 5 new tests, one seen failing with the check removed. The `hazard-signoff` job already
+  runs on pushes to `main`. **Not verified:** a real push closing a hazard was not made, and branch protection is still the
+  owner's setting.
 - [ ] **AS-14 (M) — Signed hazard closure.** The commit that closes a hazard must carry a signature by a key listed for the
   CSO. **Not clinical.** **Acceptance:** an unsigned closing commit fails; a commit signed by an unlisted key fails.
 - [ ] **AS-15 (M) — Closure evidence does not rot.** A closed hazard whose evidence path later disappears fails the
