@@ -3,7 +3,7 @@
 **Read 2026-12-13** from the US Assistant Secretary for Technology Policy (ONC) page *SAFER Guides*
 (healthit.gov/topic/safety/safer-guides). It links eight 2025 guides as PDFs. This page maps the **High Priority Practices** guide
 (`SAFER-Guide-4.-High-Priorities-Final.pdf`, dated August 2024 inside, 35 pages, SHA-256 `452a6d83…a316`): 16 practices chosen
-from the other seven guides' 88. Patient Identification, Test Results Reporting and Contingency Planning follow. The other four guides are **not mapped yet** (AS-3 stays open).
+from the other seven guides' 88. Patient Identification, Test Results Reporting, Contingency Planning and System Management follow. The other three guides are **not mapped yet** (AS-3 stays open).
 
 **How to read it.** The guides assess an organization running an EHR, not a code base. "Met", "partial" and "not met" here
 say what **this software** gives a deployer towards the practice, with the evidence. Most practices also need the
@@ -107,6 +107,29 @@ monitoring and an orderly restart of its interfaces.
 | 3.3 | Unexpected downtime over 24 hours gets an in-depth review (root cause or FMEA) | Not met | The incident response page asks for a review within a month for security incidents only |
 
 **Tally:** 0 met, 6 partial, 7 not met (1.2, 2.2 and 2.4 are the deployer's own).
+
+## System Management guide
+
+`SAFER-Guide-7.-System-Management.pdf` (25 pages, SHA-256 `02db626b…501ee`, read 2026-12-13): 13 practices. This is the guide
+closest to what a software project controls.
+
+| # | Practice (shortened from the guide) | This project | Evidence, or what is missing |
+| --- | --- | --- | --- |
+| 1.1 | Enough devices, set up to protect health information inside and outside the setting | Not met (the deployer's) | |
+| 1.2 | Physical and technical controls restrict access to patient data, application settings and interface configuration | Partial | Every route passes the policy engine (role, relationship, purpose of use, consent), a census test fails on a route with no policy row, refusals are audited, and break-the-glass is time-boxed and reviewed (`route_census`, [access control](../access-control/index.md)). Settings and interface configuration are files and environment variables on the host, protected by the deployer |
+| 1.3 | Current versions of the application, operating system, security tools, interface protocols and vocabularies | Partial | A pinned toolchain, dependency updates and `cargo deny` advisories in CI, with each ignored advisory dated (CQ-45). Clinical vocabularies are not loaded yet, and the deployer runs the host |
+| 1.4 | Standard protocols and terminologies for exchange, following national recommendations | Partial | FHIR R4 checked by the HL7 validator in CI, an R5 rendering, HL7 v2 over MLLP with TLS ([interoperability](../interoperability/index.md)). UK Core and US Core are targeted and not claimed (`src/standards.rs`) |
+| 1.5 | Each API's data elements, use, storage and owner are documented | Partial | `openapi.json` is checked against every route by a census test, and the CapabilityStatement lists what the FHIR API serves. Who maintains each connected system is the deployer's |
+| 2.1 | Data from approved medical devices and wearables is integrated | Not met | Post-1.0 design only ([device readings](../device-readings/index.md)) |
+| 2.2 | A separate, visually distinct live environment, apart from build, test and training | Not met | The service runs as separate deployments, but no screen shows which environment it is; the training overlay is designed and not built ([training overlay](../training-overlay/index.md)) |
+| 2.3 | Updates are tested before and after go-live; systems are watched after change; users are told | Partial | As High Priority 2.5 above |
+| 2.4 | Interfaces are tested before and after go-live and after updates, for integrity and volume | Partial | HL7 feed tests against a database, a replay-and-compare step before going live ([HL7 going live](../../operations/hl7/going-live.md)), load tests ([performance testing](../performance-testing.md)). Volume for a deployer's real feed is not measured |
+| 2.5 | The interface is tested for basic safety and usability for each role and context | Partial | Accessibility checks in end-to-end tests, and per-role access tests. No usability study (AS-4) |
+| 2.6 | Testing is clinically authentic, with real-world collaborative scenarios aimed at high-risk concerns | Not met | Tests use synthetic data and engineers' scenarios. A clinically written unsafe-case pack is planned (SM-4) |
+| 3.1 | Key configuration and API settings are monitored automatically | Partial | Settings are checked at start (`electronic-patient-record check`, and `EPR_*` at boot), feed health has its own route and alerts. Configuration drift after start is not watched |
+| 3.2 | Hardware, software and changes are watched closely after updates for function and data integrity | Partial | Alerts with tests, a daily audit-chain check, and a bad-release procedure ([bad release](../../operations/release/bad-release.md)) |
+
+**Tally:** 0 met, 9 partial, 4 not met (1.1 is the deployer's own).
 
 **Not verified:** each row was written from the guide's checklist wording and this repository's files, not from the guide's
 implementation advice for each practice, which is longer. No clinician or Clinical Safety Officer reviewed the marks.
