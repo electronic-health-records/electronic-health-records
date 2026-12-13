@@ -27,6 +27,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Clinical risk:** none.
 - **Not done / not verified:** the amd64 build, the conformance report, publishing by digest, tagging and the release; `skopeo` is not installed here.
 
+## 2026-12-13 - A FHIR learning path, and tutorial 8: the record as FHIR (QI-17)
+
+- **Added:** `docs/learning/fhir.md`, a path for a developer who has not used FHIR. It gives the FHIR R4 pages to read in order, then tutorial 8, then six exercises, each with a way to check the answer against the server or the code.
+- **Added:** `docs/tutorials/08-the-record-as-fhir/`. It shows the `CapabilityStatement`, a search as a `Bundle` and a read with its `ETag`, an unknown search parameter refused, an empty allergy list that says it is not "none", LOINC codes and UCUM units, a create, a duplicate refused, a change with `If-Match` and a stale one refused, an element the record cannot hold refused, and FHIR going through the same access check. Listed in the tutorials index and `llms.txt`.
+- **Not done / not verified:** see the tutorial's own line for how it was run. No newcomer has tried the path, exercise 6 (the validator) was not run, and the outside links were not followed while writing. The reading list and times are the author's.
+
 ## 2026-12-13 - What a specialty pack holds, as a design (XP-10)
 
 - **Added:** `spec/care-settings.md` §8. A specialty pack uses the country packs' directory layout and loader, with one file per part (value sets, layout, forms, registry mapping, thresholds, pathway templates). Each part says what it can never do. The rules: a view adds and never hides; each threshold has its own reviewer and does not alert without one; no pack changes a core clinical rule; trends show their dates; the view in use is named; test vectors are needed to load. OQ-SP1 is updated and stays open.

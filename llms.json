@@ -159,7 +159,13 @@
           "title": "Tutorials",
           "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/docs/tutorials/index.md",
           "path": "docs/tutorials/index.md",
-          "description": "Six tutorials run as written: match two records; run the whole record locally with made-up patients; a duplicate, a merge and the audit trail; emergency access and its review; the patient's own view; a patient arrives by HL7 v2."
+          "description": "Eight tutorials run as written: match two records; run the whole record locally with made-up patients; a duplicate, a merge and the audit trail; emergency access and its review; the patient's own view; a patient arrives by HL7 v2; exploring the API; the record as FHIR."
+        },
+        {
+          "title": "Learning FHIR",
+          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/docs/learning/fhir.md",
+          "path": "docs/learning/fhir.md",
+          "description": "A path for a developer new to FHIR R4: what to read, tutorial 8, and exercises against this server."
         },
         {
           "title": "Adoption",
