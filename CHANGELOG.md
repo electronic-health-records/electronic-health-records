@@ -6,6 +6,13 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+
+## 2026-12-13 - UI: every page says when it is not the live system (H-101)
+
+- **Added:** a notice at the top of every page unless `EPR_ENVIRONMENT` is exactly `production`: "Not the live system: {name}. Do not use it for real patients.", or, when the setting is unset or malformed, "This system does not say whether it is live or for testing…". It is in the reader's language and in English, with a heavier, dashed border than the other notices. This is from SAFER System Management 2.2, now partial. **Clinical:** it changes what a clinician sees on every page, so hazard H-101 is added (controlled-unreviewed).
+- **Deployers:** a live deployment must now set `EPR_ENVIRONMENT=production`, or every page says the system does not say whether it is live.
+- **Tested:** `tests/unit/environment.test.ts` covers the reading of the setting, and the first smoke test checks the notice is shown. With the notice removed, that test failed. Lint, type checks, vitest and all 362 Playwright tests pass locally.
+- **Not done / not verified:** the 21 translations of the two sentences are machine-written and unreviewed. There is no whole-screen colour or watermark. The notice does not stop data entry. No clinician has looked at it.
 ## 2026-12-13 - ISO 14971 table marked (AS-16)
 
 - **Changed:** the ISO 14971 table in `spec/hazard/index.md` has a mark per row, with evidence: 0 met, 7 partial, 3 not met (acceptability criteria, control kind, benefit-risk).

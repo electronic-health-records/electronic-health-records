@@ -218,6 +218,9 @@ export const SW: Strings = {
   ptpToday: "Leo",
   ptpWhy: "Kwa nini makadirio haya",
   ptpSlider: "Makadirio ya utayari kwa {area}: {question}",
+  envNotLive: "Huu si mfumo halisi: {name}. Usiutumie kwa wagonjwa halisi.",
+  envUnknown:
+    "Mfumo huu hausemi kama ni halisi au wa majaribio. Usiutumie kwa wagonjwa halisi hadi msimamizi wako aseme.",
   machineTranslated:
     "Maneno haya yametafsiriwa na mashine na hakuna mzungumzaji aliyeyakagua. Soma chochote cha kitabibu kwa Kiingereza.",
   readInEnglish: "Soma ukurasa huu kwa Kiingereza",

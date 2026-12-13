@@ -51,10 +51,18 @@ cross-subproject contract.
   only when `EPR_ENVIRONMENT` is `local` **and** `EPR_ALLOW_INSECURE_COOKIE` is `1` or `true`; both are read at boot. In any other
   environment, or with `EPR_ENVIRONMENT` unset, a request that is not HTTPS (after `EPR_TRUST_FORWARDED_PROTO`) sets no session
   cookie, sign-in answers with a plain error naming the two settings, and the app logs that once at boot; it never falls back
-  silently. `EPR_ENVIRONMENT=local` alone changes nothing, and the opt-in alone, outside `local`, stops the boot. Loopback addresses
+  silently. `EPR_ENVIRONMENT=local` alone changes no cookie (it does show the environment notice below), and the opt-in alone, outside `local`, stops the boot. Loopback addresses
   do not count as local by themselves. Tests: each of the four combinations with an HTTP request and with an HTTPS one; the boot
   refusal; no session cookie and no `Set-Cookie` without `Secure` in any environment but `local`; the example compose file sets both for a developer's machine and no
   production file sets either. A change in what sets a cookie could alter who is signed in, so hazard H-025 is reviewed in the same commit.
+  **Which system this is (H-101, built 2026-12-13; SAFER System Management 2.2).** Every page starts with a notice, heavier
+  than the others (a thick dashed border), unless `EPR_ENVIRONMENT` is exactly `production`. A name of up to 32 lowercase
+  letters, digits and hyphens is shown as "Not the live system: {name}. Do not use it for real patients." An unset or
+  malformed value shows "This system does not say whether it is live or for testing…", never a guess, so a missing setting
+  cannot pass for live and deployer text is never shown unchecked. The words are in the reader's language and, when that
+  differs, in English too. A live deployment must set `production`. Tests: `tests/unit/environment.test.ts` and the first
+  smoke test, which failed with the notice removed. Not built: a colour or watermark across the whole screen, and the
+  training overlay's own marking ([training overlay](../../spec/training-overlay/index.md)).
   **Client address (OS-2, H-049).** The proxy sends the API `X-Forwarded-For` with one entry, the browser's address as
   SvelteKit's `getClientAddress()` gives it (the socket's, or, when adapter-node's `ADDRESS_HEADER` and `XFF_DEPTH` are set
   behind a proxy in front of the UI, that proxy's), and only when it is an IPv4 or IPv6 address. Whatever

@@ -196,6 +196,9 @@ export const ZH_TW: Strings = {
   ptpToday: "現狀",
   ptpWhy: "此估計的理由",
   ptpSlider: "{area}的就緒度估計：{question}",
+  envNotLive: "這不是正式系統：{name}。請勿用於真實病患。",
+  envUnknown:
+    "本系統未說明是正式系統還是測試系統。在管理員許可之前，請勿用於真實病患。",
   machineTranslated:
     "這些文字由機器翻譯，尚無說該語言的人員核對。涉及臨床的內容請閱讀英文版。",
   readInEnglish: "以英文閱讀此頁",

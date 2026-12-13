@@ -218,6 +218,10 @@ export const SV: Strings = {
   ptpToday: "I dag",
   ptpWhy: "Varför den här uppskattningen",
   ptpSlider: "Beredskapsuppskattning för {area}: {question}",
+  envNotLive:
+    "Inte det skarpa systemet: {name}. Använd det inte för riktiga patienter.",
+  envUnknown:
+    "Det här systemet anger inte om det är skarpt eller för test. Använd det inte för riktiga patienter förrän din administratör säger till.",
   machineTranslated:
     "De här orden har översatts maskinellt och ingen talare har kontrollerat dem. Läs allt kliniskt på engelska.",
   readInEnglish: "Läs den här sidan på engelska",

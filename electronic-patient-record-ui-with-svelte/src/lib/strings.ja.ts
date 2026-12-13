@@ -219,6 +219,10 @@ export const JA: Strings = {
   ptpToday: "現在",
   ptpWhy: "この見積もりの理由",
   ptpSlider: "{area} の準備状況の見積もり：{question}",
+  envNotLive:
+    "本番システムではありません: {name}。実際の患者には使用しないでください。",
+  envUnknown:
+    "このシステムは本番用かテスト用かを示していません。管理者の指示があるまで、実際の患者には使用しないでください。",
   machineTranslated:
     "この文言は機械翻訳されたもので、話者による確認は行われていません。臨床に関わることは英語でお読みください。",
   readInEnglish: "このページを英語で読む",

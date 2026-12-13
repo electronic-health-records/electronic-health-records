@@ -121,7 +121,7 @@ closest to what a software project controls.
 | 1.4 | Standard protocols and terminologies for exchange, following national recommendations | Partial | FHIR R4 checked by the HL7 validator in CI, an R5 rendering, HL7 v2 over MLLP with TLS ([interoperability](../interoperability/index.md)). UK Core and US Core are targeted and not claimed (`src/standards.rs`) |
 | 1.5 | Each API's data elements, use, storage and owner are documented | Partial | `openapi.json` is checked against every route by a census test, and the CapabilityStatement lists what the FHIR API serves. Who maintains each connected system is the deployer's |
 | 2.1 | Data from approved medical devices and wearables is integrated | Not met | Post-1.0 design only ([device readings](../device-readings/index.md)) |
-| 2.2 | A separate, visually distinct live environment, apart from build, test and training | Not met | The service runs as separate deployments, but no screen shows which environment it is; the training overlay is designed and not built ([training overlay](../training-overlay/index.md)) |
+| 2.2 | A separate, visually distinct live environment, apart from build, test and training | Partial | Every page of a deployment that is not `production` carries a heavy notice naming it as not the live system, and one that does not say is never taken for live (H-101, 2026-12-13). The live screens themselves look the same as test ones apart from that notice, and the training overlay is designed and not built ([training overlay](../training-overlay/index.md)) |
 | 2.3 | Updates are tested before and after go-live; systems are watched after change; users are told | Partial | As High Priority 2.5 above |
 | 2.4 | Interfaces are tested before and after go-live and after updates, for integrity and volume | Partial | HL7 feed tests against a database, a replay-and-compare step before going live ([HL7 going live](../../operations/hl7/going-live.md)), load tests ([performance testing](../performance-testing.md)). Volume for a deployer's real feed is not measured |
 | 2.5 | The interface is tested for basic safety and usability for each role and context | Partial | Accessibility checks in end-to-end tests, and per-role access tests. No usability study (AS-4) |
@@ -129,7 +129,7 @@ closest to what a software project controls.
 | 3.1 | Key configuration and API settings are monitored automatically | Partial | Settings are checked at start (`electronic-patient-record check`, and `EPR_*` at boot), feed health has its own route and alerts. Configuration drift after start is not watched |
 | 3.2 | Hardware, software and changes are watched closely after updates for function and data integrity | Partial | Alerts with tests, a daily audit-chain check, and a bad-release procedure ([bad release](../../operations/release/bad-release.md)) |
 
-**Tally:** 0 met, 9 partial, 4 not met (1.1 is the deployer's own).
+**Tally:** 0 met, 10 partial, 3 not met (1.1 is the deployer's own). 2.2 moved from not met to partial on 2026-12-13.
 
 ## Clinician Communication guide
 
@@ -199,14 +199,14 @@ tools.
 | Patient Identification | 14 | 0 | 11 | 3 |
 | Test Results Reporting and Follow-Up | 17 | 0 | 7 | 10 |
 | Contingency Planning | 13 | 0 | 6 | 7 |
-| System Management | 13 | 0 | 9 | 4 |
+| System Management | 13 | 0 | 10 | 3 |
 | Clinician Communication | 6 | 0 | 4 | 2 |
 | CPOE with Decision Support | 8 | 0 | 2 | 6 |
 | Organizational Responsibilities | 16 | 0 | 5 | 11 |
 
 High Priority's 16 repeat practices from the other seven, so the eight guides hold 87 distinct practices by this count (the
 guide says 88; one may have been missed or counted twice in the parsing, not checked). The gaps that recur most: no results
-screen, no order entry or decision support, no downtime procedure or summary, no training or environment marking, and no
+screen, no order entry or decision support, no downtime procedure or summary, no training (an environment notice exists since 2026-12-13), and no
 clinician involved yet.
 
 **Not verified:** each row was written from the guide's checklist wording and this repository's files, not from the guide's

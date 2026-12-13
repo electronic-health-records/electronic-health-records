@@ -233,6 +233,10 @@ export const CY: Strings = {
   ptpToday: "Heddiw",
   ptpWhy: "Pam yr amcangyfrif hwn",
   ptpSlider: "Amcangyfrif parodrwydd ar gyfer {area}: {question}",
+  envNotLive:
+    "Nid dyma'r system fyw: {name}. Peidiwch â'i defnyddio ar gyfer cleifion go iawn.",
+  envUnknown:
+    "Nid yw'r system hon yn dweud a yw'n fyw neu ar gyfer profi. Peidiwch â'i defnyddio ar gyfer cleifion go iawn nes bydd eich gweinyddwr yn dweud.",
   machineTranslated:
     "Peiriant a gyfieithodd y geiriau hyn ac nid oes siaradwr wedi'u gwirio. Darllenwch unrhyw beth clinigol yn Saesneg.",
   readInEnglish: "Darllen y dudalen hon yn Saesneg",

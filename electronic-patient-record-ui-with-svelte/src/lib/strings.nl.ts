@@ -220,6 +220,10 @@ export const NL: Strings = {
   ptpToday: "Vandaag",
   ptpWhy: "Waarom deze schatting",
   ptpSlider: "Schatting van de gereedheid voor {area}: {question}",
+  envNotLive:
+    "Niet het live systeem: {name}. Gebruik het niet voor echte patiënten.",
+  envUnknown:
+    "Dit systeem geeft niet aan of het live is of voor testen. Gebruik het niet voor echte patiënten totdat uw beheerder dat zegt.",
   machineTranslated:
     "Deze woorden zijn machinaal vertaald en geen moedertaalspreker heeft ze gecontroleerd. Lees alles wat klinisch is in het Engels.",
   readInEnglish: "Lees deze pagina in het Engels",

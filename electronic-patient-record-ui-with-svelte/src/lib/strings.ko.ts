@@ -219,6 +219,10 @@ export const KO: Strings = {
   ptpToday: "현재",
   ptpWhy: "이 추정의 이유",
   ptpSlider: "{area}의 준비 상태 추정: {question}",
+  envNotLive:
+    "운영 시스템이 아닙니다: {name}. 실제 환자에게 사용하지 마십시오.",
+  envUnknown:
+    "이 시스템은 운영용인지 테스트용인지 밝히지 않습니다. 관리자가 허락할 때까지 실제 환자에게 사용하지 마십시오.",
   machineTranslated:
     "이 문구는 기계가 번역했으며 아직 아무도 확인하지 않았습니다. 임상과 관련된 내용은 영어로 읽으십시오.",
   readInEnglish: "이 페이지를 영어로 보기",

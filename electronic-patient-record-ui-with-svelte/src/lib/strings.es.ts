@@ -221,6 +221,9 @@ export const ES: Strings = {
   ptpToday: "Hoy",
   ptpWhy: "Por qué esta estimación",
   ptpSlider: "Estimación de preparación para {area}: {question}",
+  envNotLive: "No es el sistema real: {name}. No lo use para pacientes reales.",
+  envUnknown:
+    "Este sistema no indica si es el real o de pruebas. No lo use para pacientes reales hasta que su administrador lo indique.",
   machineTranslated:
     "Estas palabras fueron traducidas por una máquina y ningún hablante las ha revisado. Lea en inglés todo lo clínico.",
   readInEnglish: "Leer esta página en inglés",

@@ -572,7 +572,8 @@ an exception is theirs to approve and is recorded here. Branch `audit/gpt-6.2-as
   **Fifth slice:** System Management, 13 practices: 0 met, 9 partial, 4 not met.
   **Sixth slice:** Clinician Communication, 6 practices: 0 met, 4 partial, 2 not met.
   **Seventh slice:** CPOE, 8 practices: 0 met, 2 partial, 6 not met. **Done 2026-12-13:** Organizational
-  Responsibilities, 16 practices: 0 met, 5 partial, 11 not met; all eight guides mapped, with a summary table. No clinician reviewed the marks.
+  Responsibilities, 16 practices: 0 met, 5 partial, 11 not met; all eight guides mapped, with a summary table. No clinician reviewed the marks. **Follow-up 2026-12-13:** System
+  Management 2.2 (a visibly distinct live system) moved to partial: every page that is not `production` says so (H-101).
 - [ ] **AS-4 (L) — Usability programme.**
   - a documented UCD process (NISTIR 7741 / ISO 9241-210)
   - formative testing from M2

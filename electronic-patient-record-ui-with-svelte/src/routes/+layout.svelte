@@ -259,6 +259,27 @@
     {/if}
   {/if}
 </header>
+<!-- Which system this is, first and on every page, in the reader's words and in English (H-101). Production shows
+     nothing; a deployment that does not say is never taken for live. -->
+{#if page.data.environment && page.data.environment.kind !== "live"}
+  <p class="notice environment" data-testid="environment">
+    {#if page.data.environment.kind === "not-live"}
+      <strong>
+        {TEXT.envNotLive.replace("{name}", page.data.environment.name)}
+      </strong>
+      {#if TEXT.envNotLive !== STRINGS.envNotLive}
+        <span lang="en">
+          {STRINGS.envNotLive.replace("{name}", page.data.environment.name)}
+        </span>
+      {/if}
+    {:else}
+      <strong>{TEXT.envUnknown}</strong>
+      {#if TEXT.envUnknown !== STRINGS.envUnknown}
+        <span lang="en">{STRINGS.envUnknown}</span>
+      {/if}
+    {/if}
+  </p>
+{/if}
 <!-- The warning's words stay as they are; the link says what would have to be true first (PR-7). -->
 <p class="notice" role="note">
   {TEXT.notClinical}

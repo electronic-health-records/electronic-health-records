@@ -201,6 +201,9 @@ export const STRINGS = {
   ptpToday: "Today",
   ptpWhy: "Why this estimate",
   ptpSlider: "Readiness estimate for {area}: {question}",
+  envNotLive: "Not the live system: {name}. Do not use it for real patients.",
+  envUnknown:
+    "This system does not say whether it is live or for testing. Do not use it for real patients until your administrator says so.",
   machineTranslated:
     "These words were translated by machine and no speaker has checked them. Read anything clinical in English.",
   readInEnglish: "Read this page in English",

@@ -221,6 +221,10 @@ export const FR: Strings = {
   ptpToday: "Aujourd'hui",
   ptpWhy: "Pourquoi cette estimation",
   ptpSlider: "Estimation de l'état de préparation pour {area} : {question}",
+  envNotLive:
+    "Ce n'est pas le système réel : {name}. Ne l'utilisez pas pour de vrais patients.",
+  envUnknown:
+    "Ce système n'indique pas s'il est réel ou de test. Ne l'utilisez pas pour de vrais patients avant l'accord de votre administrateur.",
   machineTranslated:
     "Ces mots ont été traduits par machine et aucun locuteur ne les a vérifiés. Lisez en anglais tout ce qui est clinique.",
   readInEnglish: "Lire cette page en anglais",

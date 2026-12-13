@@ -210,6 +210,9 @@ export const ZH: Strings = {
   ptpToday: "现状",
   ptpWhy: "此估计的理由",
   ptpSlider: "{area}的就绪度估计：{question}",
+  envNotLive: "这不是正式系统：{name}。请勿用于真实患者。",
+  envUnknown:
+    "本系统未说明是正式系统还是测试系统。在管理员许可之前，请勿用于真实患者。",
   machineTranslated:
     "这些文字由机器翻译，尚无说该语言的人员核对。涉及临床的内容请阅读英文版。",
   readInEnglish: "以英文阅读此页",

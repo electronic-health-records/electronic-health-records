@@ -216,6 +216,10 @@ export const DA: Strings = {
   ptpToday: "I dag",
   ptpWhy: "Hvorfor dette skøn",
   ptpSlider: "Skøn over parathed for {area}: {question}",
+  envNotLive:
+    "Ikke det rigtige system: {name}. Brug det ikke til rigtige patienter.",
+  envUnknown:
+    "Dette system oplyser ikke, om det er det rigtige system eller til test. Brug det ikke til rigtige patienter, før din administrator siger god for det.",
   machineTranslated:
     "Disse ord er oversat maskinelt, og ingen talende har kontrolleret dem. Læs alt klinisk på engelsk.",
   readInEnglish: "Læs denne side på engelsk",

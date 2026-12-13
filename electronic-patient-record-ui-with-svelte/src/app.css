@@ -79,6 +79,15 @@ a {
   padding: 0.5rem 0.75rem;
   margin: 1rem 0;
 }
+/* Which system this is (H-101): heavier than the other notices, so a test system looks unlike the live one. */
+.notice.environment {
+  border-width: 4px;
+  border-style: dashed;
+  margin-block-start: 0;
+}
+.notice.environment span {
+  display: block;
+}
 /* The idle sign-out warning (an alert, so it is announced; not sticky, which the banner is). */
 .idle {
   background: var(--warn-bg);

@@ -223,6 +223,10 @@ export const ID: Strings = {
   ptpToday: "Hari ini",
   ptpWhy: "Mengapa perkiraan ini",
   ptpSlider: "Perkiraan kesiapan untuk {area}: {question}",
+  envNotLive:
+    "Bukan sistem langsung: {name}. Jangan gunakan untuk pasien sungguhan.",
+  envUnknown:
+    "Sistem ini tidak menyatakan apakah ini sistem langsung atau untuk pengujian. Jangan gunakan untuk pasien sungguhan sampai administrator Anda mengizinkan.",
   machineTranslated:
     "Kata-kata ini diterjemahkan oleh mesin dan belum diperiksa oleh penutur bahasa ini. Baca semua yang bersifat klinis dalam bahasa Inggris.",
   readInEnglish: "Baca halaman ini dalam bahasa Inggris",

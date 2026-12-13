@@ -221,6 +221,10 @@ export const DE: Strings = {
   ptpToday: "Heute",
   ptpWhy: "Warum diese Schätzung",
   ptpSlider: "Schätzung der Einsatzbereitschaft für {area}: {question}",
+  envNotLive:
+    "Nicht das Live-System: {name}. Nicht für echte Patienten verwenden.",
+  envUnknown:
+    "Dieses System gibt nicht an, ob es live oder zum Testen ist. Verwenden Sie es nicht für echte Patienten, bis Ihre Administration es freigibt.",
   machineTranslated:
     "Diese Texte wurden maschinell übersetzt, und keine Muttersprachlerin und kein Muttersprachler hat sie geprüft. Lesen Sie alles Klinische auf Englisch.",
   readInEnglish: "Diese Seite auf Englisch lesen",

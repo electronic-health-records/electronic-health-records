@@ -218,6 +218,10 @@ export const VI: Strings = {
   ptpToday: "Hôm nay",
   ptpWhy: "Vì sao ước tính này",
   ptpSlider: "Ước tính mức sẵn sàng cho {area}: {question}",
+  envNotLive:
+    "Không phải hệ thống thật: {name}. Không dùng cho bệnh nhân thật.",
+  envUnknown:
+    "Hệ thống này không cho biết đây là hệ thống thật hay để thử nghiệm. Không dùng cho bệnh nhân thật cho đến khi quản trị viên cho phép.",
   machineTranslated:
     "Những từ này do máy dịch và chưa có người nói ngôn ngữ này kiểm tra. Hãy đọc mọi nội dung lâm sàng bằng tiếng Anh.",
   readInEnglish: "Đọc trang này bằng tiếng Anh",

@@ -35,6 +35,8 @@ test("a bare URL gains the locale prefix", async ({ page }) => {
     "Electronic Patient Record",
   );
   await expect(page.getByRole("note")).toContainText("Not for clinical use");
+  // H-101: this preview is not production, so it says it is not the live system (or that it does not say).
+  await expect(page.getByTestId("environment")).toBeVisible();
 });
 
 // WL-8: Welsh has a full table of words (machine-written, not reviewed). The server renders it, and
