@@ -27,6 +27,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Clinical risk:** none.
 - **Not done / not verified:** the amd64 build, the conformance report, publishing by digest, tagging and the release; `skopeo` is not installed here.
 
+## 2026-12-13 - What a specialty pack holds, as a design (XP-10)
+
+- **Added:** `spec/care-settings.md` §8. A specialty pack uses the country packs' directory layout and loader, with one file per part (value sets, layout, forms, registry mapping, thresholds, pathway templates). Each part says what it can never do. The rules: a view adds and never hides; each threshold has its own reviewer and does not alert without one; no pack changes a core clinical rule; trends show their dates; the view in use is named; test vectors are needed to load. OQ-SP1 is updated and stays open.
+- **Not done / not verified:** nothing is built; the loader reads no specialty file. No clinician, renal specialist or registry specification was consulted. Hazards are listed for later and are not in the hazard log. Ticking XP-10 means the section is written, not that it is agreed.
+
 ## 2026-12-13 - The HL7 reader moves to hl7 0.6, and a message it cannot read is refused before it is stored (HO-2; H-021)
 
 - **Changed:** `hl7` 0.2.3 to 0.6.0 (with `hl7-2` 0.7, `hl7-3` 0.4), `er7` 0.2.2 to 0.5.1 (moved together, as `dependabot.yml` requires) and `snomed` 0.56.1 to 0.60.0, all past the two-day cooldown; the fuzz targets' lock too. The `hl7` releases between carry security fixes for input from another system (delimiter and frame injection in acknowledgements, allocation limits) and refuse some input they read before. Dependabot's pull request #26 moved `hl7` alone, with a lock that did not build; this replaces it.

@@ -115,6 +115,34 @@ What a mental-health legal-status record needs, with no country's law in the cor
 
 **OQ-ST2: carried, not answered.** It is the maintainer's and the Clinical Safety Officer's. The recommendation stands: legal status is a pack per country, with nothing of any country's law in the core. This note adds what the core would hold so that a pack has somewhere to go.
 
+## 8. What a specialty pack holds (XP-10, design note, 2026-12-13, unreviewed)
+
+Section 3 lists what a specialty pack can hold. This note gives the shape of each part on top of the country-pack mechanism ([interoperability](interoperability/index.md), "Pack mechanism", OS-10), so that a specialty pack is the same kind of thing as a country pack and is checked by the same loader. Nothing here is built. The country packs today load only `pack.toml`, `phone.toml` and `identifiers.toml` (`electronic-patient-record-domain/src/packs.rs`); no specialty file is read, and no layout is loaded (the UI spec, "Summary layout").
+
+**Shape on disk.** `packs/<id>/` with `pack.toml` (adding `kind = "specialty"`; a country pack is `kind = "country"`) and one file per part. A file that is not present means the pack adds nothing of that kind.
+
+| Part | File | What it holds | What it can never do |
+| --- | --- | --- | --- |
+| Value sets | `valuesets/*.csv` | Codes the specialty uses (eGFR, creatinine, dialysis measures), each with system, code and display; the release of the code system read | Change what a code means, or add a code the terminology service does not know |
+| Summary layout | `layout.toml` | An order of the movable sections, and which to hide; trend widgets over a value set | Name a pinned section: the layout is refused whole and the default shown (OM-2, H-088, already built in `lib/summary.ts`) |
+| Forms | `forms/*.json` | FHIR `Questionnaire` resources | Write to a field the form's role may not write; the role's permissions apply, not the pack's |
+| Registry mapping | `registry/*.toml` | Which recorded items make up a registry return, and what triggers one | Send anything: a feed out is an interface the deployer configures and its data-protection decision, never the pack's |
+| Alert thresholds | `thresholds.toml` | A value set, a comparison, a number with its unit, the wording shown, and its own review record | Act on its own (pathway rule 7); fire while unreviewed (below) |
+| Pathway templates | `pathways/*.json` | FHIR `PlanDefinition`, with the template's own author, reviewer and approver ([pathway design](pathway-design.md) rule 3) | Decide for a clinician |
+
+**Rules (proposed).**
+
+1. **A view adds; it never hides.** The banner, allergies, alerts, implants and the lists of what the page does not show stay, whatever the pack says. This is already enforced for layouts (OM-2); the same refusal applies to every part: a pack file that would remove or override something the core shows is refused whole, with a reason, and the rest of the pack still loads only if the deployer chose that (the default is that a pack with any refused part does not load).
+2. **Each threshold has its own review status.** A pack's `reviewed` says who looked at the pack; a threshold is a clinical claim and carries its own `reviewed_by`, `reviewed_on` and the source of the number. A threshold with no reviewer does not raise an alert: it is shown, if at all, as a reference line labelled "unreviewed". The project never fills in a reviewer.
+3. **No pack changes a core clinical rule.** A specialty pack cannot alter patient matching, allergy checks, the record's append-only rule or the missing-evidence rule ([flexibility](../docs/flexibility/index.md)). It adds information and prompts on top of them.
+4. **Trends show their dates.** A trend widget plots against real dates, never as evenly spaced points (the renal example in section 3), and says how many results it drew and from when.
+5. **The view in use is visible and switchable.** The screen names the pack, its version and its review state; a clinician may switch to the default view at any time. The default view comes from the clinic or role (section 3).
+6. **Evidence as for a country pack.** A specialty pack loads only with its test vectors passing: for a layout, that it is accepted; for a threshold, sample values on each side of it; for a form, that it validates. The rules' digest is logged at start, as for country packs.
+
+**Hazards to write before any part is built:** a threshold set wrongly or in the wrong unit; an unreviewed threshold taken as reviewed; a layout or view that hides something it should not; a trend read as regular when the results were not; a clinician not knowing which view they are in. None is in the hazard log, because nothing is built.
+
+**OQ-SP1: carried, not answered.** Who authors and reviews a specialty pack, and whether renal is the first, stays with the maintainer and a clinical reviewer. This note adds only that each threshold, form and template carries its own named reviewer, so the answer can be recorded per part.
+
 ## Not done, not verified
 
-No clinician reviewed any of this. The acute versus community comparison is the author's, supported only by examples. The ActCode values are to be checked. No renal system was examined. Section 5 is one reading by words and by the main lists, not a proof: the pages it does not name, the mobile apps and the translated words were not read for it. Section 4 is a list of requests; the drafts it links are proposals. Tasks: `XP-5` to `XP-7`, `XP-10`, `XP-11`, `CF-1` to `CF-4`.
+No clinician reviewed any of this. The acute versus community comparison is the author's, supported only by examples. The ActCode values are to be checked. No renal system was examined. Section 5 is one reading by words and by the main lists, not a proof: the pages it does not name, the mobile apps and the translated words were not read for it. Section 4 is a list of requests; the drafts it links are proposals. Section 8 is a design read against this repository's own pack loader and summary layout; no specialty system and no registry specification was read for it. Tasks: `XP-5` to `XP-7`, `XP-10`, `XP-11`, `CF-1` to `CF-4`.
