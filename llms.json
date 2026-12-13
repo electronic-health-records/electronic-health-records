@@ -216,6 +216,12 @@
           "description": "The clauses of EN 301 549 (V3.2.1 and V4.1.1) that apply to the web UI and the mobile apps beside WCAG, and whether a test covers each; no conformance stated."
         },
         {
+          "title": "DTAC answers",
+          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/adoption/dtac-answers.md",
+          "path": "spec/adoption/dtac-answers.md",
+          "description": "Draft answers to the NHS DTAC form 2.0 (24 February 2026) that the software can support, with the manufacturer's and deployer's questions marked as theirs; unreviewed."
+        },
+        {
           "title": "NIS2 supplier answers",
           "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/adoption/nis2-supplier-answers.md",
           "path": "spec/adoption/nis2-supplier-answers.md",
