@@ -1072,7 +1072,7 @@ adds the hazard rows before any module code is written.
   structured handover note (SBAR or I-PASS **[uncertain: which]**), that is read-only for what it quotes.
   **Acceptance:** a patient with an overdue task or a pending abnormal result cannot drop off the list, and a handover
   note is signed and dated.
-- [ ] **EM-14 (S) — DCF and EMRAM mapping.** **Not clinical.** Map the Digital Capabilities Framework core
+- [ ] **EM-14 (S) — DCF and EMRAM mapping.** **Not clinical.** Map the Digital Capabilities Framework core **Tried 2026-12-13, blocked:** himss.org answered 403 or a JavaScript challenge, and the 2022 criteria link returned HTML, not the PDF. So no EMRAM stage criteria were read, and none are written from search summaries. The DCF design history (scw-nhs.github.io/dcf-design-history/discovery, published 2025-10-02) says the framework is a Confluence requirements catalogue and an Excel file on NHS Futures. It does not list the capabilities, and it recommends making the DCF "fully open (no password)". **Needs:** someone with an NHS Futures login to export the DCF catalogue, and the EMRAM criteria from HIMSS. The table is not written until then.
   requirements and the HIMSS EMRAM stages to our tasks, as buyer evidence. The DCF text needs a login **[uncertain]**.
   **Acceptance:** a table in `spec/` with a covered, partly covered or not covered column and no claim of compliance.
 - [x] **EM-15 (S) — Specialty modules watch (post-1.0).** **Not clinical.** A scope note on maternity, paediatrics, **Done 2026-12-13:** the table "Specialty modules watch" in [`spec/02-scope.md`](spec/02-scope.md); no module code added.

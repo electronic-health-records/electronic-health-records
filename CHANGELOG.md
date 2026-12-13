@@ -27,6 +27,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Clinical risk:** none.
 - **Not done / not verified:** the amd64 build, the conformance report, publishing by digest, tagging and the release; `skopeo` is not installed here.
 
+## 2026-12-13 - DCF and EMRAM sources not readable (EM-14, open)
+
+- **Recorded on EM-14:** the HIMSS EMRAM pages refused automated reads (403 or a JavaScript challenge). The NHS England Digital Capabilities Framework catalogue is behind a login (Confluence and NHS Futures), per its public design history. No mapping table was written, because writing one from search summaries would claim more than was read.
+- **Not done:** the mapping itself. It needs the DCF export and the EMRAM criteria from someone with access.
+
 ## 2026-12-13 - Specialty modules watch (EM-15)
 
 - **Added:** a table in `spec/02-scope.md` covering maternity, paediatrics, mental health and community care. For each it gives what the data model already allows and what it would need, as a specialty pack plus named core changes. No module code was added.
