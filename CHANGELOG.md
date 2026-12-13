@@ -27,6 +27,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Clinical risk:** none.
 - **Not done / not verified:** the amd64 build, the conformance report, publishing by digest, tagging and the release; `skopeo` is not installed here.
 
+## 2026-12-13 - Clinical text in other languages (TR-13, PN-11)
+
+- **Added:** a "Clinical text" section in `spec/locales.md`. Triage flowchart text and pain-scale face labels and alt text are clinical content. Their translations stay machine-written until a clinically qualified speaker reviews them, and they are never translated at runtime. A locale without a table shows the source words, labelled as such. The record stores codes and the pack version, not translated words.
+- **Not done / not verified:** no test holds the UI side of "never at runtime"; it was read on 2026-12-13, not checked by a test. No triage pack or pain scale exists yet. The MTS and FACES licence terms on translation have not been read (TR-1, PN-1).
+
 ## 2026-12-13 - FHIR R6 watch; storage held version-neutral (IO-15)
 
 - **Added:** a section in `spec/interoperability/index.md` with R6's state as HL7's directory gave it on 2026-12-13. The published release is 5.0.0. R6 has a second full normative ballot (`6.0.0-ballot5`) and a snapshot, both draft, both dated 2026-07-17, with another ballot certain. The section explains why R6 would need no data migration, and when to revisit.

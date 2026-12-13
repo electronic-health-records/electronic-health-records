@@ -22,3 +22,24 @@ machine-written and not reviewed. `scripts/check-skill-locales.py` checks that s
 files as the 52 locales need, the same headings, rows and list items, code blocks equal to English, every inline-code token kept, and no prose
 line left in English. The maintainer skill (`skills/electronic-patient-record-maintainer-skill/`) has the same 22 files and the same check. The short user skill at the repository root, `electronic-patient-record-skill/SKILL.md`, points to those and is English only.
 No translation is claimed to be reviewed.
+
+## Clinical text (TR-13, PN-11)
+
+Some words are clinical content, not interface: triage flowchart names, discriminators and their help text (TR-13), and
+pain scale face labels and the alt text of each face (PN-11), with any later instrument the same way. A wrong word there
+changes what a clinician or patient chooses, so these rules are stricter than for the rest of the interface:
+
+1. **Machine-written until reviewed.** A translation of clinical text is marked machine-written and unreviewed until a named
+   speaker who is also clinically qualified has read it, in `governance/translation-review.md`. It is never called
+   reviewed before that. The licensed content may also restrict translation: MTS (TR-1) and Wong-Baker FACES (PN-1) are
+   licensed, and their terms are read before any translation is shipped.
+2. **Never translated at runtime.** Clinical text is shown only from a table written in the repository or the content pack,
+   with its pack version. No request sends clinical text to a translation service, and no page translates it in the
+   browser. Today the service's one way out is the outbox (`tests/outbound_census.rs` fails on a new one), and nothing
+   in the UI's `src/` fetches anything but this service (read 2026-12-13; **no test holds the UI side**).
+3. **No table, then the source words.** A locale with no reviewed or machine-written table for clinical text shows the
+   source language, labelled as such, rather than a guess. The stored record keeps the code and pack version, never the
+   translated words, so a later correction to a translation changes what is shown and not what was recorded.
+
+Not built: no triage pack or pain scale exists yet (TR, PN tasks), so no clinical text is translated today.
+

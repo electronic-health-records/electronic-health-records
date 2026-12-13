@@ -959,7 +959,7 @@ here is built before they are done. Every item below is **Clinical**: it changes
 - [ ] **TR-12 (S) — Triage test census.** Property tests over a synthetic pack (the first applicable discriminator
   always wins, ordering is stable, "not assessed" never lowers urgency), registered in the status census.
   **Acceptance:** tests are counted by `scripts/generate-status.sh` and the docs job passes.
-- [ ] **TR-13 (S) — Triage localisation note.** Flowchart text is clinical content. Record that translations are
+- [x] **TR-13 (S) — Triage localisation note.** Flowchart text is clinical content. Record that translations are **Done 2026-12-13:** [Clinical text](spec/locales.md#clinical-text-tr-13-pn-11) in `spec/locales.md` (flowchart text: machine-written until a clinically qualified speaker reviews it; never translated at runtime; the stored record keeps codes, not words).
   machine-written until a speaker reviews them, and that clinical text is never machine-translated at runtime.
   **Acceptance:** the note is in `spec/locales.md`.
 
@@ -1006,7 +1006,7 @@ first, and no face artwork enters the repo before PN-1 is done.
   the category.
 - [ ] **PN-10 (S) — Observer-scale decision.** Settle OQ-P3 (FLACC, CPOT, PAINAD).
   **Acceptance:** the decision is in `spec/02-scope.md`; the instrument field already admits the answer.
-- [ ] **PN-11 (S) — Pain localisation note.** Face labels and alt text are clinical content; translations stay
+- [x] **PN-11 (S) — Pain localisation note.** Face labels and alt text are clinical content; translations stay **Done 2026-12-13:** [Clinical text](spec/locales.md#clinical-text-tr-13-pn-11) in `spec/locales.md` (face labels and alt text: machine-written until a clinically qualified speaker reviews it; never translated at runtime; the stored record keeps codes, not words).
   machine-written until a speaker reviews them.
   **Acceptance:** the note is in `spec/locales.md`.
 
