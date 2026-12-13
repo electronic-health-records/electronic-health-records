@@ -106,6 +106,5 @@ downtime: staff may give up and work around the system.
 
 ## After any outage over 24 hours
 
-SAFER Contingency Planning 3.3 asks for an in-depth review (root cause, or failure modes and effects). No review procedure
-exists here yet; until one does, record the timeline, what staff could not see, and what was changed, beside the
-incident response record.
+SAFER Contingency Planning 3.3 asks for an in-depth review (root cause, or failure modes and effects). The draft
+[downtime procedure](../downtime/README.md) says what to record and the recovery order; no review form exists yet.

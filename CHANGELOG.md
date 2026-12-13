@@ -9,6 +9,13 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+
+## 2026-12-13 - Draft downtime and recovery procedure; hazard H-102
+
+- **Added:** `operations/downtime/README.md`, a draft for deployers to adapt. It covers what staff lose (everything, since there is no snapshot yet), what to do before and during a downtime, and the recovery order: check the record, then the interfaces, then patients registered on paper through the duplicate check, then back-entry with allergies first. It also covers the review after an outage of more than 24 hours.
+- **Added:** hazard H-102, "An outage leaves clinicians without what the record holds", open. **Clinical:** the procedure tells clinicians what to do; it changes no screen.
+- **Changed:** SAFER Contingency Planning 2.3 moves to partial (now 7 partial, 6 not met). The reliability page no longer says no hazard is logged for this.
+- **Not done / not verified:** no clinician, operations lead or Clinical Safety Officer has reviewed the procedure, and nobody has practised it. The record has no clinical-time field for back-entry, no downtime snapshot (CA-7), and no batch print or paper forms.
 ## 2026-12-13 - Data check: outbox events stuck for a person
 
 - **Added:** `operations/data-checks/outbox-stuck.sql`, which lists outbox events left `failed` after five failed deliveries, oldest first, with topic, key, age, failed attempts and the last reason, and no payload. The monitoring runbook's EprOutboxStuck section now points to it. The database test `outbox_store::depth_counts_owed_and_stuck_events` runs the check and finds the stuck event; with the check's filter changed to `pending`, the test failed. It passed on a fresh database.

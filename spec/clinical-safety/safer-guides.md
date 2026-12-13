@@ -94,19 +94,19 @@ monitoring and an orderly restart of its interfaces.
 | --- | --- | --- | --- |
 | 1.1 | Disaster recovery plans with hardware duplication, network redundancy and data replication, reviewed every year | Partial | Targets of RPO 5 minutes and RTO 4 hours, with WAL archiving and a timed restore drill ([backup](../../operations/backup/README.md)). Redundant infrastructure and the yearly review are the deployer's |
 | 1.2 | A generator and fuel for the EHR in a long power cut | Not met (the deployer's) | |
-| 1.3 | Paper forms replace key EHR functions during downtime | Not met | No downtime forms or read-only downtime summary (EC-11, [reliability](../../docs/reliability/index.md)) |
+| 1.3 | Paper forms replace key EHR functions during downtime | Not met | No downtime forms or read-only downtime summary (CA-7, EC-11; the draft [downtime procedure](../../operations/downtime/README.md) says so; [reliability](../../docs/reliability/index.md)) |
 | 1.4 | Data and critical configuration are backed up and the backups tested | Partial | As High Priority 1.3 above |
 | 1.5 | Accurate patient identification before, during and after downtime | Partial | After downtime, records made elsewhere go through the duplicate check and merge with a reason (Patient Identification 2.1, 2.2 above). No downtime registration procedure |
 | 2.1 | Staff are trained and tested on downtime and recovery | Not met | As High Priority 2.8 above |
 | 2.2 | Downtime communication does not depend on the EHR's own infrastructure | Not met (the deployer's) | |
-| 2.3 | Written downtime and recovery policies keep care and business running | Not met | Release rollback ([bad release](../../operations/release/bad-release.md)) and security incident response ([incident response](../../operations/security/incident-response.md)) exist; no downtime policy |
+| 2.3 | Written downtime and recovery policies keep care and business running | Partial | A draft downtime and recovery procedure: what staff lose, before, during, the recovery order, back-entry, and review ([downtime](../../operations/downtime/README.md), 2026-12-13, H-102). Unreviewed and untested; release rollback ([bad release](../../operations/release/bad-release.md)) and security incident response ([incident response](../../operations/security/incident-response.md)) also exist |
 | 2.4 | Users are trained against ransomware | Not met (the deployer's) | As High Priority 2.7 above |
 | 2.5 | Interfaces are stopped and restarted in order after downtime | Partial | The HL7 feed answers each message with an acknowledgement, keeps what it refuses, and going live says to go back first on any new refusal ([HL7 going live](../../operations/hl7/going-live.md)); the outbox holds and retries deliveries. No written stop-and-restart order across interfaces |
 | 3.1 | A testing, monitoring and audit strategy prevents, detects and manages downtime | Partial | Eleven alert rules, each with a test ([monitoring](../../operations/monitoring/README.md)); a daily audit-chain check ([verify daily](../../operations/audit/verify-daily.md)); load tests. No on-call and no downtime drill |
 | 3.2 | Slow response ("functional downtime") is found and handled early | Partial | `EprSlowRequests` alerts on slow requests, the request histogram is labelled by route, and the runbook says how to find the slow route and what to tell staff ([runbook](../../operations/monitoring/runbook.md), a draft no operations lead has reviewed) |
 | 3.3 | Unexpected downtime over 24 hours gets an in-depth review (root cause or FMEA) | Not met | The incident response page asks for a review within a month for security incidents only |
 
-**Tally:** 0 met, 6 partial, 7 not met (1.2, 2.2 and 2.4 are the deployer's own).
+**Tally:** 0 met, 7 partial, 6 not met (1.2, 2.2 and 2.4 are the deployer's own). 2.3 moved to partial on 2026-12-13 with the draft downtime procedure.
 
 ## System Management guide
 
@@ -198,7 +198,7 @@ tools.
 | High Priority Practices | 16 | 0 | 9 | 7 |
 | Patient Identification | 14 | 0 | 11 | 3 |
 | Test Results Reporting and Follow-Up | 17 | 0 | 7 | 10 |
-| Contingency Planning | 13 | 0 | 6 | 7 |
+| Contingency Planning | 13 | 0 | 7 | 6 |
 | System Management | 13 | 0 | 10 | 3 |
 | Clinician Communication | 6 | 0 | 4 | 2 |
 | CPOE with Decision Support | 8 | 0 | 2 | 6 |

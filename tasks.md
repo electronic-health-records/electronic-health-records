@@ -502,6 +502,8 @@ an exception is theirs to approve and is recorded here. Branch `audit/gpt-6.2-as
   export of active patients' summaries, medications, allergies and MAR, and
   a printable IPS.
   **Acceptance:** the snapshot opens with the service stopped. Its age is shown on every page.
+  **Note 2026-12-13:** hazard H-102 (open) and a draft downtime procedure (`operations/downtime/README.md`) now name this as
+  the largest gap: without it staff have nothing from the record during an outage.
 
 ## Assurance (spans all milestones)
 

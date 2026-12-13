@@ -22,7 +22,7 @@ For this project, three terms matter. Availability is whether clinicians can rea
 - Built fault handling: a write whose audit row cannot be written is refused, in one transaction (`spec/audit/index.md`; `tests/http_audit_refusal.rs` and `http_audit_refusal_roles.rs` over 18 write routes, using a trigger, not a real storage failure). Version conflicts are answered as conflicts, not corruption (`spec/10-persistence.md`). `idempotency_keys` make a retried create safe for 24 hours (OF-1, hazard H-043 open). A transactional outbox exists but delivers nowhere yet (OS-3).
 - Background jobs run on one replica via a lock (PR-4, built; not tried with two real processes).
 - Known limits: the audit chain takes one global advisory lock, so audited requests serialise (CQ-18; 166 to 194 audited writes a second in `BENCHMARKS.md`, a first number, not proof). The request limit is per process (OS-2). The UI's stateless tier needs `EPR_SESSION_REDIS_URL` (OS-8, not run behind two replicas). Probes are `/_health/live`, `/_health/ready`, `/_health/startup`.
-- Alert rules exist, each with a test (`operations/monitoring/alerts.yml`, 11 rules), a draft runbook for each (`operations/monitoring/runbook.md`), but no on-call and no downtime procedure (`governance/production-readiness.md`; SAFER Contingency Planning in `spec/clinical-safety/safer-guides.md`). Load and chaos tests (AS-6) are not built. A seeded chaos test sends hostile input to every route (no 5xx), which tests robustness to input, not to infrastructure faults.
+- Alert rules exist, each with a test (`operations/monitoring/alerts.yml`, 11 rules), a draft runbook for each (`operations/monitoring/runbook.md`), a draft downtime procedure nobody has practised (`operations/downtime/README.md`), but no on-call (`governance/production-readiness.md`; SAFER Contingency Planning in `spec/clinical-safety/safer-guides.md`). Load and chaos tests (AS-6) are not built. A seeded chaos test sends hostile input to every route (no 5xx), which tests robustness to input, not to infrastructure faults.
 - Hazard H-039 covers a rate limit refusing a clinician; the hazard log has no accepted or closed entries.
 
 ## Measures
@@ -50,7 +50,7 @@ For this project, three terms matter. Availability is whether clinicians can rea
 
 - No backup, restore or recovery procedure, so NFR-3's RPO and RTO are untestable. This is the largest gap.
 - No monitoring or alerting is in place; the first signal of a failure is a user.
-- Hazard-relevant: an outage with no downtime procedure leaves a clinician without allergy data. This should be a logged hazard if it is not.
+- Hazard-relevant: an outage leaves a clinician without allergy data. Logged as H-102 (open, 2026-12-13); the draft procedure does not reduce it, only the downtime snapshot (CA-7) would.
 - Replica behaviour is untried: per-process limits, jobs and sessions.
 - MLLP (HL7 v2) has no authentication or encryption, and a partner feed failing is only partly visible (refusal queue has no owner named).
 - Dependency on Keycloak and Redis availability is not stated anywhere.
