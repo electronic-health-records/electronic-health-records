@@ -44,7 +44,7 @@ column is never empty, even for a closed hazard).
 | `closed` needs evidence of removal | **Enforced** (AS-13, 2026-12-13): `closed` needs `closed_on` (a date), `closure_evidence` (at least one entry; every path, and every `path::test` named, must exist) and `closure_note`; changing a closed hazard's closure needs a listed reviewer. `scripts/test_check_hazard_log.py` |
 | A closed hazard's evidence does not rot | **Enforced** (AS-15, 2026-12-13): every run checks that a closed hazard's `evidence` and `closure_evidence` paths exist, so deleting one fails the docs job; and the sign-off job fails a change to any file a closed hazard names, or a file under a directory it names, unless the author is a listed reviewer (anyone else reopens the hazard in the same change). The watched paths are the evidence columns; there is no separate column. A signed tag per release is **not built** |
 | Reopening is recorded with a reason | **Not built** |
-| The CSO is who they say they are | **Weak**: a GitHub login in a text file; no signature |
+| The CSO is who they say they are | **Enforced, with no key listed** (AS-14, 2026-12-13): a sign-off must also come in commits carrying an SSH signature by a key in `governance/clinical-safety/reviewer-keys` as it is on the base branch; an unsigned commit or an unlisted key fails. The file is empty (OQ-2). Tests in `scripts/test_check_hazard_log.py` (`Signatures`) |
 | The check runs on every change | **Yes, on pull requests and pushes to `main`**: the `hazard-signoff` job compares with the pull request's base or the push's previous commit (`.github/workflows/ci.yml`). Not seen failing on a real push, since that would need a closing commit on `main` |
 
 ## Weaknesses found, and advice
@@ -53,7 +53,8 @@ column is never empty, even for a closed hazard).
    commit, so a closing push by someone not on the list turns CI red. It cannot stop the push itself: that needs branch
    protection requiring pull requests (a repository setting only the owner can change).
 2. **A login is not a signature.** Anyone who controls the CSO's account, or a bot with its token, can close a hazard.
-   Advice: require the closing commit to carry a signature by a key listed for the CSO, not just a login (AS-14).
+   Now (AS-14) the commits that sign off must also carry an SSH signature by a key in `reviewer-keys`, so the account alone
+   is not enough; whoever holds the key still is.
 3. **Closure evidence is now required** (AS-13): a closed hazard needs `closed_on`, `closure_evidence` (paths that exist) and
    `closure_note`, and the log's columns must include them. The checker cannot judge whether the evidence is good; the CSO
    does.

@@ -529,8 +529,12 @@ an exception is theirs to approve and is recorded here. Branch `audit/gpt-6.2-as
   changed by someone off the list; 5 new tests, one seen failing with the check removed. The `hazard-signoff` job already
   runs on pushes to `main`. **Not verified:** a real push closing a hazard was not made, and branch protection is still the
   owner's setting.
-- [ ] **AS-14 (M) — Signed hazard closure.** The commit that closes a hazard must carry a signature by a key listed for the
+- [x] **AS-14 (M) — Signed hazard closure.** The commit that closes a hazard must carry a signature by a key listed for the
   CSO. **Not clinical.** **Acceptance:** an unsigned closing commit fails; a commit signed by an unlisted key fails.
+  **Done 2026-12-13:** `check-hazard-log.py --base` verifies every commit since the base that touches the log, whenever the
+  change signs off a hazard, against `governance/clinical-safety/reviewer-keys` read from the base (empty until OQ-2). Three
+  tests on a scratch repository with generated keys; two of them failed with verification forced to pass. Not seen on a real
+  sign-off; a squash or rebase merge makes a new, differently signed commit on `main`, which the push check would then judge.
 - [ ] **AS-15 (M) — Closure evidence does not rot.** A closed hazard whose evidence path later disappears fails the
   check; each hazard may list watched code paths, and a change there asks for the CSO's review; a signed tag per release
   freezes the log. **Not clinical.** **Acceptance:** deleting a closed hazard's evidence file fails the docs job.

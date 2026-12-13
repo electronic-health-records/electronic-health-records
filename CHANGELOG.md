@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+
+## 2026-12-13 - Hazard log: a sign-off needs a signed commit (AS-14)
+
+- **Added:** when a change accepts or closes a hazard, changes `reviewed_by`, or changes a closed hazard's closure, `scripts/check-hazard-log.py --base` now also needs every commit since the base that touches the log to carry an SSH signature by a key in `governance/clinical-safety/reviewer-keys` (new, empty, read from the base revision). Three tests on a scratch repository: a listed key passes, an unsigned commit fails, an unlisted key fails.
+- **Not done / not verified:** no key is listed (OQ-2), so every sign-off fails, as before. Not seen on a real sign-off. A squash or rebase merge writes a new commit on `main` that GitHub signs with its own key, which the push check would refuse: the Clinical Safety Officer must merge sign-offs with a merge commit or push signed commits. Not clinical.
 ## 2026-12-13 - Hazard log: a closed hazard's evidence is watched (AS-15)
 
 - **Added:** `scripts/check-hazard-log.py --base` now fails a change to any file a closed hazard names in `evidence` or `closure_evidence` (or a file under a directory it names) unless the author is on `reviewers.txt`; anyone else reopens the hazard in the same change. Two tests; with the check disabled, the first failed.

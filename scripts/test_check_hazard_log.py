@@ -1,5 +1,8 @@
 import importlib.util
 import os
+import shutil
+import subprocess
+import tempfile
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -187,12 +190,70 @@ class Transitions(unittest.TestCase):
                      **dict(CLOSURE, closure_evidence="scripts/deleted_since_closure.py"))
         self.assertTrue(any("closure_evidence path does not exist" in p for p in chk.problems([closed], chk.COLUMNS, ROOT)))
 
+    def test_what_needs_a_signature(self):
+        self.assertEqual(chk.sign_offs([row()], [row(controls="more")]), [])
+        self.assertEqual(chk.sign_offs([row()], [row(status="closed", reviewed_by="A. Person", **CLOSURE)]), ["H-001"])
+        self.assertEqual(chk.sign_offs([], [row(status="accepted", reviewed_by="A. Person")]), ["H-001"])
+        self.assertEqual(chk.sign_offs([row(status="closed", reviewed_by="A")], [row(status="open", reviewed_by="A")]), [])
+
     def test_a_base_from_before_the_closure_columns_compares(self):
         old = {k: v for k, v in row().items() if k not in chk.CLOSURE}
         self.assertEqual(chk.transitions([old], [row()], "agent", set()), [])
 
     def test_the_allow_list_ignores_comments_and_blanks(self):
         self.assertEqual(chk.parse_reviewers("# the CSO\n\n  cso-login  \n"), {"cso-login"})
+
+
+
+@unittest.skipUnless(shutil.which("git") and shutil.which("ssh-keygen"), "needs git and ssh-keygen")
+class Signatures(unittest.TestCase):
+    """AS-14: a sign-off commit carries an SSH signature by a listed key."""
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.repo = os.path.join(self.dir, "repo")
+        self.keys = {}
+        for name in ("cso", "stranger"):
+            path = os.path.join(self.dir, name)
+            subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", name, "-f", path], check=True)
+            with open(path + ".pub", encoding="utf-8") as f:
+                self.keys[name] = (path, f.read().strip())
+        os.makedirs(self.repo)
+        self.git("init", "-q", "-b", "main")
+        os.makedirs(os.path.join(self.repo, os.path.dirname(chk.LOG)))
+        self.commit("base", None)
+        self.base = self.git("rev-parse", "HEAD").strip()
+
+    def tearDown(self):
+        shutil.rmtree(self.dir)
+
+    def git(self, *args):
+        return subprocess.run(["git", "-C", self.repo, "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                               "-c", "commit.gpgsign=false", *args],
+                              check=True, capture_output=True, text=True).stdout
+
+    def commit(self, text, key):
+        with open(os.path.join(self.repo, chk.LOG), "w", encoding="utf-8") as f:
+            f.write(text)
+        self.git("add", chk.LOG)
+        sign = ["-c", "gpg.format=ssh", "-c", f"user.signingkey={self.keys[key][0]}"] if key else []
+        self.git(*sign, "commit", "-q", *(["-S"] if key else []), "-m", text)
+
+    def signers(self, *names):
+        return "".join(f'{n} namespaces="git" {" ".join(self.keys[n][1].split()[:2])}\n' for n in names)
+
+    def test_a_commit_signed_by_a_listed_key_passes(self):
+        self.commit("closed", "cso")
+        self.assertEqual(chk.unsigned_commits(self.repo, self.base, self.signers("cso")), [])
+
+    def test_an_unsigned_commit_fails(self):
+        self.commit("closed", None)
+        self.assertEqual(len(chk.unsigned_commits(self.repo, self.base, self.signers("cso"))), 1)
+
+    def test_a_commit_signed_by_an_unlisted_key_fails(self):
+        self.commit("closed", "stranger")
+        self.assertEqual(len(chk.unsigned_commits(self.repo, self.base, self.signers("cso"))), 1)
+        self.assertEqual(len(chk.unsigned_commits(self.repo, self.base, "")), 1)
 
 
 if __name__ == "__main__":
