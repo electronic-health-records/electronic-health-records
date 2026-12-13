@@ -31,6 +31,9 @@ while IFS= read -r path; do
     # Read by the service's tests (standards::tests keeps the table of standard versions equal to src/standards.rs).
     spec/interoperability/index.md)
       rust=true ;;
+    # Read by the service's alert census (tests/alert_rules.rs: every alert has a runbook section).
+    operations/monitoring/runbook.md)
+      rust=true ;;
     # Read by the service's licence census (tests/licence_files.rs).
     LICENSE.md | LICENSES/*)
       rust=true ;;

@@ -12,6 +12,7 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 - **Added:** `operations/monitoring/runbook.md`, with a section for each of the 11 alerts: what it means, what to look at first, and what to tell clinical staff. It also covers what to do after an outage of more than 24 hours (SAFER Contingency Planning 3.3, which has no review procedure yet). A service test (`alert_rules::every_alert_has_a_runbook_section`) fails when an alert has no section under its exact name; with one heading renamed, it failed.
 - **Changed:** the reliability page no longer says there is no runbook.
+- **Fixed after CI failed:** `scripts/ci-changes.sh` now runs the Rust tests when `runbook.md` changes, since a test reads it. The docs job's `docs-ci-changes` gate caught this, and it had not been run locally before the push.
 - **Not done / not verified:** written from the code, not from an incident, and no operations lead has reviewed it. Stuck outbox events have no screen or route, so the runbook can only point at the database tables. No on-call, routing or downtime procedure. Not clinical: it changes no screen.
 ## 2026-12-13 - UI: every page says when it is not the live system (H-101)
 
