@@ -168,6 +168,12 @@
           "description": "A path for a developer new to FHIR R4: what to read, tutorial 8, and exercises against this server."
         },
         {
+          "title": "Rust patterns for clinical software",
+          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/docs/learning/rust-healthcare.md",
+          "path": "docs/learning/rust-healthcare.md",
+          "description": "Ten rules the code keeps (missing is not zero, no panics, checked arithmetic, strict parsing, no values in logs, append-only, census tests), each with where it is and what holds it."
+        },
+        {
           "title": "Adoption",
           "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/adoption/index.md",
           "path": "spec/adoption/index.md",

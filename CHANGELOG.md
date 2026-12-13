@@ -27,6 +27,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Clinical risk:** none.
 - **Not done / not verified:** the amd64 build, the conformance report, publishing by digest, tagging and the release; `skopeo` is not installed here.
 
+## 2026-12-13 - Rust patterns for clinical software (QI-18)
+
+- **Added:** `docs/learning/rust-healthcare.md`, ten rules this code keeps, each with why it matters for patient data, where it is in the code and what holds it: missing is not zero; a check digit is not proof; no panics; checked arithmetic; times keep their zone; strict parsing; no values in logs; append-only, held by the database; census tests; tests that try to break the code. Linked from the FHIR learning path and `llms.txt`.
+- **Not done / not verified:** the first exercise was run (removing the placeholder check fails three matcher tests; restored). Exercises 2 to 4 were not run. No clinical or regulatory reviewer has read the page, and following these rules does not make software safe or compliant.
+
 ## 2026-12-13 - A FHIR learning path, and tutorial 8: the record as FHIR (QI-17)
 
 - **Added:** `docs/learning/fhir.md`, a path for a developer who has not used FHIR. It gives the FHIR R4 pages to read in order, then tutorial 8, then six exercises, each with a way to check the answer against the server or the code.

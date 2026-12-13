@@ -67,6 +67,7 @@ SECTIONS = [
         ("System quality attributes", "docs/index.md", "Twelve pages on quality attributes, from ISO/IEC 25010:2023."),
         ("Tutorials", "docs/tutorials/index.md", "Eight tutorials run as written: match two records; run the whole record locally with made-up patients; a duplicate, a merge and the audit trail; emergency access and its review; the patient's own view; a patient arrives by HL7 v2; exploring the API; the record as FHIR."),
         ("Learning FHIR", "docs/learning/fhir.md", "A path for a developer new to FHIR R4: what to read, tutorial 8, and exercises against this server."),
+        ("Rust patterns for clinical software", "docs/learning/rust-healthcare.md", "Ten rules the code keeps (missing is not zero, no panics, checked arithmetic, strict parsing, no values in logs, append-only, census tests), each with where it is and what holds it."),
         ("Adoption", "spec/adoption/index.md", "What a buyer asks before adoption, where each answer is, and its state; no claim of compliance."),
         ("European Health Data Space", "spec/adoption/european-health-data-space.md", "Regulation (EU) 2025/327 read for what it asks of an EHR system, with Annex II set against this repository; not legal advice."),
         ("Cyber Resilience Act", "spec/adoption/cyber-resilience-act.md", "Where the project stands under Regulation (EU) 2024/2847, and what it offers a downstream manufacturer; not legal advice."),

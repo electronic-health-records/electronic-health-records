@@ -58,6 +58,7 @@ Each has an answer to check against: the server, or the code named.
 - The FHIR routes and their rules: the "FHIR" rows of the [service spec](../../electronic-patient-record-service-with-rust/spec/index.md).
 - A national guide: [UK Core](https://simplifier.net/hl7fhirukcorer4) or [US Core](https://hl7.org/fhir/us/core/). Neither is implemented here.
 - [SMART on FHIR](https://hl7.org/fhir/smart-app-launch/), how apps get tokens for FHIR servers. Not implemented here.
+- [Rust patterns for clinical software](rust-healthcare.md), the rules the code behind these answers keeps.
 
 ## Not done, not verified
 
