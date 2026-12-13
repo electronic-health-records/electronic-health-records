@@ -682,6 +682,78 @@ pub(super) async fn search_service(
     Ok((found, filled.next, page.limit()))
 }
 
+/// The most candidates `$match` answers, and how many it answers when `count` is not given (ID-6).
+pub const MATCH_LIMIT: usize = 20;
+
+/// `Patient/$match` (ID-6): compare a supplied patient with the stored ones, read-only, through the duplicate
+/// check's candidate search and matcher. Gated as a search of patient identity. A candidate whose refusal of
+/// disclosure hides them from this subject is left out, as from a search. `only`, when given, keeps only the
+/// candidates it accepts (the FHIR route's `onlyCertainMatches`); nothing is linked.
+/// One audit row says how many were answered, by id, and never the demographics supplied. Returns the candidates,
+/// strongest first, at most `count`, and whether the candidate pool was cut at its limit.
+pub(super) async fn match_service(
+    ctx: &AppContext,
+    agent: &Agent,
+    subject: &Subject,
+    headers: &HeaderMap,
+    patient: &Patient,
+    only: Option<fn(&Candidate) -> bool>,
+    count: usize,
+) -> Result<(Vec<Candidate>, bool), ApiError> {
+    if count == 0 || count > MATCH_LIMIT {
+        return Err(ApiError::bad_request(format!(
+            "count must be from 1 to {MATCH_LIMIT}"
+        )));
+    }
+    let purpose = purpose_of(headers)?;
+    authorize(
+        &ctx.pool(),
+        agent,
+        subject,
+        Resource::PatientIdentity,
+        policy::Action::Search,
+        purpose,
+        None,
+    )
+    .await?;
+    let pool = ctx.pool();
+    let (pool_found, cut) = store::candidates_in(&pool, patient, false)
+        .await
+        .map_err(|e| ApiError::from(&e))?;
+    let found = likely_duplicates(patient, pool_found);
+    let ids: Vec<String> = found.iter().map(|c| c.existing.id.clone()).collect();
+    let verdicts =
+        consent_verdicts(&pool, subject, purpose, Resource::PatientIdentity, &ids).await?;
+    let (hidden, mut shown): (Vec<Candidate>, Vec<Candidate>) = found.into_iter().partition(|c| {
+        verdicts
+            .get(&c.existing.id.to_lowercase())
+            .is_some_and(|v| v.consent == Consent::Deny)
+    });
+    let hidden = hidden.len();
+    if let Some(keep) = only {
+        shown.retain(keep);
+    }
+    shown.truncate(count);
+    let answered: Vec<&str> = shown.iter().map(|c| c.existing.id.as_str()).collect();
+    audit_access(
+        &pool,
+        agent,
+        Action::Execute,
+        0,
+        purpose,
+        None,
+        serde_json::json!({
+            "operation": "Patient/$match",
+            "candidates": answered,
+            "candidates_cut": cut,
+            "hidden_by_consent": hidden,
+            "only_certain": only.is_some(),
+        }),
+    )
+    .await?;
+    Ok((shown, cut))
+}
+
 /// `GET /api/patients`: search current versions by `family`, `birth_date` or `identifier`, a page at a time of up to
 /// the search limit (`limit`, `cursor`), with `Link: rel="next"` when more may follow. See [`search_service`].
 pub(super) async fn search(

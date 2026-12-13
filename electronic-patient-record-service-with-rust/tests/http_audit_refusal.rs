@@ -160,6 +160,14 @@ async fn a_write_whose_audit_row_cannot_be_written_is_refused_on_every_covered_r
         })
         .await;
 
+        // FHIR $match (ID-6): it writes only its audit row, and answers no candidate without it.
+        let asked = json!({ "resourceType": "Parameters", "parameter": [{ "name": "resource", "resource": fhir }] });
+        refused_then_accepted(db, "POST /fhir/R4/Patient/$match", || async {
+            let r = server.post("/fhir/R4/Patient/$match").json(&asked).await;
+            (r.status_code(), r.text())
+        })
+        .await;
+
         // FHIR update, with If-Match.
         let fhir_read = server
             .get(&format!("/fhir/R4/Patient/{other}"))

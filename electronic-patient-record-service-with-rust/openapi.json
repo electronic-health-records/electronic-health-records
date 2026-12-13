@@ -21787,6 +21787,47 @@
         "x-epr-resource": "PatientIdentity"
       }
     },
+    "/fhir/R4/Patient/$match": {
+      "post": {
+        "operationId": "postFhirR4Patient$match",
+        "responses": {
+          "401": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "No valid token."
+          },
+          "403": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "The policy engine refused the request; the refusal is audited."
+          },
+          "default": {
+            "description": "Bodies are not described in this document; see spec/09-api-surface.md."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /fhir/R4/Patient/$match",
+        "tags": [
+          "fhir-r4"
+        ],
+        "x-epr-action": "Search",
+        "x-epr-resource": "PatientIdentity"
+      }
+    },
     "/fhir/R4/Patient/{id}": {
       "get": {
         "operationId": "getFhirR4PatientId",

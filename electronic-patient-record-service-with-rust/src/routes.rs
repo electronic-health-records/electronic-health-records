@@ -603,6 +603,12 @@ pub const TABLE: &[(&str, &str, Resource, Action)] = &[
         Action::Read,
     ),
     (
+        "POST",
+        "/fhir/R4/Patient/$match",
+        Resource::PatientIdentity,
+        Action::Search,
+    ),
+    (
         "PUT",
         "/fhir/R4/Patient/{id}",
         Resource::PatientIdentity,

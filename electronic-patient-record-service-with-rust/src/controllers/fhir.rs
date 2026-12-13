@@ -511,6 +511,162 @@ async fn create_patient(
     one(&ctx, &subject, r, StatusCode::CREATED, false).await
 }
 
+/// The `$match` input parameters (ID-6): the `Patient` to compare, `onlyCertainMatches` and `count`. Any other
+/// parameter, a repeated one or a missing resource is refused with the reason.
+fn match_parameters(raw: &serde_json::Value) -> Result<(String, bool, usize), String> {
+    if raw.get("resourceType").and_then(|v| v.as_str()) != Some("Parameters") {
+        return Err("the body must be a Parameters resource".into());
+    }
+    let parameters = raw
+        .get("parameter")
+        .and_then(|p| p.as_array())
+        .ok_or("the Parameters resource has no parameter")?;
+    let (mut resource, mut only_certain, mut count) = (None, None, None);
+    for p in parameters {
+        let Some(name) = p.get("name").and_then(|n| n.as_str()) else {
+            return Err("a parameter has no name".into());
+        };
+        let repeated = || format!("parameter {name} is given more than once");
+        match name {
+            "resource" => {
+                let r = p
+                    .get("resource")
+                    .ok_or("parameter resource has no resource")?;
+                if r.get("resourceType").and_then(|v| v.as_str()) != Some("Patient") {
+                    return Err("parameter resource must be a Patient".into());
+                }
+                if resource.replace(r.to_string()).is_some() {
+                    return Err(repeated());
+                }
+            }
+            "onlyCertainMatches" => {
+                let b = p
+                    .get("valueBoolean")
+                    .and_then(serde_json::Value::as_bool)
+                    .ok_or("onlyCertainMatches needs a valueBoolean")?;
+                if only_certain.replace(b).is_some() {
+                    return Err(repeated());
+                }
+            }
+            "count" => {
+                let n = p
+                    .get("valueInteger")
+                    .and_then(serde_json::Value::as_u64)
+                    .filter(|n| *n >= 1)
+                    .ok_or("count needs a valueInteger of 1 or more")?;
+                let n = usize::try_from(n)
+                    .unwrap_or(usize::MAX)
+                    .min(patients::MATCH_LIMIT);
+                if count.replace(n).is_some() {
+                    return Err(repeated());
+                }
+            }
+            "" => return Err("a parameter has no name".into()),
+            other => return Err(format!("parameter {other} is not supported")),
+        }
+    }
+    let resource = resource.ok_or("parameter resource (a Patient) is required")?;
+    Ok((
+        resource,
+        only_certain.unwrap_or(false),
+        count.unwrap_or(patients::MATCH_LIMIT),
+    ))
+}
+
+/// FHIR's match grade for a matcher decision: `certain` only where the matcher would allow an automatic link
+/// (which this service never makes), `possible` where a person must decide.
+fn match_grade(decision: electronic_patient_record_matcher::Decision) -> &'static str {
+    match decision {
+        electronic_patient_record_matcher::Decision::AutoLink => "certain",
+        electronic_patient_record_matcher::Decision::Review => "possible",
+        electronic_patient_record_matcher::Decision::NonMatch => "certainly-not",
+    }
+}
+
+/// Whether the matcher would allow this candidate an automatic link: FHIR's `certain` grade (`onlyCertainMatches`).
+fn certain(c: &patients::Candidate) -> bool {
+    match_grade(c.result.decision) == "certain"
+}
+
+/// The `$match` answer: a searchset `Bundle` in score order, each entry with `search.score` and the
+/// `match-grade` extension.
+fn match_bundle(
+    found: &[patients::Candidate],
+    deaths: &HashMap<String, Answer>,
+) -> Result<serde_json::Value, String> {
+    let stored: Vec<Stored> = found.iter().map(|c| c.existing.clone()).collect();
+    let mut b = bundle(&stored, None, true, deaths)?;
+    if let Some(entries) = b.get_mut("entry").and_then(|e| e.as_array_mut()) {
+        for (entry, c) in entries.iter_mut().zip(found) {
+            crate::json::set(
+                entry,
+                "search",
+                serde_json::json!({
+                    "extension": [{
+                        "url": "http://hl7.org/fhir/StructureDefinition/match-grade",
+                        "valueCode": match_grade(c.result.decision),
+                    }],
+                    "mode": "match",
+                    "score": c.result.score,
+                }),
+            );
+        }
+    }
+    Ok(b)
+}
+
+/// `POST /fhir/R4/Patient/$match` (ID-6): the stored patients the supplied one may be, through
+/// [`patients::match_service`], as a searchset `Bundle` with a score and a match grade on each. Nothing is linked
+/// or written but the audit row. A body that is not a usable `Parameters` is a 400 `OperationOutcome`.
+async fn match_patient(
+    State(ctx): State<AppContext>,
+    Extension(agent): Extension<Agent>,
+    Extension(subject): Extension<Subject>,
+    headers: HeaderMap,
+    body: String,
+) -> Response {
+    let Ok(raw) = serde_json::from_str::<serde_json::Value>(&body) else {
+        return outcome(StatusCode::BAD_REQUEST, "invalid", "the body is not JSON");
+    };
+    let (resource, only_certain, count) = match match_parameters(&raw) {
+        Ok(p) => p,
+        Err(m) => return outcome(StatusCode::BAD_REQUEST, "invalid", &m),
+    };
+    let patient = match patient_from(&resource, None, None) {
+        Ok(p) => p,
+        Err(r) => return *r,
+    };
+    let found = match patients::match_service(
+        &ctx,
+        &agent,
+        &subject,
+        &headers,
+        &patient,
+        only_certain.then_some::<fn(&patients::Candidate) -> bool>(certain),
+        count,
+    )
+    .await
+    {
+        Ok((found, _)) => found,
+        Err(e) => return refusal(&e, false),
+    };
+    let may_see_death = !auth::authentication_enforced()
+        || policy::gate(&subject, Resource::DeathAssertion, policy::Action::Read);
+    let deaths = if may_see_death {
+        let ids: Vec<String> = found.iter().map(|c| c.existing.id.clone()).collect();
+        match death_store::answers_for_many(&ctx.pool(), &ids).await {
+            Ok(map) => map,
+            Err(e) => return internal(&e.to_string()),
+        }
+    } else {
+        HashMap::new()
+    };
+    match match_bundle(&found, &deaths) {
+        Ok(b) => fhir(StatusCode::OK, &b, None),
+        Err(e) => internal(&e),
+    }
+}
+
 /// `PUT /fhir/R4/Patient/{id}`: update a patient from a FHIR resource. `If-Match` (a weak version such as `W/"1"`) is
 /// required, and a stale one is a 409. 200 with the new version's `ETag`.
 async fn update_patient(
@@ -1274,7 +1430,7 @@ fn mounted_interactions() -> std::collections::BTreeMap<String, Vec<String>> {
         let (Some(kind), rest) = (parts.first().copied(), parts.get(1..).unwrap_or(&[])) else {
             continue;
         };
-        if kind == "metadata" {
+        if kind == "metadata" || rest.first().is_some_and(|p| p.starts_with('$')) {
             continue;
         }
         for method in handler.methods() {
@@ -1298,6 +1454,28 @@ fn mounted_interactions() -> std::collections::BTreeMap<String, Vec<String>> {
         .collect()
 }
 
+/// The operations the mounted routes give each resource type (`POST /Type/$name`), as the statement's `operation`
+/// entries, each pointing at FHIR's own definition (ID-6).
+fn mounted_operations() -> std::collections::BTreeMap<String, Vec<serde_json::Value>> {
+    let mut found: std::collections::BTreeMap<String, Vec<serde_json::Value>> =
+        std::collections::BTreeMap::new();
+    for handler in routes().handlers {
+        let parts: Vec<&str> = handler.uri.trim_matches('/').split('/').collect();
+        if let [kind, op] = parts.as_slice()
+            && let Some(name) = op.strip_prefix('$')
+        {
+            found
+                .entry((*kind).to_string())
+                .or_default()
+                .push(serde_json::json!({
+                    "name": name,
+                    "definition": format!("http://hl7.org/fhir/OperationDefinition/{kind}-{name}"),
+                }));
+        }
+    }
+    found
+}
+
 /// What the statement says about a resource besides its interactions, which come from the routes:
 /// versioning, documentation and search parameters. The types in `NOTED_TYPES` (a test's list of
 /// what `resource_notes` has a case for) are those with something to say; a mounted type missing
@@ -1315,7 +1493,7 @@ const NOTED_TYPES: [&str; 6] = [
 fn resource_notes(kind: &str) -> serde_json::Value {
     match kind {
         "Patient" => serde_json::json!({
-            "documentation": "A search answers a page of up to 50 (_count asks for fewer; more is held to 50; _count=0 is not supported), filled past patients whose refusal of disclosure hides them from the caller. When more may follow, Bundle.link next carries a cursor that holds only for the same caller and purpose of use; total is given only for a whole list on one page.",
+            "documentation": "$match (POST, a Parameters with resource, onlyCertainMatches and count) answers up to 20 stored patients the supplied one may be, strongest first, each with search.score and the match-grade extension: certain only where the matcher would allow an automatic link, which this server never makes, otherwise possible. It links nothing; patients whose refusal of disclosure hides them are left out. A search answers a page of up to 50 (_count asks for fewer; more is held to 50; _count=0 is not supported), filled past patients whose refusal of disclosure hides them from the caller. When more may follow, Bundle.link next carries a cursor that holds only for the same caller and purpose of use; total is given only for a whole list on one page.",
             "versioning": "versioned",
             "updateCreate": false,
             "conditionalCreate": false,
@@ -1368,11 +1546,15 @@ fn resource_notes(kind: &str) -> serde_json::Value {
 /// What this server does, as a FHIR `CapabilityStatement`. The resource types and their
 /// interactions are generated from the mounted routes; the notes on each are written by hand.
 fn capability() -> serde_json::Value {
+    let operations = mounted_operations();
     let resources: Vec<serde_json::Value> = mounted_interactions()
         .into_iter()
         .map(|(kind, codes)| {
             let mut resource = resource_notes(&kind);
             crate::json::set(&mut resource, "type", serde_json::json!(kind));
+            if let Some(ops) = operations.get(&kind) {
+                crate::json::set(&mut resource, "operation", serde_json::json!(ops));
+            }
             crate::json::set(
                 &mut resource,
                 "interaction",
@@ -1422,6 +1604,7 @@ pub fn routes() -> Routes {
         .add("/Patient", post(create_patient))
         .add("/Patient/{id}", get(read_patient))
         .add("/Patient/{id}", put(update_patient))
+        .add("/Patient/$match", post(match_patient))
         .add("/AllergyIntolerance", get(search_allergies))
         .add("/Observation", get(search_observations))
         .add("/Flag", get(search_flags))
@@ -1947,6 +2130,10 @@ mod tests {
                     other => format!("UNMAPPED {other} {t}"),
                 });
             }
+            // An operation (ID-6) is stated by name and is a POST to `/Type/$name`.
+            for o in r["operation"].as_array().into_iter().flatten() {
+                stated.insert(format!("POST /{t}/${}", o["name"].as_str().unwrap()));
+            }
         }
         assert_eq!(mounted, stated);
     }
@@ -1980,6 +2167,50 @@ mod tests {
             mounted["Patient"],
             ["read", "search-type", "create", "update"]
         );
+    }
+
+    /// ID-6: `$match` is stated as an operation of Patient, not as an interaction, and the grades are FHIR's.
+    #[test]
+    fn match_is_stated_as_an_operation_and_its_parameters_are_read_strictly() {
+        let cap = capability();
+        let patient = cap["rest"][0]["resource"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["type"] == "Patient")
+            .unwrap();
+        assert_eq!(
+            patient["operation"],
+            serde_json::json!([{ "name": "match", "definition": "http://hl7.org/fhir/OperationDefinition/Patient-match" }])
+        );
+        use electronic_patient_record_matcher::Decision;
+        assert_eq!(match_grade(Decision::AutoLink), "certain");
+        assert_eq!(match_grade(Decision::Review), "possible");
+        let p = serde_json::json!({ "resourceType": "Patient" });
+        let ok = match_parameters(
+            &serde_json::json!({ "resourceType": "Parameters", "parameter": [
+                { "name": "resource", "resource": p },
+                { "name": "count", "valueInteger": 500 },
+            ]}),
+        )
+        .unwrap();
+        assert_eq!(
+            (ok.1, ok.2),
+            (false, patients::MATCH_LIMIT),
+            "count is held to the limit"
+        );
+        let twice = match_parameters(
+            &serde_json::json!({ "resourceType": "Parameters", "parameter": [
+                { "name": "resource", "resource": p }, { "name": "resource", "resource": p },
+            ]}),
+        );
+        assert!(twice.unwrap_err().contains("more than once"));
+        let not_patient = match_parameters(
+            &serde_json::json!({ "resourceType": "Parameters", "parameter": [
+                { "name": "resource", "resource": { "resourceType": "Practitioner" } },
+            ]}),
+        );
+        assert!(not_patient.unwrap_err().contains("must be a Patient"));
     }
 
     /// IO-1, second slice: the search parameters the statement lists are the ones the code reads.

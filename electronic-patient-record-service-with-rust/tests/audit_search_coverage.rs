@@ -30,6 +30,11 @@ const EXEMPT: &[(&str, &str)] = &[
         "pure: it compares two patients the caller supplied and reads no stored record",
     ),
     (
+        "/fhir/R4/Patient/$match",
+        "a POST whose body is a Parameters: its audit row is tested in tests/http_patient_match.rs, and its refusal \
+         without one in tests/http_audit_refusal.rs",
+    ),
+    (
         "/api/tasks",
         "a team's list is only for those who hold its role, and login off has none: its audit row is tested with \
          login on in tests/http_tasks.rs",
