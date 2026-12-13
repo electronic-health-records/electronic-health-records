@@ -65,9 +65,154 @@ pub fn show(name: &'static str, count: u64) -> Shown {
     }
 }
 
+/// The reason a part gives when it is hidden only so that a suppressed part cannot be worked out by difference.
+pub const SUPPRESSED_COMPLEMENT: &str =
+    "suppressed: shown, it would let a suppressed count be worked out from the total";
+
+/// Show a total and the parts it is made of (RD-4). Each is first shown as by [`show`]. Then, while some part is
+/// suppressed and the suppressed parts together count fewer than [`SUPPRESS_BELOW`], the smallest part still shown
+/// (a true zero excepted, which tells nothing) is suppressed too, with [`SUPPRESSED_COMPLEMENT`]: so the total less
+/// the shown parts never leaves one small count to be read. When no further part can be hidden, the total is
+/// suppressed instead. A total that is not the sum of its parts is not checked here; the caller passes the sum.
+#[must_use]
+pub fn show_parts(
+    total: (&'static str, u64),
+    parts: &[(&'static str, u64)],
+) -> (Shown, Vec<Shown>) {
+    let mut shown: Vec<Shown> = parts.iter().map(|(n, c)| show(n, *c)).collect();
+    let mut total_shown = show(total.0, total.1);
+    loop {
+        // An overflowing sum is far past the threshold: enough is hidden.
+        let hidden = parts
+            .iter()
+            .zip(&shown)
+            .filter(|(_, s)| s.value.is_none())
+            .try_fold(0_u64, |sum, ((_, c), _)| sum.checked_add(*c));
+        match hidden {
+            Some(h) if h > 0 && h < SUPPRESS_BELOW => {}
+            _ => break,
+        }
+        let next = parts
+            .iter()
+            .zip(&shown)
+            .enumerate()
+            .filter(|(_, ((_, c), s))| s.value.is_some() && *c > 0)
+            .min_by_key(|(_, ((_, c), _))| *c)
+            .map(|(i, _)| i);
+        match next.and_then(|i| shown.get_mut(i)) {
+            Some(s) => {
+                s.value = None;
+                s.reason = Some(SUPPRESSED_COMPLEMENT);
+            }
+            None => {
+                if total_shown.value.is_some() {
+                    total_shown.value = None;
+                    total_shown.reason = Some(SUPPRESSED_COMPLEMENT);
+                }
+                break;
+            }
+        }
+    }
+    (total_shown, shown)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// What the shown figures leave for the suppressed parts: the shown total less the shown parts. `None` when the
+    /// total is hidden too.
+    fn left_over(total: &Shown, parts: &[Shown]) -> Option<i128> {
+        let shown = parts
+            .iter()
+            .filter_map(|p| p.value)
+            .try_fold(0_i128, |s, v| s.checked_add(i128::from(v)))?;
+        total.value.and_then(|t| i128::from(t).checked_sub(shown))
+    }
+
+    #[test]
+    fn a_breakdown_with_no_small_part_is_shown_whole() {
+        let (t, p) = show_parts(("all", 60), &[("a", 30), ("b", 30)]);
+        assert_eq!(t.value, Some(60));
+        assert_eq!(
+            p.iter().map(|s| s.value).collect::<Vec<_>>(),
+            [Some(30), Some(30)]
+        );
+    }
+
+    #[test]
+    fn cohorts_of_zero_one_and_one_under_the_threshold() {
+        let k1 = SUPPRESS_BELOW - 1;
+        for small in [0, 1, k1] {
+            let (t, p) = show_parts(("all", 40 + small), &[("a", 40), ("b", small)]);
+            if small == 0 {
+                assert_eq!(p[1].value, Some(0), "a true zero is shown");
+                assert_eq!(p[0].value, Some(40));
+                continue;
+            }
+            assert_eq!(p[1].value, None, "{small}");
+            assert_eq!(p[1].reason, Some(SUPPRESSED));
+            assert_eq!(p[0].value, None, "{small}: its complement is hidden too");
+            assert_eq!(p[0].reason, Some(SUPPRESSED_COMPLEMENT));
+            assert!(t.value.is_some(), "the total alone tells nothing small");
+        }
+    }
+
+    /// The differencing attempt: subtract the shown parts from the shown total. Whatever is left covers suppressed
+    /// parts that together are never fewer than the threshold, so no one small count can be read from it.
+    #[test]
+    fn a_differencing_attempt_never_isolates_a_small_count() {
+        let sizes = [
+            0_u64,
+            1,
+            2,
+            5,
+            SUPPRESS_BELOW - 1,
+            SUPPRESS_BELOW,
+            12,
+            25,
+            60,
+        ];
+        for &a in &sizes {
+            for &b in &sizes {
+                for &c in &sizes {
+                    let parts = [("a", a), ("b", b), ("c", c)];
+                    let (t, p) = show_parts(("all", a + b + c), &parts);
+                    let hidden = parts
+                        .iter()
+                        .zip(&p)
+                        .filter(|(_, s)| s.value.is_none())
+                        .try_fold(0_u64, |s, ((_, n), _)| s.checked_add(*n))
+                        .unwrap();
+                    if let Some(rest) = left_over(&t, &p)
+                        && hidden > 0
+                    {
+                        assert!(
+                            hidden >= SUPPRESS_BELOW,
+                            "{parts:?}: {hidden} hidden, {rest} left over"
+                        );
+                    }
+                    for (s, (_, n)) in p.iter().zip(&parts) {
+                        if (1..SUPPRESS_BELOW).contains(n) {
+                            assert_eq!(s.value, None, "{parts:?}: a small part was shown");
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn when_no_part_is_left_to_hide_the_total_goes() {
+        // Two small parts summing under the threshold: both suppressed, nothing else to hide, so the total is too
+        // (it is small itself here, and suppressed by the first rule).
+        let (t, p) = show_parts(("all", 7), &[("a", 3), ("b", 4)]);
+        assert_eq!((t.value, p[0].value, p[1].value), (None, None, None));
+        // A small part beside true zeros only: the zeros tell nothing, so the total, which would give it away, goes.
+        let (t, p) = show_parts(("all", 3), &[("a", 3), ("b", 0)]);
+        assert_eq!(p[1].value, Some(0));
+        assert_eq!(t.value, None);
+    }
 
     #[test]
     fn zero_is_zero_and_never_suppressed() {

@@ -27,6 +27,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Clinical risk:** none.
 - **Not done / not verified:** the amd64 build, the conformance report, publishing by digest, tagging and the release; `skopeo` is not installed here.
 
+## 2026-12-13 - A total cannot give away a suppressed count (RD-4)
+
+- **Added:** `aggregates::show_parts` in the domain crate shows a total beside its parts. A small part is suppressed as before. While the suppressed parts together count fewer than the threshold, the smallest part still shown is suppressed too, with its own reason. When nothing is left to hide, the total is suppressed instead. So subtracting the shown parts from the total never isolates one small count. A true zero stays shown.
+- **Tests:** cohorts of 0, 1 and 10, plus a differencing attempt over every mix of three parts drawn from nine sizes. With the second suppression turned off, two tests failed. The aggregate-reporting spec and the privacy-analytics proposal say what this covers.
+- **Not done / not verified:** no route uses it, because no measure is broken down yet. Differencing between separate measures (for example audited and refused requests) is still only blunted by rounding. The threshold and rounding remain an engineer's placeholder (OQ-AR1). No privacy officer has reviewed the rule.
+
 ## 2026-12-13 - The $match answer passes the HL7 FHIR validator
 
 - **Changed:** the `$match` entry's `search` element (score and `match-grade` extension) is now built by `interop::fhir_patient::match_search`, which the route and the validator test both use. A `patient-match` Bundle with a `certain` and a `possible` entry was added to the validator's set. The `AutoLink` census now names `interop/fhir_patient.rs` instead of `fhir.rs`, for the same reason as before.

@@ -64,6 +64,13 @@ small cells that identify people.
 - **11 and more are rounded to the nearest 5**, so two reports a day apart cannot be subtracted to find one person.
   11 and 12 show as 10; a true 10 is suppressed, so a shown 10 tells nothing suppression hid.
 
+**A total and its parts (RD-4).** `show_parts` in the same file shows a total beside the parts it is made of. When a
+part is suppressed and the suppressed parts together count fewer than 11, the smallest part still shown is hidden too
+("shown, it would let a suppressed count be worked out from the total"), and so on; when nothing is left to hide, the
+total goes. So the total less the shown parts never leaves one small count. A true zero part stays shown. Held by tests
+for cohorts of 0, 1 and 10 and by a differencing attempt over every mix of three parts from a set of sizes; seen failing
+with the second suppression turned off. No route uses it yet, since no measure is broken down.
+
 Rules differ by place and by use (a small-number rule in one country's official statistics is not another's), so these
 values are a placeholder to be set per deployment once reviewed (OQ-AR1).
 
