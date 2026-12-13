@@ -27,6 +27,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Clinical risk:** none.
 - **Not done / not verified:** the amd64 build, the conformance report, publishing by digest, tagging and the release; `skopeo` is not installed here.
 
+## 2026-12-13 - Ideas from the PAS not taken (PA-17)
+
+- **Added:** a paragraph in `spec/02-scope.md` recording what is not planned here, with the reason for each: group consultations, red/amber/green tolerances, Welsh referral-to-treatment rules, and feeds to the Welsh national patient app and its PROMs service. PROMs as a patient-app feature stay a separate question (plan.md §39).
+- **Not done / not verified:** the reasons rest on plan.md §18's reading of the PAS documents; the PAS was not re-read. OQ-PA1 is still the maintainer's.
+
 ## 2026-12-13 - Status note on the emergency care system repository (EC-1)
 
 - **Added:** a paragraph in `spec/17-references.md`, linked from plan.md §19. The repository is synthetic, model-written and US-flavoured (ESI, US billing), with 22 features, 171 scenarios and an MIT licence. It is a source of scenario ideas only, and none of its numbers, rules or wording is used.

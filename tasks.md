@@ -1174,7 +1174,7 @@ what a clinician or a carer sees.
 - [ ] **PA-16 (S) — PIFU outcome.** **Clinical.** A clinician records patient-initiated follow-up at the end of a
   clinic encounter, which opens the episode in the PAS (an urgent pathway needs a named override there).
   **Acceptance:** the outcome is recorded with its reason, and a request after expiry is shown as expired.
-- [ ] **PA-17 (S) — Ideas not taken, recorded.** **Not clinical.** A short `spec/` note listing group consultations,
+- [x] **PA-17 (S) — Ideas not taken, recorded.** **Not clinical.** A short `spec/` note listing group consultations, **Done 2026-12-13:** in [`spec/02-scope.md`](spec/02-scope.md), "Ideas from the PAS not taken", with the reason for each.
   RAG tolerances, Welsh RTT rules and Welsh national patient app and PROMs feeds as not planned here, with the reason for each.
   **Acceptance:** the note is merged and the links check passes.
 

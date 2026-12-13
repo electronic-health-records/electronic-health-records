@@ -47,7 +47,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | TR | 3 | 10 |
 | PN | 3 | 8 |
 | EM | 0 | 16 |
-| PA | 1 | 16 |
+| PA | 2 | 15 |
 | EC | 1 | 12 |
 | OS | 4 | 10 |
 | OF | 3 | 4 |
@@ -101,6 +101,6 @@ no network, database or compilation; counts are source lines, not test runs):
 | OM | 1 | 15 |
 | AR | 1 | 1 |
 | NA | 16 | 6 |
-| **Total** | **254** | **575** |
+| **Total** | **255** | **574** |
 
 <!-- generated:end -->

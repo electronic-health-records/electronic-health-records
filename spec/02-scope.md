@@ -53,6 +53,17 @@ scheduler behind a **scheduling port** that the PAS can implement.
 
 Until the maintainer confirms, nothing here is built, and the CA items keep their text with a note.
 
+**Ideas from the PAS not taken (PA-17, 2026-12-13; recorded so the question is not asked again).** From the
+Patient Administration System's documents (plan.md §18), these are not planned here: (1) **group consultations** (slot
+capacity for many patients in one appointment), because scheduling belongs to the PAS and this record keeps no scheduler
+unless OQ-PA1 chooses one; (2) **red, amber and green tolerances** on operational figures, because a colour without an
+owner, a threshold and a balancing measure misleads, and the metric registry (AN-4) requires all three before any
+threshold is drawn; (3) **Welsh referral-to-treatment rules**, because they are one nation's administrative rules owned by
+its PAS, and a deployer elsewhere would have to undo them; (4) **feeds to the Welsh national patient app and its patient-
+reported outcome (PROMs) service**, because they are one nation's integrations owned by the PAS. PROMs as a patient-app
+feature are a separate question, waiting on a review of the third-party processor (plan.md §39). Any of these can come
+back if a deployer needs it, through a pack or a port, not in the core.
+
 **Considered and not adopted (PR-8, 2026-11-04; recorded so the question is not asked again).** (1) A weekly scheduled
 mutation-testing run: mutation testing stays a by-hand acceptance line (`matcher/tests/fields.rs` records the killed mutants), because a run over the whole
 workspace is slow and its survivors need a person to judge; revisit if a faster tool or a clinical reason appears. (2) Appointment and bed management beyond the minimal
