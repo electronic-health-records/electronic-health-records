@@ -560,7 +560,8 @@ an exception is theirs to approve and is recorded here. Branch `audit/gpt-6.2-as
   11 partial, 3 not met. **Third slice 2026-12-13:** Test Results Reporting, 17 practices: 0 met, 7 partial, 10 not met
   (no results screen). **Fourth slice 2026-12-13:** Contingency Planning, 13 practices: 0 met, 6 partial, 7 not met.
   **Fifth slice:** System Management, 13 practices: 0 met, 9 partial, 4 not met.
-  **Open:** CPOE, Clinician Communication, Organizational Responsibilities.
+  **Sixth slice:** Clinician Communication, 6 practices: 0 met, 4 partial, 2 not met.
+  **Open:** CPOE, Organizational Responsibilities.
 - [ ] **AS-4 (L) — Usability programme.**
   - a documented UCD process (NISTIR 7741 / ISO 9241-210)
   - formative testing from M2

@@ -3,7 +3,7 @@
 **Read 2026-12-13** from the US Assistant Secretary for Technology Policy (ONC) page *SAFER Guides*
 (healthit.gov/topic/safety/safer-guides). It links eight 2025 guides as PDFs. This page maps the **High Priority Practices** guide
 (`SAFER-Guide-4.-High-Priorities-Final.pdf`, dated August 2024 inside, 35 pages, SHA-256 `452a6d83…a316`): 16 practices chosen
-from the other seven guides' 88. Patient Identification, Test Results Reporting, Contingency Planning and System Management follow. The other three guides are **not mapped yet** (AS-3 stays open).
+from the other seven guides' 88. Patient Identification, Test Results Reporting, Contingency Planning, System Management and Clinician Communication follow. The other two guides are **not mapped yet** (AS-3 stays open).
 
 **How to read it.** The guides assess an organization running an EHR, not a code base. "Met", "partial" and "not met" here
 say what **this software** gives a deployer towards the practice, with the evidence. Most practices also need the
@@ -130,6 +130,21 @@ closest to what a software project controls.
 | 3.2 | Hardware, software and changes are watched closely after updates for function and data integrity | Partial | Alerts with tests, a daily audit-chain check, and a bad-release procedure ([bad release](../../operations/release/bad-release.md)) |
 
 **Tally:** 0 met, 9 partial, 4 not met (1.1 is the deployer's own).
+
+## Clinician Communication guide
+
+`SAFER-Guide-1.-Clinical-Communication-Final.pdf` (20 pages, SHA-256 `353092f2…4ab38`, read 2026-12-13): 6 practices.
+
+| # | Practice (shortened from the guide) | This project | Evidence, or what is missing |
+| --- | --- | --- | --- |
+| 1.1 | Secure messaging transmits high-risk information accurately and reliably | Partial | As High Priority 1.4 above |
+| 1.2 | Closed-loop referral communication between referrer and specialist, both ways | Partial | A referral is sent, acknowledged or declined, and what came back waits on the sender's worklist (`src/controllers/referrals.rs`, `referral_worklist.rs`); messages that match no referral wait in a queue for a person (`referral_queue.rs`). First slice; no clinician has used it |
+| 1.3 | The EHR gathers and sends what is needed for safe transitions of care | Not met | No discharge or transfer summary (EM, M7) |
+| 1.4 | The patient portal shows notes, results and secure messages, clearly enough for patients | Partial | A patient's own record page shows their allergies, adjustments, amendment requests and who has looked at their record (`routes/my-record`). No notes, results or messages |
+| 2.1 | The inbox is set up to reduce clinician burden | Not met | As High Priority 2.2 above |
+| 3.1 | Communication patterns (messages, referrals, portal notifications) can be monitored | Partial | As High Priority 3.3 above |
+
+**Tally:** 0 met, 4 partial, 2 not met.
 
 **Not verified:** each row was written from the guide's checklist wording and this repository's files, not from the guide's
 implementation advice for each practice, which is longer. No clinician or Clinical Safety Officer reviewed the marks.

@@ -27,6 +27,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Clinical risk:** none.
 - **Not done / not verified:** the amd64 build, the conformance report, publishing by digest, tagging and the release; `skopeo` is not installed here.
 
+## 2026-12-13 - SAFER Guides: Clinician Communication mapped (AS-3, sixth slice)
+
+- **Added:** a Clinician Communication section in `spec/clinical-safety/safer-guides.md` covering 6 practices: 0 met, 4 partial, 2 not met (transitions of care, inbox).
+- **Not done / not verified:** two guides remain (CPOE, Organizational Responsibilities). No clinician reviewed the marks.
+
 ## 2026-12-13 - SAFER Guides: System Management mapped (AS-3, fifth slice)
 
 - **Added:** a System Management section in `spec/clinical-safety/safer-guides.md` covering 13 practices: 0 met, 9 partial, 4 not met. The software's gaps: no visible sign of which environment a screen belongs to, no device integration, and no clinically written test scenarios.
