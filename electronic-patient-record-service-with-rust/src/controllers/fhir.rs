@@ -573,19 +573,9 @@ fn match_parameters(raw: &serde_json::Value) -> Result<(String, bool, usize), St
     ))
 }
 
-/// FHIR's match grade for a matcher decision: `certain` only where the matcher would allow an automatic link
-/// (which this service never makes), `possible` where a person must decide.
-fn match_grade(decision: electronic_patient_record_matcher::Decision) -> &'static str {
-    match decision {
-        electronic_patient_record_matcher::Decision::AutoLink => "certain",
-        electronic_patient_record_matcher::Decision::Review => "possible",
-        electronic_patient_record_matcher::Decision::NonMatch => "certainly-not",
-    }
-}
-
 /// Whether the matcher would allow this candidate an automatic link: FHIR's `certain` grade (`onlyCertainMatches`).
 fn certain(c: &patients::Candidate) -> bool {
-    match_grade(c.result.decision) == "certain"
+    crate::interop::fhir_patient::match_grade(c.result.decision) == "certain"
 }
 
 /// The `$match` answer: a searchset `Bundle` in score order, each entry with `search.score` and the
@@ -601,14 +591,7 @@ fn match_bundle(
             crate::json::set(
                 entry,
                 "search",
-                serde_json::json!({
-                    "extension": [{
-                        "url": "http://hl7.org/fhir/StructureDefinition/match-grade",
-                        "valueCode": match_grade(c.result.decision),
-                    }],
-                    "mode": "match",
-                    "score": c.result.score,
-                }),
+                crate::interop::fhir_patient::match_search(&c.result),
             );
         }
     }
@@ -2183,6 +2166,7 @@ mod tests {
             patient["operation"],
             serde_json::json!([{ "name": "match", "definition": "http://hl7.org/fhir/OperationDefinition/Patient-match" }])
         );
+        use crate::interop::fhir_patient::match_grade;
         use electronic_patient_record_matcher::Decision;
         assert_eq!(match_grade(Decision::AutoLink), "certain");
         assert_eq!(match_grade(Decision::Review), "possible");

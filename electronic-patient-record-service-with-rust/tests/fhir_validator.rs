@@ -273,8 +273,27 @@ fn resources() -> Vec<(&'static str, Value)> {
         "link": [{ "relation": "next", "url": "/fhir/R4/Patient?family=Smith&limit=20&cursor=AQAAAAAAAAAU" }],
         "entry": [{ "fullUrl": format!("urn:uuid:{PATIENT}"), "resource": p.clone(), "search": { "mode": "match" } }],
     });
+    // A `$match` answer (ID-6): the search element the route sends, for both grades.
+    let scored = |decision, score| electronic_patient_record_matcher::MatchResult {
+        decision,
+        score,
+        ..electronic_patient_record_matcher::MatchingEngine::default()
+            .compare(&patient().patient, &patient().patient)
+    };
+    let matched = json!({
+        "resourceType": "Bundle",
+        "type": "searchset",
+        "total": 2,
+        "entry": [
+            { "fullUrl": format!("urn:uuid:{PATIENT}"), "resource": p.clone(),
+              "search": fhir_patient::match_search(&scored(electronic_patient_record_matcher::Decision::AutoLink, 0.97)) },
+            { "fullUrl": "urn:uuid:22222222-2222-4222-8222-222222222222", "resource": p.clone(),
+              "search": fhir_patient::match_search(&scored(electronic_patient_record_matcher::Decision::Review, 0.8)) },
+        ],
+    });
     vec![
         ("patient", p),
+        ("patient-match", matched),
         ("patient-drill", drill),
         ("allergy-active", active),
         ("allergy-inactive", inactive),

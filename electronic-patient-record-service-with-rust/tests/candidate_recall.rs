@@ -312,7 +312,7 @@ fn the_matcher_would_link_no_pair_of_two_people() {
 
 /// And if one were: no code of the service acts on `AutoLink`. Only a merge, which a person asks for
 /// with a reason, reads it, and only to record what the matcher said; and FHIR `Patient/$match` (ID-6,
-/// `fhir.rs`) reads it only to label a candidate's match grade `certain` and to answer `onlyCertainMatches`,
+/// `interop/fhir_patient.rs`) reads it only to label a candidate's match grade `certain` and to answer `onlyCertainMatches`,
 /// linking nothing (held by `http_patient_match`).
 #[test]
 fn nothing_in_the_service_links_two_records_by_itself() {
@@ -343,7 +343,7 @@ fn nothing_in_the_service_links_two_records_by_itself() {
     assert_eq!(
         named,
         [
-            "AutoLink in fhir.rs",
+            "AutoLink in fhir_patient.rs",
             "AutoLink in links.rs",
             "merge called in links.rs"
         ],

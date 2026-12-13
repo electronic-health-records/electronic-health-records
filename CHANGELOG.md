@@ -27,6 +27,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Clinical risk:** none.
 - **Not done / not verified:** the amd64 build, the conformance report, publishing by digest, tagging and the release; `skopeo` is not installed here.
 
+## 2026-12-13 - The $match answer passes the HL7 FHIR validator
+
+- **Changed:** the `$match` entry's `search` element (score and `match-grade` extension) is now built by `interop::fhir_patient::match_search`, which the route and the validator test both use. A `patient-match` Bundle with a `certain` and a `possible` entry was added to the validator's set. The `AutoLink` census now names `interop/fhir_patient.rs` instead of `fhir.rs`, for the same reason as before.
+- **Verified:** the `fhir-validator` gate passes. A grade of `maybe` made it fail on FHIR's required match-grade value set.
+- **Not done / not verified:** the whole `$match` response from a running service was not validated, only the bundle built from the same parts. There is still no `$match` on `/fhir/R5`.
+
 ## 2026-12-13 - FHIR Patient/$match (ID-6)
 
 - **Added:** `POST /fhir/R4/Patient/$match`. It takes a `Parameters` with a `Patient`, `onlyCertainMatches` and `count` (at most 20), runs the registration duplicate check's candidate search and the matcher, and answers a searchset Bundle, strongest first. Each entry has `search.score` and the `match-grade` extension: `certain` only where the matcher would allow an automatic link, otherwise `possible`. It links nothing. It is gated as a search of patient identity and leaves out a patient whose refusal of disclosure hides them. One audit row names the ids answered, never the demographics supplied; if that row cannot be written, nothing is answered. The CapabilityStatement now lists operations from the mounted routes, and its census counts them.

@@ -330,6 +330,30 @@ pub fn from_fhir_json(text: &str) -> Result<FromFhir, Unreadable> {
     })
 }
 
+/// FHIR's match grade for a matcher decision (`Patient/$match`, ID-6): `certain` only where the matcher would allow
+/// an automatic link (which this service never makes), `possible` where a person must decide.
+#[must_use]
+pub fn match_grade(decision: electronic_patient_record_matcher::Decision) -> &'static str {
+    match decision {
+        electronic_patient_record_matcher::Decision::AutoLink => "certain",
+        electronic_patient_record_matcher::Decision::Review => "possible",
+        electronic_patient_record_matcher::Decision::NonMatch => "certainly-not",
+    }
+}
+
+/// A `$match` entry's `Bundle.entry.search`: mode `match`, the matcher's score and the `match-grade` extension.
+#[must_use]
+pub fn match_search(result: &electronic_patient_record_matcher::MatchResult) -> serde_json::Value {
+    serde_json::json!({
+        "extension": [{
+            "url": "http://hl7.org/fhir/StructureDefinition/match-grade",
+            "valueCode": match_grade(result.decision),
+        }],
+        "mode": "match",
+        "score": result.score,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
