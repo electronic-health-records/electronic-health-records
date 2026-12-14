@@ -789,6 +789,15 @@ export const CY: Strings = {
     inactive: "Nid yw'n berthnasol mwyach",
     "entered-in-error": "Wedi'i gofnodi trwy gamgymeriad",
   },
+  allergyLate:
+    "Cofnodwyd ar ôl iddo ddigwydd (er enghraifft, o bapur ar ôl i'r system fod i lawr)",
+  allergyLateWhen: "Pryd y digwyddodd",
+  allergyLateSource: "Pam mae'n cael ei gofnodi'n hwyr",
+  lateSources: {
+    downtime: "Ysgrifennwyd ar bapur tra oedd y system i lawr",
+    retrospective: "Cofnodwyd yn ddiweddarach am reswm arall",
+  },
+  allergyLateShown: "Digwyddodd {when}; cofnodwyd yn ddiweddarach: {source}",
   allergyWhy: "Pam? (dewisol)",
   allergyNoneKnown: "Cofnodi: dim alergeddau hysbys",
   allergyWithdrawNone: "Tynnu'r datganiad dim alergeddau hysbys yn ôl",

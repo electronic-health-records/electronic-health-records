@@ -743,6 +743,15 @@ export const STRINGS = {
     inactive: "No longer applies",
     "entered-in-error": "Entered in error",
   },
+  allergyLate:
+    "Recorded after it happened (for example, from paper after a downtime)",
+  allergyLateWhen: "When it happened",
+  allergyLateSource: "Why it is recorded late",
+  lateSources: {
+    downtime: "Written on paper during a downtime",
+    retrospective: "Recorded later for another reason",
+  },
+  allergyLateShown: "Happened {when}; entered later: {source}",
   allergyWhy: "Why? (optional)",
   allergyNoneKnown: "Record: no known allergies",
   allergyWithdrawNone: "Withdraw the no-known-allergies statement",

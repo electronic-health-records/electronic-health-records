@@ -778,6 +778,15 @@ export const ES: Strings = {
     inactive: "Ya no se aplica",
     "entered-in-error": "Introducida por error",
   },
+  allergyLate:
+    "Registrado después de ocurrir (por ejemplo, desde papel tras una caída del sistema)",
+  allergyLateWhen: "Cuándo ocurrió",
+  allergyLateSource: "Por qué se registra tarde",
+  lateSources: {
+    downtime: "Escrito en papel durante una caída del sistema",
+    retrospective: "Registrado más tarde por otro motivo",
+  },
+  allergyLateShown: "Ocurrió {when}; introducido después: {source}",
   allergyWhy: "¿Por qué? (opcional)",
   allergyNoneKnown: "Registrar: sin alergias conocidas",
   allergyWithdrawNone: "Retirar la declaración de sin alergias conocidas",

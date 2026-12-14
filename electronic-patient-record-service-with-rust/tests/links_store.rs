@@ -57,6 +57,7 @@ fn allergy(substance: &str) -> AllergyRecord {
         reaction: None,
         onset: None,
         status: Status::Active,
+        late_entry: None,
     }
 }
 

@@ -3,7 +3,7 @@
 // The line must never read as "none" unless a clinician said so: every state where the system does
 // not KNOW says so in words ("not recorded", "not shown to your role", "could not be loaded"), and
 // each of them adds that this does not mean there are none.
-import { siteWhenText } from "./access-log.js";
+import { readerZone, siteWhenText } from "./access-log.js";
 import { call } from "./api.js";
 import { TEXT } from "./i18n.js";
 import type { Notice } from "./vitals.js";
@@ -11,6 +11,36 @@ import type { Notice } from "./vitals.js";
 export type Criticality = "low" | "high" | "unable-to-assess";
 export type AllergyStatus = "active" | "inactive" | "entered-in-error";
 export type Category = "food" | "medication" | "environment" | "biologic";
+
+/** Why an entry is recorded after the care happened (CA-9). */
+export type LateSource = "downtime" | "retrospective";
+
+/** When it happened, for an entry written later; `recorded_at` stays the time of writing (CA-9). */
+export interface LateEntry {
+  occurred_at: string;
+  source: LateSource;
+}
+
+/**
+ * A late entry from the form: the `datetime-local` value is read on this device's clock and sent as UTC. `null` when
+ * the value is not a time; the caller says so rather than sending nothing.
+ */
+export function lateEntryFromForm(
+  local: string,
+  source: LateSource,
+): LateEntry | null {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(local)) return null;
+  const at = new Date(local);
+  if (Number.isNaN(at.getTime())) return null;
+  return { occurred_at: at.toISOString(), source };
+}
+
+/** "Happened 2026-12-13 22:15 CET (21:15 UTC); entered later: Written on paper during a downtime". */
+export function lateEntryText(late: LateEntry, zone = readerZone()): string {
+  return TEXT.allergyLateShown
+    .replace("{when}", siteWhenText(late.occurred_at, zone))
+    .replace("{source}", TEXT.lateSources[late.source]);
+}
 
 export interface AllergyRecord {
   substance: string;
@@ -20,6 +50,7 @@ export interface AllergyRecord {
   reaction?: string | null;
   onset?: string | null;
   status: AllergyStatus;
+  late_entry?: LateEntry | null;
 }
 
 export interface StoredAllergy {

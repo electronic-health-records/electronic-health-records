@@ -242,7 +242,16 @@ fn allergy_schemas() -> Value {
                 "criticality": {"enum": ["low", "high", "unable-to-assess"]},
                 "reaction": {"type": "string", "maxLength": 500},
                 "onset": {"type": "string", "description": "YYYY, YYYY-MM or YYYY-MM-DD."},
-                "status": {"enum": ["active", "inactive", "entered-in-error"]}
+                "status": {"enum": ["active", "inactive", "entered-in-error"]},
+                "late_entry": {"$ref": "#/components/schemas/LateEntry"}
+            }
+        },
+        "LateEntry": {
+            "type": "object", "required": ["occurred_at", "source"], "additionalProperties": false,
+            "description": "For an entry written after the care happened (CA-9). recorded_at stays the time of writing.",
+            "properties": {
+                "occurred_at": {"type": "string", "format": "date-time", "description": "When it happened: RFC 3339 with an offset, from 1900, not after the time of writing (5 minutes of skew allowed). Answered in UTC."},
+                "source": {"enum": ["downtime", "retrospective"], "description": "downtime: written on paper during a downtime; retrospective: recorded later for another reason."}
             }
         },
         "StoredAllergy": {
@@ -4217,9 +4226,22 @@ mod tests {
             reaction: Some("r".into()),
             onset: Some("2000".into()),
             status: Status::EnteredInError,
+            late_entry: Some(crate::late_entry::LateEntry {
+                occurred_at: "2026-12-13T09:30:00.000000Z".into(),
+                source: crate::late_entry::LateSource::Downtime,
+            }),
         };
         let value = serde_json::to_value(&record).unwrap();
         assert_eq!(keys(&value), properties("AllergyRecord"));
+        assert_eq!(
+            keys(&value["late_entry"]),
+            schema["LateEntry"]["properties"]
+                .as_object()
+                .unwrap()
+                .keys()
+                .cloned()
+                .collect()
+        );
         assert_eq!(
             keys(&value["coding"]),
             schema["AllergyRecord"]["properties"]["coding"]["properties"]
@@ -4276,6 +4298,7 @@ mod tests {
             reaction: None,
             onset: None,
             status: Status::Active,
+            late_entry: None,
         })
         .unwrap();
         for key in schema["AllergyRecord"]["required"].as_array().unwrap() {
@@ -4596,6 +4619,7 @@ mod tests {
                     reaction: None,
                     onset: None,
                     status: Status::Active,
+                    late_entry: None,
                 },
             },
             changed_since: false,

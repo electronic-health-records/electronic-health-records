@@ -774,6 +774,15 @@ export const PT: Strings = {
     inactive: "Já não se aplica",
     "entered-in-error": "Lançada por engano",
   },
+  allergyLate:
+    "Registado depois de acontecer (por exemplo, a partir de papel após uma falha do sistema)",
+  allergyLateWhen: "Quando aconteceu",
+  allergyLateSource: "Porque é registado mais tarde",
+  lateSources: {
+    downtime: "Escrito em papel durante uma falha do sistema",
+    retrospective: "Registado mais tarde por outro motivo",
+  },
+  allergyLateShown: "Aconteceu {when}; introduzido depois: {source}",
   allergyWhy: "Por quê? (opcional)",
   allergyNoneKnown: "Registrar: sem alergias conhecidas",
   allergyWithdrawNone: "Retirar a declaração de sem alergias conhecidas",

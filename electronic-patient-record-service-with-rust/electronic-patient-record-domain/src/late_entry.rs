@@ -1,0 +1,142 @@
+//! Late entry (CA-9): care or a finding recorded after it happened.
+//!
+//! The record keeps `recorded_at`, when an entry was written, and never changes it. After a downtime, or when an
+//! emergency left no time to write, the care happened earlier. A late entry says **when it happened** and **why it is
+//! late**, beside `recorded_at`, so neither time stands in for the other and a reader can tell an entry made on the
+//! day from one copied from paper (`operations/downtime/README.md`, hazard H-102).
+//!
+//! Rules: `occurred_at` is an RFC 3339 instant with an offset, from 1900, and not after the time of writing (a few
+//! minutes of clock skew allowed, as for an observation's `effective_at`). It is stored in UTC. `source` is one of
+//! two words; there is no free-text source, so a reader never has to interpret one.
+
+use crate::clock;
+use jiff::Timestamp;
+use serde::{Deserialize, Serialize};
+
+/// How far ahead of the time of writing an `occurred_at` may be, for clock skew between devices.
+pub const FUTURE_SKEW_MINUTES: i64 = 5;
+
+/// Why an entry is recorded after the care happened.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum LateSource {
+    /// Written on paper during a downtime, and entered once the record was back.
+    Downtime,
+    /// Recorded later for another reason, such as an emergency that left no time to write.
+    Retrospective,
+}
+
+impl LateSource {
+    /// The wire word.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Downtime => "downtime",
+            Self::Retrospective => "retrospective",
+        }
+    }
+}
+
+/// When the care happened, for an entry written later.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LateEntry {
+    /// When it happened: RFC 3339 with an offset; stored in UTC.
+    pub occurred_at: String,
+    /// Why it is recorded late.
+    pub source: LateSource,
+}
+
+/// The entry with `occurred_at` in UTC, or the sentence that says what is wrong with it. `now` is the time of
+/// writing.
+///
+/// # Errors
+///
+/// A sentence naming `occurred_at` when it is not an RFC 3339 instant, is before 1900, or is more than
+/// [`FUTURE_SKEW_MINUTES`] after `now`.
+pub fn normalize(entry: &LateEntry, now: Timestamp) -> Result<LateEntry, String> {
+    let at = clock::parse_rfc3339(&entry.occurred_at).ok_or_else(|| {
+        "late_entry.occurred_at must be an RFC 3339 time with an offset, such as 2026-12-13T09:30:00Z".to_string()
+    })?;
+    if clock::utc_date(at).year() < 1900 {
+        return Err("late_entry.occurred_at is before 1900".into());
+    }
+    if now
+        .checked_add(jiff::SignedDuration::from_mins(FUTURE_SKEW_MINUTES))
+        .is_ok_and(|limit| at > limit)
+    {
+        return Err(format!(
+            "late_entry.occurred_at is after the time of writing (by more than {FUTURE_SKEW_MINUTES} minutes): \
+             a late entry records something that already happened"
+        ));
+    }
+    Ok(LateEntry {
+        occurred_at: clock::rfc3339_micros(at),
+        source: entry.source,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn now() -> Timestamp {
+        "2026-12-14T10:00:00Z".parse().unwrap()
+    }
+
+    fn entry(at: &str) -> LateEntry {
+        LateEntry {
+            occurred_at: at.into(),
+            source: LateSource::Downtime,
+        }
+    }
+
+    #[test]
+    fn an_earlier_time_is_kept_in_utc() {
+        let got = normalize(&entry("2026-12-13T22:15:00+01:00"), now()).unwrap();
+        assert_eq!(got.occurred_at, "2026-12-13T21:15:00.000000Z");
+        assert_eq!(got.source, LateSource::Downtime);
+    }
+
+    #[test]
+    fn a_time_after_writing_is_refused_beyond_the_skew() {
+        assert!(normalize(&entry("2026-12-14T10:04:00Z"), now()).is_ok());
+        let e = normalize(&entry("2026-12-14T10:06:00Z"), now()).unwrap_err();
+        assert!(e.contains("after the time of writing"), "{e}");
+    }
+
+    #[test]
+    fn a_time_with_no_offset_a_date_alone_or_before_1900_is_refused() {
+        for bad in [
+            "2026-12-13T09:30:00",
+            "2026-12-13",
+            "13/12/2026 09:30",
+            "",
+            "1899-12-31T23:00:00Z",
+        ] {
+            assert!(normalize(&entry(bad), now()).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn the_wire_shape_is_two_words_and_no_other_field() {
+        let e: LateEntry = serde_json::from_str(
+            r#"{"occurred_at":"2026-12-13T09:30:00Z","source":"retrospective"}"#,
+        )
+        .unwrap();
+        assert_eq!(e.source, LateSource::Retrospective);
+        assert_eq!(e.source.as_str(), "retrospective");
+        assert!(
+            serde_json::from_str::<LateEntry>(
+                r#"{"occurred_at":"2026-12-13T09:30:00Z","source":"memory"}"#
+            )
+            .is_err()
+        );
+        assert!(
+            serde_json::from_str::<LateEntry>(
+                r#"{"occurred_at":"2026-12-13T09:30:00Z","source":"downtime","note":"x"}"#
+            )
+            .is_err()
+        );
+    }
+}

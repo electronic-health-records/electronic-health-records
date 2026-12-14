@@ -438,6 +438,9 @@
               "unable-to-assess"
             ]
           },
+          "late_entry": {
+            "$ref": "#/components/schemas/LateEntry"
+          },
           "onset": {
             "description": "YYYY, YYYY-MM or YYYY-MM-DD.",
             "type": "string"
@@ -3715,6 +3718,29 @@
             "type": "object"
           }
         ]
+      },
+      "LateEntry": {
+        "additionalProperties": false,
+        "description": "For an entry written after the care happened (CA-9). recorded_at stays the time of writing.",
+        "properties": {
+          "occurred_at": {
+            "description": "When it happened: RFC 3339 with an offset, from 1900, not after the time of writing (5 minutes of skew allowed). Answered in UTC.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "source": {
+            "description": "downtime: written on paper during a downtime; retrospective: recorded later for another reason.",
+            "enum": [
+              "downtime",
+              "retrospective"
+            ]
+          }
+        },
+        "required": [
+          "occurred_at",
+          "source"
+        ],
+        "type": "object"
       },
       "LinkRequest": {
         "description": "Merge, or unmerge, another record with the one in the path (which survives). The reason is the provenance of the change and is required. A refusal is a 422 ErrorList that may also carry `refusal` (a stable code), `refusal_into` and `conflict_codes`.",

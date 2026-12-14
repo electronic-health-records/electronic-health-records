@@ -478,6 +478,7 @@ async fn the_allergies_as_at_a_time_keep_their_statement_and_banner() {
         reaction: None,
         onset: None,
         status: allergies::Status::Active,
+        late_entry: None,
     };
     let recorded = allergies::create(&db, &p, "nurse-1", None, &record)
         .await
@@ -539,6 +540,7 @@ async fn a_write_in_progress_at_the_time_is_included_though_nobody_could_see_it(
         reaction: None,
         onset: None,
         status: allergies::Status::Active,
+        late_entry: None,
     };
     allergies::create(&mut *tx, &p, "nurse-1", None, &record)
         .await

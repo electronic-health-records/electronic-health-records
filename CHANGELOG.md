@@ -11,6 +11,26 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+
+## 2026-12-14 - An allergy entered late says when it was found (CA-9, H-103)
+
+- **Added:** an allergy can carry `late_entry` `{occurred_at, source}`, for when it is written down after it was found, for example from paper after a downtime. `recorded_at` stays the time of writing, so the two times never stand in for each other.
+  - `occurred_at` is RFC 3339 with an offset, from 1900, and no more than 5 minutes after the time of writing. It is kept in UTC.
+  - `source` is `downtime` or `retrospective`. Anything else is 422, and nothing is written.
+  - The rule is in the domain crate (`late_entry.rs`), so other record types can use it.
+- **UI:** the allergy form has "Recorded after it happened", which asks when (on the device's clock, sent as UTC) and why. The list shows "Happened <time>; entered later: <why>". The new words are in 21 machine-written translations.
+- **API:** `openapi.json` has the new `LateEntry` schema. This is an addition, not a break.
+- **Clinical:** this changes what a clinician enters and sees for allergies. Hazard H-103 is added (controlled-unreviewed); H-102's controls and the downtime procedure's back-entry step are updated.
+- **Tested:**
+  - 4 domain tests.
+  - A database test: the time is kept in UTC beside `recorded_at`, and a time in the future or with no offset is refused with nothing written. With the check removed, it failed.
+  - The OpenAPI schema test, 3 unit tests, and a browser test that fills the form and sees the line.
+  - Locally: service fmt and clippy; the database tests for allergies, entries, links, HTTP entries and FHIR on a fresh database; UI lint, type checks, vitest and the allergy browser tests.
+- **Not done / not verified:**
+  - Only allergies. Refusals of treatment, adjustments, problems and the rest are task CA-9; observations already had `effective_at`.
+  - The late entry is not in FHIR: `recordedDate` is still the time of writing.
+  - A wrong but plausible past time cannot be caught. The browser reads the time on the device's clock and zone.
+  - No clinician has reviewed it.
 ## 2026-12-14 - Test fix: a suspicion test's patient can look like another test's
 
 - **Fixed:** `http_suspicions::a_suspicion_keeps_its_point_of_suspicion_and_follows_its_pathway` failed in CI run 49180038118 with 409 "possible duplicate". Another test's patient had the same birth date and a name with the same run of digits. The test now registers its patients with an override reason, as other HTTP tests already do. It passes on a fresh database.

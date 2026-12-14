@@ -775,6 +775,15 @@ export const ID: Strings = {
     inactive: "Tidak berlaku lagi",
     "entered-in-error": "Dimasukkan karena kesalahan",
   },
+  allergyLate:
+    "Dicatat setelah terjadi (misalnya, dari kertas setelah sistem mati)",
+  allergyLateWhen: "Kapan terjadinya",
+  allergyLateSource: "Mengapa dicatat terlambat",
+  lateSources: {
+    downtime: "Ditulis di kertas saat sistem mati",
+    retrospective: "Dicatat kemudian karena alasan lain",
+  },
+  allergyLateShown: "Terjadi {when}; dimasukkan kemudian: {source}",
   allergyWhy: "Mengapa? (opsional)",
   allergyNoneKnown: "Catat: tidak ada alergi yang diketahui",
   allergyWithdrawNone: "Tarik pernyataan tidak ada alergi yang diketahui",

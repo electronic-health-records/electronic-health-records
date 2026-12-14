@@ -107,6 +107,7 @@ fn allergy(status: Status) -> StoredAllergy {
             reaction: Some("Hives".into()),
             onset: Some("2019-04".into()),
             status,
+            late_entry: None,
         },
     }
 }

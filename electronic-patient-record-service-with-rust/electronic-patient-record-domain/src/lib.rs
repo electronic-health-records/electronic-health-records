@@ -32,6 +32,7 @@ pub mod hazard;
 pub mod ids;
 pub mod implant;
 pub mod labelling;
+pub mod late_entry;
 pub mod link_token;
 pub mod masking;
 pub mod metric_registry;

@@ -762,6 +762,15 @@ export const DA: Strings = {
     inactive: "Gælder ikke længere",
     "entered-in-error": "Indtastet ved en fejl",
   },
+  allergyLate:
+    "Registreret efter det skete (for eksempel fra papir efter nedetid)",
+  allergyLateWhen: "Hvornår det skete",
+  allergyLateSource: "Hvorfor det registreres sent",
+  lateSources: {
+    downtime: "Skrevet på papir under nedetid",
+    retrospective: "Registreret senere af en anden grund",
+  },
+  allergyLateShown: "Skete {when}; indtastet senere: {source}",
   allergyWhy: "Hvorfor? (valgfri)",
   allergyNoneKnown: "Registrér: ingen kendte allergier",
   allergyWithdrawNone: "Træk erklæringen om ingen kendte allergier tilbage",

@@ -1846,6 +1846,7 @@ mod tests {
                 reaction: None,
                 onset: None,
                 status: Status::Active,
+                late_entry: None,
             },
         };
         let summary = Summary::Active {

@@ -128,9 +128,35 @@ pub struct AllergyRecord {
     pub onset: Option<String>,
     /// Current or not.
     pub status: Status,
+    /// When this was found or told, for an entry written later (after a downtime, say): CA-9. Absent means it is
+    /// recorded as it happened, at `recorded_at`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub late_entry: Option<crate::late_entry::LateEntry>,
 }
 
-/// What is wrong with a record, in words; empty if nothing.
+/// The record as it is stored: checked at `now` (the time of writing), with a late entry's time in UTC.
+///
+/// # Errors
+///
+/// [`StoreError::BadQuery`] with every problem found.
+pub fn prepare(r: &AllergyRecord, now: jiff::Timestamp) -> Result<AllergyRecord, StoreError> {
+    let mut problems = validate(r);
+    let mut out = r.clone();
+    if let Some(late) = &r.late_entry {
+        match crate::late_entry::normalize(late, now) {
+            Ok(normal) => out.late_entry = Some(normal),
+            Err(problem) => problems.push(problem),
+        }
+    }
+    if problems.is_empty() {
+        Ok(out)
+    } else {
+        Err(StoreError::BadQuery(problems.join("; ")))
+    }
+}
+
+/// What is wrong with a record, in words; empty if nothing. A late entry's time is checked by [`prepare`], which
+/// knows the time of writing.
 #[must_use]
 pub fn validate(r: &AllergyRecord) -> Vec<String> {
     let mut problems = Vec::new();
@@ -338,10 +364,8 @@ pub async fn create(
 ) -> Result<StoredAllergy, StoreError> {
     let mut conn = db.into().acquire().await.map_err(db_err)?;
     let db = &mut *conn;
-    let problems = validate(record);
-    if !problems.is_empty() {
-        return Err(StoreError::BadQuery(problems.join("; ")));
-    }
+    let prepared = prepare(record, jiff::Timestamp::now())?;
+    let record = &prepared;
     if record.status == Status::EnteredInError {
         return Err(StoreError::BadQuery(
             "a new allergy cannot start as entered in error".into(),
@@ -439,10 +463,8 @@ pub async fn update(
 ) -> Result<StoredAllergy, StoreError> {
     let mut conn = db.into().acquire().await.map_err(db_err)?;
     let db = &mut *conn;
-    let problems = validate(record);
-    if !problems.is_empty() {
-        return Err(StoreError::BadQuery(problems.join("; ")));
-    }
+    let prepared = prepare(record, jiff::Timestamp::now())?;
+    let record = &prepared;
     let now = current(&mut *db, patient_id, allergy_id).await?;
     if now.version != expected_version {
         return Err(StoreError::Conflict {
@@ -697,6 +719,7 @@ mod tests {
             reaction: None,
             onset: None,
             status,
+            late_entry: None,
         }
     }
 

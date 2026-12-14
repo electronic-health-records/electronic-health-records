@@ -10,8 +10,10 @@
     AllergyRecord,
     Category,
     Criticality,
+    LateSource,
     StoredAllergy,
   } from "./allergies.js";
+  import { lateEntryFromForm, lateEntryText } from "./allergies.js";
   import { TEXT } from "./i18n.js";
   import { noticeText } from "./vitals.js";
 
@@ -33,6 +35,10 @@
   let reaction = $state("");
   let onset = $state("");
   let why = $state("");
+  // CA-9: an allergy written down after it was found (from paper after a downtime, say) says when it was found.
+  let late = $state(false);
+  let lateWhen = $state("");
+  let lateSource = $state<LateSource>("downtime");
   let message = $state<string | null>(null);
   // One key per allergy; a new one after each success (OF-1).
   let idempotencyKey = newIdempotencyKey();
@@ -69,6 +75,11 @@
 
   async function addNow() {
     message = null;
+    const lateEntry = late ? lateEntryFromForm(lateWhen, lateSource) : null;
+    if (late && !lateEntry) {
+      message = TEXT.allergyLateWhen;
+      return;
+    }
     const allergy: AllergyRecord = {
       substance: substance.trim(),
       status: "active",
@@ -76,6 +87,7 @@
       ...(criticality ? { criticality } : {}),
       ...(reaction.trim() ? { reaction: reaction.trim() } : {}),
       ...(onset.trim() ? { onset: onset.trim() } : {}),
+      ...(lateEntry ? { late_entry: lateEntry } : {}),
     };
     const res = await call(
       "POST",
@@ -86,6 +98,9 @@
     );
     if (res.status === 201) {
       substance = category = criticality = reaction = onset = why = "";
+      late = false;
+      lateWhen = "";
+      lateSource = "downtime";
       idempotencyKey = newIdempotencyKey();
     }
     await done(res);
@@ -140,6 +155,11 @@
           · {TEXT.allergyStatusLabels[a.allergy.status]}
           {#if a.allergy.reaction}· {a.allergy.reaction}{/if}
           {#if a.allergy.onset}· {a.allergy.onset}{/if}
+          {#if a.allergy.late_entry}
+            <span data-testid="late-entry">
+              · {lateEntryText(a.allergy.late_entry)}
+            </span>
+          {/if}
           {#each data.amendment_notices?.[a.id] ?? [] as n, i (i)}
             <p role="note">{noticeText(n)}</p>
           {/each}
@@ -198,6 +218,25 @@
     />
     <label for="al-onset">{TEXT.allergyOnset}</label>
     <input id="al-onset" bind:value={onset} autocomplete="off" />
+    <label>
+      <input type="checkbox" bind:checked={late} />
+      {TEXT.allergyLate}
+    </label>
+    {#if late}
+      <label for="al-late-when">{TEXT.allergyLateWhen}</label>
+      <input
+        id="al-late-when"
+        type="datetime-local"
+        bind:value={lateWhen}
+        required
+      />
+      <label for="al-late-source">{TEXT.allergyLateSource}</label>
+      <select id="al-late-source" bind:value={lateSource}>
+        {#each Object.entries(TEXT.lateSources) as [k, v] (k)}
+          <option value={k}>{v}</option>
+        {/each}
+      </select>
+    {/if}
     <label for="al-why">{TEXT.allergyWhy}</label>
     <input id="al-why" bind:value={why} autocomplete="off" />
     <button disabled={busy.on} type="submit">{TEXT.allergyAdd}</button>

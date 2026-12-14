@@ -35,6 +35,7 @@ pub use electronic_patient_record_domain::consent;
 pub mod consents_store;
 pub mod crypto;
 pub mod cursor;
+pub use electronic_patient_record_domain::late_entry;
 pub use electronic_patient_record_domain::treatment_refusal;
 pub mod controllers;
 pub mod standards;

@@ -772,6 +772,15 @@ export const NL: Strings = {
     inactive: "Geldt niet meer",
     "entered-in-error": "Per vergissing ingevoerd",
   },
+  allergyLate:
+    "Vastgelegd nadat het gebeurde (bijvoorbeeld van papier na een storing)",
+  allergyLateWhen: "Wanneer het gebeurde",
+  allergyLateSource: "Waarom het later wordt vastgelegd",
+  lateSources: {
+    downtime: "Op papier geschreven tijdens een storing",
+    retrospective: "Later vastgelegd om een andere reden",
+  },
+  allergyLateShown: "Gebeurd {when}; later ingevoerd: {source}",
   allergyWhy: "Waarom? (optioneel)",
   allergyNoneKnown: "Vastleggen: geen bekende allergieën",
   allergyWithdrawNone: "Trek de verklaring 'geen bekende allergieën' in",

@@ -504,6 +504,12 @@ an exception is theirs to approve and is recorded here. Branch `audit/gpt-6.2-as
   **Acceptance:** the snapshot opens with the service stopped. Its age is shown on every page.
   **Note 2026-12-13:** hazard H-102 (open) and a draft downtime procedure (`operations/downtime/README.md`) now name this as
   the largest gap: without it staff have nothing from the record during an outage.
+- [ ] **CA-9 (M) — When it happened, for an entry written later.** **Allergies landed 2026-12-14:** an optional
+  `late_entry` `{occurred_at, source}` beside `recorded_at` (domain `late_entry.rs`, the allergy store, the OpenAPI
+  schema, the form and the list; hazard H-103). **Open:** refusals of treatment, adjustments, problems, relative history
+  and the other clinical records (observations already have `effective_at`); the late entry in FHIR; a census that
+  every clinical record type has it. **Clinical.** **Acceptance:** each clinical write takes a late entry, kept apart from
+  `recorded_at`, shown wherever the entry is shown, and refused when it is after the time of writing.
 
 ## Assurance (spans all milestones)
 

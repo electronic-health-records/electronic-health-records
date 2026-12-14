@@ -790,6 +790,15 @@ export const DE: Strings = {
     inactive: "Gilt nicht mehr",
     "entered-in-error": "Irrtümlich eingegeben",
   },
+  allergyLate:
+    "Nachträglich erfasst (zum Beispiel von Papier nach einem Systemausfall)",
+  allergyLateWhen: "Wann es geschah",
+  allergyLateSource: "Warum es später erfasst wird",
+  lateSources: {
+    downtime: "Während eines Systemausfalls auf Papier notiert",
+    retrospective: "Aus einem anderen Grund später erfasst",
+  },
+  allergyLateShown: "Geschehen {when}; später eingetragen: {source}",
   allergyWhy: "Warum? (optional)",
   allergyNoneKnown: "Erfassen: keine bekannten Allergien",
   allergyWithdrawNone: "Die Angabe „keine bekannten Allergien“ zurückziehen",

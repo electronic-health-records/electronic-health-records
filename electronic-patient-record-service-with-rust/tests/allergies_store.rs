@@ -49,6 +49,7 @@ fn rec(substance: &str, status: Status, criticality: Option<Criticality>) -> All
         reaction: Some("hives".into()),
         onset: Some("2019-04".into()),
         status,
+        late_entry: None,
     }
 }
 
@@ -299,6 +300,54 @@ async fn bad_records_unknown_patients_and_races_are_refused() {
         [x.is_ok(), y.is_ok()].iter().filter(|v| **v).count(),
         1,
         "{x:?} / {y:?}"
+    );
+}
+
+/// CA-9: an allergy written down after a downtime keeps when it was found, in UTC, beside the time it was typed, which
+/// stays the database's; a time after the writing, or one with no offset, is refused and nothing is written.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn a_late_entry_keeps_when_it_happened_beside_when_it_was_written() {
+    use electronic_patient_record::late_entry::{LateEntry, LateSource};
+    let db = db().await;
+    let p = patient(&db).await;
+    let late = |at: &str| AllergyRecord {
+        late_entry: Some(LateEntry {
+            occurred_at: at.into(),
+            source: LateSource::Downtime,
+        }),
+        ..rec("Latex", Status::Active, Some(Criticality::High))
+    };
+
+    let v1 = allergies::create(&db, &p, "nurse-1", None, &late("2026-12-13T22:15:00+01:00"))
+        .await
+        .unwrap();
+    let kept = v1
+        .allergy
+        .late_entry
+        .clone()
+        .expect("the late entry is kept");
+    assert_eq!(kept.occurred_at, "2026-12-13T21:15:00.000000Z");
+    assert_eq!(kept.source, LateSource::Downtime);
+    assert!(
+        v1.recorded_at.as_str() > kept.occurred_at.as_str(),
+        "recorded_at is the time of writing, not the time it happened"
+    );
+    let read = allergies::current(&db, &p, &v1.id).await.unwrap();
+    assert_eq!(read.allergy.late_entry, Some(kept));
+
+    let before = allergies::list(&db, &p).await.unwrap().len();
+    for bad in ["2999-01-01T00:00:00Z", "2026-12-13T09:30:00"] {
+        let refused = allergies::create(&db, &p, "nurse-1", None, &late(bad)).await;
+        assert!(
+            matches!(&refused, Err(StoreError::BadQuery(m)) if m.contains("late_entry.occurred_at")),
+            "{bad}: {refused:?}"
+        );
+    }
+    assert_eq!(
+        allergies::list(&db, &p).await.unwrap().len(),
+        before,
+        "nothing was written"
     );
 }
 

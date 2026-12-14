@@ -764,6 +764,15 @@ export const SV: Strings = {
     inactive: "Gäller inte längre",
     "entered-in-error": "Felaktigt angiven",
   },
+  allergyLate:
+    "Registrerat i efterhand (till exempel från papper efter ett avbrott)",
+  allergyLateWhen: "När det hände",
+  allergyLateSource: "Varför det registreras sent",
+  lateSources: {
+    downtime: "Skrivet på papper under ett avbrott",
+    retrospective: "Registrerat senare av annat skäl",
+  },
+  allergyLateShown: "Hände {when}; inmatat senare: {source}",
   allergyWhy: "Varför? (valfritt)",
   allergyNoneKnown: "Registrera: inga kända allergier",
   allergyWithdrawNone: "Dra tillbaka uppgiften om inga kända allergier",

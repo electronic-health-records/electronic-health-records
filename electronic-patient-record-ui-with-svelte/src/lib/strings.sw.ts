@@ -766,6 +766,15 @@ export const SW: Strings = {
     inactive: "Haihusiani tena",
     "entered-in-error": "Iliwekwa kimakosa",
   },
+  allergyLate:
+    "Imeandikwa baada ya kutokea (kwa mfano, kutoka karatasi baada ya mfumo kuzimika)",
+  allergyLateWhen: "Ilitokea lini",
+  allergyLateSource: "Kwa nini imeandikwa kwa kuchelewa",
+  lateSources: {
+    downtime: "Iliandikwa kwenye karatasi wakati mfumo ulizimika",
+    retrospective: "Iliandikwa baadaye kwa sababu nyingine",
+  },
+  allergyLateShown: "Ilitokea {when}; iliingizwa baadaye: {source}",
   allergyWhy: "Kwa nini? (si lazima)",
   allergyNoneKnown: "Rekodi: hakuna mzio unaojulikana",
   allergyWithdrawNone: "Ondoa taarifa ya kutokuwa na mzio unaojulikana",

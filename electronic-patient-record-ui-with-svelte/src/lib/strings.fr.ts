@@ -779,6 +779,15 @@ export const FR: Strings = {
     inactive: "Ne s'applique plus",
     "entered-in-error": "Saisie par erreur",
   },
+  allergyLate:
+    "Enregistré après les faits (par exemple, depuis le papier après une panne)",
+  allergyLateWhen: "Quand cela s'est produit",
+  allergyLateSource: "Pourquoi l'enregistrement est tardif",
+  lateSources: {
+    downtime: "Écrit sur papier pendant une panne",
+    retrospective: "Enregistré plus tard pour une autre raison",
+  },
+  allergyLateShown: "Survenu {when} ; saisi plus tard : {source}",
   allergyWhy: "Pourquoi ? (facultatif)",
   allergyNoneKnown: "Enregistrer : aucune allergie connue",
   allergyWithdrawNone: "Retirer la mention « aucune allergie connue »",

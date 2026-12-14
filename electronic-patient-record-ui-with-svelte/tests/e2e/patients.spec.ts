@@ -2051,6 +2051,66 @@ test("forced colours: the banner, a high-risk allergy, the warning and the theme
   }
 });
 
+// CA-9: an allergy copied from paper after a downtime says when it was found, and the list shows it beside the entry.
+test("an allergy entered after a downtime carries when it was found and why it is late", async ({
+  page,
+}) => {
+  let body: Json = null;
+  const stored = {
+    id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab",
+    patient_id: ANN.id,
+    version: 1,
+    author: "nurse",
+    recorded_at: "2026-12-14T08:00:00.000000Z",
+    allergy: {
+      substance: "Latex",
+      status: "active",
+      late_entry: {
+        occurred_at: "2026-12-13T21:15:00.000000Z",
+        source: "downtime",
+      },
+    },
+  };
+  let state: Record<string, unknown> = {
+    allergies: [],
+    statement: null,
+    summary: { state: "not-recorded" },
+  };
+  await page.route(`**/api/proxy/api/patients/${ANN.id}`, (route) =>
+    json(route, 200, ANN),
+  );
+  await page.route("**/api/proxy/api/patients/*/allergies**", (route) => {
+    const req = route.request();
+    if (req.method() === "GET") return json(route, 200, state);
+    body = req.postDataJSON();
+    state = {
+      allergies: [stored],
+      statement: null,
+      summary: { state: "active", items: [{ substance: "Latex" }] },
+    };
+    return json(route, 201, stored);
+  });
+  await page.goto(`/en-001/patients/${ANN.id}`);
+  await page.getByLabel("Substance").fill("Latex");
+  await expect(page.getByLabel("When it happened")).toHaveCount(0);
+  await page
+    .getByLabel(
+      "Recorded after it happened (for example, from paper after a downtime)",
+    )
+    .check();
+  await page.getByLabel("When it happened").fill("2026-12-13T22:15");
+  await axe(page);
+  await page.getByRole("button", { name: "Record allergy" }).click();
+  await expect(page.getByTestId("late-entry")).toContainText(
+    "entered later: Written on paper during a downtime",
+  );
+  const sent = (body as unknown as { allergy: { late_entry: Json } }).allergy
+    .late_entry as unknown as { occurred_at: string; source: string };
+  expect(sent.source).toBe("downtime");
+  // Sent as UTC: the browser's local 22:15 on the 13th, whatever its zone.
+  expect(sent.occurred_at).toMatch(/^2026-12-1[34]T\d{2}:15:00\.000Z$/);
+});
+
 test("a clinician records, ends and retracts an allergy and states none known; the banner follows", async ({
   page,
 }) => {
