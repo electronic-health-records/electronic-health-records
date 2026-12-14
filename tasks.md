@@ -78,12 +78,15 @@ matcher's `Cargo.lock`.
   **Acceptance:** `git ls-remote` on the Codeberg push URL shows the head of `main`.
 - [x] **HO-11 (S) — The iOS job was cancelled on `613d42f0f`.** Read why (a timeout or a runner), re-run it. **Done 2026-12-11, as far as it can be:** the cancelled job's log is gone (GitHub answers `BlobNotFound`), so why is not known. It was cancelled again in the nightly run of 2026-12-10 after exactly 15 minutes; it passed on push runs since (`dc142d5dc`, `e2de30461`, 1 to 3 minutes). The job now has `timeout-minutes: 20`, so a hang fails with a log. **Not done:** the cause.
   **Acceptance:** the iOS job green on `main`, or the cause recorded.
-- [ ] **HO-12 (S, clinical) — `http_entry_labels` fails locally at the as-at read.** Seen 2026-12-14, five runs on
+- [x] **HO-12 (S, clinical) — `http_entry_labels` fails locally at the as-at read.** Seen 2026-12-14, five runs on
   fresh databases, with and without the day's `rest_versions.rs` change (so not caused by it), the clocks in step to
   about 0.2 s: `problems/as-at?time=<before the label>` answers `completeness: whole` for the nurse where the test
   wants `partial` with one withheld (`tests/http_entry_labels.rs:162`). CI's database job passed the same day. Not
   looked into further. **Acceptance:** the cause found; if a labelled entry can show in an as-at read, a hazard row and
-  a fix.
+  a fix. **Done 2026-12-14: a test fault, not a privacy one.** The entry's `recorded_at` is the database's
+  `clock_timestamp()`; the test took its "before the label" time from its own clock, and the Podman VM's database
+  ran about 6 ms ahead, so that time fell before the entry existed and the as-at read had nothing to withhold. The test
+  now uses the entry's own `recorded_at`; three runs on fresh databases pass. No labelled entry was shown.
 - [ ] **AR-2 (M) — Aggregate reporting, next slice.** Once OQ-AR1 is answered: the threshold and rounding set per
   deployment, the measures a real statutory return needs, chosen periods; hide the navigation link from roles that
   cannot use the page. **Acceptance:** per spec/access-control/aggregate-reporting.md, with H-093 updated.

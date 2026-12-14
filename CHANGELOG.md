@@ -30,6 +30,18 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+
+## 2026-12-14 - The labels test reads "as at" the entry's own time (HO-12)
+
+- **Fixed (test only):** `tests/http_entry_labels.rs` failed every time locally and passed in CI. The cause:
+  - An entry's `recorded_at` comes from the database's clock (`clock_timestamp()`). The test took the time it reads "as at" from its own clock, right after creating the entry.
+  - The local database ran about 6 ms ahead (measured), so that time fell before the entry existed. The as-at read found nothing to withhold and said `whole`.
+  - The test now uses the entry's `recorded_at`, so it checks the same thing (a labelled entry is withheld from an as-at read) at a time the entry certainly exists.
+- **Tested:** three runs on fresh databases pass.
+- **Not done / not verified:**
+  - No product code changed. A labelled entry was never shown; the read had no entry.
+  - Other tests that read "as at" a time from their own clock: `audit_coverage.rs`, `http_entries.rs`, `openapi_responses.rs` were not changed.
+  - Not clinical: the masking rule is unchanged.
 ## 2026-12-14 - The read tag's digest length is a constant, not a division (H-105)
 
 - **Fixed:** CI's arithmetic lint gate (`service-clippy-arithmetic.sh`) refused `DIGEST_CHARS / 2` in `src/rest_versions.rs` (integer division), so the API job failed on the two H-105 commits. The byte count is now its own constant. Behaviour is unchanged.
