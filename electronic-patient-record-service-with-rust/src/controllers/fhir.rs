@@ -1480,6 +1480,8 @@ fn resource_notes(kind: &str) -> serde_json::Value {
             "versioning": "versioned",
             "updateCreate": false,
             "conditionalCreate": false,
+            // A read never answers 304: the tag is the version, and the answer says more (H-105).
+            "conditionalRead": "not-supported",
             "searchParam": [
                 { "name": "family", "type": "string" },
                 { "name": "birthdate", "type": "date", "documentation": "exact date only" },

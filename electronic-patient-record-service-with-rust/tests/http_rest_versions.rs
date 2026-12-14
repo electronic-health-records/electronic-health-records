@@ -166,3 +166,60 @@ async fn a_read_is_not_modified_only_while_its_whole_answer_is_the_same() {
     })
     .await;
 }
+
+/// The FHIR Patient read must carry the bare version as its tag (FHIR's rule), and its answer says more (`link`,
+/// `active` after a merge): so it never answers 304, whatever `If-None-Match` holds (H-105).
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn a_fhir_patient_read_is_never_not_modified() {
+    request_with::<App, _, _>(&settings(), |server, _ctx| async move {
+        let family = format!("rv{}", letters());
+        let mut ids = Vec::new();
+        for _ in 0..2 {
+            let made = server
+                .post("/api/patients")
+                .json(&json!({
+                    "patient": { "names": [{ "family": family, "given": ["Sam"] }], "birth_date": "1975-06-01",
+                                 "identifiers": [], "addresses": [], "telecom": [] },
+                    "override_reason": "test: two records of one person"
+                }))
+                .await;
+            assert_eq!(made.status_code(), StatusCode::CREATED, "{}", made.text());
+            ids.push(made.json::<Value>()["id"].as_str().unwrap().to_string());
+        }
+        let (target, source) = (&ids[0], &ids[1]);
+        for release in ["R4", "R5"] {
+            let path = format!("/fhir/{release}/Patient/{target}");
+            let first = server.get(&path).await;
+            assert_eq!(first.status_code(), StatusCode::OK, "{}", first.text());
+            let tag = first.headers()[header::ETAG].clone();
+            let again = server.get(&path).add_header(header::IF_NONE_MATCH, tag.clone()).await;
+            assert_eq!(again.status_code(), StatusCode::OK, "{release}: never a 304");
+        }
+        let tag = server.get(&format!("/fhir/R4/Patient/{target}")).await.headers()[header::ETAG].clone();
+        let merged = server
+            .post(&format!("/api/patients/{target}/merge"))
+            .json(&json!({ "source": source, "reason": "same person" }))
+            .await;
+        assert_eq!(merged.status_code(), StatusCode::CREATED, "{}", merged.text());
+        for release in ["R4", "R5"] {
+            let after = server
+                .get(&format!("/fhir/{release}/Patient/{target}"))
+                .add_header(header::IF_NONE_MATCH, tag.clone())
+                .await;
+            assert_eq!(after.status_code(), StatusCode::OK, "{release}: a stale tag must not hide the merge");
+            assert_eq!(after.headers()[header::ETAG], tag, "{release}: the version did not move");
+            assert!(after.text().contains("replaces"), "{release}: {}", after.text());
+        }
+        let cap = server.get("/fhir/R4/metadata").await.json::<Value>();
+        let patient = cap["rest"][0]["resource"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["type"] == "Patient")
+            .unwrap()
+            .clone();
+        assert_eq!(patient["conditionalRead"], "not-supported");
+    })
+    .await;
+}

@@ -145,6 +145,17 @@ fn tag(version: i64, answer: Option<&[u8]>) -> Option<HeaderValue> {
     HeaderValue::from_str(&text).ok()
 }
 
+/// FHIR reads are never answered 304: drops `If-None-Match` on `/fhir/` before axa's `not_modified` sees it. A FHIR
+/// Patient's tag must be its bare version (`meta.versionId`), and its answer says more than that version (`link` and
+/// `active` after a merge), so a held tag could hide a merge (H-105). FHIR lets a server ignore the header, and the
+/// CapabilityStatement says `conditionalRead: not-supported`. Layered outside axa's stack (`App::router`).
+pub async fn fhir_never_not_modified(mut request: Request, next: Next) -> Response {
+    if request.uri().path().starts_with("/fhir/") {
+        request.headers_mut().remove(header::IF_NONE_MATCH);
+    }
+    next.run(request).await
+}
+
 /// See the module.
 pub async fn mw(request: Request, next: Next) -> Response {
     let path = request.uri().path().to_string();

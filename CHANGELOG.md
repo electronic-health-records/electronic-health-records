@@ -28,6 +28,21 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+
+## 2026-12-14 - A FHIR read is never answered "not modified" (H-105)
+
+- **Fixed (clinical, predates today):** `GET /fhir/R4/Patient/{id}` (and R5) carries `ETag: W/"<version>"`, as FHIR requires. axa's standard stack answered 304 to an `If-None-Match` holding it. After a merge, the record's version is the same but the answer gains `link` (and the old record loses `active`), so a client holding the earlier answer was told nothing had changed. A new database test showed the 304, for R4.
+- **Changed:**
+  - A layer outside axa's stack drops `If-None-Match` on `/fhir/` (`rest_versions::fhir_never_not_modified`, in `App::router`). FHIR lets a server ignore the header.
+  - The CapabilityStatement says `conditionalRead: not-supported` for Patient.
+  - `spec/09-api-surface.md`, the service spec (which said the read answers 304) and H-105 say so.
+  - `tests/http_patients.rs` asserted the 304 as intended (axa 0.7). It now asserts 200 with the tag and a body, and says why.
+- **Tested:** the new test failed with 304 before the change and passes after. It covers: R4 and R5 reads answer 200 with their own tag held; after a merge, the old tag gets 200 with `replaces` and the same tag; the CapabilityStatement entry. The other two tests in that file pass.
+- **Not done / not verified:**
+  - Other FHIR resources carry no `ETag`, so they were not exposed. The layer covers all of `/fhir/` anyway.
+  - No FHIR client was tried.
+  - The CapabilityStatement change was not run through a FHIR validator.
+  - The full database suite on a fresh database: 317 passed, 1 failed (`http_entry_labels`, the older failure recorded as HO-12).
 ## 2026-12-14 - A patient read is "not modified" only when its whole answer is the same (PR-6, H-105)
 
 - **Fixed (clinical):** `GET /api/patients/{id}` carried `ETag: W/"<version>"` (since PR-6 earlier today). axa's standard stack answers 304 to any `If-None-Match` that holds the answer's tag. The read also says things the version does not cover: merge status and the photo. So a client holding an earlier answer was told "not modified" after a merge, and would not show that the record replaces, or was replaced by, another. A new database test showed the 304.

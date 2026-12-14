@@ -1474,8 +1474,8 @@ Ranked in plan.md §25. Each item was checked against this repository's code; a 
   other 28 are covered only by the document test). The OpenAPI operations describe the headers since 2026-12-14.
   **`If-None-Match`, 2026-12-14:** axa's standard stack already answered 304 to a held `ETag`, so the version-only
   tag on the patient read let a merge under one version be a 304 (H-105, a failing test showed it). The read's tag is
-  now `W/"<version>-<digest of the answer>"`; `If-Match` takes it. **Open:** the FHIR Patient read has the same
-  fault (its tag must stay the bare version): the next item.
+  now `W/"<version>-<digest of the answer>"`; `If-Match` takes it. The FHIR Patient read had the same fault; it is
+  never answered 304 now (same day).
 - [x] **PR-7 (S each) — Four governance documents.** *(Built 2026-11-04 as drafts, each saying what it has not checked.)* `governance/data-flow.md` (who sends what to whom, from the routes and the feed),
   `governance/mfa-plan.md` (what Keycloak enforces and what is left to the deployment), `governance/production-readiness.md` (a checklist
   that ticks only with evidence) and `governance/national-assumptions.md` (a pass over code and spec for rules that belong to one country,

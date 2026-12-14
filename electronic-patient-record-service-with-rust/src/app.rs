@@ -116,7 +116,12 @@ impl App {
             runtime,
             crate::runtime::scope_mw,
         ));
-        axa::middleware::apply(router, &ctx.config.http)
+        // Outside axa's stack, so that its `not_modified` never sees a FHIR `If-None-Match` (H-105).
+        axa::middleware::apply(router, &ctx.config.http).map(|r| {
+            r.layer(axum::middleware::from_fn(
+                crate::rest_versions::fhir_never_not_modified,
+            ))
+        })
     }
 
     /// Apply pending migrations.
