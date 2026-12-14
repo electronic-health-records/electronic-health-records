@@ -57,4 +57,5 @@ or not at all, and what is changed as a result. No review form exists here yet; 
 
 - The downtime snapshot (CA-7): the largest gap; without it, staff have nothing from this record during an outage.
 - A late-entry time on records other than allergies, refusals of treatment and needs (CA-9).
+- The downtime snapshot itself: designed in [`spec/downtime-snapshot/index.md`](../../spec/downtime-snapshot/index.md), not built (CA-7, H-104).
 - Batch printing, paper forms, and a test of this procedure (SAFER 2.1 asks for staff to be trained and tested on it).

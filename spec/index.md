@@ -135,6 +135,7 @@ Topics that span several numbered chapters and are kept whole:
 - [Welsh national health systems](wales/index.md) — the Welsh Clinical Portal, GP Record, Immunisation, Intensive Care, Nursing Care and Community Care systems, and what this project can learn (WL, plan.md §34).
 - [Suspicion along a referral](referral-suspicion/index.md) — the PAS must track what is suspected, from when, and what became of it; cancer the worked example (RS).
 - [Reasonable adjustments and communication needs](reasonable-adjustments/index.md): what a person needs in order to use care
+- [Downtime snapshot](downtime-snapshot/index.md): a design for the read-only, encrypted copy staff use when the service is down (CA-7, H-104); not built, waiting on OQ-DS1 to OQ-DS4
 - [Clinical workflows](clinical-workflows/index.md) — admission, transfer, ward round and handover, discharge, then the clinic visit; encounters as events on a pathway (IW).
 - [Scheduling](scheduling/index.md) — clinic templates, staff booking, the follow-up-due list, cancellations, DNA and "was not brought", reminders (SC).
 - [Licenses](licenses/index.md) — the licence options and the SPDX expression.

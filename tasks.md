@@ -504,6 +504,9 @@ an exception is theirs to approve and is recorded here. Branch `audit/gpt-6.2-as
   **Acceptance:** the snapshot opens with the service stopped. Its age is shown on every page.
   **Note 2026-12-13:** hazard H-102 (open) and a draft downtime procedure (`operations/downtime/README.md`) now name this as
   the largest gap: without it staff have nothing from the record during an outage.
+  **Design 2026-12-14:** [`spec/downtime-snapshot/index.md`](spec/downtime-snapshot/index.md) (what it holds, the
+  rules, a command not a route, encrypted HTML and JSON, audit and an age alert, the tests); waits on OQ-DS1 to OQ-DS4.
+  Proposed hazard H-104 (open).
 - [ ] **CA-9 (M) — When it happened, for an entry written later.** **Allergies landed 2026-12-14:** an optional
   `late_entry` `{occurred_at, source}` beside `recorded_at` (domain `late_entry.rs`, the allergy store, the OpenAPI
   schema, the form and the list; hazard H-103). **Refusals of treatment and adjustments landed 2026-12-14** the same way. **Open:** problems, relative history

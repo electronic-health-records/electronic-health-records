@@ -16,6 +16,20 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+
+## 2026-12-14 - A design for the downtime snapshot (CA-7, H-104)
+
+- **Added:** `spec/downtime-snapshot/index.md`, the design for the read-only copy staff use when the service is down.
+  - What it holds: identity, allergies, refusals of treatment, needs, implants and a report of death.
+  - The rules: absent is not none, its age on every page, read-only, labels kept.
+  - How it is made: a command rather than an API route; encrypted self-contained HTML and JSON; one audit event per run; an alert on its age.
+  - The tests it will need.
+- **Open questions:** OQ-DS1 to OQ-DS4 (encryption and keys, which patients, how often, where the downtime machines sit), each with a recommendation.
+- **Hazard:** H-104 (a stale or partial snapshot read as current or complete), open, with planned controls.
+- **Not done / not verified:**
+  - No code; the design waits on the open questions.
+  - Medicines and the administration record are left out because the record does not have them yet.
+  - No clinician, information governance lead or security lead has reviewed it.
 ## 2026-12-14 - A patient's own need never carries a late entry (CA-9)
 
 - **Changed:** `POST /api/patients/{id}/adjustments` refuses `late_entry` with 422 ("late_entry is for staff writing down what was said earlier") when every role of the caller is patient or proxy. Before, only the screen left the option out.
