@@ -20,7 +20,7 @@ An adjustment is a code from a fixed catalogue, with an optional short note and 
 | `note` | At most 200 characters. A spoken interpreter needs the language here |
 | `status` | `active` or `ended`. Ended is final |
 | `review_by` | A real day, today or later, or none |
-| `late_entry` | For a need written down after it was said (after a downtime, say; CA-9): `{occurred_at, source}`, the time RFC 3339 with an offset, from 1900, no more than 5 minutes after the writing, kept in UTC; `source` is `downtime` or `retrospective`. A review or an ending keeps it. Absent means recorded as said. Anything else is 422 and nothing is written |
+| `late_entry` | For a need written down after it was said (after a downtime, say; CA-9): `{occurred_at, source}`, the time RFC 3339 with an offset, from 1900, no more than 5 minutes after the writing, kept in UTC; `source` is `downtime` or `retrospective`. A review or an ending keeps it. Absent means recorded as said. Anything else is 422 and nothing is written. Staff only: a patient or a proxy writes as themselves, now, and one from them is 422 |
 | `reason` | Why this version was written |
 
 The codes are this project's own. **No national code list is used**, because the licence of the likely ones has not been checked, and a mapping is not guessed. `pictorial-pain-scale` is a preference only: it holds no score.

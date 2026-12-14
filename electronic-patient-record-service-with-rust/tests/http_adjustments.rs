@@ -367,6 +367,15 @@ async fn who_may_record_review_and_end_an_adjustment() {
         assert_eq!(own.status_code(), StatusCode::CREATED, "{}", own.text());
         let read = own_get(patient.clone(), path.clone()).await;
         assert_eq!(read.status_code(), StatusCode::OK, "{}", read.text());
+        // CA-9: a patient writes as themselves, now; a late entry from them is refused.
+        let late_own = own_post(
+            patient.clone(),
+            json!({ "code": "audio", "reason": "I asked",
+                "late_entry": { "occurred_at": "2026-12-13T22:15:00Z", "source": "retrospective" } }),
+        )
+        .await;
+        assert_eq!(late_own.status_code(), StatusCode::UNPROCESSABLE_ENTITY, "{}", late_own.text());
+        assert!(late_own.text().contains("late_entry is for staff"), "{}", late_own.text());
         let mine = own_post(patient.clone(), json!({ "code": "audio", "reason": "I asked" })).await;
         assert_eq!(mine.status_code(), StatusCode::CREATED, "{}", mine.text());
         let mine: Value = mine.json();

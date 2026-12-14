@@ -15,6 +15,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+
+## 2026-12-14 - A patient's own need never carries a late entry (CA-9)
+
+- **Changed:** `POST /api/patients/{id}/adjustments` refuses `late_entry` with 422 ("late_entry is for staff writing down what was said earlier") when every role of the caller is patient or proxy. Before, only the screen left the option out.
+- **Tested:** the adjustments database test sends one as the patient on their own record and is refused; with the check switched off, it failed. Locally: service fmt, clippy and docs, and the adjustments database test.
+- **Not done / not verified:** the other late-entry routes (allergies, refusals of treatment) are not open to a patient in the first place, so they need no such check; that was read in `policy.rs` (allergies are read and search only for them; refusals of treatment are not in their table), not tested here. Not clinical: it narrows who may send a field and changes nothing a clinician sees.
 ## 2026-12-14 - The emergency sheet says when a late-written refusal was told (CA-9, H-103)
 
 - **Changed:** a refusal of treatment's card on the emergency sheet shows "When it happened: Happened <time>; entered later: <why>" when the refusal was written down later. Before, the sheet showed only what the list shows without it, so a refusal back-entered after a downtime looked as if it had been told at the time of typing.
@@ -29,7 +35,7 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Clinical:** this changes what staff enter and see for needs. H-103 now covers needs, with more evidence (still controlled-unreviewed). The downtime procedure and `spec/reasonable-adjustments/index.md` are updated.
 - **Tested:** a domain test (UTC, kept through a review, refused after the writing); the HTTP database test records one, reviews it, and is refused for a time in the future with nothing written (with the check removed, it failed); a unit test of the form body; a browser test that fills the form and sees the line; the patient's own form shows no option. Locally: service fmt, clippy, docs; the adjustment database test; UI lint, type checks, vitest and the needs browser tests.
 - **Not done / not verified:**
-  - The service does not refuse a late entry from a patient on their own record; only the screen leaves it out.
+  - The service did not refuse a late entry from a patient on their own record; only the screen left it out. Fixed in the next entry.
   - The banner's short list of needs does not show the late time. The FHIR `Flag` does not carry it.
   - Problems, relative history and the other records are still open (CA-9).
   - No clinician has reviewed it.
