@@ -1107,6 +1107,9 @@
           },
           "form_version": {
             "type": "integer"
+          },
+          "late_entry": {
+            "$ref": "#/components/schemas/LateEntry"
           }
         },
         "required": [
@@ -6546,6 +6549,17 @@
           },
           "id": {
             "type": "string"
+          },
+          "late_entry": {
+            "description": "When it was really done, for one written down later (CA-9); null when written at the time. recorded_at stays the time of writing.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LateEntry"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "patient_id": {
             "type": "string"

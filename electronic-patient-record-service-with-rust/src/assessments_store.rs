@@ -61,6 +61,8 @@ pub struct StoredAssessment {
     pub form: FormShown,
     /// The answers, in that version's question order.
     pub answers: Vec<AnswerShown>,
+    /// When it was really done, for one written down later (CA-9); null when written at the time.
+    pub late_entry: Option<crate::late_entry::LateEntry>,
 }
 
 const COLUMNS: &str = "assessment_id::text AS id, patient_id::text AS patient_id, version, author,
@@ -115,6 +117,7 @@ fn row_to_stored(row: &PgRow) -> Result<StoredAssessment, StoreError> {
         recorded_at: row.try_get("at").map_err(db_err)?,
         form,
         answers,
+        late_entry: record.late_entry,
     })
 }
 

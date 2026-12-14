@@ -130,6 +130,26 @@ async fn answers_keep_the_form_version_they_were_given_under() {
         .await;
         assert_eq!(two.status_code(), StatusCode::CREATED, "{}", two.text());
 
+        // One done on paper in a downtime and written down later (CA-9): when it was done is kept, in UTC,
+        // beside the time of writing; a time after writing, or one that is not a time, is refused.
+        let answers = json!([{ "question": "intact", "value": true },
+                              { "question": "redness", "value": false }]);
+        for bad in ["2999-01-01T00:00:00Z", "yesterday"] {
+            let r = post(json!({ "form": "skin-check", "form_version": 1, "answers": answers,
+                                 "late_entry": { "occurred_at": bad, "source": "downtime" } }))
+            .await;
+            assert_eq!(r.status_code(), StatusCode::UNPROCESSABLE_ENTITY, "{bad}: {}", r.text());
+            assert!(r.text().contains("late_entry"), "{bad}: {}", r.text());
+        }
+        let late = post(json!({ "form": "skin-check", "form_version": 1, "answers": answers,
+                                "late_entry": { "occurred_at": "2026-12-13T23:30:00+01:00", "source": "downtime" } }))
+        .await;
+        assert_eq!(late.status_code(), StatusCode::CREATED, "{}", late.text());
+        let late: Value = late.json();
+        assert_eq!(late["late_entry"], json!({ "occurred_at": "2026-12-13T22:30:00.000000Z", "source": "downtime" }));
+        assert_ne!(late["recorded_at"], late["late_entry"]["occurred_at"]);
+        assert_eq!(two.json::<Value>()["late_entry"], Value::Null, "written at the time: null");
+
         // Reception may not read or record them.
         assert_eq!(
             server.get(&url).add_header(rh.clone(), rv.clone()).await.status_code(),
@@ -142,10 +162,16 @@ async fn answers_keep_the_form_version_they_were_given_under() {
         let list: Value = list.json();
         assert_eq!(list["forms"].as_array().unwrap().len(), 2, "the catalogue: {list}");
         let items = list["assessments"].as_array().unwrap();
-        assert_eq!(items.len(), 2);
+        assert_eq!(items.len(), 3);
+        assert_eq!(
+            items.iter().filter(|a| !a["late_entry"].is_null()).count(),
+            1,
+            "the late one says so in the list too: {list}"
+        );
         let by_version = |v: i64| {
             items
                 .iter()
+                .filter(|a| a["late_entry"].is_null())
                 .find(|a| a["form"]["version"] == v)
                 .unwrap_or_else(|| panic!("version {v}: {list}"))
         };
@@ -167,7 +193,8 @@ async fn answers_keep_the_form_version_they_were_given_under() {
         .fetch_all(&ctx.pool())
         .await
         .unwrap();
-        assert!(rows.len() >= 3, "two records and a read: {}", rows.len());
+        // Refusals (the late entries included) are audited without the patient, as refused answers are.
+        assert!(rows.len() >= 4, "three records and a read: {}", rows.len());
         for row in rows {
             let d: String = row.try_get("d").unwrap();
             for secret in ["declined", "sacrum", "knees"] {

@@ -33,6 +33,22 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+
+## 2026-12-14 - An assessment written down later says when it was done (CA-9, H-103)
+
+- **Added (clinical):** `POST /api/patients/{id}/assessments` takes an optional `late_entry` `{occurred_at, source}` for an assessment done on paper, as in a downtime, and written down later. It works as for allergies, refusals of treatment and needs:
+  - It is refused (422) when it is after the time of writing (beyond five minutes) or has no offset. The refusal is audited, as refused answers are.
+  - It is kept in UTC beside `recorded_at`, which stays the time of writing.
+  - Each stored assessment shows it, or null when written at the time.
+- **Also changed:**
+  - The census counts assessments as taking a late entry, so four kinds are open.
+  - The OpenAPI document and the schema test name `AssessmentRecord`.
+  - The service spec and H-103 say so.
+- **Tested:** the full database suite on a fresh database passes (318). The database test covers the refused times, one kept in UTC (`+01:00` in, `Z` out), null for the others, and the list. With the controller's check removed, it failed (a time in 2999 was stored, 201). The OpenAPI schema test failed until assessments were named in it. `http_audit_refusal` passes.
+- **Not done / not verified:**
+  - There is no assessment screen in the UI, so no clinician can see or enter it yet. The API is the only way.
+  - Refusal audit rows carry no patient, as before.
+  - H-103's ratings are unreviewed.
 ## 2026-12-14 - The late-entry census: five kinds open, not nine (CA-9)
 
 - **Fixed:** `late_entry::when_it_happened` still listed kinds that do not belong in the open list:

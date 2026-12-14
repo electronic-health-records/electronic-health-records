@@ -1180,7 +1180,8 @@ fn assessment_schemas() -> Value {
                         "value": {},
                         "absent_reason": {"type": ["string", "null"], "maxLength": 200}
                     }
-                }}
+                }},
+                "late_entry": {"$ref": "#/components/schemas/LateEntry"}
             }
         },
         "CreateAssessment": {
@@ -1210,7 +1211,9 @@ fn assessment_schemas() -> Value {
                         "text": {"type": "string", "description": "As that form version asked it."},
                         "value": {}, "absent_reason": {"type": ["string", "null"]}
                     }
-                }}
+                }},
+                "late_entry": {"oneOf": [{"$ref": "#/components/schemas/LateEntry"}, {"type": "null"}],
+                    "description": "When it was really done, for one written down later (CA-9); null when written at the time. recorded_at stays the time of writing."}
             }
         },
         "AssessmentList": {
@@ -4840,17 +4843,25 @@ mod tests {
             Resource::AllergyIntolerance => "AllergyRecord",
             Resource::TreatmentRefusal => "TreatmentRefusalRecord",
             Resource::Adjustment => "RecordAdjustment",
+            Resource::QuestionnaireResponse => "AssessmentRecord",
             other => panic!(
                 "{} takes a late entry: name its request schema here",
                 other.name()
             ),
         };
-        let schema = patient_schemas();
+        let (patients, assessments) = (patient_schemas(), assessment_schemas());
+        let schema = |name: &str| {
+            patients
+                .get(name)
+                .or_else(|| assessments.get(name))
+                .cloned()
+                .unwrap_or(Value::Null)
+        };
         let mut seen = 0;
         for r in Resource::ALL {
             if when_it_happened(r) == WhenItHappened::LateEntry {
                 assert_eq!(
-                    schema[body(r)]["properties"]["late_entry"]["$ref"],
+                    schema(body(r))["properties"]["late_entry"]["$ref"],
                     "#/components/schemas/LateEntry",
                     "{}",
                     r.name()
@@ -4858,7 +4869,7 @@ mod tests {
                 seen += 1;
             }
         }
-        assert_eq!(seen, 3);
+        assert_eq!(seen, 4);
     }
 
     #[test]

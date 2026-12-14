@@ -185,6 +185,10 @@ pub struct AssessmentRecord {
     pub form_version: i32,
     /// One answer per question, in any order.
     pub answers: Vec<Answer>,
+    /// When it was really done, for an assessment written down later, as after a downtime on paper (CA-9).
+    /// The service checks it and keeps its time in UTC; `recorded_at` stays the time of writing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub late_entry: Option<crate::late_entry::LateEntry>,
 }
 
 /// Every problem with a record against its form version, as words.
@@ -268,6 +272,7 @@ mod tests {
     fn each_question_is_answered_once_or_absent_with_a_reason() {
         let mut r = AssessmentRecord {
             form: "skin-check".into(),
+            late_entry: None,
             form_version: 1,
             answers: vec![
                 answer("intact", json!(true)),
@@ -351,6 +356,7 @@ mod tests {
         // Duplicate answer, too-long absent reason, answer + reason together, and choice validation.
         let dup = AssessmentRecord {
             form: "skin-check".into(),
+            late_entry: None,
             form_version: 2,
             answers: vec![
                 Answer {
@@ -384,6 +390,7 @@ mod tests {
 
         let bad_reason = AssessmentRecord {
             form: "skin-check".into(),
+            late_entry: None,
             form_version: 2,
             answers: vec![
                 Answer {

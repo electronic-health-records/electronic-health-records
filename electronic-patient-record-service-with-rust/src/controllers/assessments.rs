@@ -172,11 +172,25 @@ pub(super) async fn create(
     {
         return r.into_response();
     }
+    // A late entry is checked against now and kept in UTC (CA-9); a bad one is refused, and audited, as refused answers are.
+    let mut assessment = request.assessment;
+    if let Some(late) = assessment.late_entry.as_ref() {
+        match crate::late_entry::normalize(late, jiff::Timestamp::now()) {
+            Ok(utc) => assessment.late_entry = Some(utc),
+            Err(problem) => {
+                let e = StoreError::BadQuery(problem);
+                if let Some(r) = refused(&ctx, &agent, purpose, Action::Create, &e).await {
+                    return r.into_response();
+                }
+                return failure(e).into_response();
+            }
+        }
+    }
     let mut tx = match begin(&ctx.pool()).await {
         Ok(t) => t,
         Err(r) => return r.into_response(),
     };
-    match store::record(&mut *tx, &patient, &agent.0, &request.assessment).await {
+    match store::record(&mut *tx, &patient, &agent.0, &assessment).await {
         Ok(stored) => {
             if let Err(r) = audit_resource(
                 &mut *tx,
