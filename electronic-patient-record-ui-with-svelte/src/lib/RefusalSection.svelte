@@ -13,6 +13,8 @@
     RefusalData,
     SaidBy,
   } from "./treatment-refusals.js";
+  import { lateEntryFromForm, lateEntryText } from "./allergies.js";
+  import type { LateSource } from "./allergies.js";
   import { TEXT } from "./i18n.js";
   import SiteTimeInput from "./SiteTimeInput.svelte";
   import { typedInstant } from "./vitals.js";
@@ -65,6 +67,9 @@
   let seen = $state<"original" | "copy" | "not-seen" | "">("");
   let kept = $state("");
   let madeOn = $state("");
+  let late = $state(false);
+  let lateWhen = $state("");
+  let lateSource = $state<LateSource>("downtime");
   let confirmedOn = $state("");
   let uncertain = $state(false);
   let message = $state<string | null>(null);
@@ -193,6 +198,11 @@
       message = TEXT.rfUnanswered.replace("{fields}", unanswered.join(", "));
       return;
     }
+    const lateEntry = late ? lateEntryFromForm(lateWhen, lateSource) : null;
+    if (late && !lateEntry) {
+      message = TEXT.allergyLateWhen;
+      return;
+    }
     const refusal = {
       kind,
       treatment: treatment.trim(),
@@ -212,6 +222,7 @@
       ...(needsPower ? { power_seen: powerSeen } : {}),
       identity: uncertain ? "uncertain" : "certain",
       state: "stands",
+      ...(lateEntry ? { late_entry: lateEntry } : {}),
     };
     const res = await call(
       "POST",
@@ -234,7 +245,9 @@
         witnessed =
         seen =
           "";
-      uncertain = false;
+      uncertain = late = false;
+      lateWhen = "";
+      lateSource = "downtime";
       idempotencyKey = newIdempotencyKey();
       message = TEXT.rfSaved;
       await onchange();
@@ -255,6 +268,11 @@
           <strong>{r.refusal.treatment}</strong>
           · {(TEXT.emStates as Record<string, string>)[r.refusal.state]}
           {#if r.from_merged_record}· {TEXT.refusalFromMerged}{/if}
+          {#if r.refusal.late_entry}
+            <span data-testid="late-entry">
+              · {lateEntryText(r.refusal.late_entry)}
+            </span>
+          {/if}
           <button type="button" onclick={() => startChange(r, "doubt")}>
             {TEXT.rfDoubt}
           </button>
@@ -397,6 +415,25 @@
       <input type="checkbox" bind:checked={uncertain} />
       {TEXT.rfUncertain}
     </label>
+    <label>
+      <input type="checkbox" bind:checked={late} />
+      {TEXT.allergyLate}
+    </label>
+    {#if late}
+      <label for="rf-late-when">{TEXT.allergyLateWhen}</label>
+      <input
+        id="rf-late-when"
+        type="datetime-local"
+        bind:value={lateWhen}
+        required
+      />
+      <label for="rf-late-source">{TEXT.allergyLateSource}</label>
+      <select id="rf-late-source" bind:value={lateSource}>
+        {#each Object.entries(TEXT.lateSources) as [k, v] (k)}
+          <option value={k}>{v}</option>
+        {/each}
+      </select>
+    {/if}
     <button type="button" onclick={notKnownForTheRest} disabled={busy.on}>
       {TEXT.rfNotKnownRest}
     </button>

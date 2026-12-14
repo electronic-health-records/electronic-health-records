@@ -2,6 +2,7 @@
 // seconds. "None recorded" is what this record knows and never "none", and a list that could not be read is louder than
 // an empty one: treat it as not known. A role that may not read refusals (403) is shown no line at all.
 // The wording is the author's and is UNREVIEWED: no clinician has timed or read it (RF-7, RF-1).
+import type { LateEntry } from "./allergies.js";
 import { call } from "./api.js";
 import { TEXT } from "./i18n.js";
 
@@ -38,6 +39,7 @@ export interface ListedRefusal {
       noticed_by: string;
       at: string;
     };
+    late_entry?: LateEntry | null;
   };
 }
 

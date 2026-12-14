@@ -162,6 +162,22 @@ async fn a_refusal_is_recorded_doubted_and_entered_in_error_and_none_recorded_is
         let after = server.get(&path).await.json::<Value>();
         assert_eq!(after["summary"]["state"], "none-recorded");
 
+        // CA-9: one written down after a downtime keeps when it was told, in UTC; a time after the writing is refused.
+        let mut late = refusal("blood products", "stands");
+        late["late_entry"] = json!({ "occurred_at": "2026-12-13T22:15:00+01:00", "source": "downtime" });
+        let r = server.post(&path).json(&json!({ "refusal": late })).await;
+        assert_eq!(r.status_code(), StatusCode::CREATED, "{}", r.text());
+        assert_eq!(
+            r.json::<Value>()["refusal"]["late_entry"],
+            json!({ "occurred_at": "2026-12-13T21:15:00.000000Z", "source": "downtime" })
+        );
+        let mut future = refusal("blood products", "stands");
+        future["late_entry"] = json!({ "occurred_at": "2999-01-01T00:00:00Z", "source": "downtime" });
+        let r = server.post(&path).json(&json!({ "refusal": future })).await;
+        assert_eq!(r.status_code(), StatusCode::UNPROCESSABLE_ENTITY, "{}", r.text());
+        assert!(r.text().contains("late_entry.occurred_at"), "{}", r.text());
+
+
         // An unknown patient and an unknown refusal are 404, not an empty list.
         let r = server
             .get("/api/patients/00000000-0000-4000-8000-000000000000/treatment-refusals")

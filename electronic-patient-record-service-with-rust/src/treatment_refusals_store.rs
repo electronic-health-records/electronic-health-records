@@ -479,6 +479,7 @@ mod tests {
                 noticed_by: "a nurse".into(),
                 at: "2026-01-01T10:00:00Z".into(),
             }),
+            late_entry: None,
         }
     }
 

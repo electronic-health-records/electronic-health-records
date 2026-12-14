@@ -1362,6 +1362,7 @@ fn treatment_refusal_schemas() -> Value {
                 "identity": {"enum": ["certain", "uncertain"], "description": "Whether the person it is recorded on is certainly the person it is about."},
                 "state": {"enum": ["stands", "doubted", "withdrawn", "entered-in-error"]},
                 "doubt": {"type": ["string", "null"], "maxLength": 500, "description": "Required when doubted."},
+                "late_entry": {"$ref": "#/components/schemas/LateEntry"},
                 "withdrawal": {"type": ["object", "null"], "required": ["how", "noticed_by", "at"], "properties": {
                     "how": {"enum": ["spoken", "written", "conduct"]},
                     "noticed_by": {"type": "string"}, "at": {"type": "string", "description": "RFC 3339."}}}
@@ -4804,6 +4805,10 @@ mod tests {
                 how: How::Written,
                 noticed_by: "n".into(),
                 at: "2026-01-01T00:00:00Z".into(),
+            }),
+            late_entry: Some(crate::late_entry::LateEntry {
+                occurred_at: "2026-12-13T09:30:00.000000Z".into(),
+                source: crate::late_entry::LateSource::Retrospective,
             }),
         };
         let mut value = serde_json::to_value(&record).unwrap();

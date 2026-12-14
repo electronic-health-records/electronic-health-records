@@ -12,6 +12,19 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+
+## 2026-12-14 - A refusal of treatment written down later says when it was told (CA-9, H-103)
+
+- **Added:** a refusal of treatment can carry `late_entry` `{occurred_at, source}`, with the same rules as an allergy's. It is checked in the domain's `validate`, so a bad time is 422 with the field named; a good one is kept in UTC beside `recorded_at`.
+- **UI:** the refusal form has the same "Recorded after it happened" option, and the list shows the same line. It reuses the allergy strings, so there are no new translations.
+- **API:** the `TreatmentRefusalRecord` schema gains `late_entry`; `openapi.json` is regenerated. This is an addition.
+- **Clinical:** this changes what a clinician enters and sees for refusals. Hazard H-103 now covers refusals too, with more evidence (still controlled-unreviewed). The downtime procedure says refusals can now be back-entered with their time.
+- **Tested:** a domain test; the HTTP database test records one with a time in another zone and reads it back in UTC, and is refused for a time in the future (with the check removed, it failed); the OpenAPI schema test; a browser test that fills the form, is stopped while the time is empty, and sees the line. Locally: the refusal database tests, UI lint, type checks and the refusal browser tests.
+- **Not done / not verified:**
+  - The emergency sheet does not show the late entry.
+  - A change to a refusal (doubt, withdrawal) sends the stored record back with the change, so its late entry is kept. That was read in the code, not tested.
+  - Adjustments and the other records are still open (CA-9). The late entry is not in FHIR.
+  - No clinician has reviewed it.
 ## 2026-12-14 - An allergy entered late says when it was found (CA-9, H-103)
 
 - **Added:** an allergy can carry `late_entry` `{occurred_at, source}`, for when it is written down after it was found, for example from paper after a downtime. `recorded_at` stays the time of writing, so the two times never stand in for each other.

@@ -59,10 +59,15 @@ fn invalid(problems: &[String]) -> Response {
     ApiError::invalid(problems.to_vec()).into_response()
 }
 
-/// What is wrong with a record, now.
-fn problems_of(record: &RefusalRecord) -> Vec<String> {
+/// The record as it is stored (a late entry's time in UTC), or what is wrong with it, now.
+fn prepared(record: &RefusalRecord) -> Result<RefusalRecord, Vec<String>> {
     let now = jiff::Timestamp::now();
-    treatment_refusal::validate(record, now, crate::clock::utc_date(now))
+    let problems = treatment_refusal::validate(record, now, crate::clock::utc_date(now));
+    if problems.is_empty() {
+        Ok(treatment_refusal::late_entry_in_utc(record, now))
+    } else {
+        Err(problems)
+    }
 }
 
 /// The audit detail of a stored refusal: ids and words from closed lists, never the treatment.
@@ -101,10 +106,10 @@ pub(super) async fn create(
     {
         return r.into_response();
     }
-    let problems = problems_of(&request.refusal);
-    if !problems.is_empty() {
-        return invalid(&problems);
-    }
+    let refusal = match prepared(&request.refusal) {
+        Ok(r) => r,
+        Err(problems) => return invalid(&problems),
+    };
     let mut tx = match begin(&ctx.pool()).await {
         Ok(t) => t,
         Err(r) => return r.into_response(),
@@ -114,7 +119,7 @@ pub(super) async fn create(
         &patient,
         &agent.0,
         request.reason.as_deref(),
-        &request.refusal,
+        &refusal,
     )
     .await
     {
@@ -246,10 +251,10 @@ pub(super) async fn update(
     {
         return r.into_response();
     }
-    let problems = problems_of(&request.refusal);
-    if !problems.is_empty() {
-        return invalid(&problems);
-    }
+    let refusal = match prepared(&request.refusal) {
+        Ok(r) => r,
+        Err(problems) => return invalid(&problems),
+    };
     let mut tx = match begin(&ctx.pool()).await {
         Ok(t) => t,
         Err(r) => return r.into_response(),
@@ -261,7 +266,7 @@ pub(super) async fn update(
         request.expected_version,
         &agent.0,
         request.reason.as_deref(),
-        &request.refusal,
+        &refusal,
     )
     .await
     {

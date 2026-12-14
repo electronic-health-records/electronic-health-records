@@ -280,6 +280,23 @@ pub struct RefusalRecord {
     /// A withdrawal, if one was noticed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub withdrawal: Option<Withdrawal>,
+    /// When it was told or found, for a refusal written down later (after a downtime, say): CA-9. Absent means it is
+    /// recorded as it happened.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub late_entry: Option<crate::late_entry::LateEntry>,
+}
+
+/// The record with a late entry's time in UTC, for storing once [`validate`] found nothing wrong. A late entry
+/// [`validate`] would refuse is left as it was.
+#[must_use]
+pub fn late_entry_in_utc(r: &RefusalRecord, now: jiff::Timestamp) -> RefusalRecord {
+    let mut out = r.clone();
+    if let Some(late) = &r.late_entry
+        && let Ok(normal) = crate::late_entry::normalize(late, now)
+    {
+        out.late_entry = Some(normal);
+    }
+    out
 }
 
 fn words(out: &mut Vec<String>, what: &str, value: &str) {
@@ -296,6 +313,11 @@ fn words(out: &mut Vec<String>, what: &str, value: &str) {
 pub fn validate(r: &RefusalRecord, now: jiff::Timestamp, today: jiff::civil::Date) -> Vec<String> {
     let mut out = Vec::new();
     words(&mut out, "treatment", &r.treatment);
+    if let Some(late) = &r.late_entry
+        && let Err(problem) = crate::late_entry::normalize(late, now)
+    {
+        out.push(problem);
+    }
     for (what, value) in [
         ("accepts", &r.accepts),
         ("circumstances", &r.circumstances),
@@ -503,6 +525,44 @@ pub fn task_event(
 }
 
 #[cfg(test)]
+mod late_entry_tests {
+    use super::*;
+
+    #[test]
+    fn a_late_entry_after_the_time_of_writing_is_refused_and_a_good_one_is_kept_in_utc() {
+        let now: jiff::Timestamp = "2026-12-14T10:00:00Z".parse().unwrap();
+        let mut r: RefusalRecord = serde_json::from_value(serde_json::json!({
+            "kind": "spoken-now", "treatment": "blood", "if_life_at_risk": "not-stated",
+            "form": { "written": "no", "signed": "no", "witnessed": "no", "seen": "not-seen" },
+            "said_by": "patient", "identity": "certain", "state": "stands",
+            "late_entry": { "occurred_at": "2026-12-13T22:15:00+01:00", "source": "downtime" }
+        }))
+        .unwrap();
+        let today = crate::clock::utc_date(now);
+        assert!(
+            validate(&r, now, today)
+                .iter()
+                .all(|p| !p.contains("late_entry")),
+            "{:?}",
+            validate(&r, now, today)
+        );
+        assert_eq!(
+            late_entry_in_utc(&r, now).late_entry.unwrap().occurred_at,
+            "2026-12-13T21:15:00.000000Z"
+        );
+        r.late_entry = Some(crate::late_entry::LateEntry {
+            occurred_at: "2026-12-14T11:00:00Z".into(),
+            source: crate::late_entry::LateSource::Downtime,
+        });
+        assert!(
+            validate(&r, now, today)
+                .iter()
+                .any(|p| p.contains("late_entry.occurred_at"))
+        );
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::refusal_rules;
@@ -539,6 +599,7 @@ mod tests {
             state: State::Stands,
             doubt: None,
             withdrawal: None,
+            late_entry: None,
         }
     }
 

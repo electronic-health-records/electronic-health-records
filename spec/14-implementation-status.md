@@ -22,10 +22,10 @@ no network, database or compilation; counts are source lines, not test runs):
 | Front-end version | 0.2.0 | `version` in the front-end `package.json` |
 | Migrations | 57 | files named `*.sql` in `migrations` |
 | Route registrations | 161 | `.add(` calls in `src/controllers/*.rs` |
-| Service tests | 1252, plus 321 `#[ignore]`d (database gated) | `#[test]` and `#[tokio::test]` lines; `#[ignore]` lines |
+| Service tests | 1253, plus 321 `#[ignore]`d (database gated) | `#[test]` and `#[tokio::test]` lines; `#[ignore]` lines |
 | Matcher tests | 157, plus 0 `#[ignore]`d | the same patterns in the matcher |
 | Front-end unit tests (vitest) | 504 | `it(` / `test(` lines in `tests/unit` |
-| Front-end end-to-end tests (Playwright) | 174 | `test(` lines in `tests/e2e` |
+| Front-end end-to-end tests (Playwright) | 175 | `test(` lines in `tests/e2e` |
 | Hazards | 103, of which 79 open and 0 accepted or closed; 67 name a test | `scripts/check-hazard-log.py --counts` |
 | Locales | 52 | entries of `LOCALES` in `src/lib/locales.ts` |
 

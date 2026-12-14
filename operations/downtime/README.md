@@ -41,7 +41,8 @@ look instead (another system, the last printed summary, the patient), and say so
    possible match goes to a person, never an automatic link.
 4. **Then back-entry of care.** Every entry keeps **when it was typed**. An **allergy** can also say when it was found:
    tick "Recorded after it happened", give the time from the paper, and choose "Written on paper during a downtime"
-   (CA-9); the list then shows both. Refusals of treatment, adjustments and the other records **cannot yet**: for those,
+   (CA-9); the list then shows both. A **refusal of treatment** can do the same. Adjustments and the other records
+   **cannot yet**: for those,
    keep the paper as the source for the time and say in the entry's text, where the form has one, that it was recorded on
    paper during a downtime. Most urgent first: allergies, then refusals of treatment and adjustments.
 5. **Tell staff the system is back**, and what was back-entered and what was not.
@@ -55,5 +56,5 @@ or not at all, and what is changed as a result. No review form exists here yet; 
 ## Not built, and why it matters
 
 - The downtime snapshot (CA-7): the largest gap; without it, staff have nothing from this record during an outage.
-- A late-entry time on records other than allergies (CA-9).
+- A late-entry time on records other than allergies and refusals of treatment (CA-9).
 - Batch printing, paper forms, and a test of this procedure (SAFER 2.1 asks for staff to be trained and tested on it).

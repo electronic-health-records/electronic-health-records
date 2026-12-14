@@ -2052,6 +2052,84 @@ test("forced colours: the banner, a high-risk allergy, the warning and the theme
 });
 
 // CA-9: an allergy copied from paper after a downtime says when it was found, and the list shows it beside the entry.
+test("a refusal of treatment written down after a downtime carries when it was told and why it is late", async ({
+  page,
+}) => {
+  await page.route(`**/api/proxy/api/patients/${ANN.id}`, (route) =>
+    json(route, 200, ANN),
+  );
+  let sent: unknown = undefined;
+  await page.route(
+    "**/api/proxy/api/patients/*/treatment-refusals",
+    (route) => {
+      if (route.request().method() === "POST") {
+        sent = route.request().postDataJSON();
+        return json(route, 201, { id: "r1", version: 1 });
+      }
+      return json(
+        route,
+        200,
+        sent
+          ? {
+              summary: { state: "recorded" },
+              refusals: [
+                {
+                  id: "r1",
+                  from_merged_record: false,
+                  refusal: {
+                    treatment: "blood products",
+                    state: "stands",
+                    identity: "certain",
+                    late_entry: {
+                      occurred_at: "2026-12-13T21:15:00.000000Z",
+                      source: "downtime",
+                    },
+                  },
+                },
+              ],
+            }
+          : { refusals: [], summary: { state: "none-recorded" } },
+      );
+    },
+  );
+  await page.goto(`/en-001/patients/${ANN.id}`);
+  const section = page.getByRole("region", {
+    name: "Record a refusal of treatment",
+  });
+  await section
+    .getByLabel(/What is refused, in their words/)
+    .fill("blood products");
+  await section.getByLabel(/^What kind of refusal/).selectOption("spoken-now");
+  await section.getByLabel(/^Who said it/).selectOption("patient");
+  await section
+    .getByRole("button", {
+      name: /Mark every question not yet answered as not known/,
+    })
+    .click();
+  await expect(section.getByLabel("When it happened")).toHaveCount(0);
+  await section
+    .getByLabel(
+      "Recorded after it happened (for example, from paper after a downtime)",
+    )
+    .check();
+  // Ticked with no time: nothing is sent, and the screen says what is missing.
+  await section.getByRole("button", { name: "Record the refusal" }).click();
+  expect(sent).toBeUndefined();
+  await section.getByLabel("When it happened").fill("2026-12-13T22:15");
+  await axe(page);
+  await section.getByRole("button", { name: "Record the refusal" }).click();
+  await expect(section.getByTestId("late-entry")).toContainText(
+    "entered later: Written on paper during a downtime",
+  );
+  const late = (
+    sent as {
+      refusal: { late_entry: { occurred_at: string; source: string } };
+    }
+  ).refusal.late_entry;
+  expect(late.source).toBe("downtime");
+  expect(late.occurred_at).toMatch(/^2026-12-1[34]T\d{2}:15:00\.000Z$/);
+});
+
 test("an allergy entered after a downtime carries when it was found and why it is late", async ({
   page,
 }) => {

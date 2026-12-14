@@ -8757,6 +8757,9 @@
               "reported"
             ]
           },
+          "late_entry": {
+            "$ref": "#/components/schemas/LateEntry"
+          },
           "made_on": {
             "description": "YYYY, YYYY-MM or YYYY-MM-DD. Absent is not known.",
             "type": [
