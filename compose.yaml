@@ -158,6 +158,11 @@ services:
     image: electronic-patient-record-ui:local
     environment:
       EPR_API_URL: http://api:1241
+    # The root filesystem is read-only; /tmp is the one writable place (CQ-27). Checked 2026-12-14: a page, the root's
+    # redirect and the health check work as UID 1000 with `--read-only --tmpfs /tmp`.
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
     cap_drop:
       - ALL
     security_opt:

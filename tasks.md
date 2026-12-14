@@ -793,9 +793,9 @@ hazard-log row (AS-1) in the same commit. Keep each entry to description, accept
   **Acceptance:** the stack boots under compose with these settings, and `/_health` returns 200.
   **State 2026-12-14:** `cap_drop: [ALL]` and `no-new-privileges` are on api, ui and migrate, and api and ui publish on
   `127.0.0.1` (`compose.yaml`); the test PostgreSQL now publishes on `127.0.0.1` too (Redis already did), checked by
-  starting it under compose (`127.0.0.1:5599->5432/tcp`). **Open:** `read_only` with tmpfs, a numeric UID for the UI
-  image (`USER node` today), and a health check without `curl` in the API image; each needs an image rebuilt and the
-  stack booted.
+  starting it under compose (`127.0.0.1:5599->5432/tcp`). **UI done 2026-12-14:** `USER 1000:1000`, and `read_only`
+  with a `/tmp` tmpfs in `compose.yaml`; the image was built and run so. **Open:** `read_only` for api and migrate,
+  and a health check without `curl` in the API image; each needs the API image rebuilt and the stack booted.
 - [ ] **CQ-28 (S) — Stale documents.** **Landed 2026-10-23** (see CHANGELOG); **open until** a reviewer reads the files for contradictions. Brings these documents up to date:
   - the hand-written area table in `spec/14-implementation-status.md`: generate it or delete it;
   - the UI `AGENTS.md` ("patient pages not built");

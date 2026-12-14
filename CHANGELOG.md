@@ -22,6 +22,23 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+
+## 2026-12-14 - The UI container runs read-only as UID 1000 (CQ-27)
+
+- **Changed:**
+  - The UI image's `USER` is `1000:1000` (the image's `node` user), so a platform that requires a non-root user can check it.
+  - `compose.yaml` runs the UI with `read_only: true` and a 16 MB tmpfs on `/tmp`.
+- **Tested:** I built the image locally and ran it with `--read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges` and an unreachable API. I then removed the container and the image. The results:
+  - `id` showed UID 1000.
+  - `/` answered 302, and `/en-001/accessibility` answered 200.
+  - The image's health check command exited 0.
+  - The log showed only "Listening".
+  - `podman compose config` reads the new settings.
+- **Not done / not verified:**
+  - The whole stack was not booted, and no signed-in page was tried read-only.
+  - The local build used the working tree's `package.json` and `pnpm-lock.yaml`, which hold another person's uncommitted dependency updates.
+  - The API and migrate containers are not read-only yet, and the API's health check still uses `curl`.
+  - Not clinical.
 ## 2026-12-14 - The test database is published on loopback only (CQ-27)
 
 - **Changed:** `electronic-patient-record-service-with-rust/compose.test.yaml` publishes PostgreSQL on `127.0.0.1:${TEST_DB_PORT}` instead of every interface. Its password is in the file, so before this anyone on the same network could reach it while it ran. Redis was already on loopback.
