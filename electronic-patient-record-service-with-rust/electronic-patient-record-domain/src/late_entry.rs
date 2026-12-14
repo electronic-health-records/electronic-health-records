@@ -107,12 +107,12 @@ pub fn when_it_happened(r: crate::policy::Resource) -> WhenItHappened {
         R::DeclinedRefusal => OwnField("told_at"),
         R::Disclosure => OwnField("disclosed_at"),
         R::Amendment => OwnField("received_at"),
+        R::DiagnosticReport => OwnField("issued"),
+        R::DecisionAbility => OwnField("at"),
         R::Encounter
         | R::RelativeHistory
-        | R::DecisionAbility
         | R::AskingNow
         | R::Speakers
-        | R::DiagnosticReport
         | R::QuestionnaireResponse
         | R::MedicationRequest
         | R::Document
@@ -156,10 +156,8 @@ mod tests {
             [
                 "Encounter",
                 "RelativeHistory",
-                "DecisionAbility",
                 "AskingNow",
                 "Speakers",
-                "DiagnosticReport",
                 "QuestionnaireResponse",
                 "MedicationRequest",
                 "Document",

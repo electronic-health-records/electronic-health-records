@@ -23,6 +23,15 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+
+## 2026-12-14 - Two records were wrongly counted as lacking a clinical time (CA-9)
+
+- **Fixed:** the census of when each record says the care happened listed decision ability and results as still lacking a time. Each already takes one, written by the person recording: a judgement's `at` and a result's `issued`. Both are now counted as having their own field, and the open list is nine.
+- **Tested:** the domain's `late_entry` tests pass. The census test pins the shorter list.
+- **Not done / not verified:**
+  - The other nine still record only when they were typed.
+  - No behaviour changed: this corrects a count, and the API is the same.
+  - Not clinical.
 ## 2026-12-14 - The UI container runs read-only as UID 1000 (CQ-27)
 
 - **Changed:**

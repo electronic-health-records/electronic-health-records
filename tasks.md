@@ -512,9 +512,9 @@ an exception is theirs to approve and is recorded here. Branch `audit/gpt-6.2-as
   schema, the form and the list; hazard H-103). **Refusals of treatment and adjustments landed 2026-12-14** the same way. **Census landed 2026-12-14:** `late_entry::when_it_happened` decides, for every
   resource in an exhaustive `match`, whether it takes a late entry, has its own clinical time (problems' onset,
   observations' `effective_at`, typing's `collected_at` and others), is still open, or is not care; a test pins the
-  open list and an OpenAPI test checks each late-entry schema. **Open:** the eleven in that list (relative history,
-  decision ability, asking now, speakers, results, assessments, medication requests, documents, referrals, the watch
-  list, encounters); the late entry in FHIR. **Clinical.** **Acceptance:** each clinical write takes a late entry, kept apart from
+  open list and an OpenAPI test checks each late-entry schema. **Open:** the nine in that list (relative history,
+  asking now, speakers, assessments, medication requests, documents, referrals, the watch list, encounters; decision
+  ability and results were moved out 2026-12-14, as each already takes its own clinical time, `at` and `issued`); the late entry in FHIR. **Clinical.** **Acceptance:** each clinical write takes a late entry, kept apart from
   `recorded_at`, shown wherever the entry is shown, and refused when it is after the time of writing.
 
 ## Assurance (spans all milestones)
