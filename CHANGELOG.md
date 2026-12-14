@@ -37,6 +37,19 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+
+## 2026-12-14 - Tutorial 7 shows how not to overwrite someone else's change (PR-6)
+
+- **Added:** step 5 of `docs/tutorials/07-exploring-the-api`. It shows two things:
+  - A patient read carries an `ETag`.
+  - A change sent with an `If-Match` the record has never had is refused 409 with the current version. The tag is deliberately impossible, so the step changes nothing.
+- **Tested:**
+  - `python3 scripts/check-tutorials.py --run` ran all six command-line tutorials against a fresh stack. Every printed answer matched the page, step 5 included.
+  - The first attempt failed before any tutorial ran. The Podman VM's clock was about 35 minutes behind, so Keycloak's tokens were already expired. I reset the VM's clock over ssh (`podman machine ssh` answered "unknown machine state"), and the second attempt passed.
+- **Not done / not verified:**
+  - The step does not show a successful change with `If-Match`, which would alter the sample record.
+  - The site (`*.github.io`) was not rebuilt here.
+  - Not clinical.
 ## 2026-12-14 - authentication-verifier 0.10: no TLS in the service uses ring (HO-7)
 
 - **Changed:** `authentication-verifier` 0.9.4 to 0.10.0 (published 2026-12-09, past the two-day wait), in the service's dependencies and dev-dependencies.

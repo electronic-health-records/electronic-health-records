@@ -126,6 +126,35 @@ Run on a stack that already holds this record, the first create is refused inste
 `sh scripts/try-it.sh down` and `up` give a fresh one. A key lasts 24 hours and belongs to the person who sent it. The clinician interface does this for every form
 ([API surface](../../../spec/09-api-surface.md#idempotent-creates-of-1)).
 
+## Step 5: changing a record without overwriting someone else's change
+
+A read of one patient carries an `ETag`: the record's version, with a digest of the whole answer after it. A change
+can send that tag back in `If-Match`, and is refused if the record has moved on since, so two people editing at once
+cannot overwrite each other. (The body field `expected_version` does the same; the header is the HTTP way to say it.)
+
+```sh
+curl -s -o /dev/null -D - -H "authorization: Bearer $TOKEN" -H 'x-purpose-of-use: treatment' "$API/api/patients/$ADA" | grep -i '^etag' | tr -d '\r'
+```
+
+```text
+etag: W/"…-…"
+```
+
+A change made from a version the record is no longer at is a conflict (409), which names the current version. Here the
+tag is deliberately one the record has never had, so nothing is changed:
+
+```sh
+curl -s -X PUT -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' -H 'if-match: W/"999"' "$API/api/patients/$ADA" -d '{"patient":{"names":[{"family":"SandboxAlder","given":["Ada"]}],"birth_date":"1930-01-01","identifiers":[{"system":"https://fhir.nhs.uk/Id/nhs-number","value":"9991000003"}]},"reason":"tutorial 7"}'
+```
+
+```text
+{"type":"about:blank","title":"Conflict","status":409,"detail":"version conflict","current_version":…}
+```
+
+Read again, take the new tag, and decide whether your change still makes sense. A tag that is not a version, or one
+that disagrees with an `expected_version` in the body, is 422
+([API surface](../../../spec/09-api-surface.md)).
+
 ## What this does not show
 
 - Request and success bodies: they are not in the OpenAPI document yet; the service's tests and the specification
