@@ -1,5 +1,5 @@
 //! DB-gated, through the real router with login off (PR-6): `GET /api/patients/{id}` and a versioned change answer
-//! with an `ETag`; `If-Match` stands in for the body's `expected_version`, a stale one is the same 409, and one that
+//! with an `ETag` (the read's covers its whole answer, so a merge under one version is never a 304); `If-Match` stands in for the body's `expected_version`, a stale one is the same 409, and one that
 //! disagrees with the body, one on a route that changes no version, or one that is not a version is 422.
 //!
 //! ```text
@@ -62,7 +62,9 @@ async fn if_match_stands_in_for_expected_version_and_a_versioned_record_carries_
         // The one versioned read carries its version; a list does not.
         let read = server.get(&format!("/api/patients/{id}")).await;
         assert_eq!(read.status_code(), StatusCode::OK, "{}", read.text());
-        assert_eq!(read.headers()[header::ETAG], "W/\"1\"");
+        // The read's tag is its version and a digest of the whole answer (H-105).
+        let read_tag = read.headers()[header::ETAG].to_str().unwrap().to_string();
+        assert!(read_tag.starts_with("W/\"1-") && read_tag.len() == "W/\"1-\"".len() + 16, "{read_tag}");
         let list = server.get(&format!("/api/patients/{id}/allergies")).await;
         assert!(list.headers().get(header::ETAG).is_none());
 
@@ -104,6 +106,63 @@ async fn if_match_stands_in_for_expected_version_and_a_versioned_record_carries_
         let r = server.put(&one).json(&plain).await;
         assert_eq!(r.status_code(), StatusCode::OK, "{}", r.text());
         assert_eq!(r.headers()[header::ETAG], "W/\"3\"");
+    })
+    .await;
+}
+
+/// A 304 for a patient whose merge status changed under the same version would show a clinician a record without
+/// "this record replaces another" (H-105). The read's tag covers the whole answer, not the version alone.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn a_read_is_not_modified_only_while_its_whole_answer_is_the_same() {
+    request_with::<App, _, _>(&settings(), |server, _ctx| async move {
+        let family = format!("rv{}", letters());
+        let mut ids = Vec::new();
+        for _ in 0..2 {
+            let made = server
+                .post("/api/patients")
+                .json(&json!({
+                    "patient": { "names": [{ "family": family, "given": ["Sam"] }], "birth_date": "1975-06-01",
+                                 "identifiers": [], "addresses": [], "telecom": [] },
+                    "override_reason": "test: two records of one person"
+                }))
+                .await;
+            assert_eq!(made.status_code(), StatusCode::CREATED, "{}", made.text());
+            ids.push(made.json::<Value>()["id"].as_str().unwrap().to_string());
+        }
+        let (target, source) = (&ids[0], &ids[1]);
+        let path = format!("/api/patients/{target}");
+        let first = server.get(&path).await;
+        assert_eq!(first.status_code(), StatusCode::OK, "{}", first.text());
+        let tag = first.headers()[header::ETAG].clone();
+
+        // Unchanged: the tag held is the tag of the answer, so 304.
+        let again = server.get(&path).add_header(header::IF_NONE_MATCH, tag.clone()).await;
+        assert_eq!(again.status_code(), StatusCode::NOT_MODIFIED, "{}", again.text());
+
+        // A merge changes what the read says, not the record's version.
+        let merged = server
+            .post(&format!("{path}/merge"))
+            .json(&json!({ "source": source, "reason": "same person" }))
+            .await;
+        assert_eq!(merged.status_code(), StatusCode::CREATED, "{}", merged.text());
+        let after = server.get(&path).add_header(header::IF_NONE_MATCH, tag.clone()).await;
+        assert_eq!(after.status_code(), StatusCode::OK, "a stale tag must not hide the merge");
+        let body = after.json::<Value>();
+        assert_eq!(body["version"], first.json::<Value>()["version"], "the version did not move: {body}");
+        assert!(body.to_string().contains(source.as_str()), "the answer names what it replaces: {body}");
+        assert_ne!(after.headers()[header::ETAG], tag);
+
+        // The read's tag is still taken by If-Match on a write: only its version counts there.
+        let read_tag = after.headers()[header::ETAG].clone();
+        let mut patient = body["patient"].clone();
+        patient["birth_date"] = json!("1975-06-02");
+        let r = server
+            .put(&path)
+            .add_header(header::IF_MATCH, read_tag)
+            .json(&json!({ "patient": patient, "reason": "typo" }))
+            .await;
+        assert_eq!(r.status_code(), StatusCode::OK, "{}", r.text());
     })
     .await;
 }

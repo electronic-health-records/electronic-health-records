@@ -6,10 +6,14 @@
 //!   cannot drift) is put into the body as `expected_version`. A stale one is then the route's own 409. A body that
 //!   already says a different `expected_version` is 422, and `If-Match` on a route that takes no version is 422: a
 //!   precondition is never ignored.
-//! - **`ETag`** `W/"<version>"` on a successful answer that is one versioned record (`id` and `version` at the top):
-//!   `GET /api/patients/{id}` and the answer to a versioned change.
+//! - **`ETag`** on a successful answer that is one versioned record (`id` and `version` at the top). The answer to a
+//!   versioned change carries `W/"<version>"`. `GET /api/patients/{id}` carries `W/"<version>-<digest>"`, the digest
+//!   of the whole answer: the read says more than the record's version (merge status, the photo), and axa answers
+//!   `304` to any `If-None-Match` that holds the answer's tag, so a tag of the version alone would let a merge go unseen
+//!   (H-105).
 //!
-//! The form is FHIR's (`W/"3"`, or `"3"`); `*` and lists of tags are refused.
+//! `If-Match` takes `W/"3"` or `"3"` (FHIR's form), or a read's `W/"3-<digest>"`, whose version alone counts: a
+//! change is made from the record's version, whatever else the read said. `*` and lists of tags are refused.
 
 use crate::api_error::ApiError;
 use axum::{
@@ -99,16 +103,46 @@ fn matches(routes: &Routes, method: &Method, path: &str) -> bool {
         .any(|(m, t)| m == method && crate::routes::template_matches(t, path))
 }
 
-/// The version an `If-Match` names: `W/"3"` or `"3"`, a whole number from 1.
+/// The version an `If-Match` names: `W/"3"` or `"3"`, a whole number from 1, or a read's `W/"3-<digest>"`.
 fn version_of(raw: &HeaderValue) -> Option<i64> {
     let s = raw.to_str().ok()?.trim();
     let s = s.strip_prefix("W/").unwrap_or(s);
-    let n: i64 = s.strip_prefix('"')?.strip_suffix('"')?.parse().ok()?;
+    let inner = s.strip_prefix('"')?.strip_suffix('"')?;
+    let number = match inner.split_once('-') {
+        Some((n, digest))
+            if digest.len() == DIGEST_CHARS && digest.bytes().all(|b| b.is_ascii_hexdigit()) =>
+        {
+            n
+        }
+        Some(_) => return None,
+        None => inner,
+    };
+    if !number.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let n: i64 = number.parse().ok()?;
     (n >= 1).then_some(n)
 }
 
-fn tag(version: i64) -> Option<HeaderValue> {
-    HeaderValue::from_str(&format!("W/\"{version}\"")).ok()
+/// Hex characters of the answer's digest in a read's tag.
+const DIGEST_CHARS: usize = 16;
+
+/// `W/"<version>"`, or for a read `W/"<version>-<digest of the answer>"`.
+fn tag(version: i64, answer: Option<&[u8]>) -> Option<HeaderValue> {
+    use sha2::{Digest, Sha256};
+    let text = match answer {
+        None => format!("W/\"{version}\""),
+        Some(bytes) => {
+            let digest = Sha256::digest(bytes);
+            let hex: String = digest
+                .iter()
+                .take(DIGEST_CHARS / 2)
+                .map(|b| format!("{b:02x}"))
+                .collect();
+            format!("W/\"{version}-{hex}\"")
+        }
+    };
+    HeaderValue::from_str(&text).ok()
 }
 
 /// See the module.
@@ -169,8 +203,8 @@ pub async fn mw(request: Request, next: Next) -> Response {
         }
     };
     let response = next.run(request).await;
-    let tags =
-        response.status().is_success() && (versioned_write || matches(reads, &method, &path));
+    let read = !versioned_write && matches(reads, &method, &path);
+    let tags = response.status().is_success() && (versioned_write || read);
     if !tags || response.headers().contains_key(header::ETAG) {
         return response;
     }
@@ -180,7 +214,10 @@ pub async fn mw(request: Request, next: Next) -> Response {
     };
     if let Ok(value) = serde_json::from_slice::<Value>(&bytes)
         && value.get("id").is_some()
-        && let Some(etag) = value.get("version").and_then(Value::as_i64).and_then(tag)
+        && let Some(etag) = value
+            .get("version")
+            .and_then(Value::as_i64)
+            .and_then(|v| tag(v, read.then_some(&bytes[..])))
     {
         parts.headers.insert(header::ETAG, etag);
     }
@@ -203,9 +240,22 @@ mod tests {
             ("W/\"-1\"", None),
             ("W/\"3\", W/\"4\"", None),
             ("W/\"x\"", None),
+            ("W/\"3-0123456789abcdef\"", Some(3)),
+            ("W/\"3-0123\"", None),
+            ("W/\"3-0123456789abcdeg\"", None),
+            ("W/\"+3\"", None),
         ] {
             assert_eq!(version_of(&HeaderValue::from_static(raw)), want, "{raw}");
         }
+    }
+
+    #[test]
+    fn a_read_tag_moves_with_any_byte_of_the_answer_and_still_names_its_version() {
+        let a = tag(3, Some(br#"{"id":"p","version":3,"replaces":[]}"#)).unwrap();
+        let b = tag(3, Some(br#"{"id":"p","version":3,"replaces":["q"]}"#)).unwrap();
+        assert_ne!(a, b);
+        assert_eq!(version_of(&a), Some(3));
+        assert_eq!(tag(3, None).unwrap(), "W/\"3\"");
     }
 
     #[test]

@@ -27,6 +27,25 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+
+## 2026-12-14 - A patient read is "not modified" only when its whole answer is the same (PR-6, H-105)
+
+- **Fixed (clinical):** `GET /api/patients/{id}` carried `ETag: W/"<version>"` (since PR-6 earlier today). axa's standard stack answers 304 to any `If-None-Match` that holds the answer's tag. The read also says things the version does not cover: merge status and the photo. So a client holding an earlier answer was told "not modified" after a merge, and would not show that the record replaces, or was replaced by, another. A new database test showed the 304.
+- **Changed:**
+  - The read's tag is now `W/"<version>-<digest>"`, where the digest is 16 hex characters of the SHA-256 of the whole answer.
+  - `If-Match` on a change accepts that tag; only its version counts.
+  - Answers to changes keep `W/"<version>"`.
+  - The OpenAPI document and `spec/09-api-surface.md` say so.
+  - Hazard H-105 is added, open.
+- **Tested:**
+  - The new test failed (304) before the fix and passes after. It covers: an unchanged answer is still a 304; after a merge, the old tag gets 200 naming the merged record; the read's tag works as `If-Match` on an update.
+  - A unit test: the tag moves with any byte of the answer.
+  - The `If-Match` parser refuses malformed digests.
+- **Not done / not verified:**
+  - The FHIR Patient read has the same fault: its body carries `link` and `active` after a merge, its tag is the version alone, and FHIR needs the tag to be the version. It is next.
+  - The UI was not exposed: its proxy passes the `ETag` to the browser but does not forward the browser's `If-None-Match`. Another client could have been. No browser cache was tried.
+  - Ratings in H-105 are the author's, unreviewed.
+  - The full database suite on a fresh database: 316 passed, 1 failed. The failure is `http_entry_labels`, which also fails with this change taken out, so it predates it. It is recorded as HO-12 and was not looked into.
 ## 2026-12-14 - Container hardening is done (CQ-27)
 
 - **Verified:** CI run 49233211884 booted `compose.yaml` with every CQ-27 setting. The API's `health` command answered `/_health/live: ok` inside its container, and the UI, read-only as UID 1000, answered its accessibility page. The task is ticked.

@@ -11341,7 +11341,7 @@
             }
           },
           {
-            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "description": "W/\"<version>\" or \"<version>\" (or a read's W/\"<version>-<digest>\", whose version alone counts): the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
             "in": "header",
             "name": "If-Match",
             "required": false,
@@ -12105,7 +12105,7 @@
             "description": "OK.",
             "headers": {
               "ETag": {
-                "description": "The record's version as a weak tag, W/\"<version>\" (PR-6).",
+                "description": "W/\"<version>-<digest>\": the record's version and a digest of this whole answer, which says more than the version (merge status, the photo). A stale If-None-Match is a 200; If-Match on a change takes this tag, and only its version counts (PR-6, H-105).",
                 "schema": {
                   "type": "string"
                 }
@@ -12160,7 +12160,7 @@
             }
           },
           {
-            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "description": "W/\"<version>\" or \"<version>\" (or a read's W/\"<version>-<digest>\", whose version alone counts): the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
             "in": "header",
             "name": "If-Match",
             "required": false,
@@ -12429,7 +12429,7 @@
             }
           },
           {
-            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "description": "W/\"<version>\" or \"<version>\" (or a read's W/\"<version>-<digest>\", whose version alone counts): the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
             "in": "header",
             "name": "If-Match",
             "required": false,
@@ -12777,7 +12777,7 @@
             }
           },
           {
-            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "description": "W/\"<version>\" or \"<version>\" (or a read's W/\"<version>-<digest>\", whose version alone counts): the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
             "in": "header",
             "name": "If-Match",
             "required": false,
@@ -12886,7 +12886,7 @@
             }
           },
           {
-            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "description": "W/\"<version>\" or \"<version>\" (or a read's W/\"<version>-<digest>\", whose version alone counts): the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
             "in": "header",
             "name": "If-Match",
             "required": false,
@@ -13155,7 +13155,7 @@
             }
           },
           {
-            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "description": "W/\"<version>\" or \"<version>\" (or a read's W/\"<version>-<digest>\", whose version alone counts): the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
             "in": "header",
             "name": "If-Match",
             "required": false,
@@ -13436,7 +13436,7 @@
             }
           },
           {
-            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "description": "W/\"<version>\" or \"<version>\" (or a read's W/\"<version>-<digest>\", whose version alone counts): the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
             "in": "header",
             "name": "If-Match",
             "required": false,
@@ -14039,7 +14039,7 @@
             }
           },
           {
-            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "description": "W/\"<version>\" or \"<version>\" (or a read's W/\"<version>-<digest>\", whose version alone counts): the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
             "in": "header",
             "name": "If-Match",
             "required": false,
@@ -14555,7 +14555,7 @@
             }
           },
           {
-            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "description": "W/\"<version>\" or \"<version>\" (or a read's W/\"<version>-<digest>\", whose version alone counts): the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
             "in": "header",
             "name": "If-Match",
             "required": false,
@@ -14885,7 +14885,7 @@
             }
           },
           {
-            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "description": "W/\"<version>\" or \"<version>\" (or a read's W/\"<version>-<digest>\", whose version alone counts): the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
             "in": "header",
             "name": "If-Match",
             "required": false,
@@ -15166,7 +15166,7 @@
             }
           },
           {
-            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "description": "W/\"<version>\" or \"<version>\" (or a read's W/\"<version>-<digest>\", whose version alone counts): the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
             "in": "header",
             "name": "If-Match",
             "required": false,
@@ -15447,7 +15447,7 @@
             }
           },
           {
-            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "description": "W/\"<version>\" or \"<version>\" (or a read's W/\"<version>-<digest>\", whose version alone counts): the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
             "in": "header",
             "name": "If-Match",
             "required": false,
@@ -15728,7 +15728,7 @@
             }
           },
           {
-            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "description": "W/\"<version>\" or \"<version>\" (or a read's W/\"<version>-<digest>\", whose version alone counts): the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
             "in": "header",
             "name": "If-Match",
             "required": false,
@@ -15857,7 +15857,7 @@
             }
           },
           {
-            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "description": "W/\"<version>\" or \"<version>\" (or a read's W/\"<version>-<digest>\", whose version alone counts): the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
             "in": "header",
             "name": "If-Match",
             "required": false,
@@ -16126,7 +16126,7 @@
             }
           },
           {
-            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "description": "W/\"<version>\" or \"<version>\" (or a read's W/\"<version>-<digest>\", whose version alone counts): the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
             "in": "header",
             "name": "If-Match",
             "required": false,
@@ -16549,7 +16549,7 @@
             }
           },
           {
-            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "description": "W/\"<version>\" or \"<version>\" (or a read's W/\"<version>-<digest>\", whose version alone counts): the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
             "in": "header",
             "name": "If-Match",
             "required": false,
@@ -17380,7 +17380,7 @@
             }
           },
           {
-            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "description": "W/\"<version>\" or \"<version>\" (or a read's W/\"<version>-<digest>\", whose version alone counts): the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
             "in": "header",
             "name": "If-Match",
             "required": false,
@@ -17977,7 +17977,7 @@
             }
           },
           {
-            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "description": "W/\"<version>\" or \"<version>\" (or a read's W/\"<version>-<digest>\", whose version alone counts): the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
             "in": "header",
             "name": "If-Match",
             "required": false,
@@ -18270,7 +18270,7 @@
             }
           },
           {
-            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "description": "W/\"<version>\" or \"<version>\" (or a read's W/\"<version>-<digest>\", whose version alone counts): the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
             "in": "header",
             "name": "If-Match",
             "required": false,
@@ -18399,7 +18399,7 @@
             }
           },
           {
-            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "description": "W/\"<version>\" or \"<version>\" (or a read's W/\"<version>-<digest>\", whose version alone counts): the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
             "in": "header",
             "name": "If-Match",
             "required": false,
@@ -18771,7 +18771,7 @@
             }
           },
           {
-            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "description": "W/\"<version>\" or \"<version>\" (or a read's W/\"<version>-<digest>\", whose version alone counts): the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
             "in": "header",
             "name": "If-Match",
             "required": false,
@@ -19119,7 +19119,7 @@
             }
           },
           {
-            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "description": "W/\"<version>\" or \"<version>\" (or a read's W/\"<version>-<digest>\", whose version alone counts): the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
             "in": "header",
             "name": "If-Match",
             "required": false,
@@ -19635,7 +19635,7 @@
             }
           },
           {
-            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "description": "W/\"<version>\" or \"<version>\" (or a read's W/\"<version>-<digest>\", whose version alone counts): the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
             "in": "header",
             "name": "If-Match",
             "required": false,
@@ -20015,7 +20015,7 @@
             }
           },
           {
-            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "description": "W/\"<version>\" or \"<version>\" (or a read's W/\"<version>-<digest>\", whose version alone counts): the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
             "in": "header",
             "name": "If-Match",
             "required": false,
@@ -20284,7 +20284,7 @@
             }
           },
           {
-            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "description": "W/\"<version>\" or \"<version>\" (or a read's W/\"<version>-<digest>\", whose version alone counts): the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
             "in": "header",
             "name": "If-Match",
             "required": false,
@@ -20656,7 +20656,7 @@
             }
           },
           {
-            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "description": "W/\"<version>\" or \"<version>\" (or a read's W/\"<version>-<digest>\", whose version alone counts): the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
             "in": "header",
             "name": "If-Match",
             "required": false,
@@ -21489,7 +21489,7 @@
             }
           },
           {
-            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "description": "W/\"<version>\" or \"<version>\" (or a read's W/\"<version>-<digest>\", whose version alone counts): the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
             "in": "header",
             "name": "If-Match",
             "required": false,
@@ -21740,7 +21740,7 @@
             }
           },
           {
-            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "description": "W/\"<version>\" or \"<version>\" (or a read's W/\"<version>-<digest>\", whose version alone counts): the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
             "in": "header",
             "name": "If-Match",
             "required": false,
@@ -21861,7 +21861,7 @@
             }
           },
           {
-            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "description": "W/\"<version>\" or \"<version>\" (or a read's W/\"<version>-<digest>\", whose version alone counts): the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
             "in": "header",
             "name": "If-Match",
             "required": false,

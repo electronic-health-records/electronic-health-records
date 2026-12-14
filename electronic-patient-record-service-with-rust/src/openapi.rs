@@ -3828,9 +3828,13 @@ fn state_versions(document: &mut Value) {
         "description": "The record's version as a weak tag, W/\"<version>\" (PR-6).",
         "schema": {"type": "string"}
     });
+    let read_etag = json!({
+        "description": "W/\"<version>-<digest>\": the record's version and a digest of this whole answer, which says more than the version (merge status, the photo). A stale If-None-Match is a 200; If-Match on a change takes this tag, and only its version counts (PR-6, H-105).",
+        "schema": {"type": "string"}
+    });
     let if_match = json!({
         "name": "If-Match", "in": "header", "required": false,
-        "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+        "description": "W/\"<version>\" or \"<version>\" (or a read's W/\"<version>-<digest>\", whose version alone counts): the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
         "schema": {"type": "string", "maxLength": 32_u32}
     });
     let Some(paths) = document.get_mut("paths").and_then(Value::as_object_mut) else {
@@ -3861,7 +3865,16 @@ fn state_versions(document: &mut Value) {
             .and_then(Value::as_object_mut)
         {
             let headers = ok.entry("headers").or_insert_with(|| json!({}));
-            crate::json::set(headers, "ETag", etag.clone());
+            let is_read = reads.iter().any(|(m, p)| m == method && p == path);
+            crate::json::set(
+                headers,
+                "ETag",
+                if is_read {
+                    read_etag.clone()
+                } else {
+                    etag.clone()
+                },
+            );
         }
     }
 }

@@ -78,6 +78,12 @@ matcher's `Cargo.lock`.
   **Acceptance:** `git ls-remote` on the Codeberg push URL shows the head of `main`.
 - [x] **HO-11 (S) — The iOS job was cancelled on `613d42f0f`.** Read why (a timeout or a runner), re-run it. **Done 2026-12-11, as far as it can be:** the cancelled job's log is gone (GitHub answers `BlobNotFound`), so why is not known. It was cancelled again in the nightly run of 2026-12-10 after exactly 15 minutes; it passed on push runs since (`dc142d5dc`, `e2de30461`, 1 to 3 minutes). The job now has `timeout-minutes: 20`, so a hang fails with a log. **Not done:** the cause.
   **Acceptance:** the iOS job green on `main`, or the cause recorded.
+- [ ] **HO-12 (S, clinical) — `http_entry_labels` fails locally at the as-at read.** Seen 2026-12-14, five runs on
+  fresh databases, with and without the day's `rest_versions.rs` change (so not caused by it), the clocks in step to
+  about 0.2 s: `problems/as-at?time=<before the label>` answers `completeness: whole` for the nurse where the test
+  wants `partial` with one withheld (`tests/http_entry_labels.rs:162`). CI's database job passed the same day. Not
+  looked into further. **Acceptance:** the cause found; if a labelled entry can show in an as-at read, a hazard row and
+  a fix.
 - [ ] **AR-2 (M) — Aggregate reporting, next slice.** Once OQ-AR1 is answered: the threshold and rounding set per
   deployment, the measures a real statutory return needs, chosen periods; hide the navigation link from roles that
   cannot use the page. **Acceptance:** per spec/access-control/aggregate-reporting.md, with H-093 updated.
@@ -1465,7 +1471,11 @@ Ranked in plan.md §25. Each item was checked against this repository's code; a 
   `expected_version` (29), and the `ETag` on `GET /api/patients/{id}` and on each versioned change; spec in
   `spec/09-api-surface.md`. Tested on the allergy route through the real router and by a unit test that the document
   names every versioned change. **Open:** a test per versioned route (the acceptance; the layer is one code path, so the
-  other 28 are covered only by the document test), and `If-None-Match`. The OpenAPI operations describe the headers since 2026-12-14.
+  other 28 are covered only by the document test). The OpenAPI operations describe the headers since 2026-12-14.
+  **`If-None-Match`, 2026-12-14:** axa's standard stack already answered 304 to a held `ETag`, so the version-only
+  tag on the patient read let a merge under one version be a 304 (H-105, a failing test showed it). The read's tag is
+  now `W/"<version>-<digest of the answer>"`; `If-Match` takes it. **Open:** the FHIR Patient read has the same
+  fault (its tag must stay the bare version): the next item.
 - [x] **PR-7 (S each) — Four governance documents.** *(Built 2026-11-04 as drafts, each saying what it has not checked.)* `governance/data-flow.md` (who sends what to whom, from the routes and the feed),
   `governance/mfa-plan.md` (what Keycloak enforces and what is left to the deployment), `governance/production-readiness.md` (a checklist
   that ticks only with evidence) and `governance/national-assumptions.md` (a pass over code and spec for rules that belong to one country,
