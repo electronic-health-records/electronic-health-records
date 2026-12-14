@@ -126,7 +126,9 @@ async fn a_suspicion_keeps_its_point_of_suspicion_and_follows_its_pathway() {
                         names: vec![HumanName { family: Some(family.clone()), given: vec![family] }],
                         birth_date: Some(dob(seed)),
                         ..Default::default()
-                    }).unwrap() }))
+                    }).unwrap(),
+                    // Another test's patient can share the birth date and a name with the same digits (CI, 2026-12-13).
+                    "override_reason": "a new test patient" }))
                     .await;
                 assert_eq!(made.status_code(), StatusCode::CREATED, "{}", made.text());
                 let pid = made.json::<Value>()["id"].as_str().unwrap().to_string();

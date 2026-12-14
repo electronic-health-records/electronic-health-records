@@ -10,6 +10,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+
+## 2026-12-14 - Test fix: a suspicion test's patient can look like another test's
+
+- **Fixed:** `http_suspicions::a_suspicion_keeps_its_point_of_suspicion_and_follows_its_pathway` failed in CI run 49180038118 with 409 "possible duplicate". Another test's patient had the same birth date and a name with the same run of digits. The test now registers its patients with an override reason, as other HTTP tests already do. It passes on a fresh database.
+- **Not done / not verified:** other tests that register patients without an override were not audited for the same chance collision.
 ## 2026-12-13 - Draft downtime and recovery procedure; hazard H-102
 
 - **Added:** `operations/downtime/README.md`, a draft for deployers to adapt. It covers what staff lose (everything, since there is no snapshot yet), what to do before and during a downtime, and the recovery order: check the record, then the interfaces, then patients registered on paper through the duplicate check, then back-entry with allergies first. It also covers the review after an outage of more than 24 hours.
