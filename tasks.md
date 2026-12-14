@@ -797,8 +797,9 @@ hazard-log row (AS-1) in the same commit. Keep each entry to description, accept
   with a `/tmp` tmpfs in `compose.yaml`; the image was built and run so. **API done 2026-12-14:** `curl` is out of the
   API image; its `HEALTHCHECK` and compose's run the binary's own `health` command (axa); api and migrate are
   `read_only` with a `/tmp` tmpfs. `scripts/smoke-image.sh` now runs migrate and the API so and calls `health`
-  inside, so CI checks it on every image. **Open (acceptance):** the whole stack booted with `podman compose up`; each
-  container was run so on its own, not together.
+  inside (release workflow). **Acceptance, 2026-12-14:** CI's container job boots `compose.yaml` (postgres, redis,
+  migrate, api) with these settings: live 200, no token 401 (run 49229597921). It now also runs `health` inside the
+  API and starts the UI read-only, which is unproven until that CI run passes.
 - [ ] **CQ-28 (S) — Stale documents.** **Landed 2026-10-23** (see CHANGELOG); **open until** a reviewer reads the files for contradictions. Brings these documents up to date:
   - the hand-written area table in `spec/14-implementation-status.md`: generate it or delete it;
   - the UI `AGENTS.md` ("patient pages not built");

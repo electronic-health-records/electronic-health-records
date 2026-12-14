@@ -25,12 +25,22 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+
+## 2026-12-14 - CI boots the UI read-only and runs the API's own health check (CQ-27)
+
+- **Changed:** the CI container job's "starts with keys" step does two more things:
+  - It runs `/app/electronic-patient-record health` inside the API container.
+  - It starts the UI with `--profile ui`, waits for `/en-001/accessibility` to answer, and checks the UI runs as UID 1000.
+- **Not done / not verified:**
+  - The step has not run yet. It was not run locally, because the stack's fixed ports (1241, 3000) and network address may be in use here.
+  - The UI is not signed in to.
+  - Not clinical.
 ## 2026-12-14 - The API image has no curl, and the API and migrations run read-only (CQ-27)
 
 - **Changed:**
   - `curl` is removed from the API image. Its `HEALTHCHECK`, and the API's health check in `compose.yaml`, run `/app/electronic-patient-record health`, axa's command that asks the server on the same machine.
   - `compose.yaml` runs `api` and `migrate` with `read_only: true` and a 16 MB tmpfs on `/tmp`.
-  - `scripts/smoke-image.sh` runs migrations and the API the same way (read-only, no capabilities, no new privileges). It now also runs `health` inside the container, so CI checks all of this on each image it builds.
+  - `scripts/smoke-image.sh` runs migrations and the API the same way (read-only, no capabilities, no new privileges). It now also runs `health` inside the container. It runs in the release workflow, not on every push. (Corrected the same day: this entry first said CI ran it on each image. The CI container job boots `compose.yaml` instead, and passed with these settings.)
 - **Tested:** I built the image locally and ran it read-only against a scratch database, which I then dropped. The results:
   - Migrations ran.
   - `/_health/live` and `/_health/ready` answered 200, and a request with no token answered 401.

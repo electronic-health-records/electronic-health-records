@@ -464,7 +464,14 @@ jobs:
           for i in $(seq 1 60); do curl -fsS http://127.0.0.1:1241/_health/live && break; sleep 2; done
           curl -fsS http://127.0.0.1:1241/_health/live
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:1241/api/patients/compare)" = 401
-          podman compose down -v
+          # The image's own health check, read-only and with no curl inside (CQ-27).
+          podman exec electronic-patient-record_api_1 /app/electronic-patient-record health
+          # The UI, read-only as UID 1000 (CQ-27): its root answers, and a public page renders.
+          podman compose --profile ui up -d ui
+          for i in $(seq 1 60); do curl -fsS -o /dev/null http://127.0.0.1:3000/en-001/accessibility && break; sleep 2; done
+          curl -fsS -o /dev/null http://127.0.0.1:3000/en-001/accessibility
+          test "$(podman exec electronic-patient-record_ui_1 id -u)" = 1000
+          podman compose --profile ui down -v
 
   fresh-clone:
     name: Toolchain pin matches CI
