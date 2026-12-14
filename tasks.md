@@ -114,7 +114,7 @@ GitHub private vulnerability reporting is on. AGENTS and skill files are all und
   another person's uncommitted updates that include the same bump. **Next:** once they are committed or dropped, take or
   close #23. **Acceptance:** #23 closed with a reason.
 - [x] HO-1: watch the next scheduled run. Passed 2026-12-13 (run 49142274878).
-- [ ] PR-6, then OF-3 once OQ-OF1 is answered, then the 2026-12-09 list below.
+- [ ] ~~PR-6~~ (done 2026-12-14), then OF-3 once OQ-OF1 is answered, then the 2026-12-09 list below.
 - [ ] PQ-7 and PQ-9 remain from the post-quantum page; PQ-5 does not count the outbound or database connections.
 
 ---
@@ -1468,7 +1468,7 @@ Ranked in plan.md §25. Each item was checked against this repository's code; a 
   name. **Acceptance:** a test runs the job body twice at once and sees one effect and no error.
 - [x] **PR-5 (M) — A controllable clock.** *(Slices 2026-11-04: `Clock`, `SystemClock`, `FixedClock` and idempotency expiry; then the referral timeouts. **Done 2026-11-25:** break-glass expiry and review-overdue take a time in tests and the database's own in the service, so that replicas agree.)* `Clock` and `FixedClock` in the service, used by idempotency expiry, break-glass expiry and
   referral timeouts. **Do with PC-3.** **Acceptance:** the idempotency 24-hour expiry is tested by moving the clock, not a row.
-- [ ] **PR-6 (M) — `ETag` and `If-Match` on REST.** OQ-PR1 decided 2026-12-09: yes. Additive: a REST `GET` of a versioned record sends its version
+- [x] **PR-6 (M) — `ETag` and `If-Match` on REST.** OQ-PR1 decided 2026-12-09: yes. Additive: a REST `GET` of a versioned record sends its version
   as `ETag`; a write may send `If-Match` and a mismatch is the same 409 as a stale `expected_version`. **Acceptance:** the decision in
   `spec/16-open-questions.md`; if yes, a test per versioned route.
   **Landed 2026-12-14:** one layer (`src/rest_versions.rs`) for every route the OpenAPI document says takes
@@ -1480,7 +1480,10 @@ Ranked in plan.md §25. Each item was checked against this repository's code; a 
   tag on the patient read let a merge under one version be a 304 (H-105, a failing test showed it). The read's tag is
   now `W/"<version>-<digest of the answer>"`; `If-Match` takes it. The FHIR Patient read had the same fault; it is
   never answered 304 now (same day). The one versioned change with no 200 answer, ending a suspicion, answers 201 with
-  the whole history (`current.version`), so no `ETag`: pinned by a unit test (2026-12-14).
+  the whole history (`current.version`), so no `ETag`: pinned by a unit test (2026-12-14). **Done 2026-12-14:**
+  `every_versioned_route_takes_if_match` sends each of the 29 routes an `If-Match` that disagrees with its body and gets
+  the layer's 422 on each (with one route left out of the layer, it failed on that route). What it does not show per
+  route: the stale-version 409, shown on the allergy route only (one code path).
 - [x] **PR-7 (S each) — Four governance documents.** *(Built 2026-11-04 as drafts, each saying what it has not checked.)* `governance/data-flow.md` (who sends what to whom, from the routes and the feed),
   `governance/mfa-plan.md` (what Keycloak enforces and what is left to the deployment), `governance/production-readiness.md` (a checklist
   that ticks only with evidence) and `governance/national-assumptions.md` (a pass over code and spec for rules that belong to one country,

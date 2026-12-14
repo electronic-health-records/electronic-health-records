@@ -223,3 +223,44 @@ async fn a_fhir_patient_read_is_never_not_modified() {
     })
     .await;
 }
+
+/// Every route the document says takes `expected_version` takes `If-Match` (PR-6's acceptance, one route at a time):
+/// a tag that disagrees with the body's `expected_version` is the layer's 422 on each, so the header reaches each one.
+/// That it then becomes the route's own stale-version 409 is shown on the allergy route above; it is one code path.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn every_versioned_route_takes_if_match() {
+    request_with::<App, _, _>(&settings(), |server, _ctx| async move {
+        let (writes, _) = electronic_patient_record::rest_versions::from_document(
+            &electronic_patient_record::openapi::document(),
+        );
+        assert!(writes.len() >= 29, "{}", writes.len());
+        let any_id = "00000000-0000-4000-8000-000000000001";
+        for (method, template) in &writes {
+            let mut path = template.clone();
+            while let (Some(a), Some(b)) = (path.find('{'), path.find('}')) {
+                path.replace_range(a..=b, any_id);
+            }
+            let body = json!({ "expected_version": 1 });
+            let (h, v) = if_match("W/\"2\"");
+            let r = match method.as_str() {
+                "PUT" => server.put(&path).add_header(h, v).json(&body).await,
+                "POST" => server.post(&path).add_header(h, v).json(&body).await,
+                "PATCH" => server.patch(&path).add_header(h, v).json(&body).await,
+                other => panic!("{other} {template}: a versioned method this test does not send"),
+            };
+            assert_eq!(
+                r.status_code(),
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "{method} {template}: {}",
+                r.text()
+            );
+            assert!(
+                r.text().contains("If-Match and expected_version"),
+                "{method} {template}: {}",
+                r.text()
+            );
+        }
+    })
+    .await;
+}

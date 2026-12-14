@@ -35,6 +35,15 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+
+## 2026-12-14 - Every versioned route is tested for If-Match; PR-6 is done
+
+- **Added:** `tests/http_rest_versions.rs::every_versioned_route_takes_if_match` (Postgres). It reads the 29 routes that take `expected_version` from the OpenAPI document and sends each one an `If-Match` that disagrees with the body. Each answers the layer's 422.
+- **Tested:** the four tests in the file pass. With one route (`POST /api/tasks/{task_id}/close`) left out of the layer, the new test failed on that route.
+- **Task:** PR-6 is ticked.
+- **Not done / not verified:**
+  - Per route, the test shows that `If-Match` reaches the route, not that a stale one becomes that route's 409. That is shown on the allergy route only; the code path is shared.
+  - Not clinical.
 ## 2026-12-14 - Why ending a suspicion carries no ETag (PR-6)
 
 - **Explained and pinned:** of the 29 routes that take `If-Match`, one has no 200 answer: `POST /api/patients/{id}/referrals/{referral_id}/suspicion/outcome`. It answers 201 with the suspicion's whole history, and the new version is at `current.version`. Its body has no top-level `id` and `version`, so the layer sets no `ETag`, which is right: a tag there could be mistaken for another record's version. A unit test now names it as the only one, and `spec/09-api-surface.md` says so.
