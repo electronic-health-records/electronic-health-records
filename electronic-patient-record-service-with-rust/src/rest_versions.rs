@@ -227,5 +227,31 @@ mod tests {
         assert!(matches(&reads, &Method::GET, "/api/patients/p1"));
         assert!(!matches(&reads, &Method::GET, "/api/patients/p1/allergies"));
         assert!(writes.len() >= 29, "{}", writes.len());
+        // And the document says so on each of them (`openapi::state_versions`).
+        let doc = crate::openapi::document();
+        for (m, p) in &writes {
+            let op = at(&doc, &["paths", p, &m.as_str().to_ascii_lowercase()]).unwrap();
+            let named = op
+                .get("parameters")
+                .and_then(Value::as_array)
+                .is_some_and(|ps| {
+                    ps.iter()
+                        .any(|x| x.get("name") == Some(&Value::from("If-Match")))
+                });
+            assert!(named, "{m} {p} does not describe If-Match");
+        }
+        let read = at(
+            &doc,
+            &[
+                "paths",
+                "/api/patients/{id}",
+                "get",
+                "responses",
+                "200",
+                "headers",
+                "ETag",
+            ],
+        );
+        assert!(read.is_some());
     }
 }

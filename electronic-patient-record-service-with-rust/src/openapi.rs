@@ -3816,7 +3816,54 @@ pub fn document_for(served: &[(String, String)]) -> Value {
         }
     });
     state_array_limits(&mut document);
+    state_versions(&mut document);
     document
+}
+
+/// PR-6: an optional `If-Match` on each route whose body takes `expected_version`, and the `ETag` its answer and the
+/// one versioned read carry. The routes come from the document itself, as `rest_versions` reads them.
+fn state_versions(document: &mut Value) {
+    let (writes, reads) = crate::rest_versions::from_document(document);
+    let etag = json!({
+        "description": "The record's version as a weak tag, W/\"<version>\" (PR-6).",
+        "schema": {"type": "string"}
+    });
+    let if_match = json!({
+        "name": "If-Match", "in": "header", "required": false,
+        "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+        "schema": {"type": "string", "maxLength": 32_u32}
+    });
+    let Some(paths) = document.get_mut("paths").and_then(Value::as_object_mut) else {
+        return;
+    };
+    for (method, path) in writes.iter().chain(reads.iter()) {
+        let Some(op) = paths
+            .get_mut(path)
+            .and_then(|ops| ops.get_mut(method.as_str().to_ascii_lowercase()))
+            .and_then(Value::as_object_mut)
+        else {
+            continue;
+        };
+        if writes.iter().any(|(m, p)| m == method && p == path)
+            && let Some(params) = op
+                .entry("parameters")
+                .or_insert_with(|| json!([]))
+                .as_array_mut()
+            && !params
+                .iter()
+                .any(|p| p.get("name") == Some(&json!("If-Match")))
+        {
+            params.push(if_match.clone());
+        }
+        if let Some(ok) = op
+            .get_mut("responses")
+            .and_then(|r| r.get_mut("200"))
+            .and_then(Value::as_object_mut)
+        {
+            let headers = ok.entry("headers").or_insert_with(|| json!({}));
+            crate::json::set(headers, "ETag", etag.clone());
+        }
+    }
 }
 
 /// The document for the routes this build serves.

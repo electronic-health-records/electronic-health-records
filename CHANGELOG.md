@@ -19,6 +19,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+
+## 2026-12-14 - The OpenAPI document describes `If-Match` and `ETag` (PR-6)
+
+- **Changed:** each of the 29 routes that take `expected_version` lists an optional `If-Match` header parameter. Their `200` answers, and `GET /api/patients/{id}`'s, list the `ETag` header. The routes come from the document itself (`rest_versions::from_document`), so the description and the layer cannot differ. `openapi.json` is regenerated; the change is additive.
+- **Tested:** a unit test checks that every versioned route in the document describes `If-Match` and that the patient read describes `ETag`; the OpenAPI census passes. Locally: service fmt, clippy and docs.
+- **Not done / not verified:** one versioned change answers with something other than `200`, so 29 of the 30 answers describe the `ETag`; which one was not looked into. No client was generated from the document to check that it reads the headers. Not clinical.
 ## 2026-12-14 - `ETag` and `If-Match` on the REST API (PR-6)
 
 - **Added:** `If-Match: W/"<version>"` on any route whose request body takes `expected_version` (29 routes, read from the OpenAPI document). It is put into the body, so a stale one is the same 409 as a stale `expected_version`.

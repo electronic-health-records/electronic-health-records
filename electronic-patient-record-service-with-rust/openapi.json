@@ -11339,6 +11339,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "maxLength": 32,
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -11360,7 +11370,15 @@
                 }
               }
             },
-            "description": "The stored record."
+            "description": "The stored record.",
+            "headers": {
+              "ETag": {
+                "description": "The record's version as a weak tag, W/\"<version>\" (PR-6).",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -12084,7 +12102,15 @@
                 }
               }
             },
-            "description": "OK."
+            "description": "OK.",
+            "headers": {
+              "ETag": {
+                "description": "The record's version as a weak tag, W/\"<version>\" (PR-6).",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -12132,6 +12158,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "maxLength": 32,
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -12153,7 +12189,15 @@
                 }
               }
             },
-            "description": "The stored record."
+            "description": "The stored record.",
+            "headers": {
+              "ETag": {
+                "description": "The record's version as a weak tag, W/\"<version>\" (PR-6).",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -12383,6 +12427,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "maxLength": 32,
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -12404,7 +12458,15 @@
                 }
               }
             },
-            "description": "The stored record."
+            "description": "The stored record.",
+            "headers": {
+              "ETag": {
+                "description": "The record's version as a weak tag, W/\"<version>\" (PR-6).",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -12713,6 +12775,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "maxLength": 32,
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -12734,7 +12806,15 @@
                 }
               }
             },
-            "description": "The stored record."
+            "description": "The stored record.",
+            "headers": {
+              "ETag": {
+                "description": "The record's version as a weak tag, W/\"<version>\" (PR-6).",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -12804,6 +12884,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "maxLength": 32,
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -12825,7 +12915,15 @@
                 }
               }
             },
-            "description": "The stored record."
+            "description": "The stored record.",
+            "headers": {
+              "ETag": {
+                "description": "The record's version as a weak tag, W/\"<version>\" (PR-6).",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -13055,6 +13153,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "maxLength": 32,
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -13076,7 +13184,15 @@
                 }
               }
             },
-            "description": "The stored record."
+            "description": "The stored record.",
+            "headers": {
+              "ETag": {
+                "description": "The record's version as a weak tag, W/\"<version>\" (PR-6).",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -13318,6 +13434,16 @@
               "pattern": "^[A-Za-z0-9._:-]+$",
               "type": "string"
             }
+          },
+          {
+            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "maxLength": 32,
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -13339,7 +13465,15 @@
                 }
               }
             },
-            "description": "The stored record."
+            "description": "The stored record.",
+            "headers": {
+              "ETag": {
+                "description": "The record's version as a weak tag, W/\"<version>\" (PR-6).",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -13903,6 +14037,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "maxLength": 32,
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -13924,7 +14068,15 @@
                 }
               }
             },
-            "description": "The stored record."
+            "description": "The stored record.",
+            "headers": {
+              "ETag": {
+                "description": "The record's version as a weak tag, W/\"<version>\" (PR-6).",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -14401,6 +14553,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "maxLength": 32,
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -14422,7 +14584,15 @@
                 }
               }
             },
-            "description": "The stored record."
+            "description": "The stored record.",
+            "headers": {
+              "ETag": {
+                "description": "The record's version as a weak tag, W/\"<version>\" (PR-6).",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -14713,6 +14883,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "maxLength": 32,
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -14734,7 +14914,15 @@
                 }
               }
             },
-            "description": "The stored record."
+            "description": "The stored record.",
+            "headers": {
+              "ETag": {
+                "description": "The record's version as a weak tag, W/\"<version>\" (PR-6).",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -14976,6 +15164,16 @@
               "pattern": "^[A-Za-z0-9._:-]+$",
               "type": "string"
             }
+          },
+          {
+            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "maxLength": 32,
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -14997,7 +15195,15 @@
                 }
               }
             },
-            "description": "The stored record."
+            "description": "The stored record.",
+            "headers": {
+              "ETag": {
+                "description": "The record's version as a weak tag, W/\"<version>\" (PR-6).",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -15239,6 +15445,16 @@
               "pattern": "^[A-Za-z0-9._:-]+$",
               "type": "string"
             }
+          },
+          {
+            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "maxLength": 32,
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -15260,7 +15476,15 @@
                 }
               }
             },
-            "description": "The stored record."
+            "description": "The stored record.",
+            "headers": {
+              "ETag": {
+                "description": "The record's version as a weak tag, W/\"<version>\" (PR-6).",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -15502,6 +15726,16 @@
               "pattern": "^[A-Za-z0-9._:-]+$",
               "type": "string"
             }
+          },
+          {
+            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "maxLength": 32,
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -15523,7 +15757,15 @@
                 }
               }
             },
-            "description": "The stored record."
+            "description": "The stored record.",
+            "headers": {
+              "ETag": {
+                "description": "The record's version as a weak tag, W/\"<version>\" (PR-6).",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -15613,6 +15855,16 @@
               "pattern": "^[A-Za-z0-9._:-]+$",
               "type": "string"
             }
+          },
+          {
+            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "maxLength": 32,
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -15634,7 +15886,15 @@
                 }
               }
             },
-            "description": "The stored record."
+            "description": "The stored record.",
+            "headers": {
+              "ETag": {
+                "description": "The record's version as a weak tag, W/\"<version>\" (PR-6).",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -15864,6 +16124,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "maxLength": 32,
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -15885,7 +16155,15 @@
                 }
               }
             },
-            "description": "The stored record."
+            "description": "The stored record.",
+            "headers": {
+              "ETag": {
+                "description": "The record's version as a weak tag, W/\"<version>\" (PR-6).",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -16269,6 +16547,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "maxLength": 32,
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -16290,7 +16578,15 @@
                 }
               }
             },
-            "description": "The stored record."
+            "description": "The stored record.",
+            "headers": {
+              "ETag": {
+                "description": "The record's version as a weak tag, W/\"<version>\" (PR-6).",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -17082,6 +17378,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "maxLength": 32,
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -17103,7 +17409,15 @@
                 }
               }
             },
-            "description": "The stored record."
+            "description": "The stored record.",
+            "headers": {
+              "ETag": {
+                "description": "The record's version as a weak tag, W/\"<version>\" (PR-6).",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -17661,6 +17975,16 @@
               "pattern": "^[A-Za-z0-9._:-]+$",
               "type": "string"
             }
+          },
+          {
+            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "maxLength": 32,
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -17682,7 +18006,15 @@
                 }
               }
             },
-            "description": "The stored record."
+            "description": "The stored record.",
+            "headers": {
+              "ETag": {
+                "description": "The record's version as a weak tag, W/\"<version>\" (PR-6).",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -17936,6 +18268,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "maxLength": 32,
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -17957,7 +18299,15 @@
                 }
               }
             },
-            "description": "The stored record."
+            "description": "The stored record.",
+            "headers": {
+              "ETag": {
+                "description": "The record's version as a weak tag, W/\"<version>\" (PR-6).",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -18045,6 +18395,16 @@
               "maxLength": 128,
               "minLength": 1,
               "pattern": "^[A-Za-z0-9._:-]+$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "maxLength": 32,
               "type": "string"
             }
           }
@@ -18409,6 +18769,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "maxLength": 32,
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -18430,7 +18800,15 @@
                 }
               }
             },
-            "description": "The stored record."
+            "description": "The stored record.",
+            "headers": {
+              "ETag": {
+                "description": "The record's version as a weak tag, W/\"<version>\" (PR-6).",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -18739,6 +19117,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "maxLength": 32,
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -18760,7 +19148,15 @@
                 }
               }
             },
-            "description": "The stored record."
+            "description": "The stored record.",
+            "headers": {
+              "ETag": {
+                "description": "The record's version as a weak tag, W/\"<version>\" (PR-6).",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -19237,6 +19633,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "maxLength": 32,
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -19258,7 +19664,15 @@
                 }
               }
             },
-            "description": "The stored record."
+            "description": "The stored record.",
+            "headers": {
+              "ETag": {
+                "description": "The record's version as a weak tag, W/\"<version>\" (PR-6).",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -19599,6 +20013,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "maxLength": 32,
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -19620,7 +20044,15 @@
                 }
               }
             },
-            "description": "The stored record."
+            "description": "The stored record.",
+            "headers": {
+              "ETag": {
+                "description": "The record's version as a weak tag, W/\"<version>\" (PR-6).",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -19850,6 +20282,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "maxLength": 32,
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -19871,7 +20313,15 @@
                 }
               }
             },
-            "description": "The stored record."
+            "description": "The stored record.",
+            "headers": {
+              "ETag": {
+                "description": "The record's version as a weak tag, W/\"<version>\" (PR-6).",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -20204,6 +20654,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "maxLength": 32,
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -20225,7 +20685,15 @@
                 }
               }
             },
-            "description": "The stored record."
+            "description": "The stored record.",
+            "headers": {
+              "ETag": {
+                "description": "The record's version as a weak tag, W/\"<version>\" (PR-6).",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -21019,6 +21487,16 @@
               "pattern": "^[A-Za-z0-9._:-]+$",
               "type": "string"
             }
+          },
+          {
+            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "maxLength": 32,
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -21040,7 +21518,15 @@
                 }
               }
             },
-            "description": "The stored record."
+            "description": "The stored record.",
+            "headers": {
+              "ETag": {
+                "description": "The record's version as a weak tag, W/\"<version>\" (PR-6).",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -21252,6 +21738,16 @@
               "pattern": "^[A-Za-z0-9._:-]+$",
               "type": "string"
             }
+          },
+          {
+            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "maxLength": 32,
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -21273,7 +21769,15 @@
                 }
               }
             },
-            "description": "The stored record."
+            "description": "The stored record.",
+            "headers": {
+              "ETag": {
+                "description": "The record's version as a weak tag, W/\"<version>\" (PR-6).",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -21355,6 +21859,16 @@
               "pattern": "^[A-Za-z0-9._:-]+$",
               "type": "string"
             }
+          },
+          {
+            "description": "W/\"<version>\" or \"<version>\": the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "maxLength": 32,
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -21376,7 +21890,15 @@
                 }
               }
             },
-            "description": "The stored record."
+            "description": "The stored record.",
+            "headers": {
+              "ETag": {
+                "description": "The record's version as a weak tag, W/\"<version>\" (PR-6).",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
