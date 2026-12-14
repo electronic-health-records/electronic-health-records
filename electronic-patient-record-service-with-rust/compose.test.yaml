@@ -37,7 +37,8 @@ services:
     ports:
       # Override to run two services' databases side by side:
       #   TEST_DB_PORT=5433 podman compose -f compose.test.yaml up -d
-      - "${TEST_DB_PORT:-5432}:5432"
+      # Loopback only (CQ-27): the password is in this file, so the database is never reachable from the network.
+      - "127.0.0.1:${TEST_DB_PORT:-5432}:5432"
     volumes:
       # One shared init script rather than a copy per service; it enables
       # the extensions in template1, so every database created later

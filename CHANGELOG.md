@@ -21,6 +21,15 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+
+## 2026-12-14 - The test database is published on loopback only (CQ-27)
+
+- **Changed:** `electronic-patient-record-service-with-rust/compose.test.yaml` publishes PostgreSQL on `127.0.0.1:${TEST_DB_PORT}` instead of every interface. Its password is in the file, so before this anyone on the same network could reach it while it ran. Redis was already on loopback.
+- **Tested:** I started a copy of the file under compose (another container name, port 5599). `podman port` showed `127.0.0.1:5599`. I then removed it.
+- **Not done / not verified:**
+  - The rest of CQ-27: `read_only` with tmpfs, a numeric UID for the UI image, and a health check without `curl`. Each needs an image rebuilt and the stack booted.
+  - A database already running from the old file keeps its old binding until it is recreated.
+  - Not clinical.
 ## 2026-12-14 - A draft post-quantum migration plan for a deploying hospital (PQ-9)
 
 - **Added:** `spec/post-quantum-cryptography/hospital-migration.md`, for a security officer. It covers:
