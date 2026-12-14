@@ -36,6 +36,21 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+
+## 2026-12-14 - authentication-verifier 0.10: no TLS in the service uses ring (HO-7)
+
+- **Changed:** `authentication-verifier` 0.9.4 to 0.10.0 (published 2026-12-09, past the two-day wait), in the service's dependencies and dev-dependencies.
+  - 0.10 asks `rustls` for `aws_lc_rs` and `prefer-post-quantum` instead of `ring`. So `ring` now remains only for token signatures: `jsonwebtoken` 9.3.1 (through `axum-keycloak-auth` 0.8.4) and `rusty_paseto` 0.10.1.
+  - Eight crates left the lock file (`quinn` and its companions among them). No code change was needed.
+- **Tested:**
+  - The service gates pass: fmt, clippy, both arithmetic gates, doc and unit tests.
+  - `cargo deny check` passes.
+  - `service-pq-tls-db.sh` passes (57 migrations over TLS 1.3 with `X25519MLKEM768` only).
+  - The full database suite on a fresh database passes (319).
+- **Not done / not verified:**
+  - Sign-in against a real Keycloak was not run here. The database tests use the crate's test identity provider.
+  - HO-7 stays open: taking `ring` out entirely, or deciding to keep it for token signatures, is the maintainer's call.
+  - Not clinical.
 ## 2026-12-14 - Every versioned route is tested for If-Match; PR-6 is done
 
 - **Added:** `tests/http_rest_versions.rs::every_versioned_route_takes_if_match` (Postgres). It reads the 29 routes that take `expected_version` from the OpenAPI document and sends each one an `If-Match` that disagrees with the body. Each answers the layer's 422.
