@@ -31,6 +31,14 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+
+## 2026-12-14 - The nightly CI run is green again (HO-1)
+
+- **Verified:** the scheduled run of 2026-12-13 (49142274878) passed every job, the Performance job (load smoke, benchmarks, nightly measurement) included. The five scheduled runs before it, 2026-12-08 to 2026-12-12, failed. HO-1 is ticked.
+- **Not done / not verified:**
+  - One green night is the acceptance; the next nights have not run yet.
+  - The standard load profile was not run locally.
+  - Not clinical.
 ## 2026-12-14 - The labels test reads "as at" the entry's own time (HO-12)
 
 - **Fixed (test only):** `tests/http_entry_labels.rs` failed every time locally and passed in CI. The cause:
