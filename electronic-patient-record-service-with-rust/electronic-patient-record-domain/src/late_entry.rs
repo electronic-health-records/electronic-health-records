@@ -88,6 +88,9 @@ pub enum WhenItHappened {
     OwnField(&'static str),
     /// It is written by staff about care and has neither yet: open in CA-9.
     NotYet,
+    /// The policy names it, but no record of this kind is stored yet: there is nothing to date. It becomes
+    /// [`WhenItHappened::NotYet`] or better when its store is built.
+    NoStore,
     /// Not an account of care: an access, a queue, a list or a setting, whose time is the time of writing.
     NotCare,
 }
@@ -96,7 +99,7 @@ pub enum WhenItHappened {
 #[must_use]
 pub fn when_it_happened(r: crate::policy::Resource) -> WhenItHappened {
     use crate::policy::Resource as R;
-    use WhenItHappened::{LateEntry, NotCare, NotYet, OwnField};
+    use WhenItHappened::{LateEntry, NoStore, NotCare, NotYet, OwnField};
     match r {
         R::AllergyIntolerance | R::TreatmentRefusal | R::Adjustment => LateEntry,
         R::Condition => OwnField("onset, abated"),
@@ -108,14 +111,11 @@ pub fn when_it_happened(r: crate::policy::Resource) -> WhenItHappened {
         R::Disclosure => OwnField("disclosed_at"),
         R::Amendment => OwnField("received_at"),
         R::DiagnosticReport => OwnField("issued"),
-        R::DecisionAbility => OwnField("at"),
-        R::Encounter
-        | R::RelativeHistory
-        | R::AskingNow
+        R::DecisionAbility | R::AskingNow => OwnField("at"),
+        R::Encounter | R::MedicationRequest | R::Document => NoStore,
+        R::RelativeHistory
         | R::Speakers
         | R::QuestionnaireResponse
-        | R::MedicationRequest
-        | R::Document
         | R::Referral
         | R::WatchList => NotYet,
         R::PatientIdentity
@@ -154,17 +154,20 @@ mod tests {
         assert_eq!(
             open,
             [
-                "Encounter",
                 "RelativeHistory",
-                "AskingNow",
                 "Speakers",
                 "QuestionnaireResponse",
-                "MedicationRequest",
-                "Document",
                 "Referral",
                 "WatchList"
             ]
         );
+        // Named by the policy with no store behind them (no table, no route uses them): checked 2026-12-14.
+        let unbuilt: Vec<&str> = Resource::ALL
+            .into_iter()
+            .filter(|r| when_it_happened(*r) == WhenItHappened::NoStore)
+            .map(Resource::name)
+            .collect();
+        assert_eq!(unbuilt, ["Encounter", "MedicationRequest", "Document"]);
         // A record of care is never "not care".
         for r in Resource::ALL {
             if r.clinical() {

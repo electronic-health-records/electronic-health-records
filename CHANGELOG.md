@@ -32,6 +32,17 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+
+## 2026-12-14 - The late-entry census: five kinds open, not nine (CA-9)
+
+- **Fixed:** `late_entry::when_it_happened` still listed kinds that do not belong in the open list:
+  - Asking now already takes its own clinical time, written by the person recording (`at`, "When"). It is now counted with decision ability and results.
+  - Encounters, medication requests and documents are names in the access policy, but nothing stores them: no table, and no route uses them. A new category, `NoStore`, holds them, and a test pins it.
+- **Result:** five kinds are open: relative history, speakers, assessments, referrals and the watch list. The census test pins both lists.
+- **Not done / not verified:**
+  - Nothing guards `NoStore` against a store being added later without moving the kind. The checks behind it (no migration and no route uses them) were made by searching, once.
+  - The API is unchanged.
+  - Not clinical.
 ## 2026-12-14 - The nightly CI run is green again (HO-1)
 
 - **Verified:** the scheduled run of 2026-12-13 (49142274878) passed every job, the Performance job (load smoke, benchmarks, nightly measurement) included. The five scheduled runs before it, 2026-12-08 to 2026-12-12, failed. HO-1 is ticked.
