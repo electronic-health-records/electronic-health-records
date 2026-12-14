@@ -70,6 +70,7 @@ mod tests {
                 status,
                 review_by: Some("2027-01-01".into()),
                 reason: "the daughter telephoned".into(),
+                late_entry: None,
             },
             category: "interpreting".into(),
             display: "Spoken language interpreter".into(),

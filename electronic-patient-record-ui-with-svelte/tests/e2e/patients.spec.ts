@@ -2130,6 +2130,70 @@ test("a refusal of treatment written down after a downtime carries when it was t
   expect(late.occurred_at).toMatch(/^2026-12-1[34]T\d{2}:15:00\.000Z$/);
 });
 
+test("a need written down after a downtime carries when it was said and why it is late", async ({
+  page,
+}) => {
+  await page.route(`**/api/proxy/api/patients/${ANN.id}`, (route) =>
+    json(route, 200, ANN),
+  );
+  let sent: unknown = undefined;
+  const stored = {
+    id: "ad1",
+    patient_id: ANN.id,
+    version: 1,
+    author: "nurse",
+    recorded_at: "2026-12-14T08:00:00.000000Z",
+    adjustment: {
+      code: "large-print",
+      note: null,
+      status: "active",
+      review_by: null,
+      reason: "from the paper",
+      late_entry: {
+        occurred_at: "2026-12-13T21:15:00.000000Z",
+        source: "downtime",
+      },
+    },
+    category: "information",
+    display: "Large print",
+    overdue: false,
+  };
+  await page.route(
+    `**/api/proxy/api/patients/${ANN.id}/adjustments`,
+    (route) => {
+      if (route.request().method() === "POST") {
+        sent = route.request().postDataJSON();
+        return json(route, 201, stored);
+      }
+      return json(route, 200, { adjustments: sent ? [stored] : [] });
+    },
+  );
+  await page.goto(`/en-001/patients/${ANN.id}`);
+  const section = page.getByRole("region", {
+    name: "Needs and reasonable adjustments",
+  });
+  await section.getByRole("button", { name: "Record a need" }).click();
+  await section.getByLabel("Need", { exact: true }).selectOption("large-print");
+  await section
+    .getByLabel("Reason (kept in the history)")
+    .fill("from the paper");
+  await section
+    .getByLabel(
+      "Recorded after it happened (for example, from paper after a downtime)",
+    )
+    .check();
+  await section.getByLabel("When it happened").fill("2026-12-13T22:15");
+  await axe(page);
+  await section.getByRole("button", { name: "Save the need" }).click();
+  await expect(section.getByTestId("late-entry")).toContainText(
+    "entered later: Written on paper during a downtime",
+  );
+  const late = (sent as { late_entry: { occurred_at: string; source: string } })
+    .late_entry;
+  expect(late.source).toBe("downtime");
+  expect(late.occurred_at).toMatch(/^2026-12-1[34]T\d{2}:15:00\.000Z$/);
+});
+
 test("an allergy entered after a downtime carries when it was found and why it is late", async ({
   page,
 }) => {
@@ -5168,6 +5232,8 @@ test("my record's minute look starts no form again and reads no list again (CQ-6
   });
   await section.getByRole("button", { name: "Record a need" }).click();
   await section.getByLabel("Reason (kept in the history)").fill("I asked");
+  // A patient's own entry is never back-entered from staff paper (CA-9).
+  await expect(section.getByLabel(/Recorded after it happened/)).toHaveCount(0);
   await page.waitForLoadState("networkidle");
   const once = (name: string) => lists.filter((l) => l === name).length;
   const before = {

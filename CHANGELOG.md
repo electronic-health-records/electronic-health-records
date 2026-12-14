@@ -13,6 +13,19 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+
+## 2026-12-14 - A need written down later says when it was said (CA-9, H-103)
+
+- **Added:** an adjustment (a need) can carry `late_entry` `{occurred_at, source}`, with the same rules as an allergy's. A review or an ending keeps it. A bad time is 422 ("late_entry.occurred_at must be …") and nothing is written.
+- **UI:** staff see the same "Recorded after it happened" option when recording a need, and the need shows the same line. A patient recording a need on their own record does not see the option. The strings are reused, so there are no new translations.
+- **API:** `RecordAdjustment` and `Adjustment.adjustment` gain `late_entry`; `openapi.json` is regenerated. This is an addition.
+- **Clinical:** this changes what staff enter and see for needs. H-103 now covers needs, with more evidence (still controlled-unreviewed). The downtime procedure and `spec/reasonable-adjustments/index.md` are updated.
+- **Tested:** a domain test (UTC, kept through a review, refused after the writing); the HTTP database test records one, reviews it, and is refused for a time in the future with nothing written (with the check removed, it failed); a unit test of the form body; a browser test that fills the form and sees the line; the patient's own form shows no option. Locally: service fmt, clippy, docs; the adjustment database test; UI lint, type checks, vitest and the needs browser tests.
+- **Not done / not verified:**
+  - The service does not refuse a late entry from a patient on their own record; only the screen leaves it out.
+  - The banner's short list of needs does not show the late time. The FHIR `Flag` does not carry it.
+  - Problems, relative history and the other records are still open (CA-9).
+  - No clinician has reviewed it.
 ## 2026-12-14 - A refusal of treatment written down later says when it was told (CA-9, H-103)
 
 - **Added:** a refusal of treatment can carry `late_entry` `{occurred_at, source}`, with the same rules as an allergy's. It is checked in the domain's `validate`, so a bad time is 422 with the field named; a good one is kept in UTC beside `recorded_at`.

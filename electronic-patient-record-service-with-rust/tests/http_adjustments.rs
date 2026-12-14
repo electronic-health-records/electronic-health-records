@@ -296,6 +296,41 @@ async fn who_may_record_review_and_end_an_adjustment() {
             );
         }
 
+        // CA-9: one written down after a downtime keeps when it was said, in UTC, and a review keeps it; a time after
+        // the writing is refused with the field named, and nothing is written.
+        let late = post(
+            nurse.clone(),
+            json!({ "code": "large-print", "reason": "from the paper",
+                "late_entry": { "occurred_at": "2026-12-13T22:15:00+01:00", "source": "downtime" } }),
+        )
+        .await;
+        assert_eq!(late.status_code(), StatusCode::CREATED, "{}", late.text());
+        let late: Value = late.json();
+        assert_eq!(
+            late["adjustment"]["late_entry"],
+            json!({ "occurred_at": "2026-12-13T21:15:00.000000Z", "source": "downtime" })
+        );
+        let (h, v) = bearer(&nurse);
+        let reviewed = server
+            .put(&format!("{path}/{}", late["id"].as_str().unwrap()))
+            .add_header(h, v)
+            .add_header(purpose.clone(), ops.clone())
+            .json(&json!({ "expected_version": 1, "action": "review", "reason": "checked" }))
+            .await;
+        assert_eq!(reviewed.status_code(), StatusCode::OK, "{}", reviewed.text());
+        assert_eq!(reviewed.json::<Value>()["adjustment"]["late_entry"], late["adjustment"]["late_entry"]);
+        let before = get(nurse.clone()).await.json::<Value>()["adjustments"].as_array().unwrap().len();
+        let future = post(
+            nurse.clone(),
+            json!({ "code": "audio", "reason": "from the paper",
+                "late_entry": { "occurred_at": "2999-01-01T00:00:00Z", "source": "downtime" } }),
+        )
+        .await;
+        assert_eq!(future.status_code(), StatusCode::UNPROCESSABLE_ENTITY, "{}", future.text());
+        assert!(future.text().contains("late_entry.occurred_at"), "{}", future.text());
+        let after = get(nurse.clone()).await.json::<Value>()["adjustments"].as_array().unwrap().len();
+        assert_eq!(before, after);
+
         // A patient: refused with no relationship to this record, so never another person's needs.
         let portal = HeaderValue::from_static("patient-access");
         let own_get = |t: String, url: String| {

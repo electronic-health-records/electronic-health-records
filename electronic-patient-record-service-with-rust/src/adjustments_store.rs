@@ -82,6 +82,7 @@ pub(crate) fn refused(r: Refusal) -> StoreError {
         Refusal::DateInPast => "the review date has passed".to_string(),
         Refusal::Ended => "this adjustment has ended".to_string(),
         Refusal::AlreadyActive => "this need is already recorded".to_string(),
+        Refusal::LateEntryInvalid => "late_entry.occurred_at must be an RFC 3339 time with an offset, from 1900, and not after the time of writing".to_string(),
     })
 }
 

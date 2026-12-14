@@ -44,6 +44,9 @@ pub struct RecordRequest {
     pub review_by: Option<String>,
     /// Why it is being recorded, such as who said so. Required.
     pub reason: String,
+    /// When it was said, for one written down later (CA-9).
+    #[serde(default)]
+    pub late_entry: Option<crate::late_entry::LateEntry>,
 }
 
 /// What a change does.
@@ -212,6 +215,10 @@ pub(super) async fn create(
         &request.reason,
         today,
     )
+    .and_then(|made| match &request.late_entry {
+        Some(late) => adjustments::with_late_entry(made, late, jiff::Timestamp::now()),
+        None => Ok(made),
+    })
     .map_err(store::refused);
     let mut tx = match begin(&ctx.pool()).await {
         Ok(t) => t,

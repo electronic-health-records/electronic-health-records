@@ -196,6 +196,7 @@ fn flag(status: electronic_patient_record::adjustments::Status) -> Value {
             status,
             review_by: None,
             reason: "they asked".into(),
+            late_entry: None,
         },
         category: "interpreting".into(),
         display: "Spoken language interpreter".into(),

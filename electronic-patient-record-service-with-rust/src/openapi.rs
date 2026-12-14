@@ -1897,7 +1897,8 @@ fn amendment_schemas() -> Value {
                 "code": {"type": "string", "description": "A code from the service's catalogue of adjustments."},
                 "note": {"type": ["string", "null"], "maxLength": 200, "description": "A short note. `interpreter-spoken` needs the language here."},
                 "review_by": {"type": ["string", "null"], "description": "`YYYY-MM-DD`, today or later."},
-                "reason": {"type": "string"}
+                "reason": {"type": "string"},
+                "late_entry": {"$ref": "#/components/schemas/LateEntry"}
             }
         },
         "ChangeAdjustment": {
@@ -1925,7 +1926,8 @@ fn amendment_schemas() -> Value {
                         "note": {"type": ["string", "null"]},
                         "status": {"enum": ["active", "ended"]},
                         "review_by": {"type": ["string", "null"]},
-                        "reason": {"type": "string"}
+                        "reason": {"type": "string"},
+                        "late_entry": {"$ref": "#/components/schemas/LateEntry"}
                     }
                 },
                 "category": {"type": "string"},

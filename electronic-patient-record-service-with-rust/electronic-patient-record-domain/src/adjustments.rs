@@ -140,6 +140,10 @@ pub struct Adjustment {
     pub review_by: Option<String>,
     /// Why this version was written.
     pub reason: String,
+    /// When the person said it, for one written down later (after a downtime, say): CA-9. Absent means it was
+    /// recorded as it was said. A change keeps it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub late_entry: Option<crate::late_entry::LateEntry>,
 }
 
 /// Why a record or a change was refused.
@@ -162,6 +166,8 @@ pub enum Refusal {
     Ended,
     /// This need is already recorded and active.
     AlreadyActive,
+    /// The late entry's time has no offset, is before 1900, or is after the time of writing.
+    LateEntryInvalid,
 }
 
 fn check_review_by(review_by: Option<&str>, today: jiff::civil::Date) -> Result<(), Refusal> {
@@ -216,6 +222,24 @@ pub fn record(
         status: Status::Active,
         review_by: review_by.map(str::to_string),
         reason: reason.to_string(),
+        late_entry: None,
+    })
+}
+
+/// A new adjustment that says when it was said, its time kept in UTC (CA-9).
+///
+/// # Errors
+///
+/// [`Refusal::LateEntryInvalid`] for a time [`crate::late_entry::normalize`] refuses.
+pub fn with_late_entry(
+    adjustment: Adjustment,
+    late: &crate::late_entry::LateEntry,
+    now: jiff::Timestamp,
+) -> Result<Adjustment, Refusal> {
+    let late = crate::late_entry::normalize(late, now).map_err(|_| Refusal::LateEntryInvalid)?;
+    Ok(Adjustment {
+        late_entry: Some(late),
+        ..adjustment
     })
 }
 
@@ -312,6 +336,32 @@ mod tests {
         codes.sort_unstable();
         codes.dedup();
         assert_eq!(codes.len(), CATALOGUE.len());
+    }
+
+    #[test]
+    fn a_late_entry_is_kept_in_utc_through_a_change_and_one_after_writing_is_refused() {
+        let now: jiff::Timestamp = "2026-11-05T10:00:00Z".parse().unwrap();
+        let said = |at: &str| crate::late_entry::LateEntry {
+            occurred_at: at.into(),
+            source: crate::late_entry::LateSource::Downtime,
+        };
+        let late = with_late_entry(large_print(), &said("2026-11-04T23:30:00-01:00"), now).unwrap();
+        assert_eq!(
+            late.late_entry.as_ref().unwrap().occurred_at,
+            "2026-11-05T00:30:00.000000Z"
+        );
+        let reviewed = change(
+            &late,
+            &Change::Reviewed { review_by: None },
+            "checked",
+            today(),
+        )
+        .unwrap();
+        assert_eq!(reviewed.late_entry, late.late_entry);
+        assert_eq!(
+            with_late_entry(large_print(), &said("2026-11-05T11:00:00Z"), now),
+            Err(Refusal::LateEntryInvalid)
+        );
     }
 
     #[test]

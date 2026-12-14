@@ -69,6 +69,7 @@ async fn one_need_recorded_by_two_people_is_stored_once() {
         status: Status::Active,
         review_by: None,
         reason: "they asked".into(),
+        late_entry: None,
     };
     let mut first = db.begin().await.unwrap();
     adjustments_store::record(&mut *first, &p, "nurse-1", &need, today)

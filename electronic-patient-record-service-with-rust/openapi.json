@@ -131,6 +131,9 @@
               "code": {
                 "type": "string"
               },
+              "late_entry": {
+                "$ref": "#/components/schemas/LateEntry"
+              },
               "note": {
                 "type": [
                   "string",
@@ -5061,6 +5064,9 @@
           "code": {
             "description": "A code from the service's catalogue of adjustments.",
             "type": "string"
+          },
+          "late_entry": {
+            "$ref": "#/components/schemas/LateEntry"
           },
           "note": {
             "description": "A short note. `interpreter-spoken` needs the language here.",

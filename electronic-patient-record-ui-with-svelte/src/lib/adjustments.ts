@@ -3,6 +3,11 @@
 // nothing without what the service requires. Who is acting is the token: nothing here names a person.
 // A need informs staff. Nothing here changes what a person is offered.
 import { siteWhenText } from "./access-log.js";
+import {
+  lateEntryFromForm,
+  type LateEntry,
+  type LateSource,
+} from "./allergies.js";
 import { call } from "./api.js";
 import { TEXT } from "./i18n.js";
 
@@ -59,6 +64,7 @@ export interface StoredAdjustment {
     status: "active" | "ended";
     review_by: string | null;
     reason: string;
+    late_entry?: LateEntry | null;
   };
   category: string;
   /** The service's English words, for a code this page does not know. */
@@ -137,6 +143,10 @@ export interface AdjustmentForm {
   note: string;
   reviewBy: string;
   reason: string;
+  /** Written down after it was said (CA-9): when, on this device's clock, and why. */
+  late: boolean;
+  lateWhen: string;
+  lateSource: LateSource;
 }
 
 export const emptyAdjustment = (): AdjustmentForm => ({
@@ -144,6 +154,9 @@ export const emptyAdjustment = (): AdjustmentForm => ({
   note: "",
   reviewBy: "",
   reason: "",
+  late: false,
+  lateWhen: "",
+  lateSource: "downtime",
 });
 
 type Built =
@@ -157,6 +170,8 @@ export function recordBody(f: AdjustmentForm): Built {
     return { ok: false, problem: TEXT.adjustmentLanguageNeeded };
   const reason = f.reason.trim();
   if (!reason) return { ok: false, problem: TEXT.adjustmentReasonNeeded };
+  const lateEntry = f.late ? lateEntryFromForm(f.lateWhen, f.lateSource) : null;
+  if (f.late && !lateEntry) return { ok: false, problem: TEXT.allergyLateWhen };
   return {
     ok: true,
     body: {
@@ -164,6 +179,7 @@ export function recordBody(f: AdjustmentForm): Built {
       note: note || null,
       review_by: f.reviewBy.trim() || null,
       reason,
+      ...(lateEntry ? { late_entry: lateEntry } : {}),
     },
   };
 }

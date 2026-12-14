@@ -16,6 +16,7 @@
     type AdjustmentLoad,
     type StoredAdjustment,
   } from "./adjustments.js";
+  import { lateEntryText } from "./allergies.js";
   import { TEXT } from "./i18n.js";
 
   const busy = new Busy();
@@ -146,6 +147,11 @@
         <li>
           <strong>{adjustmentName(a)}</strong>
           <p>{adjustmentDetail(a, siteZone)}</p>
+          {#if a.adjustment.late_entry}
+            <p data-testid="late-entry">
+              {lateEntryText(a.adjustment.late_entry)}
+            </p>
+          {/if}
           <p>{TEXT.adjustmentReasonOf} {a.adjustment.reason}</p>
           {#if readOnly}
             <!-- A proxy reads; a change is the patient's or a member of staff's. -->
@@ -230,6 +236,28 @@
         />
         <label for="adjustment-review">{TEXT.adjustmentReviewDate}</label>
         <input id="adjustment-review" type="date" bind:value={form.reviewBy} />
+        {#if !own}
+          <!-- A patient's own entry is never back-entered from staff paper. -->
+          <label>
+            <input type="checkbox" bind:checked={form.late} />
+            {TEXT.allergyLate}
+          </label>
+          {#if form.late}
+            <label for="adjustment-late-when">{TEXT.allergyLateWhen}</label>
+            <input
+              id="adjustment-late-when"
+              type="datetime-local"
+              bind:value={form.lateWhen}
+              required
+            />
+            <label for="adjustment-late-source">{TEXT.allergyLateSource}</label>
+            <select id="adjustment-late-source" bind:value={form.lateSource}>
+              {#each Object.entries(TEXT.lateSources) as [k, v] (k)}
+                <option value={k}>{v}</option>
+              {/each}
+            </select>
+          {/if}
+        {/if}
         <label for="adjustment-reason">{TEXT.adjustmentReason}</label>
         <input
           id="adjustment-reason"

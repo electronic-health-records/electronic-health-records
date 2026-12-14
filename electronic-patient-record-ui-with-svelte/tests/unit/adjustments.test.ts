@@ -132,6 +132,32 @@ describe("the banner (H-048)", () => {
   });
 });
 
+describe("recordBody with a late entry (CA-9)", () => {
+  const form = {
+    ...emptyAdjustment(),
+    code: "large-print" as const,
+    reason: "from the paper",
+  };
+  it("sends nothing while the time is missing, and the time as UTC once given", () => {
+    expect(recordBody({ ...form, late: true })).toEqual({
+      ok: false,
+      problem: STRINGS.allergyLateWhen,
+    });
+    const built = recordBody({
+      ...form,
+      late: true,
+      lateWhen: "2026-12-13T22:15",
+    });
+    expect(built.ok).toBe(true);
+    const body = (built as { body: Record<string, unknown> }).body;
+    expect(body.late_entry).toEqual({
+      occurred_at: new Date("2026-12-13T22:15").toISOString(),
+      source: "downtime",
+    });
+    expect(recordBody(form)).not.toHaveProperty("body.late_entry");
+  });
+});
+
 describe("recordBody", () => {
   const form = {
     ...emptyAdjustment(),
