@@ -52,6 +52,51 @@ Conventions:
 
 ---
 
+## Handoff 2026-12-14
+
+**Where things stand.** `main` is at `3f01efa9a` plus this note, pushed to GitHub, GitLab and Codefloe (Codeberg still
+refuses the key, HO-10). CI was green on every commit through `f1afb2552`; the tutorial commit's run had not finished
+when this was written. Landed today, one item a commit (see CHANGELOG):
+
+- Late entries (CA-9): allergies, refusals of treatment, needs, and now **assessments** (API only) take `late_entry`;
+  the census corrected (decision ability, results and asking now already timed; encounters, medication requests and
+  documents have no store, `NoStore`). **Open: four kinds**, relative history, speakers, referrals, the watch list.
+- PR-6 **done**: `If-Match`/`ETag` on the 29 versioned routes, tested per route. Found and fixed **H-105**: axa
+  answered 304 to a held tag, so a merge under one version could be hidden; the REST read's tag is now
+  `W/"<version>-<digest>"`, and FHIR reads never answer 304 (`conditionalRead: not-supported`). Tutorial 7 step 5
+  shows it (run for real with `check-tutorials.py --run`).
+- CQ-27 **done** (containers read-only, UID 1000, no `curl`; CI boots the stack so). HO-1 **done** (nightly green
+  2026-12-13). HO-12 **done** (a test clock fault, not a privacy one). PQ-9 drafted (needs a security officer).
+- HO-7: `authentication-verifier` 0.10 taken; no TLS uses `ring`; it remains for token signatures only.
+
+**Check first:** tonight's scheduled run (about 17:40 UTC) is the first sign-in suite against real Keycloak since
+`authentication-verifier` 0.10. If it fails, look there first.
+
+**Waiting for the maintainer:**
+
+- Close Dependabot #26 (its updates were applied by hand 2026-12-13)? Not done: it is an action on GitHub beyond a push.
+- HO-7: keep `ring` for token signatures, or replace `jsonwebtoken` 9 / `rusty_paseto` in `authentication-verifier`.
+- OQ-DS1 to OQ-DS4 (the downtime snapshot, CA-7), OQ-OF1 (record holds, OF-3), and the 2026-12-09 list below.
+- H-103, H-104, H-105 ratings: the Clinical Safety Officer's.
+
+**Next, in this order:** watch tonight's run; CA-9's four kinds (each also needs a screen where one exists; there
+is no assessment screen yet); PQ-5's database and outbound counts (no library reports the group: needs a design);
+then the 2026-12-11 list below.
+
+**Working notes.**
+
+- The Podman VM clock drifts. When `podman machine ssh` says "unknown machine state", use plain ssh with the URI and
+  key from `podman system connection list` and `sudo date -u -s @$(date -u +%s)`.
+- `podman compose` needs `DOCKER_HOST=unix://$TMPDIR/podman/podman-machine-default-api.sock` on this Mac.
+- Database tests: a fresh `*_test` database on the test Postgres at `127.0.0.1:5543` (`loco:loco`); the full suite
+  is 319 and passes.
+- Run every cheap `scripts/gates/service-*.sh` before pushing: `service-clippy-arithmetic.sh` caught an integer
+  division that plain clippy did not.
+- Never commit `electronic-patient-record-matcher-with-rust/Cargo.lock`,
+  `electronic-patient-record-ui-with-svelte/package.json` or `pnpm-lock.yaml`: they hold another person's changes.
+
+---
+
 ## Handoff 2026-12-11
 
 **Overnight loop, 2026-12-10 to 2026-12-11 (stopped 07:00 UTC; the deadline was 06:30, delayed by a usage limit).** Landed, one item a commit, with gates run before each push; CI on `main` passed at `507acfd01`. Pushed: NA-8, NA-6, NA-18, NA-17 (part), NA-16 (correction), HO-3, HO-5, HO-6 (part), HO-7 (note), CQ-42, CQ-52 (service on matcher 0.10.0), CQ-66, QI-3, QI-70 (and its fix: the interface's copy of the readiness table had been left behind, which turned CI red on `3f5b0d73b`), NA-5 (tutorials 3 to 6, each run as written), NA-20 (`scripts/check-tutorials.py`), CQ-68 (a patient or proxy link needs a reason saying how identity was checked: service and interface) and CQ-46 (`GET /api/patient-links/clashes`). **Committed after the last CI run and pushed with this handoff:** QI-47 (incident response runbook, and the security policy corrected about signed commits), LC-11 (part: a release by hand), CQ-68 (a `PUT` that widens access needs the reason too). Their CI has not been read.

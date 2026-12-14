@@ -38,6 +38,13 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+
+## 2026-12-14 - Handoff note
+
+- **Added:** "Handoff 2026-12-14" in `tasks.md`. It says what landed today, what to check first (tonight's sign-in suite after `authentication-verifier` 0.10), what waits for the maintainer, the next items in order, and working notes.
+- **Not done / not verified:**
+  - CI on the tutorial commit had not finished when the note was written.
+  - Not clinical.
 ## 2026-12-14 - Tutorial 7 shows how not to overwrite someone else's change (PR-6)
 
 - **Added:** step 5 of `docs/tutorials/07-exploring-the-api`. It shows two things:
