@@ -45,7 +45,7 @@ A larger first message can meet old equipment that drops it (H-084). On the HL7 
 | PQ-6 | The audit chain verifies across a change of scheme | Not done here (SE-12's acceptance) |
 | PQ-7 | A token of ML-DSA-65 size through the proxy, UI and service | Done 2026-12-12: a 6.4 KB token reaches the verifier (401, as a short one); the service closes the connection on a 1 MiB header (500,000 bytes passed) |
 | PQ-8 | Keycloak ML-DSA | Waits for a release and a verifier |
-| PQ-9 | A migration plan for a deploying hospital, reviewed | Not done; by 2028 |
+| PQ-9 | A migration plan for a deploying hospital, reviewed | Drafted 2026-12-14: [hospital-migration.md](hospital-migration.md); not reviewed |
 | PQ-10 | Commit and release signing | Watch |
 | PQ-11 | The database connection offers the hybrid | Done 2026-12-06 with `axa` 0.25 |
 

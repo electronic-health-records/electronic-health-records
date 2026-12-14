@@ -20,6 +20,19 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+
+## 2026-12-14 - A draft post-quantum migration plan for a deploying hospital (PQ-9)
+
+- **Added:** `spec/post-quantum-cryptography/hospital-migration.md`, for a security officer. It covers:
+  - the dates to plan against, by jurisdiction;
+  - for each row of the cryptography inventory, whose move it is (this project's, the deployer's, or another supplier's), its state and the deployer's action;
+  - three steps: find and measure; key exchange on everything that carries records; signatures;
+  - seven questions to ask each supplier.
+- **Not done / not verified:**
+  - No security officer or cryptographer has read it; the task stays open until one has.
+  - No deployment was measured.
+  - The dates are the guidance's of 2026-11-25 and were not read again.
+  - Not clinical.
 ## 2026-12-14 - The OpenAPI document describes `If-Match` and `ETag` (PR-6)
 
 - **Changed:** each of the 29 routes that take `expected_version` lists an optional `If-Match` header parameter. Their `200` answers, and `GET /api/patients/{id}`'s, list the `ETag` header. The routes come from the document itself (`rest_versions::from_document`), so the description and the layer cannot differ. `openapi.json` is regenerated; the change is additive.
