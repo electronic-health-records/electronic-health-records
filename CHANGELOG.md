@@ -29,6 +29,14 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+
+## 2026-12-14 - The read tag's digest length is a constant, not a division (H-105)
+
+- **Fixed:** CI's arithmetic lint gate (`service-clippy-arithmetic.sh`) refused `DIGEST_CHARS / 2` in `src/rest_versions.rs` (integer division), so the API job failed on the two H-105 commits. The byte count is now its own constant. Behaviour is unchanged.
+- **Tested:** `service-fmt`, `service-clippy`, `service-clippy-arithmetic`, `service-checked-arithmetic`, `service-test` and `service-doc` all pass, and the `rest_versions` unit tests pass.
+- **Not done / not verified:**
+  - I had not run the arithmetic gate before pushing those two commits.
+  - Not clinical in itself.
 ## 2026-12-14 - A FHIR read is never answered "not modified" (H-105)
 
 - **Fixed (clinical, predates today):** `GET /fhir/R4/Patient/{id}` (and R5) carries `ETag: W/"<version>"`, as FHIR requires. axa's standard stack answered 304 to an `If-None-Match` holding it. After a merge, the record's version is the same but the answer gains `link` (and the old record loses `active`), so a client holding the earlier answer was told nothing had changed. A new database test showed the 304, for R4.

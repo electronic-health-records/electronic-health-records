@@ -124,7 +124,8 @@ fn version_of(raw: &HeaderValue) -> Option<i64> {
     (n >= 1).then_some(n)
 }
 
-/// Hex characters of the answer's digest in a read's tag.
+/// Bytes of the answer's digest in a read's tag, and the hex characters they make.
+const DIGEST_BYTES: usize = 8;
 const DIGEST_CHARS: usize = 16;
 
 /// `W/"<version>"`, or for a read `W/"<version>-<digest of the answer>"`.
@@ -136,7 +137,7 @@ fn tag(version: i64, answer: Option<&[u8]>) -> Option<HeaderValue> {
             let digest = Sha256::digest(bytes);
             let hex: String = digest
                 .iter()
-                .take(DIGEST_CHARS / 2)
+                .take(DIGEST_BYTES)
                 .map(|b| format!("{b:02x}"))
                 .collect();
             format!("W/\"{version}-{hex}\"")
