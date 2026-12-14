@@ -23,6 +23,7 @@
     type RefusalLoad,
   } from "#lib/treatment-refusals.js";
   import { TEXT } from "#lib/i18n.js";
+  import { lateEntryText } from "#lib/allergies.js";
   import { loadImplants, type ImplantLoad } from "#lib/implants.js";
 
   const locale = $derived(page.data.locale ?? DEFAULT_LOCALE);
@@ -235,6 +236,11 @@
                     stored.site_time_zone,
                   )}
                 </dd>
+              {/if}
+              {#if x.late_entry}
+                <!-- Written down after it was told (CA-9): both times, never one for the other. -->
+                <dt>{TEXT.allergyLateWhen}</dt>
+                <dd data-testid="late-entry">{lateEntryText(x.late_entry)}</dd>
               {/if}
             </dl>
           </article>

@@ -368,6 +368,10 @@ test("the emergency sheet shows each refusal of treatment in full, says none rec
       said_by: "patient",
       identity: "certain",
       state: "stands",
+      late_entry: {
+        occurred_at: "2026-12-13T21:15:00.000000Z",
+        source: "downtime",
+      },
     },
   };
   const answers: Array<[number, unknown]> = [
@@ -440,6 +444,10 @@ test("the emergency sheet shows each refusal of treatment in full, says none rec
   ]) {
     await expect(card).toContainText(words);
   }
+  // CA-9: written down after a downtime, with when it was told beside it.
+  await expect(card.getByTestId("late-entry")).toContainText(
+    "entered later: Written on paper during a downtime",
+  );
   await expect(page.getByRole("button", { name: "Print" })).toBeVisible();
   // OM-5: the Print button records the print first; the paper says whether it was recorded.
   let printedStatus = 201;

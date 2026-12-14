@@ -14,6 +14,13 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+
+## 2026-12-14 - The emergency sheet says when a late-written refusal was told (CA-9, H-103)
+
+- **Changed:** a refusal of treatment's card on the emergency sheet shows "When it happened: Happened <time>; entered later: <why>" when the refusal was written down later. Before, the sheet showed only what the list shows without it, so a refusal back-entered after a downtime looked as if it had been told at the time of typing.
+- **Clinical:** this changes what a clinician sees on the emergency sheet. H-103's evidence and residual risk are updated (still controlled-unreviewed).
+- **Tested:** the emergency sheet browser test now has a late-written refusal and checks the line. Locally: UI lint, type checks and the emergency sheet browser tests.
+- **Not done / not verified:** the printed sheet was not printed by hand; it uses the same page. The wording "When it happened" is reused from the allergy form and its translations are machine-written. No clinician has reviewed it.
 ## 2026-12-14 - A need written down later says when it was said (CA-9, H-103)
 
 - **Added:** an adjustment (a need) can carry `late_entry` `{occurred_at, source}`, with the same rules as an allergy's. A review or an ending keeps it. A bad time is 422 ("late_entry.occurred_at must be …") and nothing is written.
