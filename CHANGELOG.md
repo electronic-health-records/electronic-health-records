@@ -26,6 +26,14 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+
+## 2026-12-14 - Container hardening is done (CQ-27)
+
+- **Verified:** CI run 49233211884 booted `compose.yaml` with every CQ-27 setting. The API's `health` command answered `/_health/live: ok` inside its container, and the UI, read-only as UID 1000, answered its accessibility page. The task is ticked.
+- **Not done / not verified:**
+  - No signed-in page was used on the read-only UI.
+  - No export or other file-writing feature was run on the read-only API.
+  - Not clinical.
 ## 2026-12-14 - CI boots the UI read-only and runs the API's own health check (CQ-27)
 
 - **Changed:** the CI container job's "starts with keys" step does two more things:

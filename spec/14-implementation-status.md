@@ -43,7 +43,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | IO | 2 | 17 |
 | CA | 0 | 9 |
 | AS | 3 | 15 |
-| CQ | 44 | 25 |
+| CQ | 45 | 24 |
 | TR | 3 | 10 |
 | PN | 3 | 8 |
 | EM | 1 | 15 |
@@ -101,6 +101,6 @@ no network, database or compilation; counts are source lines, not test runs):
 | OM | 1 | 15 |
 | AR | 1 | 1 |
 | NA | 16 | 6 |
-| **Total** | **260** | **570** |
+| **Total** | **261** | **569** |
 
 <!-- generated:end -->

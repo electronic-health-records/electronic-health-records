@@ -784,7 +784,7 @@ hazard-log row (AS-1) in the same commit. Keep each entry to description, accept
   - Playwright uses `127.0.0.1`, sets `retries` so traces are captured, and uploads its report when a test fails.
 
   **Acceptance:** the job is green, and a deliberately broken proxy makes it fail.
-- [ ] **CQ-27 (S/M) — Container and compose hardening.** Hardens the containers and compose services:
+- [x] **CQ-27 (S/M) — Container and compose hardening.** Hardens the containers and compose services:
   - `read_only`, `cap_drop: [ALL]`, `no-new-privileges` and tmpfs for api, ui and migrate;
   - an explicit UID for the UI image;
   - the test Postgres and the API bound to `127.0.0.1`;
@@ -799,7 +799,8 @@ hazard-log row (AS-1) in the same commit. Keep each entry to description, accept
   `read_only` with a `/tmp` tmpfs. `scripts/smoke-image.sh` now runs migrate and the API so and calls `health`
   inside (release workflow). **Acceptance, 2026-12-14:** CI's container job boots `compose.yaml` (postgres, redis,
   migrate, api) with these settings: live 200, no token 401 (run 49229597921). It now also runs `health` inside the
-  API and starts the UI read-only, which is unproven until that CI run passes.
+  API and starts the UI read-only: passed in run 49233211884 (`/_health/live: ok` inside, the UI's page answered, UID
+  1000). **Done 2026-12-14.**
 - [ ] **CQ-28 (S) — Stale documents.** **Landed 2026-10-23** (see CHANGELOG); **open until** a reviewer reads the files for contradictions. Brings these documents up to date:
   - the hand-written area table in `spec/14-implementation-status.md`: generate it or delete it;
   - the UI `AGENTS.md` ("patient pages not built");
