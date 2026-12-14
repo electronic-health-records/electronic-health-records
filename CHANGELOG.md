@@ -34,6 +34,13 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+
+## 2026-12-14 - Why ending a suspicion carries no ETag (PR-6)
+
+- **Explained and pinned:** of the 29 routes that take `If-Match`, one has no 200 answer: `POST /api/patients/{id}/referrals/{referral_id}/suspicion/outcome`. It answers 201 with the suspicion's whole history, and the new version is at `current.version`. Its body has no top-level `id` and `version`, so the layer sets no `ETag`, which is right: a tag there could be mistaken for another record's version. A unit test now names it as the only one, and `spec/09-api-surface.md` says so.
+- **Not done / not verified:**
+  - No database test sends `If-Match` to that route.
+  - Not clinical: nothing a clinician sees changes.
 ## 2026-12-14 - An assessment written down later says when it was done (CA-9, H-103)
 
 - **Added (clinical):** `POST /api/patients/{id}/assessments` takes an optional `late_entry` `{occurred_at, source}` for an assessment done on paper, as in a downtime, and written down later. It works as for allergies, refusals of treatment and needs:

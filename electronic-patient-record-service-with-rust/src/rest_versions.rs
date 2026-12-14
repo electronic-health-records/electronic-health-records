@@ -289,6 +289,30 @@ mod tests {
         assert!(matches(&reads, &Method::GET, "/api/patients/p1"));
         assert!(!matches(&reads, &Method::GET, "/api/patients/p1/allergies"));
         assert!(writes.len() >= 29, "{}", writes.len());
+        // Every versioned change answers 200 with the record, and so its ETag, but one: ending a suspicion answers
+        // 201 with the suspicion's whole history (`current.version` is the new version), so it carries no ETag.
+        let doc = crate::openapi::document();
+        let without_200: Vec<String> = writes
+            .iter()
+            .filter(|(m, p)| {
+                at(
+                    &doc,
+                    &[
+                        "paths",
+                        p,
+                        &m.as_str().to_ascii_lowercase(),
+                        "responses",
+                        "200",
+                    ],
+                )
+                .is_none()
+            })
+            .map(|(m, p)| format!("{m} {p}"))
+            .collect();
+        assert_eq!(
+            without_200,
+            ["POST /api/patients/{id}/referrals/{referral_id}/suspicion/outcome"]
+        );
         // And the document says so on each of them (`openapi::state_versions`).
         let doc = crate::openapi::document();
         for (m, p) in &writes {
