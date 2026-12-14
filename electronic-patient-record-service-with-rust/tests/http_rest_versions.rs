@@ -1,0 +1,109 @@
+//! DB-gated, through the real router with login off (PR-6): `GET /api/patients/{id}` and a versioned change answer
+//! with an `ETag`; `If-Match` stands in for the body's `expected_version`, a stale one is the same 409, and one that
+//! disagrees with the body, one on a route that changes no version, or one that is not a version is 422.
+//!
+//! ```text
+//! DB_URL=postgres://loco:loco@localhost:5543/electronic_patient_record_test \
+//!   cargo test --test main http_rest_versions:: -- --ignored --test-threads=1
+//! ```
+
+use axa_test::prelude::request_with;
+use axum::http::{HeaderName, HeaderValue, StatusCode, header};
+use electronic_patient_record::app::App;
+use electronic_patient_record_matcher::{HumanName, Patient};
+use serde_json::{Value, json};
+
+fn settings() -> Vec<(&'static str, &'static str)> {
+    let url: &'static str = Box::leak(
+        std::env::var("DB_URL")
+            .expect("DB_URL must be set for --ignored tests")
+            .into_boxed_str(),
+    );
+    vec![("DB_URL", url), ("EPR_REQUIRE_AUTH", "false")]
+}
+
+fn letters() -> String {
+    let mut n = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let mut s = String::new();
+    while n > 0 {
+        s.push((b'a' + (n % 26) as u8) as char);
+        n /= 26;
+    }
+    s
+}
+
+fn if_match(v: &'static str) -> (HeaderName, HeaderValue) {
+    (header::IF_MATCH, HeaderValue::from_static(v))
+}
+
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn if_match_stands_in_for_expected_version_and_a_versioned_record_carries_its_etag() {
+    request_with::<App, _, _>(&settings(), |server, _ctx| async move {
+        let person = serde_json::to_value(Patient {
+            names: vec![HumanName {
+                family: Some(format!("rv{}", letters())),
+                given: vec!["Sam".into()],
+            }],
+            birth_date: Some("1975-06-01".into()),
+            ..Default::default()
+        })
+        .unwrap();
+        let made = server
+            .post("/api/patients")
+            .json(&json!({ "patient": person, "override_reason": "test setup" }))
+            .await;
+        assert_eq!(made.status_code(), StatusCode::CREATED, "{}", made.text());
+        let id = made.json::<Value>()["id"].as_str().unwrap().to_string();
+
+        // The one versioned read carries its version; a list does not.
+        let read = server.get(&format!("/api/patients/{id}")).await;
+        assert_eq!(read.status_code(), StatusCode::OK, "{}", read.text());
+        assert_eq!(read.headers()[header::ETAG], "W/\"1\"");
+        let list = server.get(&format!("/api/patients/{id}/allergies")).await;
+        assert!(list.headers().get(header::ETAG).is_none());
+
+        let path = format!("/api/patients/{id}/allergies");
+        let allergy = json!({ "substance": "Latex", "status": "active" });
+        // A create changes no version: If-Match there is refused, never ignored.
+        let (h, v) = if_match("W/\"1\"");
+        let r = server.post(&path).add_header(h, v).json(&json!({ "allergy": allergy })).await;
+        assert_eq!(r.status_code(), StatusCode::UNPROCESSABLE_ENTITY, "{}", r.text());
+        let r = server.post(&path).json(&json!({ "allergy": allergy })).await;
+        assert_eq!(r.status_code(), StatusCode::CREATED, "{}", r.text());
+        let one = format!("{path}/{}", r.json::<Value>()["id"].as_str().unwrap());
+
+        // If-Match alone is the expected version; the answer carries the new one.
+        let ended = json!({ "allergy": { "substance": "Latex", "status": "inactive" }, "reason": "outgrown" });
+        let (h, v) = if_match("W/\"1\"");
+        let r = server.put(&one).add_header(h, v).json(&ended).await;
+        assert_eq!(r.status_code(), StatusCode::OK, "{}", r.text());
+        assert_eq!(r.headers()[header::ETAG], "W/\"2\"");
+        // A stale one is the same 409 as a stale expected_version.
+        let (h, v) = if_match("\"1\"");
+        let r = server.put(&one).add_header(h, v).json(&ended).await;
+        assert_eq!(r.status_code(), StatusCode::CONFLICT, "{}", r.text());
+        // Disagreeing with the body, or not a version, is 422.
+        let mut both = ended.clone();
+        both["expected_version"] = json!(1);
+        let (h, v) = if_match("W/\"2\"");
+        let r = server.put(&one).add_header(h, v).json(&both).await;
+        assert_eq!(r.status_code(), StatusCode::UNPROCESSABLE_ENTITY, "{}", r.text());
+        assert!(r.text().contains("If-Match and expected_version"), "{}", r.text());
+        for bad in ["*", "2", "W/\"0\""] {
+            let (h, v) = if_match(bad);
+            let r = server.put(&one).add_header(h, v).json(&ended).await;
+            assert_eq!(r.status_code(), StatusCode::UNPROCESSABLE_ENTITY, "{bad}: {}", r.text());
+        }
+        // Without If-Match nothing changes: the body's expected_version is still the way.
+        let mut plain = ended.clone();
+        plain["expected_version"] = json!(2);
+        let r = server.put(&one).json(&plain).await;
+        assert_eq!(r.status_code(), StatusCode::OK, "{}", r.text());
+        assert_eq!(r.headers()[header::ETAG], "W/\"3\"");
+    })
+    .await;
+}

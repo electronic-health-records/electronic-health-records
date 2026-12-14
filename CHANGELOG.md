@@ -18,6 +18,27 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+
+## 2026-12-14 - `ETag` and `If-Match` on the REST API (PR-6)
+
+- **Added:** `If-Match: W/"<version>"` on any route whose request body takes `expected_version` (29 routes, read from the OpenAPI document). It is put into the body, so a stale one is the same 409 as a stale `expected_version`.
+- **Refused with 422:**
+  - an `If-Match` that disagrees with the body's `expected_version`;
+  - an `If-Match` on a route that changes no version;
+  - `*`, a list of tags, or anything that is not a whole version from 1.
+  A precondition is never ignored.
+- **Added:** `ETag: W/"<version>"` on `GET /api/patients/{id}` and on the answer to a versioned change. The body field `expected_version` is unchanged and still the way most callers say it. This is additive: no caller breaks, and `openapi.json` is unchanged.
+- **Tested:**
+  - Two unit tests: the header's form, and the document naming the versioned routes.
+  - A database test through the real router, on allergies: the `ETag` on the read and after a change; `If-Match` alone; stale; disagreeing; on a create; malformed. With the layer removed, it failed.
+  - Locally: all 316 database tests on a fresh database, the workspace tests, and service fmt, clippy and docs.
+- **Not done / not verified:**
+  - A test per versioned route, which the task asks for. The other 28 routes share the one code path and are checked only by the document test.
+  - `If-None-Match` and 304, and an `ETag` on lists.
+  - The headers in the OpenAPI operations.
+  - The UI does not use the headers.
+  - An idempotent replay does not carry the `ETag`: the replay is answered from outside the layer.
+- Not clinical: what a user sees and the rules for writing are unchanged.
 ## 2026-12-14 - A census of how each record says when care happened (CA-9)
 
 - **Added:** `late_entry::when_it_happened` in the domain crate. It is an exhaustive `match` over every `Resource`, so a new kind of record does not compile until someone decides how it says when its care happened. There are four answers:

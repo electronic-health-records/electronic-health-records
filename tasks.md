@@ -1448,6 +1448,11 @@ Ranked in plan.md §25. Each item was checked against this repository's code; a 
 - [ ] **PR-6 (M) — `ETag` and `If-Match` on REST.** OQ-PR1 decided 2026-12-09: yes. Additive: a REST `GET` of a versioned record sends its version
   as `ETag`; a write may send `If-Match` and a mismatch is the same 409 as a stale `expected_version`. **Acceptance:** the decision in
   `spec/16-open-questions.md`; if yes, a test per versioned route.
+  **Landed 2026-12-14:** one layer (`src/rest_versions.rs`) for every route the OpenAPI document says takes
+  `expected_version` (29), and the `ETag` on `GET /api/patients/{id}` and on each versioned change; spec in
+  `spec/09-api-surface.md`. Tested on the allergy route through the real router and by a unit test that the document
+  names every versioned change. **Open:** a test per versioned route (the acceptance; the layer is one code path, so the
+  other 28 are covered only by the document test), `If-None-Match`, and the headers in the OpenAPI operations.
 - [x] **PR-7 (S each) — Four governance documents.** *(Built 2026-11-04 as drafts, each saying what it has not checked.)* `governance/data-flow.md` (who sends what to whom, from the routes and the feed),
   `governance/mfa-plan.md` (what Keycloak enforces and what is left to the deployment), `governance/production-readiness.md` (a checklist
   that ticks only with evidence) and `governance/national-assumptions.md` (a pass over code and spec for rules that belong to one country,

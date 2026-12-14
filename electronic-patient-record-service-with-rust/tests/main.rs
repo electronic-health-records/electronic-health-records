@@ -169,6 +169,8 @@ mod http_referral_queue;
 mod http_referral_worklist;
 #[path = "http_referrals.rs"]
 mod http_referrals;
+#[path = "http_rest_versions.rs"]
+mod http_rest_versions;
 #[path = "http_results.rs"]
 mod http_results;
 #[path = "http_role_views.rs"]

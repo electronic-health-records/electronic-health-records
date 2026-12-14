@@ -1,0 +1,231 @@
+//! `ETag` and `If-Match` on the REST API (PR-6, OQ-PR1 decided 2026-12-09).
+//!
+//! The JSON body's `expected_version` stays the way to say which version a change was made from. Beside it:
+//!
+//! - **`If-Match`** on a route whose request body takes `expected_version` (read from the OpenAPI document, so the two
+//!   cannot drift) is put into the body as `expected_version`. A stale one is then the route's own 409. A body that
+//!   already says a different `expected_version` is 422, and `If-Match` on a route that takes no version is 422: a
+//!   precondition is never ignored.
+//! - **`ETag`** `W/"<version>"` on a successful answer that is one versioned record (`id` and `version` at the top):
+//!   `GET /api/patients/{id}` and the answer to a versioned change.
+//!
+//! The form is FHIR's (`W/"3"`, or `"3"`); `*` and lists of tags are refused.
+
+use crate::api_error::ApiError;
+use axum::{
+    body::{Body, to_bytes},
+    extract::Request,
+    http::{HeaderValue, Method, StatusCode, header},
+    middleware::Next,
+    response::Response,
+};
+use serde_json::Value;
+use std::sync::LazyLock;
+
+/// `(method, path template)` pairs.
+type Routes = Vec<(Method, String)>;
+
+/// The routes whose request body takes `expected_version`, and the reads that answer one versioned record.
+static ROUTES: LazyLock<(Routes, Routes)> =
+    LazyLock::new(|| from_document(&crate::openapi::document()));
+
+/// The value at a path of keys, if every key is there.
+fn at<'a>(v: &'a Value, path: &[&str]) -> Option<&'a Value> {
+    path.iter().try_fold(v, |v, k| v.get(k))
+}
+
+/// A schema, through its `$ref` when it has one.
+fn schema<'a>(doc: &'a Value, s: Option<&'a Value>) -> Option<&'a Value> {
+    let s = s?;
+    match s
+        .get("$ref")
+        .and_then(Value::as_str)
+        .and_then(|r| r.rsplit('/').next())
+    {
+        Some(name) => at(doc, &["components", "schemas", name]),
+        None => Some(s),
+    }
+}
+
+/// Whether a schema has a property of this name.
+fn has(s: Option<&Value>, name: &str) -> bool {
+    s.and_then(|s| at(s, &["properties", name])).is_some()
+}
+
+/// What the document says: the routes whose request body takes `expected_version`, and the reads that answer one
+/// versioned record.
+#[must_use]
+pub fn from_document(doc: &Value) -> (Routes, Routes) {
+    let mut writes = Vec::new();
+    let mut reads = Vec::new();
+    for (path, ops) in doc
+        .get("paths")
+        .and_then(Value::as_object)
+        .into_iter()
+        .flatten()
+    {
+        for (method, op) in ops.as_object().into_iter().flatten() {
+            let Ok(m) = method.to_ascii_uppercase().parse::<Method>() else {
+                continue;
+            };
+            let body = schema(
+                doc,
+                at(
+                    op,
+                    &["requestBody", "content", "application/json", "schema"],
+                ),
+            );
+            if has(body, "expected_version") {
+                writes.push((m.clone(), path.clone()));
+            }
+            let answer = schema(
+                doc,
+                at(
+                    op,
+                    &["responses", "200", "content", "application/json", "schema"],
+                ),
+            );
+            if m == Method::GET && has(answer, "id") && has(answer, "version") {
+                reads.push((m, path.clone()));
+            }
+        }
+    }
+    (writes, reads)
+}
+
+fn matches(routes: &Routes, method: &Method, path: &str) -> bool {
+    routes
+        .iter()
+        .any(|(m, t)| m == method && crate::routes::template_matches(t, path))
+}
+
+/// The version an `If-Match` names: `W/"3"` or `"3"`, a whole number from 1.
+fn version_of(raw: &HeaderValue) -> Option<i64> {
+    let s = raw.to_str().ok()?.trim();
+    let s = s.strip_prefix("W/").unwrap_or(s);
+    let n: i64 = s.strip_prefix('"')?.strip_suffix('"')?.parse().ok()?;
+    (n >= 1).then_some(n)
+}
+
+fn tag(version: i64) -> Option<HeaderValue> {
+    HeaderValue::from_str(&format!("W/\"{version}\"")).ok()
+}
+
+/// See the module.
+pub async fn mw(request: Request, next: Next) -> Response {
+    let path = request.uri().path().to_string();
+    if !path.starts_with("/api/") {
+        return next.run(request).await;
+    }
+    let method = request.method().clone();
+    let (writes, reads) = &*ROUTES;
+    let versioned_write = matches(writes, &method, &path);
+    let request = match request.headers().get(header::IF_MATCH).cloned() {
+        None => request,
+        Some(raw) => {
+            let Some(version) = version_of(&raw) else {
+                return ApiError::invalid(vec!["If-Match must be W/\"<version>\"".into()])
+                    .for_path(&path);
+            };
+            if !versioned_write {
+                return ApiError::invalid(vec![
+                    "If-Match is not taken on this route: it changes no version".into(),
+                ])
+                .for_path(&path);
+            }
+            let (parts, body) = request.into_parts();
+            let Ok(bytes) = to_bytes(body, usize::MAX).await else {
+                return ApiError::new(StatusCode::PAYLOAD_TOO_LARGE, "request body is too large")
+                    .for_path(&path);
+            };
+            let mut value: Value = match serde_json::from_slice(&bytes) {
+                Ok(v @ Value::Object(_)) => v,
+                // Not an object: the route's own extractor says what is wrong.
+                _ => {
+                    return next
+                        .run(Request::from_parts(parts, Body::from(bytes)))
+                        .await;
+                }
+            };
+            match value.get("expected_version").and_then(Value::as_i64) {
+                Some(given) if given != version => {
+                    return ApiError::invalid(vec![
+                        "If-Match and expected_version name different versions".into(),
+                    ])
+                    .for_path(&path);
+                }
+                _ => crate::json::set(&mut value, "expected_version", version.into()),
+            }
+            let Ok(bytes) = serde_json::to_vec(&value) else {
+                return ApiError::new(
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    "the request could not be read",
+                )
+                .for_path(&path);
+            };
+            let mut parts = parts;
+            parts.headers.remove(header::CONTENT_LENGTH);
+            Request::from_parts(parts, Body::from(bytes))
+        }
+    };
+    let response = next.run(request).await;
+    let tags =
+        response.status().is_success() && (versioned_write || matches(reads, &method, &path));
+    if !tags || response.headers().contains_key(header::ETAG) {
+        return response;
+    }
+    let (mut parts, body) = response.into_parts();
+    let Ok(bytes) = to_bytes(body, usize::MAX).await else {
+        return Response::from_parts(parts, Body::empty());
+    };
+    if let Ok(value) = serde_json::from_slice::<Value>(&bytes)
+        && value.get("id").is_some()
+        && let Some(etag) = value.get("version").and_then(Value::as_i64).and_then(tag)
+    {
+        parts.headers.insert(header::ETAG, etag);
+    }
+    Response::from_parts(parts, Body::from(bytes))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn if_match_is_a_weak_or_strong_whole_version_and_nothing_else() {
+        for (raw, want) in [
+            ("W/\"3\"", Some(3)),
+            ("\"3\"", Some(3)),
+            (" W/\"12\" ", Some(12)),
+            ("3", None),
+            ("*", None),
+            ("W/\"0\"", None),
+            ("W/\"-1\"", None),
+            ("W/\"3\", W/\"4\"", None),
+            ("W/\"x\"", None),
+        ] {
+            assert_eq!(version_of(&HeaderValue::from_static(raw)), want, "{raw}");
+        }
+    }
+
+    #[test]
+    fn the_document_names_every_versioned_change_and_the_one_versioned_read() {
+        let (writes, reads) = from_document(&crate::openapi::document());
+        assert!(matches(
+            &writes,
+            &Method::PUT,
+            "/api/patients/p1/allergies/a1"
+        ));
+        assert!(matches(&writes, &Method::PUT, "/api/patients/p1"));
+        assert!(matches(&writes, &Method::POST, "/api/tasks/t1/close"));
+        assert!(!matches(
+            &writes,
+            &Method::POST,
+            "/api/patients/p1/allergies"
+        ));
+        assert!(!matches(&writes, &Method::GET, "/api/patients/p1"));
+        assert!(matches(&reads, &Method::GET, "/api/patients/p1"));
+        assert!(!matches(&reads, &Method::GET, "/api/patients/p1/allergies"));
+        assert!(writes.len() >= 29, "{}", writes.len());
+    }
+}

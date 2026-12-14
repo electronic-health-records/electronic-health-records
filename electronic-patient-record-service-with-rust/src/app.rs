@@ -380,6 +380,9 @@ impl App {
         // The last layer added runs first: authenticate, count, authorize, then the idempotency key.
         // Array limits run inside idempotency, before a handler can write a version; a replay was
         // checked on its first run and does not read its body again.
+        // Innermost: `If-Match` becomes the body's `expected_version`, and one versioned record answers with an `ETag`
+        // (PR-6).
+        let router = router.layer(axum::middleware::from_fn(crate::rest_versions::mw));
         let router = router.layer(axum::middleware::from_fn(crate::list_limits::enforce_mw));
         let gate = authz::Authz { db: ctx.pool() };
         let router = crate::idempotency::layer(router, keys, ctx.pool()).layer(

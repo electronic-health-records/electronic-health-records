@@ -100,6 +100,8 @@ Every refusal and failure is built by `api_error::ApiError`, never by hand (`tes
 
 ### API versioning
 
+**`ETag` and `If-Match` (PR-6, OQ-PR1 decided 2026-12-09).** The body field `expected_version` stays. Beside it, a route whose request body takes `expected_version` also takes `If-Match: W/"<version>"` (or `"<version>"`): the service puts it into the body, so a stale one is the route's own 409. A body that names a different `expected_version` is 422, `If-Match` on a route that changes no version is 422, and `*`, a list of tags or anything that is not a whole version from 1 is 422: a precondition is never ignored. `GET /api/patients/{id}`, the one read that answers a single versioned record, and the answer to a versioned change carry `ETag: W/"<version>"`. Which routes take it is read from the OpenAPI document, so the two cannot drift (`src/rest_versions.rs`). Not built: `If-None-Match` and 304, an `ETag` on lists, and the headers in the OpenAPI document's operations. Tests: `rest_versions::tests` (2), `tests/http_rest_versions.rs` (Postgres).
+
 The REST API lives at `/api` and is versioned by a request header, `Accepts-version`, never by the path. Do **not**
 add `/api/v1`, `/api/v2` or any other version segment to a route. A new version of a route changes behaviour behind the
 same path, chosen by the header.

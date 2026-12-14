@@ -111,6 +111,7 @@ pub mod runtime;
 pub use electronic_patient_record_domain::results;
 pub mod results_store;
 pub use electronic_patient_record_domain::role_views;
+pub mod rest_versions;
 pub mod routes;
 pub mod schema_match;
 pub mod site;
