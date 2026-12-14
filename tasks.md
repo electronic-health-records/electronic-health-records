@@ -509,9 +509,12 @@ an exception is theirs to approve and is recorded here. Branch `audit/gpt-6.2-as
   Proposed hazard H-104 (open).
 - [ ] **CA-9 (M) — When it happened, for an entry written later.** **Allergies landed 2026-12-14:** an optional
   `late_entry` `{occurred_at, source}` beside `recorded_at` (domain `late_entry.rs`, the allergy store, the OpenAPI
-  schema, the form and the list; hazard H-103). **Refusals of treatment and adjustments landed 2026-12-14** the same way. **Open:** problems, relative history
-  and the other clinical records (observations already have `effective_at`); the late entry in FHIR; a census that
-  every clinical record type has it. **Clinical.** **Acceptance:** each clinical write takes a late entry, kept apart from
+  schema, the form and the list; hazard H-103). **Refusals of treatment and adjustments landed 2026-12-14** the same way. **Census landed 2026-12-14:** `late_entry::when_it_happened` decides, for every
+  resource in an exhaustive `match`, whether it takes a late entry, has its own clinical time (problems' onset,
+  observations' `effective_at`, typing's `collected_at` and others), is still open, or is not care; a test pins the
+  open list and an OpenAPI test checks each late-entry schema. **Open:** the eleven in that list (relative history,
+  decision ability, asking now, speakers, results, assessments, medication requests, documents, referrals, the watch
+  list, encounters); the late entry in FHIR. **Clinical.** **Acceptance:** each clinical write takes a late entry, kept apart from
   `recorded_at`, shown wherever the entry is shown, and refused when it is after the time of writing.
 
 ## Assurance (spans all milestones)

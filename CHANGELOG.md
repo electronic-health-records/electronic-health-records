@@ -17,6 +17,21 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+
+## 2026-12-14 - A census of how each record says when care happened (CA-9)
+
+- **Added:** `late_entry::when_it_happened` in the domain crate. It is an exhaustive `match` over every `Resource`, so a new kind of record does not compile until someone decides how it says when its care happened. There are four answers:
+  - It takes a late entry: allergies, refusals of treatment and needs.
+  - It has its own clinical time, which is named: problems, observations, compatibility typing, implants, a death, a declined refusal, a disclosure and an amendment request.
+  - It is still open (eleven kinds).
+  - It is not an account of care.
+- **Tests:**
+  - A domain test pins the open list and checks that nothing clinical is called "not care". On its first run it caught the watch list, which I had wrongly called not care.
+  - An OpenAPI test checks that each record taking a late entry has it in its request schema.
+- **Not done / not verified:**
+  - The "own clinical time" answers were read from each record's fields, not from a clinician; whether each field is the right time for back-entry is not checked.
+  - The eleven open kinds still take no late entry.
+  - Not clinical: nothing a user sees changes.
 ## 2026-12-14 - A design for the downtime snapshot (CA-7, H-104)
 
 - **Added:** `spec/downtime-snapshot/index.md`, the design for the read-only copy staff use when the service is down.

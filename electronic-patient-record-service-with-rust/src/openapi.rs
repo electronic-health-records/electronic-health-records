@@ -4772,6 +4772,36 @@ mod tests {
     }
 
     #[test]
+    fn every_record_that_takes_a_late_entry_says_so_in_its_schema() {
+        use crate::late_entry::{WhenItHappened, when_it_happened};
+        use crate::policy::Resource;
+        // CA-9: the request body each one is written with.
+        let body = |r: Resource| match r {
+            Resource::AllergyIntolerance => "AllergyRecord",
+            Resource::TreatmentRefusal => "TreatmentRefusalRecord",
+            Resource::Adjustment => "RecordAdjustment",
+            other => panic!(
+                "{} takes a late entry: name its request schema here",
+                other.name()
+            ),
+        };
+        let schema = patient_schemas();
+        let mut seen = 0;
+        for r in Resource::ALL {
+            if when_it_happened(r) == WhenItHappened::LateEntry {
+                assert_eq!(
+                    schema[body(r)]["properties"]["late_entry"]["$ref"],
+                    "#/components/schemas/LateEntry",
+                    "{}",
+                    r.name()
+                );
+                seen += 1;
+            }
+        }
+        assert_eq!(seen, 3);
+    }
+
+    #[test]
     fn the_treatment_refusal_schemas_match_the_types() {
         use crate::controllers::treatment_refusals::{CreateRequest, Listed, UpdateRequest};
         use crate::treatment_refusal::{

@@ -76,9 +76,104 @@ pub fn normalize(entry: &LateEntry, now: Timestamp) -> Result<LateEntry, String>
     })
 }
 
+/// How a kind of record says when its care happened, apart from when it was typed (CA-9). One row per [`Resource`],
+/// in an exhaustive `match`: a new kind of record does not compile until someone decides.
+///
+/// [`Resource`]: crate::policy::Resource
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WhenItHappened {
+    /// It takes a [`LateEntry`] beside `recorded_at`.
+    LateEntry,
+    /// It has its own clinical time, named here, which the writer gives.
+    OwnField(&'static str),
+    /// It is written by staff about care and has neither yet: open in CA-9.
+    NotYet,
+    /// Not an account of care: an access, a queue, a list or a setting, whose time is the time of writing.
+    NotCare,
+}
+
+/// See [`WhenItHappened`].
+#[must_use]
+pub fn when_it_happened(r: crate::policy::Resource) -> WhenItHappened {
+    use crate::policy::Resource as R;
+    use WhenItHappened::{LateEntry, NotCare, NotYet, OwnField};
+    match r {
+        R::AllergyIntolerance | R::TreatmentRefusal | R::Adjustment => LateEntry,
+        R::Condition => OwnField("onset, abated"),
+        R::Observation => OwnField("effective_at"),
+        R::CompatibilityTyping => OwnField("collected_at"),
+        R::Implant => OwnField("implanted_on, removed_on"),
+        R::DeathAssertion => OwnField("occurred"),
+        R::DeclinedRefusal => OwnField("told_at"),
+        R::Disclosure => OwnField("disclosed_at"),
+        R::Amendment => OwnField("received_at"),
+        R::Encounter
+        | R::RelativeHistory
+        | R::DecisionAbility
+        | R::AskingNow
+        | R::Speakers
+        | R::DiagnosticReport
+        | R::QuestionnaireResponse
+        | R::MedicationRequest
+        | R::Document
+        | R::Referral
+        | R::WatchList => NotYet,
+        R::PatientIdentity
+        | R::DisclosureReviews
+        | R::DeathReports
+        | R::OverdueReviews
+        | R::Consent
+        | R::AuditLog
+        | R::CareRelationship
+        | R::PatientLink
+        | R::FeedQueue
+        | R::BreakGlass
+        | R::Hazard
+        | R::ReferralQueue
+        | R::ReferralWorklist
+        | R::OwnWatchList
+        | R::Tasks
+        | R::ApiToken
+        | R::Aggregates => NotCare,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn what_is_still_open_in_ca9_is_this_list_and_shrinks_only_on_purpose() {
+        use crate::policy::Resource;
+        let open: Vec<&str> = Resource::ALL
+            .into_iter()
+            .filter(|r| when_it_happened(*r) == WhenItHappened::NotYet)
+            .map(Resource::name)
+            .collect();
+        // Moving one out of this list is CA-9's progress: change the list, the task and the spec together.
+        assert_eq!(
+            open,
+            [
+                "Encounter",
+                "RelativeHistory",
+                "DecisionAbility",
+                "AskingNow",
+                "Speakers",
+                "DiagnosticReport",
+                "QuestionnaireResponse",
+                "MedicationRequest",
+                "Document",
+                "Referral",
+                "WatchList"
+            ]
+        );
+        // A record of care is never "not care".
+        for r in Resource::ALL {
+            if r.clinical() {
+                assert_ne!(when_it_happened(r), WhenItHappened::NotCare, "{}", r.name());
+            }
+        }
+    }
 
     fn now() -> Timestamp {
         "2026-12-14T10:00:00Z".parse().unwrap()
