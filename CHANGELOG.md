@@ -31,6 +31,7 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
   - The late entry is not in FHIR: `recordedDate` is still the time of writing.
   - A wrong but plausible past time cannot be caught. The browser reads the time on the device's clock and zone.
   - No clinician has reviewed it.
+- **Fixed after CI failed:** the new browser test typed a variable as `Json` and set it to `null`, which CI's type check refused (`TS2322`). The local check passed, probably because of different local dependency versions. The test now types it as `unknown`.
 ## 2026-12-14 - Test fix: a suspicion test's patient can look like another test's
 
 - **Fixed:** `http_suspicions::a_suspicion_keeps_its_point_of_suspicion_and_follows_its_pathway` failed in CI run 49180038118 with 409 "possible duplicate". Another test's patient had the same birth date and a name with the same run of digits. The test now registers its patients with an override reason, as other HTTP tests already do. It passes on a fresh database.

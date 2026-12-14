@@ -2055,7 +2055,7 @@ test("forced colours: the banner, a high-risk allergy, the warning and the theme
 test("an allergy entered after a downtime carries when it was found and why it is late", async ({
   page,
 }) => {
-  let body: Json = null;
+  let body: unknown = undefined;
   const stored = {
     id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab",
     patient_id: ANN.id,
@@ -2104,8 +2104,9 @@ test("an allergy entered after a downtime carries when it was found and why it i
   await expect(page.getByTestId("late-entry")).toContainText(
     "entered later: Written on paper during a downtime",
   );
-  const sent = (body as unknown as { allergy: { late_entry: Json } }).allergy
-    .late_entry as unknown as { occurred_at: string; source: string };
+  const sent = (
+    body as { allergy: { late_entry: { occurred_at: string; source: string } } }
+  ).allergy.late_entry;
   expect(sent.source).toBe("downtime");
   // Sent as UTC: the browser's local 22:15 on the 13th, whatever its zone.
   expect(sent.occurred_at).toMatch(/^2026-12-1[34]T\d{2}:15:00\.000Z$/);
