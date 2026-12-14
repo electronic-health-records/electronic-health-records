@@ -22,6 +22,8 @@ fail() {
 # A public key for tests, the one CI starts the stack with: it verifies tokens and cannot make one.
 keys='{"keys":[{"kty":"OKP","crv":"Ed25519","use":"sig","kid":"sUcFiI9KaDkaCapZaN0l0Ww7unuzttFb81TY3KroWkc","x":"11l5O7wTooGagnx2rbb7qKSa7gB_SfLQmS2ZuCWtLEg"}]}'
 db="postgres://epr:smoke-only@$run-db:5432/electronic_patient_record"
+# As compose.yaml runs them (CQ-27): a read-only root, /tmp the one writable place, no capabilities.
+locked="--read-only --tmpfs /tmp:size=16m --cap-drop ALL --security-opt no-new-privileges"
 
 podman network create "$run" >/dev/null
 podman run -d --name "$run-db" --network "$run" -e POSTGRES_USER=epr -e POSTGRES_PASSWORD=smoke-only \
@@ -34,10 +36,11 @@ until podman exec "$run-db" pg_isready -q -h 127.0.0.1 -U epr -d electronic_pati
   [ "$i" -lt 60 ] || fail "the database did not become ready"
   sleep 1
 done
-# shellcheck disable=SC2086 # $pull is one flag or nothing
-podman run --rm ${pull} --network "$run" -e DB_URL="$db" -e DB_ALLOW_INSECURE=true -e EPR_PASETO_KEYS="$keys" \
+# shellcheck disable=SC2086 # $pull is one flag or nothing; $locked is several
+podman run --rm ${pull} $locked --network "$run" -e DB_URL="$db" -e DB_ALLOW_INSECURE=true -e EPR_PASETO_KEYS="$keys" \
   "$image" /app/electronic-patient-record db migrate || fail "db migrate failed"
-podman run -d --name "$run-api" --network "$run" -p 127.0.0.1::1241 -e DB_URL="$db" -e DB_ALLOW_INSECURE=true \
+# shellcheck disable=SC2086 # $locked is several flags
+podman run -d --name "$run-api" $locked --network "$run" -p 127.0.0.1::1241 -e DB_URL="$db" -e DB_ALLOW_INSECURE=true \
   -e EPR_PASETO_KEYS="$keys" -e EPR_REQUIRE_AUTH=true "$image" >/dev/null
 address="$(podman port "$run-api" 1241/tcp | head -n 1)"
 i=0
@@ -47,6 +50,8 @@ until curl -fsS -o /dev/null "http://$address/_health/live" 2>/dev/null; do
   [ "$(podman inspect -f '{{.State.Status}}' "$run-api")" != exited ] || fail "the API stopped"
   sleep 1
 done
+# The image's own health check: no curl inside, the binary asks the server (CQ-27).
+podman exec "$run-api" /app/electronic-patient-record health >/dev/null || fail "the image's health command failed"
 status="$(curl -s -o /dev/null -w '%{http_code}' -X POST "http://$address/api/patients/compare")"
 [ "$status" = 401 ] || fail "a request with no token was answered $status, not 401"
-echo "smoke-image: $image is live and demands a token"
+echo "smoke-image: $image is live read-only, passes its own health check, and demands a token"

@@ -119,6 +119,10 @@ services:
     image: electronic-patient-record-service:local
     command: ["/app/electronic-patient-record", "db", "migrate"]
     environment: *api-environment
+    # Read-only root filesystem, /tmp the one writable place (CQ-27).
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
     cap_drop:
       - ALL
     security_opt:
@@ -134,6 +138,10 @@ services:
     environment:
       <<: *api-environment
       EPR_REQUIRE_AUTH: "true"
+    # Read-only root filesystem, /tmp the one writable place (CQ-27).
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
     cap_drop:
       - ALL
     security_opt:
@@ -144,7 +152,8 @@ services:
       migrate:
         condition: service_completed_successfully
     healthcheck:
-      test: ["CMD", "curl", "--silent", "--fail", "http://localhost:1241/_health/live"]
+      # No curl in the image (CQ-27): the binary's own `health` command asks the server on this machine (axa).
+      test: ["CMD", "/app/electronic-patient-record", "health"]
       interval: 5s
       timeout: 3s
       retries: 20

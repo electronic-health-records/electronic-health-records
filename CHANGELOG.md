@@ -24,6 +24,24 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+
+## 2026-12-14 - The API image has no curl, and the API and migrations run read-only (CQ-27)
+
+- **Changed:**
+  - `curl` is removed from the API image. Its `HEALTHCHECK`, and the API's health check in `compose.yaml`, run `/app/electronic-patient-record health`, axa's command that asks the server on the same machine.
+  - `compose.yaml` runs `api` and `migrate` with `read_only: true` and a 16 MB tmpfs on `/tmp`.
+  - `scripts/smoke-image.sh` runs migrations and the API the same way (read-only, no capabilities, no new privileges). It now also runs `health` inside the container, so CI checks all of this on each image it builds.
+- **Tested:** I built the image locally and ran it read-only against a scratch database, which I then dropped. The results:
+  - Migrations ran.
+  - `/_health/live` and `/_health/ready` answered 200, and a request with no token answered 401.
+  - `health` and `health --ready` exited 0 inside the container. `health --port 9` exited 1.
+  - The image has no `curl`; writing to `/app` was refused and writing to `/tmp` worked; the user is 1000.
+  - `smoke-image.sh` passed on that image.
+- **Not done / not verified:**
+  - The whole stack was not booted with `podman compose up`, so the CQ-27 acceptance is still open.
+  - Nothing that writes files was exercised (exports, `EPR_EXPORT_KEY_FILE`), so a write path outside `/tmp` may still be found.
+  - shellcheck was not run on the script.
+  - Not clinical.
 ## 2026-12-14 - Two records were wrongly counted as lacking a clinical time (CA-9)
 
 - **Fixed:** the census of when each record says the care happened listed decision ability and results as still lacking a time. Each already takes one, written by the person recording: a judgement's `at` and a result's `issued`. Both are now counted as having their own field, and the open list is nine.

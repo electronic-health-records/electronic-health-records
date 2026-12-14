@@ -54,7 +54,7 @@ LABEL org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.revision="${REVISION}"
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        libpq5 libssl3 ca-certificates curl \
+        libpq5 libssl3 ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
 RUN useradd --create-home --uid 1000 --shell /usr/sbin/nologin epr
@@ -70,8 +70,9 @@ RUN chown -R epr:epr /app
 USER epr
 EXPOSE 1241
 
+# No curl in the image (CQ-27): the binary's own `health` command asks the server on this machine (axa).
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
-    CMD curl --silent --fail http://localhost:1241/_health/live || exit 1
+    CMD ["/app/electronic-patient-record", "health"]
 
 # Production settings; requires DB_URL, and refuses to start without it. See /compose.yaml.
 ENV APP_ENV=production \
