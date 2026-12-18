@@ -1,7 +1,8 @@
 allowBuilds:
   esbuild: true
 minimumReleaseAgeExclude:
-  - "@lilydesignsystem/svelte-theme-picker@0.4.0"
+  # 2026-12-18: the maintainer approved an exception for every Lily Design System package (their own project).
+  - "@lilydesignsystem/*"
 auditConfig:
   ignoreGhsas:
     # 2026-11-17: picomatch <=4.0.7, ReDoS on repeated extglobs, no patched version. Dev only: Vite and fdir match the

@@ -152,7 +152,7 @@ the cookie, and the page shows the reader as signed out without deleting anythin
    `prefers-color-scheme`: light or dark, both passing themes. A site, an administrator or a pack cannot make any
    other theme the default, for one user or for all.
 3. **An in-app theme control** in the header of every page offers *Follow this device* (the default), *Light* and
-   *Dark*. It is Lily's ThemePicker (`@lilydesignsystem/svelte-theme-picker` 0.4, `variant="select"`: a native
+   *Dark*. It is Lily's ThemePicker (`@lilydesignsystem/svelte-theme-picker` 0.6, `variant="select"`: a native
    select, with the visible label *Theme*). A choice applies at once, is kept in a cookie in this browser
    (`epr-theme`: `system`, `light` or `dark`; 400 days, `Path=/`, `SameSite=Lax`, `Secure` over HTTPS; not
    `HttpOnly`, since the page writes it; nothing in `localStorage`; no cookie until the user chooses), and is put on

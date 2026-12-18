@@ -39,6 +39,17 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+## 2026-12-18 - Lily Design System packages updated; record editor added (UI)
+
+- **Dependency:** `@lilydesignsystem/svelte-headless` 0.13.1 to 0.23.0, `themes` 0.10.0 to 0.16.0, `svelte-picker-bar` 0.11.0 to 0.12.0, `svelte-theme-picker` 0.6.0 to 0.6.1. Only Lily's entries moved in the lock file.
+- **Added:** `@lilydesignsystem/svelte-record-editor` 0.3.0, as a dependency. No page uses it yet (CQ-70).
+- **Approved exception:** the maintainer lifted the release-age cooldown for every `@lilydesignsystem` package; `pnpm-workspace.yaml` says so. Every other package keeps it.
+- **Tested:** lint, both type checks and 735 unit tests. The browser suite: 353 passed and 15 failed with the machine's load over 300, 13 of them on the 30-second limit; the 15 then passed on their own with two workers and a longer limit.
+- **Not done / not verified:**
+  - The whole browser suite was not seen passing in one run here; CI's run is the check.
+  - Nobody looked at the pages (CQ-43). The app uses two Lily components, the theme control and one slider, and ships none of the `themes` style sheets.
+  - The mobile apps' pinned Lily checkout (`scripts/fetch-lily.sh`) did not move.
+  - Not clinical.
 ## 2026-12-14 - Handoff note
 
 - **Added:** "Handoff 2026-12-14" in `tasks.md`. It says what landed today, what to check first (tonight's sign-in suite after `authentication-verifier` 0.10), what waits for the maintainer, the next items in order, and working notes.
