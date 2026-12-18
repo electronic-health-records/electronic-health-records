@@ -1,0 +1,38 @@
+{
+  "about": "Paths the two apps' ApiRequest accepts and refuses (AC-10). A segment is one or more of A-Z a-z 0-9 - . _ ~, and is not . or ..; no percent-encoding.",
+  "accepted": [
+    "/api/patients",
+    "/api/patients/11111111-1111-4111-8111-111111111111/allergies",
+    "/api/vitals/v1x",
+    "/api/a.b_c~d-e",
+    "/api/..."
+  ],
+  "refused": [
+    "/api/test item",
+    "/api/patients/ ",
+    "/api/patients\t",
+    "/api/patients\n",
+    "/api/patients\r\nX-Evil: 1",
+    "/api/patients\u0000",
+    "/api/patients",
+    "/api/patients/ü",
+    "/api/patients/é",
+    "/api/patients/ x",
+    "/api/patients/１",
+    "/api/patients/a+b",
+    "/api/patients/a:b",
+    "/api/patients/a;b=c",
+    "/api/patients/\"x\"",
+    "/api/patients/<x>",
+    "/api/patients/[x]",
+    "/api/patients/%20",
+    "/api/patients\\x",
+    "/api/patients?family=x",
+    "/api/patients#top",
+    "/api/",
+    "/api//patients",
+    "/api/patients/",
+    "/api/./patients",
+    "/api/../admin"
+  ]
+}

@@ -10,7 +10,7 @@ both or the difference is written here.
   - `ApiRequest.get(base, path, query, apiVersion, allowLoopbackHttp)` builds a `GET` and throws `ApiRequestException`
     with an `ApiRequestError` for the same refusals as the iOS app: a base URL that is not `https` (plain `http` only to
     `127.0.0.1`, `::1` or `localhost`, and only when allowed), a base URL that is not a bare origin or does not parse, a
-    path not under `/api/`, an empty, `.` or `..` segment or one holding `%`, `\`, `?` or `#`, a version segment straight
+    path not under `/api/`, an empty, `.` or `..` segment or one holding a character other than `A-Z a-z 0-9 - . _ ~` (AC-10), a version segment straight
     after `/api`, and an API version that is not 1 to 32 letters, digits, dots and hyphens. Query names and values are
     percent-encoded keeping only RFC 3986 unreserved characters (so `'` is `%27`, where the iOS app's `URLComponents`
     leaves it). Headers: `Accept: application/json` and `Accepts-version`; never `Authorization`.

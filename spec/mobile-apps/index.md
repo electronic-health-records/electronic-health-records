@@ -166,7 +166,8 @@ build serves all four cases; an app never refuses to run because a device is unm
 Each app, the same in both:
 
 - **Core:** `ApiRequest` builds a request for a path under `/api` with the `Accepts-version` header and refuses any other
-  path or a non-HTTPS non-loopback base URL; `PatientSearchResults` and `Patient` decode the service's
+  path or a non-HTTPS non-loopback base URL; a path segment holds only `A-Z a-z 0-9 - . _ ~`, and one set of cases,
+  [`fixtures/api-paths.json`](fixtures/api-paths.json), is run by both (AC-10); `PatientSearchResults` and `Patient` decode the service's
   `GET /api/patients` answer (fields as the matcher's `Patient`: `names`, `birth_date`, `identifiers`, …, every field
   optional or defaulted, as the service may omit them); `Banner` gives the patient banner's display text, with
   "not available" for each absent part; `Strings` holds the English words the scaffold uses.

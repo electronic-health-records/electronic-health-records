@@ -8,7 +8,7 @@ public enum ApiRequestError: Error, Equatable, Sendable {
     case baseURLNotOrigin
     /// The path does not start with `/api/`.
     case pathOutsideAPI
-    /// A path segment is empty, `.` or `..`, or holds `%`, `\`, `?` or `#`.
+    /// A path segment is empty, `.` or `..`, or holds a character other than `A-Z a-z 0-9 - . _ ~`.
     case badPathSegment
     /// The path carries a version segment such as `/api/v1`: the version goes in the header.
     case versionInPath
@@ -94,9 +94,21 @@ public struct ApiRequest: Equatable, Sendable {
         let segments = path.dropFirst().split(separator: "/", omittingEmptySubsequences: false)
         for segment in segments {
             if segment.isEmpty || segment == "." || segment == ".." { throw .badPathSegment }
-            if segment.contains(where: { "%\\?#".contains($0) }) { throw .badPathSegment }
+            // `percentEncodedPath` stops the process on a character it does not take, so it is never given one (AC-10).
+            guard segment.utf8.allSatisfy(isUnreserved) else { throw .badPathSegment }
         }
         if segments.count > 1, isVersionSegment(segments[1]) { throw .versionInPath }
+    }
+
+    /// RFC 3986 unreserved, the one alphabet both apps accept (`spec/mobile-apps/fixtures/api-paths.json`).
+    private static func isUnreserved(_ byte: UInt8) -> Bool {
+        switch byte {
+        case UInt8(ascii: "a")...UInt8(ascii: "z"), UInt8(ascii: "A")...UInt8(ascii: "Z"), UInt8(ascii: "0")...UInt8(ascii: "9"),
+            UInt8(ascii: "-"), UInt8(ascii: "."), UInt8(ascii: "_"), UInt8(ascii: "~"):
+            true
+        default:
+            false
+        }
     }
 
     private static func isVersionSegment(_ segment: Substring) -> Bool {

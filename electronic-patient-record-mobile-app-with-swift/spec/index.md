@@ -9,7 +9,7 @@ wins where the two disagree.
   - `ApiRequest.get(base:path:query:apiVersion:allowLoopbackHTTP:)` builds a `GET` and refuses, before any request: a
     base URL that is not `https` (plain `http` only to `127.0.0.1`, `::1` or `localhost`, and only when the caller allows
     it), a base URL with a path, query, fragment or user information, a path not under `/api/`, an empty, `.` or `..`
-    segment or one holding `%`, `\`, `?` or `#`, a version segment straight after `/api` (`/api/v1`), and an API version
+    segment or one holding a character other than `A-Z a-z 0-9 - . _ ~` (AC-10), a version segment straight after `/api` (`/api/v1`), and an API version
     that is not 1 to 32 letters, digits, dots and hyphens. Headers: `Accept: application/json` and `Accepts-version`. It
     never adds `Authorization`.
   - `PatientSearchResults`, `StoredPatient`, `Patient`, `HumanName`, `Identifier`, `AdministrativeSex` decode the service's

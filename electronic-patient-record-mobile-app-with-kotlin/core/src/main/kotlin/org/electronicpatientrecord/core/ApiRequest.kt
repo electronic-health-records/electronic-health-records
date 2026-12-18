@@ -14,7 +14,7 @@ public enum class ApiRequestError {
     /** The path does not start with `/api/`. */
     PATH_OUTSIDE_API,
 
-    /** A path segment is empty, `.` or `..`, or holds `%`, `\`, `?` or `#`. */
+    /** A path segment is empty, `.` or `..`, or holds a character other than `A-Z a-z 0-9 - . _ ~`. */
     BAD_PATH_SEGMENT,
 
     /** The path carries a version segment such as `/api/v1`: the version goes in the header. */
@@ -111,12 +111,14 @@ public data class ApiRequest(
             val segments = path.substring(1).split("/")
             for (segment in segments) {
                 if (segment.isEmpty() || segment == "." || segment == "..") refuse(ApiRequestError.BAD_PATH_SEGMENT)
-                if (segment.any { it in "%\\?#" || it.isWhitespace() || it.code < 0x20 || it.code == 0x7f }) {
-                    refuse(ApiRequestError.BAD_PATH_SEGMENT)
-                }
+                if (!segment.all(::isUnreserved)) refuse(ApiRequestError.BAD_PATH_SEGMENT)
             }
             if (segments.size > 1 && isVersionSegment(segments[1])) refuse(ApiRequestError.VERSION_IN_PATH)
         }
+
+        /** RFC 3986 unreserved: the one alphabet both apps accept in a path (`spec/mobile-apps/fixtures/api-paths.json`). */
+        private fun isUnreserved(ch: Char): Boolean =
+            ch in 'a'..'z' || ch in 'A'..'Z' || ch in '0'..'9' || ch in "-._~"
 
         private fun isVersionSegment(segment: String): Boolean =
             segment.length > 1 && (segment[0] == 'v' || segment[0] == 'V') &&
@@ -132,7 +134,7 @@ public data class ApiRequest(
             for (byte in text.encodeToByteArray()) {
                 val c = byte.toInt() and 0xff
                 val ch = c.toChar()
-                if (ch in 'a'..'z' || ch in 'A'..'Z' || ch in '0'..'9' || ch in "-._~") {
+                if (isUnreserved(ch)) {
                     append(ch)
                 } else {
                     append('%').append("0123456789ABCDEF"[c shr 4]).append("0123456789ABCDEF"[c and 0xf])

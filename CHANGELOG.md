@@ -39,6 +39,13 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+## 2026-12-18 - A space in a path no longer stops the iOS app (AC-10)
+
+- **Fixed (iOS):** a path with a space or another character a URL does not take was passed to Foundation, which stops the process. It is now refused with a typed error.
+- **Changed (Android):** the same paths are refused in both apps. Android used to accept some the iOS app could not, such as letters with accents and `:`.
+- **Tested:** one shared fixture of 5 accepted and 26 refused paths, run by both apps' tests; the old Swift code crashed on it.
+- **Not done / not verified:** not run on a device or a Simulator. The apps' only request uses a fixed path, so nobody could meet this yet. Not clinical.
+
 ## 2026-12-18 - The downtime procedure no longer promises a time the allergy list does not show (AC-9, H-103)
 
 - **Fixed (documentation):** the procedure said the list shows both when an allergy was found and when it was typed. It shows the first, and that the entry was made later. The hazard log's residual risk says the same.
