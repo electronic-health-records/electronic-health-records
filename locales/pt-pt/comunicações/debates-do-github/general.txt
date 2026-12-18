@@ -2,7 +2,7 @@ Diga olá: o que traz você a um registo do paciente de código aberto?
 
 Boas-vindas a General, o lugar para as conversas que não cabem em nenhum outro: apresentações, casos de uso, opiniões e perguntas sobre os rumos do projeto.
 
-Começo eu. Sou o Joel, o responsável pelo projeto. O Electronic Patient Record quer ser um registo do paciente seguro por projeto: o registo clínico é somente de acréscimo, então nada é sobrescrito; os acessos são auditados; e quando o software compara dois registos de pacientes, ele explica a sua resposta. É um esqueleto inicial e não é para uso clínico, então este é um bom momento para dar forma a ele.
+Começo eu. Sou o Joel, o responsável pelo projeto. O Electronic Health Record quer ser um registo do paciente seguro por projeto: o registo clínico é somente de acréscimo, então nada é sobrescrito; os acessos são auditados; e quando o software compara dois registos de pacientes, ele explica a sua resposta. É um esqueleto inicial e não é para uso clínico, então este é um bom momento para dar forma a ele.
 
 **Minha única pergunta para você:** o que trouxe você aqui, e qual é a sua ligação com registos de pacientes? Você pode ser clínico, desenvolvedor, integrador, paciente, responsável por segurança ou privacidade, ou apenas curioso. Uma ou duas frases bastam.
 
@@ -11,7 +11,7 @@ Começo eu. Sou o Joel, o responsável pelo projeto. O Electronic Patient Record
 - Perguntas sobre executar ou entender o código: Q&A.
 - Sugestões de funcionalidades: Ideas.
 - Algo que você construiu: Show and tell.
-- Bugs: [Issues](https://github.com/electronic-patient-record/electronic-patient-record/issues).
-- Problemas de segurança: em particular, como explica o [SECURITY.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/SECURITY.md).
+- Bugs: [Issues](https://github.com/electronic-health-records/electronic-health-records/issues).
+- Problemas de segurança: em particular, como explica o [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md).
 
-Siga o [código de conduta](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/CODE_OF_CONDUCT.md). Obrigado por passar por aqui. Eu mesmo responderei aos primeiros comentários.
+Siga o [código de conduta](https://github.com/electronic-health-records/electronic-health-records/blob/main/CODE_OF_CONDUCT.md). Obrigado por passar por aqui. Eu mesmo responderei aos primeiros comentários.

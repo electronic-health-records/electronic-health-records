@@ -1,6 +1,6 @@
 Compartilhe o que você construiu: aqui o matcher explica um registo que ele não ligaria
 
-Esta categoria é para coisas que você fez com o Electronic Patient Record ou em torno dele: integrações, scripts, demonstrações, tutoriais e experimentos. Para mostrar o formato, aqui vai uma coisa pequena que o projeto já faz.
+Esta categoria é para coisas que você fez com o Electronic Health Record ou em torno dele: integrações, scripts, demonstrações, tutoriais e experimentos. Para mostrar o formato, aqui vai uma coisa pequena que o projeto já faz.
 
 ## O que é
 
@@ -15,8 +15,8 @@ Ligar dois registos de pessoas diferentes mistura os seus históricos médicos, 
 Dois registos inventados: o mesmo sobrenome e a mesma data de nascimento, mas o segundo não tem nome.
 
 ```sh
-git clone https://github.com/electronic-patient-record/electronic-patient-record.git
-cd electronic-patient-record/electronic-patient-record-matcher-with-rust
+git clone https://github.com/electronic-health-records/electronic-health-records.git
+cd electronic-health-records/electronic-health-record-matcher-with-rust
 echo '{"names":[{"family":"Rivera","given":["Alex"]}],"birth_date":"1980-04-12","sex":"female"}' > a.json
 echo '{"names":[{"family":"Rivera","given":[]}],"birth_date":"1980-04-12"}' > b.json
 cargo run -- a.json b.json

@@ -18,14 +18,14 @@ check() { # name, expected exit code, text expected in the output, then the comm
     echo "ok: $name"
   fi
 }
-run() { env EPR_TRY_STATE="$tmp/state" "$@"; }
+run() { env EHR_TRY_STATE="$tmp/state" "$@"; }
 
 check "no command prints usage" 2 "usage:" run sh scripts/try-it.sh
 check "an unknown command prints usage" 2 "usage:" run sh scripts/try-it.sh restart
 check "status with nothing started says so" 0 "not running" run sh scripts/try-it.sh status
 check "down with nothing started stops nothing" 1 "nothing to stop" run sh scripts/try-it.sh down
 check "a UI port the realm does not allow is refused before anything starts" 1 "must be 3000, 4310 or 5173" \
-  run env EPR_TRY_UI_PORT=8080 sh scripts/try-it.sh up
+  run env EHR_TRY_UI_PORT=8080 sh scripts/try-it.sh up
 [ ! -e "$tmp/state" ] || { echo "FAIL: a refused 'up' left a state directory"; fails=$((fails + 1)); }
 
 # A second 'up' never starts over a stack that may be running, and leaves its state alone.

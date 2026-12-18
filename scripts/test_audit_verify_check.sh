@@ -34,7 +34,7 @@ port=$(cat "$tmp/port")
 check() { # name, answer the stub gives, expected exit, text expected in the log line, token command
   echo "$2" >"$tmp/want"
   code=0
-  out=$(EPR_API="http://127.0.0.1:$port" EPR_AUDIT_TOKEN_COMMAND="$5" EPR_AUDIT_VERIFY_LOG="$tmp/log" \
+  out=$(EHR_API="http://127.0.0.1:$port" EHR_AUDIT_TOKEN_COMMAND="$5" EHR_AUDIT_VERIFY_LOG="$tmp/log" \
     sh scripts/audit-verify-check.sh 2>&1) || code=$?
   line=$(tail -n 1 "$tmp/log")
   if [ "$code" -ne "$3" ] || ! printf '%s' "$line" | grep -q -- "$4"; then

@@ -33,4 +33,4 @@ After these:
 - **Common questions:** the [FAQ](../faq/index.md).
 
 A tutorial that does not work as written is a defect: please
-[report it](https://github.com/electronic-patient-record/electronic-patient-record/issues).
+[report it](https://github.com/electronic-health-records/electronic-health-records/issues).

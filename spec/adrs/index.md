@@ -20,6 +20,7 @@ on 2026-12-13 from existing text (QI-2) and have not been confirmed by the maint
 | [0012](0012-missing-is-not-zero.md) | Absent evidence is null with a reason, never zero | In force |
 | [0013](0013-podman.md) | Podman, not Docker | In force |
 | [0014](0014-openehr-not-the-store.md) | openEHR is not the persistence model for 1.0 | In force (to revisit at M6) |
+| [0015](0015-electronic-patient-record-is-a-separate-project.md) | electronic-patient-record stays a separate project | In force since 2026-12-18 |
 
 A new decision: copy the shape of any record, take the next number, and link it here. A changed decision gets a new
 record that names the one it supersedes; the old one stays, with its status changed to "superseded by NNNN".

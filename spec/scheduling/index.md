@@ -13,7 +13,7 @@ Scheduling decides when and where a patient will be seen and by whom. It has fou
 - **Waiting**: a patient who needs an appointment but has none yet (a waiting list or a follow-up due), with a clock and a clinical priority.
 - **What happens after**: attended, cancelled by the patient or the provider, rescheduled, did not attend.
 
-**Boundary.** Under the proposed PA-1 split ([scope](../02-scope.md)), a deployment with a patient administration system (PAS) keeps appointments, waiting lists, referral-to-treatment clocks, reminders and letters there; this EPR reads them through a **scheduling port** and provides a **minimal scheduler** only for a deployment without a PAS. The clinical parts stay in the EPR either way: why the appointment exists (the pathway step that asked for it), whether it happened, and what is still owed when it did not.
+**Boundary.** Under the proposed PA-1 split ([scope](../02-scope.md)), a deployment with a patient administration system (PAS) keeps appointments, waiting lists, referral-to-treatment clocks, reminders and letters there; this EHR reads them through a **scheduling port** and provides a **minimal scheduler** only for a deployment without a PAS. The clinical parts stay in the EHR either way: why the appointment exists (the pathway step that asked for it), whether it happened, and what is still owed when it did not.
 
 **Why it is clinical.** A missed or never-booked appointment is a clinical event. England's healthcare safety investigation body found intended follow-up after discharge that was never booked, with no feedback loop and the patient as the safety net [S9], and separately found patients with glaucoma losing sight while follow-up was delayed, with follow-up patients at the greatest risk of avoidable sight loss in ophthalmology [S10]. The scheduler is where those loops can close.
 
@@ -39,8 +39,8 @@ Scheduling decides when and where a patient will be seen and by whom. It has fou
 - **FHIR R4 `Slot`** [S3]: `schedule` (required), `status` (busy, free, busy-unavailable, busy-tentative, entered-in-error), `overbooked` ("too many appointments allocated to it"); one slot may hold several appointments (a group session of five); a slot can be busy with no appointment (a blocked session).
 - **FHIR R4 `Appointment`** [S1]: `status` proposed, pending, booked, arrived, fulfilled, cancelled, noshow, entered-in-error, checked-in, waitlist; `cancelationReason` "only used for appointments that have been cancelled, or no-show"; `slot[]`; `basedOn` the `ServiceRequest` "this appointment is allocated to assess" (the link to the pathway step); participants each with a status (accepted, declined, tentative, needs-action). An appointment usually leads to an `Encounter` "when the service starts, not when the patient arrives"; emergency care makes an `Encounter`, not an `Appointment`.
 - **FHIR R4 `AppointmentResponse`** [S4]: a participant's reply (accepted, declined, tentative, needs-action); the appointment's status is updated when all have replied.
-- **IHE ITI Scheduling** [S5]: built on FHIR R4 from the Argonaut scheduling guide; operations `$find` (potential appointments, required), `$hold` (optional) and `$book` (book, cancel or reschedule from a proposal `$find` returned; required). This is the natural shape for the **scheduling port**: the EPR calls `$find` and `$book` whether the other side is a PAS or the minimal scheduler.
-- **HL7 v2 SIU** [S19]: S12 new booking, S13 reschedule, S14 modification, S15 cancellation, S26 no-show; not every system sends S26, and lost S13 or S15 messages leave stale slots [S19, implementer guides and snippets; chapter 10 of the standard not read]. An inbound SIU feed is how a PAS's appointments reach the EPR where FHIR is not offered.
+- **IHE ITI Scheduling** [S5]: built on FHIR R4 from the Argonaut scheduling guide; operations `$find` (potential appointments, required), `$hold` (optional) and `$book` (book, cancel or reschedule from a proposal `$find` returned; required). This is the natural shape for the **scheduling port**: the EHR calls `$find` and `$book` whether the other side is a PAS or the minimal scheduler.
+- **HL7 v2 SIU** [S19]: S12 new booking, S13 reschedule, S14 modification, S15 cancellation, S26 no-show; not every system sends S26, and lost S13 or S15 messages leave stale slots [S19, implementer guides and snippets; chapter 10 of the standard not read]. An inbound SIU feed is how a PAS's appointments reach the EHR where FHIR is not offered.
 
 ## The workflows
 
@@ -66,7 +66,7 @@ Each step names what the person needs on screen.
 1. **A follow-up request** comes from a discharge summary or a clinic outcome ([clinical workflows](../clinical-workflows/index.md)) with a due window (for example "6 to 8 weeks"), a clinical priority and an owner; or a new referral is accepted onto a list.
 2. **The waiting list** shows each patient with the reason, the priority, the date added, the due window and how far past it they are; sorting by clinical risk is possible, not only by date (risk-based follow-up is the eye-care lesson [S10]).
 3. **Past due** puts the item on the owning team's worklist (CA-6) with the time overdue; it stays there until booked or closed with a named person's reason.
-4. **Validation** (contacting patients on a long list to see whether they still need care) is a PAS function under [scope](../02-scope.md); the EPR records the clinical outcome of it.
+4. **Validation** (contacting patients on a long list to see whether they still need care) is a PAS function under [scope](../02-scope.md); the EHR records the clinical outcome of it.
 
 ### 4. Cancel or reschedule
 

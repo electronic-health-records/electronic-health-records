@@ -7,7 +7,7 @@
 set -u
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
-work="$(mktemp -d "${TMPDIR:-/tmp}/epr-scratch-test.XXXXXX")"
+work="$(mktemp -d "${TMPDIR:-/tmp}/ehr-scratch-test.XXXXXX")"
 logs="$work"
 failures=0
 
@@ -32,12 +32,12 @@ one_run() { # tag
     fi
     printf '%s\n' "$scratch" >"$work/$1.name"
     "$psql" -v ON_ERROR_STOP=1 -qtA -d "$DB_URL" \
-      -c "CREATE TABLE epr_ci_probe (who text)" \
-      -c "INSERT INTO epr_ci_probe VALUES ('$1')" >>"$logs/psql.log" 2>&1 || exit 1
+      -c "CREATE TABLE ehr_ci_probe (who text)" \
+      -c "INSERT INTO ehr_ci_probe VALUES ('$1')" >>"$logs/psql.log" 2>&1 || exit 1
     sleep 2
     "$psql" -v ON_ERROR_STOP=1 -qtA -d "$DB_URL" \
-      -c "SELECT count(*) || ':' || string_agg(who, ',') FROM epr_ci_probe" >"$work/$1.count" 2>>"$logs/psql.log"
-    "$psql" -qtA -d "$DB_URL" -c "SELECT to_regclass('epr_ci_leftover') IS NULL" >"$work/$1.leftover" 2>&1
+      -c "SELECT count(*) || ':' || string_agg(who, ',') FROM ehr_ci_probe" >"$work/$1.count" 2>>"$logs/psql.log"
+    "$psql" -qtA -d "$DB_URL" -c "SELECT to_regclass('ehr_ci_leftover') IS NULL" >"$work/$1.leftover" 2>&1
   )
 }
 
@@ -57,8 +57,8 @@ fi
 shared="$admin_url"
 psql="${pg_bin:+$pg_bin/}psql"
 "$psql" -v ON_ERROR_STOP=1 -qtA -d "$shared" \
-  -c "CREATE TABLE IF NOT EXISTS epr_ci_leftover (who text)" \
-  -c "INSERT INTO epr_ci_leftover VALUES ('left by an earlier run')" >>"$work/psql.log" 2>&1 ||
+  -c "CREATE TABLE IF NOT EXISTS ehr_ci_leftover (who text)" \
+  -c "INSERT INTO ehr_ci_leftover VALUES ('left by an earlier run')" >>"$work/psql.log" 2>&1 ||
   fail "could not write the leftover row to the shared database"
 
 DB_URL="$shared" one_run a &
@@ -69,7 +69,7 @@ check_run b
 [ "$(cat "$work/a.name")" != "$(cat "$work/b.name")" ] || fail "two runs were given the same database"
 left="$("$psql" -qtA -d "$shared" -c "SELECT count(*) FROM pg_database WHERE datname IN ('$(cat "$work/a.name")', '$(cat "$work/b.name")')")"
 [ "$left" = 0 ] || fail "$left scratch database(s) were not dropped"
-"$psql" -qtA -d "$shared" -c "DROP TABLE IF EXISTS epr_ci_leftover" >>"$work/psql.log" 2>&1
+"$psql" -qtA -d "$shared" -c "DROP TABLE IF EXISTS ehr_ci_leftover" >>"$work/psql.log" 2>&1
 clean_up
 
 # 2. With no DB_URL, two runs at once each start their own server on a free port.
@@ -79,7 +79,7 @@ if find_postgres; then
   wait
   check_run c
   check_run d
-  leaked="$(find "${TMPDIR:-/tmp}" -maxdepth 1 -name 'epr-ci-pg.*' -newer "$work" 2>/dev/null | wc -l | tr -d ' ')"
+  leaked="$(find "${TMPDIR:-/tmp}" -maxdepth 1 -name 'ehr-ci-pg.*' -newer "$work" 2>/dev/null | wc -l | tr -d ' ')"
   [ "$leaked" = 0 ] || fail "$leaked throwaway server directories were left behind"
 else
   printf 'not run: two throwaway servers at once (no Postgres 19 found)\n'

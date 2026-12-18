@@ -5,8 +5,8 @@ Two new subprojects:
 
 | Subproject | Platform | Stack | Guide |
 | --- | --- | --- | --- |
-| `electronic-patient-record-mobile-app-with-swift` | iOS and iPadOS | Swift 6, SwiftUI, Lily Design System for Swift (`LilyUI`, `LilyCore`) | [AGENTS.md](../../electronic-patient-record-mobile-app-with-swift/AGENTS.md) |
-| `electronic-patient-record-mobile-app-with-kotlin` | Android | Kotlin, Jetpack Compose, Lily Design System for Kotlin (`lily-compose`, `lily-core`) | [AGENTS.md](../../electronic-patient-record-mobile-app-with-kotlin/AGENTS.md) |
+| `electronic-health-record-mobile-app-with-swift` | iOS and iPadOS | Swift 6, SwiftUI, Lily Design System for Swift (`LilyUI`, `LilyCore`) | [AGENTS.md](../../electronic-health-record-mobile-app-with-swift/AGENTS.md) |
+| `electronic-health-record-mobile-app-with-kotlin` | Android | Kotlin, Jetpack Compose, Lily Design System for Kotlin (`lily-compose`, `lily-core`) | [AGENTS.md](../../electronic-health-record-mobile-app-with-kotlin/AGENTS.md) |
 
 This page is the contract the two apps share. Each app's own `spec/index.md` says how it meets the contract and what it
 has built. Where an app's spec and this page disagree, this page wins; where this page and the entity spec
@@ -38,21 +38,21 @@ Android app (Compose)┘
   No user-entered base URL in a release build.
 - **Sign-in (MP-5).** Authorization code flow with PKCE (S256), `state` and `nonce`, through the system browser
   (`ASWebAuthenticationSession`; Android Custom Tabs), never an embedded web view, as RFC 8252 (OAuth 2.0 for native
-  apps) recommends. New Keycloak clients `epr-ios` and `epr-android` (public, PKCE required). The redirect is a claimed
+  apps) recommends. New Keycloak clients `ehr-ios` and `ehr-android` (public, PKCE required). The redirect is a claimed
   `https` link (Universal Link, verified App Link) where the deployment can host the association file, otherwise a
-  private-use scheme `org.electronicpatientrecord.app:/oauth2redirect`; which one is OQ-MP2.
+  private-use scheme `org.electronichealthrecord.app:/oauth2redirect`; which one is OQ-MP2.
 - **Tokens.** The access token lives in memory only. The refresh token, if the realm issues one to these clients, is
   kept in the Keychain (`kSecAttrAccessibleWhenUnlockedThisDeviceOnly`, no iCloud sync) or encrypted with an Android
   Keystore key that cannot leave the device. A token never goes to `UserDefaults`, `SharedPreferences`, a file, a log
   line, a crash report or an analytics event, except the allow-listed navigation events of §12 rule 1 once a DPIA covers them.
-- **Layers.** Each app has a **core** with no UI and no platform networking (Swift package target `EPRCore`, Kotlin JVM
+- **Layers.** Each app has a **core** with no UI and no platform networking (Swift package target `EHRCore`, Kotlin JVM
   module `:core`), unit-tested on the build machine, and an **app** layer (SwiftUI views; Compose screens) that renders
   what the core decides. A rule that can be computed (request building, display text for an absent value, idle limits)
   lives in the core with a test.
 
 ## 3. Rules shared with the web UI
 
-The same rules as [the UI's spec](../../electronic-patient-record-ui-with-svelte/spec/index.md), restated for a phone:
+The same rules as [the UI's spec](../../electronic-health-record-ui-with-svelte/spec/index.md), restated for a phone:
 
 1. **Absent is not zero.** A missing value is shown as "not available", never `0`, "none" or an empty cell.
 2. **The patient banner never truncates identity.** Name, date of birth and the identifier stay whole on the smallest
@@ -69,7 +69,7 @@ The same rules as [the UI's spec](../../electronic-patient-record-ui-with-svelte
    zero disk capacity on iOS; no HTTP cache on Android), no record data in a notification, a widget, Spotlight or the Android
    recents thumbnail; the app-switcher snapshot is blanked (iOS: a cover view on `scenePhase` inactive; Android:
    `FLAG_SECURE`). Screenshots are blocked on Android by the same flag; iOS cannot block them, which is recorded in H-061.
-6. **Idle lock.** After the service's idle limit (900 s by default, as the UI's `EPR_SESSION_IDLE_SECONDS`) with no
+6. **Idle lock.** After the service's idle limit (900 s by default, as the UI's `EHR_SESSION_IDLE_SECONDS`) with no
    interaction the app locks and asks for the platform's biometrics or passcode; after the absolute limit (28800 s) it
    signs out. A background poll does not count as interaction (hazard H-025).
 7. **Words.** The app's words are a typed table whose keys match the UI's `STRINGS` where the meaning is the same; the
@@ -235,7 +235,7 @@ names its own, OQ-MP7).
 
 ### Rules
 
-1. **A patient is not a clinician.** A patient signs in to a patient client (`epr-patient-ios`, `epr-patient-android`, not
+1. **A patient is not a clinician.** A patient signs in to a patient client (`ehr-patient-ios`, `ehr-patient-android`, not
    the staff clients), reads under the purpose `patient-access`, and sees only the records linked to the signed-in person,
    or a proxy's in-scope ones (patient portal PA-5). Every view writes an audit row as an access by the patient or proxy
    (R-RES-8). The staff routes are not called by a patient build, and a staff build does not carry these screens.
@@ -429,5 +429,5 @@ share), then **notes**. Each write waits for its route and for the entity spec t
 ## 10. Not done, not verified
 
 No clinician, user or Clinical Safety Officer has looked at this. The 44 pt and 48 dp figures and the RFC 8252 advice are
-from the author's knowledge of those documents, not re-read for this page. Keycloak has no `epr-ios` or `epr-android`
-client yet, and no patient client (`epr-patient-ios`, `epr-patient-android`). Tasks: `MP-1` to `MP-33` in [`tasks.md`](../../tasks.md).
+from the author's knowledge of those documents, not re-read for this page. Keycloak has no `ehr-ios` or `ehr-android`
+client yet, and no patient client (`ehr-patient-ios`, `ehr-patient-android`). Tasks: `MP-1` to `MP-33` in [`tasks.md`](../../tasks.md).

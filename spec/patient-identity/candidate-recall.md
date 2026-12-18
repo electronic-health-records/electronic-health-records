@@ -1,6 +1,6 @@
 # What registration can find: candidate retrieval, measured (AG-8)
 
-Measured 2026-11-25 by [`tests/candidate_recall.rs`](../../electronic-patient-record-service-with-rust/tests/candidate_recall.rs) on a scratch database, with the matcher at 0.8.1 and again at 0.9.0. **Synthetic people, invented by the author.** It shows which *kinds* of difference are found. It does **not** say how often each kind happens, it is not a recall figure for any site, and no registration lead adjudicated it. The test pins the table, misses included.
+Measured 2026-11-25 by [`tests/candidate_recall.rs`](../../electronic-health-record-service-with-rust/tests/candidate_recall.rs) on a scratch database, with the matcher at 0.8.1 and again at 0.9.0. **Synthetic people, invented by the author.** It shows which *kinds* of difference are found. It does **not** say how often each kind happens, it is not a recall figure for any site, and no registration lead adjudicated it. The test pins the table, misses included.
 
 ## How a duplicate is looked for
 

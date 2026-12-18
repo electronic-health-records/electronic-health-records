@@ -2,7 +2,7 @@
 
 Prometheus alert rules for the service's `GET /metrics` figures (QI-53). **Not for clinical use.** Every threshold is
 a starting point for the deployer; none was measured or reviewed. The service serves its figures only when
-`EPR_METRICS` is `1` or `true`, with no token, so scrape it on an internal network only.
+`EHR_METRICS` is `1` or `true`, with no token, so scrape it on an internal network only.
 
 | File | What it is |
 | --- | --- |
@@ -12,15 +12,15 @@ a starting point for the deployer; none was measured or reviewed. The service se
 
 ## What fires, and why it matters
 
-- **EprAuditAppendFailing** (critical): an audit row failed to be written, so an access may be unrecorded.
-- **EprUnauditedRefusals** (warning): refusals that could not be audited (authentication failures, the service down).
-- **EprFeedCritical**, **EprFeedWarning**, **EprFeedHealthUnknown**: the HL7 feed's own judgement of its health
+- **EhrAuditAppendFailing** (critical): an audit row failed to be written, so an access may be unrecorded.
+- **EhrUnauditedRefusals** (warning): refusals that could not be audited (authentication failures, the service down).
+- **EhrFeedCritical**, **EhrFeedWarning**, **EhrFeedHealthUnknown**: the HL7 feed's own judgement of its health
   (IH-8). Unknown for 30 minutes is a warning, because no data is not "healthy".
-- **EprFeedRefusals** (warning): refused messages wait for a person in `/admin/feed`; until then the change they
+- **EhrFeedRefusals** (warning): refused messages wait for a person in `/admin/feed`; until then the change they
   carried is not in the record.
-- **EprOutboxStuck**, **EprOutboxBacklog**: events another system has not received.
-- **EprRateLimiterOverflowed**: request limits were not enforced for some requests.
-- **EprLockoutsRising** (info) and **EprSlowRequests** (warning).
+- **EhrOutboxStuck**, **EhrOutboxBacklog**: events another system has not received.
+- **EhrRateLimiterOverflowed**: request limits were not enforced for some requests.
+- **EhrLockoutsRising** (info) and **EhrSlowRequests** (warning).
 
 The daily audit-chain check is a separate script with its own exit codes (`scripts/audit-verify-check.sh`, QA-3);
 alert on its exit status from the scheduler that runs it.

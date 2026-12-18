@@ -4,7 +4,7 @@
 
 `id`, `names[] {family, given[]}`, `birth_date` (ISO 8601, possibly partial), `sex` (`male|female|other|unknown`),
 `identifiers[] {system, value}`, `addresses[] {postal_code}`, `telecom[] {system, value}`. It is the API identity DTO
-(no adapter) and is persisted as JSONB. Built; see the [matcher spec](../electronic-patient-record-matcher-with-rust/spec/index.md).
+(no adapter) and is persisted as JSONB. Built; see the [matcher spec](../electronic-health-record-matcher-with-rust/spec/index.md).
 
 ### 5.2 Clinical resources (planned)
 

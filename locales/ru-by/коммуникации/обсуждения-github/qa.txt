@@ -1,8 +1,8 @@
 Как задать вопрос, на который будет хороший ответ
 
-Эта категория — для вопросов, на которые есть ответы: как запускать, тестировать, настраивать или понимать Electronic Patient Record. Когда ответ решает ваш вопрос, отметьте его как ответ, чтобы следующий человек с таким же вопросом быстро его нашёл.
+Эта категория — для вопросов, на которые есть ответы: как запускать, тестировать, настраивать или понимать Electronic Health Record. Когда ответ решает ваш вопрос, отметьте его как ответ, чтобы следующий человек с таким же вопросом быстро его нашёл.
 
-Прежде чем спрашивать, просмотрите [README](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/README.md), [AGENTS.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/AGENTS.md) (где перечислены легко упускаемые ловушки, такие как порты, Podman и рассинхронизация часов) и [состояние реализации](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/14-implementation-status.md), где сказано, что создано, а что нет.
+Прежде чем спрашивать, просмотрите [README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md), [AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md) (где перечислены легко упускаемые ловушки, такие как порты, Podman и рассинхронизация часов) и [состояние реализации](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md), где сказано, что создано, а что нет.
 
 ## Контрольный список для вашего вопроса
 
@@ -28,6 +28,6 @@ the exact error message goes here
 
 ## Куда ещё обратиться
 
-- Если вы нашли ошибку, откройте [обращение](https://github.com/electronic-patient-record/electronic-patient-record/issues).
+- Если вы нашли ошибку, откройте [обращение](https://github.com/electronic-health-records/electronic-health-records/issues).
 - Если вам нужна функция, напишите в Ideas.
-- Если это проблема безопасности, сообщите о ней приватно, как объясняет [SECURITY.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/SECURITY.md).
+- Если это проблема безопасности, сообщите о ней приватно, как объясняет [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md).

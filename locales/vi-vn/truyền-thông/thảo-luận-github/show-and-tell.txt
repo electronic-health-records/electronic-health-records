@@ -1,6 +1,6 @@
 Chia sẻ điều bạn đã xây dựng: đây là matcher giải thích một hồ sơ mà nó sẽ không liên kết
 
-Danh mục này dành cho những thứ bạn làm với hoặc xung quanh Electronic Patient Record: tích hợp, tập lệnh, bản demo, hướng dẫn và thử nghiệm. Để cho thấy định dạng, đây là một thứ nhỏ mà dự án đã làm được.
+Danh mục này dành cho những thứ bạn làm với hoặc xung quanh Electronic Health Record: tích hợp, tập lệnh, bản demo, hướng dẫn và thử nghiệm. Để cho thấy định dạng, đây là một thứ nhỏ mà dự án đã làm được.
 
 ## Đó là gì
 
@@ -15,8 +15,8 @@ Liên kết hai hồ sơ của hai người khác nhau sẽ trộn lẫn bệnh 
 Hai hồ sơ bịa: cùng họ và cùng ngày sinh, nhưng hồ sơ thứ hai không có tên.
 
 ```sh
-git clone https://github.com/electronic-patient-record/electronic-patient-record.git
-cd electronic-patient-record/electronic-patient-record-matcher-with-rust
+git clone https://github.com/electronic-health-records/electronic-health-records.git
+cd electronic-health-records/electronic-health-record-matcher-with-rust
 echo '{"names":[{"family":"Rivera","given":["Alex"]}],"birth_date":"1980-04-12","sex":"female"}' > a.json
 echo '{"names":[{"family":"Rivera","given":[]}],"birth_date":"1980-04-12"}' > b.json
 cargo run -- a.json b.json

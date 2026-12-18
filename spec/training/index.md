@@ -2,7 +2,7 @@
 
 Public-source research read 2026-11-04 plus this repository's own files. A proposal: nothing here is built, and no clinician or trainer has reviewed it.
 
-The question: what kinds of training should a site adopting this EPR expect, what does public evidence say about how much is enough, and what can an open-source project provide itself? Public material is mostly trust newsletters, supplier pages and job advertisements; peer-reviewed evidence on training is thin, and no AMIA or HIMSS training guidance was found (see Not verified).
+The question: what kinds of training should a site adopting this EHR expect, what does public evidence say about how much is enough, and what can an open-source project provide itself? Public material is mostly trust newsletters, supplier pages and job advertisements; peer-reviewed evidence on training is thin, and no AMIA or HIMSS training guidance was found (see Not verified).
 
 ## Kinds of training seen in public sources
 
@@ -16,7 +16,7 @@ The question: what kinds of training should a site adopting this EPR expect, wha
 - **Competency sign-off before access.** Training completion is tracked against access: a trust reported 97% completion of staff needing access by go-live day, another targeted 95%. Whether access is withheld until sign-off varies and was not confirmed in the sources.
 - **Downtime training.** The ONC SAFER contingency planning guide lists training and testing for downtime and recovery. Most training sources seen do not mention downtime at all.
 - **Refresher and upgrade training.** An upgrade-training study used Epic's own proficiency data (below).
-- **Patients and proxies, administrators and integrators, accessibility, languages.** No public source seen describes these for any large EPR supplier, which is itself a finding.
+- **Patients and proxies, administrators and integrators, accessibility, languages.** No public source seen describes these for any large EHR supplier, which is itself a finding.
 
 ## Evidence on length and proficiency
 
@@ -79,7 +79,7 @@ For the Clinical Safety Officer to assess; none is accepted, and none is yet in 
 ## Not verified
 
 - No AMIA or HIMSS training guidance was found by search; nothing is claimed about either.
-- No national standard from England's national health body for EPR training or super-users was found; the UK examples are single-trust documents.
+- No national standard from England's national health body for EHR training or super-users was found; the UK examples are single-trust documents.
 - Epic and Oracle practices come from third-party guides, job advertisements and one Oracle services page, not from their training catalogues.
 - The upgrade-training study (133 against 14) and the residency study were seen as search results only; results and URLs-to-claims mapping should be checked.
 - Completion percentages are single-trust reports, not audited.

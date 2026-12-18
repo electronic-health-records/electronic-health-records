@@ -1,8 +1,8 @@
 좋은 답변을 받는 질문 방법
 
-이 카테고리는 답이 있는 질문을 위한 곳입니다. Electronic Patient Record를 실행, 테스트, 설정, 이해하는 방법 등입니다. 답글이 질문을 해결했다면 답변으로 표시해 주세요. 같은 질문을 가진 다음 사람이 빨리 찾을 수 있습니다.
+이 카테고리는 답이 있는 질문을 위한 곳입니다. Electronic Health Record를 실행, 테스트, 설정, 이해하는 방법 등입니다. 답글이 질문을 해결했다면 답변으로 표시해 주세요. 같은 질문을 가진 다음 사람이 빨리 찾을 수 있습니다.
 
-질문하기 전에 [README](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/README.md), [AGENTS.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/AGENTS.md)(포트, Podman, 시계 오차처럼 놓치기 쉬운 함정이 나와 있습니다), 그리고 무엇이 구축되었고 무엇이 아닌지 알려 주는 [구현 현황](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/14-implementation-status.md)을 확인하세요.
+질문하기 전에 [README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md), [AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md)(포트, Podman, 시계 오차처럼 놓치기 쉬운 함정이 나와 있습니다), 그리고 무엇이 구축되었고 무엇이 아닌지 알려 주는 [구현 현황](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md)을 확인하세요.
 
 ## 질문 체크리스트
 
@@ -28,6 +28,6 @@ the exact error message goes here
 
 ## 그 밖에 갈 곳
 
-- 버그를 찾았다면 [이슈](https://github.com/electronic-patient-record/electronic-patient-record/issues)를 여세요.
+- 버그를 찾았다면 [이슈](https://github.com/electronic-health-records/electronic-health-records/issues)를 여세요.
 - 기능을 원한다면 Ideas에 올리세요.
-- 보안 문제라면 [SECURITY.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/SECURITY.md)의 설명대로 비공개로 신고하세요.
+- 보안 문제라면 [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md)의 설명대로 비공개로 신고하세요.

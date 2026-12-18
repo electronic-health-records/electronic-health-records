@@ -72,9 +72,9 @@ publish() {
   : >"$work/skopeo.log"
   env SKOPEO="$work/bin/skopeo" SKOPEO_LOG="$work/skopeo.log" sh "$root/scripts/release-publish.sh" "$@" 2>/dev/null
 }
-publish digest 127.0.0.1:5000/epr "$d" ghcr.io/o/r
+publish digest 127.0.0.1:5000/ehr "$d" ghcr.io/o/r
 check "by digest, to a digest, no tag" \
-  "copy --all --preserve-digests --src-tls-verify=false --dest-tls-verify=true docker://127.0.0.1:5000/epr@$d docker://ghcr.io/o/r@$d" \
+  "copy --all --preserve-digests --src-tls-verify=false --dest-tls-verify=true docker://127.0.0.1:5000/ehr@$d docker://ghcr.io/o/r@$d" \
   "$(cat "$work/skopeo.log")"
 publish tag ghcr.io/o/r "$d" 0.1.0 0.1
 check "each tag from the digest" \
@@ -121,7 +121,7 @@ check "the release attaches them" yes "$(has release 'sbom/\*.cdx.json')"
 # And the image's own layers, read from the image by its digest before it is public, checked, and attached.
 check "image lists its layers" yes "$(has image 'trivy image --insecure --platform linux/amd64 --format cyclonedx')"
 # shellcheck disable=SC2016 # the workflow's own text, matched as written
-check "image reads it by digest" yes "$(has image '"127.0.0.1:5000/epr@$DIGEST"')"
+check "image reads it by digest" yes "$(has image '"127.0.0.1:5000/ehr@$DIGEST"')"
 check "trivy is pinned" yes "$(has image 'sha256sum -c -')"
 check "image checks it" yes "$(has image 'check-image-sbom.py image-sbom/')"
 check "image keeps it" yes "$(has image 'name: image-sbom')"
@@ -153,7 +153,7 @@ check "promote fetches the tags" yes "$(has promote 'fetch-tags: true')"
 check "verify hands on no tags" 0 "$(grep -c 'outputs.tags' "$yml" || true)"
 # The only push by podman is into the runner's own registry.
 check "one podman push" 1 "$(grep -c 'podman.* push' "$yml")"
-check "to the runner" yes "$(has image 'docker://127.0.0.1:5000/epr:candidate')"
+check "to the runner" yes "$(has image 'docker://127.0.0.1:5000/ehr:candidate')"
 check "nothing else copies" 0 "$(grep -c 'skopeo copy' "$yml" || true)"
 
 # --- conformance-report.sh and release-conformance-note.sh

@@ -8,7 +8,7 @@ ISO/IEC 25010:2023 has no auditability characteristic. It sits under security: a
 
 Auditability here is the property that someone independent can later answer: who did what, to which record, when, why, from where, and was the answer they were given the true one, and can the record of that be trusted. Relevant public standards: IHE ATNA and the Basic Audit Log Patterns (BALP) profile ([IHE BALP](https://profiles.ihe.net/ITI/BALP/)), the FHIR `AuditEvent` resource ([HL7 FHIR R4](https://hl7.org/fhir/R4/auditevent.html)), NIST SP 800-53 family AU ([NIST](https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final)), the HIPAA audit controls standard at 45 CFR 164.312(b) ([eCFR](https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-C/part-164/subpart-C/section-164.312)), and OWASP ASVS V7 on logging ([OWASP](https://owasp.org/www-project-application-security-verification-standard/)).
 
-## Why it matters for an EPR
+## Why it matters for an EHR
 
 - The record is a legal and clinical document; its readers must know who wrote an entry and whether it was altered.
 - Patients and regulators ask who looked. UK GDPR accountability (Article 5(2)) needs a controller to demonstrate compliance ([ICO](https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/accountability-and-governance/)).
@@ -22,18 +22,18 @@ Auditability here is the property that someone independent can later answer: who
 - Shape: one FHIR AuditEvent (IHE BALP shape) per access: agent, patient, entity, action C/R/U/D/E, outcome (0/4/8/12), purpose of use, network address, break-glass flag, caller roles and organisations in `detail.actor` (rows before 2026-10-21 have none).
 - Built: append-only `audit_events` with triggers refusing UPDATE, DELETE and TRUNCATE (`tests/audit_immutable.rs`, needs Postgres); hash chain with keyed MAC; verifier and `GET /api/audit/verify` (auditor only; 409 on a break; 424 for an unheld key, reported as a key problem, not tampering; a checkpoint option that confirms a row is still there unchanged); `GET /api/audit` and `GET /fhir/R4/AuditEvent` search for the auditor role; CSV or NDJSON export; patient access log (SE-6, partly, staff by role); audit of every search (OF-2, `tests/audit_search_coverage.rs`); audit of route-gate and policy refusals; rate-limit refusals audited once per subject per window.
 - Evidence of the refuse-on-failure rule: `tests/http_audit_refusal.rs` and `http_audit_refusal_roles.rs` cover all 18 write routes with a trigger; a census fails when a write route lacks such a test. Not verified there: the response body, the failure counter, a real storage failure.
-- Partitioning (OS-13, migration 18): monthly partitions, a chain anchor per partition, an archive step that moves old partitions to `audit_archive` and never deletes (after 12 months unless `EPR_AUDIT_ARCHIVE_AFTER_MONTHS` says otherwise, or `never`; H-042; the period is assumed, OQ-OS7). `audit_events_all` lets searches see archived rows.
+- Partitioning (OS-13, migration 18): monthly partitions, a chain anchor per partition, an archive step that moves old partitions to `audit_archive` and never deletes (after 12 months unless `EHR_AUDIT_ARCHIVE_AFTER_MONTHS` says otherwise, or `never`; H-042; the period is assumed, OQ-OS7). `audit_events_all` lets searches see archived rows.
 - Break-glass (SE-3): 4-hour grant with reason; each access row flags the grant; each grant awaits auditor review (`break_glass_reviews`); an overdue flag exists (EC-11 partly); no real-time notification.
 - Cost: one global advisory lock serialises audited requests (CQ-18; 166 to 194 audited writes a second in `BENCHMARKS.md` at 1, 8 and 32 clients, a first number).
 - Not built or open: FHIR `AuditEvent` on IHE BALP in full (AU-3, unticked; only a read, registration or update of the patient record claims a profile, PX-4); a scheduled verify run (the path to production: "no schedule"); external anchoring of the chain head; correlation of request id to audit row (a CQ task); hazard statuses none accepted. Audit rows for observation and amendment hold no values by design (a minimisation choice, which limits what an audit can reconstruct).
-- The keyed MAC proves tamper evidence only to someone holding `EPR_INTEGRITY_MAC_KEY`; whoever holds it and database write rights could re-forge the chain (my reading; see Gaps).
+- The keyed MAC proves tamper evidence only to someone holding `EHR_INTEGRITY_MAC_KEY`; whoever holds it and database write rights could re-forge the chain (my reading; see Gaps).
 
 ## Measures
 
 | Measure | How to measure | Suggested target or rule for setting one | Where in our data/CI |
 | --- | --- | --- | --- |
 | Route audit coverage | Routes (read, write, search, refusal) without an audit test | Zero, enforced by census | Route census, `audit_search_coverage`, `http_audit_refusal*` (built) |
-| Audit-append failures | `epr_audit_append_failures_total` | Zero; alert on any | `/metrics` (off by default) |
+| Audit-append failures | `ehr_audit_append_failures_total` | Zero; alert on any | `/metrics` (off by default) |
 | Chain verified age | Time since last clean `GET /api/audit/verify` | Set by risk; for example daily (suggestion) | A check to schedule, with a runbook ([daily check](../../operations/audit/verify-daily.md)); no deployment runs it |
 | Chain break detected in drill | Alter a copy; verify must answer 409 | Always detects | Done once by hand on a development stack, 2026-12-12 ([daily check](../../operations/audit/verify-daily.md#the-drill-2026-12-12)); unit tests |
 | Audit write latency and throughput | Audited writes a second; p95 | Decide after AS-6 (CQ-18) | `BENCHMARKS.md` |
@@ -54,7 +54,7 @@ Auditability here is the property that someone independent can later answer: who
 
 - No scheduled verification, no alert, no external witness of the chain head, so a privileged insider with the MAC key and database rights is not excluded.
 - Audit retention period undecided; archive moves rows but nothing is verified after a move beyond the anchors.
-- MLLP feed identity rests on a configured agent name and the peer address (`EPR_MLLP_AGENT`), not a proven sender.
+- MLLP feed identity rests on a configured agent name and the peer address (`EHR_MLLP_AGENT`), not a proven sender.
 - Rows before 2026-10-21 lack actor detail.
 - Review of break-glass is a human process; no named reviewer or rota; no real-time notification.
 - Reads audited before disclosure add latency and a failure path on every read.

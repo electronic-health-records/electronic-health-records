@@ -64,23 +64,23 @@ Successful runs: wall time **median 13.4 min, p90 15.6, max 38.3**. Job minutes 
 
 `sh scripts/ci-local.sh --fast` runs fmt, clippy, the docs, the database-free tests, the UI's lint, type checks and unit tests, and the document checks. `--full` adds the database tests, the UI browser tests, the FHIR validator and both container builds. `--list` names the gates.
 
-It prints a table of gate, result and seconds, keeps each gate's output in `target/ci-local/`, and runs every gate even after a failure, so one run shows everything that is wrong. It exits 0 when all passed, 1 when a gate failed, and 2 when a gate could not run. A gate that cannot run says `SKIP` and why, and that fails the run, so nothing is skipped silently. `EPR_CI_ALLOW_SKIP=1` lets it exit 0; the table still shows the skip.
+It prints a table of gate, result and seconds, keeps each gate's output in `target/ci-local/`, and runs every gate even after a failure, so one run shows everything that is wrong. It exits 0 when all passed, 1 when a gate failed, and 2 when a gate could not run. A gate that cannot run says `SKIP` and why, and that fails the run, so nothing is skipped silently. `EHR_CI_ALLOW_SKIP=1` lets it exit 0; the table still shows the skip.
 
-It bypasses the `kache` compiler cache by default, because kache has served stale libraries and fails under load (`EPR_CI_KEEP_CACHE=1` keeps it). The database gates use a scratch database (LC-4, below).
+It bypasses the `kache` compiler cache by default, because kache has served stale libraries and fails under load (`EHR_CI_KEEP_CACHE=1` keeps it). The database gates use a scratch database (LC-4, below).
 
 ## A scratch database per run (LC-4, built 2026-11-13)
 
-`--full` makes a database for the run, named `epr_ci_<UTC time>_<pid>_<random>_test` (the suffix is what `tests/chaos_api.rs` asks of a database it may write to). It applies `ci/postgres-init/`, runs the migrations as a gate of their own (`service-migrate`: `electronic-patient-record db migrate`), points `DB_URL` at the new database for `service-database`, and drops it when the run ends, after an interrupt too. When `DB_URL` is set it names only the server: its own database is used to create and drop the scratch database, and the run writes nothing to it. When `DB_URL` is not set, a throwaway Postgres 19 is started on a free port (`EPR_CI_PG_PORT` chooses one) and removed after, so two runs no longer meet on port 5544. The functions are in `scripts/scratch-db.sh`.
+`--full` makes a database for the run, named `ehr_ci_<UTC time>_<pid>_<random>_test` (the suffix is what `tests/chaos_api.rs` asks of a database it may write to). It applies `ci/postgres-init/`, runs the migrations as a gate of their own (`service-migrate`: `electronic-health-record db migrate`), points `DB_URL` at the new database for `service-database`, and drops it when the run ends, after an interrupt too. When `DB_URL` is set it names only the server: its own database is used to create and drop the scratch database, and the run writes nothing to it. When `DB_URL` is not set, a throwaway Postgres 19 is started on a free port (`EHR_CI_PG_PORT` chooses one) and removed after, so two runs no longer meet on port 5544. The functions are in `scripts/scratch-db.sh`.
 
 So two runs at once do not see each other's rows, and a row left in a shared test database cannot fail a run. `scripts/test_scratch_db.sh` checks this: two runs at once on one server with a leftover table in the shared database, then two runs at once with no `DB_URL`. Each run must see only its own row and none of the leftover table, the names must differ, and nothing may be left behind. It is the `scratch-db-test` gate here and a step of CI's `api-db` job. Two broken versions were run against it and both failed: one where every run got the same name, and one that used the shared database.
 
-**The database connection with the hybrid key exchange only** (HO-4, PQ-11). `service-pq-tls-db` starts a throwaway PostgreSQL 19 (`postgres:19-alpine` in Podman, on `EPR_PQ_TLS_PORT`, 5571) with throwaway certificates, TLS 1.3 only, `ssl_groups = 'X25519MLKEM768'` and a `pg_hba.conf` that rejects TCP without TLS. It checks that `openssl s_client` offering only `X25519` is refused in the handshake, then runs `electronic-patient-record db migrate` with `sslmode=verify-full`; the migrations applied prove the service offered the hybrid. It runs in `--full` when Podman answers and in CI's `api-db` job. A copy of the gate with `ssl_groups` widened to `X25519MLKEM768:X25519` failed it, as it should.
+**The database connection with the hybrid key exchange only** (HO-4, PQ-11). `service-pq-tls-db` starts a throwaway PostgreSQL 19 (`postgres:19-alpine` in Podman, on `EHR_PQ_TLS_PORT`, 5571) with throwaway certificates, TLS 1.3 only, `ssl_groups = 'X25519MLKEM768'` and a `pg_hba.conf` that rejects TCP without TLS. It checks that `openssl s_client` offering only `X25519` is refused in the handshake, then runs `electronic-health-record db migrate` with `sslmode=verify-full`; the migrations applied prove the service offered the hybrid. It runs in `--full` when Podman answers and in CI's `api-db` job. A copy of the gate with `ssl_groups` widened to `X25519MLKEM768:X25519` failed it, as it should.
 
 **What a newcomer does** (NA-3, 2026-12-11). `try-it` (`--full`, and the nightly CI job of the same name) brings up the try-it stack (`scripts/try-it.sh up`: Podman, a real Keycloak, the real API, the synthetic sandbox, the UI), runs the sign-in browser tests against it (`scripts/try-it-browser.sh`, `tests/e2e-keycloak`: 22 tests, 2 skipped by design), takes it down, then runs every tutorial's commands as written (`scripts/check-tutorials.py --run`). About four minutes warm. It needs ports 1241, 4310, 5599 and 8081, and is skipped when a try-it stack is already up. The browser tests need a new stack each time: a second run on the same one is refused as duplicate registrations.
 
-**Run the database gate by hand only on a new database.** `DB_URL=… sh scripts/gates/service-database.sh` against the long-lived test database of `compose.test.yaml` fails once that database holds enough earlier runs (seen 2026-12-11, about 190 runs, 2,317 patients): a registration is refused as a possible duplicate of an earlier run's patient, and a test that looks for its own emergency grant in the unreviewed list, which is oldest first and cut at its limit, does not find it (`http_roles`, `openapi_responses_roles`, `balp_claim`, `http_aggregates`). CI and `--full` are not affected: each starts from an empty database. By hand, make one named `*_test` on the same server (`podman exec electronic-patient-record-test-db psql -U loco -d postgres -c 'CREATE DATABASE epr_mine_test'`), point `DB_URL` at it, and drop it after; one module at a time can still use the long-lived one (LC-25).
+**Run the database gate by hand only on a new database.** `DB_URL=… sh scripts/gates/service-database.sh` against the long-lived test database of `compose.test.yaml` fails once that database holds enough earlier runs (seen 2026-12-11, about 190 runs, 2,317 patients): a registration is refused as a possible duplicate of an earlier run's patient, and a test that looks for its own emergency grant in the unreviewed list, which is oldest first and cut at its limit, does not find it (`http_roles`, `openapi_responses_roles`, `balp_claim`, `http_aggregates`). CI and `--full` are not affected: each starts from an empty database. By hand, make one named `*_test` on the same server (`podman exec electronic-health-record-test-db psql -U loco -d postgres -c 'CREATE DATABASE ehr_mine_test'`), point `DB_URL` at it, and drop it after; one module at a time can still use the long-lived one (LC-25).
 
-**Not done:** a run killed with `kill -9` leaves its scratch database (find them by the `epr_ci_` prefix; nothing sweeps them). The role needs `CREATEDB` on a given server. Two runs at once still share `target/` (cargo makes the second wait), `target/ci-local/` logs (the later run overwrites them), the Playwright port and the container image tags.
+**Not done:** a run killed with `kill -9` leaves its scratch database (find them by the `ehr_ci_` prefix; nothing sweeps them). The role needs `CREATEDB` on a given server. Two runs at once still share `target/` (cargo makes the second wait), `target/ci-local/` logs (the later run overwrites them), the Playwright port and the container image tags.
 
 ## One definition per gate (LC-3, built 2026-11-15)
 
@@ -137,7 +137,7 @@ CI's API job now uses `cargo nextest run` then `cargo test --doc`. `ci-local.sh`
 use them when `cargo-nextest` is installed, and plain `cargo test` when it is not. The matcher's CI job was not
 measured and is unchanged. Why the warm nextest build was faster is not known; one cold run showed no difference.
 
-**cargo-nextest for the database tests: measured 2026-11-23, not the default.** The 214 `#[ignore]` database tests, one at a time on one database (a fresh local Postgres 18, warm build): `cargo test` 50 s, nextest 109 s, all 214 passing in both. Nextest starts a process, and the test boots the app, for every test; `cargo test` shares them. So the database gate stays on `cargo test --test-threads=1`, and `EPR_DB_RUNNER=nextest` (with the `database` profile in the service's `.config/nextest.toml`, which keeps one test at a time) is there to try. What nextest would give is isolation: each test in its own process, so a test that sets a process-wide setting cannot reach another. That was to matter for folding the test programs together (LC-15, QA-16 stage 3), but no test file calls `set_var` any more (2026-11-24): each boots its app with its own settings, so the isolation nextest gives is not needed to fold. Not measured: nextest with the database tests in parallel (they share one database, so that needs a database per test), and a cold run.
+**cargo-nextest for the database tests: measured 2026-11-23, not the default.** The 214 `#[ignore]` database tests, one at a time on one database (a fresh local Postgres 18, warm build): `cargo test` 50 s, nextest 109 s, all 214 passing in both. Nextest starts a process, and the test boots the app, for every test; `cargo test` shares them. So the database gate stays on `cargo test --test-threads=1`, and `EHR_DB_RUNNER=nextest` (with the `database` profile in the service's `.config/nextest.toml`, which keeps one test at a time) is there to try. What nextest would give is isolation: each test in its own process, so a test that sets a process-wide setting cannot reach another. That was to matter for folding the test programs together (LC-15, QA-16 stage 3), but no test file calls `set_var` any more (2026-11-24): each boots its app with its own settings, so the isolation nextest gives is not needed to fold. Not measured: nextest with the database tests in parallel (they share one database, so that needs a database per test), and a cold run.
 
 **mold: not adopted.** In CI, warm, the mold variants built in 123 s on both runs, no faster than `cargo test` and
 slower than nextest alone; cold, mold took 325 s against 262 s. On macOS the system linker is used.
@@ -159,12 +159,12 @@ three attempts), which was then deleted.
 `target/ci-local/<commit>.json` and its signature, `<commit>.json.sig` (`scripts/gate-record.sh`). The record holds the
 commit and its tree, the number of untracked files, the host's OS and architecture, the versions of rustc, cargo, node,
 pnpm, podman, java and python, each gate's result, seconds and note, and `passed`, which is true only when every gate
-passed (a run narrowed by `EPR_CI_ONLY`, or with a `SKIP`, never passes). Its `statement` reads:
+passed (a run narrowed by `EHR_CI_ONLY`, or with a `SKIP`, never passes). Its `statement` reads:
 
 > Self-attested, not a hosted build. This record says what one machine ran on one commit, signed with its author's
 > key; it is not evidence for the hazard log or the safety case (OQ-LC3).
 
-It is signed with git's `user.signingkey` by `ssh-keygen -Y sign` in the namespace `epr-ci-local`, so a signature made
+It is signed with git's `user.signingkey` by `ssh-keygen -Y sign` in the namespace `ehr-ci-local`, so a signature made
 for a commit or for anything else cannot stand in for it. A tracked file that differs from HEAD, or HEAD moving during
 the run, writes no record. A failed signing keeps no new record and leaves an earlier one as it was.
 
@@ -229,7 +229,7 @@ changelog, `generate-status.sh` and its output) compiled every project and built
 cases, and a census. It finds every file a project's tests or source name outside the project's own directory, as a
 `"../path"` literal or a `join("dir/...")` from the repository root, and fails unless a change to that file runs the
 project that reads it. It found 10 such files, among them one a hand-made list had missed: a UI test reads the
-service's `electronic-patient-record-domain/src/adjustments.rs`. Run with `SECURITY.md` dropped from the list, it failed.
+service's `electronic-health-record-domain/src/adjustments.rs`. Run with `SECURITY.md` dropped from the list, it failed.
 
 **Measured 2026-11-15.** The documents-only push `792d5dc` ran the docs, secret-scan, toolchain and `changes` jobs, two
 CodeQL runners that skipped their steps, and `ci-ok`; the 11 build and test jobs were skipped. It took **0.6
@@ -249,12 +249,12 @@ run time would escape it, and the nightly run is then the backstop.
 
 `sh scripts/ci-local.sh --full` first runs `scripts/preflight.sh`, which checks the traps that have failed a full run
 here, reports every one it finds with the command that fixes it, and stops the run with exit 3 before any gate runs.
-`EPR_CI_SKIP_PREFLIGHT=1` skips it. `--fast` does not run it: none of its gates meets these traps.
+`EHR_CI_SKIP_PREFLIGHT=1` skips it. `--fast` does not run it: none of its gates meets these traps.
 
 | Check | Fails when | Fix it names |
 |---|---|---|
 | Browser test port | `PW_PORT` (default 4183) is in use | a free `PW_PORT`, or `lsof` to find what listens |
-| Throwaway Postgres port | `EPR_CI_PG_PORT` is set and in use | unset it, or a free port |
+| Throwaway Postgres port | `EHR_CI_PG_PORT` is set and in use | unset it, or a free port |
 | A given Postgres | `DB_URL` names a port on this machine with nothing listening | start that server, or unset `DB_URL` |
 | FHIR validator | `java` is on `PATH` and the pinned jar is not cached | `sh scripts/fhir-validator.sh` |
 | Podman VM clock | more than 30 s from the host's | `podman machine ssh "sudo date -u -s @$(date -u +%s)"` |
@@ -282,7 +282,7 @@ that project, `rust-toolchain.toml` selects both Rust projects, and the document
 pushed. A deleted branch, or a push with no new commits, checks nothing. When the remote's commit is not in the clone
 (fetch first), every project is checked. `git push --no-verify` skips it once.
 
-`ci-local.sh` takes the selection as `EPR_CI_ONLY` (`matcher`, `service`, `ui`, `docs`, space-separated). A gate left
+`ci-local.sh` takes the selection as `EHR_CI_ONLY` (`matcher`, `service`, `ui`, `docs`, space-separated). A gate left
 out shows in the table as `off`, so a narrowed run never reads as a whole one, and an unknown project is refused (exit 64).
 
 It checks the working tree, not the pushed commits. With uncommitted changes in a checked project it says so, because
@@ -293,7 +293,7 @@ commit that touches the matcher: `matcher-fmt` failed (and `matcher-clippy`, on 
 exited 1 in 55 s. Measured with every project selected and the build caches warm, at a load average of 80: 107 s, of
 which the matcher's tests were 50 s. After a dependency change the service's clippy and tests rebuild; that took
 about 270 s in the `--full` run of the same day. `scripts/test_pre_push.sh` checks the selection in a throwaway
-repository, plus `EPR_CI_ONLY`, and is the `docs-hooks` gate here and a step of CI's docs job. It was run against a
+repository, plus `EHR_CI_ONLY`, and is the `docs-hooks` gate here and a step of CI's docs job. It was run against a
 broken hook (an unknown remote commit checking nothing) and failed.
 
 **Not done:** the hook does not stash uncommitted changes, so it can pass on files the push does not carry, or fail on

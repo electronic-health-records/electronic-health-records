@@ -11,8 +11,8 @@
 set -eu
 root="$(cd "$(dirname "$0")/.." && pwd)"
 case "${1:-}" in
-  matcher) crate="$root/electronic-patient-record-matcher-with-rust" ;;
-  service) crate="$root/electronic-patient-record-service-with-rust" ;;
+  matcher) crate="$root/electronic-health-record-matcher-with-rust" ;;
+  service) crate="$root/electronic-health-record-service-with-rust" ;;
   *) echo "usage: sh scripts/mutants.sh matcher|service [--in-diff <base>] [-j N]" >&2; exit 64 ;;
 esac
 shift
@@ -35,6 +35,6 @@ if [ -n "$diff" ]; then
   git diff "$diff" -- . >"$patch"
   cargo mutants -j "$jobs" --workspace --in-diff "$patch"
 else
-  # --workspace: the service's examined files include the domain crate's (electronic-patient-record-domain).
+  # --workspace: the service's examined files include the domain crate's (electronic-health-record-domain).
   cargo mutants -j "$jobs" --workspace
 fi

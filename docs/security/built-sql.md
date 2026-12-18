@@ -18,8 +18,8 @@ Every value written into a built query's text was listed mechanically (the named
 | Time formats: `TS`, `TS_FORMAT` | Several | Constants |
 | Limits: `LIST_LIMIT + 1`, `OWN_LIMIT + 1`, `CANDIDATE_LIMIT + 1`, `SEARCH_LIMIT` | Lists | Numeric constants |
 | A moment: `time(at)`, `now` | `break_glass.rs` | `now()`, or a `jiff` timestamp the code formats as RFC 3339 (a test clock); never text from a request |
-| Hours until a review is due: `hours` | `break_glass.rs` | An integer from `EPR_BREAK_GLASS_REVIEW_HOURS`, checked at start-up |
-| Referral wait periods: `waiting(timeouts)` | `referral_worklist.rs` | Priority words checked against the fixed list (routine, urgent, asap, stat) and whole numbers of days, from `EPR_REFERRAL_TIMEOUTS`, checked at start-up |
+| Hours until a review is due: `hours` | `break_glass.rs` | An integer from `EHR_BREAK_GLASS_REVIEW_HOURS`, checked at start-up |
+| Referral wait periods: `waiting(timeouts)` | `referral_worklist.rs` | Priority words checked against the fixed list (routine, urgent, asap, stat) and whole numbers of days, from `EHR_REFERRAL_TIMEOUTS`, checked at start-up |
 | Fixed SELECTs: `select(at)`, `select(true)` | `break_glass.rs`, `feed_queue.rs`, `referral_unmatched.rs` | Built from the constants above and a boolean |
 | An archived partition's name: `partition` | `audit.rs` | Read from the service's own anchors, and refused unless `plain_name` accepts it |
 

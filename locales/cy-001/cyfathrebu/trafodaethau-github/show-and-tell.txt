@@ -1,6 +1,6 @@
 Rhannwch yr hyn rydych chi wedi’i adeiladu: dyma’r matcher yn egluro cofnod na fyddai’n ei gysylltu
 
-Mae’r categori hwn ar gyfer pethau rydych chi wedi’u gwneud gydag Electronic Patient Record neu o’i gwmpas: integreiddiadau, sgriptiau, arddangosiadau, tiwtorialau ac arbrofion. I ddangos y fformat, dyma rywbeth bach y mae’r prosiect eisoes yn ei wneud.
+Mae’r categori hwn ar gyfer pethau rydych chi wedi’u gwneud gydag Electronic Health Record neu o’i gwmpas: integreiddiadau, sgriptiau, arddangosiadau, tiwtorialau ac arbrofion. I ddangos y fformat, dyma rywbeth bach y mae’r prosiect eisoes yn ei wneud.
 
 ## Beth ydyw
 
@@ -15,8 +15,8 @@ Mae cysylltu dau gofnod o bobl wahanol yn cymysgu eu hanesion meddygol, a gall h
 Dau gofnod dychmygol: yr un cyfenw a’r un dyddiad geni, ond nid oes enw cyntaf gan yr ail.
 
 ```sh
-git clone https://github.com/electronic-patient-record/electronic-patient-record.git
-cd electronic-patient-record/electronic-patient-record-matcher-with-rust
+git clone https://github.com/electronic-health-records/electronic-health-records.git
+cd electronic-health-records/electronic-health-record-matcher-with-rust
 echo '{"names":[{"family":"Rivera","given":["Alex"]}],"birth_date":"1980-04-12","sex":"female"}' > a.json
 echo '{"names":[{"family":"Rivera","given":[]}],"birth_date":"1980-04-12"}' > b.json
 cargo run -- a.json b.json

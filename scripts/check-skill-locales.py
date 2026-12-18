@@ -14,8 +14,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SKILLS = ["electronic-patient-record-skill", "electronic-patient-record-maintainer-skill"]
-LOCALES_TS = ROOT / "electronic-patient-record-ui-with-svelte" / "src" / "lib" / "locales.ts"
+SKILLS = ["electronic-health-record-skill", "electronic-health-record-maintainer-skill"]
+LOCALES_TS = ROOT / "electronic-health-record-ui-with-svelte" / "src" / "lib" / "locales.ts"
 OWN = {"pt-pt", "zh-tw"}  # regions with their own file
 
 

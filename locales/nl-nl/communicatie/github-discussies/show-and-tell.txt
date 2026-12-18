@@ -1,6 +1,6 @@
 Deel wat u hebt gebouwd: hier verklaart de matcher een dossier dat hij niet zou koppelen
 
-Deze categorie is voor dingen die u hebt gemaakt met of rond Electronic Patient Record: integraties, scripts, demo’s, handleidingen en experimenten. Om het formaat te laten zien, hier iets kleins wat het project al doet.
+Deze categorie is voor dingen die u hebt gemaakt met of rond Electronic Health Record: integraties, scripts, demo’s, handleidingen en experimenten. Om het formaat te laten zien, hier iets kleins wat het project al doet.
 
 ## Wat het is
 
@@ -15,8 +15,8 @@ Twee dossiers van verschillende mensen koppelen vermengt hun medische geschieden
 Twee verzonnen dossiers: dezelfde achternaam en geboortedatum, maar het tweede heeft geen voornaam.
 
 ```sh
-git clone https://github.com/electronic-patient-record/electronic-patient-record.git
-cd electronic-patient-record/electronic-patient-record-matcher-with-rust
+git clone https://github.com/electronic-health-records/electronic-health-records.git
+cd electronic-health-records/electronic-health-record-matcher-with-rust
 echo '{"names":[{"family":"Rivera","given":["Alex"]}],"birth_date":"1980-04-12","sex":"female"}' > a.json
 echo '{"names":[{"family":"Rivera","given":[]}],"birth_date":"1980-04-12"}' > b.json
 cargo run -- a.json b.json

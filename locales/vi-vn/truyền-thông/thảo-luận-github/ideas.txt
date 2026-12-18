@@ -1,4 +1,4 @@
-Cách đề xuất một ý tưởng cho Electronic Patient Record
+Cách đề xuất một ý tưởng cho Electronic Health Record
 
 Danh mục này dành để đề xuất một thay đổi hoặc tính năng trước khi ai đó viết mã. Một ý tưởng tốt bắt đầu từ vấn đề nó giải quyết, vì một vấn đề có thể được đánh giá ngay cả khi giải pháp đầu tiên không đúng.
 
@@ -30,8 +30,8 @@ Các cách khác để giải quyết, bao gồm giải pháp tạm thời và v
 
 ## Điều xảy ra tiếp theo
 
-Một ý tưởng được tiếp nhận sẽ trở thành một mục trong [tasks.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/tasks.md) và một thay đổi đối với [đặc tả](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/index.md) trước khi viết mã, như [hướng dẫn đóng góp](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/CONTRIBUTING.md) giải thích. Một gợi ý không phải lời hứa sẽ được xây dựng, và với một người duy trì, phản hồi có thể mất vài ngày.
+Một ý tưởng được tiếp nhận sẽ trở thành một mục trong [tasks.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/tasks.md) và một thay đổi đối với [đặc tả](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/index.md) trước khi viết mã, như [hướng dẫn đóng góp](https://github.com/electronic-health-records/electronic-health-records/blob/main/CONTRIBUTING.md) giải thích. Một gợi ý không phải lời hứa sẽ được xây dựng, và với một người duy trì, phản hồi có thể mất vài ngày.
 
-Lỗi thuộc về [Issues](https://github.com/electronic-patient-record/electronic-patient-record/issues), và vấn đề bảo mật thuộc về một báo cáo riêng tư, như [SECURITY.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/SECURITY.md) giải thích.
+Lỗi thuộc về [Issues](https://github.com/electronic-health-records/electronic-health-records/issues), và vấn đề bảo mật thuộc về một báo cáo riêng tư, như [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md) giải thích.
 
 **Để bắt đầu:** nếu bạn có ý tưởng ngay bây giờ, hãy đăng nó với các đề mục trên. Nếu bạn chưa chắc vấn đề có thật, hãy hỏi trước ở General.

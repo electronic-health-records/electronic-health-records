@@ -1,4 +1,4 @@
-# Virtual ward: discharge into it from this EPR
+# Virtual ward: discharge into it from this EHR
 
 Public-source research read 2026-11-04 plus this repository's own files. A proposal and a reading, not clinical advice: nothing here is built, and no clinician has reviewed it.
 
@@ -104,7 +104,7 @@ For the Clinical Safety Officer; none is accepted or closed. To go to the hazard
 
 ## Open questions
 
-- Is the virtual ward a destination for the referral loop only, or does our EPR also run the ward's worklist (OQ-PC1)?
+- Is the virtual ward a destination for the referral loop only, or does our EHR also run the ward's worklist (OQ-PC1)?
 - Who owns the alert queue when devices come from a supplier's app (is that app the record)?
 - How is a household's consent recorded when the patient lives with others?
 - Which thresholds are defaults, who sets them, and who reviews a change (OQ-PD1)?

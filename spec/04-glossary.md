@@ -1,6 +1,8 @@
 ## 4. Glossary
 
-- **EPR / EHR / EMR**: electronic patient record / health record / medical record. Used loosely; this project says EPR.
+- **EHR / EMR**: electronic health record / electronic medical record. Used loosely; this project says EHR. UK sources often say
+  electronic patient record (EPR) for the same thing; their titles and quotations keep it.
+  The project named `electronic-patient-record` is a separate one ([ADR 0015](adrs/0015-electronic-patient-record-is-a-separate-project.md)).
 - **Care pathway**: the planned, goal-directed route a patient takes through care for a condition or need, across teams, settings, organisations and time; the organising unit of this record ([5.2.1](05-domain-model.md)). Held as a `CarePlan`, from a `PlanDefinition` template where one is used.
 - **Encounter / episode of care**: one contact / a period in which an organisation takes responsibility, kept for tracking, reporting or billing. Both happen along a care pathway; neither is the unit the record is organised by, and no clinical rule depends on an episode existing.
 - **Care setting / setting profile**: acute, community or mental-health care; a profile chooses the work-unit view, forms and legal-status records on one record ([care settings](care-settings.md)).

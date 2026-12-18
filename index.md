@@ -1,4 +1,4 @@
-# Electronic Patient Record: index
+# Electronic Health Record: index
 
 | Path | Purpose |
 |---|---|
@@ -7,11 +7,11 @@
 | [plan.md](plan.md) | Research and decisions |
 | [tasks.md](tasks.md) | Backlog of record |
 | [agents/index.md](agents/index.md) | Shared agent guidance |
-| [electronic-patient-record-skill/SKILL.md](electronic-patient-record-skill/SKILL.md) | Agent skill for people who use the project (short form; the full one is in `skills/`) |
-| [electronic-patient-record-matcher-with-rust/index.md](electronic-patient-record-matcher-with-rust/index.md) | Matcher library docs |
-| [electronic-patient-record-service-with-rust/index.md](electronic-patient-record-service-with-rust/index.md) | API service docs |
-| [electronic-patient-record-ui-with-svelte/index.md](electronic-patient-record-ui-with-svelte/index.md) | UI docs |
-| [electronic-patient-record-mobile-app-with-swift/index.md](electronic-patient-record-mobile-app-with-swift/index.md) | iOS app docs |
-| [electronic-patient-record-mobile-app-with-kotlin/index.md](electronic-patient-record-mobile-app-with-kotlin/index.md) | Android app docs |
+| [electronic-health-record-skill/SKILL.md](electronic-health-record-skill/SKILL.md) | Agent skill for people who use the project (short form; the full one is in `skills/`) |
+| [electronic-health-record-matcher-with-rust/index.md](electronic-health-record-matcher-with-rust/index.md) | Matcher library docs |
+| [electronic-health-record-service-with-rust/index.md](electronic-health-record-service-with-rust/index.md) | API service docs |
+| [electronic-health-record-ui-with-svelte/index.md](electronic-health-record-ui-with-svelte/index.md) | UI docs |
+| [electronic-health-record-mobile-app-with-swift/index.md](electronic-health-record-mobile-app-with-swift/index.md) | iOS app docs |
+| [electronic-health-record-mobile-app-with-kotlin/index.md](electronic-health-record-mobile-app-with-kotlin/index.md) | Android app docs |
 | [operations/keycloak/README.md](operations/keycloak/README.md) | Keycloak under Podman, token rules, standalone PostgreSQL and Redis |
 | [CHANGELOG.md](CHANGELOG.md) | What changed, and what was not done |

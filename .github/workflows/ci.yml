@@ -28,9 +28,9 @@ env:
   # Must equal `channel` in rust-toolchain.toml (the fresh-clone job checks it).
   RUST_TOOLCHAIN: "1.100.1"
   CARGO_TERM_COLOR: always
-  API: electronic-patient-record-service-with-rust
-  MATCHER: electronic-patient-record-matcher-with-rust
-  UI: electronic-patient-record-ui-with-svelte
+  API: electronic-health-record-service-with-rust
+  MATCHER: electronic-health-record-matcher-with-rust
+  UI: electronic-health-record-ui-with-svelte
 
 jobs:
   # Which jobs this push or pull request needs (LC-7), from the files it changes: `scripts/ci-changes.sh`, whose
@@ -166,15 +166,15 @@ jobs:
         env:
           POSTGRES_USER: loco
           POSTGRES_PASSWORD: loco
-          POSTGRES_DB: electronic_patient_record_test
+          POSTGRES_DB: electronic_health_record_test
         ports:
           - "5432:5432"
         options: >-
-          --health-cmd "pg_isready -U loco -d electronic_patient_record_test"
+          --health-cmd "pg_isready -U loco -d electronic_health_record_test"
           --health-interval 5s --health-timeout 5s --health-retries 20
     env:
       CARGO_PROFILE_DEV_DEBUG: line-tables-only
-      DB_URL: postgres://loco:loco@localhost:5432/electronic_patient_record_test
+      DB_URL: postgres://loco:loco@localhost:5432/electronic_health_record_test
     steps:
       - uses: actions/checkout@v7
       # The action has no 1.100.1 branch; @master with an explicit toolchain.
@@ -186,7 +186,7 @@ jobs:
           workspaces: ${{ env.API }}
       # The same init SQL compose runs on a fresh data directory (CQ-24), so the two databases match.
       - name: Apply ci/postgres-init
-        run: PGPASSWORD=loco psql -v ON_ERROR_STOP=1 -h localhost -U loco -d electronic_patient_record_test -f ci/postgres-init/00-extensions.sql
+        run: PGPASSWORD=loco psql -v ON_ERROR_STOP=1 -h localhost -U loco -d electronic_health_record_test -f ci/postgres-init/00-extensions.sql
       # Every ignored (database-gated) test, with the chaos seed pinned (scripts/gates/service-database.sh).
       - name: Every DB-gated test
         run: sh scripts/gates/service-database.sh
@@ -225,8 +225,8 @@ jobs:
     strategy:
       matrix:
         crate:
-          - electronic-patient-record-service-with-rust
-          - electronic-patient-record-matcher-with-rust
+          - electronic-health-record-service-with-rust
+          - electronic-health-record-matcher-with-rust
     steps:
       - uses: actions/checkout@v7
       - uses: EmbarkStudios/cargo-deny-action@v2
@@ -249,7 +249,7 @@ jobs:
         with:
           node-version: 26
           cache: pnpm
-          cache-dependency-path: electronic-patient-record-ui-with-svelte/pnpm-lock.yaml
+          cache-dependency-path: electronic-health-record-ui-with-svelte/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
         working-directory: ${{ env.UI }}
       # Each gate's one definition is its script, which scripts/ci-local.sh runs too (LC-3).
@@ -328,7 +328,7 @@ jobs:
       - run: sh scripts/gates/matcher-bench.sh
       - run: sh scripts/gates/service-bench.sh
       - name: Standard load run (a measurement; failures checked, latency recorded)
-        run: EPR_LOAD_SKIP_BUILD=1 LOAD_NOTE="GitHub-hosted runner, nightly; release build, login off, pool 20" sh scripts/load/run-local.sh --profile standard --repeat 1 --no-latency-budgets --out target/load/nightly.json
+        run: EHR_LOAD_SKIP_BUILD=1 LOAD_NOTE="GitHub-hosted runner, nightly; release build, login off, pool 20" sh scripts/load/run-local.sh --profile standard --repeat 1 --no-latency-budgets --out target/load/nightly.json
       - if: always()
         uses: actions/upload-artifact@v7
         with:
@@ -346,7 +346,7 @@ jobs:
     timeout-minutes: 90
     env:
       # The HL7 listener, so the refused-message browser test runs too.
-      EPR_MLLP_BIND: 127.0.0.1:2575
+      EHR_MLLP_BIND: 127.0.0.1:2575
     steps:
       - uses: actions/checkout@v7
       # `podman compose` hands off to Compose v2, which the runner has only as a Docker CLI plugin (no
@@ -373,7 +373,7 @@ jobs:
         with:
           node-version: 26
           cache: pnpm
-          cache-dependency-path: electronic-patient-record-ui-with-svelte/pnpm-lock.yaml
+          cache-dependency-path: electronic-health-record-ui-with-svelte/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
         working-directory: ${{ env.UI }}
       - run: pnpm exec playwright install --with-deps chromium
@@ -433,16 +433,16 @@ jobs:
       - uses: actions/checkout@v7
       - run: pipx install podman-compose
       - name: API image
-        run: sh scripts/gates/container-api.sh epr-api:ci
+        run: sh scripts/gates/container-api.sh ehr-api:ci
       - name: UI image
-        run: sh scripts/gates/container-ui.sh epr-ui:ci
+        run: sh scripts/gates/container-ui.sh ehr-ui:ci
       - name: The API refuses to start with login on and no keys
         run: |
           set -u
           # The API is meant to exit at once here, and `up -d` then returns non-zero; the loop below checks it.
           podman compose up -d || true
           for i in $(seq 1 60); do
-            state="$(podman inspect -f '{{.State.Status}}' electronic-patient-record_api_1 2>/dev/null || echo missing)"
+            state="$(podman inspect -f '{{.State.Status}}' electronic-health-record_api_1 2>/dev/null || echo missing)"
             [ "$state" = exited ] && break
             sleep 2
           done
@@ -450,14 +450,14 @@ jobs:
             echo "::error::the API did not refuse to start with no token keys (state: $state)"
             podman compose down -v; exit 1
           fi
-          logs="$(podman logs electronic-patient-record_api_1 2>&1 || true)"
+          logs="$(podman logs electronic-health-record_api_1 2>&1 || true)"
           echo "state: $state"; echo "$logs" | tail -20
           # Teardown on the runner can fail with "rootless netns: kill network process: permission denied".
           podman compose down -v || true
           echo "$logs" | grep "refusing to start"
       - name: The API starts, and demands a token, with keys set
         env:
-          EPR_PASETO_KEYS: '{"keys":[{"kty":"OKP","crv":"Ed25519","use":"sig","kid":"sUcFiI9KaDkaCapZaN0l0Ww7unuzttFb81TY3KroWkc","x":"11l5O7wTooGagnx2rbb7qKSa7gB_SfLQmS2ZuCWtLEg"}]}'
+          EHR_PASETO_KEYS: '{"keys":[{"kty":"OKP","crv":"Ed25519","use":"sig","kid":"sUcFiI9KaDkaCapZaN0l0Ww7unuzttFb81TY3KroWkc","x":"11l5O7wTooGagnx2rbb7qKSa7gB_SfLQmS2ZuCWtLEg"}]}'
         run: |
           set -eu
           podman compose up -d
@@ -465,12 +465,12 @@ jobs:
           curl -fsS http://127.0.0.1:1241/_health/live
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:1241/api/patients/compare)" = 401
           # The image's own health check, read-only and with no curl inside (CQ-27).
-          podman exec electronic-patient-record_api_1 /app/electronic-patient-record health
+          podman exec electronic-health-record_api_1 /app/electronic-health-record health
           # The UI, read-only as UID 1000 (CQ-27): its root answers, and a public page renders.
           podman compose --profile ui up -d ui
           for i in $(seq 1 60); do curl -fsS -o /dev/null http://127.0.0.1:3000/en-001/accessibility && break; sleep 2; done
           curl -fsS -o /dev/null http://127.0.0.1:3000/en-001/accessibility
-          test "$(podman exec electronic-patient-record_ui_1 id -u)" = 1000
+          test "$(podman exec electronic-health-record_ui_1 id -u)" = 1000
           podman compose --profile ui down -v
 
   fresh-clone:
@@ -513,8 +513,8 @@ jobs:
         with:
           name: coverage-lcov
           path: |
-            electronic-patient-record-matcher-with-rust/lcov.info
-            electronic-patient-record-service-with-rust/lcov.info
+            electronic-health-record-matcher-with-rust/lcov.info
+            electronic-health-record-service-with-rust/lcov.info
 
   codeql:
     name: CodeQL (${{ matrix.language }})
@@ -552,7 +552,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: electronic-patient-record-ui-with-svelte
+        working-directory: electronic-health-record-ui-with-svelte
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6

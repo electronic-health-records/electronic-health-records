@@ -2,7 +2,7 @@
 
 Public-source research read 2026-11-14 plus this repository's own files. A proposal and a reading, not clinical advice: nothing here is built, and no clinician or pharmacist has reviewed it.
 
-Method: web searches and fetches (the FHIR R4 MedicationAdministration page read in full; the rest mostly abstracts and search snippets, marked "snippet") and the project's own files: [domain model 5.2.1](../05-domain-model.md), [device readings](../device-readings/index.md), [virtual ward](../virtual-ward/index.md) (for shape), [implementation status](../14-implementation-status.md), the [service spec](../../electronic-patient-record-service-with-rust/spec/index.md), [open questions](../16-open-questions.md) (OQ-M1, OQ-M3, OQ-6), and tasks EM-2, OR-6, RC-5, RC-10 and EM-11 in [tasks.md](../../tasks.md). The companion page is [nursing flowsheets](../nursing-flowsheets/index.md): the eMAR is a flowsheet whose rows are prescribed doses.
+Method: web searches and fetches (the FHIR R4 MedicationAdministration page read in full; the rest mostly abstracts and search snippets, marked "snippet") and the project's own files: [domain model 5.2.1](../05-domain-model.md), [device readings](../device-readings/index.md), [virtual ward](../virtual-ward/index.md) (for shape), [implementation status](../14-implementation-status.md), the [service spec](../../electronic-health-record-service-with-rust/spec/index.md), [open questions](../16-open-questions.md) (OQ-M1, OQ-M3, OQ-6), and tasks EM-2, OR-6, RC-5, RC-10 and EM-11 in [tasks.md](../../tasks.md). The companion page is [nursing flowsheets](../nursing-flowsheets/index.md): the eMAR is a flowsheet whose rows are prescribed doses.
 
 ## What it is
 

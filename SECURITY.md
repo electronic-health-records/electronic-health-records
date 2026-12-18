@@ -18,14 +18,14 @@ as below: the point of building the process now is that it works before anyone d
 
 Report a suspected vulnerability **privately**, never in a public issue, pull request, discussion or commit.
 
-- **Email:** **joel@joelparkerhenderson.com**, subject `SECURITY: electronic-patient-record`.
+- **Email:** **joel@joelparkerhenderson.com**, subject `SECURITY: electronic-health-record`.
 - **Include:** what you found; how to reproduce it; the version, tag or commit; what an attacker could do with it; and
   how you would like to be credited, if at all. A proof of concept helps.
 - **Personal data:** describe it, never attach it. If you came across real personal data, stop, tell us, and keep no
   copy.
 - **Encryption:** if you need to send something sensitive, say so in a first email and a key will be agreed.
 
-Or use GitHub's **private vulnerability reporting**: [report a vulnerability](https://github.com/electronic-patient-record/electronic-patient-record/security/advisories/new) (switched on 2026-11-17). The
+Or use GitHub's **private vulnerability reporting**: [report a vulnerability](https://github.com/electronic-health-records/electronic-health-records/security/advisories/new) (switched on 2026-11-17). The
 report is seen only by the maintainers, and the advisory can be drafted, fixed in a private fork and published from it.
 Either channel gets the same targets below.
 
@@ -82,8 +82,8 @@ older tag is not patched.
 list. A security fix arrives as a new release, with an advisory. To be told:
 
 - on GitHub, choose **Watch**, then **Custom**, then **Releases** on this repository; or
-- read the release feed, <https://github.com/electronic-patient-record/electronic-patient-record/releases.atom>, from a feed reader or a script;
-- and look at the [published advisories](https://github.com/electronic-patient-record/electronic-patient-record/security/advisories).
+- read the release feed, <https://github.com/electronic-health-records/electronic-health-records/releases.atom>, from a feed reader or a script;
+- and look at the [published advisories](https://github.com/electronic-health-records/electronic-health-records/security/advisories).
 
 No advisory has been published yet, so the route is untried (task NA-17). GitHub's **Security alerts** watch option
 was not checked to deliver a repository's advisories; do not rely on it alone. A deployer who must act within a set
@@ -110,7 +110,7 @@ Checked by tests where a test is named (this is a pre-release scaffold, see
 - Keycloak access tokens are accepted only with the right signature, issuer, audience, expiry and verified email, and
   a half-configured Keycloak stops the service starting (`tests/keycloak_guard.rs`).
 - The audit table refuses `UPDATE`, `DELETE` and `TRUNCATE` (`tests/audit_immutable.rs`, needs Postgres); audit rows
-  are hash-chained, keyed when `EPR_INTEGRITY_MAC_KEY` is set.
+  are hash-chained, keyed when `EHR_INTEGRITY_MAC_KEY` is set.
 - The HL7 listener is off unless configured, loopback unless allowed, and with TLS settings speaks only TLS, can
   require a client certificate and check its name (`tests/mllp_feed.rs`).
 - Security headers and a strict Content Security Policy on the UI (`tests/e2e/smoke.spec.ts`).

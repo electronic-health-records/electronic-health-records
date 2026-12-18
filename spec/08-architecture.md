@@ -4,21 +4,21 @@
 UI (SvelteKit + BFF)  ──►  Service (Axum, `axa`)  ──►  Matcher (pure, crates.io dependency)
                                 │   /api/…  native REST
                                 │   /fhir/R4/…  FHIR facade (built: src/controllers/fhir.rs); /fhir/R5/… read-only, derived (fhir_r5.rs)
-                                │   policy engine (built: electronic-patient-record-domain/src/policy.rs, authz.rs) → audit writer (built; every-access coverage not verified)
+                                │   policy engine (built: electronic-health-record-domain/src/policy.rs, authz.rs) → audit writer (built; every-access coverage not verified)
                                 ├──► PostgreSQL 19 (resource_version, search index tables, audit, outbox)
                                 ├──► tantivy (patient typeahead)
                                 └──► TerminologyService (Snowstorm / Ontoserver; embedded fixtures in tests)
 ```
 
-**Two crates in the service (2026-11-17).** `electronic-patient-record-domain` (in the service's directory, a workspace
+**Two crates in the service (2026-11-17).** `electronic-health-record-domain` (in the service's directory, a workspace
 member) holds the rules that are plain functions of their inputs: policy and role views, consent, permission, privacy,
 proxy terms, the referral state table, care pathways and suspicions, observations, results, adjustments, amendments,
 deaths, assessments, the watch list, the hazard register's rules, link tokens, the clock, the site's time zone, ids,
 pages and packs. It depends on no database, web framework or async runtime (serde, serde_json, jiff, toml, sha2, uuid,
-tracing and the matcher only), and never on the service. The service (`electronic-patient-record`) keeps the stores,
+tracing and the matcher only), and never on the service. The service (`electronic-health-record`) keeps the stores,
 routes, controllers, audit, authentication, the HL7 listener and the FHIR mapping, and re-exports each domain module
 under its old path. Why: an edit to a route or a store no longer rebuilds the rules, and the rules' tests run without
-Postgres (`cargo test -p electronic-patient-record-domain`). Not split yet: `interop` (its mappers read stores),
+Postgres (`cargo test -p electronic-health-record-domain`). Not split yet: `interop` (its mappers read stores),
 `audit`, `metrics` and the stores; and most of an edit's rebuild time is the integration test programs, not the
 library (see [`local-ci.md`](local-ci.md)).
 
@@ -82,7 +82,7 @@ field names, and a route for a person to release a failed event.
 
 `audit_events` is partitioned by month on `recorded_at` (migration 18). The old table was not copied or dropped: it became the first partition (`audit_events_p0`), so rows keep their ids and the hash chain is untouched. The append-only triggers moved to the parent in the same transaction; each partition has its own `TRUNCATE` trigger. `audit_ensure_partitions(n)` makes this month and the next `n` (the migration makes 24; the service calls it at start and every six hours, because an insert with no partition fails and an access that cannot be audited does not happen).
 
-`audit_archive_before(cutoff)` moves the oldest partitions that end at or before `cutoff` into the `audit_archive` schema: it records an anchor first (`first_prev_digest`, `last_digest`, `row_count`, in the append-only `audit_archive_anchors`), then detaches, moves, and puts the row trigger back (detaching drops the inherited one). Nothing is deleted. Migration 20 renamed that function `audit_archive_move` and wraps it: `audit_archive_before` calls it and then `audit_ensure_partitions(24)` in the same transaction, so archiving this month's partition leaves a new one and an access can still be audited at once. The chain check and the next append start from the newest anchor, so the chain holds across a partition boundary, across an archive, and when every live partition is empty. The service archives rows older than `EPR_AUDIT_ARCHIVE_AFTER_MONTHS` (1 to 1200; unset or blank is 12, OQ-OS7 decided 2026-12-09; `never` turns it off), and only whole months back.
+`audit_archive_before(cutoff)` moves the oldest partitions that end at or before `cutoff` into the `audit_archive` schema: it records an anchor first (`first_prev_digest`, `last_digest`, `row_count`, in the append-only `audit_archive_anchors`), then detaches, moves, and puts the row trigger back (detaching drops the inherited one). Nothing is deleted. Migration 20 renamed that function `audit_archive_move` and wraps it: `audit_archive_before` calls it and then `audit_ensure_partitions(24)` in the same transaction, so archiving this month's partition leaves a new one and an access can still be audited at once. The chain check and the next append start from the newest anchor, so the chain holds across a partition boundary, across an archive, and when every live partition is empty. The service archives rows older than `EHR_AUDIT_ARCHIVE_AFTER_MONTHS` (1 to 1200; unset or blank is 12, OQ-OS7 decided 2026-12-09; `never` turns it off), and only whole months back.
 
 `audit_events_all` (migration 19) is the live table and every archived partition as one view, rebuilt in the same transaction as each move; a patient's access log and the audit search read it, so an archived row is still listed. The chain check and the append read `audit_events` and the anchors, never the view.
 

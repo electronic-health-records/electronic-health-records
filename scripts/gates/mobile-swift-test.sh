@@ -3,5 +3,5 @@
 set -eu
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 sh "$root/scripts/fetch-lily.sh" >/dev/null
-cd "$root/electronic-patient-record-mobile-app-with-swift"
+cd "$root/electronic-health-record-mobile-app-with-swift"
 swift test

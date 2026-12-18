@@ -1,6 +1,6 @@
 Partagez ce que vous avez construit : voici le matcher qui explique un dossier qu’il ne rapprocherait pas
 
-Cette catégorie est pour ce que vous avez fait avec Electronic Patient Record ou autour : intégrations, scripts, démonstrations, tutoriels et expériences. Pour montrer le format, voici une petite chose que le projet fait déjà.
+Cette catégorie est pour ce que vous avez fait avec Electronic Health Record ou autour : intégrations, scripts, démonstrations, tutoriels et expériences. Pour montrer le format, voici une petite chose que le projet fait déjà.
 
 ## De quoi il s’agit
 
@@ -15,8 +15,8 @@ Rapprocher deux dossiers de personnes différentes mélange leurs antécédents 
 Deux dossiers fictifs : même nom de famille et même date de naissance, mais le second n’a pas de prénom.
 
 ```sh
-git clone https://github.com/electronic-patient-record/electronic-patient-record.git
-cd electronic-patient-record/electronic-patient-record-matcher-with-rust
+git clone https://github.com/electronic-health-records/electronic-health-records.git
+cd electronic-health-records/electronic-health-record-matcher-with-rust
 echo '{"names":[{"family":"Rivera","given":["Alex"]}],"birth_date":"1980-04-12","sex":"female"}' > a.json
 echo '{"names":[{"family":"Rivera","given":[]}],"birth_date":"1980-04-12"}' > b.json
 cargo run -- a.json b.json

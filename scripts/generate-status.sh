@@ -13,9 +13,9 @@ export LC_ALL
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 STATUS="$ROOT/spec/14-implementation-status.md"
-API="$ROOT/electronic-patient-record-service-with-rust"
-MATCHER="$ROOT/electronic-patient-record-matcher-with-rust"
-UI="$ROOT/electronic-patient-record-ui-with-svelte"
+API="$ROOT/electronic-health-record-service-with-rust"
+MATCHER="$ROOT/electronic-health-record-matcher-with-rust"
+UI="$ROOT/electronic-health-record-ui-with-svelte"
 TASKS="$ROOT/tasks.md"
 START='<!-- generated:start -->'
 END='<!-- generated:end -->'
@@ -38,8 +38,8 @@ cargo_version() { sed -n 's/^version *= *"\([^"]*\)".*/\1/p' "$1" | sed -n 1p; }
 generate() {
   migrations=$(find "$API/migrations" -name '*.sql' | wc -l | tr -d ' ')
   routes=$(find "$API/src/controllers" -name '*.rs' -print0 | xargs -0 cat | grep -cE '\.add\(' || true)
-  svc_tests=$(count_rs '^[[:space:]]*#\[(tokio::)?test' "$API/src" "$API/electronic-patient-record-domain/src" "$API/tests")
-  svc_ignored=$(count_rs '^[[:space:]]*#\[ignore' "$API/src" "$API/electronic-patient-record-domain/src" "$API/tests")
+  svc_tests=$(count_rs '^[[:space:]]*#\[(tokio::)?test' "$API/src" "$API/electronic-health-record-domain/src" "$API/tests")
+  svc_ignored=$(count_rs '^[[:space:]]*#\[ignore' "$API/src" "$API/electronic-health-record-domain/src" "$API/tests")
   mat_tests=$(count_rs '^[[:space:]]*#\[(tokio::)?test' "$MATCHER/src" "$MATCHER/tests")
   mat_ignored=$(count_rs '^[[:space:]]*#\[ignore' "$MATCHER/src" "$MATCHER/tests")
   vitest=$(count_ts '^[[:space:]]*(it|test)(\.each)?[(`]' "$UI/tests/unit")

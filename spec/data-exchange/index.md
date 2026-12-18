@@ -51,8 +51,8 @@ built. Spec only: immunisations are not built (RC-5).
 
 | What is named | For immunisations, as an example |
 |---|---|
-| The system of record: the one place a correction is made | The register where it was given (WIS in Wales); this EPR when it records the vaccination itself |
-| The direction of flow, per kind of record | Register to GP record and to this EPR; this EPR to the register only for what it recorded |
+| The system of record: the one place a correction is made | The register where it was given (WIS in Wales); this EHR when it records the vaccination itself |
+| The direction of flow, per kind of record | Register to GP record and to this EHR; this EHR to the register only for what it recorded |
 | What is written back, and what is not | The vaccine, dose, batch, site, date, who gave it and where; never a note the receiver does not hold |
 | What counts as arrived | The receiver's acknowledgement that it **filed** the record, not that the message was delivered |
 | The report of what failed to arrive | Per receiver and period: sent, filed, refused (with the receiver's reason), and unanswered after a stated time |
@@ -65,7 +65,7 @@ Rules for building it:
    receiver's filing, so **an acknowledgement of filing is a new thing to build**, matched to the event by its id.
 2. **Sent is not done.** Until the receiver says it filed a record, the record is in the report as unanswered, never
    as arrived. A refusal is shown with the receiver's reason and goes to a person, as feed refusals do now.
-3. **A received copy keeps its source.** A vaccination this EPR receives keeps the sending system and that system's
+3. **A received copy keeps its source.** A vaccination this EHR receives keeps the sending system and that system's
    id, so a repeat is recognised and never filed twice, and a correction at the source is applied as a new version
    that names it.
 4. **Unknown is not zero.** A receiver that has not answered is "not known", and the report says so; it never counts

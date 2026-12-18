@@ -131,7 +131,7 @@ export function adtMessage(stamp, event, n, mrn, control, { phone = "", at = hl7
   const p = newPatient(stamp, n);
   const structure = event === "A28" || event === "A31" ? "ADT_A05" : "ADT_A01";
   return [
-    `MSH|^~\\&|LOAD|CLINIC|EPR|HOSP|${at}||ADT^${event}^${structure}|${control}|P|2.5`,
+    `MSH|^~\\&|LOAD|CLINIC|EHR|HOSP|${at}||ADT^${event}^${structure}|${control}|P|2.5`,
     `EVN|${event}|${at}`,
     `PID|1||${mrn}^^^LOCAL~${p.identifiers[0].value}^^^NHS^NH||${p.names[0].family}^${p.names[0].given[0]}||${p.birth_date.replaceAll("-", "")}|F|||||${phone}`,
   ].join("\r");

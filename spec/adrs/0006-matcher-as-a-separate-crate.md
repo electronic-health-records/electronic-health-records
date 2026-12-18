@@ -16,4 +16,4 @@ The matching rules and their tests (including every-field explanations) run with
 
 ## Source
 
-[plan.md §6.1](../../plan.md) ("the matcher depends on nothing in the workspace"); `AGENTS.md`; the [matcher](../../electronic-patient-record-matcher-with-rust/AGENTS.md).
+[plan.md §6.1](../../plan.md) ("the matcher depends on nothing in the workspace"); `AGENTS.md`; the [matcher](../../electronic-health-record-matcher-with-rust/AGENTS.md).

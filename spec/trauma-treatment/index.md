@@ -4,7 +4,7 @@ Public-source research read 2026-11-04 plus this repository's own files. A propo
 
 ## Related links
 
-[Protected information](../access-control/protected-information.md), [Roles and assignments](../access-control/roles-and-assignments.md), [Access control and consent](../access-control/index.md), [Suicide watch](../suicide-watch/index.md), [Patient identity](../patient-identity/index.md), [Matcher spec](../../electronic-patient-record-matcher-with-rust/spec/index.md), [Domain model 5.2.1](../05-domain-model.md), [Pathway design](../pathway-design.md), [Care settings](../care-settings.md), [Emergency triage](../triage/index.md), [Manual steps](../manual-steps/index.md), [Data exchange](../data-exchange/index.md), [Maternity](../maternity/index.md), the [hazard log](../../governance/clinical-safety/hazard-log.csv).
+[Protected information](../access-control/protected-information.md), [Roles and assignments](../access-control/roles-and-assignments.md), [Access control and consent](../access-control/index.md), [Suicide watch](../suicide-watch/index.md), [Patient identity](../patient-identity/index.md), [Matcher spec](../../electronic-health-record-matcher-with-rust/spec/index.md), [Domain model 5.2.1](../05-domain-model.md), [Pathway design](../pathway-design.md), [Care settings](../care-settings.md), [Emergency triage](../triage/index.md), [Manual steps](../manual-steps/index.md), [Data exchange](../data-exchange/index.md), [Maternity](../maternity/index.md), the [hazard log](../../governance/clinical-safety/hazard-log.csv).
 
 Method: web searches and fetches, primary sources where they could be opened, and a reading of the code. England is the worked example; the US, Australia, New Zealand and Canada appear as examples, never as the rule ([equity rule](../02-scope.md)). Law belongs in a country pack. This page says what evidence bodies say and what a record must hold. It does not say how to treat anyone.
 
@@ -65,7 +65,7 @@ Link: [protected information](../access-control/protected-information.md), with 
 - **Disclosure.** A search result from that local SARC site says material may be disclosable if there is an investigation [SARCLOCAL], though the page I fetched did not contain that wording. So treat it as unconfirmed.
 - **Not found.** I found no source on keeping SARC records apart from the GP or hospital record, or what goes to the GP. The current FSR code was not read.
 
-**What this project would need.** A forensic record is not a clinical note, and a chain of custody is a different duty. My reasoning: it does not belong in an EPR's general store. The EPR holds, at most, a pointer agreed with the person. It holds clinical facts a treating clinician needs, such as prophylaxis, through the person's choice. A SARC deployment would be a separate tenant or system.
+**What this project would need.** A forensic record is not a clinical note, and a chain of custody is a different duty. My reasoning: it does not belong in an EHR's general store. The EHR holds, at most, a pointer agreed with the person. It holds clinical facts a treating clinician needs, such as prophylaxis, through the person's choice. A SARC deployment would be a separate tenant or system.
 
 ### Refugees and torture survivors
 
@@ -132,14 +132,14 @@ The law here has changed recently. This is a lay reading.
 - **United States.** The American College of Surgeons' National Trauma Data Standard is the data dictionary for the National Trauma Data Bank and TQIP. It has over 80 core and over 30 TQIP elements; the 2026 edition applies to 2026 admissions, and a 2027 edition is listed [NTDS].
 - **Australia and New Zealand.** A bi-national minimum dataset of 67 fields since 2010 underlies the Australian Trauma Registry, and New Zealand's national minimum data set aligns with it where possible [ATR].
 
-**What this project would need.** Registry extract as a pack per country, with a versioned dictionary and a null reason. The EPR stores facts; the registry derives. Registry submission is not clinical care, so its access is separate. A registry's rule changes year by year, as the dictionary shows.
+**What this project would need.** Registry extract as a pack per country, with a versioned dictionary and a null reason. The EHR stores facts; the registry derives. Registry submission is not clinical care, so its access is separate. A registry's rule changes year by year, as the dictionary shows.
 
 ### The unknown patient and temporary identity
 
 - **The English alert.** The national patient safety alert of 5 December 2018 says emergency departments often care for people unable or unwilling to give identity. It warns against similar names such as "unknown male", sequential numbers and identical dates of birth. It recommends a random first and second name from an edited phonetic alphabet, such as Foxtrot Whisky; a random seven-digit number with a trust code prefix; sex; and an estimated date of birth formed as 1 January of an estimated year. It says 01Jan1900 is rejected by pathology systems and misleads normal ranges. It asks that all IT systems accept these formats, and for "a robust system for merging medical records once a patient's identity is confirmed" [ALERT]. It also says numbers unique locally may not suit a transfer [ALERT].
 - **Elsewhere.** Not researched.
 
-**Compared with this project.** This is the sharpest finding on this side. The [matcher spec](../../electronic-patient-record-matcher-with-rust/spec/index.md) treats a name part that folds to `unknown`, `unidentified`, `anonymous`, `unk` or `unkn` as a placeholder, so absent evidence blocks an auto-link. That is the very convention the alert says to avoid. A name made by the alert's safer method, such as Foxtrot Whisky, is not a placeholder. The matcher will read it as a real name, and read the estimated 1 January date as a real birth date. Two consequences (my reading of the spec; not run):
+**Compared with this project.** This is the sharpest finding on this side. The [matcher spec](../../electronic-health-record-matcher-with-rust/spec/index.md) treats a name part that folds to `unknown`, `unidentified`, `anonymous`, `unk` or `unkn` as a placeholder, so absent evidence blocks an auto-link. That is the very convention the alert says to avoid. A name made by the alert's safer method, such as Foxtrot Whisky, is not a placeholder. The matcher will read it as a real name, and read the estimated 1 January date as a real birth date. Two consequences (my reading of the spec; not run):
 
 1. The absent-evidence protection does not fire for the convention England's national health body recommends.
 2. A year-only date, which `valid_birth_date` allows, would score by shared precision and might hold back an auto-link (not tested). But the alert's format is a full date.
@@ -177,7 +177,7 @@ Random names make a collision unlikely (my reasoning). Even so, a temporary iden
 - British guidance says transfusion sample tubes must never be pre-labelled, and that the lab should get patient details as soon as possible for traceability after emergency group O units [BSH]. Canadian and Australasian guidance covers emergency release [BSH]. These are for clinicians; none is restated here.
 - **Not found.** Anything on identifiers changing mid-episode. It is the gap that matters most, and it is my inference that it matters.
 
-**What this project would need.** Transfusion is not built, and it may be outside the record's scope; a laboratory system and a bedside system hold most of it. If the EPR holds any of it, the identity on a band, a sample and a unit must be checked by the receiving system. A merge during a transfusion must not re-label anything already in use. After a merge, a blood group must not be copied across without a check. This needs a transfusion practitioner and a laboratory.
+**What this project would need.** Transfusion is not built, and it may be outside the record's scope; a laboratory system and a bedside system hold most of it. If the EHR holds any of it, the identity on a band, a sample and a unit must be checked by the receiving system. A merge during a transfusion must not re-label anything already in use. After a merge, a blood group must not be copied across without a check. This needs a transfusion practitioner and a laboratory.
 
 ### Rehabilitation prescription
 
@@ -216,8 +216,8 @@ Link: [protected information](../access-control/protected-information.md), inclu
 
 | Need | Today | Gap | Verified against |
 |---|---|---|---|
-| Temporary identity state | Built 2026-11-05 (TT-1): `temporary_identity`, set by a person, shown in the banner, patient search and FHIR, ended only with a reason | The alert's name format is not checked; the state does not cross to another hospital | `patients_store.rs` (`update`), [matcher rule 7](../../electronic-patient-record-matcher-with-rust/spec/index.md), `PatientBanner.svelte` |
-| Placeholder names | Matcher folds `unknown` and similar to absent | Matches the convention the alert warns against; not the alert's format | [matcher spec](../../electronic-patient-record-matcher-with-rust/spec/index.md) |
+| Temporary identity state | Built 2026-11-05 (TT-1): `temporary_identity`, set by a person, shown in the banner, patient search and FHIR, ended only with a reason | The alert's name format is not checked; the state does not cross to another hospital | `patients_store.rs` (`update`), [matcher rule 7](../../electronic-health-record-matcher-with-rust/spec/index.md), `PatientBanner.svelte` |
+| Placeholder names | Matcher folds `unknown` and similar to absent | Matches the convention the alert warns against; not the alert's format | [matcher spec](../../electronic-health-record-matcher-with-rust/spec/index.md) |
 | Merge | Link, never a rewrite; reversible; allergies follow; reason required | Other data classes not built; merge during a transfusion unconsidered | `links.rs` |
 | Mass casualty registration | Duplicate check with a reasoned override; no bulk path | Bulk, offline | `controllers/patients.rs`; [manual steps](../manual-steps/index.md) |
 | Pre-alert before arrival | None | All of it | grep of `src` |
@@ -368,4 +368,4 @@ Read 2026-11-04. Marks: **(fetched)** the page was opened and summarised by the 
 - [CG83] NICE CG83: https://www.nice.org.uk/guidance/cg83 ; QS158: https://www.nice.org.uk/guidance/qs158/resources/rehabilitation-after-critical-illness-in-adults-pdf-75545546693317 ; review: https://link.springer.com/article/10.1186/s40560-023-00716-w ; diary trial: https://www.sciencedirect.com/science/article/pii/S0163834320301018 (search summary)
 - [ISTV] RCEM, Cardiff Model explained: https://rcem.ac.uk/wp-content/uploads/2025/06/The-Cardiff-Model-explained-FINAL.pdf ; Bevan Brittan: https://www.bevanbrittan.com/insights/articles/2025/information-sharing-to-tackle-violence-the-recording-of-data-in-emergency-departments-to-help-reduce-serious-violence/ ; RCN: https://rcnlearn.rcn.org.uk/Search/Emergency-and-Urgent-Care-Topic-Page/Emergency-and-Urgent-Care-Topic-Page/Information-sharing-to-tackle-violence (search summary)
 - [STIG] AMA Journal of Ethics: https://journalofethics.ama-assn.org/article/when-and-how-should-clinicians-share-details-health-record-patients-mental-illness/2017-03 (search summary)
-- This repository: `electronic-patient-record-service-with-rust/electronic-patient-record-domain/src/policy.rs`, `patients_store.rs`, `links.rs`, `observations_store.rs`, `break_glass.rs`, `consent.rs`, `referral_timeouts.rs`; [matcher spec](../../electronic-patient-record-matcher-with-rust/spec/index.md); [protected information](../access-control/protected-information.md).
+- This repository: `electronic-health-record-service-with-rust/electronic-health-record-domain/src/policy.rs`, `patients_store.rs`, `links.rs`, `observations_store.rs`, `break_glass.rs`, `consent.rs`, `referral_timeouts.rs`; [matcher spec](../../electronic-health-record-matcher-with-rust/spec/index.md); [protected information](../access-control/protected-information.md).

@@ -35,7 +35,7 @@ look instead (another system, the last printed summary, the patient), and say so
 2. **Interfaces next, one at a time.** Let the HL7 feed take the senders' queued messages, and watch
    `/api/feed/health` and the refusal queue at `/admin/feed` until the queue is empty and the feed is healthy
    ([HL7 going live](../hl7/going-live.md) says what a new kind of refusal means). Then let the outbox drain
-   (EprOutboxBacklog, [runbook](../monitoring/runbook.md)); list anything stuck with
+   (EhrOutboxBacklog, [runbook](../monitoring/runbook.md)); list anything stuck with
    [`outbox-stuck.sql`](../data-checks/outbox-stuck.sql).
 3. **Then patients registered on paper.** Register each one through the normal form, so the duplicate check runs; a
    possible match goes to a person, never an automatic link.
@@ -43,7 +43,7 @@ look instead (another system, the last printed summary, the patient), and say so
    tick "Recorded after it happened", give the time from the paper, and choose "Written on paper during a downtime"
    (CA-9); the list then shows **when it was found**, that it was entered later, and why. It does not show when it was
    typed: the API returns that as `recorded_at`, for the latest version, and this screen does not show it. The time is read on the **site's clock**, which the field names, not the
-   device's; a time in the hour the clocks went back asks which of the two it was. It needs `EPR_SITE_TIME_ZONE` to be set: without
+   device's; a time in the hour the clocks went back asks which of the two it was. It needs `EHR_SITE_TIME_ZONE` to be set: without
    it no time can be given, so set it before relying on this procedure. A **refusal of treatment** and a **need (adjustment)** can do the same. The
    other records **cannot yet**: for those,
    keep the paper as the source for the time and say in the entry's text, where the form has one, that it was recorded on

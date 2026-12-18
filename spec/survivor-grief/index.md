@@ -4,7 +4,7 @@ Public-source research read 2026-11-04 plus this repository's own files. A propo
 
 ## Related links
 
-[Bereavement](../bereavement/index.md) (the companion page: what the record does when a patient dies), [Domain model 5.2.1](../05-domain-model.md) (pathway first), [Pathway design](../pathway-design.md), [Closed-loop referral](../interoperability/closed-loop-referral.md), [Protected information](../access-control/protected-information.md), [Roles and assignments](../access-control/roles-and-assignments.md), [Access control](../access-control/index.md), [Maternity](../maternity/index.md), [Manual steps](../manual-steps/index.md), [Data exchange](../data-exchange/index.md), [Service spec](../../electronic-patient-record-service-with-rust/spec/index.md), [hazard log](../../governance/clinical-safety/hazard-log.csv).
+[Bereavement](../bereavement/index.md) (the companion page: what the record does when a patient dies), [Domain model 5.2.1](../05-domain-model.md) (pathway first), [Pathway design](../pathway-design.md), [Closed-loop referral](../interoperability/closed-loop-referral.md), [Protected information](../access-control/protected-information.md), [Roles and assignments](../access-control/roles-and-assignments.md), [Access control](../access-control/index.md), [Maternity](../maternity/index.md), [Manual steps](../manual-steps/index.md), [Data exchange](../data-exchange/index.md), [Service spec](../../electronic-health-record-service-with-rust/spec/index.md), [hazard log](../../governance/clinical-safety/hazard-log.csv).
 
 "Survivor" here means a person bereaved by a death, including by suicide, traumatic death, or the loss of a child or baby. Some people dislike the word, and the term should be chosen with them. England is the worked example; Wales, the United States, Ireland and Australia are examples, never "the rule" ([equity rule](../02-scope.md)). Tags such as [NG105] point to Sources. "My reasoning" means there is no source behind a statement. Every statement about practice describes what a source says, never an instruction.
 
@@ -17,7 +17,7 @@ Most grieving people never need a health service, and grief is not an illness. S
 Four things make this different from other referrals (my reasoning):
 
 1. **The person who needs help may not be the patient the service knows.** The patient has died. The survivor may be a stranger to this system.
-2. **Much of the help is outside the health service**, from volunteers and charities, with no EPR and no reply.
+2. **Much of the help is outside the health service**, from volunteers and charities, with no EHR and no reply.
 3. **A record of grief speaks about someone else**: the person who died, and other living relatives.
 4. **Timing and consent are unusually delicate.** A kind contact in one week is an intrusion in another.
 
@@ -41,7 +41,7 @@ A public-health framing is often linked to this model [TIERS]. **I searched for 
 
 A 2008 meta-analysis of 61 studies found a small effect after treatment and none significant at follow-up; universal interventions did no better than the passage of time; those with more distress benefited more [CURRIER]. Critics argue that these reviews mix unlike approaches and populations, and that people who seek help within about three months do about as well as in psychotherapy generally [CRITIQUE]. A 2020 review found the evidence for bereavement groups weak and heterogeneous [GROUPS]. A systematic review of support after advanced illness exists; I did not read it [HARROP].
 
-**What this means for a system (my reasoning).** Offering information to everyone is reasonable. Referring everyone automatically is not. An EPR should make an offer possible, not generate referrals by rule.
+**What this means for a system (my reasoning).** Offering information to everyone is reasonable. Referring everyone automatically is not. An EHR should make an offer possible, not generate referrals by rule.
 
 ### Other countries, as examples
 
@@ -89,13 +89,13 @@ Bereavement support is a pathway under [5.2.1](../05-domain-model.md): owned, wi
 
 This is the most delicate design point on this page.
 
-- **The English model is not the EPR.** Real-time surveillance is usually run by police or coroners, who are at the start of the pathway. Consent "must be given by the people being supported to have their data shared". Anonymous data for spotting clusters needs no consent, provided that no one is identifiable. SASP's sample wording has police ask permission, then pass the name, contact details, who died and basic information only to the named provider [RTS] [SAS2016].
+- **The English model is not the EHR.** Real-time surveillance is usually run by police or coroners, who are at the start of the pathway. Consent "must be given by the people being supported to have their data shared". Anonymous data for spotting clusters needs no consent, provided that no one is identifiable. SASP's sample wording has police ask permission, then pass the name, contact details, who died and basic information only to the named provider [RTS] [SAS2016].
 - **Practice.** In London, with informed consent, integrated care boards get contact details and make a proactive offer; one south-east London service says about 70 percent of its referrals come this way [THRIVE] [SELMIND].
 - **Proactive outreach works differently from a leaflet.** The 2016 Public Health England guide describes services that contact a family within days, and a study describes a model with "persistent pro-active contact" [SAS2016] [POSTV]. The guide also says the trauma can cause tension and conflict within families [SAS2016].
 - **Not found.** A national consent standard, how a refusal is recorded, how often people decline, what happens to a person who was not at the scene, or anything about using a health record to identify the bereaved.
 
 **What this project would need (my reasoning).**
-- **The EPR does not generate a list of people bereaved by suicide.** It does not infer who they are from a next-of-kin field, a household or a family link. The cause is unsettled for months, the data may be wrong, and the list would be highly sensitive.
+- **The EHR does not generate a list of people bereaved by suicide.** It does not infer who they are from a next-of-kin field, a household or a family link. The cause is unsettled for months, the data may be wrong, and the list would be highly sensitive.
 - **A referral comes in, with its consent recorded.** The record names who took consent, when, what for, and the named provider. No consent, no referral.
 - **A clinician who knows a family may offer support directly**, as a person. A patient of a mental health team who died means a family that team may know; the team should ask what is wanted, and with whom. A hidden-from list must be honoured (see [bereavement](../bereavement/index.md)).
 - **A refusal is respected and recorded, with a date**, in the sense that the person is not asked again by the same route. An offer can be repeated later if the person agreed to that.
@@ -141,11 +141,11 @@ Sudden, violent or unexplained deaths bring a coroner, sometimes police, sometim
 ### What the sources say
 
 - **Cruse.** "Cruse services are self-referral." Clients contact their local service; professionals can help them find it. Cruse aims to reply to messages within two working days, and clients usually reach voicemail. Volunteers are supervised and trained but "do not have psychiatric or psychological training". Funding often limits services to their own area [CRUSE]. One Welsh listing says third-party referrals are not accepted; some Northern Irish listings show GP referral as a method [CRUSEWALES] [CRUSENI]. So routes differ by nation, and sometimes by branch.
-- **Closed loop assumed.** The [referral model](../interoperability/closed-loop-referral.md) expects a recipient that accepts, declines and sends an outcome. In the [service](../../electronic-patient-record-service-with-rust/spec/index.md) a referral with no answer shows as `no-response`.
+- **Closed loop assumed.** The [referral model](../interoperability/closed-loop-referral.md) expects a recipient that accepts, declines and sends an outcome. In the [service](../../electronic-health-record-service-with-rust/spec/index.md) a referral with no answer shows as `no-response`.
 
 ### The mismatch (my reasoning)
 
-A referral to a service that takes self-referrals, keeps its own confidential notes and has no EPR will never close. It will stay on the sender's worklist as an alarm that means nothing, or worse, teach staff to dismiss the list. Pretending that the loop closes is also a hazard: a GP may believe that someone is being supported when no one rang the number.
+A referral to a service that takes self-referrals, keeps its own confidential notes and has no EHR will never close. It will stay on the sender's worklist as an alarm that means nothing, or worse, teach staff to dismiss the list. Pretending that the loop closes is also a hazard: a GP may believe that someone is being supported when no one rang the number.
 
 ### What this project would need
 
@@ -170,11 +170,11 @@ Further needs:
 
 - **England.** BACP publishes good practice resources on confidentiality and record keeping (GPiA 065, January 2024) [BACP]. I saw only the title and contents.
 - **United States.** HIPAA psychotherapy notes are notes that document or analyse a session, including a "group, joint, or family counseling session", **and that are separated from the rest of the medical record**. Medication, session times and similar are excluded. HHS commentary says notes routinely shared do not qualify. The rule is 45 CFR 164.501 [PSYNOTES]. It is a US comparison and does not govern UK counsellors.
-- **Who holds them.** A charity, a hospice, a health service talking therapies service, a private counsellor. Each is its own data controller in UK terms (my reasoning; a data protection officer must confirm). A health service EPR often holds nothing, and that may be right.
+- **Who holds them.** A charity, a hospice, a health service talking therapies service, a private counsellor. Each is its own data controller in UK terms (my reasoning; a data protection officer must confirm). A health service EHR often holds nothing, and that may be right.
 
 **What this project would need (my reasoning).**
 - Default: **a counsellor's notes are not in the shared record.** The shared record holds that a person is under a named service, with dates and a contact, if they agreed. Some people will not want even that.
-- If a service uses this EPR, its notes are a separate class, under a label, reachable by that service only. `PSY` exists, but today it unmasks for clinician, nurse, allied health and patient, in any team, so it is **not** a counsellor's confidence. `PSYTHPN` is listed in [protected information](../access-control/protected-information.md) and is not in the code.
+- If a service uses this EHR, its notes are a separate class, under a label, reachable by that service only. `PSY` exists, but today it unmasks for clinician, nurse, allied health and patient, in any team, so it is **not** a counsellor's confidence. `PSYTHPN` is listed in [protected information](../access-control/protected-information.md) and is not in the code.
 - This page says that break-glass must not reach these notes. **That conflicts with the decision of 2026-11-25 that break-glass shows everything (OQ-PI2)**, so a label does not do it; notes that must stay out of reach would need to be kept outside the patient's record, which is not decided. And a safety fact must be findable. This is the tension in protected-information hazard 3.
 - Labels exist in `policy.rs`, but no clinical record carries one, and masking is not built (SE-4). **So no counselling note should be stored until SE-4 exists.**
 - The audit row holds ids and versions, as elsewhere, never content. A service name in a patient-visible access log can disclose counselling ([protected information](../access-control/protected-information.md)).
@@ -221,9 +221,9 @@ A survivor's record will be full of the person who died, and of others.
 
 **What this project would need.**
 - An outcome is an ordinary observation with an instrument, version, date and who asked; a missing score is `null` with a reason, never zero.
-- Under the [support-only tripwire](../../electronic-patient-record-service-with-rust/spec/index.md) (PA-3), a migration naming a column like `score` fails unless it is on an allow-list with a reason. That is the right friction: a score must inform and never rank who gets help.
+- Under the [support-only tripwire](../../electronic-health-record-service-with-rust/spec/index.md) (PA-3), a migration naming a column like `score` fails unless it is on an allow-list with a reason. That is the right friction: a score must inform and never rank who gets help.
 - **A grief score does not close a pathway**, trigger a diagnosis or end support. A person may stop improving and be doing as well as they can (my reasoning).
-- An aggregate is small and identifiable in a small service. See PA-7 ([service spec](../../electronic-patient-record-service-with-rust/spec/index.md)): counts under five are hidden.
+- An aggregate is small and identifiable in a small service. See PA-7 ([service spec](../../electronic-health-record-service-with-rust/spec/index.md)): counts under five are hidden.
 
 ## Anniversaries and trigger dates
 
@@ -261,13 +261,13 @@ A rule of this project (SG-2), decided before anyone asked for these. The reason
 |---|---|
 | A family or household view | Seeing one person gives no right to see another; family link data is itself sensitive |
 | A list of people bereaved by suicide | It would be inferred from links that may be wrong, about a cause unsettled for months |
-| An automatic referral | A referral comes in with its consent recorded, and a charity with no EPR could not answer one |
+| An automatic referral | A referral comes in with its consent recorded, and a charity with no EHR could not answer one |
 | An anniversary mailing, or any message from a date | The evidence supports no rule, and the harm of an unwanted message is plain |
 | A grief risk score | A score can close support or rank who gets help |
 
 "A message from a date" means one derived from a date of death, a due date or a dead child's birth date. If a person asks for a contact on a date, that is their plan on their pathway, and they can cancel it. That is not built.
 
-`electronic-patient-record-service-with-rust/tests/grief_census.rs` holds this. It fails on a name shaped like one of these in the service, migrations, matcher or UI; on a route about a family, a household or grief; on any new caller of `outbox::enqueue` until someone has looked at what starts it, and at once if that file works from one of those dates; if the outbox hold or the proxy stop reads the date; and if a death and a referral meet in code. It reads source text, so it finds names and calls, not intent. Something built under another name passes.
+`electronic-health-record-service-with-rust/tests/grief_census.rs` holds this. It fails on a name shaped like one of these in the service, migrations, matcher or UI; on a route about a family, a household or grief; on any new caller of `outbox::enqueue` until someone has looked at what starts it, and at once if that file works from one of those dates; if the outbox hold or the proxy stop reads the date; and if a death and a referral meet in code. It reads source text, so it finds names and calls, not intent. Something built under another name passes.
 
 ## Design: a directory pack (SG-4)
 
@@ -332,30 +332,30 @@ Open:
 - **Who is asked.** A friend or a colleague may have no record here, and making one just to hold this is its own harm.
 - **A child.** Who gives this for a child or young person, and what a parent is told.
 - **Capacity.** What happens when a person cannot decide in the first days after a death.
-- **Whether an EPR should hold this at all**, rather than the service that makes the contact.
+- **Whether an EHR should hold this at all**, rather than the service that makes the contact.
 
 ## Compared with this project
 
 | Need | Today | Gap | Verified against the code |
 |---|---|---|---|
-| Any survivor pathway | Pathways not built | A pack template; the survivor's own pathway | [5.2.1](../05-domain-model.md); [service spec](../../electronic-patient-record-service-with-rust/spec/index.md) |
+| Any survivor pathway | Pathways not built | A pack template; the survivor's own pathway | [5.2.1](../05-domain-model.md); [service spec](../../electronic-health-record-service-with-rust/spec/index.md) |
 | A death to be bereaved by | **None**: no death is recorded | See [bereavement](../bereavement/index.md) | Search of service, matcher and UI `src`, migrations and tests: no hits for `death`, `deceased`, `bereave`, `grief` |
 | A related person with no access | None; kinds are `care-team`, `active-encounter`, `self`, `proxy` | A non-access relationship, by consent | `src/relationships.rs` |
-| Bereavement note on a survivor's record | No clinical note type; the record holds identity, allergies, observations | A dated life event, not a disorder | [service spec](../../electronic-patient-record-service-with-rust/spec/index.md) section 1 |
-| Referral to a non-EPR service | Store, routes (`/api/patients/{id}/referrals`, `.../events`), worklist, timeouts and queue exist; the recipient is expected to answer | Signposted and information-given steps; a recipient organisation | `src/routes.rs`, `src/referrals_store.rs`, `electronic-patient-record-domain/src/referral.rs`, `src/referral_timeouts.rs` |
+| Bereavement note on a survivor's record | No clinical note type; the record holds identity, allergies, observations | A dated life event, not a disorder | [service spec](../../electronic-health-record-service-with-rust/spec/index.md) section 1 |
+| Referral to a non-EHR service | Store, routes (`/api/patients/{id}/referrals`, `.../events`), worklist, timeouts and queue exist; the recipient is expected to answer | Signposted and information-given steps; a recipient organisation | `src/routes.rs`, `src/referrals_store.rs`, `electronic-health-record-domain/src/referral.rs`, `src/referral_timeouts.rs` |
 | A `no-response` that means nothing | Timeouts list any unanswered referral for a configured priority | The signposted step, which never times out | `src/referral_timeouts.rs` |
-| Label for counselling notes | `R`, `V`, `PSY`, `HIV`, `SUD`, `ETH` only; no `PSYTHPN` | A service-limited class | `electronic-patient-record-domain/src/policy.rs` |
-| `PSY` as confidence | Unmasks for `Clinician, Nurse, AlliedHealth, Patient`; no team test | A service test | `electronic-patient-record-domain/src/policy.rs`, `unmasked_for` |
+| Label for counselling notes | `R`, `V`, `PSY`, `HIV`, `SUD`, `ETH` only; no `PSYTHPN` | A service-limited class | `electronic-health-record-domain/src/policy.rs` |
+| `PSY` as confidence | Unmasks for `Clinician, Nurse, AlliedHealth, Patient`; no team test | A service test | `electronic-health-record-domain/src/policy.rs`, `unmasked_for` |
 | Records carrying a label | None; masking not applied | SE-4 before any counselling note | [protected information](../access-control/protected-information.md) |
-| Consent for contact | Consent provisions cover access, not contact | A contact consent | [service spec](../../electronic-patient-record-service-with-rust/spec/index.md) SE-2 |
+| Consent for contact | Consent provisions cover access, not contact | A contact consent | [service spec](../../electronic-health-record-service-with-rust/spec/index.md) SE-2 |
 | Outbound messages | Outbox built; nothing enqueues; only a `log` sink | A date-driven rule must not exist; `tests/grief_census.rs` fails on one | `src/outbox.rs` |
-| Scores | Only the matcher's score is allow-listed; a `score` column trips PA-3 | Reason and allow-list if an outcome is stored | `tests/support_only.rs`, [service spec](../../electronic-patient-record-service-with-rust/spec/index.md) |
-| Observation model for an outcome | Eight vital signs only, each with one UCUM unit | A questionnaire or outcome model | `electronic-patient-record-domain/src/observations.rs`, service spec RC-6 |
-| Counsellor role | Eleven roles; `allied-health` is the nearest | A counsellor or volunteer role, a service limit | `electronic-patient-record-domain/src/policy.rs` |
-| Proxy view of a survivor's note | A proxy reads identity, allergies, photo, access log by scope; nothing else | Keep a bereavement note out of every scope | `electronic-patient-record-domain/src/proxy.rs`, service spec PA-5 |
+| Scores | Only the matcher's score is allow-listed; a `score` column trips PA-3 | Reason and allow-list if an outcome is stored | `tests/support_only.rs`, [service spec](../../electronic-health-record-service-with-rust/spec/index.md) |
+| Observation model for an outcome | Eight vital signs only, each with one UCUM unit | A questionnaire or outcome model | `electronic-health-record-domain/src/observations.rs`, service spec RC-6 |
+| Counsellor role | Eleven roles; `allied-health` is the nearest | A counsellor or volunteer role, a service limit | `electronic-health-record-domain/src/policy.rs` |
+| Proxy view of a survivor's note | A proxy reads identity, allergies, photo, access log by scope; nothing else | Keep a bereavement note out of every scope | `electronic-health-record-domain/src/proxy.rs`, service spec PA-5 |
 | Family or household view | None | **Keep it that way** | `tests/grief_census.rs` searches `src/routes.rs` for `family` and `household`, with no exception (the maintainer, 2026-11-24, OQ-EH5). [Relative history](../relative-history/index.md) is one patient's record with no link to another person |
 | Third-party review of an export | No patient-copy export | A human review step | [data exchange](../data-exchange/index.md) |
-| Purpose of use | Seven purposes | Likely fits `treatment`; a voluntary service's use is unclear | `electronic-patient-record-domain/src/policy.rs`, `Purpose` |
+| Purpose of use | Seven purposes | Likely fits `treatment`; a voluntary service's use is unclear | `electronic-health-record-domain/src/policy.rs`, `Purpose` |
 
 **What surprised me.** The project's existing strictness helps here by accident. A proxy reads only named scopes, so anything new is hidden from a proxy by default. A `score` column trips a test. A column that means `withhold` or `suppress` does too, so a contact-suppression field will trip it and need a reason. That is a useful moment for someone to look.
 
@@ -408,7 +408,7 @@ Proposals only.
 
 1. How does a service support someone with no record in this system, such as a hospice family member? A new `Patient`, a lighter contact, or nothing? A registration for grief seems heavy, and the US rule needs something.
 2. Should a bereavement note be seen by reception staff? NBCP's "all staff" points one way, minimum necessary the other.
-3. Does a health service EPR hold any of a charity's counselling record? Who is the controller, and can a volunteer service use this system at all?
+3. Does a health service EHR hold any of a charity's counselling record? Who is the controller, and can a volunteer service use this system at all?
 4. What does a clinician need to know about a joint session, and how do counsellors really keep those notes?
 5. Is one contact attempt the right default, or is "persistent pro-active contact" [POSTV] better? This is a real disagreement between practice and my caution.
 6. Who may be offered help after a suicide when the family disagree?
@@ -492,4 +492,4 @@ All read 2026-11-04. (fetched) means I fetched the page or PDF and read a summar
 - [SWEDENYOUNG] Swedish cohort aged 12 to 24: https://www.x-mol.com/paper/1552801308256399360 (search summary)
 - [DENMARK] Epidemiology and Psychiatric Sciences, January 2023: https://doaj.org/article/61a7f30a5d3a4edda8c9f716c8c0d34c (search summary)
 - [POSED] Informing relatives of non-surviving patients about research participation: https://pmc.ncbi.nlm.nih.gov/articles/PMC12605857/ (search summary)
-- This repository: `electronic-patient-record-service-with-rust/src/` (`policy.rs`, `proxy.rs`, `relationships.rs`, `outbox.rs`, `referral.rs`, `referrals_store.rs`, `referral_timeouts.rs`, `observations.rs`), `tests/support_only.rs`.
+- This repository: `electronic-health-record-service-with-rust/src/` (`policy.rs`, `proxy.rs`, `relationships.rs`, `outbox.rs`, `referral.rs`, `referrals_store.rs`, `referral_timeouts.rs`, `observations.rs`), `tests/support_only.rs`.

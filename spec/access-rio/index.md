@@ -4,7 +4,7 @@ Public-source research read 2026-11-04. Vendor material is marketing; nothing he
 
 ## What it is
 
-- Access Rio (previously Servelec Rio) is an electronic patient record for community, mental-health and child-health providers, sold by The Access Group ([Access Group, Rio page](https://www.theaccessgroup.com/en-gb/campaigns/hsc/rio)). Variants include Rio Evo for independent mental health ([Access Group](https://www.theaccessgroup.com/en-gb/health-social-care/healthcare-software/rio-evo-for-independent-mental-health/)).
+- Access Rio (previously Servelec Rio) is an electronic health record for community, mental-health and child-health providers, sold by The Access Group ([Access Group, Rio page](https://www.theaccessgroup.com/en-gb/campaigns/hsc/rio)). Variants include Rio Evo for independent mental health ([Access Group](https://www.theaccessgroup.com/en-gb/health-social-care/healthcare-software/rio-evo-for-independent-mental-health/)).
 - Ownership: Servelec (Sheffield) was taken private by Montagu in 2018 for 223.9 million pounds and bought by The Access Group in 2021; the date is given as August or 1 September 2021 ([Wikipedia, Servelec](https://en.wikipedia.org/wiki/Servelec); [Digital Health, 2021](https://www.digitalhealth.net/2021/09/servelec-acquired-the-access-group); [HTN](https://htn.co.uk/2021/09/01/acquisition-of-servelec-announced/)). Access is backed by private equity: Hg and TA Associates, with GIC as a minority investor, at a 9.2 billion pound valuation in 2022 ([Hg](https://hgcapital.com/insights/the-access-group-announces-substantial-investment)). I found no later ownership change; not verified.
 - Servelec also made Oceano (patient administration) and Flow (bed management) (Wikipedia). Whether these are still sold under Access: not confirmed.
 - Scale: the vendor says Rio is "used by almost half of all Mental Health Trusts in England" ([Access Group](https://theaccessgroup.com/en-gb/health-social-care/software/mental-health)); vendor claim, not independently checked. Also in Ireland (St Patrick's, 2017, per Wikipedia).
@@ -76,7 +76,7 @@ These are ideas, not decisions.
 ## Sources
 
 - https://www.theaccessgroup.com/en-gb/campaigns/hsc/rio : vendor Rio page
-- https://theaccessgroup.com/en-gb/health-social-care/software/mental-health : vendor mental health EPR page
+- https://theaccessgroup.com/en-gb/health-social-care/software/mental-health : vendor mental health EHR page
 - https://www.theaccessgroup.com/en-gb/health-social-care/healthcare-software/rio-evo-for-independent-mental-health/ : vendor Rio Evo
 - https://en.wikipedia.org/wiki/Servelec : Servelec history (secondary, may be dated)
 - https://www.digitalhealth.net/2021/09/servelec-acquired-the-access-group : acquisition

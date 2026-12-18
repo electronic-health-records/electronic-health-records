@@ -2,7 +2,7 @@
 
 Public-source research read 2026-11-14 plus this repository's own files. A proposal and a reading, not clinical advice: nothing on this page is built, and no clinician has reviewed it.
 
-Method: web searches (many answers are search snippets, not full documents; "Not verified" says which) and the project's specs: [scope](../02-scope.md) (the portal row of the PAS boundary, and billing out of scope for 1.0), [implementation status](../14-implementation-status.md), the [UI spec](../../electronic-patient-record-ui-with-svelte/spec/index.md) (`/my-record`, the access log, proxy terms, amendment requests), the [service spec](../../electronic-patient-record-service-with-rust/spec/index.md) (results and sign-off, consent, care relationships, proxy scopes, the `patient-access` purpose of use), and tasks CA-5, CA-6, SE-2, SE-6, IO-2, IO-5, IO-8, PA-5, RC-4 and OR-4 in [tasks.md](../../tasks.md). Style follows [virtual ward](../virtual-ward/index.md). Sources are keyed [S1] and so on, listed at the end. A claim marked *(snippet)* rests on a search summary only; *[uncertain]* means sources disagree or the claim could not be checked.
+Method: web searches (many answers are search snippets, not full documents; "Not verified" says which) and the project's specs: [scope](../02-scope.md) (the portal row of the PAS boundary, and billing out of scope for 1.0), [implementation status](../14-implementation-status.md), the [UI spec](../../electronic-health-record-ui-with-svelte/spec/index.md) (`/my-record`, the access log, proxy terms, amendment requests), the [service spec](../../electronic-health-record-service-with-rust/spec/index.md) (results and sign-off, consent, care relationships, proxy scopes, the `patient-access` purpose of use), and tasks CA-5, CA-6, SE-2, SE-6, IO-2, IO-5, IO-8, PA-5, RC-4 and OR-4 in [tasks.md](../../tasks.md). Style follows [virtual ward](../virtual-ward/index.md). Sources are keyed [S1] and so on, listed at the end. A claim marked *(snippet)* rests on a search summary only; *[uncertain]* means sources disagree or the claim could not be checked.
 
 ## What it is
 
@@ -115,9 +115,9 @@ In a year-long study at three US sites (105 primary care physicians, 13,564 pati
 
 ## 4. Bills
 
-### Does billing belong in an EPR?
+### Does billing belong in an EHR?
 
-**No, not in this one.** Billing is out of scope for 1.0 ([scope](../02-scope.md)), and it is country-specific in a way the clinical record is not. Our proposal: billing lives in a **separate billing or revenue system**; the portal at most shows a link to it, or a read-only statement through a billing port. The EPR may supply what a bill is made from (an encounter happened, a procedure was done) but never prices, balances or payments. Epic, by contrast, runs bills, estimates and payment plans inside MyChart [S32][S33], because Epic sells revenue-cycle software as one product.
+**No, not in this one.** Billing is out of scope for 1.0 ([scope](../02-scope.md)), and it is country-specific in a way the clinical record is not. Our proposal: billing lives in a **separate billing or revenue system**; the portal at most shows a link to it, or a read-only statement through a billing port. The EHR may supply what a bill is made from (an encounter happened, a procedure was done) but never prices, balances or payments. Epic, by contrast, runs bills, estimates and payment plans inside MyChart [S32][S33], because Epic sells revenue-cycle software as one product.
 
 ### How rules differ by country
 
@@ -132,12 +132,12 @@ FHIR R4 `Account`, `ChargeItem`, `Invoice` and `PaymentNotice` exist. `Invoice` 
 ### Patient workflow (if a deployment links a billing system)
 
 1. The patient sees "Bills and payments" only when the deployment has configured a billing system.
-2. The link opens that system, which does its own sign-in or receives a short-lived handoff; the EPR does not see card details.
+2. The link opens that system, which does its own sign-in or receives a short-lived handoff; the EHR does not see card details.
 3. Where the billing system offers a read-only statement through the port, the portal shows it with its age.
 
 ### Rules
 
-- R-BILL-1. The EPR stores no price, balance, card or payment data.
+- R-BILL-1. The EHR stores no price, balance, card or payment data.
 - R-BILL-2. Bills are hidden for a deployment with no billing system; the portal never shows "£0" or "$0 owed" when it simply has no data.
 - R-BILL-3. A proxy sees bills only with a `billing` scope; a bill never reveals an adolescent-confidential service to a proxy or to the account holder who is not the patient (US explanation-of-benefits leakage is a known issue; *[uncertain]*, not researched here).
 

@@ -37,9 +37,9 @@ about 16 GB or more (the API image needs it), `skopeo`, `cargo-deny`, `cargo-cyc
 FHIR validator, and a clean clone at the tag. Set these once:
 
 ```sh
-API=electronic-patient-record-service-with-rust
-MATCHER=electronic-patient-record-matcher-with-rust
-UI=electronic-patient-record-ui-with-svelte
+API=electronic-health-record-service-with-rust
+MATCHER=electronic-health-record-matcher-with-rust
+UI=electronic-health-record-ui-with-svelte
 TAG=vX.Y.Z; VERSION=${TAG#v}; SHA=$(git rev-parse "$TAG^{commit}")
 ```
 
@@ -104,14 +104,14 @@ that image and ask it two things:
 
 ```sh
 podman run -d --name staging -p 127.0.0.1:5000:5000 docker.io/library/registry:2
-podman build --format docker --platform linux/amd64,linux/arm64 --manifest "epr-release:$VERSION" \
+podman build --format docker --platform linux/amd64,linux/arm64 --manifest "ehr-release:$VERSION" \
   --build-arg "VERSION=$VERSION" --build-arg "REVISION=$SHA" -f "$API/Containerfile" .
-podman manifest push --all --tls-verify=false --digestfile digest.txt "epr-release:$VERSION" docker://127.0.0.1:5000/epr:candidate
+podman manifest push --all --tls-verify=false --digestfile digest.txt "ehr-release:$VERSION" docker://127.0.0.1:5000/ehr:candidate
 DIGEST=$(cat digest.txt)
-sh scripts/smoke-image.sh "127.0.0.1:5000/epr@$DIGEST" --tls-verify=false
-trivy image --insecure --platform linux/amd64 --format cyclonedx --output sbom/electronic-patient-record-image.cdx.json \
-  "127.0.0.1:5000/epr@$DIGEST"
-python3 scripts/check-image-sbom.py sbom/electronic-patient-record-image.cdx.json
+sh scripts/smoke-image.sh "127.0.0.1:5000/ehr@$DIGEST" --tls-verify=false
+trivy image --insecure --platform linux/amd64 --format cyclonedx --output sbom/electronic-health-record-image.cdx.json \
+  "127.0.0.1:5000/ehr@$DIGEST"
+python3 scripts/check-image-sbom.py sbom/electronic-health-record-image.cdx.json
 ```
 
 Install `trivy` at the version and checksum `release.yml` pins.
@@ -124,9 +124,9 @@ The workflow publishes to `ghcr.io`. If GitHub's registry is down too, there is 
 registry has been chosen. Say in the advisory where the image is and give its digest; a deployer pins the digest.
 
 ```sh
-IMAGE=ghcr.io/electronic-patient-record/electronic-patient-record
+IMAGE=ghcr.io/electronic-health-records/electronic-health-records
 podman login ghcr.io          # and: skopeo login ghcr.io
-sh scripts/release-publish.sh digest 127.0.0.1:5000/epr "$DIGEST" "$IMAGE"    # no tag yet: nobody follows it
+sh scripts/release-publish.sh digest 127.0.0.1:5000/ehr "$DIGEST" "$IMAGE"    # no tag yet: nobody follows it
 sh scripts/release-publish.sh promote "$IMAGE" "$DIGEST" "$VERSION" "$SHA"    # the tags, worked out now
 podman rm -f staging
 ```

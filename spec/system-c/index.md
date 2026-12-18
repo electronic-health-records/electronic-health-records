@@ -38,7 +38,7 @@ Public-source research read 2026-11-04. Vendor material is marketing; nothing he
 ## What independent sources report
 
 - Royal Wolverhampton went live with CareFlow in September 2025; System C says on time and within budget, while the trust said processes were slower as staff familiarised themselves ([Digital Health, October 2025](https://www.digitalhealth.net/2025/10/royal-wolverhampton-goes-live-with-system-cs-careflow-epr); [HTN, December 2025](https://htn.co.uk/2025/12/11/royal-wolverhampton-shares-post-epr-go-live-update-and-phase-two-plans-for-2026/)). I read these through search summaries only.
-- Robert Jones and Agnes Hunt (a System C EPR, reported as the Apollo product, not CareFlow) reported ongoing issues finding clinical documents a year after its May 2025 go-live; System C said it is working with the trust ([Digital Health, March 2026](https://www.digitalhealth.net/2026/03/robert-jones-and-agnes-hunt-experiences-issues-after-epr-go-live/)).
+- Robert Jones and Agnes Hunt (a System C EHR, reported as the Apollo product, not CareFlow) reported ongoing issues finding clinical documents a year after its May 2025 go-live; System C said it is working with the trust ([Digital Health, March 2026](https://www.digitalhealth.net/2026/03/robert-jones-and-agnes-hunt-experiences-issues-after-epr-go-live/)).
 - Barking, Havering and Redbridge, on Medway, said it went live before the system was ready and paused further go-lives (older coverage, undated in my results; attribute to Medway, not CareFlow).
 - HSJ commentary ([HSJ](https://www.hsj.co.uk/technology-and-innovation/why-you-cant-build-an-epr-on-sand/7037382.article), paywalled) says some organisations struggle for years after go-live; I did not read it fully.
 - Regulator findings, peer-reviewed safety evaluation of CareFlow: none found.
@@ -47,7 +47,7 @@ Public-source research read 2026-11-04. Vendor material is marketing; nothing he
 
 | Area | This product | This project today | What we could learn or should avoid |
 | --- | --- | --- | --- |
-| Scope | Full acute EPR, pharmacy, maternity, social care | Allergies, observations, amendments, referrals | Breadth is years of work; we should stay narrow and correct |
+| Scope | Full acute EHR, pharmacy, maternity, social care | Allergies, observations, amendments, referrals | Breadth is years of work; we should stay narrow and correct |
 | Medicines | EPMA, chemotherapy | Not built | Medicines safety needs its own hazard analysis |
 | Orders and results | Order comms and results | Not built | Closed-loop pattern may transfer |
 | Care records across organisations | Graphnet shared care records | Consent and care-relationship access, break-glass | Our access model suits shared records |

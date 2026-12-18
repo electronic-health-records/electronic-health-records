@@ -1,4 +1,4 @@
-كيف تقترحون فكرة لـ Electronic Patient Record
+كيف تقترحون فكرة لـ Electronic Health Record
 
 هذه الفئة لاقتراح تغيير أو ميزة قبل أن يكتب أحد أي شيفرة. تبدأ الفكرة الجيدة بالمشكلة التي تحلها، لأن المشكلة يمكن الحكم عليها حتى لو لم يكن الحل الأول هو الصحيح.
 
@@ -30,8 +30,8 @@
 
 ## ما يحدث بعد ذلك
 
-تتحول الفكرة التي يُؤخذ بها إلى بند في [tasks.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/tasks.md) وتغيير في [المواصفات](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/index.md) قبل كتابة أي شيفرة، كما يشرح [دليل المساهمة](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/CONTRIBUTING.md). الاقتراح ليس وعدًا بأنه سيُبنى، ومع وجود مشرف واحد قد يستغرق الرد أيامًا.
+تتحول الفكرة التي يُؤخذ بها إلى بند في [tasks.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/tasks.md) وتغيير في [المواصفات](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/index.md) قبل كتابة أي شيفرة، كما يشرح [دليل المساهمة](https://github.com/electronic-health-records/electronic-health-records/blob/main/CONTRIBUTING.md). الاقتراح ليس وعدًا بأنه سيُبنى، ومع وجود مشرف واحد قد يستغرق الرد أيامًا.
 
-مكان الأخطاء هو [Issues](https://github.com/electronic-patient-record/electronic-patient-record/issues)، ومكان مشكلات الأمان بلاغ سري، كما يشرح [SECURITY.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/SECURITY.md).
+مكان الأخطاء هو [Issues](https://github.com/electronic-health-records/electronic-health-records/issues)، ومكان مشكلات الأمان بلاغ سري، كما يشرح [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md).
 
 **للبدء:** إن كانت لديكم فكرة الآن فانشروها بالعناوين أعلاه. وإن لم تكونوا متأكدين من أن المشكلة حقيقية فاسألوا أولًا في General.

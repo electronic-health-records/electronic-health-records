@@ -11,7 +11,7 @@ version (for example `PRIMARY KEY (allergy_id, version)`), and a page reads a `*
 latest version of each record. Nothing is updated in place, so there is no "current" column to index.
 
 **Write a current view as an anti-join, not `DISTINCT ON`.** Migration
-[`20261021000011_current_views_seek.sql`](../../electronic-patient-record-service-with-rust/migrations/20261021000011_current_views_seek.sql) rewrote the first views
+[`20261021000011_current_views_seek.sql`](../../electronic-health-record-service-with-rust/migrations/20261021000011_current_views_seek.sql) rewrote the first views
 because a page asks for one patient's records, and under `DISTINCT ON (record_id)` Postgres cannot push the
 `patient_id` filter below the `DISTINCT ON`: it built the current version of every record first. As
 
@@ -31,8 +31,8 @@ A record's body is `jsonb`. Patient search does not index expressions over it; i
 made from the body and indexes those:
 
 - `id_keys` (identifiers as `system|value`) and `family_name_keys` are `text[]` columns with **GIN** indexes,
-  queried with `@>` and `&&` ([`20261125000045_identifier_keys.sql`](../../electronic-patient-record-service-with-rust/migrations/20261125000045_identifier_keys.sql),
-  [`20261125000046_name_keys.sql`](../../electronic-patient-record-service-with-rust/migrations/20261125000046_name_keys.sql)).
+  queried with `@>` and `&&` ([`20261125000045_identifier_keys.sql`](../../electronic-health-record-service-with-rust/migrations/20261125000045_identifier_keys.sql),
+  [`20261125000046_name_keys.sql`](../../electronic-health-record-service-with-rust/migrations/20261125000046_name_keys.sql)).
 - Why stored: as index expressions the keys were computed again for each row while ranking; for one name among 50,000
   people that was 54 ms, and stored it is 6 ms (measured when the migration was written, recorded in its header).
 - The cost: adding a stored column rewrites the table once and holds a lock while it does (about 3 seconds for 50,000
@@ -42,14 +42,14 @@ made from the body and indexes those:
 
 ## Proving an index is used
 
-A test, not a reading by eye. [`tests/current_views.rs`](../../electronic-patient-record-service-with-rust/tests/current_views.rs)
+A test, not a reading by eye. [`tests/current_views.rs`](../../electronic-health-record-service-with-rust/tests/current_views.rs)
 runs `EXPLAIN` on the query inside a transaction with `SET LOCAL enable_seqscan = off` (test tables are so small
 that a scan would win anyway) and asserts what the plan must hold: an `Index Cond` on the column, or the index's name,
 and no `Unique` node (which would mean the view still builds every record). Add your view or query to its lists.
 These tests need Postgres:
 
 ```sh
-DB_URL=postgres://loco:loco@127.0.0.1:5543/electronic_patient_record_test \
+DB_URL=postgres://loco:loco@127.0.0.1:5543/electronic_health_record_test \
   cargo test --test main current_views:: -- --ignored --test-threads=1
 ```
 

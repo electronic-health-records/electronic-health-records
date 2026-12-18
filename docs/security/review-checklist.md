@@ -16,7 +16,7 @@ it is not a penetration test or an audit (none has been done: [policy section 11
 
 ## A new or changed route
 
-- [ ] It has a policy entry and an authentication decision: `electronic-patient-record-service-with-rust/tests/route_census.rs` fails otherwise.
+- [ ] It has a policy entry and an authentication decision: `electronic-health-record-service-with-rust/tests/route_census.rs` fails otherwise.
 - [ ] It is in the OpenAPI document with the roles that may call it (`openapi_census.rs`,
       `openapi_responses_roles.rs`), on the unversioned `/api` path.
 - [ ] A read about a patient asks for a purpose of use and is decided with the care relationship and consent

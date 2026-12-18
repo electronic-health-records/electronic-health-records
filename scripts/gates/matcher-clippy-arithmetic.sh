@@ -5,7 +5,7 @@
 # `[workspace.lints]`, which `--all-targets` would apply to tests too (the matcher allows floats: `float_arithmetic` is off, sums are folds checked finite, RCA-FLT-2). Run by .github/workflows/ci.yml and
 # scripts/ci-local.sh.
 set -eu
-cd "$(dirname "$0")/../../electronic-patient-record-matcher-with-rust"
+cd "$(dirname "$0")/../../electronic-health-record-matcher-with-rust"
 cargo clippy --lib --all-features -- \
   -D clippy::arithmetic_side_effects -D clippy::integer_division -D clippy::modulo_arithmetic \
   -D clippy::default_numeric_fallback \

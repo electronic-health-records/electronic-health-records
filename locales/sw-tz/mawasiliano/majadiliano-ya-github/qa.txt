@@ -1,8 +1,8 @@
 Jinsi ya kuuliza swali linalopata jibu zuri
 
-Kategoria hii ni ya maswali yenye majibu: jinsi ya kuendesha, kujaribu, kusanidi au kuelewa Electronic Patient Record. Jibu linapotatua swali lako, tafadhali liweke alama kuwa jibu, ili mtu anayefuata mwenye swali hilohilo alipate haraka.
+Kategoria hii ni ya maswali yenye majibu: jinsi ya kuendesha, kujaribu, kusanidi au kuelewa Electronic Health Record. Jibu linapotatua swali lako, tafadhali liweke alama kuwa jibu, ili mtu anayefuata mwenye swali hilohilo alipate haraka.
 
-Kabla ya kuuliza, angalia [README](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/README.md), [AGENTS.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/AGENTS.md) (inayoorodhesha mitego rahisi kupuuzwa, kama milango, Podman na kuyumba kwa saa) na [hali ya utekelezaji](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/14-implementation-status.md), inayosema kilichojengwa na kisichojengwa.
+Kabla ya kuuliza, angalia [README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md), [AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md) (inayoorodhesha mitego rahisi kupuuzwa, kama milango, Podman na kuyumba kwa saa) na [hali ya utekelezaji](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md), inayosema kilichojengwa na kisichojengwa.
 
 ## Orodha ya ukaguzi kwa swali lako
 
@@ -28,6 +28,6 @@ the exact error message goes here
 
 ## Wapi pengine pa kwenda
 
-- Ukipata hitilafu, fungua [suala](https://github.com/electronic-patient-record/electronic-patient-record/issues).
+- Ukipata hitilafu, fungua [suala](https://github.com/electronic-health-records/electronic-health-records/issues).
 - Ukitaka kipengele, weka katika Ideas.
-- Ikiwa ni tatizo la usalama, liripoti kwa faragha, kama [SECURITY.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/SECURITY.md) inavyoeleza.
+- Ikiwa ni tatizo la usalama, liripoti kwa faragha, kama [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md) inavyoeleza.

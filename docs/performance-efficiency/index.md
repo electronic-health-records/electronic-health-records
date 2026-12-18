@@ -8,11 +8,11 @@ ISO/IEC 25010:2023 defines performance efficiency as the degree to which a produ
 
 Two outside framings help set targets. Jakob Nielsen's three limits: about 0.1 s feels instant, about 1 s keeps the user's train of thought, about 10 s is the limit of attention [3]. Google's SRE book names latency, traffic, errors and saturation as the four golden signals, says to separate the latency of successful and failed requests ("a slow error is even worse than a fast error"), and warns that means hide the tail, so latency should be recorded as a distribution [4]. Bass, Clements and Kazman express performance as scenarios with a response measure such as latency or throughput under a stated load [5].
 
-## Why it matters for an EPR
+## Why it matters for an EHR
 
 Speed is a patient-safety and workload matter, not a nicety. A KLAS Arch Collaborative report (as summarised by trade press; I saw search snippets only) found that 55 percent of clinicians said response time met expectations, against 75 percent who called their EHR reliable, and that slowness shaped perceived reliability [6]. The same snippets note that slow screens can come from hardware and Wi-Fi, so a service budget is only part of the experience. A vendor-sponsored survey of 99 respondents reported log-in times over 10 s for 60 percent [7]; its size and sponsor make it weak evidence.
 
-Capacity failures are visible at national scale: in October 2022 an Oracle Cerner outage sent UK hospitals to downtime procedures [8], and a 2024 global software update fault disrupted hospitals using several EHRs [9]. These are availability events, covered in [reliability](../reliability/index.md); they are listed because overload and dependency behaviour are the capacity side of this attribute. Nottingham's critical incident after EPR go-live (snippet only) shows that load at go-live is a real planning case [10].
+Capacity failures are visible at national scale: in October 2022 an Oracle Cerner outage sent UK hospitals to downtime procedures [8], and a 2024 global software update fault disrupted hospitals using several EHRs [9]. These are availability events, covered in [reliability](../reliability/index.md); they are listed because overload and dependency behaviour are the capacity side of this attribute. Nottingham's critical incident after EHR go-live (snippet only) shows that load at go-live is a real planning case [10].
 
 ## What the project says today
 

@@ -1,8 +1,8 @@
-# Measuring before-and-after productivity when phasing in this EPR
+# Measuring before-and-after productivity when phasing in this EHR
 
 Public-source research read 2026-11-04 plus this repository's own files. A proposal: nothing here is built, and no clinician or trainer has reviewed it.
 
-The question: how would a site that adopts this EPR know whether it made clinicians' work better or worse, and when is it safe to move the next ward, team or setting on? The answer has three parts: a baseline taken before go-live, a small set of measures that are chosen in advance and that include safety, and a roll-out designed so that the phasing itself is a comparison. "Productivity" is used carefully below: measures of time and effort are not measures of the quality of care, and [NFR-12](../07-non-functional-requirements.md) (support only) applies to anything computed from them.
+The question: how would a site that adopts this EHR know whether it made clinicians' work better or worse, and when is it safe to move the next ward, team or setting on? The answer has three parts: a baseline taken before go-live, a small set of measures that are chosen in advance and that include safety, and a roll-out designed so that the phasing itself is a comparison. "Productivity" is used carefully below: measures of time and effort are not measures of the quality of care, and [NFR-12](../07-non-functional-requirements.md) (support only) applies to anything computed from them.
 
 ## What to measure
 
@@ -40,7 +40,7 @@ Public evidence is thin and mixed.
 - A US Veterans Affairs Inspector General report says facility leaders planned for a 30 percent productivity fall at a pilot site.
 - Practitioner advice ranges from weeks to many months; that is opinion, not data.
 
-Plan for a dip of months, measure its depth and length for this EPR, and do not set a target that assumes none.
+Plan for a dip of months, measure its depth and length for this EHR, and do not set a target that assumes none.
 
 ## Pitfalls
 

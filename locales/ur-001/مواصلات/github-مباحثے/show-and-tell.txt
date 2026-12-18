@@ -1,6 +1,6 @@
 اپنی بنائی ہوئی چیز شیئر کریں: یہاں میچر ایک ایسا ریکارڈ سمجھا رہا ہے جسے وہ نہ جوڑتا
 
-یہ زمرہ ان چیزوں کے لیے ہے جو آپ نے Electronic Patient Record کے ساتھ یا اس کے گرد بنائیں: انضمام، اسکرپٹس، ڈیمو، رہنما اور تجربات۔ شکل دکھانے کے لیے، یہ ایک چھوٹی سی چیز ہے جو منصوبہ پہلے سے کرتا ہے۔
+یہ زمرہ ان چیزوں کے لیے ہے جو آپ نے Electronic Health Record کے ساتھ یا اس کے گرد بنائیں: انضمام، اسکرپٹس، ڈیمو، رہنما اور تجربات۔ شکل دکھانے کے لیے، یہ ایک چھوٹی سی چیز ہے جو منصوبہ پہلے سے کرتا ہے۔
 
 ## یہ کیا ہے
 
@@ -15,8 +15,8 @@
 دو فرضی ریکارڈ: ایک ہی خاندانی نام اور تاریخِ پیدائش، لیکن دوسرے میں پہلا نام نہیں۔
 
 ```sh
-git clone https://github.com/electronic-patient-record/electronic-patient-record.git
-cd electronic-patient-record/electronic-patient-record-matcher-with-rust
+git clone https://github.com/electronic-health-records/electronic-health-records.git
+cd electronic-health-records/electronic-health-record-matcher-with-rust
 echo '{"names":[{"family":"Rivera","given":["Alex"]}],"birth_date":"1980-04-12","sex":"female"}' > a.json
 echo '{"names":[{"family":"Rivera","given":[]}],"birth_date":"1980-04-12"}' > b.json
 cargo run -- a.json b.json

@@ -18,10 +18,10 @@ missing birth date as 0 similarity lowers a true match; one that scores it as 1 
 
 **Where.** The matcher's `FieldScore.similarity` is `Option<f64>`, "`None` (never zero) when either record lacks the
 field", and the overall score is renormalized over the fields both records carry
-([`engine.rs`](../../electronic-patient-record-matcher-with-rust/src/engine.rs)). `AdministrativeSex::Unknown` is "never
-read as a specific sex" ([`patient.rs`](../../electronic-patient-record-matcher-with-rust/src/patient.rs)). A partial date
+([`engine.rs`](../../electronic-health-record-matcher-with-rust/src/engine.rs)). `AdministrativeSex::Unknown` is "never
+read as a specific sex" ([`patient.rs`](../../electronic-health-record-matcher-with-rust/src/patient.rs)). A partial date
 keeps `month` and `day` as `Option` rather than filling in January the 1st (`PartialDate` in
-[`normalize.rs`](../../electronic-patient-record-matcher-with-rust/src/normalize.rs)). Over FHIR, an empty list carries
+[`normalize.rs`](../../electronic-health-record-matcher-with-rust/src/normalize.rs)). Over FHIR, an empty list carries
 a warning entry ([tutorial 8](../tutorials/08-the-record-as-fhir/index.md), step 4).
 
 **Held by.** The matcher's tests (`tests/main`) and the FHIR controller's tests; the rule is in `AGENTS.md`.
@@ -34,7 +34,7 @@ a warning entry ([tutorial 8](../tutorials/08-the-record-as-fhir/index.md), step
 records sharing "0000000000" are not the same person.
 
 **Where.** `is_valid_national_number` refuses a placeholder before it checks the digit
-([`national_number.rs`](../../electronic-patient-record-matcher-with-rust/src/national_number.rs)).
+([`national_number.rs`](../../electronic-health-record-matcher-with-rust/src/national_number.rs)).
 
 **Try it.** Remove `|| is_placeholder_national_number(value)` from that function and run `cargo test` in the
 matcher. Three tests fail, among them `repeated_digit_national_numbers_are_not_valid` and
@@ -49,7 +49,7 @@ non-test code.
 silently. A clinical system should refuse with a reason, not stop.
 
 **Where.** `[workspace.lints.clippy]` in the service's
-[`Cargo.toml`](../../electronic-patient-record-service-with-rust/Cargo.toml) denies `unwrap_used`, `expect_used`,
+[`Cargo.toml`](../../electronic-health-record-service-with-rust/Cargo.toml) denies `unwrap_used`, `expect_used`,
 `panic`, `indexing_slicing`, `unreachable`, `todo` and `unimplemented`. The code uses `let … else`, `?` and
 `.get()` instead. `#![forbid(unsafe_code)]` is at the top of the service's `src/lib.rs`.
 
@@ -64,7 +64,7 @@ silently. A clinical system should refuse with a reason, not stop.
 error.
 
 **Where.** The modulus-11 sum in `is_valid_national_number` is a `try_fold` of `checked_mul` and `checked_add`,
-then `checked_rem` and `checked_sub` ([`national_number.rs`](../../electronic-patient-record-matcher-with-rust/src/national_number.rs)).
+then `checked_rem` and `checked_sub` ([`national_number.rs`](../../electronic-health-record-matcher-with-rust/src/national_number.rs)).
 
 **Held by.** `scripts/gates/service-clippy-arithmetic.sh` and `scripts/gates/matcher-clippy-arithmetic.sh`, which deny
 `arithmetic_side_effects`, the `cast_*` family, `as_conversions`, `float_cmp`, `string_slice` and others. Run them,
@@ -79,8 +79,8 @@ than it is can undo a correction ([H-058](../../governance/clinical-safety/hazar
 
 **Where.** The service uses `jiff` with the time-zone database bundled (`tzdb-bundle-always` in `Cargo.toml`), so
 every machine computes the same answer. The HL7 reader's `message_time` honors an offset, reads none as UTC, and
-refuses an offset out of range ([`hl7_adt.rs`](../../electronic-patient-record-service-with-rust/src/interop/hl7_adt.rs));
-formatting is in the domain crate's [`clock.rs`](../../electronic-patient-record-service-with-rust/electronic-patient-record-domain/src/clock.rs).
+refuses an offset out of range ([`hl7_adt.rs`](../../electronic-health-record-service-with-rust/src/interop/hl7_adt.rs));
+formatting is in the domain crate's [`clock.rs`](../../electronic-health-record-service-with-rust/electronic-health-record-domain/src/clock.rs).
 
 ## 6. Refuse what you do not understand
 
@@ -91,8 +91,8 @@ parameter the server does not read is refused, never ignored.
 typo that is ignored leaves the default in force while the operator believes otherwise.
 
 **Where.** `#[serde(deny_unknown_fields)]` on settings and pack files (for example
-[`packs.rs`](../../electronic-patient-record-service-with-rust/electronic-patient-record-domain/src/packs.rs)); `refuse_unknown`
-and `patient_from` in the FHIR controller ([`fhir.rs`](../../electronic-patient-record-service-with-rust/src/controllers/fhir.rs)).
+[`packs.rs`](../../electronic-health-record-service-with-rust/electronic-health-record-domain/src/packs.rs)); `refuse_unknown`
+and `patient_from` in the FHIR controller ([`fhir.rs`](../../electronic-health-record-service-with-rust/src/controllers/fhir.rs)).
 `serde_json` is built with `arbitrary_precision` and `float_roundtrip`, so a number in a FHIR resource is not
 silently rounded on the way through.
 
@@ -106,7 +106,7 @@ field's value.
 
 **Where.** `withhold_values` takes every quoted value out of the HL7 library's findings before they go anywhere;
 `NOT_HL7` is a fixed text because the parser's own error quotes the input
-([`hl7_adt.rs`](../../electronic-patient-record-service-with-rust/src/interop/hl7_adt.rs)). A test sends a distinctive
+([`hl7_adt.rs`](../../electronic-health-record-service-with-rust/src/interop/hl7_adt.rs)). A test sends a distinctive
 marker through every field and checks it reaches no log, audit row or metric
 (`no_message_value_reaches_an_audit_row_the_queue_a_version_reason_a_metric_or_a_log_line` in `tests/mllp_feed.rs`).
 
@@ -117,7 +117,7 @@ marker through every field and checks it reaches no log, audit row or metric
 **Why.** A record that can be silently changed cannot be trusted in a complaint, an inquest or a court.
 
 **Where.** Database triggers raise an exception on `UPDATE` or `DELETE` of `audit_events` (the first migration in
-[`migrations/`](../../electronic-patient-record-service-with-rust/migrations)), so even a bug or a person with a SQL
+[`migrations/`](../../electronic-health-record-service-with-rust/migrations)), so even a bug or a person with a SQL
 prompt cannot. Rust code has no delete path to begin with; the trigger is the second line.
 
 **Held by.** `tests/audit_immutable.rs` (needs Postgres).

@@ -6,26 +6,26 @@
 # It builds the service in release, makes a scratch database (scripts/scratch-db.sh: DB_URL names a server to
 # use, else a throwaway Postgres 19 is started), migrates it, starts the service with login off (`container-dev`)
 # on a free port, runs scripts/load/run.mjs against it, then stops the service and drops the database.
-# EPR_LOAD_SKIP_BUILD=1 uses the release binary already built; EPR_LOAD_POOL sets DB_MAX_CONNECTIONS (default 20);
-# EPR_LOAD_LOG_LEVEL the service's log level (default warn, so logging is not what is measured).
+# EHR_LOAD_SKIP_BUILD=1 uses the release binary already built; EHR_LOAD_POOL sets DB_MAX_CONNECTIONS (default 20);
+# EHR_LOAD_LOG_LEVEL the service's log level (default warn, so logging is not what is measured).
 #
 # While the harness runs, what the database's busy sessions are waiting on is sampled from pg_stat_activity five
 # times a second and counted at the end (target/load/waits.txt): a `Lock advisory` row is a request waiting for the
-# audit chain's lock (CQ-18). EPR_LOAD_SAMPLE_WAITS=0 turns it off.
+# audit chain's lock (CQ-18). EHR_LOAD_SAMPLE_WAITS=0 turns it off.
 #
 # Exit status: run.mjs's (0 passed, 1 a budget broken, 2 usage), or 3 when the service or database could not be
 # brought up.
 set -eu
 root="$(cd "$(dirname "$0")/../.." && pwd)"
-service="$root/electronic-patient-record-service-with-rust"
+service="$root/electronic-health-record-service-with-rust"
 logs="$root/target/load"
 mkdir -p "$logs"
 . "$root/scripts/scratch-db.sh"
 
-binary="$service/target/release/electronic-patient-record"
-if [ "${EPR_LOAD_SKIP_BUILD:-}" != 1 ]; then
+binary="$service/target/release/electronic-health-record"
+if [ "${EHR_LOAD_SKIP_BUILD:-}" != 1 ]; then
   echo "load: building the service (release)" >&2
-  (cd "$service" && cargo build --locked --release --quiet --bin electronic-patient-record)
+  (cd "$service" && cargo build --locked --release --quiet --bin electronic-health-record)
 fi
 if [ ! -x "$binary" ]; then
   echo "load: no release binary at $binary" >&2
@@ -52,16 +52,16 @@ if ! { scratch_server && create_scratch; }; then
 fi
 port="$(free_port)"
 # The HL7 listener on a free loopback port, for the hl7-* scenarios (passed to run.mjs as --mllp); 64 connections so
-# the listener's own limit is not what a 32-worker step measures. EPR_LOAD_MLLP=0 leaves it off.
+# the listener's own limit is not what a 32-worker step measures. EHR_LOAD_MLLP=0 leaves it off.
 mllp_args=""
-if [ "${EPR_LOAD_MLLP:-1}" = 1 ]; then
+if [ "${EHR_LOAD_MLLP:-1}" = 1 ]; then
   mllp_port="$(free_port)"
   while [ "$mllp_port" = "$port" ]; do mllp_port="$(free_port)"; done
-  export EPR_MLLP_BIND="127.0.0.1:$mllp_port" EPR_MLLP_AGENT=mllp:load EPR_MLLP_MAX_CONNECTIONS=64
+  export EHR_MLLP_BIND="127.0.0.1:$mllp_port" EHR_MLLP_AGENT=mllp:load EHR_MLLP_MAX_CONNECTIONS=64
   mllp_args="--mllp 127.0.0.1:$mllp_port"
 fi
 export APP_ENV=container-dev PORT="$port" BINDING=127.0.0.1 DB_ALLOW_INSECURE=true \
-  DB_MAX_CONNECTIONS="${EPR_LOAD_POOL:-20}" DB_MIN_CONNECTIONS=2 LOG_LEVEL="${EPR_LOAD_LOG_LEVEL:-warn}"
+  DB_MAX_CONNECTIONS="${EHR_LOAD_POOL:-20}" DB_MIN_CONNECTIONS=2 LOG_LEVEL="${EHR_LOAD_LOG_LEVEL:-warn}"
 "$binary" db migrate >"$logs/migrate.log" 2>&1 || {
   echo "load: the migration failed: see $logs/migrate.log" >&2
   exit 3
@@ -80,7 +80,7 @@ until curl -fsS "$base/_health/live" >/dev/null 2>&1; do
 done
 
 # What the busy sessions wait on, by kind; "CPU" is a session running, not waiting.
-if [ "${EPR_LOAD_SAMPLE_WAITS:-1}" = 1 ]; then
+if [ "${EHR_LOAD_SAMPLE_WAITS:-1}" = 1 ]; then
   : >"$logs/waits.tsv"
   (
     while :; do

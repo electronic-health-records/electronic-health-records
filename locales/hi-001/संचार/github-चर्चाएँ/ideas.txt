@@ -1,4 +1,4 @@
-Electronic Patient Record के लिए कोई विचार कैसे सुझाएँ
+Electronic Health Record के लिए कोई विचार कैसे सुझाएँ
 
 यह श्रेणी किसी के कोड लिखने से पहले बदलाव या सुविधा का सुझाव देने के लिए है। अच्छा विचार उस समस्या से शुरू होता है जिसे वह हल करता है, क्योंकि पहला हल सही न होने पर भी समस्या को परखा जा सकता है।
 
@@ -30,8 +30,8 @@ Ideas में नई चर्चा शुरू करें, हर चर�
 
 ## इसके बाद क्या होता है
 
-अपनाया गया विचार [योगदान मार्गदर्शिका](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/CONTRIBUTING.md) के अनुसार कोड लिखे जाने से पहले [tasks.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/tasks.md) में एक प्रविष्टि और [विनिर्देश](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/index.md) में एक बदलाव बन जाता है। सुझाव इस बात का वादा नहीं है कि वह बनेगा, और एक अनुरक्षक के साथ उत्तर में कुछ दिन लग सकते हैं।
+अपनाया गया विचार [योगदान मार्गदर्शिका](https://github.com/electronic-health-records/electronic-health-records/blob/main/CONTRIBUTING.md) के अनुसार कोड लिखे जाने से पहले [tasks.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/tasks.md) में एक प्रविष्टि और [विनिर्देश](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/index.md) में एक बदलाव बन जाता है। सुझाव इस बात का वादा नहीं है कि वह बनेगा, और एक अनुरक्षक के साथ उत्तर में कुछ दिन लग सकते हैं।
 
-बग [Issues](https://github.com/electronic-patient-record/electronic-patient-record/issues) में जाते हैं, और सुरक्षा समस्याएँ निजी रिपोर्ट में, जैसा [SECURITY.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/SECURITY.md) बताता है।
+बग [Issues](https://github.com/electronic-health-records/electronic-health-records/issues) में जाते हैं, और सुरक्षा समस्याएँ निजी रिपोर्ट में, जैसा [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md) बताता है।
 
 **शुरू करने के लिए:** यदि आपके पास अभी कोई विचार है तो उसे ऊपर के शीर्षकों के साथ पोस्ट करें। यदि यकीन न हो कि समस्या वास्तविक है, तो पहले General में पूछें।

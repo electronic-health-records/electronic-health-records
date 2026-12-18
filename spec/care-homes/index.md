@@ -1,4 +1,4 @@
-# Care homes: integration with this EPR
+# Care homes: integration with this EHR
 
 Public-source research read 2026-11-04 plus this repository's own files. A proposal and a reading, not clinical or legal advice: nothing here is built, and no care home, clinician or lawyer has reviewed it.
 
@@ -10,7 +10,7 @@ Method: web searches and the project's own specs ([care settings](../care-settin
 2. **The people closest to the resident are mostly not on the health service record system.** Care home staff are employed by a provider that is regulated but is not a health service body. Most of what they know (appetite, mood, a change from usual) is written in their own record or on paper.
 3. **Transfer is where medicines go wrong.** A systematic review of studies of medication errors in nursing homes reports transfer-related errors in 13 to 31 percent of residents in the studies it covers, mostly omissions from inaccurate medication histories and transcription (Pharmaceutical Journal summary, snippet; the review was not opened). It found no intervention that clearly improved the information passed between homes and hospitals.
 4. **Both national programmes and regulators push towards a shared record.** See the next sections.
-5. **An open-source EPR meets incumbents.** Care home software is its own market (see below), so integration, not replacement, is the realistic first step.
+5. **An open-source EHR meets incumbents.** Care home software is its own market (see below), so integration, not replacement, is the realistic first step.
 
 ## What a care home is, and who works there
 
@@ -109,7 +109,7 @@ Proposals only.
 ## Open questions
 
 1. Who is the legal owner of the record for a resident: the home, the GP, the ICB? (Data-protection roles for a home and the health service body differ by arrangement; a lawyer is needed.)
-2. Will care homes want an open-source EPR, or only a feed into their existing supplier? Ask homes and an assured supplier.
+2. Will care homes want an open-source EHR, or only a feed into their existing supplier? Ask homes and an assured supplier.
 3. Which of the seven EHCH elements does a record need to support? (The framework PDF was not read.)
 4. What is the current status of the Liberty Protection Safeguards, and what must a record hold for a DoLS authorisation?
 5. What does a care assistant need to see during a night shift, and what must be hidden?

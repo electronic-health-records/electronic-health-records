@@ -6,7 +6,7 @@
 # It checks the working tree, not the pushed commits: with uncommitted changes in a checked project it says so,
 # because then a pass is about files the push does not carry.
 #
-# EPR_PRE_PUSH_DRY_RUN=1 prints the projects it would check and exits (scripts/test_pre_push.sh uses it).
+# EHR_PRE_PUSH_DRY_RUN=1 prints the projects it would check and exits (scripts/test_pre_push.sh uses it).
 set -eu
 root="$(git rev-parse --show-toplevel)"
 cd "$root"
@@ -37,16 +37,16 @@ projects=""
 if [ "$everything" = yes ]; then
   projects="matcher service ui swift kotlin docs"
 elif [ -n "$(printf '%s' "$changed" | tr -d '[:space:]')" ]; then
-  has '^electronic-patient-record-matcher-with-rust/|^rust-toolchain\.toml$' && projects="$projects matcher"
-  has '^electronic-patient-record-service-with-rust/|^rust-toolchain\.toml$' && projects="$projects service"
-  has '^electronic-patient-record-ui-with-svelte/' && projects="$projects ui"
-  has '^electronic-patient-record-mobile-app-with-swift/|^scripts/fetch-lily\.sh$|^scripts/gates/mobile-swift-' && projects="$projects swift"
-  has '^electronic-patient-record-mobile-app-with-kotlin/|^scripts/fetch-lily\.sh$|^scripts/gates/mobile-kotlin-' && projects="$projects kotlin"
+  has '^electronic-health-record-matcher-with-rust/|^rust-toolchain\.toml$' && projects="$projects matcher"
+  has '^electronic-health-record-service-with-rust/|^rust-toolchain\.toml$' && projects="$projects service"
+  has '^electronic-health-record-ui-with-svelte/' && projects="$projects ui"
+  has '^electronic-health-record-mobile-app-with-swift/|^scripts/fetch-lily\.sh$|^scripts/gates/mobile-swift-' && projects="$projects swift"
+  has '^electronic-health-record-mobile-app-with-kotlin/|^scripts/fetch-lily\.sh$|^scripts/gates/mobile-kotlin-' && projects="$projects kotlin"
   projects="${projects# } docs"
   projects="${projects# }"
 fi
 
-if [ "${EPR_PRE_PUSH_DRY_RUN:-}" = "1" ]; then
+if [ "${EHR_PRE_PUSH_DRY_RUN:-}" = "1" ]; then
   printf '%s\n' "$projects"
   exit 0
 fi
@@ -55,11 +55,11 @@ fi
 dirty=""
 for project in $projects; do
   case "$project" in
-    matcher) dir=electronic-patient-record-matcher-with-rust ;;
-    service) dir=electronic-patient-record-service-with-rust ;;
-    ui) dir=electronic-patient-record-ui-with-svelte ;;
-    swift) dir=electronic-patient-record-mobile-app-with-swift ;;
-    kotlin) dir=electronic-patient-record-mobile-app-with-kotlin ;;
+    matcher) dir=electronic-health-record-matcher-with-rust ;;
+    service) dir=electronic-health-record-service-with-rust ;;
+    ui) dir=electronic-health-record-ui-with-svelte ;;
+    swift) dir=electronic-health-record-mobile-app-with-swift ;;
+    kotlin) dir=electronic-health-record-mobile-app-with-kotlin ;;
     *) dir=. ;;
   esac
   [ -n "$(git status --porcelain --untracked-files=no -- "$dir")" ] && dirty="$dirty $project"
@@ -67,7 +67,7 @@ done
 [ -z "$dirty" ] || echo "pre-push: uncommitted changes in:$dirty. The gates check the working tree, not the push." >&2
 
 echo "pre-push: sh scripts/ci-local.sh --fast for: $projects"
-if ! EPR_CI_ONLY="$projects" sh scripts/ci-local.sh --fast; then
+if ! EHR_CI_ONLY="$projects" sh scripts/ci-local.sh --fast; then
   echo "pre-push: a gate failed (logs in target/ci-local/). Fix it, or skip once with git push --no-verify." >&2
   exit 1
 fi

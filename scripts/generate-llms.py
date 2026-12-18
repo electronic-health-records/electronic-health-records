@@ -11,11 +11,11 @@ import pathlib
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-REPO = "https://github.com/electronic-patient-record/electronic-patient-record"
+REPO = "https://github.com/electronic-health-records/electronic-health-records"
 
-NAME = "Electronic Patient Record"
+NAME = "Electronic Health Record"
 SUMMARY = (
-    "Open-source electronic patient record software: a safe, append-only, audited longitudinal patient record "
+    "Open-source electronic health record software: a safe, append-only, audited longitudinal patient record "
     "with FHIR R4 as both data model and API, and explainable patient identity matching. A Rust matcher library, "
     "a Rust service (Axum, PostgreSQL), a SvelteKit 3 / Svelte 5 UI, and scaffolds of iOS (SwiftUI) and Android (Jetpack Compose) apps, specified in spec/. "
     "Pre-release scaffold (milestone M0): NOT FOR CLINICAL USE; do not enter real patient data; no accreditation, "
@@ -32,7 +32,7 @@ NOTES = [
     "Never put real patient data in examples, tests or fixtures; use synthetic data.",
 ]
 STACK = {
-    "matcher": "Rust library (pure, deterministic, explainable identity matching), published as electronic-patient-record-matcher",
+    "matcher": "Rust library (pure, deterministic, explainable identity matching), published as electronic-health-record-matcher",
     "service": "Rust, Axum, axa and sqlx, PostgreSQL 19, REST and FHIR R4",
     "ui": "SvelteKit 3, Svelte 5 runes, backend-for-frontend proxy",
     "ios": "Swift 6, SwiftUI, Lily Design System for Swift (a scaffold)",
@@ -57,12 +57,12 @@ SECTIONS = [
         ("Functional requirements", "spec/06-functional-requirements.md", "Numbered functional requirements."),
         ("Non-functional requirements", "spec/07-non-functional-requirements.md", "Safety, security, performance, accessibility."),
         ("Architecture", "spec/08-architecture.md", "Components and data flow."),
-        ("Architecture decisions", "spec/adrs/index.md", "Fourteen decision records (Rust from a reference stack, FHIR R4, append-only, header versioning, the matcher, PostgreSQL, no token in the browser, packs as data, Podman and others), each with its source; written after the fact, unconfirmed."),
+        ("Architecture decisions", "spec/adrs/index.md", "Fifteen decision records (Rust from a reference stack, FHIR R4, append-only, header versioning, the matcher, PostgreSQL, no token in the browser, packs as data, Podman and others), each with its source; written after the fact, unconfirmed."),
         ("API surface", "spec/09-api-surface.md", "Routes, versioning by header, error bodies."),
         ("Persistence", "spec/10-persistence.md", "Append-only tables and audit triggers."),
         ("Testing strategy", "spec/11-testing-strategy.md", "Gates, census tests, oracles."),
         ("Compliance", "spec/12-compliance.md", "The regulatory position and what is not claimed."),
-        ("Benchmark", "spec/benchmark.md", "Where the repository stands against open-source EPR, EHR and FHIR systems."),
+        ("Benchmark", "spec/benchmark.md", "Where the repository stands against open-source EHR and FHIR systems."),
         ("Closed-loop referral (draft)", "spec/interoperability/closed-loop-referral.md", "A draft referral state model and the unmatched-outcome design; a proposal, nothing stores a referral yet."),
         ("Protected information", "spec/access-control/protected-information.md", "Especially sensitive information and every route it can leak by; a proposal, not built."),
         ("System quality attributes", "docs/index.md", "Twelve pages on quality attributes, from ISO/IEC 25010:2023."),
@@ -83,15 +83,15 @@ SECTIONS = [
         ("Plan", "plan.md", "The long plan behind the task queue."),
     ]),
     ("Subprojects", [
-        ("Matcher AGENTS", "electronic-patient-record-matcher-with-rust/AGENTS.md", "Working in the matching library."),
-        ("Matcher spec", "electronic-patient-record-matcher-with-rust/spec/index.md", "What the matcher does and refuses."),
-        ("Service AGENTS", "electronic-patient-record-service-with-rust/AGENTS.md", "Working in the loco.rs service."),
-        ("Service spec", "electronic-patient-record-service-with-rust/spec/index.md", "What the service does, row by row."),
-        ("UI AGENTS", "electronic-patient-record-ui-with-svelte/AGENTS.md", "Working in the SvelteKit UI."),
-        ("UI spec", "electronic-patient-record-ui-with-svelte/spec/index.md", "What each page does."),
+        ("Matcher AGENTS", "electronic-health-record-matcher-with-rust/AGENTS.md", "Working in the matching library."),
+        ("Matcher spec", "electronic-health-record-matcher-with-rust/spec/index.md", "What the matcher does and refuses."),
+        ("Service AGENTS", "electronic-health-record-service-with-rust/AGENTS.md", "Working in the loco.rs service."),
+        ("Service spec", "electronic-health-record-service-with-rust/spec/index.md", "What the service does, row by row."),
+        ("UI AGENTS", "electronic-health-record-ui-with-svelte/AGENTS.md", "Working in the SvelteKit UI."),
+        ("UI spec", "electronic-health-record-ui-with-svelte/spec/index.md", "What each page does."),
         ("Mobile apps contract", "spec/mobile-apps/index.md", "What the iOS and Android apps share: direct /api calls, PKCE sign-in, nothing kept on the device."),
-        ("iOS app AGENTS", "electronic-patient-record-mobile-app-with-swift/AGENTS.md", "Working in the SwiftUI app."),
-        ("Android app AGENTS", "electronic-patient-record-mobile-app-with-kotlin/AGENTS.md", "Working in the Jetpack Compose app."),
+        ("iOS app AGENTS", "electronic-health-record-mobile-app-with-swift/AGENTS.md", "Working in the SwiftUI app."),
+        ("Android app AGENTS", "electronic-health-record-mobile-app-with-kotlin/AGENTS.md", "Working in the Jetpack Compose app."),
     ]),
     ("Clinical safety and governance", [
         ("Hazard log", "governance/clinical-safety/hazard-log.csv", "The hazard log (never edit a status to accepted or closed)."),
@@ -100,7 +100,7 @@ SECTIONS = [
         ("Security policy", "SECURITY.md", "Reporting a vulnerability."),
     ]),
     ("Agent skill", [
-        ("Skill", "electronic-patient-record-skill/SKILL.md", "A skill for agents working in this repository."),
+        ("Skill", "electronic-health-record-skill/SKILL.md", "A skill for agents working in this repository."),
     ]),
 ]
 OPTIONAL = [
@@ -112,10 +112,10 @@ OPTIONAL = [
     ("Maintainers", "MAINTAINERS.md", "Who maintains this."),
 ]
 COMMANDS = {
-    "matcher": "cd electronic-patient-record-matcher-with-rust && cargo fmt --check && cargo clippy --all-targets --all-features -- -D warnings && cargo test",
-    "service": "cd electronic-patient-record-service-with-rust && cargo fmt --check && cargo clippy --all-targets --all-features -- -D warnings && cargo test",
-    "service database tests": "TEST_DB_PORT=5543 TEST_REDIS_PORT=6390 podman compose -f compose.test.yaml up -d --wait, then DB_URL=postgres://loco:loco@localhost:5543/electronic_patient_record_test cargo test -- --ignored --test-threads=1",
-    "ui": "cd electronic-patient-record-ui-with-svelte && pnpm run check && pnpm exec vitest run && PW_PORT=4183 CI=true pnpm exec playwright test",
+    "matcher": "cd electronic-health-record-matcher-with-rust && cargo fmt --check && cargo clippy --all-targets --all-features -- -D warnings && cargo test",
+    "service": "cd electronic-health-record-service-with-rust && cargo fmt --check && cargo clippy --all-targets --all-features -- -D warnings && cargo test",
+    "service database tests": "TEST_DB_PORT=5543 TEST_REDIS_PORT=6390 podman compose -f compose.test.yaml up -d --wait, then DB_URL=postgres://loco:loco@localhost:5543/electronic_health_record_test cargo test -- --ignored --test-threads=1",
+    "ui": "cd electronic-health-record-ui-with-svelte && pnpm run check && pnpm exec vitest run && PW_PORT=4183 CI=true pnpm exec playwright test",
     "mobile": "sh scripts/gates/mobile-swift-test.sh && sh scripts/gates/mobile-swift-build.sh && sh scripts/gates/mobile-kotlin-test.sh && sh scripts/gates/mobile-kotlin-build.sh",
     "docs": "python3 scripts/check-links.py . && sh scripts/generate-status.sh --check && python3 scripts/generate-llms.py --check && python3 scripts/check-hazard-log.py",
 }

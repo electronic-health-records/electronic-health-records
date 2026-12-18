@@ -1,4 +1,4 @@
-Come proporre un’idea per Electronic Patient Record
+Come proporre un’idea per Electronic Health Record
 
 Questa categoria serve a proporre una modifica o una funzionalità prima che qualcuno scriva codice. Una buona idea parte dal problema che risolve, perché un problema si può valutare anche quando la prima soluzione non è quella giusta.
 
@@ -30,8 +30,8 @@ Di che cosa non siete sicuri, e la cosa a cui più vorreste che i lettori rispon
 
 ## Che cosa succede dopo
 
-Un’idea accolta diventa una voce in [tasks.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/tasks.md) e una modifica della [specifica](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/index.md) prima che venga scritto codice, come spiega la [guida al contributo](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/CONTRIBUTING.md). Un suggerimento non è una promessa che sarà realizzato e, con un solo responsabile, una risposta può richiedere qualche giorno.
+Un’idea accolta diventa una voce in [tasks.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/tasks.md) e una modifica della [specifica](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/index.md) prima che venga scritto codice, come spiega la [guida al contributo](https://github.com/electronic-health-records/electronic-health-records/blob/main/CONTRIBUTING.md). Un suggerimento non è una promessa che sarà realizzato e, con un solo responsabile, una risposta può richiedere qualche giorno.
 
-I bug vanno in [Issues](https://github.com/electronic-patient-record/electronic-patient-record/issues), e i problemi di sicurezza in una segnalazione privata, come spiega [SECURITY.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/SECURITY.md).
+I bug vanno in [Issues](https://github.com/electronic-health-records/electronic-health-records/issues), e i problemi di sicurezza in una segnalazione privata, come spiega [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md).
 
 **Per iniziare:** se avete un’idea adesso, pubblicatela con le intestazioni qui sopra. Se non siete sicuri che il problema sia reale, chiedete prima in General.

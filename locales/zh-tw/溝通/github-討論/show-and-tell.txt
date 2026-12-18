@@ -1,6 +1,6 @@
 分享你做的东西：這裡是比對器解釋一條它不會關聯的記錄
 
-本版塊用於你用 Electronic Patient Record 或圍绕它做的东西：集成、指令碼、演示、教學和實驗。為了展示格式，這裡是專案已經能做到的一件小事。
+本版塊用於你用 Electronic Health Record 或圍绕它做的东西：集成、指令碼、演示、教學和實驗。為了展示格式，這裡是專案已經能做到的一件小事。
 
 ## 它是什麼
 
@@ -15,8 +15,8 @@
 兩條虛構記錄：姓氏和出生日期相同，但第二條沒有名字。
 
 ```sh
-git clone https://github.com/electronic-patient-record/electronic-patient-record.git
-cd electronic-patient-record/electronic-patient-record-matcher-with-rust
+git clone https://github.com/electronic-health-records/electronic-health-records.git
+cd electronic-health-records/electronic-health-record-matcher-with-rust
 echo '{"names":[{"family":"Rivera","given":["Alex"]}],"birth_date":"1980-04-12","sex":"female"}' > a.json
 echo '{"names":[{"family":"Rivera","given":[]}],"birth_date":"1980-04-12"}' > b.json
 cargo run -- a.json b.json

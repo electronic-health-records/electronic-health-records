@@ -7,7 +7,7 @@ library that gives a decision and the reasons for it. In this tutorial you run i
 reserved for testing and never issued. The matcher's thresholds have not been validated on any real data.
 
 Run as written on 2026-12-10, matcher source after 0.10.0. A test
-(`electronic-patient-record-matcher-with-rust/tests/main/tutorial.rs`) fails if these files stop giving the decisions
+(`electronic-health-record-matcher-with-rust/tests/main/tutorial.rs`) fails if these files stop giving the decisions
 this page states.
 
 ## Step 1: get the code
@@ -16,8 +16,8 @@ You need [Git](https://git-scm.com/) and [Rust](https://rustup.rs/). The reposit
 `rustup` installs it on first use.
 
 ```sh
-git clone https://github.com/electronic-patient-record/electronic-patient-record.git
-cd electronic-patient-record/electronic-patient-record-matcher-with-rust
+git clone https://github.com/electronic-health-records/electronic-health-records.git
+cd electronic-health-records/electronic-health-record-matcher-with-rust
 ```
 
 ## Step 2: look at two records
@@ -113,6 +113,6 @@ cargo test
 - Nothing here was checked by a clinician, and no real data has been used to set the thresholds (0.92 to link, 0.75
   to review).
 - The national number rules are the English and Welsh NHS number's. Other countries' identifiers are mostly not built;
-  see the [matcher's specification](../../../electronic-patient-record-matcher-with-rust/spec/index.md).
+  see the [matcher's specification](../../../electronic-health-record-matcher-with-rust/spec/index.md).
 
 Next: [Tutorial 2: run the record on your machine](../02-run-the-record/index.md).

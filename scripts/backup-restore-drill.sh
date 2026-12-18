@@ -1,10 +1,10 @@
 #!/bin/sh
-# Backup and restore drill for the Electronic Patient Record PostgreSQL database (AS-7 / NFR-3).
+# Backup and restore drill for the Electronic Health Record PostgreSQL database (AS-7 / NFR-3).
 #
 # Takes a custom-format pg_dump of SOURCE_DB_URL, restores it into an EMPTY scratch TARGET_DB_URL, and compares the
 # two: every table's rows (count and a digest of their contents), every sequence, trigger and function. With
 # --service-binary it then starts that service on the restored database and asks it to verify the audit chain, with
-# the environment it is run in (EPR_INTEGRITY_MAC_KEY among it). It prints a record with the times, for a person to sign.
+# the environment it is run in (EHR_INTEGRITY_MAC_KEY among it). It prints a record with the times, for a person to sign.
 #
 # What it cannot show: a dump holds nothing written after it began, so this is no point-in-time recovery and says
 # nothing about a recovery point of minutes. Stop writes to the source for the drill: a source that changes while it
@@ -20,7 +20,7 @@ Options:
   --source-url URL       Source PostgreSQL URL (or set SOURCE_DB_URL)
   --target-url URL       Empty scratch target PostgreSQL URL (or set TARGET_DB_URL)
   --keep-dump PATH       Keep the custom-format dump at PATH instead of deleting it
-  --service-binary PATH  Optional electronic-patient-record binary, started on the target for /api/audit/verify
+  --service-binary PATH  Optional electronic-health-record binary, started on the target for /api/audit/verify
   --verify-token TOKEN   Optional Bearer token (or set VERIFY_TOKEN) for /api/audit/verify
   --dry-run              Validate arguments and print planned steps without touching any database
   -h, --help             Show this help
@@ -141,7 +141,7 @@ need_tool pg_dump
 need_tool pg_restore
 need_tool psql
 
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/epr-backup-drill.XXXXXX")"
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/ehr-backup-drill.XXXXXX")"
 SERVICE_PID=""
 trap '[ -z "$SERVICE_PID" ] || kill "$SERVICE_PID" 2>/dev/null || true; rm -rf "$WORK"' EXIT INT TERM
 [ -z "$SERVICE_BINARY" ] || [ -x "$SERVICE_BINARY" ] || { echo "error: not a program: $SERVICE_BINARY" >&2; exit 2; }

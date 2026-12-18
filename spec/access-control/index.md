@@ -6,7 +6,7 @@ RBAC roles (clinician, nurse, pharmacist, allied health, receptionist, clinical 
 
 ## Who may do what, to review
 
-[`access_table.csv`](../../electronic-patient-record-service-with-rust/electronic-patient-record-domain/src/access_table.csv) is what the policy engine says, one line for each role with each purpose, label and kind of record (2026-11-25). What is not there is not allowed. **It is the author's first draft and nobody has reviewed it**: it is there to be reviewed, and a change to it shows in a diff. A test fails when the code and the file differ; `EPR_BLESS=1` rewrites it. It is the most a role may do: a care relationship, consent, a proxy's scopes and a label still decide each access.
+[`access_table.csv`](../../electronic-health-record-service-with-rust/electronic-health-record-domain/src/access_table.csv) is what the policy engine says, one line for each role with each purpose, label and kind of record (2026-11-25). What is not there is not allowed. **It is the author's first draft and nobody has reviewed it**: it is there to be reviewed, and a change to it shows in a diff. A test fails when the code and the file differ; `EHR_BLESS=1` rewrites it. It is the most a role may do: a care relationship, consent, a proxy's scopes and a label still decide each access.
 
 ## Life-or-limb emergencies
 

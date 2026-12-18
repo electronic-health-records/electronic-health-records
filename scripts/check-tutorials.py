@@ -22,7 +22,7 @@ import sys
 import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-OPENAPI = ROOT / "electronic-patient-record-service-with-rust" / "openapi.json"
+OPENAPI = ROOT / "electronic-health-record-service-with-rust" / "openapi.json"
 FENCE = re.compile(r"^```(\w*)\n(.*?)^```\s*$", re.M | re.S)
 ANYTHING = "…"
 

@@ -8,19 +8,19 @@ identity record. It is **off by default**. **Development and evaluation only**: 
 
 | Variable | Meaning | Default |
 |---|---|---|
-| `EPR_MLLP_BIND` | Address to listen on, e.g. `127.0.0.1:2575`. Unset = the listener is off | off |
-| `EPR_MLLP_ALLOW_REMOTE` | `true` to allow a non-loopback address. Without it a non-loopback bind refuses to start | unset |
-| `EPR_MLLP_AGENT` | The audit agent recorded for every message (never taken from the message) | `mllp:adt-feed` |
-| `EPR_MLLP_MAX_CONNECTIONS` | Connections served at once; others are closed on accept | 8 |
-| `EPR_MLLP_IDLE_SECONDS` | A silent connection is closed after this long | 60 |
-| `EPR_MLLP_KEPT_ANSWER` | How a refusal kept in the work queue is answered: `AR` (kept for a person, do not resend) or `AE` for a sender that needs it. Anything else refuses to start (IH-1) | `AR` |
-| `EPR_MLLP_SENDING_APPLICATIONS` | Comma-separated `APP` (MSH-3) or `APP^FACILITY` (MSH-3 and MSH-4), first components only: the only senders this feed takes (IH-6). Unset takes any | unset |
-| `EPR_MLLP_VERSIONS` | Comma-separated HL7 versions (MSH-12), such as `2.5,2.5.1` | unset |
-| `EPR_MLLP_EVENTS` | Comma-separated trigger events this feed takes, from those it handles | unset |
-| `EPR_MLLP_PROCESSING_ID` | `P`, `T` or `D`: the processing id (MSH-11) this deployment takes; a message with another is refused `AR` and kept, so a test message never reaches a live record (IH-2). Unset takes any. A message outside any of these four lists is refused `AR` and kept, with a reason that quotes none of its values | unset |
-| `EPR_MLLP_TLS_CERT_FILE`, `EPR_MLLP_TLS_KEY_FILE` | PEM certificate chain and private key: TLS on the port, and then nothing in plain text (IH-10). Both or neither | unset |
-| `EPR_MLLP_TLS_CLIENT_CA_FILE` | PEM CA: every sender must present a certificate that chains to it. The only way the listener can know who is sending. Needs the two above | unset |
-| `EPR_MLLP_TLS_CLIENT_NAMES` | Comma-separated DNS names or IP addresses: the sender's certificate must also be valid for one of them (its subject alternative names, not its common name), and the name it matched is recorded on every audit row as `peer_certificate` (IH-6). Needs the client CA | unset |
+| `EHR_MLLP_BIND` | Address to listen on, e.g. `127.0.0.1:2575`. Unset = the listener is off | off |
+| `EHR_MLLP_ALLOW_REMOTE` | `true` to allow a non-loopback address. Without it a non-loopback bind refuses to start | unset |
+| `EHR_MLLP_AGENT` | The audit agent recorded for every message (never taken from the message) | `mllp:adt-feed` |
+| `EHR_MLLP_MAX_CONNECTIONS` | Connections served at once; others are closed on accept | 8 |
+| `EHR_MLLP_IDLE_SECONDS` | A silent connection is closed after this long | 60 |
+| `EHR_MLLP_KEPT_ANSWER` | How a refusal kept in the work queue is answered: `AR` (kept for a person, do not resend) or `AE` for a sender that needs it. Anything else refuses to start (IH-1) | `AR` |
+| `EHR_MLLP_SENDING_APPLICATIONS` | Comma-separated `APP` (MSH-3) or `APP^FACILITY` (MSH-3 and MSH-4), first components only: the only senders this feed takes (IH-6). Unset takes any | unset |
+| `EHR_MLLP_VERSIONS` | Comma-separated HL7 versions (MSH-12), such as `2.5,2.5.1` | unset |
+| `EHR_MLLP_EVENTS` | Comma-separated trigger events this feed takes, from those it handles | unset |
+| `EHR_MLLP_PROCESSING_ID` | `P`, `T` or `D`: the processing id (MSH-11) this deployment takes; a message with another is refused `AR` and kept, so a test message never reaches a live record (IH-2). Unset takes any. A message outside any of these four lists is refused `AR` and kept, with a reason that quotes none of its values | unset |
+| `EHR_MLLP_TLS_CERT_FILE`, `EHR_MLLP_TLS_KEY_FILE` | PEM certificate chain and private key: TLS on the port, and then nothing in plain text (IH-10). Both or neither | unset |
+| `EHR_MLLP_TLS_CLIENT_CA_FILE` | PEM CA: every sender must present a certificate that chains to it. The only way the listener can know who is sending. Needs the two above | unset |
+| `EHR_MLLP_TLS_CLIENT_NAMES` | Comma-separated DNS names or IP addresses: the sender's certificate must also be valid for one of them (its subject alternative names, not its common name), and the name it matched is recorded on every audit row as `peer_certificate` (IH-6). Needs the client CA | unset |
 
 A malformed setting, or a port that cannot be opened, stops the service starting. Run it on loopback and put a TLS
 terminator (stunnel, an integration engine's TLS listener) or a private network in front of anything remote. The peer's
@@ -28,13 +28,13 @@ address is recorded on every audit row.
 
 ## TLS
 
-With `EPR_MLLP_TLS_CERT_FILE` and `EPR_MLLP_TLS_KEY_FILE` the port speaks only TLS (rustls with aws-lc-rs; TLS 1.2 and 1.3; a TLS 1.3 sender that lists `X25519MLKEM768` first gets that post-quantum hybrid, and `/metrics` counts which did):
-a client that does not finish a handshake within `EPR_MLLP_IDLE_SECONDS` is closed, and a plain-text client gets no
-answer. With `EPR_MLLP_TLS_CLIENT_CA_FILE` too, a sender without a certificate from that CA is refused at the handshake.
-With `EPR_MLLP_TLS_CLIENT_NAMES` as well, a certificate from that CA that is valid for none of the names is closed before
+With `EHR_MLLP_TLS_CERT_FILE` and `EHR_MLLP_TLS_KEY_FILE` the port speaks only TLS (rustls with aws-lc-rs; TLS 1.2 and 1.3; a TLS 1.3 sender that lists `X25519MLKEM768` first gets that post-quantum hybrid, and `/metrics` counts which did):
+a client that does not finish a handshake within `EHR_MLLP_IDLE_SECONDS` is closed, and a plain-text client gets no
+answer. With `EHR_MLLP_TLS_CLIENT_CA_FILE` too, a sender without a certificate from that CA is refused at the handshake.
+With `EHR_MLLP_TLS_CLIENT_NAMES` as well, a certificate from that CA that is valid for none of the names is closed before
 anything is read, so one CA can serve several senders and each listener takes only its own.
 A missing, empty or unreadable file, a file with no certificate or key, or a key that does not fit the certificate stops
-the service starting. A non-loopback bind still needs `EPR_MLLP_ALLOW_REMOTE=true`. Certificates are read once, at start:
+the service starting. A non-loopback bind still needs `EHR_MLLP_ALLOW_REMOTE=true`. Certificates are read once, at start:
 a renewed certificate needs a restart.
 
 ## What a message does
@@ -60,7 +60,7 @@ a renewed certificate needs a restart.
   the field, never its value, and a frame that is not HL7 is logged only as its shape, with every value `***`.
 - Acknowledgements (IH-1): `AA` accepted. `AR` refused and **kept for a person**: `MSA-3` starts "kept for review by a
   person; do not resend", then the reasons. A message type that is not handled is `AR` too. `AE` only when a resend can
-  help: the database unavailable, or the refusal could not be stored. `EPR_MLLP_KEPT_ANSWER=AE` answers kept refusals `AE`
+  help: the database unavailable, or the refusal could not be stored. `EHR_MLLP_KEPT_ANSWER=AE` answers kept refusals `AE`
   instead (with the same words), for a sender that must have it; a type not handled stays `AR`. A stream that is not
   MLLP, a frame that is not HL7 and text that is not UTF-8 close the connection, except a frame that starts as an `MSH`
   but does not read, which gets an `AE` echoing its MSH-10. Every acknowledgement copies MSH-11 (`P` when there is
@@ -74,10 +74,10 @@ so the sender sends it again (IH-7). A repeat of a message that was applied chan
 
 ## Counting
 
-With `EPR_METRICS=true`, `/metrics` has `epr_feed_messages_total{sender,event,answer}` (IH-9): `sender` is
-`EPR_MLLP_AGENT`, `event` a handled trigger or `other`, `answer` `AA`, `AE`, `AR` or `none` (the frame was not HL7). Alert
+With `EHR_METRICS=true`, `/metrics` has `ehr_feed_messages_total{sender,event,answer}` (IH-9): `sender` is
+`EHR_MLLP_AGENT`, `event` a handled trigger or `other`, `answer` `AA`, `AE`, `AR` or `none` (the frame was not HL7). Alert
 on `answer="AE"` rising (the database or the queue is failing) and on any `answer="AR"` (a person has work). Nothing from
-a message is a label. `epr_feed_refused_messages_total` stays as before.
+a message is a label. `ehr_feed_refused_messages_total` stays as before.
 
 ## Health and alarm
 
@@ -87,12 +87,12 @@ hour). Windows are the site's local day (weekdays 08:00 to 17:59), evening and w
 
 | Variable | Meaning | Default (a placeholder) |
 |---|---|---|
-| `EPR_FEED_SILENCE_MINUTES` | Longest silence per window, `day=N,evening=N,weekend=N` | `day=60,evening=240,weekend=720` |
-| `EPR_FEED_REFUSALS_WARNING` | Refusals in an hour that make a warning | 1 |
-| `EPR_FEED_REFUSALS_CRITICAL` | Refusals in an hour that make it critical | 10 |
+| `EHR_FEED_SILENCE_MINUTES` | Longest silence per window, `day=N,evening=N,weekend=N` | `day=60,evening=240,weekend=720` |
+| `EHR_FEED_REFUSALS_WARNING` | Refusals in an hour that make a warning | 1 |
+| `EHR_FEED_REFUSALS_CRITICAL` | Refusals in an hour that make it critical | 10 |
 
 A change of state is logged once ("HL7 feed alarm", an error when critical) and stored, so a restart does not log it
-again. Alert on that line or on the gauge `epr_feed_health{sender}` (3 is critical). `GET /api/feed/health` shows the
+again. Alert on that line or on the gauge `ehr_feed_health{sender}` (3 is critical). `GET /api/feed/health` shows the
 state, the window, why, since when and the facts, to a clinical administrator. Nothing pages anyone by itself.
 
 ## Refused messages

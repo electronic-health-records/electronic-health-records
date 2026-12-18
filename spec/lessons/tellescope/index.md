@@ -83,7 +83,7 @@ applied, and no automation that acts on a patient or the record without a person
 
 | # | Idea | Why | Effort | Clinical | Task |
 |---|---|---|---|---|---|
-| 1 | Task rules as versioned data: an event and conditions create a task for a team, due after working days on the site's calendar, with reminders; they create tasks only, never message a patient or change the record; dry run and audit | The one thing an EPR's users lack most is "what is mine to do next", and rules that only make tasks keep a person in the loop | M | yes | TL-3 |
+| 1 | Task rules as versioned data: an event and conditions create a task for a team, due after working days on the site's calendar, with reminders; they create tasks only, never message a patient or change the record; dry run and audit | The one thing an EHR's users lack most is "what is mine to do next", and rules that only make tasks keep a person in the loop | M | yes | TL-3 |
 | 2 | Cancel conditions and skip-if-passed on every scheduled reminder, with the reason and who cancelled recorded | After downtime a backlog of stale reminders buries the real ones; a cancelled reminder says why | S | yes | TL-4 |
 | 3 | Scoped integration tokens: hashed, named, scoped, expiring and revocable (axa 0.16's `api_tokens`), the token's name as the audit agent | Systems should not borrow a person's sign-in, and a token's reach should be one job | S/M | no | TL-1 |
 | 4 | A patient timeline: one paged, read-only list over the append-only versions, each item with kind, author, time and a link, consent and role views applied per item, audited as one read | One place to see what happened, without eight reads and without a new store | M | yes | TL-2 |

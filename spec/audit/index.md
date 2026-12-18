@@ -19,7 +19,7 @@ that did not happen, because the record is append-only and cannot be taken back.
   failure and nothing is disclosed.
 - A refusal (a 4xx) is audited too, where it discloses something. If its row cannot be written, the refusal still
   stands, because refusing is the safe outcome.
-- The failure is counted (`epr_audit_append_failures_total`) and logged, so a failing audit table is seen before
+- The failure is counted (`ehr_audit_append_failures_total`) and logged, so a failing audit table is seen before
   users are.
 
 **Evidence today.** The store-level test `a_write_and_its_audit_row_commit_or_roll_back_together` proves it for patient
@@ -39,7 +39,7 @@ An `AuditEvent` claims `IHE.BasicAudit.PatientRead`, `PatientCreate` or `Patient
 | For a search, `entity:query.query`, the query itself | Never: the trail keeps criteria names only, on purpose, because a query names people. **So no search claims `Query` or `PatientQuery`, and none will unless that is changed** | `QueryNotHeld` |
 | `subtype` from `restful-interaction`, matching the action | `detail.interaction`, set from the route table and the method together | `NoInteraction` |
 | `agent:client` with `who` and `network` | `network_address`, an IP address, which is also the client's `who`, as no client id is held | `NoClientAddress` |
-| `agent:server` with `who` and `network` | `detail.server`, from `EPR_AUDIT_SERVER_ADDRESS`. Unset, nothing claims | `NoServer` |
+| `agent:server` with `who` and `network` | `detail.server`, from `EHR_AUDIT_SERVER_ADDRESS`. Unset, nothing claims | `NoServer` |
 | `entity:patient`, with role 1 | `patient`, as `Patient/<id>` | `NoPatient` |
 | `entity:data`, with `what` and a role | `resource` is `Patient`, so the data is the patient record and role 4 applies. A row about another record names its type and not its id | `NotThePatientRecord` |
 

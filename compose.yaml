@@ -1,17 +1,17 @@
-# Run the Electronic Patient Record API with its database.
+# Run the Electronic Health Record API with its database.
 #
-#   POSTGRES_PASSWORD=change-me EPR_PASETO_KEYS_URL=https://auth.example.com/.well-known/paseto-keys \
+#   POSTGRES_PASSWORD=change-me EHR_PASETO_KEYS_URL=https://auth.example.com/.well-known/paseto-keys \
 #     podman compose up -d --build --wait
 #   curl -fsS http://localhost:1241/_health/live
 #   podman compose down -v                     # stop and delete the database volume
 #
 # SAFE BY DEFAULT: login enforcement is ON. Every route except /_health/live, /_health/ready and /_health/startup
 # demands a valid PASETO v4.public bearer token, so the API needs the public keys of whatever
-# issues your tokens (EPR_PASETO_KEYS_URL, or EPR_PASETO_KEYS inline). With neither set the
+# issues your tokens (EHR_PASETO_KEYS_URL, or EHR_PASETO_KEYS inline). With neither set the
 # service REFUSES TO START, which is the safe failure. It also refuses to start in `production`
 # with login off.
 #
-# Set EPR_SITE_TIME_ZONE too (for example Europe/London, or UTC): without it the clinician UI refuses
+# Set EHR_SITE_TIME_ZONE too (for example Europe/London, or UTC): without it the clinician UI refuses
 # typed times, and a timed record can only be dated "Now".
 #
 # NOT FOR CLINICAL USE. This is a scaffold. Authorization is built beyond "has a valid token": a role gate on every
@@ -32,46 +32,46 @@
 # (10.89.240.250), and the API trusts that one address and nothing else. Trusting the whole subnet would trust the
 # host too: a request to the published port 1241 arrives from inside it, and could then name any address.
 
-name: electronic-patient-record
+name: electronic-health-record
 
 x-api-environment: &api-environment
   APP_ENV: production
   PORT: "1241"
-  DB_URL: postgres://epr:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD (any value for local use)}@postgres:5432/electronic_patient_record
+  DB_URL: postgres://ehr:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD (any value for local use)}@postgres:5432/electronic_health_record
   # Postgres here has no TLS, and production refuses a plain connection to another host. This stack is for one
   # machine, on a private network with made-up data, so it says so by name. A real deployment must not copy this:
   # it sets `sslmode=verify-full` in DB_URL (governance/production-readiness.md).
   DB_ALLOW_INSECURE: "true"
-  EPR_REDIS_URL: redis://:${EPR_REDIS_PASSWORD:-${POSTGRES_PASSWORD}}@redis:6379/0
-  EPR_PASETO_KEYS_URL: ${EPR_PASETO_KEYS_URL:-}
-  EPR_PASETO_KEYS: ${EPR_PASETO_KEYS:-}
+  EHR_REDIS_URL: redis://:${EHR_REDIS_PASSWORD:-${POSTGRES_PASSWORD}}@redis:6379/0
+  EHR_PASETO_KEYS_URL: ${EHR_PASETO_KEYS_URL:-}
+  EHR_PASETO_KEYS: ${EHR_PASETO_KEYS:-}
   # Audit hash-chain key (32+ bytes of hex). Set it BEFORE the first write: rows written without one
   # are unkeyed SHA-256 and cannot be verified under a key later (a downgrade would otherwise be possible).
-  EPR_INTEGRITY_MAC_KEY: ${EPR_INTEGRITY_MAC_KEY:-}
-  EPR_TOKEN_ISSUER: ${EPR_TOKEN_ISSUER:-authentication-service}
-  EPR_TOKEN_AUDIENCE: ${EPR_TOKEN_AUDIENCE:-electronic-patient-record}
+  EHR_INTEGRITY_MAC_KEY: ${EHR_INTEGRITY_MAC_KEY:-}
+  EHR_TOKEN_ISSUER: ${EHR_TOKEN_ISSUER:-authentication-service}
+  EHR_TOKEN_AUDIENCE: ${EHR_TOKEN_AUDIENCE:-electronic-health-record}
   # The site's IANA time zone, whose calendar day a patient's age is counted on; blank means UTC, and then
   # the clinician UI refuses typed times (CQ-48). A site that is on UTC writes UTC.
-  EPR_SITE_TIME_ZONE: ${EPR_SITE_TIME_ZONE:-}
-  EPR_SITE_HOLIDAYS: ${EPR_SITE_HOLIDAYS:-}
+  EHR_SITE_TIME_ZONE: ${EHR_SITE_TIME_ZONE:-}
+  EHR_SITE_HOLIDAYS: ${EHR_SITE_HOLIDAYS:-}
   # The address clients reach the service at (https://host[/path]), for the absolute fullUrl base FHIR requires on a
   # search set's entries; blank leaves it relative, which base FHIR refuses, and start-up warns.
-  EPR_PUBLIC_BASE_URL: ${EPR_PUBLIC_BASE_URL:-}
+  EHR_PUBLIC_BASE_URL: ${EHR_PUBLIC_BASE_URL:-}
   # Export jobs (OF-4): the key that seals each export file, 32+ bytes of hex, held outside the database (or a file
   # naming it); blank means no export job is taken. How many hours a job lives before its file is deleted (1 to 168;
   # blank is 24).
   # Months of audit rows kept in audit_events before they move to the archive schema (OQ-OS7): blank is 12; never
   # keeps them all online. Moved rows are still listed by the access log and the audit search.
-  EPR_AUDIT_ARCHIVE_AFTER_MONTHS: ${EPR_AUDIT_ARCHIVE_AFTER_MONTHS:-}
-  EPR_EXPORT_KEY: ${EPR_EXPORT_KEY:-}
-  EPR_EXPORT_KEY_FILE: ${EPR_EXPORT_KEY_FILE:-}
-  EPR_EXPORT_HOURS: ${EPR_EXPORT_HOURS:-}
+  EHR_AUDIT_ARCHIVE_AFTER_MONTHS: ${EHR_AUDIT_ARCHIVE_AFTER_MONTHS:-}
+  EHR_EXPORT_KEY: ${EHR_EXPORT_KEY:-}
+  EHR_EXPORT_KEY_FILE: ${EHR_EXPORT_KEY_FILE:-}
+  EHR_EXPORT_HOURS: ${EHR_EXPORT_HOURS:-}
   # Minutes between runs of the task reminder sender (1 to 1440); blank is off, and no reminder is decided.
-  EPR_TASK_REMINDER_MINUTES: ${EPR_TASK_REMINDER_MINUTES:-}
+  EHR_TASK_REMINDER_MINUTES: ${EHR_TASK_REMINDER_MINUTES:-}
   # A site's own task rules (TOML, the shape of task_rules.toml), replacing the built-in drafts; blank is the built-in.
-  EPR_TASK_RULES_FILE: ${EPR_TASK_RULES_FILE:-}
+  EHR_TASK_RULES_FILE: ${EHR_TASK_RULES_FILE:-}
   # The deployment's own reasons for a missed appointment (TOML, the shape of missed_reasons.toml); blank is the built-in.
-  EPR_MISSED_REASONS_FILE: ${EPR_MISSED_REASONS_FILE:-}
+  EHR_MISSED_REASONS_FILE: ${EHR_MISSED_REASONS_FILE:-}
   SMTP_HOST: ${SMTP_HOST:-localhost}
   SMTP_PORT: ${SMTP_PORT:-587}
   SMTP_USER: ${SMTP_USER:-}
@@ -81,20 +81,20 @@ x-api-environment: &api-environment
 
 x-api-build: &api-build
   context: .
-  dockerfile: electronic-patient-record-service-with-rust/Containerfile
+  dockerfile: electronic-health-record-service-with-rust/Containerfile
 
 services:
   postgres:
     image: docker.io/library/postgres:19-alpine
     environment:
-      POSTGRES_USER: epr
+      POSTGRES_USER: ehr
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD (any value for local use)}
-      POSTGRES_DB: electronic_patient_record
+      POSTGRES_DB: electronic_health_record
     volumes:
       - postgres-data:/var/lib/postgresql
       - ./ci/postgres-init:/docker-entrypoint-initdb.d:ro,z
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U epr -d electronic_patient_record"]
+      test: ["CMD-SHELL", "pg_isready -U ehr -d electronic_health_record"]
       interval: 2s
       timeout: 3s
       retries: 30
@@ -103,21 +103,21 @@ services:
   # The cache. Not published on the host. It holds nothing that cannot be rebuilt.
   redis:
     image: docker.io/library/redis:7-alpine
-    command: ["redis-server", "--requirepass", "${EPR_REDIS_PASSWORD:-${POSTGRES_PASSWORD}}", "--save", "", "--appendonly", "no", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    command: ["redis-server", "--requirepass", "${EHR_REDIS_PASSWORD:-${POSTGRES_PASSWORD}}", "--save", "", "--appendonly", "no", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
     healthcheck:
       test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASS\" --no-auth-warning ping | grep -q PONG"]
       interval: 2s
       timeout: 3s
       retries: 30
     environment:
-      REDIS_PASS: ${EPR_REDIS_PASSWORD:-${POSTGRES_PASSWORD}}
+      REDIS_PASS: ${EHR_REDIS_PASSWORD:-${POSTGRES_PASSWORD}}
 
   # One-shot: applies the migrations compiled into the binary, then exits.
   # (Production does not migrate at start, on purpose.)
   migrate:
     build: *api-build
-    image: electronic-patient-record-service:local
-    command: ["/app/electronic-patient-record", "db", "migrate"]
+    image: electronic-health-record-service:local
+    command: ["/app/electronic-health-record", "db", "migrate"]
     environment: *api-environment
     # Read-only root filesystem, /tmp the one writable place (CQ-27).
     read_only: true
@@ -134,10 +134,10 @@ services:
 
   api:
     build: *api-build
-    image: electronic-patient-record-service:local
+    image: electronic-health-record-service:local
     environment:
       <<: *api-environment
-      EPR_REQUIRE_AUTH: "true"
+      EHR_REQUIRE_AUTH: "true"
     # Read-only root filesystem, /tmp the one writable place (CQ-27).
     read_only: true
     tmpfs:
@@ -147,13 +147,13 @@ services:
     security_opt:
       - no-new-privileges:true
     ports:
-      - "${EPR_BIND_HOST:-127.0.0.1}:1241:1241"
+      - "${EHR_BIND_HOST:-127.0.0.1}:1241:1241"
     depends_on:
       migrate:
         condition: service_completed_successfully
     healthcheck:
       # No curl in the image (CQ-27): the binary's own `health` command asks the server on this machine (axa).
-      test: ["CMD", "/app/electronic-patient-record", "health"]
+      test: ["CMD", "/app/electronic-health-record", "health"]
       interval: 5s
       timeout: 3s
       retries: 20
@@ -163,10 +163,10 @@ services:
     profiles: ["ui"]
     build:
       context: .
-      dockerfile: electronic-patient-record-ui-with-svelte/Containerfile
-    image: electronic-patient-record-ui:local
+      dockerfile: electronic-health-record-ui-with-svelte/Containerfile
+    image: electronic-health-record-ui:local
     environment:
-      EPR_API_URL: http://api:1241
+      EHR_API_URL: http://api:1241
     # The root filesystem is read-only; /tmp is the one writable place (CQ-27). Checked 2026-12-14: a page, the root's
     # redirect and the health check work as UID 1000 with `--read-only --tmpfs /tmp`.
     read_only: true
@@ -181,7 +181,7 @@ services:
         # The one address the API's TRUSTED_PROXIES lists. Keep the two the same.
         ipv4_address: 10.89.240.250
     ports:
-      - "${EPR_BIND_HOST:-127.0.0.1}:3000:3000"
+      - "${EHR_BIND_HOST:-127.0.0.1}:3000:3000"
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.status<500?0:1),()=>process.exit(1))"]
       interval: 5s
@@ -194,7 +194,7 @@ services:
 
   # ---- Keycloak (profile `keycloak`): DEVELOPMENT ONLY ---------------------------------------------
   # `start-dev` over plain HTTP on 127.0.0.1:8081, state in the `keycloak` database on the PostgreSQL
-  # above, realm `epr` imported from operations/keycloak/epr-realm.json. The API refuses plain-HTTP
+  # above, realm `ehr` imported from operations/keycloak/ehr-realm.json. The API refuses plain-HTTP
   # Keycloak URLs unless they are loopback, so run the API on the host against http://127.0.0.1:8081
   # (operations/keycloak/README.md). A production Keycloak sits behind TLS and is not built here.
   #
@@ -206,7 +206,7 @@ services:
     environment:
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
-      KC_DB_USERNAME: epr
+      KC_DB_USERNAME: ehr
       KC_DB_PASSWORD: ${POSTGRES_PASSWORD}
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-${POSTGRES_PASSWORD}}
@@ -216,7 +216,7 @@ services:
     ports:
       - "127.0.0.1:8081:8080"
     volumes:
-      - ./operations/keycloak/epr-realm.json:/opt/keycloak/data/import/epr-realm.json:ro,z
+      - ./operations/keycloak/ehr-realm.json:/opt/keycloak/data/import/ehr-realm.json:ro,z
     depends_on:
       postgres:
         condition: service_healthy

@@ -1,4 +1,4 @@
-Electronic Patient Record کے لیے خیال کیسے تجویز کریں
+Electronic Health Record کے لیے خیال کیسے تجویز کریں
 
 یہ زمرہ کوڈ لکھے جانے سے پہلے کسی تبدیلی یا خصوصیت کی تجویز کے لیے ہے۔ اچھا خیال اس مسئلے سے شروع ہوتا ہے جسے وہ حل کرتا ہے، کیونکہ مسئلے کو پرکھا جا سکتا ہے چاہے پہلا حل درست نہ ہو۔
 
@@ -30,8 +30,8 @@ Ideas میں نئی گفتگو شروع کریں، ہر گفتگو میں ایک
 
 ## اس کے بعد کیا ہوتا ہے
 
-قبول کیا گیا خیال [تعاون کی رہنما](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/CONTRIBUTING.md) کے مطابق کوڈ لکھے جانے سے پہلے [tasks.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/tasks.md) میں ایک اندراج اور [تفصیلات](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/index.md) میں ایک تبدیلی بن جاتا ہے۔ تجویز کوئی وعدہ نہیں کہ یہ بنایا جائے گا، اور ایک نگران کے ساتھ جواب میں کچھ دن لگ سکتے ہیں۔
+قبول کیا گیا خیال [تعاون کی رہنما](https://github.com/electronic-health-records/electronic-health-records/blob/main/CONTRIBUTING.md) کے مطابق کوڈ لکھے جانے سے پہلے [tasks.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/tasks.md) میں ایک اندراج اور [تفصیلات](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/index.md) میں ایک تبدیلی بن جاتا ہے۔ تجویز کوئی وعدہ نہیں کہ یہ بنایا جائے گا، اور ایک نگران کے ساتھ جواب میں کچھ دن لگ سکتے ہیں۔
 
-خرابیاں [Issues](https://github.com/electronic-patient-record/electronic-patient-record/issues) میں جاتی ہیں، اور سیکیورٹی کے مسائل نجی رپورٹ میں، جیسا کہ [SECURITY.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/SECURITY.md) بتاتا ہے۔
+خرابیاں [Issues](https://github.com/electronic-health-records/electronic-health-records/issues) میں جاتی ہیں، اور سیکیورٹی کے مسائل نجی رپورٹ میں، جیسا کہ [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md) بتاتا ہے۔
 
 **شروع کرنے کے لیے:** اگر آپ کے پاس ابھی کوئی خیال ہے تو اسے اوپر کے عنوانات کے ساتھ پوسٹ کریں۔ اگر یقین نہ ہو کہ مسئلہ حقیقی ہے تو پہلے General میں پوچھیں۔

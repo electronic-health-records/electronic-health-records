@@ -1,4 +1,4 @@
-Sut i awgrymu syniad ar gyfer Electronic Patient Record
+Sut i awgrymu syniad ar gyfer Electronic Health Record
 
 Mae’r categori hwn ar gyfer cynnig newid neu nodwedd cyn i neb ysgrifennu cod. Mae syniad da yn dechrau gyda’r broblem y mae’n ei datrys, oherwydd gellir barnu problem hyd yn oed pan nad yw’r ateb cyntaf yn iawn.
 
@@ -30,8 +30,8 @@ Beth nad ydych yn siŵr ohono, a’r un peth rydych chi eisiau i ddarllenwyr ei 
 
 ## Beth sy’n digwydd nesaf
 
-Mae syniad a gymerir yn dod yn gofnod yn [tasks.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/tasks.md) ac yn newid i’r [fanyleb](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/index.md) cyn ysgrifennu unrhyw god, fel y mae’r [canllaw cyfrannu](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/CONTRIBUTING.md) yn egluro. Nid yw awgrym yn addewid y caiff ei adeiladu, ac ag un cynhaliwr, gall ateb gymryd ychydig ddyddiau.
+Mae syniad a gymerir yn dod yn gofnod yn [tasks.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/tasks.md) ac yn newid i’r [fanyleb](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/index.md) cyn ysgrifennu unrhyw god, fel y mae’r [canllaw cyfrannu](https://github.com/electronic-health-records/electronic-health-records/blob/main/CONTRIBUTING.md) yn egluro. Nid yw awgrym yn addewid y caiff ei adeiladu, ac ag un cynhaliwr, gall ateb gymryd ychydig ddyddiau.
 
-Mae namau’n perthyn yn [Issues](https://github.com/electronic-patient-record/electronic-patient-record/issues), a phroblemau diogelwch mewn adroddiad preifat, fel y mae [SECURITY.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/SECURITY.md) yn egluro.
+Mae namau’n perthyn yn [Issues](https://github.com/electronic-health-records/electronic-health-records/issues), a phroblemau diogelwch mewn adroddiad preifat, fel y mae [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md) yn egluro.
 
 **I ddechrau:** os oes gennych syniad nawr, postiwch ef gyda’r penawdau uchod. Os nad ydych yn siŵr bod y broblem yn real, gofynnwch yn General yn gyntaf.

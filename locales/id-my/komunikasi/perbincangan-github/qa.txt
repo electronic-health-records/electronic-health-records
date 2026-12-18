@@ -1,8 +1,8 @@
 Cara mengajukan pertanyaan yang mendapat jawaban bagus
 
-Kategori ini untuk pertanyaan yang memiliki jawaban: cara menjalankan, menguji, mengonfigurasi, atau memahami Electronic Patient Record. Ketika sebuah balasan menyelesaikan pertanyaan Anda, tandai sebagai jawaban, agar orang berikutnya dengan pertanyaan yang sama menemukannya dengan cepat.
+Kategori ini untuk pertanyaan yang memiliki jawaban: cara menjalankan, menguji, mengonfigurasi, atau memahami Electronic Health Record. Ketika sebuah balasan menyelesaikan pertanyaan Anda, tandai sebagai jawaban, agar orang berikutnya dengan pertanyaan yang sama menemukannya dengan cepat.
 
-Sebelum bertanya, periksa [README](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/README.md), [AGENTS.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/AGENTS.md) (yang mendaftar jebakan yang mudah terlewat, seperti port, Podman, dan penyimpangan jam), dan [status implementasi](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/14-implementation-status.md), yang menyebutkan apa yang sudah dibuat dan apa yang belum.
+Sebelum bertanya, periksa [README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md), [AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md) (yang mendaftar jebakan yang mudah terlewat, seperti port, Podman, dan penyimpangan jam), dan [status implementasi](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md), yang menyebutkan apa yang sudah dibuat dan apa yang belum.
 
 ## Daftar periksa untuk pertanyaan Anda
 
@@ -28,6 +28,6 @@ the exact error message goes here
 
 ## Ke mana lagi
 
-- Jika Anda menemukan bug, buka sebuah [isu](https://github.com/electronic-patient-record/electronic-patient-record/issues).
+- Jika Anda menemukan bug, buka sebuah [isu](https://github.com/electronic-health-records/electronic-health-records/issues).
 - Jika Anda menginginkan fitur, kirim di Ideas.
-- Jika itu masalah keamanan, laporkan secara pribadi, seperti dijelaskan [SECURITY.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/SECURITY.md).
+- Jika itu masalah keamanan, laporkan secara pribadi, seperti dijelaskan [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md).

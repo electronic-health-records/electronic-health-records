@@ -18,10 +18,10 @@ Start at the repository root. The first build takes several minutes.
 The matcher decides whether two records are the same person. A missing field must never count as agreement
 ([Rust patterns, 1](../learning/rust-healthcare.md)). Write a test that holds that for the birth date.
 
-1. Create `electronic-patient-record-matcher-with-rust/tests/main/workshop.rs`:
+1. Create `electronic-health-record-matcher-with-rust/tests/main/workshop.rs`:
 
    ```rust
-   use electronic_patient_record_matcher::*;
+   use electronic_health_record_matcher::*;
 
    #[test]
    fn a_missing_birth_date_is_not_agreement() {
@@ -42,7 +42,7 @@ The matcher decides whether two records are the same person. A missing field mus
 
 2. Add it to the test binary: in `tests/main.rs`, add `#[path = "main/workshop.rs"] mod workshop;` beside the
    other modules. All integration tests are one binary, so it builds once.
-3. Run it, from `electronic-patient-record-matcher-with-rust`:
+3. Run it, from `electronic-health-record-matcher-with-rust`:
 
    ```sh
    cargo test --test main workshop
@@ -61,10 +61,10 @@ The matcher decides whether two records are the same person. A missing field mus
 ## Lab 2: rules tested without a database (10 minutes)
 
 The rules that are plain functions (policy, consent, results, packs and more) are in the domain crate, which has no
-database or web framework, so their tests take seconds. From `electronic-patient-record-service-with-rust`:
+database or web framework, so their tests take seconds. From `electronic-health-record-service-with-rust`:
 
 ```sh
-cargo test -p electronic-patient-record-domain
+cargo test -p electronic-health-record-domain
 ```
 
 ```text
@@ -83,7 +83,7 @@ Building SQL with `format!` is allowed only where a person has checked that noth
 `tests/built_sql_census.rs` counts every `AssertSqlSafe(` per file and fails on a change, so a new one cannot slip in
 unread ([why](../../docs/security/built-sql.md)).
 
-1. Plant one. From `electronic-patient-record-service-with-rust`, add a line to the end of `src/audit.rs`:
+1. Plant one. From `electronic-health-record-service-with-rust`, add a line to the end of `src/audit.rs`:
 
    ```rust
    // AssertSqlSafe(
@@ -118,15 +118,15 @@ from earlier runs makes unrelated tests fail.
 1. Start the test database (ports 5432 and 6379 are often taken, so these are moved):
 
    ```sh
-   TEST_DB_PORT=5543 TEST_REDIS_PORT=6390 podman compose -f electronic-patient-record-service-with-rust/compose.test.yaml up -d --wait
+   TEST_DB_PORT=5543 TEST_REDIS_PORT=6390 podman compose -f electronic-health-record-service-with-rust/compose.test.yaml up -d --wait
    ```
 
 2. Make a fresh database and run the audit tests against it:
 
    ```sh
-   DB=epr_workshop_$(date +%s)_test
+   DB=ehr_workshop_$(date +%s)_test
    psql postgres://loco:loco@127.0.0.1:5543/postgres -c "CREATE DATABASE $DB"
-   cd electronic-patient-record-service-with-rust
+   cd electronic-health-record-service-with-rust
    DB_URL=postgres://loco:loco@127.0.0.1:5543/$DB cargo test --test main audit_immutable:: -- --ignored --test-threads=1
    ```
 
@@ -143,7 +143,7 @@ done: `psql … -c "DROP DATABASE $DB"`.
 
 ## Lab 5: the interface, without a browser and with one (20 minutes)
 
-From `electronic-patient-record-ui-with-svelte`, after `pnpm install`:
+From `electronic-health-record-ui-with-svelte`, after `pnpm install`:
 
 ```sh
 pnpm exec vitest run tests/unit/photo-metadata.test.ts

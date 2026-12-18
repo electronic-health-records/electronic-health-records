@@ -1,6 +1,6 @@
 # Schema map
 
-Every table and view the service's migrations create. **Generated** by [`scripts/generate-schema-map.py`](../scripts/generate-schema-map.py) from the `CREATE TABLE` and `CREATE VIEW` statements in `electronic-patient-record-service-with-rust/migrations/`; the docs job fails when this page is out of date (task OF-6). Do not edit it by hand.
+Every table and view the service's migrations create. **Generated** by [`scripts/generate-schema-map.py`](../scripts/generate-schema-map.py) from the `CREATE TABLE` and `CREATE VIEW` statements in `electronic-health-record-service-with-rust/migrations/`; the docs job fails when this page is out of date (task OF-6). Do not edit it by hand.
 
 Not listed: tables made by a statement built at run time (the monthly `audit_events` partitions), and what a column means (the migrations carry few comments, so only the name and SQL type are shown). The clinical tables are append-only: a change is a new row, and triggers refuse `UPDATE`, `DELETE` and `TRUNCATE`.
 

@@ -1,4 +1,4 @@
-Comment proposer une idée pour Electronic Patient Record
+Comment proposer une idée pour Electronic Health Record
 
 Cette catégorie sert à proposer un changement ou une fonctionnalité avant que quiconque écrive du code. Une bonne idée part du problème qu’elle résout, parce qu’un problème peut être jugé même si la première solution n’est pas la bonne.
 
@@ -30,8 +30,8 @@ Ce dont vous n’êtes pas sûr, et la seule chose à laquelle vous souhaitez le
 
 ## Ensuite
 
-Une idée retenue devient une entrée de [tasks.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/tasks.md) et une modification de [la spécification](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/index.md) avant d’écrire du code, comme l’explique le [guide de contribution](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/CONTRIBUTING.md). Une suggestion n’est pas une promesse de réalisation et, avec un seul responsable, une réponse peut prendre quelques jours.
+Une idée retenue devient une entrée de [tasks.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/tasks.md) et une modification de [la spécification](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/index.md) avant d’écrire du code, comme l’explique le [guide de contribution](https://github.com/electronic-health-records/electronic-health-records/blob/main/CONTRIBUTING.md). Une suggestion n’est pas une promesse de réalisation et, avec un seul responsable, une réponse peut prendre quelques jours.
 
-Les bogues vont dans [Issues](https://github.com/electronic-patient-record/electronic-patient-record/issues), et les problèmes de sécurité dans un signalement privé, comme l’explique [SECURITY.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/SECURITY.md).
+Les bogues vont dans [Issues](https://github.com/electronic-health-records/electronic-health-records/issues), et les problèmes de sécurité dans un signalement privé, comme l’explique [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md).
 
 **Pour commencer :** si vous avez une idée maintenant, publiez-la avec les rubriques ci-dessus. Si vous n’êtes pas sûr que le problème soit réel, demandez d’abord dans General.

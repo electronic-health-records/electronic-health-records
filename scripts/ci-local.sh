@@ -9,13 +9,13 @@
 # Prints a table of gate, result and seconds, and keeps each gate's output in target/ci-local/<gate>.log.
 # Every gate runs even after a failure, so one run shows everything that is wrong. Exit status: 0 all passed,
 # 1 a gate failed, 2 a gate could not run, 3 the preflight (--full only, scripts/preflight.sh) found a problem.
-# A gate that cannot run says SKIP and why, and that fails the run: nothing is skipped silently. EPR_CI_ALLOW_SKIP=1 lets skips exit 0, and the table still shows them.
+# A gate that cannot run says SKIP and why, and that fails the run: nothing is skipped silently. EHR_CI_ALLOW_SKIP=1 lets skips exit 0, and the table still shows them.
 #
 # It bypasses the kache compiler cache, which has served stale libraries and fails under load. Set
-# EPR_CI_KEEP_CACHE=1 to keep it. The database gates use a scratch database made for the run and dropped after:
+# EHR_CI_KEEP_CACHE=1 to keep it. The database gates use a scratch database made for the run and dropped after:
 # on the server DB_URL names, if set, or in a throwaway Postgres 19 on a free port.
 #
-# EPR_CI_ONLY="matcher service ui swift kotlin docs" (any of the six, space-separated) runs only those projects' gates; the
+# EHR_CI_ONLY="matcher service ui swift kotlin docs" (any of the six, space-separated) runs only those projects' gates; the
 # others show in the table as "off", so a narrowed run never reads as a whole one. The pre-push hook sets it (LC-5).
 #
 # This proves the gates passed on this machine. It is not the CI run, and it does not replace it: cargo deny,
@@ -27,9 +27,9 @@ set -u
 unset $(git rev-parse --local-env-vars) 2>/dev/null || true
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
-service="$root/electronic-patient-record-service-with-rust"
-matcher="$root/electronic-patient-record-matcher-with-rust"
-ui="$root/electronic-patient-record-ui-with-svelte"
+service="$root/electronic-health-record-service-with-rust"
+matcher="$root/electronic-health-record-matcher-with-rust"
+ui="$root/electronic-health-record-ui-with-svelte"
 logs="$root/target/ci-local"
 
 mode="${1:-}"
@@ -42,7 +42,7 @@ case "$mode" in
     ;;
 esac
 
-if [ "${EPR_CI_KEEP_CACHE:-}" != "1" ]; then
+if [ "${EHR_CI_KEEP_CACHE:-}" != "1" ]; then
   PATH="$(printf '%s' "$PATH" | tr ':' '\n' | grep -v 'kache/shims' | paste -sd: -)"
   RUSTC_WRAPPER=
   CC=/usr/bin/cc
@@ -53,12 +53,12 @@ if [ "${EPR_CI_KEEP_CACHE:-}" != "1" ]; then
   unset CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER CC_KNOWN_WRAPPER_CUSTOM
 fi
 
-only="${EPR_CI_ONLY:-}"
+only="${EHR_CI_ONLY:-}"
 for project in $only; do
   case "$project" in
     matcher | service | ui | swift | kotlin | docs) ;;
     *)
-      echo "EPR_CI_ONLY: unknown project '$project' (use matcher, service, ui, swift, kotlin, docs)" >&2
+      echo "EHR_CI_ONLY: unknown project '$project' (use matcher, service, ui, swift, kotlin, docs)" >&2
       exit 64
       ;;
   esac
@@ -99,7 +99,7 @@ gate() { # name, directory, command
   fi
   if ! selected "$1"; then
     off=$((off + 1))
-    record "$1" off - "not in EPR_CI_ONLY"
+    record "$1" off - "not in EHR_CI_ONLY"
     return
   fi
   printf '%s ... ' "$1" >&2
@@ -126,7 +126,7 @@ skip() { # name, why
   fi
   if ! selected "$1"; then
     off=$((off + 1))
-    record "$1" off - "not in EPR_CI_ONLY"
+    record "$1" off - "not in EHR_CI_ONLY"
     return
   fi
   printf '%s ... SKIP: %s\n' "$1" "$2" >&2
@@ -141,7 +141,7 @@ start_clean="$([ -z "$(git -C "$root" status --porcelain --untracked-files=no 2>
 
 # The traps that have failed a full run here, checked before any gate (LC-12): ports, the validator jar, the Podman
 # VM's clock, memory and disk. Exit 3 names each problem and its fix.
-if [ "$mode" = "--full" ] && [ "${EPR_CI_SKIP_PREFLIGHT:-}" != "1" ]; then
+if [ "$mode" = "--full" ] && [ "${EHR_CI_SKIP_PREFLIGHT:-}" != "1" ]; then
   sh "$root/scripts/preflight.sh" || exit 3
 fi
 
@@ -315,12 +315,12 @@ if [ "$failed" -gt 0 ]; then
   printf '\n%s failed, %s could not run. Logs: target/ci-local/\n' "$failed" "$skipped"
   exit 1
 fi
-if [ "$skipped" -gt 0 ] && [ "${EPR_CI_ALLOW_SKIP:-}" != "1" ]; then
+if [ "$skipped" -gt 0 ] && [ "${EHR_CI_ALLOW_SKIP:-}" != "1" ]; then
   printf '\n%s could not run, so this is not a full pass.\n' "$skipped"
   exit 2
 fi
 if [ "$off" -gt 0 ]; then
-  printf '\nThe gates run passed on this machine; %s were off (EPR_CI_ONLY="%s"). CI is still the independent check.\n' "$off" "$only"
+  printf '\nThe gates run passed on this machine; %s were off (EHR_CI_ONLY="%s"). CI is still the independent check.\n' "$off" "$only"
   exit 0
 fi
 printf '\nAll gates passed on this machine. CI is still the independent check.\n'

@@ -21,8 +21,8 @@ takes several minutes). **Not tried:** Linux, Windows, or a machine with no Rust
 ## Step 1: start it
 
 ```sh
-git clone https://github.com/electronic-patient-record/electronic-patient-record.git
-cd electronic-patient-record
+git clone https://github.com/electronic-health-records/electronic-health-records.git
+cd electronic-health-records
 sh scripts/try-it.sh up
 ```
 
@@ -96,7 +96,7 @@ curl -s -H "authorization: Bearer $TOKEN" http://127.0.0.1:1241/fhir/R4/metadata
 ```
 
 `metadata` is the CapabilityStatement: it lists what the FHIR interface does, and says no conformance is claimed.
-Every route is in [`openapi.json`](../../../electronic-patient-record-service-with-rust/openapi.json). With no token
+Every route is in [`openapi.json`](../../../electronic-health-record-service-with-rust/openapi.json). With no token
 every route except the health checks answers 401.
 
 ## Step 6: stop it
@@ -111,11 +111,11 @@ This stops the two processes the script started, removes its two containers, and
 
 | What you see | Why, and what to do |
 |---|---|
-| `port … is in use` | Another program holds the port. Set `EPR_TRY_PG_PORT`, `EPR_TRY_API_PORT` or `EPR_TRY_UI_PORT` (3000, 4310 or 5173 only); Keycloak's 8081 is fixed |
+| `port … is in use` | Another program holds the port. Set `EHR_TRY_PG_PORT`, `EHR_TRY_API_PORT` or `EHR_TRY_UI_PORT` (3000, 4310 or 5173 only); Keycloak's 8081 is fixed |
 | `.try-it exists` | An earlier run is still there. Run `sh scripts/try-it.sh down` |
 | Sign-in returns to an error page | The address bar says `localhost`. Use `127.0.0.1` |
 | The API answers 401 `InvalidSignature` or `ExpiredSignature` to a fresh token | The Podman machine's clock has drifted (after sleep). `podman machine ssh "sudo date -u -s @$(date -u +%s)"` |
-| Time fields cannot be typed in; only "Now" works | The stack runs with no site time zone, because `EPR_SITE_TIME_ZONE` was set and empty. Leave it unset for Europe/London, or name another zone (`EPR_SITE_TIME_ZONE=Europe/Paris`). Set it empty only to see that case |
+| Time fields cannot be typed in; only "Now" works | The stack runs with no site time zone, because `EHR_SITE_TIME_ZONE` was set and empty. Leave it unset for Europe/London, or name another zone (`EHR_SITE_TIME_ZONE=Europe/Paris`). Set it empty only to see that case |
 | `could not find a matching machine for connection`, or `unknown machine state` (macOS) | `podman compose` cannot ask the Podman machine for its socket, though `podman ps` works. Point compose at the socket directly: `export DOCKER_HOST="unix://$(ls "$TMPDIR"/podman/*-api.sock)"`, then run the command again |
 | A step failed | The logs are in `.try-it/`: `api.log`, `ui.log`, `migrate.log`, `ui-build.log` |
 
@@ -126,17 +126,17 @@ that an API run on this machine can use it; `compose.yaml` alone publishes no da
 
 ```sh
 export POSTGRES_PASSWORD=… KEYCLOAK_ADMIN_PASSWORD=… DEV_USER_PASSWORD=…     # any throwaway values
-export EPR_DEV_PG_PORT=5599
+export EHR_DEV_PG_PORT=5599
 
 # 1. PostgreSQL 19 and Keycloak
 podman compose -f compose.yaml -f compose.dev.yaml --profile keycloak up -d --wait postgres keycloak
 
 # 2. The API, on this machine (the API refuses a plain-HTTP Keycloak that is not on loopback)
-cd electronic-patient-record-service-with-rust
-export DB_URL=postgres://epr:$POSTGRES_PASSWORD@127.0.0.1:5599/electronic_patient_record
-export EPR_REQUIRE_AUTH=true EPR_SITE_TIME_ZONE=Europe/London EPR_INTEGRITY_MAC_KEY=$(openssl rand -hex 32)
-export EPR_KEYCLOAK_URL=http://127.0.0.1:8081 EPR_KEYCLOAK_REALM=epr EPR_KEYCLOAK_AUDIENCES=epr-api
-export EPR_KEYCLOAK_ROLE_MAP_FILE=$PWD/../operations/keycloak/role-map.json
+cd electronic-health-record-service-with-rust
+export DB_URL=postgres://ehr:$POSTGRES_PASSWORD@127.0.0.1:5599/electronic_health_record
+export EHR_REQUIRE_AUTH=true EHR_SITE_TIME_ZONE=Europe/London EHR_INTEGRITY_MAC_KEY=$(openssl rand -hex 32)
+export EHR_KEYCLOAK_URL=http://127.0.0.1:8081 EHR_KEYCLOAK_REALM=ehr EHR_KEYCLOAK_AUDIENCES=ehr-api
+export EHR_KEYCLOAK_ROLE_MAP_FILE=$PWD/../operations/keycloak/role-map.json
 cargo run -- db migrate
 cargo run -- start --binding 127.0.0.1        # leave running; continue in another terminal, same variables
 cd ..
@@ -146,27 +146,27 @@ sh scripts/keycloak-dev-user.sh dev.clinician clinician
 sh scripts/keycloak-dev-user.sh dev.admin clinical-admin
 
 # 4. The synthetic sandbox
-EPR_SANDBOX_BEARER=$(sh scripts/keycloak-dev-token.sh dev.clinician) \
-EPR_SANDBOX_ADMIN_BEARER=$(sh scripts/keycloak-dev-token.sh dev.admin) \
+EHR_SANDBOX_BEARER=$(sh scripts/keycloak-dev-token.sh dev.clinician) \
+EHR_SANDBOX_ADMIN_BEARER=$(sh scripts/keycloak-dev-token.sh dev.admin) \
   node scripts/sandbox/load.mjs --yes-this-is-a-sandbox --url http://127.0.0.1:1241
 
 # 5. The clinician interface
-cd electronic-patient-record-ui-with-svelte && pnpm install --frozen-lockfile && pnpm run build
-EPR_ENVIRONMENT=local EPR_ALLOW_INSECURE_COOKIE=1 EPR_API_URL=http://127.0.0.1:1241 \
-EPR_OIDC_ISSUER=http://127.0.0.1:8081/realms/epr EPR_OIDC_CLIENT_ID=epr-web EPR_PUBLIC_URL=http://127.0.0.1:4310 \
+cd electronic-health-record-ui-with-svelte && pnpm install --frozen-lockfile && pnpm run build
+EHR_ENVIRONMENT=local EHR_ALLOW_INSECURE_COOKIE=1 EHR_API_URL=http://127.0.0.1:1241 \
+EHR_OIDC_ISSUER=http://127.0.0.1:8081/realms/ehr EHR_OIDC_CLIENT_ID=ehr-web EHR_PUBLIC_URL=http://127.0.0.1:4310 \
   pnpm exec vite preview --host 127.0.0.1 --port 4310 --strictPort
 ```
 
 More on each part: [Keycloak for development](../../../operations/keycloak/README.md), the
-[sandbox](../../../operations/sandbox/README.md), the [service](../../../electronic-patient-record-service-with-rust/README.md)
-and the [interface](../../../electronic-patient-record-ui-with-svelte/README.md).
+[sandbox](../../../operations/sandbox/README.md), the [service](../../../electronic-health-record-service-with-rust/README.md)
+and the [interface](../../../electronic-health-record-ui-with-svelte/README.md).
 
 ## What this did not show
 
 - **Nothing about production.** No TLS, no second factor, no backups, a development identity provider, an API built
   without optimisation. [The path to production](../../../governance/production-readiness.md) lists what a real
   deployment needs; none of it is done.
-- **Most of an electronic patient record is not built**: no notes, orders, medications, results feed or scheduling.
+- **Most of an electronic health record is not built**: no notes, orders, medications, results feed or scheduling.
   [Implementation status](../../../spec/14-implementation-status.md) says exactly what is.
 - The HL7 v2 feed, the patient's own view (**My record**), merging two records and emergency access are built and are
   not covered here.

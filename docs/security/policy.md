@@ -2,7 +2,7 @@
 
 The rules this project holds itself to while it builds the software, and what enforces each one. How to report a
 vulnerability, and what happens to a report, is the [vulnerability disclosure policy](../../SECURITY.md). What security
-means for an EPR, and how it is measured, is [security: what it means here](index.md).
+means for an EHR, and how it is measured, is [security: what it means here](index.md).
 
 | | |
 |---|---|
@@ -59,7 +59,7 @@ cannot give ([MAINTAINERS.md](../../MAINTAINERS.md)).
 | The UI sends a strict Content Security Policy and security headers | `tests/unit/security-headers.test.ts`, `tests/e2e/smoke.spec.ts` |
 | Code is formatted, linted with warnings as errors, documented and tested | The gates of `scripts/ci-local.sh` and CI ([`spec/local-ci.md`](../../spec/local-ci.md)) |
 | Static analysis | CodeQL in CI |
-| The readers of outside input (HL7 v2, MLLP framing, FHIR Patient JSON) are fuzzed | By hand, not in CI: [`fuzz/`](../../electronic-patient-record-service-with-rust/fuzz/README.md) records each run (QI-29) |
+| The readers of outside input (HL7 v2, MLLP framing, FHIR Patient JSON) are fuzzed | By hand, not in CI: [`fuzz/`](../../electronic-health-record-service-with-rust/fuzz/README.md) records each run (QI-29) |
 | A change that could alter what a clinician sees or signs updates the hazard log | CI's `hazard-log` job on a `clinical-impact` pull request; `AGENTS.md` |
 
 A security-relevant change (authentication, authorisation, consent, audit, cryptography, input parsing, a new
@@ -113,7 +113,7 @@ security updates are off (below), so an advisory reaches the project only throug
   (section 8).
 - Integration tokens (TL-1, `api_tokens_store.rs`): a token is shown once, when it is issued, and never stored or
   returned again; only the SHA-256 hash of its 244-bit secret is kept (`axa::api_tokens`), so a copy of the table lets
-  no one in, and it is compared in constant time. A token reads `epr_<id>_<secret>`, so a secret scanner can find a
+  no one in, and it is compared in constant time. A token reads `ehr_<id>_<secret>`, so a secret scanner can find a
   leaked one. Each is named (never reused), holds only scopes the integrator role already has, and expires within 365
   days; revocation is final. Issuing, changing and revoking are the clinical administrator's and are audited without
   the token. A token signs in as `token:<name>` with the integrator role and only its scopes, checked in the policy
@@ -124,7 +124,7 @@ security updates are off (below), so an advisory reaches the project only throug
 
 - TLS through rustls only; TLS 1.2 or 1.3. The provider is aws-lc-rs, which prefers the hybrid post-quantum key exchange,
   the database connection included. ring is still compiled in for token signatures ([post-quantum](../../spec/post-quantum-cryptography/project.md)). No hand-written cryptography.
-- Audit rows are hash-chained, keyed by `EPR_INTEGRITY_MAC_KEY` (HMAC-SHA-256) when set; identifiers that must not be
+- Audit rows are hash-chained, keyed by `EHR_INTEGRITY_MAC_KEY` (HMAC-SHA-256) when set; identifiers that must not be
   readable (an HL7 control id) are kept only as a keyed digest under a subkey.
 - Tokens are verified, never only decoded: signature, issuer, audience and expiry (`tests/keycloak_guard.rs`).
 - Encryption at rest and key storage belong to the deployment (section 10). Key rotation is planned only, and

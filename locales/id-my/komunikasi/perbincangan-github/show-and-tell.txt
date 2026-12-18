@@ -1,6 +1,6 @@
 Bagikan apa yang Anda buat: ini matcher menjelaskan rekam yang tidak akan ditautkannya
 
-Kategori ini untuk hal-hal yang Anda buat dengan atau di sekitar Electronic Patient Record: integrasi, skrip, demo, tutorial, dan eksperimen. Untuk menunjukkan formatnya, berikut hal kecil yang sudah dilakukan proyek ini.
+Kategori ini untuk hal-hal yang Anda buat dengan atau di sekitar Electronic Health Record: integrasi, skrip, demo, tutorial, dan eksperimen. Untuk menunjukkan formatnya, berikut hal kecil yang sudah dilakukan proyek ini.
 
 ## Apa itu
 
@@ -15,8 +15,8 @@ Menautkan dua rekam dari orang yang berbeda mencampur riwayat medis mereka, dan 
 Dua rekam rekaan: nama keluarga dan tanggal lahir yang sama, tetapi yang kedua tidak punya nama depan.
 
 ```sh
-git clone https://github.com/electronic-patient-record/electronic-patient-record.git
-cd electronic-patient-record/electronic-patient-record-matcher-with-rust
+git clone https://github.com/electronic-health-records/electronic-health-records.git
+cd electronic-health-records/electronic-health-record-matcher-with-rust
 echo '{"names":[{"family":"Rivera","given":["Alex"]}],"birth_date":"1980-04-12","sex":"female"}' > a.json
 echo '{"names":[{"family":"Rivera","given":[]}],"birth_date":"1980-04-12"}' > b.json
 cargo run -- a.json b.json

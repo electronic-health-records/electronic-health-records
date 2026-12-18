@@ -5,7 +5,7 @@
 # `[workspace.lints]`, which `--all-targets` would apply to tests too. Run by .github/workflows/ci.yml and
 # scripts/ci-local.sh.
 set -eu
-cd "$(dirname "$0")/../../electronic-patient-record-service-with-rust"
+cd "$(dirname "$0")/../../electronic-health-record-service-with-rust"
 cargo clippy --workspace --lib --bins --all-features -- \
   -D clippy::arithmetic_side_effects -D clippy::integer_division -D clippy::modulo_arithmetic \
   -D clippy::default_numeric_fallback \

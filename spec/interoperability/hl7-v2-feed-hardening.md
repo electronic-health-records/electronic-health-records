@@ -46,7 +46,7 @@ Found while reading for this pass:
 
 Each is a design to be confirmed, not a built behaviour. Clinical ones add hazard rows with their first code.
 
-1. **A refused message the service has kept is not sent again (IH-1, clinical). Built 2026-11-17**, with one setting per listener (`EPR_MLLP_KEPT_ANSWER`), not yet per sender. Once a refusal is stored in the work
+1. **A refused message the service has kept is not sent again (IH-1, clinical). Built 2026-11-17**, with one setting per listener (`EHR_MLLP_KEPT_ANSWER`), not yet per sender. Once a refusal is stored in the work
    queue, the answer tells the sender not to resend it: `AR` with `MSA-3` saying it was kept for review, or a per-sender
    setting (OQ-IH1). `AE` is kept for what a resend can fix: the database unavailable, the refusal not stored. A resend
    of a message already in the queue (same sender, same MSH-10, same text digest) adds no row and gets the same answer.
@@ -79,7 +79,7 @@ Each is a design to be confirmed, not a built behaviour. Clinical ones add hazar
    for day, evening and weekend in the site's time zone; an alarm for refusals in a window; any open refusal is shown
    outside the admin pages. No data is `unknown`, never `healthy`. Alarm state is stored so a restart does not raise it
    again (hub `spec/15-dashboard.md` §3, §5). Thresholds are the deployer's (OQ-IH4). This is OR-3's missing alert.
-9. **Counters by sender (IH-9).** `epr_feed_messages_total` and `epr_feed_refused_total` with the labels `sender` (the
+9. **Counters by sender (IH-9).** `ehr_feed_messages_total` and `ehr_feed_refused_total` with the labels `sender` (the
    configured name), `event` and `answer` (`AA`, `AE`, `AR`) only: never a control id or a patient (the hub's refusal
    counters carry the correlation and message ids, a cardinality and privacy fault, `spec/04-observability.md` §3).
    Names, once published, are not renamed, since alerts depend on them.

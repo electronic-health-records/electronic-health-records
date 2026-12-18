@@ -16,4 +16,4 @@ A cross-site script cannot take a token. The UI server holds state, so it needs 
 
 ## Source
 
-[UI spec, "BFF"](../../electronic-patient-record-ui-with-svelte/spec/index.md); [plan.md §6.1](../../plan.md).
+[UI spec, "BFF"](../../electronic-health-record-ui-with-svelte/spec/index.md); [plan.md §6.1](../../plan.md).

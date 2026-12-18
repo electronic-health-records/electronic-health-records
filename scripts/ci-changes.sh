@@ -23,7 +23,7 @@ while IFS= read -r path; do
     # the docs gates. Named here, above the project directories and the catch-all, so a handoff commit does not
     # compile every project. The docs job runs on every push. A test that came to read one of these would fail
     # scripts/test_ci_changes.sh until it is moved to a rule of its own.
-    electronic-patient-record-*/CHANGELOG.md | scripts/generate-*.sh | scripts/generate-*.py | scripts/gates/docs-*)
+    electronic-health-record-*/CHANGELOG.md | scripts/generate-*.sh | scripts/generate-*.py | scripts/gates/docs-*)
       ;;
     # Read by the service's tests, or built into the service.
     governance/personal-data-inventory.csv | governance/crypto-inventory.csv | packs/* | ci/* | rust-toolchain.toml | Cargo.lock)
@@ -48,29 +48,29 @@ while IFS= read -r path; do
     governance/production-readiness.md | governance/translation-review.md | operations/keycloak/*)
       ui=true ;;
     # Read by the UI's tests (adjustments.test.ts keeps the UI's list equal to the service's).
-    electronic-patient-record-service-with-rust/electronic-patient-record-domain/src/adjustments.rs)
+    electronic-health-record-service-with-rust/electronic-health-record-domain/src/adjustments.rs)
       rust=true
       ui=true ;;
     # Read by the UI's tests (decision-ability.test.ts keeps the UI's gap words equal to the service's).
-    electronic-patient-record-service-with-rust/electronic-patient-record-domain/src/decision_ability.rs)
+    electronic-health-record-service-with-rust/electronic-health-record-domain/src/decision_ability.rs)
       rust=true
       ui=true ;;
     # Read by the UI's tests (summary.test.ts holds what the summary says it does not show to the service's routes).
-    electronic-patient-record-service-with-rust/src/routes.rs)
+    electronic-health-record-service-with-rust/src/routes.rs)
       rust=true
       ui=true ;;
-    electronic-patient-record-matcher-with-rust/* | electronic-patient-record-service-with-rust/*)
+    electronic-health-record-matcher-with-rust/* | electronic-health-record-service-with-rust/*)
       rust=true ;;
     # The service's census tests read the UI's source (risk_field_census, grief_census), so that runs both.
-    electronic-patient-record-ui-with-svelte/src/*)
+    electronic-health-record-ui-with-svelte/src/*)
       ui=true
       rust=true ;;
-    electronic-patient-record-ui-with-svelte/*)
+    electronic-health-record-ui-with-svelte/*)
       ui=true ;;
     # The mobile apps (spec/mobile-apps): each app's own files and gates; the pinned Lily checkout is both apps'.
-    electronic-patient-record-mobile-app-with-swift/* | scripts/gates/mobile-swift-*)
+    electronic-health-record-mobile-app-with-swift/* | scripts/gates/mobile-swift-*)
       swift=true ;;
-    electronic-patient-record-mobile-app-with-kotlin/* | scripts/gates/mobile-kotlin-*)
+    electronic-health-record-mobile-app-with-kotlin/* | scripts/gates/mobile-kotlin-*)
       kotlin=true ;;
     scripts/fetch-lily.sh)
       swift=true

@@ -6,9 +6,9 @@ Public-source research read 2026-11-04 plus this repository's own files. A propo
 
 ISO/IEC 25010:2023 renamed "usability" as "interaction capability". The sub-characteristics listed on the ISO 25000 site page are: appropriateness recognizability, learnability, operability, user error protection, user engagement, inclusivity, user assistance and self-descriptiveness ([ISO 25000 page](https://iso25000.com/index.php/en/iso-25000-standards/iso-25010); I saw a fetched summary, and the page did not state its edition year, so I cannot confirm it is the 2023 text). Changes from 2011, from two summaries: accessibility was split into inclusivity and user assistance; user interface aesthetics was replaced by user engagement; self-descriptiveness is new ([arc42 summary](https://quality.arc42.org/articles/iso-25010-update-2023)). The quality-in-use model moved out to ISO/IEC 25019 (search snippet, [VDE preview](https://www.vde-verlag.de/iec-normen/preview-pdf/info_isoiec25010%7Bed2.0%7Den.pdf)); so "satisfaction" and "effectiveness in use" are not part of this characteristic now.
 
-Short reading for an EPR: can the intended clinician recognise that the system fits the task, learn it, operate it, avoid and recover from errors, and can people of varied abilities, languages and devices use it.
+Short reading for an EHR: can the intended clinician recognise that the system fits the task, learn it, operate it, avoid and recover from errors, and can people of varied abilities, languages and devices use it.
 
-## Why it matters for an EPR
+## Why it matters for an EHR
 
 - Usability is a safety matter. A review of certification reports for 50 EHR vendors found that several certified products did not follow the required user-centred design testing, and 30 percent did not attest to a user-centred process ([Ratwani, JAMA 2015, via press report](https://www.dotmed.com/news/story/27044); secondary).
 - A review of 1.735 million patient safety reports from 2013 to 2016 found 557 events (0.03 percent) whose wording suggested EHR usability contributed, for example an allergy alert that did not fire ([Becker's report of the study](https://www.beckershospitalreview.com/healthcare-information-technology/ehrs/study-links-ehr-usability-issues-to-patient-harm/); secondary, low rates reflect reporting not incidence).

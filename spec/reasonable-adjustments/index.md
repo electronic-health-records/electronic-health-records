@@ -2,7 +2,7 @@
 
 What a person needs in order to use care: an interpreter, large print, step-free access, a quiet place to wait (PA-6). A first draft: no clinician, disabled person, interpreter or lawyer has reviewed it. Read from the sister project's [patient administration system](../../plan.md) (its `adjustments`, `interpreter` and `needs_review` modules, read 2026-11-05 at commit `15e6389`), and reworked to fit this record.
 
-**Built:** the rules in `electronic-patient-record-service-with-rust/electronic-patient-record-domain/src/adjustments.rs`, the append-only store in `adjustments_store.rs` (table `adjustment_versions`, view `adjustment_current`, migration 26) and the routes in `controllers/adjustments.rs`. The patient and summary banners show what stands and whether a check is overdue, and `AdjustmentsSection.svelte` on the patient page records, checks and ends a need. A failed look says so, and an empty list says "none recorded", which does not mean there are none.
+**Built:** the rules in `electronic-health-record-service-with-rust/electronic-health-record-domain/src/adjustments.rs`, the append-only store in `adjustments_store.rs` (table `adjustment_versions`, view `adjustment_current`, migration 26) and the routes in `controllers/adjustments.rs`. The patient and summary banners show what stands and whether a check is overdue, and `AdjustmentsSection.svelte` on the patient page records, checks and ends a need. A failed look says so, and an empty list says "none recorded", which does not mean there are none.
 
 **Not built:** booking an interpreter, and anything beside an appointment, because the record holds no appointments.
 
@@ -31,7 +31,7 @@ The codes are this project's own. **No national code list is used**, because the
 2. **Every version has a reason.** Who is acting is the token, never the body.
 3. **Nothing is deleted.** Ending one is a new version, and the time that version was written is the end date.
 4. **The same need twice is refused while the first stands**, unless the note differs, so that a person can need two languages. Two writers at the same moment can both succeed; a person can end the duplicate.
-5. **Overdue means active, with a date that has passed.** The day itself is in time. "Overdue" is worked out on each read on the site's day (`EPR_SITE_TIME_ZONE`), and so is "today or later" for a new date, as for tasks and the watch list (2026-12-09; before then it was the UTC day). An adjustment with no date is never overdue, which says only that no date was set.
+5. **Overdue means active, with a date that has passed.** The day itself is in time. "Overdue" is worked out on each read on the site's day (`EHR_SITE_TIME_ZONE`), and so is "today or later" for a new date, as for tasks and the watch list (2026-12-09; before then it was the UTC day). An adjustment with no date is never overdue, which says only that no date was set.
 
 ## Who may do what
 
@@ -76,7 +76,7 @@ A stale `expected_version` is a 409 and a refused change a 422. Every read and w
 |---|---|
 | Active | `status: active`, and no `period`, because a current version's time is its last change, not when the need began |
 | Ended | `status: inactive`, with `period.end` |
-| Code and category | `urn:epr:reasonable-adjustment` and `urn:epr:reasonable-adjustment-category`, this project's own |
+| Code and category | `urn:ehr:reasonable-adjustment` and `urn:ehr:reasonable-adjustment-category`, this project's own |
 | Note | `code.text` |
 | Reason, review date, overdue | Not sent |
 

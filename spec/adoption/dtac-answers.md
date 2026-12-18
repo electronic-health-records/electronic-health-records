@@ -27,8 +27,8 @@ release they ship (this repository's service is 0.2.0, a scaffold).
 
 | Code | Draft | Evidence |
 | --- | --- | --- |
-| B1 | Patient Care or Support (an electronic patient record) | [purpose](../01-purpose-and-vision.md) |
-| B2 | An electronic patient record for clinicians and patients: identity and matching, consent, care relationships, allergies, vital signs, results, referrals, an audit trail, a FHIR R4 and HL7 v2 interface. **A scaffold (milestone M0); not for clinical use.** | [implementation status](../14-implementation-status.md) |
+| B1 | Patient Care or Support (an electronic health record) | [purpose](../01-purpose-and-vision.md) |
+| B2 | An electronic health record for clinicians and patients: identity and matching, consent, care relationships, allergies, vital signs, results, referrals, an audit trail, a FHIR R4 and HL7 v2 interface. **A scaffold (milestone M0); not for clinical use.** | [implementation status](../14-implementation-status.md) |
 | B3 | Intended users: clinicians, clinical administrators, auditors, patients and proxies. **No benefit has been validated**: no evaluation, trial or study | [stakeholders](../03-stakeholders-and-users.md) |
 | B4 | The data flows are drawn in the data-flow page; a user journey for a site is theirs | [data flow](../../governance/data-flow.md) |
 
@@ -75,9 +75,9 @@ release they ship (this repository's service is 0.2.0, a scaffold).
 | C4.1 | **Yes** | [API surface](../09-api-surface.md) |
 | C4.1.1 | FHIR R4 (`Patient`, `AllergyIntolerance`, `Observation`, `Flag`, `Device`, `AuditEvent`; resources checked by the HL7 FHIR validator in CI), HL7 v2 ADT over MLLP for registration feeds, and a REST API with an OpenAPI document. FHIR R4 because UK Core is written for it. **Not** conformant to UK Core, which is not implemented | [interoperability](../interoperability/index.md), [ADR 0003](../adrs/0003-fhir-r4.md) |
 | C4.1.2 | **Cannot confirm** either part: the API has not been checked against the GDS API technical and data standards or the NHS England guidance | |
-| C4.1.3 | The OpenAPI document is in the repository and generated from the code; the FHIR CapabilityStatement is at `/fhir/R4/metadata`; tutorials show the calls | [openapi.json](../../electronic-patient-record-service-with-rust/openapi.json), [tutorial 8](../../docs/tutorials/08-the-record-as-fhir/index.md) |
+| C4.1.3 | The OpenAPI document is in the repository and generated from the code; the FHIR CapabilityStatement is at `/fhir/R4/metadata`; tutorials show the calls | [openapi.json](../../electronic-health-record-service-with-rust/openapi.json), [tutorial 8](../../docs/tutorials/08-the-record-as-fhir/index.md) |
 | C4.2 | Yes | |
-| C4.2.1 | **Yes**: NHS numbers are stored as identifiers and validated (modulus 11; placeholders such as ten repeated digits refused) | [national number](../../electronic-patient-record-matcher-with-rust/src/national_number.rs) |
+| C4.2.1 | **Yes**: NHS numbers are stored as identifiers and validated (modulus 11; placeholders such as ten repeated digits refused) | [national number](../../electronic-health-record-matcher-with-rust/src/national_number.rs) |
 | C4.2.2 | **No.** There is no connection to the Personal Demographics Service | |
 | C4.2.3 | Weighted matching on several fields, with a valid national number as a key; a missing field never counts as agreement; a possible duplicate goes to a person, never to an automatic link; every field's contribution is explained | [patient identity](../patient-identity/index.md), [ADR 0006](../adrs/0006-matcher-as-a-separate-crate.md) |
 | C4.2.4 | **No**: patients sign in through the deployment's identity provider (Keycloak in development), not NHS login | [ADR 0010](../adrs/0010-keycloak-for-staff-sign-in.md) |

@@ -17,7 +17,7 @@ start it with one:
 
 ```sh
 sh scripts/try-it.sh down
-EPR_MLLP_BIND=127.0.0.1:2575 sh scripts/try-it.sh up
+EHR_MLLP_BIND=127.0.0.1:2575 sh scripts/try-it.sh up
 set -a; . ./.try-it/env; set +a
 API=http://127.0.0.1:1241
 ```
@@ -34,7 +34,7 @@ cat operations/hl7/samples/a28-register.hl7
 ```
 
 ```text
-MSH|^~\&|REG|CLINIC|EPR|HOSP|20261117090000||ADT^A28^ADT_A05|{{control}}|P|2.5
+MSH|^~\&|REG|CLINIC|EHR|HOSP|20261117090000||ADT^A28^ADT_A05|{{control}}|P|2.5
 EVN|A28|20261117090000
 PID|1||{{mrn}}^^^LOCAL~9434765919^^^NHS^NH||Sample^Ann^Marie||19800314|F|||1 Test Street^^Testtown^^TT1 1TT||01632960001
 ```

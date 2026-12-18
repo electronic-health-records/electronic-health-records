@@ -2,10 +2,10 @@
 # tested by scripts/test_scratch_db.sh. The caller sets `root` (the repository) and `logs` (a directory for
 # postgres.log).
 #
-# A scratch database is named epr_ci_<UTC time>_<pid>_<random>_test (the chaos test runs only on a database named like *_test), so two runs at once never share one, and a row left in a
+# A scratch database is named ehr_ci_<UTC time>_<pid>_<random>_test (the chaos test runs only on a database named like *_test), so two runs at once never share one, and a row left in a
 # shared test database cannot reach a run. DB_URL, if set, names only the server: its database is used to
 # create and drop the scratch one, and nothing is written to it. Without DB_URL a throwaway Postgres 19 is
-# started on a free port (EPR_CI_PG_PORT to choose one) and removed after.
+# started on a free port (EHR_CI_PG_PORT to choose one) and removed after.
 #
 #   scratch_server && create_scratch   sets DB_URL to a new, empty scratch database, or sets why and fails
 #   clean_up                           drops the scratch database, stops the throwaway server if any, and puts
@@ -39,8 +39,8 @@ start_postgres() { # sets admin_url, or sets why
     why="no Postgres 19 found"
     return 1
   fi
-  port="${EPR_CI_PG_PORT:-$(free_port)}"
-  pg_data="$(mktemp -d "${TMPDIR:-/tmp}/epr-ci-pg.XXXXXX")"
+  port="${EHR_CI_PG_PORT:-$(free_port)}"
+  pg_data="$(mktemp -d "${TMPDIR:-/tmp}/ehr-ci-pg.XXXXXX")"
   if ! { "$pg_bin/initdb" -D "$pg_data" -U loco --auth=trust -E UTF8 &&
     "$pg_bin/pg_ctl" -D "$pg_data" -w -o "-p $port -c unix_socket_directories=''" -l "$pg_data/log" start; } \
     >"$logs/postgres.log" 2>&1; then
@@ -64,7 +64,7 @@ create_scratch() { # from admin_url: creates the scratch database and sets DB_UR
     why="no psql found to create the scratch database"
     return 1
   fi
-  scratch="epr_ci_$(date -u +%Y%m%d%H%M%S)_$$_$(od -An -N2 -tu2 /dev/urandom | tr -d " ")_test"
+  scratch="ehr_ci_$(date -u +%Y%m%d%H%M%S)_$$_$(od -An -N2 -tu2 /dev/urandom | tr -d " ")_test"
   query=""
   case "$admin_url" in *\?*) query="?${admin_url#*\?}" ;; esac
   base="${admin_url%%\?*}"

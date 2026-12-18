@@ -9,7 +9,7 @@ published test value). One file per case, a segment a line; the sender and the t
 | `a08-update.hl7` | An update: a changed address and phone |
 | `a01-admit.hl7`, `a04-outpatient.hl7`, `a31-update-person.hl7` | The other handled events, for the same patient |
 | `a08-death.hl7` | A report of death (PID-29, PID-30) |
-| `a28-training.hl7` | A training message (MSH-11 `T`), refused where `EPR_MLLP_PROCESSING_ID=P` |
+| `a28-training.hl7` | A training message (MSH-11 `T`), refused where `EHR_MLLP_PROCESSING_ID=P` |
 | `oru-not-handled.hl7` | A type the feed does not handle: `AR` |
 | `no-pid.hl7` | An ADT with no PID: `AE` |
 | `bad-national-number.hl7` | A national number that fails its check: `AE` |
@@ -17,7 +17,7 @@ published test value). One file per case, a segment a line; the sender and the t
 `{{control}}` and `{{mrn}}` are filled in by the sender (`scripts/hl7/send.mjs`): `{{control}}` with a new control id
 per send, `{{mrn}}` with the value given, or a new one. `tests/hl7_samples.rs` reads every file here, with fixed values
 for both, and compares the reader's acknowledgement byte for byte with `tests/golden/hl7-acks/<name>.ack`. A golden
-file is rewritten only by `EPR_BLESS=1 cargo test --test main hl7_samples::`, and only when the change is meant: never to make
+file is rewritten only by `EHR_BLESS=1 cargo test --test main hl7_samples::`, and only when the change is meant: never to make
 a failing test pass.
 
 Every ADT sample is the same patient, so sent in order (register, update, admit, outpatient, update person, death) to one

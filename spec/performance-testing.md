@@ -17,12 +17,12 @@ carry depends on its hardware, its database, its network and its users, none of 
 
 ### Benchmarks
 
-- **Matcher** (`electronic-patient-record-matcher-with-rust/benches/matcher.rs`): name folding (four names, from
+- **Matcher** (`electronic-health-record-matcher-with-rust/benches/matcher.rs`): name folding (four names, from
   ASCII to Welsh and accented), transliteration, Soundex, nicknames, partial dates, postcodes, phone numbers, the
   national number and IHI checks (valid and invalid), one comparison in six shapes (identical, a typo, a nickname
   with no identifier, a conflicting identifier, a different person, a sparse record), and one record scored against
   1, 50 and 1,000 candidates. 50 is the most the service's search returns.
-- **Service** (`electronic-patient-record-service-with-rust/benches/service.rs`): the work each request does
+- **Service** (`electronic-health-record-service-with-rust/benches/service.rs`): the work each request does
   outside the database. The audit row's digest (unkeyed SHA-256, computed inside the chain's lock, CQ-18), the
   policy decision in three cases (moved to the domain crate on 2026-11-17, below), parsing and validating a
   registration, a comparison with the site's rules, an observation's validation and flag (also moved), an HL7 v2
@@ -32,7 +32,7 @@ carry depends on its hardware, its database, its network and its users, none of 
   50 active consents (SE-2, also moved); and the rest of an HL7 message's work outside the database: its message time (IH-5), the
   masked shape a log line may show (IH-4), the acknowledgement for an accepted and a kept message and a long `MSA-3`
   (IH-2), ten pipelined MLLP frames taken from one read, and a feed's health judged (IH-8).
-- **Domain rules** (`electronic-patient-record-service-with-rust/electronic-patient-record-domain/benches/domain.rs`,
+- **Domain rules** (`electronic-health-record-service-with-rust/electronic-health-record-domain/benches/domain.rs`,
   2026-11-17): the benchmarks of pure domain rules, moved from the service so that changing one rebuilds only the
   domain crate: the policy decision in three cases, a patient's consents with 1, 10 and 50 active consents, and an
   observation's validation and flag; and the task rules (TL-3): the rules file checked as it loads with 1, 10 and 50
@@ -40,7 +40,7 @@ carry depends on its hardware, its database, its network and its users, none of 
   holiday season, and one late reminder's decision. A first run under heavy load (load average 37) gave about 3 µs to
   check one rule and 0.7 ms for 50: the duplicate check compares every pair, so the time grows faster than the
   count; a site file is expected to hold tens of rules, read once at start. Run it with
-  `cargo bench -p electronic-patient-record-domain --bench domain`.
+  `cargo bench -p electronic-health-record-domain --bench domain`.
 - `cargo bench --bench <name>` measures. `cargo bench --bench <name> -- --test` runs each benchmark once without
   measuring: that is the gate (`matcher-bench`, `service-bench`, which runs the domain benchmarks too), so a benchmark that no longer builds or panics
   fails. `cargo clippy --all-targets` compiles them on every push.
@@ -72,10 +72,10 @@ audited, so every scenario also measures the audit chain.
 | `hl7-update` | An A08 changing the phone of a patient the feed registered: matched, the order check (IH-5), updated, `AA` (only with `--mllp`) |
 | `mixed` | A mix by weight: chart-open 30, search 20, read 15, fhir-read 10, record-observation 10, register 5, record-allergy 5, compare 5. **A guess, not a measured clinic**: no usage data exists |
 
-**The HL7 feed.** `run-local.sh` opens the listener on a free loopback port (`EPR_MLLP_BIND`, 64 connections,
-agent `mllp:load`; `EPR_LOAD_MLLP=0` leaves it off) and passes `--mllp host:port`; without it the `hl7-*` scenarios
+**The HL7 feed.** `run-local.sh` opens the listener on a free loopback port (`EHR_MLLP_BIND`, 64 connections,
+agent `mllp:load`; `EHR_LOAD_MLLP=0` leaves it off) and passes `--mllp host:port`; without it the `hl7-*` scenarios
 are left out of the default list, and naming one is refused. Connections are pooled and reused, as a sender keeps
-one open. The listener closes a connection silent for `EPR_MLLP_IDLE_SECONDS` (60), which the standard profile's
+one open. The listener closes a connection silent for `EHR_MLLP_IDLE_SECONDS` (60), which the standard profile's
 earlier scenarios outlast; a closed connection is dropped from the pool and a new one opened, and a send on it is
 refused at once rather than left waiting. `AA` is a success; `AE`, `AR` or no answer is a failure. Seeding registers a fifth as many feed patients as
 REST ones (at least one) for `hl7-update`. Message times are now, to the second, so the order check applies every

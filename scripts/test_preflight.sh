@@ -1,10 +1,10 @@
 #!/bin/sh
 # Checks for scripts/preflight.sh (LC-12): each condition broken on purpose must stop the run (exit 3) with a message
-# that names the fix, and a good machine must pass. The Podman VM is faked with EPR_PREFLIGHT_* values, and the ports
+# that names the fix, and a good machine must pass. The Podman VM is faked with EHR_PREFLIGHT_* values, and the ports
 # are taken by a listener this script starts, so it runs the same with or without podman, java or Postgres.
 set -eu
-unset DB_URL EPR_CI_PG_PORT PW_PORT EPR_PREFLIGHT_VM_TIME EPR_PREFLIGHT_VM_MEMORY_MB EPR_PREFLIGHT_VM_DISK_FREE_GB \
-  EPR_PREFLIGHT_JAR EPR_PREFLIGHT_PODMAN 2>/dev/null || true
+unset DB_URL EHR_CI_PG_PORT PW_PORT EHR_PREFLIGHT_VM_TIME EHR_PREFLIGHT_VM_MEMORY_MB EHR_PREFLIGHT_VM_DISK_FREE_GB \
+  EHR_PREFLIGHT_JAR EHR_PREFLIGHT_PODMAN 2>/dev/null || true
 root="$(cd "$(dirname "$0")/.." && pwd)"
 work="$(mktemp -d)"
 listener=""
@@ -32,9 +32,9 @@ chmod +x "$work/bin/java"
 touch "$work/validator_cli.jar"
 
 run() { # env assignments...; prints "<exit> <stderr>"
-  out="$(env PATH="$work/bin:$PATH" PW_PORT="$free" EPR_PREFLIGHT_JAR="$work/validator_cli.jar" \
-    EPR_PREFLIGHT_PODMAN=1 EPR_PREFLIGHT_VM_TIME="$(date -u +%s)" EPR_PREFLIGHT_VM_MEMORY_MB=32000 \
-    EPR_PREFLIGHT_VM_DISK_FREE_GB=100 "$@" sh "$root/scripts/preflight.sh" 2>&1)" && code=0 || code=$?
+  out="$(env PATH="$work/bin:$PATH" PW_PORT="$free" EHR_PREFLIGHT_JAR="$work/validator_cli.jar" \
+    EHR_PREFLIGHT_PODMAN=1 EHR_PREFLIGHT_VM_TIME="$(date -u +%s)" EHR_PREFLIGHT_VM_MEMORY_MB=32000 \
+    EHR_PREFLIGHT_VM_DISK_FREE_GB=100 "$@" sh "$root/scripts/preflight.sh" 2>&1)" && code=0 || code=$?
   printf '%s %s' "$code" "$out"
 }
 
@@ -59,14 +59,14 @@ case "$result" in
 esac
 
 expect "PW_PORT in use" "PW_PORT=" PW_PORT="$taken"
-expect "EPR_CI_PG_PORT in use" "unset EPR_CI_PG_PORT" EPR_CI_PG_PORT="$taken"
+expect "EHR_CI_PG_PORT in use" "unset EHR_CI_PG_PORT" EHR_CI_PG_PORT="$taken"
 expect "DB_URL names a local port with nothing on it" "unset DB_URL" \
-  DB_URL="postgres://loco:loco@127.0.0.1:$free/electronic_patient_record_test"
-expect "the validator jar is missing" "sh scripts/fhir-validator.sh" EPR_PREFLIGHT_JAR="$work/missing.jar"
-expect "the VM clock is ahead" "sudo date -u -s" EPR_PREFLIGHT_VM_TIME="$(($(date -u +%s) + 300))"
-expect "the VM clock is behind" "sudo date -u -s" EPR_PREFLIGHT_VM_TIME="$(($(date -u +%s) - 300))"
-expect "the VM has 12 GB of memory" "podman machine set --memory" EPR_PREFLIGHT_VM_MEMORY_MB=11920
-expect "the VM disk is nearly full" "podman system prune" EPR_PREFLIGHT_VM_DISK_FREE_GB=3
+  DB_URL="postgres://loco:loco@127.0.0.1:$free/electronic_health_record_test"
+expect "the validator jar is missing" "sh scripts/fhir-validator.sh" EHR_PREFLIGHT_JAR="$work/missing.jar"
+expect "the VM clock is ahead" "sudo date -u -s" EHR_PREFLIGHT_VM_TIME="$(($(date -u +%s) + 300))"
+expect "the VM clock is behind" "sudo date -u -s" EHR_PREFLIGHT_VM_TIME="$(($(date -u +%s) - 300))"
+expect "the VM has 12 GB of memory" "podman machine set --memory" EHR_PREFLIGHT_VM_MEMORY_MB=11920
+expect "the VM disk is nearly full" "podman system prune" EHR_PREFLIGHT_VM_DISK_FREE_GB=3
 
 result="$(run DB_URL="postgres://loco:loco@127.0.0.1:$taken/x")"
 case "$result" in
@@ -74,7 +74,7 @@ case "$result" in
   *) echo "FAIL: DB_URL naming a listening port passes: got: $result" >&2; fails=$((fails + 1)) ;;
 esac
 
-result="$(run PW_PORT="$taken" EPR_PREFLIGHT_VM_MEMORY_MB=11920)"
+result="$(run PW_PORT="$taken" EHR_PREFLIGHT_VM_MEMORY_MB=11920)"
 case "$result" in
   "3 "*"PW_PORT"*"--memory"*"2 problem(s)"*) echo "ok: every problem is reported, not only the first" ;;
   *) echo "FAIL: every problem is reported: got: $result" >&2; fails=$((fails + 1)) ;;

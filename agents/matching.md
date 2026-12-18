@@ -1,6 +1,6 @@
 # Matching
 
-Read the matcher [spec](../electronic-patient-record-matcher-with-rust/spec/index.md). The rules that must not be loosened
+Read the matcher [spec](../electronic-health-record-matcher-with-rust/spec/index.md). The rules that must not be loosened
 to make a test pass, because a wrong automatic link (an overlay) is a patient safety incident:
 
 1. A missing given name, family name or birth date blocks `AutoLink`.

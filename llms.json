@@ -1,10 +1,10 @@
 {
-  "name": "Electronic Patient Record",
-  "summary": "Open-source electronic patient record software: a safe, append-only, audited longitudinal patient record with FHIR R4 as both data model and API, and explainable patient identity matching. A Rust matcher library, a Rust service (Axum, PostgreSQL), a SvelteKit 3 / Svelte 5 UI, and scaffolds of iOS (SwiftUI) and Android (Jetpack Compose) apps, specified in spec/. Pre-release scaffold (milestone M0): NOT FOR CLINICAL USE; do not enter real patient data; no accreditation, certification or clinical validation is claimed.",
-  "repository": "https://github.com/electronic-patient-record/electronic-patient-record",
+  "name": "Electronic Health Record",
+  "summary": "Open-source electronic health record software: a safe, append-only, audited longitudinal patient record with FHIR R4 as both data model and API, and explainable patient identity matching. A Rust matcher library, a Rust service (Axum, PostgreSQL), a SvelteKit 3 / Svelte 5 UI, and scaffolds of iOS (SwiftUI) and Android (Jetpack Compose) apps, specified in spec/. Pre-release scaffold (milestone M0): NOT FOR CLINICAL USE; do not enter real patient data; no accreditation, certification or clinical validation is claimed.",
+  "repository": "https://github.com/electronic-health-records/electronic-health-records",
   "status": "pre-release scaffold (M0); not for clinical use",
   "stack": {
-    "matcher": "Rust library (pure, deterministic, explainable identity matching), published as electronic-patient-record-matcher",
+    "matcher": "Rust library (pure, deterministic, explainable identity matching), published as electronic-health-record-matcher",
     "service": "Rust, Axum, axa and sqlx, PostgreSQL 19, REST and FHIR R4",
     "ui": "SvelteKit 3, Svelte 5 runes, backend-for-frontend proxy",
     "ios": "Swift 6, SwiftUI, Lily Design System for Swift (a scaffold)",
@@ -26,43 +26,43 @@
       "links": [
         {
           "title": "README",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/README.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md",
           "path": "README.md",
           "description": "What the project is, the three subprojects, how to run the API from a fresh clone."
         },
         {
           "title": "AGENTS",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/AGENTS.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md",
           "path": "AGENTS.md",
           "description": "How work is done here: spec first, one commit per item, the gates, and the things that are easy to get wrong."
         },
         {
           "title": "Specification index",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/index.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/index.md",
           "path": "spec/index.md",
           "description": "Entry point to the specification."
         },
         {
           "title": "Implementation status",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/14-implementation-status.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md",
           "path": "spec/14-implementation-status.md",
           "description": "Generated: exactly what is built and how many tests pass."
         },
         {
           "title": "Schema map",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/schema-map.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/schema-map.md",
           "path": "spec/schema-map.md",
           "description": "Generated: every table and view the migrations create, with columns."
         },
         {
           "title": "Tasks",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/tasks.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/tasks.md",
           "path": "tasks.md",
           "description": "The task queue with what landed, what is open and what was not verified."
         },
         {
           "title": "Changelog",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/CHANGELOG.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/CHANGELOG.md",
           "path": "CHANGELOG.md",
           "description": "Every change, newest first, each stating what was not done or not verified."
         }
@@ -73,181 +73,181 @@
       "links": [
         {
           "title": "Purpose and vision",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/01-purpose-and-vision.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/01-purpose-and-vision.md",
           "path": "spec/01-purpose-and-vision.md",
           "description": "The problem and what this provides."
         },
         {
           "title": "Scope",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/02-scope.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/02-scope.md",
           "path": "spec/02-scope.md",
           "description": "What is in and out."
         },
         {
           "title": "Domain model",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/05-domain-model.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/05-domain-model.md",
           "path": "spec/05-domain-model.md",
           "description": "Entities and relationships."
         },
         {
           "title": "Functional requirements",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/06-functional-requirements.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/06-functional-requirements.md",
           "path": "spec/06-functional-requirements.md",
           "description": "Numbered functional requirements."
         },
         {
           "title": "Non-functional requirements",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/07-non-functional-requirements.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/07-non-functional-requirements.md",
           "path": "spec/07-non-functional-requirements.md",
           "description": "Safety, security, performance, accessibility."
         },
         {
           "title": "Architecture",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/08-architecture.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/08-architecture.md",
           "path": "spec/08-architecture.md",
           "description": "Components and data flow."
         },
         {
           "title": "Architecture decisions",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/adrs/index.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/adrs/index.md",
           "path": "spec/adrs/index.md",
-          "description": "Fourteen decision records (Rust from a reference stack, FHIR R4, append-only, header versioning, the matcher, PostgreSQL, no token in the browser, packs as data, Podman and others), each with its source; written after the fact, unconfirmed."
+          "description": "Fifteen decision records (Rust from a reference stack, FHIR R4, append-only, header versioning, the matcher, PostgreSQL, no token in the browser, packs as data, Podman and others), each with its source; written after the fact, unconfirmed."
         },
         {
           "title": "API surface",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/09-api-surface.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/09-api-surface.md",
           "path": "spec/09-api-surface.md",
           "description": "Routes, versioning by header, error bodies."
         },
         {
           "title": "Persistence",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/10-persistence.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/10-persistence.md",
           "path": "spec/10-persistence.md",
           "description": "Append-only tables and audit triggers."
         },
         {
           "title": "Testing strategy",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/11-testing-strategy.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/11-testing-strategy.md",
           "path": "spec/11-testing-strategy.md",
           "description": "Gates, census tests, oracles."
         },
         {
           "title": "Compliance",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/12-compliance.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/12-compliance.md",
           "path": "spec/12-compliance.md",
           "description": "The regulatory position and what is not claimed."
         },
         {
           "title": "Benchmark",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/benchmark.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/benchmark.md",
           "path": "spec/benchmark.md",
-          "description": "Where the repository stands against open-source EPR, EHR and FHIR systems."
+          "description": "Where the repository stands against open-source EHR and FHIR systems."
         },
         {
           "title": "Closed-loop referral (draft)",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/interoperability/closed-loop-referral.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/interoperability/closed-loop-referral.md",
           "path": "spec/interoperability/closed-loop-referral.md",
           "description": "A draft referral state model and the unmatched-outcome design; a proposal, nothing stores a referral yet."
         },
         {
           "title": "Protected information",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/access-control/protected-information.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/access-control/protected-information.md",
           "path": "spec/access-control/protected-information.md",
           "description": "Especially sensitive information and every route it can leak by; a proposal, not built."
         },
         {
           "title": "System quality attributes",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/docs/index.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/docs/index.md",
           "path": "docs/index.md",
           "description": "Twelve pages on quality attributes, from ISO/IEC 25010:2023."
         },
         {
           "title": "Tutorials",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/docs/tutorials/index.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/docs/tutorials/index.md",
           "path": "docs/tutorials/index.md",
           "description": "Eight tutorials run as written: match two records; run the whole record locally with made-up patients; a duplicate, a merge and the audit trail; emergency access and its review; the patient's own view; a patient arrives by HL7 v2; exploring the API; the record as FHIR."
         },
         {
           "title": "Style",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/STYLE.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/STYLE.md",
           "path": "STYLE.md",
           "description": "How code and documents are written, by language, and which gate holds each rule or that only review does."
         },
         {
           "title": "Testing workshop",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/docs/testing-workshop/index.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/docs/testing-workshop/index.md",
           "path": "docs/testing-workshop/index.md",
           "description": "Five hands-on labs: a matcher test about missing data, the domain crate's tests, a census test caught failing, a database test, and the UI's unit and browser tests."
         },
         {
           "title": "Learning FHIR",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/docs/learning/fhir.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/docs/learning/fhir.md",
           "path": "docs/learning/fhir.md",
           "description": "A path for a developer new to FHIR R4: what to read, tutorial 8, and exercises against this server."
         },
         {
           "title": "Rust patterns for clinical software",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/docs/learning/rust-healthcare.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/docs/learning/rust-healthcare.md",
           "path": "docs/learning/rust-healthcare.md",
           "description": "Ten rules the code keeps (missing is not zero, no panics, checked arithmetic, strict parsing, no values in logs, append-only, census tests), each with where it is and what holds it."
         },
         {
           "title": "Adoption",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/adoption/index.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/adoption/index.md",
           "path": "spec/adoption/index.md",
           "description": "What a buyer asks before adoption, where each answer is, and its state; no claim of compliance."
         },
         {
           "title": "European Health Data Space",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/adoption/european-health-data-space.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/adoption/european-health-data-space.md",
           "path": "spec/adoption/european-health-data-space.md",
           "description": "Regulation (EU) 2025/327 read for what it asks of an EHR system, with Annex II set against this repository; not legal advice."
         },
         {
           "title": "Cyber Resilience Act",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/adoption/cyber-resilience-act.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/adoption/cyber-resilience-act.md",
           "path": "spec/adoption/cyber-resilience-act.md",
           "description": "Where the project stands under Regulation (EU) 2024/2847, and what it offers a downstream manufacturer; not legal advice."
         },
         {
           "title": "EN 301 549",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/adoption/en-301-549.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/adoption/en-301-549.md",
           "path": "spec/adoption/en-301-549.md",
           "description": "The clauses of EN 301 549 (V3.2.1 and V4.1.1) that apply to the web UI and the mobile apps beside WCAG, and whether a test covers each; no conformance stated."
         },
         {
           "title": "DTAC answers",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/adoption/dtac-answers.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/adoption/dtac-answers.md",
           "path": "spec/adoption/dtac-answers.md",
           "description": "Draft answers to the NHS DTAC form 2.0 (24 February 2026) that the software can support, with the manufacturer's and deployer's questions marked as theirs; unreviewed."
         },
         {
           "title": "NIS2 supplier answers",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/adoption/nis2-supplier-answers.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/adoption/nis2-supplier-answers.md",
           "path": "spec/adoption/nis2-supplier-answers.md",
           "description": "What a hospital's assessor would ask of this project under Directive (EU) 2022/2555, each answer with a file or 'not offered'; not legal advice."
         },
         {
           "title": "The newcomer's path",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/newcomers.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/newcomers.md",
           "path": "spec/newcomers.md",
           "description": "What a newcomer is offered, and the tests and rules that keep it working."
         },
         {
           "title": "Roadmap",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/15-roadmap.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/15-roadmap.md",
           "path": "spec/15-roadmap.md",
           "description": "Milestones M0 onward."
         },
         {
           "title": "Open questions",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/16-open-questions.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/16-open-questions.md",
           "path": "spec/16-open-questions.md",
           "description": "Decisions that need a maintainer, a clinician or the Clinical Safety Officer."
         },
         {
           "title": "Plan",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/plan.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/plan.md",
           "path": "plan.md",
           "description": "The long plan behind the task queue."
         }
@@ -258,56 +258,56 @@
       "links": [
         {
           "title": "Matcher AGENTS",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/electronic-patient-record-matcher-with-rust/AGENTS.md",
-          "path": "electronic-patient-record-matcher-with-rust/AGENTS.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/electronic-health-record-matcher-with-rust/AGENTS.md",
+          "path": "electronic-health-record-matcher-with-rust/AGENTS.md",
           "description": "Working in the matching library."
         },
         {
           "title": "Matcher spec",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/electronic-patient-record-matcher-with-rust/spec/index.md",
-          "path": "electronic-patient-record-matcher-with-rust/spec/index.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/electronic-health-record-matcher-with-rust/spec/index.md",
+          "path": "electronic-health-record-matcher-with-rust/spec/index.md",
           "description": "What the matcher does and refuses."
         },
         {
           "title": "Service AGENTS",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/electronic-patient-record-service-with-rust/AGENTS.md",
-          "path": "electronic-patient-record-service-with-rust/AGENTS.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/electronic-health-record-service-with-rust/AGENTS.md",
+          "path": "electronic-health-record-service-with-rust/AGENTS.md",
           "description": "Working in the loco.rs service."
         },
         {
           "title": "Service spec",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/electronic-patient-record-service-with-rust/spec/index.md",
-          "path": "electronic-patient-record-service-with-rust/spec/index.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/electronic-health-record-service-with-rust/spec/index.md",
+          "path": "electronic-health-record-service-with-rust/spec/index.md",
           "description": "What the service does, row by row."
         },
         {
           "title": "UI AGENTS",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/electronic-patient-record-ui-with-svelte/AGENTS.md",
-          "path": "electronic-patient-record-ui-with-svelte/AGENTS.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/electronic-health-record-ui-with-svelte/AGENTS.md",
+          "path": "electronic-health-record-ui-with-svelte/AGENTS.md",
           "description": "Working in the SvelteKit UI."
         },
         {
           "title": "UI spec",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/electronic-patient-record-ui-with-svelte/spec/index.md",
-          "path": "electronic-patient-record-ui-with-svelte/spec/index.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/electronic-health-record-ui-with-svelte/spec/index.md",
+          "path": "electronic-health-record-ui-with-svelte/spec/index.md",
           "description": "What each page does."
         },
         {
           "title": "Mobile apps contract",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/mobile-apps/index.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/mobile-apps/index.md",
           "path": "spec/mobile-apps/index.md",
           "description": "What the iOS and Android apps share: direct /api calls, PKCE sign-in, nothing kept on the device."
         },
         {
           "title": "iOS app AGENTS",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/electronic-patient-record-mobile-app-with-swift/AGENTS.md",
-          "path": "electronic-patient-record-mobile-app-with-swift/AGENTS.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/electronic-health-record-mobile-app-with-swift/AGENTS.md",
+          "path": "electronic-health-record-mobile-app-with-swift/AGENTS.md",
           "description": "Working in the SwiftUI app."
         },
         {
           "title": "Android app AGENTS",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/electronic-patient-record-mobile-app-with-kotlin/AGENTS.md",
-          "path": "electronic-patient-record-mobile-app-with-kotlin/AGENTS.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/electronic-health-record-mobile-app-with-kotlin/AGENTS.md",
+          "path": "electronic-health-record-mobile-app-with-kotlin/AGENTS.md",
           "description": "Working in the Jetpack Compose app."
         }
       ]
@@ -317,25 +317,25 @@
       "links": [
         {
           "title": "Hazard log",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/governance/clinical-safety/hazard-log.csv",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/governance/clinical-safety/hazard-log.csv",
           "path": "governance/clinical-safety/hazard-log.csv",
           "description": "The hazard log (never edit a status to accepted or closed)."
         },
         {
           "title": "Risk management plan",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/governance/clinical-safety/risk-management-plan.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/governance/clinical-safety/risk-management-plan.md",
           "path": "governance/clinical-safety/risk-management-plan.md",
           "description": "How hazards are managed."
         },
         {
           "title": "Governance",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/GOVERNANCE.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/GOVERNANCE.md",
           "path": "GOVERNANCE.md",
           "description": "How decisions are made."
         },
         {
           "title": "Security policy",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/SECURITY.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md",
           "path": "SECURITY.md",
           "description": "Reporting a vulnerability."
         }
@@ -346,8 +346,8 @@
       "links": [
         {
           "title": "Skill",
-          "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/electronic-patient-record-skill/SKILL.md",
-          "path": "electronic-patient-record-skill/SKILL.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/electronic-health-record-skill/SKILL.md",
+          "path": "electronic-health-record-skill/SKILL.md",
           "description": "A skill for agents working in this repository."
         }
       ]
@@ -356,46 +356,46 @@
   "optional": [
     {
       "title": "Contributing",
-      "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/CONTRIBUTING.md",
+      "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/CONTRIBUTING.md",
       "path": "CONTRIBUTING.md",
       "description": "How to contribute."
     },
     {
       "title": "Code of conduct",
-      "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/CODE_OF_CONDUCT.md",
+      "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/CODE_OF_CONDUCT.md",
       "path": "CODE_OF_CONDUCT.md",
       "description": "Contributor Covenant 2.1 and how to report."
     },
     {
       "title": "AI statement",
-      "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/AI_STATEMENT.md",
+      "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/AI_STATEMENT.md",
       "path": "AI_STATEMENT.md",
       "description": "How AI is used in this project."
     },
     {
       "title": "RFC",
-      "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/RFC.md",
+      "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/RFC.md",
       "path": "RFC.md",
       "description": "Request for comments."
     },
     {
       "title": "News",
-      "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/NEWS.md",
+      "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/NEWS.md",
       "path": "NEWS.md",
       "description": "Project news."
     },
     {
       "title": "Maintainers",
-      "url": "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/MAINTAINERS.md",
+      "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/MAINTAINERS.md",
       "path": "MAINTAINERS.md",
       "description": "Who maintains this."
     }
   ],
   "commands": {
-    "matcher": "cd electronic-patient-record-matcher-with-rust && cargo fmt --check && cargo clippy --all-targets --all-features -- -D warnings && cargo test",
-    "service": "cd electronic-patient-record-service-with-rust && cargo fmt --check && cargo clippy --all-targets --all-features -- -D warnings && cargo test",
-    "service database tests": "TEST_DB_PORT=5543 TEST_REDIS_PORT=6390 podman compose -f compose.test.yaml up -d --wait, then DB_URL=postgres://loco:loco@localhost:5543/electronic_patient_record_test cargo test -- --ignored --test-threads=1",
-    "ui": "cd electronic-patient-record-ui-with-svelte && pnpm run check && pnpm exec vitest run && PW_PORT=4183 CI=true pnpm exec playwright test",
+    "matcher": "cd electronic-health-record-matcher-with-rust && cargo fmt --check && cargo clippy --all-targets --all-features -- -D warnings && cargo test",
+    "service": "cd electronic-health-record-service-with-rust && cargo fmt --check && cargo clippy --all-targets --all-features -- -D warnings && cargo test",
+    "service database tests": "TEST_DB_PORT=5543 TEST_REDIS_PORT=6390 podman compose -f compose.test.yaml up -d --wait, then DB_URL=postgres://loco:loco@localhost:5543/electronic_health_record_test cargo test -- --ignored --test-threads=1",
+    "ui": "cd electronic-health-record-ui-with-svelte && pnpm run check && pnpm exec vitest run && PW_PORT=4183 CI=true pnpm exec playwright test",
     "mobile": "sh scripts/gates/mobile-swift-test.sh && sh scripts/gates/mobile-swift-build.sh && sh scripts/gates/mobile-kotlin-test.sh && sh scripts/gates/mobile-kotlin-build.sh",
     "docs": "python3 scripts/check-links.py . && sh scripts/generate-status.sh --check && python3 scripts/generate-llms.py --check && python3 scripts/check-hazard-log.py"
   }

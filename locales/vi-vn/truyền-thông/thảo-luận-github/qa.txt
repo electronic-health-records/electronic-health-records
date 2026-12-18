@@ -1,8 +1,8 @@
 Cách đặt câu hỏi để nhận được câu trả lời tốt
 
-Danh mục này dành cho những câu hỏi có câu trả lời: cách chạy, kiểm thử, cấu hình hoặc hiểu Electronic Patient Record. Khi một phản hồi giải quyết được câu hỏi của bạn, hãy đánh dấu nó là câu trả lời, để người tiếp theo có cùng câu hỏi tìm thấy nhanh.
+Danh mục này dành cho những câu hỏi có câu trả lời: cách chạy, kiểm thử, cấu hình hoặc hiểu Electronic Health Record. Khi một phản hồi giải quyết được câu hỏi của bạn, hãy đánh dấu nó là câu trả lời, để người tiếp theo có cùng câu hỏi tìm thấy nhanh.
 
-Trước khi hỏi, hãy xem [README](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/README.md), [AGENTS.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/AGENTS.md) (liệt kê các cạm bẫy dễ bỏ sót, như cổng, Podman và lệch đồng hồ) và [tình trạng triển khai](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/14-implementation-status.md), cho biết điều gì đã được xây dựng và điều gì chưa.
+Trước khi hỏi, hãy xem [README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md), [AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md) (liệt kê các cạm bẫy dễ bỏ sót, như cổng, Podman và lệch đồng hồ) và [tình trạng triển khai](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md), cho biết điều gì đã được xây dựng và điều gì chưa.
 
 ## Danh sách kiểm tra cho câu hỏi của bạn
 
@@ -28,6 +28,6 @@ the exact error message goes here
 
 ## Còn đi đâu nữa
 
-- Nếu bạn tìm thấy lỗi, hãy mở một [issue](https://github.com/electronic-patient-record/electronic-patient-record/issues).
+- Nếu bạn tìm thấy lỗi, hãy mở một [issue](https://github.com/electronic-health-records/electronic-health-records/issues).
 - Nếu bạn muốn một tính năng, hãy đăng trong Ideas.
-- Nếu đó là vấn đề bảo mật, hãy báo cáo riêng tư, như [SECURITY.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/SECURITY.md) giải thích.
+- Nếu đó là vấn đề bảo mật, hãy báo cáo riêng tư, như [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md) giải thích.

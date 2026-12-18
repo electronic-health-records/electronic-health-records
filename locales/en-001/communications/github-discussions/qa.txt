@@ -1,8 +1,8 @@
 How to ask a question that gets a good answer
 
-This category is for questions with answers: how to run, test, configure, or understand Electronic Patient Record. When a reply solves your question, please mark it as the answer, so the next person with the same question finds it quickly.
+This category is for questions with answers: how to run, test, configure, or understand Electronic Health Record. When a reply solves your question, please mark it as the answer, so the next person with the same question finds it quickly.
 
-Before you ask, check [the README](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/README.md), [AGENTS.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/AGENTS.md) (which lists the easy-to-miss traps, such as ports, Podman, and clock drift), and [the implementation status](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/14-implementation-status.md), which says what is built and what is not.
+Before you ask, check [the README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md), [AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md) (which lists the easy-to-miss traps, such as ports, Podman, and clock drift), and [the implementation status](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md), which says what is built and what is not.
 
 ## Checklist for your question
 
@@ -28,6 +28,6 @@ the exact error message goes here
 
 ## Where else to go
 
-- If you found a bug, open an [issue](https://github.com/electronic-patient-record/electronic-patient-record/issues).
+- If you found a bug, open an [issue](https://github.com/electronic-health-records/electronic-health-records/issues).
 - If you want a feature, post in Ideas.
-- If it is a security problem, report it privately, as [SECURITY.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/SECURITY.md) explains.
+- If it is a security problem, report it privately, as [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md) explains.

@@ -15,7 +15,7 @@ changed the database is **fixed forward**.
 List the migrations in each version:
 
 ```sh
-git diff --stat <previous tag> <bad tag> -- electronic-patient-record-service-with-rust/migrations/
+git diff --stat <previous tag> <bad tag> -- electronic-health-record-service-with-rust/migrations/
 ```
 
 No output means no migration: go to A. Any file means go to B.
@@ -23,7 +23,7 @@ No output means no migration: go to A. Any file means go to B.
 ## A. No migration: go back to the previous image
 
 1. Start the previous release **by digest**, not by a moving tag (`major.minor` may already name the bad one):
-   `ghcr.io/electronic-patient-record/electronic-patient-record@sha256:...`. The digest is in the release's notes.
+   `ghcr.io/electronic-health-records/electronic-health-records@sha256:...`. The digest is in the release's notes.
 2. It starts only if the database's migrations are exactly the ones it knows
    (`src/schema_match.rs`): that is the check that this really is case A.
 3. Check `/_health/ready` and `/_dependencies`, sign in, open a patient, and run `GET /api/audit/verify` as an auditor.
@@ -41,7 +41,7 @@ In order of preference:
 1. **Fix forward.** A new release that corrects the fault, through the usual checks. While it is made, the service is
    down or running the bad release: decide which is worse for patients, and say so to the people using it. The
    downtime procedures (paper, the last printed summaries) are the deployer's.
-2. **Run the previous build on the newer database, knowingly.** `EPR_START_ON_NEWER_DATABASE=true` starts it, with a
+2. **Run the previous build on the newer database, knowingly.** `EHR_START_ON_NEWER_DATABASE=true` starts it, with a
    warning in the log. Only for a named person who has read what the new migrations added and decided that an outage
    is worse. Record who, when and why. Remove the setting when the fixed release is in.
 3. **Restore from a backup** ([backup runbook](../backup/README.md)). This removes everything recorded since the

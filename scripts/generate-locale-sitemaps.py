@@ -20,7 +20,7 @@ from urllib.parse import quote
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOCALES = os.path.join(ROOT, "locales")
-BASE = "https://github.com/electronic-patient-record/electronic-patient-record/blob/main/locales"
+BASE = "https://github.com/electronic-health-records/electronic-health-records/blob/main/locales"
 DEFAULT = "en-001"
 PEER = re.compile(r"^[0-9a-f]{32}\n$")
 

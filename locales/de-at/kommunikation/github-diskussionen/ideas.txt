@@ -1,4 +1,4 @@
-So schlagen Sie eine Idee für Electronic Patient Record vor
+So schlagen Sie eine Idee für Electronic Health Record vor
 
 Diese Kategorie dient dazu, eine Änderung oder Funktion vorzuschlagen, bevor jemand Code schreibt. Eine gute Idee beginnt mit dem Problem, das sie löst, denn ein Problem lässt sich beurteilen, auch wenn die erste Lösung nicht die richtige ist.
 
@@ -30,8 +30,8 @@ Wobei Sie unsicher sind und was die Lesenden am meisten beantworten sollen.
 
 ## Was danach geschieht
 
-Eine aufgegriffene Idee wird zu einem Eintrag in [tasks.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/tasks.md) und zu einer Änderung der [Spezifikation](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/index.md), bevor Code geschrieben wird, wie der [Leitfaden zum Mitwirken](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/CONTRIBUTING.md) erklärt. Ein Vorschlag ist kein Versprechen, dass er gebaut wird, und mit nur einem Betreuer kann eine Antwort einige Tage dauern.
+Eine aufgegriffene Idee wird zu einem Eintrag in [tasks.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/tasks.md) und zu einer Änderung der [Spezifikation](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/index.md), bevor Code geschrieben wird, wie der [Leitfaden zum Mitwirken](https://github.com/electronic-health-records/electronic-health-records/blob/main/CONTRIBUTING.md) erklärt. Ein Vorschlag ist kein Versprechen, dass er gebaut wird, und mit nur einem Betreuer kann eine Antwort einige Tage dauern.
 
-Fehler gehören in [Issues](https://github.com/electronic-patient-record/electronic-patient-record/issues), und Sicherheitsprobleme in eine private Meldung, wie [SECURITY.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/SECURITY.md) erklärt.
+Fehler gehören in [Issues](https://github.com/electronic-health-records/electronic-health-records/issues), und Sicherheitsprobleme in eine private Meldung, wie [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md) erklärt.
 
 **Zum Einstieg:** Wenn Sie jetzt eine Idee haben, veröffentlichen Sie sie mit den obigen Überschriften. Wenn Sie nicht sicher sind, ob das Problem real ist, fragen Sie zuerst in General.

@@ -16,7 +16,7 @@ Safety is new as a top-level characteristic in ISO/IEC 25010:2023. A Japanese su
 
 This is product safety in the 25010 sense. Clinical safety as a process (DCB0129, DCB0160, ISO 14971) is wider; the product characteristic is evidence for it, not a substitute.
 
-## Why it matters for an EPR
+## Why it matters for an EHR
 
 - In England DCB0129 sets clinical risk management requirements for manufacturers of health IT and DCB0160 for the organisations that deploy and use them; both are published under section 250 of the Health and Social Care Act 2012 and were under review, with a consultation that opened on 29 June 2026 ([engagement page of England's national health body](https://www.engage.england.nhs.uk/patient-safety/national-review-of-clinical-risk-management-standa/); [national health standards](https://standards.nhs.uk/published-standards/clinical-risk-management-its-application-in-the-deployment-and-use-of-health-it-systems); snippets; current status not confirmed).
 - ISO 14971 is the risk management standard behind medical device software; IEC 62304 gives software lifecycle processes and IEC 82304-1 product safety for health software ([overview, secondary](https://jamb.readthedocs.io/en/latest/_sources/iec-62304/overview.md.txt); [IEC 82304-1 listing](https://www.evs.ee/en/iec-82304-1-2016)). Whether any module is a device is open (OQ-6, AS-11).

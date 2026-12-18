@@ -115,7 +115,7 @@ A whole record; a kind; one entry; one visit; a period; a named person; a profes
 
 ## Settings of the tenant
 
-A file per deployment today (one deployment, one tenant: QA-12, SE-5), proposed `EPR_DISCLOSURE_RULES_FILE`, TOML, read once at start, with the same head as the treatment pack: place, `law_as_of`, lawyer, data protection officer, clinician, `reviewed_on`, `review_due`. Every setting carries its source. With true tenancy it is held per tenant, versioned and append-only, and **a past decision is explained by the version that stood then**.
+A file per deployment today (one deployment, one tenant: QA-12, SE-5), proposed `EHR_DISCLOSURE_RULES_FILE`, TOML, read once at start, with the same head as the treatment pack: place, `law_as_of`, lawyer, data protection officer, clinician, `reviewed_on`, `review_due`. Every setting carries its source. With true tenancy it is held per tenant, versioned and append-only, and **a past decision is explained by the version that stood then**.
 
 | Setting | Values | When absent |
 |---|---|---|
@@ -162,7 +162,7 @@ An addition to today's consent provision, all optional, all closed lists:
 }
 ```
 
-`people` is the staff token subject and is as protected as the entry: the person refused is not told. Compelled disclosures are their own append-only record (`what`, `to`, `basis`, `told`, `not_told_because`, `review_on`). **Built 2026-12-08 (OM-4, service only):** `disclosure_versions` holds every disclosure to a body outside, compelled or not (`compelled`), with `why`, `decided_by` and `disclosed_at` besides; routes under `/api/patients/{id}/disclosures` (see the [service spec](../../electronic-patient-record-service-with-rust/spec/index.md)). `review_on` is required whenever the patient was not told; nothing reminds anyone of it yet. **Decision explained:** an access decision keeps the ids of the provisions and the version of the rules it used, and not their words.
+`people` is the staff token subject and is as protected as the entry: the person refused is not told. Compelled disclosures are their own append-only record (`what`, `to`, `basis`, `told`, `not_told_because`, `review_on`). **Built 2026-12-08 (OM-4, service only):** `disclosure_versions` holds every disclosure to a body outside, compelled or not (`compelled`), with `why`, `decided_by` and `disclosed_at` besides; routes under `/api/patients/{id}/disclosures` (see the [service spec](../../electronic-health-record-service-with-rust/spec/index.md)). `review_on` is required whenever the patient was not told; nothing reminds anyone of it yet. **Decision explained:** an access decision keeps the ids of the provisions and the version of the rules it used, and not their words.
 
 ## Screens, proposed
 

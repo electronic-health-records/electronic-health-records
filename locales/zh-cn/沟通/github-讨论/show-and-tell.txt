@@ -1,6 +1,6 @@
 分享你做的东西：这里是匹配器解释一条它不会关联的记录
 
-本版块用于你用 Electronic Patient Record 或围绕它做的东西：集成、脚本、演示、教程和实验。为了展示格式，这里是项目已经能做到的一件小事。
+本版块用于你用 Electronic Health Record 或围绕它做的东西：集成、脚本、演示、教程和实验。为了展示格式，这里是项目已经能做到的一件小事。
 
 ## 它是什么
 
@@ -15,8 +15,8 @@
 两条虚构记录：姓氏和出生日期相同，但第二条没有名字。
 
 ```sh
-git clone https://github.com/electronic-patient-record/electronic-patient-record.git
-cd electronic-patient-record/electronic-patient-record-matcher-with-rust
+git clone https://github.com/electronic-health-records/electronic-health-records.git
+cd electronic-health-records/electronic-health-record-matcher-with-rust
 echo '{"names":[{"family":"Rivera","given":["Alex"]}],"birth_date":"1980-04-12","sex":"female"}' > a.json
 echo '{"names":[{"family":"Rivera","given":[]}],"birth_date":"1980-04-12"}' > b.json
 cargo run -- a.json b.json

@@ -4,7 +4,7 @@
 
 ## 1. The gap: systems built for one setting
 
-Many EPR systems come from one setting (acute hospital, community, or mental health), and when an acute provider phases in community or mental-health services onto an acute-shaped system, it works badly. This is the author's observation; the sources below are examples from the trade press and suppliers, not a study.
+Many EHR systems come from one setting (acute hospital, community, or mental health), and when an acute provider phases in community or mental-health services onto an acute-shaped system, it works badly. This is the author's observation; the sources below are examples from the trade press and suppliers, not a study.
 What the examples show is that community and mental-health care differ in ways an acute design tends to assume away:
 
 | Aspect | Acute (typical) | Community and mental health (typical) |
@@ -30,7 +30,7 @@ Sources: examples of trusts choosing a mental-health or community system partly 
 
 A **specialty view** is how one specialty (renal, cardiology, diabetes) sees and works the same record. It is configuration, delivered as a **pack** (the pack mechanism of OS-10 and IO-18), not code in the core and not a separate record.
 A specialty pack can hold: the value sets of codes the specialty uses; a layout of widgets (trend charts, tables) for its summary page; forms (FHIR `Questionnaire`) and any registry data-set mapping; alert thresholds, each with a review status; and pathway templates ([pathway design](pathway-design.md)).
-Rules: a specialty view **adds, it never hides** the banner, allergies and alerts; on the summary page a layout may reorder or hide only a movable section, and one that names a pinned section is refused whole (OM-2, H-088; the pinned list is in the [UI spec](../electronic-patient-record-ui-with-svelte/spec/index.md)); permissions are those of the role, not the view; a clinician may switch views; the default view comes from the clinic or role; a view is clinician-reviewed before use and says who reviewed it (never claimed by the project).
+Rules: a specialty view **adds, it never hides** the banner, allergies and alerts; on the summary page a layout may reorder or hide only a movable section, and one that names a pinned section is refused whole (OM-2, H-088; the pinned list is in the [UI spec](../electronic-health-record-ui-with-svelte/spec/index.md)); permissions are those of the role, not the view; a clinician may switch views; the default view comes from the clinic or role; a view is clinician-reviewed before use and says who reviewed it (never claimed by the project).
 
 ### Worked example: renal (draft, to be written with a renal clinician)
 
@@ -70,7 +70,7 @@ In the **specifications**: [scope](02-scope.md) puts outpatient care first and t
 
 Decided by the maintainer (OQ-XP1): there are many reasons, the list is the tenant's and may be long, one is required, and it may be "Unknown".
 
-- **The list** is the built-in one (`missed_reasons.toml` in the domain crate, the author's draft) or the file `EPR_MISSED_REASONS_FILE` names, which **replaces** it: `[[reason]]` with a `code` (kept, never reused), `words` (shown, up to 120 characters) and `retired = true` for one no longer offered. At most 500. `unknown` must be in it. It is read at start, and one that is wrong stops the service, naming the setting and the file. A deployment serves one tenant (QA-12), so this is the tenant's list.
+- **The list** is the built-in one (`missed_reasons.toml` in the domain crate, the author's draft) or the file `EHR_MISSED_REASONS_FILE` names, which **replaces** it: `[[reason]]` with a `code` (kept, never reused), `words` (shown, up to 120 characters) and `retired = true` for one no longer offered. At most 500. `unknown` must be in it. It is read at start, and one that is wrong stops the service, naming the setting and the file. A deployment serves one tenant (QA-12), so this is the tenant's list.
 - **A referral's `record-no-show` must give a `reason`**, a code of `next[].reasons`; without one, or with one that is not offered, it is refused (422). No other event may give one. The code is stored **with the words it had then**.
 - **A message does not say why**, so one that reports a missed appointment gives `unknown`.
 - **One recorded before this has no reason**, which is not `unknown`: the screen says that it was not recorded and does not mean the person chose not to come.
@@ -117,7 +117,7 @@ What a mental-health legal-status record needs, with no country's law in the cor
 
 ## 8. What a specialty pack holds (XP-10, design note, 2026-12-13, unreviewed)
 
-Section 3 lists what a specialty pack can hold. This note gives the shape of each part on top of the country-pack mechanism ([interoperability](interoperability/index.md), "Pack mechanism", OS-10), so that a specialty pack is the same kind of thing as a country pack and is checked by the same loader. Nothing here is built. The country packs today load only `pack.toml`, `phone.toml` and `identifiers.toml` (`electronic-patient-record-domain/src/packs.rs`); no specialty file is read, and no layout is loaded (the UI spec, "Summary layout").
+Section 3 lists what a specialty pack can hold. This note gives the shape of each part on top of the country-pack mechanism ([interoperability](interoperability/index.md), "Pack mechanism", OS-10), so that a specialty pack is the same kind of thing as a country pack and is checked by the same loader. Nothing here is built. The country packs today load only `pack.toml`, `phone.toml` and `identifiers.toml` (`electronic-health-record-domain/src/packs.rs`); no specialty file is read, and no layout is loaded (the UI spec, "Summary layout").
 
 **Shape on disk.** `packs/<id>/` with `pack.toml` (adding `kind = "specialty"`; a country pack is `kind = "country"`) and one file per part. A file that is not present means the pack adds nothing of that kind.
 

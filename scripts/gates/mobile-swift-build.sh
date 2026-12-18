@@ -3,7 +3,7 @@
 set -eu
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 sh "$root/scripts/fetch-lily.sh" >/dev/null
-cd "$root/electronic-patient-record-mobile-app-with-swift"
-xcodebuild -project App/ElectronicPatientRecord.xcodeproj -scheme ElectronicPatientRecord \
+cd "$root/electronic-health-record-mobile-app-with-swift"
+xcodebuild -project App/ElectronicHealthRecord.xcodeproj -scheme ElectronicHealthRecord \
   -destination 'generic/platform=iOS Simulator' -derivedDataPath "$root/target/mobile-swift/DerivedData" \
   CODE_SIGNING_ALLOWED=NO -quiet build

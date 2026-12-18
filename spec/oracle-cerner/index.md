@@ -25,7 +25,7 @@ Public-source research read 2026-11-04. Vendor material is marketing; nothing he
 ## Fit across care settings
 
 - Acute inpatient: the core market (KLAS summary above).
-- UK: Millennium was an early electronic patient record in the UK's public health service; trusts in recent coverage include Sheffield (go-live date reset) and Croydon ([MediFormatica tag page](https://www.mediformatica.com/tags/cerner-millennium-epr), secondary).
+- UK: Millennium was an early electronic health record in the UK's public health service; trusts in recent coverage include Sheffield (go-live date reset) and Croydon ([MediFormatica tag page](https://www.mediformatica.com/tags/cerner-millennium-epr), secondary).
 - Maternity: Croydon's planned maternity system will be built outside Millennium, per Digital Health in 2025 as summarised by the tag page above.
 - ED, community, mental health and primary care: I did not find a primary source stating fit. Unknown.
 

@@ -21,9 +21,9 @@ shift
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 if [ "$#" -eq 0 ]; then
   set -- \
-    "$root/electronic-patient-record-service-with-rust/CHANGELOG.md" \
-    "$root/electronic-patient-record-matcher-with-rust/CHANGELOG.md" \
-    "$root/electronic-patient-record-ui-with-svelte/CHANGELOG.md"
+    "$root/electronic-health-record-service-with-rust/CHANGELOG.md" \
+    "$root/electronic-health-record-matcher-with-rust/CHANGELOG.md" \
+    "$root/electronic-health-record-ui-with-svelte/CHANGELOG.md"
 fi
 
 for file in "$@"; do

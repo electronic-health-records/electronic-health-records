@@ -1,8 +1,8 @@
 Sut i ofyn cwestiwn sy’n cael ateb da
 
-Mae’r categori hwn ar gyfer cwestiynau ag atebion: sut i redeg, profi, ffurfweddu neu ddeall Electronic Patient Record. Pan fydd ateb yn datrys eich cwestiwn, nodwch ef fel yr ateb, fel y bydd y person nesaf â’r un cwestiwn yn dod o hyd iddo’n gyflym.
+Mae’r categori hwn ar gyfer cwestiynau ag atebion: sut i redeg, profi, ffurfweddu neu ddeall Electronic Health Record. Pan fydd ateb yn datrys eich cwestiwn, nodwch ef fel yr ateb, fel y bydd y person nesaf â’r un cwestiwn yn dod o hyd iddo’n gyflym.
 
-Cyn gofyn, edrychwch ar [y README](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/README.md), [AGENTS.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/AGENTS.md) (sy’n rhestru’r maglau hawdd eu colli, fel porthladdoedd, Podman a gwyriad cloc) a [statws y gweithredu](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/14-implementation-status.md), sy’n dweud beth sydd wedi’i adeiladu a beth nad yw.
+Cyn gofyn, edrychwch ar [y README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md), [AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md) (sy’n rhestru’r maglau hawdd eu colli, fel porthladdoedd, Podman a gwyriad cloc) a [statws y gweithredu](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md), sy’n dweud beth sydd wedi’i adeiladu a beth nad yw.
 
 ## Rhestr wirio ar gyfer eich cwestiwn
 
@@ -28,6 +28,6 @@ the exact error message goes here
 
 ## I ble arall i fynd
 
-- Os daethoch o hyd i nam, agorwch [fater](https://github.com/electronic-patient-record/electronic-patient-record/issues).
+- Os daethoch o hyd i nam, agorwch [fater](https://github.com/electronic-health-records/electronic-health-records/issues).
 - Os ydych eisiau nodwedd, postiwch yn Ideas.
-- Os yw’n broblem diogelwch, rhowch wybod yn breifat, fel y mae [SECURITY.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/SECURITY.md) yn egluro.
+- Os yw’n broblem diogelwch, rhowch wybod yn breifat, fel y mae [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md) yn egluro.

@@ -3,11 +3,11 @@
 //
 //   node scripts/sandbox/load.mjs --yes-this-is-a-sandbox [--url http://127.0.0.1:1241]
 //
-// With login on, set EPR_SANDBOX_BEARER to a clinician's token (scripts/keycloak-dev-token.sh); the service decides
+// With login on, set EHR_SANDBOX_BEARER to a clinician's token (scripts/keycloak-dev-token.sh); the service decides
 // what it may do. A clinician writes to a patient's record only when on that patient's care team, and only a clinical
 // administrator records who is: so with a token the loader first places the token's holder on each new patient's care
-// team, using EPR_SANDBOX_ADMIN_BEARER (a clinical administrator's token; the same token is tried when it is unset).
-// The holder is the `sub` of a JWT, or EPR_SANDBOX_SUBJECT for a token the loader cannot read. A second run adds nothing: a patient whose family name is already on record is skipped, with its
+// team, using EHR_SANDBOX_ADMIN_BEARER (a clinical administrator's token; the same token is tried when it is unset).
+// The holder is the `sub` of a JWT, or EHR_SANDBOX_SUBJECT for a token the loader cannot read. A second run adds nothing: a patient whose family name is already on record is skipped, with its
 // observations and allergies. The data is synthetic (see `problems`): it must never be loaded into a live record, so
 // the script refuses to run without the flag.
 
@@ -94,7 +94,7 @@ export function subjectOf(bearer) {
 
 /** Parse the command line: the flag is required. */
 export function parse(argv) {
-  const opts = { url: process.env.EPR_SANDBOX_URL || "http://127.0.0.1:1241", confirmed: false, dataset: DATASET };
+  const opts = { url: process.env.EHR_SANDBOX_URL || "http://127.0.0.1:1241", confirmed: false, dataset: DATASET };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === FLAG) opts.confirmed = true;
     else if (argv[i] === "--url") opts.url = argv[++i];
@@ -130,7 +130,7 @@ export async function load(
   const holder = bearer ? (subject ?? subjectOf(bearer)) : null;
   if (bearer && !holder)
     throw new Error(
-      "cannot tell who the token names (it is not a JWT with a sub claim): set EPR_SANDBOX_SUBJECT to the token's subject. Nothing was loaded.",
+      "cannot tell who the token names (it is not a JWT with a sub claim): set EHR_SANDBOX_SUBJECT to the token's subject. Nothing was loaded.",
     );
   const joinCareTeam = async (patientId) => {
     const path = `/api/patients/${patientId}/relationships`;
@@ -140,7 +140,7 @@ export async function load(
     });
     if (status === 403)
       throw new Error(
-        `POST ${path}: 403. Only a clinical administrator records who is on a patient's care team: set EPR_SANDBOX_ADMIN_BEARER to a clinical administrator's token (role clinical-admin). The patient was made; its observations and allergies were not.`,
+        `POST ${path}: 403. Only a clinical administrator records who is on a patient's care team: set EHR_SANDBOX_ADMIN_BEARER to a clinical administrator's token (role clinical-admin). The patient was made; its observations and allergies were not.`,
       );
     if (status >= 300) throw new Error(`POST ${path}: ${status} ${text.slice(0, 300)}`);
   };
@@ -187,9 +187,9 @@ async function main() {
   }
   await load(dataset, {
     url: opts.url,
-    bearer: process.env.EPR_SANDBOX_BEARER || undefined,
-    adminBearer: process.env.EPR_SANDBOX_ADMIN_BEARER || undefined,
-    subject: process.env.EPR_SANDBOX_SUBJECT || undefined,
+    bearer: process.env.EHR_SANDBOX_BEARER || undefined,
+    adminBearer: process.env.EHR_SANDBOX_ADMIN_BEARER || undefined,
+    subject: process.env.EHR_SANDBOX_SUBJECT || undefined,
   });
 }
 

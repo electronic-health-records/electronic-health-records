@@ -13,7 +13,7 @@ In ISO/IEC 25010:2023 the 2011 characteristic "portability" became "flexibility"
 
 Compatibility ([compatibility](../compatibility/index.md)) and interoperability ([interoperability](../interoperability/index.md)) are neighbours and are not repeated here.
 
-## Why it matters for an EPR
+## Why it matters for an EHR
 
 - Setting differs. Community and mental-health care need a caseload, home visits and legal-status records, where acute care has beds and wards; trusts have chosen mental-health or community systems partly for mobile access and statutory returns. The evidence is trade press and supplier case studies, not a comparison study (see [care settings](../../spec/care-settings.md) for its sources).
 - Configuration is a quality risk, not only a benefit. A multi-site study found large variation in physicians' performance on common order-entry tasks, and its authors noted that vendor and health-system customisation means a deployed product may differ much from the one tested ([Ratwani et al. 2018, via AMA news](https://ama-assn.org/study-finds-need-performance-standards-ehr-usability-safety); snippet only).
@@ -26,7 +26,7 @@ Compatibility ([compatibility](../compatibility/index.md)) and interoperability 
 - Pack mechanism ([interoperability](../../spec/interoperability/index.md), OS-10): a design only. A pack is data, never code; one directory per pack with `pack.toml`; load order is neutral core, enabled packs, a read-only override directory, then environment; a pack is supported only when its validator and test vectors pass. Proposed, unconfirmed, not built.
 - Setting profiles and specialty packs ([care settings](../../spec/care-settings.md), XP-5 to XP-7, XP-10, XP-11): a setting is configuration, not a fork. Nothing built.
 - Multi-tenancy: SE-5 (`tenant_id` on every table, row-level security, per-tenant keys) is open; NFR-6 lists per-tenant keys as a target.
-- Scalability (NFR-3): stateless app tier is true of the UI only with `EPR_SESSION_REDIS_URL` set (OS-8, built, not run behind two replicas). The request limit is per process, so N replicas allow N times the limit (OS-2). No load run exists (NFR-2 has first numbers only, [BENCHMARKS.md](../../BENCHMARKS.md)).
+- Scalability (NFR-3): stateless app tier is true of the UI only with `EHR_SESSION_REDIS_URL` set (OS-8, built, not run behind two replicas). The request limit is per process, so N replicas allow N times the limit (OS-2). No load run exists (NFR-2 has first numbers only, [BENCHMARKS.md](../../BENCHMARKS.md)).
 - Installability: Podman only, `Containerfile` and `compose` files, non-root containers (NFR-6); a pinned toolchain (NFR-11). Whether another container runtime works is untested.
 - Replaceability: data is exportable through FHIR R4; bulk export is not built (SE-2 acceptance names it). The UI is a backend-for-frontend over the same API.
 - Ten locales are listed (NFR-5); translations are machine-written until a speaker reviews them. None is claimed reviewed.

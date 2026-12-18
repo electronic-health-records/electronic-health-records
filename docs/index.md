@@ -1,6 +1,6 @@
 # System quality attributes
 
-Research read 2026-11-04 plus this repository's own files (requested by the author). One document per attribute. The basis is the ISO/IEC 25010:2023 product quality model (nine characteristics); **interoperability** (a sub-characteristic of compatibility in 25010), **privacy** and **auditability** (not separate in 25010) get their own documents because they are central to an EPR. Every document has the same shape: definition, why it matters for an EPR, what the project says today, measures, trade-offs, gaps, ideas, open questions, what was not verified, sources. **These are proposals and readings: no target is a commitment, and the ISO wording was read from secondary summaries, not the standard.**
+Research read 2026-11-04 plus this repository's own files (requested by the author). One document per attribute. The basis is the ISO/IEC 25010:2023 product quality model (nine characteristics); **interoperability** (a sub-characteristic of compatibility in 25010), **privacy** and **auditability** (not separate in 25010) get their own documents because they are central to an EHR. Every document has the same shape: definition, why it matters for an EHR, what the project says today, measures, trade-offs, gaps, ideas, open questions, what was not verified, sources. **These are proposals and readings: no target is a commitment, and the ISO wording was read from secondary summaries, not the standard.**
 
 | Attribute | In 25010:2023 | What the project says (requirement) |
 |---|---|---|

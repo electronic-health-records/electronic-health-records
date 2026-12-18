@@ -1,6 +1,6 @@
 अपनी बनाई चीज़ साझा करें: यहाँ मैचर एक ऐसे रिकॉर्ड को समझा रहा है जिसे वह नहीं जोड़ता
 
-यह श्रेणी उन चीज़ों के लिए है जो आपने Electronic Patient Record के साथ या उसके आसपास बनाईं: इंटीग्रेशन, स्क्रिप्ट, डेमो, ट्यूटोरियल और प्रयोग। प्रारूप दिखाने के लिए, यहाँ एक छोटी चीज़ है जो परियोजना पहले से करती है।
+यह श्रेणी उन चीज़ों के लिए है जो आपने Electronic Health Record के साथ या उसके आसपास बनाईं: इंटीग्रेशन, स्क्रिप्ट, डेमो, ट्यूटोरियल और प्रयोग। प्रारूप दिखाने के लिए, यहाँ एक छोटी चीज़ है जो परियोजना पहले से करती है।
 
 ## यह क्या है
 
@@ -15,8 +15,8 @@
 दो काल्पनिक रिकॉर्ड: वही उपनाम और जन्म-तिथि, लेकिन दूसरे में पहला नाम नहीं है।
 
 ```sh
-git clone https://github.com/electronic-patient-record/electronic-patient-record.git
-cd electronic-patient-record/electronic-patient-record-matcher-with-rust
+git clone https://github.com/electronic-health-records/electronic-health-records.git
+cd electronic-health-records/electronic-health-record-matcher-with-rust
 echo '{"names":[{"family":"Rivera","given":["Alex"]}],"birth_date":"1980-04-12","sex":"female"}' > a.json
 echo '{"names":[{"family":"Rivera","given":[]}],"birth_date":"1980-04-12"}' > b.json
 cargo run -- a.json b.json

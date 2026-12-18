@@ -24,8 +24,8 @@ fi
 
 # 4. Identical source and target URLs are refused to prevent clobbering a live database.
 if sh "$SCRIPT" \
-  --source-url "postgres://user:pass@127.0.0.1:5432/epr" \
-  --target-url "postgres://user:pass@127.0.0.1:5432/epr" \
+  --source-url "postgres://user:pass@127.0.0.1:5432/ehr" \
+  --target-url "postgres://user:pass@127.0.0.1:5432/ehr" \
   --dry-run >/dev/null 2>&1; then
   echo "FAIL: identical source and target URLs should be refused" >&2
   exit 1
@@ -33,9 +33,9 @@ fi
 
 # 5. Distinct URLs in --dry-run succeed and print the verification plan.
 plan="$(sh "$SCRIPT" \
-  --source-url "postgres://user:pass@127.0.0.1:5432/epr" \
-  --target-url "postgres://user:pass@127.0.0.1:5543/epr_restore" \
-  --service-binary "target/debug/electronic-patient-record" \
+  --source-url "postgres://user:pass@127.0.0.1:5432/ehr" \
+  --target-url "postgres://user:pass@127.0.0.1:5543/ehr_restore" \
+  --service-binary "target/debug/electronic-health-record" \
   --dry-run)"
 case "$plan" in
   *"pg_dump"*"pg_restore"*"trigger"*"/api/audit/verify"*) ;;

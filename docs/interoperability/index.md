@@ -4,11 +4,11 @@ Public-source research read 2026-11-04 plus this repository's own files. A propo
 
 ## Definition
 
-In ISO/IEC 25010:2023 interoperability is a sub-characteristic of compatibility: the degree to which two or more systems, products or components can exchange information and use the information that has been exchanged [1]. I saw an iso25000.com summary, not the standard's text (the ISO page gave HTTP 403) [2]. The second half matters for an EPR: a message that parses but whose meaning is lost (a code with no mapping, a missing unit) has been exchanged but not used.
+In ISO/IEC 25010:2023 interoperability is a sub-characteristic of compatibility: the degree to which two or more systems, products or components can exchange information and use the information that has been exchanged [1]. I saw an iso25000.com summary, not the standard's text (the ISO page gave HTTP 403) [2]. The second half matters for an EHR: a message that parses but whose meaning is lost (a code with no mapping, a missing unit) has been exchanged but not used.
 
-Healthcare work usually splits the idea into layers: transport, syntax (HL7 v2, FHIR JSON, CDA), semantics (terminologies such as SNOMED CT, LOINC) and process (who does what with it). This note uses those four layers; the layering is a common convention, not a quotation from 25010. It is a separate document here because it is central to an EPR. See [compatibility](../compatibility/index.md) for co-existence and versions.
+Healthcare work usually splits the idea into layers: transport, syntax (HL7 v2, FHIR JSON, CDA), semantics (terminologies such as SNOMED CT, LOINC) and process (who does what with it). This note uses those four layers; the layering is a common convention, not a quotation from 25010. It is a separate document here because it is central to an EHR. See [compatibility](../compatibility/index.md) for co-existence and versions.
 
-## Why it matters for an EPR
+## Why it matters for an EHR
 
 HL7 v2 is everywhere and varies by site. The HL7 FHIR comparison page calls variation in implementation one of the biggest challenges of v2 interoperability, and says Z-segments are opaque without a prior explanation from the sender [3]. So an inbound ADT feed needs a tolerant, tested parser and a mapping agreed per sender.
 
@@ -19,7 +19,7 @@ Failures of exchange become safety events when a record cannot be found at the p
 ## What the project says today
 
 - **Standards plan** (`spec/interoperability/index.md`): FHIR R4 with UK Core and US Core, IPS, SMART App Launch 2.2, CDS Hooks 2.0, Bulk Data 3.0.0, HL7 v2.5.1 inbound (ADT, ORU, SIU), C-CDA only if a US network requires it. Tasks IO-1 to IO-19, OR-3.
-- **Built:** `/fhir/R4/metadata`, `Patient`, `AllergyIntolerance`, read-only `Observation` search; a census test that the stated interactions equal the mounted routes (IO-1); `interop::fhir_patient` and `fhir_allergy` via the `fhir` crate; a read-only R5 facade, where conversion loss fails the response (IO-16); an HL7 v2 reader for ADT A01, A04, A08, A28 and A31 with `AA`/`AE`/`AR` acknowledgements, and an MLLP listener that is off unless `EPR_MLLP_BIND` is set (OR-3); an OpenAPI 3.1 document derived from the routes (OS-7).
+- **Built:** `/fhir/R4/metadata`, `Patient`, `AllergyIntolerance`, read-only `Observation` search; a census test that the stated interactions equal the mounted routes (IO-1); `interop::fhir_patient` and `fhir_allergy` via the `fhir` crate; a read-only R5 facade, where conversion loss fails the response (IO-16); an HL7 v2 reader for ADT A01, A04, A08, A28 and A31 with `AA`/`AE`/`AR` acknowledgements, and an MLLP listener that is off unless `EHR_MLLP_BIND` is set (OR-3); an OpenAPI 3.1 document derived from the routes (OS-7).
 - **Test oracle:** the HL7 FHIR validator, in `tests/fhir_validator.rs` and the CI job `fhir-validator`, with a control that must fail. This proves only what the validator checks.
 - **Not built:** SMART App Launch (IO-2), conformance via Inferno (after IO-2 and IO-4), Bulk `$export` (IO-4), IPS `$summary` (IO-5), Subscriptions (IO-6), SQL-on-FHIR (IO-7), EHI export (IO-8), UK national health APIs (IO-9), SMART Health Links (IO-10), national profile packs (IO-18, a design only: OS-10 "Pack mechanism", proposed and not confirmed by the maintainer), outbound HL7 or an outbox sink (OS-3, partly landed; no worker).
 - **Honesty rules** in the spec: `metadata` lists only profiles that pass validation; the stored record is base FHIR; no pack changes the clinical rules; packs are unreviewed until a person who knows the country reviews them.

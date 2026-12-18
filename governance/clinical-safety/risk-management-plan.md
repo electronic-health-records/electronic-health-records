@@ -11,7 +11,7 @@ The software in this repository, service version 0.2.0, which is a scaffold (**n
 identity, consent, care relationships, an audit trail and a clinician and patient interface, and clinical content: allergies,
 vital signs, results and their sign-off, problems, relative history, compatibility typing, assessments, referrals and
 suspicions, adjustments and reports of a death. **All of it is for synthetic patients only.** (This said "no clinical
-content" until 2026-11-25; the audit of that day found it.) What is built is in [the service's specification](../../electronic-patient-record-service-with-rust/spec/index.md).
+content" until 2026-11-25; the audit of that day found it.) What is built is in [the service's specification](../../electronic-health-record-service-with-rust/spec/index.md).
 
 ## Roles
 

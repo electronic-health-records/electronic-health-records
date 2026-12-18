@@ -1,14 +1,14 @@
-# AGENTS.md — Electronic Patient Record
+# AGENTS.md — Electronic Health Record
 
 Entry point for AI coding agents at the repository root. Five projects live here; each has its own `AGENTS.md`.
 
 | Project | Directory | Guide |
 | --- | --- | --- |
-| Service (Axum and `axa`, REST + FHIR API, PostgreSQL) | `electronic-patient-record-service-with-rust` | [AGENTS.md](electronic-patient-record-service-with-rust/AGENTS.md) |
-| Matcher (pure Rust library, patient identity) | `electronic-patient-record-matcher-with-rust` | [AGENTS.md](electronic-patient-record-matcher-with-rust/AGENTS.md) |
-| Clinician UI (SvelteKit, Svelte 5, backend-for-frontend) | `electronic-patient-record-ui-with-svelte` | [AGENTS.md](electronic-patient-record-ui-with-svelte/AGENTS.md) |
-| iOS app (Swift, SwiftUI, Lily Design System for Swift; a scaffold) | `electronic-patient-record-mobile-app-with-swift` | [AGENTS.md](electronic-patient-record-mobile-app-with-swift/AGENTS.md) |
-| Android app (Kotlin, Jetpack Compose, Lily Design System for Kotlin; a scaffold) | `electronic-patient-record-mobile-app-with-kotlin` | [AGENTS.md](electronic-patient-record-mobile-app-with-kotlin/AGENTS.md) |
+| Service (Axum and `axa`, REST + FHIR API, PostgreSQL) | `electronic-health-record-service-with-rust` | [AGENTS.md](electronic-health-record-service-with-rust/AGENTS.md) |
+| Matcher (pure Rust library, patient identity) | `electronic-health-record-matcher-with-rust` | [AGENTS.md](electronic-health-record-matcher-with-rust/AGENTS.md) |
+| Clinician UI (SvelteKit, Svelte 5, backend-for-frontend) | `electronic-health-record-ui-with-svelte` | [AGENTS.md](electronic-health-record-ui-with-svelte/AGENTS.md) |
+| iOS app (Swift, SwiftUI, Lily Design System for Swift; a scaffold) | `electronic-health-record-mobile-app-with-swift` | [AGENTS.md](electronic-health-record-mobile-app-with-swift/AGENTS.md) |
+| Android app (Kotlin, Jetpack Compose, Lily Design System for Kotlin; a scaffold) | `electronic-health-record-mobile-app-with-kotlin` | [AGENTS.md](electronic-health-record-mobile-app-with-kotlin/AGENTS.md) |
 
 Service 0.2.0, domain 0.3.0, matcher 0.10.0 (crates.io). Rust 1.100.1 (pinned in `rust-toolchain.toml`; minimum supported 1.98 for the service, which axa 0.25 needs, and the matcher), Node 26, pnpm, Podman.
 **NOT FOR CLINICAL USE.** This is a scaffold (milestone M0): no clinical record exists yet.
@@ -34,14 +34,14 @@ cargo fmt --all --check && cargo clippy --workspace --all-targets --all-features
 # and the documentation, private items included (a broken link or a missing public doc fails)
 RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --document-private-items --workspace
 # service database tests need Postgres 19 (ports 5432/6379 are often taken: override them)
-#   TEST_DB_PORT=5543 TEST_REDIS_PORT=6390 podman compose -f electronic-patient-record-service-with-rust/compose.test.yaml up -d --wait
-#   DB_URL=postgres://loco:loco@localhost:5543/electronic_patient_record_test cargo test --test main audit_immutable:: -- --ignored --test-threads=1
+#   TEST_DB_PORT=5543 TEST_REDIS_PORT=6390 podman compose -f electronic-health-record-service-with-rust/compose.test.yaml up -d --wait
+#   DB_URL=postgres://loco:loco@localhost:5543/electronic_health_record_test cargo test --test main audit_immutable:: -- --ignored --test-threads=1
 # UI (another project may hold port 4173: use PW_PORT; the port after it is used too, for the theme cookie tests)
-cd electronic-patient-record-ui-with-svelte && pnpm run lint && pnpm run check && pnpm run check:tests && pnpm exec vitest run && PW_PORT=4183 CI=true pnpm exec playwright test
+cd electronic-health-record-ui-with-svelte && pnpm run lint && pnpm run check && pnpm run check:tests && pnpm exec vitest run && PW_PORT=4183 CI=true pnpm exec playwright test
 # mobile apps (spec/mobile-apps): each app's tests and build; each script fetches the pinned Lily checkout (Xcode for iOS; a JDK and the Android SDK for Android)
 sh scripts/gates/mobile-swift-test.sh && sh scripts/gates/mobile-swift-build.sh && sh scripts/gates/mobile-kotlin-test.sh && sh scripts/gates/mobile-kotlin-build.sh
 # load and benchmarks (spec/performance-testing.md): a release build on a scratch database; `--profile standard` to measure
-sh scripts/load/run-local.sh --profile smoke && (cd electronic-patient-record-matcher-with-rust && cargo bench --bench matcher -- --test)
+sh scripts/load/run-local.sh --profile smoke && (cd electronic-health-record-matcher-with-rust && cargo bench --bench matcher -- --test)
 # docs
 python3 scripts/check-links.py . && sh scripts/generate-status.sh --check && python3 scripts/generate-llms.py --check && python3 scripts/generate-schema-map.py --check
 ```
@@ -50,8 +50,8 @@ python3 scripts/check-links.py . && sh scripts/generate-status.sh --check && pyt
 
 - API versioning is the `Accepts-version` request header on the unversioned `/api` path. Never add `/api/v1`, `/api/v2` or any
   version segment to a route ([`spec/09-api-surface.md`](spec/09-api-surface.md)).
-- The crate and binary are `electronic-patient-record`; migrations are `.sql` files in the service's `migrations/`, with no down files;
-  the directories keep their `-with-rust` / `-with-svelte` names. Run `electronic-patient-record check` to validate `axa`'s settings with no database; the service's own `EPR_*` settings are checked at boot. The service's `src/bin/main.rs` needs the explicit
+- The crate and binary are `electronic-health-record`; migrations are `.sql` files in the service's `migrations/`, with no down files;
+  the directories keep their `-with-rust` / `-with-svelte` names. Run `electronic-health-record check` to validate `axa`'s settings with no database; the service's own `EHR_*` settings are checked at boot. The service's `src/bin/main.rs` needs the explicit
   `[[bin]]` entry in `Cargo.toml`.
 - `localhost` can resolve to IPv6 `::1` where another project is listening. When curling a local service, use
   `127.0.0.1`.

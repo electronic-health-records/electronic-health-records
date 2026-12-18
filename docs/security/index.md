@@ -8,7 +8,7 @@ ISO/IEC 25010:2023 defines security as the degree to which a product protects in
 
 Cross-checks used here: OWASP ASVS for verification requirements ([OWASP ASVS](https://owasp.org/www-project-application-security-verification-standard/)), NIST SP 800-53 for controls ([NIST](https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final)), NIST SP 800-63 for identity assurance ([NIST](https://pages.nist.gov/800-63-4/)), the NCSC Cyber Assessment Framework ([NCSC](https://www.ncsc.gov.uk/collection/cyber-assessment-framework)), the DSPT ([England's national health body](https://www.dsptoolkit.nhs.uk/)) and DTAC ([England's national health body](https://transform.england.nhs.uk/key-tools-and-info/digital-technology-assessment-criteria-dtac/)). Bass, Clements and Kazman's security scenarios ask who attacks, with what, what is protected, and how fast it is detected and recovered.
 
-## Why it matters for an EPR
+## Why it matters for an EHR
 
 - Health data is both sensitive and persistent: it cannot be changed after a leak the way a password can.
 - The 2022 Advanced ransomware attack disrupted England's 111 urgent care phone service and other services; the ICO found, among other things, a customer account without multi-factor authentication and fined the processor about 3.07 million pounds ([Computing](https://computing.co.uk/news/2025/security/ico-fines-advanced), snippet only).
@@ -27,7 +27,7 @@ Cross-checks used here: OWASP ASVS for verification requirements ([OWASP ASVS](h
 - Where the project stands against OWASP ASVS 5.0, chapter by chapter, with no compliance claimed: [ASVS reading](asvs.md) (QA-9).
 - The rules the project holds itself to, each with what enforces it, are the [security policy](policy.md); how a report is handled is [`SECURITY.md`](../../SECURITY.md).
 - Known weak points: HL7 MLLP is off unless configured, and has no authentication unless TLS with client certificates is set (IH-10, IH-6); `/metrics` is public when on; TLS and disk encryption are the deployer's job (`governance/dpia.md`, `governance/data-flow.md`).
-- Integrity: audit table triggers refuse UPDATE, DELETE and TRUNCATE; hash chain with keyed MAC (`EPR_INTEGRITY_MAC_KEY`); no SQL delete path for clinical data; a seeded chaos test sends hostile input to every route.
+- Integrity: audit table triggers refuse UPDATE, DELETE and TRUNCATE; hash chain with keyed MAC (`EHR_INTEGRITY_MAC_KEY`); no SQL delete path for clinical data; a seeded chaos test sends hostile input to every route.
 - Not done: penetration test, third-party audit, any certification. `SECURITY.md` is a disclosure policy (stages with targets, CVSS v4.0 severity raised for clinical harm, fix targets, 90-day coordinated disclosure, safe harbour) with `/.well-known/security.txt` served by the UI; one maintainer.
 
 ## Measures

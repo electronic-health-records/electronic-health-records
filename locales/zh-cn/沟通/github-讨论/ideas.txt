@@ -1,4 +1,4 @@
-如何为 Electronic Patient Record 提出想法
+如何为 Electronic Health Record 提出想法
 
 本版块用于在有人编写代码之前提出变更或功能。好的想法从它要解决的问题开始，因为即使第一个解决方案不对，问题本身也可以被评判。
 
@@ -30,8 +30,8 @@
 
 ## 之后会怎样
 
-被采纳的想法会在编写任何代码之前，成为 [tasks.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/tasks.md) 中的一个条目和[规范](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/index.md)的一处变更，详见[贡献指南](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/CONTRIBUTING.md)。建议不等于承诺会实现，而且只有一位维护者，回复可能需要几天。
+被采纳的想法会在编写任何代码之前，成为 [tasks.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/tasks.md) 中的一个条目和[规范](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/index.md)的一处变更，详见[贡献指南](https://github.com/electronic-health-records/electronic-health-records/blob/main/CONTRIBUTING.md)。建议不等于承诺会实现，而且只有一位维护者，回复可能需要几天。
 
-缺陷请提交到 [Issues](https://github.com/electronic-patient-record/electronic-patient-record/issues)，安全问题请按 [SECURITY.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/SECURITY.md) 的说明私下报告。
+缺陷请提交到 [Issues](https://github.com/electronic-health-records/electronic-health-records/issues)，安全问题请按 [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md) 的说明私下报告。
 
 **开始：** 如果你现在有想法，请按上面的标题发布。如果不确定问题是否真实存在，请先在 General 中询问。

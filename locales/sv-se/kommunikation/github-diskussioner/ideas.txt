@@ -1,4 +1,4 @@
-Så föreslår du en idé för Electronic Patient Record
+Så föreslår du en idé för Electronic Health Record
 
 Den här kategorin är till för att föreslå en ändring eller funktion innan någon skriver kod. En bra idé börjar med problemet den löser, eftersom ett problem kan bedömas även när den första lösningen inte är rätt.
 
@@ -30,8 +30,8 @@ Vad du är osäker på, och det du helst vill att läsarna svarar på.
 
 ## Vad som händer sedan
 
-En idé som tas upp blir en post i [tasks.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/tasks.md) och en ändring av [specifikationen](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/index.md) innan någon kod skrivs, som [bidragsguiden](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/CONTRIBUTING.md) förklarar. Ett förslag är inget löfte om att det byggs, och med en enda ansvarig kan ett svar ta några dagar.
+En idé som tas upp blir en post i [tasks.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/tasks.md) och en ändring av [specifikationen](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/index.md) innan någon kod skrivs, som [bidragsguiden](https://github.com/electronic-health-records/electronic-health-records/blob/main/CONTRIBUTING.md) förklarar. Ett förslag är inget löfte om att det byggs, och med en enda ansvarig kan ett svar ta några dagar.
 
-Buggar hör hemma i [Issues](https://github.com/electronic-patient-record/electronic-patient-record/issues), och säkerhetsproblem i en privat rapport, som [SECURITY.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/SECURITY.md) förklarar.
+Buggar hör hemma i [Issues](https://github.com/electronic-health-records/electronic-health-records/issues), och säkerhetsproblem i en privat rapport, som [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md) förklarar.
 
 **För att börja:** om du har en idé nu, posta den med rubrikerna ovan. Om du inte är säker på att problemet är verkligt, fråga först i General.

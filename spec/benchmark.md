@@ -1,4 +1,4 @@
-# Benchmark against open-source EPR and EHR systems (2026-10-30)
+# Benchmark against open-source EHR systems (2026-10-30)
 
 How this repository stands against the field on **code quality, maintainability, security and scalability**, and what
 the field offers in **capabilities and configuration**. Grounded on both sides: every "us" cell names a file here, every
@@ -18,7 +18,7 @@ field is not; that gap is the roadmap, not a finding.
 
 ## Field framing
 
-- **Detected domain:** open-source electronic patient record / clinical data platform with a FHIR facade.
+- **Detected domain:** open-source electronic health record / clinical data platform with a FHIR facade.
 - **Adjacent domains considered:** FHIR servers (HAPI, Blaze, Haste, Helios) and openEHR repositories (EHRbase), because
   the service is also a FHIR facade; hospital information systems (Bahmni, Ozone, GNU Health, VistA) for capabilities.
 - **Excluded:** proprietary EHRs (no code to read); data-pipeline tools (`google/fhir-data-pipes`); SDK-only crates.
@@ -58,10 +58,10 @@ active comparators have it, *edge* otherwise.
 | Dependency vulnerability scan in CI | ✅ `ci.yml` `deny` (cargo-deny advisories); ✅ since 2026-10-30 one `RUSTSEC` ignore with a reason and an enforced expiry (12 dead ones removed; `tests/advisory_expiry.rs`); `pnpm audit` added in CI (OS-4) | OpenMRS (OWASP `--failOnCVSS 6.2`), Haste (daily `audit_cargo.yml`), Blaze (OSV, Trivy) | | OpenMRS `dependency-check.yml` + `dependency-check-suppressions.xml` |
 | Vulnerability disclosure policy | ⚠️ `SECURITY.md` exists but says break-glass and authorization are "not built" and that only compare writes audit | OpenMRS (7 advisories), OpenEMR (30), Medplum, EHRbase, Blaze, Haste | **table-stakes** | OpenEMR `.github/SECURITY.md` + GHSA list in `CHANGELOG.md` |
 | Automated dependency updates | ✅ `.github/dependabot.yml` (cargo, npm, actions; no docker ecosystem) | most | | Blaze `renovate.json` `config:best-practices` with digest pinning |
-| Hardened container | ⚠️ non-root `USER epr` / `USER node`; no digest pins; `debian:13-slim`, not distroless; no image scan (CQ-23, CQ-27) | Blaze (digest-pinned, `USER 1001`, Trivy job), HAPI starter (distroless `nonroot`), Medplum (hardened image, digest) | **table-stakes** | Blaze `Dockerfile` + `build.yml` `image-scan` |
+| Hardened container | ⚠️ non-root `USER ehr` / `USER node`; no digest pins; `debian:13-slim`, not distroless; no image scan (CQ-23, CQ-27) | Blaze (digest-pinned, `USER 1001`, Trivy job), HAPI starter (distroless `nonroot`), Medplum (hardened image, digest) | **table-stakes** | Blaze `Dockerfile` + `build.yml` `image-scan` |
 | OIDC authentication | ✅ `src/auth.rs` Keycloak OIDC and PASETO v4; refuses to start without keys | OpenEMR, Medplum, EHRbase, Haste, Helios | | Haste `crates/server/src/auth_n/{oidc,mfa,session}` |
 | SMART App Launch | ❌ planned (IO-2) | OpenEMR, Medplum, OpenMRS (module), Haste, Helios | **table-stakes** | OpenEMR `Documentation/api/SMART_ON_FHIR.md` + `smart-launch-test.yml`; Haste `/.well-known/smart-configuration` in `crates/server/src/server.rs` |
-| Access policy with audit of reads and writes | ✅ `electronic-patient-record-domain/src/policy.rs` (RBAC + ABAC, deny by default), `src/audit.rs` keyed hash chain, write refused when unaudited (`tests/http_audit_refusal.rs`) | Medplum (`accesspolicy.ts`), OpenEMR (`EventAuditLogger.php`), Helios (BALP) | | we exceed the field: nobody refuses a write on audit failure |
+| Access policy with audit of reads and writes | ✅ `electronic-health-record-domain/src/policy.rs` (RBAC + ABAC, deny by default), `src/audit.rs` keyed hash chain, write refused when unaudited (`tests/http_audit_refusal.rs`) | Medplum (`accesspolicy.ts`), OpenEMR (`EventAuditLogger.php`), Helios (BALP) | | we exceed the field: nobody refuses a write on audit failure |
 | Rate limiting and brute-force protection | ⚠️ `src/rate_limit.rs`: per-subject fixed window in the process, compare limited apart, 429 with `Retry-After`; no address key, no lockout, not shared between replicas | Medplum, Metriport, Haste, OpenEMR, OpenMRS (lockout), Marley | **table-stakes** | Medplum `packages/server/src/ratelimit.ts` (Redis); Haste `crates/rate-limit/src/lib.rs` |
 | Security headers and CSP | ✅ UI `src/lib/security-headers.ts`, nonce CSP in `vite.config.ts` | Medplum `app.ts`, Haste `middleware/security_headers.rs` | | Haste sets them on the API too; our API sets none (`config` cites a missing `http_security.rs`) |
 | Horizontal scaling (stateless, shared session) | ⚠️ service stateless; UI session store is memory by default and, since 2026-10-30, an encrypted Redis backend when configured (`src/lib/session-backends.ts`), unproven behind two real replicas | Medplum (Redis sessions), OpenEMR (`LockingRedisSessionHandler.php`), Helios (`cluster-smoke.yml`), Metriport (ECS) | **table-stakes** | OpenEMR `src/Common/Session/Predis/`; Helios `cluster-smoke.yml` |
@@ -87,7 +87,7 @@ active comparators have it, *edge* otherwise.
 | Identity matching | ✅ explainable matcher, absent is not zero, `$match` | HAPI MDM, Medplum `$match`, OpenMRS `mergePatients` | | we lead on explainability |
 | Mutation testing | ✅ by hand (`matcher/tests/fields.rs` records killed mutants); not in CI | nobody | | |
 | Census and tripwire tests | ✅ `route_census.rs`, `error_census.rs`, `sql_census.rs`, `fhir_census.rs`, `personal_data_inventory.rs`, support-only tripwire | nobody | | |
-| In-product hazard register | ✅ `electronic-patient-record-domain/src/hazard.rs`, append-only, CSO-only retirement | nobody | | |
+| In-product hazard register | ✅ `electronic-health-record-domain/src/hazard.rs`, append-only, CSO-only retirement | nobody | | |
 | CONTRIBUTING and code of conduct | ✅ `CONTRIBUTING.md`, `GOVERNANCE.md`, `CODE_OF_CONDUCT.md` | EHRbase, OpenEMR, HospitalRun; Medplum, HAPI, Blaze, Haste have none | *edge* | EHRbase `CODE_OF_CONDUCT.md` |
 
 ## Gaps, worst first
@@ -115,7 +115,7 @@ Effort is an estimate. Confidence: high when both sides were read in code or doc
    step: `scripts/load/audited-writes.js` for k6 against compose, recorded in `BENCHMARKS.md` with the commit and
    machine; a CI job on pushes to `main` that stores the result as an artefact. Closes AS-6's first half. **OS-5.**
 5. **Tracing and labelled metrics** (table-stakes, ~2 days, high). Study Helios `crates/observability/src/` and Medplum
-   `otel/`. First step: `tracing-opentelemetry` with an OTLP exporter behind `EPR_OTLP_ENDPOINT`, a request-duration
+   `otel/`. First step: `tracing-opentelemetry` with an OTLP exporter behind `EHR_OTLP_ENDPOINT`, a request-duration
    histogram labelled by route and status, and a readiness probe that checks the database. **OS-6.**
 6. **OpenAPI document with a freshness gate** (table-stakes, ~2 days, high). Study OpenEMR `api-docs.yml` (CI fails
    when the committed document differs from the generated one) and Haste `crates/openapi-schema-generator`. First
@@ -176,7 +176,7 @@ inherited from OpenMRS 3. Our column is from `spec/14-implementation-status.md` 
 | HL7 v2 | ADT in, MLLP | P queue | Y ORM/ORU | Y agent | N | P | N | N | N | Y |
 | CDA / IPS | N (IO-5) | N | Y CCDA | Y `$ccda-export`, `$summary` | N | ? | N | N | P IG | N |
 | Terminology loading | fixtures; SNOMED id shape check | concept dictionary, OCL | ICD/SNOMED/RxNorm loaders | `$import`, `$expand` | code systems | snowstorm-lite | ICD packages | external TS | Lucene or remote TS | NDF |
-| Configuration mechanism | Environment variables (`axa` and `EPR_*`) | global properties + Initializer CSV/JSON + O3 config schemas | `globals` table + admin UI | `medplum.config.json` / Parameter Store | Settings DocType | `.env` layers + distro `configs/` | `trytond.conf` | `application.yml` | `application.yaml` `*_enabled` | FileMan site parameters, KIDS |
+| Configuration mechanism | Environment variables (`axa` and `EHR_*`) | global properties + Initializer CSV/JSON + O3 config schemas | `globals` table + admin UI | `medplum.config.json` / Parameter Store | Settings DocType | `.env` layers + distro `configs/` | `trytond.conf` | `application.yml` | `application.yaml` `*_enabled` | FileMan site parameters, KIDS |
 | Roles and privileges | policy table in code (`routes.rs`, `policy.rs`) | roles + privileges UI | php-gacl | AccessPolicy (data) | Role Permission Manager | Keycloak + OpenMRS | Tryton | USER/ADMIN | none | Kernel keys |
 | Multi-tenancy | planned (`tenant_id`, RLS) | locations | multi-site | Projects | company | locations | centres | ? | partitioning | sites |
 | Deployment artefacts | `compose.yaml`, two Containerfiles | Dockerfile, compose | Dockerfile, compose, k8s (devops) | compose, Helm, CDK, Terraform | frappe_docker, Helm | compose per app, Maven distro | Ansible, pip | Dockerfile, compose | Dockerfile, compose, Helm | shell scripts, Vagrant |

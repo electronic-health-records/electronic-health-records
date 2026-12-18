@@ -11,10 +11,10 @@
 #
 # results.tsv holds one gate a line: name, result, seconds, note, separated by tabs.
 # `write` refuses when a tracked file differs from HEAD; untracked files are counted in the record.
-# The key is git's `user.signingkey` (EPR_CI_SIGNING_KEY overrides), and `verify` reads git's
-# `gpg.ssh.allowedSignersFile` (EPR_CI_ALLOWED_SIGNERS overrides). Both run in the repository of the current directory.
+# The key is git's `user.signingkey` (EHR_CI_SIGNING_KEY overrides), and `verify` reads git's
+# `gpg.ssh.allowedSignersFile` (EHR_CI_ALLOWED_SIGNERS overrides). Both run in the repository of the current directory.
 set -eu
-namespace=epr-ci-local
+namespace=ehr-ci-local
 statement="Self-attested, not a hosted build. This record says what one machine ran on one commit, signed with its author's key; it is not evidence for the hazard log or the safety case (OQ-LC3)."
 
 repo="$(git rev-parse --show-toplevel)"
@@ -39,8 +39,8 @@ write() {
   if [ -n "$(git -C "$repo" status --porcelain --untracked-files=no)" ]; then
     die "tracked files differ from HEAD, so no record is written (commit or stash them, then run again)"
   fi
-  key="${EPR_CI_SIGNING_KEY:-$(git -C "$repo" config --get user.signingkey || true)}"
-  [ -n "$key" ] || die "no signing key (set git's user.signingkey, or EPR_CI_SIGNING_KEY)"
+  key="${EHR_CI_SIGNING_KEY:-$(git -C "$repo" config --get user.signingkey || true)}"
+  [ -n "$key" ] || die "no signing key (set git's user.signingkey, or EHR_CI_SIGNING_KEY)"
   commit="$(git -C "$repo" rev-parse HEAD)"
   mkdir -p "$dir"
   record="$dir/$commit.json"
@@ -99,8 +99,8 @@ verify() {
   record="$dir/$commit.json"
   [ -f "$record" ] || die "no record for $commit (run sh scripts/ci-local.sh --full on that commit)"
   [ -f "$record.sig" ] || die "the record for $commit has no signature"
-  signers="${EPR_CI_ALLOWED_SIGNERS:-$(git -C "$repo" config --get gpg.ssh.allowedSignersFile || true)}"
-  [ -n "$signers" ] && [ -f "$signers" ] || die "no allowed signers file (set git's gpg.ssh.allowedSignersFile, or EPR_CI_ALLOWED_SIGNERS)"
+  signers="${EHR_CI_ALLOWED_SIGNERS:-$(git -C "$repo" config --get gpg.ssh.allowedSignersFile || true)}"
+  [ -n "$signers" ] && [ -f "$signers" ] || die "no allowed signers file (set git's gpg.ssh.allowedSignersFile, or EHR_CI_ALLOWED_SIGNERS)"
   principal="$(ssh-keygen -Y find-principals -f "$signers" -s "$record.sig" 2>/dev/null | head -1)"
   [ -n "$principal" ] || die "the signature's key is not in $signers"
   ssh-keygen -Y verify -f "$signers" -I "$principal" -n "$namespace" -s "$record.sig" <"$record" >/dev/null 2>&1 ||

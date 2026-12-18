@@ -1,4 +1,4 @@
-Hoe u een idee voorstelt voor Electronic Patient Record
+Hoe u een idee voorstelt voor Electronic Health Record
 
 Deze categorie is voor het voorstellen van een wijziging of functie voordat iemand code schrijft. Een goed idee begint met het probleem dat het oplost, omdat een probleem te beoordelen is, ook als de eerste oplossing niet de juiste is.
 
@@ -30,8 +30,8 @@ Waar u niet zeker van bent, en het ene wat u het liefst door lezers beantwoord z
 
 ## Wat er daarna gebeurt
 
-Een idee dat wordt opgepakt, wordt een item in [tasks.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/tasks.md) en een wijziging van [de specificatie](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/index.md) voordat er code wordt geschreven, zoals de [bijdragegids](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/CONTRIBUTING.md) uitlegt. Een suggestie is geen belofte dat het wordt gebouwd, en met één beheerder kan een antwoord een paar dagen duren.
+Een idee dat wordt opgepakt, wordt een item in [tasks.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/tasks.md) en een wijziging van [de specificatie](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/index.md) voordat er code wordt geschreven, zoals de [bijdragegids](https://github.com/electronic-health-records/electronic-health-records/blob/main/CONTRIBUTING.md) uitlegt. Een suggestie is geen belofte dat het wordt gebouwd, en met één beheerder kan een antwoord een paar dagen duren.
 
-Bugs horen in [Issues](https://github.com/electronic-patient-record/electronic-patient-record/issues), en beveiligingsproblemen in een privémelding, zoals [SECURITY.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/SECURITY.md) uitlegt.
+Bugs horen in [Issues](https://github.com/electronic-health-records/electronic-health-records/issues), en beveiligingsproblemen in een privémelding, zoals [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md) uitlegt.
 
 **Om te beginnen:** als u nu een idee hebt, plaats het met de bovenstaande koppen. Als u niet zeker weet of het probleem echt is, vraag het dan eerst in General.

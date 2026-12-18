@@ -17,9 +17,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-UI = ROOT / "electronic-patient-record-ui-with-svelte" / "src" / "lib"
-SWIFT = ROOT / "electronic-patient-record-mobile-app-with-swift" / "Sources" / "EPRCore"
-KOTLIN = ROOT / "electronic-patient-record-mobile-app-with-kotlin" / "core" / "src" / "main" / "kotlin" / "org" / "electronicpatientrecord" / "core"
+UI = ROOT / "electronic-health-record-ui-with-svelte" / "src" / "lib"
+SWIFT = ROOT / "electronic-health-record-mobile-app-with-swift" / "Sources" / "EHRCore"
+KOTLIN = ROOT / "electronic-health-record-mobile-app-with-kotlin" / "core" / "src" / "main" / "kotlin" / "org" / "electronichealthrecord" / "core"
 
 STR = r'"((?:[^"\\]|\\.)*)"'
 

@@ -1,6 +1,6 @@
 Del det, du har bygget: her forklarer matcheren en journal, den ikke ville koble sammen
 
-Denne kategori er til ting, du har lavet med eller omkring Electronic Patient Record: integrationer, scripts, demoer, vejledninger og eksperimenter. For at vise formatet kommer her noget lille, som projektet allerede gør.
+Denne kategori er til ting, du har lavet med eller omkring Electronic Health Record: integrationer, scripts, demoer, vejledninger og eksperimenter. For at vise formatet kommer her noget lille, som projektet allerede gør.
 
 ## Hvad det er
 
@@ -15,8 +15,8 @@ At koble to journaler for forskellige personer sammen blander deres sygehistorie
 To opdigtede journaler: samme efternavn og fødselsdato, men den anden har intet fornavn.
 
 ```sh
-git clone https://github.com/electronic-patient-record/electronic-patient-record.git
-cd electronic-patient-record/electronic-patient-record-matcher-with-rust
+git clone https://github.com/electronic-health-records/electronic-health-records.git
+cd electronic-health-records/electronic-health-record-matcher-with-rust
 echo '{"names":[{"family":"Rivera","given":["Alex"]}],"birth_date":"1980-04-12","sex":"female"}' > a.json
 echo '{"names":[{"family":"Rivera","given":[]}],"birth_date":"1980-04-12"}' > b.json
 cargo run -- a.json b.json

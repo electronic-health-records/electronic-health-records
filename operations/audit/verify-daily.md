@@ -9,15 +9,15 @@ asks it once, records the answer, and exits by what it found, so a scheduler can
 
 ## What it needs
 
-- `EPR_API`: the service's base address.
-- `EPR_AUDIT_TOKEN_COMMAND`: a command that prints a bearer token whose holder has the `auditor` role. Each check is
+- `EHR_API`: the service's base address.
+- `EHR_AUDIT_TOKEN_COMMAND`: a command that prints a bearer token whose holder has the `auditor` role. Each check is
   an access to the audit log and writes its own audit row in that holder's name, so use an identity kept for this job,
   not a person's. **Not tried:** a Keycloak service account (client credentials). The service checks that a token's
   `email` claim, when it has one, is verified; whether a service account's token is accepted, and with which role
   mapping, has to be tried before you rely on it. The integration tokens of the API cannot be used: they carry the
   `integrator` role only.
-- `EPR_AUDIT_VERIFY_LOG`: the file the result is appended to, one line per run.
-- `EPR_AUDIT_VERIFY_TIMEOUT` (optional, seconds, default 600): verification reads every row, so it grows with the
+- `EHR_AUDIT_VERIFY_LOG`: the file the result is appended to, one line per run.
+- `EHR_AUDIT_VERIFY_TIMEOUT` (optional, seconds, default 600): verification reads every row, so it grows with the
   trail.
 
 The token goes to `curl` on its standard input, never on a command line. The log line holds the time, the HTTP status
@@ -29,7 +29,7 @@ and the answer, which has row counts, audit row ids and digests, and no patient 
 |---|---|---|---|
 | 0 | 200 | The chain is intact | Nothing. Keep the `head` from the log line (below) |
 | 1 | 409 | A row was altered, removed or added: `first_broken_id` and `reason` say where | A security incident: [incident response](../security/incident-response.md). Do not restore over the database; keep it as evidence |
-| 2 | 424 | Some rows could not be checked: their key is not held (`key-not-held`) | A key problem, not tampering. Configure the missing key (`EPR_INTEGRITY_MAC_KEY`, or `EPR_INTEGRITY_MAC_KEYS_RETIRED` for an old one), then run again |
+| 2 | 424 | Some rows could not be checked: their key is not held (`key-not-held`) | A key problem, not tampering. Configure the missing key (`EHR_INTEGRITY_MAC_KEY`, or `EHR_INTEGRITY_MAC_KEYS_RETIRED` for an old one), then run again |
 | 3 | anything else, or none | No verdict: no token, the service unreachable, a refusal (401, 403), or a failure (5xx) | Find out why the check could not run. An unchecked day is not a clean day |
 
 Alert on every exit but 0. Two days of exit 3 in a row means the chain has gone unchecked for two days.
@@ -39,17 +39,17 @@ Alert on every exit but 0. Two days of exit 3 in a row means the chain has gone 
 With systemd, a service and a timer (paths are examples):
 
 ```ini
-# /etc/systemd/system/epr-audit-verify.service
+# /etc/systemd/system/ehr-audit-verify.service
 [Service]
 Type=oneshot
-Environment=EPR_API=https://epr.example
-Environment=EPR_AUDIT_VERIFY_LOG=/var/log/epr/audit-verify.log
-Environment=EPR_AUDIT_TOKEN_COMMAND=/etc/epr/auditor-token
-ExecStart=/bin/sh /opt/epr/scripts/audit-verify-check.sh
+Environment=EHR_API=https://ehr.example
+Environment=EHR_AUDIT_VERIFY_LOG=/var/log/ehr/audit-verify.log
+Environment=EHR_AUDIT_TOKEN_COMMAND=/etc/ehr/auditor-token
+ExecStart=/bin/sh /opt/ehr/scripts/audit-verify-check.sh
 # OnFailure= names the unit that raises your alarm.
-OnFailure=epr-alert@%n.service
+OnFailure=ehr-alert@%n.service
 
-# /etc/systemd/system/epr-audit-verify.timer
+# /etc/systemd/system/ehr-audit-verify.timer
 [Timer]
 OnCalendar=*-*-* 02:30:00 UTC
 Persistent=true
@@ -61,7 +61,7 @@ WantedBy=timers.target
 With cron, `MAILTO` mails the error output of a failing run:
 
 ```text
-30 2 * * * cd /opt/epr && sh scripts/audit-verify-check.sh
+30 2 * * * cd /opt/ehr && sh scripts/audit-verify-check.sh
 ```
 
 ## What a clean answer does not show

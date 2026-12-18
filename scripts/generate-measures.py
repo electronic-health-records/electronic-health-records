@@ -18,7 +18,7 @@ import sys
 DATA = os.path.join("governance", "clinical-safety", "measures.csv")
 LOG = os.path.join("governance", "clinical-safety", "hazard-log.csv")
 PAGE = os.path.join("spec", "clinical-safety", "measures.md")
-SERVICE = "electronic-patient-record-service-with-rust"
+SERVICE = "electronic-health-record-service-with-rust"
 COLUMNS = ["id", "measure", "numerator", "denominator", "source", "computed", "owner", "cadence", "hazards", "limits",
            "moves"]
 NEEDED = ["measure", "numerator", "denominator", "owner", "cadence", "limits"]
@@ -38,7 +38,7 @@ def known(root):
     return {
         "table": set(re.findall(r"^\| `(\w+)`", read(root, os.path.join("spec", "schema-map.md")), flags=re.M)),
         "route": set(re.findall(r'"(/api/[^"]+)"', read(root, os.path.join(SERVICE, "src", "routes.rs")))),
-        "metric": set(re.findall(r'"(epr_\w+)"', read(root, os.path.join(SERVICE, "src", "metrics.rs")))),
+        "metric": set(re.findall(r'"(ehr_\w+)"', read(root, os.path.join(SERVICE, "src", "metrics.rs")))),
     }
 
 
@@ -122,8 +122,8 @@ def page(rows, hazards):
 
 
 def self_test():
-    names = {"table": {"t"}, "route": {"/api/x"}, "metric": {"epr_y"}, "tests": {"a.rs": {"t1"}}}
-    good = dict(zip(COLUMNS, ["M-01", "m", "n", "d", "table:t", "route:/api/x; metric:epr_y", "o", "c", "H-001", "l",
+    names = {"table": {"t"}, "route": {"/api/x"}, "metric": {"ehr_y"}, "tests": {"a.rs": {"t1"}}}
+    good = dict(zip(COLUMNS, ["M-01", "m", "n", "d", "table:t", "route:/api/x; metric:ehr_y", "o", "c", "H-001", "l",
                               "a.rs::t1"]))
     assert problems([good], COLUMNS, {"H-001"}, names) == []
     for column, value, words in (("source", "table:z", "which is not there"), ("source", "route:/api/x", "not there"),

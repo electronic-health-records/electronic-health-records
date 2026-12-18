@@ -2,7 +2,7 @@
 
 The rules for recording that a person has died (BV-1). A first draft for clinical and legal review: no clinician, medical examiner or bereaved person has reviewed it. The reasons and sources are on [bereavement](index.md).
 
-**Built:** the rules and the read model in `electronic-patient-record-service-with-rust/electronic-patient-record-domain/src/death.rs`, and the append-only store in `death_store.rs` (table `death_assertion_versions`, view `death_assertion_current`, migration 25). The routes are in `controllers/deaths.rs`. The banner on the patient and summary pages says so, and `DeathSection.svelte` reports and takes steps. An HL7 message with PID-29 or PID-30 stores a report, as below. FHIR is below. **The hold:** the outbox runner holds any event about a patient with a standing assertion, as below. Nothing enqueues and no sink exists, so nothing is held in use today. **The list:** `/api/death-reports` and the `/death-reports` page, as below.
+**Built:** the rules and the read model in `electronic-health-record-service-with-rust/electronic-health-record-domain/src/death.rs`, and the append-only store in `death_store.rs` (table `death_assertion_versions`, view `death_assertion_current`, migration 25). The routes are in `controllers/deaths.rs`. The banner on the patient and summary pages says so, and `DeathSection.svelte` reports and takes steps. An HL7 message with PID-29 or PID-30 stores a report, as below. FHIR is below. **The hold:** the outbox runner holds any event about a patient with a standing assertion, as below. Nothing enqueues and no sink exists, so nothing is held in use today. **The list:** `/api/death-reports` and the `/death-reports` page, as below.
 
 ## The model
 
@@ -107,7 +107,7 @@ Decided as OQ-BV3: the matcher's `Patient` has `death_date` as weak evidence (ma
 | The one answer | R4 and R5 `Patient` on read and search |
 |---|---|
 | No assertion stands | Nothing, which says nothing either way |
-| Reported, not confirmed | The `meta.tag` `death-reported` in `urn:epr:record-kind`, and no `deceased[x]` |
+| Reported, not confirmed | The `meta.tag` `death-reported` in `urn:ehr:record-kind`, and no `deceased[x]` |
 | Confirmed, with one date | `deceasedDateTime`, as precise as it was given |
 | Confirmed, with no date or dates that disagree | `deceasedBoolean: true` |
 
@@ -128,7 +128,7 @@ All of a patient's assertions, each at its current version, give one answer:
 
 ## Scenarios
 
-`electronic-patient-record-service-with-rust/tests/death_scenarios.rs` runs seven invented deaths through the rules (BV-8): expected, sudden, coroner, wrong patient, withdrawn, baby and twin. They are test data in that file, because the project has no seeded synthetic patients yet. No clinician or bereaved person has read them.
+`electronic-health-record-service-with-rust/tests/death_scenarios.rs` runs seven invented deaths through the rules (BV-8): expected, sudden, coroner, wrong patient, withdrawn, baby and twin. They are test data in that file, because the project has no seeded synthetic patients yet. No clinician or bereaved person has read them.
 
 They show one thing to review. A coroner's `2026-09` beside a hospital's `2026-09-14` sets `dates_differ`, though the two agree as far as each goes. It is the cautious reading, since a person looks, but it may be noise.
 

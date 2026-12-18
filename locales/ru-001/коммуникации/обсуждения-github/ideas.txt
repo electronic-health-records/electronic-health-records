@@ -1,4 +1,4 @@
-Как предложить идею для Electronic Patient Record
+Как предложить идею для Electronic Health Record
 
 Эта категория нужна, чтобы предложить изменение или функцию до того, как кто-либо напишет код. Хорошая идея начинается с проблемы, которую она решает, потому что проблему можно оценить, даже если первое решение окажется неверным.
 
@@ -30,8 +30,8 @@
 
 ## Что происходит дальше
 
-Принятая идея становится записью в [tasks.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/tasks.md) и изменением [спецификации](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/index.md) до написания кода, как объясняет [руководство для участников](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/CONTRIBUTING.md). Предложение — не обещание, что оно будет реализовано, а при одном ответственном ответ может занять несколько дней.
+Принятая идея становится записью в [tasks.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/tasks.md) и изменением [спецификации](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/index.md) до написания кода, как объясняет [руководство для участников](https://github.com/electronic-health-records/electronic-health-records/blob/main/CONTRIBUTING.md). Предложение — не обещание, что оно будет реализовано, а при одном ответственном ответ может занять несколько дней.
 
-Ошибки относятся в [Issues](https://github.com/electronic-patient-record/electronic-patient-record/issues), а проблемы безопасности — в приватное сообщение, как объясняет [SECURITY.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/SECURITY.md).
+Ошибки относятся в [Issues](https://github.com/electronic-health-records/electronic-health-records/issues), а проблемы безопасности — в приватное сообщение, как объясняет [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md).
 
 **Чтобы начать:** если у вас есть идея сейчас, опубликуйте её с заголовками выше. Если не уверены, что проблема реальна, сначала спросите в General.

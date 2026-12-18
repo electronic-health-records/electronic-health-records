@@ -1,4 +1,4 @@
-Electronic Patient Record へのアイデアの提案方法
+Electronic Health Record へのアイデアの提案方法
 
 このカテゴリは、誰かがコードを書く前に、変更や機能を提案するためのものです。良いアイデアは、それが解決する問題から始まります。最初の解決策が正しくなくても、問題そのものは評価できるからです。
 
@@ -30,8 +30,8 @@ Ideas で新しいディスカッションを開始してください。1 つの
 
 ## その後の流れ
 
-採用されたアイデアは、[貢献ガイド](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/CONTRIBUTING.md)の説明どおり、コードが書かれる前に [tasks.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/tasks.md) の項目と[仕様](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/index.md)の変更になります。提案は構築の約束ではなく、メンテナーが 1 人のため、返信には数日かかることがあります。
+採用されたアイデアは、[貢献ガイド](https://github.com/electronic-health-records/electronic-health-records/blob/main/CONTRIBUTING.md)の説明どおり、コードが書かれる前に [tasks.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/tasks.md) の項目と[仕様](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/index.md)の変更になります。提案は構築の約束ではなく、メンテナーが 1 人のため、返信には数日かかることがあります。
 
-バグは [Issues](https://github.com/electronic-patient-record/electronic-patient-record/issues) へ、セキュリティ上の問題は [SECURITY.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/SECURITY.md) の説明どおり、非公開の報告にしてください。
+バグは [Issues](https://github.com/electronic-health-records/electronic-health-records/issues) へ、セキュリティ上の問題は [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md) の説明どおり、非公開の報告にしてください。
 
 **まずは:** 今アイデアがあるなら、上の見出しを使って投稿してください。問題が実際にあるか確信がない場合は、まず General で尋ねてください。

@@ -222,7 +222,7 @@ const QUICK = ["--profile", "smoke", "--seconds", "0.2", "--warmup", "0", "--see
 
 test("a whole run against a service that answers well passes, writes its JSON, and covers every scenario", async () => {
   const { server, seen, base } = await fakeService();
-  const out = join(mkdtempSync(join(tmpdir(), "epr-load-")), "run.json");
+  const out = join(mkdtempSync(join(tmpdir(), "ehr-load-")), "run.json");
   try {
     const r = await run(base, [...QUICK, "--out", out]);
     assert.equal(r.code, 0, r.out);
@@ -286,7 +286,7 @@ test("hl7-update never has two messages in flight for one patient", async () => 
         inFlight.add(mrn);
         await new Promise((r) => setTimeout(r, 2));
         inFlight.delete(mrn);
-        return "MSH|^~\\&|EPR|HOSP|LOAD|CLINIC|x||ACK|1|P|2.5\rMSA|AA|1";
+        return "MSH|^~\\&|EHR|HOSP|LOAD|CLINIC|x||ACK|1|P|2.5\rMSA|AA|1";
       };
       send.close = () => {};
       return send;
@@ -326,7 +326,7 @@ function fakeListener(code = () => "AA") {
         const message = buffer.subarray(buffer.indexOf(0x0b) + 1, end).toString("utf8");
         buffer = buffer.subarray(end + 2);
         seen.push(message.split("\r")[0].split("|")[8]);
-        const ack = `MSH|^~\\&|EPR|HOSP|LOAD|CLINIC|20261117100000||ACK|A1|P|2.5\rMSA|${code(message)}|C1`;
+        const ack = `MSH|^~\\&|EHR|HOSP|LOAD|CLINIC|20261117100000||ACK|A1|P|2.5\rMSA|${code(message)}|C1`;
         socket.write(Buffer.concat([Buffer.from([0x0b]), Buffer.from(ack), Buffer.from([0x1c, 0x0d])]));
       }
     });
@@ -366,7 +366,7 @@ test("a run where one scenario fails exits 1 and names it", async () => {
 
 test("a run against a regression baseline exits 1", async () => {
   const { server, base } = await fakeService();
-  const dir = mkdtempSync(join(tmpdir(), "epr-load-"));
+  const dir = mkdtempSync(join(tmpdir(), "ehr-load-"));
   try {
     const first = await run(base, [...QUICK, "--scenarios", "read", "--out", join(dir, "a.json")]);
     assert.equal(first.code, 0, first.out);

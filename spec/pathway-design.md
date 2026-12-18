@@ -20,7 +20,7 @@ In FHIR the template is a `PlanDefinition`. HL7's Clinical Practice Guidelines g
 
 ## Three step types for a contact outside the record (SG-1)
 
-A referral loop closes only if the recipient answers. A charity with no EPR and a service that takes self-referrals never will, so a referral to them stays open for ever, or a person believes someone is being supported when no one rang ([survivor grief](survivor-grief/index.md#referral-to-services-outside-the-health-service)). The vocabulary of step types therefore holds three, and a step says plainly what it will not tell you. A first draft: no clinician or bereavement service has reviewed these words.
+A referral loop closes only if the recipient answers. A charity with no EHR and a service that takes self-referrals never will, so a referral to them stays open for ever, or a person believes someone is being supported when no one rang ([survivor grief](survivor-grief/index.md#referral-to-services-outside-the-health-service)). The vocabulary of step types therefore holds three, and a step says plainly what it will not tell you. A first draft: no clinician or bereavement service has reviewed these words.
 
 | Step | Records | Closes | Says on the step |
 |---|---|---|---|

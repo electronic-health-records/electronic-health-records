@@ -13,7 +13,7 @@ Two separable parts, on one rule: **training never touches real patients, and no
 
 A training mode that looks like production is a patient-safety hazard (a real clinician acts on a made-up patient, or training data reaches a real record). So:
 
-1. **Separation is in the service, not only the page.** The service reads `EPR_ENVIRONMENT` (`production` or `training`; **no default**, so a deployment must say which it is, like the referral timeouts). In `training` it refuses to start if it is pointed at a database that holds non-synthetic marks, and every audit row carries the environment.
+1. **Separation is in the service, not only the page.** The service reads `EHR_ENVIRONMENT` (`production` or `training`; **no default**, so a deployment must say which it is, like the referral timeouts). In `training` it refuses to start if it is pointed at a database that holds non-synthetic marks, and every audit row carries the environment.
 2. **Training data is marked synthetic at the source.** A seeded patient carries a synthetic tag in its data; a production service refuses to start if it finds one, and a training service refuses to import a record without it.
 3. **Nothing leaves.** In training the outbox, the MLLP listener and every outbound route are off, whatever is configured; sign-in uses a separate realm so a training account cannot sign in to production and the reverse.
 4. **The page cannot hide it.** A persistent banner "TRAINING: NOT REAL PATIENTS" on every page (including print views and exports), a different colour scheme, and the browser tab title prefixed. The overlay cannot dismiss it. A training screenshot is visibly training.
@@ -44,4 +44,4 @@ Training mistaken for real care; training data reaching a real record or the rev
 
 ## Not done, not verified
 
-Nothing is built. No trainer, clinician or learner has seen this. The mechanism of stable test ids, the sign-in realm split and the audit field are designs, not checked against the code beyond the facts that the UI has stable `data-testid`-style hooks in its tests and that `EPR_*` start-up checks exist for other settings.
+Nothing is built. No trainer, clinician or learner has seen this. The mechanism of stable test ids, the sign-in realm split and the audit field are designs, not checked against the code beyond the facts that the UI has stable `data-testid`-style hooks in its tests and that `EHR_*` start-up checks exist for other settings.

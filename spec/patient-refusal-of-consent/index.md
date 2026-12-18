@@ -128,7 +128,7 @@ The facts are recorded by a person, each with who and when, and **"not known" is
 
 ## Settings of the tenant
 
-One deployment serves one tenant today (QA-12, SE-5), so a tenant's settings are a file the deployment names, as for [missed-appointment reasons](../care-settings.md): proposed `EPR_REFUSAL_RULES_FILE`, TOML, read once at start. With true tenancy the same file is held per tenant, versioned and append-only.
+One deployment serves one tenant today (QA-12, SE-5), so a tenant's settings are a file the deployment names, as for [missed-appointment reasons](../care-settings.md): proposed `EHR_REFUSAL_RULES_FILE`, TOML, read once at start. With true tenancy the same file is held per tenant, versioned and append-only.
 
 | Group | Setting | Values | When absent |
 |---|---|---|---|
@@ -152,7 +152,7 @@ One deployment serves one tenant today (QA-12, SE-5), so a tenant's settings are
 
 ## Schemas, proposed
 
-Append-only versions, as every clinical list here. **As built (RF-5), the names differ from this proposal:** `treatment` is words and `coding` is beside it, `accepts`, `if_life_at_risk`, `form.kept`, `said_by` and `power_seen` are flat fields, `identity` is `certain` or `uncertain`, `withdrawal.noticed_by` and `withdrawal.at`, and there is no `keep_from`. The served schema is `TreatmentRefusalRecord` in [`openapi.json`](../../electronic-patient-record-service-with-rust/openapi.json). JSON of a refusal, as proposed:
+Append-only versions, as every clinical list here. **As built (RF-5), the names differ from this proposal:** `treatment` is words and `coding` is beside it, `accepts`, `if_life_at_risk`, `form.kept`, `said_by` and `power_seen` are flat fields, `identity` is `certain` or `uncertain`, `withdrawal.noticed_by` and `withdrawal.at`, and there is no `keep_from`. The served schema is `TreatmentRefusalRecord` in [`openapi.json`](../../electronic-health-record-service-with-rust/openapi.json). JSON of a refusal, as proposed:
 
 ```json
 {

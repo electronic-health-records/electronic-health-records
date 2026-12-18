@@ -1,4 +1,4 @@
-How to suggest an idea for Electronic Patient Record
+How to suggest an idea for Electronic Health Record
 
 This category is for proposing a change or a feature before anyone writes code. A good idea starts with the problem it solves, because a problem can be judged even when the first solution is not the right one.
 
@@ -30,8 +30,8 @@ What you are not sure about, and the one thing you most want readers to answer.
 
 ## What happens next
 
-An idea that is taken up becomes an entry in [tasks.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/tasks.md) and a change to [the specification](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/index.md) before any code is written, as the [contributing guide](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/CONTRIBUTING.md) explains. A suggestion is not a promise that it will be built, and with one maintainer, a reply may take a few days.
+An idea that is taken up becomes an entry in [tasks.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/tasks.md) and a change to [the specification](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/index.md) before any code is written, as the [contributing guide](https://github.com/electronic-health-records/electronic-health-records/blob/main/CONTRIBUTING.md) explains. A suggestion is not a promise that it will be built, and with one maintainer, a reply may take a few days.
 
-Bugs belong in [Issues](https://github.com/electronic-patient-record/electronic-patient-record/issues), and security problems belong in a private report, as [SECURITY.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/SECURITY.md) explains.
+Bugs belong in [Issues](https://github.com/electronic-health-records/electronic-health-records/issues), and security problems belong in a private report, as [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md) explains.
 
 **To start:** if you have an idea now, post it with the headings above. If you are not sure the problem is real, ask in General first.

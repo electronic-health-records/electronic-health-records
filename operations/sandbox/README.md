@@ -15,8 +15,8 @@ node scripts/sandbox/load.mjs --yes-this-is-a-sandbox --url http://127.0.0.1:124
 The loader goes through the API, so every record is checked and audited as any other; it refuses to run without the
 flag, and refuses a dataset that is not plainly synthetic (`problems` in `scripts/sandbox/load.mjs`). A second run adds
 nothing: a patient whose family name is already on record is skipped, with its observations and allergies. With login
-on, set `EPR_SANDBOX_BEARER` to a clinician's token (`scripts/keycloak-dev-token.sh`); the service decides what it may
-do. `EPR_SANDBOX_URL` sets the address in place of `--url`.
+on, set `EHR_SANDBOX_BEARER` to a clinician's token (`scripts/keycloak-dev-token.sh`); the service decides what it may
+do. `EHR_SANDBOX_URL` sets the address in place of `--url`.
 
 **More patients.** `scripts/sandbox/generate.mjs` writes a larger dataset in the same format, the same every time for
 a given count and seed, and the loader takes it with `--dataset` (QI-35):
@@ -35,9 +35,9 @@ duplicate, and a second run added nothing. Up to 50,000 a file; more than a few 
 
 **With login on, two tokens.** A clinician writes to a patient's clinical record only when on that patient's care team,
 and only a clinical administrator records who is. So the loader, given a token, first places the token's holder on each
-new patient's care team, using `EPR_SANDBOX_ADMIN_BEARER` (a token with the role `clinical-admin`; the clinician's own
+new patient's care team, using `EHR_SANDBOX_ADMIN_BEARER` (a token with the role `clinical-admin`; the clinician's own
 token is tried when it is unset, and a refusal says what is needed). The holder is the `sub` of a JWT, as Keycloak
-issues; for a token the loader cannot read (a PASETO), set `EPR_SANDBOX_SUBJECT`. Before 2026-12-10 the loader did not
+issues; for a token the loader cannot read (a PASETO), set `EHR_SANDBOX_SUBJECT`. Before 2026-12-10 the loader did not
 do this, and with login on it stopped at the first observation with 403. `sh scripts/try-it.sh up` runs all of it
 ([tutorial](../../docs/tutorials/02-run-the-record/index.md)). A load that stops part-way leaves a patient without its
 observations, and a second run skips that patient: start again on a fresh database.

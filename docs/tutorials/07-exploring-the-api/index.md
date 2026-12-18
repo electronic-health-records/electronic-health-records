@@ -22,11 +22,11 @@ TOKEN=$(sh scripts/keycloak-dev-token.sh dev.clinician)
 ## Step 1: the list of routes
 
 Every route the service serves is in its OpenAPI document, made from the code (a test fails when the committed copy,
-[`openapi.json`](../../../electronic-patient-record-service-with-rust/openapi.json), falls behind). Each protected
+[`openapi.json`](../../../electronic-health-record-service-with-rust/openapi.json), falls behind). Each protected
 route names the policy resource and action that decide who may call it:
 
 ```sh
-curl -s -H "authorization: Bearer $TOKEN" "$API/api/openapi.json" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const p=JSON.parse(s).paths["/api/patients/{id}"].get;console.log(p["x-epr-resource"]+" "+p["x-epr-action"])})'
+curl -s -H "authorization: Bearer $TOKEN" "$API/api/openapi.json" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const p=JSON.parse(s).paths["/api/patients/{id}"].get;console.log(p["x-ehr-resource"]+" "+p["x-ehr-action"])})'
 ```
 
 ```text

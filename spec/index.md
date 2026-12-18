@@ -1,7 +1,7 @@
-# Electronic Patient Record — Living Specification
+# Electronic Health Record — Living Specification
 
 > **Source of truth for the cross-subproject contract.** This document is the
-> canonical artefact for the **electronic patient record entity as a whole**:
+> canonical artefact for the **electronic health record entity as a whole**:
 > how the trio composes (front-end → service REST/FHIR API → embedded patient
 > matcher), the DTO contract (the API identity DTO **is** the matcher's
 > `Patient` type, persisted as JSONB), the partition between the thin matchable
@@ -28,11 +28,11 @@
 
 ## Subproject specs
 
-- [electronic-patient-record-service-with-rust/spec](../electronic-patient-record-service-with-rust/spec/index.md) — Axum and `axa` service: clinical record, FHIR R4 facade, audit, consent, access control
-- [electronic-patient-record-matcher-with-rust/spec](../electronic-patient-record-matcher-with-rust/spec/index.md) — pure library: patient identity matching (master patient index), explainable scores
-- [electronic-patient-record-ui-with-svelte/spec](../electronic-patient-record-ui-with-svelte/spec/index.md) — clinician and patient UI: SvelteKit 2, Svelte 5 runes, Lily widgets, BFF
-- [electronic-patient-record-mobile-app-with-swift/spec](../electronic-patient-record-mobile-app-with-swift/spec/index.md) — iOS app: Swift 6, SwiftUI, Lily Design System for Swift; a scaffold (MP)
-- [electronic-patient-record-mobile-app-with-kotlin/spec](../electronic-patient-record-mobile-app-with-kotlin/spec/index.md) — Android app: Kotlin, Jetpack Compose, Lily Design System for Kotlin; a scaffold (MP)
+- [electronic-health-record-service-with-rust/spec](../electronic-health-record-service-with-rust/spec/index.md) — Axum and `axa` service: clinical record, FHIR R4 facade, audit, consent, access control
+- [electronic-health-record-matcher-with-rust/spec](../electronic-health-record-matcher-with-rust/spec/index.md) — pure library: patient identity matching (master patient index), explainable scores
+- [electronic-health-record-ui-with-svelte/spec](../electronic-health-record-ui-with-svelte/spec/index.md) — clinician and patient UI: SvelteKit 2, Svelte 5 runes, Lily widgets, BFF
+- [electronic-health-record-mobile-app-with-swift/spec](../electronic-health-record-mobile-app-with-swift/spec/index.md) — iOS app: Swift 6, SwiftUI, Lily Design System for Swift; a scaffold (MP)
+- [electronic-health-record-mobile-app-with-kotlin/spec](../electronic-health-record-mobile-app-with-kotlin/spec/index.md) — Android app: Kotlin, Jetpack Compose, Lily Design System for Kotlin; a scaffold (MP)
 
 ## Table of contents
 
@@ -42,7 +42,7 @@ repositories read the same way.
 1. [Purpose and Vision](01-purpose-and-vision.md) — a safe, standards-native, auditable longitudinal patient record that clinicians can use without burnout
 2. [Scope](02-scope.md) — in scope (ambulatory and inpatient core record, ordering, results, prescribing, patient portal); out of scope for 1.0 (billing engine, PACS, LIS/RIS internals, pharmacy dispensing)
 3. [Stakeholders and Users](03-stakeholders-and-users.md) — clinicians, nurses, pharmacists, receptionists, patients and proxies, clinical safety officer, Caldicott guardian / privacy officer, integrators
-4. [Glossary](04-glossary.md) — EPR vs EHR vs EMR, encounter, episode, problem, CPOE, CDS, MPI, break-the-glass, legitimate relationship
+4. [Glossary](04-glossary.md) — EHR vs EMR, encounter, episode, problem, CPOE, CDS, MPI, break-the-glass, legitimate relationship
 5. [Domain Model](05-domain-model.md) — canonical `Patient` (matcher crate), clinical resources mapped one-to-one to FHIR R4 / UK Core / US Core, versioning, provenance
 6. [Functional Requirements](06-functional-requirements.md) ([tests behind each](requirements-trace.md), generated) — FR-n, grouped by module (§6.1 identity … §6.14 reporting)
 7. [Non-Functional Requirements](07-non-functional-requirements.md) — safety, security, performance, availability, accessibility (WCAG 2.2 AA), i18n, observability
@@ -57,7 +57,7 @@ repositories read the same way.
 16. [Open Questions](16-open-questions.md) — OQ-n, each with an owner and a date
 17. [References](17-references.md) — standards, products, papers (see [`../plan.md`](../plan.md) for the research)
 18. [Change Control](18-change-control.md) — how the spec changes; clinical-safety impact assessment on every change
-19. [Module map](19-module-map.md) — typical EPR modules as 1.0, M7 or post-1.0 (proposed, OQ-M1)
+19. [Module map](19-module-map.md) — typical EHR modules as 1.0, M7 or post-1.0 (proposed, OQ-M1)
 
 ## Cross-cutting sections
 
@@ -93,7 +93,7 @@ Topics that span several numbered chapters and are kept whole:
   Spans §6, §7, §11.
 - [Emergency triage](triage/index.md) — post-1.0: pluggable triage pack, append-only assessments, FHIR mapping,
   Manchester Triage System content policy. Spans §5, §6.
-- [Benchmark](benchmark.md) — the repository against twelve open-source EPR, EHR and FHIR systems on code quality,
+- [Benchmark](benchmark.md) — the repository against twelve open-source EHR and FHIR systems on code quality,
   maintainability, security and scalability, plus their capabilities and configuration (2026-10-30, OS-1).
 - [Schema map](schema-map.md) — every table and view the migrations create, with columns; generated and checked in CI
   (OF-6).
@@ -111,7 +111,7 @@ Topics that span several numbered chapters and are kept whole:
 - [Privacy-preserving analysis](privacy-analytics.md) — homomorphic encryption and its alternatives for secondary use, post-1.0 (XP)
 - [Performance testing](performance-testing.md) — criterion benchmarks for the matcher and the service, and the load harness: scenarios, profiles, NFR-2 budgets, a baseline comparison, database waits; where each runs (OS-5, SF-2)
 - [Local CI/CD](local-ci.md) — more of the checking on the author's machine, GitHub as the independent second witness; a proposal from plan.md §26 (LC)
-- [Other EPRs compared](epic/index.md) — public-source comparisons, one page each: [Epic](epic/index.md), [Oracle Health (Cerner)](oracle-cerner/index.md), [MEDITECH](meditech/index.md), [Nervecentre](nervecentre/index.md), [Alcidion](alcidion/index.md), [System C](system-c/index.md), [TPP SystmOne](tpp-system-one/index.md), [EMIS](emis/index.md), [Access Rio](access-rio/index.md), [Altera](altera/index.md), [InterSystems TrakCare](intersystems-trakcare/index.md), [Dedalus](dedalus/index.md) (VC, plan.md §28); and [OpenEMR](openemr/index.md), from its release features (OM, plan.md §43).
+- [Other EHRs compared](epic/index.md) — public-source comparisons, one page each: [Epic](epic/index.md), [Oracle Health (Cerner)](oracle-cerner/index.md), [MEDITECH](meditech/index.md), [Nervecentre](nervecentre/index.md), [Alcidion](alcidion/index.md), [System C](system-c/index.md), [TPP SystmOne](tpp-system-one/index.md), [EMIS](emis/index.md), [Access Rio](access-rio/index.md), [Altera](altera/index.md), [InterSystems TrakCare](intersystems-trakcare/index.md), [Dedalus](dedalus/index.md) (VC, plan.md §28); and [OpenEMR](openemr/index.md), from its release features (OM, plan.md §43).
 - [Measuring clinical safety](clinical-safety/measurement.md) — measures by hazard class, what software cannot measure, the risks of measuring (SM, plan.md §29).
 - [openEHR and `openehr-rust`](lessons/openehr-rust/index.md) — what a health record does, by that model, that this one does not (EH, plan.md §40).
 - [Problem list](problem-list/index.md), [relative history](relative-history/index.md) and [reads as at a time](as-at/index.md) — built in the service only, unreviewed (EH-1 to EH-3).
@@ -125,7 +125,7 @@ Topics that span several numbered chapters and are kept whole:
 - [Manual steps](manual-steps/index.md) — how information changes when a person is in the middle (DX).
 - [Data exchange](data-exchange/index.md) — getting data in and out: migration, import runs, `$export`, patient copies (DX).
 - [Data quality](data-quality/index.md) — rules, dictionary, duplicate sweep and governance (DX).
-- [Productivity measurement](productivity-measurement/index.md) — before-and-after measures for phasing in the EPR (PM).
+- [Productivity measurement](productivity-measurement/index.md) — before-and-after measures for phasing in the EHR (PM).
 - [Training](training/index.md) and the [training overlay](training-overlay/index.md) — what training will be available, and learning on the real screens safely apart from real patients; a design, not built (TO).
 - [System quality attributes](../docs/index.md) — twelve pages under `docs/`, from ISO/IEC 25010:2023 plus interoperability, privacy and auditability (QA, plan.md §30).
 - [Roles and assignments](access-control/roles-and-assignments.md) and [protected information](access-control/protected-information.md) — who holds access and how it ends; sexual health, HIV, gender history, violence and other especially sensitive information, and every route it can leak by (RA, PI, plan.md §31).

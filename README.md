@@ -1,6 +1,6 @@
-# Electronic Patient Record
+# Electronic Health Record
 
-Open-source electronic patient record software: a safe, append-only, audited longitudinal patient record,
+Open-source electronic health record software: a safe, append-only, audited longitudinal patient record,
 with FHIR R4 as both data model and API, and explainable patient identity matching.
 
 > **Pre-release scaffold. Not for clinical use. Do not enter real patient data.** There is no clinical record yet;
@@ -8,15 +8,15 @@ with FHIR R4 as both data model and API, and explainable patient identity matchi
 > [the path to production](governance/production-readiness.md) for what production means and what must be done first,
 > and [adoption](spec/adoption/index.md) for what a buyer asks and where each answer is.
 
-Project site: <https://electronic-patient-record.github.io> (source: [electronic-patient-record.github.io](https://github.com/electronic-patient-record/electronic-patient-record.github.io)).
+Project site: <https://electronic-health-records.github.io> (source: [electronic-health-records.github.io](https://github.com/electronic-health-records/electronic-health-records.github.io)).
 
 | Subproject | What it is | Run | Test |
 |---|---|---|---|
-| [`electronic-patient-record-matcher-with-rust`](electronic-patient-record-matcher-with-rust) | Rust library: the `Patient` identity type and the explainable matching engine | `cargo run -- a.json b.json` | `cargo test`, `cargo clippy --all-targets --all-features -- -D warnings`, `cargo fmt --check` |
-| [`electronic-patient-record-service-with-rust`](electronic-patient-record-service-with-rust) | Axum and `axa` service; the API identity DTO is the matcher's `Patient` | `cargo run -- start` (needs Postgres) | `cargo test --lib`; `cargo test --test main audit_immutable:: -- --ignored` (needs Postgres) |
-| [`electronic-patient-record-ui-with-svelte`](electronic-patient-record-ui-with-svelte) | SvelteKit 3, Svelte 5 UI with a backend-for-frontend proxy | `pnpm install && pnpm dev` | `pnpm run check`, `pnpm exec vitest run`, `pnpm exec playwright test` |
-| [`electronic-patient-record-mobile-app-with-swift`](electronic-patient-record-mobile-app-with-swift) | iOS app: Swift 6, SwiftUI, Lily Design System for Swift; a scaffold | `sh scripts/fetch-lily.sh`, then open `App/ElectronicPatientRecord.xcodeproj` | `swift test`; the iOS Simulator build |
-| [`electronic-patient-record-mobile-app-with-kotlin`](electronic-patient-record-mobile-app-with-kotlin) | Android app: Kotlin, Jetpack Compose, Lily Design System for Kotlin; a scaffold | `sh scripts/fetch-lily.sh && ./gradlew :app:installDebug` | `./gradlew :core:test :app:testDebugUnitTest :app:assembleDebug` |
+| [`electronic-health-record-matcher-with-rust`](electronic-health-record-matcher-with-rust) | Rust library: the `Patient` identity type and the explainable matching engine | `cargo run -- a.json b.json` | `cargo test`, `cargo clippy --all-targets --all-features -- -D warnings`, `cargo fmt --check` |
+| [`electronic-health-record-service-with-rust`](electronic-health-record-service-with-rust) | Axum and `axa` service; the API identity DTO is the matcher's `Patient` | `cargo run -- start` (needs Postgres) | `cargo test --lib`; `cargo test --test main audit_immutable:: -- --ignored` (needs Postgres) |
+| [`electronic-health-record-ui-with-svelte`](electronic-health-record-ui-with-svelte) | SvelteKit 3, Svelte 5 UI with a backend-for-frontend proxy | `pnpm install && pnpm dev` | `pnpm run check`, `pnpm exec vitest run`, `pnpm exec playwright test` |
+| [`electronic-health-record-mobile-app-with-swift`](electronic-health-record-mobile-app-with-swift) | iOS app: Swift 6, SwiftUI, Lily Design System for Swift; a scaffold | `sh scripts/fetch-lily.sh`, then open `App/ElectronicHealthRecord.xcodeproj` | `swift test`; the iOS Simulator build |
+| [`electronic-health-record-mobile-app-with-kotlin`](electronic-health-record-mobile-app-with-kotlin) | Android app: Kotlin, Jetpack Compose, Lily Design System for Kotlin; a scaffold | `sh scripts/fetch-lily.sh && ./gradlew :app:installDebug` | `./gradlew :core:test :app:testDebugUnitTest :app:assembleDebug` |
 
 The Rust toolchain is pinned in [`rust-toolchain.toml`](rust-toolchain.toml) (1.100.1). The UI needs Node 26 and
 pnpm; its browser tests stub the backend, so they do not need the service.
@@ -42,7 +42,7 @@ Development only, on `127.0.0.1` only, with made-up people.
 whatever issues your tokens; without them it refuses to start.
 
 ```sh
-POSTGRES_PASSWORD=change-me EPR_PASETO_KEYS_URL=https://auth.example.com/.well-known/paseto-keys \
+POSTGRES_PASSWORD=change-me EHR_PASETO_KEYS_URL=https://auth.example.com/.well-known/paseto-keys \
   podman compose up -d --build --wait
 curl -fsS http://localhost:1241/_health/live
 ```

@@ -1,4 +1,4 @@
-# Step-down facility: discharge into it from this EPR
+# Step-down facility: discharge into it from this EHR
 
 Public-source research read 2026-11-04 plus this repository's own files. A proposal and a reading, not clinical advice: nothing here is built, and no clinician has reviewed it.
 
@@ -105,7 +105,7 @@ For the Clinical Safety Officer; none accepted. For the hazard log (AS-1).
 ## Open questions
 
 - Who is the responsible clinician at a D2A bed or a care home bed, and how is it recorded when it is a GP who visits?
-- Is the facility a user of our EPR, a recipient of messages, or both? (Data exchange.)
+- Is the facility a user of our EHR, a recipient of messages, or both? (Data exchange.)
 - Which register of services and capacity do we read, and who keeps it current?
 - How does a worldwide-equitable design describe "step-down" where no such facility exists?
 - Does a care home bed need the care-home spec's resident record first?

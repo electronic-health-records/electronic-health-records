@@ -132,10 +132,10 @@ test("with login on, the token's holder joins each new patient's care team befor
   assert.ok(writes.length > 1 && writes.slice(1).every((s) => s.token === `Bearer ${clinician}`), "the record is written by the clinician");
 
   // With no administrator's token the clinician's own is tried, and a refusal says what is needed.
-  await assert.rejects(load(one, { url: "http://x.invalid", bearer: clinician, fetchFn: fake, log: quiet }), /EPR_SANDBOX_ADMIN_BEARER/);
+  await assert.rejects(load(one, { url: "http://x.invalid", bearer: clinician, fetchFn: fake, log: quiet }), /EHR_SANDBOX_ADMIN_BEARER/);
   // A token the loader cannot read stops before anything is sent.
   const before = sent.length;
-  await assert.rejects(load(one, { url: "http://x.invalid", bearer: "v4.public.x", fetchFn: fake, log: quiet }), /EPR_SANDBOX_SUBJECT/);
+  await assert.rejects(load(one, { url: "http://x.invalid", bearer: "v4.public.x", fetchFn: fake, log: quiet }), /EHR_SANDBOX_SUBJECT/);
   assert.equal(sent.length, before);
   const named = await load(one, { url: "http://x.invalid", bearer: "v4.public.x", subject: "named", adminBearer: "admin", fetchFn: fake, log: quiet });
   assert.equal(named.relationships, 2);

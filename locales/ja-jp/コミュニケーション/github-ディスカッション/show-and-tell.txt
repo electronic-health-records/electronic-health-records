@@ -1,6 +1,6 @@
 作ったものを共有しましょう: 照合機能が、結び付けなかった記録を説明します
 
-このカテゴリは、Electronic Patient Record を使って、またはその周辺で作ったもののためのものです。連携、スクリプト、デモ、チュートリアル、実験などです。形式を示すために、プロジェクトがすでに行っている小さな例を紹介します。
+このカテゴリは、Electronic Health Record を使って、またはその周辺で作ったもののためのものです。連携、スクリプト、デモ、チュートリアル、実験などです。形式を示すために、プロジェクトがすでに行っている小さな例を紹介します。
 
 ## これは何か
 
@@ -15,8 +15,8 @@
 架空の 2 つの記録です。姓と生年月日は同じですが、2 つ目には名がありません。
 
 ```sh
-git clone https://github.com/electronic-patient-record/electronic-patient-record.git
-cd electronic-patient-record/electronic-patient-record-matcher-with-rust
+git clone https://github.com/electronic-health-records/electronic-health-records.git
+cd electronic-health-records/electronic-health-record-matcher-with-rust
 echo '{"names":[{"family":"Rivera","given":["Alex"]}],"birth_date":"1980-04-12","sex":"female"}' > a.json
 echo '{"names":[{"family":"Rivera","given":[]}],"birth_date":"1980-04-12"}' > b.json
 cargo run -- a.json b.json

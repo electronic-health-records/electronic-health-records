@@ -21,7 +21,7 @@ role of their own instead.
   role under any other purpose is refused (403).
 - **Resource `Aggregates`** is not clinical: no patient is named in it or reachable through it.
 
-The permissions are in `electronic-patient-record-domain/src/policy.rs` and the committed
+The permissions are in `electronic-health-record-domain/src/policy.rs` and the committed
 `access_table.csv`; the policy tests check that the role reads only `Aggregates`, only under `reporting`, and that
 no other role reads it.
 
@@ -57,7 +57,7 @@ small cells that identify people.
 
 ## Small numbers
 
-`electronic-patient-record-domain/src/aggregates.rs` decides what is shown:
+`electronic-health-record-domain/src/aggregates.rs` decides what is shown:
 
 - **Zero is shown as zero**: nothing happened, and that tells nothing about a person.
 - **1 to 10 are suppressed**: `value` is `null` with a `reason`, never zero, since absent evidence is never zero.

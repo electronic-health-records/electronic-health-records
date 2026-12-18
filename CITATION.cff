@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-title: "Electronic Patient Record"
+title: "Electronic Health Record"
 message: >-
   If you use this work and you want to cite it,
   then you can use the metadata from this file.
@@ -12,16 +12,16 @@ authors:
     orcid: 'https://orcid.org/0009-0000-4681-282X'
 identifiers:
   - type: url
-    value: 'https://github.com/electronic-patient-record/electronic-patient-record'
-    description: Electronic Patient Record
-repository-code: 'https://github.com/electronic-patient-record/electronic-patient-record'
+    value: 'https://github.com/electronic-health-records/electronic-health-records'
+    description: Electronic Health Record
+repository-code: 'https://github.com/electronic-health-records/electronic-health-records'
 abstract: >-
-  Open-source electronic patient record software: a safe, append-only, audited
+  Open-source electronic health record software: a safe, append-only, audited
   longitudinal patient record with a FHIR R4 facade and explainable patient identity
   matching. A Rust matcher library, a Rust REST service and a SvelteKit front end.
   Pre-release scaffold; not for clinical use.
 keywords:
-  - electronic patient record
+  - electronic health record
   - FHIR
   - patient identity matching
   - Rust

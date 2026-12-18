@@ -1,6 +1,6 @@
 # Backup and restore runbook (AS-7 / NFR-3)
 
-**NOT FOR CLINICAL USE.** This runbook describes how a deployment backs up and restores the Electronic Patient Record PostgreSQL database and how to run a witnessed restore drill. No production deployment exists yet and no restore has been witnessed on live data; [`governance/production-readiness.md`](../../governance/production-readiness.md) stays at 0% for Data until a real deployment completes and records a witnessed restore.
+**NOT FOR CLINICAL USE.** This runbook describes how a deployment backs up and restores the Electronic Health Record PostgreSQL database and how to run a witnessed restore drill. No production deployment exists yet and no restore has been witnessed on live data; [`governance/production-readiness.md`](../../governance/production-readiness.md) stays at 0% for Data until a real deployment completes and records a witnessed restore.
 
 ## Recovery objectives ([`spec/07-non-functional-requirements.md`](../../spec/07-non-functional-requirements.md))
 
@@ -14,8 +14,8 @@
 
 1. **PostgreSQL cluster** (base backups + WAL archive, or logical `pg_dump --format=custom` for a drill).
 2. **External secrets in the deployment secret store** (never stored inside the database or container image):
-   - `EPR_INTEGRITY_MAC_KEY` (required to verify existing audit chain MACs after restore; losing it prevents verifying historical audit anchors);
-   - `EPR_CURSOR_KEY` (rotating on restore is safe — active pagination cursors return `400` and callers re-query);
+   - `EHR_INTEGRITY_MAC_KEY` (required to verify existing audit chain MACs after restore; losing it prevents verifying historical audit anchors);
+   - `EHR_CURSOR_KEY` (rotating on restore is safe — active pagination cursors return `400` and callers re-query);
    - Keycloak realm export / IdP configuration and client secrets;
    - TLS certificates / trust bundles for database, API, UI, and MLLP ingress.
 
@@ -28,23 +28,23 @@ PostgreSQL 19 does not read a data directory written by 18. The official 19 imag
 ```sh
 export POSTGRES_PASSWORD=...                     # the one the stack was started with
 podman compose --profile ui --profile keycloak stop api ui keycloak     # nothing may write after the dump
-podman compose exec -T postgres pg_dump -U epr -Fc electronic_patient_record > epr18.dump
-podman compose exec -T postgres pg_dump -U epr -Fc keycloak > signin18.dump
+podman compose exec -T postgres pg_dump -U ehr -Fc electronic_health_record > ehr18.dump
+podman compose exec -T postgres pg_dump -U ehr -Fc keycloak > signin18.dump
 # check that both files are there and not empty, and copy them somewhere safe
 podman compose --profile ui --profile keycloak down
-podman volume create epr-postgres-data-18         # keep a copy of the 18 files
-podman run --rm -v electronic-patient-record_postgres-data:/from:ro -v epr-postgres-data-18:/to \
+podman volume create ehr-postgres-data-18         # keep a copy of the 18 files
+podman run --rm -v electronic-health-record_postgres-data:/from:ro -v ehr-postgres-data-18:/to \
   docker.io/library/postgres:18-alpine cp -a /from/. /to/
 # only if the copy and both dumps succeeded:
-podman volume rm electronic-patient-record_postgres-data
+podman volume rm electronic-health-record_postgres-data
 # now with the postgres:19-alpine image
 podman compose up -d --wait postgres
-podman compose exec -T postgres pg_restore -U epr -d electronic_patient_record --exit-on-error < epr18.dump
-podman compose exec -T postgres pg_restore -U epr -d keycloak --exit-on-error < signin18.dump
+podman compose exec -T postgres pg_restore -U ehr -d electronic_health_record --exit-on-error < ehr18.dump
+podman compose exec -T postgres pg_restore -U ehr -d keycloak --exit-on-error < signin18.dump
 podman compose up -d --wait
 ```
 
-The dump files hold the whole record: protect them as you protect the database, and delete them when done. Delete the copy (`podman volume rm epr-postgres-data-18`) only after the new database has been checked. [`scripts/podman-postgres.sh`](../../scripts/podman-postgres.sh) keeps its data in `epr-postgres-data` and is moved the same way.
+The dump files hold the whole record: protect them as you protect the database, and delete them when done. Delete the copy (`podman volume rm ehr-postgres-data-18`) only after the new database has been checked. [`scripts/podman-postgres.sh`](../../scripts/podman-postgres.sh) keeps its data in `ehr-postgres-data` and is moved the same way.
 
 **A deployment.** Use `pg_upgrade`, or a dump taken with the **19** `pg_dump` and restored into an empty 19 database. [`scripts/backup-restore-drill.sh`](../../scripts/backup-restore-drill.sh), run with the 19 tools on `PATH`, `--source-url` naming the 18 database and `--target-url` an empty 19 one, with writes stopped, compares every table, sequence, trigger and function afterwards. Rehearse on a copy first, run `ANALYZE`, and have the checklist below witnessed. `pg_upgrade` has not been tried with this project. Read the [version 19 release notes](https://www.postgresql.org/docs/19/release-19.html) for the settings your site has changed; `max_locks_per_transaction` and `jit` have new defaults.
 
@@ -54,23 +54,23 @@ Use [`scripts/backup-restore-drill.sh`](../../scripts/backup-restore-drill.sh) a
 
 ```sh
 # 1. Start a scratch Postgres 19 target on a free port (example: 5544)
-podman run --rm -d --name epr-restore-scratch \
+podman run --rm -d --name ehr-restore-scratch \
   -p 127.0.0.1:5544:5432 \
-  -e POSTGRES_USER=epr -e POSTGRES_PASSWORD=epr -e POSTGRES_DB=epr_restore \
+  -e POSTGRES_USER=ehr -e POSTGRES_PASSWORD=ehr -e POSTGRES_DB=ehr_restore \
   docker.io/library/postgres:19
 
 # 2. Run the dump, restore, row-count parity check, and audit_events trigger check
 sh scripts/backup-restore-drill.sh \
-  --source-url "postgres://epr:epr@127.0.0.1:5432/electronic_patient_record" \
-  --target-url "postgres://epr:epr@127.0.0.1:5544/epr_restore"
+  --source-url "postgres://ehr:ehr@127.0.0.1:5432/electronic_health_record" \
+  --target-url "postgres://ehr:ehr@127.0.0.1:5544/ehr_restore"
 
-# 3. Point a scratch API instance (with the matching EPR_INTEGRITY_MAC_KEY) at the restored DB
+# 3. Point a scratch API instance (with the matching EHR_INTEGRITY_MAC_KEY) at the restored DB
 #    and verify the audit hash chain:
 #    GET http://127.0.0.1:<port>/api/audit/verify
 #    (or pass --verify-api-url and --verify-token directly to backup-restore-drill.sh)
 
 # 4. Tear down the scratch container when finished
-podman rm -f epr-restore-scratch
+podman rm -f ehr-restore-scratch
 ```
 
 ## Post-restore verification checklist
@@ -80,7 +80,7 @@ A restore is not complete until every check below passes and is recorded by both
 1. `_sqlx_migrations` matches the deployed binary's migration set.
 2. Row counts match source snapshots for `patient_versions`, `result_versions`, `result_signoffs`, `outbox_events`, and `audit_events` (zero missing clinical rows).
 3. Non-internal triggers on `audit_events` are present (`UPDATE` / `DELETE` still fail at the database level).
-4. `GET /api/audit/verify` returns `200 OK` with `"ok": true` using the deployment's `EPR_INTEGRITY_MAC_KEY`.
+4. `GET /api/audit/verify` returns `200 OK` with `"ok": true` using the deployment's `EHR_INTEGRITY_MAC_KEY`.
 5. Measured restore elapsed time is compared against the 4-hour RTO target and any bottleneck is logged.
 
 ## Witnessed restore record template

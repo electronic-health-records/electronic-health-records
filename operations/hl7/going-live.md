@@ -10,10 +10,10 @@ underneath every step: **going back must stay a switch, never a repair.**
 
 ## Before: prove it on copies
 
-1. **Name the feed.** One sender, one `EPR_MLLP_AGENT`, one listener. Agree with the sender's owner how it treats each
+1. **Name the feed.** One sender, one `EHR_MLLP_AGENT`, one listener. Agree with the sender's owner how it treats each
    answer: `AA` done, `AR` do not resend (kept for a person here), `AE` resend later
    ([what a message does](README.md#what-a-message-does), OQ-IH1). A sender that cannot treat `AR` that way is set
-   `EPR_MLLP_KEPT_ANSWER=AE` and written down here.
+   `EHR_MLLP_KEPT_ANSWER=AE` and written down here.
 2. **Collect a sample.** Messages the sender really sends (at least a week's, every event it sends, with corrections,
    deaths and messages that are refused today), copied with the data owner's agreement to a test deployment only. Never
    to a laptop, a ticket or a chat.
@@ -23,9 +23,9 @@ underneath every step: **going back must stay a switch, never a repair.**
 4. **Prove the safety rules on the sample:** a late update is kept, not applied (IH-5, H-058); a possible duplicate is
    kept, not created; no field is blanked; no birth date or national number changes; the control id appears only in the
    stored messages (IH-3); refusals show in `/api/feed/health` (IH-8).
-5. **Check the settings** on the live deployment: TLS on (`EPR_MLLP_TLS_*`, IH-10), the client CA if the sender can
-   present a certificate, `EPR_MLLP_ALLOW_REMOTE` only for its address, the health thresholds set by the deployer
-   (`EPR_FEED_*`, OQ-IH4) and an alert on the "HL7 feed alarm" log line or `epr_feed_health`.
+5. **Check the settings** on the live deployment: TLS on (`EHR_MLLP_TLS_*`, IH-10), the client CA if the sender can
+   present a certificate, `EHR_MLLP_ALLOW_REMOTE` only for its address, the health thresholds set by the deployer
+   (`EHR_FEED_*`, OQ-IH4) and an alert on the "HL7 feed alarm" log line or `ehr_feed_health`.
 
 ## The register of differences
 
@@ -50,10 +50,10 @@ Defects found in the current system are not rows here: they go to its owner.
 
 | Watch | Healthy | Go back when |
 |---|---|---|
-| `epr_feed_messages_total{answer="AA"}` | Rising in step with the sender's own count | It stops while the sender is sending |
+| `ehr_feed_messages_total{answer="AA"}` | Rising in step with the sender's own count | It stops while the sender is sending |
 | `answer="AR"` and the work queue | Only what the register expects | Any refusal the register does not explain |
 | `answer="AE"` | Zero, or a brief blip | Rising: the database or the queue is failing |
-| `epr_feed_health` / `/api/feed/health` | `healthy` | `critical` for longer than the window |
+| `ehr_feed_health` / `/api/feed/health` | `healthy` | `critical` for longer than the window |
 | The sender's own queue | Draining | Growing |
 
 Any new kind of refusal is a stop signal. **Go back first, then find out why**: do not fix forward while patients' details

@@ -1,6 +1,6 @@
 만든 것을 공유하세요: 매처가 연결하지 않을 기록을 설명합니다
 
-이 카테고리는 Electronic Patient Record와 함께, 또는 그 주변에서 만든 것을 위한 곳입니다. 연동, 스크립트, 데모, 튜토리얼, 실험 등입니다. 형식을 보여 주기 위해, 프로젝트가 이미 하는 작은 일을 소개합니다.
+이 카테고리는 Electronic Health Record와 함께, 또는 그 주변에서 만든 것을 위한 곳입니다. 연동, 스크립트, 데모, 튜토리얼, 실험 등입니다. 형식을 보여 주기 위해, 프로젝트가 이미 하는 작은 일을 소개합니다.
 
 ## 무엇인가
 
@@ -15,8 +15,8 @@
 가상의 두 기록입니다. 성과 생년월일은 같지만, 두 번째에는 이름이 없습니다.
 
 ```sh
-git clone https://github.com/electronic-patient-record/electronic-patient-record.git
-cd electronic-patient-record/electronic-patient-record-matcher-with-rust
+git clone https://github.com/electronic-health-records/electronic-health-records.git
+cd electronic-health-records/electronic-health-record-matcher-with-rust
 echo '{"names":[{"family":"Rivera","given":["Alex"]}],"birth_date":"1980-04-12","sex":"female"}' > a.json
 echo '{"names":[{"family":"Rivera","given":[]}],"birth_date":"1980-04-12"}' > b.json
 cargo run -- a.json b.json

@@ -1,6 +1,6 @@
 Condividete ciò che avete costruito: ecco il matcher che spiega una cartella che non collegherebbe
 
-Questa categoria è per le cose che avete fatto con Electronic Patient Record o intorno ad esso: integrazioni, script, dimostrazioni, guide ed esperimenti. Per mostrare il formato, ecco una piccola cosa che il progetto fa già.
+Questa categoria è per le cose che avete fatto con Electronic Health Record o intorno ad esso: integrazioni, script, dimostrazioni, guide ed esperimenti. Per mostrare il formato, ecco una piccola cosa che il progetto fa già.
 
 ## Che cos’è
 
@@ -15,8 +15,8 @@ Collegare due cartelle di persone diverse mescola le loro storie mediche, e ques
 Due cartelle inventate: stesso cognome e stessa data di nascita, ma la seconda non ha il nome.
 
 ```sh
-git clone https://github.com/electronic-patient-record/electronic-patient-record.git
-cd electronic-patient-record/electronic-patient-record-matcher-with-rust
+git clone https://github.com/electronic-health-records/electronic-health-records.git
+cd electronic-health-records/electronic-health-record-matcher-with-rust
 echo '{"names":[{"family":"Rivera","given":["Alex"]}],"birth_date":"1980-04-12","sex":"female"}' > a.json
 echo '{"names":[{"family":"Rivera","given":[]}],"birth_date":"1980-04-12"}' > b.json
 cargo run -- a.json b.json

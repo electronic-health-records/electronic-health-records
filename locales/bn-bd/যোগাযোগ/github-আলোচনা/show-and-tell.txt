@@ -1,6 +1,6 @@
 আপনার বানানো জিনিস ভাগ করুন: এখানে ম্যাচার এমন একটি রেকর্ড ব্যাখ্যা করছে যা সে যুক্ত করত না
 
-এই বিভাগ Electronic Patient Record দিয়ে বা তার চারপাশে আপনি যা বানিয়েছেন তার জন্য: ইন্টিগ্রেশন, স্ক্রিপ্ট, ডেমো, টিউটোরিয়াল ও পরীক্ষা। ধরনটি দেখাতে, প্রকল্প ইতিমধ্যে যা করে তার একটি ছোট উদাহরণ এখানে।
+এই বিভাগ Electronic Health Record দিয়ে বা তার চারপাশে আপনি যা বানিয়েছেন তার জন্য: ইন্টিগ্রেশন, স্ক্রিপ্ট, ডেমো, টিউটোরিয়াল ও পরীক্ষা। ধরনটি দেখাতে, প্রকল্প ইতিমধ্যে যা করে তার একটি ছোট উদাহরণ এখানে।
 
 ## এটি কী
 
@@ -15,8 +15,8 @@
 দুটি বানানো রেকর্ড: একই পারিবারিক নাম ও জন্মতারিখ, কিন্তু দ্বিতীয়টির প্রথম নাম নেই।
 
 ```sh
-git clone https://github.com/electronic-patient-record/electronic-patient-record.git
-cd electronic-patient-record/electronic-patient-record-matcher-with-rust
+git clone https://github.com/electronic-health-records/electronic-health-records.git
+cd electronic-health-records/electronic-health-record-matcher-with-rust
 echo '{"names":[{"family":"Rivera","given":["Alex"]}],"birth_date":"1980-04-12","sex":"female"}' > a.json
 echo '{"names":[{"family":"Rivera","given":[]}],"birth_date":"1980-04-12"}' > b.json
 cargo run -- a.json b.json

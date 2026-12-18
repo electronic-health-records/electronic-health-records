@@ -3,7 +3,7 @@
 # verified on a clean tree, refused on a dirty one, says it is self-attested in its own text, and fails to verify
 # when changed, when moved to another commit, or when signed by a key not on the allowed list.
 set -eu
-unset EPR_CI_SIGNING_KEY EPR_CI_ALLOWED_SIGNERS 2>/dev/null || true
+unset EHR_CI_SIGNING_KEY EHR_CI_ALLOWED_SIGNERS 2>/dev/null || true
 # From a git hook, GIT_DIR names the real repository and `git init` below would re-initialise it.
 unset $(git rev-parse --local-env-vars) 2>/dev/null || true
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -21,7 +21,7 @@ fail() {
 ssh-keygen -q -t ed25519 -N '' -C test -f "$work/key"
 ssh-keygen -q -t ed25519 -N '' -C other -f "$work/other"
 echo "test@example.invalid $(cat "$work/key.pub")" >"$work/allowed_signers"
-export EPR_CI_SIGNING_KEY="$work/key" EPR_CI_ALLOWED_SIGNERS="$work/allowed_signers"
+export EHR_CI_SIGNING_KEY="$work/key" EHR_CI_ALLOWED_SIGNERS="$work/allowed_signers"
 
 repo="$work/repo"
 git init -q -b main "$repo"
@@ -71,7 +71,7 @@ cp "$record.sig" "target/ci-local/$second.json.sig"
 sh "$script" verify "$second" >"$work/out" 2>&1 && fail "a record copied to another commit verifies" ||
   { grep -q 'names commit' "$work/out" && ok "a record copied to another commit fails" || fail "copied record: $(cat "$work/out")"; }
 
-EPR_CI_SIGNING_KEY="$work/other" sh "$script" write "$work/fail.tsv" >/dev/null 2>&1
+EHR_CI_SIGNING_KEY="$work/other" sh "$script" write "$work/fail.tsv" >/dev/null 2>&1
 sh "$script" verify "$second" >"$work/out" 2>&1 && fail "a key not on the allowed list verifies" ||
   { grep -q 'not in' "$work/out" && ok "a key not on the allowed list fails" || fail "other key: $(cat "$work/out")"; }
 
@@ -82,7 +82,7 @@ case "$out" in
   *) fail "a failed run: $out" ;;
 esac
 
-if EPR_CI_SIGNING_KEY="$work/missing" sh "$script" write "$work/pass.tsv" >"$work/out" 2>&1; then
+if EHR_CI_SIGNING_KEY="$work/missing" sh "$script" write "$work/pass.tsv" >"$work/out" 2>&1; then
   fail "a signing failure is an error"
 else
   out="$(sh "$script" verify "$second" 2>&1)" || true

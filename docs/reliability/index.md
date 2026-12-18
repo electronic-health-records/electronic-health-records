@@ -8,9 +8,9 @@ ISO/IEC 25010:2023 names reliability as the degree to which a system performs sp
 
 For this project, three terms matter. Availability is whether clinicians can reach the record when they need it. Recoverability is whether the record, including the audit chain, can be restored after loss, with a known data-loss window (RPO) and time to restore (RTO). Fault tolerance is whether a failed part (audit table, Redis, one replica, a partner feed) degrades safely instead of silently.
 
-## Why it matters for an EPR
+## Why it matters for an EHR
 
-- When an EPR is down, clinicians fall back to paper and memory. The NAO found that WannaCry in May 2017 affected at least 81 of 236 trusts in England and that thousands of appointments were cancelled ([NAO](https://www.nao.org.uk/reports/investigation-wannacry-cyber-attack-and-the-nhs/), from memory, page not re-read this session).
+- When an EHR is down, clinicians fall back to paper and memory. The NAO found that WannaCry in May 2017 affected at least 81 of 236 trusts in England and that thousands of appointments were cancelled ([NAO](https://www.nao.org.uk/reports/investigation-wannacry-cyber-attack-and-the-nhs/), from memory, page not re-read this session).
 - In August 2022 a ransomware attack on Advanced disrupted England's 111 urgent care phone service and other services for weeks; the ICO fined the processor about 3.07 million pounds in 2025, after provisionally proposing about 6.09 million, and reported that the entry point was a customer account without multi-factor authentication ([Computing](https://computing.co.uk/news/2025/security/ico-fines-advanced), search snippet only).
 - Recovery matters as much as prevention: a backup nobody has restored is a hope. The HIPAA Security Rule NPRM of January 2025 proposed restoring critical systems within 72 hours ([Federal Register](https://www.federalregister.gov/documents/2025/01/06/2024-30983/hipaa-security-rule-to-strengthen-the-cyber-security-of-electronic-protected-health-information), from memory; proposed, not final).
 - The NCSC Cyber Assessment Framework has an objective on resilience and recovery planning for essential services ([NCSC CAF](https://www.ncsc.gov.uk/collection/cyber-assessment-framework)).
@@ -21,7 +21,7 @@ For this project, three terms matter. Availability is whether clinicians can rea
 - **No backup procedure exists** (`governance/retention-schedule.md`, `governance/production-readiness.md`, `governance/data-flow.md`). AS-7 (backup, restore, recovery, with a CI restore job that verifies the audit hash chain) is unticked in `tasks.md`.
 - Built fault handling: a write whose audit row cannot be written is refused, in one transaction (`spec/audit/index.md`; `tests/http_audit_refusal.rs` and `http_audit_refusal_roles.rs` over 18 write routes, using a trigger, not a real storage failure). Version conflicts are answered as conflicts, not corruption (`spec/10-persistence.md`). `idempotency_keys` make a retried create safe for 24 hours (OF-1, hazard H-043 open). A transactional outbox exists but delivers nowhere yet (OS-3).
 - Background jobs run on one replica via a lock (PR-4, built; not tried with two real processes).
-- Known limits: the audit chain takes one global advisory lock, so audited requests serialise (CQ-18; 166 to 194 audited writes a second in `BENCHMARKS.md`, a first number, not proof). The request limit is per process (OS-2). The UI's stateless tier needs `EPR_SESSION_REDIS_URL` (OS-8, not run behind two replicas). Probes are `/_health/live`, `/_health/ready`, `/_health/startup`.
+- Known limits: the audit chain takes one global advisory lock, so audited requests serialise (CQ-18; 166 to 194 audited writes a second in `BENCHMARKS.md`, a first number, not proof). The request limit is per process (OS-2). The UI's stateless tier needs `EHR_SESSION_REDIS_URL` (OS-8, not run behind two replicas). Probes are `/_health/live`, `/_health/ready`, `/_health/startup`.
 - Alert rules exist, each with a test (`operations/monitoring/alerts.yml`, 11 rules), a draft runbook for each (`operations/monitoring/runbook.md`), a draft downtime procedure nobody has practised (`operations/downtime/README.md`), but no on-call (`governance/production-readiness.md`; SAFER Contingency Planning in `spec/clinical-safety/safer-guides.md`). Load and chaos tests (AS-6) are not built. A seeded chaos test sends hostile input to every route (no 5xx), which tests robustness to input, not to infrastructure faults.
 - Hazard H-039 covers a rate limit refusing a clinician; the hazard log has no accepted or closed entries.
 
@@ -33,7 +33,7 @@ For this project, three terms matter. Availability is whether clinicians can rea
 | RPO achieved | Time between the last restorable write and failure in a drill | NFR-3: 5 minutes; confirm with the replication design | None; AS-7 |
 | RTO achieved | Wall-clock time of a timed restore drill, to a verified chain | NFR-3: 4 hours; set after the first drill, not before | None; AS-7 restore job |
 | Restore verified | Restore run ends with `GET /api/audit/verify` clean | Binary; every drill | Planned in AS-7 acceptance |
-| Audit-append failure count | `epr_audit_append_failures_total` | Alert on any non-zero rate | `/metrics` (off by default) |
+| Audit-append failure count | `ehr_audit_append_failures_total` | Alert on any non-zero rate | `/metrics` (off by default) |
 | Error rate by route | 5xx share, p95 latency under load | Rule: no 5xx under the chaos test | `tests/` chaos test; AS-6 for load |
 | Mean time to detect | Alert-to-acknowledge in a game day | Deployer sets; write down the first result | None |
 | Duplicate side effects | Retried creates producing one record | Zero | Idempotency tests (OF-1) |

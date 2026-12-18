@@ -1,8 +1,8 @@
 #!/bin/sh
 # A scheduled check of the audit trail's hash chain (QA-3): runbook operations/audit/verify-daily.md.
 #
-#   EPR_API=https://epr.example EPR_AUDIT_TOKEN_COMMAND='…prints a bearer token…' \
-#     EPR_AUDIT_VERIFY_LOG=/var/log/epr/audit-verify.log sh scripts/audit-verify-check.sh
+#   EHR_API=https://ehr.example EHR_AUDIT_TOKEN_COMMAND='…prints a bearer token…' \
+#     EHR_AUDIT_VERIFY_LOG=/var/log/ehr/audit-verify.log sh scripts/audit-verify-check.sh
 #
 # Asks GET /api/audit/verify once, appends one line to the log (UTC time, HTTP status, the answer's body, which holds
 # row counts, ids of audit rows and digests, never patient data), and exits by what it found, so the scheduler that
@@ -13,9 +13,9 @@
 #   3  no verdict: the service could not be reached, or refused (401, 403, 5xx); the chain was not checked
 # The token is passed to curl on its standard input, so it is in no command line a process list shows.
 set -u
-api=${EPR_API:?set EPR_API, the base address of the service}
-token_command=${EPR_AUDIT_TOKEN_COMMAND:?set EPR_AUDIT_TOKEN_COMMAND, a command that prints a bearer token with the auditor role}
-log=${EPR_AUDIT_VERIFY_LOG:?set EPR_AUDIT_VERIFY_LOG, the file the result is appended to}
+api=${EHR_API:?set EHR_API, the base address of the service}
+token_command=${EHR_AUDIT_TOKEN_COMMAND:?set EHR_AUDIT_TOKEN_COMMAND, a command that prints a bearer token with the auditor role}
+log=${EHR_AUDIT_VERIFY_LOG:?set EHR_AUDIT_VERIFY_LOG, the file the result is appended to}
 
 now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 record() { # status, body
@@ -32,7 +32,7 @@ fi
 body_file=$(mktemp)
 trap 'rm -f "$body_file"' EXIT
 status=$(printf 'header = "authorization: Bearer %s"\n' "$token" |
-  curl -sS -K - -o "$body_file" -w '%{http_code}' --max-time "${EPR_AUDIT_VERIFY_TIMEOUT:-600}" "$api/api/audit/verify") ||
+  curl -sS -K - -o "$body_file" -w '%{http_code}' --max-time "${EHR_AUDIT_VERIFY_TIMEOUT:-600}" "$api/api/audit/verify") ||
   status=000
 body=$(head -c 4000 "$body_file")
 

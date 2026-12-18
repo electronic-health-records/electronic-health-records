@@ -1,6 +1,6 @@
 شاركوا ما بنيتموه: هنا يشرح المطابِق سجلًّا لن يربطه
 
-هذه الفئة لما صنعتموه مع Electronic Patient Record أو حوله: تكاملات ونصوص برمجية وعروض توضيحية وشروحات وتجارب. لإظهار الشكل، إليكم شيئًا صغيرًا يفعله المشروع بالفعل.
+هذه الفئة لما صنعتموه مع Electronic Health Record أو حوله: تكاملات ونصوص برمجية وعروض توضيحية وشروحات وتجارب. لإظهار الشكل، إليكم شيئًا صغيرًا يفعله المشروع بالفعل.
 
 ## ما هو
 
@@ -15,8 +15,8 @@
 سجلان مختلقان: اللقب نفسه وتاريخ الميلاد نفسه، لكن الثاني بلا اسم أول.
 
 ```sh
-git clone https://github.com/electronic-patient-record/electronic-patient-record.git
-cd electronic-patient-record/electronic-patient-record-matcher-with-rust
+git clone https://github.com/electronic-health-records/electronic-health-records.git
+cd electronic-health-records/electronic-health-record-matcher-with-rust
 echo '{"names":[{"family":"Rivera","given":["Alex"]}],"birth_date":"1980-04-12","sex":"female"}' > a.json
 echo '{"names":[{"family":"Rivera","given":[]}],"birth_date":"1980-04-12"}' > b.json
 cargo run -- a.json b.json

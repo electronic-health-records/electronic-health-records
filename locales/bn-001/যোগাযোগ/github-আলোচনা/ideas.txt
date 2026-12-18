@@ -1,4 +1,4 @@
-Electronic Patient Record-এর জন্য কীভাবে একটি ধারণা প্রস্তাব করবেন
+Electronic Health Record-এর জন্য কীভাবে একটি ধারণা প্রস্তাব করবেন
 
 এই বিভাগ কেউ কোড লেখার আগে একটি পরিবর্তন বা বৈশিষ্ট্য প্রস্তাব করার জন্য। একটি ভালো ধারণা শুরু হয় সেটি যে সমস্যা সমাধান করে তা দিয়ে, কারণ প্রথম সমাধান ঠিক না হলেও সমস্যাটি বিচার করা যায়।
 
@@ -30,8 +30,8 @@ Ideas-এ একটি নতুন আলোচনা শুরু করুন
 
 ## এরপর কী হয়
 
-গৃহীত ধারণা [অবদানের নির্দেশিকা](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/CONTRIBUTING.md) যেমন বলে, কোড লেখার আগে [tasks.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/tasks.md)-এর একটি এন্ট্রি এবং [স্পেসিফিকেশন](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/index.md)-এর একটি পরিবর্তন হয়ে ওঠে। একটি পরামর্শ তৈরির প্রতিশ্রুতি নয়, এবং একজন রক্ষণাবেক্ষকের কারণে উত্তরে কয়েক দিন লাগতে পারে।
+গৃহীত ধারণা [অবদানের নির্দেশিকা](https://github.com/electronic-health-records/electronic-health-records/blob/main/CONTRIBUTING.md) যেমন বলে, কোড লেখার আগে [tasks.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/tasks.md)-এর একটি এন্ট্রি এবং [স্পেসিফিকেশন](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/index.md)-এর একটি পরিবর্তন হয়ে ওঠে। একটি পরামর্শ তৈরির প্রতিশ্রুতি নয়, এবং একজন রক্ষণাবেক্ষকের কারণে উত্তরে কয়েক দিন লাগতে পারে।
 
-বাগ যায় [Issues](https://github.com/electronic-patient-record/electronic-patient-record/issues)-এ, আর নিরাপত্তার সমস্যা যায় একটি ব্যক্তিগত প্রতিবেদনে, [SECURITY.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/SECURITY.md) যেমন বলে।
+বাগ যায় [Issues](https://github.com/electronic-health-records/electronic-health-records/issues)-এ, আর নিরাপত্তার সমস্যা যায় একটি ব্যক্তিগত প্রতিবেদনে, [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md) যেমন বলে।
 
 **শুরু করতে:** এখন আপনার একটি ধারণা থাকলে, উপরের শিরোনামগুলো দিয়ে পোস্ট করুন। সমস্যাটি সত্যি কি না নিশ্চিত না হলে আগে General-এ জিজ্ঞাসা করুন।

@@ -1,4 +1,4 @@
-Como sugerir uma ideia para o Electronic Patient Record
+Como sugerir uma ideia para o Electronic Health Record
 
 Esta categoria serve para propor uma mudança ou uma funcionalidade antes que alguém escreva código. Uma boa ideia começa pelo problema que ela resolve, porque um problema pode ser avaliado mesmo quando a primeira solução não é a certa.
 
@@ -30,8 +30,8 @@ Do que você não tem certeza, e a única coisa que você mais quer que os leito
 
 ## O que acontece depois
 
-Uma ideia acolhida vira uma entrada em [tasks.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/tasks.md) e uma mudança na [especificação](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/index.md) antes de qualquer código ser escrito, como explica o [guia de contribuição](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/CONTRIBUTING.md). Uma sugestão não é uma promessa de que será construída e, com um único responsável, a resposta pode levar alguns dias.
+Uma ideia acolhida vira uma entrada em [tasks.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/tasks.md) e uma mudança na [especificação](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/index.md) antes de qualquer código ser escrito, como explica o [guia de contribuição](https://github.com/electronic-health-records/electronic-health-records/blob/main/CONTRIBUTING.md). Uma sugestão não é uma promessa de que será construída e, com um único responsável, a resposta pode levar alguns dias.
 
-Bugs vão em [Issues](https://github.com/electronic-patient-record/electronic-patient-record/issues), e problemas de segurança vão num relato privado, como explica o [SECURITY.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/SECURITY.md).
+Bugs vão em [Issues](https://github.com/electronic-health-records/electronic-health-records/issues), e problemas de segurança vão num relato privado, como explica o [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md).
 
 **Para começar:** se você tem uma ideia agora, publique-a com os títulos acima. Se não tiver certeza de que o problema é real, pergunte antes em General.

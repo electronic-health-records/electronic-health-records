@@ -8,13 +8,13 @@ Public-source research read 2026-11-04. Vendor material is marketing; nothing he
 - **Ownership.** Press and deal databases report that the private-equity firm Ardian took a majority stake in 2016, raised it later, and sold a minority to ADIA in 2021 ([Bluerating](https://www.bluerating.com/?p=145585), [BeBeez](https://bebeez.it/private-equity/adia-rileva-la-minoranza-di-dedalus-da-ardian-che-resta-azionista-di-maggioranza/)). Those are 2016 to 2023 records; I found no 2025 or 2026 ownership report.
 - **DXC business.** Dedalus agreed in July 2020 to buy DXC Technology's health business for GBP 413 million (about US$525 million), covering ORBIS and integrated-care activities in Germany, Austria, Switzerland, France and Brazil, plus the Lorenzo footprint in England; completion was reported in April 2021 ([Digital Health 2020](https://www.digitalhealth.net/2020/07/dedalus-buys-dxcs-health-business/), [Digital Health 2021](https://digitalhealth.net/2021/04/dxc-technology-completes-sale-of-health-business-to-dedalus)).
 - **Products.** ORBIS and ORBIS U (hospital EHR, mainly DACH and now UK and Ireland), Lorenzo (originally CSC, built for England's National Programme for IT; the iSoft line came to DXC/CSC in 2011), and a newer open platform called DC4H ([dedalus.com FAQ](https://www.dedalus.com/global/en/faq/solutions)).
-- **Lorenzo today.** In March 2022 Dedalus announced it would stop offering Lorenzo in the UK and Ireland and move customers to ORBIS U, keeping the Lorenzo Care Manager module ([Digital Health via Pulse IT](https://pulseit.news/?p=21317)). Procurement notices from 2025 and 2026 show Dedalus still being direct-awarded EPR support, so Lorenzo-era systems remain in use; I could not confirm which trusts ([Find a Tender 2025](https://www.find-tender.service.gov.uk/Notice/062374-2025/PDF)).
+- **Lorenzo today.** In March 2022 Dedalus announced it would stop offering Lorenzo in the UK and Ireland and move customers to ORBIS U, keeping the Lorenzo Care Manager module ([Digital Health via Pulse IT](https://pulseit.news/?p=21317)). Procurement notices from 2025 and 2026 show Dedalus still being direct-awarded EHR support, so Lorenzo-era systems remain in use; I could not confirm which trusts ([Find a Tender 2025](https://www.find-tender.service.gov.uk/Notice/062374-2025/PDF)).
 
 ## Capabilities worth noting
 
 - **UK ORBIS U wins.** East and North Hertfordshire was reported as the first UK trust to adopt ORBIS U; Humber Health Partnership selected ORBIS U in January 2026 (search summaries; I did not open the articles).
 - **Cloud and microservices.** An AWS Marketplace listing describes a three-tier microservices architecture with HL7, FHIR, DICOM and SNOMED CT support ([AWS Marketplace](https://aws.amazon.com/marketplace/pp/prodview-ht5rgwtli4a52)); Dedalus announced AWS as a strategic cloud provider ([PR Newswire](https://prnewswire.com/news-releases/dedalus-expands-work-with-aws-as-a-strategic-cloud-provider-to-transform-the-digital-healthcare-ecosystem-globally-301702563.html)).
-- **Beyond the EPR.** Laboratory, diagnostic imaging and integrated-care products sit in the same group, which is Dedalus's stated differentiator (company site, vendor claim).
+- **Beyond the EHR.** Laboratory, diagnostic imaging and integrated-care products sit in the same group, which is Dedalus's stated differentiator (company site, vendor claim).
 - **Irish expansion.** A December 2025 announcement of jobs in Ireland ([ANSA](https://www.ansa.it/amp/english/news/news_from_embassies/2025/12/09/dedalus-creates-jobs-in-ireland-ambassador-and-premier-at-announcement_640aad2e-9415-4c61-be2b-2ed2cbac5e6a.html)).
 
 ## Architecture and standards
@@ -43,7 +43,7 @@ Public-source research read 2026-11-04. Vendor material is marketing; nothing he
 | Area | This product | This project today | What we could learn or should avoid |
 |---|---|---|---|
 | Referral and discharge letters | Lorenzo failures were unsent discharge summaries | Closed-loop referrals with timeouts and an unmatched-reply queue | Silent non-delivery is the failure to design against; extend closed-loop to letters |
-| Scope | Lab, imaging, EHR, integrated care in one group | EPR scaffold only | Do not chase breadth; interoperate |
+| Scope | Lab, imaging, EHR, integrated care in one group | EHR scaffold only | Do not chase breadth; interoperate |
 | Interoperability | HL7, FHIR, IHE claimed; user says FHIR missing | FHIR read facade for three resources; HL7 v2 ADT | State exactly which resources and operations exist, as we do |
 | Product continuity | Lorenzo retired in UK and Ireland in favour of ORBIS U | Pre-1.0 scaffold | Plan migration paths and stable record formats; append-only FHIR-shaped data helps |
 | Community and mental health | Care Manager module kept | Care settings planned only | See ideas |

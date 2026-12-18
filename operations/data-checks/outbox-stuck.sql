@@ -1,4 +1,4 @@
--- Outbox events left for a person (EprOutboxStuck, operations/monitoring/runbook.md).
+-- Outbox events left for a person (EhrOutboxStuck, operations/monitoring/runbook.md).
 --
 -- An event whose delivery failed MAX_ATTEMPTS (5) times is held as 'failed' and another system has not received it.
 -- This lists each one, oldest first, with what it was for and the last reason given. It reads no payload: what the

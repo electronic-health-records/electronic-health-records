@@ -38,7 +38,7 @@ Each has an answer to check against: the server, or the code named.
    `identifier=<system>|<value>`. *Check:* the same one entry as tutorial 8 step 2; and `identifier=9991000003`
    without the system: what does this server do, and why might a number with no system be dangerous to match on?
 2. **A birth date.** Search `birthdate=1930-01-01`, then `birthdate=ge1930-01-01`. *Check:* the second is refused.
-   Read `search_from` in `electronic-patient-record-service-with-rust/src/controllers/fhir.rs` for the reason.
+   Read `search_from` in `electronic-health-record-service-with-rust/src/controllers/fhir.rs` for the reason.
 3. **Paging.** Search `family=Sandbox` with `_count=2`. Follow `Bundle.link` with `relation` `next` until
    there is none. *Check:* does a page that may be followed carry `total`? The comment above `bundle` in the same
    file says why not.
@@ -54,8 +54,8 @@ Each has an answer to check against: the server, or the code named.
 
 ## 4. Where to go next
 
-- The mapping code: `electronic-patient-record-service-with-rust/src/interop/` (`fhir_patient`, `fhir_allergy`, `fhir_observation`).
-- The FHIR routes and their rules: the "FHIR" rows of the [service spec](../../electronic-patient-record-service-with-rust/spec/index.md).
+- The mapping code: `electronic-health-record-service-with-rust/src/interop/` (`fhir_patient`, `fhir_allergy`, `fhir_observation`).
+- The FHIR routes and their rules: the "FHIR" rows of the [service spec](../../electronic-health-record-service-with-rust/spec/index.md).
 - A national guide: [UK Core](https://simplifier.net/hl7fhirukcorer4) or [US Core](https://hl7.org/fhir/us/core/). Neither is implemented here.
 - [SMART on FHIR](https://hl7.org/fhir/smart-app-launch/), how apps get tokens for FHIR servers. Not implemented here.
 - [Rust patterns for clinical software](rust-healthcare.md), the rules the code behind these answers keeps.

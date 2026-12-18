@@ -50,7 +50,7 @@ that is recorded here as a gap, not solved.
    belonged to.
 4. Commit the removal. If the finding is a false one, list it with its reason in `.gitleaksignore`; never to get a
    green run.
-5. An integration token of the service itself reads `epr_<id>_<secret>`: a clinical administrator of the deployment
+5. An integration token of the service itself reads `ehr_<id>_<secret>`: a clinical administrator of the deployment
    it belongs to revokes it there (`api_tokens_store.rs`), and its use is in that deployment's audit trail.
 
 ## Playbook 2: the maintainer's account, signing key or machine is compromised
@@ -110,8 +110,8 @@ tag that moved.
 1. Check the image against its provenance (*not tried*: no release has been made by the current workflow):
 
    ```sh
-   gh attestation verify oci://ghcr.io/electronic-patient-record/electronic-patient-record@sha256:<digest> \
-     --repo electronic-patient-record/electronic-patient-record
+   gh attestation verify oci://ghcr.io/electronic-health-records/electronic-health-records@sha256:<digest> \
+     --repo electronic-health-records/electronic-health-records
    ```
 
    It passes only for an image built by this repository's workflow. Check the tag's commit too:
@@ -123,7 +123,7 @@ tag that moved.
    existing lock files working, and publish a fixed version (*not tried*):
 
    ```sh
-   cargo yank --version <version> electronic-patient-record-matcher
+   cargo yank --version <version> electronic-health-record-matcher
    ```
 
 4. Find how it was published: then playbook 2.

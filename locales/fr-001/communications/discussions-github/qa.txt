@@ -1,8 +1,8 @@
 Comment poser une question qui obtient une bonne réponse
 
-Cette catégorie est pour les questions qui ont une réponse : comment exécuter, tester, configurer ou comprendre Electronic Patient Record. Quand une réponse résout votre question, merci de la marquer comme réponse, pour que la prochaine personne ayant la même question la trouve vite.
+Cette catégorie est pour les questions qui ont une réponse : comment exécuter, tester, configurer ou comprendre Electronic Health Record. Quand une réponse résout votre question, merci de la marquer comme réponse, pour que la prochaine personne ayant la même question la trouve vite.
 
-Avant de demander, consultez [le README](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/README.md), [AGENTS.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/AGENTS.md) (qui liste les pièges faciles à manquer, comme les ports, Podman et la dérive d’horloge) et [l’état de l’implémentation](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/14-implementation-status.md), qui dit ce qui est construit et ce qui ne l’est pas.
+Avant de demander, consultez [le README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md), [AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md) (qui liste les pièges faciles à manquer, comme les ports, Podman et la dérive d’horloge) et [l’état de l’implémentation](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md), qui dit ce qui est construit et ce qui ne l’est pas.
 
 ## Liste de contrôle pour votre question
 
@@ -28,6 +28,6 @@ the exact error message goes here
 
 ## Où aller d’autre
 
-- Si vous avez trouvé un bogue, ouvrez un [ticket](https://github.com/electronic-patient-record/electronic-patient-record/issues).
+- Si vous avez trouvé un bogue, ouvrez un [ticket](https://github.com/electronic-health-records/electronic-health-records/issues).
 - Si vous voulez une fonctionnalité, publiez dans Ideas.
-- S’il s’agit d’un problème de sécurité, signalez-le en privé, comme l’explique [SECURITY.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/SECURITY.md).
+- S’il s’agit d’un problème de sécurité, signalez-le en privé, comme l’explique [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md).

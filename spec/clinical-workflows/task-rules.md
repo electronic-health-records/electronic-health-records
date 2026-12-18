@@ -6,7 +6,7 @@ H-059.
 
 ## What a rule is
 
-A rule, held as versioned data (`electronic-patient-record-domain/src/task_rules.toml`, read and checked by
+A rule, held as versioned data (`electronic-health-record-domain/src/task_rules.toml`, read and checked by
 `task_rules.rs`), says: when **an event** happens to a patient's record (a result filed or signed off, an observation
 out of range or entered in error, a referral stepped or closed) and **its conditions** hold (each a fact of the event,
 one of some values), **a team** (a role) gets **a task**, due after **working days** on the site calendar, with
@@ -32,7 +32,7 @@ reminders within the due period; never cancelled by its own event; no two rules 
 ## Where the rules come from
 
 The built-in catalogue (`task_rules.toml` in the domain crate), every rule of which is a draft; or, when
-`EPR_TASK_RULES_FILE` names one, the site's own file, in the same shape, which **replaces** the catalogue. Either is read
+`EHR_TASK_RULES_FILE` names one, the site's own file, in the same shape, which **replaces** the catalogue. Either is read
 once at start-up and checked the same way (above), and every team must be a role word (OQ-TL3). A file that cannot be
 read, is over 1 MB, does not check, or names a team that is no role stops the service, naming the setting and the file.
 The start logs how many rules run, how many are approved, and from where. The dry run uses the same rules. A site file's
@@ -44,7 +44,7 @@ The event's day is the site's calendar day it fell on (`site::day_in`). Saturday
 working days. Due in 0 working days is that day, or the next working day if it is not one. A reminder N working days
 before the due day is never set before the event's day.
 
-**The site's holidays** are `EPR_SITE_HOLIDAYS`: calendar days `YYYY-MM-DD`, separated by commas or spaces, at most 200;
+**The site's holidays** are `EHR_SITE_HOLIDAYS`: calendar days `YYYY-MM-DD`, separated by commas or spaces, at most 200;
 unset or blank is none (weekends are still not working days). Checked once at start-up with the time zone
 (`site::init`): a value that is not a calendar day, such as `25/12/2026` or `2026-02-30`, stops the service, because a
 due day counted through a forgotten holiday is a day early and nobody would know why. The built-in rules are checked
@@ -84,7 +84,7 @@ with the reason and who: a person, or `event:<word>`. `task_current` is the late
   each run of the sender is recorded (`task_reminder_runs`). A reminder whose day fell after the last run and before
   today was missed while nothing ran: its rule says `send-once` (sent once, now) or `skip` (recorded with why). A
   reminder puts the task on its team's list as reminded; nothing goes to a patient.
-- **The sender** (`task_reminders.rs`) runs every `EPR_TASK_REMINDER_MINUTES` (1 to 1440; a bad value stops the
+- **The sender** (`task_reminders.rs`) runs every `EHR_TASK_REMINDER_MINUTES` (1 to 1440; a bad value stops the
   start). Unset, it is off and the start logs a warning: no reminder is decided, so none shows on a list. Each run takes
   the reminders whose day has come on the site's today, decides each (sent, or skipped with the reason), and records
   the run; one already decided, by another replica or an earlier run, is left. Each decision is its own write, so a

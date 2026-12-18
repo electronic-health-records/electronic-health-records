@@ -38,7 +38,7 @@ Not re-run after the pins: the 31 are expected killed, not confirmed by a second
 
 ## Task rules (2026-11-17)
 
-`electronic-patient-record-domain/src/task_rules.rs` (TL-3): 100 mutants. After the pins added the same day (event
+`electronic-health-record-domain/src/task_rules.rs` (TL-3): 100 mutants. After the pins added the same day (event
 words, an empty id or title, the inclusive limits, a calendar of 1,500 holidays), every viable mutant is caught but four,
 none killable:
 

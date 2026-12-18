@@ -17,18 +17,18 @@
 #   5. the clinician UI built and served.
 #
 # Needs: podman (with a running machine), cargo, node, pnpm, curl, openssl. Ports (all on 127.0.0.1), each changed by
-# its variable: EPR_TRY_PG_PORT 5599, EPR_TRY_API_PORT 1241, EPR_TRY_UI_PORT 4310 (must be 3000, 4310 or 5173: the
-# development realm allows only those); Keycloak is fixed at 8081 by compose.yaml. EPR_TRY_STATE moves the state
+# its variable: EHR_TRY_PG_PORT 5599, EHR_TRY_API_PORT 1241, EHR_TRY_UI_PORT 4310 (must be 3000, 4310 or 5173: the
+# development realm allows only those); Keycloak is fixed at 8081 by compose.yaml. EHR_TRY_STATE moves the state
 # directory (default .try-it at the repository root). Tested by scripts/test_try_it.sh, which starts nothing.
 set -eu
 
 here=$(cd "$(dirname "$0")/.." && pwd)
-state=${EPR_TRY_STATE:-$here/.try-it}
-svc="$here/electronic-patient-record-service-with-rust"
-ui="$here/electronic-patient-record-ui-with-svelte"
-pg_port=${EPR_TRY_PG_PORT:-5599}
-api_port=${EPR_TRY_API_PORT:-1241}
-ui_port=${EPR_TRY_UI_PORT:-4310}
+state=${EHR_TRY_STATE:-$here/.try-it}
+svc="$here/electronic-health-record-service-with-rust"
+ui="$here/electronic-health-record-ui-with-svelte"
+pg_port=${EHR_TRY_PG_PORT:-5599}
+api_port=${EHR_TRY_API_PORT:-1241}
+ui_port=${EHR_TRY_UI_PORT:-4310}
 kc_port=8081
 api="http://127.0.0.1:$api_port"
 kc="http://127.0.0.1:$kc_port"
@@ -40,7 +40,7 @@ die() {
 }
 
 compose() {
-  (cd "$here" && EPR_DEV_PG_PORT="$pg_port" podman compose -f compose.yaml -f compose.dev.yaml --profile keycloak "$@")
+  (cd "$here" && EHR_DEV_PG_PORT="$pg_port" podman compose -f compose.yaml -f compose.dev.yaml --profile keycloak "$@")
 }
 
 # Whether the process this script recorded in the file $1 is still running.
@@ -80,13 +80,13 @@ load_env() {
   [ -f "$state/env" ] || die "nothing to read: run 'sh scripts/try-it.sh up' first"
   # shellcheck disable=SC1091
   . "$state/env"
-  export POSTGRES_PASSWORD KEYCLOAK_ADMIN_PASSWORD DEV_USER_PASSWORD EPR_INTEGRITY_MAC_KEY
+  export POSTGRES_PASSWORD KEYCLOAK_ADMIN_PASSWORD DEV_USER_PASSWORD EHR_INTEGRITY_MAC_KEY
 }
 
 up() {
   case "$ui_port" in
     3000 | 4310 | 5173) ;;
-    *) die "EPR_TRY_UI_PORT must be 3000, 4310 or 5173 (operations/keycloak/epr-realm.json)" ;;
+    *) die "EHR_TRY_UI_PORT must be 3000, 4310 or 5173 (operations/keycloak/ehr-realm.json)" ;;
   esac
   if [ -d "$state" ]; then
     die "$state exists: a try-it stack may be running. Run 'sh scripts/try-it.sh down' first."
@@ -97,7 +97,7 @@ up() {
   podman info >/dev/null 2>&1 || die "podman is not running (on macOS: podman machine start)"
   for port in "$pg_port" "$kc_port" "$api_port" "$ui_port"; do
     if port_busy "$port"; then
-      die "port $port on 127.0.0.1 is in use; free it, or see the EPR_TRY_*_PORT variables at the top of this script"
+      die "port $port on 127.0.0.1 is in use; free it, or see the EHR_TRY_*_PORT variables at the top of this script"
     fi
   done
 
@@ -109,8 +109,8 @@ up() {
       echo "POSTGRES_PASSWORD=$(openssl rand -hex 12)"
       echo "KEYCLOAK_ADMIN_PASSWORD=$(openssl rand -hex 12)"
       echo "DEV_USER_PASSWORD=$(openssl rand -hex 8)"
-      echo "EPR_INTEGRITY_MAC_KEY=$(openssl rand -hex 32)"
-      echo "EPR_TRY_PG_PORT=$pg_port"
+      echo "EHR_INTEGRITY_MAC_KEY=$(openssl rand -hex 32)"
+      echo "EHR_TRY_PG_PORT=$pg_port"
     } >"$state/env"
   )
   load_env
@@ -119,17 +119,17 @@ up() {
   compose up -d --wait postgres keycloak
 
   say "2 of 5: the API (a first build takes several minutes)"
-  (cd "$svc" && cargo build --bin electronic-patient-record)
-  bin="${CARGO_TARGET_DIR:-$svc/target}/debug/electronic-patient-record"
+  (cd "$svc" && cargo build --bin electronic-health-record)
+  bin="${CARGO_TARGET_DIR:-$svc/target}/debug/electronic-health-record"
   [ -x "$bin" ] || die "the API binary is not at $bin"
   (
     cd "$svc"
-    export DB_URL="postgres://epr:$POSTGRES_PASSWORD@127.0.0.1:$pg_port/electronic_patient_record"
-    export PORT="$api_port" EPR_REQUIRE_AUTH=true
-    export EPR_KEYCLOAK_URL="$kc" EPR_KEYCLOAK_REALM=epr EPR_KEYCLOAK_AUDIENCES=epr-api
-    export EPR_KEYCLOAK_ROLE_MAP_FILE="$here/operations/keycloak/role-map.json"
-    # Europe/London unless set; set and empty (EPR_SITE_TIME_ZONE=) runs with no site zone, to see that case (HO-6).
-    export EPR_SITE_TIME_ZONE="${EPR_SITE_TIME_ZONE-Europe/London}"
+    export DB_URL="postgres://ehr:$POSTGRES_PASSWORD@127.0.0.1:$pg_port/electronic_health_record"
+    export PORT="$api_port" EHR_REQUIRE_AUTH=true
+    export EHR_KEYCLOAK_URL="$kc" EHR_KEYCLOAK_REALM=ehr EHR_KEYCLOAK_AUDIENCES=ehr-api
+    export EHR_KEYCLOAK_ROLE_MAP_FILE="$here/operations/keycloak/role-map.json"
+    # Europe/London unless set; set and empty (EHR_SITE_TIME_ZONE=) runs with no site zone, to see that case (HO-6).
+    export EHR_SITE_TIME_ZONE="${EHR_SITE_TIME_ZONE-Europe/London}"
     "$bin" db migrate >"$state/migrate.log" 2>&1 || die "the migrations failed: see $state/migrate.log"
     nohup "$bin" start --binding 127.0.0.1 >"$state/api.log" 2>&1 &
     echo $! >"$state/api.pid"
@@ -146,9 +146,9 @@ up() {
   say "4 of 5: the synthetic sandbox (24 made-up patients)"
   (
     cd "$here"
-    EPR_SANDBOX_BEARER=$(KEYCLOAK_URL="$kc" sh scripts/keycloak-dev-token.sh dev.clinician)
-    EPR_SANDBOX_ADMIN_BEARER=$(KEYCLOAK_URL="$kc" sh scripts/keycloak-dev-token.sh dev.admin)
-    export EPR_SANDBOX_BEARER EPR_SANDBOX_ADMIN_BEARER
+    EHR_SANDBOX_BEARER=$(KEYCLOAK_URL="$kc" sh scripts/keycloak-dev-token.sh dev.clinician)
+    EHR_SANDBOX_ADMIN_BEARER=$(KEYCLOAK_URL="$kc" sh scripts/keycloak-dev-token.sh dev.admin)
+    export EHR_SANDBOX_BEARER EHR_SANDBOX_ADMIN_BEARER
     node scripts/sandbox/load.mjs --yes-this-is-a-sandbox --url "$api"
   )
 
@@ -157,8 +157,8 @@ up() {
     cd "$ui"
     pnpm install --frozen-lockfile >"$state/ui-install.log" 2>&1 || die "pnpm install failed: see $state/ui-install.log"
     pnpm run build >"$state/ui-build.log" 2>&1 || die "the UI build failed: see $state/ui-build.log"
-    export EPR_ENVIRONMENT=local EPR_ALLOW_INSECURE_COOKIE=1 EPR_API_URL="$api"
-    export EPR_OIDC_ISSUER="$kc/realms/epr" EPR_OIDC_CLIENT_ID=epr-web EPR_PUBLIC_URL="http://127.0.0.1:$ui_port"
+    export EHR_ENVIRONMENT=local EHR_ALLOW_INSECURE_COOKIE=1 EHR_API_URL="$api"
+    export EHR_OIDC_ISSUER="$kc/realms/ehr" EHR_OIDC_CLIENT_ID=ehr-web EHR_PUBLIC_URL="http://127.0.0.1:$ui_port"
     nohup node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port "$ui_port" --strictPort >"$state/ui.log" 2>&1 &
     echo $! >"$state/ui.pid"
   )
@@ -186,7 +186,7 @@ down() {
   stop "$state/api.pid"
   if [ -f "$state/env" ]; then
     load_env
-    pg_port=${EPR_TRY_PG_PORT:-$pg_port}
+    pg_port=${EHR_TRY_PG_PORT:-$pg_port}
     # Rootless Podman on GitHub's runners can fail to remove a container's network on the first try ("Error while
     # Stopping ... removing container ... network"), leaving that container stopped and the volumes in place. A
     # second pass removes them. What must not be left is any container, running or stopped, or a volume: the next
@@ -199,7 +199,7 @@ down() {
     # A compose that cannot reach Podman lists nothing: that is not "nothing left" (seen 2026-12-12).
     left=$(compose ps -a -q 2>/dev/null) ||
       die "podman compose failed, so whether the stack is down is not known; if it says 'could not find a matching machine', see the troubleshooting table in docs/tutorials/02-run-the-record"
-    left_volumes=$(podman volume ls -q --filter label=com.docker.compose.project=electronic-patient-record 2>/dev/null || true)
+    left_volumes=$(podman volume ls -q --filter label=com.docker.compose.project=electronic-health-record 2>/dev/null || true)
     if [ -n "$left" ] || [ -n "$left_volumes" ]; then
       die "the stack did not come down: containers [$left], volumes [$left_volumes]"
     fi

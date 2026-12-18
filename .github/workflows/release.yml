@@ -19,9 +19,9 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  API: electronic-patient-record-service-with-rust
-  MATCHER: electronic-patient-record-matcher-with-rust
-  UI: electronic-patient-record-ui-with-svelte
+  API: electronic-health-record-service-with-rust
+  MATCHER: electronic-health-record-matcher-with-rust
+  UI: electronic-health-record-ui-with-svelte
 
 jobs:
   verify:
@@ -79,8 +79,8 @@ jobs:
       fail-fast: true
       matrix:
         crate:
-          - electronic-patient-record-service-with-rust
-          - electronic-patient-record-matcher-with-rust
+          - electronic-health-record-service-with-rust
+          - electronic-health-record-matcher-with-rust
     steps:
       - uses: actions/checkout@v7
       - uses: EmbarkStudios/cargo-deny-action@v2
@@ -155,16 +155,16 @@ jobs:
           # The build fails unless VERSION equals the crate's version (see the Containerfile).
           podman build --format docker \
             --platform linux/amd64,linux/arm64 \
-            --manifest "epr-release:$VERSION" \
+            --manifest "ehr-release:$VERSION" \
             --build-arg "VERSION=$VERSION" --build-arg "REVISION=${{ github.sha }}" \
             -f "$API/Containerfile" .
           podman manifest push --all --tls-verify=false --digestfile digest.txt \
-            "epr-release:$VERSION" docker://127.0.0.1:5000/epr:candidate
+            "ehr-release:$VERSION" docker://127.0.0.1:5000/ehr:candidate
           echo "digest=$(cat digest.txt)" >> "$GITHUB_OUTPUT"
       - name: Start the image and ask it two things (amd64)
         env:
           DIGEST: ${{ steps.build.outputs.digest }}
-        run: sh scripts/smoke-image.sh "127.0.0.1:5000/epr@$DIGEST" --tls-verify=false
+        run: sh scripts/smoke-image.sh "127.0.0.1:5000/ehr@$DIGEST" --tls-verify=false
       # The image's own layers (NA-16): the base image's system packages, read from the image by its digest, before
       # anything is public. The crates and the UI's packages have their own SBOMs (job sbom). The amd64 image only:
       # the arm64 one is built from the same Containerfile and base, and is not read.
@@ -185,8 +185,8 @@ jobs:
           set -euo pipefail
           mkdir -p image-sbom
           ./trivy image --insecure --platform linux/amd64 --format cyclonedx \
-            --output image-sbom/electronic-patient-record-image.cdx.json "127.0.0.1:5000/epr@$DIGEST"
-          python3 scripts/check-image-sbom.py image-sbom/electronic-patient-record-image.cdx.json
+            --output image-sbom/electronic-health-record-image.cdx.json "127.0.0.1:5000/ehr@$DIGEST"
+          python3 scripts/check-image-sbom.py image-sbom/electronic-health-record-image.cdx.json
       - uses: actions/upload-artifact@v7
         with:
           name: image-sbom
@@ -209,7 +209,7 @@ jobs:
         run: |
           set -euo pipefail
           image="ghcr.io/${GITHUB_REPOSITORY,,}"   # registry names are lowercase
-          sh scripts/release-publish.sh digest 127.0.0.1:5000/epr "$DIGEST" "$image"
+          sh scripts/release-publish.sh digest 127.0.0.1:5000/ehr "$DIGEST" "$image"
       - uses: actions/attest-build-provenance@v4
         with:
           subject-name: ghcr.io/${{ github.repository }}

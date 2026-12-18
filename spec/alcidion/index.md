@@ -5,7 +5,7 @@ Public-source research read 2026-11-04. Vendor material is marketing; nothing he
 ## What it is
 
 - Alcidion Group Limited is an Australian-listed (ASX: ALC) health informatics company that says it was founded in 2000. Its main product is Miya Precision, which Alcidion describes as a FHIR-events platform ([alcidion.com](https://www.alcidion.com)). The user wrote "Alcidian"; the company is spelled Alcidion.
-- Product names: Miya Precision (flow, tasking, noting, modular EPR and patient administration), Miya Observations and Assessments (the former Patientrack), Smartpage (clinical communications), Miya Results Tracking ([alcidion.com](https://www.alcidion.com); [Digital Health, Miya Results Tracking](https://www.digitalhealth.net/2024/03/alcidion-launches-miya-results-tracking-to-improve-patient-safety)).
+- Product names: Miya Precision (flow, tasking, noting, modular EHR and patient administration), Miya Observations and Assessments (the former Patientrack), Smartpage (clinical communications), Miya Results Tracking ([alcidion.com](https://www.alcidion.com); [Digital Health, Miya Results Tracking](https://www.digitalhealth.net/2024/03/alcidion-launches-miya-results-tracking-to-improve-patient-safety)).
 - Patientrack came with the purchase of MKM Health and Patientrack, announced to the ASX on 24 April 2018 and completed 3 July 2018 (search summary of ASX filings, e.g. [ASX 2018-07-05](https://www.asx.com.au/asxpdf/20180705/pdf/43wb76j8lf9r28.pdf)).
 - Markets: Australia, New Zealand and the UK. Company-reported 2023 figures: 95 healthcare organisations served, 2 billion observations recorded ([alcidion.com](https://www.alcidion.com), vendor).
 - Financials (company ASX release, vendor-reported): FY25 revenue A$40.8M, ARR A$28.5M at June 2025 ([ASX 2025-08-28](https://announcements.asx.com.au/asxpdf/20250828/pdf/06ng58pgg8mfy9.pdf)). H1 FY26 results were released 26 February 2026 ([ASX 2026-02-26](https://announcements.asx.com.au/asxpdf/20260226/pdf/06wrxgdf6gvjpx.pdf)); I did not read them in full.
@@ -14,7 +14,7 @@ Public-source research read 2026-11-04. Vendor material is marketing; nothing he
 
 - Electronic observations and early-warning scores with alerts (Patientrack, now Miya Observations), including a 1,250-bed deployment at the Lanarkshire health board reported in earlier press ([Pulse IT tag page](https://pulseit.news/tag/patientrack)).
 - Patient flow: digital journey boards replacing whiteboards, bed management, used in community hospitals in Herefordshire and Worcestershire ([Clinical Services Journal](https://clinicalservicesjournal.com/story/44600/herefordshire-and-worcestershire-health-and-care-nhs-trust-enhances-bed-manageme)).
-- Results tracking and a modular EPR: North Cumbria signed a ten-year EPR contract on Miya Precision in February 2025 ([Digital Health](https://www.digitalhealth.net/2025/02/north-cumbria-signs-10-year-epr-contract-with-alcidion)).
+- Results tracking and a modular EHR: North Cumbria signed a ten-year EHR contract on Miya Precision in February 2025 ([Digital Health](https://www.digitalhealth.net/2025/02/north-cumbria-signs-10-year-epr-contract-with-alcidion)).
 - A Class 1 medical-device registration for an AI feature in Australia and the UK, reported in a search summary ([Pulse.bot blog](https://www.pulse.bot/healthtech/blogs/alcidion-delivering-software-as-a-medical-device-ai-capabilities-in-both-australia-and-the-uk-1193fafd-5a4b-45db-a4cc-602be6e0bd6a)); this is classification, not clinical evaluation.
 
 ## Architecture and standards
@@ -45,7 +45,7 @@ Public-source research read 2026-11-04. Vendor material is marketing; nothing he
 | Results tracking | Miya Results Tracking | Not built; closed-loop referrals only | Closed-loop thinking applies to results too |
 | Identity | Not found | Matcher, explainable scores | Differentiator |
 | Consent, break-glass, audit | Not found publicly | Built | Not comparable |
-| Modular adoption | Modules bought separately, EPR assembled | Monorepo, single product | Modular entry (flow first) is how a small supplier wins |
+| Modular adoption | Modules bought separately, EHR assembled | Monorepo, single product | Modular entry (flow first) is how a small supplier wins |
 | Evidence | Vendor case studies, one academic evaluation | None clinical | Plan evaluation design early |
 
 ## Ideas for this project

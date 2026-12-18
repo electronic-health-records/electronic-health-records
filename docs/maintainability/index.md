@@ -14,7 +14,7 @@ ISO/IEC 25010:2023 keeps maintainability as one of nine product quality characte
 
 The SEI quality attribute scenario method (source, stimulus, artefact, environment, response, response measure) has separate chapters for modifiability and testability in the 4th edition of Software Architecture in Practice. I saw only the contents list ([Pearson](https://www.pearson.com/en-us/subject-catalog/p/software-architecture-in-practice/P200000000111/9780137468218)).
 
-## Why it matters for an EPR
+## Why it matters for an EHR
 
 - Maintenance dominates the life of a record system. A study of Kaiser Permanente Northern California's 21 hospitals found ongoing maintenance needs to be substantial and pervasive: six years of changes touched more than 130 EHR tools and 150 user roles, and the authors note that far less attention has gone to maintenance than to implementation ([Liu et al., AJMC 2019](https://ajmc.s3.amazonaws.com/_media/_pdf/AJMC_01_2019_Liu%20final.pdf); seen as a search snippet and its first page).
 - Customisation debt is a documented risk. Trade press reports Cone Health investing at least 40 million US dollars to rebuild the foundation of its Epic system after years of customisation ([Becker's](https://www.beckershospitalreview.com/healthcare-information-technology/ehrs/cone-health-invests-40m-to-rebuild-epic-after-years-of-technical-debt/); snippet only, a single report).

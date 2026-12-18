@@ -8,7 +8,7 @@ set -eu
 image="${1:?usage: smoke-image.sh <image> [--tls-verify=false]}"
 pull="${2:-}"
 root="$(cd "$(dirname "$0")/.." && pwd)"
-run="epr-smoke-$$"
+run="ehr-smoke-$$"
 cleanup() {
   podman rm -f "$run-api" "$run-db" >/dev/null 2>&1 || true
   podman network rm "$run" >/dev/null 2>&1 || true
@@ -21,27 +21,27 @@ fail() {
 }
 # A public key for tests, the one CI starts the stack with: it verifies tokens and cannot make one.
 keys='{"keys":[{"kty":"OKP","crv":"Ed25519","use":"sig","kid":"sUcFiI9KaDkaCapZaN0l0Ww7unuzttFb81TY3KroWkc","x":"11l5O7wTooGagnx2rbb7qKSa7gB_SfLQmS2ZuCWtLEg"}]}'
-db="postgres://epr:smoke-only@$run-db:5432/electronic_patient_record"
+db="postgres://ehr:smoke-only@$run-db:5432/electronic_health_record"
 # As compose.yaml runs them (CQ-27): a read-only root, /tmp the one writable place, no capabilities.
 locked="--read-only --tmpfs /tmp:size=16m --cap-drop ALL --security-opt no-new-privileges"
 
 podman network create "$run" >/dev/null
-podman run -d --name "$run-db" --network "$run" -e POSTGRES_USER=epr -e POSTGRES_PASSWORD=smoke-only \
-  -e POSTGRES_DB=electronic_patient_record -v "$root/ci/postgres-init:/docker-entrypoint-initdb.d:ro,z" \
+podman run -d --name "$run-db" --network "$run" -e POSTGRES_USER=ehr -e POSTGRES_PASSWORD=smoke-only \
+  -e POSTGRES_DB=electronic_health_record -v "$root/ci/postgres-init:/docker-entrypoint-initdb.d:ro,z" \
   docker.io/library/postgres:19-alpine >/dev/null
 i=0
 # Over TCP: the server that runs the init scripts listens on the socket only.
-until podman exec "$run-db" pg_isready -q -h 127.0.0.1 -U epr -d electronic_patient_record; do
+until podman exec "$run-db" pg_isready -q -h 127.0.0.1 -U ehr -d electronic_health_record; do
   i=$((i + 1))
   [ "$i" -lt 60 ] || fail "the database did not become ready"
   sleep 1
 done
 # shellcheck disable=SC2086 # $pull is one flag or nothing; $locked is several
-podman run --rm ${pull} $locked --network "$run" -e DB_URL="$db" -e DB_ALLOW_INSECURE=true -e EPR_PASETO_KEYS="$keys" \
-  "$image" /app/electronic-patient-record db migrate || fail "db migrate failed"
+podman run --rm ${pull} $locked --network "$run" -e DB_URL="$db" -e DB_ALLOW_INSECURE=true -e EHR_PASETO_KEYS="$keys" \
+  "$image" /app/electronic-health-record db migrate || fail "db migrate failed"
 # shellcheck disable=SC2086 # $locked is several flags
 podman run -d --name "$run-api" $locked --network "$run" -p 127.0.0.1::1241 -e DB_URL="$db" -e DB_ALLOW_INSECURE=true \
-  -e EPR_PASETO_KEYS="$keys" -e EPR_REQUIRE_AUTH=true "$image" >/dev/null
+  -e EHR_PASETO_KEYS="$keys" -e EHR_REQUIRE_AUTH=true "$image" >/dev/null
 address="$(podman port "$run-api" 1241/tcp | head -n 1)"
 i=0
 until curl -fsS -o /dev/null "http://$address/_health/live" 2>/dev/null; do
@@ -51,7 +51,7 @@ until curl -fsS -o /dev/null "http://$address/_health/live" 2>/dev/null; do
   sleep 1
 done
 # The image's own health check: no curl inside, the binary asks the server (CQ-27).
-podman exec "$run-api" /app/electronic-patient-record health >/dev/null || fail "the image's health command failed"
+podman exec "$run-api" /app/electronic-health-record health >/dev/null || fail "the image's health command failed"
 status="$(curl -s -o /dev/null -w '%{http_code}' -X POST "http://$address/api/patients/compare")"
 [ "$status" = 401 ] || fail "a request with no token was answered $status, not 401"
 echo "smoke-image: $image is live read-only, passes its own health check, and demands a token"

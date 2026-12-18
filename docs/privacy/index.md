@@ -8,7 +8,7 @@ ISO/IEC 25010:2023 has no separate privacy characteristic. Privacy sits mainly u
 
 Here privacy means more than secrecy: lawful basis, purpose limitation, data minimisation, accuracy, storage limitation, rights of the person (access, correction, erasure, objection, portability), and transparency. The legal frames are the UK GDPR and Data Protection Act 2018 ([ICO guide](https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/)), the EU GDPR, particularly Article 9 on health data ([GDPR text](https://gdpr-info.eu/art-9-gdpr/)), and in the US the HIPAA Privacy Rule ([HHS](https://www.hhs.gov/hipaa/for-professionals/privacy/index.html)) and 42 CFR Part 2 for substance use disorder records ([eCFR](https://www.ecfr.gov/current/title-42/chapter-I/subchapter-A/part-2)). Privacy by design and default is GDPR Article 25 ([GDPR text](https://gdpr-info.eu/art-25-gdpr/)).
 
-## Why it matters for an EPR
+## Why it matters for an EHR
 
 - Every record is special-category data; a leak harms dignity, employment and safety, and cannot be undone.
 - Snooping by authorised staff is a recurring finding in regulator actions; patient-visible access logs are a deterrent (this is my reading; no count was collected).

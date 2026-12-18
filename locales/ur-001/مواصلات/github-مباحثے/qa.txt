@@ -1,8 +1,8 @@
 ایسا سوال کیسے پوچھیں جس کا اچھا جواب ملے
 
-یہ زمرہ ایسے سوالات کے لیے ہے جن کے جواب ہوں: Electronic Patient Record کو کیسے چلائیں، جانچیں، ترتیب دیں یا سمجھیں۔ جب کوئی جواب آپ کا سوال حل کر دے تو اسے جواب کے طور پر نشان زد کریں، تاکہ اسی سوال والا اگلا شخص اسے جلد پا لے۔
+یہ زمرہ ایسے سوالات کے لیے ہے جن کے جواب ہوں: Electronic Health Record کو کیسے چلائیں، جانچیں، ترتیب دیں یا سمجھیں۔ جب کوئی جواب آپ کا سوال حل کر دے تو اسے جواب کے طور پر نشان زد کریں، تاکہ اسی سوال والا اگلا شخص اسے جلد پا لے۔
 
-پوچھنے سے پہلے [README](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/README.md)، [AGENTS.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/AGENTS.md) (جس میں آسانی سے چھوٹ جانے والے جال درج ہیں، جیسے پورٹس، Podman اور گھڑی کا فرق) اور [نفاذ کی صورتِ حال](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/14-implementation-status.md) دیکھیں، جو بتاتی ہے کیا بنا ہے اور کیا نہیں۔
+پوچھنے سے پہلے [README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md)، [AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md) (جس میں آسانی سے چھوٹ جانے والے جال درج ہیں، جیسے پورٹس، Podman اور گھڑی کا فرق) اور [نفاذ کی صورتِ حال](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md) دیکھیں، جو بتاتی ہے کیا بنا ہے اور کیا نہیں۔
 
 ## آپ کے سوال کی چیک لسٹ
 
@@ -28,6 +28,6 @@ the exact error message goes here
 
 ## اور کہاں جائیں
 
-- اگر آپ کو خرابی ملی ہو تو ایک [مسئلہ](https://github.com/electronic-patient-record/electronic-patient-record/issues) کھولیں۔
+- اگر آپ کو خرابی ملی ہو تو ایک [مسئلہ](https://github.com/electronic-health-records/electronic-health-records/issues) کھولیں۔
 - اگر آپ کو کوئی خصوصیت چاہیے تو Ideas میں پوسٹ کریں۔
-- اگر یہ سیکیورٹی کا مسئلہ ہے تو [SECURITY.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/SECURITY.md) کے مطابق نجی طور پر بتائیں۔
+- اگر یہ سیکیورٹی کا مسئلہ ہے تو [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md) کے مطابق نجی طور پر بتائیں۔

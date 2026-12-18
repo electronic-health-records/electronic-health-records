@@ -1,13 +1,13 @@
 Welche nationalen Standards soll die erste Version zuerst erfüllen: die des Vereinigten Königreichs oder die der USA?
 
-Das Projekt plant, sowohl die nationalen Standards des Vereinigten Königreichs als auch die der USA für Patientenakten zu erfüllen. Irgendwo muss die Arbeit beginnen, und die Reihenfolge verändert, was zuerst gebaut wird. Dies ist Frage 2 in [RFC.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/RFC.md), und diese Abstimmung ist ein schneller Weg, sie zu beantworten.
+Das Projekt plant, sowohl die nationalen Standards des Vereinigten Königreichs als auch die der USA für Patientenakten zu erfüllen. Irgendwo muss die Arbeit beginnen, und die Reihenfolge verändert, was zuerst gebaut wird. Dies ist Frage 2 in [RFC.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/RFC.md), und diese Abstimmung ist ein schneller Weg, sie zu beantworten.
 
 **Was jede Wahl bedeutet:**
 
 - **Zuerst UK:** die FHIR-Profile UK Core, der Personal Demographics Service (PDS) sowie der klinische Sicherheitsstandard DCB0129 mit der DTAC-Bewertung.
 - **Zuerst USA:** die FHIR-Profile US Core und die ONC-Zertifizierungsregeln.
 
-**Wie das Ergebnis verwendet wird:** Die Abstimmung ist unverbindlich. Der Betreuer trifft die Entscheidung, hält sie in [plan.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/plan.md) fest und erklärt sie in diesem Thread. Das Ergebnis wird zusammen mit den Gründen in den Kommentaren gewichtet, nicht allein gezählt. Ein Abschlussdatum ist noch nicht festgelegt.
+**Wie das Ergebnis verwendet wird:** Die Abstimmung ist unverbindlich. Der Betreuer trifft die Entscheidung, hält sie in [plan.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/plan.md) fest und erklärt sie in diesem Thread. Das Ergebnis wird zusammen mit den Gründen in den Kommentaren gewichtet, nicht allein gezählt. Ein Abschlussdatum ist noch nicht festgelegt.
 
 **Bitte begründen Sie in einem Kommentar**, besonders wenn Sie mit einem der beiden Standardsets arbeiten. Eine Stimme zeigt, was Menschen bevorzugen, und ein Kommentar zeigt die Gründe.
 

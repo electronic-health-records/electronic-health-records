@@ -40,7 +40,7 @@ Rules that carry over from the record:
 
 ## How it is made and kept
 
-- **A command, not a route.** `electronic-patient-record snapshot --scope <scope> --out <file>` reads the database
+- **A command, not a route.** `electronic-health-record snapshot --scope <scope> --out <file>` reads the database
   directly, so it can run from a scheduler on the same host or a replica. No API route exports the whole record.
 - **One file per scope**, self-contained HTML with print styles and no script, so that any browser opens it with the
   service, the network and the identity provider all down; and the same content as JSON for a later offline app

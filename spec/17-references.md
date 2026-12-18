@@ -32,13 +32,13 @@ Care pathway and episode of care, read 2026-11-04 (spec/05 §5.2.1): HL7 FHIR R4
 
 Mobile, care settings, specialty views, pathway design and privacy-preserving analysis, read 2026-11-04 (plan.md §27.9):
 W3C WCAG 2.2 criteria 2.5.8 Target Size (Minimum) and 1.4.10 Reflow (via secondary summaries: <https://kb.daisy.org/publishing/docs/wcag/target-size-minimum.html>; confirm on w3.org);
-Digital Health and supplier case studies of community and mental-health EPR choices (<https://www.digitalhealth.net/2016/06/special-report-mental-health-systems/>, <https://www.theaccessgroup.com/en-gb/health-social-care/health-and-support-case-studies/health-related-case-studies/somerset-partnership-nhs-foundation-trust/>, <https://buildingbetterhealthcare.com/lincolnshire-nhs-trust-goes-live-with-rio-electronic-patient-record--148402>);
+Digital Health and supplier case studies of community and mental-health EHR choices (<https://www.digitalhealth.net/2016/06/special-report-mental-health-systems/>, <https://www.theaccessgroup.com/en-gb/health-social-care/health-and-support-case-studies/health-related-case-studies/somerset-partnership-nhs-foundation-trust/>, <https://buildingbetterhealthcare.com/lincolnshire-nhs-trust-goes-live-with-rio-electronic-patient-record--148402>);
 UK Renal Registry annual report and data-flow pages (<https://ukkidney.org/sites/renal.org/files/23rd_UKRR_ANNUAL_REPORT.pdf>, <https://renalregistry.atlassian.net/wiki/spaces/UD/pages/2359853069/Questions+and+Answers+-+UKRR>) and a primary-care renal-data study (<https://eprints.soton.ac.uk/398654/1/AcceptedNDT20160625.pdf>);
 HL7 Clinical Practice Guidelines IG, documentation methodology and pathway definition profile (<https://hl7.org/fhir/uv/cpg/documentation-methodology.html>, <https://hl7.org/fhir/uv/cpg/StructureDefinition-cpg-pathwaydefinition.html>);
 HomomorphicEncryption.org standard (<https://homomorphicencryption.org/standard/>), ISO/IEC 18033-6 (<https://www.iso.org/standard/67740.html>), a Chalmers thesis on FHE with differential privacy for healthcare analytics (<https://odr.chalmers.se/items/5d2cf46b-ce60-459c-95df-3c9bd6d53987>).
 Most of these were seen as search results or in part; none was read in full.
 
-Other EPRs, read 2026-11-04 (plan.md §28): each `spec/<vendor>/index.md` lists its own sources; most were seen as search results, and many are trade press or third-party guides.
+Other EHRs, read 2026-11-04 (plan.md §28): each `spec/<vendor>/index.md` lists its own sources; most were seen as search results, and many are trade press or third-party guides.
 
 Clinical safety measures, maternity, manual steps, data exchange, data quality, productivity and training, read 2026-11-04 (plan.md §29): each page lists its own sources; most were seen as search results.
 

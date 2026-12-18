@@ -10,7 +10,7 @@ Method: web searches and the project's own specs ([care settings](../care-settin
 2. **Mostly well people, short and intense peaks.** Most pregnancies need routine care over about nine months, with a labour that can turn urgent within minutes. A record must serve a calm schedule of contacts and a time-critical event.
 3. **Many teams, many places.** A woman may be seen at home, in a clinic, in a GP surgery, in a scan department and on a labour ward; the midwife often leads. This is the pathway-first case of [5.2.1](../05-domain-model.md).
 4. **Sensitive by default.** Domestic abuse, age, safeguarding and family circumstances are commonly met in this pathway.
-5. **A national data set and specialist suppliers exist** (see below), so a general EPR meets an incumbent, not a gap.
+5. **A national data set and specialist suppliers exist** (see below), so a general EHR meets an incumbent, not a gap.
 
 ## The pathway (antenatal, intrapartum, postnatal, neonatal)
 
@@ -65,10 +65,10 @@ Secondary summaries only; the reports themselves were not read for records conte
 - **East Kent, "Reading the signals" (Kirkup, 2022).** Led to a national maternity outcomes signal system (MOSS, launched November 2025 per a search summary). It argues for reading outcome signals early, which needs structured, comparable data.
 - **A later Nottingham review** (Ockenden, 2026) was seen only in a result title and is not used.
 
-## Where general EPRs fall short
+## Where general EHRs fall short
 
 Evidence is thin; this is largely the author's inference, supported by the Euroking alert.
-- A separate specialist system holds the maternity record, so the general EPR sees a summary or nothing, and clinicians re-key results (duplicated entry; unsourced as a rate).
+- A separate specialist system holds the maternity record, so the general EHR sees a summary or nothing, and clinicians re-key results (duplicated entry; unsourced as a rate).
 - Mother-baby linkage is a data model concern; the Euroking alert shows data overwritten or wrongly displayed can be a system fault.
 - CTG traces come from devices; capture of the trace into the record is a known integration question (not sourced here).
 - Acute-shaped systems assume one admission and one patient; a birth makes a second patient inside the first patient's admission.
@@ -136,7 +136,7 @@ Candidates for the Clinical Safety Officer, in the hazard-log shape ([hazard log
 
 - Only search snippets were seen for: NICE NG201, MSDS, Ockenden (final and interim), Kirkup (Morecambe Bay and East Kent), PDS birth notification, the Euroking alert, England's national health body maternity digital pages, the Dutch, US and EU FHIR guides, and domestic-abuse recording guidance. No full report was read.
 - Not researched: K2, Maternity Digital, openEHR archetypes (one search), CTG capture, partogram content, screening schedules, non-UK systems, legal rules on proxies and teenage parents.
-- The "where general EPRs fall short" section is mostly inference.
+- The "where general EHRs fall short" section is mostly inference.
 - No clinician reviewed anything.
 - Link check 2026-11-04: these cited pages returned 404. They may have moved, but what rests on them is unconfirmed: https://www.weightmans.com/insights/the-ockenden-review/
 

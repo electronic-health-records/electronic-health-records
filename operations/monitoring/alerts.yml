@@ -1,93 +1,93 @@
-# Prometheus alert rules for the electronic patient record service (QI-53).
+# Prometheus alert rules for the electronic health record service (QI-53).
 # NOT FOR CLINICAL USE. Every threshold below is a starting point for the deployer to set, not a measured or reviewed
 # value. The service serves these figures at GET /metrics; what each one counts is in the service spec ("Metrics").
 # Tests: promtool test rules operations/monitoring/alerts.test.yml (see README.md). A Rust test
 # (tests/alert_rules.rs) fails if a rule names a figure the service does not serve.
 groups:
-  - name: epr-audit
+  - name: ehr-audit
     rules:
-      - alert: EprAuditAppendFailing
-        expr: increase(epr_audit_append_failures_total[5m]) > 0
+      - alert: EhrAuditAppendFailing
+        expr: increase(ehr_audit_append_failures_total[5m]) > 0
         labels:
           severity: critical
         annotations:
           summary: "An audit row failed to be written"
           description: "{{ $value }} audit appends failed in 5 minutes. An access may have no audit row; find the cause before the record is used further."
-      - alert: EprUnauditedRefusals
-        expr: increase(epr_unaudited_refusals_total[15m]) > 0
+      - alert: EhrUnauditedRefusals
+        expr: increase(ehr_unaudited_refusals_total[15m]) > 0
         labels:
           severity: warning
         annotations:
           summary: "Requests were refused before they could be audited"
           description: "{{ $value }} refusals in 15 minutes left no audit row (authentication failures or the service unavailable)."
 
-  - name: epr-hl7-feed
+  - name: ehr-hl7-feed
     rules:
-      - alert: EprFeedCritical
-        expr: epr_feed_health == 3
+      - alert: EhrFeedCritical
+        expr: ehr_feed_health == 3
         labels:
           severity: critical
         annotations:
           summary: "HL7 feed {{ $labels.sender }} is critical"
           description: "The feed's own health check judged it critical: messages may have stopped, or refusals are waiting. Patient details from that sender may be out of date."
-      - alert: EprFeedWarning
-        expr: epr_feed_health == 2
+      - alert: EhrFeedWarning
+        expr: ehr_feed_health == 2
         for: 15m
         labels:
           severity: warning
         annotations:
           summary: "HL7 feed {{ $labels.sender }} has been at warning for 15 minutes"
-      - alert: EprFeedHealthUnknown
-        expr: epr_feed_health == 0
+      - alert: EhrFeedHealthUnknown
+        expr: ehr_feed_health == 0
         for: 30m
         labels:
           severity: warning
         annotations:
           summary: "HL7 feed {{ $labels.sender }} has no judged health"
           description: "Unknown is not healthy: the service has no data to judge the feed by."
-      - alert: EprFeedRefusals
-        expr: increase(epr_feed_refused_messages_total[15m]) > 0
+      - alert: EhrFeedRefusals
+        expr: increase(ehr_feed_refused_messages_total[15m]) > 0
         labels:
           severity: warning
         annotations:
           summary: "HL7 messages were refused"
           description: "{{ $value }} messages refused in 15 minutes. Each waits in the work queue (/admin/feed) for a person; until then the change it carried is not in the record."
 
-  - name: epr-outbox
+  - name: ehr-outbox
     rules:
-      - alert: EprOutboxStuck
-        expr: epr_outbox_stuck > 0
+      - alert: EhrOutboxStuck
+        expr: ehr_outbox_stuck > 0
         labels:
           severity: warning
         annotations:
           summary: "{{ $value }} outbox events failed too often and are left"
           description: "Another system has not received them and will not without a person."
-      - alert: EprOutboxBacklog
-        expr: epr_outbox_pending > 100
+      - alert: EhrOutboxBacklog
+        expr: ehr_outbox_pending > 100
         for: 15m
         labels:
           severity: warning
         annotations:
           summary: "{{ $value }} outbox events have been waiting for 15 minutes"
 
-  - name: epr-service
+  - name: ehr-service
     rules:
-      - alert: EprRateLimiterOverflowed
-        expr: increase(epr_rate_limit_overflowed_total[5m]) > 0
+      - alert: EhrRateLimiterOverflowed
+        expr: increase(ehr_rate_limit_overflowed_total[5m]) > 0
         labels:
           severity: warning
         annotations:
           summary: "The request limiter's table was full"
           description: "{{ $value }} requests in 5 minutes were let through uncounted, so request limits were not enforced for them."
-      - alert: EprLockoutsRising
-        expr: increase(epr_lockouts_total[15m]) > 20
+      - alert: EhrLockoutsRising
+        expr: increase(ehr_lockouts_total[15m]) > 20
         labels:
           severity: info
         annotations:
           summary: "{{ $value }} requests refused from locked-out addresses in 15 minutes"
           description: "Possible password guessing, or a misconfigured client."
-      - alert: EprSlowRequests
-        expr: histogram_quantile(0.95, sum by (le) (rate(epr_http_request_duration_seconds_bucket[5m]))) > 2
+      - alert: EhrSlowRequests
+        expr: histogram_quantile(0.95, sum by (le) (rate(ehr_http_request_duration_seconds_bucket[5m]))) > 2
         for: 10m
         labels:
           severity: warning

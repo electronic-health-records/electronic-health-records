@@ -1,8 +1,8 @@
 Cómo hacer una pregunta que reciba una buena respuesta
 
-Esta categoría es para preguntas con respuesta: cómo ejecutar, probar, configurar o entender Electronic Patient Record. Cuando una respuesta resuelva tu duda, márcala como respuesta, para que la próxima persona con la misma pregunta la encuentre rápido.
+Esta categoría es para preguntas con respuesta: cómo ejecutar, probar, configurar o entender Electronic Health Record. Cuando una respuesta resuelva tu duda, márcala como respuesta, para que la próxima persona con la misma pregunta la encuentre rápido.
 
-Antes de preguntar, consulta [el README](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/README.md), [AGENTS.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/AGENTS.md) (que enumera las trampas fáciles de pasar por alto, como los puertos, Podman y el desfase del reloj) y [el estado de implementación](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/14-implementation-status.md), que dice qué está construido y qué no.
+Antes de preguntar, consulta [el README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md), [AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md) (que enumera las trampas fáciles de pasar por alto, como los puertos, Podman y el desfase del reloj) y [el estado de implementación](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md), que dice qué está construido y qué no.
 
 ## Lista de comprobación para tu pregunta
 
@@ -28,6 +28,6 @@ the exact error message goes here
 
 ## Otros sitios adonde ir
 
-- Si encontraste un error, abre una [incidencia](https://github.com/electronic-patient-record/electronic-patient-record/issues).
+- Si encontraste un error, abre una [incidencia](https://github.com/electronic-health-records/electronic-health-records/issues).
 - Si quieres una función, publícala en Ideas.
-- Si es un problema de seguridad, infórmalo de forma privada, como explica [SECURITY.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/SECURITY.md).
+- Si es un problema de seguridad, infórmalo de forma privada, como explica [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md).

@@ -1,6 +1,6 @@
-# Electronic Patient Record
+# Electronic Health Record
 
-> Open-source electronic patient record software: a safe, append-only, audited longitudinal patient record with FHIR R4 as both data model and API, and explainable patient identity matching. A Rust matcher library, a Rust service (Axum, PostgreSQL), a SvelteKit 3 / Svelte 5 UI, and scaffolds of iOS (SwiftUI) and Android (Jetpack Compose) apps, specified in spec/. Pre-release scaffold (milestone M0): NOT FOR CLINICAL USE; do not enter real patient data; no accreditation, certification or clinical validation is claimed.
+> Open-source electronic health record software: a safe, append-only, audited longitudinal patient record with FHIR R4 as both data model and API, and explainable patient identity matching. A Rust matcher library, a Rust service (Axum, PostgreSQL), a SvelteKit 3 / Svelte 5 UI, and scaffolds of iOS (SwiftUI) and Android (Jetpack Compose) apps, specified in spec/. Pre-release scaffold (milestone M0): NOT FOR CLINICAL USE; do not enter real patient data; no accreditation, certification or clinical validation is claimed.
 
 - The specification in spec/ and each project's spec/index.md is the source of truth; code and docs follow it. A behavioural change is one commit with a spec edit, a code edit and a test edit.
 - One item, one commit, one push, then look at CI. Stage named files, never `git add -A`.
@@ -13,84 +13,84 @@
 
 ## Start here
 
-- [README](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/README.md): What the project is, the three subprojects, how to run the API from a fresh clone.
-- [AGENTS](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/AGENTS.md): How work is done here: spec first, one commit per item, the gates, and the things that are easy to get wrong.
-- [Specification index](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/index.md): Entry point to the specification.
-- [Implementation status](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/14-implementation-status.md): Generated: exactly what is built and how many tests pass.
-- [Schema map](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/schema-map.md): Generated: every table and view the migrations create, with columns.
-- [Tasks](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/tasks.md): The task queue with what landed, what is open and what was not verified.
-- [Changelog](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/CHANGELOG.md): Every change, newest first, each stating what was not done or not verified.
+- [README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md): What the project is, the three subprojects, how to run the API from a fresh clone.
+- [AGENTS](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md): How work is done here: spec first, one commit per item, the gates, and the things that are easy to get wrong.
+- [Specification index](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/index.md): Entry point to the specification.
+- [Implementation status](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md): Generated: exactly what is built and how many tests pass.
+- [Schema map](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/schema-map.md): Generated: every table and view the migrations create, with columns.
+- [Tasks](https://github.com/electronic-health-records/electronic-health-records/blob/main/tasks.md): The task queue with what landed, what is open and what was not verified.
+- [Changelog](https://github.com/electronic-health-records/electronic-health-records/blob/main/CHANGELOG.md): Every change, newest first, each stating what was not done or not verified.
 
 ## Specification
 
-- [Purpose and vision](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/01-purpose-and-vision.md): The problem and what this provides.
-- [Scope](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/02-scope.md): What is in and out.
-- [Domain model](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/05-domain-model.md): Entities and relationships.
-- [Functional requirements](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/06-functional-requirements.md): Numbered functional requirements.
-- [Non-functional requirements](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/07-non-functional-requirements.md): Safety, security, performance, accessibility.
-- [Architecture](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/08-architecture.md): Components and data flow.
-- [Architecture decisions](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/adrs/index.md): Fourteen decision records (Rust from a reference stack, FHIR R4, append-only, header versioning, the matcher, PostgreSQL, no token in the browser, packs as data, Podman and others), each with its source; written after the fact, unconfirmed.
-- [API surface](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/09-api-surface.md): Routes, versioning by header, error bodies.
-- [Persistence](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/10-persistence.md): Append-only tables and audit triggers.
-- [Testing strategy](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/11-testing-strategy.md): Gates, census tests, oracles.
-- [Compliance](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/12-compliance.md): The regulatory position and what is not claimed.
-- [Benchmark](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/benchmark.md): Where the repository stands against open-source EPR, EHR and FHIR systems.
-- [Closed-loop referral (draft)](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/interoperability/closed-loop-referral.md): A draft referral state model and the unmatched-outcome design; a proposal, nothing stores a referral yet.
-- [Protected information](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/access-control/protected-information.md): Especially sensitive information and every route it can leak by; a proposal, not built.
-- [System quality attributes](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/docs/index.md): Twelve pages on quality attributes, from ISO/IEC 25010:2023.
-- [Tutorials](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/docs/tutorials/index.md): Eight tutorials run as written: match two records; run the whole record locally with made-up patients; a duplicate, a merge and the audit trail; emergency access and its review; the patient's own view; a patient arrives by HL7 v2; exploring the API; the record as FHIR.
-- [Style](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/STYLE.md): How code and documents are written, by language, and which gate holds each rule or that only review does.
-- [Testing workshop](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/docs/testing-workshop/index.md): Five hands-on labs: a matcher test about missing data, the domain crate's tests, a census test caught failing, a database test, and the UI's unit and browser tests.
-- [Learning FHIR](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/docs/learning/fhir.md): A path for a developer new to FHIR R4: what to read, tutorial 8, and exercises against this server.
-- [Rust patterns for clinical software](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/docs/learning/rust-healthcare.md): Ten rules the code keeps (missing is not zero, no panics, checked arithmetic, strict parsing, no values in logs, append-only, census tests), each with where it is and what holds it.
-- [Adoption](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/adoption/index.md): What a buyer asks before adoption, where each answer is, and its state; no claim of compliance.
-- [European Health Data Space](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/adoption/european-health-data-space.md): Regulation (EU) 2025/327 read for what it asks of an EHR system, with Annex II set against this repository; not legal advice.
-- [Cyber Resilience Act](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/adoption/cyber-resilience-act.md): Where the project stands under Regulation (EU) 2024/2847, and what it offers a downstream manufacturer; not legal advice.
-- [EN 301 549](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/adoption/en-301-549.md): The clauses of EN 301 549 (V3.2.1 and V4.1.1) that apply to the web UI and the mobile apps beside WCAG, and whether a test covers each; no conformance stated.
-- [DTAC answers](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/adoption/dtac-answers.md): Draft answers to the NHS DTAC form 2.0 (24 February 2026) that the software can support, with the manufacturer's and deployer's questions marked as theirs; unreviewed.
-- [NIS2 supplier answers](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/adoption/nis2-supplier-answers.md): What a hospital's assessor would ask of this project under Directive (EU) 2022/2555, each answer with a file or 'not offered'; not legal advice.
-- [The newcomer's path](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/newcomers.md): What a newcomer is offered, and the tests and rules that keep it working.
-- [Roadmap](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/15-roadmap.md): Milestones M0 onward.
-- [Open questions](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/16-open-questions.md): Decisions that need a maintainer, a clinician or the Clinical Safety Officer.
-- [Plan](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/plan.md): The long plan behind the task queue.
+- [Purpose and vision](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/01-purpose-and-vision.md): The problem and what this provides.
+- [Scope](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/02-scope.md): What is in and out.
+- [Domain model](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/05-domain-model.md): Entities and relationships.
+- [Functional requirements](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/06-functional-requirements.md): Numbered functional requirements.
+- [Non-functional requirements](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/07-non-functional-requirements.md): Safety, security, performance, accessibility.
+- [Architecture](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/08-architecture.md): Components and data flow.
+- [Architecture decisions](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/adrs/index.md): Fifteen decision records (Rust from a reference stack, FHIR R4, append-only, header versioning, the matcher, PostgreSQL, no token in the browser, packs as data, Podman and others), each with its source; written after the fact, unconfirmed.
+- [API surface](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/09-api-surface.md): Routes, versioning by header, error bodies.
+- [Persistence](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/10-persistence.md): Append-only tables and audit triggers.
+- [Testing strategy](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/11-testing-strategy.md): Gates, census tests, oracles.
+- [Compliance](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/12-compliance.md): The regulatory position and what is not claimed.
+- [Benchmark](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/benchmark.md): Where the repository stands against open-source EHR and FHIR systems.
+- [Closed-loop referral (draft)](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/interoperability/closed-loop-referral.md): A draft referral state model and the unmatched-outcome design; a proposal, nothing stores a referral yet.
+- [Protected information](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/access-control/protected-information.md): Especially sensitive information and every route it can leak by; a proposal, not built.
+- [System quality attributes](https://github.com/electronic-health-records/electronic-health-records/blob/main/docs/index.md): Twelve pages on quality attributes, from ISO/IEC 25010:2023.
+- [Tutorials](https://github.com/electronic-health-records/electronic-health-records/blob/main/docs/tutorials/index.md): Eight tutorials run as written: match two records; run the whole record locally with made-up patients; a duplicate, a merge and the audit trail; emergency access and its review; the patient's own view; a patient arrives by HL7 v2; exploring the API; the record as FHIR.
+- [Style](https://github.com/electronic-health-records/electronic-health-records/blob/main/STYLE.md): How code and documents are written, by language, and which gate holds each rule or that only review does.
+- [Testing workshop](https://github.com/electronic-health-records/electronic-health-records/blob/main/docs/testing-workshop/index.md): Five hands-on labs: a matcher test about missing data, the domain crate's tests, a census test caught failing, a database test, and the UI's unit and browser tests.
+- [Learning FHIR](https://github.com/electronic-health-records/electronic-health-records/blob/main/docs/learning/fhir.md): A path for a developer new to FHIR R4: what to read, tutorial 8, and exercises against this server.
+- [Rust patterns for clinical software](https://github.com/electronic-health-records/electronic-health-records/blob/main/docs/learning/rust-healthcare.md): Ten rules the code keeps (missing is not zero, no panics, checked arithmetic, strict parsing, no values in logs, append-only, census tests), each with where it is and what holds it.
+- [Adoption](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/adoption/index.md): What a buyer asks before adoption, where each answer is, and its state; no claim of compliance.
+- [European Health Data Space](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/adoption/european-health-data-space.md): Regulation (EU) 2025/327 read for what it asks of an EHR system, with Annex II set against this repository; not legal advice.
+- [Cyber Resilience Act](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/adoption/cyber-resilience-act.md): Where the project stands under Regulation (EU) 2024/2847, and what it offers a downstream manufacturer; not legal advice.
+- [EN 301 549](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/adoption/en-301-549.md): The clauses of EN 301 549 (V3.2.1 and V4.1.1) that apply to the web UI and the mobile apps beside WCAG, and whether a test covers each; no conformance stated.
+- [DTAC answers](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/adoption/dtac-answers.md): Draft answers to the NHS DTAC form 2.0 (24 February 2026) that the software can support, with the manufacturer's and deployer's questions marked as theirs; unreviewed.
+- [NIS2 supplier answers](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/adoption/nis2-supplier-answers.md): What a hospital's assessor would ask of this project under Directive (EU) 2022/2555, each answer with a file or 'not offered'; not legal advice.
+- [The newcomer's path](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/newcomers.md): What a newcomer is offered, and the tests and rules that keep it working.
+- [Roadmap](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/15-roadmap.md): Milestones M0 onward.
+- [Open questions](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/16-open-questions.md): Decisions that need a maintainer, a clinician or the Clinical Safety Officer.
+- [Plan](https://github.com/electronic-health-records/electronic-health-records/blob/main/plan.md): The long plan behind the task queue.
 
 ## Subprojects
 
-- [Matcher AGENTS](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/electronic-patient-record-matcher-with-rust/AGENTS.md): Working in the matching library.
-- [Matcher spec](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/electronic-patient-record-matcher-with-rust/spec/index.md): What the matcher does and refuses.
-- [Service AGENTS](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/electronic-patient-record-service-with-rust/AGENTS.md): Working in the loco.rs service.
-- [Service spec](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/electronic-patient-record-service-with-rust/spec/index.md): What the service does, row by row.
-- [UI AGENTS](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/electronic-patient-record-ui-with-svelte/AGENTS.md): Working in the SvelteKit UI.
-- [UI spec](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/electronic-patient-record-ui-with-svelte/spec/index.md): What each page does.
-- [Mobile apps contract](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/mobile-apps/index.md): What the iOS and Android apps share: direct /api calls, PKCE sign-in, nothing kept on the device.
-- [iOS app AGENTS](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/electronic-patient-record-mobile-app-with-swift/AGENTS.md): Working in the SwiftUI app.
-- [Android app AGENTS](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/electronic-patient-record-mobile-app-with-kotlin/AGENTS.md): Working in the Jetpack Compose app.
+- [Matcher AGENTS](https://github.com/electronic-health-records/electronic-health-records/blob/main/electronic-health-record-matcher-with-rust/AGENTS.md): Working in the matching library.
+- [Matcher spec](https://github.com/electronic-health-records/electronic-health-records/blob/main/electronic-health-record-matcher-with-rust/spec/index.md): What the matcher does and refuses.
+- [Service AGENTS](https://github.com/electronic-health-records/electronic-health-records/blob/main/electronic-health-record-service-with-rust/AGENTS.md): Working in the loco.rs service.
+- [Service spec](https://github.com/electronic-health-records/electronic-health-records/blob/main/electronic-health-record-service-with-rust/spec/index.md): What the service does, row by row.
+- [UI AGENTS](https://github.com/electronic-health-records/electronic-health-records/blob/main/electronic-health-record-ui-with-svelte/AGENTS.md): Working in the SvelteKit UI.
+- [UI spec](https://github.com/electronic-health-records/electronic-health-records/blob/main/electronic-health-record-ui-with-svelte/spec/index.md): What each page does.
+- [Mobile apps contract](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/mobile-apps/index.md): What the iOS and Android apps share: direct /api calls, PKCE sign-in, nothing kept on the device.
+- [iOS app AGENTS](https://github.com/electronic-health-records/electronic-health-records/blob/main/electronic-health-record-mobile-app-with-swift/AGENTS.md): Working in the SwiftUI app.
+- [Android app AGENTS](https://github.com/electronic-health-records/electronic-health-records/blob/main/electronic-health-record-mobile-app-with-kotlin/AGENTS.md): Working in the Jetpack Compose app.
 
 ## Clinical safety and governance
 
-- [Hazard log](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/governance/clinical-safety/hazard-log.csv): The hazard log (never edit a status to accepted or closed).
-- [Risk management plan](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/governance/clinical-safety/risk-management-plan.md): How hazards are managed.
-- [Governance](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/GOVERNANCE.md): How decisions are made.
-- [Security policy](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/SECURITY.md): Reporting a vulnerability.
+- [Hazard log](https://github.com/electronic-health-records/electronic-health-records/blob/main/governance/clinical-safety/hazard-log.csv): The hazard log (never edit a status to accepted or closed).
+- [Risk management plan](https://github.com/electronic-health-records/electronic-health-records/blob/main/governance/clinical-safety/risk-management-plan.md): How hazards are managed.
+- [Governance](https://github.com/electronic-health-records/electronic-health-records/blob/main/GOVERNANCE.md): How decisions are made.
+- [Security policy](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md): Reporting a vulnerability.
 
 ## Agent skill
 
-- [Skill](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/electronic-patient-record-skill/SKILL.md): A skill for agents working in this repository.
+- [Skill](https://github.com/electronic-health-records/electronic-health-records/blob/main/electronic-health-record-skill/SKILL.md): A skill for agents working in this repository.
 
 ## Optional
 
-- [Contributing](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/CONTRIBUTING.md): How to contribute.
-- [Code of conduct](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/CODE_OF_CONDUCT.md): Contributor Covenant 2.1 and how to report.
-- [AI statement](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/AI_STATEMENT.md): How AI is used in this project.
-- [RFC](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/RFC.md): Request for comments.
-- [News](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/NEWS.md): Project news.
-- [Maintainers](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/MAINTAINERS.md): Who maintains this.
+- [Contributing](https://github.com/electronic-health-records/electronic-health-records/blob/main/CONTRIBUTING.md): How to contribute.
+- [Code of conduct](https://github.com/electronic-health-records/electronic-health-records/blob/main/CODE_OF_CONDUCT.md): Contributor Covenant 2.1 and how to report.
+- [AI statement](https://github.com/electronic-health-records/electronic-health-records/blob/main/AI_STATEMENT.md): How AI is used in this project.
+- [RFC](https://github.com/electronic-health-records/electronic-health-records/blob/main/RFC.md): Request for comments.
+- [News](https://github.com/electronic-health-records/electronic-health-records/blob/main/NEWS.md): Project news.
+- [Maintainers](https://github.com/electronic-health-records/electronic-health-records/blob/main/MAINTAINERS.md): Who maintains this.
 
 ## Commands
 
-- matcher: `cd electronic-patient-record-matcher-with-rust && cargo fmt --check && cargo clippy --all-targets --all-features -- -D warnings && cargo test`
-- service: `cd electronic-patient-record-service-with-rust && cargo fmt --check && cargo clippy --all-targets --all-features -- -D warnings && cargo test`
-- service database tests: `TEST_DB_PORT=5543 TEST_REDIS_PORT=6390 podman compose -f compose.test.yaml up -d --wait, then DB_URL=postgres://loco:loco@localhost:5543/electronic_patient_record_test cargo test -- --ignored --test-threads=1`
-- ui: `cd electronic-patient-record-ui-with-svelte && pnpm run check && pnpm exec vitest run && PW_PORT=4183 CI=true pnpm exec playwright test`
+- matcher: `cd electronic-health-record-matcher-with-rust && cargo fmt --check && cargo clippy --all-targets --all-features -- -D warnings && cargo test`
+- service: `cd electronic-health-record-service-with-rust && cargo fmt --check && cargo clippy --all-targets --all-features -- -D warnings && cargo test`
+- service database tests: `TEST_DB_PORT=5543 TEST_REDIS_PORT=6390 podman compose -f compose.test.yaml up -d --wait, then DB_URL=postgres://loco:loco@localhost:5543/electronic_health_record_test cargo test -- --ignored --test-threads=1`
+- ui: `cd electronic-health-record-ui-with-svelte && pnpm run check && pnpm exec vitest run && PW_PORT=4183 CI=true pnpm exec playwright test`
 - mobile: `sh scripts/gates/mobile-swift-test.sh && sh scripts/gates/mobile-swift-build.sh && sh scripts/gates/mobile-kotlin-test.sh && sh scripts/gates/mobile-kotlin-build.sh`
 - docs: `python3 scripts/check-links.py . && sh scripts/generate-status.sh --check && python3 scripts/generate-llms.py --check && python3 scripts/check-hazard-log.py`

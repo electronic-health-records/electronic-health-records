@@ -1,7 +1,7 @@
 version: 2
 updates:
   - package-ecosystem: cargo
-    directory: /electronic-patient-record-service-with-rust
+    directory: /electronic-health-record-service-with-rust
     schedule:
       interval: weekly
     groups:
@@ -16,14 +16,14 @@ updates:
       - dependency-name: er7
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
   - package-ecosystem: cargo
-    directory: /electronic-patient-record-matcher-with-rust
+    directory: /electronic-health-record-matcher-with-rust
     schedule:
       interval: weekly
     groups:
       cargo-matcher:
         patterns: ["*"]
   - package-ecosystem: npm
-    directory: /electronic-patient-record-ui-with-svelte
+    directory: /electronic-health-record-ui-with-svelte
     schedule:
       interval: weekly
     ignore:
@@ -45,15 +45,15 @@ updates:
       # two agree, so a bump here would install a Rust the project has not adopted.
       - dependency-name: dtolnay/rust-toolchain
   - package-ecosystem: docker
-    directory: /electronic-patient-record-service-with-rust
+    directory: /electronic-health-record-service-with-rust
     schedule:
       interval: weekly
   - package-ecosystem: docker
-    directory: /electronic-patient-record-ui-with-svelte
+    directory: /electronic-health-record-ui-with-svelte
     schedule:
       interval: weekly
   - package-ecosystem: gradle
-    directory: /electronic-patient-record-mobile-app-with-kotlin
+    directory: /electronic-health-record-mobile-app-with-kotlin
     schedule:
       interval: weekly
     ignore:

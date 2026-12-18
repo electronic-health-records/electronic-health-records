@@ -1,4 +1,4 @@
-Jinsi ya kupendekeza wazo kwa Electronic Patient Record
+Jinsi ya kupendekeza wazo kwa Electronic Health Record
 
 Kategoria hii ni ya kupendekeza badiliko au kipengele kabla mtu yeyote hajaandika msimbo. Wazo zuri huanza na tatizo linalotatua, kwa sababu tatizo linaweza kutathminiwa hata pale suluhisho la kwanza si sahihi.
 
@@ -30,8 +30,8 @@ Usichokuwa na uhakika nacho, na jambo moja unalotaka wasomaji walijibu zaidi.
 
 ## Kinachotokea baadaye
 
-Wazo linalokubaliwa hugeuka kuwa ingizo katika [tasks.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/tasks.md) na badiliko la [vipimo](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/index.md) kabla ya msimbo wowote kuandikwa, kama [mwongozo wa kuchangia](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/CONTRIBUTING.md) unavyoeleza. Pendekezo si ahadi kwamba litajengwa, na kwa mtunzaji mmoja, jibu linaweza kuchukua siku chache.
+Wazo linalokubaliwa hugeuka kuwa ingizo katika [tasks.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/tasks.md) na badiliko la [vipimo](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/index.md) kabla ya msimbo wowote kuandikwa, kama [mwongozo wa kuchangia](https://github.com/electronic-health-records/electronic-health-records/blob/main/CONTRIBUTING.md) unavyoeleza. Pendekezo si ahadi kwamba litajengwa, na kwa mtunzaji mmoja, jibu linaweza kuchukua siku chache.
 
-Hitilafu zinaenda [Issues](https://github.com/electronic-patient-record/electronic-patient-record/issues), na matatizo ya usalama kwenye ripoti ya faragha, kama [SECURITY.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/SECURITY.md) inavyoeleza.
+Hitilafu zinaenda [Issues](https://github.com/electronic-health-records/electronic-health-records/issues), na matatizo ya usalama kwenye ripoti ya faragha, kama [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md) inavyoeleza.
 
 **Kuanza:** ikiwa una wazo sasa, liweke kwa vichwa hapo juu. Ikiwa huna uhakika tatizo ni halisi, uliza kwanza katika General.

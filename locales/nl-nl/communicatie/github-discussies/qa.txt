@@ -1,8 +1,8 @@
 Hoe u een vraag stelt die een goed antwoord krijgt
 
-Deze categorie is voor vragen met antwoorden: hoe u Electronic Patient Record draait, test, configureert of begrijpt. Wanneer een reactie uw vraag oplost, markeer haar dan als antwoord, zodat de volgende met dezelfde vraag het snel vindt.
+Deze categorie is voor vragen met antwoorden: hoe u Electronic Health Record draait, test, configureert of begrijpt. Wanneer een reactie uw vraag oplost, markeer haar dan als antwoord, zodat de volgende met dezelfde vraag het snel vindt.
 
-Bekijk voordat u vraagt [de README](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/README.md), [AGENTS.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/AGENTS.md) (dat de gemakkelijk te missen valkuilen opsomt, zoals poorten, Podman en klokafwijking) en [de implementatiestatus](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/14-implementation-status.md), die zegt wat is gebouwd en wat niet.
+Bekijk voordat u vraagt [de README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md), [AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md) (dat de gemakkelijk te missen valkuilen opsomt, zoals poorten, Podman en klokafwijking) en [de implementatiestatus](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md), die zegt wat is gebouwd en wat niet.
 
 ## Checklist voor uw vraag
 
@@ -28,6 +28,6 @@ the exact error message goes here
 
 ## Waar u verder terechtkunt
 
-- Als u een bug hebt gevonden, open een [issue](https://github.com/electronic-patient-record/electronic-patient-record/issues).
+- Als u een bug hebt gevonden, open een [issue](https://github.com/electronic-health-records/electronic-health-records/issues).
 - Als u een functie wilt, plaats het in Ideas.
-- Als het een beveiligingsprobleem is, meld het privé, zoals [SECURITY.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/SECURITY.md) uitlegt.
+- Als het een beveiligingsprobleem is, meld het privé, zoals [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md) uitlegt.

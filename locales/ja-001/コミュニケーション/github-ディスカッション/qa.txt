@@ -1,8 +1,8 @@
 良い答えが得られる質問のしかた
 
-このカテゴリは、答えのある質問のためのものです。Electronic Patient Record の実行、テスト、設定、理解の方法などです。返信があなたの質問を解決したら、それを回答としてマークしてください。そうすれば、同じ質問を持つ次の人がすぐに見つけられます。
+このカテゴリは、答えのある質問のためのものです。Electronic Health Record の実行、テスト、設定、理解の方法などです。返信があなたの質問を解決したら、それを回答としてマークしてください。そうすれば、同じ質問を持つ次の人がすぐに見つけられます。
 
-質問する前に、[README](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/README.md)、[AGENTS.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/AGENTS.md)(ポート、Podman、時計のずれなど、見落としやすい落とし穴が載っています)、そして何が構築済みで何が未構築かを示す[実装状況](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/spec/14-implementation-status.md)を確認してください。
+質問する前に、[README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md)、[AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md)(ポート、Podman、時計のずれなど、見落としやすい落とし穴が載っています)、そして何が構築済みで何が未構築かを示す[実装状況](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md)を確認してください。
 
 ## 質問のチェックリスト
 
@@ -28,6 +28,6 @@ the exact error message goes here
 
 ## ほかの相談先
 
-- バグを見つけたら、[Issue](https://github.com/electronic-patient-record/electronic-patient-record/issues) を開いてください。
+- バグを見つけたら、[Issue](https://github.com/electronic-health-records/electronic-health-records/issues) を開いてください。
 - 機能がほしい場合は、Ideas に投稿してください。
-- セキュリティ上の問題なら、[SECURITY.md](https://github.com/electronic-patient-record/electronic-patient-record/blob/main/SECURITY.md) の説明どおり、非公開で報告してください。
+- セキュリティ上の問題なら、[SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md) の説明どおり、非公開で報告してください。

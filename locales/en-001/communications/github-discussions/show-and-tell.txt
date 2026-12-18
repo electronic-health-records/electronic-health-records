@@ -1,6 +1,6 @@
 Share what you built: here is the matcher explaining a record it would not link
 
-This category is for things you have made with or around Electronic Patient Record: integrations, scripts, demos, tutorials, and experiments. To show the format, here is a small thing the project already does.
+This category is for things you have made with or around Electronic Health Record: integrations, scripts, demos, tutorials, and experiments. To show the format, here is a small thing the project already does.
 
 ## What it is
 
@@ -15,8 +15,8 @@ Linking two records of different people mixes their medical histories, and that 
 Two made-up records: the same family name and birth date, but the second has no given name.
 
 ```sh
-git clone https://github.com/electronic-patient-record/electronic-patient-record.git
-cd electronic-patient-record/electronic-patient-record-matcher-with-rust
+git clone https://github.com/electronic-health-records/electronic-health-records.git
+cd electronic-health-records/electronic-health-record-matcher-with-rust
 echo '{"names":[{"family":"Rivera","given":["Alex"]}],"birth_date":"1980-04-12","sex":"female"}' > a.json
 echo '{"names":[{"family":"Rivera","given":[]}],"birth_date":"1980-04-12"}' > b.json
 cargo run -- a.json b.json

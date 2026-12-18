@@ -1,4 +1,4 @@
-# Pin the Rust toolchain for the whole Electronic Patient Record repository.
+# Pin the Rust toolchain for the whole Electronic Health Record repository.
 #
 # Every crate in this tree (the API service, the matcher, the migrations)
 # inherits this pin, so `cargo build`, `cargo clippy`, and especially

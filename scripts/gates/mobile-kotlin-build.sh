@@ -6,5 +6,5 @@ root="$(cd "$(dirname "$0")/../.." && pwd)"
 sh "$root/scripts/fetch-lily.sh" >/dev/null
 if [ -n "${JAVA_HOME:-}" ] && [ ! -x "$JAVA_HOME/bin/java" ]; then unset JAVA_HOME; fi
 if [ -z "${ANDROID_HOME:-}" ] && [ -d "$HOME/Library/Android/sdk" ]; then ANDROID_HOME="$HOME/Library/Android/sdk"; export ANDROID_HOME; fi
-cd "$root/electronic-patient-record-mobile-app-with-kotlin"
+cd "$root/electronic-health-record-mobile-app-with-kotlin"
 ./gradlew --no-configuration-cache :app:assembleDebug

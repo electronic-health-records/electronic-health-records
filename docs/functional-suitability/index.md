@@ -8,11 +8,11 @@ ISO/IEC 25010:2023 defines functional suitability as the degree to which a produ
 
 The SEI approach (Bass, Clements, Kazman) treats functionality as the thing that is not a quality attribute: it is what the system does, and quality attributes decide how well and how safely it does it. Their six-part scenario (source, stimulus, artifact, environment, response, response measure) is still usable for a function whose correctness has a measurable response [4].
 
-## Why it matters for an EPR
+## Why it matters for an EHR
 
-Functional gaps in an EPR are felt at the bedside. Public reports of EPR go-lives describe a trust declaring a critical incident after go-live at Nottingham University Hospitals [5], and patients complaining about disrupted outpatient bookings after a new EPR at Sheffield Teaching Hospitals [6]. I saw only search snippets of those reports, which do not separate missing function from training, data migration or workflow design, so they illustrate fit-to-workflow risk, not a verified cause.
+Functional gaps in an EHR are felt at the bedside. Public reports of EHR go-lives describe a trust declaring a critical incident after go-live at Nottingham University Hospitals [5], and patients complaining about disrupted outpatient bookings after a new EHR at Sheffield Teaching Hospitals [6]. I saw only search snippets of those reports, which do not separate missing function from training, data migration or workflow design, so they illustrate fit-to-workflow risk, not a verified cause.
 
-Functional correctness for an EPR is mostly about identity and data: the right patient, the right allergy, no silent loss. A matcher that agrees on missing data would be incorrect in the most dangerous way, which is why this project's rule is that absent evidence is `null` with a reason and blocks an automatic link.
+Functional correctness for an EHR is mostly about identity and data: the right patient, the right allergy, no silent loss. A matcher that agrees on missing data would be incorrect in the most dangerous way, which is why this project's rule is that absent evidence is `null` with a reason and blocks an automatic link.
 
 ## What the project says today
 
@@ -82,4 +82,4 @@ Functional correctness for an EPR is mostly about identity and data: the right p
 3. https://quality.arc42.org/articles/iso-25010-update-2023 : 2023 changes: safety added, renames.
 4. https://people.ece.ubc.ca/matei/EECE417/BASS/ch04lev1sec3.html : Bass, Clements, Kazman, the six-part quality attribute scenario.
 5. https://www.digitalhealth.net/2025/11/nottingham-hospitals-declares-critical-incident-after-epr-go-live : Nottingham critical incident (snippet only).
-6. https://www.digitalhealth.net/2025/09/patients-complain-about-disruption-following-new-epr-in-sheffield/ : Sheffield EPR disruption (snippet only).
+6. https://www.digitalhealth.net/2025/09/patients-complain-about-disruption-following-new-epr-in-sheffield/ : Sheffield EHR disruption (snippet only).

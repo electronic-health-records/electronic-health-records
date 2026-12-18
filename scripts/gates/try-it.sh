@@ -4,7 +4,7 @@
 # (scripts/try-it-browser.sh), the stack taken down, then every tutorial's commands as written
 # (scripts/check-tutorials.py --run, which starts and stops a stack of its own). Needs Podman, cargo, node, pnpm and
 # the Playwright browser; refuses to start when a try-it stack is already up (.try-it exists), and never stops one it
-# did not start. EPR_MLLP_BIND=127.0.0.1:2575 adds the refused-message test.
+# did not start. EHR_MLLP_BIND=127.0.0.1:2575 adds the refused-message test.
 set -eu
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$root"

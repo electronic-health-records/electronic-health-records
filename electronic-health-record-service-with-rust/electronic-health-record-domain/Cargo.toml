@@ -1,0 +1,37 @@
+[package]
+name = "electronic-health-record-domain"
+version = "0.3.0"
+edition = "2024"
+rust-version = "1.98"
+publish = true
+authors = ["Joel Parker Henderson <joel@joelparkerhenderson.com>"]
+description = "Electronic health record domain rules: policy, consent, referrals, pathways, observations and the rest, with no database and no web"
+repository = "https://github.com/electronic-health-records/electronic-health-records"
+homepage = "https://electronic-health-records.github.io"
+documentation = "https://docs.rs/electronic-health-record-domain"
+readme = "README.md"
+license = "MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR OGL-UK-3.0 OR CC-BY-SA-4.0 OR CECILL-B"
+keywords = ["patient", "healthcare", "ehr"]
+categories = ["data-structures"]
+include = ["src/**/*", "README.md"]
+
+# Only libraries that hold no connection and serve no request: a rule here is a plain function of its inputs.
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+jiff = { workspace = true }
+toml = { workspace = true }
+sha2 = { workspace = true }
+uuid = { workspace = true }
+tracing = { workspace = true }
+electronic-health-record-matcher = { workspace = true }
+
+[dev-dependencies]
+criterion = { workspace = true }
+
+[[bench]]
+name = "domain"
+harness = false
+
+[lints]
+workspace = true

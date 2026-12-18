@@ -1,10 +1,10 @@
 # Suspicion along a referral
 
 **Requirement (2026-11-09, the maintainer).** A Patient Administration System (PAS) must track **suspicion** during a
-referral: what condition the referrer suspects, from when, on what grounds, and what became of it. The EPR records the
+referral: what condition the referrer suspects, from when, on what grounds, and what became of it. The EHR records the
 clinical suspicion; the PAS carries it on the referral and the waiting list and runs any clock it starts. A design and a
 requirement on the PAS boundary ([scope](../02-scope.md)). Built: the pathway catalogue below (RS-6) and the stored
-suspicion (RS-1 to RS-4, below); RS-5 is a mapping to the PAS, agreed on 2026-11-10 and built on the PAS side; the EPR's sender is not built.
+suspicion (RS-1 to RS-4, below); RS-5 is a mapping to the PAS, agreed on 2026-11-10 and built on the PAS side; the EHR's sender is not built.
 
 ## Why suspicion, not diagnosis
 
@@ -72,8 +72,8 @@ What the examples add to the cancer rules:
 **Requirement (2026-11-09, the maintainer).** Generalise what cancer needs (the suspicion, the target dates, the
 appointment priority) to configurable conditions, such as sleep apnoea, diabetes and dementia.
 
-Cancer is one **pathway** among several. A pathway version is data, `electronic-patient-record-domain/src/suspicion_pathways.toml` in the service, read
-into the build (`electronic-patient-record-domain/src/pathways.rs`). A stored suspicion will name the pathway and version it was made under (RS-1), so a
+Cancer is one **pathway** among several. A pathway version is data, `electronic-health-record-domain/src/suspicion_pathways.toml` in the service, read
+into the build (`electronic-health-record-domain/src/pathways.rs`). A stored suspicion will name the pathway and version it was made under (RS-1), so a
 new version never changes the dates of an old suspicion. Each pathway version has:
 
 | Field | Meaning | Example |
@@ -91,7 +91,7 @@ new version never changes the dates of an old suspicion. Each pathway version ha
 | `subtypes` | A list a suspicion may name a subtype from, or with `required` must: a `scheme`, a title, a source and named codes. Without one, no subtype is allowed | Wales cancer v2: the primary cancer site, required; dementia v2: the type, optional |
 
 For one suspicion, the plan is the pathway's (or band's) priority raised by every factor that applies, and each
-target's **due day**: the clock start's day in the site's time zone (`EPR_SITE_TIME_ZONE`, UTC when unset; the plan names it as `time_zone`) plus the target's days. A target is **overdue** once that day has
+target's **due day**: the clock start's day in the site's time zone (`EHR_SITE_TIME_ZONE`, UTC when unset; the plan names it as `time_zone`) plus the target's days. A target is **overdue** once that day has
 passed, so a same-day target is overdue from the next day. These are the record's view of the dates, for the screen and
 the referrer's list; the PAS owns the reported clock, its pauses and its stops (PA-15).
 
@@ -161,48 +161,48 @@ or `entered_in_error`; conditions, subtypes, targets, a held cancel and a bookin
 `wales`). Its clock always starts at the point of suspicion and never pauses. This is a proposal, sent to the PAS's
 maintainers and not agreed; nothing is built.
 
-| EPR | PAS | Gap |
+| EHR | PAS | Gap |
 |---|---|---|
 | `pathway` `suspected-cancer-wales`, `suspected-cancer-england` | `condition` `cancer` | — |
 | `type-1-diabetes-child` | `diabetes`, `subtype` type 1 | — |
 | `heart-failure` | `cardiovascular_disease` | The PAS condition is broader |
 | `parkinsons`, `dementia`, `obstructive-sleep-apnoea` | `parkinsons_disease`, `dementia`, `obstructive_sleep_apnoea` | — |
-| `subtype` `{scheme, code}` (2026-11-10) | `subtype` and the proposed `subtype_scheme` | Built on the EPR side: `suspected-cancer-wales` v2 requires `wales-primary-cancer-site`, `dementia` v2 takes `generic-dementia-type`, both copied from the PAS's profiles; `type-1-diabetes-child` sends `generic-diabetes-type` `type_1` by mapping, not stored |
-| `point_of_suspicion` (a time) | `suspected_on` (a date) | Settled: the day in the PAS profile's `time_zone` (the EPR's own due days are the site's days) |
+| `subtype` `{scheme, code}` (2026-11-10) | `subtype` and the proposed `subtype_scheme` | Built on the EHR side: `suspected-cancer-wales` v2 requires `wales-primary-cancer-site`, `dementia` v2 takes `generic-dementia-type`, both copied from the PAS's profiles; `type-1-diabetes-child` sends `generic-diabetes-type` `type_1` by mapping, not stored |
+| `point_of_suspicion` (a time) | `suspected_on` (a date) | Settled: the day in the PAS profile's `time_zone` (the EHR's own due days are the site's days) |
 | `by` | `suspected_by` | — |
 | the version's author | `recorded_by` | — |
 | the referral's `external_ids` | `unique_pathway_identifier` | Which external id system carries it is unnamed |
-| the EPR referral id | the PAS referral id | **Nothing links the two referrals yet** |
+| the EHR referral id | the PAS referral id | **Nothing links the two referrals yet** |
 | an amendment moving the point of suspicion, with a reason | none: a PAS suspicion is stopped `entered_in_error` and recorded again | Whether the PAS should correct in place |
 | outcome `ruled-out` | stop `downgraded` | — |
 | outcome `confirmed` (at diagnosis) | stop `treatment_started` (later) | **Different events**: a confirmed suspicion keeps the PAS clock running until treatment starts |
 | outcome `withdrawn` | none (`entered_in_error` is for mistakes) | **No PAS equivalent** |
-| none (BV-1 holds death assertions) | stop `died` | The EPR does not end a suspicion on death |
+| none (BV-1 holds death assertions) | stop `died` | The EHR does not end a suspicion on death |
 | England's `clock_from` `referral-sent` | the clock is fixed at the point of suspicion | **A different measure**: the PAS spec says such a standard must say so |
-| Wales targets 28 days (diagnosis) and 62 | 62 only | The 28-day target is the EPR's alone |
+| Wales targets 28 days (diagnosis) and 62 | 62 only | The 28-day target is the EHR's alone |
 
 **The PAS's answers (2026-11-09, its session's recommendations; agreed by the PAS's maintainer on 2026-11-10, below).**
 
-1. **Referral identity:** the EPR referral id travels as the PAS referral's `external_ref`. A PAS referral is unique
+1. **Referral identity:** the EHR referral id travels as the PAS referral's `external_ref`. A PAS referral is unique
    on (`source`, `external_ref`) and receiving is idempotent, so a retried send is safe. The PAS would add an `epr`
-   source, because `internal` would mix EPR referrals with ones raised in the PAS. `unique_pathway_identifier` is not
+   source, because `internal` would mix EHR referrals with ones raised in the PAS. `unique_pathway_identifier` is not
    the join (optional, Welsh cancer data sets only, not unique).
-2. **Subtype:** agreed as an optional `{scheme, code}` on the EPR suspicion, checked against the PAS's
+2. **Subtype:** agreed as an optional `{scheme, code}` on the EHR suspicion, checked against the PAS's
    `GET /api/suspicion-profile`. The PAS would add an optional `subtype_scheme` to its request, refused unless it is
    the active profile's list for that condition, so a code from another list is never relabelled.
-3. **Confirmed:** agreed. The EPR sends nothing on `confirmed`, and the PAS clock runs on to first definitive
+3. **Confirmed:** agreed. The EHR sends nothing on `confirmed`, and the PAS clock runs on to first definitive
    treatment, a downgrade or death.
 4. **Withdrawn:** not `downgraded` (it would skew the ruled-out figures) and not `entered_in_error` (the suspicion was
    real). The PAS would add a `withdrawn` stop; whether it counts against the 62-day share is for the PAS's cancer
    services sign-off (its WPAS-1a).
 5. **Corrections:** for now an amendment of the point of suspicion stops the PAS suspicion `entered_in_error` and
    records it again, each step audited. An amend route (If-Match, a reason, open suspicions only) follows if
-   amendments prove common. England's referral-sent clock stays an EPR-side displayed target and is never sent as a
+   amendments prove common. England's referral-sent clock stays an EHR-side displayed target and is never sent as a
    PAS clock.
 
 Also from the PAS: it takes neither the grounds nor whether the patient was told, which are clinical. `suspected_by`
-and `recorded_by` must be named people (the clinician who raised it, the EPR user who recorded it), never a system.
-`suspected_on` is a date in the PAS's own time zone (`PAS_TIMEZONE`). Its writes need `If-Match`, so the EPR reads
+and `recorded_by` must be named people (the clinician who raised it, the EHR user who recorded it), never a system.
+`suspected_on` is a date in the PAS's own time zone (`PAS_TIMEZONE`). Its writes need `If-Match`, so the EHR reads
 before it stops. The four PAS changes (an `epr` source, `subtype_scheme`, a `withdrawn` stop, perhaps an amend route)
 were agreed on 2026-11-10.
 
@@ -213,33 +213,33 @@ its git log; its code and tests were not read from here. The shapes, as the PAS'
 
 | Call | Body and rules |
 |---|---|
-| `POST /api/referrals` | `source` `epr`, and `external_ref` (the EPR referral id) is required for it; the same pair again returns the first referral with `duplicate: true` |
+| `POST /api/referrals` | `source` `epr`, and `external_ref` (the EHR referral id) is required for it; the same pair again returns the first referral with `duplicate: true` |
 | `POST /api/referrals/{id}/suspicions` | `condition`, `subtype?`, `subtype_scheme?`, `unique_pathway_identifier?`, `suspected_on` (a date), `suspected_by`, `recorded_by`; a `subtype_scheme` that is not the active profile's list for that condition is 400 |
 | `GET /api/suspicion-profile` | `name`, `title`, `notes`, `conditions[]`, and now `time_zone` (IANA, for example `Europe/London`): the zone `suspected_on` is a day in |
 | `POST /api/suspicions/{id}/stop` | `reason` (`treatment_started`, `downgraded`, `died`, `withdrawn`, `entered_in_error`), `stopped_on`, `stopped_by`, with `If-Match`; `withdrawn` is counted in the report and kept out of the share within target and the median; a second stop is 409 |
 | `POST /api/suspicions/{id}/amend` | `suspected_on?`, `suspected_by?`, `subtype?`, `subtype_scheme?`, `reason`, `amended_by`, with `If-Match`; open suspicions only, at least one field changed, never the condition (stop and record again); emits `SuspicionAmended` |
 | Errors | RFC 9457 problems; no `If-Match` is 428, a stale one 412 |
 
-So an EPR amendment of the point of suspicion or the subtype becomes a PAS amend, not a stop and re-record; an EPR
-`withdrawn` becomes the PAS's `withdrawn` stop; `ruled-out` becomes `downgraded`; `confirmed` sends nothing. The EPR's
+So an EHR amendment of the point of suspicion or the subtype becomes a PAS amend, not a stop and re-record; an EHR
+`withdrawn` becomes the PAS's `withdrawn` stop; `ruled-out` becomes `downgraded`; `confirmed` sends nothing. The EHR's
 `suspected_on` is the point of suspicion's day in the profile's `time_zone`, read from the PAS, not a UTC day.
 
-**The subtype is checked against the PAS's live profile when sent.** The EPR's lists are copies, copies drift, and
+**The subtype is checked against the PAS's live profile when sent.** The EHR's lists are copies, copies drift, and
 an operator may run another profile or their own file. So the sender reads `GET /api/suspicion-profile`, checks the
 code against that condition's `subtypes`, and sends `subtype_scheme` with it; a mismatch is held for a person, not
 sent. The PAS's 400 is the backstop only. Of the built-in profiles, both carry the diabetes and dementia types, and
 only `wales` has the cancer site list: `generic` refuses any cancer subtype.
 
-**The mapping, built (2026-11-10).** `electronic-patient-record-domain/src/pas_suspicion.rs` in the service is the mapping as pure code: the PAS
+**The mapping, built (2026-11-10).** `electronic-health-record-domain/src/pas_suspicion.rs` in the service is the mapping as pure code: the PAS
 condition for each pathway (and the subtype a child's type 1 diabetes implies), the `NewSuspicion`, `Amendment` and
 stop bodies, each checked against an `ActiveProfile` as the PAS answers it, or a hold with words naming ids and codes.
 A suspicion raised by a screening programme or a result is held, because the PAS needs the clinician's name. An
 amendment that changes nothing the PAS holds sends nothing; one that removes a subtype, or changes the PAS condition,
 is held for a person. A held programme or result suspicion goes to the PAS only once a clinician takes it on:
 that clinician is `suspected_by`, and the day they acted is the point of suspicion sent. The PAS's named-person check
-refuses only a blank name, so the EPR never puts a programme, system or laboratory name there. Whether the PAS should
+refuses only a blank name, so the EHR never puts a programme, system or laboratory name there. Whether the PAS should
 instead count from the earlier day the result was reported is for the PAS's cancer services sign-off (its WPAS-1a), not
-sent now; that it was raised by screening stays in the EPR (PAS session, 2026-11-10). `tests/pas_contract.rs` checks every body against the PAS's request schemas, copied with the
+sent now; that it was raised by screening stays in the EHR (PAS session, 2026-11-10). `tests/pas_contract.rs` checks every body against the PAS's request schemas, copied with the
 two built-in profiles from PAS commit `b64b7e2` into `tests/fixtures/pas/`. **Not built:** the sender (an outbox
 sink, the profile read, the `epr` referral with `external_ref`, `If-Match` from a read, the PAS ids kept), and the
 names: `recorded_by`, `amended_by` and `stopped_by` are given by the caller, and the service holds token subjects,
@@ -247,7 +247,7 @@ not names.
 
 ## Who owns what
 
-| Part | EPR | PAS |
+| Part | EHR | PAS |
 |---|---|---|
 | The suspicion: condition, point of suspicion, who, grounds, what the patient was told | records it; it is clinical | holds the id and the fields it needs to schedule |
 | The clock and its target | shows it, read through the port (PA-15) | starts it from the point of suspicion, pauses and stops it by the pathway's rules |

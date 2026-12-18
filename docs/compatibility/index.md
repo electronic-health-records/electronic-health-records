@@ -8,9 +8,9 @@ ISO/IEC 25010:2023 defines compatibility as the degree to which a product, syste
 
 The SEI view treats these as modifiability and integrability concerns: a change to one element should not force changes in others, and a scenario states which change, by whom, with what effort as the response measure [3]. Semantic versioning gives a public rule for "what breaks a consumer" [4].
 
-## Why it matters for an EPR
+## Why it matters for an EHR
 
-An EPR is never alone in a hospital. It shares networks, identity providers, databases and endpoint devices with dozens of systems, and one shared dependency can stop all of them. The July 2024 global software-update fault disrupted hospitals in several countries that used different EHR products [5], and the October 2022 Oracle Cerner outage affected trusts nationally [6] (both seen as snippets only). Those are reliability events, but they show the co-existence principle: the environment the product shares is part of its quality.
+An EHR is never alone in a hospital. It shares networks, identity providers, databases and endpoint devices with dozens of systems, and one shared dependency can stop all of them. The July 2024 global software-update fault disrupted hospitals in several countries that used different EHR products [5], and the October 2022 Oracle Cerner outage affected trusts nationally [6] (both seen as snippets only). Those are reliability events, but they show the co-existence principle: the environment the product shares is part of its quality.
 
 Version compatibility is the second pressure. Hospitals run browsers and operating systems on managed schedules, and integrations run for years. FHIR itself separates releases by a `fhirVersion` MIME parameter and says it is an error to use two versions in one interaction [7]; HL7 v2 messages from sites vary by local Z-segments and site rules, so a receiver cannot assume a message is "standard" [8].
 
@@ -21,7 +21,7 @@ Version compatibility is the second pressure. Hospitals run browsers and operati
 - **Pinned platform.** Rust 1.100.1 pinned in `rust-toolchain.toml` with 1.98 as the service's minimum (axa 0.17 needs it) and the matcher's; Node 26, pnpm, Podman, PostgreSQL 19 for tests (`AGENTS.md`). Podman rather than Docker everywhere.
 - **Co-existence in practice.** The guide records that ports 5432 and 6379 are often taken and gives override variables; `localhost` can resolve to IPv6 where another project listens, so tests use `127.0.0.1`; the UI test port is overridable (`PW_PORT`). These are developer-machine cases, not hospital cases.
 - **Dependency coupling.** `axum-test` follows `axa` and must not be bumped alone (`AGENTS.md`); `cargo-deny` and Dependabot are in CI (NFR-11).
-- **UI environment.** Browser support list is not stated in the specs I read; mobile viewability is proposed (NFR-4) and nothing is built. A stateless UI tier depends on `EPR_SESSION_REDIS_URL` (OS-8, built, not run behind two replicas).
+- **UI environment.** Browser support list is not stated in the specs I read; mobile viewability is proposed (NFR-4) and nothing is built. A stateless UI tier depends on `EHR_SESSION_REDIS_URL` (OS-8, built, not run behind two replicas).
 - **Not built:** a deprecation policy for the `Accepts-version` values, a published support matrix, rolling-upgrade tests (old and new service replicas against one schema), a migration compatibility check, container image scanning (CQ-23, CQ-27).
 
 ## Measures

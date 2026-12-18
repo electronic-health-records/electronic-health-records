@@ -1,4 +1,4 @@
-# Plan: Electronic Patient Record
+# Plan: Electronic Health Record
 
 > **Status (2026-10-20).** Research and decision history, not a live queue.
 > The work items derived from it live in [tasks.md](tasks.md); the canonical
@@ -15,7 +15,7 @@ verify, not as a spec.
 
 ## 1. Goal
 
-Build open-source electronic patient record (EPR) software that:
+Build open-source electronic health record (EHR) software that:
 
 1. keeps a **safe, longitudinal, append-only patient record** that is fully
    audited;
@@ -38,7 +38,7 @@ disk is `project-porfolio-management`.
 ### 2.1 Layout
 
 ```
-electronic-patient-record/
+electronic-health-records/
 ├── AGENTS.md  CLAUDE.md (@AGENTS.md)  README.md  index.md
 ├── plan.md  tasks.md  CHANGELOG.md  NEWS.md  RFC.md
 ├── CONTRIBUTING.md  GOVERNANCE.md  MAINTAINERS.md  SECURITY.md  CODEOWNERS
@@ -53,10 +53,10 @@ electronic-patient-record/
 ├── operations/        deployment, runbook, backup and restore, recovery objectives, downtime procedures
 ├── locales/           role-targeted docs per locale (en-gb-oxendict/for/chief-clinical-information-officer …)
 ├── scripts/           generate-status.sh, generate-llms.py, check-links.py, backup/restore, seed-demo.mjs, load-test.mjs, chaos-test.sh
-├── electronic-patient-record-matcher-with-rust/    pure library: patient identity matching (MPI)
-├── electronic-patient-record-service-with-rust/    Axum and `axa` service: record, FHIR facade, audit, consent
-├── electronic-patient-record-ui-with-svelte/       SvelteKit SPA with BFF
-└── electronic-patient-record-skill/                agent skill for working in this repo
+├── electronic-health-record-matcher-with-rust/    pure library: patient identity matching (MPI)
+├── electronic-health-record-service-with-rust/    Axum and `axa` service: record, FHIR facade, audit, consent
+├── electronic-health-record-ui-with-svelte/       SvelteKit SPA with BFF
+└── electronic-health-record-skill/                agent skill for working in this repo
 ```
 
 The matcher-to-MPI mapping is the natural reuse. In project-portfolio-management
@@ -185,18 +185,18 @@ with a small dependency tree, is the product.
 ### 6.1 Trio composition
 
 ```
-electronic-patient-record-ui-with-svelte  (SvelteKit SPA + BFF; browser holds no token)
+electronic-health-record-ui-with-svelte  (SvelteKit SPA + BFF; browser holds no token)
    │  clinician: /patients, /patients/[id]/{summary,problems,meds,allergies,results,notes,orders,encounters}
    │  inbox, worklists, scheduling, admin; patient portal under /portal
    ▼  REST + FHIR (PUBLIC_API_BASE_URL, default :1241)
-electronic-patient-record-service-with-rust  (Axum / axa)
+electronic-health-record-service-with-rust  (Axum / axa)
    │  /api/...       native REST for the UI (task-shaped, paginated)
    │  /fhir/R4/...   FHIR R4 facade: read, vread, search, history, create, update, $match, $everything, $export
    │  /.well-known/smart-configuration, /metadata (CapabilityStatement)
    │  policy engine (RBAC + ABAC + consent + break-the-glass) → every read and write
    │  audit writer (AuditEvent, hash-chained, keyed MAC) → every access
    │  outbox → subscriptions / webhooks / CDS Hooks / HL7 v2 adapter
-   ├──► electronic-patient-record-matcher (path/crate dep; pure; Patient = API identity DTO)
+   ├──► electronic-health-record-matcher (path/crate dep; pure; Patient = API identity DTO)
    ├──► PostgreSQL 19 (resource + resource_version JSONB, search index tables, audit, outbox)
    ├──► tantivy (patient search / typeahead)
    └──► TerminologyService (Snowstorm / Ontoserver; embedded fixture subset in tests)
@@ -755,7 +755,7 @@ Summaries only, so treat details as **[uncertain]**.
 - findacode.com and loinc.org (72514-3, 56840-2); VSAC pain intensity value set (38221-8) via tx5.health-samurai.io
 - Secondary, low trust: carepatron.com template, metricgate.com
 
-## 17. Research pass 2026-10-23: typical EPR modules
+## 17. Research pass 2026-10-23: typical EHR modules
 
 Evidence base, stated plainly: the module list you pasted (six groups) and three standard web searches, which gave
 search summaries only. Not read: England's Digital Capabilities Framework itself (a source says it needs a login), the
@@ -765,7 +765,7 @@ for AS-11 to confirm.
 
 ### 17.1 What the searches added
 
-- England's national health body's developer guidance groups EPR modules as records, assessments and plans, ordering and managing
+- England's national health body's developer guidance groups EHR modules as records, assessments and plans, ordering and managing
   medicines, and asset and resource management (staff and beds), and says not every module applies to every care
   setting. The Digital Capabilities Framework (formerly Minimum Digital Foundations) has over 100 core requirements
   and is broadly in line with HIMSS EMRAM stage 5 **[uncertain: secondary source]**.
@@ -775,7 +775,7 @@ for AS-11 to confirm.
   supports building them as required, time-based assessments **[uncertain: one case, a secondary summary]**.
 - No FHIR profile published by the UK health service was found for fluid balance, VTE risk or sepsis screening. A third-party guide
   (Savannah GHI) has falls and MUST codes. Neither is a source to build on.
-- In 2025 data, 93% of providers had an EPR but only 30% had fully integrated bi-directional data flows
+- In 2025 data, 93% of providers had an EHR but only 30% had fully integrated bi-directional data flows
   **[uncertain]**. Integration, not module count, is the weak point, so the module work stays behind the standards
   already chosen (§4).
 
@@ -865,9 +865,9 @@ category (NEW-22 to NEW-24) and a pictorial pain preference (NEW-26).
 Our CA-1 (ADT), CA-3 (referrals), CA-4 (scheduling and reminders), CA-5 (portal) and OR-7 overlap the PAS scope.
 Building both would be two systems that disagree about when a patient is coming. Options:
 
-1. **EPR defers to the PAS** for appointments, waiting lists, RTT, reminders and letters, and keeps the clinical context
-   (encounter, orders, notes). The EPR calls the PAS over FHIR and consumes its events. Least duplication.
-2. **EPR keeps a minimal scheduler** for standalone use (the project is open source and must run without the PAS) and
+1. **EHR defers to the PAS** for appointments, waiting lists, RTT, reminders and letters, and keeps the clinical context
+   (encounter, orders, notes). The EHR calls the PAS over FHIR and consumes its events. Least duplication.
+2. **EHR keeps a minimal scheduler** for standalone use (the project is open source and must run without the PAS) and
    treats the PAS as an optional peer behind the same interface.
 3. Merge them. Not recommended: the PAS is deliberately separate from clinical data, which is why its privacy,
    analytics and consent rules are lighter.
@@ -877,29 +877,29 @@ adapter, and PA-1 records the decision.
 
 ### 18.3 Ideas worth taking, assessed
 
-| Rank | Idea (PAS source) | Value to EPR | Cost and caveat |
+| Rank | Idea (PAS source) | Value to EHR | Cost and caveat |
 |---|---|---|---|
-| 1 | **Support-only rule with a schema guard test** (NFR-11, `cap10_support_test.rs`): no score may reduce care; columns named `score`, `rank`, `deprioritise` and so on fail a test | Directly guards every EPR score (NEWS2 prompts, triage, future risk tools) against becoming a gate | Small. A name-based guard is easy to evade, so it is a tripwire, not a proof |
+| 1 | **Support-only rule with a schema guard test** (NFR-11, `cap10_support_test.rs`): no score may reduce care; columns named `score`, `rank`, `deprioritise` and so on fail a test | Directly guards every EHR score (NEWS2 prompts, triage, future risk tools) against becoming a gate | Small. A name-based guard is easy to evade, so it is a tripwire, not a proof |
 | 2 | **Gated features: switch plus named approvers plus shadow mode** (no-show score) | Fits DO-8, SE-11 and any AI feature; ties to AS-1 and the CSO rule | Medium; needs an approvals table |
 | 3 | **Proxy authority with scopes, expiry and revocation** (NEW-7) | Concrete model for CA-5 proxy access and adolescent rules | Clinical: decides what a carer sees |
 | 4 | **Reasonable adjustments and communication needs as coded records with review dates** (NEW-5, 6, 20) | Belongs in the patient banner and portal; interpreter need affects care | Clinical; its 19-code catalogue needs a licence check |
 | 5 | **Privacy-safe analytics**: k at least 5, secondary suppression, differencing budget | Needed by OR-7, TR-10, IO-7 and IO-14, none of which has a small-cell rule | Its own doc admits what it does not prevent |
 | 6 | **Single-use hashed tokens, GET reads and POST acts** | A tested pattern for IO-10 SMART Health Links and portal links | Small |
 | 7 | **Hostile-input test over every route** (chaos testing, seeded) | We have a route census (CQ-16) but no hostile-input sweep | Medium; do it on a throwaway database |
-| 8 | **Consent and quiet hours at one choke point** for outbound messages | Any EPR notification (escalations, portal messages) should pass one gate | Small |
+| 8 | **Consent and quiet hours at one choke point** for outbound messages | Any EHR notification (escalations, portal messages) should pass one gate | Small |
 | 9 | **Referral triage outcomes** (returned with advice, redirected) | Extends CA-3 beyond accepted or rejected | Clinical |
-| 10 | **Clinical priority with a review-by date; follow-up target dates; delayed-follow-up report** (NEW-15, 17) | Clinical context that the EPR should show, not own | Display and event consumption only, since the PAS owns it |
-| 11 | **PIFU episodes** (NEW-3) | A clinic outcome the clinician sets in the EPR | Clinical |
-| 12 | **Group consultations** (slot capacity, NEW-18) | Only matters if EPR keeps a scheduler | Skip unless option 2 |
+| 10 | **Clinical priority with a review-by date; follow-up target dates; delayed-follow-up report** (NEW-15, 17) | Clinical context that the EHR should show, not own | Display and event consumption only, since the PAS owns it |
+| 11 | **PIFU episodes** (NEW-3) | A clinic outcome the clinician sets in the EHR | Clinical |
+| 12 | **Group consultations** (slot capacity, NEW-18) | Only matters if EHR keeps a scheduler | Skip unless option 2 |
 | 13 | **Tolerances in red, amber, green** (TOL-1) | Useful for operational metrics (CQ-17 `/metrics`) | Skip for now |
 
 ### 18.4 Integration seams (where the two meet)
 
 - **Identity.** The PAS keys everything by a `person_id` from `person-service`. Our matcher and MPI would be one
   source of that person, so a link table and a merge-event rule are needed (a merge must reach the PAS).
-- **Arrival and encounter.** A PAS check-in (arrived, room) should open or update an EPR `Encounter`, and an emergency
+- **Arrival and encounter.** A PAS check-in (arrived, room) should open or update an EHR `Encounter`, and an emergency
   encounter is where its triage category already attaches.
-- **Events.** The PAS outbox (appointment and slot changes, `SlotReleased`) can feed EPR tasks and worklists (CA-2, CA-6).
+- **Events.** The PAS outbox (appointment and slot changes, `SlotReleased`) can feed EHR tasks and worklists (CA-2, CA-6).
 - **FHIR versions.** The PAS speaks R5 and we speak R4 (§4). Either side needs an edge: its NEW-1, or an R4/R5 mapping
   on ours. This is the largest unknown.
 - **Triage and pain.** The PAS found SNOMED CT UK acuity concepts for the triage category (its `spec/09`, FR-189),
@@ -911,7 +911,7 @@ adapter, and PA-1 records the decision.
 ### 18.5 Risks
 
 - A split of scheduling across two systems can show a clinician an appointment the other system has cancelled. Events
-  must be at-least-once and idempotent, and the EPR must show the age of what it displays.
+  must be at-least-once and idempotent, and the EHR must show the age of what it displays.
 - The PAS is administrative on purpose. Importing its rules (looser analytics, no clinical data) into a clinical
   record would be wrong, and importing clinical detail into its messages would break its NFR-13.
 - Its Welsh context (RTT rules, Wales's national digital health body, the Welsh national patient app) does not transfer to England, and we should not copy it.
@@ -919,7 +919,7 @@ adapter, and PA-1 records the decision.
 
 ### 18.6 Open questions (to move to spec/16-open-questions.md)
 
-- **OQ-PA1.** Does the EPR defer to the PAS, keep a minimal scheduler behind a port, or neither (§18.2)?
+- **OQ-PA1.** Does the EHR defer to the PAS, keep a minimal scheduler behind a port, or neither (§18.2)?
 - **OQ-PA2.** Which system owns the person identity, and how does a merge propagate?
 - **OQ-PA3.** FHIR R4 or R5 at the boundary, and who builds the edge?
 - **OQ-PA4.** Do the SNOMED acuity codes in the PAS exist and mean what it says? (verify, then reconcile with TR-3)
@@ -927,7 +927,7 @@ adapter, and PA-1 records the decision.
 ### 18.7 Order of work
 
 PA-1 (the boundary decision) and PA-2 (identity) first. Then the guards that cost little and protect most (PA-3, PA-4),
-then the data the EPR should show (PA-5 to PA-7), then the integration (PA-8, PA-9). Optional items wait.
+then the data the EHR should show (PA-5 to PA-7), then the integration (PA-8, PA-9). Optional items wait.
 
 ### 18.8 Sources (this pass)
 
@@ -1003,7 +1003,7 @@ Most of its flow is already ours: registration and matching (ID-*), triage (TR-*
 
 ### 19.5 Open questions (to move to spec/16-open-questions.md)
 
-- **OQ-E1.** Does the EPR own resuscitation status (DNACPR or ReSPECT) and show it in the banner, or read it from a
+- **OQ-E1.** Does the EHR own resuscitation status (DNACPR or ReSPECT) and show it in the banner, or read it from a
   shared care record? Recommendation: own a read-only copy with its source and date, and decide at EM-1.
 - **OQ-E2.** How is an unidentified patient's record joined to the real record later: a merge (ID-5) or a link?
   Recommendation: a merge with a reason, never an automatic link.
@@ -1068,7 +1068,7 @@ boundary. Clauses are from memory of a paywalled standard and are **[uncertain]*
 
 ### 20.4b The same rule inside the product
 
-Asked again as "in the epr system". The service has no CSO role, hazard table or route, so this is a design, not a gap in
+Asked again as "in the ehr system". The service has no CSO role, hazard table or route, so this is a design, not a gap in
 code. Ranked ideas:
 
 | Rank | Idea | Value | Cost and caveat |
@@ -1135,10 +1135,10 @@ IO-17 (read the specification) then IO-16. OQ-PA3 stays open until IO-16 lands.
 - the `fhir` 4.2.4 crate source: features `r5`, module `convert`
 
 
-## 22. Research pass 2026-10-30: other open-source EPR and EHR systems
+## 22. Research pass 2026-10-30: other open-source EHR systems
 
 The request: research and improve code quality, maintainability, security and scalability by studying other open-source
-EPR and EHR systems, and gather their capabilities, features and configuration. The result is
+EHR systems, and gather their capabilities, features and configuration. The result is
 [`spec/benchmark.md`](spec/benchmark.md) (the field, two matrices, ranked gaps) and the `OS-` tasks. Nothing was built.
 
 Evidence base, stated plainly: twelve repositories were read through the GitHub API (`contents` listings and raw files)
@@ -1265,7 +1265,7 @@ re-checked against this repository's code before it was ranked. Nothing is built
   decision, and the audit export is a synchronous download, not an expiring job. OS-13 archives and never deletes, so
   a hold is cheap to honour now and expensive to retrofit.
 - **Wards, beds and the front desk belong to the PAS side of the boundary** (`spec/02-scope.md`, OQ-PA1). Timed bed
-  reservation, an occupancy event log and an arrival queue are design notes for CA-1 and PA-8, not new EPR features.
+  reservation, an occupancy event log and an arrival queue are design notes for CA-1 and PA-8, not new EHR features.
 - **Per-area permission flags and a first-administrator bootstrap do not fit.** Sign-in and roles are Keycloak's, and the
   policy matrix (`spec/access-control`) already separates areas by role. We have no password accounts to bootstrap.
 - **A schema map is cheap and keeps itself true.** One generated table of every table, its migration and its columns,
@@ -1393,7 +1393,7 @@ pattern, virtual wards (hospital at home) and dynamic care planning (a shared, v
 - **Following an unreviewed proof of concept.** Every rule above is "from the source, to be checked against 360X". The tasks say so and start with a pure model and tests, not a database.
 - **Safeguarding.** Flags about child protection, looked-after children and FGM are the most sensitive data a record can hold. Task PC-7 is a design with a hazard row and the Clinical Safety Officer, not a build. Nothing here sets a hazard to accepted.
 - **England bias.** Letting UBRN, CP-IS or MESH into the core would break the equity rule. They are pack content.
-- **Two loops.** If the PAS also runs a referral loop, two copies of status will disagree. PA-1's boundary stands: the EPR owns the clinical loop, the PAS the administration, linked by an external reference; a state table does not change that.
+- **Two loops.** If the PAS also runs a referral loop, two copies of status will disagree. PA-1's boundary stands: the EHR owns the clinical loop, the PAS the administration, linked by an external reference; a state table does not change that.
 - **A state machine is not a safety case.** A refused transition is a bug found early; it is not evidence that the loop never drops a referral.
 
 ### 24.6 Open questions (to move to spec/16-open-questions.md)
@@ -1502,7 +1502,7 @@ repository's own CI and run history (via `gh`, 2026-11-04) and of the sources in
 - The repository is **public** (`gh repo view`). GitHub states that standard hosted-runner use on public repositories remains free, so **the money cost today is nil**; the cost is
   waiting: about 15 minutes per push, and a push per item by the project's own rule (AGENTS.md).
 - The author's machine is an Apple-silicon Mac (arm64, 16 cores, 128 GB) with Podman 6.1.4. CI is x86-64 Linux. The gates already run locally (AGENTS.md "Gates"); the
-  pre-commit hook runs only the cheap ones; `electronic-patient-record-service-with-rust/compose.test.yaml` starts the test Postgres.
+  pre-commit hook runs only the cheap ones; `electronic-health-record-service-with-rust/compose.test.yaml` starts the test Postgres.
 
 ### 26.2 Why GitHub feels unreliable and costly (sourced, third-party figures marked)
 
@@ -1657,7 +1657,7 @@ OQ-MV1 devices and offline; OQ-ST1 which settings in 1.0; OQ-ST2 mental-health l
 ### 27.6 Sources (read 2026-11-04; most as search results or in part)
 
 - WCAG 2.2 success criteria 2.5.8 and 1.4.10, via secondary summaries: <https://kb.daisy.org/publishing/docs/wcag/target-size-minimum.html> (confirm on w3.org).
-- Community and mental-health EPR examples: <https://www.digitalhealth.net/2016/06/special-report-mental-health-systems/>; <https://www.theaccessgroup.com/en-gb/health-social-care/health-and-support-case-studies/health-related-case-studies/somerset-partnership-nhs-foundation-trust/>; <https://buildingbetterhealthcare.com/lincolnshire-nhs-trust-goes-live-with-rio-electronic-patient-record--148402>.
+- Community and mental-health EHR examples: <https://www.digitalhealth.net/2016/06/special-report-mental-health-systems/>; <https://www.theaccessgroup.com/en-gb/health-social-care/health-and-support-case-studies/health-related-case-studies/somerset-partnership-nhs-foundation-trust/>; <https://buildingbetterhealthcare.com/lincolnshire-nhs-trust-goes-live-with-rio-electronic-patient-record--148402>.
 - Renal: UK Renal Registry, <https://ukkidney.org/sites/renal.org/files/23rd_UKRR_ANNUAL_REPORT.pdf> and its Q&A, <https://renalregistry.atlassian.net/wiki/spaces/UD/pages/2359853069/Questions+and+Answers+-+UKRR>; a primary-care renal-data study, <https://eprints.soton.ac.uk/398654/1/AcceptedNDT20160625.pdf>.
 - Pathway design: HL7 Clinical Practice Guidelines IG, <https://hl7.org/fhir/uv/cpg/documentation-methodology.html> and <https://hl7.org/fhir/uv/cpg/StructureDefinition-cpg-pathwaydefinition.html>; FHIR `PlanDefinition`, <https://hl7.org/fhir/R4/plandefinition.html>.
 - Homomorphic encryption: <https://homomorphicencryption.org/standard/>; ISO/IEC 18033-6, <https://www.iso.org/standard/67740.html>; Chalmers thesis, <https://odr.chalmers.se/items/5d2cf46b-ce60-459c-95df-3c9bd6d53987>.
@@ -1668,13 +1668,13 @@ Nothing was built. I did not run a phone or an emulator, install a homomorphic-e
 Renal content comes from registry material and a research paper, not a renal clinician; vascular access and transplant are unsourced. The HL7 pathway material was read from search results and part of one guide. The ActCode values for `Encounter.class` are to be checked.
 Third-party and student-thesis sources on homomorphic encryption are indicative only. No hazard row was added (documents only); rows are due with the first code.
 
-## 28. Research pass 2026-11-04: comparisons with other EPRs
+## 28. Research pass 2026-11-04: comparisons with other EHRs
 
 The request: compare with Epic, Nervecentre, Oracle Cerner, System C, Altera, Alcidion, TPP SystmOne, EMIS and others, one `spec/<slug>/index.md` each. Twelve pages: [Epic](spec/epic/index.md), [Oracle Health (Cerner)](spec/oracle-cerner/index.md), [MEDITECH](spec/meditech/index.md), [Nervecentre](spec/nervecentre/index.md), [Alcidion](spec/alcidion/index.md), [System C](spec/system-c/index.md), [TPP SystmOne](spec/tpp-system-one/index.md), [EMIS](spec/emis/index.md), [Access Rio](spec/access-rio/index.md), [Altera](spec/altera/index.md), [InterSystems TrakCare](spec/intersystems-trakcare/index.md), [Dedalus](spec/dedalus/index.md). Documents only; **no vendor document under contract, no product demonstrated, nobody who uses these systems consulted.** Marketing, trade press and third-party guides are marked as such on each page.
 
 ### 28.1 Assessment
 
-The vendors are not this project's competitors in any real sense: they are working products, and this is a scaffold (M0) with no clinical record. What they give is a list of ways a working EPR has failed in public. Five patterns repeat across the pages, and they are worth more than any feature list:
+The vendors are not this project's competitors in any real sense: they are working products, and this is a scaffold (M0) with no clinical record. What they give is a list of ways a working EHR has failed in public. Five patterns repeat across the pages, and they are worth more than any feature list:
 
 | Pattern | Pages | What it means here |
 |---|---|---|
@@ -1707,7 +1707,7 @@ The request, eight points: how do we measure clinical safety; how does maternity
 | Data quality | Matcher, refusal queues, census tests | **Rules in a catalogue, a dictionary a census can check, and a duplicate sweep** (DX-4 to DX-6). A score never without its denominator, and never read as clinical truth |
 | Productivity | Audit stream, no baseline | **Measure teams, not people, and never speed without its paired safety measure** (PM-1, PM-5). A go-live dip is expected and is not evidence either way |
 | Training | Synthetic data for tests | **Competence, not completion.** A role-to-task matrix drives the lessons; downtime is practised (TO-7, TO-8) |
-| Training overlay | Nothing | **Training must never be mistakable for real care.** A separate deployment and realm with an `EPR_ENVIRONMENT` setting that has no default, then an overlay on the real screens. TO-1 comes first because it is the safety control |
+| Training overlay | Nothing | **Training must never be mistakable for real care.** A separate deployment and realm with an `EHR_ENVIRONMENT` setting that has no default, then an overlay on the real screens. TO-1 comes first because it is the safety control |
 
 ### 29.2 Ideas, ranked
 
@@ -1735,7 +1735,7 @@ The ISO/IEC 25010:2023 wording comes from secondary summaries; the standard was 
 
 ## 31. Research pass 2026-11-04: roles and protected information, care homes, virtual wards and step-down
 
-Three requests: research EPR roles, assignments, permissions and operations, especially for highly protected information such as sexually transmitted infections, gender transition and violent attacks; research care home integration; research how a clinician discharges into a virtual ward or step-down facility. Specs: [roles and assignments](spec/access-control/roles-and-assignments.md), [protected information](spec/access-control/protected-information.md), [care homes](spec/care-homes/index.md), [virtual ward](spec/virtual-ward/index.md), [step-down facility](spec/step-down-facility/index.md). Documents only, **except one new hazard row, H-045.** No lawyer, clinician, data protection officer, care home or patient was consulted.
+Three requests: research EHR roles, assignments, permissions and operations, especially for highly protected information such as sexually transmitted infections, gender transition and violent attacks; research care home integration; research how a clinician discharges into a virtual ward or step-down facility. Specs: [roles and assignments](spec/access-control/roles-and-assignments.md), [protected information](spec/access-control/protected-information.md), [care homes](spec/care-homes/index.md), [virtual ward](spec/virtual-ward/index.md), [step-down facility](spec/step-down-facility/index.md). Documents only, **except one new hazard row, H-045.** No lawyer, clinician, data protection officer, care home or patient was consulted.
 
 ### 31.1 Assessment
 
@@ -1766,7 +1766,7 @@ The request: research and add aspects for bereavement, suicide watch, survivor g
 | Point | What the repository has | My assessment |
 |---|---|---|
 | Bereavement | **No concept of death**: no `death` or `deceased` in the service or matcher source; PID-29 and PID-30 are dropped (H-046); a FHIR body with `deceased[x]` is refused; a proxy can outlive the patient | **Design this before any letter or portal exists**: it is far cheaper now. A death is an append-only assertion with evidence and status, not a column, because it can be wrong, and each effect must be restorable. Local notice, registration and an inquest run on very different clocks, so waiting for formal status keeps writing to families in the hardest cases (BV-1 to BV-4) |
-| Survivor grief | Closed-loop referral | **Offer, do not auto-refer, and be careful what is not built.** Referral does not fit a charity with no EPR, so a referral would sit unanswered for ever: separate information given, signposted and referred (SG-1). No family view, no list of people bereaved by suicide, no anniversary mailing, no grief score (SG-2) |
+| Survivor grief | Closed-loop referral | **Offer, do not auto-refer, and be careful what is not built.** Referral does not fit a charity with no EHR, so a referral would sit unanswered for ever: separate information given, signposted and referred (SG-1). No family view, no list of people bereaved by suicide, no anniversary mailing, no grief score (SG-2) |
 | Suicide watch | Observations with separate recorded and effective times; no support-worker role; alerts do not exist | **The core must hold no risk score.** NICE NG225 bars risk tools and stratification for prediction or for treatment and discharge decisions, and England's national health body guidance says to remove stratification from record systems; a US deployment needs a validated screen, so that belongs in a pack (SW-1). Falsified observations recur in coroners' reports. Append-only shows a late entry as late, but cannot show that an on-time entry is false: **do not claim it solves this** (SW-2) |
 | Trauma treatment | Six labels, none on clinical records; a matcher rule for placeholder names | **Both senses need work.** Physical: a temporary identity state, since the safer naming format reads as real to the matcher (H-047, TT-1). Psychological: section 28 of the Victims and Prisoners Act 2024 and its code bear on what a therapist writes, and a note cannot be withdrawn from an append-only record. That is the sharpest conflict with a survivor's interests, and it needs a lawyer and survivors (OQ-TT1) |
 
@@ -1776,7 +1776,7 @@ BV-1 to BV-8, SG-1 to SG-5, SW-1 to SW-7 and TT-1 to TT-7 in `tasks.md`. Do firs
 
 ### 32.3 Not done, not verified
 
-Nothing was built. Each page has a "Not verified" list. NICE pages returned 403, so NG225 and NG116 were read from third-party PDF copies and their wording may differ; other NICE guidelines were seen through search. All law is a lay reading; the Crime and Policing Act 2026 was not read. The Lampard Inquiry has not reported, so nothing from it is a finding. No study was found behind "tell your story once", and no measure of letters reaching dead patients. Whether a sexual assault referral centre's records are kept apart from GP records was not found. Evidence is English-language and mostly from high-income countries. H-046 and H-047 come from reading code and the spec, not from running a message or a name through it. A link check on 2026-11-04 tests only that cited pages exist. Candidate hazards on the pages go in the log with the first code. `electronic-patient-record-service-with-rust/spec/index.md` says referrals have no route, though they do; that was not changed here.
+Nothing was built. Each page has a "Not verified" list. NICE pages returned 403, so NG225 and NG116 were read from third-party PDF copies and their wording may differ; other NICE guidelines were seen through search. All law is a lay reading; the Crime and Policing Act 2026 was not read. The Lampard Inquiry has not reported, so nothing from it is a finding. No study was found behind "tell your story once", and no measure of letters reaching dead patients. Whether a sexual assault referral centre's records are kept apart from GP records was not found. Evidence is English-language and mostly from high-income countries. H-046 and H-047 come from reading code and the spec, not from running a message or a name through it. A link check on 2026-11-04 tests only that cited pages exist. Candidate hazards on the pages go in the log with the first code. `electronic-health-record-service-with-rust/spec/index.md` says referrals have no route, though they do; that was not changed here.
 
 ## 33. Research pass 2026-11-05: the patient administration system's modules
 
@@ -1963,7 +1963,7 @@ Order of work: NF-1, then NF-2 with reference cases and hazard rows after OQ-NF1
 
 Spec: [`spec/patient-portal/`](spec/patient-portal/index.md).
 
-Patients can sign in, see /my-record, read who accessed their record, and act through scoped proxies. Results cannot be shown to patients until release rules exist (OR-4). The page recommends that billing stay outside the EPR: at most a configured link to a separate billing system, with no price, balance or card data held here. This matches spec/02, which puts billing out of scope for 1.0 (OQ-PP4). Booking stays behind the scheduling port, the boundary proposed in PA-1.
+Patients can sign in, see /my-record, read who accessed their record, and act through scoped proxies. Results cannot be shown to patients until release rules exist (OR-4). The page recommends that billing stay outside the EHR: at most a configured link to a separate billing system, with no price, balance or card data held here. This matches spec/02, which puts billing out of scope for 1.0 (OQ-PP4). Booking stays behind the scheduling port, the boundary proposed in PA-1.
 
 Ideas, ranked:
 
@@ -1977,7 +1977,7 @@ Ideas, ranked:
 | 6 | Shares recorded as consent with a scope and a required end, every use logged | Wrong-person share hazard; builds on SE-2 and SE-6 | M | yes |
 | 7 | IPS download for the patient | IO-5; the simplest useful share | M | no |
 | 8 | Read-only appointments through the scheduling port, with an "as of" time | Matches the PA-1 boundary | S | yes |
-| 9 | Billing as a configured link only, hidden when unset | Keeps billing out of the EPR | S | no |
+| 9 | Billing as a configured link only, hidden when unset | Keeps billing out of the EHR | S | no |
 | 10 | Portal use measured by group, and a non-digital route for every capability | Large offer and use gaps by race, education and income | M | yes |
 
 Risks:
@@ -2089,7 +2089,7 @@ Order of work: RD-1 first; RD-2 with the data protection officer's answers; RD-5
 
 ### 35.8 Order of work across the areas
 
-1. **Decide the boundaries first, because they decide scope.** PA-1 (what a PAS owns), OQ-PP4 (billing outside the EPR), OQ-PH1 (population health in 1.0 or after) and OQ-RD1 (a research extract at all, yet).
+1. **Decide the boundaries first, because they decide scope.** PA-1 (what a PAS owns), OQ-PP4 (billing outside the EHR), OQ-PH1 (population health in 1.0 or after) and OQ-RD1 (a research extract at all, yet).
 2. **Do the small protective items, which need nothing new.** RD-1 (the opt-out covers planning), AN-3 (replication slot limits, before any reporting copy exists), PH-10 (licence census) and NF-1 (the observation kinds NEWS2 needs).
 3. **Build the inpatient core on the pathway model.** CA-2's pathway basics, then IW-1 and IW-2 (encounter, location and responsibility on acceptance). Alongside, SC-1, SC-2 and IW-4 close the "follow-up intended but never booked" loop with the referral loop that exists.
 4. **Build the clinical record of the stay.** CN-1 and OE-1 with OE-2's wrong-patient guard. Then OE-3 (results to the orderer), NF-2 (NEWS2, pure) with NF-3 to NF-5, and IW-3 (handover).
@@ -2251,8 +2251,8 @@ append and merge, hard deletes, ad hoc aggregation, `continueOnError` on record 
 
 ## 39. Direction 2026-11-23: native mobile apps for iOS and Android
 
-Asked for on 2026-11-23: two major new subprojects, `electronic-patient-record-mobile-app-with-swift` (Swift, SwiftUI,
-Lily Design System for Swift) and `electronic-patient-record-mobile-app-with-kotlin` (Kotlin, Jetpack Compose, Lily
+Asked for on 2026-11-23: two major new subprojects, `electronic-health-record-mobile-app-with-swift` (Swift, SwiftUI,
+Lily Design System for Swift) and `electronic-health-record-mobile-app-with-kotlin` (Kotlin, Jetpack Compose, Lily
 Design System for Kotlin). Spec: [`spec/mobile-apps/index.md`](spec/mobile-apps/index.md). Tasks MP-1 to MP-33. Work is
 on branch `mobile-apps` until the maintainer merges it.
 

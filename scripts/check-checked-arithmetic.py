@@ -43,7 +43,7 @@ MARKER = "RCA-IN-3: absent only"
 
 # Known debt (QA-17): hits that exist today, as file -> (rule, how many, why it is still there). A new hit anywhere fails;
 # a count that goes down must be lowered here, so the list only shrinks.
-SERVICE = "electronic-patient-record-service-with-rust/"
+SERVICE = "electronic-health-record-service-with-rust/"
 KNOWN = {
     SERVICE + "src/authz.rs": ("RCA-ENF-7", 1, "an unreadable request-id header becomes empty, then a new id; to review"),
 }
