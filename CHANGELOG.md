@@ -39,6 +39,16 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+## 2026-12-18 - ci-ok fails on a job that never ran
+
+- **Found:** on `9f60814d8` GitHub had no macOS runner for the iOS job. The run was marked failed, but `ci-ok` passed: it refused only
+  `failure` and `cancelled`, and GitHub gave the result as `abandoned`. `release.yml` trusts `ci-ok`, so a release could have gone
+  out with a job untested.
+- **Fixed:** `ci-ok` passes only when every job is `success` or `skipped`, and names the ones that are not. `scripts/test_check_gates.sh`
+  runs the workflow's own command on sample results, `abandoned` and a missing result among them.
+- **Not done / not verified:** the new step has not run on GitHub. `skipped` still passes, so a job skipped for a wrong reason is not
+  caught here. Not clinical: no rule, threshold or clinical wording changed.
+
 ## 2026-12-18 - Deduplicate pre-push checks across mirrored remotes and default hook to --smoke (LC-23)
 
 - **Changed:**

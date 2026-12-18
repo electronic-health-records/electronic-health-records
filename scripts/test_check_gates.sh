@@ -27,6 +27,36 @@ expect "a call to a missing gate script fails" 1 "$work/missing.yml"
 grep -v 'pipx install podman-compose' "$wf" >"$work/stale.yml"
 expect "a listed step that is gone fails (the list stays true)" 1 "$work/stale.yml"
 
+# --- ci-ok: the workflow's own command, run on sample results. Only `success` and `skipped` pass; GitHub answered
+# `abandoned` for a job no runner took (2026-12-18), and the aggregate passed it.
+ci_ok_command="$(python3 - "${CI_OK_WORKFLOW:-$(dirname "$0")/../.github/workflows/ci.yml}" "$(dirname "$0")/check-gates.py" <<'EOF'
+import importlib.util
+import sys
+
+sys.dont_write_bytecode = True
+spec = importlib.util.spec_from_file_location("check_gates", sys.argv[2])
+gates = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(gates)
+print("\n".join(c for job, c in gates.run_steps(open(sys.argv[1], encoding="utf-8").read()) if job == "ci-ok"))
+EOF
+)"
+ci_ok() { # want (0 passes, 1 fails), the results JSON
+  got=0
+  NEEDS="$2" sh -ec "$ci_ok_command" >/dev/null 2>&1 || got=1
+  if [ "$got" -eq "$1" ]; then
+    echo "ok: ci-ok answers $1 for $2"
+  else
+    echo "FAIL: ci-ok answers $got, not $1, for $2" >&2
+    fails=$((fails + 1))
+  fi
+}
+ci_ok 0 '{"a":{"result":"success"},"b":{"result":"skipped"}}'
+for result in failure cancelled abandoned a-word-github-adds-later; do
+  ci_ok 1 '{"a":{"result":"success"},"b":{"result":"'"$result"'"}}'
+done
+ci_ok 1 '{"a":{"result":"success"},"b":{}}'
+ci_ok 1 '{}'
+
 if [ "$fails" -ne 0 ]; then
   echo "$fails check(s) failed" >&2
   exit 1

@@ -253,7 +253,8 @@ such as a new advisory for a locked crate or a changed base image. The concurren
 does not cancel the nightly run.
 
 `ci-ok` waits on `changes` as well as every job, and stays the single required check. A job the `changes` job left out
-is `skipped`, which passes; a failed `changes` job fails `ci-ok`.
+is `skipped`, which passes; a failed `changes` job fails `ci-ok`. `ci-ok` passes only on `success` and `skipped`: any
+other result fails it, such as `abandoned`, GitHub's answer for a job no runner took.
 
 **Known inputs of the docs job (LC-20, 2026-12-10).** A project's own `CHANGELOG.md`, the generators
 (`scripts/generate-*.sh`, `scripts/generate-*.py`) and the docs gates (`scripts/gates/docs-*`) are named in a rule of
