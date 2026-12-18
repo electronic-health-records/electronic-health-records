@@ -60,11 +60,33 @@ Successful runs: wall time **median 13.4 min, p90 15.6, max 38.3**. Job minutes 
 
 **Not measured:** minutes are start to end, not GitHub's per-job rounding up; queue time before a job starts is not in these numbers (it is where a platform slowdown would show); one 38.3-minute wall time was not looked into.
 
-## One command (LC-2, built 2026-11-05)
+## One command (LC-2, built 2026-11-05; `--smoke` and `--changed` added 2026-12-18, LC-27)
 
-`sh scripts/ci-local.sh --fast` runs fmt, clippy, the docs, the database-free tests, the UI's lint, type checks and unit tests, and the document checks. `--full` adds the database tests, the UI browser tests, the FHIR validator and both container builds. `--list` names the gates.
+`sh scripts/ci-local.sh --smoke` runs cheap-first smoke checks and stops on the first failure (`--keep-going` overrides):
+formatting (`matcher-fmt`, `service-fmt`), checked-arithmetic grep (`service-checked-arithmetic`), UI lint (`ui-lint`),
+fast repository document checks, single-pass production clippy/type checks (`matcher-clippy-arithmetic`,
+`service-clippy-arithmetic`, `ui-check`), and fast unit/smoke tests (`matcher-test-smoke`, skipping the 7 exhaustive
+property/grid loops; `service-test-smoke`, `--workspace --lib` without linking `tests/main.rs` or building `rustdoc`;
+`ui-unit`; mobile unit tests when selected). It defers integration test binaries, exhaustive matcher grids, `rustdoc`,
+database/browser/container suites and Podman/Postgres script drills to `--fast`, `--full`, and free GitHub Actions CI.
 
-It prints a table of gate, result and seconds, keeps each gate's output in `target/ci-local/`, and runs every gate even after a failure, so one run shows everything that is wrong. It exits 0 when all passed, 1 when a gate failed, and 2 when a gate could not run. A gate that cannot run says `SKIP` and why, and that fails the run, so nothing is skipped silently. `EHR_CI_ALLOW_SKIP=1` lets it exit 0; the table still shows the skip.
+`sh scripts/ci-local.sh --changed [base]` inspects uncommitted working-tree files when dirty (otherwise `HEAD~1..HEAD`,
+or `<base>..HEAD` plus working tree when `<base>` or `upstream` is given), selects only the affected local projects
+via `scripts/ci-changes.sh --local-projects`, and defaults to `--smoke` when no mode flag (`--smoke`, `--fast`,
+`--full`, `--list`) is passed. When nothing changed, it exits 0 without compiling or testing anything.
+
+`sh scripts/ci-local.sh --fast` runs fmt, clippy, the docs, the database-free tests, the UI's lint, type checks and unit tests, and the document checks. `--full` adds the database tests, the UI browser tests, the FHIR validator and both container builds. `--list` names the gates (combinable with `--smoke`, `--fast`, `--changed`).
+
+Measured warm on macOS (`arm64`, 16 CPUs, 2026-12-18):
+
+| Slice (`sh scripts/ci-local.sh --smoke`) | Wall s | User CPU s | Sys CPU s |
+|---|---|---|---|
+| `EHR_CI_ONLY=docs` | 3.85 | 2.78 | 0.53 |
+| `EHR_CI_ONLY=matcher` | 1.73 | 0.93 | 0.76 |
+| `EHR_CI_ONLY=service` | 6.14 | 13.18 | 4.23 |
+| `EHR_CI_ONLY=ui` | 12.19 | 27.35 | 4.40 |
+
+It prints a table of gate, result and seconds, keeps each gate's output in `target/ci-local/`, and in `--fast` and `--full` runs every gate even after a failure (`--fail-fast` stops on first failure), so one run shows everything that is wrong. It exits 0 when all passed, 1 when a gate failed, and 2 when a gate could not run. A gate that cannot run says `SKIP` and why, and that fails the run, so nothing is skipped silently. `EHR_CI_ALLOW_SKIP=1` lets it exit 0; the table still shows the skip.
 
 It bypasses the `kache` compiler cache by default, because kache has served stale libraries and fails under load (`EHR_CI_KEEP_CACHE=1` keeps it). The database gates use a scratch database (LC-4, below).
 

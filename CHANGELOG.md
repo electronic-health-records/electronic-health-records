@@ -39,6 +39,15 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+## 2026-12-18 - Add --smoke and --changed modes to scripts/ci-local.sh (LC-27)
+
+- **Changed:**
+  - Added `--smoke` (cheap-first, fail-fast by default; `--keep-going` overrides) and `--changed [base]` (classifies working-tree or commit-range files via `scripts/ci-changes.sh --local-projects`, defaulting to `--smoke`) to `scripts/ci-local.sh`, deferring integration binaries, exhaustive matcher property grids, `rustdoc`, database, browser and container suites to `--fast`, `--full` and free GitHub Actions CI.
+  - Added `scripts/test_ci_local.sh` and wired it into `scripts/gates/docs-hooks.sh`.
+  - Updated `spec/local-ci.md`, `AGENTS.md`, `CONTRIBUTING.md`, `scripts/generate-llms.py`, `llms.txt` and `llms.json`.
+  - Measured warm `--smoke` runs: `docs` 3.85 s (2.78 s user), `matcher` 1.73 s (0.93 s user), `service` 6.14 s (13.18 s user), `ui` 12.19 s (27.35 s user).
+- **Not done / not verified:** `--smoke` skips `tests/main.rs` integration/census tests and `rustdoc` locally, relying on `--fast` or GitHub Actions CI; `--changed upstream` was not tested against a live remote tracking branch. Not clinical: no rule, threshold or clinical wording changed.
+
 ## 2026-12-18 - Separate matcher-only CI jobs and add local change classifier (LC-22)
 
 - **Changed:**
