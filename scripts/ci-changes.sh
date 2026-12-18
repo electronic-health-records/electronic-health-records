@@ -1,21 +1,48 @@
 #!/bin/sh
-# Which CI jobs a set of changed files needs (LC-7). Reads paths, one per line, on stdin and prints
+# Which CI jobs or local projects a set of changed files needs (LC-7, LC-22). Reads paths, one per line, on stdin.
 #
-#   rust=true|false    the matcher, the service and everything that builds or tests them
-#   ui=true|false      the clinician UI
-#   swift=true|false   the iOS app (MP-4)
-#   kotlin=true|false  the Android app (MP-4)
+# Default (no flag): prints GitHub Actions outputs:
+#   rust=true|false     matcher, API unit/census tests, MSRV, cargo deny, coverage, CodeQL (Rust)
+#   service=true|false  API Postgres tests, FHIR validator, API container image
+#   ui=true|false       clinician UI, pnpm audit, UI container image, CodeQL (JS/TS)
+#   swift=true|false    iOS app (MP-4)
+#   kotlin=true|false   Android app (MP-4)
 #
-# A path it does not know sets all four, so a new kind of file runs everything until it is listed here. Documents set
-# neither, except the ones a project's tests read: those set that project. `scripts/test_ci_changes.sh` scans the
-# tests for files they read outside their own directory and fails if one would set nothing, so this list cannot
+# With --local-projects: prints space-separated local ci-local.sh project names (`matcher service ui swift kotlin docs`)
+# for the changed files, deferring cross-project census checks (e.g. UI -> Rust censuses) to GitHub CI.
+# With --needs-script-docs: prints `true` or `false` (whether script/workflow/monitoring/tutorial tests were touched).
+#
+# A path it does not know sets everything, so a new kind of file runs everything until it is listed here. Documents set
+# neither in CI, except the ones a project's tests read: those set that project. `scripts/test_ci_changes.sh` scans
+# the tests for files they read outside their own directory and fails if one would set nothing, so this list cannot
 # fall behind a new census test. The docs, secret-scan, toolchain and hazard-log jobs run on every push regardless,
 # and the nightly run (`schedule` in ci.yml) runs everything.
 set -eu
+mode="ci"
+case "${1:-}" in
+  "") ;;
+  --local-projects) mode="local" ;;
+  --needs-script-docs) mode="script-docs" ;;
+  *)
+    echo "usage: sh scripts/ci-changes.sh [--local-projects | --needs-script-docs]" >&2
+    exit 64
+    ;;
+esac
+
 rust=false
+service=false
 ui=false
 swift=false
 kotlin=false
+
+l_matcher=false
+l_service=false
+l_ui=false
+l_swift=false
+l_kotlin=false
+l_docs=false
+l_script_docs=false
+
 while IFS= read -r path; do
   [ -n "$path" ] || continue
   case "$path" in
@@ -23,77 +50,199 @@ while IFS= read -r path; do
     # the docs gates. Named here, above the project directories and the catch-all, so a handoff commit does not
     # compile every project. The docs job runs on every push. A test that came to read one of these would fail
     # scripts/test_ci_changes.sh until it is moved to a rule of its own.
-    electronic-health-record-*/CHANGELOG.md | scripts/generate-*.sh | scripts/generate-*.py | scripts/gates/docs-*)
-      ;;
+    electronic-health-record-*/CHANGELOG.md)
+      l_docs=true ;;
+    scripts/generate-*.sh | scripts/generate-*.py | scripts/gates/docs-*)
+      l_docs=true
+      l_script_docs=true ;;
+    # Load harness (spec/performance-testing.md): service jobs in CI, no mobile runners (HO-1 / tasks.md).
+    scripts/load/*)
+      rust=true
+      service=true
+      l_service=true
+      l_docs=true
+      l_script_docs=true ;;
+    # Toolchain pin covers both Rust crates locally and all Rust jobs in CI.
+    rust-toolchain.toml)
+      rust=true
+      service=true
+      l_matcher=true
+      l_service=true ;;
     # Read by the service's tests, or built into the service.
-    governance/personal-data-inventory.csv | governance/crypto-inventory.csv | packs/* | ci/* | rust-toolchain.toml | Cargo.lock)
-      rust=true ;;
+    governance/personal-data-inventory.csv | governance/crypto-inventory.csv)
+      rust=true
+      service=true
+      l_service=true
+      l_docs=true ;;
+    packs/* | ci/* | Cargo.lock)
+      rust=true
+      service=true
+      l_service=true ;;
     # Read by the service's tests (standards::tests keeps the table of standard versions equal to src/standards.rs).
     spec/interoperability/index.md)
-      rust=true ;;
-    # Read by the service's alert census (tests/alert_rules.rs: every alert has a runbook section).
-    operations/monitoring/runbook.md)
-      rust=true ;;
+      rust=true
+      service=true
+      l_service=true
+      l_docs=true ;;
+    # Read by the service's alert census (tests/alert_rules.rs: every alert has a runbook section) and docs-alert-rules.
+    operations/monitoring/*)
+      rust=true
+      l_service=true
+      l_docs=true
+      l_script_docs=true ;;
     # Read by the service's licence census (tests/licence_files.rs).
     LICENSE.md | LICENSES/*)
-      rust=true ;;
+      rust=true
+      service=true
+      l_service=true
+      l_docs=true ;;
     # Read by the service's documentation census and the UI's security.txt test.
     SECURITY.md)
       rust=true
-      ui=true ;;
+      service=true
+      ui=true
+      l_service=true
+      l_ui=true
+      l_docs=true ;;
     # Read by the UI's security.txt test (its review date).
     docs/security/policy.md)
-      ui=true ;;
+      ui=true
+      l_ui=true
+      l_docs=true ;;
     # Read by the UI's tests.
     governance/production-readiness.md | governance/translation-review.md | operations/keycloak/*)
-      ui=true ;;
-    # Read by the UI's tests (adjustments.test.ts keeps the UI's list equal to the service's).
-    electronic-health-record-service-with-rust/electronic-health-record-domain/src/adjustments.rs)
-      rust=true
-      ui=true ;;
-    # Read by the UI's tests (decision-ability.test.ts keeps the UI's gap words equal to the service's).
-    electronic-health-record-service-with-rust/electronic-health-record-domain/src/decision_ability.rs)
-      rust=true
-      ui=true ;;
-    # Read by the UI's tests (summary.test.ts holds what the summary says it does not show to the service's routes).
+      ui=true
+      l_ui=true
+      l_docs=true ;;
+    # Read by the UI's tests (adjustments.test.ts, decision-ability.test.ts, summary.test.ts).
+    electronic-health-record-service-with-rust/electronic-health-record-domain/src/adjustments.rs | \
+    electronic-health-record-service-with-rust/electronic-health-record-domain/src/decision_ability.rs | \
     electronic-health-record-service-with-rust/src/routes.rs)
       rust=true
-      ui=true ;;
-    electronic-health-record-matcher-with-rust/* | electronic-health-record-service-with-rust/*)
-      rust=true ;;
-    # The service's census tests read the UI's source (risk_field_census, grief_census), so that runs both.
+      service=true
+      ui=true
+      l_service=true
+      l_ui=true ;;
+    # Matcher-only changes (LC-22): run matcher + API unit/census tests (risk_field_census, grief_census, crate_pages,
+    # doc_census, advisory_expiry, licence_files) + msrv + deny + coverage + CodeQL, skipping api-db, fhir-validator
+    # and the 15-minute container image build (which builds the published crates.io matcher named in service Cargo.lock).
+    electronic-health-record-matcher-with-rust/*.md | electronic-health-record-matcher-with-rust/*/*.md)
+      rust=true
+      l_matcher=true
+      l_docs=true ;;
+    electronic-health-record-matcher-with-rust/*)
+      rust=true
+      l_matcher=true ;;
+    # Read by the matcher's tests (tests/main/tutorial.rs holds the first tutorial's files to what the page says).
+    docs/tutorials/01-match-two-records/*)
+      rust=true
+      l_matcher=true
+      l_docs=true
+      l_script_docs=true ;;
+    electronic-health-record-service-with-rust/*.md | electronic-health-record-service-with-rust/*/*.md)
+      rust=true
+      service=true
+      l_service=true
+      l_docs=true ;;
+    electronic-health-record-service-with-rust/*)
+      rust=true
+      service=true
+      l_service=true ;;
+    # The service's census tests read the UI's source (risk_field_census, grief_census), so CI runs api + ui + container
+    # (skipping api-db and fhir-validator); locally run ui and defer the Rust censuses to CI.
     electronic-health-record-ui-with-svelte/src/*)
       ui=true
-      rust=true ;;
+      rust=true
+      l_ui=true ;;
+    electronic-health-record-ui-with-svelte/*.md | electronic-health-record-ui-with-svelte/*/*.md)
+      ui=true
+      l_ui=true
+      l_docs=true ;;
     electronic-health-record-ui-with-svelte/*)
-      ui=true ;;
+      ui=true
+      l_ui=true ;;
     # The mobile apps (spec/mobile-apps): each app's own files and gates; the pinned Lily checkout is both apps'.
-    electronic-health-record-mobile-app-with-swift/* | scripts/gates/mobile-swift-*)
-      swift=true ;;
-    electronic-health-record-mobile-app-with-kotlin/* | scripts/gates/mobile-kotlin-*)
-      kotlin=true ;;
+    electronic-health-record-mobile-app-with-swift/*.md | electronic-health-record-mobile-app-with-swift/*/*.md)
+      swift=true
+      l_swift=true
+      l_docs=true ;;
+    electronic-health-record-mobile-app-with-swift/*)
+      swift=true
+      l_swift=true ;;
+    scripts/gates/mobile-swift-*)
+      swift=true
+      l_swift=true
+      l_docs=true
+      l_script_docs=true ;;
+    electronic-health-record-mobile-app-with-kotlin/*.md | electronic-health-record-mobile-app-with-kotlin/*/*.md)
+      kotlin=true
+      l_kotlin=true
+      l_docs=true ;;
+    electronic-health-record-mobile-app-with-kotlin/*)
+      kotlin=true
+      l_kotlin=true ;;
+    scripts/gates/mobile-kotlin-*)
+      kotlin=true
+      l_kotlin=true
+      l_docs=true
+      l_script_docs=true ;;
     scripts/fetch-lily.sh)
       swift=true
-      kotlin=true ;;
+      kotlin=true
+      l_swift=true
+      l_kotlin=true
+      l_docs=true
+      l_script_docs=true ;;
     # Read by the UI's, the iOS app's and the Android app's tests: the three banners are held to one set of cases (CQ-65).
     spec/mobile-apps/fixtures/*)
       ui=true
       swift=true
-      kotlin=true ;;
-    # Read by the matcher's tests (tests/main/tutorial.rs holds the first tutorial's files to what the page says).
-    docs/tutorials/01-match-two-records/*)
-      rust=true ;;
+      kotlin=true
+      l_ui=true
+      l_swift=true
+      l_kotlin=true
+      l_docs=true ;;
+    docs/tutorials/*)
+      l_docs=true
+      l_script_docs=true ;;
     # Documents that no build or test reads: the docs job checks them.
     *.md | spec/* | agents/* | docs/* | locales/* | governance/* | llms.txt | llms.json | CITATION.cff | CODEOWNERS)
-      ;;
+      l_docs=true ;;
     *)
       rust=true
+      service=true
       ui=true
       swift=true
-      kotlin=true ;;
+      kotlin=true
+      l_matcher=true
+      l_service=true
+      l_ui=true
+      l_swift=true
+      l_kotlin=true
+      l_docs=true
+      l_script_docs=true ;;
   esac
 done
-echo "rust=$rust"
-echo "ui=$ui"
-echo "swift=$swift"
-echo "kotlin=$kotlin"
+
+case "$mode" in
+  ci)
+    echo "rust=$rust"
+    echo "service=$service"
+    echo "ui=$ui"
+    echo "swift=$swift"
+    echo "kotlin=$kotlin"
+    ;;
+  local)
+    out=""
+    [ "$l_matcher" = true ] && out="$out matcher"
+    [ "$l_service" = true ] && out="$out service"
+    [ "$l_ui" = true ] && out="$out ui"
+    [ "$l_swift" = true ] && out="$out swift"
+    [ "$l_kotlin" = true ] && out="$out kotlin"
+    [ "$l_docs" = true ] && out="$out docs"
+    printf '%s\n' "${out# }"
+    ;;
+  script-docs)
+    echo "$l_script_docs"
+    ;;
+esac

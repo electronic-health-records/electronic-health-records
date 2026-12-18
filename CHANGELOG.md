@@ -39,6 +39,14 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+## 2026-12-18 - Separate matcher-only CI jobs and add local change classifier (LC-22)
+
+- **Changed:**
+  - Added `service=true|false` to `scripts/ci-changes.sh` and `.github/workflows/ci.yml` (`changes` job) so matcher-only changes (`rust=true service=false`) still run `matcher`, `api` (including cross-project census tests), `msrv`, `deny`, `coverage` and CodeQL while skipping `api-db`, `fhir-validator` and the 15-minute `container` image build; UI `src/` edits also skip `api-db` and `fhir-validator`; `scripts/load/*` routes to `rust` + `service` instead of mobile runners; `operations/monitoring/*` routes to `rust`.
+  - Added `--local-projects` and `--needs-script-docs` modes to `scripts/ci-changes.sh` so local tooling shares one path classifier (deferring cross-project Rust censuses for UI/matcher-only local edits to GitHub CI).
+  - Updated `scripts/test_ci_changes.sh` with `--local-projects` assertions and `service=true` checks for external files read by `#[ignore]` database/FHIR tests.
+- **Not done / not verified:** GitHub Actions CI was not run on a live matcher-only or UI-only push; local `ci-local.sh --changed` and `.githooks/pre-push` integration follow in `LC-27` and `LC-23`. Not clinical: no rule, threshold or clinical wording changed.
+
 ## 2026-12-18 - Eliminate Cargo clippy cache ping-pong and speed up pure-CPU tests (LC-26)
 
 - **Changed:**

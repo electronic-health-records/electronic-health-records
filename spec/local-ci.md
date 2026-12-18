@@ -185,25 +185,38 @@ and repository and checks:
 the gates, not that they would pass on another machine. Whether a record may ever count as safety evidence is OQ-LC3,
 for the Clinical Safety Officer; until then it may not.
 
-## CI runs only what a push needs (LC-7, built 2026-11-15)
+## CI runs only what a push needs (LC-7, built 2026-11-15; LC-22, 2026-12-18)
 
-A `changes` job in `ci.yml` lists the files changed and runs `scripts/ci-changes.sh` on them, which answers four
-questions: does Rust need checking, the UI, the iOS app, the Android app?
+A `changes` job in `ci.yml` lists the files changed and runs `scripts/ci-changes.sh` on them, which answers five
+questions: does Rust need checking (`rust`: matcher, API unit/census tests, MSRV, deny, coverage, CodeQL), does the
+service's database/FHIR/container side need checking (`service`), does the UI need checking (`ui`), the iOS app (`swift`),
+the Android app (`kotlin`)?
 
 | Job | Runs when |
 |---|---|
-| Matcher, API, API with Postgres, FHIR validator, cargo deny, coverage | Rust |
-| UI, pnpm audit | UI |
-| iOS app (`mobile-swift`, on `macos-latest`) | iOS app: its directory, its gate scripts, `scripts/fetch-lily.sh` (MP-4) |
-| Android app (`mobile-kotlin`) | Android app: its directory, its gate scripts, `scripts/fetch-lily.sh` (MP-4) |
-| Container images | Rust or UI |
-| CodeQL | per language: Rust or UI (a skipped language still starts a runner for a few seconds) |
+| Matcher, API (unit & census tests), MSRV, cargo deny, coverage | `rust` |
+| API with Postgres, FHIR validator | `service` |
+| UI, pnpm audit | `ui` |
+| iOS app (`mobile-swift`, on `macos-latest`) | `swift`: its directory, its gate scripts, `scripts/fetch-lily.sh` (MP-4) |
+| Android app (`mobile-kotlin`) | `kotlin`: its directory, its gate scripts, `scripts/fetch-lily.sh` (MP-4) |
+| Container images | `service` or `ui` |
+| CodeQL | per language: `rust` or `ui` (a skipped language still starts a runner for a few seconds) |
 | Docs, secret scan, toolchain pin, hazard log, `ci-ok` | every push |
 
-Files in a project's directory need that project. The UI's `src/` needs Rust too, because the service's risk and grief
-censuses read it. Documents need neither, except the ones a project's tests read (`SECURITY.md`,
-`governance/personal-data-inventory.csv`, `governance/production-readiness.md`, `governance/translation-review.md`,
-`operations/keycloak/`). Any file the script does not know, such as a workflow or a script, needs all four.
+Files in the matcher's directory set `rust` only (`service=false`), so `matcher`, `api` (including `risk_field_census`,
+`grief_census`, `crate_pages`, `doc_census`, `advisory_expiry` and `licence_files`), `msrv`, `deny`, `coverage` and CodeQL
+run without building the container image or running Postgres/FHIR tests (the container image builds the published
+crates.io matcher from `Cargo.lock`). The UI's `src/` sets `ui` and `rust` (`service=false`), so the service's risk and
+grief censuses run in `api` without running Postgres or FHIR. `scripts/load/` sets `rust` and `service` (skipping mobile
+runners). `operations/monitoring/` sets `rust` (skipping DB, FHIR, container and mobile). Documents need none of the five,
+except the ones a project's tests read (`SECURITY.md`, `governance/personal-data-inventory.csv`,
+`governance/production-readiness.md`, `governance/translation-review.md`, `operations/keycloak/`). Any file the script does
+not know, such as a workflow or an unlisted script, sets all five.
+
+With `--local-projects`, `scripts/ci-changes.sh` also prints the local `ci-local.sh` project names (`matcher`, `service`,
+`ui`, `swift`, `kotlin`, `docs`) for a set of changed paths, deferring cross-project Rust census checks for UI/matcher-only
+changes to GitHub Actions CI so local UI edits do not compile Rust. (`--needs-script-docs` reports whether script
+harnesses, hooks, workflows, monitoring or tutorials changed.)
 
 **Locally (MP-4).** `ci-local.sh` knows the projects `swift` and `kotlin`: `mobile-swift-test` and `mobile-kotlin-test` run
 in `--fast`, the two builds in `--full`. A machine without Xcode, or without a JDK and the Android SDK, shows those gates
