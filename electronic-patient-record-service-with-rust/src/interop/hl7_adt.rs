@@ -41,6 +41,9 @@ pub struct Inbound {
     pub control_id: String,
     /// The identity record.
     pub patient: Patient,
+    /// A part of the first name was sent as `""`, HL7's explicit "this has no value", which is not the same as leaving it
+    /// out: it may ask for a name on record to be taken away (AC-5). In `patient` the two look the same.
+    pub name_part_cleared: bool,
     /// The message reports a death (PID-29, PID-30), and when. This is a report, never a fact.
     pub death: Option<Occurred>,
     /// Things worth knowing that did not stop the message: dictionary findings, identifiers that
@@ -225,6 +228,15 @@ fn get(message: &er7::Message, path: &str) -> String {
         .map_or_else(String::new, |v| v.trim().to_string())
 }
 
+/// What HL7 sends for "this has no value", as against leaving the field out.
+const CLEARED: &str = "\"\"";
+
+/// Whether the message sends [`CLEARED`] at a path. [`get`] reads it as empty, the same as a part left out.
+fn is_cleared(message: &er7::Message, path: &str) -> bool {
+    path.parse::<er7::Path>()
+        .is_ok_and(|p| message.query_path_raw(&p).iter().any(|v| v == CLEARED))
+}
+
 /// Read the patient from an ADT message.
 ///
 /// # Errors
@@ -263,6 +275,9 @@ pub fn patient_from_adt(text: &str) -> Result<Inbound, Rejection> {
         return Err(Rejection::Invalid(vec!["no PID segment".into()]));
     }
 
+    let name_part_cleared = [".1", ".2", ".3"]
+        .iter()
+        .any(|c| is_cleared(&message, &format!("PID-5[1]{c}")));
     let names = repetitions(&message, "PID-5", &[".1", ".2"])
         .into_iter()
         .map(|n| HumanName {
@@ -357,6 +372,7 @@ pub fn patient_from_adt(text: &str) -> Result<Inbound, Rejection> {
     let message_time =
         message_time(&get(&message, "EVN-2")).or_else(|| message_time(&get(&message, "MSH-7")));
     Ok(Inbound {
+        name_part_cleared,
         message_time,
         event,
         control_id: get(&message, "MSH-10"),

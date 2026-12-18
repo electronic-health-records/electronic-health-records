@@ -44,7 +44,9 @@ a renewed certificate needs a restart.
   by more than one patient, in whatever order, are refused and kept for a person (AC-1).
 - A new patient that the matcher thinks may already exist is **refused** and kept for a person (`AR`), not created. A person decides.
 - An update **never blanks** a field the message lacks, and **never changes a birth date or an national health number**: those are
-  corrected by a person with a reason. The first name is replaced by the message's first name; other names, telecom and
+  corrected by a person with a reason. The first name is corrected by the message's first name, part by part (AC-5): a part
+  left out is kept, so a family name alone keeps the given names; a changed family name with no given name, or the reverse, and
+  HL7's explicit `""` for a part that is on record, are refused and kept for a person. Other names, telecom and
   addresses are added.
 - A repeat of what is held writes nothing (`AA`, "unchanged"). Every message, accepted or refused, writes an audit row with
   the event, the control id and the result, never the message. The control id (MSH-10) is kept only as a keyed

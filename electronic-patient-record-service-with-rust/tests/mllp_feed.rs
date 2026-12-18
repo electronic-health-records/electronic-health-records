@@ -235,6 +235,74 @@ async fn a_new_patient_is_created_a_repeat_changes_nothing_and_a_correction_is_a
     );
 }
 
+/// AC-5, H-021: a name part the message leaves out is kept; one it may mean to take away waits for a person.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn a_name_with_a_part_left_out_keeps_what_is_held_or_waits_for_a_person() {
+    let db = db().await;
+    let addr = start(&db, |_| {}).await;
+    let (mrn, family, other, d) = (tag("mrn"), tag("Quartz"), tag("Opal"), dob());
+    let given = given_of(&family);
+    let mut s = TcpStream::connect(addr).await.unwrap();
+    let name = |pid5: &str| {
+        adt("A31", &tag("C"), &mrn, &family, &d, "")
+            .replace(&format!("|{family}^{given}|"), &format!("|{pid5}|"))
+    };
+    let both = [given.as_str(), "Marie"];
+    // The PID-5 sent, the answer, and then the version, family and given names on record.
+    for (pid5, answer, version, held_family, held) in [
+        (format!("{family}^{given}^Marie"), "AA", 1, &family, both),
+        // Left out: kept, and a message with nothing new writes no version.
+        (family.clone(), "AA", 1, &family, both),
+        (format!("{family}^{given}"), "AA", 1, &family, both),
+        (
+            format!("{family}^{given}^Marie~{family}"),
+            "AA",
+            1,
+            &family,
+            both,
+        ),
+        // Another family name and no given name, or HL7's explicit "clear this" (""): a person decides.
+        (other.clone(), "AR", 1, &family, both),
+        (format!("{family}^\"\""), "AR", 1, &family, both),
+        (format!("{family}^{given}^\"\""), "AR", 1, &family, both),
+        ("\"\"".into(), "AR", 1, &family, both),
+        // Said in full: corrected.
+        (format!("{other}^{given}"), "AA", 2, &other, both),
+        (
+            format!("{other}^Annie^Rose"),
+            "AA",
+            3,
+            &other,
+            ["Annie", "Rose"],
+        ),
+    ] {
+        let ack = send(&mut s, &name(&pid5)).await.unwrap();
+        assert_eq!(code(&ack), answer, "{pid5}: {ack}");
+        let now = by_mrn(&db, &mrn).await;
+        assert_eq!(now[0].version, version, "{pid5}");
+        assert_eq!(now[0].patient.names.len(), 1, "{pid5}");
+        assert_eq!(
+            now[0].patient.names[0].family.as_ref(),
+            Some(held_family),
+            "{pid5}"
+        );
+        assert_eq!(now[0].patient.names[0].given, held, "{pid5}");
+    }
+    // A new patient whose sender writes "" for a middle name has none, and not one called "".
+    let (mrn, family, d) = (tag("mrn"), tag("Beryl"), dob());
+    let first = adt("A28", "N1", &mrn, &family, &d, "");
+    let given = given_of(&family);
+    let ack = send(
+        &mut s,
+        &first.replace(&format!("^{given}|"), &format!("^{given}^\"\"|")),
+    )
+    .await
+    .unwrap();
+    assert_eq!(code(&ack), "AA", "{ack}");
+    assert_eq!(by_mrn(&db, &mrn).await[0].patient.names[0].given, [given]);
+}
+
 #[tokio::test]
 #[ignore = "needs Postgres: set DB_URL"]
 async fn conflicts_duplicates_unsupported_and_invalid_messages_are_refused_and_change_nothing() {

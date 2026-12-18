@@ -39,6 +39,17 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+## 2026-12-18 - An HL7 name with a part left out no longer erases it (AC-5, H-021)
+
+- **Clinical risk:** a message with only a family name removed the given names on record, which weakens matching and the banner. The hazard log has the new control; its status and rating are unchanged.
+- **Fixed (HL7 feed):** a name part the message leaves out is kept. A changed family name with no given name, or the reverse, is refused and kept for a person, and so is HL7's explicit "no value" for a part on record. A message that adds nothing writes no version.
+- **Effect on a deployment:** expect a few more refusals in the work queue from senders that omit given names or send `""` for a middle name.
+- **Tested:** eleven name forms over the real feed on PostgreSQL 19, the first failing on the old code; then every service gate and the whole database suite on a fresh database.
+- **Not done / not verified:**
+  - Names already erased are not searched for; the earlier version still holds them.
+  - A middle name that a sender drops on purpose, without `""`, stays on record.
+  - Not tried with a real sender.
+
 ## 2026-12-18 - A space in a path no longer stops the iOS app (AC-10)
 
 - **Fixed (iOS):** a path with a space or another character a URL does not take was passed to Foundation, which stops the process. It is now refused with a typed error.

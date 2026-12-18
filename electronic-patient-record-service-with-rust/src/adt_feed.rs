@@ -39,7 +39,7 @@ use crate::feed_queue;
 use crate::interop::hl7_adt::{self, Inbound, Rejection};
 use crate::patients_store::{self as store, StoreError};
 use crate::policy::{self, Consent, Purpose, Relationship, Resource, Role, Subject};
-use electronic_patient_record_matcher::{Identifier, NATIONAL_NUMBER_SYSTEM, Patient};
+use electronic_patient_record_matcher::{HumanName, Identifier, NATIONAL_NUMBER_SYSTEM, Patient};
 use sqlx::PgPool;
 
 /// Who the feed is, for the audit trail and the policy check. The sender's own claim (MSH-3, MSH-4)
@@ -222,8 +222,9 @@ fn is_local(i: &Identifier) -> bool {
 /// Combine what the record holds with what a message carries, for an update. Returns `Ok(None)` when
 /// the message adds nothing, so no version is written for a repeat.
 ///
-/// Fields the message lacks are kept. Names: the message's first name replaces the record's first,
-/// and its other names are added if new. A different birth date or national health number is a conflict.
+/// Fields the message lacks are kept. Names: the message's first name corrects the record's first (`corrected_name`),
+/// and its other names are added unless one on record already says as much. A different birth date or national health
+/// number is a conflict.
 /// No identifier is taken away: see CQ-47.
 ///
 /// # Errors
@@ -258,6 +259,16 @@ pub fn merge_update(
                 .to_string(),
         );
     }
+    let first = match (existing.names.first(), incoming.names.first()) {
+        (Some(held), Some(sent)) => {
+            let name = corrected_name(held, sent);
+            if name.is_none() {
+                conflicts.push(NAME_IN_PART.to_string());
+            }
+            name
+        }
+        _ => None,
+    };
     if !conflicts.is_empty() {
         return Err(conflicts);
     }
@@ -269,9 +280,9 @@ pub fn merge_update(
         out.sex = incoming.sex;
     }
     for (n, name) in incoming.names.iter().enumerate() {
-        if let Some(first) = out.names.first_mut().filter(|_| n == 0) {
-            *first = name.clone();
-        } else if !out.names.contains(name) {
+        if let (0, Some(have), Some(name)) = (n, out.names.first_mut(), &first) {
+            have.clone_from(name);
+        } else if !out.names.iter().any(|held| says_as_much(held, name)) {
             out.names.push(name.clone());
         }
     }
@@ -310,6 +321,71 @@ pub fn merge_update(
         }
     }
     Ok((out != *existing).then_some(out))
+}
+
+const NAME_IN_PART: &str = "the message changes part of the name and leaves the rest out: a person must correct it, with a reason";
+const NAME_CLEARED: &str =
+    "the message takes away part of the name: a person must correct it, with a reason";
+
+/// Two name parts written alike but for case and the space around them.
+fn same_part(a: &str, b: &str) -> bool {
+    a.trim().to_lowercase() == b.trim().to_lowercase()
+}
+
+/// Whether `held` starts with every given name in `sent`, in order.
+fn given_start_alike(held: &HumanName, sent: &HumanName) -> bool {
+    sent.given.len() <= held.given.len()
+        && held
+            .given
+            .iter()
+            .zip(&sent.given)
+            .all(|(h, s)| same_part(h, s))
+}
+
+/// Whether `held` already says all that `sent` does: each part sent is there, and only parts left out differ.
+fn says_as_much(held: &HumanName, sent: &HumanName) -> bool {
+    let family = sent
+        .family
+        .as_ref()
+        .is_none_or(|s| held.family.as_ref().is_some_and(|h| same_part(h, s)));
+    family && given_start_alike(held, sent)
+}
+
+/// The record's name as the message corrects it (AC-5, H-021). A part the message leaves out is kept when the rest says
+/// it is the same name: a family name alone keeps the given names, and a first given name alone keeps the middle one.
+/// `None` when a part is changed and the other left out: whether the one on record still holds is for a person.
+fn corrected_name(held: &HumanName, sent: &HumanName) -> Option<HumanName> {
+    let family_kept = match (&held.family, &sent.family) {
+        (Some(h), Some(s)) => same_part(h, s),
+        (_, None) => true,
+        (None, Some(_)) => false,
+    };
+    if sent.given.is_empty() && !held.given.is_empty() && !family_kept {
+        return None;
+    }
+    let given_kept = given_start_alike(held, sent);
+    if sent.family.is_none() && held.family.is_some() && !given_kept {
+        return None;
+    }
+    let mut given = sent.given.clone();
+    if given_kept {
+        given.extend(held.given.iter().skip(sent.given.len()).cloned());
+    }
+    Some(HumanName {
+        family: sent.family.clone().or_else(|| held.family.clone()),
+        given,
+    })
+}
+
+/// Whether the record's first name has a part the message does not, for a message that sent `""` for one.
+fn holds_more_of_the_name(existing: &Patient, incoming: &Patient) -> bool {
+    let Some(held) = existing.names.first() else {
+        return false;
+    };
+    let Some(sent) = incoming.names.first() else {
+        return true;
+    };
+    (held.family.is_some() && sent.family.is_none()) || held.given.len() > sent.given.len()
 }
 
 /// An identifier's value as two of them are compared: a national number is the same number with or
@@ -565,6 +641,11 @@ async fn apply_message(
     // forever on a pool of one (the development default).
     let plan = match existing {
         Some(current) => {
+            if inbound.name_part_cleared
+                && holds_more_of_the_name(&current.patient, &inbound.patient)
+            {
+                return Err(Refusal::Conflict(vec![NAME_CLEARED.into()]));
+            }
             match merge_update(&current.patient, &inbound.patient).map_err(Refusal::Conflict)? {
                 None => Plan::Nothing { id: current.id },
                 Some(next) => {
@@ -1140,7 +1221,7 @@ mod tests {
             unsupported
         );
     }
-    use electronic_patient_record_matcher::{AdministrativeSex, HumanName, Telecom};
+    use electronic_patient_record_matcher::{AdministrativeSex, Telecom};
 
     fn person() -> Patient {
         Patient {
