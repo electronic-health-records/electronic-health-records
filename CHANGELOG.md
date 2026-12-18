@@ -39,6 +39,16 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+## 2026-12-18 - Checks for records the identity defects may have left (AC-11, H-002, H-021)
+
+- **Added (operations):** three read-only queries in `operations/data-checks`: an identifier held by more than one current patient, with the version that added it; two current patients with one name and birth date; and given names an HL7 message took off a record.
+- **For a deployment:** run them once after taking the fixes for AC-1, AC-2 and AC-5. Every row is for a person to review: some will be right as they are.
+- **Tested:** each against PostgreSQL 19 with the shape its defect left and the near misses that must not be listed. The third also found the record that the old code had damaged in AC-5's own test run.
+- **Not done / not verified:**
+  - Not run on any real database, and not timed on a large one.
+  - A repeat with a misspelt name or no birth date is not listed.
+  - Nothing is corrected: that is done by a person, through the application.
+
 ## 2026-12-18 - An HL7 name with a part left out no longer erases it (AC-5, H-021)
 
 - **Clinical risk:** a message with only a family name removed the given names on record, which weakens matching and the banner. The hazard log has the new control; its status and rating are unchanged.
