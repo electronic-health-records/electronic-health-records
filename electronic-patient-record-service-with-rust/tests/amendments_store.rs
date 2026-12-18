@@ -6,8 +6,10 @@
 //! DB_URL=postgres://loco:loco@localhost:5543/electronic_patient_record_test \
 //!   cargo test --test main amendments_store:: -- --ignored --test-threads=1
 //! ```
+use electronic_patient_record::allergies::{self, AllergyRecord};
 use electronic_patient_record::amendment::{Event, Ground, Notice, State};
 use electronic_patient_record::amendments_store as store;
+use electronic_patient_record::links;
 use electronic_patient_record::observations_store::{self as obs, ObservationRecord, Status};
 use electronic_patient_record::patients_store::{self, StoreError};
 use electronic_patient_record_matcher::{HumanName, Patient};
@@ -315,4 +317,158 @@ async fn a_refusal_keeps_the_patients_statement_with_the_record_and_nothing_can_
             .unwrap_err();
         assert!(e.to_string().contains("append-only"), "{sql}: {e}");
     }
+}
+
+async fn merge(db: &PgPool, target: &str, source: &str) {
+    let mut tx = db.begin().await.unwrap();
+    links::merge(&mut *tx, target, source, "admin", "same person")
+        .await
+        .unwrap();
+    tx.commit().await.unwrap();
+}
+
+/// How many notices each record shows for an allergy and for an observation, the two ways they are read.
+async fn shown(db: &PgPool, patient: &str, allergy: &str, observation: &str) -> (usize, usize) {
+    let mut counts = Vec::new();
+    for (kind, id) in [
+        ("AllergyIntolerance", allergy),
+        ("Observation", observation),
+    ] {
+        let one = store::notices(db, patient, kind, id).await.unwrap();
+        let all = store::notices_by_target(db, patient, kind).await.unwrap();
+        assert_eq!(all.get(id).map_or(&[][..], Vec::as_slice), one, "{kind}");
+        counts.push(one.len());
+    }
+    (counts[0], counts[1])
+}
+
+/// AC-3, H-035: a request made through the surviving record is about an entry of the one merged into it. The notice goes
+/// where the entry goes when they are taken apart, and the request can still be decided there.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn a_disputed_entry_keeps_its_notice_through_an_unmerge() {
+    let db = db().await;
+    let now = jiff::Timestamp::now;
+    let (a, b, c) = (person(&db).await, person(&db).await, person(&db).await);
+    let record: AllergyRecord = serde_json::from_value(
+        serde_json::json!({ "substance": "penicillin", "status": "active" }),
+    )
+    .unwrap();
+    let allergy = allergies::create(&db, &a, "nurse", None, &record)
+        .await
+        .unwrap()
+        .id;
+    let pulse = obs::create(&db, &a, "nurse", None, &heart(172.0), "UTC", now())
+        .await
+        .unwrap()
+        .id;
+    let own = allergies::create(&db, &c, "nurse", None, &record)
+        .await
+        .unwrap()
+        .id;
+    merge(&db, &b, &a).await;
+    merge(&db, &c, &b).await;
+    let mut asked = Vec::new();
+    for (kind, id) in [
+        ("AllergyIntolerance", &allergy),
+        ("Observation", &pulse),
+        ("AllergyIntolerance", &own),
+    ] {
+        asked.push(
+            store::open(&db, &c, "pat", kind, id, 1, "Wrong", now())
+                .await
+                .unwrap()
+                .id,
+        );
+    }
+    assert_eq!(
+        shown(&db, &c, &allergy, &pulse).await,
+        (1, 1),
+        "while merged"
+    );
+
+    // The chain is cut above B: A is still part of B. Then A stands alone.
+    links::unmerge(&db, &c, &b, "admin", "different people")
+        .await
+        .unwrap();
+    assert_eq!(
+        shown(&db, &b, &allergy, &pulse).await,
+        (1, 1),
+        "on B, which holds A"
+    );
+    assert_eq!(
+        shown(&db, &c, &allergy, &pulse).await,
+        (0, 0),
+        "C has no such entry"
+    );
+    links::unmerge(&db, &b, &a, "admin", "different people")
+        .await
+        .unwrap();
+    assert_eq!(shown(&db, &a, &allergy, &pulse).await, (1, 1), "on A alone");
+    assert_eq!(
+        shown(&db, &b, &allergy, &pulse).await,
+        (0, 0),
+        "B has no such entry"
+    );
+    // The request about C's own allergy is nobody else's.
+    assert_eq!(shown(&db, &c, &own, &pulse).await, (1, 0));
+    assert_eq!(store::list(&db, &a).await.unwrap().len(), 2);
+    assert_eq!(store::list(&db, &b).await.unwrap().len(), 0);
+    // The record it was asked through keeps the request, so it is not lost to the person who asked.
+    assert_eq!(store::list(&db, &c).await.unwrap().len(), 3);
+
+    // It is decided on the record that holds the entry, and only there.
+    let accept = || Event::Accept {
+        by: "dr".into(),
+        reason: "checked".into(),
+    };
+    let e = store::advance(&db, &c, &asked[0], 1, "dr", accept(), now())
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(&e, StoreError::BadQuery(m) if m.contains("not on this record")),
+        "{e:?}"
+    );
+    let e = store::advance(&db, &b, &asked[0], 1, "dr", accept(), now())
+        .await
+        .unwrap_err();
+    assert!(matches!(e, StoreError::NotFound), "{e:?}");
+    store::advance(&db, &a, &asked[0], 1, "dr", accept(), now())
+        .await
+        .unwrap();
+    let mut mended = record.clone();
+    mended.substance = "latex".into();
+    allergies::update(&db, &a, &allergy, 1, "dr", Some("amendment"), &mended)
+        .await
+        .unwrap();
+    store::advance(
+        &db,
+        &a,
+        &asked[0],
+        2,
+        "dr",
+        Event::Apply { version: 2 },
+        now(),
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        store::notices(&db, &a, "AllergyIntolerance", &allergy)
+            .await
+            .unwrap(),
+        vec![Notice::Amended { version: 2 }]
+    );
+    // The person who asked can still withdraw, through the record they asked on.
+    store::advance(
+        &db,
+        &c,
+        &asked[1],
+        1,
+        "pat",
+        Event::Withdraw { by: "pat".into() },
+        now(),
+    )
+    .await
+    .unwrap();
+    assert_eq!(shown(&db, &a, &allergy, &pulse).await, (1, 0));
 }

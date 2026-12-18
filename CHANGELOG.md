@@ -39,6 +39,17 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+## 2026-12-18 - A disputed entry keeps its notice after an unmerge (AC-3, H-035)
+
+- **Clinical risk:** when a patient disputed an entry through a merged record and the records were later taken apart, the reader of the entry was no longer told of the dispute. The hazard log has the new control; its status and rating are unchanged.
+- **Fixed (service):** the notice follows the entry, in the allergy and observation lists and the FHIR searches. Requests already parted from their entry are shown again at once: nothing stored changes and there is no migration.
+- **Changed (API):** after an unmerge a request is listed on both records. It is decided on the one that holds the entry; on the other, a deciding step is 422 and says why. The person who asked can still withdraw or disagree where they asked.
+- **Tested:** an allergy and an observation through a chain of two merges, taken apart one at a time, on PostgreSQL 19, and the same over HTTP with login on. Both tests failed on the old code.
+- **Not done / not verified:**
+  - The unmerge does not say that a request is open.
+  - After a split the words of the request can be read on both records; a privacy officer has not looked at that.
+  - The clinician page was not changed, and how it shows the new 422 was not looked at.
+
 ## 2026-12-18 - Checks for records the identity defects may have left (AC-11, H-002, H-021)
 
 - **Added (operations):** three read-only queries in `operations/data-checks`: an identifier held by more than one current patient, with the version that added it; two current patients with one name and birth date; and given names an HL7 message took off a record.

@@ -3,7 +3,9 @@
 //! names a record and the version the patient read; it can only be applied when that record really
 //! has a later version.
 //!
-//! Reads follow a merge by provenance, as the records they are about do.
+//! Reads follow a merge by provenance, as the records they are about do. A request may be made through the surviving record
+//! about an entry of one merged into it: what a reader is told goes with **the entry**, whose own record never changes, so
+//! that a later unmerge does not part them (AC-3, H-035).
 
 use crate::amendment::{Event, Notice, Refusal, Request, Target};
 use crate::ids;
@@ -37,6 +39,26 @@ pub struct StoredAmendment {
 }
 
 const TS: &str = "to_char(recorded_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"')";
+
+/// The requests about an entry recorded on any of the patients in `$1`: one arm per kind in [`KINDS`].
+const ABOUT: &str = "SELECT a.amendment_id FROM observation_versions e
+                       JOIN amendment_versions a ON a.target_kind = 'Observation' AND a.target_id = e.observation_id
+                     WHERE e.version = 1 AND a.version = 1 AND e.patient_id = ANY($1::uuid[])
+                     UNION ALL
+                     SELECT a.amendment_id FROM allergy_versions e
+                       JOIN amendment_versions a ON a.target_kind = 'AllergyIntolerance' AND a.target_id = e.allergy_id
+                     WHERE e.version = 1 AND a.version = 1 AND e.patient_id = ANY($1::uuid[])";
+
+/// The requests made through any of those patients' records, whatever they are about.
+const MADE_THROUGH: &str = "SELECT amendment_id FROM amendment_versions
+                     WHERE version = 1 AND patient_id = ANY($1::uuid[])";
+
+/// The requests a patient's list shows: [`MADE_THROUGH`] and [`ABOUT`].
+fn listed() -> String {
+    format!("{MADE_THROUGH} UNION ALL {ABOUT}")
+}
+
+const ENTRY_ELSEWHERE: &str = "the entry this request is about is not on this record, because the records were taken apart: decide it on the record that holds the entry";
 
 /// The columns every amendment read selects, aliased to the names [`row_to_amendment`] reads.
 fn columns() -> String {
@@ -161,7 +183,8 @@ pub async fn open(
     row_to_amendment(&row)
 }
 
-/// Every request of a patient, newest first, including those made on a record merged into this one.
+/// Every request of a patient, newest first: those about an entry on this record or on one merged into it, and those made
+/// through any of them. After an unmerge a request is listed on both: where the entry is, and where it was asked.
 ///
 /// # Errors
 ///
@@ -170,12 +193,26 @@ pub async fn list(
     db: impl Into<Db<'_>>,
     patient_id: &str,
 ) -> Result<Vec<StoredAmendment>, StoreError> {
+    found(db, patient_id, &listed()).await
+}
+
+/// The requests `which` selects ([`ABOUT`] or [`listed`]) for a patient and everything merged into them,
+/// newest first.
+///
+/// # Errors
+///
+/// [`StoreError::NotFound`] (no such patient).
+async fn found(
+    db: impl Into<Db<'_>>,
+    patient_id: &str,
+    which: &str,
+) -> Result<Vec<StoredAmendment>, StoreError> {
     let mut conn = db.into().acquire().await.map_err(db_err)?;
     let db = &mut *conn;
     let patient = patients_store::current(&mut *db, patient_id).await?;
     let linked = ids::uuids(&links::linked_ids(&mut *db, &patient.id).await?);
     let rows = sqlx::query(AssertSqlSafe(format!(
-        "SELECT {} FROM amendment_current WHERE patient_id = ANY($1::uuid[])
+        "SELECT {} FROM amendment_current WHERE amendment_id IN ({which})
                  ORDER BY recorded_at DESC, amendment_id",
         columns()
     )))
@@ -202,11 +239,12 @@ pub async fn current(
     let linked = ids::uuids(&links::linked_ids(&mut *db, patient_id).await?);
     let row = sqlx::query(AssertSqlSafe(format!(
         "SELECT {} FROM amendment_current
-                 WHERE amendment_id = $1::uuid AND patient_id = ANY($2::uuid[])",
-        columns()
+                 WHERE amendment_id = $2::uuid AND amendment_id IN ({})",
+        columns(),
+        listed()
     )))
-    .bind(amendment_id)
     .bind(linked)
+    .bind(amendment_id)
     .fetch_optional(&mut *db)
     .await
     .map_err(db_err)?
@@ -228,7 +266,7 @@ pub async fn notices(
 ) -> Result<Vec<Notice>, StoreError> {
     let mut conn = db.into().acquire().await.map_err(db_err)?;
     let db = &mut *conn;
-    Ok(list(&mut *db, patient_id)
+    Ok(found(&mut *db, patient_id, ABOUT)
         .await?
         .into_iter()
         .filter(|a| a.request.target.kind == kind && a.request.target.id == target_id)
@@ -251,7 +289,7 @@ pub async fn notices_by_target(
     let mut conn = db.into().acquire().await.map_err(db_err)?;
     let db = &mut *conn;
     let mut out = std::collections::BTreeMap::<String, Vec<Notice>>::new();
-    for a in list(&mut *db, patient_id).await? {
+    for a in found(&mut *db, patient_id, ABOUT).await? {
         if a.request.target.kind == kind
             && let Some(n) = a.request.notice()
         {
@@ -284,15 +322,18 @@ pub async fn advance(
             current: was.version,
         });
     }
-    if let Event::Apply { version } = &event {
-        let have = target_version(
-            &mut *db,
-            &was.patient_id,
-            &was.request.target.kind,
-            &was.request.target.id,
-        )
-        .await?;
-        if *version > have {
+    // A decision is made on the record that holds the entry; the person who asked may act where they asked.
+    if !matches!(event, Event::Withdraw { .. } | Event::Disagree { .. }) {
+        let target = &was.request.target;
+        let have = match target_version(&mut *db, patient_id, &target.kind, &target.id).await {
+            Err(StoreError::NotFound) => {
+                return Err(StoreError::BadQuery(ENTRY_ELSEWHERE.into()));
+            }
+            other => other?,
+        };
+        if let Event::Apply { version } = &event
+            && *version > have
+        {
             return Err(StoreError::BadQuery(format!(
                 "the record has no version {version}: record the correction first"
             )));
@@ -329,6 +370,19 @@ pub async fn advance(
         crate::store::Appended::Taken => {
             let current = current(&mut *db, patient_id, amendment_id).await?.version;
             Err(StoreError::Conflict { current })
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_kind_that_can_be_amended_is_looked_up_by_its_own_record() {
+        for kind in KINDS {
+            let arm = format!("a.target_kind = '{kind}'");
+            assert!(ABOUT.contains(&arm), "{kind}");
         }
     }
 }

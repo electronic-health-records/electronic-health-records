@@ -303,6 +303,80 @@ async fn who_may_ask_decide_and_withdraw() {
                 assert!(!d.contains(secret), "{secret} leaked into the audit row: {d}");
             }
         }
+
+        // AC-3: a request made through this record about an entry merged into it. After they are taken apart, both the
+        // list and the FHIR search of the record that holds the entry still say it is disputed.
+        let pool = ctx.pool();
+        let same = electronic_patient_record::patients_store::current(&pool, &pid)
+            .await
+            .unwrap()
+            .patient;
+        let other = electronic_patient_record::patients_store::create(&pool, "admin", None, &same)
+            .await
+            .unwrap()
+            .id;
+        let r = server
+            .post(&format!("/api/patients/{other}/relationships"))
+            .add_header(ah.clone(), av.clone())
+            .json(&json!({
+                "relationship": { "subject": CLINICIAN, "kind": "care-team", "status": "active" },
+                "reason": "test"
+            }))
+            .await;
+        assert_eq!(r.status_code(), StatusCode::CREATED, "{}", r.text());
+        let allergy = server
+            .post(&format!("/api/patients/{other}/allergies"))
+            .add_header(ch.clone(), cv.clone())
+            .json(&json!({ "allergy": { "substance": "latex", "status": "active" } }))
+            .await;
+        assert_eq!(allergy.status_code(), StatusCode::CREATED, "{}", allergy.text());
+        let theirs = allergy.json::<Value>()["id"].as_str().unwrap().to_string();
+        let mut tx = pool.begin().await.unwrap();
+        electronic_patient_record::links::merge(&mut *tx, &pid, &other, "admin", "same person")
+            .await
+            .unwrap();
+        tx.commit().await.unwrap();
+        let asked = server
+            .post(&url)
+            .add_header(ph.clone(), pv.clone())
+            .add_header(purpose.clone(), access.clone())
+            .json(&json!({
+                "kind": "AllergyIntolerance", "target_id": theirs, "version": 1, "text": "not mine"
+            }))
+            .await;
+        assert_eq!(asked.status_code(), StatusCode::CREATED, "{}", asked.text());
+        let asked: Value = asked.json();
+        electronic_patient_record::links::unmerge(&pool, &pid, &other, "admin", "different people")
+            .await
+            .unwrap();
+        for (holder, expected) in [(&other, Some(json!([asked["notice"]]))), (&pid, None)] {
+            let list = server
+                .get(&format!("/api/patients/{holder}/allergies"))
+                .add_header(ch.clone(), cv.clone())
+                .await;
+            assert_eq!(list.status_code(), StatusCode::OK, "{}", list.text());
+            let list: Value = list.json();
+            assert_eq!(list["amendment_notices"].get(&theirs), expected.as_ref(), "{list}");
+        }
+        let bundle = server
+            .get(&format!("/fhir/R4/AllergyIntolerance?patient={other}"))
+            .add_header(ch.clone(), cv.clone())
+            .await;
+        assert_eq!(bundle.status_code(), StatusCode::OK, "{}", bundle.text());
+        assert!(bundle.text().contains("No decision has been recorded."), "{}", bundle.text());
+        // Decided there, and not through the record it was asked on.
+        let step = json!({ "expected_version": 1, "step": "accept", "reason": "checked" });
+        for (chart, status) in [
+            (&pid, StatusCode::UNPROCESSABLE_ENTITY),
+            (&other, StatusCode::OK),
+        ] {
+            let r = server
+                .put(&format!("/api/patients/{chart}/amendments/{}", asked["id"].as_str().unwrap()))
+                .add_header(ch.clone(), cv.clone())
+                .json(&step)
+                .await;
+            assert_eq!(r.status_code(), status, "{}", r.text());
+        }
     })
     .await;
 }
