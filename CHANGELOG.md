@@ -39,6 +39,13 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+## 2026-12-18 - A malformed expected_version is refused, not replaced by If-Match (AC-8)
+
+- **Fixed (API):** a change sent with `If-Match` and a body whose `expected_version` was not a whole number (`"2"`, `null`, `2.5`) was accepted at the header's version. It is now 422, and nothing is written. Only an absent field is filled in from the header.
+- **Effect on clients:** one that sends `"expected_version": null` beside `If-Match` must leave the field out.
+- **Tested:** five malformed values on a real route, seen accepted on the old code.
+- **Not done / not verified:** no client other than this repository's UI was looked at; the UI sends numbers and no `If-Match`. Not clinical.
+
 ## 2026-12-18 - The time of a late entry is read on the site's clock, and never guessed (AC-7, H-103)
 
 - **Clinical risk:** a wrong time on a late allergy, refusal of treatment or need misleads about what came first. The hazard log has the new control; its status and rating are unchanged.

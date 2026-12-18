@@ -95,6 +95,15 @@ async fn if_match_stands_in_for_expected_version_and_a_versioned_record_carries_
         let r = server.put(&one).add_header(h, v).json(&both).await;
         assert_eq!(r.status_code(), StatusCode::UNPROCESSABLE_ENTITY, "{}", r.text());
         assert!(r.text().contains("If-Match and expected_version"), "{}", r.text());
+        // A version that is there and is not a whole number is refused, never replaced by the header's (AC-8).
+        for bad in [json!("2"), json!(null), json!(2.5), json!(true), json!([2])] {
+            let mut body = ended.clone();
+            body["expected_version"] = bad.clone();
+            let (h, v) = if_match("W/\"2\"");
+            let r = server.put(&one).add_header(h, v).json(&body).await;
+            assert_eq!(r.status_code(), StatusCode::UNPROCESSABLE_ENTITY, "{bad}: {}", r.text());
+            assert!(r.text().contains("expected_version must be a whole number"), "{bad}: {}", r.text());
+        }
         for bad in ["*", "2", "W/\"0\""] {
             let (h, v) = if_match(bad);
             let r = server.put(&one).add_header(h, v).json(&ended).await;

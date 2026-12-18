@@ -4,8 +4,8 @@
 //!
 //! - **`If-Match`** on a route whose request body takes `expected_version` (read from the OpenAPI document, so the two
 //!   cannot drift) is put into the body as `expected_version`. A stale one is then the route's own 409. A body that
-//!   already says a different `expected_version` is 422, and `If-Match` on a route that takes no version is 422: a
-//!   precondition is never ignored.
+//!   already says a different `expected_version`, or one that is not a whole number, is 422, and `If-Match` on a route
+//!   that takes no version is 422: a precondition is never ignored.
 //! - **`ETag`** on a successful answer that is one versioned record (`id` and `version` at the top). The answer to a
 //!   versioned change carries `W/"<version>"`. `GET /api/patients/{id}` carries `W/"<version>-<digest>"`, the digest
 //!   of the whole answer: the read says more than the record's version (merge status, the photo), and axa answers
@@ -193,14 +193,23 @@ pub async fn mw(request: Request, next: Next) -> Response {
                         .await;
                 }
             };
-            match value.get("expected_version").and_then(Value::as_i64) {
-                Some(given) if given != version => {
+            // Only an absent field is filled in. One that is there and is not a whole number is a mistake to say, not
+            // an omission: replacing it would accept a change its sender did not describe (AC-8).
+            match value.get("expected_version").map(Value::as_i64) {
+                None => crate::json::set(&mut value, "expected_version", version.into()),
+                Some(Some(given)) if given == version => {}
+                Some(Some(_)) => {
                     return ApiError::invalid(vec![
                         "If-Match and expected_version name different versions".into(),
                     ])
                     .for_path(&path);
                 }
-                _ => crate::json::set(&mut value, "expected_version", version.into()),
+                Some(None) => {
+                    return ApiError::invalid(vec![
+                        "expected_version must be a whole number".into(),
+                    ])
+                    .for_path(&path);
+                }
             }
             let Ok(bytes) = serde_json::to_vec(&value) else {
                 return ApiError::new(
