@@ -39,6 +39,17 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+## 2026-12-18 - Eliminate Cargo clippy cache ping-pong and speed up pure-CPU tests (LC-26)
+
+- **Changed:**
+  - Moved the 16 `RCA-ENF-1` arithmetic, conversion and allow-attribute lints into `#![cfg_attr(not(test), deny(...))]` in the service, domain and matcher `lib.rs` crate roots and `#![deny(...)]` in `src/bin/main.rs` and matcher `src/main.rs`, and simplified `scripts/gates/service-clippy-arithmetic.sh` and `matcher-clippy-arithmetic.sh` to `-- -D warnings` so they share Cargo's fingerprint cache with `*-clippy.sh` (`15.47 s + 30.71 s` / `44.47 s` user CPU -> `1.34 s + 2.03 s` / `0.29 s` user CPU warm, 0 crates re-checked).
+  - Stopped `scripts/ci-local.sh` from unconditionally exporting `CC`/`CXX`/`HOST_CC`/`HOST_CXX` when `kache` is not active (avoiding `cc-rs` rebuilds of native dependencies) and `unset` `RUSTC_WRAPPER`.
+  - Refactored `policy::tests::invariants_hold_across_the_whole_matrix` to reuse `Request` and `BreakGlass` allocations, borrow `Obligation::Mask`, format diagnostics lazily and assert `allows == 150_864` (`23.45 s` / `18.33 s` user CPU -> `5.03 s` / `4.34 s` user CPU warm).
+  - Added `[profile.dev.package."*"] opt-level = 2` and `[profile.test] opt-level = 1` (`overflow-checks = true`) in `electronic-health-record-matcher-with-rust/Cargo.toml` and upper-triangle iteration in `matching::compare_is_symmetric_over_a_grid` (`matcher-test.sh` warm `59.85 s` / `23.88 s` user CPU -> `4.72 s` / `3.15 s` user CPU).
+  - Added `// @vitest-environment node` to 44 pure TypeScript unit test files (`ui-unit.sh --coverage` user CPU `33.68 s` -> `18.83 s`, 740 passed, 2 skipped, 99.33% line / 97.41% branch coverage).
+  - Replaced the 122-`grep` loop in `scripts/generate-status.sh` with a single `awk` pass (`2.49 s` -> `1.24 s`).
+- **Not done / not verified:** `[profile.test] opt-level = 1` was not enabled on the service workspace; `hooks-server.test.ts` remains on `jsdom` (2 redirect tests failed on `node`); GitHub Actions CI was not run. Not clinical: no rule, threshold or clinical wording changed.
+
 ## 2026-12-18 - electronic-patient-record stays a separate project (ADR 0015)
 
 - **Decided (maintainer):** `electronic-patient-record` keeps its own repositories, site and published crates; it is not transferred,
