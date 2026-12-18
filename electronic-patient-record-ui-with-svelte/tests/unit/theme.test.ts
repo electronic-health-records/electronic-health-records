@@ -10,6 +10,7 @@ import {
   PASSING_THEMES,
   THEMES,
   themeAttribute,
+  themeCookieSetting,
 } from "../../src/lib/theme";
 
 // The theme control's choice (TH-1, spec/index.md "Themes"). The control is Lily's ThemePicker; this is what the
@@ -36,6 +37,12 @@ describe("theme", () => {
     ]) {
       expect(normalizeTheme(v)).toBe("system");
     }
+  });
+
+  it("the cookie is on only for 1 or true; unset or anything else is off (CQ-41)", () => {
+    for (const v of ["1", "true"]) expect(themeCookieSetting(v)).toBe(true);
+    for (const v of [undefined, "", "0", "false", "TRUE", "yes", " 1"])
+      expect(themeCookieSetting(v)).toBe(false);
   });
 
   it("puts an attribute on <html> only for an explicit choice", () => {

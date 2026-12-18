@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { KEPT } from "../../src/lib/privacy";
+import { KEPT, keptRows } from "../../src/lib/privacy";
 import { STRINGS } from "../../src/lib/strings";
 import { CY } from "../../src/lib/strings.cy";
 
@@ -50,8 +50,17 @@ describe("privacy notice", () => {
       join(process.cwd(), "src/routes/+layout.svelte"),
       "utf8",
     );
-    expect(layout).toMatch(/cookieName=\{THEME_COOKIE\}/);
+    expect(layout).toMatch(
+      /cookieName=\{page\.data\.themeCookie \? THEME_COOKIE : ""\}/,
+    );
     expect(layout).toMatch(/storageKey=""/);
+  });
+
+  it("lists the theme cookie only when the deployment turns it on (CQ-41)", () => {
+    expect(keptRows(true)).toEqual(KEPT);
+    expect(keptRows(false).map((k) => k.name)).toEqual(
+      KEPT.map((k) => k.name).filter((n) => n !== "epr-theme"),
+    );
   });
 
   it("every row has its words in English and in Welsh", () => {

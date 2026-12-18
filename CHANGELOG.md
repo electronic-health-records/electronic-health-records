@@ -39,6 +39,16 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+## 2026-12-18 - The theme cookie is off unless a deployment turns it on (CQ-41)
+
+- **Changed (UI):** `epr-theme` is neither set nor read unless `EPR_THEME_COOKIE` is `1` or `true`, and the privacy page lists it only then. Without it a choice of theme holds while moving between pages and ends when a page is loaded again.
+- **Why:** the spec has said so since 2026-12-03 for GDPR reporting; the cookie was still set once a person chose a theme.
+- **Effect on a deployment:** people's kept theme stops being read after the upgrade unless the setting is on. An old cookie stays in the browser until it expires, unread.
+- **Tested:** unit tests for the setting and the privacy row; browser tests on one build served with the setting off and on.
+- **Not done / not verified:**
+  - The `locale` cookie is still set without being asked for (CQ-71).
+  - The whole browser suite was left to CI.
+  - Not clinical.
 ## 2026-12-18 - Lily Design System packages updated; record editor added (UI)
 
 - **Dependency:** `@lilydesignsystem/svelte-headless` 0.13.1 to 0.23.0, `themes` 0.10.0 to 0.16.0, `svelte-picker-bar` 0.11.0 to 0.12.0, `svelte-theme-picker` 0.6.0 to 0.6.1. Only Lily's entries moved in the lock file.

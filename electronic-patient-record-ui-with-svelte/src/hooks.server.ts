@@ -21,7 +21,8 @@ import {
   isHttps,
   sessionCookieAllowed,
 } from "#lib/security-headers.js";
-import { normalizeTheme, THEME_COOKIE, themeAttribute } from "#lib/theme.js";
+import { keptTheme } from "#lib/theme-cookie.js";
+import { themeAttribute } from "#lib/theme.js";
 
 /** Remembers the reader's locale, to choose one for a bare, unprefixed URL. */
 export const LOCALE_COOKIE = "locale";
@@ -110,10 +111,7 @@ const localeHandle: Handle = async ({ event, resolve }) => {
         html
           .replace('lang="%lang%"', `lang="${locale}"`)
           .replace('dir="%dir%"', `dir="${isRtl(locale) ? "rtl" : "ltr"}"`)
-          .replace(
-            "%theme%",
-            themeAttribute(normalizeTheme(event.cookies.get(THEME_COOKIE))),
-          ),
+          .replace("%theme%", themeAttribute(keptTheme(event.cookies))),
     }),
   );
 };

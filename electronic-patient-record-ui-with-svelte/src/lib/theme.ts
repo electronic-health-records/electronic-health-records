@@ -5,7 +5,11 @@
 // cookie in this browser, not on the server, so it is this user's alone and never set for someone else.
 import { SYSTEM_THEME } from "@lilydesignsystem/svelte-theme-picker";
 
-/** The cookie holding the choice (the picker's `cookieName`). */
+/** Whether `EPR_THEME_COOKIE` turns the cookie on: only `1` or `true`; unset or anything else is off (CQ-41). */
+export const themeCookieSetting = (value: string | undefined): boolean =>
+  value === "1" || value === "true";
+
+/** The cookie holding the choice (the picker's `cookieName`), when the deployment turns it on. */
 export const THEME_COOKIE = "epr-theme";
 
 /** The themes offered: the two passing themes, and no other. Each is a stylesheet in `static/themes/`. */

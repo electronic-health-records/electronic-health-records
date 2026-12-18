@@ -15,10 +15,18 @@ export interface Kept {
   row: "theme" | "locale" | "purpose" | "login" | "session";
   /** Only when sign-in is turned on. */
   signInOnly: boolean;
+  /** Only when the deployment turns the theme cookie on (`EPR_THEME_COOKIE`, CQ-41); the row is hidden otherwise. */
+  themeCookieOnly?: boolean;
 }
 
 export const KEPT: readonly Kept[] = [
-  { name: "epr-theme", place: "cookie", row: "theme", signInOnly: false },
+  {
+    name: "epr-theme",
+    place: "cookie",
+    row: "theme",
+    signInOnly: false,
+    themeCookieOnly: true,
+  },
   { name: "locale", place: "cookie", row: "locale", signInOnly: false },
   { name: "epr.purpose", place: "session", row: "purpose", signInOnly: false },
   {
@@ -34,3 +42,7 @@ export const KEPT: readonly Kept[] = [
     signInOnly: true,
   },
 ];
+
+/** The rows to show: what this deployment can keep. */
+export const keptRows = (themeCookie: boolean): readonly Kept[] =>
+  KEPT.filter((k) => themeCookie || !k.themeCookieOnly);

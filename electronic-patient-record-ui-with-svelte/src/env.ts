@@ -15,6 +15,9 @@ export const variables = defineEnvVars({
   // and EPR_ALLOW_INSECURE_COOKIE=1|true. Never inferred from the host or a header.
   EPR_ENVIRONMENT: { schema: (input) => input ?? "" },
   EPR_ALLOW_INSECURE_COOKIE: { schema: (input) => input ?? "" },
+  // "1" or "true" keeps the theme a person chooses in the `epr-theme` cookie (CQ-41). Off otherwise, so that a
+  // deployment's report of the cookies it sets holds only what it turned on.
+  EPR_THEME_COOKIE: { schema: (input) => input ?? "" },
   // Share sign-ins between UI replicas (OS-8). Both or neither: sessions are encrypted with the key
   // (32 bytes, base64) before they are written to Redis. Unset = sessions live in this process.
   EPR_SESSION_REDIS_URL: { schema: (input) => input ?? "" },

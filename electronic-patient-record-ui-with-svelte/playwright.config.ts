@@ -4,6 +4,8 @@ import { defineConfig, devices } from "@playwright/test";
 // is needed. The production build is served by `vite preview`. Another project's
 // server may already hold 4173 on a shared machine: run with PW_PORT=4183.
 const PORT = Number(process.env.PW_PORT ?? 4173);
+/** The same build with the theme cookie turned on (CQ-41); the other server has it off, as a deployment does by default. */
+export const THEME_COOKIE_URL = `http://localhost:${PORT + 1}`;
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -27,10 +29,22 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"], colorScheme: "dark" },
     },
   ],
-  webServer: {
-    command: `pnpm run build && pnpm exec vite preview --port ${PORT} --strictPort`,
-    url: `http://localhost:${PORT}`,
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-  },
+  // Started in order: the first builds, the second serves the same build. Vite allows one preview server per project
+  // unless told otherwise; two are meant here, and both only read the build.
+  webServer: [
+    {
+      command: `pnpm run build && pnpm exec vite preview --port ${PORT} --strictPort`,
+      url: `http://localhost:${PORT}`,
+      env: { EPR_THEME_COOKIE: "" },
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+    },
+    {
+      command: `pnpm exec vite preview --port ${PORT + 1} --strictPort --bypass-lock`,
+      url: THEME_COOKIE_URL,
+      env: { EPR_THEME_COOKIE: "true" },
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+    },
+  ],
 });

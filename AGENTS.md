@@ -36,7 +36,7 @@ RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --document-private-items --worksp
 # service database tests need Postgres 19 (ports 5432/6379 are often taken: override them)
 #   TEST_DB_PORT=5543 TEST_REDIS_PORT=6390 podman compose -f electronic-patient-record-service-with-rust/compose.test.yaml up -d --wait
 #   DB_URL=postgres://loco:loco@localhost:5543/electronic_patient_record_test cargo test --test main audit_immutable:: -- --ignored --test-threads=1
-# UI (another project may hold port 4173: use PW_PORT)
+# UI (another project may hold port 4173: use PW_PORT; the port after it is used too, for the theme cookie tests)
 cd electronic-patient-record-ui-with-svelte && pnpm run lint && pnpm run check && pnpm run check:tests && pnpm exec vitest run && PW_PORT=4183 CI=true pnpm exec playwright test
 # mobile apps (spec/mobile-apps): each app's tests and build; each script fetches the pinned Lily checkout (Xcode for iOS; a JDK and the Android SDK for Android)
 sh scripts/gates/mobile-swift-test.sh && sh scripts/gates/mobile-swift-build.sh && sh scripts/gates/mobile-kotlin-test.sh && sh scripts/gates/mobile-kotlin-build.sh

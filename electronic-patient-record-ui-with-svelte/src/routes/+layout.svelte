@@ -77,15 +77,13 @@
     purpose = next;
     storePurpose(window.sessionStorage, next);
   }
-  // The theme (TH-1): Lily's ThemePicker, as a native select. It applies a choice at once, keeps it in the
-  // `epr-theme` cookie (no localStorage) and follows the device while "system" is chosen; the server reads the cookie
-  // and puts the theme on <html> for the next page, so it never flashes the other theme. Light and dark both pass
+  // The theme (TH-1): Lily's ThemePicker, as a native select. It applies a choice at once and follows the device while
+  // "system" is chosen. Where the deployment turns it on (CQ-41), the choice is kept in the `epr-theme` cookie (no
+  // localStorage), which the server reads to put the theme on <html> for the next page, so it never flashes the other
+  // theme. Otherwise nothing is kept: the choice holds until the page is loaded again. Light and dark both pass
   // WCAG 2.2 AA. The picker loads static/themes/<slug>.css, which hold no tokens (app.css has them).
-  // eslint-disable-next-line svelte/prefer-writable-derived -- the server's value first, then the user's choice
-  let theme = $state<Theme>("system");
-  $effect.pre(() => {
-    theme = normalizeTheme(page.data.theme);
-  });
+  // The server's value once, then the user's choice: moving between pages must not put the first value back.
+  let theme = $state<Theme>(normalizeTheme(page.data.theme));
   // The language (NA-21): a native select and a button, so choosing does not move the page until the
   // reader says so (WCAG 3.2.2). It keeps the page and its query and changes only the locale prefix; the
   // server then remembers it in the `locale` cookie, as for any localized page.
@@ -224,7 +222,7 @@
       themes={[...PASSING_THEMES]}
       systemLabel={TEXT.themes.system}
       themeLabels={{ light: TEXT.themes.light, dark: TEXT.themes.dark }}
-      cookieName={THEME_COOKIE}
+      cookieName={page.data.themeCookie ? THEME_COOKIE : ""}
       storageKey=""
       bind:value={theme}
     />

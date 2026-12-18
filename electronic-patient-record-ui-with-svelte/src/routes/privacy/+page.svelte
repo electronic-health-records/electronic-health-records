@@ -2,7 +2,8 @@
   // The privacy notice: what this app keeps in the browser, why, and what it does not keep. The rows are
   // `src/lib/privacy.ts`, which a unit test holds to what the code stores.
   import { TEXT } from "#lib/i18n.js";
-  import { KEPT } from "#lib/privacy.js";
+  import { keptRows } from "#lib/privacy.js";
+  import { page } from "$app/state";
 </script>
 
 <svelte:head><title>{TEXT.privacyTitle}</title></svelte:head>
@@ -31,7 +32,7 @@
       </tr>
     </thead>
     <tbody>
-      {#each KEPT as k (k.name)}
+      {#each keptRows(page.data.themeCookie === true) as k (k.name)}
         <tr data-testid="privacy-row">
           <th scope="row"><code>{k.name}</code></th>
           <td>{TEXT.privacyPlaces[k.place]}</td>

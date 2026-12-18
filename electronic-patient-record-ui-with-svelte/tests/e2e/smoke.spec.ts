@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "./fixtures";
+import { THEME_COOKIE_URL } from "../../playwright.config";
 import { PRODUCTION_STEPS } from "../../src/lib/path-to-production";
 // A page in another locale has that locale's labels: find its controls by the words of its own table.
 import { AR } from "../../src/lib/strings.ar";
@@ -330,70 +331,135 @@ const servedHtmlTag = async (page: import("@playwright/test").Page) =>
     "",
   ])[0];
 
-test("the theme control overrides the device, keeps the choice, and can follow the device again", async ({
-  page,
-  context,
-}, info) => {
-  const deviceDark = info.project.use.colorScheme === "dark";
-  const device = deviceDark ? DARK_BG : LIGHT_BG;
-  const deviceTheme = deviceDark ? "dark" : "light";
-  const other = deviceDark ? "light" : "dark";
-  const stylesheets: number[] = [];
-  page.on("response", (r) => {
-    if (r.url().includes("/themes/")) stylesheets.push(r.status());
+// CQ-41: a deployment that turns the theme cookie on.
+test.describe("with EPR_THEME_COOKIE on", () => {
+  test.use({ baseURL: THEME_COOKIE_URL });
+
+  test("the theme control overrides the device, keeps the choice, and can follow the device again", async ({
+    page,
+    context,
+  }, info) => {
+    const deviceDark = info.project.use.colorScheme === "dark";
+    const device = deviceDark ? DARK_BG : LIGHT_BG;
+    const deviceTheme = deviceDark ? "dark" : "light";
+    const other = deviceDark ? "light" : "dark";
+    const stylesheets: number[] = [];
+    page.on("response", (r) => {
+      if (r.url().includes("/themes/")) stylesheets.push(r.status());
+    });
+    await page.goto("/en-001");
+    const control = page.getByLabel("Theme");
+    await expect(control).toHaveValue("system");
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-theme",
+      deviceTheme,
+    );
+    expect(await background(page)).toBe(device);
+    // A first visit keeps nothing: no cookie until the user chooses.
+    expect((await context.cookies()).some((c) => c.name === "epr-theme")).toBe(
+      false,
+    );
+
+    await control.selectOption(other);
+    await expect
+      .poll(() => background(page))
+      .toBe(deviceDark ? LIGHT_BG : DARK_BG);
+    expect(
+      (await context.cookies()).find((c) => c.name === "epr-theme")?.value,
+    ).toBe(other);
+    expect(await servedHtmlTag(page)).toContain(`data-theme="${other}"`);
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", other);
+    await expect(page.getByLabel("Theme")).toHaveValue(other);
+    expect(await background(page)).toBe(deviceDark ? LIGHT_BG : DARK_BG);
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
+      .analyze();
+    expect(results.violations).toEqual([]);
+
+    await page.getByLabel("Theme").selectOption("system");
+    await expect.poll(() => background(page)).toBe(device);
+    expect(await servedHtmlTag(page)).not.toMatch(/data-theme/);
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-theme",
+      deviceTheme,
+    );
+    expect(await background(page)).toBe(device);
+    expect(stylesheets.length).toBeGreaterThan(0);
+    expect(stylesheets.every((s) => s === 200 || s === 304)).toBe(true);
   });
-  await page.goto("/en-001");
-  const control = page.getByLabel("Theme");
-  await expect(control).toHaveValue("system");
-  await expect(page.locator("html")).toHaveAttribute("data-theme", deviceTheme);
-  expect(await background(page)).toBe(device);
-  // A first visit keeps nothing: no cookie until the user chooses.
-  expect((await context.cookies()).some((c) => c.name === "epr-theme")).toBe(
-    false,
-  );
 
-  await control.selectOption(other);
-  await expect
-    .poll(() => background(page))
-    .toBe(deviceDark ? LIGHT_BG : DARK_BG);
-  expect(
-    (await context.cookies()).find((c) => c.name === "epr-theme")?.value,
-  ).toBe(other);
-  expect(await servedHtmlTag(page)).toContain(`data-theme="${other}"`);
-  await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", other);
-  await expect(page.getByLabel("Theme")).toHaveValue(other);
-  expect(await background(page)).toBe(deviceDark ? LIGHT_BG : DARK_BG);
-  const results = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
-    .analyze();
-  expect(results.violations).toEqual([]);
+  test("a forged or old theme cookie is read as following the device", async ({
+    page,
+    context,
+    baseURL,
+  }, info) => {
+    for (const value of ['"><script>', "device", "..%2Fx"]) {
+      await context.addCookies([{ name: "epr-theme", value, url: baseURL! }]);
+      expect(await servedHtmlTag(page)).not.toMatch(/data-theme/);
+      await page.goto("/en-001");
+      await expect(page.getByLabel("Theme")).toHaveValue("system");
+      expect(await background(page)).toBe(
+        info.project.use.colorScheme === "dark" ? DARK_BG : LIGHT_BG,
+      );
+    }
+  });
 
-  await page.getByLabel("Theme").selectOption("system");
-  await expect.poll(() => background(page)).toBe(device);
-  expect(await servedHtmlTag(page)).not.toMatch(/data-theme/);
-  await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", deviceTheme);
-  expect(await background(page)).toBe(device);
-  expect(stylesheets.length).toBeGreaterThan(0);
-  expect(stylesheets.every((s) => s === 200 || s === 304)).toBe(true);
+  test("the privacy notice lists the theme cookie", async ({ page }) => {
+    await page.goto("/en-001/privacy");
+    await expect(
+      page.getByRole("rowheader", { name: "epr-theme" }),
+    ).toBeVisible();
+    await expect(page.getByTestId("privacy-row")).toHaveCount(5);
+  });
 });
 
-test("a forged or old theme cookie is read as following the device", async ({
+// CQ-41: the default. A choice holds while the person moves between pages, and nothing is kept for the next visit.
+test("with no theme cookie turned on, a choice of theme is kept nowhere and an old cookie is not read", async ({
   page,
   context,
+  baseURL,
 }, info) => {
-  for (const value of ['"><script>', "device", "..%2Fx"]) {
-    await context.addCookies([
-      { name: "epr-theme", value, url: info.project.use.baseURL! },
-    ]);
-    expect(await servedHtmlTag(page)).not.toMatch(/data-theme/);
-    await page.goto("/en-001");
-    await expect(page.getByLabel("Theme")).toHaveValue("system");
-    expect(await background(page)).toBe(
-      info.project.use.colorScheme === "dark" ? DARK_BG : LIGHT_BG,
-    );
-  }
+  const deviceDark = info.project.use.colorScheme === "dark";
+  const other = deviceDark ? "light" : "dark";
+  const changed = deviceDark ? LIGHT_BG : DARK_BG;
+  const sets: string[] = [];
+  page.on("response", async (r) => {
+    const header = await r.headerValue("set-cookie").catch(() => null);
+    if (header) sets.push(header);
+  });
+  await page.goto("/en-001/path-to-production");
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-theme",
+    deviceDark ? "dark" : "light",
+  );
+  await page.getByLabel("Theme").selectOption(other);
+  await expect.poll(() => background(page)).toBe(changed);
+  // To another page without loading the document again: the choice still holds.
+  await page
+    .getByRole("contentinfo")
+    .getByRole("link", { name: "Privacy" })
+    .click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Privacy");
+  await expect(page.getByLabel("Theme")).toHaveValue(other);
+  expect(await background(page)).toBe(changed);
+  expect(
+    (await context.cookies()).filter((c) => c.name === "epr-theme"),
+  ).toEqual([]);
+
+  await page.reload();
+  await expect(page.getByLabel("Theme")).toHaveValue("system");
+  expect(await background(page)).toBe(deviceDark ? DARK_BG : LIGHT_BG);
+
+  // One left by an earlier version, or from when the setting was on.
+  await context.addCookies([
+    { name: "epr-theme", value: other, url: baseURL! },
+  ]);
+  expect(await servedHtmlTag(page)).not.toMatch(/data-theme/);
+  await page.reload();
+  await expect(page.getByLabel("Theme")).toHaveValue("system");
+  expect(sets.filter((s) => s.includes("epr-theme"))).toEqual([]);
 });
 
 // The privacy notice: linked from every page's footer, listing everything the app keeps in the browser.
@@ -416,15 +482,11 @@ test("every page's footer links to the privacy notice, which lists what is kept 
   const table = page.getByRole("table", {
     name: "Cookies and storage this app uses",
   });
-  for (const name of [
-    "epr-theme",
-    "locale",
-    "epr.purpose",
-    "epr_login",
-    "epr_session",
-  ])
+  for (const name of ["locale", "epr.purpose", "epr_login", "epr_session"])
     await expect(table.getByRole("rowheader", { name })).toBeVisible();
-  await expect(page.getByTestId("privacy-row")).toHaveCount(5);
+  // The theme cookie is off here, as it is by default (CQ-41).
+  await expect(page.getByTestId("privacy-row")).toHaveCount(4);
+  await expect(table.getByText("epr-theme")).toHaveCount(0);
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
     .analyze();
