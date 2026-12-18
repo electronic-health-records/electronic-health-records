@@ -39,6 +39,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+## 2026-12-18 - The downtime procedure no longer promises a time the allergy list does not show (AC-9, H-103)
+
+- **Fixed (documentation):** the procedure said the list shows both when an allergy was found and when it was typed. It shows the first, and that the entry was made later. The hazard log's residual risk says the same.
+- **Not done / not verified:** the list still does not show the time of writing; no clinician has reviewed the procedure.
+
 ## 2026-12-18 - "No known allergies" cannot be stated while an allergy is being written (AC-6, H-018)
 
 - **Clinical risk:** two people at one moment could leave a chart with both an active allergy and an accepted "no known allergies". The summary and banner showed the allergy; the person who made the statement was told it was accepted. The hazard log has the new control; its status and rating are unchanged.
