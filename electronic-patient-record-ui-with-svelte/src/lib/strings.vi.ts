@@ -686,6 +686,8 @@ export const VI: Strings = {
   vitalMeasuredAt: "Đo lúc (giờ của cơ sở, {zone})",
   siteTimeLabel: "{label} (giờ của cơ sở, {zone})",
   timeNow: "Bây giờ (thời điểm bạn gửi)",
+  siteTimeNoZonePast:
+    "Không thể gõ thời gian: dịch vụ này chưa đặt múi giờ của cơ sở (EPR_SITE_TIME_ZONE).",
   siteTimeNoZone:
     "Không thể gõ thời gian: dịch vụ này chưa đặt múi giờ của cơ sở (EPR_SITE_TIME_ZONE). Chỉ có thể chọn “Bây giờ”.",
   vitalNoValueTick: "Không có giá trị",

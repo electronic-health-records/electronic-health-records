@@ -683,6 +683,8 @@ export const KO: Strings = {
   vitalMeasuredAt: "측정 시각(현장 시간, {zone})",
   siteTimeLabel: "{label}(현장 시간, {zone})",
   timeNow: "지금 (전송하는 시각)",
+  siteTimeNoZonePast:
+    "시간을 입력할 수 없습니다: 이 서비스에 사이트 시간대(EPR_SITE_TIME_ZONE)가 설정되어 있지 않습니다.",
   siteTimeNoZone:
     "시간을 입력할 수 없습니다: 이 서비스에 사이트 시간대(EPR_SITE_TIME_ZONE)가 설정되어 있지 않습니다. “지금”만 선택할 수 있습니다.",
   vitalNoValueTick: "값 없음",

@@ -678,6 +678,8 @@ export const HI: Strings = {
   vitalMeasuredAt: "मापा गया (स्थल का समय, {zone})",
   siteTimeLabel: "{label} (स्थल का समय, {zone})",
   timeNow: "अभी (भेजने का समय)",
+  siteTimeNoZonePast:
+    "कोई समय टाइप नहीं किया जा सकता: इस सेवा में साइट का समय क्षेत्र तय नहीं है (EPR_SITE_TIME_ZONE)।",
   siteTimeNoZone:
     "कोई समय टाइप नहीं किया जा सकता: इस सेवा में साइट का समय क्षेत्र तय नहीं है (EPR_SITE_TIME_ZONE)। केवल “अभी” चुना जा सकता है।",
   vitalNoValueTick: "कोई मान नहीं",

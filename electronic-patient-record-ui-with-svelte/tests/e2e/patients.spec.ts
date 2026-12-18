@@ -2135,7 +2135,7 @@ test("a refusal of treatment written down after a downtime carries when it was t
     }
   ).refusal.late_entry;
   expect(late.source).toBe("downtime");
-  expect(late.occurred_at).toMatch(/^2026-12-1[34]T\d{2}:15:00\.000Z$/);
+  expect(late.occurred_at).toBe("2026-12-13T22:15:00Z");
 });
 
 test("a need written down after a downtime carries when it was said and why it is late", async ({
@@ -2199,7 +2199,7 @@ test("a need written down after a downtime carries when it was said and why it i
   const late = (sent as { late_entry: { occurred_at: string; source: string } })
     .late_entry;
   expect(late.source).toBe("downtime");
-  expect(late.occurred_at).toMatch(/^2026-12-1[34]T\d{2}:15:00\.000Z$/);
+  expect(late.occurred_at).toBe("2026-12-13T22:15:00Z");
 });
 
 test("an allergy entered after a downtime carries when it was found and why it is late", async ({
@@ -2258,8 +2258,131 @@ test("an allergy entered after a downtime carries when it was found and why it i
     body as { allergy: { late_entry: { occurred_at: string; source: string } } }
   ).allergy.late_entry;
   expect(sent.source).toBe("downtime");
-  // Sent as UTC: the browser's local 22:15 on the 13th, whatever its zone.
-  expect(sent.occurred_at).toMatch(/^2026-12-1[34]T\d{2}:15:00\.000Z$/);
+  // Read on the site's clock, which is UTC here, whatever this browser's zone is (AC-7).
+  expect(sent.occurred_at).toBe("2026-12-13T22:15:00Z");
+});
+
+// AC-7, H-103: a device in another zone than the site, over both clock changes.
+test.describe("a time entered late, from a device in another zone", () => {
+  test.use({ timezoneId: "Pacific/Auckland" });
+  const LATE =
+    "Recorded after it happened (for example, from paper after a downtime)";
+  const WHEN = "When it happened (site time, Europe/London)";
+
+  test("an allergy: a skipped time is refused, a repeated one asks which, and the site's clock is used", async ({
+    page,
+  }) => {
+    const sent: { allergy: { late_entry?: Json } }[] = [];
+    await page.route(`**/api/proxy/api/patients/${ANN.id}`, (route) =>
+      json(route, 200, { ...ANN, site_time_zone: "Europe/London" }),
+    );
+    await page.route("**/api/proxy/api/patients/*/allergies**", (route) => {
+      if (route.request().method() === "POST") {
+        sent.push(route.request().postDataJSON());
+        return json(route, 201, {});
+      }
+      return json(route, 200, {
+        allergies: [],
+        statement: null,
+        summary: { state: "not-recorded" },
+      });
+    });
+    await page.goto(`/en-001/patients/${ANN.id}`);
+    const add = page.getByRole("button", { name: "Record allergy" });
+    await page.getByLabel("Substance").fill("Latex");
+    await page.getByLabel(LATE).check();
+    // It happened already: "now" is not offered.
+    await expect(page.locator("#al-late-when-now")).toHaveCount(0);
+    const at = page.getByLabel(WHEN);
+    await at.fill("2026-03-29T01:30");
+    await add.click();
+    await expect(page.getByText(/That time did not happen/)).toBeVisible();
+    await at.fill("2026-10-25T01:30");
+    await add.click();
+    await expect(page.getByText(/That time happened twice/)).toBeVisible();
+    expect(sent).toHaveLength(0);
+    await axe(page);
+    await page
+      .getByLabel("Which of the two times")
+      .selectOption({ label: "01:30 (UTC+00:00)" });
+    await add.click();
+    await expect.poll(() => sent.length).toBe(1);
+    expect(sent[0]?.allergy.late_entry).toEqual({
+      occurred_at: "2026-10-25T01:30:00Z",
+      source: "downtime",
+    });
+    // The next one, in summer time, with nothing left over from the last: the form is emptied once the answer is in.
+    await expect(page.getByLabel("Substance")).toHaveValue("");
+    await page.getByLabel("Substance").fill("Penicillin");
+    await page.getByLabel(LATE).check();
+    await expect(at).toHaveValue("");
+    await at.fill("2026-07-13T22:15");
+    await add.click();
+    await expect.poll(() => sent.length).toBe(2);
+    expect(sent[1]?.allergy.late_entry).toEqual({
+      occurred_at: "2026-07-13T21:15:00Z",
+      source: "downtime",
+    });
+  });
+
+  test("a need: the site's clock is used; and with no site zone no time can be given", async ({
+    page,
+  }) => {
+    let zoned = true;
+    const sent: Json[] = [];
+    await stubAllergies(page);
+    await page.route(`**/api/proxy/api/patients/${ANN.id}`, (route) =>
+      json(route, 200, {
+        ...ANN,
+        site_time_zone: zoned ? "Europe/London" : "UTC",
+        site_time_zone_set: zoned,
+      }),
+    );
+    await page.route("**/api/proxy/api/patients/*/adjustments", (route) => {
+      if (route.request().method() === "POST") {
+        sent.push(route.request().postDataJSON());
+        return json(route, 201, {});
+      }
+      return json(route, 200, { adjustments: [] });
+    });
+    const section = page.getByRole("region", {
+      name: "Needs and reasonable adjustments",
+    });
+    const fill = async () => {
+      await page.goto(`/en-001/patients/${ANN.id}`);
+      await section.getByRole("button", { name: "Record a need" }).click();
+      await section
+        .getByLabel("Need", { exact: true })
+        .selectOption("large-print");
+      await section
+        .getByLabel("Reason (kept in the history)")
+        .fill("from the paper");
+      await section.getByLabel(LATE).check();
+    };
+    const save = section.getByRole("button", { name: "Save the need" });
+    await fill();
+    await section.getByLabel(WHEN).fill("2026-07-13T22:15");
+    await save.click();
+    await expect.poll(() => sent.length).toBe(1);
+    expect(sent[0]).toMatchObject({
+      late_entry: { occurred_at: "2026-07-13T21:15:00Z", source: "downtime" },
+    });
+
+    zoned = false;
+    await fill();
+    await expect(section.getByRole("note")).toContainText(
+      "No time can be typed",
+    );
+    await expect(section.locator('input[type="datetime-local"]')).toHaveCount(
+      0,
+    );
+    await axe(page);
+    await save.click();
+    await expect(section.getByRole("status")).toContainText(
+      "No time can be typed",
+    );
+    expect(sent).toHaveLength(1);
+  });
 });
 
 test("a clinician records, ends and retracts an allergy and states none known; the banner follows", async ({

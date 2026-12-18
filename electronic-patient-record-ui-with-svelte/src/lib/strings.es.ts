@@ -700,6 +700,8 @@ export const ES: Strings = {
   vitalMeasuredAt: "Medido a las (hora del centro, {zone})",
   siteTimeLabel: "{label} (hora del centro, {zone})",
   timeNow: "Ahora (la hora del envío)",
+  siteTimeNoZonePast:
+    "No se puede escribir ninguna hora: este servicio no tiene configurada la zona horaria del centro (EPR_SITE_TIME_ZONE).",
   siteTimeNoZone:
     "No se puede escribir ninguna hora: este servicio no tiene configurada la zona horaria del centro (EPR_SITE_TIME_ZONE). Solo se puede elegir «Ahora».",
   vitalNoValueTick: "Sin valor",

@@ -14,6 +14,7 @@
     value = $bindable(),
     instant = $bindable(),
     now = $bindable(),
+    past = false,
   }: {
     id: string;
     label: string;
@@ -22,7 +23,9 @@
     kept?: string | null;
     value: string;
     instant: string | undefined;
-    now: boolean | undefined;
+    now?: boolean | undefined;
+    /** What happened before it was written (CA-9): "now" is not offered, so with no site zone no time can be given. */
+    past?: boolean;
   } = $props();
 
   // The zone the typed time was written for. When the site's zone changes under an open form (a background look
@@ -60,12 +63,16 @@
   </label>
   <input {id} type="datetime-local" bind:value disabled={now} />
 {:else}
-  <p {id} role="note">{label}: {TEXT.siteTimeNoZone}</p>
+  <p {id} role="note">
+    {label}: {past ? TEXT.siteTimeNoZonePast : TEXT.siteTimeNoZone}
+  </p>
 {/if}
-<label>
-  <input id={`${id}-now`} type="checkbox" bind:checked={now} />
-  {TEXT.timeNow}
-</label>
+{#if !past}
+  <label>
+    <input id={`${id}-now`} type="checkbox" bind:checked={now} />
+    {TEXT.timeNow}
+  </label>
+{/if}
 {#if choices.length}
   <label for={`${id}-which`}>{TEXT.vitalTimeWhich}</label>
   <select id={`${id}-which`} bind:value={instant}>

@@ -41,7 +41,9 @@ look instead (another system, the last printed summary, the patient), and say so
    possible match goes to a person, never an automatic link.
 4. **Then back-entry of care.** Every entry keeps **when it was typed**. An **allergy** can also say when it was found:
    tick "Recorded after it happened", give the time from the paper, and choose "Written on paper during a downtime"
-   (CA-9); the list then shows both. A **refusal of treatment** and a **need (adjustment)** can do the same. The
+   (CA-9); the list then shows both. The time is read on the **site's clock**, which the field names, not the
+   device's; a time in the hour the clocks went back asks which of the two it was. It needs `EPR_SITE_TIME_ZONE` to be set: without
+   it no time can be given, so set it before relying on this procedure. A **refusal of treatment** and a **need (adjustment)** can do the same. The
    other records **cannot yet**: for those,
    keep the paper as the source for the time and say in the entry's text, where the form has one, that it was recorded on
    paper during a downtime. Most urgent first: allergies, then refusals of treatment and adjustments.

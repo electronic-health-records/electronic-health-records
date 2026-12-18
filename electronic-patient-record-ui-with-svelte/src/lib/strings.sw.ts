@@ -688,6 +688,8 @@ export const SW: Strings = {
   vitalMeasuredAt: "Ilipimwa saa (saa ya eneo, {zone})",
   siteTimeLabel: "{label} (saa ya eneo, {zone})",
   timeNow: "Sasa (saa unayotuma)",
+  siteTimeNoZonePast:
+    "Saa haiwezi kuandikwa: huduma hii haijawekewa ukanda wa saa wa kituo (EPR_SITE_TIME_ZONE).",
   siteTimeNoZone:
     "Saa haiwezi kuandikwa: huduma hii haijawekewa ukanda wa saa wa kituo (EPR_SITE_TIME_ZONE). Ni “Sasa” tu inayoweza kuchaguliwa.",
   vitalNoValueTick: "Hakuna thamani",

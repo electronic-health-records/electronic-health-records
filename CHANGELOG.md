@@ -39,6 +39,17 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+## 2026-12-18 - The time of a late entry is read on the site's clock, and never guessed (AC-7, H-103)
+
+- **Clinical risk:** a wrong time on a late allergy, refusal of treatment or need misleads about what came first. The hazard log has the new control; its status and rating are unchanged.
+- **Fixed (UI):** those three forms read the typed time on the device's clock. A device in another zone sent the wrong moment, a time the clocks skipped was moved, and one of a repeated pair was picked without asking. They now use the site's zone, named in the label; a skipped time is refused and a repeated one asks which.
+- **Changed:** a service with no `EPR_SITE_TIME_ZONE` can no longer be given a time for a late entry. The form says so.
+- **Tested:** fixed instants for both clock changes; a browser in Auckland with a site in London, light and dark, for an allergy and a need.
+- **Not done / not verified:**
+  - Entries already made with a wrong time are not searched for.
+  - The refusal form's clock changes are covered by the shared code's tests, not by a browser test of its own.
+  - The new sentence is machine-written in the other 21 languages and not reviewed.
+
 ## 2026-12-18 - Two identity defects fixed: a number given to the wrong patient, and a hidden duplicate (AC-1, AC-2; H-021, H-002)
 
 - **Clinical risk:** both could put information on the wrong chart or split one person across two. The hazard log says what changed; no status or rating was changed.

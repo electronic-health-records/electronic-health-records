@@ -710,6 +710,8 @@ export const DE: Strings = {
   vitalMeasuredAt: "Gemessen um (Ortszeit des Standorts, {zone})",
   siteTimeLabel: "{label} (Ortszeit des Standorts, {zone})",
   timeNow: "Jetzt (Zeitpunkt des Absendens)",
+  siteTimeNoZonePast:
+    "Es kann keine Zeit eingetippt werden: Für diesen Dienst ist keine Zeitzone des Standorts festgelegt (EPR_SITE_TIME_ZONE).",
   siteTimeNoZone:
     "Es kann keine Zeit eingetippt werden: Für diesen Dienst ist keine Zeitzone des Standorts festgelegt (EPR_SITE_TIME_ZONE). Nur „Jetzt“ kann gewählt werden.",
   vitalNoValueTick: "Kein Wert",

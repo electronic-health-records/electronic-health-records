@@ -143,9 +143,11 @@ export interface AdjustmentForm {
   note: string;
   reviewBy: string;
   reason: string;
-  /** Written down after it was said (CA-9): when, on this device's clock, and why. */
+  /** Written down after it was said (CA-9): when, in the site's zone, and why. */
   late: boolean;
   lateWhen: string;
+  /** The one chosen of a time the clocks repeated. */
+  lateInstant: string;
   lateSource: LateSource;
 }
 
@@ -156,22 +158,25 @@ export const emptyAdjustment = (): AdjustmentForm => ({
   reason: "",
   late: false,
   lateWhen: "",
+  lateInstant: "",
   lateSource: "downtime",
 });
 
 type Built =
   { ok: true; body: Record<string, unknown> } | { ok: false; problem: string };
 
-/** The body of a new adjustment, or the sentence saying what to fix. */
-export function recordBody(f: AdjustmentForm): Built {
+/** The body of a new adjustment, or the sentence saying what to fix. `zone` is the site's, for a time typed late. */
+export function recordBody(f: AdjustmentForm, zone?: string): Built {
   if (!f.code) return { ok: false, problem: TEXT.adjustmentCodeNeeded };
   const note = f.note.trim();
   if (f.code === "interpreter-spoken" && !note)
     return { ok: false, problem: TEXT.adjustmentLanguageNeeded };
   const reason = f.reason.trim();
   if (!reason) return { ok: false, problem: TEXT.adjustmentReasonNeeded };
-  const lateEntry = f.late ? lateEntryFromForm(f.lateWhen, f.lateSource) : null;
-  if (f.late && !lateEntry) return { ok: false, problem: TEXT.allergyLateWhen };
+  const late = f.late
+    ? lateEntryFromForm(f.lateWhen, zone, f.lateInstant, f.lateSource)
+    : null;
+  if (late && "problem" in late) return { ok: false, problem: late.problem };
   return {
     ok: true,
     body: {
@@ -179,7 +184,7 @@ export function recordBody(f: AdjustmentForm): Built {
       note: note || null,
       review_by: f.reviewBy.trim() || null,
       reason,
-      ...(lateEntry ? { late_entry: lateEntry } : {}),
+      ...(late ? { late_entry: late.entry } : {}),
     },
   };
 }

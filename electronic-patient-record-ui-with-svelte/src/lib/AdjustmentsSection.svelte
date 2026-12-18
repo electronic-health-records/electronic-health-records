@@ -18,11 +18,13 @@
   } from "./adjustments.js";
   import { lateEntryText } from "./allergies.js";
   import { TEXT } from "./i18n.js";
+  import SiteTimeInput from "./SiteTimeInput.svelte";
 
   const busy = new Busy();
   let {
     patientId,
     siteZone = "UTC",
+    entryZone = undefined,
     load,
     onchange,
     purpose,
@@ -31,6 +33,8 @@
   }: {
     patientId: string;
     siteZone?: string;
+    // The zone a typed time is read in; none when the operator set none (CQ-48).
+    entryZone?: string;
     // What the page's adjustment call returned; the banner reads the same answer.
     load: AdjustmentLoad | null;
     onchange: () => void | Promise<void>;
@@ -77,7 +81,7 @@
     event.preventDefault();
     await busy.run(async () => {
       message = null;
-      const built = recordBody(form);
+      const built = recordBody(form, entryZone);
       if (!built.ok) {
         message = built.problem;
         return;
@@ -243,12 +247,13 @@
             {TEXT.allergyLate}
           </label>
           {#if form.late}
-            <label for="adjustment-late-when">{TEXT.allergyLateWhen}</label>
-            <input
+            <SiteTimeInput
               id="adjustment-late-when"
-              type="datetime-local"
+              label={TEXT.allergyLateWhen}
+              zone={entryZone}
+              past
               bind:value={form.lateWhen}
-              required
+              bind:instant={form.lateInstant}
             />
             <label for="adjustment-late-source">{TEXT.allergyLateSource}</label>
             <select id="adjustment-late-source" bind:value={form.lateSource}>

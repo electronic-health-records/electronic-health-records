@@ -664,6 +664,8 @@ export const AR: Strings = {
   vitalMeasuredAt: "قيست في (توقيت الموقع، {zone})",
   siteTimeLabel: "{label} (توقيت الموقع، {zone})",
   timeNow: "الآن (وقت الإرسال)",
+  siteTimeNoZonePast:
+    "لا يمكن كتابة أي وقت: لم تُضبط لهذه الخدمة منطقة زمنية للموقع (EPR_SITE_TIME_ZONE).",
   siteTimeNoZone:
     "لا يمكن كتابة أي وقت: لم تُضبط لهذه الخدمة منطقة زمنية للموقع (EPR_SITE_TIME_ZONE). يمكن اختيار «الآن» فقط.",
   vitalNoValueTick: "لا قيمة",

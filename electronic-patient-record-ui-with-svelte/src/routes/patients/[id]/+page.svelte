@@ -514,6 +514,7 @@
   <!-- A record merged into another is read-only: its changes go to the surviving record. -->
   {#if !stored.replaced_by}
     <AdjustmentsSection
+      {entryZone}
       patientId={storedId}
       siteZone={stored.site_time_zone}
       load={adjustments}
@@ -563,6 +564,7 @@
     <SpeakersSection patientId={storedId} refresh={glassUntil} />
     {#if allergies?.status === 200 && allergies.data}
       <AllergySection
+        {entryZone}
         patientId={storedId}
         data={allergies.data}
         onchange={() => reloadAllergies()}

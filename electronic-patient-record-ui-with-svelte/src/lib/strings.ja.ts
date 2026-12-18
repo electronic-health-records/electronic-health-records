@@ -687,6 +687,8 @@ export const JA: Strings = {
   vitalMeasuredAt: "測定時刻（施設の時刻、{zone}）",
   siteTimeLabel: "{label}（施設の時刻、{zone}）",
   timeNow: "今（送信する時刻）",
+  siteTimeNoZonePast:
+    "時刻は入力できません：このサービスには施設のタイムゾーン（EPR_SITE_TIME_ZONE）が設定されていません。",
   siteTimeNoZone:
     "時刻は入力できません：このサービスには施設のタイムゾーン（EPR_SITE_TIME_ZONE）が設定されていません。選択できるのは「今」だけです。",
   vitalNoValueTick: "値なし",

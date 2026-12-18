@@ -668,6 +668,8 @@ export const STRINGS = {
   vitalMeasuredAt: "Measured at (site time, {zone})",
   siteTimeLabel: "{label} (site time, {zone})",
   timeNow: "Now (the time you send this)",
+  siteTimeNoZonePast:
+    "No time can be typed: this service has no site time zone set (EPR_SITE_TIME_ZONE).",
   siteTimeNoZone:
     "No time can be typed: this service has no site time zone set (EPR_SITE_TIME_ZONE). Only “Now” can be chosen.",
   vitalNoValueTick: "No value",

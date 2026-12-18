@@ -15,6 +15,7 @@
   } from "./allergies.js";
   import { lateEntryFromForm, lateEntryText } from "./allergies.js";
   import { TEXT } from "./i18n.js";
+  import SiteTimeInput from "./SiteTimeInput.svelte";
   import { noticeText } from "./vitals.js";
 
   const busy = new Busy();
@@ -22,11 +23,14 @@
     patientId,
     data,
     onchange,
+    entryZone = undefined,
   }: {
     patientId: string;
     data: AllergyData;
     // Called after any change, so the page reloads the list and the banner.
     onchange: () => void | Promise<void>;
+    // The zone a typed time is read in; none when the operator set none (CQ-48).
+    entryZone?: string;
   } = $props();
 
   let substance = $state("");
@@ -38,6 +42,7 @@
   // CA-9: an allergy written down after it was found (from paper after a downtime, say) says when it was found.
   let late = $state(false);
   let lateWhen = $state("");
+  let lateInstant = $state("");
   let lateSource = $state<LateSource>("downtime");
   let message = $state<string | null>(null);
   // One key per allergy; a new one after each success (OF-1).
@@ -75,9 +80,11 @@
 
   async function addNow() {
     message = null;
-    const lateEntry = late ? lateEntryFromForm(lateWhen, lateSource) : null;
-    if (late && !lateEntry) {
-      message = TEXT.allergyLateWhen;
+    const lateEntry = late
+      ? lateEntryFromForm(lateWhen, entryZone, lateInstant, lateSource)
+      : null;
+    if (lateEntry && "problem" in lateEntry) {
+      message = lateEntry.problem;
       return;
     }
     const allergy: AllergyRecord = {
@@ -87,7 +94,7 @@
       ...(criticality ? { criticality } : {}),
       ...(reaction.trim() ? { reaction: reaction.trim() } : {}),
       ...(onset.trim() ? { onset: onset.trim() } : {}),
-      ...(lateEntry ? { late_entry: lateEntry } : {}),
+      ...(lateEntry ? { late_entry: lateEntry.entry } : {}),
     };
     const res = await call(
       "POST",
@@ -99,7 +106,7 @@
     if (res.status === 201) {
       substance = category = criticality = reaction = onset = why = "";
       late = false;
-      lateWhen = "";
+      lateWhen = lateInstant = "";
       lateSource = "downtime";
       idempotencyKey = newIdempotencyKey();
     }
@@ -223,12 +230,13 @@
       {TEXT.allergyLate}
     </label>
     {#if late}
-      <label for="al-late-when">{TEXT.allergyLateWhen}</label>
-      <input
+      <SiteTimeInput
         id="al-late-when"
-        type="datetime-local"
+        label={TEXT.allergyLateWhen}
+        zone={entryZone}
+        past
         bind:value={lateWhen}
-        required
+        bind:instant={lateInstant}
       />
       <label for="al-late-source">{TEXT.allergyLateSource}</label>
       <select id="al-late-source" bind:value={lateSource}>

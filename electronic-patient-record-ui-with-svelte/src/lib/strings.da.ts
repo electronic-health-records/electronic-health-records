@@ -685,6 +685,8 @@ export const DA: Strings = {
   vitalMeasuredAt: "Målt kl. (stedets tid, {zone})",
   siteTimeLabel: "{label} (stedets tid, {zone})",
   timeNow: "Nu (tidspunktet, hvor du sender)",
+  siteTimeNoZonePast:
+    "Der kan ikke skrives et tidspunkt: tjenesten har ingen tidszone for stedet (EPR_SITE_TIME_ZONE).",
   siteTimeNoZone:
     "Der kan ikke skrives et tidspunkt: tjenesten har ingen tidszone for stedet (EPR_SITE_TIME_ZONE). Kun “Nu” kan vælges.",
   vitalNoValueTick: "Ingen værdi",

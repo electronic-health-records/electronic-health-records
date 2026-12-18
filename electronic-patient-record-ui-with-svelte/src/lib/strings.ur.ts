@@ -688,6 +688,8 @@ export const UR: Strings = {
   vitalMeasuredAt: "ناپنے کا وقت (مقام کا وقت، {zone})",
   siteTimeLabel: "{label} (مقام کا وقت، {zone})",
   timeNow: "ابھی (بھیجنے کا وقت)",
+  siteTimeNoZonePast:
+    "کوئی وقت ٹائپ نہیں کیا جا سکتا: اس سروس میں سائٹ کا ٹائم زون مقرر نہیں ہے (EPR_SITE_TIME_ZONE)۔",
   siteTimeNoZone:
     "کوئی وقت ٹائپ نہیں کیا جا سکتا: اس سروس میں سائٹ کا ٹائم زون مقرر نہیں ہے (EPR_SITE_TIME_ZONE)۔ صرف “ابھی” چنا جا سکتا ہے۔",
   vitalNoValueTick: "کوئی قدر نہیں",

@@ -638,6 +638,8 @@ export const ZH: Strings = {
   vitalMeasuredAt: "测量时间（场所时间，{zone}）",
   siteTimeLabel: "{label}（场所时间，{zone}）",
   timeNow: "现在（发送时间）",
+  siteTimeNoZonePast:
+    "无法键入时间：本服务尚未设置机构时区（EPR_SITE_TIME_ZONE）。",
   siteTimeNoZone:
     "无法键入时间：本服务尚未设置机构时区（EPR_SITE_TIME_ZONE）。只能选择“现在”。",
   vitalNoValueTick: "无数值",

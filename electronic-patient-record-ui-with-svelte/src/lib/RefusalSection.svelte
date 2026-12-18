@@ -69,6 +69,7 @@
   let madeOn = $state("");
   let late = $state(false);
   let lateWhen = $state("");
+  let lateInstant = $state("");
   let lateSource = $state<LateSource>("downtime");
   let confirmedOn = $state("");
   let uncertain = $state(false);
@@ -198,9 +199,11 @@
       message = TEXT.rfUnanswered.replace("{fields}", unanswered.join(", "));
       return;
     }
-    const lateEntry = late ? lateEntryFromForm(lateWhen, lateSource) : null;
-    if (late && !lateEntry) {
-      message = TEXT.allergyLateWhen;
+    const lateEntry = late
+      ? lateEntryFromForm(lateWhen, entryZone, lateInstant, lateSource)
+      : null;
+    if (lateEntry && "problem" in lateEntry) {
+      message = lateEntry.problem;
       return;
     }
     const refusal = {
@@ -222,7 +225,7 @@
       ...(needsPower ? { power_seen: powerSeen } : {}),
       identity: uncertain ? "uncertain" : "certain",
       state: "stands",
-      ...(lateEntry ? { late_entry: lateEntry } : {}),
+      ...(lateEntry ? { late_entry: lateEntry.entry } : {}),
     };
     const res = await call(
       "POST",
@@ -246,7 +249,7 @@
         seen =
           "";
       uncertain = late = false;
-      lateWhen = "";
+      lateWhen = lateInstant = "";
       lateSource = "downtime";
       idempotencyKey = newIdempotencyKey();
       message = TEXT.rfSaved;
@@ -420,12 +423,13 @@
       {TEXT.allergyLate}
     </label>
     {#if late}
-      <label for="rf-late-when">{TEXT.allergyLateWhen}</label>
-      <input
+      <SiteTimeInput
         id="rf-late-when"
-        type="datetime-local"
+        label={TEXT.allergyLateWhen}
+        zone={entryZone}
+        past
         bind:value={lateWhen}
-        required
+        bind:instant={lateInstant}
       />
       <label for="rf-late-source">{TEXT.allergyLateSource}</label>
       <select id="rf-late-source" bind:value={lateSource}>

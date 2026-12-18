@@ -6,7 +6,7 @@
 import { readerZone, siteWhenText } from "./access-log.js";
 import { call } from "./api.js";
 import { TEXT } from "./i18n.js";
-import type { Notice } from "./vitals.js";
+import { typedInstant, type Notice } from "./vitals.js";
 
 export type Criticality = "low" | "high" | "unable-to-assess";
 export type AllergyStatus = "active" | "inactive" | "entered-in-error";
@@ -22,17 +22,22 @@ export interface LateEntry {
 }
 
 /**
- * A late entry from the form: the `datetime-local` value is read on this device's clock and sent as UTC. `null` when
- * the value is not a time; the caller says so rather than sending nothing.
+ * A late entry from the form, or the sentence saying what to fix. The time typed is read in the **site's** zone, as every
+ * typed time is (AC-7, H-103): never on this device's clock, which may be in another zone. One the clocks skipped is
+ * refused, and one they repeated needs `instant`, the one of the two that was chosen.
  */
 export function lateEntryFromForm(
-  local: string,
+  wall: string,
+  zone: string | undefined,
+  instant: string | undefined,
   source: LateSource,
-): LateEntry | null {
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(local)) return null;
-  const at = new Date(local);
-  if (Number.isNaN(at.getTime())) return null;
-  return { occurred_at: at.toISOString(), source };
+): { entry: LateEntry } | { problem: string } {
+  if (!zone) return { problem: TEXT.siteTimeNoZonePast };
+  if (!wall.trim()) return { problem: TEXT.allergyLateWhen };
+  const when = typedInstant(wall, zone, instant);
+  return "at" in when
+    ? { entry: { occurred_at: when.at, source } }
+    : { problem: when.problem };
 }
 
 /** "Happened 2026-12-13 22:15 CET (21:15 UTC); entered later: Written on paper during a downtime". */

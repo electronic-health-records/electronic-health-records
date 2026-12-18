@@ -139,19 +139,18 @@ describe("recordBody with a late entry (CA-9)", () => {
     reason: "from the paper",
   };
   it("sends nothing while the time is missing, and the time as UTC once given", () => {
-    expect(recordBody({ ...form, late: true })).toEqual({
+    expect(recordBody({ ...form, late: true }, "Europe/London")).toEqual({
       ok: false,
       problem: STRINGS.allergyLateWhen,
     });
-    const built = recordBody({
-      ...form,
-      late: true,
-      lateWhen: "2026-12-13T22:15",
-    });
+    const built = recordBody(
+      { ...form, late: true, lateWhen: "2026-07-13T22:15" },
+      "Europe/London",
+    );
     expect(built.ok).toBe(true);
     const body = (built as { body: Record<string, unknown> }).body;
     expect(body.late_entry).toEqual({
-      occurred_at: new Date("2026-12-13T22:15").toISOString(),
+      occurred_at: "2026-07-13T21:15:00Z",
       source: "downtime",
     });
     expect(recordBody(form)).not.toHaveProperty("body.late_entry");
