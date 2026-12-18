@@ -256,7 +256,7 @@ pub async fn create_as(
 /// Postgres advisory-lock key serialising patient registration ("EPRR" in ASCII).
 const REGISTRATION_LOCK: i64 = 0x4550_5252;
 
-/// Serialise registration: take this inside the creating transaction, then look for duplicates
+/// Serialise registration and every change of identifiers ([`update`] takes it for one): take this inside the creating transaction, then look for duplicates
 /// with [`candidates`] on the same transaction, then [`create`]. Two registrations of one person
 /// can then never both find no candidate. The lock lasts until the transaction ends; take it before
 /// any audit append so the lock order is always registration, then audit.
@@ -327,6 +327,8 @@ pub async fn update(
         return Err(StoreError::TemporaryIdentityCleared);
     }
     if now.patient.identifiers != patient.identifiers {
+        // With registrations and the HL7 feed, which look a number up and then write (AC-1). Before the merge lock.
+        lock_registration(&mut *db).await?;
         crate::links::refuse_clashing_edit(&mut *db, &now.id, &now.patient, patient).await?;
     }
     let mut body = patient.clone();
@@ -465,14 +467,24 @@ pub async fn candidates_in(
     let by_swapped_date = "($3::text IS NOT NULL AND body->>'birth_date' = $3)";
     let by_family = "(family_name_keys && $4::text[])";
     let by_swapped_names = "(family_name_keys && $5::text[] AND given_name_keys && $4::text[])";
+    // In the order only: a comparison with a birth date that is not recorded is NULL, and a descending sort puts NULL before
+    // true, so people with none would come before the same person (AC-2). The conditions stay as they are, for the indexes.
+    let first = |rank: &str| format!("COALESCE({rank}, FALSE) DESC");
+    let order = [
+        first(by_identifier),
+        first(&format!("({by_birth} AND {by_family})")),
+        first(by_birth),
+        first(&format!("({by_swapped_date} AND {by_family})")),
+        first(by_swapped_names),
+        first(by_family),
+    ]
+    .join(", ");
     let rows = sqlx::query(AssertSqlSafe(format!(
         "SELECT {COLUMNS} FROM patient_current
                  WHERE ({by_identifier} OR {by_birth} OR {by_family} OR {by_swapped_date} OR {by_swapped_names})
                    AND drill = $6
                    AND {NOT_MERGED_AWAY}
-                 ORDER BY {by_identifier} DESC, ({by_birth} AND {by_family}) DESC, {by_birth} DESC,
-                          ({by_swapped_date} AND {by_family}) DESC, {by_swapped_names} DESC,
-                          {by_family} DESC, patient_id
+                 ORDER BY {order}, patient_id
                  LIMIT {}",
         CANDIDATE_LIMIT + 1
     )))
@@ -492,6 +504,34 @@ pub async fn candidates_in(
     let cut = found.len() > usize::try_from(CANDIDATE_LIMIT).unwrap_or(usize::MAX);
     found.truncate(usize::try_from(CANDIDATE_LIMIT).unwrap_or(usize::MAX));
     Ok((found, cut))
+}
+
+/// Every current real patient who holds any of `identifiers` ([`identifier_key`]), each once, in one look, at most
+/// [`SEARCH_LIMIT`]; records merged away are left out, as in [`search`]. None for no identifiers.
+///
+/// # Errors
+///
+/// [`StoreError::Db`] on a database failure.
+pub async fn holders(
+    db: impl Into<Db<'_>>,
+    identifiers: &[&electronic_patient_record_matcher::Identifier],
+) -> Result<Vec<Stored>, StoreError> {
+    let mut conn = db.into().acquire().await.map_err(db_err)?;
+    let db = &mut *conn;
+    let keys: Vec<String> = identifiers
+        .iter()
+        .map(|i| identifier_key(&i.system, &i.value))
+        .collect();
+    let rows = sqlx::query(AssertSqlSafe(format!(
+        "SELECT {COLUMNS} FROM patient_current
+                 WHERE id_keys && $1::text[] AND drill = false AND {NOT_MERGED_AWAY}
+                 ORDER BY patient_id LIMIT {SEARCH_LIMIT}"
+    )))
+    .bind(keys)
+    .fetch_all(&mut *db)
+    .await
+    .map_err(db_err)?;
+    rows.iter().map(row_to_stored).collect()
 }
 
 /// Search criteria. At least one must be set: there is no "list everyone".

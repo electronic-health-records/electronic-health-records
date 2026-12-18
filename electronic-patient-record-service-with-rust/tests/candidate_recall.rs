@@ -394,3 +394,65 @@ async fn a_common_family_name_fills_the_list_and_only_strong_evidence_is_sure_of
     );
     s.finish().await;
 }
+
+/// Records with no birth date share the family name and fill the list. The same person, on record with the birth date
+/// asked for, must still come first: in SQL a comparison with nothing is neither true nor false, and a descending sort
+/// puts that before true (AC-2, H-002).
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn people_with_no_birth_date_do_not_crowd_out_the_same_person() {
+    let s = Scratch::new().await;
+    let limit = usize::try_from(CANDIDATE_LIMIT).unwrap();
+    // Another birth year each time, so that one case's person is no candidate in the next.
+    let mut year = 1950;
+    for around in [limit - 1, limit, limit + 1] {
+        for (kind, absent) in [
+            ("omitted", serde_json::json!({})),
+            ("null", serde_json::json!({ "birth_date": null })),
+        ] {
+            for (asked, on_file) in [
+                ("03-14", "03-14"),
+                // The day and month the other way round.
+                ("03-07", "07-03"),
+            ] {
+                year += 1;
+                let (asked, on_file) = (format!("{year}-{asked}"), format!("{year}-{on_file}"));
+                let family = format!("Green{around}{kind}{}", &on_file[5..7]);
+                let mary = person(&family, "Mary", Some(&on_file), None);
+                let id = patients_store::create(&s.db, "t", None, &mary)
+                    .await
+                    .unwrap()
+                    .id;
+                let mut body = serde_json::json!({
+                    "names": [{ "family": family, "given": ["Zoe"] }],
+                    "sex": "male", "identifiers": [], "addresses": [], "telecom": [],
+                });
+                body.as_object_mut()
+                    .unwrap()
+                    .extend(absent.as_object().unwrap().clone());
+                sqlx::query(
+                    "INSERT INTO patient_versions (patient_id, version, author, body, drill)
+                     SELECT gen_random_uuid(), 1, 't', $1, false FROM generate_series(1, $2)",
+                )
+                .bind(&body)
+                .bind(i32::try_from(around).unwrap())
+                .execute(&s.db)
+                .await
+                .unwrap();
+
+                let again = person(&family, "Mary", Some(&asked), None);
+                let (found, cut) = patients_store::candidates_ranked(&s.db, &again)
+                    .await
+                    .unwrap();
+                let what = format!("{around} others, birth date {kind}, {asked} for {on_file}");
+                assert_eq!(cut, around >= limit, "{what}");
+                assert_eq!(found[0].id, id, "the same person must come first: {what}");
+                let likely = electronic_patient_record::controllers::patients::likely_duplicates(
+                    &again, found,
+                );
+                assert!(likely.iter().any(|c| c.existing.id == id), "{what}");
+            }
+        }
+    }
+    s.finish().await;
+}

@@ -36,6 +36,8 @@ The database retrieves at most 200 current patients that share an identifier (a 
 
 With 300 people of one family name, a duplicate that shares **only the name** has a place in the list of 200 two times in three, by the chance of its random id. One that shares the name and the birth date always has one. The answer says `candidates_cut`, so a person is told that the list was cut.
 
+**Until 2026-12-18 that was not so when the others had no birth date recorded** (AC-2): the database put records with none before the same name and birth date, so 200 of them pushed the true record out and a repeat registration was accepted. The order now treats a missing birth date as no match, and `people_with_no_birth_date_do_not_crowd_out_the_same_person` tries 199, 200 and 201 of them. A registration that succeeds after a cut list still does not say so in its answer, only in the audit row.
+
 ## What it costs
 
 On 50,000 synthetic patients, one machine, one run each, warm: a family name of 6 people took 26 ms and now takes 1.4; one of 1,000 people took 25 and now takes 6. The first way tried, with the keys worked out for each row, took 54 ms for the second, so the keys are stored columns that the database makes. Adding them rewrites the patient table once (about 3 seconds for 50,000 rows, holding it meanwhile); a checksum of every recorded value was the same before and after.

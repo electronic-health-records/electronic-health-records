@@ -2490,6 +2490,23 @@ command; the settings are unchanged. Upgrade guide: `help/upgrading-to-0.25/inde
   `post-quantum-cryptography` feature, as the service already asks rustls to prefer the hybrid, and turning it on put
   some seventy unused crates in the lockfile.
 
+## Audit 2026-12-14 — identity, amendments and the record (AC)
+
+From [docs/audits/codex](docs/audits/codex/index.md), an engineering audit by another agent, read and taken up 2026-12-18. Priorities are the audit's; hazard ratings are the Clinical Safety Officer's.
+
+- [x] **AC-1 (S, clinical, P0) — An HL7 message whose numbers belong to two patients.** The feed stopped at the first number that found somebody and could add one patient's number to another. **Done 2026-12-18:** every number is looked up together, and again under the registration lock in the transaction that writes; more than one patient is refused and kept, in either order. Both tests failed first. H-021. **Not done:** records already given another's number are not searched for (AC-11); a person's edit over the API is not checked against other patients.
+- [x] **AC-2 (S, clinical, P0) — An exact repeat hidden by records with no birth date.** **Done 2026-12-18:** a missing birth date ranks as no match. Tried with 199, 200 and 201 others, the field omitted and null, and the day and month swapped; the test failed first. H-002. **Not done:** a registration that succeeds after a cut list says so only in the audit row.
+- [ ] **AC-3 (M, clinical, P1) — A disputed entry keeps its notice through an unmerge.** An amendment opened on the survivor against a merged-in entry is stored under the survivor, so after the split the entry's reader sees no dispute. Keep the target's own record beside the chart it was asked through. H-035. **Acceptance:** allergies and observations, a chain of merges, REST and FHIR reads, and the request can still be resolved.
+- [ ] **AC-4 (M, clinical, P1) — A wholly different given name can be graded certain.** With a shared verified number, Mary and Zoe give `auto_link` and FHIR `certain`. **Needs first:** the Clinical Safety Officer's decision (recommended: review below the given name's minimum; say whether a changed family name keeps its exception). H-001, H-094. Then the matcher's two spec sections, code and tests, and a matcher release.
+- [ ] **AC-5 (S, clinical, P1) — An HL7 name with no given name clears the one on record.** H-021. **Acceptance:** an omitted part is kept; an uncertain replacement waits for a person; a repeat writes nothing.
+- [ ] **AC-6 (M, clinical, P1) — "No known allergies" accepted while an allergy is being added.** Order allergy writes, statements, merges and unmerges for one chart. H-018. **Acceptance:** the forced race in `tests/races.rs`, both ways.
+- [ ] **AC-7 (M, clinical, P1) — Late-entry forms guess the time when the clocks change.** `lib/allergies.ts` moves a skipped time and picks one of a repeated pair; refusals and needs use it too. Use `SiteTimeInput`. H-103. **Acceptance:** fixed expected instants for both changes, and a browser test in another zone.
+- [ ] **AC-8 (S, P2) — A malformed `expected_version` is replaced by the `If-Match` value.** Inject only when the field is absent; refuse one that is not a whole number.
+- [ ] **AC-9 (S, clinical, P2) — The downtime procedure promises two times on the allergy list; the list shows one.** H-103.
+- [ ] **AC-10 (S, P2) — The Swift request builder stops the app on a space in a path.** One path alphabet, shared with Android.
+- [ ] **AC-11 (S, clinical) — Find what AC-1 and AC-2 left behind.** A read-only check in `operations/data-checks`: identifiers of one system held by more than one current patient, and the feed versions that added them.
+- [ ] **AC-12 (M, P2) — Measure reminder ticks and the registration lock**, as the audit's last table sets out, before changing either.
+
 ## Audit 2026-12-07 — identity matching, chart refresh, mobile banners, release tags, and CI speed
 
 Two reports committed by Codex, `docs/audits/codex/2026-12-07.md` (revision `31ea7cf04`) and `docs/audits/codex/testing.md` (revision `2364c86d3`), assessed against `04ef4a474`, moved here and deleted (both are in git history, `04ef4a474`). Each finding was confirmed in code, plus an additional `SuspicionAmend` / `SiteTimeInput` zone-refresh gap found during review.

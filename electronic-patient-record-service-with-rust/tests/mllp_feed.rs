@@ -2211,3 +2211,193 @@ async fn a_dry_run_names_text_that_is_not_hl7_a_type_not_taken_and_a_wrong_proce
         "{wrong:?}"
     );
 }
+
+/// A valid national number that no other test or earlier run is likely to hold.
+fn national() -> String {
+    loop {
+        let nine = format!("7{:08}", mixed() % 100_000_000);
+        if let Some(n) = (0..10)
+            .map(|check| format!("{nine}{check}"))
+            .find(|n| electronic_patient_record_matcher::is_valid_national_number(n))
+        {
+            return n;
+        }
+    }
+}
+
+/// The patients a lookup by `system|value` finds.
+async fn holding(db: &PgPool, identifier: String) -> Vec<patients_store::Stored> {
+    patients_store::search(
+        db,
+        &Search {
+            identifier: Some(identifier),
+            ..Search::default()
+        },
+    )
+    .await
+    .unwrap()
+}
+
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn numbers_of_two_patients_on_one_message_wait_for_a_person_in_either_order() {
+    // AC-1, H-021: every number on the message is looked up, not the first that finds somebody.
+    use electronic_patient_record::adt_feed::{self, FeedIdentity};
+    use electronic_patient_record_matcher::{
+        HumanName, Identifier, NATIONAL_NUMBER_SYSTEM, Patient,
+    };
+    let db = db().await;
+    let addr = start(&db, |_| {}).await;
+    let mut s = TcpStream::connect(addr).await.unwrap();
+    let (first, other, shared, nhs) = (tag("a"), tag("b"), tag("c"), national());
+    let (family, born) = (tag("First"), dob());
+    let system = |authority: &str| format!("urn:hl7v2:{authority}");
+
+    let ack = send(&mut s, &adt("A28", &tag("N"), &first, &family, &born, ""))
+        .await
+        .unwrap();
+    assert_eq!(code(&ack), "AA", "{ack}");
+    let a = by_mrn(&db, &first).await[0].id.clone();
+    // Others on record: one with a number of another system, one with a national number, two that share a number.
+    for (system, value) in [
+        (system("OTHER"), other.clone()),
+        (NATIONAL_NUMBER_SYSTEM.to_string(), nhs.clone()),
+        (system("SHARED"), shared.clone()),
+        (system("SHARED"), shared.clone()),
+    ] {
+        let name = tag("Else");
+        let person = Patient {
+            names: vec![HumanName {
+                given: vec![given_of(&name)],
+                family: Some(name),
+            }],
+            birth_date: Some(iso(&dob())),
+            identifiers: vec![Identifier { system, value }],
+            ..Default::default()
+        };
+        patients_store::create(&db, "t", None, &person)
+            .await
+            .unwrap();
+    }
+
+    let who = FeedIdentity {
+        agent: tag("mllp:dry"),
+        peer: None,
+        peer_certificate: None,
+        kept_answer: KeptAnswer::Reject,
+        processing_id: None,
+        rules: Default::default(),
+    };
+    let death = format!("{}20261104", "|".repeat(21));
+    let mine = format!("{first}^^^LOCAL");
+    for theirs in [
+        format!("{other}^^^OTHER"),
+        format!("{nhs}^^^NHS^NH"),
+        format!("{shared}^^^SHARED"),
+    ] {
+        for numbers in [format!("{mine}~{theirs}"), format!("{theirs}~{mine}")] {
+            let message = adt("A31", &tag("N"), "MRN", &family, &born, &death)
+                .replace("MRN^^^LOCAL", &numbers);
+            let tried = adt_feed::dry_run(&db, &message, &who).await;
+            assert_eq!(tried.would, "refused", "{numbers}: {tried:?}");
+            let ack = send(&mut s, &message).await.unwrap();
+            assert_eq!(code(&ack), "AR", "{numbers}: {ack}");
+            assert!(ack.contains("kept for review by a person"), "{ack}");
+            assert!(ack.contains("patients carry"), "{ack}");
+            for value in [&first, &other, &shared, &nhs] {
+                assert!(!ack.contains(value.as_str()), "a number in the answer");
+            }
+            let now = patients_store::current(&db, &a).await.unwrap();
+            assert_eq!(now.version, 1, "{numbers}");
+            assert!(
+                death_store::list(&db, &a).await.unwrap().is_empty(),
+                "a death was reported about somebody: {numbers}"
+            );
+        }
+    }
+    assert_eq!(
+        holding(&db, format!("urn:hl7v2:OTHER|{other}")).await.len(),
+        1
+    );
+
+    // A second number nobody holds is added to the one patient, and both then find them, in either order.
+    let new = tag("d");
+    for numbers in [
+        format!("{new}^^^OTHER~{mine}"),
+        format!("{mine}~{new}^^^OTHER"),
+    ] {
+        let message =
+            adt("A31", &tag("N"), "MRN", &family, &born, "").replace("MRN^^^LOCAL", &numbers);
+        let ack = send(&mut s, &message).await.unwrap();
+        assert_eq!(code(&ack), "AA", "{numbers}: {ack}");
+        assert_eq!(
+            patients_store::current(&db, &a).await.unwrap().version,
+            2,
+            "{numbers}"
+        );
+    }
+    assert_eq!(
+        holding(&db, format!("urn:hl7v2:OTHER|{new}")).await[0].id,
+        a
+    );
+}
+
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn a_number_given_to_somebody_else_meanwhile_is_not_added_by_the_feed() {
+    // AC-1: the lookup is made again in the transaction that writes, under the lock every change of identifiers takes.
+    use electronic_patient_record_matcher::Identifier;
+    let db = db().await;
+    let addr = start(&db, |_| {}).await;
+    let mut s = TcpStream::connect(addr).await.unwrap();
+    let people = [0, 1].map(|_| (tag("m"), tag("Race"), dob()));
+    for (mrn, family, born) in &people {
+        let ack = send(&mut s, &adt("A28", &tag("R"), mrn, family, born, ""))
+            .await
+            .unwrap();
+        assert_eq!(code(&ack), "AA", "{ack}");
+    }
+    let [(mrn, family, born), (theirs, ..)] = &people;
+    let them = by_mrn(&db, theirs).await[0].clone();
+    let number = tag("n");
+
+    // A person is giving the number to the second patient, and has not finished.
+    let second = PgPool::connect(&std::env::var("DB_URL").unwrap())
+        .await
+        .unwrap();
+    let mut edit = second.begin().await.unwrap();
+    let mut changed = them.patient.clone();
+    changed.identifiers.push(Identifier {
+        system: "urn:hl7v2:OTHER".into(),
+        value: number.clone(),
+    });
+    patients_store::update(&mut *edit, &them.id, 1, "clerk", Some("found"), &changed)
+        .await
+        .unwrap();
+
+    let message = adt("A31", &tag("R"), "MRN", family, born, "")
+        .replace("MRN^^^LOCAL", &format!("{mrn}^^^LOCAL~{number}^^^OTHER"));
+    let sent = tokio::spawn(async move { send(&mut s, &message).await });
+    let mut waiting = false;
+    for _ in 0..40 {
+        waiting = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM pg_locks l JOIN pg_database d ON d.oid = l.database
+                             WHERE d.datname = current_database() AND l.locktype = 'advisory' AND NOT l.granted)",
+        )
+        .fetch_one(&second)
+        .await
+        .unwrap();
+        if waiting {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    edit.commit().await.unwrap();
+    let ack = sent.await.unwrap().unwrap();
+    assert!(waiting, "the feed did not wait for the edit: {ack}");
+    assert_eq!(code(&ack), "AR", "{ack}");
+    let held = holding(&db, format!("urn:hl7v2:OTHER|{number}")).await;
+    assert_eq!(held.len(), 1);
+    assert_eq!(held[0].id, them.id);
+    assert_eq!(by_mrn(&db, mrn).await[0].version, 1);
+}

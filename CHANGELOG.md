@@ -39,6 +39,18 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+## 2026-12-18 - Two identity defects fixed: a number given to the wrong patient, and a hidden duplicate (AC-1, AC-2; H-021, H-002)
+
+- **Clinical risk:** both could put information on the wrong chart or split one person across two. The hazard log says what changed; no status or rating was changed.
+- **Fixed (HL7 feed):** a message carrying the numbers of two patients was applied to whichever number found somebody first, and could give that patient the other's number. Now every number is looked up together, and more than one patient is refused and kept for a person. The lookup is made again in the transaction that writes, under the registration lock, which every change of identifiers now takes.
+- **Fixed (registration and feed):** when more than 200 records share a family name, those with no birth date were ranked before the same name and birth date, so an exact repeat could be registered without a warning.
+- **Added:** the remaining findings of the 2026-12-14 audit as tasks AC-3 to AC-12.
+- **Tested:** three new database tests, each seen failing on the old code; then every service gate and the whole database suite (322 tests) on a fresh PostgreSQL 19 database.
+- **Not done / not verified:**
+  - Records already affected are not searched for (AC-11).
+  - A person's edit over the API is not checked against other patients' numbers.
+  - The lock's cost under load was not measured.
+
 ## 2026-12-18 - The theme cookie is off unless a deployment turns it on (CQ-41)
 
 - **Changed (UI):** `epr-theme` is neither set nor read unless `EPR_THEME_COOKIE` is `1` or `true`, and the privacy page lists it only then. Without it a choice of theme holds while moving between pages and ends when a page is loaded again.
@@ -49,6 +61,7 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
   - The `locale` cookie is still set without being asked for (CQ-71).
   - The whole browser suite was left to CI.
   - Not clinical.
+
 ## 2026-12-18 - Lily Design System packages updated; record editor added (UI)
 
 - **Dependency:** `@lilydesignsystem/svelte-headless` 0.13.1 to 0.23.0, `themes` 0.10.0 to 0.16.0, `svelte-picker-bar` 0.11.0 to 0.12.0, `svelte-theme-picker` 0.6.0 to 0.6.1. Only Lily's entries moved in the lock file.

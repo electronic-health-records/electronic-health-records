@@ -8,8 +8,9 @@
 //! - The sender is not trusted to name itself: the audit agent is configured, and the peer address
 //!   is recorded. The integrator role's permission to create and update identity is checked through
 //!   the policy engine like any other caller's.
-//! - A message is matched on the identifiers it carries (the sender's own number, `urn:hl7v2:…`, then
-//!   a valid national health number). One match is an update; none is a new patient; more than one is refused.
+//! - A message is matched on every identifier it carries (the sender's own numbers, `urn:hl7v2:…`, and
+//!   a valid national health number). One patient holding any of them is an update; none is a new patient; more than
+//!   one, whichever number finds which and in whatever order they are sent, is refused (AC-1).
 //! - A new patient that the matcher thinks may already exist is **refused**, not created: a duplicate
 //!   made by a machine at 3 a.m. is worse than a message that waits.
 //! - An update never blanks a field the message does not carry, and it never changes a birth date or
@@ -408,36 +409,28 @@ async fn record_time(
     .map_err(|e| temporary(&StoreError::Db(e.to_string())))
 }
 
-/// Find the one patient a message is about, by the identifiers it carries.
-async fn find(db: &PgPool, patient: &Patient) -> Result<Option<store::Stored>, Refusal> {
-    // The sender's own numbers first, then a national number.
-    let locals = patient.identifiers.iter().filter(|i| is_local(i));
-    let national = patient
+/// Find the one patient a message is about, by **every** identifier it carries. Numbers held by more than one patient,
+/// in whatever order they are sent, are a person's to sort out: an update would give one patient another's number (AC-1).
+async fn find(
+    db: impl Into<crate::pool::Db<'_>>,
+    patient: &Patient,
+) -> Result<Option<store::Stored>, Refusal> {
+    // The sender's own numbers and a national number.
+    let carried: Vec<&Identifier> = patient
         .identifiers
         .iter()
-        .filter(|i| i.system == NATIONAL_NUMBER_SYSTEM);
-    for id in locals.chain(national) {
-        let found = store::search(
-            db,
-            &store::Search {
-                identifier: Some(format!("{}|{}", id.system, id.value)),
-                ..store::Search::default()
-            },
-        )
+        .filter(|i| is_local(i) || i.system == NATIONAL_NUMBER_SYSTEM)
+        .collect();
+    let mut found = store::holders(db, &carried)
         .await
         .map_err(|e| temporary(&e))?;
-        match found.len() {
-            0 => {}
-            1 => return Ok(found.into_iter().next()),
-            n => {
-                return Err(Refusal::Conflict(vec![format!(
-                    "{n} patients carry the identifier {}: a person must sort this out",
-                    id.system
-                )]));
-            }
-        }
+    if found.len() > 1 {
+        return Err(Refusal::Conflict(vec![format!(
+            "{} patients carry the identifiers on this message: a person must sort this out",
+            found.len()
+        )]));
     }
-    Ok(None)
+    Ok(found.pop())
 }
 
 /// What a message will do, decided before the transaction starts.
@@ -449,6 +442,8 @@ enum Plan {
         id: String,
         version: i32,
         next: Patient,
+        /// Whether it changes the identifiers the patient holds.
+        renumbers: bool,
     },
     Create,
 }
@@ -580,6 +575,7 @@ async fn apply_message(
                     Plan::Update {
                         id: current.id,
                         version: current.version,
+                        renumbers: current.patient.identifiers != next.identifiers,
                         next,
                     }
                 }
@@ -600,6 +596,32 @@ async fn apply_message(
         .begin()
         .await
         .map_err(|e| temporary(&StoreError::Db(e.to_string())))?;
+    // Nothing is written on an answer that has gone stale (AC-1): the identifiers are looked up again here, and a
+    // message that registers or changes a number first takes the registration lock, which every registration and every
+    // change of identifiers takes (CQ-7), so no other can give one of these numbers to somebody else meanwhile. Taken
+    // before the lock below, the merge lock and the audit lock.
+    if matches!(
+        plan,
+        Plan::Create
+            | Plan::Update {
+                renumbers: true,
+                ..
+            }
+    ) {
+        store::lock_registration(&mut *tx)
+            .await
+            .map_err(|e| temporary(&e))?;
+    }
+    let holder = find(&mut *tx, &inbound.patient).await?.map(|s| s.id);
+    let planned = match &plan {
+        Plan::Nothing { id } | Plan::Update { id, .. } => Some(id),
+        Plan::Create => None,
+    };
+    if holder.as_ref() != planned {
+        return Err(Refusal::Temporary(
+            "the record changed meanwhile, please retry".into(),
+        ));
+    }
     // A late message never undoes a newer one (IH-5): under a lock per feed and patient, an update older than the
     // newest one this feed applied for the patient waits for a person.
     if let (Plan::Update { id, .. }, Some(at)) = (&plan, inbound.message_time)
@@ -611,7 +633,9 @@ async fn apply_message(
     let mut candidates_cut = false;
     let (applied, audit_action) = match plan {
         Plan::Nothing { id } => (Applied::Unchanged { id }, Action::Read),
-        Plan::Update { id, version, next } => {
+        Plan::Update {
+            id, version, next, ..
+        } => {
             match store::update(&mut *tx, &id, version, &who.agent, Some(&reason), &next).await {
                 Ok(s) => (
                     Applied::Updated {
@@ -633,11 +657,8 @@ async fn apply_message(
             }
         }
         Plan::Create => {
-            // Under the registration lock (CQ-7), so another registration of this person, by a
+            // Under the registration lock (CQ-7, taken above), so another registration of this person, by a
             // person or a second feed connection, cannot pass the same check at the same time.
-            store::lock_registration(&mut *tx)
-                .await
-                .map_err(|e| temporary(&e))?;
             let (pool, cut) = store::candidates_ranked(&mut *tx, &inbound.patient)
                 .await
                 .map_err(|e| temporary(&e))?;

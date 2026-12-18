@@ -39,8 +39,9 @@ a renewed certificate needs a restart.
 
 ## What a message does
 
-- It is matched on the identifiers it carries: the sender's own number (`urn:hl7v2:<assigning authority>`), then a valid national
-  health number. One match is an **update**, none is a **new patient**, more than one is refused.
+- It is matched on the identifiers it carries: the sender's own number (`urn:hl7v2:<assigning authority>`), and a valid national
+  health number. All of them are looked up: one patient holding any is an **update**, none is a **new patient**. Numbers held
+  by more than one patient, in whatever order, are refused and kept for a person (AC-1).
 - A new patient that the matcher thinks may already exist is **refused** and kept for a person (`AR`), not created. A person decides.
 - An update **never blanks** a field the message lacks, and **never changes a birth date or an national health number**: those are
   corrected by a person with a reason. The first name is replaced by the message's first name; other names, telecom and
