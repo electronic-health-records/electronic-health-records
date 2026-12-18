@@ -39,6 +39,16 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 
 
+## 2026-12-18 - "No known allergies" cannot be stated while an allergy is being written (AC-6, H-018)
+
+- **Clinical risk:** two people at one moment could leave a chart with both an active allergy and an accepted "no known allergies". The summary and banner showed the allergy; the person who made the statement was told it was accepted. The hazard log has the new control; its status and rating are unchanged.
+- **Fixed (service):** recording or changing an allergy, stating none known, and merging a record in now wait for each other on one chart. A statement that waited is refused if an allergy arrived; an allergy that waited is recorded and outranks the statement. Other patients' charts do not wait.
+- **Tested:** forced orderings on PostgreSQL 19, both ways, for a new allergy, one made active again, and a merge; then every service gate and the whole database suite on a fresh database.
+- **Not done / not verified:**
+  - The raw statement in the API still says none known after an allergy is recorded later; only the summary says it is outranked.
+  - Charts where both were accepted before this are not searched for.
+  - The cost of the lock under load was not measured.
+
 ## 2026-12-18 - A malformed expected_version is refused, not replaced by If-Match (AC-8)
 
 - **Fixed (API):** a change sent with `If-Match` and a body whose `expected_version` was not a whole number (`"2"`, `null`, `2.5`) was accepted at the header's version. It is now 422, and nothing is written. Only an absent field is filled in from the header.

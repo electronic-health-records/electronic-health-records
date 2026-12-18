@@ -8,9 +8,10 @@
 //! ```
 
 use electronic_patient_record::adjustments::{Adjustment, Status};
+use electronic_patient_record::allergies::{self, AllergyRecord, Summary};
 use electronic_patient_record::patients_store::{self, StoreError};
 use electronic_patient_record::suspicion::{Outcome, Suspicion};
-use electronic_patient_record::{adjustments_store, referrals_store, suspicions_store};
+use electronic_patient_record::{adjustments_store, links, referrals_store, suspicions_store};
 use electronic_patient_record_matcher::{HumanName, Patient};
 use serde_json::json;
 use sqlx::PgPool;
@@ -174,4 +175,136 @@ async fn a_suspicion_ended_by_two_people_has_one_outcome() {
         Err(StoreError::BadQuery(m)) => assert!(m.contains("already has an outcome"), "{m}"),
         other => panic!("{other:?}"),
     }
+}
+
+fn allergy(substance: &str, status: &str) -> AllergyRecord {
+    serde_json::from_value(json!({ "substance": substance, "status": status })).unwrap()
+}
+
+/// State "no known allergies" for `p` in another task, as a second person would.
+fn states_none(
+    db: &PgPool,
+    p: &str,
+) -> tokio::task::JoinHandle<Result<allergies::Assertion, StoreError>> {
+    let (db, p) = (db.clone(), p.to_string());
+    tokio::spawn(async move { allergies::assert_none_known(&db, &p, 0, "dr-2", None, true).await })
+}
+
+fn refused_as_active(got: Result<allergies::Assertion, StoreError>) {
+    match got {
+        Err(StoreError::BadQuery(m)) => assert!(m.contains("active allergy"), "{m}"),
+        other => panic!("{other:?}"),
+    }
+}
+
+/// AC-6, H-018: "no known allergies" is refused while an allergy stands, so it must also wait for one being written.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn no_known_allergies_is_not_stated_while_an_allergy_is_being_recorded_or_made_active_again()
+{
+    let db = db().await;
+    let p = patient(&db).await;
+    let mut first = db.begin().await.unwrap();
+    allergies::create(
+        &mut *first,
+        &p,
+        "nurse-1",
+        None,
+        &allergy("Latex", "active"),
+    )
+    .await
+    .unwrap();
+    let second = states_none(&db, &p);
+    // Another patient's statement does not wait.
+    let elsewhere = patient(&db).await;
+    tokio::time::timeout(Duration::from_secs(5), states_none(&db, &elsewhere))
+        .await
+        .expect("another patient does not wait")
+        .unwrap()
+        .unwrap();
+    refused_as_active(waits(first, second).await);
+
+    let q = patient(&db).await;
+    let ended = allergies::create(&db, &q, "nurse-1", None, &allergy("Dust", "inactive"))
+        .await
+        .unwrap();
+    let mut first = db.begin().await.unwrap();
+    allergies::update(
+        &mut *first,
+        &q,
+        &ended.id,
+        1,
+        "nurse-1",
+        None,
+        &allergy("Dust", "active"),
+    )
+    .await
+    .unwrap();
+    refused_as_active(waits(first, states_none(&db, &q)).await);
+}
+
+/// The other way round: the statement was first, so the allergy waits, is recorded, and outranks it.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn an_allergy_recorded_while_none_known_is_being_stated_waits_and_then_outranks_it() {
+    let db = db().await;
+    let p = patient(&db).await;
+    let mut first = db.begin().await.unwrap();
+    allergies::assert_none_known(&mut *first, &p, 0, "dr-2", None, true)
+        .await
+        .unwrap();
+    let (other, at) = (db.clone(), p.clone());
+    let second = tokio::spawn(async move {
+        allergies::create(&other, &at, "nurse-1", None, &allergy("Latex", "active")).await
+    });
+    waits(first, second).await.unwrap();
+    let all = allergies::list(&db, &p).await.unwrap();
+    let said = allergies::statement(&db, &p).await.unwrap();
+    assert!(said.as_ref().is_some_and(|s| s.no_known_allergies));
+    assert!(
+        matches!(
+            allergies::summarise(&all, said.as_ref()),
+            Summary::Active { .. }
+        ),
+        "an active allergy outranks the statement"
+    );
+}
+
+/// A record being merged in brings its allergies: the statement waits for the merge, and is refused by what it brought.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn no_known_allergies_is_not_stated_while_a_record_with_an_allergy_is_being_merged_in() {
+    let db = db().await;
+    let (target, source) = (patient(&db).await, patient(&db).await);
+    allergies::create(&db, &source, "nurse-1", None, &allergy("Latex", "active"))
+        .await
+        .unwrap();
+    let mut first = db.begin().await.unwrap();
+    links::merge(&mut *first, &target, &source, "dr-1", "the same person")
+        .await
+        .unwrap();
+    refused_as_active(waits(first, states_none(&db, &target)).await);
+}
+
+/// The other way round: a merge waits for the statement, and then the allergy it brings outranks it.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn a_merge_waits_while_none_known_is_being_stated_and_its_allergy_then_outranks_it() {
+    let db = db().await;
+    let (target, source) = (patient(&db).await, patient(&db).await);
+    allergies::create(&db, &source, "nurse-1", None, &allergy("Latex", "active"))
+        .await
+        .unwrap();
+    let mut first = db.begin().await.unwrap();
+    allergies::assert_none_known(&mut *first, &target, 0, "dr-2", None, true)
+        .await
+        .unwrap();
+    let (other, t, s) = (db.clone(), target.clone(), source.clone());
+    let second =
+        tokio::spawn(async move { links::merge(&other, &t, &s, "dr-1", "the same person").await });
+    waits(first, second).await.unwrap();
+    assert!(matches!(
+        allergies::summary(&db, &target).await.unwrap(),
+        Summary::Active { .. }
+    ));
 }

@@ -30,7 +30,7 @@ use crate::patients_store::{self, StoreError};
 use crate::pool::Db;
 use serde::{Deserialize, Serialize};
 use sqlx::postgres::PgRow;
-use sqlx::{AssertSqlSafe, Row};
+use sqlx::{AssertSqlSafe, Connection, Postgres, Row, Transaction};
 
 crate::store_errors!("allergies");
 
@@ -350,6 +350,47 @@ fn row_to_allergy(row: &PgRow) -> Result<StoredAllergy, StoreError> {
     })
 }
 
+/// One writer at a time on the allergies and the "no known allergies" statement of `patient_id` and of every record
+/// merged into it, until the caller's transaction ends (AC-6, H-018). A statement looks for an active allergy and then
+/// writes, so without this an allergy written in between would leave both accepted.
+///
+/// The record asked about is locked first and those merged into it after, so that no two callers wait for each other. A
+/// merge into it takes the same lock ([`lock_survivor`]); one that ended while this waited has brought in more records,
+/// so they are read again until every one is held.
+async fn lock(tx: &mut Transaction<'_, Postgres>, patient_id: &str) -> Result<(), StoreError> {
+    let top = patient_id.to_ascii_lowercase();
+    crate::store::one_at_a_time(tx, STORE, &top).await?;
+    let mut held = vec![top];
+    loop {
+        let mut more = links::linked_ids(&mut **tx, patient_id).await?;
+        more.retain(|id| !held.contains(id));
+        if more.is_empty() {
+            return Ok(());
+        }
+        more.sort();
+        for id in more {
+            crate::store::one_at_a_time(tx, STORE, &id).await?;
+            held.push(id);
+        }
+    }
+}
+
+/// For a merge into `survivor`: wait for whoever is writing its allergies or stating that it has none, and hold them off
+/// until the caller's transaction ends, because the merge brings in the other record's allergies (AC-6). With no
+/// transaction it holds nothing.
+///
+/// # Errors
+///
+/// [`StoreError::Db`] on a database failure.
+pub(crate) async fn lock_survivor(
+    db: &mut sqlx::PgConnection,
+    survivor: &str,
+) -> Result<(), StoreError> {
+    let mut tx = db.begin().await.map_err(db_err)?;
+    crate::store::one_at_a_time(&mut tx, STORE, &survivor.to_ascii_lowercase()).await?;
+    tx.commit().await.map_err(db_err)
+}
+
 /// Record a new allergy at version 1.
 ///
 /// # Errors
@@ -372,6 +413,8 @@ pub async fn create(
         ));
     }
     let patient = patients_store::current(&mut *db, patient_id).await?;
+    let mut tx = db.begin().await.map_err(db_err)?;
+    crate::store::one_at_a_time(&mut tx, STORE, &patient.id).await?;
     let row = sqlx::query(AssertSqlSafe(format!(
                 "INSERT INTO allergy_versions (allergy_id, version, patient_id, author, reason, status, body)
                  VALUES (gen_random_uuid(), 1, $1::uuid, $2, $3, $4, $5) RETURNING {}",
@@ -382,11 +425,13 @@ pub async fn create(
 .bind(reason.map(str::to_string))
 .bind(record.status.as_str())
 .bind(serde_json::to_value(record).map_err(db_err)?)
-.fetch_optional(&mut *db)
+.fetch_optional(&mut *tx)
         .await
         .map_err(db_err)?
         .ok_or_else(|| StoreError::Db("insert returned no row".into()))?;
-    row_to_allergy(&row)
+    let stored = row_to_allergy(&row)?;
+    tx.commit().await.map_err(db_err)?;
+    Ok(stored)
 }
 
 /// The current version of every allergy of a patient, every status, oldest first. It includes the
@@ -465,6 +510,9 @@ pub async fn update(
     let db = &mut *conn;
     let prepared = prepare(record, jiff::Timestamp::now())?;
     let record = &prepared;
+    let mut tx = db.begin().await.map_err(db_err)?;
+    lock(&mut tx, patient_id).await?;
+    let db = &mut *tx;
     let now = current(&mut *db, patient_id, allergy_id).await?;
     if now.version != expected_version {
         return Err(StoreError::Conflict {
@@ -496,7 +544,9 @@ pub async fn update(
             return Err(StoreError::Conflict { current });
         }
     };
-    row_to_allergy(&row)
+    let stored = row_to_allergy(&row)?;
+    tx.commit().await.map_err(db_err)?;
+    Ok(stored)
 }
 
 /// Read one statement row.
@@ -553,6 +603,9 @@ pub async fn assert_none_known(
 ) -> Result<Assertion, StoreError> {
     let mut conn = db.into().acquire().await.map_err(db_err)?;
     let db = &mut *conn;
+    let mut tx = db.begin().await.map_err(db_err)?;
+    lock(&mut tx, patient_id).await?;
+    let db = &mut *tx;
     let have = statement(&mut *db, patient_id).await?;
     // No statement yet is version 0: the first one is version 1 (declared in the allergy spec).
     let current_version = have.as_ref().map_or(0_i32, |a| a.version);
@@ -607,12 +660,14 @@ pub async fn assert_none_known(
             return Err(StoreError::Conflict { current });
         }
     };
-    Ok(Assertion {
+    let stated = Assertion {
         version: r.try_get("version").map_err(db_err)?,
         author: r.try_get("author").map_err(db_err)?,
         recorded_at: r.try_get("at").map_err(db_err)?,
         no_known_allergies: none_known,
-    })
+    };
+    tx.commit().await.map_err(db_err)?;
+    Ok(stated)
 }
 
 /// An allergy as it stood at a past time.

@@ -753,6 +753,8 @@ pub async fn merge(
     )
     .map_err(StoreError::from)?;
     refuse_clash_across(&mut *db, &source.id, &target.id).await?;
+    // The source's allergies are the target's from here: nobody may be stating that the target has none (AC-6).
+    crate::allergies::lock_survivor(&mut *db, &target.id).await?;
     let row = sqlx::query(AssertSqlSafe(format!(
         "INSERT INTO patient_link_versions
                    (link_id, version, author, reason, source_patient_id, target_patient_id, status,
