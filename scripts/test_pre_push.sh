@@ -4,7 +4,7 @@
 # The real run (a badly formatted Rust file stopped before the push) is in spec/local-ci.md, done by hand.
 set -eu
 # It runs inside the hook too (as the docs-hooks gate), where git and the hook have set these.
-unset EHR_CI_ONLY EHR_PRE_PUSH_DRY_RUN 2>/dev/null || true
+unset EHR_CI_ONLY EHR_PRE_PUSH_DRY_RUN EHR_PRE_PUSH_MODE EHR_PRE_PUSH_STAMP EHR_PRE_PUSH_NO_CACHE EHR_PRE_PUSH_RUNNER EHR_SMOKE_SCRIPT_TESTS 2>/dev/null || true
 # Every variable that names a repository, so that `git config` below cannot reach the real one. This test's name and
 # unsigned commits were found in the real settings on 2026-11-25; how they got there was not reproduced.
 unset $(git rev-parse --local-env-vars) 2>/dev/null || true
@@ -30,8 +30,9 @@ cd "$repo"
 git config user.email test@example.invalid
 git config user.name test
 git config commit.gpgsign false
-mkdir -p .githooks
+mkdir -p .githooks scripts
 cp "$root/.githooks/pre-push" .githooks/pre-push
+cp "$root/scripts/ci-changes.sh" scripts/ci-changes.sh
 
 commit() { # path, message
   mkdir -p "$(dirname "$1")"
@@ -51,6 +52,8 @@ toolchain="$(commit rust-toolchain.toml toolchain)"
 swift="$(commit electronic-health-record-mobile-app-with-swift/Package.swift swift)"
 kotlin="$(commit electronic-health-record-mobile-app-with-kotlin/app/build.gradle.kts kotlin)"
 lily="$(commit scripts/fetch-lily.sh lily)"
+svc_changelog="$(commit electronic-health-record-service-with-rust/CHANGELOG.md svc-changelog)"
+sec_md="$(commit SECURITY.md sec-md)"
 zero=0000000000000000000000000000000000000000
 
 projects() { # stdin lines for the hook
@@ -58,6 +61,8 @@ projects() { # stdin lines for the hook
 }
 
 check "documents only" "docs" "$(echo "refs/heads/main $docs refs/heads/main $base" | projects)"
+check "service changelog alone is docs only" "docs" "$(echo "refs/heads/main $svc_changelog refs/heads/main $lily" | projects)"
+check "SECURITY.md selects service, ui and docs" "service ui docs" "$(echo "refs/heads/main $sec_md refs/heads/main $svc_changelog" | projects)"
 check "matcher" "matcher docs" "$(echo "refs/heads/main $matcher refs/heads/main $docs" | projects)"
 check "matcher and ui" "matcher ui docs" "$(echo "refs/heads/main $ui refs/heads/main $docs" | projects)"
 check "service" "service docs" "$(echo "refs/heads/main $service refs/heads/main $ui" | projects)"
@@ -74,6 +79,65 @@ check "an unknown remote commit checks everything" "matcher service ui swift kot
   "$(echo "refs/heads/main $service refs/heads/main 1111111111111111111111111111111111111111" | projects)"
 check "two refs at once" "matcher service docs" \
   "$(printf '%s\n' "refs/heads/a $matcher refs/heads/a $docs" "refs/heads/b $service refs/heads/b $ui" | projects)"
+
+# Mirror deduplication and delta execution tests (LC-23).
+runs_log="$work/runs.log"
+fake_runner="$work/fake_runner.sh"
+cat >"$fake_runner" <<EOF
+#!/bin/sh
+printf '%s|%s\n' "\$1" "\${EHR_CI_ONLY:-}" >>"$runs_log"
+[ "\${FAKE_FAIL:-0}" = "0" ]
+EOF
+chmod +x "$fake_runner"
+stamp_file="$work/pre-push.stamp"
+
+run_hook() { # remote_name remote_url base_sha local_sha [extra env]
+  printf 'refs/heads/main %s refs/heads/main %s\n' "$4" "$3" |
+    EHR_PRE_PUSH_RUNNER="sh $fake_runner" EHR_PRE_PUSH_STAMP="$stamp_file" \
+    sh .githooks/pre-push "$1" "$2" >/dev/null 2>&1
+}
+
+# 1. Four consecutive pushes of the same commit (4 pushurls on origin): runner executes once.
+: >"$runs_log"
+rm -f "$stamp_file"
+for url in https://github.invalid/r.git https://gitlab.invalid/r.git https://codefloe.invalid/r.git https://codeberg.invalid/r.git; do
+  run_hook origin "$url" "$docs" "$matcher"
+done
+check "4-mirror push runs gates only once" "1" "$(wc -l <"$runs_log" | tr -d ' ')"
+check "default mode is --smoke with matcher docs" "--smoke|matcher docs" "$(sed -n '1p' "$runs_log")"
+
+# 2. A mirror at an older base commit requiring ui too runs only the missing delta (`ui`).
+run_hook origin https://codeberg.invalid/r.git "$matcher" "$ui"
+check "older-mirror push runs only missing delta" "2" "$(wc -l <"$runs_log" | tr -d ' ')"
+check "delta run checks only ui" "--smoke|ui" "$(sed -n '2p' "$runs_log")"
+
+# 3. Failed gate leaves no stamp and re-runs on the next push.
+: >"$runs_log"
+rm -f "$stamp_file"
+rc=0
+printf 'refs/heads/main %s refs/heads/main %s\n' "$matcher" "$docs" |
+  FAKE_FAIL=1 EHR_PRE_PUSH_RUNNER="sh $fake_runner" EHR_PRE_PUSH_STAMP="$stamp_file" \
+  sh .githooks/pre-push origin https://github.invalid/r.git >/dev/null 2>&1 || rc=$?
+check "failed runner exits 1" "1" "$rc"
+check "failed run writes no stamp" "no" "$([ -e "$stamp_file" ] && echo yes || echo no)"
+: >"$runs_log"
+run_hook origin https://github.invalid/r.git "$docs" "$matcher"
+check "retry after failure runs again" "1" "$(wc -l <"$runs_log" | tr -d ' ')"
+
+# 4. Dirtying the working tree invalidates the stamp.
+echo "// change" >>README.md
+run_hook origin https://gitlab.invalid/r.git "$docs" "$matcher"
+check "dirty working tree invalidates stamp" "2" "$(wc -l <"$runs_log" | tr -d ' ')"
+git checkout -- README.md
+
+# 5. Switching EHR_PRE_PUSH_MODE=fast invalidates a smoke stamp.
+EHR_PRE_PUSH_MODE=fast run_hook origin https://github.invalid/r.git "$docs" "$matcher"
+check "mode change invalidates stamp" "3" "$(wc -l <"$runs_log" | tr -d ' ')"
+check "fast mode passes --fast" "--fast|matcher docs" "$(sed -n '3p' "$runs_log")"
+
+# 6. EHR_PRE_PUSH_MODE=off skips without running.
+EHR_PRE_PUSH_MODE=off run_hook origin https://github.invalid/r.git "$docs" "$matcher"
+check "EHR_PRE_PUSH_MODE=off skips runner" "3" "$(wc -l <"$runs_log" | tr -d ' ')"
 
 cd "$root"
 check "EHR_CI_ONLY narrows --list" "matcher-fmt matcher-clippy matcher-clippy-arithmetic matcher-test matcher-doc matcher-bench coverage-matcher" \
