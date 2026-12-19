@@ -2,6 +2,13 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-19 - Recheck mirror pushes when local inputs change
+
+- The pre-push hook now checks untracked file contents, binary patches and gate settings before reusing a pass.
+  A failed gate clears the saved result. Incomplete input forces fresh checks. See [local CI](spec/local-ci.md).
+- The regression tests simulate mirror pushes in a temporary repository. They do not measure cold builds or
+  concurrent pushes. No clinical behaviour changed.
+
 ## 2026-12-19 - Specify test and local CI optimizations (TO)
 
 - **Changed:**

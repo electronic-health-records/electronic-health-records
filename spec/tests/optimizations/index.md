@@ -106,7 +106,8 @@ All automated selection of CI jobs (`rust`, `service`, `ui`, `swift`, `kotlin`) 
 - **TO-HOOK-4 (4-mirror SHA-256 stamp deduplication).** Because `origin` pushes to four mirrors (GitHub, GitLab, CodeFloe, Codeberg), `pre-push` MUST compute a SHA-256 state fingerprint over `(mode, EHR_SMOKE_SCRIPT_TESTS, EHR_CI_ALLOW_SKIP, EHR_CI_KEEP_CACHE, HEAD, git status --porcelain, git diff --binary HEAD, untracked file hashes, and the untracked local private-identifiers override file hash if present)` stored alongside verified projects in `target/ci-local/pre-push.stamp`:
   - Identical consecutive mirror pushes whose needed projects are already stamped MUST skip cleanly in `< 0.1 s`;
   - If an older mirror lags behind and needs extra projects under the same state, the hook MUST execute **only** the missing delta projects and store the union;
-  - Any failing gate, working-tree edit, `HEAD` change, or mode change MUST prevent or invalidate the stamp (`EHR_PRE_PUSH_NO_CACHE=1` bypasses it).
+  - Changes to tracked binary content or non-ignored untracked file content MUST invalidate the stamp even when Git reports the same path and status. The hook MUST include untracked files even when Git hides them from status by default.
+  - If the hook cannot compute the fingerprint, it MUST run the selected gates without reusing or writing a stamp. A failed gate MUST invalidate the stamp, including when only the additional projects failed. `EHR_PRE_PUSH_NO_CACHE=1` forces a fresh run.
 - **TO-HOOK-5 (Uncommitted-change warning).** Because local checks run against the working tree while git pushes commits, `pre-push` MUST warn when checked project directories have uncommitted tracked modifications.
 
 ---
@@ -147,7 +148,7 @@ All figures below were measured on macOS (`arm64`, 16 CPUs) after `LC-26`, `LC-2
 
 - **TO-VER-1 (Classifier census).** [`scripts/test_ci_changes.sh`](../../../scripts/test_ci_changes.sh) (`docs-ci-changes` gate) verifies fixed path classifications, `--local-projects`, `--needs-script-docs`, `#[ignore` -> `service=true`, and the automated cross-directory file-read census.
 - **TO-VER-2 (Runner & smoke selection).** [`scripts/test_ci_local.sh`](../../../scripts/test_ci_local.sh) (`docs-hooks` gate) verifies `--changed` working-tree vs `HEAD~1..HEAD` vs `<base>..HEAD` vs clean empty-diff exit, `--smoke --list` omission of deferred gates, `--fail-fast`, and `--keep-going`.
-- **TO-VER-3 (Mirror deduplication).** [`scripts/test_pre_push.sh`](../../../scripts/test_pre_push.sh) (`docs-hooks` gate) tests 4-mirror single execution, older-mirror delta execution, failure non-stamping, dirty-tree / untracked / mode invalidation, and `CHANGELOG.md` / `SECURITY.md` rules inside a throwaway git repository.
+- **TO-VER-3 (Mirror deduplication).** [`scripts/test_pre_push.sh`](../../../scripts/test_pre_push.sh) (`docs-hooks` gate) uses a throwaway Git repository to check four consecutive pushes, extra projects on older mirrors, retries after failures, and the `CHANGELOG.md` and `SECURITY.md` rules. It checks cache invalidation by varying one input at a time, including file contents and gate settings.
 - **TO-VER-4 (Workflow parity & arithmetic fault injection).** [`scripts/check-gates.py`](../../../scripts/check-gates.py) (`docs-gates`) enforces 1:1 gate-script parity with `.github/workflows/ci.yml`. Negative check of `TO-RUST-1`: planting `10 / 2` in non-test code caused both `service-clippy-arithmetic.sh` and `matcher-clippy-arithmetic.sh` to fail with `clippy::integer_division`.
 
 ---

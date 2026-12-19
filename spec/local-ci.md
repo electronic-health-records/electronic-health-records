@@ -317,17 +317,27 @@ installs it with the pre-commit hook). A deleted branch, or a push with no new c
 commit is not in the clone (fetch first), every project is checked. `git push --no-verify` or `EHR_PRE_PUSH_MODE=off`
 skips it once.
 
-**Mirror deduplication (LC-23).** Pushing to `origin` across the four configured `pushurl` mirrors (GitHub, GitLab,
-CodeFloe, Codeberg) invokes `.githooks/pre-push` once per destination. The hook hashes `mode`, `EHR_SMOKE_SCRIPT_TESTS`,
-`HEAD`, `git status --porcelain`, `git diff HEAD`, and `.private-identifiers.local` (when present) into
-`target/ci-local/pre-push.stamp` alongside the verified projects (`EHR_PRE_PUSH_NO_CACHE=1` bypasses it). When a
-subsequent mirror push shares the exact same fingerprint:
-- if all needed projects are already stamped, the hook skips the duplicate run;
-- if an older mirror needs extra projects, only the missing delta projects run and the union is recorded;
-- a failed gate leaves no new stamp, and any working-tree, `HEAD`, or mode change invalidates it.
+**Mirror deduplication (LC-23).** Each of the four mirrors configured on `origin` invokes the hook separately.
+The first successful run saves a SHA-256 fingerprint and the projects that passed in `target/ci-local/pre-push.stamp`.
+For the same fingerprint, later mirrors run only projects missing from the stamp. If a mirror needs no extra
+projects, the hook skips the duplicate run. A failed gate clears the whole stamp, even if only one extra project ran.
 
-`ci-local.sh` takes the selection as `EHR_CI_ONLY` (`matcher`, `service`, `ui`, `docs`, space-separated). A gate left
-out shows in the table as `off`, so a narrowed run never reads as a whole one, and an unknown project is refused (exit 64).
+The hook and [fingerprint helper](../scripts/pre-push-fingerprint.py) check the following inputs.
+
+| Input | What forces another run |
+| --- | --- |
+| Gate settings | Changing the mode, the effective `EHR_SMOKE_SCRIPT_TESTS` setting, `EHR_CI_ALLOW_SKIP` or `EHR_CI_KEEP_CACHE` |
+| Tracked files | Changing `HEAD`, Git status or the working tree diff against `HEAD`, including binary patches |
+| Untracked files | Adding, removing or editing a non-ignored file, changing its executable bit or changing a symlink target, even if Git normally hides untracked files |
+| Local identifier rules | Adding, removing or editing `.private-identifiers.local`, which the scanner reads even though Git ignores it |
+
+For example, a pass with `EHR_CI_ALLOW_SKIP=1` cannot satisfy a subsequent push with that setting unset.
+If Git or the helper cannot read an input, the hook warns and runs the selected gates without reading or writing a
+cached pass. Use `EHR_PRE_PUSH_NO_CACHE=1 git push` to force fresh checks and refresh the stamp on success.
+Run `sh scripts/test_pre_push.sh` to exercise the hook in a temporary repository without contacting any mirror.
+
+`ci-local.sh` takes the selection as `EHR_CI_ONLY` (`matcher`, `service`, `ui`, `swift`, `kotlin`, `docs`, space-separated).
+A gate left out shows in the table as `off`, so a narrowed run never reads as a whole one, and an unknown project is refused (exit 64).
 
 It checks the working tree, not the pushed commits. With uncommitted changes in a checked project it says so, because
 a pass is then about files the push does not carry.

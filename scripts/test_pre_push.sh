@@ -1,12 +1,14 @@
 #!/bin/sh
 # Checks for the pre-push hook (LC-5) and ci-local.sh's EHR_CI_ONLY. The hook's choice of projects is tested in a
-# throwaway repository whose commits touch known paths, with EHR_PRE_PUSH_DRY_RUN=1, so no gate runs.
+# throwaway repository with EHR_PRE_PUSH_DRY_RUN=1. Cache tests log each invocation of a fake gate runner.
 # The real run (a badly formatted Rust file stopped before the push) is in spec/local-ci.md, done by hand.
 set -eu
 # It runs inside the hook too (as the docs-hooks gate), where git and the hook have set these.
+unset EHR_CI_ALLOW_SKIP EHR_CI_KEEP_CACHE FAKE_FAIL
 unset EHR_CI_ONLY EHR_PRE_PUSH_DRY_RUN EHR_PRE_PUSH_MODE EHR_PRE_PUSH_STAMP EHR_PRE_PUSH_NO_CACHE EHR_PRE_PUSH_RUNNER EHR_SMOKE_SCRIPT_TESTS 2>/dev/null || true
 # Every variable that names a repository, so that `git config` below cannot reach the real one. This test's name and
 # unsigned commits were found in the real settings on 2026-11-25; how they got there was not reproduced.
+# shellcheck disable=SC2046 # Each Git variable name is a separate argument.
 unset $(git rev-parse --local-env-vars) 2>/dev/null || true
 root="$(cd "$(dirname "$0")/.." && pwd)"
 work="$(mktemp -d)"
@@ -33,6 +35,7 @@ git config commit.gpgsign false
 mkdir -p .githooks scripts
 cp "$root/.githooks/pre-push" .githooks/pre-push
 cp "$root/scripts/ci-changes.sh" scripts/ci-changes.sh
+cp "$root/scripts/pre-push-fingerprint.py" scripts/pre-push-fingerprint.py
 
 commit() { # path, message
   mkdir -p "$(dirname "$1")"
@@ -42,6 +45,9 @@ commit() { # path, message
   git rev-parse HEAD
 }
 
+echo .private-identifiers.local >.gitignore
+printf '\000base' >fixture.bin
+git add .gitignore fixture.bin .githooks/pre-push scripts/ci-changes.sh scripts/pre-push-fingerprint.py
 base="$(commit README.md base)"
 git update-ref refs/remotes/origin/main "$base"
 docs="$(commit tasks.md docs)"
@@ -91,9 +97,9 @@ EOF
 chmod +x "$fake_runner"
 stamp_file="$work/pre-push.stamp"
 
-run_hook() { # remote_name remote_url base_sha local_sha [extra env]
+run_hook() { # remote_name remote_url base_sha local_sha [setting]
   printf 'refs/heads/main %s refs/heads/main %s\n' "$4" "$3" |
-    EHR_PRE_PUSH_RUNNER="sh $fake_runner" EHR_PRE_PUSH_STAMP="$stamp_file" \
+    env "${5:-FAKE_FAIL=0}" EHR_PRE_PUSH_RUNNER="sh $fake_runner" EHR_PRE_PUSH_STAMP="$stamp_file" \
     sh .githooks/pre-push "$1" "$2" >/dev/null 2>&1
 }
 
@@ -111,33 +117,87 @@ run_hook origin https://codeberg.invalid/r.git "$matcher" "$ui"
 check "older-mirror push runs only missing delta" "2" "$(wc -l <"$runs_log" | tr -d ' ')"
 check "delta run checks only ui" "--smoke|ui" "$(sed -n '2p' "$runs_log")"
 
-# 3. Failed gate leaves no stamp and re-runs on the next push.
-: >"$runs_log"
+# Check the calls made by this push alone. An empty expectation means a cache hit.
+check_push() { # description, expected calls, optional setting and exit status
+  : >"$runs_log"
+  rc=0
+  run_hook origin https://github.invalid/r.git "$docs" "$matcher" "${3:-}" || rc=$?
+  check "$1" "${4:-0}|$2" "$rc|$(cat "$runs_log")"
+}
+
+smoke="--smoke|matcher docs"
 rm -f "$stamp_file"
-rc=0
-printf 'refs/heads/main %s refs/heads/main %s\n' "$matcher" "$docs" |
-  FAKE_FAIL=1 EHR_PRE_PUSH_RUNNER="sh $fake_runner" EHR_PRE_PUSH_STAMP="$stamp_file" \
-  sh .githooks/pre-push origin https://github.invalid/r.git >/dev/null 2>&1 || rc=$?
-check "failed runner exits 1" "1" "$rc"
+check_push "failed runner exits 1" "$smoke" FAKE_FAIL=1 1
 check "failed run writes no stamp" "no" "$([ -e "$stamp_file" ] && echo yes || echo no)"
-: >"$runs_log"
-run_hook origin https://github.invalid/r.git "$docs" "$matcher"
-check "retry after failure runs again" "1" "$(wc -l <"$runs_log" | tr -d ' ')"
+check_push "retry after failure runs again" "$smoke"
 
-# 4. Dirtying the working tree invalidates the stamp.
+rc=0
+run_hook origin https://codeberg.invalid/r.git "$matcher" "$ui" FAKE_FAIL=1 || rc=$?
+check "failed extra project blocks the push" "1" "$rc"
+check_push "failed extra project invalidates the earlier pass" "$smoke"
+
 echo "// change" >>README.md
-run_hook origin https://gitlab.invalid/r.git "$docs" "$matcher"
-check "dirty working tree invalidates stamp" "2" "$(wc -l <"$runs_log" | tr -d ' ')"
+check_push "dirty working tree invalidates stamp" "$smoke"
 git checkout -- README.md
+check_push "restoring the working tree invalidates stamp" "$smoke"
+check_push "fast mode invalidates a smoke stamp" "--fast|matcher docs" EHR_PRE_PUSH_MODE=fast
+check_push "off skips runner" "" EHR_PRE_PUSH_MODE=off
+check_push "smoke mode invalidates a fast stamp" "$smoke"
+check_push "explicit bypass forces another run" "$smoke" EHR_PRE_PUSH_NO_CACHE=1
+check_push "allowing skips reruns gates" "$smoke" EHR_CI_ALLOW_SKIP=1
+check_push "strict checks cannot reuse a pass that allowed skips" "$smoke"
+check_push "changing compiler cache policy reruns gates" "$smoke" EHR_CI_KEEP_CACHE=1
+check_push "restoring compiler cache policy reruns gates" "$smoke"
+check_push "enabling script tests reruns gates" "$smoke" EHR_SMOKE_SCRIPT_TESTS=1
+check_push "restoring default script selection reruns gates" "$smoke"
 
-# 5. Switching EHR_PRE_PUSH_MODE=fast invalidates a smoke stamp.
-EHR_PRE_PUSH_MODE=fast run_hook origin https://github.invalid/r.git "$docs" "$matcher"
-check "mode change invalidates stamp" "3" "$(wc -l <"$runs_log" | tr -d ' ')"
-check "fast mode passes --fast" "--fast|matcher docs" "$(sed -n '3p' "$runs_log")"
+# Same path, status and size, different bytes. Include a newline in an untracked path.
+printf '\000edit' >fixture.bin
+check_push "binary edit reruns gates" "$smoke"
+printf '\000next' >fixture.bin
+check_push "second binary edit reruns gates" "$smoke"
+git config status.showUntrackedFiles no
+untracked="new file
+with newline"
+echo first >"$untracked"
+check_push "untracked file counts even when hidden by Git config" "$smoke"
+check_push "unchanged untracked file permits reuse" ""
+echo other >"$untracked"
+check_push "second edit to an untracked file reruns gates" "$smoke"
+chmod +x "$untracked"
+check_push "untracked executable bit counts" "$smoke"
+ln -s missing link
+check_push "dangling symlink counts" "$smoke"
+check_push "unchanged dangling symlink permits reuse" ""
+ln -sf elsewhere link
+check_push "retargeting a symlink reruns gates" "$smoke"
+echo first >.private-identifiers.local
+check_push "ignored local identifier rules count" "$smoke"
+echo other >.private-identifiers.local
+check_push "changed local identifier rules rerun gates" "$smoke"
+check_push "unchanged inputs still permit reuse" ""
 
-# 6. EHR_PRE_PUSH_MODE=off skips without running.
-EHR_PRE_PUSH_MODE=off run_hook origin https://github.invalid/r.git "$docs" "$matcher"
-check "EHR_PRE_PUSH_MODE=off skips runner" "3" "$(wc -l <"$runs_log" | tr -d ' ')"
+# A failed read must never yield a reusable partial fingerprint.
+cp "$stamp_file" "$work/saved"
+mkdir "$work/bin"
+cat >"$work/bin/git" <<'EOF'
+#!/bin/sh
+if [ "$1" = status ] && [ "$2" = --porcelain=v1 ]; then
+  printf ' M README.md\0'
+  exit 1
+fi
+exec "$REAL_GIT" "$@"
+EOF
+chmod +x "$work/bin/git"
+REAL_GIT="$(command -v git)"
+export REAL_GIT
+check_push "partial Git status forces a fresh run" "$smoke" "PATH=$work/bin:$PATH"
+check "partial Git status writes no stamp" "unchanged" "$(cmp -s "$work/saved" "$stamp_file" && echo unchanged)"
+
+mv .private-identifiers.local "$work/local-rules"
+mkdir .private-identifiers.local
+check_push "unhashable rules force a fresh run" "$smoke"
+check_push "a partial fingerprint cannot be reused" "$smoke"
 
 cd "$root"
 check "EHR_CI_ONLY narrows --list" "matcher-fmt matcher-clippy matcher-clippy-arithmetic matcher-test matcher-doc matcher-bench coverage-matcher" \
