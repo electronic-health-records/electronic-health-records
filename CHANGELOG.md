@@ -2,6 +2,13 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-19 - Specify test and local CI optimizations (TO)
+
+- **Changed:**
+  - Added [`spec/tests/optimizations/index.md`](spec/tests/optimizations/index.md) (`TO-SAFE-*`, `TO-TIER-*`, `TO-CHG-*`, `TO-RUST-*`, `TO-CPU-*`, `TO-UI-*`, `TO-DB-*`, `TO-MOB-*`, `TO-HOOK-*`, `TO-MEAS-*`, `TO-VER-*`, `TO-OPEN-*`) specifying the repository's smoke-first, change-scoped, cache-preserving, pure-CPU, Vitest `node`, and 4-mirror pre-push optimizations.
+  - Linked the specification from [`spec/index.md`](spec/index.md), [`spec/11-testing-strategy.md`](spec/11-testing-strategy.md), [`spec/local-ci.md`](spec/local-ci.md), and [`scripts/generate-llms.py`](scripts/generate-llms.py) (`llms.txt`, `llms.json`).
+- **Not done / not verified:** documentation-only specification change; runtime timings cited are the 2026-12-18 measurements from `LC-26`, `LC-22`, `LC-27`, and `LC-23`, not re-timed under a fresh full run (`ci-local.sh --full`). Not clinical: no rule, threshold or clinical wording changed.
+
 
 
 
