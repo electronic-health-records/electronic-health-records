@@ -2,8 +2,14 @@
 
 ## Unreleased
 
-No version has been cut since 0.1.0. Changes since then are recorded, with what was not done or run, in the
-[repository changelog](../CHANGELOG.md); a release will move them here.
+Nothing yet. Changes since 0.2.1 are recorded in the [repository changelog](../CHANGELOG.md).
+
+## [0.2.1] - 2026-12-20
+
+Synchronized with `electronic-health-record` 0.2.1. Not for clinical use. Detail, and what was not done or run, is in the [repository changelog](../CHANGELOG.md).
+
+- **Changed:** applied the 13 UI npm group updates (including `svelte` 5.61.1, `@sveltejs/kit` 3.5.3, `vite` 8.4.4, `@playwright/test` 1.66.0, `svelte-check` 4.8.1) and documented the intentional `tabindex` on `/privacy` (0 warnings).
+- **Not done / not verified:** the UI container image was not rebuilt in this release; translations remain machine-written and unreviewed.
 
 ## [0.1.0] - 2026-10-20
 

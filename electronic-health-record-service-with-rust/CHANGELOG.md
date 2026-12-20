@@ -4,6 +4,15 @@
 
 Nothing yet. Changes are recorded, with what was not done or run, in the [repository changelog](../CHANGELOG.md).
 
+## [0.2.1] - 2026-12-20
+
+With `electronic-health-record-domain` 0.3.1 and `electronic-health-record-matcher` 0.10.1 (carrying the CQ-60 combining-mark fix). Not for clinical use. Each item's detail, and what was not done or run, is in the [repository changelog](../CHANGELOG.md).
+
+- **Changed:** upgraded `axa` to 0.27.0 (`axa-test` 0.18.0), `aws-lc-rs` 1.20, `er7` 0.5.3, `fhir` 4.2.11, and `snomed` 0.62.0; added migration `20261220000058_axa_outbox_search_path.sql` locking `axa_outbox_owe()` and `axa_outbox_follow()` to `SET search_path = pg_catalog` (`axa-transactional-outbox` 0.5.2).
+- **Changed:** moved to `electronic-health-record-matcher` 0.10.1 (`CQ-60`: an isolated alphabetic combining mark no longer counts as a given name).
+- **Added / Verified:** `PQ-1` crypto inventory test covers service, fuzz, matcher, and UI lockfiles; `PQ-6` audit-chain test verifies link continuity and tampering across a scheme change (`d1.` → `d9.` → `d1.`).
+- **Not done / not verified:** `chrono` remains transitively in dev-dependencies (`axum-test` → `expect-json`); `ring` remains for token signatures only (`HO-7`); no clinician review of `snomed` 0.62 or matcher 0.10.1.
+
 ## [0.2.0] - 2026-12-10
 
 With `electronic-health-record-domain` 0.3.0; still `electronic-health-record-matcher` 0.9.0 (CQ-52). Not for clinical

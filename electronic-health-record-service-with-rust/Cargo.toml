@@ -4,7 +4,7 @@ members = [".", "electronic-health-record-domain"]
 
 [package]
 name = "electronic-health-record"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2024"
 # The integration tests are listed below: most share one program (LC-15), so an edit relinks one, not eighty.
 autotests = false
@@ -51,14 +51,14 @@ jiff = { version = "1", default-features = false, features = ["std", "serde", "t
 tracing = { version = "0.1" }
 sha2 = "0.11"
 toml = "1"
-electronic-health-record-matcher = { version = "0.10.0" }
+electronic-health-record-matcher = { version = "0.10.1" }
 # The shared service plumbing.
 axa = { version = "0.27.0", features = ["api-tokens", "cursor-pagination", "idempotency", "outbox", "postgres-sqlx", "problem", "ratelimit"] }
 
 [dependencies]
 axa = { workspace = true }
 # The domain rules: no database, no web (electronic-health-record-domain/).
-electronic-health-record-domain = { version = "0.3.0", path = "electronic-health-record-domain" }
+electronic-health-record-domain = { version = "0.3.1", path = "electronic-health-record-domain" }
 serde = { workspace = true }
 serde_urlencoded = "0.7"
 uuid = { workspace = true }

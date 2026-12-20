@@ -945,7 +945,7 @@ dependencies = [
 
 [[package]]
 name = "electronic-health-record"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "async-trait",
  "authentication-verifier",
@@ -978,7 +978,7 @@ dependencies = [
 
 [[package]]
 name = "electronic-health-record-domain"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "electronic-health-record-matcher",
  "jiff 1.1.0",
@@ -1000,9 +1000,9 @@ dependencies = [
 
 [[package]]
 name = "electronic-health-record-matcher"
-version = "0.10.0"
+version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "05740aa2a02b5e2a1e7a6a6637b274d1c37e5465210ce235daaf3407ebd93797"
+checksum = "936d6d580bb342cfb1edfebba4b7c9702976d9b2569bbf36dfdfc4745a91aa9f"
 dependencies = [
  "serde",
  "serde_json",
