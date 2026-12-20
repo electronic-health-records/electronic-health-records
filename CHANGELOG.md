@@ -2,6 +2,11 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-20 - Take snomed 0.61.0 (Dependabot #1)
+
+- **Changed:** the service's `snomed` is 0.61.0 (with `snomed-owl`, `-rf2`, `-store` and the other `snomed-*` crates it brings), done by hand in `Cargo.toml` and `Cargo.lock`. `cargo check --workspace --all-targets`, `ci-local.sh --changed` (fmt, arithmetic, clippy, smoke tests) and the database gate (331 tests, 2 shards) pass.
+- **Not done / not verified:** the 0.61 release notes were not read in full, so new features are not adopted; `cargo deny`, the FHIR validator tests and CI were not run; the 2-day minimum age was met by cargo's own check. Pull request #1 is left open for you to close. Terminology behaviour is unchanged by the tests, but a clinician-visible code lookup change was not separately reviewed; the hazard log was not touched.
+
 ## 2026-12-20 - Fuzz lockfile follows the matcher rename
 
 - **Changed:** `electronic-health-record-service-with-rust/fuzz/Cargo.lock` now names `electronic-health-record-matcher` 0.10.0 instead of `electronic-patient-record-matcher`; nothing else moved.
