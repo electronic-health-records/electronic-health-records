@@ -85,13 +85,17 @@ check "its service and UI do too" "rust=true service=false ui=false swift=false 
 check_local "its service and UI code" "rcm" modules/revenue-cycle-management-service/revenue-cycle-management-service-with-rust/Cargo.lock modules/revenue-cycle-management-service/revenue-cycle-management-ui-with-svelte/src/routes/+page.svelte
 check_local "its UI's doc" "rcm docs" modules/revenue-cycle-management-service/revenue-cycle-management-ui-with-svelte/README.md
 check_local "revenue cycle management doc" "rcm docs" modules/revenue-cycle-management-service/revenue-cycle-management/spec/index.md
+check "clinical decision support skips service DB/FHIR/container jobs" "rust=true service=false ui=false swift=false kotlin=false" modules/clinical-decision-support/clinical-decision-support-news2-with-rust/src/lib.rs modules/clinical-decision-support/clinical-decision-support-ui-with-svelte/src/app.css modules/clinical-decision-support/knowledge/example-analyte.json
+check "its documents need only the docs job" "rust=false service=false ui=false swift=false kotlin=false" modules/clinical-decision-support/spec/index.md
+check_local "clinical decision support code and hazard log" "cds" modules/clinical-decision-support/clinical-decision-support-service-with-rust/Cargo.lock modules/clinical-decision-support/governance/clinical-safety/hazard-log.csv
+check_local "clinical decision support doc" "cds docs" modules/clinical-decision-support/clinical-decision-support-engine-with-rust/README.md
 check_local "matcher doc" "matcher docs" electronic-health-record-matcher-with-rust/README.md
 check_local "UI source defers Rust census locally" "ui" electronic-health-record-ui-with-svelte/src/lib/strings.ts
 check_local "service code" "service" electronic-health-record-service-with-rust/src/app.rs
 check_local "SECURITY.md runs service, ui and docs" "service ui docs" SECURITY.md
-check_local "rust-toolchain.toml runs every Rust project" "matcher rcm service" rust-toolchain.toml
+check_local "rust-toolchain.toml runs every Rust project" "matcher rcm cds service" rust-toolchain.toml
 check_local "mobile banner fixture runs ui, swift, kotlin and docs" "ui swift kotlin docs" spec/mobile-apps/fixtures/national-numbers.json
-check_local "unknown file runs all projects" "matcher rcm service ui swift kotlin docs" .github/workflows/ci.yml
+check_local "unknown file runs all projects" "matcher rcm cds service ui swift kotlin docs" .github/workflows/ci.yml
 
 if [ "$(needs_script_docs scripts/generate-status.sh)" = "true" ] && [ "$(needs_script_docs tasks.md)" = "false" ]; then
   echo "ok: --needs-script-docs separates script harnesses from prose"

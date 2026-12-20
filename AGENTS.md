@@ -1,6 +1,6 @@
 # AGENTS.md — Electronic Health Record
 
-Entry point for AI coding agents at the repository root. Eight projects live here; each has its own `AGENTS.md`.
+Entry point for AI coding agents at the repository root. Nine projects live here, the last of them in four parts; each has its own `AGENTS.md`.
 
 | Project | Directory | Guide |
 | --- | --- | --- |
@@ -9,6 +9,7 @@ Entry point for AI coding agents at the repository root. Eight projects live her
 | Revenue cycle management (pure Rust library, billing; standalone, the service does not use it) | `modules/revenue-cycle-management-service/revenue-cycle-management` | [AGENTS.md](modules/revenue-cycle-management-service/revenue-cycle-management/AGENTS.md) |
 | Revenue cycle management service (Axum and `axa`, stateless, no sign-in; separate from the record's service) | `modules/revenue-cycle-management-service/revenue-cycle-management-service-with-rust` | [AGENTS.md](modules/revenue-cycle-management-service/revenue-cycle-management-service-with-rust/AGENTS.md) |
 | Revenue cycle management UI (SvelteKit 3, Lily Design System) | `modules/revenue-cycle-management-service/revenue-cycle-management-ui-with-svelte` | [AGENTS.md](modules/revenue-cycle-management-service/revenue-cycle-management-ui-with-svelte/AGENTS.md) |
+| Clinical decision support (NEWS2 and rules engine libraries, a CDS Hooks service with no sign-in, a UI; standalone, the record does not use it) | `modules/clinical-decision-support` | [AGENTS.md](modules/clinical-decision-support/AGENTS.md) |
 | Clinician UI (SvelteKit, Svelte 5, backend-for-frontend) | `electronic-health-record-ui-with-svelte` | [AGENTS.md](electronic-health-record-ui-with-svelte/AGENTS.md) |
 | iOS app (Swift, SwiftUI, Lily Design System for Swift; a scaffold) | `electronic-health-record-mobile-app-with-swift` | [AGENTS.md](electronic-health-record-mobile-app-with-swift/AGENTS.md) |
 | Android app (Kotlin, Jetpack Compose, Lily Design System for Kotlin; a scaffold) | `electronic-health-record-mobile-app-with-kotlin` | [AGENTS.md](electronic-health-record-mobile-app-with-kotlin/AGENTS.md) |

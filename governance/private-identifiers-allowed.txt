@@ -22,6 +22,12 @@ LICENSE.md | joel@joelparkerhenderson.com | the copyright holder's contact addre
 MAINTAINERS.md | joel@joelparkerhenderson.com | the maintainer's contact address, published on purpose | 2026-12-02
 RFC.md | joel@joelparkerhenderson.com | the maintainer's contact address, published on purpose | 2026-12-02
 SECURITY.md | joel@joelparkerhenderson.com | the security contact, published on purpose | 2026-12-02
+modules/clinical-decision-support/CITATION.cff | joel@joelparkerhenderson.com | the maintainer's contact address, published on purpose | 2026-12-20
+modules/clinical-decision-support/CODEOWNERS | joel@joelparkerhenderson.com | the maintainer's contact address, published on purpose | 2026-12-20
+modules/clinical-decision-support/LICENSE.md | joel@joelparkerhenderson.com | the copyright holder's contact address, published on purpose | 2026-12-20
+modules/clinical-decision-support/MAINTAINERS.md | joel@joelparkerhenderson.com | the maintainer's contact address, published on purpose | 2026-12-20
+modules/clinical-decision-support/RFC.md | joel@joelparkerhenderson.com | the maintainer's contact address, published on purpose | 2026-12-20
+modules/clinical-decision-support/SECURITY.md | joel@joelparkerhenderson.com | the security contact, published on purpose | 2026-12-20
 */Cargo.toml | joel@joelparkerhenderson.com | the crate's author field, published with the crate | 2026-12-02
 */security.txt | joel@joelparkerhenderson.com | the security contact, published on purpose (RFC 9116) | 2026-12-02
 .gitignore | private-identifiers.local | the file name `.private-identifiers.local`, not a host | 2026-12-02

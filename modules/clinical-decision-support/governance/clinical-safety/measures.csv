@@ -1,0 +1,2 @@
+id,measure,numerator,denominator,source,computed,owner,cadence,hazards,limits,moves
+M-01,Override rate,Cards overridden,Cards with feedback,file:CDS_FEEDBACK_FILE,,Clinical Safety Officer (none named),Monthly,H-003; H-011,Not computed yet (AN-1). Ignored cards send no feedback; so this overstates engagement,

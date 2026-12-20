@@ -1,0 +1,32 @@
+[package]
+name = "clinical-decision-support-engine"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.98"
+# Not published: the repository does not exist on a forge yet (tasks.md, SF-3).
+publish = false
+authors = ["Joel Parker Henderson <joel@joelparkerhenderson.com>"]
+description = "Clinical decision support engine: pure, deterministic, explainable rules that say when they do not know"
+license = "MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR OGL-UK-3.0 OR CC-BY-SA-4.0 OR CECILL-B"
+keywords = ["clinical", "healthcare", "decision-support", "rules", "news2"]
+categories = ["algorithms"]
+
+[lib]
+name = "clinical_decision_support_engine"
+path = "src/lib.rs"
+
+[[bin]]
+name = "clinical-decision-support-engine"
+path = "src/main.rs"
+
+[dependencies]
+clinical-decision-support-news2 = { version = "0.1.0", path = "../clinical-decision-support-news2-with-rust" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0"
+
+[profile.release]
+overflow-checks = true
+
+[profile.dev]
+debug = "line-tables-only"

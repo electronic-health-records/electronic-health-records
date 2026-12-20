@@ -1,0 +1,35 @@
+[package]
+name = "clinical-decision-support"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.98"
+publish = false
+authors = ["Joel Parker Henderson <joel@joelparkerhenderson.com>"]
+description = "Clinical decision support service: CDS Hooks 2.0 over the explainable engine"
+license = "MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR OGL-UK-3.0 OR CC-BY-SA-4.0 OR CECILL-B"
+
+[[bin]]
+name = "clinical-decision-support"
+path = "src/bin/main.rs"
+
+[dependencies]
+# The plumbing around the routes, as in electronic-health-records: middleware, problems, versions, logs, shutdown.
+axa = { version = "0.27.0", features = ["problem", "versioning"] }
+axum = "0.8"
+clinical-decision-support-engine = { version = "0.1.0", path = "../clinical-decision-support-engine-with-rust" }
+# Its own copy of the time zone database is not needed: the service works in UTC.
+jiff = { version = "1", default-features = false, features = ["std", "serde"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tokio = { version = "1", default-features = false, features = ["rt-multi-thread", "net", "macros"] }
+tracing = "0.1"
+uuid = { version = "1", features = ["serde", "v4"] }
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
+
+[profile.release]
+overflow-checks = true
+
+[profile.dev]
+debug = "line-tables-only"

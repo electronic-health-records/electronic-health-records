@@ -1,0 +1,35 @@
+{
+  "id": "example-analyte-high",
+  "version": "0.1.0",
+  "title": "Example: made-up analyte above a made-up limit",
+  "status": "active",
+  "indicator": "info",
+  "summary": "Example only: the made-up analyte is above its made-up limit",
+  "detail": "This rule shows how a rule works. The analyte and its limit do not exist.",
+  "source": {
+    "label": "Clinical Decision Support project: example",
+    "citation": "Invented for demonstration. Not medical knowledge.",
+    "url": "https://example.org/clinical-decision-support/example-analyte",
+    "limits": "Has no clinical meaning."
+  },
+  "when": {
+    "all": [
+      {
+        "compare": {
+          "fact": "example-analyte",
+          "operator": "above",
+          "value": 10,
+          "unit": "mmol/L",
+          "max_age_minutes": 1440
+        }
+      },
+      {
+        "not": {
+          "flag": {
+            "fact": "example-exemption"
+          }
+        }
+      }
+    ]
+  }
+}

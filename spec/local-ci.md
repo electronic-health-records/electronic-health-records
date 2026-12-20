@@ -235,10 +235,12 @@ except the ones a project's tests read (`SECURITY.md`, `governance/personal-data
 `governance/production-readiness.md`, `governance/translation-review.md`, `operations/keycloak/`). Any file the script does
 not know, such as a workflow or an unlisted script, sets all five.
 
-With `--local-projects`, `scripts/ci-changes.sh` also prints the local `ci-local.sh` project names (`matcher`, `rcm`, `service`,
+With `--local-projects`, `scripts/ci-changes.sh` also prints the local `ci-local.sh` project names (`matcher`, `rcm`, `cds`, `service`,
 `ui`, `swift`, `kotlin`, `docs`) for a set of changed paths, deferring cross-project Rust census checks for UI/matcher-only
 changes to GitHub Actions CI so local UI edits do not compile Rust. `rcm` is the library, service and UI under `modules/`; its
-browser tests (`rcm-ui-browser`, port `RCM_PW_PORT`, 4283, and the one after it) run in `--full` and in CI. (`--needs-script-docs` reports whether script
+browser tests (`rcm-ui-browser`, port `RCM_PW_PORT`, 4283, and the one after it) run in `--full` and in CI. `cds` is
+`modules/clinical-decision-support`; its gates call the module's own scripts, and its browser tests (`cds-ui-browser`, port
+`CDS_PW_PORT`, 4193, and the one after it) run in `--full` and in CI. (`--needs-script-docs` reports whether script
 harnesses, hooks, workflows, monitoring or tutorials changed.)
 
 **Locally (MP-4).** `ci-local.sh` knows the projects `swift` and `kotlin`: `mobile-swift-test` and `mobile-kotlin-test` run
@@ -338,7 +340,7 @@ If Git or the helper cannot read an input, the hook warns and runs the selected 
 cached pass. Use `EHR_PRE_PUSH_NO_CACHE=1 git push` to force fresh checks and refresh the stamp on success.
 Run `sh scripts/test_pre_push.sh` to exercise the hook in a temporary repository without contacting any mirror.
 
-`ci-local.sh` takes the selection as `EHR_CI_ONLY` (`matcher`, `rcm`, `service`, `ui`, `swift`, `kotlin`, `docs`, space-separated).
+`ci-local.sh` takes the selection as `EHR_CI_ONLY` (`matcher`, `rcm`, `cds`, `service`, `ui`, `swift`, `kotlin`, `docs`, space-separated).
 A gate left out shows in the table as `off`, so a narrowed run never reads as a whole one, and an unknown project is refused (exit 64).
 
 It checks the working tree, not the pushed commits. With uncommitted changes in a checked project it says so, because

@@ -1,0 +1,22 @@
+# Offline link check: `lychee --offline --config lychee.toml .`
+# Checks relative file links in Markdown only; no network. If lychee is not
+# installed, `python3 scripts/check-links.py` does the same check with the
+# standard library (that is the checker verified in this repository).
+offline = true
+include_fragments = "full"
+no_progress = true
+extensions = ["md"]
+# GitHub line anchors (file.md#L19) are real on GitHub but are not headings, so the fragment check cannot see them.
+exclude = ['#L[0-9]+(-L[0-9]+)?$']
+exclude_path = [
+  "target",
+  "special-files-for-public-repos",
+  "node_modules",
+  ".svelte-kit",
+  "build",
+  "dist",
+  "coverage",
+  "playwright-report",
+  "test-results",
+  ".git",
+]

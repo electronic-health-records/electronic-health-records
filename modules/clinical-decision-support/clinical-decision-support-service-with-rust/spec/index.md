@@ -1,0 +1,54 @@
+# Service — Specification
+
+Source of truth for this crate's internals. Routes and status codes are in the [API surface](../../spec/09-api-surface.md).
+
+## 1. NEWS2 on `patient-view` (`news2-patient-view`)
+
+| Parameter | Code | Value |
+|---|---|---|
+| respiration rate | LOINC 9279-1 | `/min` |
+| oxygen saturation | LOINC 2708-6 or 59408-5 | `%` |
+| systolic blood pressure | LOINC 8480-6, alone or as a component | `mm[Hg]` |
+| pulse | LOINC 8867-4 | `/min` |
+| temperature | LOINC 8310-5 | `Cel` |
+| air or oxygen | local `supplemental-oxygen` | boolean |
+| consciousness | local `acvpu` | local `alert`, `confusion`, `voice`, `pain`, `unresponsive` |
+| SpO2 scale | local `spo2-scale` | local `1` or `2` |
+| pregnancy | local `pregnant` | boolean |
+
+LOINC codes and units are those of the FHIR R4 vital signs profile. "Local" is `urn:clinical-decision-support:observation`,
+a placeholder until OQ-4 is answered.
+
+Selecting a reading:
+
+1. Only `final`, `amended` and `corrected` observations count.
+2. The newest is used. If it has no value, another unit, a comparator (`<`), or a time in the future (more than 5
+   minutes), the parameter is not scored; an older reading does not replace it.
+3. If any reading of the parameter has no usable time, the newest cannot be told, so it is not scored.
+4. Two different values at one time: not scored.
+5. Readings over 12 hours old, or more than 60 minutes before the newest in the set, are not scored.
+6. SpO2 scale: the newest recorded, whatever its age. None recorded: scale 1, with a caution, as the RCP says. Unreadable:
+   not scored.
+7. A recorded pregnancy stops the score whatever its age; "not pregnant" counts for 12 hours.
+8. Age is the youngest the birth date allows, so a birth year alone does not make a 15-year-old 16. "Today" is UTC.
+
+Cards: high is `critical`; medium and low–medium are `warning`; low is `info`. An incomplete set uses the risk it cannot be
+below. No observation at all gives no card.
+
+## 2. Allergy on `order-sign` (`allergy-same-code-order-sign`)
+
+Compares each draft `MedicationRequest`'s `medicationCodeableConcept` with each `AllergyIntolerance` that is not refuted,
+entered in error, inactive or resolved. The same code is `critical`. No allergy status at all is `warning`. An order or an
+allergy without a code is `info`. Other kinds of order, and `medicationReference`, are not compared; the latter is
+reported as having no code.
+
+## 3. Plumbing
+
+axa gives the middleware, problem documents, version negotiation, health routes, logs (`RUST_LOG`) and graceful shutdown.
+Its settings are fixed in `app::plumbing`: 2 MiB bodies, 30 seconds, no CORS, no HSTS, no compression.
+`CDS_CLINICAL_SAFETY_OFFICER` names the site's officer; unset, the start logs a warning and `/api/site` says null.
+
+## 4. Feedback
+
+Validated as a whole and appended as a whole, then synced to disk. The comment's text is dropped. The service does not
+check that it issued the card. Two processes must not share one file.

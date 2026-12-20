@@ -72,16 +72,16 @@ check "SECURITY.md selects service, ui and docs" "service ui docs" "$(echo "refs
 check "matcher" "matcher docs" "$(echo "refs/heads/main $matcher refs/heads/main $docs" | projects)"
 check "matcher and ui" "matcher ui docs" "$(echo "refs/heads/main $ui refs/heads/main $docs" | projects)"
 check "service" "service docs" "$(echo "refs/heads/main $service refs/heads/main $ui" | projects)"
-check "the toolchain pin is every Rust project's" "matcher rcm service docs" \
+check "the toolchain pin is every Rust project's" "matcher rcm cds service docs" \
   "$(echo "refs/heads/main $toolchain refs/heads/main $service" | projects)"
-check "a new branch is compared with origin/main" "matcher rcm service ui docs" \
+check "a new branch is compared with origin/main" "matcher rcm cds service ui docs" \
   "$(echo "refs/heads/topic $toolchain refs/heads/topic $zero" | projects)"
 check "the iOS app" "swift docs" "$(echo "refs/heads/main $swift refs/heads/main $toolchain" | projects)"
 check "the Android app" "kotlin docs" "$(echo "refs/heads/main $kotlin refs/heads/main $swift" | projects)"
 check "the Lily pin is both apps'" "swift kotlin docs" "$(echo "refs/heads/main $lily refs/heads/main $kotlin" | projects)"
 check "a deleted branch checks nothing" "" "$(echo "(delete) $zero refs/heads/topic $service" | projects)"
 check "nothing new checks nothing" "" "$(echo "refs/heads/main $service refs/heads/main $service" | projects)"
-check "an unknown remote commit checks everything" "matcher rcm service ui swift kotlin docs" \
+check "an unknown remote commit checks everything" "matcher rcm cds service ui swift kotlin docs" \
   "$(echo "refs/heads/main $service refs/heads/main 1111111111111111111111111111111111111111" | projects)"
 check "two refs at once" "matcher service docs" \
   "$(printf '%s\n' "refs/heads/a $matcher refs/heads/a $docs" "refs/heads/b $service refs/heads/b $ui" | projects)"

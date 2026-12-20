@@ -160,6 +160,62 @@ jobs:
       - run: pnpm audit --audit-level high
         working-directory: modules/revenue-cycle-management-service/revenue-cycle-management-ui-with-svelte
 
+  # Clinical decision support: the gates are the module's own scripts, which the cds-* gates call. Its documents are
+  # checked in the docs job.
+  cds:
+    name: Clinical decision support (fmt, clippy, tests)
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # The action has no 1.100.1 branch; @master with an explicit toolchain.
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.100.1
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            modules/clinical-decision-support/clinical-decision-support-news2-with-rust
+            modules/clinical-decision-support/clinical-decision-support-engine-with-rust
+            modules/clinical-decision-support/clinical-decision-support-service-with-rust
+      - run: sh scripts/gates/cds-rust-fmt.sh
+      - run: sh scripts/gates/cds-rust-clippy.sh
+      - run: sh scripts/gates/cds-rust-test.sh
+      - run: sh scripts/gates/cds-rust-doc.sh
+
+  # Its browser tests start the real service, so this job has both toolchains.
+  cds-ui:
+    name: Clinical decision support UI (check, unit tests, browser tests)
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.100.1
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: modules/clinical-decision-support/clinical-decision-support-service-with-rust
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+          cache-dependency-path: modules/clinical-decision-support/clinical-decision-support-ui-with-svelte/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+        working-directory: modules/clinical-decision-support/clinical-decision-support-ui-with-svelte
+      - run: sh scripts/gates/cds-ui-static.sh
+      - run: pnpm exec playwright install --with-deps chromium
+        working-directory: modules/clinical-decision-support/clinical-decision-support-ui-with-svelte
+      - run: sh scripts/gates/cds-ui-browser.sh
+      - run: pnpm audit --audit-level high
+        working-directory: modules/clinical-decision-support/clinical-decision-support-ui-with-svelte
+
   api:
     name: API (fmt, clippy, database-free tests)
     needs: changes
@@ -290,6 +346,9 @@ jobs:
           - electronic-health-record-matcher-with-rust
           - modules/revenue-cycle-management-service/revenue-cycle-management
           - modules/revenue-cycle-management-service/revenue-cycle-management-service-with-rust
+          - modules/clinical-decision-support/clinical-decision-support-news2-with-rust
+          - modules/clinical-decision-support/clinical-decision-support-engine-with-rust
+          - modules/clinical-decision-support/clinical-decision-support-service-with-rust
     steps:
       - uses: actions/checkout@v7
       - uses: EmbarkStudios/cargo-deny-action@v2
@@ -348,6 +407,7 @@ jobs:
       - run: sh scripts/gates/docs-gates.sh
       - run: sh scripts/gates/docs-load-harness.sh
       - run: sh scripts/gates/docs-alert-rules.sh
+      - run: sh scripts/gates/cds-docs.sh
 
   # Load and benchmarks (OS-5, spec/performance-testing.md), nightly and by hand only: a release build and a
   # standard load run take about 30 minutes, too long for every push. The smoke and the benchmark runs are gates
@@ -474,6 +534,13 @@ jobs:
           fetch-depth: 0
       # Through the environment, not `${{ }}` in the script, so a branch name cannot inject shell.
       - env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+          AUTHOR: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login || github.actor }}
+        run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
+      # The clinical decision support module keeps a hazard log and a reviewer list of its own.
+      - if: ${{ !cancelled() }}
+        working-directory: modules/clinical-decision-support
+        env:
           BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
           AUTHOR: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login || github.actor }}
         run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
@@ -678,7 +745,7 @@ jobs:
     if: always()
     # A job the `changes` job left out is `skipped`, which passes; a failed `changes` fails this. Only `success` and
     # `skipped` pass, whatever else GitHub answers: a job no runner ever took is `abandoned`, and is untested.
-    needs: [changes, matcher, rcm, rcm-ui, api, msrv, api-db, fhir-validator, deny, coverage, codeql, pnpm-audit, secrets, ui, mobile-swift, mobile-kotlin, docs, hazard-log, hazard-signoff, container, fresh-clone, performance, try-it]
+    needs: [changes, matcher, rcm, rcm-ui, cds, cds-ui, api, msrv, api-db, fhir-validator, deny, coverage, codeql, pnpm-audit, secrets, ui, mobile-swift, mobile-kotlin, docs, hazard-log, hazard-signoff, container, fresh-clone, performance, try-it]
     runs-on: ubuntu-latest
     steps:
       - env:

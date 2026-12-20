@@ -47,6 +47,38 @@ updates:
     groups:
       npm-rcm-ui:
         patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/clinical-decision-support/clinical-decision-support-news2-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-cds-news2:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/clinical-decision-support/clinical-decision-support-engine-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-cds-engine:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/clinical-decision-support/clinical-decision-support-service-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-cds-service:
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /modules/clinical-decision-support/clinical-decision-support-ui-with-svelte
+    schedule:
+      interval: weekly
+    ignore:
+      # As for the clinician UI, below.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+    groups:
+      npm-cds-ui:
+        patterns: ["*"]
   - package-ecosystem: npm
     directory: /electronic-health-record-ui-with-svelte
     schedule:

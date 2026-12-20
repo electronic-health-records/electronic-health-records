@@ -45,6 +45,10 @@ service does not depend on it and the record stores no price, balance or card da
 without sign-in, which the record does not call. Whether a port ever joins them is
 OQ-PP4.
 
+**A standalone clinical decision support module (2026-12-20).** [`modules/clinical-decision-support`](../modules/clinical-decision-support/spec/index.md) is
+a CDS Hooks 2.0 service with its own libraries, UI and hazard log. It does not bring decision support into the 1.0 scope: the
+record does not call it, it has no sign-in, and no clinician has reviewed it.
+
 **Boundary with the Patient Administration System (PAS)** (OQ-PA1, **proposed 2026-10-23, awaiting the maintainer**). The
 PAS is a separate, administrative system (appointments, waiting lists and RTT clocks, reminders and letters, referral
 administration, transport) that holds only opaque person ids. The EHR must also run without it, so it keeps a minimal

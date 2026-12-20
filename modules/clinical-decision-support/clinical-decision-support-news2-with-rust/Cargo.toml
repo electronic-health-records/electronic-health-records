@@ -1,0 +1,28 @@
+[package]
+name = "clinical-decision-support-news2"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.98"
+# Not published: the terms for reproducing NEWS2 are not settled (spec/16-open-questions.md, OQ-3).
+publish = false
+authors = ["Joel Parker Henderson <joel@joelparkerhenderson.com>"]
+description = "National Early Warning Score (NEWS) 2: pure, deterministic, explained, and it says when it does not know"
+license = "MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR OGL-UK-3.0 OR CC-BY-SA-4.0 OR CECILL-B"
+keywords = ["clinical", "healthcare", "news2", "early-warning", "score"]
+categories = ["algorithms"]
+
+[lib]
+name = "clinical_decision_support_news2"
+path = "src/lib.rs"
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+
+[dev-dependencies]
+serde_json = "1.0"
+
+[profile.release]
+overflow-checks = true
+
+[profile.dev]
+debug = "line-tables-only"

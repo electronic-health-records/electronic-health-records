@@ -11,6 +11,9 @@ Android app (Compose) ──REST────┘
 depends on it, and it depends on nothing here. Beside it, `modules/revenue-cycle-management-service/revenue-cycle-management-ui-with-svelte` (SvelteKit) calls
 `modules/revenue-cycle-management-service/revenue-cycle-management-service-with-rust` (Axum, `axa`), which uses the library. Neither calls the record's service.
 
+`modules/clinical-decision-support` stands alone too: a UI (SvelteKit) calls a CDS Hooks service (Axum, `axa`), which uses a rules
+engine, which uses a NEWS2 crate (both pure). The record's service does not call it.
+
 The dependency direction is strictly downward. The matcher depends on nothing in the workspace. The service uses the
 matcher's `Patient` and `MatchResult` directly as API bodies. The UI reaches the service only through its own
 `/api/proxy` route. The two mobile apps are OAuth public clients that call the service's `/api` directly, with no

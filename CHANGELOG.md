@@ -24,6 +24,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Clinical risk:** none: development identity provider only. No hazard row changed.
 - **Not done / not verified:** upgrading an existing 26.3.0 database and the real-stack sign-in tests were not run. Verified: a fresh 26.8.3 imports the realm and serves its OpenID Connect discovery document.
 
+## 2026-12-20 - Add the clinical decision support module
+
+- **Added:** `modules/clinical-decision-support`, a standalone module with its own specification, backlog, changelog and hazard log: a NEWS2 crate, a rules engine, a CDS Hooks 2.0 service and a UI. Seven gates (`cds-*`) call the module's own scripts from `ci-local.sh` and CI; the hooks, Dependabot, the minimum-Rust check, `cargo deny` and the service's licence, advisory and crypto censuses cover it. The sign-off job checks the module's hazard log too, and a `clinical-impact` pull request that changes only the module must change the module's log.
+- **Unchanged:** the record does not call it, and decision support stays out of scope for 1.0.
+- **Not done / not verified:** no clinician has reviewed it, and it has no sign-in, so it listens on the local machine only; English only; no container image, coverage floor or load test; CodeQL's JavaScript analysis does not start for a change to its UI alone; hosted CI has not run the new jobs. Clinical: its 13 hazards are in its own log, none accepted or closed.
+
 ## 2026-12-20 - Add a service and a UI for revenue cycle management (RV-5, RV-6)
 
 - **Added:** `modules/revenue-cycle-management-service/revenue-cycle-management-service-with-rust` (Axum, `axa` 0.27): seven stateless endpoints over the `revenue-cycle-management` library. `modules/revenue-cycle-management-ui-with-svelte` (SvelteKit 3, Lily Design System): pages to check a claim, work out a payment plan and work out two measures. Eight new gates (`rcm-service-*`, `rcm-ui-*`) run in `ci-local.sh` and CI; the minimum-Rust check, `cargo deny`, Dependabot, the hooks and the service's licence, advisory and crypto censuses cover both.
