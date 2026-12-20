@@ -2,6 +2,11 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-20 - Tick HO-2 and HO-9
+
+- **Changed:** `tasks.md` HO-2 and HO-9 are ticked with what landed today; the status block follows.
+- **Not done / not verified:** documentation only. The five Dependabot pull requests are not closed, and the Rust 1.100.1 image bump named in HO-2 was not re-checked (the pinned toolchain is already 1.100.1). Not clinical.
+
 ## 2026-12-20 - Silence the one svelte-check warning on /privacy
 
 - **Changed:** `src/routes/privacy/+page.svelte` carries `svelte-ignore a11y_no_noninteractive_tabindex` with its reason: the scrollable table region is named and focusable on purpose so a keyboard can scroll it (WCAG 1.4.10). `svelte-check` now reports 0 warnings; lint and vitest (740 passed) pass.
