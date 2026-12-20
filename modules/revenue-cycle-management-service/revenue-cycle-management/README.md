@@ -80,4 +80,4 @@ price list and no payer rule, and it checks the shape of a code, not whether the
 currencies, work out tax, take back a payment, or choose codes from clinical notes.
 
 It is early software, not validated for real billing, and no billing professional has reviewed it. See the
-[specification](https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/revenue-cycle-management/spec/index.md).
+[specification](https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/revenue-cycle-management-service/revenue-cycle-management/spec/index.md).

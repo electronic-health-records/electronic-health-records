@@ -2,6 +2,11 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-20 - Move the revenue cycle management library and UI beside their service
+
+- **Changed:** `modules/revenue-cycle-management` and `modules/revenue-cycle-management-ui-with-svelte` are now in `modules/revenue-cycle-management-service/`, beside the service. Paths in the gates, hooks, CI, censuses and documents follow. Names, versions and behaviour are the same.
+- **Not done / not verified:** the crate was not published again, so the specification link on its crates.io page (0.1.0) still names the old directory; hosted CI has not run with the new paths. Not clinical.
+
 ## 2026-12-20 - A test that the jsonwebtoken advisory is not reachable (HO-7)
 
 - **Added:** a unit test in `src/auth.rs`: tokens the realm signed, with an `nbf` or `exp` of the wrong JSON type, are refused, and well-formed ones pass. It guards against `GHSA-h395-gr6q-cpjc` (CVE-2026-25537) in `jsonwebtoken` 9.3.1, which comes through `axum-keycloak-auth`.

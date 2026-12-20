@@ -5,7 +5,7 @@
 # lockfile as committed. A toolchain that is not installed is installed (minimal profile).
 set -eu
 root="$(cd "$(dirname "$0")/../.." && pwd)"
-for crate in electronic-health-record-matcher-with-rust modules/revenue-cycle-management \
+for crate in electronic-health-record-matcher-with-rust modules/revenue-cycle-management-service/revenue-cycle-management \
   modules/revenue-cycle-management-service/revenue-cycle-management-service-with-rust \
   electronic-health-record-service-with-rust; do
   version="$(sed -n 's/^rust-version *= *"\(.*\)"/\1/p' "$root/$crate/Cargo.toml")"

@@ -23,7 +23,7 @@ export default defineConfig({
   webServer: [
     {
       command: "cargo run --locked -- start",
-      cwd: "../revenue-cycle-management-service/revenue-cycle-management-service-with-rust",
+      cwd: "../revenue-cycle-management-service-with-rust",
       url: `${API}/_health/live`,
       env: { PORT: String(PORT + 1) },
       reuseExistingServer: false,

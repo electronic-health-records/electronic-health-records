@@ -119,7 +119,7 @@ dirty=""
 for project in $run_projects; do
   case "$project" in
     matcher) dir=electronic-health-record-matcher-with-rust ;;
-    rcm) dir=modules ;;
+    rcm) dir=modules/revenue-cycle-management-service ;;
     service) dir=electronic-health-record-service-with-rust ;;
     ui) dir=electronic-health-record-ui-with-svelte ;;
     swift) dir=electronic-health-record-mobile-app-with-swift ;;

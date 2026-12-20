@@ -6,9 +6,9 @@ Entry point for AI coding agents at the repository root. Eight projects live her
 | --- | --- | --- |
 | Service (Axum and `axa`, REST + FHIR API, PostgreSQL) | `electronic-health-record-service-with-rust` | [AGENTS.md](electronic-health-record-service-with-rust/AGENTS.md) |
 | Matcher (pure Rust library, patient identity) | `electronic-health-record-matcher-with-rust` | [AGENTS.md](electronic-health-record-matcher-with-rust/AGENTS.md) |
-| Revenue cycle management (pure Rust library, billing; standalone, the service does not use it) | `modules/revenue-cycle-management` | [AGENTS.md](modules/revenue-cycle-management/AGENTS.md) |
+| Revenue cycle management (pure Rust library, billing; standalone, the service does not use it) | `modules/revenue-cycle-management-service/revenue-cycle-management` | [AGENTS.md](modules/revenue-cycle-management-service/revenue-cycle-management/AGENTS.md) |
 | Revenue cycle management service (Axum and `axa`, stateless, no sign-in; separate from the record's service) | `modules/revenue-cycle-management-service/revenue-cycle-management-service-with-rust` | [AGENTS.md](modules/revenue-cycle-management-service/revenue-cycle-management-service-with-rust/AGENTS.md) |
-| Revenue cycle management UI (SvelteKit 3, Lily Design System) | `modules/revenue-cycle-management-ui-with-svelte` | [AGENTS.md](modules/revenue-cycle-management-ui-with-svelte/AGENTS.md) |
+| Revenue cycle management UI (SvelteKit 3, Lily Design System) | `modules/revenue-cycle-management-service/revenue-cycle-management-ui-with-svelte` | [AGENTS.md](modules/revenue-cycle-management-service/revenue-cycle-management-ui-with-svelte/AGENTS.md) |
 | Clinician UI (SvelteKit, Svelte 5, backend-for-frontend) | `electronic-health-record-ui-with-svelte` | [AGENTS.md](electronic-health-record-ui-with-svelte/AGENTS.md) |
 | iOS app (Swift, SwiftUI, Lily Design System for Swift; a scaffold) | `electronic-health-record-mobile-app-with-swift` | [AGENTS.md](electronic-health-record-mobile-app-with-swift/AGENTS.md) |
 | Android app (Kotlin, Jetpack Compose, Lily Design System for Kotlin; a scaffold) | `electronic-health-record-mobile-app-with-kotlin` | [AGENTS.md](electronic-health-record-mobile-app-with-kotlin/AGENTS.md) |

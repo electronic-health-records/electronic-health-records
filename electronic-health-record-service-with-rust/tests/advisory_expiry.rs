@@ -10,7 +10,7 @@ const ROOT: &str = env!("CARGO_MANIFEST_DIR");
 const FILES: [&str; 4] = [
     "deny.toml",
     "../electronic-health-record-matcher-with-rust/deny.toml",
-    "../modules/revenue-cycle-management/deny.toml",
+    "../modules/revenue-cycle-management-service/revenue-cycle-management/deny.toml",
     "../modules/revenue-cycle-management-service/revenue-cycle-management-service-with-rust/deny.toml",
 ];
 const MAX_DAYS_AHEAD: i64 = 190;

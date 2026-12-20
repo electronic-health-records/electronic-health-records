@@ -4,9 +4,9 @@ Crate `revenue-cycle-management`, version 0.1.0, 2026-12-20. A pure Rust library
 
 ## Boundary
 
-Billing is out of scope for version 1.0 of the electronic health record ([scope](../../../spec/02-scope.md)). This module does not
+Billing is out of scope for version 1.0 of the electronic health record ([scope](../../../../spec/02-scope.md)). This module does not
 change that: the record's service does not depend on it, no patient-facing page shows it, and the record still stores no
-price, balance or card data. A [service](../../revenue-cycle-management-service/revenue-cycle-management-service-with-rust/spec/index.md) and a [UI](../../revenue-cycle-management-ui-with-svelte/spec/index.md) use this crate; it knows nothing of them. Whether a port ever joins them is open question OQ-PP4. People, payers and source records
+price, balance or card data. A [service](../../revenue-cycle-management-service-with-rust/spec/index.md) and a [UI](../../revenue-cycle-management-ui-with-svelte/spec/index.md) use this crate; it knows nothing of them. Whether a port ever joins them is open question OQ-PP4. People, payers and source records
 are opaque references here; the module never needs a name, a birth date or a note.
 
 ## Rules for the whole module
@@ -21,7 +21,7 @@ are opaque references here; the module never needs a name, a birth date or a not
 
 ## Figures
 
-As [checked arithmetic](../../../spec/rust-checked-arithmetic/index.md) asks. No figure has a fallback: a failed operation is an error.
+As [checked arithmetic](../../../../spec/rust-checked-arithmetic/index.md) asks. No figure has a fallback: a failed operation is an error.
 
 | Figure | Unit and type | Valid range | Unknown or undefined | Rounding |
 |---|---|---|---|---|

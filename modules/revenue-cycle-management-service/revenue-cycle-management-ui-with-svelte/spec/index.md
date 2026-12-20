@@ -1,6 +1,6 @@
 # Revenue cycle management UI: specification
 
-Version 0.1.0, 2026-12-20. SvelteKit 3, Svelte 5 and Lily Design System, over the [service](../../revenue-cycle-management-service/revenue-cycle-management-service-with-rust/spec/index.md). It is not part
+Version 0.1.0, 2026-12-20. SvelteKit 3, Svelte 5 and Lily Design System, over the [service](../../revenue-cycle-management-service-with-rust/spec/index.md). It is not part
 of the clinician UI, and neither links to the other.
 
 ## Pages

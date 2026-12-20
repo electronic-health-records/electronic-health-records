@@ -1,7 +1,7 @@
 # Revenue cycle management service: specification
 
 Crate `revenue-cycle-management-service`, version 0.1.0, 2026-12-20, not published. Axum and `axa` over the
-[library](../../../revenue-cycle-management/spec/index.md), which decides every rule. The [UI](../../../revenue-cycle-management-ui-with-svelte/spec/index.md) is its one client.
+[library](../../revenue-cycle-management/spec/index.md), which decides every rule. The [UI](../../revenue-cycle-management-ui-with-svelte/spec/index.md) is its one client.
 
 ## Boundary
 

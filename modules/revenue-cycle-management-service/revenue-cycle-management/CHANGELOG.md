@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The README's link to the specification follows the crate's new directory. No code change.
+
 ## [0.1.0] - 2026-12-20
 
 - **Added:** coverage and eligibility, charge capture, claim scrubbing, claim status with history, remittance posting,

@@ -276,14 +276,14 @@
         },
         {
           "title": "Revenue cycle management AGENTS",
-          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/revenue-cycle-management/AGENTS.md",
-          "path": "modules/revenue-cycle-management/AGENTS.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/revenue-cycle-management-service/revenue-cycle-management/AGENTS.md",
+          "path": "modules/revenue-cycle-management-service/revenue-cycle-management/AGENTS.md",
           "description": "Working in the standalone billing library."
         },
         {
           "title": "Revenue cycle management spec",
-          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/revenue-cycle-management/spec/index.md",
-          "path": "modules/revenue-cycle-management/spec/index.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/revenue-cycle-management-service/revenue-cycle-management/spec/index.md",
+          "path": "modules/revenue-cycle-management-service/revenue-cycle-management/spec/index.md",
           "description": "What the billing library does; the record does not use it."
         },
         {
@@ -294,8 +294,8 @@
         },
         {
           "title": "Revenue cycle management UI spec",
-          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/revenue-cycle-management-ui-with-svelte/spec/index.md",
-          "path": "modules/revenue-cycle-management-ui-with-svelte/spec/index.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/revenue-cycle-management-service/revenue-cycle-management-ui-with-svelte/spec/index.md",
+          "path": "modules/revenue-cycle-management-service/revenue-cycle-management-ui-with-svelte/spec/index.md",
           "description": "Three pages over the billing service."
         },
         {

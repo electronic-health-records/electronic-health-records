@@ -31,7 +31,7 @@ unimplemented = "deny"
 # The shared service plumbing. No database feature: this service stores nothing.
 axa = "0.27.0"
 axum = "0.8"
-revenue-cycle-management = { version = "0.1.0", path = "../../revenue-cycle-management" }
+revenue-cycle-management = { version = "0.1.0", path = "../revenue-cycle-management" }
 serde = { version = "1", features = ["derive"] }
 tokio = { version = "1.54", default-features = false, features = ["macros", "rt-multi-thread"] }
 

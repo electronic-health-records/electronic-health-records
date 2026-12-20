@@ -43,6 +43,6 @@ so every module in 1.0 or M7 gets hazard rows (EM-16) before its code.
 | Maternity, paediatrics, mental health, community | post-1.0 | EM-15 | scope note only |
 | Lessons from Welsh national health systems | WL-1, WL-2 now; the rest with their parent items | WL-1 to WL-12 | OQ-WL1, OQ-WL2; [Welsh national health systems](wales/index.md) |
 | Suspicion along a referral | with CA-3 | RS-1 to RS-5 | PAS boundary; [suspicion](referral-suspicion/index.md) |
-| Revenue cycle management | outside the record | RV-1 to RV-7 | a [standalone library](../modules/revenue-cycle-management/spec/index.md), built, with a stateless [service](../modules/revenue-cycle-management-service/revenue-cycle-management-service-with-rust/spec/index.md) and a [UI](../modules/revenue-cycle-management-ui-with-svelte/spec/index.md) that have no sign-in; the record does not use it (OQ-PP4) |
+| Revenue cycle management | outside the record | RV-1 to RV-7 | a [standalone library](../modules/revenue-cycle-management-service/revenue-cycle-management/spec/index.md), built, with a stateless [service](../modules/revenue-cycle-management-service/revenue-cycle-management-service-with-rust/spec/index.md) and a [UI](../modules/revenue-cycle-management-service/revenue-cycle-management-ui-with-svelte/spec/index.md) that have no sign-in; the record does not use it (OQ-PP4) |
 
 Mapping to DCF and EMRAM is EM-14 and is buyer evidence, not a claim of compliance.

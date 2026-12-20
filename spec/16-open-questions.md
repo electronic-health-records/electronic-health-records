@@ -128,7 +128,7 @@
 | OQ-PP1 | Which results are released immediately, after sign-off or after a delay, in each pack? | Clinical Safety Officer and a deployment clinical lead per country |
 | OQ-PP2 | What is the adolescent review age and reduced proxy set per pack? | Clinical lead and a privacy or legal adviser |
 | OQ-PP3 | Does this EHR own patient messaging, or hand it to a PAS or engagement product? | maintainer (extends PA-1) |
-| OQ-PP4 | Is billing permanently outside this EHR, or is a read-only billing port in scope after 1.0? The standalone library `modules/revenue-cycle-management` (2026-12-20) does not decide it. | maintainer |
+| OQ-PP4 | Is billing permanently outside this EHR, or is a read-only billing port in scope after 1.0? The standalone library `modules/revenue-cycle-management-service/revenue-cycle-management` (2026-12-20) does not decide it. | maintainer |
 | OQ-PP5 | What reply-time promise and escalation time apply to messages, and who answers out of hours? | deployment clinical lead |
 | OQ-PP6 | May a patient share with a third-party app before IO-2's app vetting exists? | maintainer with a privacy officer |
 | OQ-PP7 | May a patient choose to delay their own results until a clinician has reviewed them? | Clinical Safety Officer and a legal adviser |

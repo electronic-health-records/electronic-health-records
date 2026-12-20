@@ -26,7 +26,7 @@ fn declared() -> Vec<String> {
     for manifest in [
         "electronic-health-record-service-with-rust/Cargo.toml",
         "electronic-health-record-matcher-with-rust/Cargo.toml",
-        "modules/revenue-cycle-management/Cargo.toml",
+        "modules/revenue-cycle-management-service/revenue-cycle-management/Cargo.toml",
         "modules/revenue-cycle-management-service/revenue-cycle-management-service-with-rust/Cargo.toml",
     ] {
         let text = fs::read_to_string(root.join(manifest)).expect(manifest);

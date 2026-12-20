@@ -7,8 +7,8 @@ iOS app (SwiftUI)  ──REST───────┤    └──► PostgreSQL
 Android app (Compose) ──REST────┘
 ```
 
-`modules/revenue-cycle-management` (a pure library, published as `revenue-cycle-management`) stands alone: nothing above
-depends on it, and it depends on nothing here. Beside it, `modules/revenue-cycle-management-ui-with-svelte` (SvelteKit) calls
+`modules/revenue-cycle-management-service/revenue-cycle-management` (a pure library, published as `revenue-cycle-management`) stands alone: nothing above
+depends on it, and it depends on nothing here. Beside it, `modules/revenue-cycle-management-service/revenue-cycle-management-ui-with-svelte` (SvelteKit) calls
 `modules/revenue-cycle-management-service/revenue-cycle-management-service-with-rust` (Axum, `axa`), which uses the library. Neither calls the record's service.
 
 The dependency direction is strictly downward. The matcher depends on nothing in the workspace. The service uses the

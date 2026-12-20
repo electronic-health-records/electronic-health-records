@@ -20,7 +20,7 @@ const CRATES: [(&str, &str); 4] = [
     ),
     (
         "revenue-cycle-management",
-        "../modules/revenue-cycle-management",
+        "../modules/revenue-cycle-management-service/revenue-cycle-management",
     ),
 ];
 

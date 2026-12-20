@@ -137,11 +137,11 @@ while IFS= read -r path; do
       l_matcher=true ;;
     # Revenue cycle management: a library, its service and its UI, which the record does not use. `rust` runs their jobs
     # and the service's censuses (crate_pages, licence_files, advisory_expiry, crypto_inventory).
-    modules/revenue-cycle-management/*.md | modules/revenue-cycle-management-*.md)
+    modules/revenue-cycle-management-service/*.md)
       rust=true
       l_rcm=true
       l_docs=true ;;
-    modules/revenue-cycle-management/* | modules/revenue-cycle-management-*)
+    modules/revenue-cycle-management-service/*)
       rust=true
       l_rcm=true ;;
     # Read by the matcher's tests (tests/main/tutorial.rs holds the first tutorial's files to what the page says).

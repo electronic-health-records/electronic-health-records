@@ -480,10 +480,10 @@ else
     else
       skip ui-browser "run pnpm install first"
     fi
-    if [ "$list_only" = yes ] || [ -d "$root/modules/revenue-cycle-management-ui-with-svelte/node_modules/.bin" ]; then
+    if [ "$list_only" = yes ] || [ -d "$root/modules/revenue-cycle-management-service/revenue-cycle-management-ui-with-svelte/node_modules/.bin" ]; then
       gate rcm-ui-browser "$root" "PW_PORT=${RCM_PW_PORT:-4283} sh scripts/gates/rcm-ui-browser.sh"
     else
-      skip rcm-ui-browser "run pnpm install in modules/revenue-cycle-management-ui-with-svelte first"
+      skip rcm-ui-browser "run pnpm install in modules/revenue-cycle-management-service/revenue-cycle-management-ui-with-svelte first"
     fi
 
     if [ "$list_only" = yes ] || command -v cargo-llvm-cov >/dev/null 2>&1; then

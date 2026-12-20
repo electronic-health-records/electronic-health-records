@@ -23,7 +23,7 @@ updates:
       cargo-matcher:
         patterns: ["*"]
   - package-ecosystem: cargo
-    directory: /modules/revenue-cycle-management
+    directory: /modules/revenue-cycle-management-service/revenue-cycle-management
     schedule:
       interval: weekly
     groups:
@@ -37,7 +37,7 @@ updates:
       cargo-rcm-service:
         patterns: ["*"]
   - package-ecosystem: npm
-    directory: /modules/revenue-cycle-management-ui-with-svelte
+    directory: /modules/revenue-cycle-management-service/revenue-cycle-management-ui-with-svelte
     schedule:
       interval: weekly
     ignore:
