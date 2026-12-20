@@ -2,6 +2,11 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-20 - Take the UI npm group (Dependabot #5)
+
+- **Changed:** the 13 updates of Dependabot #5, applied from its diff (`package.json`, `pnpm-lock.yaml`): among them `svelte` 5.61.1, `@sveltejs/kit` 3.5.3, `vite` 8.4.4, `@playwright/test` 1.66.0 and `svelte-check` 4.8.1 (so HO-9's #23 is covered). `pnpm install --frozen-lockfile`, lint, `check` (0 errors; the one existing `/privacy` tabindex warning), `check:tests`, vitest (740 passed, 2 skipped) and Playwright (376 passed) all pass.
+- **Not done / not verified:** release notes were not read; the 2-day minimum age was taken from Dependabot's own cooldown, not re-checked per package; `syncpack` and `pnpm audit` were not run; the UI container image was not built. The pull request is left open for you to close. Not clinical.
+
 ## 2026-12-20 - Take Kotlin 2.5.0, Gradle 9.9.4 and Compose BOM 2026.12.00 (Dependabot #6, #4, #2)
 
 - **Changed:** the three Dependabot changes, applied by hand (#2 conflicted with #6 in `libs.versions.toml`). The wrapper's `distributionSha256Sum` was compared with the one Gradle publishes (match). Kotlin 2.5 warns on an unused return value, and `-Werror` is on, so `HomeScreenTest.layoutOf` now asserts the layout action's result instead of dropping it; `-Werror` was not weakened.
