@@ -30,7 +30,7 @@ updates:
       cargo-rcm:
         patterns: ["*"]
   - package-ecosystem: cargo
-    directory: /modules/revenue-cycle-management-service-with-rust
+    directory: /modules/revenue-cycle-management-service/revenue-cycle-management-service-with-rust
     schedule:
       interval: weekly
     groups:

@@ -1,11 +1,11 @@
 # Revenue cycle management service: specification
 
 Crate `revenue-cycle-management-service`, version 0.1.0, 2026-12-20, not published. Axum and `axa` over the
-[library](../../revenue-cycle-management/spec/index.md), which decides every rule. The [UI](../../revenue-cycle-management-ui-with-svelte/spec/index.md) is its one client.
+[library](../../../revenue-cycle-management/spec/index.md), which decides every rule. The [UI](../../../revenue-cycle-management-ui-with-svelte/spec/index.md) is its one client.
 
 ## Boundary
 
-Billing stays out of scope for version 1.0 of the electronic health record ([scope](../../../spec/02-scope.md)). The record's service and
+Billing stays out of scope for version 1.0 of the electronic health record ([scope](../../../../spec/02-scope.md)). The record's service and
 this one do not call each other, and neither depends on the other's code.
 
 ## Rules
@@ -24,7 +24,7 @@ this one do not call each other, and neither depends on the other's code.
 
 ## Endpoints
 
-Each takes and returns JSON. No path has a version ([API surface](../../../spec/09-api-surface.md)); `Accepts-version` is not read, as there is one version.
+Each takes and returns JSON. No path has a version ([API surface](../../../../spec/09-api-surface.md)); `Accepts-version` is not read, as there is one version.
 
 | `POST` | Takes | Answers |
 |---|---|---|

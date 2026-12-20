@@ -288,8 +288,8 @@
         },
         {
           "title": "Revenue cycle management service spec",
-          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/revenue-cycle-management-service-with-rust/spec/index.md",
-          "path": "modules/revenue-cycle-management-service-with-rust/spec/index.md",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/revenue-cycle-management-service/revenue-cycle-management-service-with-rust/spec/index.md",
+          "path": "modules/revenue-cycle-management-service/revenue-cycle-management-service-with-rust/spec/index.md",
           "description": "The billing library over REST; stateless, with no sign-in."
         },
         {

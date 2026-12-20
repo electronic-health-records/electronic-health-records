@@ -1,9 +1,9 @@
 # Revenue cycle management UI
 
-A SvelteKit 3 front end, with [Lily Design System](https://lilydesignsystem.com/), for the [revenue cycle management service](../revenue-cycle-management-service-with-rust/README.md).
+A SvelteKit 3 front end, with [Lily Design System](https://lilydesignsystem.com/), for the [revenue cycle management service](../revenue-cycle-management-service/revenue-cycle-management-service-with-rust/README.md).
 
 ```sh
-(cd ../revenue-cycle-management-service-with-rust && cargo run -- start)   # in another terminal
+(cd ../revenue-cycle-management-service/revenue-cycle-management-service-with-rust && cargo run -- start)   # in another terminal
 pnpm install
 pnpm dev                                # http://localhost:5174
 ```

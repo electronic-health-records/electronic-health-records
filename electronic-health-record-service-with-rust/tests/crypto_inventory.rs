@@ -157,7 +157,7 @@ fn every_cryptographic_crate_that_is_locked_is_in_the_inventory() {
         "fuzz/Cargo.lock",
         "../electronic-health-record-matcher-with-rust/Cargo.lock",
         "../modules/revenue-cycle-management/Cargo.lock",
-        "../modules/revenue-cycle-management-service-with-rust/Cargo.lock",
+        "../modules/revenue-cycle-management-service/revenue-cycle-management-service-with-rust/Cargo.lock",
     ];
     let mut all_locked = BTreeSet::new();
     for path in cargo_locks {

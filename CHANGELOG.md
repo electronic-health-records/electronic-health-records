@@ -2,6 +2,11 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-20 - Move the revenue cycle management service into its own directory
+
+- **Changed:** `modules/revenue-cycle-management-service-with-rust` is now `modules/revenue-cycle-management-service/revenue-cycle-management-service-with-rust`. Paths in the gates, hooks, CI, censuses and documents follow. The crate's name, its endpoints and its port are the same.
+- **Not done / not verified:** the library and the UI stay where they were; hosted CI has not run with the new path. Not clinical.
+
 ## 2026-12-20 - Development Keycloak updated to 26.8.3 (security)
 
 - **Changed:** `compose.yaml` runs Keycloak 26.8.3, from 26.3.0. 26.8.3 fixes CVE-2026-127227, CVE-2026-114461, CVE-2026-133434, CVE-2026-112206 and CVE-2026-18967; CVE-2026-18963 was fixed in 26.7.2.
@@ -10,7 +15,7 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 ## 2026-12-20 - Add a service and a UI for revenue cycle management (RV-5, RV-6)
 
-- **Added:** `modules/revenue-cycle-management-service-with-rust` (Axum, `axa` 0.27): seven stateless endpoints over the `revenue-cycle-management` library. `modules/revenue-cycle-management-ui-with-svelte` (SvelteKit 3, Lily Design System): pages to check a claim, work out a payment plan and work out two measures. Eight new gates (`rcm-service-*`, `rcm-ui-*`) run in `ci-local.sh` and CI; the minimum-Rust check, `cargo deny`, Dependabot, the hooks and the service's licence, advisory and crypto censuses cover both.
+- **Added:** `modules/revenue-cycle-management-service/revenue-cycle-management-service-with-rust` (Axum, `axa` 0.27): seven stateless endpoints over the `revenue-cycle-management` library. `modules/revenue-cycle-management-ui-with-svelte` (SvelteKit 3, Lily Design System): pages to check a claim, work out a payment plan and work out two measures. Eight new gates (`rcm-service-*`, `rcm-ui-*`) run in `ci-local.sh` and CI; the minimum-Rust check, `cargo deny`, Dependabot, the hooks and the service's licence, advisory and crypto censuses cover both.
 - **Unchanged:** the library stays free of web code, and the record's service and UI do not call any of this. Billing stays out of scope for 1.0.
 - **Not done / not verified:** no sign-in, storage or audit, so the service refuses to start in production; no pages for charge capture, payments or aged balances; English only; no container image, coverage floor or load test; CodeQL's JavaScript analysis does not start for a change to this UI alone; not reviewed by a billing professional; hosted CI has not run the new jobs. Not clinical.
 

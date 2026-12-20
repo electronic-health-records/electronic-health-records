@@ -1,6 +1,6 @@
 # Revenue cycle management service
 
-A REST service over the [`revenue-cycle-management`](../revenue-cycle-management/README.md) library, built with Axum and `axa`. It checks claims, posts
+A REST service over the [`revenue-cycle-management`](../../revenue-cycle-management/README.md) library, built with Axum and `axa`. It checks claims, posts
 payments and works out balances. It stores nothing and has no sign-in, so it does not start in production.
 
 ```sh

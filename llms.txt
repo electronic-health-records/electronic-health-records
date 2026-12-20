@@ -61,7 +61,7 @@
 - [Matcher spec](https://github.com/electronic-health-records/electronic-health-records/blob/main/electronic-health-record-matcher-with-rust/spec/index.md): What the matcher does and refuses.
 - [Revenue cycle management AGENTS](https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/revenue-cycle-management/AGENTS.md): Working in the standalone billing library.
 - [Revenue cycle management spec](https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/revenue-cycle-management/spec/index.md): What the billing library does; the record does not use it.
-- [Revenue cycle management service spec](https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/revenue-cycle-management-service-with-rust/spec/index.md): The billing library over REST; stateless, with no sign-in.
+- [Revenue cycle management service spec](https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/revenue-cycle-management-service/revenue-cycle-management-service-with-rust/spec/index.md): The billing library over REST; stateless, with no sign-in.
 - [Revenue cycle management UI spec](https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/revenue-cycle-management-ui-with-svelte/spec/index.md): Three pages over the billing service.
 - [Service AGENTS](https://github.com/electronic-health-records/electronic-health-records/blob/main/electronic-health-record-service-with-rust/AGENTS.md): Working in the loco.rs service.
 - [Service spec](https://github.com/electronic-health-records/electronic-health-records/blob/main/electronic-health-record-service-with-rust/spec/index.md): What the service does, row by row.

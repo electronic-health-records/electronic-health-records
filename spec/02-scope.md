@@ -41,7 +41,7 @@ project with its own repositories, site and published crates; it is not renamed,
 **A standalone billing library (2026-12-20).** [`modules/revenue-cycle-management`](../modules/revenue-cycle-management/spec/index.md) is a
 separate published crate for charges, claims, payments and receivables. It does not bring billing into the 1.0 scope: the
 service does not depend on it and the record stores no price, balance or card data (PP-8). It has a
-[service](../modules/revenue-cycle-management-service-with-rust/spec/index.md) and a [UI](../modules/revenue-cycle-management-ui-with-svelte/spec/index.md) of its own, both stateless and
+[service](../modules/revenue-cycle-management-service/revenue-cycle-management-service-with-rust/spec/index.md) and a [UI](../modules/revenue-cycle-management-ui-with-svelte/spec/index.md) of its own, both stateless and
 without sign-in, which the record does not call. Whether a port ever joins them is
 OQ-PP4.
 

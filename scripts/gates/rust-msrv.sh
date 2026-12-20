@@ -6,7 +6,7 @@
 set -eu
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 for crate in electronic-health-record-matcher-with-rust modules/revenue-cycle-management \
-  modules/revenue-cycle-management-service-with-rust \
+  modules/revenue-cycle-management-service/revenue-cycle-management-service-with-rust \
   electronic-health-record-service-with-rust; do
   version="$(sed -n 's/^rust-version *= *"\(.*\)"/\1/p' "$root/$crate/Cargo.toml")"
   if [ -z "$version" ]; then

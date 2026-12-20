@@ -116,7 +116,7 @@ jobs:
         with:
           workspaces: |
             modules/revenue-cycle-management
-            modules/revenue-cycle-management-service-with-rust
+            modules/revenue-cycle-management-service/revenue-cycle-management-service-with-rust
       # Each gate's one definition is its script, which scripts/ci-local.sh runs too (LC-3).
       - run: sh scripts/gates/rcm-fmt.sh
       - run: sh scripts/gates/rcm-clippy.sh
@@ -140,7 +140,7 @@ jobs:
           toolchain: 1.100.1
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: modules/revenue-cycle-management-service-with-rust
+          workspaces: modules/revenue-cycle-management-service/revenue-cycle-management-service-with-rust
       - uses: pnpm/action-setup@v6
         with:
           version: 11
@@ -289,7 +289,7 @@ jobs:
           - electronic-health-record-service-with-rust
           - electronic-health-record-matcher-with-rust
           - modules/revenue-cycle-management
-          - modules/revenue-cycle-management-service-with-rust
+          - modules/revenue-cycle-management-service/revenue-cycle-management-service-with-rust
     steps:
       - uses: actions/checkout@v7
       - uses: EmbarkStudios/cargo-deny-action@v2
