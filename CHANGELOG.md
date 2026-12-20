@@ -2,6 +2,12 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-20 - Development Keycloak updated to 26.8.3 (security)
+
+- **Changed:** `compose.yaml` runs Keycloak 26.8.3, from 26.3.0. 26.8.3 fixes CVE-2026-127227, CVE-2026-114461, CVE-2026-133434, CVE-2026-112206 and CVE-2026-18967; CVE-2026-18963 was fixed in 26.7.2.
+- **Clinical risk:** none: development identity provider only. No hazard row changed.
+- **Not done / not verified:** upgrading an existing 26.3.0 database and the real-stack sign-in tests were not run. Verified: a fresh 26.8.3 imports the realm and serves its OpenID Connect discovery document.
+
 ## 2026-12-20 - Publish domain 0.3.1, service 0.2.1 and bump UI to 0.2.1
 
 - **Changed:** bumped `electronic-health-record-domain` from `0.3.0` to `0.3.1`, `electronic-health-record` from `0.2.0` to `0.2.1` (adopting `electronic-health-record-matcher` `0.10.1` with the `CQ-60` combining-mark fix, plus `axa` `0.27.0`, `snomed` `0.62.0`, `fhir` `4.2.11`, `er7` `0.5.3`, `aws-lc-rs` `1.20`, and `PQ-1`/`PQ-6`), and `electronic-health-record-ui` from `0.2.0` to `0.2.1`; updated `openapi.json`, `H-001`, `CQ-60`, `AGENTS.md`, crate/UI changelogs, and `spec/14-implementation-status.md`.
