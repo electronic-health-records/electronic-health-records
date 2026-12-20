@@ -2,6 +2,12 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-20 - A test that the jsonwebtoken advisory is not reachable (HO-7)
+
+- **Added:** a unit test in `src/auth.rs`: tokens the realm signed, with an `nbf` or `exp` of the wrong JSON type, are refused, and well-formed ones pass. It guards against `GHSA-h395-gr6q-cpjc` (CVE-2026-25537) in `jsonwebtoken` 9.3.1, which comes through `axum-keycloak-auth`.
+- **Clinical risk:** none: a test and a backlog note; sign-in is unchanged. No hazard row changed.
+- **Not done / not verified:** the old `jsonwebtoken` is still in both lockfiles, so Dependabot alerts #1 and #2 stay open until `axum-keycloak-auth` 0.9 is published. The database suites were not run. Verified: the `auth` unit tests and `service-clippy`.
+
 ## 2026-12-20 - Move the revenue cycle management service into its own directory
 
 - **Changed:** `modules/revenue-cycle-management-service-with-rust` is now `modules/revenue-cycle-management-service/revenue-cycle-management-service-with-rust`. Paths in the gates, hooks, CI, censuses and documents follow. The crate's name, its endpoints and its port are the same.

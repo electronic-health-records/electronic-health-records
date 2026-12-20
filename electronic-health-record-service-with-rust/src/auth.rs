@@ -418,6 +418,65 @@ mod tests {
         Verifier::from_paseto_keys_value(&serde_json::json!({ "keys": [] }), "i", "a").unwrap()
     }
 
+    /// GHSA-h395-gr6q-cpjc (CVE-2026-25537): `jsonwebtoken` before 10.3 skips a time claim of the wrong JSON type, and
+    /// `axum-keycloak-auth` 0.8 still needs version 9. The verifier's strict policy has to refuse such a token itself, even
+    /// when the realm signed it. If this fails, the advisory has become reachable.
+    #[tokio::test]
+    async fn a_signed_keycloak_token_with_a_malformed_time_claim_is_refused() {
+        use authentication_verifier::keycloak::KeycloakSettings;
+        use authentication_verifier::test_idp::{AUDIENCE, REALM, TestIdp};
+        use serde_json::{Value, json};
+
+        let idp = TestIdp::start().await;
+        let keycloak = KeycloakVerifier::new(KeycloakSettings {
+            url: idp.base_url.clone(),
+            realm: REALM.into(),
+            audiences: vec![AUDIENCE.into()],
+            role_map: std::collections::BTreeMap::new(),
+            require_verified_email: true,
+        })
+        .unwrap();
+        let paseto = empty_verifier();
+        let answer = async |token: String| {
+            let mut headers = HeaderMap::new();
+            let value = HeaderValue::from_str(&format!("Bearer {token}")).unwrap();
+            headers.insert(AUTHORIZATION, value);
+            enforce(true, "/api/patients", &headers, &paseto, Some(&keycloak)).await
+        };
+
+        // Discovery runs in the background, so wait until a good token passes: a refusal below is then about the claim.
+        let mut ready = false;
+        for _ in 0..200 {
+            ready = answer(idp.token(|_| {})).await.is_ok();
+            if ready {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+        assert!(ready, "the test identity provider was never ready");
+        assert!(
+            answer(idp.token(|c| c["nbf"] = json!(1))).await.is_ok(),
+            "a well-formed nbf in the past is accepted"
+        );
+
+        let malformed: [(&str, Value); 6] = [
+            ("nbf", json!("99999999999")),
+            ("nbf", json!("tomorrow")),
+            ("nbf", json!(null)),
+            ("nbf", json!(1.5)),
+            ("exp", json!("99999999999")),
+            ("exp", json!(null)),
+        ];
+        for (claim, value) in malformed {
+            let refused = answer(idp.token(|c| c[claim] = value.clone())).await;
+            assert_eq!(
+                refused.map(|_| ()).map_err(|(status, _)| status),
+                Err(StatusCode::UNAUTHORIZED),
+                "{claim} = {value}"
+            );
+        }
+    }
+
     #[test]
     fn auth_is_on_by_default() {
         assert!(resolve_require_auth(None, None));
