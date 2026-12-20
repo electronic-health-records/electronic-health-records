@@ -1,0 +1,483 @@
+//! Released slots and the standby list (CAP-3).
+//!
+//! When a future slot is freed by a cancellation or a miss, one `slot_releases` row records it and
+//! a `SlotReleased` event is published. When anyone books that slot again the release is closed as
+//! `refilled`, with the seconds it took. The booking team reads the releases to see which were
+//! refilled and how fast, and reads the *candidates* for an open release to choose whom to offer it.
+//!
+//! The standby list holds patients who said they can come at short notice, with tags for language,
+//! transport and phone-only contact. **Candidates are ordered by how long they have waited on
+//! standby and by nothing else.** No score, flag or prediction takes part in who is offered a slot
+//! (NFR-11): support can only ever add help, never decide who is passed over.
+//!
+//! Nothing here contacts anyone. Offering a slot is a person's decision until consent and opt-out
+//! exist (NOT-5).
+
+use crate::db::row::RowExt;
+use crate::db::sql::{Conn, Pool, Stmt, Transact, Txn};
+use jiff::Timestamp;
+use serde::Deserialize;
+use std::sync::Arc;
+use uuid::Uuid;
+
+use crate::db::repositories::audit::{AuditLogRepository, UserContext};
+use crate::db::repositories::outbox::OutboxRepository;
+use crate::models::appointment::{Appointment, ReleaseClass};
+use crate::scheduling::SchedulingService;
+use crate::{Error, Result};
+
+// --- the standby list -------------------------------------------------------------------------
+
+// The list, releases and the checks on joining are domain rules (QUAL-52); reading them from rows is here.
+pub use patient_administration_system_domain::standby::*;
+
+impl crate::db::sql::FromRow for StandbyEntry {
+    fn from_row(row: &crate::db::sql::Row) -> Result<Self> {
+        Ok(Self {
+            id: row.col("id")?,
+            person_id: row.col("person_id")?,
+            service_type: row.col("service_type")?,
+            short_notice_ok: row.col("short_notice_ok")?,
+            language: row.col("language")?,
+            needs_transport: row.col("needs_transport")?,
+            phone_only: row.col("phone_only")?,
+            active: row.col("active")?,
+            created_at: row.col("created_at")?,
+            updated_at: row.col("updated_at")?,
+        })
+    }
+}
+
+impl crate::db::sql::FromRow for SlotRelease {
+    fn from_row(row: &crate::db::sql::Row) -> Result<Self> {
+        Ok(Self {
+            id: row.col("id")?,
+            slot_id: row.col("slot_id")?,
+            appointment_id: row.col("appointment_id")?,
+            service_type: row.col("service_type")?,
+            start_datetime: row.col("start_datetime")?,
+            released_at: row.col("released_at")?,
+            notice_days: row.col("notice_days")?,
+            release_class: row.col::<String>("release_class")?.parse()?,
+            status: row.col::<String>("status")?.parse()?,
+            refilled_by_appointment_id: row.col("refilled_by_appointment_id")?,
+            refilled_at: row.col("refilled_at")?,
+            seconds_to_refill: row.col("seconds_to_refill")?,
+        })
+    }
+}
+
+impl crate::db::sql::FromRow for ReleaseSummary {
+    fn from_row(row: &crate::db::sql::Row) -> Result<Self> {
+        Ok(Self {
+            total: row.col("total")?,
+            open: row.col("open")?,
+            refilled: row.col("refilled")?,
+            expired: row.col("expired")?,
+            median_seconds_to_refill: row.col("median_seconds_to_refill")?,
+        })
+    }
+}
+
+/// Optional tag filters a coordinator can apply to candidates.
+#[derive(Debug, Clone, Default, Deserialize, utoipa::IntoParams)]
+pub struct CandidateFilter {
+    pub language: Option<String>,
+    pub needs_transport: Option<bool>,
+    pub phone_only: Option<bool>,
+}
+
+// --- releases ---------------------------------------------------------------------------------
+
+const RELEASE_SELECT: &str = "SELECT r.id, r.slot_id, r.appointment_id, r.service_type, r.start_datetime, \
+     r.released_at, r.notice_days, r.release_class, \
+     CASE WHEN r.status = 'refilled' THEN 'refilled' WHEN r.start_datetime <= now() THEN 'expired' ELSE 'open' END AS status, \
+     r.refilled_by_appointment_id, r.refilled_at, r.seconds_to_refill \
+     FROM slot_releases r";
+
+/// Record that a future slot was freed, and publish `SlotReleased`. A slot whose start has already
+/// passed cannot be refilled, so it records nothing. Called inside the cancelling transaction.
+pub(crate) async fn record_release(
+    txn: &Txn,
+    appt: &Appointment,
+    class: ReleaseClass,
+) -> Result<Option<Uuid>> {
+    let Some(slot_id) = appt.slot_id else {
+        return Ok(None);
+    };
+    if appt.start_datetime <= Timestamp::now() {
+        return Ok(None);
+    }
+    // A place in a group session is not offered to the standby list: nobody is put into a group
+    // automatically (NEW-18).
+    if crate::group_sessions::is_group(txn, slot_id).await? {
+        return Ok(None);
+    }
+    let service: Option<String> = txn
+        .one(Stmt::new("SELECT s.service_type FROM schedules s JOIN slots sl ON sl.schedule_id = s.id WHERE sl.id = $1",
+            [slot_id.into()],
+        ))
+.await?
+        .map(|r| r.col::<Option<String>>("service_type"))
+        .transpose()?
+        .flatten();
+    let id = Uuid::new_v4();
+    let class_str = class.as_str();
+    txn.run(Stmt::new("INSERT INTO slot_releases (id, slot_id, appointment_id, service_type, start_datetime, released_at, notice_days, release_class) \
+         VALUES ($1,$2,$3,$4,$5,now(),$6,$7)",
+        [
+            id.into(),
+            slot_id.into(),
+            appt.id.into(),
+            service.clone().into(),
+            appt.start_datetime.into(),
+            appt.notice_days.into(),
+            class_str.into(),
+        ],
+    ))
+.await?;
+    OutboxRepository::publish(
+        txn,
+        "SlotReleased",
+        &serde_json::json!({
+            "release_id": id,
+            "slot_id": slot_id,
+            "appointment_id": appt.id,
+            "service_type": service,
+            "start_datetime": appt.start_datetime,
+            "notice_days": appt.notice_days,
+            "release_class": class_str,
+        }),
+    )
+    .await?;
+    Ok(Some(id))
+}
+
+/// Close the open release for a slot that has just been booked. A booking of a slot with no open
+/// release (the usual case) changes nothing.
+pub(crate) async fn mark_refilled(txn: &Txn, slot_id: Uuid, by: &Appointment) -> Result<()> {
+    txn.run(Stmt::new("UPDATE slot_releases SET status = 'refilled', refilled_by_appointment_id = $2, refilled_at = now(), \
+           seconds_to_refill = GREATEST(0, EXTRACT(EPOCH FROM (now() - released_at))::bigint) \
+         WHERE slot_id = $1 AND status = 'open'",
+        [slot_id.into(), by.id.into()],
+    ))
+.await?;
+    Ok(())
+}
+
+// --- the service ------------------------------------------------------------------------------
+
+pub struct StandbyService {
+    db: Pool,
+    scheduling: Arc<SchedulingService>,
+}
+
+impl StandbyService {
+    pub fn new(db: Pool, scheduling: Arc<SchedulingService>) -> Self {
+        Self { db, scheduling }
+    }
+
+    /// Put a patient on standby for a service, or update their tags if they already are.
+    pub async fn add(&self, input: StandbyInput, ctx: &UserContext) -> Result<StandbyEntry> {
+        input.validate()?;
+        let ctx = ctx.clone();
+        self.db
+            .in_txn::<_, StandbyEntry>(|txn| {
+                Box::pin(async move {
+                    let entry = txn.one_as::<StandbyEntry>(Stmt::new("INSERT INTO standby_entries (id, person_id, service_type, short_notice_ok, language, needs_transport, phone_only) \
+                         VALUES ($1,$2,$3,$4,$5,$6,$7) \
+                         ON CONFLICT (person_id, service_type) WHERE active \
+                         DO UPDATE SET short_notice_ok = EXCLUDED.short_notice_ok, language = EXCLUDED.language, \
+                           needs_transport = EXCLUDED.needs_transport, phone_only = EXCLUDED.phone_only, updated_at = now() \
+                         RETURNING id, person_id, service_type, short_notice_ok, language, needs_transport, phone_only, active, created_at, updated_at",
+                        [
+                            Uuid::new_v4().into(),
+                            input.person_id.into(),
+                            input.service_type.trim().to_string().into(),
+                            input.short_notice_ok.into(),
+                            input.language.clone().into(),
+                            input.needs_transport.into(),
+                            input.phone_only.into(),
+                        ],
+                    )).await?
+                    .ok_or_else(|| Error::internal("standby upsert returned no row"))?;
+                    AuditLogRepository::log(
+                        txn,
+                        "standby_entry",
+                        entry.id,
+                        "add",
+                        None,
+                        Some(patient_administration_system_domain::jsonx::snapshot(&entry)),
+                        &ctx,
+                    )
+                    .await?;
+                    Ok(entry)
+                })
+            })
+.await
+    }
+
+    pub async fn list(&self, service_type: Option<&str>) -> Result<Vec<StandbyEntry>> {
+        self.db.all_as::<StandbyEntry>(Stmt::new("SELECT id, person_id, service_type, short_notice_ok, language, needs_transport, phone_only, active, created_at, updated_at \
+             FROM standby_entries WHERE active AND ($1::text IS NULL OR service_type = $1) ORDER BY created_at, id",
+            [service_type.map(String::from).into()],
+        )).await
+    }
+
+    /// One entry, active or not, with the version (`updated_at`) a write must send back (OFH-11).
+    pub async fn get(&self, id: Uuid) -> Result<StandbyEntry> {
+        self.db.one_as::<StandbyEntry>(Stmt::new("SELECT id, person_id, service_type, short_notice_ok, language, needs_transport, phone_only, active, created_at, updated_at FROM standby_entries WHERE id = $1",
+            [id.into()],
+        )).await?
+        .ok_or_else(|| Error::not_found(format!("standby entry {id}")))
+    }
+
+    /// Take a patient off standby. No version is compared; see [`Self::deactivate_if_unchanged`].
+    pub async fn deactivate(&self, id: Uuid, ctx: &UserContext) -> Result<()> {
+        self.deactivate_if_unchanged(id, None, ctx).await
+    }
+
+    /// [`Self::deactivate`] that refuses with `PreconditionFailed` when the entry has changed since the caller
+    /// read it (OFH-11). The row is locked, the version compared, then the entry switched off.
+    pub async fn deactivate_if_unchanged(
+        &self,
+        id: Uuid,
+        expected: Option<Timestamp>,
+        ctx: &UserContext,
+    ) -> Result<()> {
+        let ctx = ctx.clone();
+        self.db
+            .in_txn::<_, ()>(|txn| {
+                Box::pin(async move {
+                    let locked = txn
+                        .one(Stmt::new("SELECT updated_at FROM standby_entries WHERE id = $1 FOR UPDATE",
+                            [id.into()],
+                        ))
+.await?
+                        .ok_or_else(|| Error::not_found(format!("standby entry {id}")))?;
+                    let stored: Timestamp = locked.col("updated_at")?;
+                    if !crate::api::rest::concurrency::is_current(stored, expected) {
+                        return Err(Error::precondition_failed(
+                            "that standby entry has changed since you read it; read it again",
+                        ));
+                    }
+                    let n = txn
+                        .run(Stmt::new("UPDATE standby_entries SET active = false, updated_at = now() WHERE id = $1 AND active",
+                            [id.into()],
+                        ))
+.await?
+                        .rows_affected();
+                    if n == 0 {
+                        return Err(Error::not_found(format!("standby entry {id}")));
+                    }
+                    AuditLogRepository::log(txn, "standby_entry", id, "deactivate", None, None, &ctx).await?;
+                    Ok(())
+                })
+            })
+.await
+    }
+
+    /// Book a released (or any free) slot for a patient on standby, and take them off the list, in
+    /// one transaction: either both happen or neither does.
+    pub async fn book_from_standby(
+        &self,
+        id: Uuid,
+        slot_id: Uuid,
+        ctx: &UserContext,
+    ) -> Result<Appointment> {
+        self.book_from_standby_if_unchanged(id, slot_id, None, ctx)
+            .await
+    }
+
+    /// [`Self::book_from_standby`] that refuses with `PreconditionFailed` when the entry has changed since the
+    /// caller read it (OFH-11). The version is compared under the row lock the booking already takes.
+    pub async fn book_from_standby_if_unchanged(
+        &self,
+        id: Uuid,
+        slot_id: Uuid,
+        expected: Option<Timestamp>,
+        ctx: &UserContext,
+    ) -> Result<Appointment> {
+        let ctx = ctx.clone();
+        let appt = self
+            .db
+            .in_txn::<_, Appointment>(|txn| {
+                Box::pin(async move {
+                    Self::book_from_standby_tx(txn, id, slot_id, expected, &ctx).await
+                })
+            })
+            .await?;
+        self.publish_booked(&appt).await;
+        Ok(appt)
+    }
+
+    /// Book a standby patient inside a caller-owned transaction (used by [`crate::backfill::BackfillService`]
+    /// so accepting an offer and booking the slot commit atomically). Call [`Self::publish_booked`] after commit.
+    pub(crate) async fn book_from_standby_tx(
+        txn: &Txn,
+        id: Uuid,
+        slot_id: Uuid,
+        expected: Option<Timestamp>,
+        ctx: &UserContext,
+    ) -> Result<Appointment> {
+        let entry = txn
+            .one_as::<StandbyEntry>(Stmt::new(
+                "SELECT id, person_id, service_type, short_notice_ok, language, needs_transport, phone_only, active, created_at, updated_at \
+                 FROM standby_entries WHERE id = $1 FOR UPDATE",
+                [id.into()],
+            ))
+            .await?
+            .ok_or_else(|| Error::not_found(format!("standby entry {id}")))?;
+        if !crate::api::rest::concurrency::is_current(entry.updated_at, expected) {
+            return Err(Error::precondition_failed(
+                "that standby entry has changed since you read it; read it again",
+            ));
+        }
+        if !entry.active {
+            return Err(Error::conflict("that standby entry is no longer active"));
+        }
+        let appt = SchedulingService::book_tx(txn, slot_id, entry.person_id, ctx).await?;
+        txn.run(Stmt::new(
+            "UPDATE standby_entries SET active = false, updated_at = now() WHERE id = $1",
+            [id.into()],
+        ))
+        .await?;
+        AuditLogRepository::log(
+            txn,
+            "standby_entry",
+            id,
+            "filled",
+            None,
+            Some(serde_json::json!({ "appointment_id": appt.id, "slot_id": slot_id })),
+            ctx,
+        )
+        .await?;
+        Ok(appt)
+    }
+
+    pub(crate) async fn publish_booked(&self, appt: &Appointment) {
+        self.scheduling.publish_booked(appt).await;
+    }
+
+    pub async fn releases(
+        &self,
+        from: Timestamp,
+        to: Timestamp,
+        status: Option<ReleaseStatus>,
+        rows: impl Into<crate::paging::Rows>,
+    ) -> Result<(ReleaseSummary, Vec<SlotRelease>)> {
+        let rows = rows.into();
+        if to <= from {
+            return Err(Error::validation("`from` must precede `to`"));
+        }
+        let window = "r.released_at >= $1 AND r.released_at < $2";
+        let rows = self.db.all_as::<SlotRelease>(Stmt::new(format!("SELECT * FROM ({RELEASE_SELECT} WHERE {window}) x WHERE ($3::text IS NULL OR x.status = $3) ORDER BY x.released_at DESC, x.id DESC LIMIT $4 OFFSET $5"),
+            [from.into(), to.into(), status.map(|s| s.as_str().to_string()).into(), rows.fetch()?.into(), rows.offset()?.into()],
+        )).await?;
+        let summary = self.db.one_as::<ReleaseSummary>(Stmt::new(format!(
+                "SELECT count(*)::bigint AS total, \
+                   count(*) FILTER (WHERE x.status = 'open')::bigint AS open, \
+                   count(*) FILTER (WHERE x.status = 'refilled')::bigint AS refilled, \
+                   count(*) FILTER (WHERE x.status = 'expired')::bigint AS expired, \
+                   (percentile_cont(0.5) WITHIN GROUP (ORDER BY x.seconds_to_refill) FILTER (WHERE x.status = 'refilled'))::float8 AS median_seconds_to_refill \
+                 FROM ({RELEASE_SELECT} WHERE {window}) x"
+            ),
+            [from.into(), to.into()],
+        )).await?
+        .ok_or_else(|| Error::internal("release summary returned no row"))?;
+        Ok((summary, rows))
+    }
+
+    /// The standby patients who could take an open release, longest-waiting first. Excludes the
+    /// patient who just gave the slot up, anyone inactive or not able to come at short notice, and
+    /// anyone who already has an appointment overlapping the slot.
+    pub async fn candidates(
+        &self,
+        release_id: Uuid,
+        filter: &CandidateFilter,
+    ) -> Result<Vec<StandbyEntry>> {
+        let rel = self
+            .db
+            .one(Stmt::new("SELECT r.service_type, r.appointment_id, r.status, sl.start_datetime, sl.end_datetime, a.person_id \
+                 FROM slot_releases r JOIN slots sl ON sl.id = r.slot_id LEFT JOIN appointments a ON a.id = r.appointment_id \
+                 WHERE r.id = $1",
+                [release_id.into()],
+            ))
+.await?
+            .ok_or_else(|| Error::not_found(format!("slot release {release_id}")))?;
+        let status: ReleaseStatus = rel.col::<String>("status")?.parse()?;
+        if status != ReleaseStatus::Open {
+            return Err(Error::conflict("that slot has already been refilled"));
+        }
+        let service: Option<String> = rel.col("service_type")?;
+        let Some(service) = service else {
+            return Ok(Vec::new());
+        };
+        let start: Timestamp = rel.col("start_datetime")?;
+        let end: Timestamp = rel.col("end_datetime")?;
+        let gave_up: Option<Uuid> = rel.col("person_id")?;
+        self.db.all_as::<StandbyEntry>(Stmt::new("SELECT se.id, se.person_id, se.service_type, se.short_notice_ok, se.language, se.needs_transport, se.phone_only, se.active, se.created_at, se.updated_at \
+             FROM standby_entries se \
+             WHERE se.active AND se.short_notice_ok AND se.service_type = $1 \
+               AND ($2::uuid IS NULL OR se.person_id <> $2) \
+               AND NOT EXISTS (SELECT 1 FROM appointments ap WHERE ap.person_id = se.person_id AND ap.deleted_at IS NULL \
+                               AND ap.status NOT IN ('cancelled','no_show') AND ap.start_datetime < $4 AND ap.end_datetime > $3) \
+               AND ($5::text IS NULL OR se.language = $5) \
+               AND ($6::boolean IS NULL OR se.needs_transport = $6) \
+               AND ($7::boolean IS NULL OR se.phone_only = $7) \
+             ORDER BY se.created_at ASC, se.id ASC",
+            [
+                service.into(),
+                gave_up.into(),
+                start.into(),
+                end.into(),
+                filter.language.clone().into(),
+                filter.needs_transport.into(),
+                filter.phone_only.into(),
+            ],
+        )).await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn input(service: &str) -> StandbyInput {
+        StandbyInput {
+            person_id: Uuid::new_v4(),
+            service_type: service.into(),
+            short_notice_ok: true,
+            language: None,
+            needs_transport: false,
+            phone_only: false,
+        }
+    }
+
+    #[test]
+    fn test_validate_accepts_a_normal_entry_and_a_locale_code() {
+        assert!(input("cardiology").validate().is_ok());
+        let mut i = input("cardiology");
+        i.language = Some("cy-001".into());
+        assert!(i.validate().is_ok());
+    }
+
+    #[test]
+    fn test_validate_refuses_an_empty_or_huge_service_and_a_nonsense_language() {
+        assert!(input("   ").validate().is_err());
+        assert!(input(&"x".repeat(81)).validate().is_err());
+        let mut i = input("ent");
+        i.language = Some("welsh please, thanks very much".into());
+        assert!(i.validate().is_err());
+    }
+
+    #[test]
+    fn test_input_defaults_to_short_notice_ok_with_no_tags() {
+        let i: StandbyInput = serde_json::from_str(&format!(
+            r#"{{"person_id":"{}","service_type":"ent"}}"#,
+            Uuid::new_v4()
+        ))
+        .unwrap();
+        assert!(i.short_notice_ok && !i.needs_transport && !i.phone_only && i.language.is_none());
+    }
+}

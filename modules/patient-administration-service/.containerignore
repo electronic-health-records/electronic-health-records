@@ -1,0 +1,30 @@
+# Build context for the API image (patient-administration-system-with-rust/Containerfile), which builds
+# from the workspace root so it uses the root Cargo.lock with --locked (QUAL-3). Only the Rust workspace
+# is needed; everything else stays out of the context.
+**/target
+**/node_modules
+.git
+.github
+.claude
+.vibe
+.dev-auth
+.env
+.env.*
+!.env.example
+**/.DS_Store
+lcov.info
+*.profraw
+llvm-cov-report
+patient-administration-system-ui-with-svelte
+patient-administration-system-mobile-app-with-swift
+patient-administration-system-mobile-app-with-kotlin
+doc
+docs
+spec
+governance
+operations
+podman
+scripts
+agents
+LICENSES
+patient-administration-system-frontend/Cargo.lock

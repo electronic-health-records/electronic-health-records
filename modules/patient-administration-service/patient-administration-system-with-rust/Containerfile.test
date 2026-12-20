@@ -1,0 +1,16 @@
+#
+# Test image: single-stage Rust toolchain used by CI/CD to run the unit-test
+# suite. Builds and runs `cargo test --lib` against the workspace.
+
+FROM docker.io/library/rust:1-slim
+WORKDIR /app
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        pkg-config \
+        libssl-dev \
+        ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+COPY . .
+# The tests need a time zone; the server has no default (NFR-41).
+ENV PAS_TIMEZONE=Europe/London
+CMD ["cargo", "test", "--lib"]

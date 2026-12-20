@@ -1,0 +1,110 @@
+# Runbook
+
+| Symptom | Likely cause | Check / action |
+|---|---|---|
+| Sign-in redirects to "not available" | Keycloak down, or `OIDC_ISSUER` wrong | `curl $OIDC_ISSUER/.well-known/openid-configuration` |
+| Sign-in loops or fails with "did not complete" | Redirect URI not registered; clock skew; wrong client secret | Match `OIDC_REDIRECT_URI` (default `<origin>/signin/oidc/callback`) to the client; check the UI log for `oidc sign-in refused: <reason>` |
+| Redirect URI shows `http://` behind an HTTPS reverse proxy | Missing `PROTOCOL_HEADER` | Set `PROTOCOL_HEADER=x-forwarded-proto` (the container does) and configure the proxy to overwrite `X-Forwarded-Proto` |
+| Everyone signed out after a UI restart | In-memory sessions | Use Redis for sessions, or accept it |
+| Patient sees "not linked to a patient record" (403) | Account has no valid `person_id` | An administrator sets the `person_id` attribute on the Keycloak account |
+| `/api/health` says `database: unreachable` | PostgreSQL down or `DATABASE_URL` wrong | Check the database |
+| `/api/health` says `person_service` or `worker_service: unreachable` | That service is down, or its URL is wrong. Letters, patient search and HL7 ADT fail with it, while bed movements and billing carry on | Check the service and `PERSON_SERVICE_URL` / `WORKER_SERVICE_URL`; the server log has the error |
+| `/api/health` says `person_service` or `worker_service: not_configured` | The URL is not set. This does not make `status` `degraded` | Set the URL, and set `PAS_REQUIRE_UPSTREAMS=true` so this cannot happen unnoticed again |
+| Startup says `PAS_REQUIRE_UPSTREAMS is set and these are missing` | A service URL is missing | Set the URL it names |
+| Events not reaching consumers | Publisher failing | `GET /api/admin/outbox/unpublished`, `GET /api/admin/outbox/dead-letters`; replay with `POST /api/admin/outbox/dead-letters/{id}/replay` |
+| No reminders sent | Reminders off, no sender enabled, patient has no contact point, outside the lead window | `PAS_REMINDERS_ENABLED=true`; a channel provider set; check `pas::reminders` log lines |
+| Same reminder sent twice | Should not happen (a letter is the marker) | Report it; include the appointment id and the `generated_letters` rows |
+| A receiver refuses our webhooks or subscription notifications as unsigned or stale | It checks `X-PAS-Signature-V1` (TSC-13) and our clock or theirs is wrong by more than its tolerance (five minutes recommended), or it still checks only the old `X-PAS-Signature`, which goes after this release | Compare both clocks (NTP); point the receiver at the V1 header: `t=<unix seconds>,v1=<hex>`, the HMAC-SHA256 of `<t>.<body>` under the shared secret |
+| Worker merge webhook returns 500 | Missing column rename | Apply all migrations (`pas-migrate up`) |
+| Startup says "trusted-caller mode" | No `PAS_PASETO_KEYS_URL` and no `API_TOKEN` | Configure per-user auth and set `PAS_REQUIRE_AUTH=true` |
+| Startup says "`PAS_FHIR_BASE_URL` (or `PAS_FHIR_R5_BASE_URL`) is not set" | FHIR links and bulk-export file addresses are built from each request's `Host` header, which the caller writes (NFR-45) | Set both to the addresses callers use (`https://host/fhir/r4`, `https://host/fhir`) |
+| A FHIR link or a bulk-export file address names `localhost` | The setting above is unset and the request's `Host` was missing or was more than a name and a port | Set the two settings; check the proxy passes a plain `Host` |
+| An audit row has no `user_ip` | The caller was the UI's server or another trusted service that named no address, or the request had no connection (MLLP). A person calling the API directly is recorded with the connection's address; behind a proxy that is the proxy's (NFR-44) | Nothing to fix. Whether the UI should pass each person's address is open question 24 |
+| Keep a copy of the audit log the database cannot change, or check one | The audit log is append-only in the database (NFR-46), but its owner can lift that | Every day, with a service token that carries `integration=audit-export` (so a leaked copy can do nothing else; TSC-5): `curl -fsS -H "Authorization: Bearer $TOKEN" "$PAS/api/audit/export" > audit-$(date -u -v-1d +%F).ndjson` (GNU `date`: `-d yesterday`) to write-once storage. To check a day: export `?from=<day>T00:00:00Z&to=<next day>T00:00:00Z` again and compare the last lines' `sha256`; a difference means a row in that day was added, changed or removed (FR-252) |
+| An auditor, regulator, reporting body or other party needs anonymous figures only | The `aggregates-only` role sees only the suppressed aggregates (FR-244) | In the UI: give the person the Keycloak realm role `aggregates-only`; they land on the anonymous-figures page (`/inspector`, FR-245) and every other page refuses them, whatever other roles the account has. For direct API use: have the authentication service issue the token with `role=aggregates-only` (for a test, `pas-token-issuer --attr role=aggregates-only`). The realm does not yet ask this role for a one-time code (SEC-4) |
+| Rotating the issuer key | Planned | See "Issuing API tokens" in deployment.md: new `kid`, publish both keys, switch, drop the old |
+| Every request is 401 after enabling per-user auth | Keys not fetched (log: "could not fetch PASETO keys"), wrong issuer/audience, or an expired token | Check the keys URL is reachable; keys refresh on a timer |
+| `cargo test` shows tests "ignored" | DB tests need PostgreSQL | `DATABASE_URL=… cargo test -- --ignored` |
+
+## Referrals lost by an earlier move (once, after upgrading to migration 76)
+
+Appointments moved before a move kept its referral were repaired where the move was recorded (FR-237). Count both outcomes:
+
+```sql
+SELECT action, count(*) FROM audit_log WHERE action IN ('referral_restored','referral_not_restored') GROUP BY action;
+```
+
+Each `referral_not_restored` row names a moved appointment (`entity_id`) and its referral (`context`). A person should find what replaced it, if anything: until it is linked, a patient's cancel of that replacement is not held for an open suspicion.
+
+## Who to tell
+
+A patient-safety incident follows the deploying organisation's incident process and the Clinical Safety Officer. A suspected vulnerability follows [`../SECURITY.md`](../SECURITY.md). A security or personal-data incident in a deployment: [`incident-response.md`](incident-response.md), a draft.
+
+## Proofing a patient's portal account (DTAC-9)
+
+A patient who signs in to the portal is only an account until staff have checked who they are. Until a staff member records it, every `/my/*` page answers 403, whatever `person_id` the identity provider carries.
+
+1. Check the patient's identity by your organisation's procedure (in person, a video ID check, a postal code).
+2. Record it: `PUT /api/identity-proofings/{subject}` with `{"person_id": "<patient>", "method": "in_person", "proofed_by": "<your name>"}`, where `{subject}` is the account's id in the identity provider (Keycloak's user id).
+3. To cut an account off (a mistaken link, a safeguarding concern): `DELETE /api/identity-proofings/{subject}?revoked_by=<your name>`. The portal refuses it at once; the history is kept.
+4. To see who proofed an account and how: `GET /api/identity-proofings/{subject}`. Each proofing and revocation is also in the patient's audit trail.
+
+## Switching on the no-show probability (CAP-12)
+
+It is off, and the server will not turn it on for you. Read `governance/noshow-model.md` first.
+
+1. Run the audit on real data: `GET /api/noshow/fairness-audit?days=365`. Read it by deprivation quintile and language (the bands come from `PUT /api/analytics/demographics/{person_id}`; until an upstream job fills them every cell reads `unknown`).
+2. A named person records their fairness review: `POST /api/noshow/reviews` with `{"kind":"fairness","reviewer":"<name>","outcome":"approved","notes":"<what was looked at and why it is acceptable, 40+ characters>"}`.
+3. The clinical safety officer records theirs the same way with `"kind":"clinical_safety"`.
+4. Set `PAS_NOSHOW_SCORE=true` and restart. `GET /api/noshow/status` should say `active: true`.
+5. To stop: `POST /api/noshow/reviews` with `"outcome":"rejected"` switches it off at once, without a restart.
+
+The medium line (`PAS_NOSHOW_MEDIUM`), the call list size (`PAS_NOSHOW_CALL_CAPACITY`, `PAS_NOSHOW_CALL_HORIZON_DAYS`), the percentage switch (`PAS_NOSHOW_SHOW_PERCENT`, leave off until calibrated) and weights (`PAS_NOSHOW_WEIGHTS`, JSON) are configuration. A change to the weights is a new decision: re-run the audit and review again.
+
+## Filling the equity bands (the measurement feed)
+
+1. Ask the analyst to build the CSV (`postcode,quintile`, 1 = most deprived) from the postcode file and the deprivation index the board is licensed to use. See `governance/deprivation-data-route.md`.
+2. `PUT /api/analytics/deprivation-lookup?dataset=<name and year>&loaded_by=<name>` with the CSV as the body.
+3. Run `POST /api/analytics/demographics/refresh?limit=500` daily (a cron job with the service credential). It fills age band and quintile for patients who have none.
+4. A fairness audit or equity split with mostly `unknown` cells is not evidence of fairness.
+
+## Moving the no-show score from shadow to live (one clinic at a time)
+
+`GET /api/noshow/rollout` lists each clinic, its stage and its days in shadow. Read `GET /api/noshow/evaluation` (calibration) and the fairness audit first. Then `PUT /api/noshow/rollout/{service_type}` with `{"stage":"live","changed_by":"<name>","note":"<why this clinic now, 20+ characters>"}`. To go back, send `"stage":"shadow"`. See `governance/noshow-evaluation.md`.
+
+## Analytics query budget
+
+`PAS_ANALYTICS_QUERY_BUDGET` (default 100 a day per caller). Audit rows `analytics_query` show each query's shape; look for the same report with a window shifted a day at a time.
+
+## When a video visit fails
+
+`POST /api/appointments/{id}/video-failed` (from the provider's callback, or by a clinician or the front desk). The appointment becomes a phone consultation and a `video_failed` call task appears on the staff call list.
+
+
+## Running more than one API replica, and stopping one (QUAL-2)
+
+The timers (outbox dispatcher, reminder ladder or reminders, backfill offers, no-show pass, tolerance check) run in every API process, but each run first takes the job's lease (a row in `job_leases`, held for at most 15 minutes and given back when the run ends), so two replicas never run the same job at the same moment; the one that does not get the lease skips that tick. A replica that dies mid-run leaves its lease to lapse, so the job waits at most 15 minutes for another replica. A run that panics is logged (`pas::jobs`, "job panicked") and the next tick runs; a run whose work returns an error is logged ("job failed") and counted as failed, and a tick that cannot reach the database ("job not run, no connection") is counted as unavailable. Neither is a success: `pas_job_last_success_timestamp_seconds` does not move, and after three such ticks in a row `GET /api/health` reports the job `failing` (the outbox dispatcher then makes the status `degraded`) until one succeeds. On SIGTERM or Ctrl-C the server stops taking requests and waits up to 30 seconds for a job that is mid-run before it exits; give the container a termination grace period of at least 40 seconds. Not covered: two replicas still run a job one after the other, so a job must be safe to repeat (the ladder and reminders record each step once). Taking the lease is one short statement, so no connection is held while a job works and a job runs even with `PAS_DB_MAX_CONNECTIONS=1` (audit PA-09); size the pool for your request concurrency plus the jobs that may run at once, as each running job uses a connection only while it queries.
+
+## Configuration is checked when the server starts (QUAL-6)
+
+Every switch and number is listed with its default and bounds in `patient-administration-system-with-rust/domain/src/config/env.rs` (`VARS`). At start-up the server checks every one that is set and refuses to start if any is wrong, naming all of them in one message (`invalid environment: PAS_TOLERANCE_CHECK_MINUTES="abc" must be a whole number between 0 and 10080 (default 60); ...`). Before this change a bad number was replaced by its default without a word. A switch accepts `true`, `false`, `1`, `0`, `yes`, `no`, `on` and `off` in any case; before, most accepted only the exact text `true`, so `TRUE` or `1` left a feature off. A value that is blank means the default. After start-up a value changed in the environment of a running process is not noticed by most settings; restart to apply a change.
+
+## Running a waiting-list validation campaign (NEW-2)
+
+Read [`governance/waiting-list-validation.md`](../governance/waiting-list-validation.md) first. The steps, all through the API and each by a named person:
+
+1. `POST /api/validation-campaigns` (`name`, `started_by`, `service_type`, `min_weeks`, `reply_in_days`, `final_wait_days`, `limit`). It takes the longest waiters of the service and contacts nobody.
+2. Ask each patient (phone, text, in person) and record it: `POST .../items/{item}/asked` (`asked_by`, `channel`), then the reply: `POST .../items/{item}/answer` (`answer` is `still_needed`, `no_longer_needed` or `unsure`, `recorded_by`).
+3. After the reply date, `GET .../items?next=letter_due` lists patients who have not answered. Post the letter, then record it: `POST .../items/{item}/letter-sent` (`sent_by`).
+4. `GET .../items?next=decision_due` lists who can now be decided: those who said they no longer need it, and those who did not answer the letter by its date. `POST .../items/{item}/decision` (`decision` `keep` or `remove`, `decided_by`, `note`). A removal ends the clock with reason `validation_removal`.
+5. A removal made in error is undone within 90 days with `POST .../items/{item}/reinstate` (`reinstated_by`).
+6. `GET /api/reports/validation-removals` for the figures to publish.
+
+## Watching the server: request ids and metrics (QUAL-16)
+
+- **Request id.** Every response has an `X-Request-Id` header: the one the caller sent (a proxy usually sets it) or one the server made. It is on every log line the request produces (the `http` span), so one failed request can be followed through the logs. Quote it when reporting a problem. Paths in the logs have reply-link tokens and ids replaced by `{id}`. The operator front-end sends the same id on its calls to the PAS API and `person-service`, so its log lines and the API's match. The SvelteKit UI does the same (`src/lib/server/request-id.ts`): the id of the page request is on the response to the browser and on every call that page makes to the API.
+- **Metrics.** `GET /api/admin/metrics` (administrators only) returns Prometheus text. [`alerts/pas.rules.yml`](alerts/pas.rules.yml) is an example set of Prometheus alerting rules for what follows: a starting point whose thresholds are guesses for you to set, never run against a live service; a test keeps it to metrics the server really emits. Alert on: `pas_outbox_oldest_pending_seconds` (events not being published: the outbox job is not running or the publisher is failing), `pas_outbox_dead_letters` above 0 (a person must look: `GET /api/admin/outbox/dead-letters`), `time() - pas_job_last_success_timestamp_seconds{job="ladder"}` much longer than the job's interval (the reminder ladder has stopped), `pas_job_runs_total{outcome="panicked"}` or `{outcome="failed"}` rising, `pas_job_failures_in_a_row` at 3 or more (the job runs but its work does not succeed; `outcome="unavailable"` rising as well means it cannot reach the database), `pas_staff_call_tasks_open` growing without bound (nobody is phoning), `pas_messaging_paused_seconds` longer than an incident should last (someone paused every message to patients and nobody resumed them; `GET /api/admin/messaging/pause` says who and why), `pas_http_requests_total{class="5xx"}` rising, and silence: `time() - pas_hl7_last_received_timestamp_seconds` past what is normal for the hour (no HL7 v2 feed arriving; set a threshold per time band, as a quiet night is normal and a quiet morning is not) and `time() - pas_outbox_last_delivered_timestamp_seconds` past it while events wait. Both are absent until the first message or delivery since the start. `GET /api/health` reports the same as seconds ago, for information only (NFR-34). Counters are since the server started and reset on a restart; with several replicas each reports its own, and `outcome="skipped"` is normal on the ones that did not get the job's lock.
+
+## A database from before sqlx (SQLX-1, SEAORM-1)
+
+Migrations are SQL files under sqlx, recorded in `_sqlx_migrations`. A database migrated by SeaORM, before 2026-11-06, kept its record in `seaql_migrations`, and `pas-migrate` up to AXA-8 carried that record over on first run. That carrying over is gone, and migration 61 drops `seaql_migrations`. No database outside development was migrated by SeaORM (`plan.md` §17). A development database still on SeaORM's record, with no rows in `_sqlx_migrations`, cannot be migrated by this binary: recreate it (`pas-migrate fresh`, which empties it), or first run `pas-migrate up` from a build before SEAORM-1.

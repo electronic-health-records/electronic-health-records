@@ -1,0 +1,68 @@
+{% extends "layouts/main.html" %}
+{% block title %}PAS — Book appointment{% endblock %}
+
+{% block content %}
+
+<div class="panel" role="region" aria-label="Book appointment">
+  <h2>Book appointment</h2>
+
+  {% if error %}
+    <div class="alert s-result-error" role="alert" data-status="error">
+      <strong>Couldn't book:</strong> {{ error }}
+    </div>
+  {% endif %}
+
+  {% if result %}
+    <div class="alert s-result-ok" role="status" data-status="ok">
+      <strong>Booked</strong> — appointment <code class="code">{{ result.appointment_id }}</code> ·
+      <a href="/patients/{{ result.person_id }}">view patient</a> · status <span class="badge" data-status="ok">{{ result.status }}</span>
+    </div>
+  {% endif %}
+
+  {% if slots | length == 0 %}
+    <div class="alert" role="status">No free slots in the next {{ horizon_days }} days — generate some via <code class="code">POST /api/schedules/{id}/slots/bulk</code> on the PAS Axum server.</div>
+  {% elif patients | length == 0 %}
+    <div class="alert" role="status">No patients yet — create one via <code class="code">POST /api/patients</code>.</div>
+  {% else %}
+    <form class="form s-form-grid" method="post" action="/appointments/new">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+      <div class="field">
+        <label class="label s-field-label" for="slot_id">Slot</label>
+        <select class="select s-field" id="slot_id" name="slot_id" required>
+          {% for s in slots %}
+            <option value="{{ s.id }}">{{ s.label }}</option>
+          {% endfor %}
+        </select>
+        <span class="s-muted-small">{{ slots | length }} free slot{% if slots | length != 1 %}s{% endif %} across all active schedules in the next {{ horizon_days }} days.</span>
+      </div>
+
+      <div class="field">
+        <label class="label s-field-label" for="person_id">Patient</label>
+        <select class="select s-field" id="person_id" name="person_id" required>
+          {% for p in patients %}
+            <option value="{{ p.id }}">{{ p.family }}, {{ p.given }}{% if p.birth_date %} · {{ p.birth_date }}{% endif %}</option>
+          {% endfor %}
+        </select>
+        {% if patients | length >= patients_limit %}
+          <p class="s-hint" id="patients-cut-short">This list stops at {{ patients_limit }} patients. There may be more.</p>
+        {% endif %}
+      </div>
+
+      <div>
+        <button class="submit-input button s-button" type="submit">
+          Book slot
+        </button>
+        <span class="s-hint">
+          Submits to <code class="code">POST /api/slots/{slot_id}/book</code>.
+        </span>
+      </div>
+    </form>
+  {% endif %}
+
+  <p class="s-mt-16">
+    <a href="/dashboard">&larr; Back to dashboard</a>
+  </p>
+</div>
+
+{% endblock %}

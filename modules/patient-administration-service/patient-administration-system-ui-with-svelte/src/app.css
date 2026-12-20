@@ -1,0 +1,318 @@
+:root {
+  --pas-bg: var(--color-base-100, #f0f4f5);
+  --pas-fg: var(--color-base-content, #212b32);
+  --pas-border: var(--color-base-300, #d8dde0);
+  --pas-primary: var(--color-primary, #00635f);
+  --pas-primary-fg: var(--color-primary-content, #ffffff);
+  --pas-danger: color-mix(in oklch, var(--color-error, #b91c1c) 55%, var(--color-base-content, #111827));
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  color: var(--pas-fg);
+  background: var(--pas-bg);
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+.skip-link {
+  position: absolute;
+  inset-inline-start: -999px;
+}
+.skip-link:focus {
+  inset-inline-start: 1rem;
+  top: 1rem;
+  background: var(--pas-bg);
+  padding: 0.5rem;
+  z-index: 10;
+}
+header.site {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  background: var(--pas-primary);
+  color: var(--pas-primary-fg);
+}
+header.site a,
+header.site button {
+  color: inherit;
+}
+header.site nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  flex: 1;
+}
+header.site .brand {
+  font-weight: 700;
+  text-decoration: none;
+}
+header.site button {
+  background: none;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  padding: 0.25rem 0.75rem;
+  cursor: pointer;
+  font: inherit;
+}
+main {
+  padding: 1rem;
+  max-width: 80rem;
+  margin: 0 auto;
+}
+:focus-visible {
+  outline: 3px solid #ffb81c;
+  outline-offset: 2px;
+}
+.error {
+  color: var(--pas-danger);
+}
+/* A state someone chose that stops something (FR-248's pause): marked by a bar, not by colour alone. */
+.warning {
+  border-inline-start: 4px solid var(--pas-danger);
+  padding-inline-start: 0.75rem;
+}
+table.plain {
+  border-collapse: collapse;
+  width: 100%;
+}
+table.plain th,
+table.plain td {
+  text-align: start;
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--pas-border);
+}
+label {
+  display: block;
+  margin: 0.75rem 0 0.25rem;
+  font-weight: 600;
+}
+input[type="text"],
+textarea,
+select {
+  width: 100%;
+  max-width: 48rem;
+  padding: 0.5rem;
+  font: inherit;
+}
+textarea {
+  min-height: 10rem;
+}
+.button {
+  display: inline-block;
+  background: var(--pas-primary);
+  color: var(--pas-primary-fg);
+  padding: 0.5rem 1rem;
+  border: 0;
+  border-radius: 4px;
+  text-decoration: none;
+  font: inherit;
+  cursor: pointer;
+}
+fieldset {
+  border: 1px solid var(--pas-border);
+  margin: 1rem 0;
+}
+/* A message template on the reminders page, and Lily's record editor, which ships no CSS, in a side panel. */
+.template {
+  border-top: 1px solid var(--pas-border);
+  margin-top: 1.5rem;
+}
+.template dt {
+  font-weight: 600;
+}
+.template dd {
+  margin: 0 0 0.75rem;
+  overflow-wrap: anywhere;
+}
+.template-body {
+  white-space: pre-wrap;
+}
+.record-editor-dialog {
+  box-sizing: border-box;
+  width: min(40rem, 100vw);
+  max-width: none;
+  padding: 1rem;
+  overflow-y: auto;
+  background: var(--pas-bg);
+  color: var(--pas-fg);
+  border: 1px solid var(--pas-border);
+}
+.record-editor-dialog[data-placement="side"] {
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  margin-inline-start: auto;
+}
+.record-editor-dialog::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+.record-editor-dialog-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 1rem;
+}
+.record-editor-dialog-heading {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.record-editor-dialog-close {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  background: none;
+  color: inherit;
+  border: 1px solid var(--pas-border);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.record-editor :is(input[type="text"], textarea) {
+  box-sizing: border-box;
+}
+.record-editor-error {
+  color: var(--pas-danger);
+  margin: 0.25rem 0;
+}
+.record-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+.record-editor-actions button {
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--pas-primary);
+  border-radius: 4px;
+  font: inherit;
+  cursor: pointer;
+}
+.record-editor-confirm {
+  background: var(--pas-primary);
+  color: var(--pas-primary-fg);
+}
+.record-editor-cancel {
+  background: var(--pas-bg);
+  color: var(--pas-fg);
+}
+ul.messages {
+  list-style: none;
+  padding: 0;
+}
+ul.messages li {
+  border: 1px solid var(--pas-border);
+  border-radius: 4px;
+  padding: 0.5rem 1rem;
+  margin-bottom: 1rem;
+}
+details.languages {
+  position: relative;
+}
+details.languages summary {
+  cursor: pointer;
+}
+details.languages ul,
+.theme-picker-list {
+  position: absolute;
+  z-index: 5;
+  list-style: none;
+  margin: 0.25rem 0 0;
+  padding: 0.5rem;
+  background: var(--pas-bg);
+  color: var(--pas-fg);
+  border: 1px solid var(--pas-border);
+  border-radius: 4px;
+  min-width: 11rem;
+  inset-inline-end: 0;
+}
+details.languages a {
+  color: inherit;
+}
+/* The Lily theme picker (NFR-30) ships no CSS. Its button reads "Theme" like the language menu's
+   summary; its listbox drops down like that menu's list. */
+.theme-picker {
+  position: relative;
+}
+.theme-picker-list {
+  min-width: 13rem;
+}
+.theme-picker-list[hidden] {
+  display: none;
+}
+header.site .theme-picker-button {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+.theme-picker-option {
+  padding: 0.35rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  cursor: pointer;
+}
+/* The option the keyboard is on (the listbox keeps focus and points at it). */
+.theme-picker-option[data-active] {
+  border-color: currentColor;
+}
+/* The current choice is marked by more than colour: a tick and weight. */
+.theme-picker-option[aria-selected="true"] {
+  font-weight: 600;
+}
+.theme-picker-option[aria-selected="true"]::before {
+  content: "✓ ";
+}
+.theme-picker-option-system {
+  border-bottom-color: var(--pas-border);
+}
+/* The button shows its name as text, so the picker's hover tooltip (the same word) would only repeat it. */
+.theme-picker-tooltip {
+  display: none;
+}
+footer.site {
+  max-width: 80rem;
+  margin: 2rem auto 0;
+  padding: 1rem;
+  border-top: 1px solid var(--pas-border);
+}
+/* WCAG 2.2 AA, target size (2.5.8): the Lily calendar's view buttons are smaller than 24 CSS px in
+   the staff theme. Give every control in the widget a comfortable minimum. */
+.calendar-view-switcher-button,
+.calendar-view-switcher button,
+[class*="calendar-"] button {
+  min-block-size: 2rem;
+  min-inline-size: 2rem;
+}
+
+/* Red / amber / green tiers. Each carries a mark and a word as well as a colour, and sets its own
+   foreground and background so the contrast does not depend on the theme. */
+.rag {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 1rem;
+  border: 2px solid currentColor;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.rag-green {
+  background: #d7f0dc;
+  color: #0b3d1b;
+}
+.rag-amber {
+  background: #ffecb3;
+  color: #5a3b00;
+}
+.rag-red {
+  background: #fbd5d5;
+  color: #6d0b0b;
+}
+.rag-no_data {
+  background: #e8ecee;
+  color: #2b3338;
+  border-style: dashed;
+}

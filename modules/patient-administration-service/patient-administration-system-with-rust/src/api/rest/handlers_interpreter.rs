@@ -1,0 +1,167 @@
+//! REST handlers for interpreting needs and interpreter requests (NEW-5).
+
+use axa::extract::{Json, Path, Query};
+use axum::{extract::State, http::HeaderMap};
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+
+use crate::api::rest::AppState;
+use crate::api::rest::handlers::{HandlerResult, error_to_response, ok_json, request_audit_ctx};
+use crate::interpreter::InterpreterService;
+
+/// The interpreting need now on record; both fields are null when it was cleared.
+#[derive(Debug, Serialize, Deserialize, utoipa::ToSchema)]
+pub struct NeedRecorded {
+    pub person_id: Uuid,
+    #[schema(required = true, value_type = Option<crate::interpreter::InterpreterKind>)]
+    pub kind: Option<String>,
+    #[schema(required = true)]
+    pub language: Option<String>,
+}
+
+/// An interpreter request that is now confirmed.
+#[derive(Debug, Serialize, Deserialize, utoipa::ToSchema)]
+pub struct Confirmed {
+    pub id: Uuid,
+    pub status: crate::interpreter::InterpreterStatus,
+}
+
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
+pub struct NeedBody {
+    /// `spoken`, `bsl`, `deafblind`, or null to clear.
+    #[schema(value_type = Option<crate::interpreter::InterpreterKind>)]
+    pub kind: Option<String>,
+    /// For a spoken-language interpreter: the language (a BCP 47 tag such as `pl` or `ar`).
+    pub language: Option<String>,
+    pub recorded_by: String,
+}
+
+/// `PUT /api/patients/{id}/interpreter-need`: what interpreting the patient needs, or none. A named person;
+/// audited. Every later booking for the patient raises an interpreter request.
+#[utoipa::path(
+    put,
+    path = "/api/patients/{id}/interpreter-need",
+    tag = "Patients",
+    params(("id" = String, Path, description = "Path parameter `id`")),
+    request_body = NeedBody,
+    responses(
+        (status = 200, description = "Success; the `ApiResponse` envelope", body = crate::api::ApiResponse<NeedRecorded>),
+        (status = "4XX", description = "Client error; an RFC 9457 problem (`application/problem+json`) with a machine-readable `code`"),
+        (status = "5XX", description = "Server or upstream error; an RFC 9457 problem (`application/problem+json`)"),
+    )
+)]
+pub async fn set_need(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    headers: HeaderMap,
+    Json(b): Json<NeedBody>,
+) -> HandlerResult {
+    match InterpreterService::new(state.db.clone())
+        .set_need(
+            id,
+            b.kind.as_deref(),
+            b.language.as_deref(),
+            &b.recorded_by,
+            &request_audit_ctx(&headers),
+        )
+        .await
+    {
+        Ok(()) => ok_json(NeedRecorded {
+            person_id: id,
+            kind: b.kind,
+            language: b.language,
+        }),
+        Err(e) => error_to_response(e),
+    }
+}
+
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
+pub struct ConfirmBody {
+    pub confirmed_by: String,
+    /// The interpreting service's booking reference, when it gave one.
+    pub booking_ref: Option<String>,
+}
+
+/// `POST /api/interpreter-requests/{id}/confirm`: a named person confirms the interpreter is booked.
+#[utoipa::path(
+    post,
+    path = "/api/interpreter-requests/{id}/confirm",
+    tag = "Scheduling",
+    params(("id" = String, Path, description = "Path parameter `id`")),
+    request_body = ConfirmBody,
+    responses(
+        (status = 200, description = "Success; the `ApiResponse` envelope", body = crate::api::ApiResponse<Confirmed>),
+        (status = "4XX", description = "Client error; an RFC 9457 problem (`application/problem+json`) with a machine-readable `code`"),
+        (status = "5XX", description = "Server or upstream error; an RFC 9457 problem (`application/problem+json`)"),
+    )
+)]
+pub async fn confirm(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    headers: HeaderMap,
+    Json(b): Json<ConfirmBody>,
+) -> HandlerResult {
+    match InterpreterService::new(state.db.clone())
+        .confirm(
+            id,
+            &b.confirmed_by,
+            b.booking_ref.as_deref(),
+            state.clock.now(),
+            &request_audit_ctx(&headers),
+        )
+        .await
+    {
+        Ok(()) => ok_json(Confirmed {
+            id,
+            status: crate::interpreter::InterpreterStatus::Confirmed,
+        }),
+        Err(e) => error_to_response(e),
+    }
+}
+
+#[derive(Debug, Deserialize, utoipa::IntoParams)]
+pub struct UnconfirmedQuery {
+    /// How far ahead to look, in hours (1 to 336, default 36: tomorrow's clinics, checked today).
+    pub within_hours: Option<i64>,
+}
+
+/// `GET /api/interpreter-requests/unconfirmed`: booked appointments starting soon whose interpreter is not
+/// confirmed, soonest first; paged (NFR-23).
+#[utoipa::path(
+    get,
+    path = "/api/interpreter-requests/unconfirmed",
+    tag = "Scheduling",
+    params(crate::paging::PageQuery, UnconfirmedQuery),
+    responses(
+        (status = 200, description = "Success; the `ApiResponse` envelope", body = crate::api::ApiResponse<Vec<crate::interpreter::UnconfirmedRequest>>),
+        (status = "4XX", description = "Client error; an RFC 9457 problem (`application/problem+json`) with a machine-readable `code`"),
+        (status = "5XX", description = "Server or upstream error; an RFC 9457 problem (`application/problem+json`)"),
+    )
+)]
+pub async fn unconfirmed(
+    State(state): State<AppState>,
+    axum::extract::OriginalUri(uri): axum::extract::OriginalUri,
+    Query(q): Query<UnconfirmedQuery>,
+) -> HandlerResult {
+    let hours = q.within_hours.unwrap_or(36);
+    if !(1..=336).contains(&hours) {
+        return error_to_response(crate::Error::validation(
+            "within_hours must be between 1 and 336",
+        ));
+    }
+    let page = match crate::paging::Page::new(&uri, 100) {
+        Ok(p) => p,
+        Err(e) => return error_to_response(e),
+    };
+    match InterpreterService::new(state.db.clone())
+        .unconfirmed(
+            state.clock.now(),
+            jiff::SignedDuration::from_hours(hours),
+            page.rows(),
+        )
+        .await
+    {
+        Ok(rows) => crate::api::rest::handlers::ok_cursor_page(&page, rows),
+        Err(e) => error_to_response(e),
+    }
+}

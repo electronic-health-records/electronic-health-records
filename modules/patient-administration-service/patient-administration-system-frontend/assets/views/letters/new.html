@@ -1,0 +1,85 @@
+{% extends "layouts/main.html" %}
+{% block title %}PAS — Compose letter{% endblock %}
+
+{% block content %}
+
+<div class="panel" role="region" aria-label="Compose letter">
+  <h2>Compose letter</h2>
+
+  {% if error %}
+    <div class="alert s-result-error" role="alert" data-status="error">
+      <strong>Couldn't generate letter:</strong> {{ error }}
+    </div>
+  {% endif %}
+
+  {% if result %}
+    <div class="alert s-result-ok" role="status" data-status="ok">
+      <strong>Generated</strong> — <code class="code">{{ result.id }}</code> · channel <span class="badge" data-status="ok">{{ result.channel }}</span> · status <span class="badge" data-status="ok">{{ result.status }}</span>
+    </div>
+    <table class="data-table s-mt-8" aria-label="Rendered letter">
+      <tbody class="data-table-body">
+        <tr class="data-table-row">
+          <th class="data-table-th s-w-120" scope="row">Subject</th>
+          <td class="data-table-td"><strong>{{ result.subject }}</strong></td>
+        </tr>
+        <tr class="data-table-row">
+          <th class="data-table-th" scope="row">Body</th>
+          <td class="data-table-td"><pre class="s-pre-text">{{ result.body }}</pre></td>
+        </tr>
+      </tbody>
+    </table>
+  {% endif %}
+
+  {% if templates | length == 0 %}
+    <div class="alert" role="status">No active letter templates — create one via <code class="code">POST /api/letter-templates</code> on the PAS Axum server.</div>
+  {% else %}
+    <form class="form s-form-grid" method="post" action="/letters/new">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+      <div class="field">
+        <label class="label s-field-label" for="template_id">Template</label>
+        <select class="select s-field" id="template_id" name="template_id" required>
+          {% for t in templates %}
+            <option value="{{ t.id }}">{{ t.name }} · {{ t.subject }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="field">
+        <label class="label s-field-label" for="person_id">Patient</label>
+        <select class="select s-field" id="person_id" name="person_id" required>
+          {% for p in patients %}
+            <option value="{{ p.id }}">{{ p.family }}, {{ p.given }}{% if p.birth_date %} · {{ p.birth_date }}{% endif %}</option>
+          {% endfor %}
+        </select>
+        {% if patients | length >= patients_limit %}
+          <p class="s-hint" id="patients-cut-short">This list stops at {{ patients_limit }} patients. There may be more.</p>
+        {% endif %}
+      </div>
+
+      <div class="field">
+        <label class="label s-field-label" for="channel">Delivery channel</label>
+        <select class="select s-field" id="channel" name="channel" required>
+          <option value="print">Print</option>
+          <option value="email">Email</option>
+        </select>
+      </div>
+
+      <div>
+        <button class="submit-input button s-button" type="submit">
+          Generate letter
+        </button>
+        <span class="s-hint">
+          Submits to <code class="code">POST /api/letters/generate</code> on the PAS Axum API.
+        </span>
+      </div>
+
+    </form>
+  {% endif %}
+
+  <p class="s-mt-16">
+    <a href="/dashboard">&larr; Back to dashboard</a>
+  </p>
+</div>
+
+{% endblock %}

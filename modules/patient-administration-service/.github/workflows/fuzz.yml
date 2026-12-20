@@ -1,0 +1,65 @@
+# Weekly fuzzing of the code that reads outside input (QUAL-17): HL7 v2 messages and batches, text replies,
+# identifier checks. Each target runs for ten minutes looking for a panic; a crash uploads its input. The
+# targets live in patient-administration-system-with-rust/fuzz (nightly and a sanitizer, so not in CI).
+#
+# The targets are built optimised, with the address sanitizer, debug assertions and overflow checks (`-O -a`).
+# They depend on the two pure crates only (domain and hl7v2), never on the server: optimising the server crate
+# under the sanitizer peaks at about 32 GB in one rustc process, and a hosted runner has 16 GB, so from 2026-10-25
+# to 2026-11-15 most scheduled runs were shut down part-way through the build and fuzzed nothing. Without the
+# server the largest process peaked at 0.9 GB, measured 2026-12-18 (tasks.md QUAL-51). One job builds the targets
+# once and runs them in turn.
+name: Fuzz
+
+on:
+  schedule:
+    - cron: "41 3 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fuzz:
+    name: Fuzz
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      TARGETS: hl7_message hl7_batch text_reply identifier_check hl7_redact
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install nightly --profile minimal
+      - uses: taiki-e/install-action@796b71f44efba433c90f3fb578eeb2fc2e0c364c # v2.91.2
+        with:
+          tool: cargo-fuzz
+      # The fuzz crate is its own workspace with no lockfile of its own. Starting from the main one builds the
+      # crate versions CI tests, rather than whatever is newest that week.
+      - name: Start from the workspace lockfile
+        run: cp Cargo.lock patient-administration-system-with-rust/fuzz/Cargo.lock
+      # cargo-fuzz is installed as a musl binary, which makes it target musl; the sanitizer needs the gnu target.
+      - name: Build every target once
+        working-directory: patient-administration-system-with-rust/fuzz
+        run: cargo +nightly fuzz build --target x86_64-unknown-linux-gnu -O -a
+      - name: Fuzz each target for ten minutes
+        working-directory: patient-administration-system-with-rust/fuzz
+        run: |
+          failed=""
+          for t in $TARGETS; do
+            echo "::group::$t"
+            if ! cargo +nightly fuzz run --target x86_64-unknown-linux-gnu "$t" -O -a -- -max_total_time=600; then
+              failed="$failed $t"
+              echo "::error::fuzz target $t found a crash; its input is in the fuzz-crashes artefact"
+            fi
+            echo "::endgroup::"
+          done
+          if [ -n "$failed" ]; then
+            echo "crashed:$failed"
+            exit 1
+          fi
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fuzz-crashes
+          path: patient-administration-system-with-rust/fuzz/artifacts
+          if-no-files-found: ignore

@@ -1,0 +1,1010 @@
+//! PID ↔ upstream `Person` translation.
+//!
+//! A minimal PID → [`PersonCreate`] mapping that produces the upstream's JSON shape directly; the PAS holds
+//! no Patient type.
+//!
+//! ## PID fields honored
+//!
+//! - **PID-3** (Patient Identifier List, repeating): split on `~`. The
+//!   first identifier becomes the upstream's MRN, with its issuer (component 4) as
+//!   `assigner` and, for an OID, `system`; additional identifiers
+//!   are not mapped (only the first repetition is read).
+//! - **PID-5** (Patient Name): `family^given^middle^suffix^prefix`.
+//! - **PID-7** (Date of Birth): `YYYYMMDD` → `birth_date` (ISO 8601).
+//! - **PID-8** (Sex): `M`/`F`/`O`/`U` → `male` / `female` / `other` /
+//!   `unknown` (the upstream's lowercase convention).
+//! - **PID-11** (Address): `line1^line2^city^state^zip^country` (single
+//!   address; repetitions ignored at this surface).
+//! - **PID-13** (Phone): `(area)number` → telecom entry with
+//!   `system = "phone"`.
+//!
+//! Everything else (PID-2 external id, PID-6 mother maiden name, PID-9
+//! patient alias, PID-10 race, PID-14 business phone, PID-16 marital
+//! status, PID-22 ethnicity, PID-29 / PID-30 death info) is dropped at
+//! this surface.
+
+use serde_json::{Map, Value, json};
+
+use crate::hl7v2::escape::unescape_value;
+use crate::hl7v2::person_match::MessageId;
+use crate::hl7v2::{Segment, SegmentRead};
+use crate::upstream::PersonCreate;
+
+/// Extract the PID-3.1 MRN value from a PID segment, if present.
+/// Returns `None` when PID-3 is empty or has no first component.
+pub fn extract_mrn_from_pid(pid: &Segment) -> Option<String> {
+    let raw = pid.raw(3);
+    if raw.is_empty() {
+        return None;
+    }
+    // First repetition only (split on `~`).
+    let first = raw.split('~').next().unwrap_or("");
+    let mrn = first.split('^').next().unwrap_or("").trim();
+    if mrn.is_empty() {
+        None
+    } else {
+        Some(unescape_value(mrn))
+    }
+}
+
+/// What a field or component says, as text. HL7's explicit null (`""`) says nothing that can be stored, so it is
+/// read as empty: it must not become somebody's telephone number.
+fn said(raw: &str) -> String {
+    match raw.trim() {
+        "\"\"" => String::new(),
+        text => unescape_value(text),
+    }
+}
+
+/// PID-7 as `YYYY-MM-DD`, when it holds a whole date.
+pub fn birth_date_of(pid: &Segment) -> Option<String> {
+    let text = pid.raw(7);
+    let text = text.trim();
+    let digits = text.get(..8)?;
+    let (Some(y), Some(m), Some(d)) = (digits.get(..4), digits.get(4..6), digits.get(6..)) else {
+        return None;
+    };
+    digits
+        .bytes()
+        .all(|b| b.is_ascii_digit())
+        .then(|| format!("{y}-{m}-{d}"))
+}
+
+/// Convert a PID segment into the upstream's `PersonCreate` shape.
+/// Missing fields are simply omitted from the resulting JSON map.
+pub fn pid_to_person_create(pid: &Segment) -> PersonCreate {
+    let mut fields: Map<String, Value> = Map::new();
+
+    // PID-3: identifiers (first repetition only at this surface).
+    // Its issuer is kept, because the number means nothing without it (FR-257).
+    if let Some(id) = MessageId::read(&pid.raw(3)) {
+        let mut id_obj = Map::new();
+        id_obj.insert("use".to_string(), json!("official"));
+        id_obj.insert("type".to_string(), json!("MRN"));
+        id_obj.insert("value".to_string(), json!(id.value));
+        if let Some(issuer) = id.issuer {
+            id_obj.insert("assigner".to_string(), json!(issuer));
+        }
+        if let Some(oid) = id.issuer_oid {
+            id_obj.insert("system".to_string(), json!(format!("urn:oid:{oid}")));
+        }
+        fields.insert(
+            "identifiers".to_string(),
+            Value::Array(vec![Value::Object(id_obj)]),
+        );
+    }
+
+    // PID-5: name.
+    let name_raw = pid.raw(5);
+    if !name_raw.is_empty() {
+        let mut parts = name_raw.split('^');
+        let family = said(parts.next().unwrap_or(""));
+        let given_main = said(parts.next().unwrap_or(""));
+        let middle = said(parts.next().unwrap_or(""));
+        let suffix = said(parts.next().unwrap_or(""));
+        let prefix = said(parts.next().unwrap_or(""));
+        let mut given: Vec<Value> = Vec::new();
+        if !given_main.is_empty() {
+            given.push(Value::String(given_main));
+        }
+        if !middle.is_empty() {
+            given.push(Value::String(middle));
+        }
+        let mut name = Map::new();
+        if !family.is_empty() {
+            name.insert("family".to_string(), Value::String(family));
+        }
+        if !given.is_empty() {
+            name.insert("given".to_string(), Value::Array(given));
+        }
+        if !prefix.is_empty() {
+            name.insert(
+                "prefix".to_string(),
+                Value::Array(vec![Value::String(prefix)]),
+            );
+        }
+        if !suffix.is_empty() {
+            name.insert(
+                "suffix".to_string(),
+                Value::Array(vec![Value::String(suffix)]),
+            );
+        }
+        if !name.is_empty() {
+            fields.insert("name".to_string(), Value::Object(name));
+        }
+    }
+
+    // PID-7: birth_date (YYYYMMDD → YYYY-MM-DD).
+    if let Some(born) = birth_date_of(pid) {
+        fields.insert("birth_date".to_string(), Value::String(born));
+    }
+
+    // PID-8: sex.
+    let sex_text = pid.raw(8);
+    let sex = said(&sex_text);
+    if !sex.is_empty() {
+        let gender = match sex.to_ascii_uppercase().as_str() {
+            "M" => "male",
+            "F" => "female",
+            "O" => "other",
+            "U" | "" => "unknown",
+            _ => "unknown",
+        };
+        fields.insert("gender".to_string(), Value::String(gender.to_string()));
+    }
+
+    // PID-11: address (single).
+    let addr_raw = pid.raw(11);
+    if !addr_raw.is_empty() {
+        let mut parts = addr_raw.split('^');
+        let line1 = said(parts.next().unwrap_or(""));
+        let line2 = said(parts.next().unwrap_or(""));
+        let city = said(parts.next().unwrap_or(""));
+        let state = said(parts.next().unwrap_or(""));
+        let postal = said(parts.next().unwrap_or(""));
+        let country = said(parts.next().unwrap_or(""));
+        let mut addr = Map::new();
+        if !line1.is_empty() {
+            addr.insert("line1".to_string(), Value::String(line1));
+        }
+        if !line2.is_empty() {
+            addr.insert("line2".to_string(), Value::String(line2));
+        }
+        if !city.is_empty() {
+            addr.insert("city".to_string(), Value::String(city));
+        }
+        if !state.is_empty() {
+            addr.insert("state".to_string(), Value::String(state));
+        }
+        if !postal.is_empty() {
+            addr.insert("postal_code".to_string(), Value::String(postal));
+        }
+        if !country.is_empty() {
+            addr.insert("country".to_string(), Value::String(country));
+        }
+        if !addr.is_empty() {
+            fields.insert(
+                "addresses".to_string(),
+                Value::Array(vec![Value::Object(addr)]),
+            );
+        }
+    }
+
+    // PID-13: telecom (single phone, first repetition).
+    let phone_raw_text = pid.raw(13);
+    let value = said(phone_raw_text.split('~').next().unwrap_or(""));
+    if !value.is_empty() {
+        let cp = json!({ "system": "phone", "value": value });
+        fields.insert("telecom".to_string(), Value::Array(vec![cp]));
+    }
+
+    PersonCreate { fields }
+}
+
+/// Extract the source MRN from an `MRG` segment (used by ADT^A40 merge).
+/// MRG-1 has the same `value^check^scheme^facility^id_type` shape as
+/// PID-3; we only care about the first component of the first
+/// repetition.
+pub fn extract_mrn_from_mrg(mrg: &Segment) -> Option<String> {
+    let raw = mrg.raw(1);
+    if raw.is_empty() {
+        return None;
+    }
+    let first = raw.split('~').next().unwrap_or("");
+    let mrn = first.split('^').next().unwrap_or("").trim();
+    if mrn.is_empty() {
+        None
+    } else {
+        Some(unescape_value(mrn))
+    }
+}
+
+// ─── Segment parsers used by DFT / SIU / MFN handlers ───────────────────
+
+/// Parsed FT1 (Financial Transaction) segment fields the PAS cares about.
+/// FT1-4 posted_at, FT1-6 transaction_type, FT1-7.1 code, FT1-8 description,
+/// FT1-11.1 amount, FT1-11.2 currency. Returns a typed value so the DFT^P03
+/// handler can iterate and insert charges without re-parsing.
+#[derive(Debug, Clone)]
+pub struct Ft1 {
+    /// FT1-1; `None` when the sender left it blank (it is optional in HL7). A value that is not a whole
+    /// number is refused, not read as 0.
+    pub set_id: Option<u32>,
+    pub posted_at: Option<jiff::Timestamp>,
+    pub transaction_type: String,
+    pub code: String,
+    pub description: String,
+    pub amount: String,
+    pub currency: String,
+}
+
+impl Ft1 {
+    /// The set id for a message, or `?` when the sender left it blank.
+    pub fn label(&self) -> String {
+        self.set_id
+            .map_or_else(|| "?".to_string(), |n| n.to_string())
+    }
+}
+
+/// Parse one FT1 segment. The 1-based `set_id` is the FT1-1 set-id field
+/// (mostly for diagnostics — "FT1\[2\]-11.1 ..."). Returns
+/// `Err(Error::Validation)` when a required field is missing.
+pub fn parse_ft1(ft1: &Segment) -> crate::Result<Ft1> {
+    let set_id_text = ft1.raw(1);
+    let set_id = match set_id_text.trim() {
+        "" => None,
+        n => Some(
+            n.parse::<u32>()
+                .map_err(|_| crate::Error::validation("FT1-1 (set id) is not a whole number"))?,
+        ),
+    };
+    let label = set_id.map_or_else(|| "?".to_string(), |n| n.to_string());
+    let posted_at = parse_hl7_datetime(ft1.raw(4).trim());
+    let transaction_type_text = ft1.raw(6);
+    let transaction_type = transaction_type_text.trim().to_string();
+    // FT1-7 is composite; 7.1 is the code.
+    let code = ft1
+        .raw(7)
+        .split('^')
+        .next()
+        .unwrap_or("")
+        .trim()
+        .to_string();
+    if code.is_empty() {
+        return Err(crate::Error::validation(format!(
+            "FT1[{label}]-7.1 (transaction code) is required"
+        )));
+    }
+    let description_text = ft1.raw(8);
+    let description = description_text.trim().to_string();
+    if description.is_empty() {
+        return Err(crate::Error::validation(format!(
+            "FT1[{label}]-8 (description) is required"
+        )));
+    }
+    let amount_field = ft1.raw(11);
+    let mut amt_parts = amount_field.split('^');
+    let amount = amt_parts.next().unwrap_or("").trim().to_string();
+    let currency = amt_parts.next().unwrap_or("").trim().to_string();
+    if amount.is_empty() {
+        return Err(crate::Error::validation(format!(
+            "FT1[{label}]-11.1 (amount) is required"
+        )));
+    }
+    if currency.is_empty() {
+        return Err(crate::Error::validation(format!(
+            "FT1[{label}]-11.2 (currency) is required"
+        )));
+    }
+    Ok(Ft1 {
+        set_id,
+        posted_at,
+        transaction_type,
+        code,
+        description,
+        amount,
+        currency,
+    })
+}
+
+/// Parse `YYYYMMDDHHMMSS[±HHMM]` (or shorter `YYYYMMDDHHMM[±HHMM]` / `YYYYMMDD`) into
+/// a UTC [`jiff::Timestamp`]. Honours explicit HL7 timezone offsets instead of stripping them,
+/// and returns `None` on malformed date, time, or offset values.
+pub fn parse_hl7_datetime(raw: &str) -> Option<jiff::Timestamp> {
+    use jiff::civil::{Date, DateTime, Time};
+    let raw = raw.trim();
+    // NFR-42: "now" is the instant the message was received.
+    if crate::entry_time::is_now(raw) {
+        return Some(crate::entry_time::received());
+    }
+    if raw.is_empty() || !raw.is_ascii() {
+        return None;
+    }
+    let (s, offset) = match raw.find(['+', '-']) {
+        Some(idx) => {
+            let base = raw.get(..idx)?;
+            let sign: i32 = if raw.as_bytes().get(idx) == Some(&b'-') {
+                -1
+            } else {
+                1
+            };
+            let tz_digits = raw.get(idx.checked_add(1)?..)?;
+            if tz_digits.len() != 4 {
+                return None;
+            }
+            let hours: i32 = tz_digits.get(0..2)?.parse().ok()?;
+            let mins: i32 = tz_digits.get(2..4)?.parse().ok()?;
+            if hours > 23 || mins > 59 {
+                return None;
+            }
+            let secs = hours
+                .checked_mul(3600)?
+                .checked_add(mins.checked_mul(60)?)?
+                .checked_mul(sign)?;
+            (base, jiff::tz::Offset::from_seconds(secs).ok()?)
+        }
+        None => (raw, jiff::tz::Offset::UTC),
+    };
+    let num = |a: usize, b: usize| s.get(a..b)?.parse::<i16>().ok();
+    let small = |a: usize, b: usize| i8::try_from(num(a, b)?).ok();
+    let (hour, minute, second) = match s.len() {
+        14 => (small(8, 10)?, small(10, 12)?, small(12, 14)?),
+        12 => (small(8, 10)?, small(10, 12)?, 0),
+        8 => (0, 0, 0),
+        _ => return None,
+    };
+    let date = Date::new(num(0, 4)?, small(4, 6)?, small(6, 8)?).ok()?;
+    let time = Time::new(hour, minute, second, 0).ok()?;
+    offset.to_timestamp(DateTime::from_parts(date, time)).ok()
+}
+
+/// Parsed SCH (Schedule Activity Information) segment fields the PAS
+/// SIU handlers care about. SCH-1 placer id (the whole field; the SIU
+/// handlers read its parts, FR-259);
+/// SCH-2 filler id (PAS UUID); SCH-7 reason; SCH-9/10 duration; SCH-11
+/// start datetime.
+#[derive(Debug, Clone)]
+pub struct Sch {
+    pub placer_id: Option<String>,
+    pub filler_id: Option<uuid::Uuid>,
+    pub reason: Option<String>,
+    pub duration_minutes: Option<u32>,
+    pub start: Option<jiff::Timestamp>,
+}
+
+pub fn parse_sch(sch: &Segment) -> Sch {
+    let placer = {
+        let raw_text = sch.raw(1);
+        let raw = raw_text.trim();
+        if raw.is_empty() {
+            None
+        } else {
+            Some(unescape_value(raw))
+        }
+    };
+    let filler = {
+        let raw_text = sch.raw(2);
+        let raw = raw_text.trim();
+        if raw.is_empty() {
+            None
+        } else {
+            uuid::Uuid::parse_str(raw).ok()
+        }
+    };
+    let reason = {
+        let raw_text = sch.raw(7);
+        let raw = raw_text.trim();
+        if raw.is_empty() {
+            None
+        } else {
+            Some(unescape_value(raw))
+        }
+    };
+    let duration_minutes = {
+        let value_text = sch.raw(9);
+        let value: Option<u32> = value_text.trim().parse().ok();
+        let units_text = sch.raw(10);
+        let units = units_text.trim();
+        let per_unit: u32 = match units.to_ascii_lowercase().as_str() {
+            "h" | "hr" | "hours" => 60,
+            "d" | "day" | "days" => 60 * 24,
+            _ => 1, // default minutes
+        };
+        // A duration too long to hold is unknown, not wrapped or cut short (RCA-INT-1, RCA-IN-6).
+        value.and_then(|v| v.checked_mul(per_unit))
+    };
+    // SCH-11 is a TQ (timing/quantity) in v2.5, whose fourth component is the start: `^^^20261201093000`.
+    // Until 2026-11-17 only a bare date-time in the whole field was read, so a standard SCH-11 gave no start
+    // (found by the golden tests, HUB-7). A bare date-time is still read.
+    let timing = sch.raw(11);
+    let start = if timing.contains('^') {
+        parse_hl7_datetime(sch.component_text(11, 4).trim())
+    } else {
+        parse_hl7_datetime(timing.trim())
+    };
+    Sch {
+        placer_id: placer,
+        filler_id: filler,
+        reason,
+        duration_minutes,
+        start,
+    }
+}
+
+/// Parsed MFE+STF pair from MFN^M02. Used to add/update/soft-delete a
+/// worker. `event_code` is `MAD` / `MUP` / `MDL`. `staff_id` is the
+/// EMR's identifier — MFE-4 with fallback to STF-1. The worker's family
+/// and given name come from STF-3 (XPN), gender from STF-5, birth_date
+/// from STF-6, active from STF-7.
+#[derive(Debug, Clone)]
+pub struct StaffItem {
+    pub event_code: String,
+    pub staff_id: String,
+    pub family: String,
+    pub given: String,
+    pub middle: Option<String>,
+    pub gender: Option<String>,
+    pub birth_date: Option<String>,
+    pub active: bool,
+}
+
+pub fn parse_mfe_stf(mfe: &Segment, stf: &Segment) -> crate::Result<StaffItem> {
+    let event_code_text = mfe.raw(1);
+    let event_code = event_code_text.trim().to_ascii_uppercase();
+    if !matches!(event_code.as_str(), "MAD" | "MUP" | "MDL") {
+        return Err(crate::Error::validation(format!(
+            "MFE-1 must be MAD/MUP/MDL, got {event_code:?}"
+        )));
+    }
+    let staff_id = {
+        let raw_text = mfe.raw(4);
+        let raw = raw_text.trim();
+        if !raw.is_empty() {
+            unescape_value(raw)
+        } else {
+            let alt_text = stf.raw(1);
+            let alt = alt_text.trim();
+            if alt.is_empty() {
+                return Err(crate::Error::validation(
+                    "MFE-4 or STF-1 (staff id) is required",
+                ));
+            }
+            unescape_value(alt)
+        }
+    };
+    let name_raw = stf.raw(3);
+    let mut parts = name_raw.split('^');
+    let family = said(parts.next().unwrap_or(""));
+    let given = said(parts.next().unwrap_or(""));
+    let middle_raw = said(parts.next().unwrap_or(""));
+    let middle = if middle_raw.is_empty() {
+        None
+    } else {
+        Some(middle_raw)
+    };
+    let gender = {
+        let raw_text = stf.raw(5);
+        let raw = raw_text.trim().to_ascii_uppercase();
+        match raw.as_str() {
+            "M" => Some("male".to_string()),
+            "F" => Some("female".to_string()),
+            "O" => Some("other".to_string()),
+            "U" => Some("unknown".to_string()),
+            "" => None,
+            _ => Some("unknown".to_string()),
+        }
+    };
+    let birth_date = {
+        let raw_text = stf.raw(6);
+        let raw = raw_text.trim();
+        if let (true, Some(y), Some(m), Some(d)) =
+            (raw.is_ascii(), raw.get(0..4), raw.get(4..6), raw.get(6..8))
+        {
+            if y.chars().all(|c| c.is_ascii_digit())
+                && m.chars().all(|c| c.is_ascii_digit())
+                && d.chars().all(|c| c.is_ascii_digit())
+            {
+                Some(format!("{y}-{m}-{d}"))
+            } else {
+                None
+            }
+        } else {
+            None
+        }
+    };
+    let active = matches!(
+        stf.raw(7).trim().to_ascii_uppercase().as_str(),
+        "I" | "INACTIVE"
+    )
+    .not();
+    Ok(StaffItem {
+        event_code,
+        staff_id,
+        family,
+        given,
+        middle,
+        gender,
+        birth_date,
+        active,
+    })
+}
+
+// Tiny extension trait so the active flag default-A can be expressed as
+// `!matches!(…, "I" | "INACTIVE")`. Avoids pulling a whole `Not` impl.
+trait NotExt {
+    fn not(self) -> bool;
+}
+impl NotExt for bool {
+    fn not(self) -> bool {
+        !self
+    }
+}
+
+/// Parsed MFE+LOC pair from MFN^M05 (location/bed master file).
+/// `event_code` is MAD/MUP/MDL. `bed_code` is the operator key from
+/// LOC-1.3 (the third PL component). `room_code` is LOC-1.2 (second PL
+/// component) when present — MAD requires it so the new bed can be
+/// attached to a room. `bed_name` is LOC-2.
+#[derive(Debug, Clone)]
+pub struct LocationItem {
+    pub event_code: String,
+    pub bed_code: String,
+    pub room_code: Option<String>,
+    pub bed_name: Option<String>,
+}
+
+pub fn parse_mfe_loc(mfe: &Segment, loc: &Segment) -> crate::Result<LocationItem> {
+    let event_code_text = mfe.raw(1);
+    let event_code = event_code_text.trim().to_ascii_uppercase();
+    if !matches!(event_code.as_str(), "MAD" | "MUP" | "MDL") {
+        return Err(crate::Error::validation(format!(
+            "MFE-1 must be MAD/MUP/MDL, got {event_code:?}"
+        )));
+    }
+    let raw = loc.raw(1);
+    let mut parts = raw.split('^');
+    let _ward = parts.next().unwrap_or("");
+    let room_raw = parts.next().unwrap_or("").trim();
+    let bed_raw = parts.next().unwrap_or("").trim();
+    if bed_raw.is_empty() {
+        return Err(crate::Error::validation("LOC-1.3 (bed code) is required"));
+    }
+    let bed_code = unescape_value(bed_raw);
+    let room_code = if room_raw.is_empty() {
+        None
+    } else {
+        Some(unescape_value(room_raw))
+    };
+    let bed_name = {
+        let raw_text = loc.raw(2);
+        let raw = raw_text.trim();
+        if raw.is_empty() {
+            None
+        } else {
+            Some(unescape_value(raw))
+        }
+    };
+    Ok(LocationItem {
+        event_code,
+        bed_code,
+        room_code,
+        bed_name,
+    })
+}
+
+/// Read PV1-2 (Patient Class) — `E` = Emergency, anything else (or
+/// missing) → Outpatient. Used by ADT^A04 register-outpatient to
+/// pick the encounter class.
+pub fn pv1_class_or_outpatient(pv1: &Segment) -> &'static str {
+    let raw_text = pv1.raw(2);
+    let raw = raw_text.trim();
+    if raw.eq_ignore_ascii_case("E") {
+        "Emergency"
+    } else {
+        "Outpatient"
+    }
+}
+
+/// Extract the PV1-3.3 bed code (3rd component of PV1-3, the
+/// Assigned Patient Location field). Returns `None` when missing.
+pub fn extract_bed_code_from_pv1(pv1: &Segment) -> Option<String> {
+    let raw = pv1.raw(3);
+    if raw.is_empty() {
+        return None;
+    }
+    let bed = raw.split('^').nth(2)?.trim();
+    if bed.is_empty() {
+        None
+    } else {
+        Some(unescape_value(bed))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn sch_start_is_read_from_the_tq_start_component_or_a_bare_date_time() {
+        for field in ["^^^20261201093000", "20261201093000"] {
+            let m = crate::hl7v2::parse_message(&format!(
+                "MSH|^~\\&|S|F|R|F|20261117||SIU^S12|X|P|2.5\rSCH|P1||||||why||30|min|{field}\r"
+            ))
+            .unwrap();
+            let start = parse_sch(m.segment("SCH").unwrap()).start.expect(field);
+            assert_eq!(start.to_string(), "2026-12-01T09:30:00Z", "{field}");
+        }
+    }
+
+    use super::*;
+
+    fn ft1_with_set_id(set_id: &str) -> Segment {
+        seg(
+            "FT1",
+            &[
+                set_id,
+                "",
+                "",
+                "",
+                "",
+                "CG",
+                "CODE1",
+                "a charge",
+                "",
+                "",
+                "10.00^GBP",
+            ],
+        )
+    }
+
+    #[test]
+    fn ft1_set_id_is_absent_when_blank_a_number_when_numeric_and_refused_otherwise() {
+        assert_eq!(parse_ft1(&ft1_with_set_id("")).unwrap().set_id, None);
+        assert_eq!(parse_ft1(&ft1_with_set_id(" 7 ")).unwrap().set_id, Some(7));
+        assert_eq!(parse_ft1(&ft1_with_set_id("7")).unwrap().label(), "7");
+        assert_eq!(parse_ft1(&ft1_with_set_id("")).unwrap().label(), "?");
+        for bad in ["x", "-1", "1.5", "4294967296"] {
+            let e = parse_ft1(&ft1_with_set_id(bad)).unwrap_err().to_string();
+            assert!(
+                e.contains("FT1-1") && e.contains("whole number"),
+                "{bad}: {e}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_visit_duration_too_long_to_hold_is_unknown_not_wrapped() {
+        let duration = |value: &str, unit: &str| {
+            let m = crate::hl7v2::parse_message(&format!(
+                "MSH|^~\\&|S|F|R|F|20261117||SIU^S12|X|P|2.5\rSCH|P1||||||why||{value}|{unit}\r"
+            ))
+            .unwrap();
+            parse_sch(m.segment("SCH").unwrap()).duration_minutes
+        };
+        assert_eq!(duration("90", "min"), Some(90));
+        assert_eq!(duration("90", "h"), Some(5400));
+        assert_eq!(duration("2", "days"), Some(2880));
+        // 4_294_967_295 hours does not fit in minutes; it is not wrapped into a small number.
+        assert_eq!(duration("4294967295", "h"), None);
+        assert_eq!(duration("4294967295", "min"), Some(u32::MAX));
+        assert_eq!(duration("lots", "min"), None);
+    }
+
+    fn seg(name: &str, fields: &[&str]) -> Segment {
+        crate::hl7v2::segment(name, fields.iter().map(|f| (*f).to_string()).collect())
+    }
+
+    #[test]
+    fn test_extract_mrn_first_rep_first_component() {
+        let pid = seg("PID", &["1", "", "MRN-001^^^FAC^MR", ""]);
+        assert_eq!(extract_mrn_from_pid(&pid).as_deref(), Some("MRN-001"));
+    }
+
+    #[test]
+    fn test_extract_mrn_empty_field_returns_none() {
+        let pid = seg("PID", &["1", "", "", ""]);
+        assert!(extract_mrn_from_pid(&pid).is_none());
+    }
+
+    #[test]
+    fn test_extract_mrn_uses_first_repetition() {
+        let pid = seg(
+            "PID",
+            &["1", "", "FIRST-MRN^^^FAC^MR~SECOND-MRN^^^FAC2^MR", ""],
+        );
+        assert_eq!(extract_mrn_from_pid(&pid).as_deref(), Some("FIRST-MRN"));
+    }
+
+    #[test]
+    fn test_pid_to_person_full_fields() {
+        let pid = seg(
+            "PID",
+            &[
+                "1",
+                "",
+                "MRN-001^^^FAC^MR",
+                "",
+                "Doe^Jane^Marie",
+                "",
+                "19900115",
+                "F",
+                "",
+                "",
+                "123 Elm^Apt 4^Springfield^IL^62701^US",
+                "",
+                "(555)555-0100",
+            ],
+        );
+        let pc = pid_to_person_create(&pid);
+        assert_eq!(
+            pc.fields["name"]["family"].as_str(),
+            Some("Doe"),
+            "got {:?}",
+            pc.fields
+        );
+        assert_eq!(pc.fields["name"]["given"][0].as_str(), Some("Jane"));
+        assert_eq!(pc.fields["name"]["given"][1].as_str(), Some("Marie"));
+        assert_eq!(pc.fields["birth_date"].as_str(), Some("1990-01-15"));
+        assert_eq!(pc.fields["gender"].as_str(), Some("female"));
+        assert_eq!(
+            pc.fields["addresses"][0]["postal_code"].as_str(),
+            Some("62701")
+        );
+        assert_eq!(
+            pc.fields["telecom"][0]["value"].as_str(),
+            Some("(555)555-0100")
+        );
+        assert_eq!(
+            pc.fields["identifiers"][0]["value"].as_str(),
+            Some("MRN-001")
+        );
+    }
+
+    #[test]
+    fn test_pid_to_person_missing_fields_omits_them() {
+        let pid = seg("PID", &["1", "", "MRN-002^^^FAC^MR", "", "Doe^John"]);
+        let pc = pid_to_person_create(&pid);
+        assert!(pc.fields.contains_key("name"));
+        assert!(pc.fields.contains_key("identifiers"));
+        assert!(!pc.fields.contains_key("birth_date"));
+        assert!(!pc.fields.contains_key("gender"));
+        assert!(!pc.fields.contains_key("addresses"));
+        assert!(!pc.fields.contains_key("telecom"));
+    }
+
+    #[test]
+    fn test_gender_unknown_default() {
+        let pid = seg(
+            "PID",
+            &["1", "", "MRN^^^FAC^MR", "", "Doe^Jane", "", "", "X"],
+        );
+        let pc = pid_to_person_create(&pid);
+        assert_eq!(pc.fields["gender"].as_str(), Some("unknown"));
+    }
+
+    #[test]
+    fn test_extract_bed_code_from_pv1() {
+        let pv1 = seg("PV1", &["1", "I", "WARD1^ROOM1^BED1"]);
+        assert_eq!(extract_bed_code_from_pv1(&pv1).as_deref(), Some("BED1"));
+    }
+
+    #[test]
+    fn test_extract_bed_code_missing_third_component() {
+        let pv1 = seg("PV1", &["1", "I", "WARD1^ROOM1"]);
+        assert!(extract_bed_code_from_pv1(&pv1).is_none());
+    }
+
+    #[test]
+    fn test_extract_bed_code_empty_field() {
+        let pv1 = seg("PV1", &["1", "I", ""]);
+        assert!(extract_bed_code_from_pv1(&pv1).is_none());
+    }
+
+    #[test]
+    fn test_extract_mrn_from_mrg() {
+        let mrg = seg("MRG", &["MRN-OLD^^^FAC^MR"]);
+        assert_eq!(extract_mrn_from_mrg(&mrg).as_deref(), Some("MRN-OLD"));
+    }
+
+    #[test]
+    fn test_extract_mrn_from_mrg_empty() {
+        let mrg = seg("MRG", &[""]);
+        assert!(extract_mrn_from_mrg(&mrg).is_none());
+    }
+
+    #[test]
+    fn test_pv1_class_emergency() {
+        let pv1 = seg("PV1", &["1", "E"]);
+        assert_eq!(pv1_class_or_outpatient(&pv1), "Emergency");
+    }
+
+    #[test]
+    fn test_pv1_class_default_outpatient() {
+        let pv1 = seg("PV1", &["1", "O"]);
+        assert_eq!(pv1_class_or_outpatient(&pv1), "Outpatient");
+    }
+
+    #[test]
+    fn test_pv1_class_missing_defaults_outpatient() {
+        let pv1 = seg("PV1", &["1"]);
+        assert_eq!(pv1_class_or_outpatient(&pv1), "Outpatient");
+    }
+
+    #[test]
+    fn test_multibyte_dates_are_not_dates_and_do_not_panic() {
+        // Found by the chaos monkey: byte slicing a date field that holds a multi-byte character.
+        assert!(parse_hl7_datetime("💥🔥ñ").is_none());
+        assert!(parse_hl7_datetime("2026💥1020").is_none());
+        // HL7 timezone offsets must convert to the true UTC instant rather than being stripped.
+        assert_eq!(
+            parse_hl7_datetime("20260701100000+0100").unwrap(),
+            crate::time::utc(2026, 7, 1, 9, 0, 0)
+        );
+        assert_eq!(
+            parse_hl7_datetime("202601151000-0500").unwrap(),
+            crate::time::utc(2026, 1, 15, 15, 0, 0)
+        );
+        assert_eq!(
+            parse_hl7_datetime("20260701100000+0000").unwrap(),
+            crate::time::utc(2026, 7, 1, 10, 0, 0)
+        );
+        assert!(parse_hl7_datetime("20260701100000+9900").is_none());
+        assert!(parse_hl7_datetime("20260701100000+01").is_none());
+        let pid = seg(
+            "PID",
+            &["1", "", "MRN1", "", "Name^Given", "", "💥🔥ñ💥🔥ñ"],
+        );
+        let _ = pid_to_person_create(&pid);
+    }
+
+    fn mfe(event: &str, id: &str) -> Segment {
+        seg("MFE", &[event, "", "", id])
+    }
+
+    #[test]
+    fn test_staff_master_row_is_read_into_a_worker() {
+        let stf = seg(
+            "STF",
+            &["S9", "", "Okafor^Ada^Marie", "", "f", "19800231", "A"],
+        );
+        let s = parse_mfe_stf(&mfe(" mup ", " EMR-7 "), &stf).unwrap();
+        assert_eq!(s.event_code, "MUP");
+        assert_eq!(s.staff_id, "EMR-7");
+        assert_eq!((s.family.as_str(), s.given.as_str()), ("Okafor", "Ada"));
+        assert_eq!(s.middle.as_deref(), Some("Marie"));
+        assert_eq!(s.gender.as_deref(), Some("female"));
+        assert_eq!(s.birth_date.as_deref(), Some("1980-02-31"), "shape only");
+        assert!(s.active);
+    }
+
+    #[test]
+    fn test_staff_id_falls_back_to_stf_1_and_is_required() {
+        let stf = seg("STF", &["S9", "", "Okafor^Ada"]);
+        assert_eq!(parse_mfe_stf(&mfe("MAD", ""), &stf).unwrap().staff_id, "S9");
+        let none = seg("STF", &["  ", "", "Okafor^Ada"]);
+        assert!(parse_mfe_stf(&mfe("MAD", ""), &none).is_err());
+    }
+
+    #[test]
+    fn test_staff_event_code_must_be_a_master_file_action() {
+        let stf = seg("STF", &["S9", "", "Okafor^Ada"]);
+        assert!(parse_mfe_stf(&mfe("MXX", "1"), &stf).is_err());
+        assert!(parse_mfe_stf(&mfe("", "1"), &stf).is_err());
+        assert_eq!(
+            parse_mfe_stf(&mfe("mdl", "1"), &stf).unwrap().event_code,
+            "MDL"
+        );
+    }
+
+    #[test]
+    fn test_staff_gender_birth_date_and_active_variants() {
+        let row = |gender: &str, born: &str, active: &str| {
+            let stf = seg("STF", &["S9", "", "A^B", "", gender, born, active]);
+            parse_mfe_stf(&mfe("MAD", "1"), &stf).unwrap()
+        };
+        assert_eq!(row("M", "", "").gender.as_deref(), Some("male"));
+        assert_eq!(row("O", "", "").gender.as_deref(), Some("other"));
+        assert_eq!(row("U", "", "").gender.as_deref(), Some("unknown"));
+        assert_eq!(row("Z", "", "").gender.as_deref(), Some("unknown"));
+        assert_eq!(row("", "", "").gender, None);
+        assert_eq!(
+            row("", "19800105", "").birth_date.as_deref(),
+            Some("1980-01-05")
+        );
+        assert_eq!(row("", "1980010", "").birth_date, None, "too short");
+        assert_eq!(row("", "19800x05", "").birth_date, None, "not digits");
+        assert_eq!(row("", "198001é5", "").birth_date, None, "not ASCII");
+        assert!(row("", "", "A").active);
+        assert!(!row("", "", "I").active);
+        assert!(!row("", "", "inactive").active);
+        assert_eq!(row("", "", "").middle, None);
+    }
+
+    #[test]
+    fn test_location_master_row_is_read_into_a_bed() {
+        let loc = seg("LOC", &["WARD1^R2^B3", " Bed three "]);
+        let l = parse_mfe_loc(&mfe("mad", "x"), &loc).unwrap();
+        assert_eq!(l.event_code, "MAD");
+        assert_eq!(l.bed_code, "B3");
+        assert_eq!(l.room_code.as_deref(), Some("R2"));
+        assert_eq!(l.bed_name.as_deref(), Some("Bed three"));
+    }
+
+    #[test]
+    fn test_location_room_and_name_are_optional_but_the_bed_is_not() {
+        let loc = seg("LOC", &["WARD1^^B3"]);
+        let l = parse_mfe_loc(&mfe("MUP", "x"), &loc).unwrap();
+        assert_eq!((l.room_code, l.bed_name), (None, None));
+        assert!(parse_mfe_loc(&mfe("MUP", "x"), &seg("LOC", &["WARD1^R2"])).is_err());
+        assert!(parse_mfe_loc(&mfe("MUP", "x"), &seg("LOC", &["WARD1^R2^ "])).is_err());
+        assert!(parse_mfe_loc(&mfe("???", "x"), &loc).is_err());
+    }
+
+    #[test]
+    fn test_pid_mrg_and_ft1_cover_optional_name_address_sex_and_error_branches() {
+        // Blank first component in PID-3 and MRG-1 returns None.
+        let blank_pid = seg("PID", &["1", "", "^check^scheme"]);
+        assert_eq!(extract_mrn_from_pid(&blank_pid), None);
+        let blank_mrg = seg("MRG", &["^check^scheme"]);
+        assert_eq!(extract_mrn_from_mrg(&blank_mrg), None);
+
+        // Full name with middle/suffix/prefix, sex O and U, and full 6-part address.
+        let full_pid = seg(
+            "PID",
+            &[
+                "1",
+                "",
+                "MRN-77",
+                "",
+                "Jones^Gareth^Owen^Jr^Dr",
+                "",
+                "19750412",
+                "O",
+                "",
+                "",
+                "1 High St^Flat 2^TownA^RegionB^10001^ZZ",
+            ],
+        );
+        let created = pid_to_person_create(&full_pid);
+        assert_eq!(created.fields["gender"], "other");
+        assert_eq!(created.fields["name"]["prefix"][0], "Dr");
+        assert_eq!(created.fields["name"]["suffix"][0], "Jr");
+        assert_eq!(created.fields["addresses"][0]["line2"], "Flat 2");
+        assert_eq!(created.fields["addresses"][0]["state"], "RegionB");
+        assert_eq!(created.fields["addresses"][0]["country"], "ZZ");
+
+        // Sex U -> unknown; whitespace-only name and address components are omitted.
+        let sparse_pid = seg(
+            "PID",
+            &["1", "", "", "", "^^^^", "", "", "U", "", "", "^^^^^"],
+        );
+        let sparse = pid_to_person_create(&sparse_pid);
+        assert_eq!(sparse.fields["gender"], "unknown");
+        assert!(!sparse.fields.contains_key("name"));
+        assert!(!sparse.fields.contains_key("addresses"));
+
+        // FT1 missing currency and label() with None set_id.
+        let missing_currency = seg(
+            "FT1",
+            &["", "", "", "", "", "CG", "C01", "Exam", "", "", "45.00"],
+        );
+        assert!(parse_ft1(&missing_currency).is_err());
+        let ok_ft1 = seg(
+            "FT1",
+            &[
+                "",
+                "",
+                "",
+                "20260102030405-0500",
+                "",
+                "CG",
+                "C01",
+                "Exam",
+                "",
+                "",
+                "45.00^GBP",
+            ],
+        );
+        let parsed = parse_ft1(&ok_ft1).expect("valid FT1");
+        assert_eq!(parsed.label(), "?");
+        assert!(parsed.posted_at.is_some());
+    }
+}

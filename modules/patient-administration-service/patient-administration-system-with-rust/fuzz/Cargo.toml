@@ -1,0 +1,57 @@
+# No-panic fuzz targets for the code that reads outside input (QUAL-17). Not part of the main workspace:
+# it needs nightly and a sanitizer. Run with `cargo +nightly fuzz run <target>` from this directory; the
+# weekly `.github/workflows/fuzz.yml` runs each target for a few minutes.
+[package]
+name = "patient-administration-system-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+license = "MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR OGL-UK-3.0 OR CC-BY-SA-4.0 OR CECILL-B"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+# The pure crates only, never the server: optimising that under the sanitizer needs 32 GB (QUAL-51).
+patient-administration-system-domain = { path = "../domain" }
+patient-administration-system-hl7v2 = { path = "../hl7v2" }
+
+# Its own workspace, so the main one (and its single lockfile) is untouched.
+[workspace]
+members = ["."]
+
+[[bin]]
+name = "hl7_message"
+path = "fuzz_targets/hl7_message.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "hl7_batch"
+path = "fuzz_targets/hl7_batch.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "text_reply"
+path = "fuzz_targets/text_reply.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "identifier_check"
+path = "fuzz_targets/identifier_check.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "hl7_redact"
+path = "fuzz_targets/hl7_redact.rs"
+test = false
+doc = false
+bench = false

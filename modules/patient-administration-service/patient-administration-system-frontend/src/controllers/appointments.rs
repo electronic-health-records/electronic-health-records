@@ -1,0 +1,144 @@
+//! Appointment booking — `GET /appointments/new` (form) + `POST` (submit).
+//!
+//! The form lists every free slot from every active schedule in the next
+//! `SLOT_HORIZON_DAYS` days, labeled with `service · date time → time`,
+//! and a patient picker. Submit calls `POST /api/slots/{slot_id}/book` on
+//! the PAS Axum API so the transactional booking path runs in the system
+//! of record.
+//!
+//! No JS-driven schedule→slot dependent dropdown; one flat picker per
+//! booking. This keeps the page axa-prelude-only (no axum::extract::Query
+//! re-export needed) and avoids round-tripping through the GET form.
+
+use crate::tpl::json;
+use crate::views::Views;
+use axa::prelude::*;
+use axum::Extension;
+use axum_extra::extract::cookie::CookieJar;
+use serde::Deserialize;
+use uuid::Uuid;
+
+use crate::csrf;
+use crate::models::{
+    patient::{PICKER_PATIENTS, list_active_patients},
+    schedule::{list_active_schedules, list_free_slots},
+};
+use crate::services::pas_api::{BookSlotRequest, PasApiError, book_slot};
+
+const SLOT_HORIZON_DAYS: i64 = 14;
+
+pub fn routes() -> Routes {
+    Routes::new()
+        .prefix("/appointments")
+        .add("/new", get(new_form).post(submit))
+}
+
+#[derive(Debug, serde::Serialize)]
+struct LabeledSlot {
+    id: Uuid,
+    label: String,
+}
+
+/// `GET /appointments/new` — render the picker form.
+pub async fn new_form(
+    Extension(v): Extension<Views>,
+    State(ctx): State<AppContext>,
+    jar: CookieJar,
+) -> Result<(CookieJar, Response)> {
+    let (csrf_token, jar) = csrf::ensure_token(jar, &ctx.environment);
+    let resp = render_form(&v, &ctx, &csrf_token, None, None).await?;
+    Ok((jar, resp))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct BookForm {
+    pub slot_id: Uuid,
+    pub person_id: Uuid,
+    pub csrf_token: String,
+}
+
+/// `POST /appointments/new` — verify CSRF then submit the booking.
+pub async fn submit(
+    Extension(v): Extension<Views>,
+    State(ctx): State<AppContext>,
+    jar: CookieJar,
+    Form(form): Form<BookForm>,
+) -> Result<(CookieJar, Response)> {
+    csrf::verify_token(&jar, &form.csrf_token)?;
+    let (csrf_token, jar) = csrf::ensure_token(jar, &ctx.environment);
+    let req = BookSlotRequest {
+        person_id: form.person_id,
+    };
+    let (error, result) = match book_slot(form.slot_id, &req).await {
+        Ok(out) => (
+            None,
+            Some(serde_json::json!({
+                "appointment_id": out.id,
+                "person_id": out.person_id,
+                "start": out.start_datetime,
+                "end": out.end_datetime,
+                "status": out.status,
+            })),
+        ),
+        Err(e) => (Some(format_err(e)), None),
+    };
+    let resp = render_form(&v, &ctx, &csrf_token, error, result).await?;
+    Ok((jar, resp))
+}
+
+async fn render_form(
+    v: &Views,
+    ctx: &AppContext,
+    csrf_token: &str,
+    error: Option<String>,
+    result: Option<serde_json::Value>,
+) -> Result<Response> {
+    let schedules = list_active_schedules(&ctx.db).await.map_err(Error::wrap)?;
+    let mut labeled: Vec<LabeledSlot> = Vec::new();
+    for s in &schedules {
+        let slots = list_free_slots(&ctx.db, s.id, SLOT_HORIZON_DAYS)
+            .await
+            .map_err(Error::wrap)?;
+        for slot in slots {
+            labeled.push(LabeledSlot {
+                id: slot.id,
+                label: format!("{} · {}", s.service_type, slot.label),
+            });
+        }
+    }
+    let patients = list_active_patients(PICKER_PATIENTS).await;
+    v.render(
+        "appointments/new.html",
+        json!({
+            "version": env!("CARGO_PKG_VERSION"),
+            "slots": labeled,
+            "patients": patients,
+            "patients_limit": PICKER_PATIENTS,
+            "horizon_days": SLOT_HORIZON_DAYS,
+            "csrf_token": csrf_token,
+            "error": error,
+            "result": result,
+        }),
+    )
+}
+
+fn format_err(e: PasApiError) -> String {
+    tracing::warn!(error = %e, "appointment booking to PAS API failed");
+    match e {
+        PasApiError::Status { status: 404, .. } => {
+            "The selected slot or patient could not be found.".to_string()
+        }
+        PasApiError::Status { status: 409, .. } => {
+            "That slot is no longer free or overlaps another appointment.".to_string()
+        }
+        PasApiError::Status {
+            status: 400 | 422, ..
+        } => "The booking request could not be accepted. Check the selected fields.".to_string(),
+        PasApiError::Status { .. } => {
+            "The PAS API could not complete the booking right now.".to_string()
+        }
+        PasApiError::Http(_) | PasApiError::MalformedResponse => {
+            "The PAS API could not be reached right now.".to_string()
+        }
+    }
+}

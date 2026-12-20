@@ -1,0 +1,241 @@
+# Weekly mutation testing where a surviving mutant would hurt (QUAL-18): the consent and quiet-hours rules,
+# the no-show score, the privacy-safe analytics, the support flags that may only add help (NFR-11), the RTT clock,
+# and the HL7 v2 acknowledgement and log redactor (HUB-1, HUB-5).
+# cargo-mutants changes the code one small way at a time and runs the tests that should notice; a mutant
+# that survives is a change to the rule that no test catches. The survivors are listed on the run page and
+# the full output is kept as an artefact. A survivor in consent, support, the RTT clock, the HL7 ACK or the log
+# redactor fails the job.
+name: Mutation
+
+on:
+  schedule:
+    - cron: "23 2 * * 6"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  RUST_TOOLCHAIN: "1.100.1"
+  CARGO_TERM_COLOR: always
+
+jobs:
+  mutants:
+    name: Mutants (${{ matrix.module }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Consent has the most mutants and ran past the three-hour limit on 2026-11-14, so it is split in two.
+          - module: consent
+            shard: "0/2"
+            file: "**/communication/consent.rs"
+            tests: "pilot7_consent_test cas10_letter_only_test tsc11_message_kinds_test"
+            must_be_clean: true
+          - module: consent
+            shard: "1/2"
+            file: "**/communication/consent.rs"
+            tests: "pilot7_consent_test cas10_letter_only_test tsc11_message_kinds_test"
+            must_be_clean: true
+          # Quiet hours and which channels a STOP covers: the pure half, in the domain crate since 2026-12-18.
+          - module: consent-rules
+            package: patient-administration-system-domain
+            file: "**/domain/src/communication/consent.rs"
+            tests: ""
+            must_be_clean: true
+          - module: support
+            file: "**/support/mod.rs"
+            tests: "cap10_support_test"
+            must_be_clean: true
+          # The whole no-show module (scoring, call list, go-live, reviews, fairness audit): about 128 mutants, so four
+          # shards. Clean locally on 2026-12-13 after the survivors were tested, so a new survivor now fails the run.
+          - module: noshow
+            shard: "0/4"
+            file: "**/noshow/*.rs"
+            tests: "cas5_noshow_test"
+            must_be_clean: true
+          - module: noshow
+            shard: "1/4"
+            file: "**/noshow/*.rs"
+            tests: "cas5_noshow_test"
+            must_be_clean: true
+          - module: noshow
+            shard: "2/4"
+            file: "**/noshow/*.rs"
+            tests: "cas5_noshow_test"
+            must_be_clean: true
+          - module: noshow
+            shard: "3/4"
+            file: "**/noshow/*.rs"
+            tests: "cas5_noshow_test"
+            must_be_clean: true
+          # The whole analytics module (the feed, its per-caller daily query budget, the bands, the dimensions and the
+          # reports): about 100 mutants against every test file that exercises it, so four shards. Clean on 2026-12-14.
+          - module: analytics
+            shard: "0/4"
+            file: "**/analytics/*.rs"
+            tests: "cap11_analytics_test cap11_feed_test pilot10_refill_test cas5_noshow_test cas7_experiments_test coverage_gaps_test coverage_wave4_db_test"
+            must_be_clean: true
+          - module: analytics
+            shard: "1/4"
+            file: "**/analytics/*.rs"
+            tests: "cap11_analytics_test cap11_feed_test pilot10_refill_test cas5_noshow_test cas7_experiments_test coverage_gaps_test coverage_wave4_db_test"
+            must_be_clean: true
+          - module: analytics
+            shard: "2/4"
+            file: "**/analytics/*.rs"
+            tests: "cap11_analytics_test cap11_feed_test pilot10_refill_test cas5_noshow_test cas7_experiments_test coverage_gaps_test coverage_wave4_db_test"
+            must_be_clean: true
+          - module: analytics
+            shard: "3/4"
+            file: "**/analytics/*.rs"
+            tests: "cap11_analytics_test cap11_feed_test pilot10_refill_test cas5_noshow_test cas7_experiments_test coverage_gaps_test coverage_wave4_db_test"
+            must_be_clean: true
+          # Booking a slot: free, owner not double-booked, group capacity, holds, waiting-list links. Clean on 2026-12-14.
+          - module: booking
+            file: "**/scheduling/booking.rs"
+            tests: "core3_resources_test cap5_rebook_test cap5_sms_rebook_test new10_ihe_scheduling_test coverage_wave4_db_test new18_group_sessions_test core4_attendance_test perf2_calendar_paging_test core2_waitlist_test"
+            must_be_clean: true
+          # Cancelling and moving an appointment, and putting the patient back on the waiting list. Clean on 2026-12-18.
+          - module: cancelling
+            file: "**/scheduling/cancelling.rs"
+            tests: "core2_waitlist_test cap1_outcomes_test cap2_writeback_test cap3_standby_test cap5_rebook_test cap6_history_test cap15_transport_test pilot8_backfill_test ofh10_versions_test"
+            must_be_clean: true
+          # Check-in, rooms, barriers, no-shows and completion. Clean on 2026-12-18.
+          - module: attendance
+            file: "**/scheduling/attendance.rs"
+            tests: "core4_attendance_test core2_waitlist_test cap1_outcomes_test cap3_standby_test cap6_history_test cap7_follow_up_test ofh10_versions_test ofh1_concurrency_test"
+            must_be_clean: true
+          # The booking and cancelling events, and what is wired into the service (no-show score, transport). Clean on
+          # 2026-12-18.
+          - module: scheduling-events
+            file: "**/scheduling/events.rs"
+            tests: "cas5_noshow_test pilot8_backfill_test cap15_transport_test core4_attendance_test cap2_writeback_test cap5_rebook_test cap6_history_test"
+            must_be_clean: true
+          - module: scheduling-wiring
+            file: "**/scheduling/mod.rs"
+            tests: "cas5_noshow_test pilot8_backfill_test cap15_transport_test core4_attendance_test cap2_writeback_test cap5_rebook_test cap6_history_test"
+            must_be_clean: true
+          # IHE $find, $hold and $book: when a proposal and a hold end. Clean on 2026-12-18.
+          - module: ihe-scheduling
+            file: "**/scheduling/ihe.rs"
+            tests: "new10_ihe_scheduling_test"
+            must_be_clean: true
+          # Recurring appointments. Clean on 2026-12-18.
+          - module: series
+            file: "**/scheduling/series.rs"
+            tests: "core3_resources_test ofh10_versions_test nfr23_bounded_patient_reads_test coverage_99_db_test coverage_wave4_db_test"
+            must_be_clean: true
+          # Whose message it is, and what an update may change on the record (FR-257, FR-260). Clean on 2026-12-18.
+          - module: hl7-person-match
+            file: "**/hl7v2/person_match.rs"
+            tests: "hub_hl7_changes_test"
+            must_be_clean: true
+          - module: hl7-person-update
+            file: "**/hl7v2/person_update.rs"
+            tests: "hub_hl7_changes_test"
+            must_be_clean: true
+          # Identity proofing (DTAC-9): who may be treated as the proofed patient. Clean on 2026-12-14.
+          - module: identity
+            file: "**/identity/mod.rs"
+            tests: "dtac9_identity_test coverage_wave4_db_test endpoint_smoke_test closed_pool_error_paths_test"
+            must_be_clean: true
+          # The input checks every write goes through (names, lengths, control characters). Domain crate, unit
+          # tests only. Clean on 2026-12-14.
+          - module: validation
+            package: patient-administration-system-domain
+            file: "**/validation/*.rs"
+            tests: ""
+            must_be_clean: true
+          # The national identifier checks (the NHS number's modulus 11): a wrong answer here is a wrong patient.
+          # Domain crate and unit tests only, so it takes about a minute. Clean on 2026-12-14.
+          - module: identifiers
+            package: patient-administration-system-domain
+            file: "**/identifiers/*.rs"
+            tests: ""
+            must_be_clean: true
+          # Clean on 2026-11-18; kept clean. The RTT clock is in the domain crate, so it rebuilds in seconds.
+          - module: rtt-clock
+            package: patient-administration-system-domain
+            file: "**/models/rtt.rs"
+            tests: ""
+            must_be_clean: true
+          - module: hl7-ack
+            package: patient-administration-system-hl7v2
+            file: "**/hl7v2/src/ack.rs"
+            tests: ""
+            must_be_clean: true
+          - module: hl7-redact
+            package: patient-administration-system-hl7v2
+            file: "**/hl7v2/src/redact.rs"
+            tests: ""
+            must_be_clean: true
+    services:
+      postgres:
+        image: postgres:19
+        env:
+          POSTGRES_USER: pas
+          POSTGRES_PASSWORD: pas_dev_password
+          POSTGRES_DB: pas
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U pas"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://pas:pas_dev_password@localhost:5432/pas
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal && rustup default "$RUST_TOOLCHAIN"
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: taiki-e/install-action@796b71f44efba433c90f3fb578eeb2fc2e0c364c # v2.91.2
+        with:
+          tool: cargo-mutants,cargo-nextest
+      - run: cargo run -p patient-administration-system-migrations --bin pas-migrate -- up
+      - name: Mutate and test
+        env:
+          FILE: ${{ matrix.file }}
+          PACKAGE: ${{ matrix.package || 'patient-administration-system' }}
+          TESTS: ${{ matrix.tests }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          # The integration tests are modules of one binary, `main` (tests/main.rs), so a nextest filter picks the
+          # library's unit tests plus the named files' tests. The `db` profile runs them one at a time.
+          expr='kind(lib)'
+          if [ -n "$TESTS" ]; then expr="$expr | (binary(main) & test(/^($(echo "$TESTS" | tr ' ' '|'))::/))"; fi
+          args=(--test-tool nextest --cargo-test-arg=--profile=db --cargo-test-arg=--run-ignored=all --cargo-test-arg=-E "--cargo-test-arg=$expr")
+          if [ -n "$SHARD" ]; then args+=(--shard "$SHARD"); fi
+          # cargo-mutants exits non-zero when a mutant survives; the next step decides what that means.
+          cargo mutants -p "$PACKAGE" --file "$FILE" --output . "${args[@]}" || true
+      - name: Report
+        env:
+          MODULE: ${{ matrix.module }}
+          MUST_BE_CLEAN: ${{ matrix.must_be_clean }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          out=mutants.out
+          count() { if [ -f "$out/$1.txt" ]; then wc -l < "$out/$1.txt" | tr -d ' '; else echo 0; fi; }
+          caught=$(count caught); missed=$(count missed); timeout=$(count timeout); unviable=$(count unviable)
+          if [ ! -f "$out/outcomes.json" ]; then
+            echo "cargo-mutants did not finish in $MODULE (no outcomes.json): the baseline build or tests failed" >&2
+            exit 1
+          fi
+          {
+            echo "### Mutants in $MODULE ${SHARD}: $caught caught, $missed survived, $timeout timed out, $unviable unviable"
+            if [ "$missed" -gt 0 ]; then echo 'Survived (no test noticed the change):'; echo '```'; cat "$out/missed.txt"; echo '```'; fi
+            # A timeout is counted as caught (the change made a test hang), but it is listed: a test that hangs
+            # rather than fails is worth knowing about.
+            if [ "$timeout" -gt 0 ]; then echo 'Timed out:'; echo '```'; cat "$out/timeout.txt"; echo '```'; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$MUST_BE_CLEAN" = true ] && [ "$missed" -gt 0 ]; then
+            echo "$missed mutant(s) survived in $MODULE" >&2
+            exit 1
+          fi
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutants-${{ matrix.module }}${{ matrix.shard && format('-{0}', strategy.job-index) || '' }}
+          path: mutants.out

@@ -1,0 +1,71 @@
+{% extends "layouts/main.html" %}
+{% block title %}PAS — New admission{% endblock %}
+
+{% block content %}
+
+<div class="panel" role="region" aria-label="New admission">
+  <h2>New admission</h2>
+
+  {% if error %}
+    <div class="alert s-result-error" role="alert" data-status="error">
+      <strong>Couldn't admit:</strong> {{ error }}
+    </div>
+  {% endif %}
+
+  {% if result %}
+    <div class="alert s-result-ok" role="status" data-status="ok">
+      <strong>Admitted</strong> — admission <code class="code">{{ result.admission_id }}</code> · encounter <code class="code">{{ result.encounter_id }}</code> ·
+      <a href="/patients/{{ result.person_id }}">view patient</a>
+    </div>
+  {% endif %}
+
+  {% if beds | length == 0 %}
+    <div class="alert" role="status">No available beds — every bed is currently occupied, reserved, cleaning, or out of service.</div>
+  {% elif patients | length == 0 %}
+    <div class="alert" role="status">No patients yet — create one via <code class="code">POST /api/patients</code> on the PAS Axum server.</div>
+  {% else %}
+    <form class="form s-form-grid" method="post" action="/admissions/new">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+      <div class="field">
+        <label class="label s-field-label" for="person_id">Patient</label>
+        <select class="select s-field" id="person_id" name="person_id" required>
+          {% for p in patients %}
+            <option value="{{ p.id }}">{{ p.family }}, {{ p.given }}{% if p.birth_date %} · {{ p.birth_date }}{% endif %}</option>
+          {% endfor %}
+        </select>
+        {% if patients | length >= patients_limit %}
+          <p class="s-hint" id="patients-cut-short">This list stops at {{ patients_limit }} patients. There may be more.</p>
+        {% endif %}
+      </div>
+
+      <div class="field">
+        <label class="label s-field-label" for="bed_id">Bed</label>
+        <select class="select s-field" id="bed_id" name="bed_id" required>
+          {% for b in beds %}
+            <option value="{{ b.id }}">{{ b.ward_code }} · {{ b.room_code }} · {{ b.name }} ({{ b.code }})</option>
+          {% endfor %}
+        </select>
+        {% if total_beds > beds | length %}
+          <p class="s-hint" id="beds-cut-short">This list holds the first {{ beds | length }} of {{ total_beds }} available beds, by bed code.</p>
+        {% endif %}
+      </div>
+
+      <div>
+        <button class="submit-input button s-button" type="submit">
+          Admit patient
+        </button>
+        <span class="s-hint">
+          Submits to <code class="code">POST /api/admissions</code> on the PAS Axum API.
+        </span>
+      </div>
+
+    </form>
+  {% endif %}
+
+  <p class="s-mt-16">
+    <a href="/dashboard">&larr; Back to dashboard</a>
+  </p>
+</div>
+
+{% endblock %}

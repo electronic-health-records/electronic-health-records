@@ -1,0 +1,18 @@
+# cargo-mutants settings (QUAL-18; .github/workflows/mutation.yml).
+
+# The workspace's `[profile.mutants]`: the test profile without debug information, so each mutant builds faster.
+profile = "mutants"
+#
+# Mutants that cannot change behaviour, each with the reason. Anything listed here is never tested, so each
+# pattern names the exact line and column: if the code moves, the pattern stops matching and the weekly job
+# reports the mutant again, which is the safe way round.
+exclude_re = [
+    # `QuietHours::parse` refuses a window whose ends are equal, so `start < end` and `start <= end` always agree.
+    "consent.rs:50:23: replace < with <= in QuietHours::contains",
+    # `Inbound::unknown` is `Self::default()`, so the mutant that returns `Default::default()` is the same code;
+    # the name stays because ten call sites read better for it.
+    # `recalculate_all` compares the number of appointments read with its limit only to decide whether to log a
+    # warning; the work done and the count returned are the same either way.
+    "assess.rs:209:53: replace == with != in NoShowService::recalculate_all",
+    "ack.rs:86:9: replace Inbound::unknown -> Self with Default::default\\(\\)",
+]

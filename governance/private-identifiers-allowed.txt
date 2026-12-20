@@ -35,3 +35,24 @@ scripts/pre-push-fingerprint.py | private-identifiers.local | file name of the i
 scripts/test_pre_push.sh | private-identifiers.local | fixture for the same ignored rules file in a temporary repository | 2026-12-19
 scripts/test_check_private_identifiers.py | private-identifiers.local | the file name `.private-identifiers.local`, not a host | 2026-12-02
 CHANGELOG.md | private-identifiers.local | the file name `.private-identifiers.local`, not a host | 2026-12-02
+modules/patient-administration-service/* | private-identifiers.local | the file name `.private-identifiers.local`, not a host | 2026-12-20
+modules/patient-administration-service/* | noreply@anthropic.com | the commit attribution line, not a person | 2026-12-20
+modules/patient-administration-service/* | 10.0.0.4 | an example client address in a test, not a site's network | 2026-12-20
+modules/patient-administration-service/* | sian@example.nhs.wales | a made-up address in a test, on a reserved or example domain | 2026-12-20
+modules/patient-administration-service/* | cache.internal | a made-up host name in a test of the settings check | 2026-12-20
+modules/patient-administration-service/* | A@B.Com | a made-up address in a test, on a reserved or example domain | 2026-12-20
+modules/patient-administration-service/* | a@b.com | a made-up address in a test, on a reserved or example domain | 2026-12-20
+modules/patient-administration-service/* | a@b.co | a made-up address in a test, on a reserved or example domain | 2026-12-20
+modules/patient-administration-service/* | a@b.c | a made-up address in a test, on a reserved or example domain | 2026-12-20
+modules/patient-administration-service/* | 10.0.0.1 | an example client address in a test, not a site's network | 2026-12-20
+modules/patient-administration-service/* | 10.0.0.2 | an example client address in a test, not a site's network | 2026-12-20
+modules/patient-administration-service/* | a@b.io | a made-up address in a test, on a reserved or example domain | 2026-12-20
+modules/patient-administration-service/* | db.internal | a made-up host name in a test that credentials are hidden | 2026-12-20
+modules/patient-administration-service/* | person.internal | a made-up host name in a test that credentials are hidden | 2026-12-20
+modules/patient-administration-service/* | sam@example.wales | a made-up address in a test, on a reserved or example domain | 2026-12-20
+modules/patient-administration-service/* | 172.16.0.1 | a private address a test must refuse as a webhook target, not a site's network | 2026-12-20
+modules/patient-administration-service/* | 192.168.1.1 | a private address a test must refuse as a webhook target, not a site's network | 2026-12-20
+modules/patient-administration-service/* | 10.9.9.9 | an example client address in a test, not a site's network | 2026-12-20
+modules/patient-administration-service/* | /Home/ProfilesandExtensions | a path in a cited web address, not a home directory | 2026-12-20
+modules/patient-administration-service/* | /users/count | a Keycloak admin API path, not a home directory | 2026-12-20
+modules/patient-administration-service/* | joel@joelparkerhenderson.com | the maintainer's contact address in the published API description, published on purpose | 2026-12-20
