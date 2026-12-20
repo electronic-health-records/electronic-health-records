@@ -2,6 +2,11 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-20 - Shard the service database gate (LC-24)
+
+- **Changed:** `scripts/gates/service-database.sh` takes `EHR_DB_SHARDS=<n>` (opt-in): after one build it splits the tests over `n` databases and runs the parts at once, failing unless all listed tests ran. Two shards took 54.4 s against 103.6 s unsharded (331 tests, new database, warm build). See [TO-DB-3](spec/tests/optimizations/index.md).
+- **Not done / not verified:** off by default and not wired into CI or `ci-local.sh`; only 1 and 2 shards were run; nextest ignores it; a failing test's output was not exercised under shards. No test suite other than the database gate ran. Not clinical.
+
 ## 2026-12-20 - Publish the matcher and domain crates under the new names
 
 - **Changed:** published `electronic-health-record-matcher` 0.10.0 and `electronic-health-record-domain` 0.3.0 to crates.io. The service now depends on the matcher under its new name instead of the former `electronic-patient-record-matcher`; `Cargo.lock` follows.
