@@ -8,13 +8,15 @@
 ## O que é
 
 Um processo clínico eletrónico cujo registo é **só de acrescento** (não há caminho para apagar dados clínicos; `audit_events` é protegida por acionadores da base de dados), em que cada leitura e cada escrita é **auditada** (encadeamento por hash), e cujo emparelhamento da identidade do utente é **explicável**: diz porque é que dois registos parecem a mesma pessoa e recusa em vez de adivinhar.
-Cinco projetos vivem num só repositório:
+Nove projetos vivem num só repositório:
 
 | Diretório | O que é |
 |---|---|
 | `electronic-health-record-service-with-rust/` | API REST (e FHIR) com Axum e `axa` sobre o PostgreSQL 19 |
 | `electronic-health-record-matcher-with-rust/` | biblioteca Rust pura; o tipo de identidade `Patient` e o motor de emparelhamento |
 | `electronic-health-record-ui-with-svelte/` | interface clínica SvelteKit 3 / Svelte 5 com um proxy da interface (backend-for-frontend) |
+| `modules/revenue-cycle-management-service/` | gestão do ciclo de receitas (faturação): uma biblioteca Rust, um serviço Axum e uma interface SvelteKit; independente, o registo não a usa |
+| `modules/clinical-decision-support/` | apoio à decisão clínica: NEWS2, um motor de regras, um serviço CDS Hooks e uma interface; independente, o registo não o usa; nenhum clínico o reviu |
 | `electronic-health-record-mobile-app-with-swift/`, `...-with-kotlin/` | estruturas iniciais de iOS e Android sobre o Lily Design System |
 
 ## Executar

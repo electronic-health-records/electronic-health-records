@@ -15,13 +15,15 @@ never describe it as certified, compliant or clinically validated. What exists t
 An electronic health record whose record is **append-only** (no delete path for clinical data; `audit_events` is
 guarded by database triggers), whose every read and write is **audited** (hash-chained), and whose patient identity
 matching is **explainable**: it says why two records look like one person, and refuses rather than guesses.
-Five projects live in one repo:
+Nine projects live in one repo:
 
 | Directory | What |
 |---|---|
 | `electronic-health-record-service-with-rust/` | Axum and `axa` REST (and FHIR) API on PostgreSQL 19 |
 | `electronic-health-record-matcher-with-rust/` | pure Rust library; the `Patient` identity type and matching engine |
 | `electronic-health-record-ui-with-svelte/` | SvelteKit 3 / Svelte 5 clinician UI with a backend-for-frontend proxy |
+| `modules/revenue-cycle-management-service/` | Revenue cycle management (billing): a Rust library, an Axum service and a SvelteKit UI; standalone, the record does not use it |
+| `modules/clinical-decision-support/` | Clinical decision support: NEWS2, a rules engine, a CDS Hooks service and a UI; standalone, the record does not use it; no clinician has reviewed it |
 | `electronic-health-record-mobile-app-with-swift/`, `...-with-kotlin/` | iOS and Android scaffolds on Lily Design System |
 
 ## Run it

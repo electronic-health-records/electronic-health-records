@@ -89,6 +89,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Changed:** moved the remaining advice, first experiments, and guardrails from `docs/audits/codex/index.md` into `tasks.md` (`AC-12` expanded for reminder processing and registration lock / matcher tokenization; `AC-13` added for stale agent/user guides), replaced the link to the raw file with its git history reference, deleted `docs/audits/codex/index.md`, and regenerated `spec/14-implementation-status.md`, `llms.txt`, and `llms.json`.
 - **Not done / not verified:** documentation only; `AC-4` still waits on the Clinical Safety Officer's decision, and the `AC-12` benchmarks have not been run. Not clinical.
 
+## 2026-12-20 - User skill lists the modules (AC-14)
+
+- **Changed:** `skills/electronic-health-record-skill/SKILL.md` now says nine projects and lists the revenue cycle management and clinical decision support modules; the 22 locale files carry the same rows and count in machine translation (check-skill-locales: 44 of 44 files, 0 problems).
+- **Not done / not verified:** no speaker reviewed the new lines, and they are not claimed reviewed; the translations were written by me and checked for shape only. Not clinical.
+
 ## 2026-12-20 - Review of the module and release commits; harmonize
 
 - **Reviewed:** the 14 commits after `b6d3a4e30` (PQC lockfile inventory, axa 0.27 and related bumps, matcher 0.10.1, domain 0.3.1, service 0.2.1 and revenue-cycle-management 0.1.1 releases, the revenue cycle management service and UI, the clinical decision support module, the Keycloak update, the HO-7 test). `ci-local.sh --changed b6d3a4e30` passes all 40 smoke gates; the docs, status, llms, schema-map, gates, requirements-trace, measures, link (`check-links.py` and lychee) checks are current. CI, the hooks and Dependabot already cover `modules/`.
