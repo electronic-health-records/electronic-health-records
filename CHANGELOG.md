@@ -2,6 +2,11 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-20 - Silence the one svelte-check warning on /privacy
+
+- **Changed:** `src/routes/privacy/+page.svelte` carries `svelte-ignore a11y_no_noninteractive_tabindex` with its reason: the scrollable table region is named and focusable on purpose so a keyboard can scroll it (WCAG 1.4.10). `svelte-check` now reports 0 warnings; lint and vitest (740 passed) pass.
+- **Not done / not verified:** the Playwright suite was not re-run after this comment-only change (it passed, with axe, before it). The focus behaviour is unchanged. Not clinical.
+
 ## 2026-12-20 - Take the UI npm group (Dependabot #5)
 
 - **Changed:** the 13 updates of Dependabot #5, applied from its diff (`package.json`, `pnpm-lock.yaml`): among them `svelte` 5.61.1, `@sveltejs/kit` 3.5.3, `vite` 8.4.4, `@playwright/test` 1.66.0 and `svelte-check` 4.8.1 (so HO-9's #23 is covered). `pnpm install --frozen-lockfile`, lint, `check` (0 errors; the one existing `/privacy` tabindex warning), `check:tests`, vitest (740 passed, 2 skipped) and Playwright (376 passed) all pass.
