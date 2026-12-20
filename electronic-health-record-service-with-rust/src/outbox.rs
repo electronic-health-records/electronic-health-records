@@ -606,11 +606,12 @@ mod tests {
 
     #[test]
     fn the_migration_makes_the_tables_axa_outbox_expects() {
-        // The tables, the tenant columns of axa 0.14, then the send mark of axa 0.25: together, every statement.
+        // The tables, the tenant columns of axa 0.14, the send mark of axa 0.25, and the hardened search_path of axa 0.27: together, every statement.
         let sql = [
             include_str!("../migrations/20261108100028_axa_outbox.sql"),
             include_str!("../migrations/20261115000036_axa_outbox_tenant.sql"),
             include_str!("../migrations/20261206000054_axa_outbox_sending.sql"),
+            include_str!("../migrations/20261220000058_axa_outbox_search_path.sql"),
         ]
         .join("\n");
         let squash = |s: &str| s.split_whitespace().collect::<Vec<_>>().join(" ");

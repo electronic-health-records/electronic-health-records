@@ -2,6 +2,15 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-20 - Upgrade axa 0.27, snomed 0.62, fhir 4.2.11, er7 0.5.3, aws-lc-rs 1.20
+
+- **Changed:**
+  - `electronic-health-record-service-with-rust/Cargo.toml`: `axa` 0.25.0 → 0.27.0, `axa-test` 0.16.0 → 0.18.0, `aws-lc-rs` 1.19 → 1.20, `er7` 0.5.1 → 0.5.3 (matching `hl7-2` 0.7.1), `fhir` 4.2.9 → 4.2.11, `snomed` 0.61.0 → 0.62.0; updated `Cargo.lock` and `fuzz/Cargo.lock` with targeted `-p` flags enforcing the 2-day minimum publish age.
+  - Added migration `20261220000058_axa_outbox_search_path.sql` and wired it into `outbox::tests::the_migration_makes_the_tables_axa_outbox_expects` so `axa_outbox_owe()` and `axa_outbox_follow()` (`SECURITY DEFINER`) lock `SET search_path = pg_catalog`, refuse `pg_temp%` trigger schemas, schema-qualify `axa_outbox_owed`, and include `axa-transactional-outbox` 0.5.2's conditional `axa_outbox_owed_line` index rebuild (`spec/schema-map.md` unchanged).
+  - Checked `cargo tree -i chrono`: still present transitively via `expect-json` → `axum-test` → `axa-test` 0.18.0, so `RUSTSEC-2026-0543` remains in `deny.toml`.
+  - Verified: `cargo deny check` (matcher and service: advisories/bans/licenses/sources ok), `RUSTUP_TOOLCHAIN=1.98/1.99/1.100.1 cargo check --all-targets --locked` (matcher and service), `make ci-minimum-supported-rust-version`, `make test-benchmarks`, `make test-coverage`, and all 17 `outbox_store::` DB tests on a fresh PostgreSQL 19 scratch database.
+- **Not done / not verified:** `snomed` 0.62, `fhir` 4.2.11, and `er7` 0.5.3 release notes were not read in full; `fuzz` targets were not rebuilt or run against the updated `fuzz/Cargo.lock`; full DB/browser/CI suites run in the next steps. Not clinical.
+
 ## 2026-12-20 - Extend crypto inventory to all lockfiles and verify audit chain across scheme change (PQ-1, PQ-6)
 
 - **Changed:**
