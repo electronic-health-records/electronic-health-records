@@ -2,6 +2,11 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-20 - Matcher lockfile: three patch updates
+
+- **Changed:** `electronic-health-record-matcher-with-rust/Cargo.lock`: `autocfg` 1.5.2, `cc` 1.14.0, `find-msvc-tools` 0.1.18 (build-time only; all past the 2-day minimum age; `cc` 1.15.0 is newer but only 47 hours old, so not taken). Matcher fmt, arithmetic clippy and smoke tests pass.
+- **Not done / not verified:** the exhaustive matcher grids, rustdoc and CI were not run. **Noticed, not changed:** the service lockfile cannot be re-resolved until `electronic-health-record-matcher` 0.10.0 is 2 days old (about 2026-12-22) without `CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow`; builds with the committed lock and `--locked` are unaffected, and so are CI's. Not clinical.
+
 ## 2026-12-20 - Tick HO-2 and HO-9
 
 - **Changed:** `tasks.md` HO-2 and HO-9 are ticked with what landed today; the status block follows.
