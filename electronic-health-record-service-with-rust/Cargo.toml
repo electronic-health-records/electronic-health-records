@@ -51,8 +51,7 @@ jiff = { version = "1", default-features = false, features = ["std", "serde", "t
 tracing = { version = "0.1" }
 sha2 = "0.11"
 toml = "1"
-# The matcher is on crates.io only under its former name; use the new name directly once it is published under it.
-electronic-health-record-matcher = { package = "electronic-patient-record-matcher", version = "0.10.0" }
+electronic-health-record-matcher = { version = "0.10.0" }
 # The shared service plumbing.
 axa = { version = "0.25.0", features = ["api-tokens", "cursor-pagination", "idempotency", "outbox", "postgres-sqlx", "problem", "ratelimit"] }
 

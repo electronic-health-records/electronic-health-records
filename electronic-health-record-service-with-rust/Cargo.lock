@@ -1192,7 +1192,7 @@ dependencies = [
  "axum",
  "criterion",
  "electronic-health-record-domain",
- "electronic-patient-record-matcher",
+ "electronic-health-record-matcher",
  "er7",
  "fhir",
  "hl7",
@@ -1222,7 +1222,7 @@ name = "electronic-health-record-domain"
 version = "0.3.0"
 dependencies = [
  "criterion",
- "electronic-patient-record-matcher",
+ "electronic-health-record-matcher",
  "jiff 1.1.1",
  "serde",
  "serde_json",
@@ -1233,10 +1233,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "electronic-patient-record-matcher"
+name = "electronic-health-record-matcher"
 version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e148d5731ae482c981076505362e08f4997c71c1c7566b70bf1f2c942758545e"
+checksum = "05740aa2a02b5e2a1e7a6a6637b274d1c37e5465210ce235daaf3407ebd93797"
 dependencies = [
  "serde",
  "serde_json",
@@ -1318,7 +1318,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -3041,7 +3041,7 @@ dependencies = [
  "security-framework",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -4494,7 +4494,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

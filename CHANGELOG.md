@@ -2,6 +2,11 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-20 - Publish the matcher and domain crates under the new names
+
+- **Changed:** published `electronic-health-record-matcher` 0.10.0 and `electronic-health-record-domain` 0.3.0 to crates.io. The service now depends on the matcher under its new name instead of the former `electronic-patient-record-matcher`; `Cargo.lock` follows.
+- **Not done / not verified:** the lock update ran with `CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow` because the new matcher was under the 2-day minimum age; only our own crate was newly resolved. Only `cargo check --workspace` and publish verification ran, not the test suites, the fuzz lockfile (still names the old crate) or CI. The service crate was not yet published when this was written. Not clinical: no behaviour changed.
+
 ## 2026-12-19 - Recheck mirror pushes when local inputs change
 
 - The pre-push hook now checks untracked file contents, binary patches and gate settings before reusing a pass.
