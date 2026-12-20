@@ -2,6 +2,11 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-20 - Fuzz lockfile follows the matcher rename
+
+- **Changed:** `electronic-health-record-service-with-rust/fuzz/Cargo.lock` now names `electronic-health-record-matcher` 0.10.0 instead of `electronic-patient-record-matcher`; nothing else moved.
+- **Not done / not verified:** the fuzz targets were not built or run (needs nightly and cargo-fuzz). Updated with the minimum-age check off for our own crate. Not clinical.
+
 ## 2026-12-20 - Shard the service database gate (LC-24)
 
 - **Changed:** `scripts/gates/service-database.sh` takes `EHR_DB_SHARDS=<n>` (opt-in): after one build it splits the tests over `n` databases and runs the parts at once, failing unless all listed tests ran. Two shards took 54.4 s against 103.6 s unsharded (331 tests, new database, warm build). See [TO-DB-3](spec/tests/optimizations/index.md).
