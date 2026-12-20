@@ -1,0 +1,4 @@
+# Tool versions for this repository (`mise install`). Rust is pinned by rust-toolchain.toml, not here.
+# Node must match engines.node in electronic-health-record-ui-with-svelte/package.json; scripts/preflight.sh checks it.
+[tools]
+node = "26"

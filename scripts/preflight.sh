@@ -7,7 +7,7 @@
 # A check whose tool is missing (no podman, no java) passes here: ci-local.sh already shows that gate as SKIP.
 # For scripts/test_preflight.sh, each measurement can be replaced: EHR_PREFLIGHT_VM_TIME (seconds since 1970),
 # EHR_PREFLIGHT_VM_MEMORY_MB, EHR_PREFLIGHT_VM_DISK_FREE_GB, EHR_PREFLIGHT_JAR (a path), EHR_PREFLIGHT_PODMAN=1
-# (act as if podman answers). Each threshold is a variable too.
+# (act as if podman answers), EHR_PREFLIGHT_NODE_MAJOR. Each threshold is a variable too.
 set -u
 root="$(cd "$(dirname "$0")/.." && pwd)"
 
@@ -79,6 +79,17 @@ fi
 if command -v java >/dev/null 2>&1 && [ ! -f "$jar" ]; then
   problem "the FHIR validator jar is not here ($jar), and the fhir-validator gate would download 200 MB mid-run" \
     "sh scripts/fhir-validator.sh   (fetches it once and checks its SHA-256)"
+fi
+
+# Node: the UI's package.json says which major (engines.node, "=26"); pnpm refuses or the build differs on another.
+want_node="$(sed -n 's/.*"node": *"=\{0,1\}\([0-9][0-9]*\)".*/\1/p' "$root/electronic-health-record-ui-with-svelte/package.json" | sed -n 1p)"
+have_node="${EHR_PREFLIGHT_NODE_MAJOR:-}"
+if [ -z "$have_node" ] && command -v node >/dev/null 2>&1; then
+  have_node="$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || true)"
+fi
+if [ -n "$want_node" ] && [ -n "$have_node" ] && [ "$have_node" != "$want_node" ]; then
+  problem "node $have_node is on PATH, and the UI needs node $want_node (engines in its package.json)" \
+    "mise install   (this repository's mise.toml pins it), or put a node $want_node first on PATH"
 fi
 
 # The Podman VM: its clock, its memory and its disk.

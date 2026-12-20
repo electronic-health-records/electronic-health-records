@@ -292,6 +292,7 @@ here, reports every one it finds with the command that fixes it, and stops the r
 | Throwaway Postgres port | `EHR_CI_PG_PORT` is set and in use | unset it, or a free port |
 | A given Postgres | `DB_URL` names a port on this machine with nothing listening | start that server, or unset `DB_URL` |
 | FHIR validator | `java` is on `PATH` and the pinned jar is not cached | `sh scripts/fhir-validator.sh` |
+| Node | `node` is on `PATH` and its major differs from `engines.node` in the UI's `package.json` | `mise install` (the root `mise.toml` pins it) |
 | Podman VM clock | more than 30 s from the host's | `podman machine ssh "sudo date -u -s @$(date -u +%s)"` |
 | Podman VM memory | under 16,000 MB | `podman machine set --memory 32768` (stops every container) |
 | Podman VM disk | under 20 GB free on `/var` | `podman system prune`, after reading what it lists |

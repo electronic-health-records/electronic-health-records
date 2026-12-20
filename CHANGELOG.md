@@ -2,6 +2,11 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-20 - Toolchain checks: lychee, Node pin, preflight
+
+- **Changed:** `lychee.toml` excludes GitHub line anchors (`#L19`), which lychee's fragment check wrongly reported (5 errors, now 0; `scripts/check-links.py` already passed). Added a root `mise.toml` pinning Node 26 (matches `engines.node`). `scripts/preflight.sh` fails a `--full` run when the Node major differs, naming `mise install`; `scripts/test_preflight.sh` covers it (12 checks pass). `cargo deny check` passes. lychee 0.24.2 was installed by you; my Homebrew attempt failed on permissions and my mise copy was removed.
+- **Not done / not verified:** no JDK, Android SDK or Xcode version checks in the preflight (those gates already pass or SKIP); `mise.toml` does not pin Java, pnpm or lychee; `--full` itself was not run. Not clinical.
+
 ## 2026-12-20 - Take snomed 0.61.0 (Dependabot #1)
 
 - **Changed:** the service's `snomed` is 0.61.0 (with `snomed-owl`, `-rf2`, `-store` and the other `snomed-*` crates it brings), done by hand in `Cargo.toml` and `Cargo.lock`. `cargo check --workspace --all-targets`, `ci-local.sh --changed` (fmt, arithmetic, clippy, smoke tests) and the database gate (331 tests, 2 shards) pass.

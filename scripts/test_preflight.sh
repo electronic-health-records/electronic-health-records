@@ -4,7 +4,7 @@
 # are taken by a listener this script starts, so it runs the same with or without podman, java or Postgres.
 set -eu
 unset DB_URL EHR_CI_PG_PORT PW_PORT EHR_PREFLIGHT_VM_TIME EHR_PREFLIGHT_VM_MEMORY_MB EHR_PREFLIGHT_VM_DISK_FREE_GB \
-  EHR_PREFLIGHT_JAR EHR_PREFLIGHT_PODMAN 2>/dev/null || true
+  EHR_PREFLIGHT_JAR EHR_PREFLIGHT_PODMAN EHR_PREFLIGHT_NODE_MAJOR 2>/dev/null || true
 root="$(cd "$(dirname "$0")/.." && pwd)"
 work="$(mktemp -d)"
 listener=""
@@ -34,7 +34,7 @@ touch "$work/validator_cli.jar"
 run() { # env assignments...; prints "<exit> <stderr>"
   out="$(env PATH="$work/bin:$PATH" PW_PORT="$free" EHR_PREFLIGHT_JAR="$work/validator_cli.jar" \
     EHR_PREFLIGHT_PODMAN=1 EHR_PREFLIGHT_VM_TIME="$(date -u +%s)" EHR_PREFLIGHT_VM_MEMORY_MB=32000 \
-    EHR_PREFLIGHT_VM_DISK_FREE_GB=100 "$@" sh "$root/scripts/preflight.sh" 2>&1)" && code=0 || code=$?
+    EHR_PREFLIGHT_VM_DISK_FREE_GB=100 EHR_PREFLIGHT_NODE_MAJOR=26 "$@" sh "$root/scripts/preflight.sh" 2>&1)" && code=0 || code=$?
   printf '%s %s' "$code" "$out"
 }
 
@@ -65,6 +65,7 @@ expect "DB_URL names a local port with nothing on it" "unset DB_URL" \
 expect "the validator jar is missing" "sh scripts/fhir-validator.sh" EHR_PREFLIGHT_JAR="$work/missing.jar"
 expect "the VM clock is ahead" "sudo date -u -s" EHR_PREFLIGHT_VM_TIME="$(($(date -u +%s) + 300))"
 expect "the VM clock is behind" "sudo date -u -s" EHR_PREFLIGHT_VM_TIME="$(($(date -u +%s) - 300))"
+expect "node is the wrong major" "mise install" EHR_PREFLIGHT_NODE_MAJOR=22
 expect "the VM has 12 GB of memory" "podman machine set --memory" EHR_PREFLIGHT_VM_MEMORY_MB=11920
 expect "the VM disk is nearly full" "podman system prune" EHR_PREFLIGHT_VM_DISK_FREE_GB=3
 
