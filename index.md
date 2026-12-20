@@ -14,5 +14,7 @@
 | [electronic-health-record-mobile-app-with-swift/index.md](electronic-health-record-mobile-app-with-swift/index.md) | iOS app docs |
 | [electronic-health-record-mobile-app-with-kotlin/index.md](electronic-health-record-mobile-app-with-kotlin/index.md) | Android app docs |
 | [modules/revenue-cycle-management/spec/index.md](modules/revenue-cycle-management/spec/index.md) | Revenue cycle management library, standalone |
+| [modules/revenue-cycle-management-service-with-rust/spec/index.md](modules/revenue-cycle-management-service-with-rust/spec/index.md) | Its REST service |
+| [modules/revenue-cycle-management-ui-with-svelte/spec/index.md](modules/revenue-cycle-management-ui-with-svelte/spec/index.md) | Its UI |
 | [operations/keycloak/README.md](operations/keycloak/README.md) | Keycloak under Podman, token rules, standalone PostgreSQL and Redis |
 | [CHANGELOG.md](CHANGELOG.md) | What changed, and what was not done |

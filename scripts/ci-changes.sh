@@ -135,13 +135,13 @@ while IFS= read -r path; do
     electronic-health-record-matcher-with-rust/*)
       rust=true
       l_matcher=true ;;
-    # Revenue cycle management: a standalone crate that the service does not use. `rust` runs its job and the service's
-    # censuses of published crates (crate_pages, licence_files, advisory_expiry, crypto_inventory).
-    modules/revenue-cycle-management/*.md)
+    # Revenue cycle management: a library, its service and its UI, which the record does not use. `rust` runs their jobs
+    # and the service's censuses (crate_pages, licence_files, advisory_expiry, crypto_inventory).
+    modules/revenue-cycle-management/*.md | modules/revenue-cycle-management-*.md)
       rust=true
       l_rcm=true
       l_docs=true ;;
-    modules/revenue-cycle-management/*)
+    modules/revenue-cycle-management/* | modules/revenue-cycle-management-*)
       rust=true
       l_rcm=true ;;
     # Read by the matcher's tests (tests/main/tutorial.rs holds the first tutorial's files to what the page says).

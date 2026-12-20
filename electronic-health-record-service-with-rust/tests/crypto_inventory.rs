@@ -157,6 +157,7 @@ fn every_cryptographic_crate_that_is_locked_is_in_the_inventory() {
         "fuzz/Cargo.lock",
         "../electronic-health-record-matcher-with-rust/Cargo.lock",
         "../modules/revenue-cycle-management/Cargo.lock",
+        "../modules/revenue-cycle-management-service-with-rust/Cargo.lock",
     ];
     let mut all_locked = BTreeSet::new();
     for path in cargo_locks {
@@ -170,13 +171,18 @@ fn every_cryptographic_crate_that_is_locked_is_in_the_inventory() {
             all_locked.insert(name.to_string());
         }
     }
-    let pnpm_lock = read("../electronic-health-record-ui-with-svelte/pnpm-lock.yaml");
-    assert_eq!(
-        unnamed_npm(&pnpm_lock, &inventory),
-        Vec::<String>::new(),
-        "UI pnpm-lock.yaml has unnamed cryptographic packages"
-    );
-    all_locked.extend(locked_npm(&pnpm_lock));
+    for path in [
+        "../electronic-health-record-ui-with-svelte/pnpm-lock.yaml",
+        "../modules/revenue-cycle-management-ui-with-svelte/pnpm-lock.yaml",
+    ] {
+        let pnpm_lock = read(path);
+        assert_eq!(
+            unnamed_npm(&pnpm_lock, &inventory),
+            Vec::<String>::new(),
+            "{path} has unnamed cryptographic packages"
+        );
+        all_locked.extend(locked_npm(&pnpm_lock));
+    }
     // And no row names a dependency that has gone. `node:` names are Node built-ins used by the UI.
     let gone: Vec<&str> = named(&inventory)
         .into_iter()

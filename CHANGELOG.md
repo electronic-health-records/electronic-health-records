@@ -8,6 +8,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Clinical risk:** none: development identity provider only. No hazard row changed.
 - **Not done / not verified:** upgrading an existing 26.3.0 database and the real-stack sign-in tests were not run. Verified: a fresh 26.8.3 imports the realm and serves its OpenID Connect discovery document.
 
+## 2026-12-20 - Add a service and a UI for revenue cycle management (RV-5, RV-6)
+
+- **Added:** `modules/revenue-cycle-management-service-with-rust` (Axum, `axa` 0.27): seven stateless endpoints over the `revenue-cycle-management` library. `modules/revenue-cycle-management-ui-with-svelte` (SvelteKit 3, Lily Design System): pages to check a claim, work out a payment plan and work out two measures. Eight new gates (`rcm-service-*`, `rcm-ui-*`) run in `ci-local.sh` and CI; the minimum-Rust check, `cargo deny`, Dependabot, the hooks and the service's licence, advisory and crypto censuses cover both.
+- **Unchanged:** the library stays free of web code, and the record's service and UI do not call any of this. Billing stays out of scope for 1.0.
+- **Not done / not verified:** no sign-in, storage or audit, so the service refuses to start in production; no pages for charge capture, payments or aged balances; English only; no container image, coverage floor or load test; CodeQL's JavaScript analysis does not start for a change to this UI alone; not reviewed by a billing professional; hosted CI has not run the new jobs. Not clinical.
+
 ## 2026-12-20 - Publish domain 0.3.1, service 0.2.1 and bump UI to 0.2.1
 
 - **Changed:** bumped `electronic-health-record-domain` from `0.3.0` to `0.3.1`, `electronic-health-record` from `0.2.0` to `0.2.1` (adopting `electronic-health-record-matcher` `0.10.1` with the `CQ-60` combining-mark fix, plus `axa` `0.27.0`, `snomed` `0.62.0`, `fhir` `4.2.11`, `er7` `0.5.3`, `aws-lc-rs` `1.20`, and `PQ-1`/`PQ-6`), and `electronic-health-record-ui` from `0.2.0` to `0.2.1`; updated `openapi.json`, `H-001`, `CQ-60`, `AGENTS.md`, crate/UI changelogs, and `spec/14-implementation-status.md`.

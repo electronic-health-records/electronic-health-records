@@ -290,6 +290,8 @@ if [ "$mode" = "--smoke" ]; then
   # Stage 1: zero-build formatting, checked-arithmetic grep, UI lint, and fast repository doc checks.
   gate_script matcher-fmt
   gate_script rcm-fmt
+  gate_script rcm-service-fmt
+  gate_script rcm-ui-lint
   gate_script service-fmt
   gate_script service-checked-arithmetic
   gate_script ui-lint
@@ -313,6 +315,8 @@ if [ "$mode" = "--smoke" ]; then
   # Stage 2: single-pass production compile/lint/type-check.
   gate_script matcher-clippy-arithmetic
   gate_script rcm-clippy
+  gate_script rcm-service-clippy
+  gate_script rcm-ui-check
   gate_script service-clippy-arithmetic
   gate_script ui-check
 
@@ -325,6 +329,8 @@ if [ "$mode" = "--smoke" ]; then
     fi
   '
   gate_script rcm-test
+  gate_script rcm-service-test
+  gate_script rcm-ui-unit
   gate service-test-smoke "$service" '
     if command -v cargo-nextest >/dev/null 2>&1; then
       cargo nextest run --workspace --lib --locked
@@ -353,6 +359,13 @@ else
   gate_script rcm-clippy
   gate_script rcm-test
   gate_script rcm-doc
+  gate_script rcm-service-fmt
+  gate_script rcm-service-clippy
+  gate_script rcm-service-test
+  gate_script rcm-service-doc
+  gate_script rcm-ui-lint
+  gate_script rcm-ui-check
+  gate_script rcm-ui-unit
   gate_script service-fmt
   gate_script service-clippy
   gate_script service-checked-arithmetic
@@ -466,6 +479,11 @@ else
       gate ui-browser "$root" "PW_PORT=${PW_PORT:-4183} sh scripts/gates/ui-browser.sh"
     else
       skip ui-browser "run pnpm install first"
+    fi
+    if [ "$list_only" = yes ] || [ -d "$root/modules/revenue-cycle-management-ui-with-svelte/node_modules/.bin" ]; then
+      gate rcm-ui-browser "$root" "PW_PORT=${RCM_PW_PORT:-4283} sh scripts/gates/rcm-ui-browser.sh"
+    else
+      skip rcm-ui-browser "run pnpm install in modules/revenue-cycle-management-ui-with-svelte first"
     fi
 
     if [ "$list_only" = yes ] || command -v cargo-llvm-cov >/dev/null 2>&1; then

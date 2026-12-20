@@ -88,6 +88,8 @@ SECTIONS = [
         ("Matcher spec", "electronic-health-record-matcher-with-rust/spec/index.md", "What the matcher does and refuses."),
         ("Revenue cycle management AGENTS", "modules/revenue-cycle-management/AGENTS.md", "Working in the standalone billing library."),
         ("Revenue cycle management spec", "modules/revenue-cycle-management/spec/index.md", "What the billing library does; the record does not use it."),
+        ("Revenue cycle management service spec", "modules/revenue-cycle-management-service-with-rust/spec/index.md", "The billing library over REST; stateless, with no sign-in."),
+        ("Revenue cycle management UI spec", "modules/revenue-cycle-management-ui-with-svelte/spec/index.md", "Three pages over the billing service."),
         ("Service AGENTS", "electronic-health-record-service-with-rust/AGENTS.md", "Working in the loco.rs service."),
         ("Service spec", "electronic-health-record-service-with-rust/spec/index.md", "What the service does, row by row."),
         ("UI AGENTS", "electronic-health-record-ui-with-svelte/AGENTS.md", "Working in the SvelteKit UI."),

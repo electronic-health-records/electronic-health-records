@@ -237,7 +237,8 @@ not know, such as a workflow or an unlisted script, sets all five.
 
 With `--local-projects`, `scripts/ci-changes.sh` also prints the local `ci-local.sh` project names (`matcher`, `rcm`, `service`,
 `ui`, `swift`, `kotlin`, `docs`) for a set of changed paths, deferring cross-project Rust census checks for UI/matcher-only
-changes to GitHub Actions CI so local UI edits do not compile Rust. (`--needs-script-docs` reports whether script
+changes to GitHub Actions CI so local UI edits do not compile Rust. `rcm` is the library, service and UI under `modules/`; its
+browser tests (`rcm-ui-browser`, port `RCM_PW_PORT`, 4283, and the one after it) run in `--full` and in CI. (`--needs-script-docs` reports whether script
 harnesses, hooks, workflows, monitoring or tutorials changed.)
 
 **Locally (MP-4).** `ci-local.sh` knows the projects `swift` and `kotlin`: `mobile-swift-test` and `mobile-kotlin-test` run

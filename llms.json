@@ -287,6 +287,18 @@
           "description": "What the billing library does; the record does not use it."
         },
         {
+          "title": "Revenue cycle management service spec",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/revenue-cycle-management-service-with-rust/spec/index.md",
+          "path": "modules/revenue-cycle-management-service-with-rust/spec/index.md",
+          "description": "The billing library over REST; stateless, with no sign-in."
+        },
+        {
+          "title": "Revenue cycle management UI spec",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/revenue-cycle-management-ui-with-svelte/spec/index.md",
+          "path": "modules/revenue-cycle-management-ui-with-svelte/spec/index.md",
+          "description": "Three pages over the billing service."
+        },
+        {
           "title": "Service AGENTS",
           "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/electronic-health-record-service-with-rust/AGENTS.md",
           "path": "electronic-health-record-service-with-rust/AGENTS.md",

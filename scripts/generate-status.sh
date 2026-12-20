@@ -16,6 +16,8 @@ STATUS="$ROOT/spec/14-implementation-status.md"
 API="$ROOT/electronic-health-record-service-with-rust"
 MATCHER="$ROOT/electronic-health-record-matcher-with-rust"
 RCM="$ROOT/modules/revenue-cycle-management"
+RCM_SERVICE="$ROOT/modules/revenue-cycle-management-service-with-rust"
+RCM_UI="$ROOT/modules/revenue-cycle-management-ui-with-svelte"
 UI="$ROOT/electronic-health-record-ui-with-svelte"
 TASKS="$ROOT/tasks.md"
 START='<!-- generated:start -->'
@@ -41,6 +43,9 @@ generate() {
   mat_tests=$(count_rs '^[[:space:]]*#\[(tokio::)?test' "$MATCHER/src" "$MATCHER/tests")
   mat_ignored=$(count_rs '^[[:space:]]*#\[ignore' "$MATCHER/src" "$MATCHER/tests")
   rcm_tests=$(count_rs '^[[:space:]]*#\[test' "$RCM/src" "$RCM/tests")
+  rcm_service_tests=$(count_rs '^[[:space:]]*#\[(tokio::)?test' "$RCM_SERVICE/src" "$RCM_SERVICE/tests")
+  rcm_vitest=$(count_ts '^[[:space:]]*(it|test)(\.each)?[(`]' "$RCM_UI/tests/unit")
+  rcm_playwright=$(count_ts '^[[:space:]]*test(\.each)?\(' "$RCM_UI/tests/e2e")
   vitest=$(count_ts '^[[:space:]]*(it|test)(\.each)?[(`]' "$UI/tests/unit")
   playwright=$(count_ts '^[[:space:]]*test(\.each)?\(' "$UI/tests/e2e")
   locales=$(awk '/^export const LOCALES = \[/{f=1;next} f&&/\] as const/{exit} f&&/"/{n++} END{print n+0}' "$UI/src/lib/locales.ts")
@@ -64,6 +69,8 @@ generate() {
   echo "| Service tests | $svc_tests, plus $svc_ignored \`#[ignore]\`d (database gated) | \`#[test]\` and \`#[tokio::test]\` lines; \`#[ignore]\` lines |"
   echo "| Matcher tests | $mat_tests, plus $mat_ignored \`#[ignore]\`d | the same patterns in the matcher |"
   echo "| Revenue cycle management tests | $rcm_tests | \`#[test]\` lines in the module |"
+  echo "| Revenue cycle management service tests | $rcm_service_tests | the same patterns in its service |"
+  echo "| Revenue cycle management UI tests | $rcm_vitest unit, $rcm_playwright browser | \`it(\` / \`test(\` lines in its UI |"
   echo "| Front-end unit tests (vitest) | $vitest | \`it(\` / \`test(\` lines in \`tests/unit\` |"
   echo "| Front-end end-to-end tests (Playwright) | $playwright | \`test(\` lines in \`tests/e2e\` |"
   echo "| Hazards | $1, of which $2 open and $3 accepted or closed; $4 name a test | \`scripts/check-hazard-log.py --counts\` |"

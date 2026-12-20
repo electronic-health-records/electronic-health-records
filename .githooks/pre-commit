@@ -14,8 +14,12 @@ if has '^electronic-health-record-ui-with-svelte/'; then
   echo "pre-commit: UI lint (prettier, eslint)"
   (cd electronic-health-record-ui-with-svelte && pnpm run lint) || fail=1
 fi
+if has '^modules/revenue-cycle-management-ui-with-svelte/'; then
+  echo "pre-commit: revenue cycle management UI lint (prettier, eslint)"
+  (cd modules/revenue-cycle-management-ui-with-svelte && pnpm run lint) || fail=1
+fi
 for dir in electronic-health-record-service-with-rust electronic-health-record-matcher-with-rust \
-  modules/revenue-cycle-management; do
+  modules/revenue-cycle-management modules/revenue-cycle-management-service-with-rust; do
   if has "^$dir/.*\\.rs$"; then
     echo "pre-commit: cargo fmt --check ($dir)"
     (cd "$dir" && cargo fmt --all --check) || fail=1

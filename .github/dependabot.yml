@@ -29,6 +29,24 @@ updates:
     groups:
       cargo-rcm:
         patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/revenue-cycle-management-service-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-rcm-service:
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /modules/revenue-cycle-management-ui-with-svelte
+    schedule:
+      interval: weekly
+    ignore:
+      # As for the clinician UI, below.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+    groups:
+      npm-rcm-ui:
+        patterns: ["*"]
   - package-ecosystem: npm
     directory: /electronic-health-record-ui-with-svelte
     schedule:

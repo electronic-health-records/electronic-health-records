@@ -81,6 +81,9 @@ check_local "matcher code" "matcher" electronic-health-record-matcher-with-rust/
 check "revenue cycle management skips service DB/FHIR/container jobs" "rust=true service=false ui=false swift=false kotlin=false" modules/revenue-cycle-management/src/lib.rs
 check "a module's changelog" "rust=false service=false ui=false swift=false kotlin=false" modules/revenue-cycle-management/CHANGELOG.md
 check_local "revenue cycle management code" "rcm" modules/revenue-cycle-management/src/claim.rs
+check "its service and UI do too" "rust=true service=false ui=false swift=false kotlin=false" modules/revenue-cycle-management-service-with-rust/src/api.rs modules/revenue-cycle-management-ui-with-svelte/src/app.css
+check_local "its service and UI code" "rcm" modules/revenue-cycle-management-service-with-rust/Cargo.lock modules/revenue-cycle-management-ui-with-svelte/src/routes/+page.svelte
+check_local "its UI's doc" "rcm docs" modules/revenue-cycle-management-ui-with-svelte/README.md
 check_local "revenue cycle management doc" "rcm docs" modules/revenue-cycle-management/spec/index.md
 check_local "matcher doc" "matcher docs" electronic-health-record-matcher-with-rust/README.md
 check_local "UI source defers Rust census locally" "ui" electronic-health-record-ui-with-svelte/src/lib/strings.ts

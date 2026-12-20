@@ -114,12 +114,51 @@ jobs:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: modules/revenue-cycle-management
+          workspaces: |
+            modules/revenue-cycle-management
+            modules/revenue-cycle-management-service-with-rust
       # Each gate's one definition is its script, which scripts/ci-local.sh runs too (LC-3).
       - run: sh scripts/gates/rcm-fmt.sh
       - run: sh scripts/gates/rcm-clippy.sh
       - run: sh scripts/gates/rcm-test.sh
       - run: sh scripts/gates/rcm-doc.sh
+      - run: sh scripts/gates/rcm-service-fmt.sh
+      - run: sh scripts/gates/rcm-service-clippy.sh
+      - run: sh scripts/gates/rcm-service-test.sh
+      - run: sh scripts/gates/rcm-service-doc.sh
+
+  # Its browser tests start the real service, so this job has both toolchains.
+  rcm-ui:
+    name: Revenue cycle management UI (check, unit tests, browser tests)
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.100.1
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: modules/revenue-cycle-management-service-with-rust
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+          cache-dependency-path: modules/revenue-cycle-management-ui-with-svelte/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+        working-directory: modules/revenue-cycle-management-ui-with-svelte
+      - run: sh scripts/gates/rcm-ui-lint.sh
+      - run: sh scripts/gates/rcm-ui-check.sh
+      - run: sh scripts/gates/rcm-ui-unit.sh
+      - run: pnpm exec playwright install --with-deps chromium
+        working-directory: modules/revenue-cycle-management-ui-with-svelte
+      - run: sh scripts/gates/rcm-ui-browser.sh
+      - run: pnpm audit --audit-level high
+        working-directory: modules/revenue-cycle-management-ui-with-svelte
 
   api:
     name: API (fmt, clippy, database-free tests)
@@ -250,6 +289,7 @@ jobs:
           - electronic-health-record-service-with-rust
           - electronic-health-record-matcher-with-rust
           - modules/revenue-cycle-management
+          - modules/revenue-cycle-management-service-with-rust
     steps:
       - uses: actions/checkout@v7
       - uses: EmbarkStudios/cargo-deny-action@v2
@@ -638,7 +678,7 @@ jobs:
     if: always()
     # A job the `changes` job left out is `skipped`, which passes; a failed `changes` fails this. Only `success` and
     # `skipped` pass, whatever else GitHub answers: a job no runner ever took is `abandoned`, and is untested.
-    needs: [changes, matcher, rcm, api, msrv, api-db, fhir-validator, deny, coverage, codeql, pnpm-audit, secrets, ui, mobile-swift, mobile-kotlin, docs, hazard-log, hazard-signoff, container, fresh-clone, performance, try-it]
+    needs: [changes, matcher, rcm, rcm-ui, api, msrv, api-db, fhir-validator, deny, coverage, codeql, pnpm-audit, secrets, ui, mobile-swift, mobile-kotlin, docs, hazard-log, hazard-signoff, container, fresh-clone, performance, try-it]
     runs-on: ubuntu-latest
     steps:
       - env:
