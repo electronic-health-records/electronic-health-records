@@ -40,13 +40,13 @@
 - 任何移轉都不得新增刪除路徑;`audit_events` 帶有拒絕 UPDATE/DELETE/TRUNCATE 的觸發器。
 - 執行檔需要在服務的 `Cargo.toml` 中有明確的 `[[bin]]` 項目。`axum-test` 必須與 `axa` 使用的副本一致。
 - SvelteKit 3:在 `src/env.ts` 中用 `defineEnvVars` 宣告環境變數,從 `$app/env/private` 讀取;使用 `style:` 指令,
-  絕不使用內嵌 `style=""`(CSP)。TypeScript 7 會使 SvelteKit 3.1 的 `svelte-kit sync` 出錯。
+  絕不使用內嵌 `style=""`(CSP)。TypeScript 7 會使 SvelteKit 3.5 的 `svelte-kit sync` 出錯。
 - 受檢算術是一條規則(`spec/rust-checked-arithmetic`, `scripts/check-checked-arithmetic.py`)。
 - 請求本機服務時使用 `127.0.0.1`,而不是 `localhost`。
 
 ## 關卡
 
-`sh scripts/ci-local.sh --fast` 執行不需要資料庫的關卡;`--full` 執行全部,並給出結果表
+`sh scripts/ci-local.sh --changed` / `--fast` 執行不需要資料庫的關卡;`--full` 執行全部,並給出結果表
 (`spec/local-ci.md`)。每個複本執行一次 `sh scripts/install-hooks.sh`,安裝 `.githooks/pre-commit` 和 `pre-push`。手動執行:
 
 ```sh

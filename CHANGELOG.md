@@ -2,6 +2,11 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-20 - Sync code blocks and tokens in skill locale files (docs-links)
+
+- **Changed:** updated the 44 locale files under `skills/electronic-health-record-skill/locales/` and `skills/electronic-health-record-maintainer-skill/locales/` so fenced code blocks and inline tokens (`sh scripts/try-it.sh up`, `/fhir/R4`, `/fhir/R5`, `sh scripts/ci-local.sh --changed`, `--fast`, SvelteKit 3.5) match the English `SKILL.md` files (`sh scripts/gates/docs-links.sh`: 44 of 44 locale files, 0 problems).
+- **Not done / not verified:** surrounding prose in the 22 other-locale files was not re-translated (English `SKILL.md` remains authoritative). Not clinical.
+
 ## 2026-12-20 - Add the revenue cycle management module (RV-1)
 
 - **Added:** `modules/revenue-cycle-management`, the crate `revenue-cycle-management` 0.1.0: a pure library for eligibility, charge capture, claim scrubbing and status, payment posting, denials, receivables and payment plans. New gates `rcm-fmt`, `rcm-clippy`, `rcm-test` and `rcm-doc` run in `ci-local.sh` (project `rcm`) and in a CI job; the minimum-Rust check, `cargo deny`, Dependabot, the hooks and the service's crate, licence, advisory and crypto censuses cover it.

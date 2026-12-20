@@ -44,13 +44,13 @@ nunca afirme conformidade, certificação ou validação clínica. Uma nota mais
 - Nenhuma migração pode adicionar um caminho de eliminação; `audit_events` tem acionadores que recusam UPDATE, DELETE e TRUNCATE.
 - O binário precisa da entrada explícita `[[bin]]` no `Cargo.toml` do serviço. O `axum-test` tem de coincidir com a cópia do `axa`.
 - SvelteKit 3: declare as variáveis de ambiente em `src/env.ts` com `defineEnvVars` e leia de `$app/env/private`; utilize diretivas `style:`,
-  nunca `style=""` inline (CSP). O TypeScript 7 estraga o `svelte-kit sync` com o SvelteKit 3.1.
+  nunca `style=""` inline (CSP). O TypeScript 7 estraga o `svelte-kit sync` com o SvelteKit 3.5.
 - A aritmética verificada é uma regra (`spec/rust-checked-arithmetic`, `scripts/check-checked-arithmetic.py`).
 - Chame os serviços locais com curl em `127.0.0.1`, não em `localhost`.
 
 ## Verificações
 
-`sh scripts/ci-local.sh --fast` executa as verificações sem base de dados; `--full` executa todas, com uma tabela de resultados
+`sh scripts/ci-local.sh --changed` / `--fast` executa as verificações sem base de dados; `--full` executa todas, com uma tabela de resultados
 (`spec/local-ci.md`). `sh scripts/install-hooks.sh` uma vez por clone instala `.githooks/pre-commit` e `pre-push`. À mão:
 
 ```sh

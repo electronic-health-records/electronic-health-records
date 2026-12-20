@@ -22,7 +22,11 @@
 需要帶 Compose 的 Podman(不是 Docker),或 Rust 1.100.1 加 PostgreSQL 19;介面需要 Node 26 和 pnpm。
 
 ```sh
-# API with its database and cache. Login is ON: the API refuses to start without the keys that verify tokens.
+# Quickest way to try the full stack locally with sign-in and 24 synthetic patients (tutorials 1–8 in docs/tutorials/):
+sh scripts/try-it.sh up      # open http://127.0.0.1:4310 and sign in as it prints
+sh scripts/try-it.sh down    # stop it and delete its data
+
+# Or API with its database and cache. Login is ON: the API refuses to start without the keys that verify tokens.
 POSTGRES_PASSWORD=change-me EHR_PASETO_KEYS_URL=https://auth.example.com/.well-known/paseto-keys \
   podman compose up -d --build --wait
 curl -fsS http://127.0.0.1:1241/_health/live      # use 127.0.0.1: localhost may resolve to ::1 and reach another project
@@ -45,7 +49,7 @@ cd electronic-health-record-matcher-with-rust && cargo run -- a.json b.json
 - 傳送 `Authorization: Bearer <token>`:以 `v4.` 開頭的令牌是 PASETO 令牌,其他的交給 Keycloak。呼叫者能做什麼只取決於令牌的 `role` 屬性。
 - 每條路由在服務的 `src/routes.rs` `TABLE` 中都有一行。不在其中的路由對所有人返回 `403`。路由在 `spec/09-api-surface.md` 中說明;執行中的服務提供 OpenAPI。
 - `POST /api/patients/compare` 解釋患者匹配;患者以只追加版本的形式被建立、讀取、更新和搜尋;同意可以對指定角色隱藏患者的身份。
-- 到 FHIR R4 `Patient`、HL7 v2 ADT 的對映以及 SNOMED 識別符號檢查是 `src/interop` 下的庫程式碼,目前沒有端點。
+- FHIR R4 (`/fhir/R4`), FHIR R5 (`/fhir/R5`, read-only), HL7 v2 ADT (MLLP), SNOMED CT (`src/interop`): `spec/09-api-surface.md`, `spec/14-implementation-status.md`.
 
 ## 產品這樣做是有意的,所以不要去"修復"
 
