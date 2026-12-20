@@ -2,6 +2,11 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-20 - Finish assessing the 2026-12-14 Codex audit and delete the raw file
+
+- **Changed:** moved the remaining advice, first experiments, and guardrails from `docs/audits/codex/index.md` into `tasks.md` (`AC-12` expanded for reminder processing and registration lock / matcher tokenization; `AC-13` added for stale agent/user guides), replaced the link to the raw file with its git history reference, deleted `docs/audits/codex/index.md`, and regenerated `spec/14-implementation-status.md`, `llms.txt`, and `llms.json`.
+- **Not done / not verified:** documentation only; `AC-4` still waits on the Clinical Safety Officer's decision, and the `AC-12` benchmarks have not been run. Not clinical.
+
 ## 2026-12-20 - Matcher lockfile: three patch updates
 
 - **Changed:** `electronic-health-record-matcher-with-rust/Cargo.lock`: `autocfg` 1.5.2, `cc` 1.14.0, `find-msvc-tools` 0.1.18 (build-time only; all past the 2-day minimum age; `cc` 1.15.0 is newer but only 47 hours old, so not taken). Matcher fmt, arithmetic clippy and smoke tests pass.
