@@ -38,6 +38,11 @@ design takes a pluggable, versioned triage pack so that more than one system can
 project with its own repositories, site and published crates; it is not renamed, transferred or deleted by this one
 ([ADR 0015](adrs/0015-electronic-patient-record-is-a-separate-project.md)).
 
+**A standalone billing library (2026-12-20).** [`modules/revenue-cycle-management`](../modules/revenue-cycle-management/spec/index.md) is a
+separate published crate for charges, claims, payments and receivables. It does not bring billing into the 1.0 scope: the
+service does not depend on it and the record stores no price, balance or card data (PP-8). Whether a port ever joins them is
+OQ-PP4.
+
 **Boundary with the Patient Administration System (PAS)** (OQ-PA1, **proposed 2026-10-23, awaiting the maintainer**). The
 PAS is a separate, administrative system (appointments, waiting lists and RTT clocks, reminders and letters, referral
 administration, transport) that holds only opaque person ids. The EHR must also run without it, so it keeps a minimal

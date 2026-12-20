@@ -86,6 +86,8 @@ SECTIONS = [
     ("Subprojects", [
         ("Matcher AGENTS", "electronic-health-record-matcher-with-rust/AGENTS.md", "Working in the matching library."),
         ("Matcher spec", "electronic-health-record-matcher-with-rust/spec/index.md", "What the matcher does and refuses."),
+        ("Revenue cycle management AGENTS", "modules/revenue-cycle-management/AGENTS.md", "Working in the standalone billing library."),
+        ("Revenue cycle management spec", "modules/revenue-cycle-management/spec/index.md", "What the billing library does; the record does not use it."),
         ("Service AGENTS", "electronic-health-record-service-with-rust/AGENTS.md", "Working in the loco.rs service."),
         ("Service spec", "electronic-health-record-service-with-rust/spec/index.md", "What the service does, row by row."),
         ("UI AGENTS", "electronic-health-record-ui-with-svelte/AGENTS.md", "Working in the SvelteKit UI."),
@@ -115,6 +117,7 @@ OPTIONAL = [
 COMMANDS = {
     "local smoke (changed only)": "sh scripts/ci-local.sh --changed",
     "matcher": "cd electronic-health-record-matcher-with-rust && cargo fmt --check && cargo clippy --all-targets --all-features -- -D warnings && cargo test",
+    "revenue cycle management": "EHR_CI_ONLY=rcm sh scripts/ci-local.sh --fast",
     "service": "cd electronic-health-record-service-with-rust && cargo fmt --check && cargo clippy --all-targets --all-features -- -D warnings && cargo test",
     "service database tests": "TEST_DB_PORT=5543 TEST_REDIS_PORT=6390 podman compose -f compose.test.yaml up -d --wait, then DB_URL=postgres://loco:loco@localhost:5543/electronic_health_record_test cargo test -- --ignored --test-threads=1",
     "ui": "cd electronic-health-record-ui-with-svelte && pnpm run check && pnpm exec vitest run && PW_PORT=4183 CI=true pnpm exec playwright test",

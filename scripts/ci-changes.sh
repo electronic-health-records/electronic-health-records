@@ -8,7 +8,7 @@
 #   swift=true|false    iOS app (MP-4)
 #   kotlin=true|false   Android app (MP-4)
 #
-# With --local-projects: prints space-separated local ci-local.sh project names (`matcher service ui swift kotlin docs`)
+# With --local-projects: prints space-separated local ci-local.sh project names (`matcher rcm service ui swift kotlin docs`)
 # for the changed files, deferring cross-project census checks (e.g. UI -> Rust censuses) to GitHub CI.
 # With --needs-script-docs: prints `true` or `false` (whether script/workflow/monitoring/tutorial tests were touched).
 #
@@ -36,6 +36,7 @@ swift=false
 kotlin=false
 
 l_matcher=false
+l_rcm=false
 l_service=false
 l_ui=false
 l_swift=false
@@ -50,7 +51,7 @@ while IFS= read -r path; do
     # the docs gates. Named here, above the project directories and the catch-all, so a handoff commit does not
     # compile every project. The docs job runs on every push. A test that came to read one of these would fail
     # scripts/test_ci_changes.sh until it is moved to a rule of its own.
-    electronic-health-record-*/CHANGELOG.md)
+    electronic-health-record-*/CHANGELOG.md | modules/*/CHANGELOG.md)
       l_docs=true ;;
     scripts/generate-*.sh | scripts/generate-*.py | scripts/gates/docs-*)
       l_docs=true
@@ -62,11 +63,12 @@ while IFS= read -r path; do
       l_service=true
       l_docs=true
       l_script_docs=true ;;
-    # Toolchain pin covers both Rust crates locally and all Rust jobs in CI.
+    # Toolchain pin covers every Rust project locally and all Rust jobs in CI.
     rust-toolchain.toml)
       rust=true
       service=true
       l_matcher=true
+      l_rcm=true
       l_service=true ;;
     # Read by the service's tests, or built into the service.
     governance/personal-data-inventory.csv | governance/crypto-inventory.csv)
@@ -133,6 +135,15 @@ while IFS= read -r path; do
     electronic-health-record-matcher-with-rust/*)
       rust=true
       l_matcher=true ;;
+    # Revenue cycle management: a standalone crate that the service does not use. `rust` runs its job and the service's
+    # censuses of published crates (crate_pages, licence_files, advisory_expiry, crypto_inventory).
+    modules/revenue-cycle-management/*.md)
+      rust=true
+      l_rcm=true
+      l_docs=true ;;
+    modules/revenue-cycle-management/*)
+      rust=true
+      l_rcm=true ;;
     # Read by the matcher's tests (tests/main/tutorial.rs holds the first tutorial's files to what the page says).
     docs/tutorials/01-match-two-records/*)
       rust=true
@@ -217,6 +228,7 @@ while IFS= read -r path; do
       swift=true
       kotlin=true
       l_matcher=true
+      l_rcm=true
       l_service=true
       l_ui=true
       l_swift=true
@@ -237,6 +249,7 @@ case "$mode" in
   local)
     out=""
     [ "$l_matcher" = true ] && out="$out matcher"
+    [ "$l_rcm" = true ] && out="$out rcm"
     [ "$l_service" = true ] && out="$out service"
     [ "$l_ui" = true ] && out="$out ui"
     [ "$l_swift" = true ] && out="$out swift"

@@ -1,0 +1,3 @@
+target/
+# A library that keeps its lockfile tracked, for reproducible CI.
+!Cargo.lock

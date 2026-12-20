@@ -15,6 +15,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 STATUS="$ROOT/spec/14-implementation-status.md"
 API="$ROOT/electronic-health-record-service-with-rust"
 MATCHER="$ROOT/electronic-health-record-matcher-with-rust"
+RCM="$ROOT/modules/revenue-cycle-management"
 UI="$ROOT/electronic-health-record-ui-with-svelte"
 TASKS="$ROOT/tasks.md"
 START='<!-- generated:start -->'
@@ -29,7 +30,7 @@ count_ts() {
   find "$@" -name '*.ts' -not -path '*/node_modules/*' -not -path '*/.svelte-kit/*' -print0 | xargs -0 cat | grep -cE "$pat" || true
 }
 # The task prefixes, in the order of the table in tasks.md. A new prefix goes here too.
-PREFIXES="SF ID AU RC SE DO OR IO CA AS CQ TR PN EM PA EC OS OF PC PR LC XP VC SM MT DX PM TO QA RA PI HM VW BV SG SW TT PX WL RS AX IW SC CN OE NF MA PP AN PH RD TH IH DEP TL MP CF EH AG QI RF DR DM PQ HO OM AR NA AC"
+PREFIXES="SF ID AU RC SE DO OR IO CA AS CQ TR PN EM PA EC OS OF PC PR LC XP VC SM MT DX PM TO QA RA PI HM VW BV SG SW TT PX WL RS AX IW SC CN OE NF MA PP AN PH RD TH IH DEP TL MP CF EH AG QI RF DR DM PQ HO OM AR NA AC RV"
 cargo_version() { sed -n 's/^version *= *"\([^"]*\)".*/\1/p' "$1" | sed -n 1p; }
 
 generate() {
@@ -39,6 +40,7 @@ generate() {
   svc_ignored=$(count_rs '^[[:space:]]*#\[ignore' "$API/src" "$API/electronic-health-record-domain/src" "$API/tests")
   mat_tests=$(count_rs '^[[:space:]]*#\[(tokio::)?test' "$MATCHER/src" "$MATCHER/tests")
   mat_ignored=$(count_rs '^[[:space:]]*#\[ignore' "$MATCHER/src" "$MATCHER/tests")
+  rcm_tests=$(count_rs '^[[:space:]]*#\[test' "$RCM/src" "$RCM/tests")
   vitest=$(count_ts '^[[:space:]]*(it|test)(\.each)?[(`]' "$UI/tests/unit")
   playwright=$(count_ts '^[[:space:]]*test(\.each)?\(' "$UI/tests/e2e")
   locales=$(awk '/^export const LOCALES = \[/{f=1;next} f&&/\] as const/{exit} f&&/"/{n++} END{print n+0}' "$UI/src/lib/locales.ts")
@@ -55,11 +57,13 @@ generate() {
   echo "|---|---|---|"
   echo "| Service version | $(cargo_version "$API/Cargo.toml") | \`version\` in the service \`Cargo.toml\` |"
   echo "| Matcher version | $(cargo_version "$MATCHER/Cargo.toml") | \`version\` in the matcher \`Cargo.toml\` |"
+  echo "| Revenue cycle management version | $(cargo_version "$RCM/Cargo.toml") | \`version\` in the module's \`Cargo.toml\` |"
   echo "| Front-end version | $ui_version | \`version\` in the front-end \`package.json\` |"
   echo "| Migrations | $migrations | files named \`*.sql\` in \`migrations\` |"
   echo "| Route registrations | $routes | \`.add(\` calls in \`src/controllers/*.rs\` |"
   echo "| Service tests | $svc_tests, plus $svc_ignored \`#[ignore]\`d (database gated) | \`#[test]\` and \`#[tokio::test]\` lines; \`#[ignore]\` lines |"
   echo "| Matcher tests | $mat_tests, plus $mat_ignored \`#[ignore]\`d | the same patterns in the matcher |"
+  echo "| Revenue cycle management tests | $rcm_tests | \`#[test]\` lines in the module |"
   echo "| Front-end unit tests (vitest) | $vitest | \`it(\` / \`test(\` lines in \`tests/unit\` |"
   echo "| Front-end end-to-end tests (Playwright) | $playwright | \`test(\` lines in \`tests/e2e\` |"
   echo "| Hazards | $1, of which $2 open and $3 accepted or closed; $4 name a test | \`scripts/check-hazard-log.py --counts\` |"

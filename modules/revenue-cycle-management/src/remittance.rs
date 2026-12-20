@@ -1,0 +1,297 @@
+//! Posting what a payer and a patient paid, and finding what is still owed.
+
+use crate::{
+    claim::Claim,
+    date::Date,
+    denial::{Denial, DeniedLine},
+    error::{Error, invalid, require_id},
+    money::{Currency, Money},
+};
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
+
+/// What a payer decided about one line.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RemittanceLine {
+    /// The claim line.
+    pub line_id: String,
+    /// What the payer pays.
+    pub paid: Money,
+    /// What the contract says nobody pays.
+    pub adjusted: Money,
+    /// What the payer says the patient owes: an excess, a deductible or a share.
+    pub patient_owes: Money,
+    /// The refusal, when there is one.
+    pub denial: Option<Denial>,
+}
+
+/// A payer's notice of payment for one claim.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Remittance {
+    /// The payer's reference. One reference is posted once.
+    pub id: String,
+    /// The claim.
+    pub claim_id: String,
+    /// The day.
+    pub on: Date,
+    /// The lines. A line may be missing: the payer has not decided it.
+    pub lines: Vec<RemittanceLine>,
+}
+
+/// Where one line stands. `charged` is always `paid + adjusted + patient_owes + outstanding`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct LineBalance {
+    /// The claim line.
+    pub line_id: String,
+    /// What was asked.
+    pub charged: Money,
+    /// What the payer has paid.
+    pub paid: Money,
+    /// What the contract wrote off.
+    pub adjusted: Money,
+    /// What was passed to the patient.
+    pub patient_owes: Money,
+    /// What nobody has settled. Below zero, the payer has paid too much.
+    pub outstanding: Money,
+    /// The last refusal and its day, until a later notice for the line has none.
+    pub denial: Option<(Denial, Date)>,
+}
+
+/// What a contract says a line should bring in, from the payer and the patient together.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ExpectedPayment {
+    /// The claim line.
+    pub line_id: String,
+    /// The contract's amount.
+    pub amount: Money,
+}
+
+/// A line that brought in less than the contract says.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Underpayment {
+    /// The claim line.
+    pub line_id: String,
+    /// The contract's amount.
+    pub expected: Money,
+    /// What the payer allowed: paid, and passed to the patient.
+    pub allowed: Money,
+    /// The difference.
+    pub shortfall: Money,
+}
+
+/// Payments held against a contract.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct PaymentReview {
+    /// Lines below the contract.
+    pub underpaid: Vec<Underpayment>,
+    /// Lines that could not be judged, because no expected amount was given.
+    pub not_judged: Vec<String>,
+}
+
+/// The money side of one claim. It is built from the claim and the payments, so it is written out and never read back.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Account {
+    claim_id: String,
+    currency: Currency,
+    lines: Vec<LineBalance>,
+    patient_paid: Money,
+    posted: BTreeSet<String>,
+    patient_payments: BTreeSet<String>,
+}
+
+impl Account {
+    /// Opens an account with everything outstanding.
+    #[must_use]
+    pub fn open(claim: &Claim) -> Self {
+        let zero = Money::zero(claim.currency());
+        let lines = claim.lines().iter().map(|line| LineBalance {
+            line_id: line.id.clone(),
+            charged: line.amount,
+            paid: zero,
+            adjusted: zero,
+            patient_owes: zero,
+            outstanding: line.amount,
+            denial: None,
+        });
+        Self {
+            claim_id: claim.id().to_owned(),
+            currency: claim.currency(),
+            lines: lines.collect(),
+            patient_paid: zero,
+            posted: BTreeSet::new(),
+            patient_payments: BTreeSet::new(),
+        }
+    }
+
+    /// Where each line stands.
+    #[must_use]
+    pub fn lines(&self) -> &[LineBalance] {
+        &self.lines
+    }
+
+    /// Posts a payer's notice: all of it, or on any error none of it.
+    ///
+    /// # Errors
+    /// [`Error::Invalid`] for a notice already posted, for another claim, for a line the claim does not have, a line named
+    /// twice, or an amount below zero (taking money back is not supported); [`Error::CurrencyMismatch`];
+    /// [`Error::OutOfRange`].
+    pub fn post(&mut self, remittance: &Remittance) -> Result<(), Error> {
+        require_id("remittance.id", &remittance.id)?;
+        if remittance.claim_id != self.claim_id {
+            return Err(invalid("remittance.claim_id", "is for another claim"));
+        }
+        if self.posted.contains(&remittance.id) {
+            return Err(invalid("remittance.id", "is already posted"));
+        }
+        let mut lines = self.lines.clone();
+        let mut seen = BTreeSet::new();
+        for notice in &remittance.lines {
+            if !seen.insert(notice.line_id.as_str()) {
+                return Err(invalid("remittance_line.line_id", "is named twice"));
+            }
+            let line = lines
+                .iter_mut()
+                .find(|line| line.line_id == notice.line_id)
+                .ok_or_else(|| invalid("remittance_line.line_id", "is not a line of the claim"))?;
+            notice
+                .paid
+                .expect_charge(self.currency, "remittance_line.paid")?;
+            notice
+                .adjusted
+                .expect_charge(self.currency, "remittance_line.adjusted")?;
+            notice
+                .patient_owes
+                .expect_charge(self.currency, "remittance_line.patient_owes")?;
+            line.paid = line.paid.add(notice.paid, "line_paid")?;
+            line.adjusted = line.adjusted.add(notice.adjusted, "line_adjusted")?;
+            line.patient_owes = line
+                .patient_owes
+                .add(notice.patient_owes, "line_patient_owes")?;
+            line.outstanding = line
+                .charged
+                .subtract(line.paid, "line_outstanding")?
+                .subtract(line.adjusted, "line_outstanding")?
+                .subtract(line.patient_owes, "line_outstanding")?;
+            line.denial = notice.denial.clone().map(|denial| (denial, remittance.on));
+        }
+        self.lines = lines;
+        self.posted.insert(remittance.id.clone());
+        Ok(())
+    }
+
+    /// Posts a payment from the patient, once per reference.
+    ///
+    /// # Errors
+    /// [`Error::Invalid`] for a reference already posted or an amount below zero; [`Error::CurrencyMismatch`];
+    /// [`Error::OutOfRange`].
+    pub fn post_patient_payment(&mut self, id: &str, amount: Money) -> Result<(), Error> {
+        require_id("patient_payment.id", id)?;
+        amount.expect_charge(self.currency, "patient_payment.amount")?;
+        if self.patient_payments.contains(id) {
+            return Err(invalid("patient_payment.id", "is already posted"));
+        }
+        self.patient_paid = self.patient_paid.add(amount, "patient_paid")?;
+        self.patient_payments.insert(id.to_owned());
+        Ok(())
+    }
+
+    /// What the payer has not settled, over all lines.
+    ///
+    /// # Errors
+    /// [`Error::OutOfRange`].
+    pub fn outstanding(&self) -> Result<Money, Error> {
+        Money::total(
+            self.lines.iter().map(|l| l.outstanding),
+            self.currency,
+            "outstanding",
+        )
+    }
+
+    /// What the patient still owes, of what the payer passed to them. Below zero, they are in credit.
+    ///
+    /// # Errors
+    /// [`Error::OutOfRange`].
+    pub fn patient_balance(&self) -> Result<Money, Error> {
+        Money::total(
+            self.lines.iter().map(|l| l.patient_owes),
+            self.currency,
+            "patient_owes",
+        )?
+        .subtract(self.patient_paid, "patient_balance")
+    }
+
+    /// The lines where the payer has paid more than was left to pay.
+    pub fn overpaid(&self) -> impl Iterator<Item = &LineBalance> {
+        self.lines
+            .iter()
+            .filter(|line| line.outstanding.is_negative())
+    }
+
+    /// The lines whose last notice refused them.
+    #[must_use]
+    pub fn denied(&self) -> Vec<DeniedLine> {
+        let denied = self.lines.iter().filter_map(|line| {
+            let (denial, on) = line.denial.as_ref()?;
+            Some(DeniedLine {
+                claim_id: self.claim_id.clone(),
+                line_id: line.line_id.clone(),
+                denial: denial.clone(),
+                outstanding: line.outstanding,
+                denied_on: *on,
+            })
+        });
+        denied.collect()
+    }
+
+    /// Compares what the payer allowed with what the contract says. A line with no expected amount is listed as not
+    /// judged; it is never taken as right.
+    ///
+    /// # Errors
+    /// [`Error::Invalid`] for an expected amount below zero, for a line the claim does not have, or given twice;
+    /// [`Error::CurrencyMismatch`]; [`Error::OutOfRange`].
+    pub fn review(&self, expected: &[ExpectedPayment]) -> Result<PaymentReview, Error> {
+        let mut seen = BTreeSet::new();
+        for payment in expected {
+            payment
+                .amount
+                .expect_charge(self.currency, "expected_payment.amount")?;
+            if !self
+                .lines
+                .iter()
+                .any(|line| line.line_id == payment.line_id)
+            {
+                return Err(invalid(
+                    "expected_payment.line_id",
+                    "is not a line of the claim",
+                ));
+            }
+            if !seen.insert(payment.line_id.as_str()) {
+                return Err(invalid("expected_payment.line_id", "is given twice"));
+            }
+        }
+        let mut review = PaymentReview {
+            underpaid: Vec::new(),
+            not_judged: Vec::new(),
+        };
+        for line in &self.lines {
+            let Some(payment) = expected.iter().find(|p| p.line_id == line.line_id) else {
+                review.not_judged.push(line.line_id.clone());
+                continue;
+            };
+            let allowed = line.paid.add(line.patient_owes, "allowed")?;
+            let shortfall = payment.amount.subtract(allowed, "shortfall")?;
+            if shortfall.minor() > 0 {
+                review.underpaid.push(Underpayment {
+                    line_id: line.line_id.clone(),
+                    expected: payment.amount,
+                    allowed,
+                    shortfall,
+                });
+            }
+        }
+        Ok(review)
+    }
+}

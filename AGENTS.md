@@ -1,16 +1,17 @@
 # AGENTS.md — Electronic Health Record
 
-Entry point for AI coding agents at the repository root. Five projects live here; each has its own `AGENTS.md`.
+Entry point for AI coding agents at the repository root. Six projects live here; each has its own `AGENTS.md`.
 
 | Project | Directory | Guide |
 | --- | --- | --- |
 | Service (Axum and `axa`, REST + FHIR API, PostgreSQL) | `electronic-health-record-service-with-rust` | [AGENTS.md](electronic-health-record-service-with-rust/AGENTS.md) |
 | Matcher (pure Rust library, patient identity) | `electronic-health-record-matcher-with-rust` | [AGENTS.md](electronic-health-record-matcher-with-rust/AGENTS.md) |
+| Revenue cycle management (pure Rust library, billing; standalone, the service does not use it) | `modules/revenue-cycle-management` | [AGENTS.md](modules/revenue-cycle-management/AGENTS.md) |
 | Clinician UI (SvelteKit, Svelte 5, backend-for-frontend) | `electronic-health-record-ui-with-svelte` | [AGENTS.md](electronic-health-record-ui-with-svelte/AGENTS.md) |
 | iOS app (Swift, SwiftUI, Lily Design System for Swift; a scaffold) | `electronic-health-record-mobile-app-with-swift` | [AGENTS.md](electronic-health-record-mobile-app-with-swift/AGENTS.md) |
 | Android app (Kotlin, Jetpack Compose, Lily Design System for Kotlin; a scaffold) | `electronic-health-record-mobile-app-with-kotlin` | [AGENTS.md](electronic-health-record-mobile-app-with-kotlin/AGENTS.md) |
 
-Service 0.2.0, domain 0.3.0, matcher 0.10.0 (crates.io). Rust 1.100.1 (pinned in `rust-toolchain.toml`; minimum supported 1.98 for the service, which axa 0.25 needs, and the matcher), Node 26, pnpm, Podman.
+Service 0.2.0, domain 0.3.0, matcher 0.10.0, revenue-cycle-management 0.1.0 (crates.io). Rust 1.100.1 (pinned in `rust-toolchain.toml`; minimum supported 1.98 for the service, which axa 0.25 needs, and the matcher), Node 26, pnpm, Podman.
 **NOT FOR CLINICAL USE.** This is a scaffold (milestone M0), not clinically validated — do not enter real patient data; see [`spec/14-implementation-status.md`](spec/14-implementation-status.md) for what is and is not built.
 
 ## How work is done here

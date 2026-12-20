@@ -2,6 +2,12 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-20 - Add the revenue cycle management module (RV-1)
+
+- **Added:** `modules/revenue-cycle-management`, the crate `revenue-cycle-management` 0.1.0: a pure library for eligibility, charge capture, claim scrubbing and status, payment posting, denials, receivables and payment plans. New gates `rcm-fmt`, `rcm-clippy`, `rcm-test` and `rcm-doc` run in `ci-local.sh` (project `rcm`) and in a CI job; the minimum-Rust check, `cargo deny`, Dependabot, the hooks and the service's crate, licence, advisory and crypto censuses cover it.
+- **Unchanged:** billing stays out of scope for 1.0. The service does not depend on the crate and stores no price or balance.
+- **Not done / not verified:** no exchange format, code set, price list or payer rule; not reviewed by a billing professional; no real claim processed; no coverage floor, benchmark or release SBOM for the crate; the skills and their translations do not mention it. Not clinical.
+
 ## 2026-12-20 - Align AGENTS.md, README.md, skills, and tasks with implementation status (AC-13)
 
 - **Changed:** updated root/service/matcher/UI `AGENTS.md`, root `README.md`, `skills/electronic-health-record-skill/SKILL.md`, `skills/electronic-health-record-maintainer-skill/SKILL.md`, and `electronic-health-record-skill/SKILL.md` to remove stale statements that built capabilities are unbuilt, preserve the M0 not-for-clinical-use warning, and point changing capability lists to `spec/14-implementation-status.md` and project specs. Ticked `AC-13` and refreshed the `update-prompt.md` summary in `tasks.md`; regenerated `spec/14-implementation-status.md`, `llms.txt`, and `llms.json`.

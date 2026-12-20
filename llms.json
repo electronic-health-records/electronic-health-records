@@ -275,6 +275,18 @@
           "description": "What the matcher does and refuses."
         },
         {
+          "title": "Revenue cycle management AGENTS",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/revenue-cycle-management/AGENTS.md",
+          "path": "modules/revenue-cycle-management/AGENTS.md",
+          "description": "Working in the standalone billing library."
+        },
+        {
+          "title": "Revenue cycle management spec",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/revenue-cycle-management/spec/index.md",
+          "path": "modules/revenue-cycle-management/spec/index.md",
+          "description": "What the billing library does; the record does not use it."
+        },
+        {
           "title": "Service AGENTS",
           "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/electronic-health-record-service-with-rust/AGENTS.md",
           "path": "electronic-health-record-service-with-rust/AGENTS.md",
@@ -400,6 +412,7 @@
   "commands": {
     "local smoke (changed only)": "sh scripts/ci-local.sh --changed",
     "matcher": "cd electronic-health-record-matcher-with-rust && cargo fmt --check && cargo clippy --all-targets --all-features -- -D warnings && cargo test",
+    "revenue cycle management": "EHR_CI_ONLY=rcm sh scripts/ci-local.sh --fast",
     "service": "cd electronic-health-record-service-with-rust && cargo fmt --check && cargo clippy --all-targets --all-features -- -D warnings && cargo test",
     "service database tests": "TEST_DB_PORT=5543 TEST_REDIS_PORT=6390 podman compose -f compose.test.yaml up -d --wait, then DB_URL=postgres://loco:loco@localhost:5543/electronic_health_record_test cargo test -- --ignored --test-threads=1",
     "ui": "cd electronic-health-record-ui-with-svelte && pnpm run check && pnpm exec vitest run && PW_PORT=4183 CI=true pnpm exec playwright test",

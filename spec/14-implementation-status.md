@@ -19,11 +19,13 @@ no network, database or compilation; counts are source lines, not test runs):
 |---|---|---|
 | Service version | 0.2.0 | `version` in the service `Cargo.toml` |
 | Matcher version | 0.10.0 | `version` in the matcher `Cargo.toml` |
+| Revenue cycle management version | 0.1.0 | `version` in the module's `Cargo.toml` |
 | Front-end version | 0.2.0 | `version` in the front-end `package.json` |
 | Migrations | 58 | files named `*.sql` in `migrations` |
 | Route registrations | 161 | `.add(` calls in `src/controllers/*.rs` |
 | Service tests | 1277, plus 338 `#[ignore]`d (database gated) | `#[test]` and `#[tokio::test]` lines; `#[ignore]` lines |
 | Matcher tests | 157, plus 0 `#[ignore]`d | the same patterns in the matcher |
+| Revenue cycle management tests | 33 | `#[test]` lines in the module |
 | Front-end unit tests (vitest) | 510 | `it(` / `test(` lines in `tests/unit` |
 | Front-end end-to-end tests (Playwright) | 180 | `test(` lines in `tests/e2e` |
 | Hazards | 105, of which 81 open and 0 accepted or closed; 69 name a test | `scripts/check-hazard-log.py --counts` |
@@ -102,6 +104,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | AR | 1 | 1 |
 | NA | 16 | 6 |
 | AC | 11 | 2 |
-| **Total** | **283** | **565** |
+| RV | 1 | 3 |
+| **Total** | **284** | **568** |
 
 <!-- generated:end -->

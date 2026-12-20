@@ -7,6 +7,9 @@ iOS app (SwiftUI)  ──REST───────┤    └──► PostgreSQL
 Android app (Compose) ──REST────┘
 ```
 
+`modules/revenue-cycle-management` (a pure library, published as `revenue-cycle-management`) stands alone: nothing above
+depends on it, and it depends on nothing here.
+
 The dependency direction is strictly downward. The matcher depends on nothing in the workspace. The service uses the
 matcher's `Patient` and `MatchResult` directly as API bodies. The UI reaches the service only through its own
 `/api/proxy` route. The two mobile apps are OAuth public clients that call the service's `/api` directly, with no

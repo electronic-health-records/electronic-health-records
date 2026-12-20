@@ -19,7 +19,7 @@
 # EHR_CI_KEEP_CACHE=1 to keep it. The database gates use a scratch database made for the run and dropped after:
 # on the server DB_URL names, if set, or in a throwaway Postgres 19 on a free port.
 #
-# EHR_CI_ONLY="matcher service ui swift kotlin docs" (any of the six, space-separated) runs only those projects' gates;
+# EHR_CI_ONLY="matcher rcm service ui swift kotlin docs" (any of the seven, space-separated) runs only those projects' gates;
 # the others show in the table as "off", so a narrowed run never reads as a whole one. The pre-push hook sets it (LC-5).
 #
 # This proves the gates passed on this machine. It is not the CI run, and it does not replace it: cargo deny,
@@ -181,9 +181,9 @@ fi
 
 for project in $only; do
   case "$project" in
-    matcher | service | ui | swift | kotlin | docs) ;;
+    matcher | rcm | service | ui | swift | kotlin | docs) ;;
     *)
-      echo "EHR_CI_ONLY: unknown project '$project' (use matcher, service, ui, swift, kotlin, docs)" >&2
+      echo "EHR_CI_ONLY: unknown project '$project' (use matcher, rcm, service, ui, swift, kotlin, docs)" >&2
       exit 64
       ;;
   esac
@@ -192,6 +192,7 @@ done
 project_of() { # gate name -> the project it checks
   case "$1" in
     matcher-* | coverage-matcher) echo matcher ;;
+    rcm-*) echo rcm ;;
     service-* | scratch-* | fhir-* | container-api | coverage-service | rust-msrv) echo service ;;
     ui-* | container-ui) echo ui ;;
     mobile-swift-*) echo swift ;;
@@ -288,6 +289,7 @@ have_android() {
 if [ "$mode" = "--smoke" ]; then
   # Stage 1: zero-build formatting, checked-arithmetic grep, UI lint, and fast repository doc checks.
   gate_script matcher-fmt
+  gate_script rcm-fmt
   gate_script service-fmt
   gate_script service-checked-arithmetic
   gate_script ui-lint
@@ -310,6 +312,7 @@ if [ "$mode" = "--smoke" ]; then
 
   # Stage 2: single-pass production compile/lint/type-check.
   gate_script matcher-clippy-arithmetic
+  gate_script rcm-clippy
   gate_script service-clippy-arithmetic
   gate_script ui-check
 
@@ -321,6 +324,7 @@ if [ "$mode" = "--smoke" ]; then
       cargo test --workspace --locked -- --skip compare_is_symmetric_over_a_grid --skip no_pair_without_a_shared_verified_identifier_is_linked_automatically --skip properties::compare_ --skip properties::comparing_ --skip properties::removing_
     fi
   '
+  gate_script rcm-test
   gate service-test-smoke "$service" '
     if command -v cargo-nextest >/dev/null 2>&1; then
       cargo nextest run --workspace --lib --locked
@@ -345,6 +349,10 @@ else
   gate_script matcher-clippy-arithmetic
   gate_script matcher-test
   gate_script matcher-doc
+  gate_script rcm-fmt
+  gate_script rcm-clippy
+  gate_script rcm-test
+  gate_script rcm-doc
   gate_script service-fmt
   gate_script service-clippy
   gate_script service-checked-arithmetic
