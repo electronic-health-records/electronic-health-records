@@ -2,6 +2,17 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-20 - Add a service and a UI for revenue cycle management (RV-5, RV-6)
+
+- **Added:** `modules/revenue-cycle-management-service-with-rust` (Axum, `axa` 0.27): seven stateless endpoints over the `revenue-cycle-management` library. `modules/revenue-cycle-management-ui-with-svelte` (SvelteKit 3, Lily Design System): pages to check a claim, work out a payment plan and work out two measures. Eight new gates (`rcm-service-*`, `rcm-ui-*`) run in `ci-local.sh` and CI; the minimum-Rust check, `cargo deny`, Dependabot, the hooks and the service's licence, advisory and crypto censuses cover both.
+- **Unchanged:** the library stays free of web code, and the record's service and UI do not call any of this. Billing stays out of scope for 1.0.
+- **Not done / not verified:** no sign-in, storage or audit, so the service refuses to start in production; no pages for charge capture, payments or aged balances; English only; no container image, coverage floor or load test; CodeQL's JavaScript analysis does not start for a change to this UI alone; not reviewed by a billing professional; hosted CI has not run the new jobs. Not clinical.
+
+## 2026-12-20 - Publish electronic-health-record-matcher 0.10.1
+
+- **Changed:** bumped `electronic-health-record-matcher` from `0.10.0` to `0.10.1` (shipping the `CQ-60` combining-mark fix) and moved its `CHANGELOG.md` `[Unreleased]` entry to `[0.10.1] - 2026-12-20`.
+- **Not done / not verified:** not reviewed by a clinician or Indic-language speaker; real-data labelled corpus evaluation (`ID-1`) still pending.
+
 ## 2026-12-20 - Sync code blocks and tokens in skill locale files (docs-links)
 
 - **Changed:** updated the 44 locale files under `skills/electronic-health-record-skill/locales/` and `skills/electronic-health-record-maintainer-skill/locales/` so fenced code blocks and inline tokens (`sh scripts/try-it.sh up`, `/fhir/R4`, `/fhir/R5`, `sh scripts/ci-local.sh --changed`, `--fast`, SvelteKit 3.5) match the English `SKILL.md` files (`sh scripts/gates/docs-links.sh`: 44 of 44 locale files, 0 problems).
