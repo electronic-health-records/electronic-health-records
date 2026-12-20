@@ -2,6 +2,14 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-20 - Extend crypto inventory to all lockfiles and verify audit chain across scheme change (PQ-1, PQ-6)
+
+- **Changed:**
+  - `tests/crypto_inventory.rs` now checks `Cargo.lock`, `fuzz/Cargo.lock`, the matcher's `Cargo.lock`, and cryptographic npm packages in the UI's `pnpm-lock.yaml` against `governance/crypto-inventory.csv` (and catches planted matcher and UI dependencies); `scripts/ci-changes.sh` routes `electronic-health-record-ui-with-svelte/pnpm-lock.yaml` to `ui` and `rust` (`sh scripts/test_ci_changes.sh` passes).
+  - `tests/audit_chain.rs::chain_verifies_link_continuity_and_later_rows_across_a_scheme_change` tests a keyed chain transitioning from `d1.` to an unknown `d9.` scheme and back to `d1.`, confirming `Verdict::Unchecked` names the unknown scheme while tampering after the boundary or breaking `prev_digest` across either boundary returns `Verdict::Broken`.
+  - Updated `spec/post-quantum-cryptography/project.md`, `spec/index.md`, and `tasks.md` (`SE-12`) to match the implemented state (including `service-pq-tls-db` in CI).
+- **Not done / not verified:** inventory matching still goes by package name (a cryptographically relevant package with an unrelated name can slip past); `PQ-5` outbound and database connection counts, `PQ-8` (Keycloak ML-DSA), `PQ-9` security-officer review, and `PQ-10` release signing remain open. Not clinical.
+
 ## 2026-12-20 - Finish assessing the 2026-12-14 Codex audit and delete the raw file
 
 - **Changed:** moved the remaining advice, first experiments, and guardrails from `docs/audits/codex/index.md` into `tasks.md` (`AC-12` expanded for reminder processing and registration lock / matcher tokenization; `AC-13` added for stale agent/user guides), replaced the link to the raw file with its git history reference, deleted `docs/audits/codex/index.md`, and regenerated `spec/14-implementation-status.md`, `llms.txt`, and `llms.json`.

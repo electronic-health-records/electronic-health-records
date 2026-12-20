@@ -148,8 +148,10 @@ while IFS= read -r path; do
       rust=true
       service=true
       l_service=true ;;
-    # The service's census tests read the UI's source (risk_field_census, grief_census), so CI runs api + ui + container
-    # (skipping api-db and fhir-validator); locally run ui and defer the Rust censuses to CI.
+    # The service's census tests read the UI's source (risk_field_census, grief_census) and pnpm-lock.yaml
+    # (crypto_inventory, PQ-1), so CI runs api + ui + container (skipping api-db and fhir-validator); locally run ui
+    # and defer the Rust censuses to CI.
+    electronic-health-record-ui-with-svelte/pnpm-lock.yaml | \
     electronic-health-record-ui-with-svelte/src/*)
       ui=true
       rust=true

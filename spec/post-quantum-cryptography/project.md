@@ -13,11 +13,11 @@
 | Browser to UI, and anything behind a proxy | The deployment's | Not known |
 | Mobile apps | They make no connection yet | Read |
 
-**The database connection carries the whole record.** `sqlx` uses `ring` whenever any crate enables its `ring` TLS feature, whatever provider the process has installed. Since `axa` 0.25 no crate here does, and [`deny.toml`](../../electronic-health-record-service-with-rust/deny.toml) refuses those features, because the loss would be silent. Checked on 2026-12-06 against a PostgreSQL 19.0 with `ssl_groups = 'X25519MLKEM768'`, TLS 1.3 only and `sslmode=verify-full`: `db migrate` succeeded, and with `sqlx` put back on `ring` it failed with `HandshakeFailure`. No test in CI repeats this.
+**The database connection carries the whole record.** `sqlx` uses `ring` whenever any crate enables its `ring` TLS feature, whatever provider the process has installed. Since `axa` 0.25 no crate here does, and [`deny.toml`](../../electronic-health-record-service-with-rust/deny.toml) refuses those features, because the loss would be silent. Checked on 2026-12-06 against a PostgreSQL 19.0 with `ssl_groups = 'X25519MLKEM768'`, TLS 1.3 only and `sslmode=verify-full`: `db migrate` succeeded, and with `sqlx` put back on `ring` it failed with `HandshakeFailure`. CI repeats this via `service-pq-tls-db` (`scripts/gates/service-pq-tls-db.sh`), and `deny.toml` statically refuses `sqlx` `ring` TLS features.
 
 ## What was done
 
-- **Inventory** (PQ-1): [`governance/crypto-inventory.csv`](../../governance/crypto-inventory.csv). `tests/crypto_inventory.rs` fails when a locked crate that looks cryptographic is in no row. It goes by name, and it reads the service's lock file only.
+- **Inventory** (PQ-1): [`governance/crypto-inventory.csv`](../../governance/crypto-inventory.csv). `tests/crypto_inventory.rs` fails when a locked crate in the service, fuzz, or matcher `Cargo.lock`, or a cryptographic npm package in the UI's `pnpm-lock.yaml`, is in no row (or when an inventory row names a removed dependency). It goes by name.
 - **Provider** (PQ-3): `aws-lc-rs` in `src/crypto.rs`, installed before anything connects. `ring` stays compiled in, for `authentication-verifier`, `jsonwebtoken` (Keycloak token signatures, through `axum-keycloak-auth`) and `rusty_paseto`, so the guidance's check that fails when `ring` returns cannot cover the whole build; it covers `sqlx`.
 - **Seen** (PQ-5): `ehr_mllp_tls_hybrid_total` and `ehr_mllp_tls_classical_total`, and measure M-18. The outbound and database connections are not counted.
 - **Preferred, never required.** No peer is refused for being old, and no group list is written in code: the library's default is used.
@@ -37,12 +37,12 @@ A larger first message can meet old equipment that drops it (H-084). On the HL7 
 
 | Step | What | State |
 |---|---|---|
-| PQ-1 | Inventory and a test over the lock file | Done; the UI's and the matcher's dependencies are not covered |
+| PQ-1 | Inventory and a test over the lock files | Done: `tests/crypto_inventory.rs` covers service, fuzz, matcher, and UI lockfiles |
 | PQ-2 | Measure what each connection negotiates | Part: the table above. No deployment was measured |
 | PQ-3 | `aws-lc-rs`, hybrid preferred | Done for the feed, the fetches and the database |
 | PQ-4 | Database and proxy settings | Advice above; no setting is shipped or tried |
 | PQ-5 | Count connections without the hybrid | Done for the feed |
-| PQ-6 | The audit chain verifies across a change of scheme | Not done here (SE-12's acceptance) |
+| PQ-6 | The audit chain verifies across a change of scheme | Done: `tests/audit_chain.rs` checks link continuity and rows before and after an unknown scheme (`Verdict::Unchecked`), and confirms tampering across or after the boundary reports `Verdict::Broken` |
 | PQ-7 | A token of ML-DSA-65 size through the proxy, UI and service | Done 2026-12-12: a 6.4 KB token reaches the verifier (401, as a short one); the service closes the connection on a 1 MiB header (500,000 bytes passed) |
 | PQ-8 | Keycloak ML-DSA | Waits for a release and a verifier |
 | PQ-9 | A migration plan for a deploying hospital, reviewed | Drafted 2026-12-14: [hospital-migration.md](hospital-migration.md); not reviewed |

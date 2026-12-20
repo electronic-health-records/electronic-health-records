@@ -991,3 +991,93 @@ async fn after_and_through_are_exact_for_instants_and_cover_whole_days_for_dates
     );
     s.finish().await;
 }
+
+/// PQ-6 (SE-12): when a chain crosses into a newer key-derivation scheme (`d9.`) that this build
+/// does not understand, `audit::verify` reports `Verdict::Unchecked` (never `Intact` and never
+/// falsely `Broken`), keeps checking link continuity across both boundaries, and still catches a
+/// tampered row or broken link after the unknown scheme as `Verdict::Broken`.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn chain_verifies_link_continuity_and_later_rows_across_a_scheme_change() {
+    let s = Scratch::new().await;
+    let chain = keyed(KEY);
+    for n in 0..4 {
+        audit::append(&s.db, &chain, &event(n)).await.unwrap();
+    }
+    let rows = sqlx::query(
+        "SELECT id, to_char(recorded_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS ts,
+                prev_digest, digest
+         FROM audit_events ORDER BY id",
+    )
+    .fetch_all(&s.db)
+    .await
+    .unwrap();
+    let id_of = |i: usize| rows[i].try_get::<i64, _>("id").unwrap();
+    let ts_of = |i: usize| rows[i].try_get::<String, _>("ts").unwrap();
+    let digest_of = |i: usize| rows[i].try_get::<String, _>("digest").unwrap();
+    let orig_prev_2 = digest_of(1);
+    let orig_prev_3 = digest_of(2);
+    let d9_digest = orig_prev_2.replacen("d1.", "d9.", 1);
+    assert!(d9_digest.starts_with("d9."), "{d9_digest}");
+    let d2_relinked = chain.digest(Some(&d9_digest), &ts_of(2), &event(2));
+    let d3_relinked = chain.digest(Some(&d2_relinked), &ts_of(3), &event(3));
+
+    // Rewrite row 1 to scheme d9 and relink rows 2 and 3 to it under d1.
+    s.tamper(&format!(
+        "UPDATE audit_events SET digest = '{d9_digest}' WHERE id = {};
+         UPDATE audit_events SET prev_digest = '{d9_digest}', digest = '{d2_relinked}' WHERE id = {};
+         UPDATE audit_events SET prev_digest = '{d2_relinked}', digest = '{d3_relinked}' WHERE id = {};",
+        id_of(1),
+        id_of(2),
+        id_of(3),
+    ))
+    .await;
+
+    assert_eq!(
+        audit::verify(&s.db, &chain).await.unwrap(),
+        Verdict::Unchecked {
+            rows: 4,
+            unchecked: 1,
+            first_id: id_of(1),
+            causes: vec!["scheme d9 is not understood by this build".into()],
+        }
+    );
+
+    // Tampering a d1 row after the d9 boundary must still be caught as Broken.
+    s.tamper(&format!(
+        "UPDATE audit_events SET agent = 'tampered' WHERE id = {};",
+        id_of(3),
+    ))
+    .await;
+    match audit::verify(&s.db, &chain).await.unwrap() {
+        Verdict::Broken { id, .. } => assert_eq!(id, id_of(3)),
+        other => panic!("expected Broken at row 3 after scheme change, got {other:?}"),
+    }
+
+    // Restoring row 3's agent, then breaking prev_digest across the d9 -> d1 boundary must be Broken.
+    s.tamper(&format!(
+        "UPDATE audit_events SET agent = 'user-3' WHERE id = {};
+         UPDATE audit_events SET prev_digest = '{orig_prev_2}' WHERE id = {};",
+        id_of(3),
+        id_of(2),
+    ))
+    .await;
+    match audit::verify(&s.db, &chain).await.unwrap() {
+        Verdict::Broken { id, .. } => assert_eq!(id, id_of(2)),
+        other => panic!("expected Broken at d9 -> d1 boundary, got {other:?}"),
+    }
+
+    // Restoring row 2's prev_digest, then breaking prev_digest across the d1 -> d9 boundary must be Broken.
+    s.tamper(&format!(
+        "UPDATE audit_events SET prev_digest = '{d9_digest}' WHERE id = {};
+         UPDATE audit_events SET prev_digest = '{orig_prev_3}' WHERE id = {};",
+        id_of(2),
+        id_of(1),
+    ))
+    .await;
+    match audit::verify(&s.db, &chain).await.unwrap() {
+        Verdict::Broken { id, .. } => assert_eq!(id, id_of(1)),
+        other => panic!("expected Broken at d1 -> d9 boundary, got {other:?}"),
+    }
+    s.finish().await;
+}
