@@ -89,6 +89,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Changed:** moved the remaining advice, first experiments, and guardrails from `docs/audits/codex/index.md` into `tasks.md` (`AC-12` expanded for reminder processing and registration lock / matcher tokenization; `AC-13` added for stale agent/user guides), replaced the link to the raw file with its git history reference, deleted `docs/audits/codex/index.md`, and regenerated `spec/14-implementation-status.md`, `llms.txt`, and `llms.json`.
 - **Not done / not verified:** documentation only; `AC-4` still waits on the Clinical Safety Officer's decision, and the `AC-12` benchmarks have not been run. Not clinical.
 
+## 2026-12-20 - Review of the module and release commits; harmonize
+
+- **Reviewed:** the 14 commits after `b6d3a4e30` (PQC lockfile inventory, axa 0.27 and related bumps, matcher 0.10.1, domain 0.3.1, service 0.2.1 and revenue-cycle-management 0.1.1 releases, the revenue cycle management service and UI, the clinical decision support module, the Keycloak update, the HO-7 test). `ci-local.sh --changed b6d3a4e30` passes all 40 smoke gates; the docs, status, llms, schema-map, gates, requirements-trace, measures, link (`check-links.py` and lychee) checks are current. CI, the hooks and Dependabot already cover `modules/`.
+- **Changed:** root `AGENTS.md` said the last of nine projects came in four parts; it is the clinical decision support one (sixth row). The three clinical decision support crates and the revenue cycle management service gain the `repository` and `homepage` the other crates carry (metadata only; `cargo metadata` parses each).
+- **Not done / not verified:** the full and integration suites, the browser tests of the new UIs and CI were not run; no clinical content was reviewed (the clinical decision support module says no clinician has). The user skill's project list is stale (see `AC-14`) and was left alone: its 44 machine-translated locale files must change with it. Dependency specs differ in style between the three service manifests (`"1"` against `"1.0"`), left as they are. Not clinical.
+
 ## 2026-12-20 - Matcher lockfile: three patch updates
 
 - **Changed:** `electronic-health-record-matcher-with-rust/Cargo.lock`: `autocfg` 1.5.2, `cc` 1.14.0, `find-msvc-tools` 0.1.18 (build-time only; all past the 2-day minimum age; `cc` 1.15.0 is newer but only 47 hours old, so not taken). Matcher fmt, arithmetic clippy and smoke tests pass.

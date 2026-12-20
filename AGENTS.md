@@ -1,6 +1,6 @@
 # AGENTS.md — Electronic Health Record
 
-Entry point for AI coding agents at the repository root. Nine projects live here, the last of them in four parts; each has its own `AGENTS.md`.
+Entry point for AI coding agents at the repository root. Nine projects live here, the clinical decision support one in four parts; each has its own `AGENTS.md`.
 
 | Project | Directory | Guide |
 | --- | --- | --- |
