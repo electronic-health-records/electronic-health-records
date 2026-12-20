@@ -19,7 +19,7 @@ no network, database or compilation; counts are source lines, not test runs):
 |---|---|---|
 | Service version | 0.2.1 | `version` in the service `Cargo.toml` |
 | Matcher version | 0.10.1 | `version` in the matcher `Cargo.toml` |
-| Revenue cycle management version | 0.1.0 | `version` in the module's `Cargo.toml` |
+| Revenue cycle management version | 0.1.1 | `version` in the module's `Cargo.toml` |
 | Front-end version | 0.2.1 | `version` in the front-end `package.json` |
 | Migrations | 58 | files named `*.sql` in `migrations` |
 | Route registrations | 161 | `.add(` calls in `src/controllers/*.rs` |

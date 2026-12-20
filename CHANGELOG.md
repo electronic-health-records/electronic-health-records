@@ -2,6 +2,11 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-20 - Publish revenue-cycle-management 0.1.1
+
+- **Changed:** the README's link to the specification follows the crate's new directory, so the link on its crates.io page works. No code change from 0.1.0.
+- **Not done / not verified:** not reviewed by a billing professional; hosted CI had not run on this version when it was published. Not clinical.
+
 ## 2026-12-20 - Move the revenue cycle management library and UI beside their service
 
 - **Changed:** `modules/revenue-cycle-management` and `modules/revenue-cycle-management-ui-with-svelte` are now in `modules/revenue-cycle-management-service/`, beside the service. Paths in the gates, hooks, CI, censuses and documents follow. Names, versions and behaviour are the same.

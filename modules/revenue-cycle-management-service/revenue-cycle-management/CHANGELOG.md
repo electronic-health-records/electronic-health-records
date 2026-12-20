@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [0.1.1] - 2026-12-20
 
 - The README's link to the specification follows the crate's new directory. No code change.
 

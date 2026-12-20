@@ -1,6 +1,6 @@
 # Revenue cycle management: specification
 
-Crate `revenue-cycle-management`, version 0.1.0, 2026-12-20. A pure Rust library. The README shows its use.
+Crate `revenue-cycle-management`, version 0.1.1, 2026-12-20. A pure Rust library. The README shows its use.
 
 ## Boundary
 
