@@ -2,6 +2,11 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-20 - Align AGENTS.md, README.md, skills, and tasks with implementation status (AC-13)
+
+- **Changed:** updated root/service/matcher/UI `AGENTS.md`, root `README.md`, `skills/electronic-health-record-skill/SKILL.md`, `skills/electronic-health-record-maintainer-skill/SKILL.md`, and `electronic-health-record-skill/SKILL.md` to remove stale statements that built capabilities are unbuilt, preserve the M0 not-for-clinical-use warning, and point changing capability lists to `spec/14-implementation-status.md` and project specs. Ticked `AC-13` and refreshed the `update-prompt.md` summary in `tasks.md`; regenerated `spec/14-implementation-status.md`, `llms.txt`, and `llms.json`.
+- **Not done / not verified:** the 22 machine-written `skills/*/locales/*.md` translations were not re-translated (English `SKILL.md` remains authoritative). Not clinical.
+
 ## 2026-12-20 - Upgrade axa 0.27, snomed 0.62, fhir 4.2.11, er7 0.5.3, aws-lc-rs 1.20
 
 - **Changed:**

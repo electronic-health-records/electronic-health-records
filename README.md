@@ -3,7 +3,7 @@
 Open-source electronic health record software: a safe, append-only, audited longitudinal patient record,
 with FHIR R4 as both data model and API, and explainable patient identity matching.
 
-> **Pre-release scaffold. Not for clinical use. Do not enter real patient data.** There is no clinical record yet;
+> **Pre-release scaffold. Not for clinical use. Do not enter real patient data.** Not clinically validated;
 > see [`spec/14-implementation-status.md`](spec/14-implementation-status.md) for exactly what is built,
 > [the path to production](governance/production-readiness.md) for what production means and what must be done first,
 > and [adoption](spec/adoption/index.md) for what a buyer asks and where each answer is.
@@ -23,7 +23,7 @@ pnpm; its browser tests stub the backend, so they do not need the service.
 
 ## Try it
 
-Two [tutorials](docs/tutorials/index.md), each run as written:
+Eight [tutorials](docs/tutorials/index.md), starting with:
 
 1. [Match two records](docs/tutorials/01-match-two-records/index.md): the patient matcher on example files. Needs Git and Rust.
 2. [Run the record on your machine](docs/tutorials/02-run-the-record/index.md): the API, sign-in and the clinician
@@ -105,7 +105,7 @@ flowchart LR
 
 - [`spec/`](spec/index.md): the living specification (start at `spec/index.md`).
 - [`plan.md`](plan.md): the research and decisions (standards, products, evidence, architecture, milestones).
-- [`tasks.md`](tasks.md): the backlog of record; nothing beyond M0 scaffolding is ticked.
+- [`tasks.md`](tasks.md): the backlog of record (see [`spec/14-implementation-status.md`](spec/14-implementation-status.md) for current counts).
 - [`agents/`](agents/index.md): guidance for AI agents. Each subproject has an `AGENTS.md`.
 - [`LICENSES/`](LICENSES): the licence texts, one `<id>/index.md` each.
 

@@ -7,13 +7,16 @@ description: How to run and use Electronic Health Record, an open-source append-
 
 **NOT FOR CLINICAL USE.** Pre-release scaffold (milestone M0). Never enter real patient data; never call it certified, compliant or clinically validated. If this file and a document disagree, the document wins.
 
-This is the short entry for people who use the project. The full user skill, with the API, the failure modes and 20 other languages, is `skills/electronic-health-record-skill/SKILL.md` (translations in its `locales/`; they are machine-written and not reviewed by a speaker). To change the code, use `skills/electronic-health-record-maintainer-skill/SKILL.md`.
+This is the short entry for people who use the project. The full user skill, with the API, the failure modes and 22 locale files across 20 other languages, is `skills/electronic-health-record-skill/SKILL.md` (translations in its `locales/`; they are machine-written and not reviewed by a speaker). To change the code, use `skills/electronic-health-record-maintainer-skill/SKILL.md`.
 
 ## Run it
 
 Podman with Compose (not Docker), or Rust 1.100.1 plus PostgreSQL 19; Node 26 and pnpm for the UI.
 
 ```sh
+sh scripts/try-it.sh up      # full local stack with sign-in and 24 synthetic patients (see docs/tutorials/)
+sh scripts/try-it.sh down
+
 POSTGRES_PASSWORD=change-me EHR_PASETO_KEYS_URL=https://auth.example.com/.well-known/paseto-keys \
   podman compose up -d --build --wait
 curl -fsS http://127.0.0.1:1241/_health/live

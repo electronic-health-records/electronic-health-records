@@ -29,7 +29,11 @@ Five projects live in one repo:
 Needs Podman with Compose (not Docker), or Rust 1.100.1 plus PostgreSQL 19; Node 26 and pnpm for the UI.
 
 ```sh
-# API with its database and cache. Login is ON: the API refuses to start without the keys that verify tokens.
+# Quickest way to try the full stack locally with sign-in and 24 synthetic patients (tutorials 1–8 in docs/tutorials/):
+sh scripts/try-it.sh up      # open http://127.0.0.1:4310 and sign in as it prints
+sh scripts/try-it.sh down    # stop it and delete its data
+
+# Or API with its database and cache. Login is ON: the API refuses to start without the keys that verify tokens.
 POSTGRES_PASSWORD=change-me EHR_PASETO_KEYS_URL=https://auth.example.com/.well-known/paseto-keys \
   podman compose up -d --build --wait
 curl -fsS http://127.0.0.1:1241/_health/live      # use 127.0.0.1: localhost may resolve to ::1 and reach another project
@@ -57,8 +61,7 @@ cd electronic-health-record-matcher-with-rust && cargo run -- a.json b.json
   routes are described in `spec/09-api-surface.md`; the running service serves OpenAPI.
 - `POST /api/patients/compare` explains a patient match; patients are created, read, updated and searched as
   append-only versions; consent can hide a patient's identity from named roles.
-- Mappings to FHIR R4 `Patient`, HL7 v2 ADT and a SNOMED identifier check are library code under `src/interop`, with no
-  endpoint yet.
+- FHIR R4 endpoints (under `/fhir/R4`), read-only FHIR R5 endpoints (under `/fhir/R5`), the MLLP HL7 v2 ADT listener, and SNOMED CT identifier checks are documented in `spec/09-api-surface.md` and `spec/14-implementation-status.md`.
 
 ## Things the product does, so do not "fix" them
 
@@ -86,5 +89,5 @@ use `electronic-health-record-maintainer-skill`.
 
 ## Other languages
 
-This skill is also written in 20 other languages, in `locales/<locale>.md` beside this file: `ar-001 bn-001 cy-001 da-001 de-001 es-001 fr-001 hi-001 id-001 it-001 ja-001 ko-001 nl-001 pt-001 pt-pt ru-001 sv-001 sw-001 ur-001 vi-001 zh-001 zh-tw`.
+This skill is also written in 22 locale files across 20 other languages, in `locales/<locale>.md` beside this file: `ar-001 bn-001 cy-001 da-001 de-001 es-001 fr-001 hi-001 id-001 it-001 ja-001 ko-001 nl-001 pt-001 pt-pt ru-001 sv-001 sw-001 ur-001 vi-001 zh-001 zh-tw`.
 A regional locale reads its language's `-001` file (`es-mx` reads `es-001`), except `pt-pt` and `zh-tw`, which have their own. If the person writes to you in one of them, read that file as well. The translations are **machine-written and not reviewed** by a speaker; this English text wins wherever they differ. Commands, paths, setting names and code stay in English in every language.

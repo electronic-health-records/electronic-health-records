@@ -46,13 +46,13 @@ never claim compliance, certification or clinical validation. An older working-i
 - No migration may add a delete path; `audit_events` has UPDATE/DELETE/TRUNCATE-refusing triggers.
 - The binary needs the explicit `[[bin]]` entry in the service `Cargo.toml`. `axum-test` must match `axa`'s copy.
 - SvelteKit 3: declare env vars in `src/env.ts` with `defineEnvVars`, read from `$app/env/private`; use `style:` directives,
-  never inline `style=""` (CSP). TypeScript 7 breaks `svelte-kit sync` with SvelteKit 3.1.
+  never inline `style=""` (CSP). TypeScript 7 breaks `svelte-kit sync` with SvelteKit 3.5.
 - Checked arithmetic is a rule (`spec/rust-checked-arithmetic`, `scripts/check-checked-arithmetic.py`).
 - Curl local services on `127.0.0.1`, not `localhost`.
 
 ## Gates
 
-`sh scripts/ci-local.sh --fast` runs the database-free gates; `--full` runs all, with a results table
+`sh scripts/ci-local.sh --changed` runs smoke checks on only the changed projects; `--fast` runs the database-free gates; `--full` runs all, with a results table
 (`spec/local-ci.md`). `sh scripts/install-hooks.sh` once per clone installs `.githooks/pre-commit` and `pre-push`. By hand:
 
 ```sh
@@ -93,5 +93,5 @@ what landed and what did not; research goes to `plan.md`; lessons to `spec/lesso
 
 ## Other languages
 
-This skill is also written in 20 other languages, in `locales/<locale>.md` beside this file: `ar-001 bn-001 cy-001 da-001 de-001 es-001 fr-001 hi-001 id-001 it-001 ja-001 ko-001 nl-001 pt-001 pt-pt ru-001 sv-001 sw-001 ur-001 vi-001 zh-001 zh-tw`.
+This skill is also written in 22 locale files across 20 other languages, in `locales/<locale>.md` beside this file: `ar-001 bn-001 cy-001 da-001 de-001 es-001 fr-001 hi-001 id-001 it-001 ja-001 ko-001 nl-001 pt-001 pt-pt ru-001 sv-001 sw-001 ur-001 vi-001 zh-001 zh-tw`.
 A regional locale reads its language's `-001` file (`es-mx` reads `es-001`), except `pt-pt` and `zh-tw`, which have their own. If the person writes to you in one of them, read that file as well. The translations are **machine-written and not reviewed** by a speaker; this English text wins wherever they differ. Commands, paths, setting names and code stay in English in every language.
