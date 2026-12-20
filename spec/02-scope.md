@@ -49,6 +49,8 @@ OQ-PP4.
 a CDS Hooks 2.0 service with its own libraries, UI and hazard log. It does not bring decision support into the 1.0 scope: the
 record does not call it, it has no sign-in, and no clinician has reviewed it.
 
+**A standalone patient administration module (2026-12-20).** [`modules/patient-administration-service`](../modules/patient-administration-service/spec/index.md) is the Patient Administration System (PAS) the boundary below describes: appointments, waiting lists, reminders, transport, an HL7 v2 feed, a FHIR R5 facade, a UI and two patient apps, with its own specification, hazard log and backlog. Bringing it in does not settle OQ-PA1: the record does not call it, the scheduling port is not built, and no clinical safety officer has reviewed it.
+
 **Boundary with the Patient Administration System (PAS)** (OQ-PA1, **proposed 2026-10-23, awaiting the maintainer**). The
 PAS is a separate, administrative system (appointments, waiting lists and RTT clocks, reminders and letters, referral
 administration, transport) that holds only opaque person ids. The EHR must also run without it, so it keeps a minimal

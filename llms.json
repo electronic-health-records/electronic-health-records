@@ -311,6 +311,18 @@
           "description": "NEWS2, rules as data, a CDS Hooks service and a UI; the record does not use it, and no clinician has reviewed it."
         },
         {
+          "title": "Patient administration AGENTS",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/patient-administration-service/AGENTS.md",
+          "path": "modules/patient-administration-service/AGENTS.md",
+          "description": "Working in the standalone patient administration module."
+        },
+        {
+          "title": "Patient administration spec",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/patient-administration-service/spec/index.md",
+          "path": "modules/patient-administration-service/spec/index.md",
+          "description": "Appointments, waiting lists and reminders; administrative, not clinical; the record does not call it."
+        },
+        {
           "title": "Service AGENTS",
           "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/electronic-health-record-service-with-rust/AGENTS.md",
           "path": "electronic-health-record-service-with-rust/AGENTS.md",
@@ -438,6 +450,7 @@
     "matcher": "cd electronic-health-record-matcher-with-rust && cargo fmt --check && cargo clippy --all-targets --all-features -- -D warnings && cargo test",
     "revenue cycle management": "EHR_CI_ONLY=rcm sh scripts/ci-local.sh --fast",
     "clinical decision support": "EHR_CI_ONLY=cds sh scripts/ci-local.sh --fast",
+    "patient administration": "EHR_CI_ONLY=pas sh scripts/ci-local.sh --fast",
     "service": "cd electronic-health-record-service-with-rust && cargo fmt --check && cargo clippy --all-targets --all-features -- -D warnings && cargo test",
     "service database tests": "TEST_DB_PORT=5543 TEST_REDIS_PORT=6390 podman compose -f compose.test.yaml up -d --wait, then DB_URL=postgres://loco:loco@localhost:5543/electronic_health_record_test cargo test -- --ignored --test-threads=1",
     "ui": "cd electronic-health-record-ui-with-svelte && pnpm run check && pnpm exec vitest run && PW_PORT=4183 CI=true pnpm exec playwright test",

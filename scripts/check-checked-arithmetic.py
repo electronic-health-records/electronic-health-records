@@ -49,9 +49,14 @@ KNOWN = {
 }
 
 
+# The patient administration module runs this review with its own copy of the script and its own baseline of held hits
+# (the pas-checked-arithmetic gate, AC-15): the same rules, a separate list of accepted lines.
+OWN_CHECK = {os.path.join(ROOT, "modules", "patient-administration-service")}
+
+
 def production_sources():
     for base, dirs, files in os.walk(ROOT):
-        dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
+        dirs[:] = [d for d in dirs if d not in SKIP_DIRS and os.path.join(base, d) not in OWN_CHECK]
         for name in files:
             if name.endswith(".rs"):
                 yield os.path.join(base, name)

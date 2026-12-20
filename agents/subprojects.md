@@ -14,6 +14,8 @@ depends on it, and it depends on nothing here. Beside it, `modules/revenue-cycle
 `modules/clinical-decision-support` stands alone too: a UI (SvelteKit) calls a CDS Hooks service (Axum, `axa`), which uses a rules
 engine, which uses a NEWS2 crate (both pure). The record's service does not call it.
 
+`modules/patient-administration-service` stands alone as well, and keeps its own Cargo workspace: an Axum and `axa` service (with a domain crate, an HL7 v2 codec crate and a migrations crate), a server-rendered dashboard, a SvelteKit UI and two patient apps. It reaches identity and workforce services of its own over HTTP, and it does not call the record's service (the boundary is OQ-PA1).
+
 The dependency direction is strictly downward. The matcher depends on nothing in the workspace. The service uses the
 matcher's `Patient` and `MatchResult` directly as API bodies. The UI reaches the service only through its own
 `/api/proxy` route. The two mobile apps are OAuth public clients that call the service's `/api` directly, with no

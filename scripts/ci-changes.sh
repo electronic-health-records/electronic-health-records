@@ -8,7 +8,7 @@
 #   swift=true|false    iOS app (MP-4)
 #   kotlin=true|false   Android app (MP-4)
 #
-# With --local-projects: prints space-separated local ci-local.sh project names (`matcher rcm cds service ui swift kotlin docs`)
+# With --local-projects: prints space-separated local ci-local.sh project names (`matcher rcm cds pas service ui swift kotlin docs`)
 # for the changed files, deferring cross-project census checks (e.g. UI -> Rust censuses) to GitHub CI.
 # With --needs-script-docs: prints `true` or `false` (whether script/workflow/monitoring/tutorial tests were touched).
 #
@@ -38,6 +38,7 @@ kotlin=false
 l_matcher=false
 l_rcm=false
 l_cds=false
+l_pas=false
 l_service=false
 l_ui=false
 l_swift=false
@@ -71,6 +72,7 @@ while IFS= read -r path; do
       l_matcher=true
       l_rcm=true
       l_cds=true
+      l_pas=true
       l_service=true ;;
     # Read by the service's tests, or built into the service.
     governance/personal-data-inventory.csv | governance/crypto-inventory.csv)
@@ -154,6 +156,16 @@ while IFS= read -r path; do
     modules/clinical-decision-support/*)
       rust=true
       l_cds=true ;;
+    # Patient administration: a Cargo workspace (service, domain, HL7 v2 codec, migrations, load harness, ops dashboard),
+    # a UI and two mobile apps, which the record does not use. Its documents are read by the docs job and the link
+    # check; everything else in it sets `rust`, for its jobs and the service's censuses. Its mobile apps have no gate
+    # here yet (AC-15, AC-16), so a change to them runs only the module's Rust and UI gates.
+    modules/patient-administration-service/*.md)
+      l_pas=true
+      l_docs=true ;;
+    modules/patient-administration-service/*)
+      rust=true
+      l_pas=true ;;
     # Read by the matcher's tests (tests/main/tutorial.rs holds the first tutorial's files to what the page says).
     docs/tutorials/01-match-two-records/*)
       rust=true
@@ -240,6 +252,7 @@ while IFS= read -r path; do
       l_matcher=true
       l_rcm=true
       l_cds=true
+      l_pas=true
       l_service=true
       l_ui=true
       l_swift=true
@@ -262,6 +275,7 @@ case "$mode" in
     [ "$l_matcher" = true ] && out="$out matcher"
     [ "$l_rcm" = true ] && out="$out rcm"
     [ "$l_cds" = true ] && out="$out cds"
+    [ "$l_pas" = true ] && out="$out pas"
     [ "$l_service" = true ] && out="$out service"
     [ "$l_ui" = true ] && out="$out ui"
     [ "$l_swift" = true ] && out="$out swift"

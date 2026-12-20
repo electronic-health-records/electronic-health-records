@@ -79,6 +79,24 @@ updates:
     groups:
       npm-cds-ui:
         patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/patient-administration-service
+    schedule:
+      interval: weekly
+    groups:
+      cargo-pas:
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /modules/patient-administration-service/patient-administration-system-ui-with-svelte
+    schedule:
+      interval: weekly
+    ignore:
+      # As for the clinician UI, below.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+    groups:
+      npm-pas-ui:
+        patterns: ["*"]
   - package-ecosystem: npm
     directory: /electronic-health-record-ui-with-svelte
     schedule:

@@ -216,6 +216,56 @@ jobs:
       - run: pnpm audit --audit-level high
         working-directory: modules/clinical-decision-support/clinical-decision-support-ui-with-svelte
 
+  # Patient administration: its gates run in the module, which has its own workspace, lockfile and toolchain pin. No database,
+  # Keycloak or browser here (AC-15, AC-16): its integration and end-to-end suites stay in the module's own workflows, which GitHub
+  # does not run from a subdirectory.
+  pas:
+    name: Patient administration (fmt, clippy, database-free tests)
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # The action has no 1.100.1 branch; @master with an explicit toolchain.
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.100.1
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: modules/patient-administration-service
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-nextest
+      - run: sh scripts/gates/pas-rust-fmt.sh
+      - run: sh scripts/gates/pas-rust-clippy.sh
+      - run: sh scripts/gates/pas-checked-arithmetic.sh
+      - run: sh scripts/gates/pas-crypto.sh
+      - run: sh scripts/gates/pas-rust-test.sh
+
+  pas-ui:
+    name: Patient administration UI (lint, check, unit tests)
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+          cache-dependency-path: modules/patient-administration-service/patient-administration-system-ui-with-svelte/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+        working-directory: modules/patient-administration-service/patient-administration-system-ui-with-svelte
+      - run: sh scripts/gates/pas-ui-lint.sh
+      - run: sh scripts/gates/pas-ui-check.sh
+      - run: sh scripts/gates/pas-ui-unit.sh
+      - run: pnpm audit --prod --audit-level high
+        working-directory: modules/patient-administration-service/patient-administration-system-ui-with-svelte
+
   api:
     name: API (fmt, clippy, database-free tests)
     needs: changes
@@ -349,6 +399,7 @@ jobs:
           - modules/clinical-decision-support/clinical-decision-support-news2-with-rust
           - modules/clinical-decision-support/clinical-decision-support-engine-with-rust
           - modules/clinical-decision-support/clinical-decision-support-service-with-rust
+          - modules/patient-administration-service
     steps:
       - uses: actions/checkout@v7
       - uses: EmbarkStudios/cargo-deny-action@v2
@@ -540,6 +591,13 @@ jobs:
       # The clinical decision support module keeps a hazard log and a reviewer list of its own.
       - if: ${{ !cancelled() }}
         working-directory: modules/clinical-decision-support
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+          AUTHOR: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login || github.actor }}
+        run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
+      # The patient administration module keeps a hazard log and a reviewer list of its own.
+      - if: ${{ !cancelled() }}
+        working-directory: modules/patient-administration-service
         env:
           BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
           AUTHOR: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login || github.actor }}
@@ -745,7 +803,7 @@ jobs:
     if: always()
     # A job the `changes` job left out is `skipped`, which passes; a failed `changes` fails this. Only `success` and
     # `skipped` pass, whatever else GitHub answers: a job no runner ever took is `abandoned`, and is untested.
-    needs: [changes, matcher, rcm, rcm-ui, cds, cds-ui, api, msrv, api-db, fhir-validator, deny, coverage, codeql, pnpm-audit, secrets, ui, mobile-swift, mobile-kotlin, docs, hazard-log, hazard-signoff, container, fresh-clone, performance, try-it]
+    needs: [changes, matcher, rcm, rcm-ui, cds, cds-ui, pas, pas-ui, api, msrv, api-db, fhir-validator, deny, coverage, codeql, pnpm-audit, secrets, ui, mobile-swift, mobile-kotlin, docs, hazard-log, hazard-signoff, container, fresh-clone, performance, try-it]
     runs-on: ubuntu-latest
     steps:
       - env:

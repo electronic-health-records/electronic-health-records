@@ -7,7 +7,7 @@
 use std::{fs, path::Path, time::SystemTime};
 
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
-const FILES: [&str; 7] = [
+const FILES: [&str; 8] = [
     "deny.toml",
     "../electronic-health-record-matcher-with-rust/deny.toml",
     "../modules/revenue-cycle-management-service/revenue-cycle-management/deny.toml",
@@ -15,6 +15,7 @@ const FILES: [&str; 7] = [
     "../modules/clinical-decision-support/clinical-decision-support-news2-with-rust/deny.toml",
     "../modules/clinical-decision-support/clinical-decision-support-engine-with-rust/deny.toml",
     "../modules/clinical-decision-support/clinical-decision-support-service-with-rust/deny.toml",
+    "../modules/patient-administration-service/deny.toml",
 ];
 const MAX_DAYS_AHEAD: i64 = 190;
 

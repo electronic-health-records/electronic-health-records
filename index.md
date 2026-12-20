@@ -17,5 +17,6 @@
 | [modules/revenue-cycle-management-service/revenue-cycle-management-service-with-rust/spec/index.md](modules/revenue-cycle-management-service/revenue-cycle-management-service-with-rust/spec/index.md) | Its REST service |
 | [modules/revenue-cycle-management-service/revenue-cycle-management-ui-with-svelte/spec/index.md](modules/revenue-cycle-management-service/revenue-cycle-management-ui-with-svelte/spec/index.md) | Its UI |
 | [modules/clinical-decision-support/index.md](modules/clinical-decision-support/index.md) | Clinical decision support, standalone |
+| [modules/patient-administration-service/spec/index.md](modules/patient-administration-service/spec/index.md) | Patient administration, standalone |
 | [operations/keycloak/README.md](operations/keycloak/README.md) | Keycloak under Podman, token rules, standalone PostgreSQL and Redis |
 | [CHANGELOG.md](CHANGELOG.md) | What changed, and what was not done |

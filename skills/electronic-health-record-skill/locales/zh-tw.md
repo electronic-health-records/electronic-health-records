@@ -8,7 +8,7 @@
 ## 它是什麼
 
 一個電子健康記錄系統:記錄是**只追加的**(臨床資料沒有刪除路徑;`audit_events` 由資料庫觸發器保護),每一次讀取和寫入都**經過審計**(雜湊鏈),患者身份匹配是**可解釋的**:它會說明為什麼兩條記錄看起來是同一個人,並且在不確定時拒絕,而不是猜測。
-同一個倉庫裡有九個專案:
+同一個倉庫裡有十個專案:
 
 | 目錄 | 內容 |
 |---|---|
@@ -17,6 +17,7 @@
 | `electronic-health-record-ui-with-svelte/` | SvelteKit 3 / Svelte 5 臨床醫生介面,帶有後端代理(backend-for-frontend) |
 | `modules/revenue-cycle-management-service/` | 收入週期管理(計費):一個 Rust 庫、一個 Axum 服務和一個 SvelteKit 介面;獨立運作,記錄不使用它 |
 | `modules/clinical-decision-support/` | 臨床決策支援:NEWS2、規則引擎、CDS Hooks 服務和介面;獨立運作,記錄不使用它;尚無臨床醫師審閱 |
+| `modules/patient-administration-service/` | 病患管理:預約、候診名單和提醒;一個 Axum 服務、一個介面和兩個病患應用程式;屬行政用途,非臨床;獨立運作,記錄不使用它;尚無臨床安全官審閱 |
 | `electronic-health-record-mobile-app-with-swift/`, `...-with-kotlin/` | 基於 Lily Design System 的 iOS 和 Android 腳手架 |
 
 ## 執行

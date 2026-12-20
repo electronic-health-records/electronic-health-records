@@ -2,6 +2,14 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-20 - Add the patient administration module (AC-15)
+
+- **Added:** `modules/patient-administration-service`, copied from the standalone repository (version 0.52.0): an Axum and `axa` service with domain, HL7 v2 and migrations crates, a dashboard, a SvelteKit UI and two patient apps, with its own specification, hazard log and backlog. Gates `pas-rust-fmt`, `-clippy`, `-test`, `pas-checked-arithmetic`, `pas-crypto` and `pas-ui-lint`, `-check`, `-unit` run from `ci-local.sh` (project `pas`) and two CI jobs; hooks, Dependabot, `cargo deny`, the minimum-Rust check and the sign-off job's hazard-log step cover it. The service's advisory, crypto and licence censuses name it. `governance/crypto-inventory.csv` gains `rand_chacha` (CR-09) and `sha1_smol` (CR-15, uuid version 5 names, no secrecy use). The user skill and its 22 locales list it (machine-written, unreviewed).
+- **Changed in the copy:** its `scripts/check-hazard-log.py` reads the base with `ref:./path`. Run from a subdirectory the old form looked at the repository root and silently skipped the append-only check.
+- **Changed at the root:** `scripts/check-checked-arithmetic.py` skips the module, which runs the same rules against its own baseline (`pas-checked-arithmetic`, 10 held hits), so its hits do not count against the record's baseline.
+- **Unchanged:** the record does not call it; OQ-PA1 stays open.
+- **Not done / not verified:** its 732 database tests, browser suites and mobile apps were not run, and there is no gate for them or for rustdoc (six broken links), see AC-16. Verified here: clippy, 1,142 database-free tests, doctests, `cargo deny`, Rust 1.98 build, UI lint, check and 469 unit tests. Hosted CI has not run the new jobs. Clinical: no clinical safety officer has reviewed it; no hazard row changed.
+
 ## 2026-12-20 - Publish revenue-cycle-management 0.1.1
 
 - **Changed:** the README's link to the specification follows the crate's new directory, so the link on its crates.io page works. No code change from 0.1.0.
