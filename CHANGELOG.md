@@ -2,6 +2,11 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-20 - Take Kotlin 2.5.0, Gradle 9.9.4 and Compose BOM 2026.12.00 (Dependabot #6, #4, #2)
+
+- **Changed:** the three Dependabot changes, applied by hand (#2 conflicted with #6 in `libs.versions.toml`). The wrapper's `distributionSha256Sum` was compared with the one Gradle publishes (match). Kotlin 2.5 warns on an unused return value, and `-Werror` is on, so `HomeScreenTest.layoutOf` now asserts the layout action's result instead of dropping it; `-Werror` was not weakened.
+- **Not done / not verified:** `mobile-kotlin-test.sh` and `mobile-kotlin-build.sh` passed on JDK 25; no emulator or device run, and no Android lint or release build. The three pull requests are left open for you to close. Not clinical.
+
 ## 2026-12-20 - Toolchain checks: lychee, Node pin, preflight
 
 - **Changed:** `lychee.toml` excludes GitHub line anchors (`#L19`), which lychee's fragment check wrongly reported (5 errors, now 0; `scripts/check-links.py` already passed). Added a root `mise.toml` pinning Node 26 (matches `engines.node`). `scripts/preflight.sh` fails a `--full` run when the Node major differs, naming `mise install`; `scripts/test_preflight.sh` covers it (12 checks pass). `cargo deny check` passes. lychee 0.24.2 was installed by you; my Homebrew attempt failed on permissions and my mise copy was removed.
