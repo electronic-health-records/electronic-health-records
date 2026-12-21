@@ -105,13 +105,13 @@ no network, database or compilation; counts are source lines, not test runs):
 | DR | 1 | 11 |
 | DM | 0 | 5 |
 | PQ | 2 | 1 |
-| HO | 10 | 2 |
+| HO | 11 | 1 |
 | OM | 1 | 15 |
 | AR | 1 | 1 |
 | NA | 16 | 6 |
 | AC | 13 | 3 |
 | RV | 3 | 4 |
 | ER | 0 | 13 |
-| **Total** | **288** | **595** |
+| **Total** | **289** | **594** |
 
 <!-- generated:end -->
