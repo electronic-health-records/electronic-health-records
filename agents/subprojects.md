@@ -14,7 +14,7 @@ depends on it, and it depends on nothing here. Beside it, `modules/revenue-cycle
 `modules/clinical-decision-support` stands alone too: a UI (SvelteKit) calls a CDS Hooks service (Axum, `axa`), which uses a rules
 engine, which uses a NEWS2 crate (both pure). The record's service does not call it.
 
-`modules/intensive-care-unit` stands alone too: one pure Rust crate (`intensive-care-unit-scores-with-rust`, no IO, only `serde`) with SOFA, CAM-ICU, the ICU Liberation bundle and the rule that a device reading is not a charted value. It has its own hazard log and reviewer list, and nothing in it is clinically reviewed.
+`modules/intensive-care-unit` stands alone too, in three parts: a pure Rust crate (`intensive-care-unit-scores-with-rust`, no IO, only `serde`) with SOFA, CAM-ICU, the ICU Liberation bundle and the rule that a device reading is not a charted value; a stateless Axum and `axa` service over it (`-service-with-rust`, loopback only, no sign-in); and a SvelteKit 3 UI on the Lily Design System (`-ui-with-svelte`). It has its own hazard log and reviewer list, and nothing in it is clinically reviewed.
 
 `modules/patient-administration-system` stands alone as well, and keeps its own Cargo workspace: an Axum and `axa` service (with a domain crate, an HL7 v2 codec crate and a migrations crate), a server-rendered dashboard, a SvelteKit UI and two patient apps. It reaches identity and workforce services of its own over HTTP, and it does not call the record's service (the boundary is OQ-PA1).
 

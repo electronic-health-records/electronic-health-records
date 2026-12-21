@@ -1,6 +1,6 @@
 # AGENTS.md — Electronic Health Record
 
-Entry point for AI coding agents at the repository root. Eleven projects live here, the clinical decision support one in four parts and the patient administration one in five; each has its own `AGENTS.md`.
+Entry point for AI coding agents at the repository root. Eleven projects live here, the clinical decision support one in four parts, the intensive care unit one in three and the patient administration one in five; each has its own `AGENTS.md`.
 
 | Project | Directory | Guide |
 | --- | --- | --- |
@@ -11,7 +11,7 @@ Entry point for AI coding agents at the repository root. Eleven projects live he
 | Revenue cycle management UI (SvelteKit 3, Lily Design System) | `modules/revenue-cycle-management-service/revenue-cycle-management-ui-with-svelte` | [AGENTS.md](modules/revenue-cycle-management-service/revenue-cycle-management-ui-with-svelte/AGENTS.md) |
 | Clinical decision support (NEWS2 and rules engine libraries, a CDS Hooks service with no sign-in, a UI; standalone, the record does not use it) | `modules/clinical-decision-support` | [AGENTS.md](modules/clinical-decision-support/AGENTS.md) |
 | Patient administration (appointments, waiting lists, reminders; Axum and `axa` service, HL7 v2 codec, a server-rendered dashboard, SvelteKit UI, iOS and Android patient apps; administrative, not clinical; standalone, the record does not call it) | `modules/patient-administration-system` | [AGENTS.md](modules/patient-administration-system/AGENTS.md) |
-| Intensive care unit (pure Rust scores library: SOFA, CAM-ICU, ICU Liberation bundle, validated-reading rule; adult only; standalone, the record does not use it) | `modules/intensive-care-unit` | [AGENTS.md](modules/intensive-care-unit/AGENTS.md) |
+| Intensive care unit (in three parts: a pure Rust scores library for SOFA, CAM-ICU, the ICU Liberation bundle and the validated-reading rule; an Axum and `axa` service; a SvelteKit 3 UI; adult only; standalone, the record does not use it) | `modules/intensive-care-unit` | [AGENTS.md](modules/intensive-care-unit/AGENTS.md) |
 | Clinician UI (SvelteKit, Svelte 5, backend-for-frontend) | `electronic-health-record-ui-with-svelte` | [AGENTS.md](electronic-health-record-ui-with-svelte/AGENTS.md) |
 | iOS app (Swift, SwiftUI, Lily Design System for Swift; a scaffold) | `electronic-health-record-mobile-app-with-swift` | [AGENTS.md](electronic-health-record-mobile-app-with-swift/AGENTS.md) |
 | Android app (Kotlin, Jetpack Compose, Lily Design System for Kotlin; a scaffold) | `electronic-health-record-mobile-app-with-kotlin` | [AGENTS.md](electronic-health-record-mobile-app-with-kotlin/AGENTS.md) |

@@ -320,7 +320,7 @@
           "title": "Intensive care unit spec",
           "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/intensive-care-unit/spec/index.md",
           "path": "modules/intensive-care-unit/spec/index.md",
-          "description": "SOFA, CAM-ICU, the ICU Liberation bundle and validated readings; the record does not use it."
+          "description": "SOFA, CAM-ICU, the ICU Liberation bundle and validated readings, as a library, a service and a UI; the record does not use it."
         },
         {
           "title": "Patient administration AGENTS",

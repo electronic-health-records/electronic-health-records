@@ -28,7 +28,7 @@ Each is built unless it says otherwise, and cites the test that proves it (`test
 ### ICU Liberation bundle (`bundle.rs`)
 
 - **ICU-B1** An element nobody recorded is Unrecorded, never done. *Test:* `an_element_nobody_recorded_is_unrecorded_and_never_done`.
-- **ICU-B2** Not done and not applicable need a reason. *Test:* `a_reason_is_required_to_say_not_done_or_not_applicable`.
+- **ICU-B2** Not done and not applicable need a reason, including when the status arrives through serde and skips the constructors: a blank reason counts as unrecorded. *Tests:* `a_reason_is_required_to_say_not_done_or_not_applicable`, `a_blank_reason_that_arrives_through_serde_counts_as_unrecorded`.
 - **ICU-B3** A day is complete only when nothing is not done and nothing is unrecorded. *Tests:* `a_day_is_complete_only_when_every_element_is_done_or_not_applicable`, `one_unrecorded_element_makes_the_day_incomplete`.
 
 ### Flowsheet (`flowsheet.rs`)

@@ -1,0 +1,27 @@
+/* Layout only. Colours, type and controls are Lily's (src/routes/+layout.svelte loads the themes). */
+/* Lily's themes colour its components, not the page. */
+body {
+  margin: 0;
+  background: var(--lily-surface);
+  color: var(--lily-text);
+  font-family: var(--lily-font-body);
+  line-height: 1.5;
+}
+.app-root {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 0 1rem 2rem;
+}
+.header,
+.navigation-menu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1rem;
+  margin-block-end: 1rem;
+}

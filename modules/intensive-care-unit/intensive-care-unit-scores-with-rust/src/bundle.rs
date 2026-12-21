@@ -105,6 +105,15 @@ pub fn summarise(day: &Day) -> Summary {
         &day.e_mobility,
         &day.f_family,
     ];
+    // A status can arrive through serde with a blank reason, past the constructors. A blank reason is no reason, so
+    // that element counts as unrecorded: it is never done and never applicable (H-004).
+    let blank = |s: &Option<Status>| match s {
+        Some(Status::NotDone { reason } | Status::NotApplicable { reason }) => {
+            reason.trim().is_empty()
+        }
+        _ => false,
+    };
+    let all = all.map(|s| if blank(s) { &None } else { s });
     let count = |wanted: fn(&Option<Status>) -> bool| -> u8 {
         all.iter().fold(0_u8, |n, s| {
             if wanted(s) {

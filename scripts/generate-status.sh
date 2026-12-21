@@ -55,7 +55,9 @@ generate() {
   pas_ignored=$(count_rs '^[[:space:]]*#\[ignore' "$PAS")
   pas_vitest=$(count_ts '^[[:space:]]*(it|test)(\.each)?[(`]' "$PAS_UI/tests/unit")
   pas_playwright=$(count_ts '^[[:space:]]*test(\.each)?\(' "$PAS_UI/tests/e2e")
-  icu_tests=$(count_rs '^[[:space:]]*#\[test' "$ICU")
+  icu_tests=$(count_rs '^[[:space:]]*#\[(tokio::)?test' "$ICU")
+  icu_vitest=$(count_ts '^[[:space:]]*(it|test)(\.each)?[(`]' "$ICU/intensive-care-unit-ui-with-svelte/tests/unit")
+  icu_playwright=$(count_ts '^[[:space:]]*test(\.each)?\(' "$ICU/intensive-care-unit-ui-with-svelte/tests/e2e")
   vitest=$(count_ts '^[[:space:]]*(it|test)(\.each)?[(`]' "$UI/tests/unit")
   playwright=$(count_ts '^[[:space:]]*test(\.each)?\(' "$UI/tests/e2e")
   locales=$(awk '/^export const LOCALES = \[/{f=1;next} f&&/\] as const/{exit} f&&/"/{n++} END{print n+0}' "$UI/src/lib/locales.ts")
@@ -84,7 +86,8 @@ generate() {
   echo "| Clinical decision support tests | $cds_tests | \`#[test]\` and \`#[tokio::test]\` lines in the module |"
   echo "| Patient administration tests | $pas_tests, plus $pas_ignored \`#[ignore]\`d (database gated) | the same patterns in the module |"
   echo "| Patient administration UI tests | $pas_vitest unit, $pas_playwright browser | \`it(\` / \`test(\` lines in its UI |"
-  echo "| Intensive care unit tests | $icu_tests | \`#[test]\` lines in the module |"
+  echo "| Intensive care unit tests | $icu_tests | \`#[test]\` and \`#[tokio::test]\` lines in the module |"
+  echo "| Intensive care unit UI tests | $icu_vitest unit, $icu_playwright browser | \`it(\` / \`test(\` lines in its UI |"
   echo "| Front-end unit tests (vitest) | $vitest | \`it(\` / \`test(\` lines in \`tests/unit\` |"
   echo "| Front-end end-to-end tests (Playwright) | $playwright | \`test(\` lines in \`tests/e2e\` |"
   echo "| Hazards | $1, of which $2 open and $3 accepted or closed; $4 name a test | \`scripts/check-hazard-log.py --counts\` |"

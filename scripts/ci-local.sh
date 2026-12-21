@@ -302,6 +302,7 @@ if [ "$mode" = "--smoke" ]; then
   gate_script pas-ui-lint
   gate_script pas-checked-arithmetic
   gate_script icu-rust-fmt
+  gate_script icu-ui-lint
   gate_script service-fmt
   gate_script service-checked-arithmetic
   gate_script ui-lint
@@ -330,6 +331,7 @@ if [ "$mode" = "--smoke" ]; then
   gate_script cds-rust-clippy
   gate_script pas-rust-clippy
   gate_script icu-rust-clippy
+  gate_script icu-ui-check
   gate_script pas-ui-check
   gate_script service-clippy-arithmetic
   gate_script ui-check
@@ -356,6 +358,7 @@ if [ "$mode" = "--smoke" ]; then
   '
   gate_script pas-ui-unit
   gate_script icu-rust-test
+  gate_script icu-ui-unit
   gate service-test-smoke "$service" '
     if command -v cargo-nextest >/dev/null 2>&1; then
       cargo nextest run --workspace --lib --locked
@@ -411,6 +414,9 @@ else
   gate_script icu-rust-doc
   gate_script icu-rust-test
   gate_script icu-docs
+  gate_script icu-ui-lint
+  gate_script icu-ui-check
+  gate_script icu-ui-unit
   gate_script service-fmt
   gate_script service-clippy
   gate_script service-checked-arithmetic
@@ -534,6 +540,12 @@ else
       gate cds-ui-browser "$root" "PW_PORT=${CDS_PW_PORT:-4193} sh scripts/gates/cds-ui-browser.sh"
     else
       skip cds-ui-browser "run pnpm install in modules/clinical-decision-support/clinical-decision-support-ui-with-svelte first"
+    fi
+
+    if [ "$list_only" = yes ] || [ -d "$root/modules/intensive-care-unit/intensive-care-unit-ui-with-svelte/node_modules/.bin" ]; then
+      gate icu-ui-browser "$root" "PW_PORT=${ICU_PW_PORT:-4203} sh scripts/gates/icu-ui-browser.sh"
+    else
+      skip icu-ui-browser "run pnpm install in modules/intensive-care-unit/intensive-care-unit-ui-with-svelte first"
     fi
 
     if [ "$list_only" = yes ] || command -v cargo-llvm-cov >/dev/null 2>&1; then

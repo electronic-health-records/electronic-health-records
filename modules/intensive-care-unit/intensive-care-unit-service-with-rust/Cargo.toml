@@ -1,0 +1,34 @@
+[package]
+name = "intensive-care-unit"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.98"
+publish = false
+authors = ["Joel Parker Henderson <joel@joelparkerhenderson.com>"]
+description = "Intensive care unit service: SOFA, CAM-ICU, the ICU Liberation bundle and validated flowsheet readings over HTTP"
+repository = "https://github.com/electronic-health-records/electronic-health-records"
+homepage = "https://electronic-health-records.github.io"
+license = "MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR OGL-UK-3.0 OR CC-BY-SA-4.0 OR CECILL-B"
+
+[[bin]]
+name = "intensive-care-unit"
+path = "src/bin/main.rs"
+
+[dependencies]
+# The plumbing around the routes, as in the record's service: middleware, problems, versions, logs, shutdown.
+axa = { version = "0.27.0", features = ["problem", "versioning"] }
+axum = "0.8"
+intensive-care-unit-scores = { version = "0.1.0", path = "../intensive-care-unit-scores-with-rust" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tokio = { version = "1", default-features = false, features = ["rt-multi-thread", "net", "macros"] }
+tracing = "0.1"
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
+
+[profile.release]
+overflow-checks = true
+
+[profile.dev]
+debug = "line-tables-only"

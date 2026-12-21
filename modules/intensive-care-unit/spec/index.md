@@ -10,9 +10,9 @@ An ICU is a place of high-frequency data, continuous drug infusions that are cha
 
 ## Scope
 
-**Built (the crate):** the original SOFA score, the CAM-ICU delirium screen with RASS, the ICU Liberation bundle record, and the rule that only a validated reading is charted.
+**Built:** the scores crate (the original SOFA score, the CAM-ICU delirium screen with RASS, the ICU Liberation bundle record, and the rule that only a validated reading is charted); a stateless [service](../intensive-care-unit-service-with-rust/spec/index.md) over it (Axum and `axa`, loopback only, no sign-in); and a [UI](../intensive-care-unit-ui-with-svelte/spec/index.md) (SvelteKit 3 on the Lily Design System) with a SOFA, a CAM-ICU and a bundle form.
 
-**Not built:** storage, an API, a UI, device integration, medication titration, a ventilator record, fluid balance, alerts, APACHE, SOFA-2, paediatric scores. They are in [tasks](../tasks.md) in the order the task notes list them.
+**Not built:** storage, sign-in, a flowsheet screen, device integration, medication titration, a ventilator record, fluid balance, alerts, APACHE, SOFA-2, paediatric scores. They are in [tasks](../tasks.md) in the order the task notes list them.
 
 **Adult only.** The thresholds are adult thresholds, and the crate has no age field (H-009).
 
@@ -40,4 +40,4 @@ An ICU is a place of high-frequency data, continuous drug infusions that are cha
 
 ## Hazards
 
-[`governance/clinical-safety/hazard-log.csv`](../governance/clinical-safety/hazard-log.csv): nine hazards, none accepted or closed. Only a Clinical Safety Officer may do that.
+[`governance/clinical-safety/hazard-log.csv`](../governance/clinical-safety/hazard-log.csv): eleven hazards, none accepted or closed. Only a Clinical Safety Officer may do that.

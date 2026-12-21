@@ -50,3 +50,18 @@ fn a_reason_is_required_to_say_not_done_or_not_applicable() {
     assert_eq!(Status::not_applicable(""), Err(BlankReason));
     assert!(Status::not_done("why").is_ok());
 }
+
+#[test]
+fn a_blank_reason_that_arrives_through_serde_counts_as_unrecorded() {
+    let day: Day = serde_json::from_str(
+        r#"{"a_pain":{"NotApplicable":{"reason":"  "}},"b_awakening_and_breathing":{"NotDone":{"reason":""}},
+            "c_sedation_choice":"Done","d_delirium":"Done","e_mobility":"Done","f_family":"Done"}"#,
+    )
+    .unwrap();
+    let s = summarise(&day);
+    assert_eq!(
+        (s.done, s.not_done, s.not_applicable, s.unrecorded),
+        (4, 0, 0, 2)
+    );
+    assert!(!s.complete, "a blank reason must not make the day complete");
+}

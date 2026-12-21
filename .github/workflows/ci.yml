@@ -233,12 +233,46 @@ jobs:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: modules/intensive-care-unit/intensive-care-unit-scores-with-rust
+          workspaces: |
+            modules/intensive-care-unit/intensive-care-unit-scores-with-rust
+            modules/intensive-care-unit/intensive-care-unit-service-with-rust
       - run: sh scripts/gates/icu-rust-fmt.sh
       - run: sh scripts/gates/icu-rust-clippy.sh
       - run: sh scripts/gates/icu-rust-doc.sh
       - run: sh scripts/gates/icu-rust-test.sh
       - run: sh scripts/gates/icu-docs.sh
+
+  icu-ui:
+    name: Intensive care unit UI (lint, check, unit tests, browser tests)
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.100.1
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: modules/intensive-care-unit/intensive-care-unit-service-with-rust
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+          cache-dependency-path: modules/intensive-care-unit/intensive-care-unit-ui-with-svelte/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+        working-directory: modules/intensive-care-unit/intensive-care-unit-ui-with-svelte
+      - run: sh scripts/gates/icu-ui-lint.sh
+      - run: sh scripts/gates/icu-ui-check.sh
+      - run: sh scripts/gates/icu-ui-unit.sh
+      - run: pnpm exec playwright install --with-deps chromium
+        working-directory: modules/intensive-care-unit/intensive-care-unit-ui-with-svelte
+      - run: sh scripts/gates/icu-ui-browser.sh
+      - run: pnpm audit --audit-level high
+        working-directory: modules/intensive-care-unit/intensive-care-unit-ui-with-svelte
 
   pas:
     name: Patient administration (fmt, clippy, database-free tests)
@@ -423,6 +457,7 @@ jobs:
           - modules/clinical-decision-support/clinical-decision-support-service-with-rust
           - modules/patient-administration-system
           - modules/intensive-care-unit/intensive-care-unit-scores-with-rust
+          - modules/intensive-care-unit/intensive-care-unit-service-with-rust
     steps:
       - uses: actions/checkout@v7
       - uses: EmbarkStudios/cargo-deny-action@v2
@@ -833,7 +868,7 @@ jobs:
     if: always()
     # A job the `changes` job left out is `skipped`, which passes; a failed `changes` fails this. Only `success` and
     # `skipped` pass, whatever else GitHub answers: a job no runner ever took is `abandoned`, and is untested.
-    needs: [changes, matcher, rcm, rcm-ui, cds, cds-ui, pas, pas-ui, icu, api, msrv, api-db, fhir-validator, deny, coverage, codeql, pnpm-audit, secrets, ui, mobile-swift, mobile-kotlin, docs, hazard-log, hazard-signoff, container, fresh-clone, performance, try-it]
+    needs: [changes, matcher, rcm, rcm-ui, cds, cds-ui, pas, pas-ui, icu, icu-ui, api, msrv, api-db, fhir-validator, deny, coverage, codeql, pnpm-audit, secrets, ui, mobile-swift, mobile-kotlin, docs, hazard-log, hazard-signoff, container, fresh-clone, performance, try-it]
     runs-on: ubuntu-latest
     steps:
       - env:

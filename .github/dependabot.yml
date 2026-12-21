@@ -95,6 +95,24 @@ updates:
     groups:
       cargo-icu:
         patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/intensive-care-unit/intensive-care-unit-service-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-icu-service:
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /modules/intensive-care-unit/intensive-care-unit-ui-with-svelte
+    schedule:
+      interval: weekly
+    ignore:
+      # As for the decision support UI, above.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+    groups:
+      npm-icu-ui:
+        patterns: ["*"]
   - package-ecosystem: npm
     directory: /modules/patient-administration-system/patient-administration-system-ui-with-svelte
     schedule:

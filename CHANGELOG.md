@@ -2,6 +2,12 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-21 - An intensive care unit service and UI (ICU-16)
+
+- **Added:** `intensive-care-unit-service-with-rust` (Axum and `axa`, stateless, loopback only, no sign-in; 16 tests through the real router) and `intensive-care-unit-ui-with-svelte` (SvelteKit 3 on the Lily Design System; SOFA, CAM-ICU and bundle forms and an about page; 12 unit tests and 9 browser tests with axe, light and dark, and without JavaScript), on the stack of the patient administration and decision support modules. Two more hazards (H-010 a blank sent as a value, H-011 an outage shown as a result), none accepted or closed. The browser tests found, and the unit tests fixed, a RASS check that let +5 through. The scores crate now counts a blank reason that arrives through serde as unrecorded, because a request skips the constructors that refuse one.
+- **Wired in:** the `icu` gates now cover both crates, four new UI gates (`icu-ui-lint`, `-check`, `-unit`, `-browser`; 87 gates in all), a new `icu-ui` job, the minimum-Rust check, `cargo deny`, Dependabot, the pre-commit hook, the three service censuses (licence, crypto, advisory), the status counts, the docs, the skill and its 22 locale rows (machine-written, no speaker has reviewed them).
+- **Not done or not verified:** no sign-in (the service refuses a non-loopback address), storage, flowsheet screen, translations of the UI, container image or OpenAPI document; no person has used the screens or tested them with assistive technology; no clinician reviewed anything; the scores keep their caveats (thresholds from summaries, not the papers). The new `icu-ui` job has not run on GitHub: the browser tests ran locally only. Not for clinical use.
+
 ## 2026-12-21 - Rename the patient administration module's directory
 
 - **Changed:** `modules/patient-administration-service` is now `modules/patient-administration-system`, matching the name its crates, UI and apps already had (`patient-administration-system-*`). 1,833 files moved with no content change; 57 files elsewhere point at the new path (gates, CI, hooks, Dependabot, the service's censuses, the docs, the skill and its 22 locales, the generators). Earlier changelog and task entries were rewritten to the new path so their links still work; the history of the old path is in git.

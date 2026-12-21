@@ -163,6 +163,7 @@ fn every_cryptographic_crate_that_is_locked_is_in_the_inventory() {
         "../modules/clinical-decision-support/clinical-decision-support-service-with-rust/Cargo.lock",
         "../modules/patient-administration-system/Cargo.lock",
         "../modules/intensive-care-unit/intensive-care-unit-scores-with-rust/Cargo.lock",
+        "../modules/intensive-care-unit/intensive-care-unit-service-with-rust/Cargo.lock",
     ];
     let mut all_locked = BTreeSet::new();
     for path in cargo_locks {
@@ -181,6 +182,7 @@ fn every_cryptographic_crate_that_is_locked_is_in_the_inventory() {
         "../modules/revenue-cycle-management-service/revenue-cycle-management-ui-with-svelte/pnpm-lock.yaml",
         "../modules/clinical-decision-support/clinical-decision-support-ui-with-svelte/pnpm-lock.yaml",
         "../modules/patient-administration-system/patient-administration-system-ui-with-svelte/pnpm-lock.yaml",
+        "../modules/intensive-care-unit/intensive-care-unit-ui-with-svelte/pnpm-lock.yaml",
     ] {
         let pnpm_lock = read(path);
         assert_eq!(

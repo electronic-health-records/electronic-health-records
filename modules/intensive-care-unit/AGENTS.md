@@ -1,12 +1,14 @@
 # AGENTS.md — Intensive Care Unit
 
-Entry point for AI coding agents in `modules/intensive-care-unit`, which stands alone inside the electronic-health-records repository. One project lives here.
+Entry point for AI coding agents in `modules/intensive-care-unit`, which stands alone inside the electronic-health-records repository. Three projects live here; each has its own `AGENTS.md`.
 
 | Project | Directory |
 | --- | --- |
 | Scores (pure Rust library: SOFA, CAM-ICU, the ICU Liberation bundle, the flowsheet rule) | [intensive-care-unit-scores-with-rust](intensive-care-unit-scores-with-rust/AGENTS.md) |
+| Service (Axum, axa; stateless, no sign-in, loopback only) | [intensive-care-unit-service-with-rust](intensive-care-unit-service-with-rust/AGENTS.md) |
+| UI (SvelteKit 3, Svelte 5, Lily Design System) | [intensive-care-unit-ui-with-svelte](intensive-care-unit-ui-with-svelte/AGENTS.md) |
 
-Rust 1.100.1 (pinned). **NOT FOR CLINICAL USE.** Milestone M0. Adult patients only.
+Rust 1.100.1 (pinned), Node 26, pnpm. **NOT FOR CLINICAL USE.** Milestone M0. Adult patients only.
 
 ## How work is done here
 
@@ -21,5 +23,8 @@ Rust 1.100.1 (pinned). **NOT FOR CLINICAL USE.** Milestone M0. Adult patients on
 
 - Absent evidence is `None`, never zero; a patient who cannot be roused is Unassessable, never Negative; a blank bundle element is Unrecorded, never done; a device reading is not a charted value.
 - The original SOFA is not SOFA-2 (2025).
+- A blank form field is never 0, false or done (H-010); an outage is never an empty result (H-011). The rules live in the scores crate only; the service and UI decode and show.
+- The service listens on loopback only (`ICU_BIND`, default 1261) until callers are authenticated. The UI's browser tests start the real service on ports 4203 and 4204 (`PW_PORT`, `PW_API_PORT`).
+- The API is versioned by the `Accepts-version` header; never add `/api/v1`.
 - `scripts/check-hazard-log.py` is a copy of the repository's, with git reads relative to this directory (`ref:./path`); run it from here.
 - Translations are machine-written until a speaker reviews them. Never claim a translation is reviewed.

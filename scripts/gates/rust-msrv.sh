@@ -12,6 +12,7 @@ for crate in electronic-health-record-matcher-with-rust modules/revenue-cycle-ma
   modules/clinical-decision-support/clinical-decision-support-service-with-rust \
   modules/patient-administration-system \
   modules/intensive-care-unit/intensive-care-unit-scores-with-rust \
+  modules/intensive-care-unit/intensive-care-unit-service-with-rust \
   electronic-health-record-service-with-rust; do
   version="$(sed -n 's/^rust-version *= *"\(.*\)"/\1/p' "$root/$crate/Cargo.toml")"
   if [ -z "$version" ]; then
