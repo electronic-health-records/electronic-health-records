@@ -34,3 +34,9 @@ faa5d2f97efcedc9398b322e47ea7acbae55dd64:electronic-patient-record-service-with-
 198711e0b31c89077619dcf1898efc6db4d53732:modules/patient-administration-service/patient-administration-system-with-rust/tests/fixtures/tls/server.key:private-key:1
 198711e0b31c89077619dcf1898efc6db4d53732:modules/patient-administration-service/patient-administration-system-with-rust/tests/fixtures/tls/stranger.key:private-key:1
 198711e0b31c89077619dcf1898efc6db4d53732:modules/patient-administration-service/patient-administration-system-with-rust/tests/user_auth_test.rs:generic-api-key:1039
+
+# 2026-12-21: the care pathway module's test fixtures: a throwaway RSA key for the test identity provider ("it protects nothing"), a
+# test requirement id read as a key in a traceability table, and a test-only MAC key repeated from a hex string. None keys a deployment.
+9cb3ca2b61a4dafc8607433176e7452caad0b918:modules/care-pathway/authentication-verifier-with-rust/src/test_idp.rs:private-key:28
+9cb3ca2b61a4dafc8607433176e7452caad0b918:modules/care-pathway/care-pathway-service-with-rust/compliance/traceability.tsv:generic-api-key:64
+9cb3ca2b61a4dafc8607433176e7452caad0b918:modules/care-pathway/integrity-mac-with-rust/src/lib.rs:generic-api-key:969
