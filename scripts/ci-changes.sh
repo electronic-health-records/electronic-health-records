@@ -166,10 +166,10 @@ while IFS= read -r path; do
     # a UI and two mobile apps, which the record does not use. Its documents are read by the docs job and the link
     # check; everything else in it sets `rust`, for its jobs and the service's censuses. Its mobile apps have no gate
     # here yet (AC-15, AC-16), so a change to them runs only the module's Rust and UI gates.
-    modules/patient-administration-service/*.md)
+    modules/patient-administration-system/*.md)
       l_pas=true
       l_docs=true ;;
-    modules/patient-administration-service/*)
+    modules/patient-administration-system/*)
       rust=true
       l_pas=true ;;
     # Intensive care unit: a pure Rust library and its documents, which the record does not use. Its documents are read by

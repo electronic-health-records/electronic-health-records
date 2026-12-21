@@ -26,16 +26,16 @@ if has '^modules/clinical-decision-support/'; then
   echo "pre-commit: clinical decision support documents and hazard log"
   sh scripts/gates/cds-docs.sh || fail=1
 fi
-if has '^modules/patient-administration-service/patient-administration-system-ui-with-svelte/'; then
+if has '^modules/patient-administration-system/patient-administration-system-ui-with-svelte/'; then
   echo "pre-commit: patient administration UI lint (prettier, eslint)"
-  (cd modules/patient-administration-service/patient-administration-system-ui-with-svelte && pnpm run lint) || fail=1
+  (cd modules/patient-administration-system/patient-administration-system-ui-with-svelte && pnpm run lint) || fail=1
 fi
 for dir in electronic-health-record-service-with-rust electronic-health-record-matcher-with-rust \
   modules/revenue-cycle-management-service/revenue-cycle-management modules/revenue-cycle-management-service/revenue-cycle-management-service-with-rust \
   modules/clinical-decision-support/clinical-decision-support-news2-with-rust \
   modules/clinical-decision-support/clinical-decision-support-engine-with-rust \
   modules/clinical-decision-support/clinical-decision-support-service-with-rust \
-  modules/patient-administration-service \
+  modules/patient-administration-system \
   modules/intensive-care-unit/intensive-care-unit-scores-with-rust; do
   if has "^$dir/.*\\.rs$"; then
     echo "pre-commit: cargo fmt --check ($dir)"

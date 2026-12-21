@@ -82,7 +82,7 @@ updates:
       npm-cds-ui:
         patterns: ["*"]
   - package-ecosystem: cargo
-    directory: /modules/patient-administration-service
+    directory: /modules/patient-administration-system
     schedule:
       interval: weekly
     groups:
@@ -96,7 +96,7 @@ updates:
       cargo-icu:
         patterns: ["*"]
   - package-ecosystem: npm
-    directory: /modules/patient-administration-service/patient-administration-system-ui-with-svelte
+    directory: /modules/patient-administration-system/patient-administration-system-ui-with-svelte
     schedule:
       interval: weekly
     ignore:

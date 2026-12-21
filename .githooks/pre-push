@@ -121,7 +121,7 @@ for project in $run_projects; do
     matcher) dir=electronic-health-record-matcher-with-rust ;;
     rcm) dir=modules/revenue-cycle-management-service ;;
     cds) dir=modules/clinical-decision-support ;;
-    pas) dir=modules/patient-administration-service ;;
+    pas) dir=modules/patient-administration-system ;;
     icu) dir=modules/intensive-care-unit ;;
     service) dir=electronic-health-record-service-with-rust ;;
     ui) dir=electronic-health-record-ui-with-svelte ;;

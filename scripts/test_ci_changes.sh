@@ -89,10 +89,10 @@ check "clinical decision support skips service DB/FHIR/container jobs" "rust=tru
 check "its documents need only the docs job" "rust=false service=false ui=false swift=false kotlin=false" modules/clinical-decision-support/spec/index.md
 check_local "clinical decision support code and hazard log" "cds" modules/clinical-decision-support/clinical-decision-support-service-with-rust/Cargo.lock modules/clinical-decision-support/governance/clinical-safety/hazard-log.csv
 check_local "clinical decision support doc" "cds docs" modules/clinical-decision-support/clinical-decision-support-engine-with-rust/README.md
-check "patient administration skips service DB/FHIR/container jobs" "rust=true service=false ui=false swift=false kotlin=false" modules/patient-administration-service/patient-administration-system-with-rust/src/lib.rs modules/patient-administration-service/patient-administration-system-ui-with-svelte/src/app.css modules/patient-administration-service/patient-administration-system-mobile-app-with-swift/Package.swift
-check "its documents need only the docs job" "rust=false service=false ui=false swift=false kotlin=false" modules/patient-administration-service/spec/index.md
-check_local "patient administration code and lockfile" "pas" modules/patient-administration-service/Cargo.lock modules/patient-administration-service/patient-administration-system-ui-with-svelte/src/routes/+page.svelte
-check_local "patient administration doc" "pas docs" modules/patient-administration-service/README.md
+check "patient administration skips service DB/FHIR/container jobs" "rust=true service=false ui=false swift=false kotlin=false" modules/patient-administration-system/patient-administration-system-with-rust/src/lib.rs modules/patient-administration-system/patient-administration-system-ui-with-svelte/src/app.css modules/patient-administration-system/patient-administration-system-mobile-app-with-swift/Package.swift
+check "its documents need only the docs job" "rust=false service=false ui=false swift=false kotlin=false" modules/patient-administration-system/spec/index.md
+check_local "patient administration code and lockfile" "pas" modules/patient-administration-system/Cargo.lock modules/patient-administration-system/patient-administration-system-ui-with-svelte/src/routes/+page.svelte
+check_local "patient administration doc" "pas docs" modules/patient-administration-system/README.md
 check_local "intensive care unit code and lockfile" "icu" modules/intensive-care-unit/intensive-care-unit-scores-with-rust/Cargo.lock modules/intensive-care-unit/intensive-care-unit-scores-with-rust/src/sofa.rs
 check_local "intensive care unit doc" "icu docs" modules/intensive-care-unit/README.md
 check_local "matcher doc" "matcher docs" electronic-health-record-matcher-with-rust/README.md

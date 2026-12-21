@@ -16,7 +16,7 @@ engine, which uses a NEWS2 crate (both pure). The record's service does not call
 
 `modules/intensive-care-unit` stands alone too: one pure Rust crate (`intensive-care-unit-scores-with-rust`, no IO, only `serde`) with SOFA, CAM-ICU, the ICU Liberation bundle and the rule that a device reading is not a charted value. It has its own hazard log and reviewer list, and nothing in it is clinically reviewed.
 
-`modules/patient-administration-service` stands alone as well, and keeps its own Cargo workspace: an Axum and `axa` service (with a domain crate, an HL7 v2 codec crate and a migrations crate), a server-rendered dashboard, a SvelteKit UI and two patient apps. It reaches identity and workforce services of its own over HTTP, and it does not call the record's service (the boundary is OQ-PA1).
+`modules/patient-administration-system` stands alone as well, and keeps its own Cargo workspace: an Axum and `axa` service (with a domain crate, an HL7 v2 codec crate and a migrations crate), a server-rendered dashboard, a SvelteKit UI and two patient apps. It reaches identity and workforce services of its own over HTTP, and it does not call the record's service (the boundary is OQ-PA1).
 
 The dependency direction is strictly downward. The matcher depends on nothing in the workspace. The service uses the
 matcher's `Patient` and `MatchResult` directly as API bodies. The UI reaches the service only through its own

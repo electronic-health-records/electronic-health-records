@@ -2,6 +2,12 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-21 - Rename the patient administration module's directory
+
+- **Changed:** `modules/patient-administration-service` is now `modules/patient-administration-system`, matching the name its crates, UI and apps already had (`patient-administration-system-*`). 1,833 files moved with no content change; 57 files elsewhere point at the new path (gates, CI, hooks, Dependabot, the service's censuses, the docs, the skill and its 22 locales, the generators). Earlier changelog and task entries were rewritten to the new path so their links still work; the history of the old path is in git.
+- **Left as it was:** the six `.gitleaksignore` fingerprints, which name the old path because the commit they match (`198711e0b`) has it.
+- **Not verified:** the hosted CI run on the new path, and the patient administration module's own tests (only the repository's smoke gates and census tests ran locally).
+
 ## 2026-12-21 - HO-7 decided: stay with ring for now
 
 - **Decided (maintainer):** keep `ring` for token signatures (`jsonwebtoken` 9 through `axum-keycloak-auth`, and `rusty_paseto`). HO-7 is ticked as a decision, not as a removal: `cargo tree -i ring` still finds both.
@@ -43,7 +49,7 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 
 ## 2026-12-20 - Add the patient administration module (AC-15)
 
-- **Added:** `modules/patient-administration-service`, copied from the standalone repository (version 0.52.0): an Axum and `axa` service with domain, HL7 v2 and migrations crates, a dashboard, a SvelteKit UI and two patient apps, with its own specification, hazard log and backlog. Gates `pas-rust-fmt`, `-clippy`, `-test`, `pas-checked-arithmetic`, `pas-crypto` and `pas-ui-lint`, `-check`, `-unit` run from `ci-local.sh` (project `pas`) and two CI jobs; hooks, Dependabot, `cargo deny`, the minimum-Rust check and the sign-off job's hazard-log step cover it. The service's advisory, crypto and licence censuses name it. `governance/crypto-inventory.csv` gains `rand_chacha` (CR-09) and `sha1_smol` (CR-15, uuid version 5 names, no secrecy use). The user skill and its 22 locales list it (machine-written, unreviewed).
+- **Added:** `modules/patient-administration-system`, copied from the standalone repository (version 0.52.0): an Axum and `axa` service with domain, HL7 v2 and migrations crates, a dashboard, a SvelteKit UI and two patient apps, with its own specification, hazard log and backlog. Gates `pas-rust-fmt`, `-clippy`, `-test`, `pas-checked-arithmetic`, `pas-crypto` and `pas-ui-lint`, `-check`, `-unit` run from `ci-local.sh` (project `pas`) and two CI jobs; hooks, Dependabot, `cargo deny`, the minimum-Rust check and the sign-off job's hazard-log step cover it. The service's advisory, crypto and licence censuses name it. `governance/crypto-inventory.csv` gains `rand_chacha` (CR-09) and `sha1_smol` (CR-15, uuid version 5 names, no secrecy use). The user skill and its 22 locales list it (machine-written, unreviewed).
 - **Changed in the copy:** its `scripts/check-hazard-log.py` reads the base with `ref:./path`. Run from a subdirectory the old form looked at the repository root and silently skipped the append-only check.
 - **Changed at the root:** `scripts/check-checked-arithmetic.py` skips the module, which runs the same rules against its own baseline (`pas-checked-arithmetic`, 10 held hits), so its hits do not count against the record's baseline.
 - **Unchanged:** the record does not call it; OQ-PA1 stays open.

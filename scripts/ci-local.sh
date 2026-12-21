@@ -32,7 +32,7 @@ unset $(git rev-parse --local-env-vars) 2>/dev/null || true
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 service="$root/electronic-health-record-service-with-rust"
-pas="$root/modules/patient-administration-service"
+pas="$root/modules/patient-administration-system"
 matcher="$root/electronic-health-record-matcher-with-rust"
 ui="$root/electronic-health-record-ui-with-svelte"
 logs="$root/target/ci-local"

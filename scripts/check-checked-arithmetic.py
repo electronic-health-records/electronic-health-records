@@ -51,7 +51,7 @@ KNOWN = {
 
 # The patient administration module runs this review with its own copy of the script and its own baseline of held hits
 # (the pas-checked-arithmetic gate, AC-15): the same rules, a separate list of accepted lines.
-OWN_CHECK = {os.path.join(ROOT, "modules", "patient-administration-service")}
+OWN_CHECK = {os.path.join(ROOT, "modules", "patient-administration-system")}
 
 
 def production_sources():

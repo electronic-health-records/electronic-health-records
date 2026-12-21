@@ -24,7 +24,7 @@ Eleven projects live in one repo:
 | `electronic-health-record-ui-with-svelte/` | SvelteKit 3 / Svelte 5 clinician UI with a backend-for-frontend proxy |
 | `modules/revenue-cycle-management-service/` | Revenue cycle management (billing): a Rust library, an Axum service and a SvelteKit UI; standalone, the record does not use it |
 | `modules/clinical-decision-support/` | Clinical decision support: NEWS2, a rules engine, a CDS Hooks service and a UI; standalone, the record does not use it; no clinician has reviewed it |
-| `modules/patient-administration-service/` | Patient administration: appointments, waiting lists and reminders; an Axum service, a UI and two patient apps; administrative, not clinical; standalone, the record does not use it; no clinical safety officer has reviewed it |
+| `modules/patient-administration-system/` | Patient administration: appointments, waiting lists and reminders; an Axum service, a UI and two patient apps; administrative, not clinical; standalone, the record does not use it; no clinical safety officer has reviewed it |
 | `modules/intensive-care-unit/` | Intensive care: SOFA, CAM-ICU, the ICU Liberation bundle and the validated-reading rule as a pure Rust library; standalone, the record does not use it; no clinician has reviewed it |
 | `electronic-health-record-mobile-app-with-swift/`, `...-with-kotlin/` | iOS and Android scaffolds on Lily Design System |
 
