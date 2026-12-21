@@ -2,6 +2,11 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-21 - Document gate for the patient administration module (AC-16)
+
+- **Changed:** six broken or private-item links in the module's doc comments (`hl7v2/src/escape.rs`, `domain/src/config/env.rs`, `domain/src/suspicions/profile.rs`, `src/noshow/assess.rs`, `src/referrals/mod.rs`) are plain text or escaped, with no change to behaviour. New gate `pas-rust-doc` (`cargo doc -D warnings --document-private-items`) runs in `--fast`, `--full` and the `pas` CI job. Canonical gate count 78.
+- **Not done / not verified:** the gate is not in `--smoke`, like the other rustdoc gates; hosted CI has not run it. Not clinical.
+
 ## 2026-12-21 - Absorb the sibling electronic-patient-record repository's changes
 
 - **Added:** the sibling's work since this repository forked, three-way merged on the branch `absorb-epr` (about 425 files): the `VC-6` refusal census and `H-106` (an unconfirmed referral cancellation returns to its sender as `cancel-requested`), late entries (`CA-9`), `ETag`/`If-Match` reads (`PR-6`), `Patient/$match` (`ID-6`), past-time reads (`EH-15`), pain scales, emergency-access review answers (`EC-11`), the matcher fuzz target (`CQ-30`), the slow-link load harness (`QA-6`), role pages under `docs/for`, hazard rows up to `H-106`, and migrations `20261218000058` and `20261218000059`. The merge base is the sibling commit `afe00190e`, renamed the way the fork renamed it, so names the fork kept on purpose (the key-config and salt strings, the gitleaks fingerprints) stay as they were here.

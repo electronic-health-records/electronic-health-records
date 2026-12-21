@@ -3,7 +3,7 @@
 //!
 //! No country is the core. A profile is a JSON document: one of the built-in files in
 //! `profiles/suspected-conditions/` (`generic`, the default, and `wales`), or the path of an operator's own
-//! file, named by `PAS_SUSPICION_PROFILE`. It is checked in full at start-up ([`crate::config::env::validate`]),
+//! file, named by `PAS_SUSPICION_PROFILE`. It is checked in full at start-up (by `config::env::validate` in the service crate),
 //! so a mistake stops the server rather than recording a wait against the wrong rule.
 //!
 //! What a profile cannot change is the clock: it starts at the point of suspicion and never pauses (FR-208).

@@ -37,7 +37,7 @@ pub enum Kind {
     Json,
     /// An IANA time zone name such as `Europe/London`.
     TimeZone,
-    /// Free text whose meaning is checked by its own reader in [`validate`].
+    /// Free text whose meaning is checked by its own reader in the service's `config::env::validate`.
     Text,
 }
 
@@ -62,7 +62,7 @@ const fn int_var(name: &'static str, default: i64, min: i64, max: i64) -> Var {
 }
 
 /// Every non-text variable the server reads. Text variables (URLs, secrets, names, the quiet-hours window and
-/// the reminder steps) are read with [`text`]; the last two are checked by [`validate`] through their own
+/// the reminder steps) are read with [`text`]; the last two are checked by the service's `config::env::validate` through their own
 /// parsers.
 pub const VARS: &[Var] = &[
     // Switches.

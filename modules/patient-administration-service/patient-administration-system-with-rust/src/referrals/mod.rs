@@ -336,7 +336,7 @@ impl ReferralService {
     }
 
     /// Put the patient on the waiting list for the service, linked to this referral. The referral is locked,
-    /// checked, listed and marked in one transaction ([`WaitlistService::add_tx`]), so two requests make one
+    /// checked, listed and marked in one transaction (`WaitlistService::add_tx`), so two requests make one
     /// entry and a closure holds.
     pub async fn waitlist(
         &self,

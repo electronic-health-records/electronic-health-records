@@ -7,7 +7,7 @@
 //!
 //! | Escape | Means literal | ASCII |
 //! |--------|---------------|-------|
-//! | `\F\`  | field sep     | `|`   |
+//! | `\F\`  | field sep     | `\|`  |
 //! | `\S\`  | component sep | `^`   |
 //! | `\T\`  | subcomp sep   | `&`   |
 //! | `\R\`  | repetition    | `~`   |

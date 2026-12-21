@@ -395,6 +395,7 @@ else
   gate_script cds-ui-static
   gate_script pas-rust-fmt
   gate_script pas-rust-clippy
+  gate_script pas-rust-doc
   gate_script pas-rust-test
   gate_script pas-checked-arithmetic
   gate_script pas-crypto

@@ -239,6 +239,7 @@ jobs:
           tool: cargo-nextest
       - run: sh scripts/gates/pas-rust-fmt.sh
       - run: sh scripts/gates/pas-rust-clippy.sh
+      - run: sh scripts/gates/pas-rust-doc.sh
       - run: sh scripts/gates/pas-checked-arithmetic.sh
       - run: sh scripts/gates/pas-crypto.sh
       - run: sh scripts/gates/pas-rust-test.sh

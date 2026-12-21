@@ -192,7 +192,7 @@ impl NoShowService {
     }
 
     /// The daily job: assess the booked appointments still to come, soonest first and up to
-    /// [`DAILY_ASSESSMENTS`]. Idempotent within a day.
+    /// `DAILY_ASSESSMENTS`. Idempotent within a day.
     #[expect(
         clippy::arithmetic_side_effects,
         reason = "RCA-EXC-2: each counter here rises by one per item of a collection already in memory, or per event handled, so it cannot reach the maximum of its type"
