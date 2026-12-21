@@ -2,8 +2,8 @@
   import PrintNote from "#lib/PrintNote.svelte";
   import { untrack } from "svelte";
   import { page } from "$app/state";
-  import { call, commonProblem, sendBytes } from "#lib/api.js";
-  import { cleanPhoto } from "#lib/photo-metadata.js";
+  import { commonProblem, part, reasonsIn } from "#lib/api.js";
+  import { writeFailed, writeProblem } from "#lib/answers.js";
   import { DEFAULT_LOCALE, localizePath } from "#lib/locales.js";
   import AllergySection from "#lib/AllergySection.svelte";
   import ReferralsSection from "#lib/ReferralsSection.svelte";
@@ -13,6 +13,8 @@
   import DecisionAbilitySection from "#lib/DecisionAbilitySection.svelte";
   import SpeakersSection from "#lib/SpeakersSection.svelte";
   import ImplantsSection from "#lib/ImplantsSection.svelte";
+  import ResultsSection from "#lib/ResultsSection.svelte";
+  import RelativeHistorySection from "#lib/RelativeHistorySection.svelte";
   import DisclosuresSection from "#lib/DisclosuresSection.svelte";
   import BreakGlassSection from "#lib/BreakGlassSection.svelte";
   import { siteWhenText } from "#lib/access-log.js";
@@ -22,25 +24,34 @@
   import DeathSection from "#lib/DeathSection.svelte";
   import { loadAdjustments, type AdjustmentLoad } from "#lib/adjustments.js";
   import AdjustmentsSection from "#lib/AdjustmentsSection.svelte";
+  import AssessmentsSection from "#lib/AssessmentsSection.svelte";
   import { patientProblemList } from "#lib/conflicts.js";
+  import PhotoSection from "#lib/PhotoSection.svelte";
+  import ProblemListSection from "#lib/ProblemListSection.svelte";
   import MergeSection from "#lib/MergeSection.svelte";
   import AmendmentsSection from "#lib/AmendmentsSection.svelte";
   import VitalsSection from "#lib/VitalsSection.svelte";
   import PatientBanner from "#lib/PatientBanner.svelte";
-  import PatientFields from "#lib/PatientFields.svelte";
+  import IdentityEditor from "#lib/IdentityEditor.svelte";
   import {
-    emptyForm,
-    formToPatient,
+    identityDraft,
+    identityPatch,
+    type IdentityDraft,
+  } from "#lib/identity-draft.js";
+  import {
     nationalNumbers,
-    patientToForm,
-    type Saved,
+    patchToPatient,
+    readPatient,
+    savePatient,
     type Stored,
   } from "#lib/patient.js";
   import { dataAge } from "#lib/data-age.js";
+  import { anything } from "#lib/shape.js";
+  import { drillTitle } from "#lib/drill.js";
   import { TEXT } from "#lib/i18n.js";
 
   const locale = $derived(page.data.locale ?? DEFAULT_LOCALE);
-  const id = $derived(page.params.id);
+  const id = $derived(page.params.id ?? "");
 
   let stored = $state<Stored | null>(null);
   // The zone a typed time is read in: only one the operator set. An API that does not say is treated as none (CQ-48).
@@ -50,7 +61,9 @@
   // The patient the sections are for. A background look replaces `stored` whole; read through this, a section is
   // told of a change only when the patient changes, so the same patient starts no form and no list again (CQ-67).
   const storedId = $derived(stored?.id ?? "");
-  let form = $state(emptyForm());
+  // What is being typed into the identity form, over the version it was opened on (CQ-70). Replaced whole, never by a
+  // background look while something is typed.
+  let draft = $state.raw<IdentityDraft | null>(null);
   let reason = $state("");
   let loading = $state(true);
   let message = $state<string | null>(null);
@@ -121,14 +134,11 @@
       death = null;
       adjustments = null;
       refusals = null;
-      form = emptyForm();
+      draft = null;
       reason = "";
       glassUntil = null;
       saved = null;
       problems = [];
-      photoFile = null;
-      photoReason = "";
-      photoMessage = null;
     }
     loading = true;
     message = null;
@@ -136,7 +146,7 @@
     latest = null;
     lastRead = null;
     lookFailed = false;
-    const res = await call<Stored>("GET", `/api/patients/${forId}`);
+    const res = await readPatient(forId);
     if (!current(forId) || ticket !== loadTicket) return;
     loading = false;
     const common = commonProblem(res.status, res.body);
@@ -149,7 +159,7 @@
     } else if (res.status === 200) {
       stored = res.body;
       lastRead = now = new Date();
-      form = patientToForm(res.body.patient);
+      draft = identityDraft(res.body.patient);
       reason = "";
       allergies = null;
       void reloadAllergies();
@@ -176,11 +186,9 @@
   let lookFailed = $state(false);
   let now = $state(new Date());
   const age = $derived(dataAge(lastRead, now, lookFailed, locale));
-  const dirty = $derived(
-    stored !== null &&
-      (JSON.stringify(form) !== JSON.stringify(patientToForm(stored.patient)) ||
-        reason.trim() !== ""),
-  );
+  // Asked when a look answers, not derived: the draft tells its editor of each change, not the page.
+  const dirty = () =>
+    stored !== null && (!!draft?.changed.length || reason.trim() !== "");
 
   async function look() {
     if (!stored || document.hidden || loading) return;
@@ -192,15 +200,7 @@
     void reloadRefusals(true);
     void reloadDeath(true);
     void reloadAdjustments(true);
-    const res = await call<Stored>(
-      "GET",
-      `/api/patients/${forId}`,
-      undefined,
-      undefined,
-      {
-        background: true,
-      },
-    );
+    const res = await readPatient(forId, { background: true });
     if (
       !stored ||
       stored.id !== forId ||
@@ -224,14 +224,11 @@
       glassUntil = null;
       lookFailed = false;
       // What was typed, and every notice about it, goes too: some offer an action on the record (CQ-54).
-      form = emptyForm();
+      draft = null;
       reason = "";
       saved = null;
       conflict = false;
       problems = [];
-      photoFile = null;
-      photoReason = "";
-      photoMessage = null;
       const common = commonProblem(res.status, res.body);
       message = common ? TEXT[common] : TEXT.error;
       return;
@@ -264,14 +261,14 @@
       }
       return;
     }
-    if (dirty) {
+    if (dirty()) {
       // The typing is kept, and so is the version it was typed against. What the read adds is taken
       // now: a record merged away must say so and stop taking writes, typed into or not (CQ-62).
       latest = res.body;
       if (viewChanged) stored = { ...stored, ...view };
     } else {
       stored = res.body;
-      form = patientToForm(res.body.patient);
+      draft = identityDraft(res.body.patient);
       latest = null;
     }
   }
@@ -290,106 +287,34 @@
     };
   });
 
-  // The photo is its own record with its own version: uploading or removing it never touches the
-  // identity fields being edited in the form.
-  let photoFile = $state<File | null>(null);
-  let photoReason = $state("");
-  let photoMessage = $state<string | null>(null);
-  const MAX_PHOTO = 512 * 1024;
   // One write at a time: a second click while the first is in flight is ignored, not sent.
   let saving = $state(false);
-  let photoBusy = $state(false);
 
-  async function sendPhoto(withdraw: boolean) {
-    if (!stored || photoBusy) return;
-    photoBusy = true;
-    try {
-      await sendPhotoNow(withdraw);
-    } finally {
-      photoBusy = false;
-    }
+  /** The photo was changed here: read its version again, and keep what is being typed. */
+  async function reloadPhoto() {
+    const forId = stored?.id;
+    if (!forId) return;
+    // A look still in flight may answer with the photo as it was before: drop it (CQ-59).
+    lookTicket++;
+    const fresh = await readPatient(forId);
+    if (fresh.status !== 200 || stored?.id !== forId) return;
+    const photo = {
+      photo_version: fresh.body.photo_version,
+      photo_record_version: fresh.body.photo_record_version,
+    };
+    stored = { ...stored, ...photo };
+    if (latest) latest = { ...latest, ...photo };
   }
 
-  async function sendPhotoNow(withdraw: boolean) {
-    if (!stored) return;
-    photoMessage = null;
-    // Taken before anything is awaited: the page may move to another patient while the file is read (H-016, H-017).
-    const forId = stored.id;
-    let body: Blob | null = null;
-    if (!withdraw) {
-      if (!photoFile) {
-        photoMessage = TEXT.photoPick;
-        return;
-      }
-      if (photoFile.size > MAX_PHOTO) {
-        photoMessage = TEXT.photoTooBig;
-        return;
-      }
-      if (!["image/png", "image/jpeg"].includes(photoFile.type)) {
-        photoMessage = TEXT.photoWrongType;
-        return;
-      }
-      // The place it was taken, the camera and the rest go before it leaves the browser; the picture is unchanged.
-      const type = photoFile.type;
-      const cleaned = cleanPhoto(
-        new Uint8Array(await photoFile.arrayBuffer()),
-        type,
-      );
-      if (stored?.id !== forId) return;
-      if (!cleaned) {
-        photoMessage = TEXT.photoWrongType;
-        return;
-      }
-      if (cleaned.length > MAX_PHOTO) {
-        photoMessage = TEXT.photoTooBig;
-        return;
-      }
-      body = new Blob([cleaned], { type });
-    }
-    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a query string built once, not state
-    const q = new URLSearchParams({
-      // Not the version of the photo shown: after a withdrawal there is none, and numbering goes on.
-      expected_version: String(
-        stored.photo_record_version ?? stored.photo_version ?? 0,
-      ),
-    });
-    if (photoReason.trim()) q.set("reason", photoReason.trim());
-    const res = await sendBytes<{ errors?: string[] }>(
-      withdraw ? "POST" : "PUT",
-      `/api/patients/${forId}/photo${withdraw ? "/withdraw" : ""}?${q}`,
-      body,
-    );
-    if (stored?.id !== forId) return;
-    const common = commonProblem(res.status, res.body);
-    if (common) photoMessage = TEXT[common];
-    else if (res.status === 200) {
-      photoMessage = withdraw ? TEXT.photoRemoved : TEXT.photoSaved;
-      photoFile = null;
-      photoReason = "";
-      // A look still in flight may answer with the photo as it was before: drop it (CQ-59).
-      lookTicket++;
-      // The photo version moved; read the record again, but keep what is being typed.
-      const fresh = await call<Stored>("GET", `/api/patients/${forId}`);
-      if (fresh.status === 200 && stored?.id === forId) {
-        const photo = {
-          photo_version: fresh.body.photo_version,
-          photo_record_version: fresh.body.photo_record_version,
-        };
-        stored = { ...stored, ...photo };
-        if (latest) latest = { ...latest, ...photo };
-      }
-    } else if (res.status === 409) conflict = true;
-    else if (res.status === 422 && res.body?.errors)
-      photoMessage = res.body.errors.join(" ");
-    else photoMessage = TEXT.error;
-  }
-
-  async function save(event: SubmitEvent) {
-    event.preventDefault();
-    if (!stored || saving) return;
+  async function save() {
+    if (!stored || !draft || saving) return;
     saving = true;
     try {
-      await saveNow(stored.id, stored.version, stored.patient);
+      await saveNow(
+        stored.id,
+        stored.version,
+        patchToPatient(identityPatch(draft), stored.patient),
+      );
     } finally {
       saving = false;
     }
@@ -398,52 +323,54 @@
   async function saveNow(
     forId: string,
     version: number,
-    base: Stored["patient"],
+    patient: Stored["patient"],
   ) {
     message = null;
     problems = [];
     saved = null;
     conflict = false;
-    const res = await call<
-      Saved & { errors?: string[]; error_codes?: unknown }
-    >("PUT", `/api/patients/${forId}`, {
-      patient: formToPatient(form, base),
+    const res = await savePatient(forId, {
+      patient,
       expected_version: version,
       reason: reason.trim() || undefined,
     });
     if (stored?.id !== forId) return;
-    const common = commonProblem(res.status, res.body);
+    const common = writeProblem(res.status, res.body);
+    const reasons = reasonsIn(res.body);
     if (common) {
-      message = TEXT[common];
-    } else if (res.status === 200) {
+      message = common;
+    } else if (res.status === 200 && res.body) {
       // CQ-48: the answer is the stored version only. What a read adds (the photo, merged records, the
       // site's time zone) stays on screen, and is then read again.
       stored = { ...stored, ...res.body };
       latest = null;
-      form = patientToForm(res.body.patient);
+      draft = identityDraft(res.body.patient);
       reason = "";
       saved = TEXT.saved.replace("{v}", String(res.body.version));
       void look();
     } else if (res.status === 409) {
       conflict = true;
-    } else if (res.status === 422 && res.body?.errors) {
+    } else if (res.status === 422 && reasons) {
       problems = patientProblemList(
-        res.body.errors,
-        res.body.error_codes,
+        reasons,
+        part(res.body, "error_codes", anything),
         locale,
       );
     } else {
-      message = TEXT.error;
+      message = writeFailed(res.status);
     }
   }
 </script>
 
-<svelte:head><title>{TEXT.patientTitle}</title></svelte:head>
+<svelte:head>
+  <title>{drillTitle(TEXT.patientTitle, stored?.drill)}</title>
+</svelte:head>
 
 {#if id}
   <PrintNote
     patientId={id}
     page="record"
+    version={stored?.version ?? null}
     zone={stored?.site_time_zone ?? "UTC"}
   />
 {/if}
@@ -463,6 +390,11 @@
 <p>
   <a href={localizePath(`/patients/${id}/access`, locale)}>
     {TEXT.accessManage}
+  </a>
+</p>
+<p>
+  <a href={localizePath(`/patients/${id}/as-at`, locale)}>
+    {TEXT.asTitle}
   </a>
 </p>
 
@@ -561,7 +493,7 @@
       patientId={storedId}
       refresh={glassUntil}
     />
-    <SpeakersSection patientId={storedId} refresh={glassUntil} />
+    <SpeakersSection {entryZone} patientId={storedId} refresh={glassUntil} />
     {#if allergies?.status === 200 && allergies.data}
       <AllergySection
         {entryZone}
@@ -584,6 +516,7 @@
       refresh={glassUntil}
     />
     <WatchListSection
+      {entryZone}
       patientId={storedId}
       siteZone={stored.site_time_zone ?? "UTC"}
       refresh={glassUntil}
@@ -601,47 +534,48 @@
         onchange={load}
       />
     {/if}
-    <section aria-labelledby="photo-h">
-      <h2 id="photo-h">{TEXT.photoTitle}</h2>
-      <label for="photo-file">{TEXT.photoFile}</label>
-      <input
-        id="photo-file"
-        type="file"
-        accept="image/png,image/jpeg"
-        onchange={(e) => (photoFile = e.currentTarget.files?.[0] ?? null)}
+    {#key storedId}
+      <PhotoSection
+        patientId={storedId}
+        shown={!!stored.photo_version}
+        version={stored.photo_record_version ?? stored.photo_version ?? 0}
+        onchange={reloadPhoto}
+        onconflict={() => (conflict = true)}
       />
-      <label for="photo-why">{TEXT.photoWhy}</label>
-      <input id="photo-why" bind:value={photoReason} autocomplete="off" />
-      <button
-        type="button"
-        disabled={photoBusy}
-        onclick={() => void sendPhoto(false)}
-      >
-        {TEXT.photoUpload}
-      </button>
-      {#if stored.photo_version}
-        <button
-          type="button"
-          disabled={photoBusy}
-          onclick={() => void sendPhoto(true)}
-        >
-          {TEXT.photoWithdraw}
-        </button>
-      {/if}
-      {#if photoMessage}<p role="status">{photoMessage}</p>{/if}
-    </section>
-    <form onsubmit={save}>
-      <PatientFields
-        bind:form
-        prefix="e"
+    {/key}
+    {#if draft}
+      <IdentityEditor
+        {draft}
+        bind:reason
         numbers={nationalNumbers(stored.patient)}
+        {saving}
+        onsave={() => void save()}
       />
-      <label for="e-reason">{TEXT.reason}</label>
-      <input id="e-reason" bind:value={reason} autocomplete="off" />
-      <button type="submit" disabled={saving}>{TEXT.save}</button>
-    </form>
+    {/if}
     <!-- Last on the page: each loads on its own, and a late one pushes nothing below it. -->
+    <ProblemListSection
+      patientId={storedId}
+      refresh={glassUntil}
+      siteZone={stored.site_time_zone ?? "UTC"}
+    />
+    <ResultsSection
+      patientId={storedId}
+      refresh={glassUntil}
+      siteZone={stored.site_time_zone ?? "UTC"}
+    />
     <ImplantsSection patientId={storedId} refresh={glassUntil} />
+    <AssessmentsSection
+      {entryZone}
+      siteZone={stored.site_time_zone ?? "UTC"}
+      patientId={storedId}
+      refresh={glassUntil}
+    />
+    <RelativeHistorySection
+      {entryZone}
+      siteZone={stored.site_time_zone ?? "UTC"}
+      patientId={storedId}
+      refresh={glassUntil}
+    />
     <DisclosuresSection
       {entryZone}
       patientId={storedId}

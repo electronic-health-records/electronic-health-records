@@ -558,6 +558,7 @@ late_reminder = "send-once"
 
 fn heart_rate(value: f64, status: ObservationStatus) -> ObservationRecord {
     ObservationRecord {
+        reassesses: None,
         code: "8867-4".into(),
         value: Some(value),
         unit: Some("/min".into()),
@@ -707,6 +708,7 @@ late_reminder = "send-once"
     let p = patient(&db).await;
     let now: jiff::Timestamp = "2026-11-18T09:00:00Z".parse().unwrap();
     let with = |v: f64, range: Option<Range>, critical: Option<Range>| ObservationRecord {
+        reassesses: None,
         range,
         critical,
         ..heart_rate(v, ObservationStatus::Final)
@@ -875,6 +877,7 @@ fn referral(priority: Priority) -> Referral {
         priority,
         external_ids: vec![],
         replaces: None,
+        late_entry: None,
     }
 }
 
@@ -1124,6 +1127,116 @@ async fn the_sender_decides_a_due_reminder_once_and_the_list_shows_the_day() {
             .map(|l| l >= d("2026-11-23")),
         Some(true)
     );
+}
+
+/// TL-4's acceptance, whole: the sender is down over the day three reminders were due. The reason for one goes while it is
+/// down, one rule sends a late reminder and one skips it.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn after_an_outage_a_reminder_whose_reason_has_gone_is_not_sent_and_the_rest_are_decided_once()
+ {
+    drop(db().await);
+    // One connection with its own record of runs, so that the days of this outage are not those of other tests.
+    let url = std::env::var("DB_URL").expect("DB_URL must be set for --ignored tests");
+    let db = sqlx::postgres::PgPoolOptions::new()
+        .max_connections(1)
+        .connect(&url)
+        .await
+        .expect("connect");
+    sqlx::query(
+        "CREATE TEMP TABLE task_reminder_runs (LIKE public.task_reminder_runs INCLUDING ALL)",
+    )
+    .execute(&db)
+    .await
+    .unwrap();
+    let team = format!("team-{}", stamp());
+    let p = patient(&db).await;
+    let skips = rules(&team);
+    let mut sends = rules(&team);
+    for rule in &mut sends {
+        rule.task.late_reminder = task_rules::Late::SendOnce;
+    }
+    // The last run before the outage is Thursday the 19th. Made on Friday the 20th: reminded on Monday the 23rd.
+    store::record_run(&db, d("2026-11-19")).await.unwrap();
+    let mut made = Vec::new();
+    for (name, rules) in [("gone", &sends), ("sent", &sends), ("skipped", &skips)] {
+        let source = Source {
+            kind: "result".into(),
+            id: format!("{name}-{}", stamp()),
+            version: None,
+        };
+        let mut tx = db.begin().await.unwrap();
+        let task = store::create_from_event(
+            &mut tx,
+            rules,
+            Event::ResultFiled,
+            &abnormal(),
+            &p,
+            &source,
+            d("2026-11-20"),
+            &BTreeSet::new(),
+        )
+        .await
+        .unwrap()
+        .remove(0);
+        tx.commit().await.unwrap();
+        made.push((task.id, source));
+    }
+    let [(gone, gone_source), (sent, _), (skipped, _)] = made.as_slice() else {
+        panic!("three tasks");
+    };
+    // While the sender is down, the result is signed off.
+    let mut tx = db.begin().await.unwrap();
+    store::cancel_for_event(&mut tx, Event::ResultSignedOff, &p, gone_source)
+        .await
+        .unwrap();
+    tx.commit().await.unwrap();
+
+    let decisions = async |id: &str| -> Vec<(String, Option<String>)> {
+        sqlx::query_as(
+            "SELECT decision, reason FROM task_reminder_decisions WHERE task_id = $1::uuid",
+        )
+        .bind(id)
+        .fetch_all(&db)
+        .await
+        .unwrap()
+    };
+    // It is back on Wednesday the 25th, and runs twice.
+    for run in ["first", "second"] {
+        task_reminders::run_once(&db, d("2026-11-25"))
+            .await
+            .unwrap();
+        assert!(
+            decisions(gone).await.is_empty(),
+            "{run}: its reason had gone"
+        );
+        assert_eq!(decisions(sent).await, [("sent".to_string(), None)], "{run}");
+        let late = decisions(skipped).await;
+        assert_eq!(late.len(), 1, "{run}");
+        assert_eq!(late[0].0, "skipped", "{run}");
+        assert!(
+            late[0].1.as_ref().is_some_and(|r| r.contains("2026-11-23")),
+            "{run}: {late:?}"
+        );
+    }
+    // The cancelled one says why and by what, and is still there with the version before it.
+    let task = store::one(&db, gone).await.unwrap();
+    assert_eq!(task.status, Status::Cancelled);
+    assert_eq!(
+        task.cancelled_by.as_deref(),
+        Some("event:result-signed-off")
+    );
+    assert_eq!(
+        task.close_reason.as_deref(),
+        Some("cancelled: result-signed-off")
+    );
+    let versions: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM task_versions WHERE task_id = $1::uuid")
+            .bind(gone)
+            .fetch_one(&db)
+            .await
+            .unwrap();
+    assert_eq!(versions, 2);
 }
 
 #[tokio::test]
@@ -1553,6 +1666,120 @@ async fn a_signature_racing_a_correction_never_cancels_the_new_versions_obligati
             open_tasks(&db, &team).await.len(),
             1,
             "version 2 is unsigned"
+        );
+    }
+}
+
+/// A rule for `team` on `event`, approved, when the result had been signed off before.
+fn after_sign_off_rule(team: &str, event: &str) -> Vec<task_rules::Rule> {
+    task_rules::parse(
+        &format!(
+            r#"
+[[rule]]
+id = "after-sign-off"
+version = 1
+title = "Look again"
+approved_by = "A Clinician"
+approved_on = "2026-12-18"
+event = "{event}"
+cancel_on = ["result-filed"]
+[[rule.when]]
+fact = "after_sign_off"
+any_of = ["true"]
+[rule.source]
+author = "test"
+evidence = "not-known"
+evidence_on = "not-known"
+population = "test"
+limits = "not-known"
+predictive = "no"
+[rule.task]
+team = "{team}"
+title = "Look at what was done because of it"
+due_working_days = 1
+late_reminder = "send-once"
+"#
+        ),
+        "test",
+    )
+    .unwrap()
+}
+
+/// EC-3: a rule file may name `after_sign_off` on a withdrawal, so a withdrawal has to carry it. Signed and then entered
+/// in error makes the task; never signed makes none.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn a_result_withdrawn_after_its_sign_off_is_a_fact_a_rule_can_name() {
+    let db = db().await;
+    let p = patient(&db).await;
+    for signed in [true, false] {
+        let team = format!("withdrawn-{}", stamp());
+        let rules = after_sign_off_rule(&team, "result-entered-in-error");
+        let abnormal = Some(Interpretation::Abnormal);
+        let filed = results_store::create_with_rules(
+            &db,
+            &p,
+            "lab-1",
+            &result(abnormal, ResultStatus::Final),
+            &rules,
+        )
+        .await
+        .unwrap();
+        if signed {
+            sign(&db, &p, &filed.id, 1).await.unwrap();
+        }
+        assert!(open_tasks(&db, &team).await.is_empty());
+        results_store::update_with_rules(
+            &db,
+            &p,
+            &filed.id,
+            1,
+            "lab-1",
+            Some("another person's sample"),
+            &result(abnormal, ResultStatus::EnteredInError),
+            &rules,
+        )
+        .await
+        .unwrap();
+        let open = open_tasks(&db, &team).await;
+        assert_eq!(open.len(), usize::from(signed), "signed: {signed}");
+        if signed {
+            assert_eq!(open[0].source.version, Some(2));
+        }
+    }
+}
+
+/// The same fact on a signature: the first carries `false`, and one after a correction carries `true`.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn a_second_signature_says_that_an_earlier_version_was_signed() {
+    let db = db().await;
+    let p = patient(&db).await;
+    let team = format!("again-{}", stamp());
+    let rules = after_sign_off_rule(&team, "result-signed-off");
+    let normal = Some(Interpretation::Normal);
+    let filed = results_store::create_with_rules(
+        &db,
+        &p,
+        "lab-1",
+        &result(normal, ResultStatus::Final),
+        &rules,
+    )
+    .await
+    .unwrap();
+    for (version, open) in [(1, 0), (2, 1)] {
+        if version == 2 {
+            correct(&db, &p, &filed.id, 1, normal, &rules)
+                .await
+                .unwrap();
+        }
+        results_store::sign_off_with_rules(&db, &p, &filed.id, version, "dr-1", &rules)
+            .await
+            .unwrap();
+        assert_eq!(
+            open_tasks(&db, &team).await.len(),
+            open,
+            "version {version}"
         );
     }
 }

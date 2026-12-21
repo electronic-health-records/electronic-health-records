@@ -1,20 +1,27 @@
 <script lang="ts">
   import { Busy } from "#lib/busy.svelte.js";
   import { call, commonProblem } from "#lib/api.js";
+  import { handle } from "#lib/answers.js";
   import {
     acknowledgeBody,
     itemHeadline,
     untimedWarning,
+    loadWorklist,
     type Untimed,
     type WorkItem,
   } from "#lib/referral-worklist.js";
   import { refreshWorklistCount } from "#lib/feed-count.svelte.js";
+  import DataAge from "#lib/DataAge.svelte";
+  import DrillMark from "#lib/DrillMark.svelte";
+  import { ListRead } from "#lib/list-read.svelte.js";
   import { page } from "$app/state";
   import { DEFAULT_LOCALE, localizePath } from "#lib/locales.js";
   import { TEXT } from "#lib/i18n.js";
+  import Said from "#lib/Said.svelte";
 
   const locale = $derived(page.data.locale ?? DEFAULT_LOCALE);
   const busy = new Busy();
+  const read = new ListRead();
   let items = $state<WorkItem[] | null>(null);
   let limit = $state(50);
   // The service says when the list was cut short (PR-1); an older one says nothing, so a full list counts as cut.
@@ -24,13 +31,8 @@
   let siteZone = $state<string | undefined>(undefined);
 
   async function load() {
-    const res = await call<{
-      items: WorkItem[];
-      limit: number;
-      more?: boolean;
-      untimed?: Untimed;
-      site_time_zone?: string;
-    }>("GET", "/api/referrals/worklist");
+    const res = await loadWorklist();
+    if (read.keeps(res.status, items !== null)) return;
     const problem = commonProblem(res.status, res.body);
     if (problem) {
       items = null;
@@ -42,7 +44,10 @@
       untimed = res.body.untimed;
       siteZone = res.body.site_time_zone;
       void refreshWorklistCount();
-    } else message = TEXT.error;
+    } else {
+      items = null;
+      message = TEXT.error;
+    }
   }
   $effect(() => {
     void load();
@@ -55,13 +60,11 @@
         `/api/referrals/${i.referral_id}/acknowledge`,
         acknowledgeBody(i),
       );
-      const problem = commonProblem(res.status, res.body);
-      if (problem) message = TEXT[problem];
-      else if (res.status === 200) message = TEXT.wlSeen;
-      // 409: a newer answer arrived, or it was already seen. Reload to show what is true now.
-      else if (res.status === 409) message = TEXT.wlChanged;
-      else message = TEXT.error;
-      if (!problem && (res.status === 200 || res.status === 409)) await load();
+      await handle(res, (m) => (message = m), {
+        ok: { say: TEXT.wlSeen, then: load },
+        // A newer answer arrived, or it was already seen. Reload to show what is true now.
+        conflict: { say: TEXT.wlChanged, then: load },
+      });
     });
   }
 </script>
@@ -69,8 +72,18 @@
 <svelte:head><title>{TEXT.wlTitle}</title></svelte:head>
 <h1>{TEXT.wlTitle}</h1>
 <p>{TEXT.wlIntro}</p>
-{#if message}<p role="status">{message}</p>{/if}
+<Said bind:message />
 {#if untimedWarning(untimed)}<p role="status">{untimedWarning(untimed)}</p>{/if}
+{#if read.at}
+  <DataAge
+    list
+    lastRead={read.at}
+    failed={read.failed}
+    zone={siteZone}
+    busy={busy.on}
+    onagain={() => void busy.run(load)}
+  />
+{/if}
 {#if items !== null}
   {#if items.length === 0}
     <p>{TEXT.wlNone}</p>
@@ -82,6 +95,7 @@
     <ul>
       {#each items as i (i.referral_id)}
         <li>
+          <DrillMark drill={i.drill} />
           <strong>{itemHeadline(i, siteZone)}</strong>
           <a href={localizePath(`/patients/${i.patient_id}`, locale)}>
             {TEXT.wlOpen}

@@ -4,7 +4,10 @@
   // The vital signs list and the form to record one (RC-6, first UI slice). Nothing here says a value
   // is normal unless the API computed it from a range the sender gave; a missing value says why; an
   // empty box is never sent as 0. Marking an entry entered in error and correcting a value are here: a correction is a new version with a required reason, and the old version is kept.
-  import { call, commonProblem } from "./api.js";
+  import { call } from "./api.js";
+  import { handle } from "./answers.js";
+  import { followsText } from "./pain.js";
+  import PainEntry from "./PainEntry.svelte";
   import {
     VITALS,
     enteredInErrorRecord,
@@ -32,6 +35,7 @@
   } from "./vitals.js";
   import { siteWhenText } from "./access-log.js";
   import { TEXT } from "./i18n.js";
+  import Said from "./Said.svelte";
 
   const busy = new Busy();
   let {
@@ -196,7 +200,7 @@
         message = TEXT.vitalMarkErrorReasonNeeded;
         return;
       }
-      const res = await call<{ errors?: string[] }>(
+      const res = await call(
         "PUT",
         `/api/patients/${patientId}/observations/${o.id}`,
         {
@@ -205,17 +209,17 @@
           reason: errorWhy.trim(),
         },
       );
-      const common = commonProblem(res.status, res.body);
-      if (common) message = TEXT[common];
-      else if (res.status === 200) {
-        message = TEXT.vitalMarkedError;
-        erroring = null;
-        errorWhy = "";
-        await load();
-      } else if (res.status === 409) message = TEXT.vitalConflict;
-      else if (res.status === 422 && res.body?.errors)
-        message = res.body.errors.join(" ");
-      else message = TEXT.error;
+      await handle(res, (m) => (message = m), {
+        ok: {
+          say: TEXT.vitalMarkedError,
+          then: async () => {
+            erroring = null;
+            errorWhy = "";
+            await load();
+          },
+        },
+        conflict: { say: TEXT.vitalConflict },
+      });
     });
   }
 
@@ -230,7 +234,10 @@
     vital = v.key;
     noValue = o.value === null || o.value === undefined;
     value = noValue ? "" : String(o.value);
-    absentReason = o.absent_reason ?? "";
+    // The reasons a pain score has are not among this form's, and no pain score is corrected here.
+    const reason = o.absent_reason;
+    absentReason =
+      reason && reason in TEXT.vitalAbsent ? (reason as AbsentReason) : "";
     low = o.range?.low != null ? String(o.range.low) : "";
     high = o.range?.high != null ? String(o.range.high) : "";
     startAt(o.effective_at, true);
@@ -271,7 +278,7 @@
       return;
     }
     const res = correcting
-      ? await call<{ errors?: string[] }>(
+      ? await call(
           "PUT",
           `/api/patients/${patientId}/observations/${correcting.id}`,
           {
@@ -280,29 +287,24 @@
             reason: why.trim(),
           },
         )
-      : await call<{ errors?: string[] }>(
-          "POST",
-          `/api/patients/${patientId}/observations`,
-          {
-            observation: built.record,
-            reason: why.trim() || undefined,
-          },
-        );
-    const common = commonProblem(res.status, res.body);
-    if (common) message = TEXT[common];
-    else if (res.status === 201 || (correcting && res.status === 200)) {
-      message = correcting ? TEXT.vitalCorrected : TEXT.vitalsSaved;
-      correcting = null;
-      value = low = high = why = "";
-      noValue = false;
-      absentReason = "";
-      startAt(thisMinute());
-      await load();
-    } else if (res.status === 409) {
-      message = TEXT.vitalConflict;
-    } else if (res.status === 422 && res.body?.errors)
-      message = res.body.errors.join(" ");
-    else message = TEXT.error;
+      : await call("POST", `/api/patients/${patientId}/observations`, {
+          observation: built.record,
+          reason: why.trim() || undefined,
+        });
+    await handle(res, (m) => (message = m), {
+      ok: {
+        say: correcting ? TEXT.vitalCorrected : TEXT.vitalsSaved,
+        then: async () => {
+          correcting = null;
+          value = low = high = why = "";
+          noValue = false;
+          absentReason = "";
+          startAt(thisMinute());
+          await load();
+        },
+      },
+      conflict: { say: TEXT.vitalConflict },
+    });
   }
 </script>
 
@@ -336,6 +338,9 @@
               siteWhenText(v.effective_at, siteZone),
             )}
             · {writtenText(v, siteZone)}
+            {#if v.reassesses}
+              · {followsText(v.reassesses, rows, siteZone, v.effective_at)}
+            {/if}
             · {TEXT.vitalBy} <code>{v.author}</code>
             · {TEXT.vitalHistoryReason}
             {v.reason || TEXT.vitalHistoryNoReason}
@@ -371,6 +376,9 @@
               {siteWhenText(o.effective_at, siteZone)}
             </time>
             · {writtenText(o, siteZone)}
+            {#if o.reassesses}
+              · {followsText(o.reassesses, rows, siteZone, o.effective_at)}
+            {/if}
             · {TEXT.vitalBy} <code>{o.author}</code>
             {#if o.version > 1}· {TEXT.vitalVersion.replace(
                 "{n}",
@@ -460,6 +468,14 @@
                   </td>
                   <td role="cell" data-label={TEXT.vitalTrendValue}>
                     {valueText(o)}
+                    {#if o.reassesses}
+                      · {followsText(
+                        o.reassesses,
+                        rows,
+                        siteZone,
+                        o.effective_at,
+                      )}
+                    {/if}
                   </td>
                   <td role="cell" data-label={TEXT.vitalTrendWhere}>
                     {assessmentText(o)}
@@ -590,5 +606,10 @@
       {/if}
     </form>
   {/if}
-  {#if message}<p role="status">{message}</p>{/if}
+  <Said bind:message />
 </section>
+
+<!-- A section of its own: its fields have the same names as those above, and a score is not a vital sign with a unit. -->
+{#if status === 200}
+  <PainEntry {patientId} {siteZone} {entryZone} {standing} onsaved={load} />
+{/if}

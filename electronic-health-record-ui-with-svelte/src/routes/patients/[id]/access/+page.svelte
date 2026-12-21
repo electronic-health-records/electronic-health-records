@@ -3,9 +3,10 @@
   import { Busy } from "#lib/busy.svelte.js";
   import { page } from "$app/state";
   import { call, commonProblem } from "#lib/api.js";
+  import { handle } from "#lib/answers.js";
   import { newIdempotencyKey } from "#lib/idempotency.js";
   import PatientBanner from "#lib/PatientBanner.svelte";
-  import type { Stored } from "#lib/patient.js";
+  import { readPatient, type Stored } from "#lib/patient.js";
   import {
     describeConsent,
     describeProxy,
@@ -20,6 +21,8 @@
     relationshipRecord,
     RESOURCES,
     ROLES,
+    loadConsents as readConsents,
+    loadRelationships,
     type ProxyBasis,
     type ProxyScope,
     type RelationshipKind,
@@ -27,12 +30,14 @@
     type StoredRelationship,
   } from "#lib/access.js";
   import { DEFAULT_LOCALE, localizePath } from "#lib/locales.js";
-  import { TEXT } from "#lib/i18n.js";
+  import { drillTitle } from "#lib/drill.js";
+  import { ltr, TEXT } from "#lib/i18n.js";
+  import Said from "#lib/Said.svelte";
 
   const con = new Busy();
   const rel = new Busy();
   const locale = $derived(page.data.locale ?? DEFAULT_LOCALE);
-  const id = $derived(page.params.id);
+  const id = $derived(page.params.id ?? "");
 
   let stored = $state<Stored | null>(null);
   let rels = $state<StoredRelationship[] | null>(null);
@@ -60,7 +65,7 @@
   async function loadPatient() {
     const forId = id;
     const mine = ++patientTicket;
-    const res = await call<Stored>("GET", `/api/patients/${forId}`);
+    const res = await readPatient(forId);
     if (forId !== id || mine !== patientTicket) return;
     stored = res.status === 200 ? res.body : null;
   }
@@ -68,10 +73,7 @@
   async function loadRels() {
     const forId = id;
     const mine = ++relTicket;
-    const res = await call<{ relationships: StoredRelationship[] }>(
-      "GET",
-      `/api/patients/${forId}/relationships`,
-    );
+    const res = await loadRelationships(forId);
     if (forId !== id || mine !== relTicket) return;
     const problem = commonProblem(res.status, res.body);
     if (problem) {
@@ -85,10 +87,7 @@
   async function loadConsents() {
     const forId = id;
     const mine = ++consentTicket;
-    const res = await call<{ consents: StoredConsent[] }>(
-      "GET",
-      `/api/patients/${forId}/consents`,
-    );
+    const res = await readConsents(forId);
     if (forId !== id || mine !== consentTicket) return;
     const problem = commonProblem(res.status, res.body);
     if (problem) {
@@ -124,17 +123,10 @@
     set: (m: string | null) => void,
     reload: () => Promise<void>,
   ) {
-    const common = commonProblem(res.status, res.body);
-    const body = res.body as { errors?: string[] } | null;
-    if (common) set(TEXT[common]);
-    else if (res.status === 200 || res.status === 201) {
-      set(TEXT.accessSaved);
-      await reload();
-    } else if (res.status === 409) {
-      set(TEXT.accessChanged);
-      await reload();
-    } else if (res.status === 422 && body?.errors) set(body.errors.join(" "));
-    else set(TEXT.error);
+    await handle(res, set, {
+      ok: { say: TEXT.accessSaved, then: reload },
+      conflict: { say: TEXT.accessChanged, then: reload },
+    });
   }
 
   async function addRelationship(event: SubmitEvent) {
@@ -247,7 +239,9 @@
   }
 </script>
 
-<svelte:head><title>{TEXT.accessTitle}</title></svelte:head>
+<svelte:head>
+  <title>{drillTitle(TEXT.accessTitle, stored?.drill)}</title>
+</svelte:head>
 
 <h1>{TEXT.accessTitle}</h1>
 <p>
@@ -273,8 +267,9 @@
               ? TEXT.relActive
               : TEXT.relEnded}
             {#if r.relationship.period?.start || r.relationship.period?.end}
-              · {r.relationship.period.start ?? "…"} – {r.relationship.period
-                .end ?? "…"}
+              · {ltr(r.relationship.period.start ?? "…")} – {ltr(
+                r.relationship.period.end ?? "…",
+              )}
             {/if}
             {#if r.relationship.kind === "proxy"}
               · {describeProxy(r.relationship.proxy)}
@@ -342,7 +337,7 @@
       <button disabled={rel.on} type="submit">{TEXT.relAdd}</button>
     </form>
   {/if}
-  {#if relMessage}<p role="status">{relMessage}</p>{/if}
+  <Said bind:message={relMessage} />
 </section>
 
 <section aria-labelledby="consent-h">
@@ -414,5 +409,5 @@
       <button disabled={con.on} type="submit">{TEXT.consentAdd}</button>
     </form>
   {/if}
-  {#if consentMessage}<p role="status">{consentMessage}</p>{/if}
+  <Said bind:message={consentMessage} />
 </section>

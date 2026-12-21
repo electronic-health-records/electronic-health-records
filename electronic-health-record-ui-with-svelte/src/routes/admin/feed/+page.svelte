@@ -1,19 +1,30 @@
 <script lang="ts">
   import { Busy } from "#lib/busy.svelte.js";
   import { call, commonProblem } from "#lib/api.js";
+  import { handle } from "#lib/answers.js";
   import {
     headline,
     OUTCOMES,
     readable,
     resolveBody,
     type Outcome,
+    loadFeedRefusal,
+    loadFeedRefusals,
     type Refusal,
   } from "#lib/feed-queue.js";
   import { refreshFeedCount } from "#lib/feed-count.svelte.js";
-  import { healthLines, type FeedHealthAnswer } from "#lib/feed-health.js";
+  import {
+    healthLines,
+    loadFeedHealth,
+    type FeedHealthAnswer,
+  } from "#lib/feed-health.js";
   import { TEXT } from "#lib/i18n.js";
+  import Said from "#lib/Said.svelte";
+  import DataAge from "#lib/DataAge.svelte";
+  import { ListRead } from "#lib/list-read.svelte.js";
 
   const busy = new Busy();
+  const read = new ListRead();
   let open = $state<Refusal[] | null>(null);
   let limit = $state(50);
   // The service says when the list was cut short; an older API says nothing, so a full list counts as cut.
@@ -29,18 +40,14 @@
   let healthFailed = $state(false);
 
   async function loadHealth() {
-    const res = await call<FeedHealthAnswer>("GET", "/api/feed/health");
+    const res = await loadFeedHealth();
     healthFailed = res.status !== 200;
     health = res.status === 200 ? res.body : null;
   }
 
   async function load() {
-    const res = await call<{
-      refusals: Refusal[];
-      limit: number;
-      more?: boolean;
-      site_time_zone?: string;
-    }>("GET", "/api/feed/refusals");
+    const res = await loadFeedRefusals();
+    if (read.keeps(res.status, open !== null)) return;
     const problem = commonProblem(res.status, res.body);
     if (problem) {
       open = null;
@@ -51,11 +58,16 @@
       more = res.body.more ?? open.length >= limit;
       siteZone = res.body.site_time_zone;
       void refreshFeedCount();
-    } else message = TEXT.error;
+    } else {
+      open = null;
+      message = TEXT.error;
+    }
   }
+  const readAgain = async () => {
+    await Promise.all([load(), loadHealth()]);
+  };
   $effect(() => {
-    void load();
-    void loadHealth();
+    void readAgain();
   });
 
   async function toggle(r: Refusal) {
@@ -67,7 +79,7 @@
       shown = null;
       return;
     }
-    const res = await call<Refusal>("GET", `/api/feed/refusals/${r.id}`);
+    const res = await loadFeedRefusal(r.id);
     const problem = commonProblem(res.status, res.body);
     if (problem) message = TEXT[problem];
     else if (res.status === 200) {
@@ -95,15 +107,14 @@
       `/api/feed/refusals/${shown.id}/resolve`,
       body,
     );
-    const problem = commonProblem(res.status, res.body);
-    if (problem) message = TEXT[problem];
-    else if (res.status === 200) message = TEXT.feedClosed;
-    else if (res.status === 409) message = TEXT.feedAlready;
-    else message = TEXT.error;
-    if (!problem && (res.status === 200 || res.status === 409)) {
+    const again = async () => {
       shown = null;
       await load();
-    }
+    };
+    await handle(res, (m) => (message = m), {
+      ok: { say: TEXT.feedClosed, then: again },
+      conflict: { say: TEXT.feedAlready, then: again },
+    });
   }
 </script>
 
@@ -126,7 +137,17 @@
     {/each}
   {/if}
 </section>
-{#if message}<p role="status">{message}</p>{/if}
+<Said bind:message />
+{#if read.at}
+  <DataAge
+    list
+    lastRead={read.at}
+    failed={read.failed}
+    zone={siteZone}
+    busy={busy.on}
+    onagain={() => void busy.run(readAgain)}
+  />
+{/if}
 {#if open !== null}
   {#if open.length === 0}
     <p>{TEXT.feedNone}</p>

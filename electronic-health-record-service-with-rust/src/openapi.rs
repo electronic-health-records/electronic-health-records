@@ -565,6 +565,7 @@ fn relative_history_schemas() -> Value {
                 "condition": {"type": "string", "minLength": 1_u32, "maxLength": 120_u32},
                 "coding": coding_schema(),
                 "presence": {"enum": relative::Presence::ALL, "description": "`absent` and `unknown` are findings; an entry that is not there is neither."},
+                "late_entry": {"$ref": "#/components/schemas/LateEntry"},
                 "onset_age": {"type": "integer", "minimum": 0_u32, "maximum": 130_u32, "description": "Whole years. Only when they had it."},
                 "source": {"enum": relative::Source::ALL},
                 "status": {"enum": relative::Status::ALL}
@@ -631,7 +632,8 @@ fn referral_schemas() -> Value {
                 "priority": {"enum": ["routine", "urgent", "asap", "stat"]},
                 "external_ids": {"type": "array", "items": {"type": "object", "required": ["system", "value"], "properties": {
                     "system": {"type": "string"}, "value": {"type": "string"}}}},
-                "replaces": {"type": "string", "description": "A redirected referral of this patient that this one replaces, once (RS-2); its suspicion is carried here."}
+                "replaces": {"type": "string", "description": "A redirected referral of this patient that this one replaces, once (RS-2); its suspicion is carried here."},
+                "late_entry": {"$ref": "#/components/schemas/LateEntry"}
             }
         },
         "StoredReferral": {
@@ -670,6 +672,32 @@ fn referral_schemas() -> Value {
             "type": "object", "required": ["referrals"],
             "properties": {"referrals": {"type": "array", "items": {"$ref": "#/components/schemas/StoredReferral"}}}
         },
+        "ReferralAsAt": {
+            "type": "object", "required": ["id", "version", "author", "recorded_at", "patient_id", "state", "referral", "last_event", "changed_since", "from_merged_record"],
+            "description": "A referral where it was then. It has no `next`: what may follow is decided by the referral as it stands now.",
+            "properties": {
+                "id": {"type": "string"}, "version": {"type": "integer"},
+                "author": {"type": "string", "description": "Who wrote that version."},
+                "recorded_at": {"type": "string", "description": "When that version was written, UTC."},
+                "patient_id": {"type": "string"},
+                "state": {"enum": ["requested","accepted","declined","appointment-booked","no-show","interim-report","completed","cancel-requested","cancelled","information-requested","deferred","redirected"]},
+                "referral": {"$ref": "#/components/schemas/ReferralRecord"},
+                "last_event": {"type": "object", "description": "What had happened last by then, as in StoredReferral; `missed` is for the same readers."},
+                "changed_since": {"type": "boolean", "description": "A step has been taken since: this is no longer where the referral is."},
+                "from_merged_record": {"type": "boolean", "description": "Made on a record that was merged into this one then."}
+            }
+        },
+        "ReferralsAsAt": {
+            "type": "object", "required": ["basis", "left_out", "as_at", "read_at", "referrals"],
+            "description": "The referrals written by `as_at`, each where it was then. It is not the record as it stands now, and holds no suspicion.",
+            "properties": {
+                "basis": {"const": crate::controllers::RECONSTRUCTION, "description": "Rebuilt from the versions that were stored. Not what anyone was shown: never use it to say what a clinician saw."},
+                "left_out": {"type": "array", "items": {"enum": crate::controllers::LEFT_OUT}, "description": "What could have changed what was seen, and is not here."},
+                "as_at": {"type": "string", "description": "UTC."},
+                "read_at": {"type": "string", "description": "UTC."},
+                "referrals": {"type": "array", "items": {"$ref": "#/components/schemas/ReferralAsAt"}}
+            }
+        },
         "ReferralHistory": {
             "type": "object", "required": ["versions"],
             "properties": {"versions": {"type": "array", "items": {"$ref": "#/components/schemas/StoredReferral"}}}
@@ -683,13 +711,14 @@ fn observation_schemas() -> Value {
     json!({
         "ObservationRecord": {
             "type": "object", "required": ["code", "effective_at", "status"],
-            "description": "A vital sign. A value needs a unit; no value needs an absent_reason; absence is never zero.",
+            "description": "A vital sign, or a pain score (LOINC 72514-3, a whole number from 0 to 10, unit {score}, with no range). A value needs a unit; no value needs an absent_reason; absence is never zero.",
             "properties": {
                 "code": {"type": "string", "description": "LOINC."},
                 "value": {"type": "number"},
                 "unit": {"type": "string", "description": "UCUM; required with a value."},
-                "absent_reason": {"enum": ["not-done", "declined", "failed", "unknown"]},
+                "absent_reason": {"enum": ["not-done", "declined", "failed", "unknown", "not-asked", "unable-to-self-report", "asleep"], "description": "The last three are for a pain score only; not-done, failed and unknown are not for one."},
                 "range": {"type": "object", "properties": {"low": {"type": "number"}, "high": {"type": "number"}}, "description": "Either end may be absent (unbounded); inclusive."}, "critical": {"type": "object", "properties": {"low": {"type": "number"}, "high": {"type": "number"}}, "description": "Either end may be absent (unbounded); inclusive."},
+                "reassesses": {"type": "object", "required": ["observation_id", "intervention_at"], "properties": {"observation_id": {"type": "string"}, "intervention_at": {"type": "string"}}, "description": "For a pain score taken after an intervention: the score before it (same scale, this patient, not entered in error) and when the intervention was (RFC 3339, between the two scores; stored and returned in UTC). The earlier score is not changed."},
                 "effective_at": {"type": "string", "description": "RFC 3339; stored and returned in UTC."},
                 "status": {"enum": ["final", "entered-in-error"]}
             }
@@ -705,8 +734,9 @@ fn observation_schemas() -> Value {
                 "flag": {"enum": ["critical-low", "low", "normal", "high", "critical-high", null],
                          "description": "Computed now; null when it cannot be said."},
                 "code": {"type": "string"}, "value": {"type": "number"}, "unit": {"type": "string"},
-                "absent_reason": {"enum": ["not-done", "declined", "failed", "unknown"]},
+                "absent_reason": {"enum": ["not-done", "declined", "failed", "unknown", "not-asked", "unable-to-self-report", "asleep"], "description": "The last three are for a pain score only; not-done, failed and unknown are not for one."},
                 "range": {"type": "object", "properties": {"low": {"type": "number"}, "high": {"type": "number"}}, "description": "Either end may be absent (unbounded); inclusive."}, "critical": {"type": "object", "properties": {"low": {"type": "number"}, "high": {"type": "number"}}, "description": "Either end may be absent (unbounded); inclusive."},
+                "reassesses": {"type": "object", "required": ["observation_id", "intervention_at"], "properties": {"observation_id": {"type": "string"}, "intervention_at": {"type": "string"}}, "description": "For a pain score taken after an intervention: the score before it (same scale, this patient, not entered in error) and when the intervention was (RFC 3339, between the two scores; stored and returned in UTC). The earlier score is not changed."},
                 "effective_at": {"type": "string"},
                 "status": {"enum": ["final", "entered-in-error"]}
             }
@@ -733,6 +763,60 @@ fn observation_schemas() -> Value {
                 "amendment_notices": {"type": "object", "description": "By observation id; described only as an object."}
             }
         },
+        "ObservationsAsAt": {
+            "type": "object", "required": ["basis", "left_out", "as_at", "read_at", "observations"],
+            "description": "The observations that had been written by `as_at`, as they stood then. A reading taken before and written down after is not here. It is not the record as it stands now.",
+            "properties": {
+                "basis": {"const": crate::controllers::RECONSTRUCTION, "description": "Rebuilt from the versions that were stored. Not what anyone was shown: never use it to say what a clinician saw."},
+                "left_out": {"type": "array", "items": {"enum": crate::controllers::LEFT_OUT}, "description": "What could have changed what was seen, and is not here."},
+                "as_at": {"type": "string", "description": "UTC."},
+                "read_at": {"type": "string", "description": "UTC."},
+                "observations": {"type": "array", "items": {"$ref": "#/components/schemas/ObservationAsAt"}}
+            }
+        },
+        "Averages": {
+            "type": "object",
+            "required": ["rule", "min_days", "drop_first_day", "rule_source", "not_checked", "site_time_zone", "site_time_zone_set", "computed_at", "averages"],
+            "description": "An average of the readings the caller named, under the rule the caller named (OM-10). The service chooses no reading: the record does not say where one was taken. It is computed now and not stored. Off unless the deployment sets EHR_CALCULATORS.",
+            "properties": {
+                "rule": {"type": "string", "description": "id@version."},
+                "min_days": {"type": "integer", "description": "The fewest local days with a reading, the first included."},
+                "drop_first_day": {"type": "boolean"},
+                "rule_source": rule_source_schema(),
+                "not_checked": {"type": "array", "items": {"enum": crate::controllers::AVERAGE_NOT_CHECKED}, "description": "What the record does not say about the readings, so nobody checked it."},
+                "site_time_zone": {"type": "string", "description": "The zone the days are counted in."},
+                "site_time_zone_set": {"type": "boolean", "description": "False when that zone is only the default."},
+                "computed_at": {"type": "string", "description": "UTC."},
+                "averages": {"type": "array", "items": {"$ref": "#/components/schemas/Average"}, "description": "One for each quantity the rule averages, also when no reading of it was named."}
+            }
+        },
+        "Average": {
+            "type": "object", "required": ["code", "value", "unit", "no_value", "days", "used", "dropped"],
+            "properties": {
+                "code": {"type": "string", "description": "LOINC."},
+                "value": {"type": ["number", "null"], "description": "The mean, not rounded. Null with no_value; never zero for none."},
+                "unit": {"type": "string", "description": "UCUM."},
+                "no_value": {"enum": ["too-few-days", null], "description": "Why there is no value."},
+                "days": {"type": "integer", "description": "Local days with a reading, the first included."},
+                "used": {"type": "array", "items": {"$ref": "#/components/schemas/AverageInput"}},
+                "dropped": {"type": "array", "items": {"$ref": "#/components/schemas/AverageDropped"}}
+            }
+        },
+        "AverageInput": {
+            "type": "object", "required": ["id", "version", "value", "effective_at"],
+            "properties": {
+                "id": {"type": "string"}, "version": {"type": "integer"},
+                "value": {"type": ["number", "null"]}, "effective_at": {"type": "string", "description": "UTC."}
+            }
+        },
+        "AverageDropped": {
+            "type": "object", "required": ["id", "version", "value", "effective_at", "why"],
+            "properties": {
+                "id": {"type": "string"}, "version": {"type": "integer"},
+                "value": {"type": ["number", "null"]}, "effective_at": {"type": "string", "description": "UTC."},
+                "why": {"enum": ["missing", "not-finite", "time-not-readable", "first-day"], "description": "missing: it has no value, and is never counted as zero."}
+            }
+        },
         "ObservationVersions": {
             "type": "object", "required": ["versions"],
             "description": "Oldest first.",
@@ -751,11 +835,12 @@ fn pathway_schemas() -> Value {
         },
         "SuspicionPathway": {
             "type": "object",
-            "required": ["id", "version", "title", "sources", "approved_by", "approved_on", "clock_from", "needs_agreement", "no_target_reason", "target", "band", "factor"],
+            "required": ["id", "version", "title", "sources", "source", "approved_by", "approved_on", "clock_from", "needs_agreement", "no_target_reason", "target", "band", "factor"],
             "description": "One pathway version from the pathway catalogue (`suspicion_pathways.toml`), as the file spells it (target, band, factor are lists).",
             "properties": {
                 "id": {"type": "string"}, "version": {"type": "integer"}, "title": {"type": "string"},
                 "sources": {"type": "array", "items": {"type": "string"}},
+                "source": rule_source_schema(),
                 "approved_by": {"type": "string", "description": "Empty: a draft."}, "approved_on": {"type": "string"},
                 "clock_from": {"enum": ["point-of-suspicion", "referral-sent"]},
                 "priority": {"enum": ["routine", "urgent", "asap", "stat"], "description": "Absent when the pathway has bands."},
@@ -810,7 +895,7 @@ fn suspicion_schemas() -> Value {
         },
         "SuspicionPlan": {
             "type": "object",
-            "required": ["pathway", "version", "title", "approved", "latest_version", "clock_from", "clock_start", "time_zone", "priority", "instruction", "targets", "no_target_reason", "subtype"],
+            "required": ["pathway", "version", "title", "approved", "latest_version", "clock_from", "clock_start", "time_zone", "priority", "instruction", "targets", "no_target_reason", "subtype", "rule_source"],
             "description": "The pathway's priority and target due days for this suspicion, worked out when read. The PAS owns the reported clock.",
             "properties": {
                 "pathway": {"type": "string"}, "version": {"type": "integer"}, "title": {"type": "string"},
@@ -826,6 +911,7 @@ fn suspicion_schemas() -> Value {
                     "due_on": {"type": "string", "description": "YYYY-MM-DD, a day in the plan's time_zone."},
                     "overdue": {"type": "boolean"}}}},
                 "no_target_reason": {"type": ["string", "null"]},
+                "rule_source": approved_source_schema(),
                 "subtype": {"description": "The subtype chosen, named from the pathway's list; null when none.",
                     "oneOf": [{"type": "object", "required": ["scheme", "title", "code", "name"], "properties": {
                         "scheme": {"type": "string"}, "title": {"type": "string"}, "code": {"type": "string"}, "name": {"type": "string"}}},
@@ -916,7 +1002,8 @@ fn watch_list_schemas() -> Value {
             "type": "object", "additionalProperties": false, "required": ["reason"],
             "properties": {
                 "reason": {"type": "string", "maxLength": 500, "description": "Why the patient is on the list. Required."},
-                "until": {"type": "string", "description": "The last day the entry holds, YYYY-MM-DD, today or later."}
+                "until": {"type": "string", "description": "The last day the entry holds, YYYY-MM-DD, today or later."},
+                "late_entry": {"$ref": "#/components/schemas/LateEntry"}
             }
         },
         "AddWatchEntry": {
@@ -940,7 +1027,8 @@ fn watch_list_schemas() -> Value {
                 "state": {"enum": ["active", "ended", "lapsed"], "description": "lapsed: the last day has passed; worked out when read."},
                 "reason": {"type": "string"},
                 "until": {"type": ["string", "null"]},
-                "end_reason": {"type": ["string", "null"]}
+                "end_reason": {"type": ["string", "null"]},
+                "late_entry": {"$ref": "#/components/schemas/LateEntry"}
             }
         },
         "WatchEntryList": {
@@ -951,11 +1039,13 @@ fn watch_list_schemas() -> Value {
             "type": "object", "required": ["items", "limit", "more", "lapsed", "lapsed_more"],
             "description": "The caller's own active entries, as pointers: no reason. `lapsed`: entries whose last day has passed and that the caller has not ended, oldest last day first.",
             "properties": {
-                "items": {"type": "array", "items": {"type": "object", "required": ["id", "version", "patient_id", "since", "until"], "properties": {
+                "items": {"type": "array", "items": {"type": "object", "required": ["id", "version", "patient_id", "since", "until", "drill"], "properties": {
+                    "drill": {"type": "boolean", "description": "The patient is a drill or test record, not a real patient (EC-10)."},
                     "id": {"type": "string"}, "version": {"type": "integer"}, "patient_id": {"type": "string"},
                     "since": {"type": "string"}, "until": {"type": ["string", "null"]}}}},
                 "limit": {"type": "integer"}, "more": {"type": "boolean"},
-                "lapsed": {"type": "array", "items": {"type": "object", "required": ["id", "version", "patient_id", "since", "until"], "properties": {
+                "lapsed": {"type": "array", "items": {"type": "object", "required": ["id", "version", "patient_id", "since", "until", "drill"], "properties": {
+                    "drill": {"type": "boolean", "description": "The patient is a drill or test record, not a real patient (EC-10)."},
                     "id": {"type": "string"}, "version": {"type": "integer"}, "patient_id": {"type": "string"},
                     "since": {"type": "string"}, "until": {"type": ["string", "null"]}}}},
                 "lapsed_more": {"type": "boolean"}
@@ -972,7 +1062,11 @@ fn print_schemas() -> Value {
         "Printed": {
             "type": "object", "required": ["page"], "additionalProperties": false,
             "description": "Which page of the patient's record is being printed. The browser prints whatever the answer; the screen says on the paper when it was not recorded.",
-            "properties": {"page": page.clone()}
+            "properties": {
+                "page": page.clone(),
+                "version": {"type": ["integer", "null"], "minimum": 1,
+                    "description": "The version of the identity record the page was showing. The audit row keeps it beside the version current then. One the record has not reached is a 422."}
+            }
         },
         "PrintedAnswer": {
             "type": "object", "required": ["page", "printed_at"],
@@ -1050,32 +1144,69 @@ fn task_schemas() -> Value {
     // A list item is a task and the day the reminder sender last reminded it.
     let mut item = all.get("Task").cloned().unwrap_or(Value::Null);
     crate::json::push_at(&mut item, "required", json!("reminded_on"));
+    crate::json::push_at(&mut item, "required", json!("drill"));
+    crate::json::set_at(
+        &mut item,
+        &["properties", "drill"],
+        json!({"type": "boolean", "description": "The patient is a drill or test record, not a real patient (EC-10)."}),
+    );
     crate::json::set_at(
         &mut item,
         &["properties", "reminded_on"],
         json!({"type": ["string", "null"],
         "description": "YYYY-MM-DD, the latest reminder sent (EHR_TASK_REMINDER_MINUTES); null when never reminded."}),
     );
+    crate::json::push_at(&mut item, "required", json!("rule_source"));
+    let mut source = approved_source_schema();
+    crate::json::set(&mut source, "type", json!(["object", "null"]));
+    crate::json::set(
+        &mut source,
+        "description",
+        json!(
+            "Where the rule version that made the task comes from (OM-1), as the rules now running give it. `not-known` is a value, shown as written. Null when the running rules do not hold that version."
+        ),
+    );
+    crate::json::set_at(&mut item, &["properties", "rule_source"], source);
     crate::json::set(
         &mut item,
         "description",
-        json!("A task on a team's list, with the day it was last reminded."),
+        json!(
+            "A task on a team's list, with the day it was last reminded, whether its patient is a drill, and where its rule comes from."
+        ),
     );
     crate::json::set(&mut all, "TaskListItem", item);
     all
 }
 
-/// The task schemas other than the list item, which [`task_schemas`] builds from `Task`.
-fn task_schema_list(event: &Value) -> Value {
-    // OM-1: where a rule comes from, built apart to keep the dry run's schema within the macro's recursion limit.
-    let rule_source = json!({"type": "object",
+/// Where a rule comes from (OM-1), built apart to keep the dry run's schema within the macro's recursion limit.
+fn rule_source_schema() -> Value {
+    json!({"type": "object",
         "description": "Where the rule comes from (OM-1). Every attribute is given; `not-known` is a value, shown as written.",
         "required": ["author", "evidence", "evidence_on", "population", "limits", "predictive"],
         "properties": {
             "author": {"type": "string"}, "evidence": {"type": "string"},
             "evidence_on": {"type": "string", "description": "A YYYY-MM-DD day, or `not-known`."},
             "population": {"type": "string"}, "limits": {"type": "string"},
-            "predictive": {"enum": ["yes", "no", "not-known"]}}});
+            "predictive": {"enum": ["yes", "no", "not-known"]}}})
+}
+
+/// [`rule_source_schema`] with the approval of that version, as `RuleSource` writes it.
+fn approved_source_schema() -> Value {
+    let mut source = rule_source_schema();
+    for key in ["approved_by", "approved_on"] {
+        crate::json::push_at(&mut source, "required", json!(key));
+        crate::json::set_at(
+            &mut source,
+            &["properties", key],
+            json!({"type": ["string", "null"], "description": "Null for a draft."}),
+        );
+    }
+    source
+}
+
+/// The task schemas other than the list item, which [`task_schemas`] builds from `Task`.
+fn task_schema_list(event: &Value) -> Value {
+    let rule_source = rule_source_schema();
     json!({
         "Task": {
             "type": "object",
@@ -1188,11 +1319,21 @@ fn assessment_schemas() -> Value {
             "type": "object", "required": ["assessment"], "additionalProperties": false,
             "properties": {"assessment": {"$ref": "#/components/schemas/AssessmentRecord"}}
         },
+        "MarkAssessmentInError": {
+            "type": "object", "required": ["expected_version", "reason"], "additionalProperties": false,
+            "properties": {"expected_version": {"type": "integer"}, "reason": {"type": "string", "maxLength": 500}}
+        },
         "StoredAssessment": {
             "type": "object", "required": ["id", "patient_id", "version", "author", "recorded_at", "form", "answers"],
+            "description": "Its answers are never changed: one recorded by mistake is marked, stays in the list, and a correct one is recorded anew.",
             "properties": {
                 "id": {"type": "string"}, "patient_id": {"type": "string"},
-                "version": {"type": "integer"}, "author": {"type": "string"}, "recorded_at": {"type": "string"},
+                "version": {"type": "integer", "description": "1 as recorded, 2 once marked entered in error."},
+                "author": {"type": "string", "description": "Who recorded it, also once it is marked."}, "recorded_at": {"type": "string"},
+                "entered_in_error": {"description": "Who said it was recorded by mistake, when and why; null for one that stands.", "oneOf": [
+                    {"type": "object", "required": ["author", "recorded_at", "reason"], "properties": {
+                        "author": {"type": "string"}, "recorded_at": {"type": "string"}, "reason": {"type": "string"}}},
+                    {"type": "null"}]},
                 "form": {
                     "type": "object",
                     "required": ["id", "version", "title", "approved", "approved_by", "approved_on", "latest_version"],
@@ -1209,7 +1350,8 @@ fn assessment_schemas() -> Value {
                     "properties": {
                         "question": {"type": "string"},
                         "text": {"type": "string", "description": "As that form version asked it."},
-                        "value": {}, "absent_reason": {"type": ["string", "null"]}
+                        "value": {"type": ["boolean", "string", "null"], "description": "As the question takes it; null when not answered."},
+                        "absent_reason": {"type": ["string", "null"]}
                     }
                 }},
                 "late_entry": {"oneOf": [{"$ref": "#/components/schemas/LateEntry"}, {"type": "null"}],
@@ -1269,12 +1411,37 @@ fn result_schemas() -> Value {
                 "sign_off": {"enum": ["unsigned", "signed", "changed-since-sign-off", "not-applicable"]},
                 "last_sign_off": {"oneOf": [{"$ref": "#/components/schemas/ResultSignOff"}, {"type": "null"}]},
                 "signed_version": {"oneOf": [{"$ref": "#/components/schemas/StoredResult"}, {"type": "null"}],
-                                    "description": "When changed since sign-off: the version that was signed, to show beside the current."}
+                                    "description": "When changed, or entered in error, since sign-off: the version that was signed, to show beside the current."}
             }
         },
         "ResultList": {
             "type": "object", "required": ["results"],
             "properties": {"results": {"type": "array", "items": {"$ref": "#/components/schemas/ResultView"}}}
+        },
+        "ResultAsAt": {
+            "type": "object", "required": ["id", "patient_id", "version", "author", "recorded_at", "reason", "result", "sign_off", "last_sign_off", "changed_since", "from_merged_record"],
+            "properties": {
+                "id": {"type": "string"}, "patient_id": {"type": "string"},
+                "version": {"type": "integer"}, "author": {"type": "string"},
+                "recorded_at": {"type": "string", "description": "When that version was filed, UTC."},
+                "reason": {"type": ["string", "null"], "description": "Why it changed; null on a first version."},
+                "result": {"$ref": "#/components/schemas/ResultRecord"},
+                "sign_off": {"enum": ["unsigned", "signed", "changed-since-sign-off", "not-applicable"], "description": "By the sign-offs made by then. One signed later is unsigned here."},
+                "last_sign_off": {"oneOf": [{"$ref": "#/components/schemas/ResultSignOff"}, {"type": "null"}], "description": "The latest made by then, of any version."},
+                "changed_since": {"type": "boolean", "description": "A later version exists: this is no longer what the record says."},
+                "from_merged_record": {"type": "boolean", "description": "On a record that was merged into this one then."}
+            }
+        },
+        "ResultsAsAt": {
+            "type": "object", "required": ["basis", "left_out", "as_at", "read_at", "results"],
+            "description": "The results that had been filed by `as_at`, as they stood then. It is not the record as it stands now, and says nothing of who had seen them.",
+            "properties": {
+                "basis": {"const": crate::controllers::RECONSTRUCTION, "description": "Rebuilt from the versions that were stored. Not what anyone was shown: never use it to say what a clinician saw."},
+                "left_out": {"type": "array", "items": {"enum": crate::controllers::LEFT_OUT}, "description": "What could have changed what was seen, and is not here."},
+                "as_at": {"type": "string", "description": "UTC."},
+                "read_at": {"type": "string", "description": "UTC."},
+                "results": {"type": "array", "items": {"$ref": "#/components/schemas/ResultAsAt"}}
+            }
         },
         "CreateResult": {
             "type": "object", "required": ["result"], "additionalProperties": false,
@@ -1398,6 +1565,32 @@ fn treatment_refusal_schemas() -> Value {
                     "stands": {"type": "integer"}, "doubted": {"type": "integer"}, "identity_uncertain": {"type": "integer"},
                     "withdrawn": {"type": "integer"}}}
             }
+        },
+        "TreatmentRefusalAsAt": {
+            "type": "object", "required": ["id", "patient_id", "version", "author", "refusal", "recorded_at", "changed_since", "from_merged_record"],
+            "properties": {
+                "id": {"type": "string"}, "patient_id": {"type": "string"},
+                "version": {"type": "integer"}, "author": {"type": "string"},
+                "refusal": {"$ref": "#/components/schemas/TreatmentRefusalRecord"},
+                "recorded_at": {"type": "string", "description": "When that version was written, UTC."},
+                "changed_since": {"type": "boolean", "description": "A later version exists: this is no longer what the record says."},
+                "from_merged_record": {"type": "boolean", "description": "On a record that was merged into this one then."}
+            }
+        },
+        "TreatmentRefusalsAsAt": {
+            "type": "object", "required": ["basis", "left_out", "as_at", "read_at", "refusals", "summary"],
+            "description": "The refusals of treatment and their summary as they stood at `as_at`. It is not the record as it stands now. none-recorded is what had been stored by then and never that nothing was refused.",
+            "properties": {
+                "basis": {"const": crate::controllers::RECONSTRUCTION, "description": "Rebuilt from the versions that were stored. Not what anyone was shown: never use it to say what a clinician saw."},
+                "left_out": {"type": "array", "items": {"enum": crate::controllers::LEFT_OUT}, "description": "What could have changed what was seen, and is not here."},
+                "as_at": {"type": "string", "description": "UTC."},
+                "read_at": {"type": "string", "description": "UTC."},
+                "refusals": {"type": "array", "items": {"$ref": "#/components/schemas/TreatmentRefusalAsAt"}},
+                "summary": {"type": "object", "required": ["state"], "properties": {
+                    "state": {"enum": ["recorded", "all-withdrawn", "none-recorded"]},
+                    "stands": {"type": "integer"}, "doubted": {"type": "integer"}, "identity_uncertain": {"type": "integer"},
+                    "withdrawn": {"type": "integer"}}}
+            }
         }
     })
 }
@@ -1416,7 +1609,8 @@ fn speaker_schemas() -> Value {
                 "covers": {"type": ["string", "null"], "maxLength": 500, "description": "What the power covers, as seen paper says."},
                 "views": {"type": "array", "maxItems": 100, "items": {"type": "object", "required": ["about", "says"], "properties": {
                     "about": {"type": "string", "maxLength": 500}, "says": {"enum": ["agrees", "refuses", "undecided"]}}},
-                    "description": "One view per decision."}
+                    "description": "One view per decision."},
+                "late_entry": {"$ref": "#/components/schemas/LateEntry"}
             }
         },
         "StoredSpeaker": {
@@ -1600,6 +1794,36 @@ fn implant_schemas() -> Value {
             "properties": {
                 "implants": {"type": "array", "items": {"allOf": [{"$ref": "#/components/schemas/StoredImplant"}],
                     "required": ["from_merged_record"], "properties": {"from_merged_record": {"type": "boolean"}}}},
+                "summary": {"type": "object",
+                    "required": ["state", "in_place", "mri_unsafe_in_place", "mri_not_known_in_place"],
+                    "description": "What the implants that stand amount to, by id. none-recorded is not none. It decides nothing about a scan.",
+                    "properties": {
+                        "state": {"enum": ["none-recorded", "recorded"]},
+                        "in_place": {"type": "array", "items": {"type": "string"}},
+                        "mri_unsafe_in_place": {"type": "array", "items": {"type": "string"}},
+                        "mri_not_known_in_place": {"type": "array", "items": {"type": "string"}}}}
+            }
+        },
+        "ImplantAsAt": {
+            "type": "object", "required": ["id", "patient_id", "version", "author", "state", "reason", "implant", "recorded_at", "changed_since", "from_merged_record"],
+            "properties": {
+                "id": {"type": "string"}, "patient_id": {"type": "string"}, "version": {"type": "integer"},
+                "author": {"type": "string"}, "state": {"enum": ["stands", "entered-in-error"]},
+                "reason": {"type": ["string", "null"]}, "implant": {"$ref": "#/components/schemas/Implant"},
+                "recorded_at": {"type": "string", "description": "When that version was written, UTC."},
+                "changed_since": {"type": "boolean", "description": "A later version exists: this is no longer what the record says."},
+                "from_merged_record": {"type": "boolean", "description": "On a record that was merged into this one then."}
+            }
+        },
+        "ImplantsAsAt": {
+            "type": "object", "required": ["basis", "left_out", "as_at", "read_at", "implants", "summary"],
+            "description": "The implants and what they amounted to as they stood at `as_at`. It is not the record as it stands now, and decides nothing about a scan.",
+            "properties": {
+                "basis": {"const": crate::controllers::RECONSTRUCTION, "description": "Rebuilt from the versions that were stored. Not what anyone was shown: never use it to say what a clinician saw."},
+                "left_out": {"type": "array", "items": {"enum": crate::controllers::LEFT_OUT}, "description": "What could have changed what was seen, and is not here."},
+                "as_at": {"type": "string", "description": "UTC."},
+                "read_at": {"type": "string", "description": "UTC."},
+                "implants": {"type": "array", "items": {"$ref": "#/components/schemas/ImplantAsAt"}},
                 "summary": {"type": "object",
                     "required": ["state", "in_place", "mri_unsafe_in_place", "mri_not_known_in_place"],
                     "description": "What the implants that stand amount to, by id. none-recorded is not none. It decides nothing about a scan.",
@@ -1941,6 +2165,44 @@ fn amendment_schemas() -> Value {
         "AdjustmentList": {
             "type": "object", "required": ["adjustments"],
             "properties": {"adjustments": {"type": "array", "items": {"$ref": "#/components/schemas/Adjustment"}}}
+        },
+        "AdjustmentAsAt": {
+            "type": "object",
+            "required": ["id", "patient_id", "version", "author", "recorded_at", "adjustment", "category", "display", "overdue", "changed_since", "from_merged_record"],
+            "properties": {
+                "id": {"type": "string"},
+                "patient_id": {"type": "string"},
+                "version": {"type": "integer"},
+                "author": {"type": "string"},
+                "recorded_at": {"type": "string"},
+                "adjustment": {
+                    "type": "object", "required": ["code", "note", "status", "review_by", "reason"],
+                    "properties": {
+                        "code": {"type": "string"},
+                        "note": {"type": ["string", "null"]},
+                        "status": {"enum": ["active", "ended"]},
+                        "review_by": {"type": ["string", "null"]},
+                        "reason": {"type": "string"},
+                        "late_entry": {"$ref": "#/components/schemas/LateEntry"}
+                    }
+                },
+                "category": {"type": "string"},
+                "display": {"type": "string"},
+                "overdue": {"type": "boolean", "description": "The date to check it with the person has passed."},
+                "changed_since": {"type": "boolean", "description": "A later version exists: this is no longer what the record says."},
+                "from_merged_record": {"type": "boolean", "description": "On a record that was merged into this one then."}
+            }
+        },
+        "AdjustmentsAsAt": {
+            "type": "object", "required": ["basis", "left_out", "as_at", "read_at", "adjustments"],
+            "description": "The adjustments as they stood at `as_at`. It is not the record as it stands now. overdue is whether the date had passed then.",
+            "properties": {
+                "basis": {"const": crate::controllers::RECONSTRUCTION, "description": "Rebuilt from the versions that were stored. Not what anyone was shown: never use it to say what a clinician saw."},
+                "left_out": {"type": "array", "items": {"enum": crate::controllers::LEFT_OUT}, "description": "What could have changed what was seen, and is not here."},
+                "as_at": {"type": "string", "description": "UTC."},
+                "read_at": {"type": "string", "description": "UTC."},
+                "adjustments": {"type": "array", "items": {"$ref": "#/components/schemas/AdjustmentAsAt"}}
+            }
         }
     })
 }
@@ -2207,13 +2469,14 @@ fn referral_queue_schemas() -> Value {
             }
         },
         "DeathReportItem": {
-            "type": "object", "required": ["assertion_id", "patient_id", "version", "reported_at"],
+            "type": "object", "required": ["assertion_id", "patient_id", "version", "reported_at", "drill"],
             "description": "A report of a death that waits for a person. A pointer: no reason, source, reporter or date; a clinician or nurse reads those through the patient's route.",
             "properties": {
                 "assertion_id": {"type": "string"},
                 "patient_id": {"type": "string", "description": "The record to open: the surviving record, if the report was made on one merged away."},
                 "version": {"type": "integer"},
-                "reported_at": {"type": "string", "description": "UTC."}
+                "reported_at": {"type": "string", "description": "UTC."},
+                "drill": {"type": "boolean", "description": "The patient is a drill or test record, not a real patient (EC-10)."}
             }
         },
         "DeathReportList": {
@@ -2228,14 +2491,15 @@ fn referral_queue_schemas() -> Value {
             }
         },
         "OverdueReviewItem": {
-            "type": "object", "required": ["adjustment_id", "patient_id", "version", "review_by", "contact_held"],
+            "type": "object", "required": ["adjustment_id", "patient_id", "version", "review_by", "contact_held", "drill"],
             "description": "A need whose date to check it with the person has passed. A pointer: no code, note or reason; open the patient for those.",
             "properties": {
                 "adjustment_id": {"type": "string"},
                 "patient_id": {"type": "string", "description": "The record to open: the surviving record, if the need was recorded on one merged away."},
                 "version": {"type": "integer"},
                 "review_by": {"type": "string", "description": "`YYYY-MM-DD`, the day that has passed."},
-                "contact_held": {"type": "boolean", "description": "A report of this person's death stands, confirmed or not, so nobody should contact them to check."}
+                "contact_held": {"type": "boolean", "description": "A report of this person's death stands, confirmed or not, so nobody should contact them to check."},
+                "drill": {"type": "boolean", "description": "The patient is a drill or test record, not a real patient (EC-10)."}
             }
         },
         "OverdueReviewList": {
@@ -2249,14 +2513,15 @@ fn referral_queue_schemas() -> Value {
             }
         },
         "DisclosureReviewItem": {
-            "type": "object", "required": ["disclosure_id", "patient_id", "version", "review_on", "told"],
+            "type": "object", "required": ["disclosure_id", "patient_id", "version", "review_on", "told", "drill"],
             "description": "One disclosure outside the patient was not told of, whose day to look again has come (OM-4). A pointer: no words of what went, to whom or why; open the disclosure through the patient's route.",
             "properties": {
                 "disclosure_id": {"type": "string"},
                 "patient_id": {"type": "string", "description": "The record to open: the surviving record if it was recorded on one merged away."},
                 "version": {"type": "integer", "description": "The version a step would be taken on."},
                 "review_on": {"type": "string", "description": "YYYY-MM-DD: today or before, in UTC."},
-                "told": {"enum": ["no", "not-yet"]}
+                "told": {"enum": ["no", "not-yet"]},
+                "drill": {"type": "boolean", "description": "The patient is a drill or test record, not a real patient (EC-10)."}
             }
         },
         "DisclosureReviewList": {
@@ -2269,14 +2534,16 @@ fn referral_queue_schemas() -> Value {
             }
         },
         "ReferralWorklistItem": {
-            "type": "object", "required": ["referral_id", "patient_id", "version", "state", "why", "recorded_at"],
+            "type": "object", "required": ["referral_id", "patient_id", "version", "state", "why", "recorded_at", "waiting_since", "drill"],
             "description": "One referral the caller sent that waits for them. A pointer: no recipient, reason, question or note; open the referral through the patient's route.",
             "properties": {
                 "referral_id": {"type": "string"}, "patient_id": {"type": "string"},
                 "version": {"type": "integer", "description": "The version that waits; acknowledge this one."},
-                "state": {"enum": ["requested", "accepted", "declined", "appointment-booked", "no-show", "interim-report", "completed", "information-requested", "deferred", "redirected"]},
+                "state": {"enum": ["requested", "accepted", "declined", "appointment-booked", "no-show", "interim-report", "completed", "cancel-requested", "cancelled", "information-requested", "deferred", "redirected"], "description": "cancelled only with open-suspicion. cancel-requested only with no-response: nobody has confirmed the cancellation, so it still stands (PC-4)."},
                 "why": {"enum": ["reply", "no-response", "no-outcome", "open-suspicion"], "description": "reply: acknowledge it. no-response and no-outcome are timeouts (PC-3): they cannot be acknowledged and leave when the referral moves. open-suspicion: the referral has ended but its suspicion has no outcome (RS-3); it cannot be acknowledged and leaves when an outcome is recorded."},
-                "recorded_at": {"type": "string", "description": "UTC."}
+                "recorded_at": {"type": "string", "description": "When that version was written, UTC."},
+                "waiting_since": {"type": "string", "description": "When the wait counts from, UTC: recorded_at, or for a request typed later, when it was made (CA-9)."},
+                "drill": {"type": "boolean", "description": "The patient is a drill or test record, not a real patient (EC-10)."}
             }
         },
         "ReferralWorklistList": {
@@ -2431,7 +2698,7 @@ fn audit_schemas() -> Value {
 /// The schemas for break-the-glass: the declaration, the review body and the review, the grant, the review list and the
 /// count.
 fn break_glass_schemas() -> Value {
-    json!({
+    let mut all = json!({
         "OpenBreakGlass": {
             "type": "object", "required": ["reason", "emergency"],
             "description": "Declare an emergency to read a record without a relationship. The reason and the answers are required; a blank reason, or an answer that does not fit, is refused (422). Asking again while a grant is open answers 200 with the same grant, answers included, and does not extend it.",
@@ -2444,7 +2711,7 @@ fn break_glass_schemas() -> Value {
                 "threat": {"enum": ["life", "limb", "neither", "not-known"], "description": "What is at risk if nobody reads the record now."},
                 "time_to_harm": {"enum": ["minutes", "hours", "days", "not-known"], "description": "How soon harm would come."},
                 "can_be_asked": {"enum": ["yes", "no", "not-known"], "description": "Whether the patient can be asked now."},
-                "asked_and_said": {"type": ["string", "null"], "maxLength": 500, "description": "What the patient said. Required when they can be asked, and refused otherwise."}
+                "asked_and_said": {"type": ["string", "null"], "maxLength": 500_i32, "description": "What the patient said. Required when they can be asked, and refused otherwise."}
             }
         },
         "ReviewBreakGlass": {
@@ -2452,17 +2719,28 @@ fn break_glass_schemas() -> Value {
             "description": "Someone else's verdict on a grant. The note is required. A grant already reviewed is a 409.",
             "properties": {
                 "outcome": {"enum": ["appropriate", "inappropriate"]},
-                "note": {"type": "string"}
+                "note": {"type": "string"},
+                "answers": {"$ref": "#/components/schemas/BreakGlassReviewAnswers"}
+            }
+        },
+        "BreakGlassReviewAnswers": {
+            "type": "object", "required": ["necessary", "minimum_data", "patient_told"], "additionalProperties": false,
+            "description": "What the reviewer says about the access (EC-11): all three, and not-known is an answer. They do not decide the verdict. Left out of a review, it is kept as not asked.",
+            "properties": {
+                "necessary": {"enum": ["yes", "no", "not-known"], "description": "Whether the access was necessary."},
+                "minimum_data": {"enum": ["yes", "no", "not-known"], "description": "Whether only what was needed was read."},
+                "patient_told": {"enum": ["yes", "no", "not-known"], "description": "Whether the patient has been told."}
             }
         },
         "BreakGlassReview": {
             "type": ["object", "null"], "description": "Null until someone reviews the grant.",
-            "required": ["reviewed_by", "reviewed_at", "outcome", "note"],
+            "required": ["reviewed_by", "reviewed_at", "outcome", "note", "answers"],
             "properties": {
                 "reviewed_by": {"type": "string"},
                 "reviewed_at": {"type": "string", "description": "UTC."},
                 "outcome": {"enum": ["appropriate", "inappropriate"]},
-                "note": {"type": "string"}
+                "note": {"type": "string"},
+                "answers": {"oneOf": [{"$ref": "#/components/schemas/BreakGlassReviewAnswers"}, {"type": "null"}], "description": "Null when none were given: not asked, never no."}
             }
         },
         "BreakGlassGrant": {
@@ -2484,7 +2762,7 @@ fn break_glass_schemas() -> Value {
             "type": "object", "required": ["grants", "limit", "more", "site_time_zone"],
             "description": "Unreviewed grants, oldest first, up to `limit`.",
             "properties": {
-                "grants": {"type": "array", "items": {"$ref": "#/components/schemas/BreakGlassGrant"}},
+                "grants": {"type": "array", "items": {"$ref": "#/components/schemas/BreakGlassListItem"}},
                 "limit": {"type": "integer"},
                 "more": {"type": "boolean", "description": "True when more grants are waiting than `limit` allowed: the list is cut short and the newest are not shown."},
                 "site_time_zone": {"type": "string", "description": "How the site reads times, for the review screen."}
@@ -2494,7 +2772,17 @@ fn break_glass_schemas() -> Value {
             "type": "object", "required": ["unreviewed", "overdue"],
             "properties": {"unreviewed": {"type": "integer"}, "overdue": {"type": "integer"}}
         }
-    })
+    });
+    // A list item is a grant and whether its patient is a drill.
+    let mut item = all.get("BreakGlassGrant").cloned().unwrap_or(Value::Null);
+    crate::json::push_at(&mut item, "required", json!("drill"));
+    crate::json::set_at(
+        &mut item,
+        &["properties", "drill"],
+        json!({"type": "boolean", "description": "The patient is a drill or test record, not a real patient (EC-10)."}),
+    );
+    crate::json::set(&mut all, "BreakGlassListItem", item);
+    all
 }
 
 /// The schemas for merge and unmerge: the request, a link and the list of links.
@@ -2609,6 +2897,33 @@ fn patient_schemas() -> Value {
         json!("A StoredObservation plus the reason this version was written."),
     );
     all.insert("ObservationVersion".into(), version);
+    // And one as it stood at a past time says two things more.
+    let mut then = all.get("StoredObservation").cloned().unwrap_or(Value::Null);
+    for (name, said) in [
+        (
+            "changed_since",
+            "A later version exists: this is no longer what the record says.",
+        ),
+        (
+            "from_merged_record",
+            "On a record that was merged into this one then.",
+        ),
+    ] {
+        crate::json::set_at(
+            &mut then,
+            &["properties", name],
+            json!({"type": "boolean", "description": said}),
+        );
+        crate::json::push_at(&mut then, "required", json!(name));
+    }
+    crate::json::set(
+        &mut then,
+        "description",
+        json!(
+            "A StoredObservation as it stood at a past time. The flag is worked out now, from the value and range of then."
+        ),
+    );
+    all.insert("ObservationAsAt".into(), then);
     Value::Object(all)
 }
 
@@ -2815,6 +3130,14 @@ const BODIES: &[(&str, &str, &str, &str, &str, &str)] = &[
         "201",
         "StoredAssessment",
         "",
+    ),
+    (
+        "POST",
+        "/api/patients/{id}/assessments/{assessment_id}/entered-in-error",
+        "MarkAssessmentInError",
+        "200",
+        "StoredAssessment",
+        "VersionConflict",
     ),
     (
         "POST",
@@ -3258,6 +3581,12 @@ const READS: &[(&str, &str, &str, &[&str])] = &[
     ("GET", "/api/patients/{id}/referrals", "ReferralList", &[]),
     (
         "GET",
+        "/api/patients/{id}/referrals/as-at",
+        "ReferralsAsAt",
+        &["time"],
+    ),
+    (
+        "GET",
         "/api/patients/{id}/referrals/{referral_id}",
         "ReferralHistory",
         &[],
@@ -3268,6 +3597,12 @@ const READS: &[(&str, &str, &str, &[&str])] = &[
         "/api/patients/{id}/treatment-refusals",
         "TreatmentRefusalList",
         &[],
+    ),
+    (
+        "GET",
+        "/api/patients/{id}/treatment-refusals/as-at",
+        "TreatmentRefusalsAsAt",
+        &["time"],
     ),
     (
         "GET",
@@ -3290,12 +3625,24 @@ const READS: &[(&str, &str, &str, &[&str])] = &[
     ),
     ("GET", "/api/patients/{id}/speakers", "SpeakerList", &[]),
     ("GET", "/api/patients/{id}/implants", "ImplantList", &[]),
+    (
+        "GET",
+        "/api/patients/{id}/implants/as-at",
+        "ImplantsAsAt",
+        &["time"],
+    ),
     ("GET", "/api/patients/{id}/amendments", "AmendmentList", &[]),
     (
         "GET",
         "/api/patients/{id}/adjustments",
         "AdjustmentList",
         &[],
+    ),
+    (
+        "GET",
+        "/api/patients/{id}/adjustments/as-at",
+        "AdjustmentsAsAt",
+        &["time"],
     ),
     ("GET", "/api/patients/{id}/death", "DeathAnswer", &[]),
     (
@@ -3413,11 +3760,29 @@ const READS: &[(&str, &str, &str, &[&str])] = &[
     ),
     (
         "GET",
+        "/api/patients/{id}/observations/as-at",
+        "ObservationsAsAt",
+        &["time"],
+    ),
+    (
+        "GET",
+        "/api/patients/{id}/observations/average",
+        "Averages",
+        &["rule", "readings"],
+    ),
+    (
+        "GET",
         "/api/patients/{id}/referrals/{referral_id}/suspicion",
         "SuspicionRead",
         &[],
     ),
     ("GET", "/api/patients/{id}/results", "ResultList", &[]),
+    (
+        "GET",
+        "/api/patients/{id}/results/as-at",
+        "ResultsAsAt",
+        &["time"],
+    ),
     (
         "GET",
         "/api/patients/{id}/assessments",
@@ -3719,8 +4084,22 @@ pub fn document_for(served: &[(String, String)]) -> Value {
                     _ => json!({"type": "string"}),
                 };
                 // A read as at a time (EH-2) has no default: now would pass for an answer about the past.
-                let required = *name == "time";
-                if required {
+                let required = matches!(*name, "time" | "rule" | "readings");
+                if *name == "readings" {
+                    responses.insert(
+                        "404".into(),
+                        body_ref("No such patient, or calculated values are switched off on this service (EHR_CALCULATORS); the detail says which.", "Error"),
+                    );
+                    responses.insert(
+                        "400".into(),
+                        body_ref("rule is not the id of an averaging rule, or readings is missing, names something that is not an id, names one twice, or names more than 100.", "Error"),
+                    );
+                    responses.insert(
+                        "422".into(),
+                        body_ref("A reading named is not this patient's, was entered in error, or is not a quantity the rule averages: one line for each.", "ErrorList"),
+                    );
+                }
+                if *name == "time" {
                     responses.insert(
                         "400".into(),
                         body_ref("time is missing, is not an RFC 3339 time with an offset or Z, or is in the future.", "Error"),
@@ -4192,7 +4571,7 @@ mod tests {
     #[test]
     fn the_worklist_schema_matches_the_type_and_names_every_waiting_state() {
         use crate::referral::State;
-        use crate::referral_worklist::{ATTENTION, AWAITING_OUTCOME, Item, Why};
+        use crate::referral_worklist::{ATTENTION, AWAITING_OUTCOME, AWAITING_RESPONSE, Item, Why};
         let schema = patient_schemas();
         let item = Item {
             referral_id: "r".into(),
@@ -4201,9 +4580,16 @@ mod tests {
             state: State::Declined,
             why: Why::Reply,
             recorded_at: "t".into(),
+            waiting_since: "t".into(),
         };
         assert_eq!(
-            keys(&serde_json::to_value(&item).unwrap()),
+            keys(
+                &serde_json::to_value(crate::patients_store::Marked {
+                    entry: item,
+                    drill: false
+                })
+                .unwrap()
+            ),
             properties("ReferralWorklistItem")
         );
         let listed: Vec<String> = schema["ReferralWorklistItem"]["properties"]["state"]["enum"]
@@ -4213,10 +4599,12 @@ mod tests {
             .map(|v| v.as_str().unwrap().to_string())
             .collect();
         // The states a worklist item can be in: those that wait for the sender, those timed for an answer
-        // (`requested`) and those timed for an outcome.
+        // (`requested`, `cancel-requested`), those timed for an outcome, and any that ended with its suspicion open (RS-3).
         let mut real: Vec<String> = ATTENTION.iter().map(|s| s.as_str().to_string()).collect();
-        real.push("requested".into());
+        real.extend(AWAITING_RESPONSE.iter().map(|s| s.as_str().to_string()));
         real.extend(AWAITING_OUTCOME.iter().map(|s| s.as_str().to_string()));
+        let ended = State::ALL.into_iter().filter(|s| s.is_end());
+        real.extend(ended.map(|s| s.as_str().to_string()));
         let (mut listed, mut real) = (listed, real);
         listed.sort();
         listed.dedup();
@@ -4240,6 +4628,10 @@ mod tests {
                 value: "v".into(),
             }],
             replaces: Some("x".into()),
+            late_entry: Some(crate::late_entry::LateEntry {
+                occurred_at: "2026-12-13T09:30:00.000000Z".into(),
+                source: crate::late_entry::LateSource::Downtime,
+            }),
         };
         let value = serde_json::to_value(&record).unwrap();
         assert_eq!(keys(&value), properties("ReferralRecord"));
@@ -4251,6 +4643,11 @@ mod tests {
                 .map(|w| w.as_str().unwrap().to_string())
                 .collect()
         };
+        assert_eq!(
+            words(&schema["ReferralAsAt"]["properties"]["state"]),
+            words(&schema["StoredReferral"]["properties"]["state"]),
+            "the past read names the same states"
+        );
         assert_eq!(
             words(&schema["StoredReferral"]["properties"]["state"]),
             State::ALL.map(|s| s.as_str().to_string())
@@ -4531,6 +4928,10 @@ mod tests {
                 onset_age: Some(40),
                 source: relative::Source::Patient,
                 status: relative::Status::Recorded,
+                late_entry: Some(crate::late_entry::LateEntry {
+                    occurred_at: "2026-12-13T09:30:00.000000Z".into(),
+                    source: crate::late_entry::LateSource::Downtime,
+                }),
             },
             "RelativeHistoryRecord",
             "StoredRelativeHistory",
@@ -4605,6 +5006,12 @@ mod tests {
             "/api/patients/{id}/problems/as-at",
             "/api/patients/{id}/relative-history/as-at",
             "/api/patients/{id}/compatibility-typing/as-at",
+            "/api/patients/{id}/treatment-refusals/as-at",
+            "/api/patients/{id}/implants/as-at",
+            "/api/patients/{id}/adjustments/as-at",
+            "/api/patients/{id}/observations/as-at",
+            "/api/patients/{id}/results/as-at",
+            "/api/patients/{id}/referrals/as-at",
         ] {
             let get = &doc["paths"][path]["get"];
             let time = get["parameters"]
@@ -4668,6 +5075,143 @@ mod tests {
     }
 
     #[test]
+    fn the_adjustments_as_at_schema_names_the_fields_the_handler_sends() {
+        use crate::controllers::adjustments::{AdjustmentsAsAt, ListedAt};
+        let then = crate::adjustments_store::AdjustmentAt {
+            stored: crate::adjustments_store::StoredAdjustment {
+                id: "a".into(),
+                patient_id: "p".into(),
+                version: 1,
+                author: "a".into(),
+                recorded_at: "t".into(),
+                adjustment: serde_json::from_value(serde_json::json!({
+                    "code": "braille", "note": null, "status": "active", "review_by": null, "reason": "r"
+                }))
+                .unwrap(),
+                category: "communication".into(),
+                display: "Braille".into(),
+                overdue: false,
+            },
+            changed_since: false,
+        };
+        let past = serde_json::to_value(AdjustmentsAsAt {
+            basis: crate::controllers::RECONSTRUCTION,
+            left_out: crate::controllers::LEFT_OUT,
+            as_at: "t".into(),
+            read_at: "t".into(),
+            adjustments: vec![ListedAt {
+                then,
+                from_merged_record: false,
+            }],
+        })
+        .unwrap();
+        assert_eq!(keys(&past), properties("AdjustmentsAsAt"));
+        assert_eq!(keys(&past["adjustments"][0]), properties("AdjustmentAsAt"));
+    }
+
+    #[test]
+    fn the_referrals_as_at_schema_names_the_fields_the_handler_sends() {
+        use crate::controllers::referrals::{ListedAt, ReferralsAsAt};
+        let then = crate::referrals_store::ReferralAt {
+            id: "r".into(),
+            version: 1,
+            author: "a".into(),
+            recorded_at: "t".into(),
+            patient_id: "p".into(),
+            state: crate::referral::State::Requested,
+            referral: serde_json::from_value(serde_json::json!({
+                "recipient": "Clinic", "reason": "r", "question": "q", "priority": "routine"
+            }))
+            .unwrap(),
+            last_event: serde_json::json!({}),
+            changed_since: false,
+        };
+        let past = serde_json::to_value(ReferralsAsAt {
+            basis: crate::controllers::RECONSTRUCTION,
+            left_out: crate::controllers::LEFT_OUT,
+            as_at: "t".into(),
+            read_at: "t".into(),
+            referrals: vec![ListedAt {
+                then,
+                from_merged_record: false,
+            }],
+        })
+        .unwrap();
+        assert_eq!(keys(&past), properties("ReferralsAsAt"));
+        assert_eq!(keys(&past["referrals"][0]), properties("ReferralAsAt"));
+    }
+
+    #[test]
+    fn the_results_as_at_schema_names_the_fields_the_handler_sends() {
+        use crate::controllers::results::{ListedAt, ResultsAsAt};
+        let then = crate::results_store::ResultAt {
+            stored: crate::results_store::StoredResult {
+                id: "r".into(),
+                patient_id: "p".into(),
+                version: 1,
+                author: "a".into(),
+                recorded_at: "t".into(),
+                reason: None,
+                result: serde_json::from_value(serde_json::json!({
+                    "test": "Serum potassium", "status": "final", "issued": "2026-11-09T09:00:00Z"
+                }))
+                .unwrap(),
+            },
+            sign_off: crate::results::SignOff::Unsigned,
+            last_sign_off: None,
+            changed_since: false,
+        };
+        let past = serde_json::to_value(ResultsAsAt {
+            basis: crate::controllers::RECONSTRUCTION,
+            left_out: crate::controllers::LEFT_OUT,
+            as_at: "t".into(),
+            read_at: "t".into(),
+            results: vec![ListedAt {
+                then,
+                from_merged_record: false,
+            }],
+        })
+        .unwrap();
+        assert_eq!(keys(&past), properties("ResultsAsAt"));
+        assert_eq!(keys(&past["results"][0]), properties("ResultAsAt"));
+    }
+
+    #[test]
+    fn the_implants_as_at_schema_names_the_fields_the_handler_sends() {
+        use crate::controllers::implants::{ImplantsAsAt, ListedAt};
+        let then = crate::implants_store::ImplantAt {
+            stored: crate::implants_store::StoredImplant {
+                id: "i".into(),
+                patient_id: "p".into(),
+                version: 1,
+                author: "a".into(),
+                state: crate::implants_store::State::Stands,
+                reason: None,
+                implant: serde_json::from_value(serde_json::json!({
+                    "device": "d", "site": "s", "implanted_on": "2024-03-14", "mri": "not-known", "source": "s"
+                }))
+                .unwrap(),
+            },
+            recorded_at: "t".into(),
+            changed_since: false,
+        };
+        let past = serde_json::to_value(ImplantsAsAt {
+            basis: crate::controllers::RECONSTRUCTION,
+            left_out: crate::controllers::LEFT_OUT,
+            as_at: "t".into(),
+            read_at: "t".into(),
+            implants: vec![ListedAt {
+                then,
+                from_merged_record: false,
+            }],
+            summary: serde_json::Value::Null,
+        })
+        .unwrap();
+        assert_eq!(keys(&past), properties("ImplantsAsAt"));
+        assert_eq!(keys(&past["implants"][0]), properties("ImplantAsAt"));
+    }
+
+    #[test]
     fn the_allergies_as_at_schema_names_the_fields_the_handler_sends() {
         use crate::allergies::{AllergyAt, AllergyRecord, Status, StoredAllergy, Summary};
         let at = AllergyAt {
@@ -4711,10 +5255,12 @@ mod tests {
 
     #[test]
     fn the_observation_schemas_match_the_types() {
-        use crate::controllers::observations::{ObservationList, VersionList};
+        use crate::controllers::observations::{
+            ListedAt, ObservationList, ObservationsAsAt, VersionList,
+        };
         use crate::observations::{AbsentReason, Flag, Range};
         use crate::observations_store::{
-            ObservationRecord, ObservationVersion, Status, StoredObservation,
+            ObservationRecord, ObservationVersion, Reassessment, Status, StoredObservation,
         };
         let schema = patient_schemas();
         let record = ObservationRecord {
@@ -4729,6 +5275,10 @@ mod tests {
             critical: Some(Range {
                 low: Some(0.0),
                 high: Some(3.0),
+            }),
+            reassesses: Some(Reassessment {
+                observation_id: "o0".into(),
+                intervention_at: "2026-01-01T00:00:00Z".into(),
             }),
             effective_at: "2026-01-01T00:00:00Z".into(),
             status: Status::EnteredInError,
@@ -4757,7 +5307,10 @@ mod tests {
                     AbsentReason::NotDone,
                     AbsentReason::Declined,
                     AbsentReason::Failed,
-                    AbsentReason::Unknown
+                    AbsentReason::Unknown,
+                    AbsentReason::NotAsked,
+                    AbsentReason::UnableToSelfReport,
+                    AbsentReason::Asleep
                 ]
                 .map(|r| serde_json::to_value(r).unwrap())
                 .to_vec()
@@ -4801,6 +5354,25 @@ mod tests {
         })
         .unwrap();
         assert_eq!(keys(&list), properties("ObservationList"));
+        let past = serde_json::to_value(ObservationsAsAt {
+            basis: crate::controllers::RECONSTRUCTION,
+            left_out: crate::controllers::LEFT_OUT,
+            as_at: "t".into(),
+            read_at: "t".into(),
+            observations: vec![ListedAt {
+                then: crate::observations_store::ObservationAt {
+                    stored: stored.clone(),
+                    changed_since: false,
+                },
+                from_merged_record: false,
+            }],
+        })
+        .unwrap();
+        assert_eq!(keys(&past), properties("ObservationsAsAt"));
+        assert_eq!(
+            keys(&past["observations"][0]),
+            properties("ObservationAsAt")
+        );
         let versions = serde_json::to_value(VersionList {
             versions: vec![ObservationVersion {
                 reason: None,
@@ -4844,16 +5416,27 @@ mod tests {
             Resource::TreatmentRefusal => "TreatmentRefusalRecord",
             Resource::Adjustment => "RecordAdjustment",
             Resource::QuestionnaireResponse => "AssessmentRecord",
+            Resource::RelativeHistory => "RelativeHistoryRecord",
+            Resource::Speakers => "Speaker",
+            Resource::WatchList => "NewWatchEntry",
+            Resource::Referral => "ReferralRecord",
             other => panic!(
                 "{} takes a late entry: name its request schema here",
                 other.name()
             ),
         };
-        let (patients, assessments) = (patient_schemas(), assessment_schemas());
+        let (patients, assessments, speakers, watch) = (
+            patient_schemas(),
+            assessment_schemas(),
+            speaker_schemas(),
+            watch_list_schemas(),
+        );
         let schema = |name: &str| {
             patients
                 .get(name)
                 .or_else(|| assessments.get(name))
+                .or_else(|| speakers.get(name))
+                .or_else(|| watch.get(name))
                 .cloned()
                 .unwrap_or(Value::Null)
         };
@@ -4869,7 +5452,7 @@ mod tests {
                 seen += 1;
             }
         }
-        assert_eq!(seen, 4);
+        assert_eq!(seen, 8);
     }
 
     #[test]
@@ -4951,6 +5534,27 @@ mod tests {
         let mut item = properties("StoredTreatmentRefusal");
         item.insert("from_merged_record".into());
         assert_eq!(keys(&listed), item);
+        let past = crate::controllers::treatment_refusals::RefusalsAsAt {
+            basis: crate::controllers::RECONSTRUCTION,
+            left_out: crate::controllers::LEFT_OUT,
+            as_at: "t".into(),
+            read_at: "t".into(),
+            refusals: vec![crate::controllers::treatment_refusals::ListedAt {
+                then: crate::treatment_refusals_store::RefusalAt {
+                    stored: stored.clone(),
+                    recorded_at: "t".into(),
+                    changed_since: false,
+                },
+                from_merged_record: false,
+            }],
+            summary: Summary::NoneRecorded,
+        };
+        let past = serde_json::to_value(past).unwrap();
+        assert_eq!(keys(&past), properties("TreatmentRefusalsAsAt"));
+        assert_eq!(
+            keys(&past["refusals"][0]),
+            properties("TreatmentRefusalAsAt")
+        );
         // Each summary state the schema names is one the type writes, with its counts.
         let summary = &schema["TreatmentRefusalList"]["properties"]["summary"]["properties"];
         let counts: std::collections::BTreeSet<String> =
@@ -5420,6 +6024,11 @@ mod tests {
             reviewed_at: "t".into(),
             outcome: "appropriate".into(),
             note: "n".into(),
+            answers: Some(crate::emergency::ReviewAnswers {
+                necessary: crate::emergency::Answer::Yes,
+                minimum_data: crate::emergency::Answer::NotKnown,
+                patient_told: crate::emergency::Answer::No,
+            }),
         };
         let grant = |review| Grant {
             id: "i".into(),

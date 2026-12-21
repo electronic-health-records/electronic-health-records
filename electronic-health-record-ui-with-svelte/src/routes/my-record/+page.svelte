@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { call, commonProblem, fetchBlob } from "#lib/api.js";
+  import NationalNumbers from "#lib/NationalNumbers.svelte";
+  import { commonProblem, fetchBlob } from "#lib/api.js";
   import { loadAllergies, type AllergyLoad } from "#lib/allergies.js";
   import { loadAdjustments, type AdjustmentLoad } from "#lib/adjustments.js";
   import AdjustmentsSection from "#lib/AdjustmentsSection.svelte";
@@ -15,27 +16,25 @@
     NO_FILTER,
     whenText,
     type LogFilter,
+    loadLogPage,
     type LogPage,
   } from "#lib/access-log.js";
   import { Busy } from "#lib/busy.svelte.js";
   import { logFormStrings } from "#lib/translations.js";
   import {
+    loadOwnRecords,
     nationalNumbersText,
     patientToForm,
+    type OwnRecord,
     type Stored,
   } from "#lib/patient.js";
-  import { TEXT } from "#lib/i18n.js";
+  import { drillTitle } from "#lib/drill.js";
+  import { ltr, TEXT } from "#lib/i18n.js";
   import { page } from "$app/state";
   import { DEFAULT_LOCALE } from "#lib/locales.js";
   import { dataAge } from "#lib/data-age.js";
 
-  type Entry = {
-    relationship: "self" | "proxy";
-    patient: Stored;
-    photo_version?: number | null;
-  };
-
-  let records = $state<Entry[] | null>(null);
+  let records = $state<OwnRecord[] | null>(null);
   let message = $state<string | null>(null);
   let loading = $state(true);
   let allergyById = $state<Record<string, AllergyLoad>>({});
@@ -68,13 +67,7 @@
   // `patient-access`, and the API fixes it for this endpoint too.
   async function load(refresh = false) {
     const ticket = ++sent;
-    const res = await call<{ records: Entry[] }>(
-      "GET",
-      "/api/me/patients",
-      undefined,
-      "patient-access",
-      { background: refresh },
-    );
+    const res = await loadOwnRecords(refresh);
     loading = false;
     if (ticket < decided) return;
     // Only an answer that says what may be shown decides: a failed look leaves an earlier read to arrive.
@@ -173,12 +166,7 @@
       };
       return;
     }
-    const res = await call<LogPage>(
-      "GET",
-      `/api/me/patients/${id}/access-log${q}`,
-      undefined,
-      "patient-access",
-    );
+    const res = await loadLogPage(id, q);
     if (res.status === 200) applied[id] = { ...filter };
     const problem = commonProblem(res.status, res.body);
     const prior = before === undefined ? [] : (logs[id]?.entries ?? []);
@@ -235,7 +223,7 @@
     return [
       [TEXT.family, f.family],
       [TEXT.given, f.given],
-      [TEXT.birthDate, f.birthDate],
+      [TEXT.birthDate, ltr(f.birthDate)],
       [TEXT.sex, f.sex ? TEXT.sexes[f.sex] : ""],
       [TEXT.nationalNumber, nationalNumbersText(s.patient)],
       [TEXT.postalCode, f.postalCode],
@@ -243,7 +231,14 @@
   };
 </script>
 
-<svelte:head><title>{TEXT.myRecordTitle}</title></svelte:head>
+<svelte:head>
+  <title
+    >{drillTitle(
+      TEXT.myRecordTitle,
+      records?.some((r) => r.patient.drill),
+    )}</title
+  >
+</svelte:head>
 
 <h1>{TEXT.myRecordTitle}</h1>
 <p>
@@ -305,7 +300,11 @@
       <dl>
         {#each fields(entry.patient) as [label, value] (label)}
           <dt>{label}</dt>
-          <dd>{shown(value)}</dd>
+          <dd>
+            {#if value && label === TEXT.nationalNumber}<NationalNumbers
+                patient={entry.patient.patient}
+              />{:else}{shown(value)}{/if}
+          </dd>
         {/each}
       </dl>
       <p>{TEXT.version}: {entry.patient.version}</p>

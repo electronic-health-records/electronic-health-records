@@ -3,10 +3,11 @@
   // typed into a form, so a clinician always sees which person this is. Allergies are not held by
   // this system yet: the banner says so in words rather than showing nothing, because an empty
   // allergy line reads as "none".
+  import NationalNumbers from "#lib/NationalNumbers.svelte";
   import {
     ageOn,
     NATIONAL_NUMBER_SYSTEM,
-    nationalNumbersText,
+    nationalNumbers,
     type Stored,
   } from "./patient.js";
   import {
@@ -18,7 +19,7 @@
   import { bannerDeath, type DeathLoad } from "./death.js";
   import { bannerAdjustments, type AdjustmentLoad } from "./adjustments.js";
   import { bannerRefusals, type RefusalLoad } from "./treatment-refusals.js";
-  import { TEXT } from "./i18n.js";
+  import { firstSentence, ltr, TEXT } from "./i18n.js";
 
   // `purpose` is the purpose of use the photo is fetched under: "my record" passes
   // `patient-access`; staff pages leave it to the picker.
@@ -96,7 +97,6 @@
   // A small or zoomed screen has no room for the whole banner to stay (H-070): the banner scrolls with the page and
   // this strip stays: whose record it is, what it must not be taken for, and allergies. Hidden from a screen reader,
   // which has the banner itself; and not shown at all on a large screen, where the banner stays.
-  const firstSentence = (text: string) => text.split(/[.。।]\s/)[0] ?? text;
   const strip = $derived({
     allergies: stripAllergies(allergies, stored.site_time_zone),
     // A refusal stays in sight, as allergies do; so does a list that could not be read.
@@ -127,7 +127,7 @@
       .filter(Boolean)
       .join(", "),
   );
-  const national = $derived(nationalNumbersText(p));
+  const national = $derived(nationalNumbers(p).length > 0);
   const other = $derived(
     p.identifiers.find((i) => i.system !== NATIONAL_NUMBER_SYSTEM),
   );
@@ -159,7 +159,7 @@
     <p class="merged" role="alert">{TEXT.bannerMerged}</p>
   {/if}
   <p>
-    {TEXT.bannerBorn}: {p.birth_date ?? TEXT.bannerNoBirthDate}
+    {TEXT.bannerBorn}: {ltr(p.birth_date ?? "") || TEXT.bannerNoBirthDate}
     · {TEXT.bannerAge}: {age}
     {#if p.sex}· {TEXT.sexes[p.sex]}{/if}
   </p>
@@ -170,11 +170,13 @@
     <p>{needsLine.text}</p>
   {/if}
   <p>
-    {TEXT.bannerNationalNumber}: {national || TEXT.bannerNone}
+    {TEXT.bannerNationalNumber}: {#if national}<NationalNumbers
+        patient={p}
+      />{:else}{TEXT.bannerNone}{/if}
   </p>
   <p>
     {TEXT.bannerOtherId}: {other
-      ? `${other.system} ${other.value}`
+      ? ltr(`${other.system} ${other.value}`)
       : TEXT.bannerNone}
   </p>
   {#if photoUrl}
@@ -204,12 +206,10 @@
   {/if}
   <p>
     <strong>{name || TEXT.notAvailable}</strong>
-    · {p.birth_date ?? TEXT.bannerNoBirthDate}
-    · {national
-      ? national
-      : other
-        ? `${other.system} ${other.value}`
-        : TEXT.bannerNone}
+    · {ltr(p.birth_date ?? "") || TEXT.bannerNoBirthDate}
+    · {#if national}<NationalNumbers patient={p} />{:else}{other
+        ? ltr(`${other.system} ${other.value}`)
+        : TEXT.bannerNone}{/if}
   </p>
   <p class="allergies" class:high={strip.allergies.high}>
     {TEXT.bannerAllergies}: {strip.allergies.text}

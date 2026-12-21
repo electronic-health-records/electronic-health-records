@@ -9,6 +9,7 @@
 //!   cargo test --test main http_patients:: -- --ignored --test-threads=1
 //! ```
 
+use crate::birth_dates::unshared as dob;
 use axa_test::prelude::request_with;
 use axum::http::{HeaderName, HeaderValue, StatusCode};
 use electronic_health_record::app::App;
@@ -28,22 +29,6 @@ fn tag(label: &str) -> String {
         n /= 26;
     }
     format!("{label}{letters}")
-}
-
-/// A birth date no earlier run shares, so the duplicate check does not shortlist their patients.
-fn dob(seed: u128) -> String {
-    let n = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap()
-        .as_nanos()
-        / 1000
-        + seed;
-    format!(
-        "{}-{:02}-{:02}",
-        1900 + n % 100,
-        1 + n / 100 % 12,
-        1 + n / 1200 % 28
-    )
 }
 
 fn patient(family: &str, dob: &str) -> serde_json::Value {
@@ -75,7 +60,7 @@ fn settings() -> Vec<(&'static str, &'static str)> {
 async fn a_photo_can_be_added_again_after_a_withdrawal_with_the_version_the_read_gives() {
     request_with::<App, _, _>(&settings(), |server, _ctx| async move {
         let png: &[u8] = &[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3];
-        let body = serde_json::json!({ "patient": patient(&tag("photo"), &dob(7)) });
+        let body = serde_json::json!({ "patient": patient(&tag("photo"), &dob()) });
         let made = server.post("/api/patients").json(&body).await;
         assert_eq!(made.status_code(), StatusCode::CREATED, "{}", made.text());
         let id = made.json::<serde_json::Value>()["id"]
@@ -128,7 +113,7 @@ async fn a_photo_can_be_added_again_after_a_withdrawal_with_the_version_the_read
 async fn a_likely_duplicate_is_409_with_candidates_and_an_override_needs_a_reason() {
     request_with::<App, _, _>(&settings(), |server, _ctx| async move {
         let family = tag("dup");
-        let born = dob(0);
+        let born = dob();
         let body = serde_json::json!({ "patient": patient(&family, &born) });
         let first = server.post("/api/patients").json(&body).await;
         assert_eq!(first.status_code(), StatusCode::CREATED, "{}", first.text());
@@ -167,7 +152,7 @@ async fn fhir_refusals_are_operation_outcomes_and_never_carry_candidates() {
             // Setup, not the thing under test: a long-lived test database can hold a record this one
             // resembles by chance (a birth date repeats), which would answer 409, so the override is given.
             .json(&serde_json::json!({
-                "patient": patient(&family, &dob(777)),
+                "patient": patient(&family, &dob()),
                 "override_reason": "test setup; earlier runs may have left a similar record"
             }))
             .await;
@@ -302,6 +287,87 @@ async fn fhir_refusals_are_operation_outcomes_and_never_carry_candidates() {
             .await;
         assert_eq!(other.status_code(), StatusCode::BAD_REQUEST);
 
+        // Problems the same way (EH-15): how sure, a cause that is pointed at, and a mistake only when asked for.
+        let title = tag("problem");
+        let record = |certainty: &str, status: &str, due_to: Option<&str>| {
+            let mut r = serde_json::json!({ "title": title, "certainty": certainty, "status": status });
+            if let Some(cause) = due_to {
+                r["due_to"] = serde_json::json!(cause);
+            }
+            r
+        };
+        let mut problems = Vec::new();
+        for r in [record("confirmed", "active", None), record("differential", "active", None)] {
+            let mut r = r;
+            if let Some(first) = problems.first() {
+                r["due_to"] = serde_json::json!(first);
+            }
+            let made = server
+                .post(&format!("/api/patients/{id}/problems"))
+                .json(&serde_json::json!({ "record": r }))
+                .await;
+            assert_eq!(made.status_code(), StatusCode::CREATED, "{}", made.text());
+            let made: serde_json::Value = made.json();
+            problems.push(made["id"].as_str().expect("id").to_string());
+        }
+        let conditions = |r: &str, more: &str| format!("/fhir/{r}/Condition?patient={id}{more}");
+        for release in ["R4", "R5"] {
+            let body: serde_json::Value = server.get(&conditions(release, "")).await.json();
+            let sent: Vec<&serde_json::Value> =
+                body["entry"].as_array().expect("entries").iter().map(|e| &e["resource"]).collect();
+            assert_eq!(sent.len(), 2, "{release}: {body}");
+            for (r, certainty) in sent.iter().zip(["confirmed", "differential"]) {
+                assert_eq!(r["verificationStatus"]["coding"][0]["code"], certainty, "{release}");
+                assert_eq!(r["code"]["text"], title);
+            }
+            assert_eq!(
+                sent[1]["extension"][0]["valueReference"]["reference"],
+                format!("Condition/{}", problems[0])
+            );
+            // One by its id is the same resource, cause included, whatever the case of the id (EH-15).
+            for (n, pid) in problems.iter().enumerate() {
+                for asked in [pid.clone(), pid.to_uppercase()] {
+                    let one = server.get(&format!("/fhir/{release}/Condition/{asked}")).await;
+                    assert_eq!(one.status_code(), StatusCode::OK, "{release}: {}", one.text());
+                    assert_eq!(&one.json::<serde_json::Value>(), sent[n], "{release}");
+                }
+            }
+            for missing in ["00000000-0000-4000-8000-000000000000", "not-an-id", &id] {
+                let none = server.get(&format!("/fhir/{release}/Condition/{missing}")).await;
+                assert_eq!(none.status_code(), StatusCode::NOT_FOUND, "{release} {missing}: {}", none.text());
+                assert_eq!(none.json::<serde_json::Value>()["resourceType"], "OperationOutcome");
+            }
+        }
+        let mistake = server
+            .put(&format!("/api/patients/{id}/problems/{}", problems[1]))
+            .json(&serde_json::json!({
+                "record": record("differential", "entered-in-error", Some(&problems[0])),
+                "expected_version": 1, "reason": "wrong patient"
+            }))
+            .await;
+        assert_eq!(mistake.status_code(), StatusCode::OK, "{}", mistake.text());
+        for release in ["R4", "R5"] {
+            let plain = server.get(&conditions(release, "")).await.text();
+            assert!(plain.contains(&problems[0]) && !plain.contains(&problems[1]), "{release}: {plain}");
+            let asked = server
+                .get(&conditions(release, "&verification-status=entered-in-error"))
+                .await;
+            assert_eq!(asked.status_code(), StatusCode::OK, "{release}: {}", asked.text());
+            let body: serde_json::Value = asked.json();
+            assert_eq!(body["entry"][0]["resource"]["id"], problems[1], "{release}: {body}");
+            assert!(!body.to_string().contains(&title), "{release}: {body}");
+            // A receiver that holds its id is told that it is withdrawn, and nothing more.
+            let one = server.get(&format!("/fhir/{release}/Condition/{}", problems[1])).await;
+            assert_eq!(one.status_code(), StatusCode::OK, "{release}: {}", one.text());
+            assert_eq!(one.json::<serde_json::Value>(), body["entry"][0]["resource"], "{release}");
+        }
+        for (more, status) in [
+            ("&verification-status=confirmed", StatusCode::BAD_REQUEST),
+            ("&clinical-status=active", StatusCode::BAD_REQUEST),
+        ] {
+            assert_eq!(server.get(&conditions("R4", more)).await.status_code(), status, "{more}");
+        }
+
         // A duplicate through FHIR: 409, an OperationOutcome, no candidates.
         let mut dup = resource.clone();
         dup.as_object_mut().unwrap().remove("id");
@@ -320,6 +386,54 @@ async fn fhir_refusals_are_operation_outcomes_and_never_carry_candidates() {
             unprocessable.status_code(),
             StatusCode::UNPROCESSABLE_ENTITY
         );
+    })
+    .await;
+}
+
+/// A problem written on a record that was then merged away reads, by its id, as the search of the surviving record gives
+/// it: the same subject, and a cause on either record.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn one_condition_by_its_id_is_on_the_surviving_record_after_a_merge() {
+    request_with::<App, _, _>(&settings(), |server, ctx| async move {
+        let mut people = Vec::new();
+        // The same person registered twice: the matcher refuses to merge two who do not look alike.
+        let person = patient(&tag("merged"), &dob());
+        for _ in 0..2 {
+            let made = server
+                .post("/api/patients")
+                .json(&serde_json::json!({ "patient": person, "override_reason": "test" }))
+                .await;
+            assert_eq!(made.status_code(), StatusCode::CREATED, "{}", made.text());
+            people.push(made.json::<serde_json::Value>()["id"].as_str().expect("id").to_string());
+        }
+        let (kept, gone) = (&people[0], &people[1]);
+        let made = server
+            .post(&format!("/api/patients/{gone}/problems"))
+            .json(&serde_json::json!({ "record": { "title": "t", "certainty": "confirmed", "status": "active" } }))
+            .await;
+        assert_eq!(made.status_code(), StatusCode::CREATED, "{}", made.text());
+        let id = made.json::<serde_json::Value>()["id"].as_str().expect("id").to_string();
+        let subject = async |expected: &str| {
+            for release in ["R4", "R5"] {
+                let one = server.get(&format!("/fhir/{release}/Condition/{id}")).await;
+                assert_eq!(one.status_code(), StatusCode::OK, "{release}: {}", one.text());
+                assert_eq!(
+                    one.json::<serde_json::Value>()["subject"]["reference"],
+                    format!("Patient/{expected}"),
+                    "{release}"
+                );
+            }
+        };
+        subject(gone).await;
+        electronic_health_record::links::merge(&ctx.pool(), kept, gone, "admin", "same person")
+            .await
+            .expect("merge");
+        subject(kept).await;
+        electronic_health_record::links::unmerge(&ctx.pool(), kept, gone, "admin", "different people")
+            .await
+            .expect("unmerge");
+        subject(gone).await;
     })
     .await;
 }
@@ -350,7 +464,7 @@ async fn a_refused_patient_carries_an_error_code_for_each_problem() {
 async fn the_request_id_is_echoed_and_written_into_the_audit_row() {
     request_with::<App, _, _>(&settings(), |server, ctx| async move {
         let family = tag("rid");
-        let body = serde_json::json!({ "patient": patient(&family, &dob(31)) });
+        let body = serde_json::json!({ "patient": patient(&family, &dob()) });
         // A caller's id is kept, minus characters outside `[\w-@]`. Unique per run: the database persists.
         let supplied = format!("trace-{}drop", tag("id"));
         let response = server
@@ -372,7 +486,7 @@ async fn the_request_id_is_echoed_and_written_into_the_audit_row() {
 
         // With none supplied the middleware makes one, and the row has the same.
         let made = server.post("/api/patients").json(&serde_json::json!({
-            "patient": patient(&tag("rid2"), &dob(32))
+            "patient": patient(&tag("rid2"), &dob())
         })).await;
         let id = made.header("x-request-id").to_str().unwrap().to_string();
         assert!(!id.is_empty());
@@ -393,7 +507,7 @@ async fn the_request_id_is_echoed_and_written_into_the_audit_row() {
 async fn a_temporary_identity_stays_until_a_person_gives_a_reason() {
     request_with::<App, _, _>(&settings(), |server, _ctx| async move {
         let family = tag("Whisky");
-        let born = dob(11);
+        let born = dob();
         let mut body = patient(&family, &born);
         body["temporary_identity"] = true.into();
         let made = server
@@ -473,7 +587,7 @@ async fn a_temporary_identity_stays_until_a_person_gives_a_reason() {
 async fn a_drill_registration_is_kept_apart_from_real_patients() {
     request_with::<App, _, _>(&settings(), |server, _ctx| async move {
         let family = tag("drill");
-        let born = dob(7);
+        let born = dob();
         let real = server
             .post("/api/patients")
             .json(&serde_json::json!({ "patient": patient(&family, &born) }))

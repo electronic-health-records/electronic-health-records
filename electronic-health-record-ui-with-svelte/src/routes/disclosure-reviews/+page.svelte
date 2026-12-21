@@ -2,30 +2,27 @@
   // Disclosures to look at again (OM-4, H-090; UNREVIEWED wording): those the patient was not told of whose day to look
   // again has come, across patients. Pointers and days only: what went, to whom and why open with the record. For the
   // clinical administrator; anyone else is told they may not, which never reads as none due.
-  import { call, commonProblem } from "#lib/api.js";
+  import { commonProblem } from "#lib/api.js";
+  import { loadDueDisclosures, type DueDisclosure } from "#lib/disclosures.js";
+  import { Busy } from "#lib/busy.svelte.js";
+  import DataAge from "#lib/DataAge.svelte";
+  import DrillMark from "#lib/DrillMark.svelte";
+  import { ListRead } from "#lib/list-read.svelte.js";
   import { page } from "$app/state";
   import { DEFAULT_LOCALE, localizePath } from "#lib/locales.js";
-  import { TEXT } from "#lib/i18n.js";
-
-  interface Due {
-    disclosure_id: string;
-    patient_id: string;
-    version: number;
-    review_on: string;
-    told: "no" | "not-yet";
-  }
+  import { ltr, TEXT } from "#lib/i18n.js";
 
   const locale = $derived(page.data.locale ?? DEFAULT_LOCALE);
-  let items = $state<Due[] | null>(null);
+  const busy = new Busy();
+  const read = new ListRead();
+  let items = $state<DueDisclosure[] | null>(null);
   let limit = $state(50);
   let more = $state(false);
   let message = $state<string | null>(null);
 
   async function load() {
-    const res = await call<{ items: Due[]; limit: number; more: boolean }>(
-      "GET",
-      "/api/disclosure-reviews",
-    );
+    const res = await loadDueDisclosures();
+    if (read.keeps(res.status, items !== null)) return;
     const problem = commonProblem(res.status, res.body);
     if (problem) {
       items = null;
@@ -34,7 +31,10 @@
       items = res.body.items;
       limit = res.body.limit;
       more = res.body.more;
-    } else message = TEXT.error;
+    } else {
+      items = null;
+      message = TEXT.error;
+    }
   }
   $effect(() => {
     void load();
@@ -45,6 +45,15 @@
 <h1>{TEXT.dvTitle}</h1>
 <p>{TEXT.dvIntro}</p>
 {#if message}<p role="status">{message}</p>{/if}
+{#if read.at}
+  <DataAge
+    list
+    lastRead={read.at}
+    failed={read.failed}
+    busy={busy.on}
+    onagain={() => void busy.run(load)}
+  />
+{/if}
 {#if items !== null}
   {#if items.length === 0}
     <p>{TEXT.dvNone}</p>
@@ -56,7 +65,8 @@
     <ul>
       {#each items as i (i.disclosure_id)}
         <li>
-          <strong>{TEXT.dvDue.replace("{day}", i.review_on)}</strong>
+          <DrillMark drill={i.drill} />
+          <strong>{TEXT.dvDue.replace("{day}", ltr(i.review_on))}</strong>
           · {TEXT.dcToldWords[i.told]}
           <a
             href={localizePath(

@@ -3,11 +3,13 @@
   // instruction, with a reason. The form starts from what is recorded; the rest of the suspicion is sent
   // as it is, against the version on screen (a 409 reloads). The earlier version is kept by the service.
   import { Busy } from "#lib/busy.svelte.js";
-  import { call, commonProblem } from "./api.js";
+  import { call } from "./api.js";
+  import { handle } from "./answers.js";
   import { buildAmendment, type AmendForm } from "./suspicions.js";
   import { siteInput } from "./vitals.js";
   import { TEXT } from "./i18n.js";
   import SiteTimeInput from "./SiteTimeInput.svelte";
+  import Said from "./Said.svelte";
 
   let {
     patientId,
@@ -54,18 +56,10 @@
         `/api/patients/${patientId}/referrals/${referralId}/suspicion`,
         built.body,
       );
-      const common = commonProblem(res.status, res.body);
-      const body = res.body as { errors?: string[] } | null;
-      if (common) message = TEXT[common];
-      else if (res.status === 200) {
-        message = TEXT.amendSuspicionDone;
-        done();
-      } else if (res.status === 409) {
-        message = TEXT.referralChanged;
-        done();
-      } else if (res.status === 422 && body?.errors)
-        message = body.errors.join(" ");
-      else message = TEXT.error;
+      await handle(res, (m) => (message = m), {
+        ok: { say: TEXT.amendSuspicionDone, then: done },
+        conflict: { say: TEXT.referralChanged, then: done },
+      });
     });
   }
 </script>
@@ -110,5 +104,5 @@
     />
     <button disabled={busy.on} type="submit">{TEXT.amendSuspicionSend}</button>
   </form>
-  {#if message}<p role="status">{message}</p>{/if}
+  <Said bind:message />
 </details>

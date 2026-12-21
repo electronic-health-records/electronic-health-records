@@ -11,4 +11,4 @@ Pure Rust library: patient identity matching for a master patient index. Read [`
   `NonMatch`. Do not loosen a guard to make a test pass; a wrong automatic link is a patient safety incident.
 - `Patient` is also the service's API DTO. Change it here, and update the entity spec §5 and the UI types in one commit.
 - Gates: `cargo fmt --check && cargo clippy --all-targets --all-features -- -D warnings && cargo test`, and `RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --document-private-items` (every public item is documented: `#![deny(missing_docs)]`).
-- Not built: the real-data labelled corpus evaluation (ID-1) and a dedicated matcher fuzz target. See [`spec/index.md`](spec/index.md) and [`../spec/14-implementation-status.md`](../spec/14-implementation-status.md) for current matching capabilities (including phonetic, nickname, transliteration, household checks, and criterion benchmarks).
+- Not built: the labelled corpus (ID-1), address-line matching. The fuzz target ([`fuzz/`](fuzz/README.md)) is run by hand, not in CI: run it after changing `engine.rs` or `normalize.rs`.

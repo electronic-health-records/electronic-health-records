@@ -178,6 +178,12 @@ pub const TABLE: &[(&str, &str, Resource, Action)] = &[
         Action::Read,
     ),
     (
+        "GET",
+        "/api/patients/{id}/implants/as-at",
+        Resource::Implant,
+        Action::Read,
+    ),
+    (
         "PUT",
         "/api/patients/{id}/implants/{implant_id}",
         Resource::Implant,
@@ -232,6 +238,12 @@ pub const TABLE: &[(&str, &str, Resource, Action)] = &[
         Action::Read,
     ),
     (
+        "GET",
+        "/api/patients/{id}/treatment-refusals/as-at",
+        Resource::TreatmentRefusal,
+        Action::Read,
+    ),
+    (
         "PUT",
         "/api/patients/{id}/treatment-refusals/{refusal_id}",
         Resource::TreatmentRefusal,
@@ -264,6 +276,12 @@ pub const TABLE: &[(&str, &str, Resource, Action)] = &[
     (
         "GET",
         "/api/patients/{id}/referrals",
+        Resource::Referral,
+        Action::Read,
+    ),
+    (
+        "GET",
+        "/api/patients/{id}/referrals/as-at",
         Resource::Referral,
         Action::Read,
     ),
@@ -638,6 +656,30 @@ pub const TABLE: &[(&str, &str, Resource, Action)] = &[
         Resource::AllergyIntolerance,
         Action::Read,
     ),
+    (
+        "GET",
+        "/fhir/R5/Condition",
+        Resource::Condition,
+        Action::Read,
+    ),
+    (
+        "GET",
+        "/fhir/R5/Condition/{id}",
+        Resource::Condition,
+        Action::Read,
+    ),
+    (
+        "GET",
+        "/fhir/R4/Condition/{id}",
+        Resource::Condition,
+        Action::Read,
+    ),
+    (
+        "GET",
+        "/fhir/R4/Condition",
+        Resource::Condition,
+        Action::Read,
+    ),
     ("GET", "/fhir/R5/Flag", Resource::Adjustment, Action::Search),
     ("GET", "/fhir/R4/Flag", Resource::Adjustment, Action::Search),
     ("GET", "/fhir/R4/Device", Resource::Implant, Action::Read),
@@ -787,6 +829,12 @@ pub const TABLE: &[(&str, &str, Resource, Action)] = &[
         Action::Search,
     ),
     (
+        "GET",
+        "/api/patients/{id}/adjustments/as-at",
+        Resource::Adjustment,
+        Action::Search,
+    ),
+    (
         "POST",
         "/api/patients/{id}/adjustments",
         Resource::Adjustment,
@@ -855,6 +903,18 @@ pub const TABLE: &[(&str, &str, Resource, Action)] = &[
         Action::Read,
     ),
     (
+        "GET",
+        "/api/patients/{id}/observations/as-at",
+        Resource::Observation,
+        Action::Read,
+    ),
+    (
+        "GET",
+        "/api/patients/{id}/observations/average",
+        Resource::Observation,
+        Action::Read,
+    ),
+    (
         "POST",
         "/api/patients/{id}/observations",
         Resource::Observation,
@@ -879,8 +939,20 @@ pub const TABLE: &[(&str, &str, Resource, Action)] = &[
         Action::Create,
     ),
     (
+        "POST",
+        "/api/patients/{id}/assessments/{assessment_id}/entered-in-error",
+        Resource::QuestionnaireResponse,
+        Action::MarkEnteredInError,
+    ),
+    (
         "GET",
         "/api/patients/{id}/results",
+        Resource::DiagnosticReport,
+        Action::Search,
+    ),
+    (
+        "GET",
+        "/api/patients/{id}/results/as-at",
         Resource::DiagnosticReport,
         Action::Search,
     ),

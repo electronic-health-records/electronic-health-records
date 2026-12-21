@@ -2,20 +2,20 @@
   // My watch list (WL-6): the reader's own active entries, oldest first, as the service sends them
   // (`GET /api/watch-list`): which patient, since when, until when. The list carries no reason, so a
   // reason is read on the patient's page, where it is audited as a read of that record.
-  import { call, commonProblem } from "#lib/api.js";
+  import { commonProblem } from "#lib/api.js";
   import { siteWhenText } from "#lib/access-log.js";
+  import { loadOwnWatchList, type Pointer } from "#lib/watch-list.js";
+  import { Busy } from "#lib/busy.svelte.js";
+  import DataAge from "#lib/DataAge.svelte";
+  import DrillMark from "#lib/DrillMark.svelte";
+  import { ListRead } from "#lib/list-read.svelte.js";
   import { page } from "$app/state";
   import { DEFAULT_LOCALE, localizePath } from "#lib/locales.js";
-  import { TEXT } from "#lib/i18n.js";
+  import { ltr, TEXT } from "#lib/i18n.js";
 
-  type Pointer = {
-    id: string;
-    version: number;
-    patient_id: string;
-    since: string;
-    until: string | null;
-  };
   const locale = $derived(page.data.locale ?? DEFAULT_LOCALE);
+  const busy = new Busy();
+  const read = new ListRead();
   let items = $state<Pointer[] | null>(null);
   let lapsed = $state<Pointer[]>([]);
   let lapsedMore = $state(false);
@@ -23,25 +23,24 @@
   let limit = $state(200);
   let message = $state<string | null>(null);
 
+  async function load() {
+    const res = await loadOwnWatchList();
+    if (read.keeps(res.status, items !== null)) return;
+    const problem = commonProblem(res.status, res.body);
+    if (!problem && res.status === 200) {
+      items = res.body.items;
+      more = res.body.more;
+      limit = res.body.limit;
+      lapsed = res.body.lapsed;
+      lapsedMore = res.body.lapsed_more;
+    } else {
+      items = null;
+      lapsed = [];
+      message = problem ? TEXT[problem] : TEXT.error;
+    }
+  }
   $effect(() => {
-    void (async () => {
-      const res = await call<{
-        items: Pointer[];
-        limit: number;
-        more: boolean;
-        lapsed?: Pointer[];
-        lapsed_more?: boolean;
-      }>("GET", "/api/watch-list");
-      const problem = commonProblem(res.status, res.body);
-      if (problem) message = TEXT[problem];
-      else if (res.status === 200) {
-        items = res.body.items;
-        more = res.body.more;
-        limit = res.body.limit;
-        lapsed = res.body.lapsed ?? [];
-        lapsedMore = res.body.lapsed_more ?? false;
-      } else message = TEXT.error;
-    })();
+    void load();
   });
 </script>
 
@@ -49,6 +48,15 @@
 <h1>{TEXT.myWatchTitle}</h1>
 <p>{TEXT.watchNote}</p>
 {#if message}<p role="status">{message}</p>{/if}
+{#if read.at}
+  <DataAge
+    list
+    lastRead={read.at}
+    failed={read.failed}
+    busy={busy.on}
+    onagain={() => void busy.run(load)}
+  />
+{/if}
 {#if lapsed.length > 0}
   <section aria-labelledby="lapsed-h">
     <h2 id="lapsed-h">{TEXT.myWatchLapsedTitle}</h2>
@@ -57,7 +65,8 @@
     <ul>
       {#each lapsed as i (i.id)}
         <li>
-          {TEXT.myWatchLapsedOn.replace("{until}", i.until ?? "")}
+          <DrillMark drill={i.drill} />
+          {TEXT.myWatchLapsedOn.replace("{until}", ltr(i.until ?? ""))}
           <a href={localizePath(`/patients/${i.patient_id}`, locale)}>
             {TEXT.myWatchLapsedOpen}
           </a>
@@ -75,8 +84,9 @@
     <ul>
       {#each items as i (i.id)}
         <li>
+          <DrillMark drill={i.drill} />
           {TEXT.myWatchSince.replace("{since}", siteWhenText(i.since))}
-          {#if i.until}· {TEXT.watchUntil.replace("{until}", i.until)}{/if}
+          {#if i.until}· {TEXT.watchUntil.replace("{until}", ltr(i.until))}{/if}
           <a href={localizePath(`/patients/${i.patient_id}`, locale)}>
             {TEXT.myWatchOpen}
           </a>

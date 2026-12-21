@@ -16,7 +16,8 @@ use electronic_health_record::allergies::{
 };
 use electronic_health_record::audit::AuditRow;
 use electronic_health_record::interop::{
-    fhir_allergy, fhir_audit, fhir_device, fhir_flag, fhir_observation, fhir_patient,
+    fhir_allergy, fhir_audit, fhir_condition, fhir_device, fhir_flag, fhir_observation,
+    fhir_patient,
 };
 use electronic_health_record::observations::{AbsentReason, Flag, Range};
 use electronic_health_record::observations_store::{
@@ -72,6 +73,7 @@ fn observation(value: Option<f64>) -> StoredObservation {
         recorded_at: "2026-10-26T09:31:00.123456Z".into(),
         site_zone: "Europe/London".into(),
         record: ObservationRecord {
+            reassesses: None,
             code: "8867-4".into(),
             value,
             unit: value.map(|_| "/min".into()),
@@ -130,6 +132,42 @@ fn audit_row() -> AuditRow {
     }
 }
 
+/// A problem as `/fhir/R4/Condition` serves it (EH-15), beside the cause it names.
+fn condition(certainty: &str, status: &str) -> Value {
+    let stored = |id: &str, record: Value| electronic_health_record::entries_store::Stored {
+        id: id.into(),
+        patient_id: PATIENT.into(),
+        version: 2,
+        author: "someone".into(),
+        recorded_at: "2026-12-18T09:00:00.000000Z".into(),
+        reason: None,
+        labels: Vec::new(),
+        record: serde_json::from_value(record).unwrap(),
+    };
+    let cause = "66666666-6666-4666-8666-666666666666";
+    let mut record = json!({
+        "title": "chest pain", "certainty": certainty, "status": status, "severity": "moderate",
+        "body_site": "chest", "onset": "2019", "due_to": cause,
+        "coding": { "system": "http://snomed.info/sct", "code": "29857009" },
+    });
+    if status != "active" {
+        record["abated"] = json!("2020-05");
+    }
+    let all = [
+        stored(
+            cause,
+            json!({ "title": "angina", "certainty": "refuted", "status": "inactive" }),
+        ),
+        stored("77777777-7777-4777-8777-777777777777", record),
+    ];
+    let sent = if status == "entered-in-error" {
+        fhir_condition::retracted_to_fhir(&all[1], PATIENT)
+    } else {
+        fhir_condition::to_fhir(&all[1], PATIENT, &all)
+    };
+    json!(sent.unwrap().unwrap())
+}
+
 /// An implant as `/fhir/R4/Device` serves it (OM-8): in place, removed, or entered in error.
 fn device(
     state: electronic_health_record::implants_store::State,
@@ -181,10 +219,23 @@ fn value<T: serde::Serialize>(r: &T) -> Value {
     serde_json::to_value(r).unwrap()
 }
 
-/// What the service writes, by name.
+/// An entry written down after a downtime (CA-9).
+fn late() -> electronic_health_record::late_entry::LateEntry {
+    electronic_health_record::late_entry::LateEntry {
+        occurred_at: "2026-10-20T22:15:00.000000Z".into(),
+        source: electronic_health_record::late_entry::LateSource::Downtime,
+    }
+}
+
 /// A need, active or ended.
 fn flag(status: electronic_health_record::adjustments::Status) -> Value {
-    let stored = electronic_health_record::adjustments_store::StoredAdjustment {
+    fhir_flag::to_fhir(&need(status), PATIENT).unwrap()
+}
+
+fn need(
+    status: electronic_health_record::adjustments::Status,
+) -> electronic_health_record::adjustments_store::StoredAdjustment {
+    electronic_health_record::adjustments_store::StoredAdjustment {
         id: "44444444-4444-4444-8444-444444444444".into(),
         patient_id: PATIENT.into(),
         version: 2,
@@ -201,10 +252,10 @@ fn flag(status: electronic_health_record::adjustments::Status) -> Value {
         category: "interpreting".into(),
         display: "Spoken language interpreter".into(),
         overdue: false,
-    };
-    fhir_flag::to_fhir(&stored, PATIENT).unwrap()
+    }
 }
 
+/// What the service writes, by name.
 fn resources() -> Vec<(&'static str, Value)> {
     let p = value(&fhir_patient::to_fhir(&patient()).unwrap());
     let active = value(
@@ -244,6 +295,26 @@ fn resources() -> Vec<(&'static str, Value)> {
             .unwrap()
             .unwrap(),
     );
+    // A pain score, one not given, and one taken after an intervention (PN-3, PN-8).
+    let pain = |score: Option<f64>, follows: bool| {
+        let mut o = observation(None);
+        o.record.code = "72514-3".into();
+        o.record.value = score;
+        o.record.unit = score.map(|_| "{score}".into());
+        o.record.absent_reason = score.is_none().then_some(AbsentReason::UnableToSelfReport);
+        o.record.reassesses =
+            follows.then(
+                || electronic_health_record::observations_store::Reassessment {
+                    observation_id: "66666666-6666-4666-8666-666666666666".into(),
+                    intervention_at: "2026-10-26T09:10:00Z".into(),
+                },
+            );
+        value(
+            &fhir_observation::to_fhir(&o, PATIENT, &[])
+                .unwrap()
+                .unwrap(),
+        )
+    };
     // A record under an amendment request carries the notice as a note.
     let disputed = [
         electronic_health_record::amendment::Notice::Pending,
@@ -262,6 +333,16 @@ fn resources() -> Vec<(&'static str, Value)> {
             .unwrap()
             .unwrap(),
     );
+    let mut found_earlier = allergy(Status::Active);
+    found_earlier.allergy.late_entry = Some(late());
+    let allergy_late = value(
+        &fhir_allergy::to_fhir(&found_earlier, PATIENT, &[])
+            .unwrap()
+            .unwrap(),
+    );
+    let mut told_earlier = need(electronic_health_record::adjustments::Status::Active);
+    told_earlier.adjustment.late_entry = Some(late());
+    let flag_late = fhir_flag::to_fhir(&told_earlier, PATIENT).unwrap();
     let bundle = json!({
         "resourceType": "Bundle",
         "type": "searchset",
@@ -311,9 +392,24 @@ fn resources() -> Vec<(&'static str, Value)> {
         ),
         ("observation-vital", vital),
         ("observation-declined", declined),
+        ("observation-pain", pain(Some(6.0), false)),
+        ("observation-pain-not-given", pain(None, false)),
+        ("observation-pain-reassessed", pain(Some(3.0), true)),
         ("observation-disputed", vital_disputed),
         ("allergy-disputed", allergy_disputed),
         ("allergy-retracted", allergy_retracted),
+        ("allergy-late", allergy_late),
+        (
+            "condition-differential",
+            condition("differential", "active"),
+        ),
+        ("condition-remission", condition("confirmed", "remission")),
+        ("condition-refuted", condition("refuted", "inactive")),
+        (
+            "condition-retracted",
+            condition("confirmed", "entered-in-error"),
+        ),
+        ("flag-late", flag_late),
         ("observation-retracted", vital_retracted),
         ("patient-searchset", bundle),
         ("patient-searchset-paged", paged),
@@ -379,8 +475,8 @@ fn validate(jar: &Path, files: &[PathBuf]) -> (bool, String) {
     validate_as(jar, "4.0.1", true, files)
 }
 
-/// `version` is the release to check against. The amendment-notice extension is loaded for both: it is
-/// the same definition, and R5 needs it to know the extension the notice carries.
+/// `version` is the release to check against. The amendment-notice and late-entry extensions are loaded for both:
+/// each is the same definition, and R5 needs it to know the extension a resource carries.
 fn validate_as(jar: &Path, version: &str, with_profile: bool, files: &[PathBuf]) -> (bool, String) {
     let _turn = ONE_AT_A_TIME
         .lock()
@@ -391,10 +487,16 @@ fn validate_as(jar: &Path, version: &str, with_profile: bool, files: &[PathBuf])
         .arg(jar)
         .args(["-version", version, "-tx", "n/a"]);
     if with_profile {
-        command.arg("-ig").arg(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/fhir/StructureDefinition-amendment-notice.json"
-        ));
+        for definition in [
+            "StructureDefinition-amendment-notice.json",
+            "StructureDefinition-late-entry.json",
+        ] {
+            command.arg("-ig").arg(
+                Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .join("fhir")
+                    .join(definition),
+            );
+        }
     }
     let out = command
         .args(files)
@@ -612,6 +714,27 @@ fn fhir_validator_accepts_every_resource_the_r5_facade_serves() {
     assert!(
         !text.contains("Error @"),
         "the validator reported errors:\n{text}"
+    );
+}
+
+/// A control for the late-entry definition: it is read, so an entry that does not say when it happened is refused.
+#[test]
+#[ignore = "needs Java and the validator jar: set FHIR_VALIDATOR_JAR"]
+fn fhir_validator_refuses_a_late_entry_with_no_time() {
+    let jar = jar();
+    let mut told_earlier = need(electronic_health_record::adjustments::Status::Active);
+    told_earlier.adjustment.late_entry = Some(late());
+    let mut v = fhir_flag::to_fhir(&told_earlier, PATIENT).unwrap();
+    v["extension"][0]["extension"]
+        .as_array_mut()
+        .unwrap()
+        .remove(0);
+    let file = write_resource("flag-late-no-time", &v);
+    let (ok, text) = validate(&jar, &[file]);
+    assert!(!ok, "a late entry with no time passed:\n{text}");
+    assert!(
+        text.contains("occurredAt"),
+        "refused for another reason:\n{text}"
     );
 }
 

@@ -21,16 +21,16 @@ no network, database or compilation; counts are source lines, not test runs):
 | Matcher version | 0.10.1 | `version` in the matcher `Cargo.toml` |
 | Revenue cycle management version | 0.1.1 | `version` in the module's `Cargo.toml` |
 | Front-end version | 0.2.1 | `version` in the front-end `package.json` |
-| Migrations | 58 | files named `*.sql` in `migrations` |
-| Route registrations | 161 | `.add(` calls in `src/controllers/*.rs` |
-| Service tests | 1278, plus 338 `#[ignore]`d (database gated) | `#[test]` and `#[tokio::test]` lines; `#[ignore]` lines |
-| Matcher tests | 157, plus 0 `#[ignore]`d | the same patterns in the matcher |
+| Migrations | 60 | files named `*.sql` in `migrations` |
+| Route registrations | 173 | `.add(` calls in `src/controllers/*.rs` |
+| Service tests | 1349, plus 365 `#[ignore]`d (database gated) | `#[test]` and `#[tokio::test]` lines; `#[ignore]` lines |
+| Matcher tests | 159, plus 0 `#[ignore]`d | the same patterns in the matcher |
 | Revenue cycle management tests | 33 | `#[test]` lines in the module |
 | Revenue cycle management service tests | 7 | the same patterns in its service |
 | Revenue cycle management UI tests | 8 unit, 7 browser | `it(` / `test(` lines in its UI |
-| Front-end unit tests (vitest) | 510 | `it(` / `test(` lines in `tests/unit` |
-| Front-end end-to-end tests (Playwright) | 180 | `test(` lines in `tests/e2e` |
-| Hazards | 105, of which 81 open and 0 accepted or closed; 69 name a test | `scripts/check-hazard-log.py --counts` |
+| Front-end unit tests (vitest) | 654 | `it(` / `test(` lines in `tests/unit` |
+| Front-end end-to-end tests (Playwright) | 218 | `test(` lines in `tests/e2e` |
+| Hazards | 106, of which 82 open and 0 accepted or closed; 80 name a test | `scripts/check-hazard-log.py --counts` |
 | Locales | 52 | entries of `LOCALES` in `src/lib/locales.ts` |
 
 **Task boxes in [`tasks.md`](../tasks.md)** (ticked / open, by prefix):

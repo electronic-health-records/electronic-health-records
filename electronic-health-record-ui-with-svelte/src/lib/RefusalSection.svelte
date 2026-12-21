@@ -4,7 +4,8 @@
   // yes-or-no allows "not known", and one button marks each question not yet answered as not known, so a form is never
   // stuck and nothing is guessed. Nothing here says whether the refusal is valid or whether the person may be treated.
   // Shown only to a role that may read refusals; the API refuses one that may not record.
-  import { call, commonProblem } from "./api.js";
+  import { call } from "./api.js";
+  import { handle } from "./answers.js";
   import { newIdempotencyKey } from "./idempotency.js";
   import type {
     Kind,
@@ -18,6 +19,7 @@
   import { TEXT } from "./i18n.js";
   import SiteTimeInput from "./SiteTimeInput.svelte";
   import { typedInstant } from "./vitals.js";
+  import Said from "./Said.svelte";
 
   const busy = new Busy();
   let {
@@ -147,20 +149,22 @@
       `/api/patients/${patientId}/treatment-refusals/${r.id}`,
       { refusal: next, expected_version: r.version ?? 1, reason: why.trim() },
     );
-    const common = commonProblem(res.status, res.body);
-    const body = res.body as { errors?: string[] } | null;
-    if (common) message = TEXT[common];
-    else if (res.status === 200) {
-      changing = null;
-      message = TEXT.rfSaved;
-      await onchange();
-    } else if (res.status === 409) {
-      changing = null;
-      message = TEXT.rfChanged;
-      await onchange();
-    } else if (res.status === 422 && body?.errors)
-      message = body.errors.join(" ");
-    else message = TEXT.error;
+    await handle(res, (m) => (message = m), {
+      ok: {
+        say: TEXT.rfSaved,
+        then: async () => {
+          changing = null;
+          await onchange();
+        },
+      },
+      conflict: {
+        say: TEXT.rfChanged,
+        then: async () => {
+          changing = null;
+          await onchange();
+        },
+      },
+    });
   }
 
   function notKnownForTheRest() {
@@ -234,29 +238,34 @@
       undefined,
       { idempotencyKey },
     );
-    const common = commonProblem(res.status, res.body);
-    const body = res.body as { errors?: string[] } | null;
-    if (common) message = TEXT[common];
-    else if (res.status === 201) {
-      treatment = accepts = circumstances = kept = madeOn = confirmedOn = "";
-      kind =
-        saidBy =
-        powerSeen =
-        lifeAtRisk =
-        written =
-        signed =
-        witnessed =
-        seen =
-          "";
-      uncertain = late = false;
-      lateWhen = lateInstant = "";
-      lateSource = "downtime";
-      idempotencyKey = newIdempotencyKey();
-      message = TEXT.rfSaved;
-      await onchange();
-    } else if (res.status === 422 && body?.errors)
-      message = body.errors.join(" ");
-    else message = TEXT.error;
+    await handle(res, (m) => (message = m), {
+      ok: {
+        say: TEXT.rfSaved,
+        then: async () => {
+          treatment =
+            accepts =
+            circumstances =
+            kept =
+            madeOn =
+            confirmedOn =
+              "";
+          kind =
+            saidBy =
+            powerSeen =
+            lifeAtRisk =
+            written =
+            signed =
+            witnessed =
+            seen =
+              "";
+          uncertain = late = false;
+          lateWhen = lateInstant = "";
+          lateSource = "downtime";
+          idempotencyKey = newIdempotencyKey();
+          await onchange();
+        },
+      },
+    });
   }
 </script>
 
@@ -443,5 +452,5 @@
     </button>
     <button type="submit" disabled={busy.on}>{TEXT.rfRecord}</button>
   </form>
-  {#if message}<p role="status">{message}</p>{/if}
+  <Said bind:message />
 </section>

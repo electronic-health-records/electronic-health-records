@@ -534,6 +534,55 @@ pub async fn holders(
     rows.iter().map(row_to_stored).collect()
 }
 
+/// An entry of a list across patients, with whether its patient is a drill or test record (EC-10, H-033). Such a list
+/// holds pointers and no name, so nothing else on it says so. The entry stays on the list: hiding it would hide a real
+/// patient registered as a drill by mistake.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct Marked<T> {
+    /// The entry.
+    #[serde(flatten)]
+    pub entry: T,
+    /// Whether the patient is a drill or test record.
+    pub drill: bool,
+}
+
+/// Mark each of `entries` whose patient, as `patient` reads it from the entry, is a drill record. The order is kept.
+///
+/// # Errors
+///
+/// [`StoreError::Db`]: the caller then answers nothing, since an unmarked list would pass a drill off as real.
+pub async fn mark_drills<T>(
+    db: impl Into<Db<'_>>,
+    entries: Vec<T>,
+    patient: impl Fn(&T) -> &str,
+) -> Result<Vec<Marked<T>>, StoreError> {
+    let ids: Vec<String> = entries.iter().map(|e| patient(e).to_lowercase()).collect();
+    let drills: std::collections::HashSet<String> = if ids.is_empty() {
+        std::collections::HashSet::new()
+    } else {
+        let mut conn = db.into().acquire().await.map_err(db_err)?;
+        // The flag is the first version's and every later one's.
+        sqlx::query_scalar(
+            "SELECT patient_id::text FROM patient_versions
+             WHERE patient_id = ANY($1::text[]::uuid[]) AND version = 1 AND drill",
+        )
+        .bind(&ids)
+        .fetch_all(&mut *conn)
+        .await
+        .map_err(db_err)?
+        .into_iter()
+        .collect()
+    };
+    Ok(entries
+        .into_iter()
+        .zip(ids)
+        .map(|(entry, id)| Marked {
+            drill: drills.contains(&id),
+            entry,
+        })
+        .collect())
+}
+
 /// Search criteria. At least one must be set: there is no "list everyone".
 #[derive(Debug, Default, Clone, serde::Deserialize)]
 pub struct Search {
@@ -707,9 +756,17 @@ mod tests {
         }];
         assert!(validate(&p).is_empty());
         p.identifiers[0].value = "9434765910".into();
+        let codes = |p: &Patient| {
+            validate_coded(p)
+                .iter()
+                .map(|(c, _)| *c)
+                .collect::<Vec<_>>()
+        };
         assert!(validate(&p).iter().any(|e| e.contains("modulus 11")));
+        assert_eq!(codes(&p), ["national_number_check_digit"]);
         // CQ-2: a placeholder passes modulus 11 but is refused, with its own reason.
         p.identifiers[0].value = "000 000 0000".into();
+        assert_eq!(codes(&p), ["national_number_placeholder"]);
         let problems = validate(&p);
         assert!(
             problems.iter().any(|e| e.contains("placeholder")),
@@ -725,7 +782,7 @@ mod tests {
         }];
         assert!(validate(&p).is_empty());
         p.identifiers[0].value = " ".into();
-        assert!(!validate(&p).is_empty());
+        assert_eq!(codes(&p), ["identifier_incomplete"]);
     }
 
     #[test]

@@ -1,7 +1,8 @@
 //! Tasks that rules made (TL-3, hazard H-059): a team's list, closing a task, and the dry run of the rules.
 //!
 //! - `GET  /api/tasks?team=<role>`: the team's open tasks, due first, with `limit` and `more`; each with
-//!   `reminded_on`, the day the reminder sender last reminded it, or null.
+//!   `reminded_on`, the day the reminder sender last reminded it, or null, and `rule_source`, where the rule version
+//!   that made it comes from (OM-1), or null when the rules now running do not hold that version.
 //! - `POST /api/tasks/{task_id}/close`: `{expected_version, status, reason}`, `done` or `cancelled`, by a person.
 //! - `POST /api/tasks/dry-run`: `{event, facts, day?}`, what the service's rules would make for that event, drafts
 //!   included and marked; nothing is written.
@@ -31,6 +32,7 @@ use axum::{
     http::{HeaderMap, StatusCode},
     response::{IntoResponse, Response},
 };
+use electronic_health_record_domain::source_attributes::RuleSource;
 use jiff::civil::Date;
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -203,12 +205,22 @@ async fn list(
     } else {
         (tasks, 0)
     };
-    let ids: Vec<String> = tasks.iter().map(|t| t.id.clone()).collect();
+    let tasks =
+        match crate::patients_store::mark_drills(&ctx.pool(), tasks, |t| &t.patient_id).await {
+            Ok(t) => t,
+            Err(e) => return failure(e),
+        };
+    let rules = match store::rules() {
+        Ok(r) => r,
+        Err(e) => return failure(e),
+    };
+    let ids: Vec<String> = tasks.iter().map(|t| t.entry.id.clone()).collect();
     let reminded = match store::reminded_on(&ctx.pool(), &ids).await {
         Ok(r) => r,
         Err(e) => return failure(e),
     };
-    // Each task with the day it was last reminded, or null: what the reminder sender has put on the list.
+    // Each task with whether its patient is a drill, the day it was last reminded, or null (what the reminder sender has
+    // put on the list), and where its rule comes from.
     let items: Vec<serde_json::Value> = tasks
         .iter()
         .map(|t| {
@@ -217,8 +229,13 @@ async fn list(
                 &mut v,
                 "reminded_on",
                 reminded
-                    .get(&t.id)
+                    .get(&t.entry.id)
                     .map_or(serde_json::Value::Null, |d| d.to_string().into()),
+            );
+            crate::json::set(
+                &mut v,
+                "rule_source",
+                rule_source(&rules, &t.entry.rule, t.entry.rule_version),
             );
             v
         })
@@ -249,6 +266,21 @@ async fn list(
         "site_time_zone": crate::site::time_zone()
     }))
     .into_response()
+}
+
+/// Where the rule version that made a task comes from (OM-1): its source attributes and its approval (null for a draft),
+/// as the rules now running give them. Null when they do not hold that version, so that another version's source is never
+/// shown as this one's.
+fn rule_source(rules: &[task_rules::Rule], id: &str, version: i32) -> serde_json::Value {
+    let Some(rule) = task_rules::version_of(rules, id, version) else {
+        return serde_json::Value::Null;
+    };
+    serde_json::to_value(RuleSource::of(
+        &rule.source,
+        &rule.approved_by,
+        &rule.approved_on,
+    ))
+    .unwrap_or_default()
 }
 
 /// `POST /api/tasks/{task_id}/close`: a person closes a task of a team whose role they hold, at the version read,

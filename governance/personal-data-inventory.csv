@@ -82,6 +82,9 @@ break_glass_reviews,reviewed_at,none,When the review was written,audit,exclude
 break_glass_reviews,reviewed_by,staff-identifier,Who reviewed the emergency access,audit,exclude
 break_glass_reviews,outcome,none,Outcome code,audit,exclude
 break_glass_reviews,note,free-text,Reviewer note as typed,audit,exclude
+break_glass_reviews,necessary,none,"Reviewer's answer: whether the access was necessary",audit,exclude
+break_glass_reviews,minimum_data,none,"Reviewer's answer: whether only what was needed was read",audit,exclude
+break_glass_reviews,patient_told,none,"Reviewer's answer: whether the patient has been told",audit,exclude
 consent_current,consent_id,none,Random record id,record,pseudonymise
 consent_current,version,none,Version counter,record,release
 consent_current,patient_id,identifier,Links a record to the patient,record,pseudonymise
@@ -389,6 +392,8 @@ assessment_versions,author,staff-identifier,Who recorded it,record,exclude
 assessment_versions,form_id,none,The form it was made under,record,pseudonymise
 assessment_versions,form_version,none,The form version it was made under,record,release
 assessment_versions,body,health,The answers and any reasons for no answer,record,map
+assessment_versions,state,none,Recorded or entered in error,record,release
+assessment_versions,reason,health,Why the assessment was marked entered in error as typed by the person,record,exclude
 assessment_current,assessment_id,none,Random record id,record,pseudonymise
 assessment_current,version,none,Version counter,record,release
 assessment_current,patient_id,identifier,Links a record to the patient,record,pseudonymise
@@ -397,6 +402,8 @@ assessment_current,author,staff-identifier,Who recorded it,record,exclude
 assessment_current,form_id,none,The form it was made under,record,pseudonymise
 assessment_current,form_version,none,The form version it was made under,record,release
 assessment_current,body,health,The answers and any reasons for no answer,record,map
+assessment_current,state,none,Recorded or entered in error,record,release
+assessment_current,reason,health,Why the assessment was marked entered in error as typed by the person,record,exclude
 referral_suspicion_versions,referral_id,none,The referral the suspicion belongs to,record,pseudonymise
 referral_suspicion_versions,version,none,Version counter,record,release
 referral_suspicion_versions,patient_id,identifier,Links a record to the patient,record,pseudonymise

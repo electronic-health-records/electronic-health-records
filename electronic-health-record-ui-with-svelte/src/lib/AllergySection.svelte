@@ -3,7 +3,8 @@
   // The allergy list and the forms to record, end or retract one, and to state "no known
   // allergies" (RC-5, in part). Shown only to a role that may read allergies. Nothing is deleted:
   // ending an allergy or marking it entered in error is a new version, and entered in error is final.
-  import { call, commonProblem } from "./api.js";
+  import { call } from "./api.js";
+  import { handle } from "./answers.js";
   import { newIdempotencyKey } from "./idempotency.js";
   import type {
     AllergyData,
@@ -14,9 +15,10 @@
     StoredAllergy,
   } from "./allergies.js";
   import { lateEntryFromForm, lateEntryText } from "./allergies.js";
-  import { TEXT } from "./i18n.js";
+  import { ltr, TEXT } from "./i18n.js";
   import SiteTimeInput from "./SiteTimeInput.svelte";
   import { noticeText } from "./vitals.js";
+  import Said from "./Said.svelte";
 
   const busy = new Busy();
   let {
@@ -59,18 +61,10 @@
       .join(" ");
 
   async function done(res: { status: number; body: unknown }) {
-    const common = commonProblem(res.status, res.body);
-    const body = res.body as { errors?: string[] } | null;
-    if (common) message = TEXT[common];
-    else if (res.status === 200 || res.status === 201) {
-      message = TEXT.allergySaved;
-      await onchange();
-    } else if (res.status === 409) {
-      message = TEXT.allergyChanged;
-      await onchange();
-    } else if (res.status === 422 && body?.errors)
-      message = body.errors.join(" ");
-    else message = TEXT.error;
+    await handle(res, (m) => (message = m), {
+      ok: { say: TEXT.allergySaved, then: onchange },
+      conflict: { say: TEXT.allergyChanged, then: onchange },
+    });
   }
 
   async function add(event: SubmitEvent) {
@@ -161,7 +155,7 @@
           <strong>{label(a)}</strong>
           · {TEXT.allergyStatusLabels[a.allergy.status]}
           {#if a.allergy.reaction}· {a.allergy.reaction}{/if}
-          {#if a.allergy.onset}· {a.allergy.onset}{/if}
+          {#if a.allergy.onset}· {ltr(a.allergy.onset)}{/if}
           {#if a.allergy.late_entry}
             <span data-testid="late-entry">
               · {lateEntryText(a.allergy.late_entry)}
@@ -269,5 +263,5 @@
       </button>
     {/if}
   </p>
-  {#if message}<p role="status">{message}</p>{/if}
+  <Said bind:message />
 </section>

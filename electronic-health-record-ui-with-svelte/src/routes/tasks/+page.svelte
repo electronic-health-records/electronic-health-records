@@ -2,22 +2,29 @@
   import { untrack } from "svelte";
   import { Busy } from "#lib/busy.svelte.js";
   import { call, commonProblem } from "#lib/api.js";
+  import { handle } from "#lib/answers.js";
   import {
     overdue,
     reasonProblem,
     siteToday,
     sourceAnchor,
     TEAMS,
+    loadTasks,
     type TaskItem,
-    type TaskList,
   } from "#lib/tasks.js";
+  import DataAge from "#lib/DataAge.svelte";
+  import DrillMark from "#lib/DrillMark.svelte";
+  import RuleSource from "#lib/RuleSource.svelte";
+  import { ListRead } from "#lib/list-read.svelte.js";
   import { page } from "$app/state";
   import { DEFAULT_LOCALE, localizePath } from "#lib/locales.js";
-  import { TEXT } from "#lib/i18n.js";
+  import { ltr, TEXT } from "#lib/i18n.js";
+  import Said from "#lib/Said.svelte";
 
   const locale = $derived(page.data.locale ?? DEFAULT_LOCALE);
   const busy = new Busy();
   let team = $state<string>("clinician");
+  const read = new ListRead();
   let items = $state<TaskItem[] | null>(null);
   let limit = $state(200);
   let more = $state(false);
@@ -35,11 +42,9 @@
     const forTeam = team;
     const mine = ++ticket;
     if (!keepMessage) message = null;
-    const res = await call<TaskList>(
-      "GET",
-      `/api/tasks?team=${encodeURIComponent(forTeam)}`,
-    );
+    const res = await loadTasks(forTeam);
     if (forTeam !== team || mine !== ticket) return;
+    if (read.keeps(res.status, items !== null)) return;
     if (res.status === 403) {
       // The list is only for those who hold the team's role: never read as "no tasks".
       items = null;
@@ -65,7 +70,11 @@
   }
   $effect(() => {
     void team;
-    untrack(() => void load());
+    untrack(() => {
+      // Another team's tasks are never shown, or kept, under this one's name.
+      items = null;
+      void load();
+    });
   });
 
   function open(t: TaskItem) {
@@ -90,17 +99,17 @@
         status: outcome,
         reason: reason.trim(),
       });
-      const problem = commonProblem(res.status, res.body);
-      if (problem) message = TEXT[problem];
-      else if (res.status === 200) message = TEXT.tkClosed;
-      // 409, or 422 for one closed meanwhile: someone else changed it. Read the list again to show what is true now.
-      else if (res.status === 409 || res.status === 422)
-        message = TEXT.tkChanged;
-      else message = TEXT.error;
-      if (!problem && [200, 409, 422].includes(res.status)) {
+      const again = async () => {
         closing = null;
         await load(true);
-      }
+      };
+      // 409, or 422 for one closed meanwhile: someone else changed it. Read the list again to show what is true now.
+      const changed = { say: TEXT.tkChanged, then: again };
+      await handle(res, (m) => (message = m), {
+        ok: { say: TEXT.tkClosed, then: again },
+        conflict: changed,
+        invalid: changed,
+      });
     });
   }
 </script>
@@ -122,7 +131,17 @@
   </select>
   <button type="submit" disabled={busy.on}>{TEXT.tkShow}</button>
 </form>
-{#if message}<p role="status">{message}</p>{/if}
+<Said bind:message />
+{#if read.at}
+  <DataAge
+    list
+    lastRead={read.at}
+    failed={read.failed}
+    {zone}
+    busy={busy.on}
+    onagain={() => void busy.run(() => load())}
+  />
+{/if}
 {#if items !== null}
   {#if items.length === 0}
     <p>{TEXT.tkNone}</p>
@@ -134,15 +153,21 @@
     <ul>
       {#each items as t (t.id)}
         <li>
+          <DrillMark drill={t.drill} />
           <strong>{t.title}</strong>
           <p>
             {overdue(t.due_on, today)
-              ? TEXT.tkOverdue.replace("{day}", t.due_on)
-              : TEXT.tkDue.replace("{day}", t.due_on)}
+              ? TEXT.tkOverdue.replace("{day}", ltr(t.due_on))
+              : TEXT.tkDue.replace("{day}", ltr(t.due_on))}
             · {TEXT.tkFrom[t.source.kind]}
             {#if t.reminded_on}
-              · {TEXT.tkReminded.replace("{day}", t.reminded_on)}{/if}
+              · {TEXT.tkReminded.replace("{day}", ltr(t.reminded_on))}{/if}
           </p>
+          <RuleSource
+            rule={t.rule}
+            version={t.rule_version}
+            source={t.rule_source}
+          />
           <a
             href={localizePath(
               `/patients/${t.patient_id}${sourceAnchor(t.source.kind)}`,

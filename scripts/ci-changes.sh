@@ -120,9 +120,13 @@ while IFS= read -r path; do
       ui=true
       l_ui=true
       l_docs=true ;;
-    # Read by the UI's tests (adjustments.test.ts, decision-ability.test.ts, summary.test.ts).
+    # Read by the UI's tests (adjustments.test.ts, decision-ability.test.ts, summary.test.ts, and the problem, relative-history
+    # and API-schema tests).
     electronic-health-record-service-with-rust/electronic-health-record-domain/src/adjustments.rs | \
     electronic-health-record-service-with-rust/electronic-health-record-domain/src/decision_ability.rs | \
+    electronic-health-record-service-with-rust/electronic-health-record-domain/src/problem.rs | \
+    electronic-health-record-service-with-rust/electronic-health-record-domain/src/relative_history.rs | \
+    electronic-health-record-service-with-rust/openapi.json | \
     electronic-health-record-service-with-rust/src/routes.rs)
       rust=true
       service=true

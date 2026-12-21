@@ -106,6 +106,35 @@ describe("patientToForm / formToPatient", () => {
     expect(out.telecom).toEqual(rich.telecom);
   });
 
+  // CQ-70: what the form did not change goes back exactly as it was read, not rebuilt from the form's text.
+  it("leaves every untouched field as it was stored", () => {
+    const held: PatientRecord & { not_known_here: string } = {
+      ...rich,
+      names: [{ family: "Smith", given: ["Mary Ann", "Rose"] }],
+      not_known_here: "kept",
+    };
+    const form = { ...patientToForm(held), postalCode: "NN1 1NN" };
+    expect(formToPatient(form, held)).toEqual({
+      ...held,
+      id: undefined,
+      addresses: [{ postal_code: "NN1 1NN" }, ...held.addresses.slice(1)],
+    });
+    const unnamed: PatientRecord = { ...held, names: [] };
+    expect(formToPatient(patientToForm(unnamed), unnamed).names).toEqual([]);
+  });
+
+  it("changes the number chosen even to the one first shown, and nothing when only a number was chosen", () => {
+    const chosen = { ...patientToForm(two), correcting: "4010232137" };
+    expect(
+      formToPatient({ ...chosen, nationalNumber: "4010232137" }, two)
+        .identifiers,
+    ).toEqual(two.identifiers);
+    expect(
+      formToPatient({ ...chosen, nationalNumber: "9434765919" }, two)
+        .identifiers,
+    ).toEqual([two.identifiers[0], two.identifiers[1], two.identifiers[0]]);
+  });
+
   it("never sends an id", () => {
     expect(
       "id" in formToPatient(patientToForm(rich), rich) &&
@@ -136,6 +165,27 @@ describe("patientToForm / formToPatient", () => {
     const out = formToPatient({ ...patientToForm(rich), postalCode: "" }, rich);
     expect(out.addresses[0]).toEqual({ postal_code: null });
     expect(out.addresses).toHaveLength(2);
+  });
+
+  it("drops the invisible direction marks a number or date copied from an Arabic page carries (CQ-74)", () => {
+    const copied = (s: string) => `\u{2066}${s}\u{2069}`;
+    const form = {
+      ...emptyForm(),
+      birthDate: copied("1980-03-14"),
+      nationalNumber: copied("943 476 5919"),
+    };
+    const fresh = formToPatient(form);
+    expect(fresh.birth_date).toBe("1980-03-14");
+    expect(fresh.identifiers[0]?.value).toBe("9434765919");
+    const edited = formToPatient({ ...patientToForm(rich), ...form }, rich);
+    expect(edited.birth_date).toBe("1980-03-14");
+    expect(edited.identifiers).toContainEqual({
+      system: NATIONAL_NUMBER_SYSTEM,
+      value: "9434765919",
+    });
+    const q = new URLSearchParams(searchQuery(form));
+    expect(q.get("birth_date")).toBe("1980-03-14");
+    expect(q.get("identifier")).toBe(`${NATIONAL_NUMBER_SYSTEM}|9434765919`);
   });
 
   it("strips spaces and hyphens from an national health number as written", () => {

@@ -6,10 +6,24 @@
 //  - an empty or unreadable number is not a number: it can never be sent as 0.
 import { siteWhenText } from "./access-log.js";
 import { call } from "./api.js";
-import { TEXT } from "./i18n.js";
+import {
+  anyWord,
+  byKey,
+  count,
+  list,
+  maybe,
+  object,
+  text,
+  word,
+  type Shape,
+} from "./shape.js";
+import { ltr, TEXT } from "./i18n.js";
 
 export type Flag = "critical-low" | "low" | "normal" | "high" | "critical-high";
 export type AbsentReason = "not-done" | "declined" | "failed" | "unknown";
+/** Why a patient gave no pain score: for a pain score only (PN-3, H-096). */
+export type ScoreAbsentReason =
+  "not-asked" | "unable-to-self-report" | "asleep";
 export type ObservationStatus = "final" | "entered-in-error";
 
 export interface Range {
@@ -18,6 +32,12 @@ export interface Range {
 }
 
 /** What the API sends for one observation (the record is flat). */
+/** The score before an intervention, and when the intervention was (PN-8, H-100). */
+export interface Reassessment {
+  observation_id: string;
+  intervention_at: string;
+}
+
 export interface StoredObservation {
   id: string;
   patient_id: string;
@@ -28,9 +48,10 @@ export interface StoredObservation {
   code: string;
   value?: number | null;
   unit?: string | null;
-  absent_reason?: AbsentReason | null;
+  absent_reason?: AbsentReason | ScoreAbsentReason | null;
   range?: Range | null;
   critical?: Range | null;
+  reassesses?: Reassessment | null;
   effective_at: string;
   status: ObservationStatus;
   flag: Flag | null;
@@ -41,6 +62,11 @@ export type Notice =
   | { notice: "pending" }
   | { notice: "amended"; version: number }
   | { notice: "refused"; ground: string; disagreement?: string | null };
+
+/** A notice as it must arrive. Its kind may be one this page does not know: `noticeText` still tells it. */
+export const NOTICE = object<Pick<Notice, "notice">>({
+  notice: anyWord<Notice["notice"]>(),
+}) as Shape<Notice>;
 
 /**
  * The notice in words. A notice this page does not know is still told, in general words: a dispute
@@ -80,6 +106,13 @@ export const VITALS = [
 
 export type VitalKey = (typeof VITALS)[number]["key"];
 
+/**
+ * Pain scores that are read here (PN-3); they are recorded in `PainEntry.svelte` (PN-4). The code is the instrument, so two
+ * instruments are two lists and never one (H-095). A score is out of something, and has no normal range.
+ */
+const SCORES = [{ loinc: "72514-3", of: 10 }] as const;
+const scoreOf = (code: string) => SCORES.find((s) => s.loinc === code);
+
 const UNIT_LABEL: Record<string, string> = {
   "mm[Hg]": "mmHg",
   "/min": "/min",
@@ -94,6 +127,7 @@ export const unitLabel = (unit: string): string => UNIT_LABEL[unit] ?? unit;
 
 /** The vital's name, or the code itself for one this does not know. */
 export function vitalName(code: string): string {
+  if (scoreOf(code)) return TEXT.painNumeric;
   const v = VITALS.find((x) => x.loinc === code);
   return v ? TEXT.vitalNames[v.key] : code;
 }
@@ -110,12 +144,16 @@ export function parseNumber(text: string): number | null {
 export function valueText(o: StoredObservation): string {
   if (o.value === null || o.value === undefined) {
     const why = o.absent_reason
-      ? TEXT.vitalAbsent[o.absent_reason]
+      ? { ...TEXT.vitalAbsent, ...TEXT.painAbsent }[o.absent_reason]
       : TEXT.vitalAbsentUnstated;
     return `${TEXT.vitalNoValue} ${why}`;
   }
+  const score = scoreOf(o.code);
+  if (score) return ltr(`${o.value}/${score.of}`);
   const unit = o.unit ? ` ${unitLabel(o.unit)}` : "";
-  return `${new Intl.NumberFormat("en", { maximumFractionDigits: 6 }).format(o.value)}${unit}`;
+  return ltr(
+    `${new Intl.NumberFormat("en", { maximumFractionDigits: 6 }).format(o.value)}${unit}`,
+  );
 }
 
 /**
@@ -125,6 +163,8 @@ export function valueText(o: StoredObservation): string {
 export function assessmentText(o: StoredObservation): string {
   if (o.value === null || o.value === undefined)
     return TEXT.vitalNotAssessedNoValue;
+  // "Not assessed" beside a pain score would be read as pain that nobody assessed.
+  if (scoreOf(o.code)) return TEXT.painNoRange;
   if (o.flag === null || o.flag === undefined)
     return TEXT.vitalNotAssessedNoRange;
   return TEXT.vitalFlags[o.flag];
@@ -137,10 +177,10 @@ export function rangeText(r: Range | null | undefined): string | null {
   const high = r.high ?? null;
   if (low === null && high === null) return null;
   if (low !== null && high !== null)
-    return `${low} ${TEXT.vitalRangeTo} ${high}`;
+    return `${ltr(String(low))} ${TEXT.vitalRangeTo} ${ltr(String(high))}`;
   return low !== null
-    ? `${TEXT.vitalRangeFrom} ${low}`
-    : `${TEXT.vitalRangeUpTo} ${high}`;
+    ? `${TEXT.vitalRangeFrom} ${ltr(String(low))}`
+    : `${TEXT.vitalRangeUpTo} ${ltr(String(high))}`;
 }
 
 /** A first entry written more than this long after the measurement says so (SW-2). A guess, for review. */
@@ -153,7 +193,7 @@ export function lateByMinutes(o: StoredObservation): number | null {
   return gap > LATE_AFTER_MINUTES ? gap : null;
 }
 
-function gapText(minutes: number): string {
+export function gapText(minutes: number): string {
   const whole = Math.floor(minutes);
   if (whole < 120) return TEXT.vitalGapMinutes.replace("{n}", String(whole));
   const hours = Math.floor(whole / 60);
@@ -188,6 +228,15 @@ export function vitalLine(o: StoredObservation, siteZone?: string): string {
 }
 
 /** One vital's readings over time. */
+/** {@link vitalLine}, and whether it was entered in error: for a list that shows every one. */
+export const vitalFullLine = (
+  o: StoredObservation,
+  siteZone?: string,
+): string =>
+  o.status === "entered-in-error"
+    ? `${vitalLine(o, siteZone)} · ${TEXT.anEnteredInError}`
+    : vitalLine(o, siteZone);
+
 export interface Trend {
   code: string;
   name: string;
@@ -203,7 +252,7 @@ export interface Trend {
  */
 export function trends(observations: StoredObservation[]): Trend[] {
   const standing = observations.filter((o) => o.status !== "entered-in-error");
-  const known: string[] = VITALS.map((v) => v.loinc);
+  const known: string[] = [...VITALS, ...SCORES].map((v) => v.loinc);
   const codes = [
     ...known.filter((c) => standing.some((o) => o.code === c)),
     ...[...new Set(standing.map((o) => o.code))]
@@ -227,14 +276,73 @@ export interface HistoryLoad {
   versions: ObservationVersion[] | null;
 }
 
+const RANGE = maybe(object<Range>({ low: maybe(count), high: maybe(count) }));
+// Each word here decides what a line says (a flag, why there is no value, whether it stands), so one the page does not
+// know is not shown as a gap. A code or a unit it does not know is shown as it came.
+const OBSERVED: {
+  [K in keyof StoredObservation]-?: Shape<StoredObservation[K]>;
+} = {
+  id: text,
+  patient_id: text,
+  version: count,
+  author: text,
+  recorded_at: text,
+  site_zone: text,
+  code: text,
+  value: maybe(count),
+  unit: maybe(text),
+  absent_reason: maybe(
+    word<AbsentReason | ScoreAbsentReason>(
+      "not-done",
+      "declined",
+      "failed",
+      "unknown",
+      "not-asked",
+      "unable-to-self-report",
+      "asleep",
+    ),
+  ),
+  range: RANGE,
+  critical: RANGE,
+  reassesses: maybe(
+    object<Reassessment>({ observation_id: text, intervention_at: text }),
+  ),
+  effective_at: text,
+  status: word<ObservationStatus>("final", "entered-in-error"),
+  flag: word<Flag | null>(
+    "critical-low",
+    "low",
+    "normal",
+    "high",
+    "critical-high",
+    null,
+  ),
+};
+export interface ObservationList {
+  observations: StoredObservation[];
+  amendment_notices?: Record<string, Notice[]>;
+}
+export const OBSERVATIONS = object<ObservationList>({
+  observations: list(object<StoredObservation>(OBSERVED)),
+  amendment_notices: maybe(byKey(list(NOTICE))),
+});
+const VERSIONS = object<{ versions: ObservationVersion[] }>({
+  versions: list(
+    object<ObservationVersion>({ ...OBSERVED, reason: maybe(text) }),
+  ),
+});
+
 /** Every version of one observation, oldest first. */
 export async function loadHistory(
   patientId: string,
   observationId: string,
 ): Promise<HistoryLoad> {
-  const res = await call<{ versions: ObservationVersion[] }>(
+  const res = await call(
     "GET",
     `/api/patients/${patientId}/observations/${observationId}/versions`,
+    undefined,
+    undefined,
+    { shape: VERSIONS },
   );
   return {
     status: res.status,
@@ -253,15 +361,12 @@ export async function loadObservations(
   patientId: string,
   options: { background?: boolean; purpose?: string } = {},
 ): Promise<VitalsLoad> {
-  const res = await call<{
-    observations: StoredObservation[];
-    amendment_notices?: Record<string, Notice[]>;
-  }>(
+  const res = await call(
     "GET",
     `/api/patients/${patientId}/observations`,
     undefined,
     options.purpose,
-    options,
+    { background: options.background, shape: OBSERVATIONS },
   );
   return {
     status: res.status,
@@ -572,5 +677,6 @@ export function enteredInErrorRecord(
   if (o.absent_reason) record.absent_reason = o.absent_reason;
   if (o.range) record.range = o.range;
   if (o.critical) record.critical = o.critical;
+  if (o.reassesses) record.reassesses = o.reassesses;
   return record;
 }

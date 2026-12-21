@@ -1,6 +1,6 @@
 # Interoperability
 
-FHIR R4 (4.0.1) with UK Core 2.0.1 and US Core 6.1.0 (newest 9.0.0), IPS; SMART App Launch 2.2.0; CDS Hooks 2.0; Bulk Data 3.0.0; the versions are fixed in [Standard versions targeted](#standard-versions-targeted-om-15); HL7 v2.5.1 inbound (ADT, ORU, SIU); C-CDA only when a US network requires it (HTI-5 would drop it, not final). Tasks IO-1 to IO-8, OR-3.
+FHIR R4 (4.0.1) with UK Core 2.0.1 and US Core 6.1.0 (newest 9.0.0), IPS; SMART App Launch 2.2.0; CDS Hooks 2.0; Bulk Data 3.0.0; the versions are fixed in [Standard versions targeted](#standard-versions-targeted-om-15); HL7 v2.5.1 inbound (ADT, ORU, SIU); C-CDA only when a US network requires it (HTI-5, final since 2026-10-28, removes some C-CDA requirements). Tasks IO-1 to IO-8, OR-3.
 
 Planned; nothing here is built yet unless stated. **Built (2026-10-21):** `/fhir/R4/Patient`, a read-only `/fhir/R4/AllergyIntolerance?patient=` and `/fhir/R4/metadata` (controller `controllers/fhir.rs`; see the service spec) over `interop::fhir_patient` (FHIR R4 `Patient` <-> the identity record, via the `fhir` crate), `interop::fhir_allergy` (an allergy out as `AllergyIntolerance`; empty is never "none"; one entered in error is sent only to a receiver that asks for those alone, `verification-status=entered-in-error`, and says only that it is withdrawn; a vital sign the same with `status`), `mllp` and `adt_feed` (an MLLP listener for ADT feeds, off by default; see [`operations/hl7`](../../operations/hl7/README.md)) over `interop::hl7_adt` (HL7 v2 ADT A01/A04/A08/A28/A31 to an identity record, with `AA`/`AE`/`AR` acknowledgements, via `er7` and `hl7`) and `interop::terminology` (SNOMED CT identifier check, via `snomed`). See also [the `openehr` crate compared with this project](openehr-comparison.md) and the draft [closed-loop referral state model](closed-loop-referral.md) (CA-3, PA-14, plan.md §24). Proposed hardening of the HL7 v2 feed (acknowledgements, ordering, privacy of the control id, feed health): [HL7 v2 feed hardening](hl7-v2-feed-hardening.md) (IH, plan.md §36, not built). Source: [`../../plan.md`](../../plan.md).
 
@@ -31,7 +31,7 @@ Why these versions, read 2026-12-08:
 - **SMART App Launch 2.2.0** (STU 2.2) is the current published version.
 - **Bulk Data Access 3.0.0** (STU3, trial use, active as of 2025-12-11) is the current published version. The plan named
   2.0.0 (STU2); the maintainer chose 3.0.0 on 2026-12-08 (OQ-OM5). Whether US certification accepts 3.0.0 was not checked.
-- IPS and CDS Hooks are not in the table yet: their versions were not checked on this pass.
+- IPS and CDS Hooks are not in the table yet. The current IPS is 2.0.1 (STU 2, 2026-06-19, [HL7 publication list](https://hl7.org/fhir/uv/ips/package-list.json), read 2026-12-18); the version of CDS Hooks was not checked.
 
 Sources: [UK Core version history](https://simplifier.net/guide/ukcoreversionhistory),
 [US Core](https://hl7.org/fhir/us/core/), [SMART App Launch](https://hl7.org/fhir/smart-app-launch/),
@@ -178,7 +178,7 @@ care relationship, purpose, consent and audit row are the R4 ones. The conversio
 named) if it reports any loss or warning; one retyping is mapped by hand (`AllergyIntolerance.reaction.manifestation`, a
 `CodeableConcept` in R4, a `CodeableReference` in R5, so the R4 value goes in `concept`) and any other is still a failure.
 A search set gets the `self` link R5 requires (bdl-18). Not built: `AuditEvent`, `Consent`, `Provenance`, any write,
-`fhirVersion` negotiation on R4, and the check of the differences table below (IO-17).
+and choosing a release by `fhirVersion` at one address: each address answers in its own release or refuses.
 
 **Rules**
 
@@ -190,32 +190,40 @@ A search set gets the `self` link R5 requires (bdl-18). Not built: `AuditEvent`,
 3. **The same access rules.** Every `/fhir/R5` route has a row in the policy table, the same audit row and the same amendment
    notice as its R4 twin; the route census and the audit-failure census cover it.
 4. **Say which release.** `/fhir/R5/metadata` states `fhirVersion` 5.0.0. A request that names the release another way (the
-   `fhirVersion` parameter on `Accept`) is answered or refused with the release it asked for, never the other one.
+   `fhirVersion` parameter on `Accept`) is answered or refused with the release it asked for, never the other one. The same
+   holds at `/fhir/R4`, and for a body whose `Content-Type` names another release.
 5. **R5 is validated.** The HL7 validator runs on what `/fhir/R5` writes, with `-version 5.0`, as it does for R4.
 6. **No R5 writes at first.** Reads only (Patient, AllergyIntolerance, Observation, `metadata`). A write from an R5 sender is
    a separate decision, because a lossy R5 to R4 conversion on the way in would change what the record says.
 
-**What differs, and where it bites.** Read 2026-10-29 from the HL7 R5 "Differences" page
-(<https://hl7.org/fhir/R5/diff.html>), which lists R4 to R5 changes per element (task IO-17). The per-resource "version maps"
-pages compare R3, not R4, and were not used.
+**What differs, and where it bites.** Checked 2026-12-19 against the "Changes from both R4 and R4B" list on each resource's own
+R5 page (task IO-17): [Patient](https://hl7.org/fhir/R5/patient.html), [AllergyIntolerance](https://hl7.org/fhir/R5/allergyintolerance.html),
+[Condition](https://hl7.org/fhir/R5/condition.html), [Observation](https://hl7.org/fhir/R5/observation.html), [Flag](https://hl7.org/fhir/R5/flag.html),
+[Device](https://hl7.org/fhir/R5/device.html), [AuditEvent](https://hl7.org/fhir/R5/auditevent.html), [Consent](https://hl7.org/fhir/R5/consent.html),
+[Provenance](https://hl7.org/fhir/R5/provenance.html) and [Subscription](https://hl7.org/fhir/R5/subscription.html). The rows give what matters here,
+not every change.
 
 | Resource | R4 to R5 differences, as the page states them | Risk |
 |---|---|---|
 | `Patient` | Only `communication.language`: binding changes from preferred (Common Languages) to required (All Languages) | Low: a language code outside All Languages would now be invalid |
 | `AllergyIntolerance` | `verificationStatus` gains `presumed`; `type` becomes a `CodeableConcept` with no required binding; `reaction.manifestation` becomes a `CodeableReference`; `recorder` and `asserter` are deleted and replaced by `participant` (with `function` and a mandatory `actor`) | Medium: the amendment notice and the "not recorded" states ride on these fields; the converter's handling of `participant` is tested only where the service writes a recorder |
+| `Condition` | `clinicalStatus` becomes mandatory and gains `unknown`; `recorder` and `asserter` are deleted and replaced by `participant`; `evidence` becomes a `CodeableReference` | Medium: R4 forbids `clinicalStatus` on a problem entered in error and R5 requires one, so the R5 view says `unknown` for it (`retype` in `controllers/fhir_r5.rs`, tested) |
+| `Flag` | `subject` and `author` may point at more kinds of resource; nothing removed | Low |
 | `Observation` | Added `instantiates[x]`, `triggeredBy`, `bodyStructure`, `referenceRange.normalValue`; `referenceRange.text` string to markdown; `value[x]` gains `Attachment` and `Reference(MolecularSequence)`; `derivedFrom` loses `Media` as a target | Low: value, unit and range are not renamed |
-| `AuditEvent` | `type`/`subtype` renamed `category`/`code` as `CodeableConcept`; `outcome` a backbone; `purposeOfEvent` renamed `authorization`; `period`, `outcomeDesc`, `agent.name`, `agent.altId`, `entity.type`, `entity.name` and more deleted; `patient`, `encounter`, `severity`, `occurred[x]` added | High: fields deleted outright; not served in R5 |
-| `Consent` | `status` loses `proposed` and `rejected`; `patient` renamed `subject`; `dateTime` renamed `date` (type narrowed to `date`); `provision.type` moved to `decision`; `scope`, `policyRule`, `source[x]` deleted | High: a lossy conversion could change who may see a record; not served in R5 |
+| `AuditEvent` | `type`/`subtype` renamed `category`/`code` as `CodeableConcept`; `outcome` a backbone; `purposeOfEvent` renamed `authorization`; `period`, `outcomeDesc`, `agent.name`, `agent.altId`, `entity.type`, `entity.name` and more deleted; `agent.who` mandatory; `source.site` a reference to a `Location`; `patient`, `encounter`, `severity`, `occurred[x]` added | High: fields deleted outright; not served in R5 |
+| `Consent` | `status` loses `proposed` and `rejected`; `patient` renamed `subject`; `dateTime` renamed `date` (type narrowed to `date`); `provision.type` moved to `decision`, which modifies the meaning of the rest; `performer` renamed `grantee`; `scope`, `organization`, `policyRule`, `source[x]` deleted | High: a lossy conversion could change who may see a record; not served in R5 |
 | `Device` | `patient` deleted (the link is the new `DeviceAssociation`); `deviceName` renamed `name` (`value`, `type`); `udiCarrier` needs `deviceIdentifier` and `issuer` | High: the converter reports a loss, so implants are written as R5 directly (OM-8, decided 2026-12-09), the UDI as printed going in `identifier` until a UDI is parsed; one is read by its id at `/fhir/R5/Device/{id}`, as at `/fhir/R4/Device/{id}` |
 | `Provenance` | `reason` renamed `authorization` as a `CodeableReference`; `recorded` becomes optional; `patient`, `encounter`, `basedOn` added; `entity.role` code `derivation` removed | Medium: not served in R5 |
-| Subscriptions | Topic-based subscription is native in R5 (R4 has a backport) | Not read from the specification; still `[uncertain]` |
+| `Subscription` | Reshaped: `criteria`, `channel` and `error` are deleted; `topic` (a `SubscriptionTopic`) and `channelType` are mandatory; `filterBy`, `endpoint`, `content`, `heartbeatPeriod` and more added. R5 says topic-based subscription [is in the core from R5](https://hl7.org/fhir/R5/subscriptions.html); the [backport guide](https://hl7.org/fhir/uv/subscriptions-backport/), 1.1.0, gives a subset to R4 and R4B | High for IO-6: an R4 subscription is a query and an R5 one names a topic, so one cannot be turned into the other field by field. Not served |
 
 **`fullUrl` (2026-12-09).** Base FHIR requires each search set entry's `fullUrl` to be absolute. The service cannot know the address its clients reach it at, so the operator sets `EHR_PUBLIC_BASE_URL` and every search set, R4 and R5, writes `fullUrl` on it; unset, it stays relative to the server, which base FHIR refuses, and start-up warns.
 
 **`fhirVersion`.** The HTTP page defines it as a MIME parameter (`Accept: application/fhir+json; fhirVersion=5.0`) naming
 major and minor version, valid on `Accept`, `Content-Type` or both, and an `Accept` that disagrees with `Content-Type` is an
 error unless the call is a conversion operation. It states **no status code for an unsupported version** (406 and 415 are
-described for unsupported formats only). The service's 406 for another `fhirVersion` is therefore our choice, not a rule.
+described for unsupported formats only). The service's answers are therefore our choice, not a rule: 415 when
+`Content-Type` names only other releases, 406 when `Accept` does, at `/fhir/R4` (since 2026-12-19) and `/fhir/R5`. An `Accept` that
+lists this release among others is answered. The `_format` parameter is not read for a release.
 
 **Profiles.** UK Core and US Core are R4 guides; I found no R5 release of either: UK Core's published releases (STU2 line) and US Core 9.0.0 ("based on FHIR 4.0.1") are R4. So `/fhir/R5` is **base R5 only**, with no
 claim of UK Core or US Core conformance, and says so in its capability statement.

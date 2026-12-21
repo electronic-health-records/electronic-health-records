@@ -12,8 +12,12 @@
 mod alert_rules;
 #[path = "audit_switch/mod.rs"]
 mod audit_switch;
+#[path = "birth_dates/mod.rs"]
+mod birth_dates;
 #[path = "chaos_support/mod.rs"]
 mod chaos_support;
+#[path = "db_clock/mod.rs"]
+mod db_clock;
 #[path = "http_log_privacy.rs"]
 mod http_log_privacy;
 #[path = "openapi_breaks.rs"]
@@ -69,6 +73,8 @@ mod current_views;
 mod data_check_identity_defects;
 #[path = "data_check_lost_national_numbers.rs"]
 mod data_check_lost_national_numbers;
+#[path = "data_rules_census.rs"]
+mod data_rules_census;
 #[path = "database_down_sweep.rs"]
 mod database_down_sweep;
 #[path = "db_commands.rs"]
@@ -89,6 +95,8 @@ mod entries_store;
 mod entry_labels_store;
 #[path = "error_census.rs"]
 mod error_census;
+#[path = "features.rs"]
+mod features;
 #[path = "fhir_audit_paging.rs"]
 mod fhir_audit_paging;
 #[path = "fhir_census.rs"]
@@ -217,6 +225,8 @@ mod openapi_responses;
 mod openapi_responses_roles;
 #[path = "outbound_census.rs"]
 mod outbound_census;
+#[path = "outbound_key_exchange.rs"]
+mod outbound_key_exchange;
 #[path = "outbox_store.rs"]
 mod outbox_store;
 #[path = "packs.rs"]
@@ -241,10 +251,16 @@ mod referral_unmatched;
 mod referral_worklist;
 #[path = "referrals_store.rs"]
 mod referrals_store;
+#[path = "refusal_census.rs"]
+mod refusal_census;
 #[path = "relationships_store.rs"]
 mod relationships_store;
 #[path = "relative_history_census.rs"]
 mod relative_history_census;
+#[path = "report_identity_measures.rs"]
+mod report_identity_measures;
+#[path = "report_referral_steps.rs"]
+mod report_referral_steps;
 #[path = "results_store.rs"]
 mod results_store;
 #[path = "risk_field_census.rs"]
@@ -267,3 +283,5 @@ mod support_only;
 mod tasks_store;
 #[path = "test_targets.rs"]
 mod test_targets;
+#[path = "who_may_read_census.rs"]
+mod who_may_read_census;

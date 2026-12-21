@@ -22,7 +22,7 @@ Every rule built in is a draft until it is decided who approves one (OQ-TL1).
 and the evidence's day (`evidence_on`, `YYYY-MM-DD`), the **population** it is for, its known **limits**, and whether it
 is **predictive** (`yes`, `no`, `not-known`). The idea is ONC's (b)(11) source attributes, taken without the law
 ([OpenEMR](../openemr/index.md)). Every attribute is required and none may be empty: `not-known` is written, and shown as
-written. Who reviewed it, and when, is its approval. The dry run shows each planned task's source.
+written. Who reviewed it, and when, is its approval. The dry run shows each planned task's source, and each task on a team's list has `rule_source`: the same attributes and the approval (null for a draft) of the rule version that made it, as the rules now running give them. It is null when they do not hold that version: another version's source is never given as this one's. A site that changes a version's attributes without a new version number changes what older tasks say.
 
 **Checks when the file is read:** versions of a rule run 1, 2, 3 ... with none missing; approver and day both or
 neither; a condition only on a fact its event carries, with values; due in 0 to 60 working days; at most five distinct
@@ -56,8 +56,8 @@ then too, so a rules file that does not load stops the service rather than the f
 |---|---|---|---|
 | `result-filed` | `results_store::create`, a result filed at version 1 that is not entered in error | `test` (the name as reported); `abnormal`, `true` for an abnormal or critical flag, `false` for a normal one, and absent with no flag (silence is not normal) | `result`, the result's id |
 | `result-filed`, again | `results_store::update`, an amended or corrected version flagged abnormal where the last was not (a second abnormal version raises nothing) | as filed, from the new version | `result` |
-| `result-signed-off` | `results_store::sign_off`, a new sign-off only (signing again raises nothing) | as filed, from the version signed | `result` |
-| `result-entered-in-error` | `results_store::update`, the version that marks it entered in error | `abnormal` and `test` as they were before, so the tasks the result made can be cancelled | `result` |
+| `result-signed-off` | `results_store::sign_off`, a new sign-off only (signing again raises nothing) | as filed, from the version signed; `after_sign_off`, whether an earlier version had been signed | `result` |
+| `result-entered-in-error` | `results_store::update`, the version that marks it entered in error | `abnormal`, `critical` and `test` as they were before, so the tasks the result made can be cancelled; `after_sign_off`, whether it had been signed off, so that a rule can ask someone to look at what was done because of it (EC-3) | `result` |
 | `observation-out-of-range` | `observations_store::create`, an observation outside its reference or critical range; `update`, a version out of range when the last was not (a second save of the same abnormal value raises nothing) | `code` (LOINC); `flag` (`critical-low`, `low`, `high`, `critical-high`) | `observation`, its id |
 | `observation-entered-in-error` | `observations_store::update`, the version that marks it entered in error | `code` and `flag` as they were before, so the tasks the value made can be cancelled | `observation` |
 | `referral-stepped` | `referrals_store::request` (a step into `requested`) and `advance`, every step that does not end the referral | `state` (the state reached); `priority` (`routine`, `urgent`, `asap`, `stat`) | `referral`, its id |
@@ -83,7 +83,9 @@ with the reason and who: a person, or `event:<word>`. `task_current` is the late
 - **Reminders (TL-4).** Each reminder is decided once (`task_reminder_decisions`: sent, or skipped with the reason);
   each run of the sender is recorded (`task_reminder_runs`). A reminder whose day fell after the last run and before
   today was missed while nothing ran: its rule says `send-once` (sent once, now) or `skip` (recorded with why). A
-  reminder puts the task on its team's list as reminded; nothing goes to a patient.
+  reminder puts the task on its team's list as reminded; nothing goes to a patient. A task cancelled while the sender was
+  down is not reminded when it comes back. A referral's timeouts are not reminders: they are worked out each time the
+  sender's list is read, so none is stored to go stale and none needs cancelling.
 - **The sender** (`task_reminders.rs`) runs every `EHR_TASK_REMINDER_MINUTES` (1 to 1440; a bad value stops the
   start). Unset, it is off and the start logs a warning: no reminder is decided, so none shows on a list. Each run takes
   the reminders whose day has come on the site's today, decides each (sent, or skipped with the reason), and records
@@ -108,4 +110,4 @@ any care team. The service starts only if every built-in rule's team is a role w
 
 An observation with no value, no range, or a range that
 makes no sense has no flag and raises nothing (never read as normal or abnormal); a result amended from abnormal back to normal cancels nothing (no event says so); results from an HL7 feed (none is built);
-an alert beyond the list (nobody is paged or messaged when a reminder is sent); who approves a rule (OQ-TL1); teams finer than a role (OQ-TL3); a task in a team's list does not carry its rule's source (only the dry run does), and no screen shows it (OM-1).
+an alert beyond the list (nobody is paged or messaged when a reminder is sent); who approves a rule (OQ-TL1); teams finer than a role (OQ-TL3); no clinician has reviewed the built-in rules' source attributes (OM-1).

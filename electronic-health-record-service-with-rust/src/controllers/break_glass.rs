@@ -4,8 +4,9 @@
 //!   emergency and gives a reason; the grant lasts four hours and is not extended by asking again.
 //! - `GET /api/break-glass/reviews`, `GET /api/break-glass/reviews/count`: the grants nobody has
 //!   reviewed (auditor).
-//! - `POST /api/break-glass/reviews/{id}`: record whether a grant was appropriate, with a note. Not by the
-//!   person who opened it.
+//! - `POST /api/break-glass/reviews/{id}`: record whether a grant was appropriate, with a note, and whether it
+//!   was necessary, whether only what was needed was read and whether the patient was told (EC-11). Not by the person
+//!   who opened it.
 //!
 //! A grant and its audit row are one transaction, and the audit row of the grant is itself flagged
 //! break-glass. What a grant allows is the policy engine's decision (see `break_glass.rs` at the crate root).
@@ -45,6 +46,10 @@ pub struct ReviewRequest {
     pub outcome: Outcome,
     /// Why. Required.
     pub note: String,
+    /// Whether the access was necessary, whether only what was needed was read, and whether the patient has been told
+    /// (EC-11): all three or none. Left out, the review is kept as "not asked".
+    #[serde(default)]
+    pub answers: Option<crate::emergency::ReviewAnswers>,
 }
 
 /// A store error as a response: 422 for something the caller can fix, 409 for a grant already reviewed, anything else
@@ -182,6 +187,12 @@ async fn list(
         Ok(g) => g,
         Err(e) => return failure(e),
     };
+    let items =
+        match crate::patients_store::mark_drills(&ctx.pool(), grants.rows, |i| &i.patient_id).await
+        {
+            Ok(i) => i,
+            Err(e) => return failure(e),
+        };
     if let Err(r) = audit_resource(
         &ctx.pool(),
         &agent,
@@ -192,13 +203,13 @@ async fn list(
             resource: "BreakGlass",
             patient_id: None,
         },
-        serde_json::json!({ "unreviewed": grants.len() }),
+        serde_json::json!({ "unreviewed": items.len() }),
     )
     .await
     {
         return r.into_response();
     }
-    Json(serde_json::json!({ "grants": grants.rows, "limit": store::LIST_LIMIT, "more": grants.more, "site_time_zone": crate::site::time_zone() })).into_response()
+    Json(serde_json::json!({ "grants": items, "limit": store::LIST_LIMIT, "more": grants.more, "site_time_zone": crate::site::time_zone() })).into_response()
 }
 
 /// `GET /api/break-glass/reviews/count`: how many grants are unreviewed and how many of those are overdue. Audited.
@@ -257,7 +268,16 @@ async fn review(
         Ok(t) => t,
         Err(r) => return r.into_response(),
     };
-    match store::review(&mut *tx, &id, &agent.0, request.outcome, &request.note).await {
+    match store::review(
+        &mut *tx,
+        &id,
+        &agent.0,
+        request.outcome,
+        &request.note,
+        request.answers.as_ref(),
+    )
+    .await
+    {
         Ok(grant) => {
             if let Err(r) = audit_resource(
                 &mut *tx,
@@ -269,7 +289,7 @@ async fn review(
                     resource: "BreakGlass",
                     patient_id: Some(&grant.patient_id),
                 },
-                serde_json::json!({ "grant": grant.id, "outcome": request.outcome }),
+                serde_json::json!({ "grant": grant.id, "outcome": request.outcome, "answers": request.answers }),
             )
             .await
             {

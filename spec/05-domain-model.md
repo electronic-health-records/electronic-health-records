@@ -54,6 +54,65 @@ Every change writes a new `resource_version` row (never an update in place) with
 and a Provenance naming the agent (human, device or AI). The current version is a materialised view. `_history` and
 "as seen at time T" fall out. Signed notes accept only addenda.
 
+#### 5.3.1 How a value got here (DX-8)
+
+A reader must be able to tell a thing seen from a thing told, and a thing told from a thing copied. So every clinical version
+answers four questions. Three are asked of the writer, and **none is ever filled in for them**: an answer that was not given is
+`null` with a reason, and a page shows that it is not known.
+
+| Question | Field | Rule |
+|---|---|---|
+| Who typed it, and when | `author`, `recorded_at` | Set by the service, never by the writer, never changed |
+| When it happened | The record's own clinical time, or `late_entry.occurred_at` (CA-9) | Never copied from `recorded_at`. Not after it, beyond a few minutes of clock difference |
+| Who said or saw it | `reported_by` | The kind of person: the patient, a relative, a clinician, a device, another organisation. A name only where the record already holds one. The author's own finding is said as such and never assumed |
+| What it was copied from | `transcribed_from` | The kind of source (paper, a letter, another system, speech) and a reference to it where one is held. "Not copied" is an answer. Silence is not |
+
+1. **A new kind of clinical record has all four before its table is made.** The second is already held to this:
+   `late_entry::when_it_happened` has a row for every kind and a new one does not compile without it. The other two join that
+   table when the first record takes them.
+2. **The words for the source are a short closed list**, with an answer for "another". Free text beside it is optional.
+3. **A correction keeps the first answer.** The new version says who corrected it. Who said the thing is changed only when that
+   was the mistake.
+4. **A copied value looks copied** wherever it is shown, printed or sent, and FHIR carries it as a `Provenance` with the person who
+   reported and the person who entered as separate agents.
+5. **An import fills these from the source or leaves them `null`** with "not given by the source"
+   ([the import run](data-exchange/index.md#the-import-run-dx-1)).
+6. **It never lowers a warning.** An allergy a relative reported is shown as strongly as one a clinician saw.
+
+**Where it stands.** The first two are built for every kind that is stored. The third is built in part and under other names: who
+spoke for a refusal of treatment (`said_by`), where an implant is known from (`source`), who reported a death (`reported_by`). It is
+not recorded for allergies, problems, vital signs or results. The fourth is not built anywhere. The records that exist are not
+changed by this rule until each is taken up as a task of its own. Encounters, medicines and documents are not stored yet, and must
+follow it from the start. Whether a copied entry needs a different signature is open (OQ-MS1).
+
+#### 5.3.2 Text a machine wrote (VC-10)
+
+**A rule for before the first such feature. None exists here.** It covers any words a model writes about a patient: an ambient
+scribe's note, a summary, a drafted letter, a suggested code. Text filled in by a fixed template from stored fields is not covered.
+
+1. **It is a state of its own, `machine-draft`,** and not a draft a person is writing. It names the product, the model and its
+   version, when it ran, and what it was given. `author` is the machine and is never the clinician whose session it ran in.
+2. **A draft is not in the record.** No search, summary, printout, export, FHIR answer, rule or other model reads it. It is shown
+   only to the person asked to review it, marked in words and not by colour alone.
+3. **Each statement points to its source:** the part of the recording or transcript, or the stored entry and version. One with no
+   source says "no source found", and it must be changed, removed or confirmed by the person, one at a time.
+4. **A person signs, statement by statement where it matters.** Allergies, medicines and doses, refusals, the side of the body,
+   and anything said to be absent ("no chest pain") are each confirmed. One button for the whole note does not cover them.
+5. **Signing makes the person answerable and does not hide the machine.** The signed version keeps both: written by the machine,
+   reviewed and signed by a named person, with what they changed. FHIR carries two `Provenance` agents, and the reader sees it.
+6. **What was left out is the harder fault.** The reviewer sees the source beside the draft, and nothing says that a draft is
+   complete.
+7. **An unreviewed draft expires,** on a time that the site sets, to a list a person reads. It is never signed by waiting.
+8. **It does not feed itself.** Signed machine text that is given to a model later is marked as such, so that a mistake does not
+   come back as its own evidence.
+9. **The patient is told,** and may refuse the recording without losing the care. A recording and its transcript have their own
+   purpose and time to keep.
+10. **It can be switched off** for one clinic or everywhere, and the record stays readable.
+
+**Before any build:** a hazard row for invented, missing and misattributed statements and for signing without reading; an answer
+on whether the product is a medical device (OQ-6's neighbour); and a privacy assessment. Sending a patient's words to a model run
+by someone else is a disclosure, and is decided as one. DO-6 is the task that would build the boundary.
+
 ### 5.4 Partition
 
 Thin matchable `Patient` identity vs the high-volume clinical resources; only identity takes part in matching.

@@ -6,47 +6,38 @@
   // is a new version; one entered in error stays and counts for nothing (a clinician's act: the API refuses anyone else).
   // Shown only when the API lets the reader list them.
   import { Busy } from "#lib/busy.svelte.js";
-  import { call, commonProblem } from "./api.js";
+  import {
+    lateEntryFromForm,
+    lateEntryText,
+    type LateSource,
+  } from "./allergies.js";
+  import { call } from "./api.js";
+  import { handle } from "./answers.js";
   import { newIdempotencyKey } from "./idempotency.js";
   import { TEXT } from "./i18n.js";
-
-  type Role =
-    "attorney" | "guardian" | "court" | "parent" | "relative" | "nobody";
-  type Paper = "original" | "copy" | "register" | "not-seen";
-  type Says = "agrees" | "refuses" | "undecided";
-  interface View {
-    about: string;
-    says: Says;
-  }
-  interface Speaker {
-    role: Role;
-    name?: string;
-    paper?: Paper;
-    seen_by?: string;
-    covers?: string;
-    views: View[];
-  }
-  interface Listed {
-    id: string;
-    version: number;
-    state: "stands" | "entered-in-error";
-    speaker: Speaker;
-    from_merged_record: boolean;
-  }
-  interface Summary {
-    powers_seen: string[];
-    claimed_not_seen: string[];
-    without_power: string[];
-    nobody_recorded: boolean;
-    contradicts: boolean;
-    powers_disagree: string[];
-  }
+  import SiteTimeInput from "./SiteTimeInput.svelte";
+  import {
+    loadSpeakers,
+    type Listed,
+    type Paper,
+    type Role,
+    type Says,
+    type Speaker,
+    type Summary,
+  } from "./speakers.js";
+  import Said from "./Said.svelte";
 
   const busy = new Busy();
   let {
     patientId,
     refresh = null,
-  }: { patientId: string; refresh?: string | null } = $props();
+    entryZone = undefined,
+  }: {
+    patientId: string;
+    refresh?: string | null;
+    // The zone a typed time is read in; none when the operator set none (CQ-48).
+    entryZone?: string;
+  } = $props();
   let ticket = 0;
 
   const ROLES: Role[] = [
@@ -72,6 +63,11 @@
   let seenBy = $state("");
   let covers = $state("");
   let views = $state<{ about: string; says: Says | "" }[]>([]);
+  // Written down after it was said or seen (CA-9).
+  let late = $state(false);
+  let lateWhen = $state("");
+  let lateInstant = $state("");
+  let lateSource = $state<LateSource>("downtime");
   let idempotencyKey = newIdempotencyKey();
   const seen = $derived(
     paper === "original" || paper === "copy" || paper === "register",
@@ -83,10 +79,7 @@
   async function load() {
     const forId = patientId;
     const mine = ++ticket;
-    const res = await call<{ speakers: Listed[]; summary: Summary }>(
-      "GET",
-      `/api/patients/${forId}/speakers`,
-    );
+    const res = await loadSpeakers(forId);
     if (forId !== patientId || mine !== ticket) return;
     if (res.status === 200 && res.body) {
       loaded = res.body;
@@ -148,6 +141,13 @@
       );
       return;
     }
+    const lateEntry = late
+      ? lateEntryFromForm(lateWhen, entryZone, lateInstant, lateSource)
+      : null;
+    if (lateEntry && "problem" in lateEntry) {
+      message = lateEntry.problem;
+      return;
+    }
     const speaker = {
       role,
       ...(role !== "nobody" ? { name: name.trim() } : {}),
@@ -158,6 +158,7 @@
         role === "nobody"
           ? []
           : views.map((v) => ({ about: v.about.trim(), says: v.says })),
+      ...(lateEntry ? { late_entry: lateEntry.entry } : {}),
     };
     const res = await call(
       "POST",
@@ -166,19 +167,21 @@
       undefined,
       { idempotencyKey },
     );
-    const common = commonProblem(res.status, res.body);
-    const body = res.body as { errors?: string[] } | null;
-    if (common) message = TEXT[common];
-    else if (res.status === 201) {
-      role = paper = "";
-      name = seenBy = covers = "";
-      views = [];
-      idempotencyKey = newIdempotencyKey();
-      message = TEXT.rfSaved;
-      await load();
-    } else if (res.status === 422 && body?.errors)
-      message = body.errors.join(" ");
-    else message = TEXT.error;
+    await handle(res, (m) => (message = m), {
+      ok: {
+        say: TEXT.rfSaved,
+        then: async () => {
+          role = paper = "";
+          name = seenBy = covers = "";
+          views = [];
+          late = false;
+          lateWhen = lateInstant = "";
+          lateSource = "downtime";
+          idempotencyKey = newIdempotencyKey();
+          await load();
+        },
+      },
+    });
   }
 
   async function markError(event: SubmitEvent, r: Listed) {
@@ -199,21 +202,23 @@
           reason: why.trim(),
         },
       );
-      const common = commonProblem(res.status, res.body);
-      const body = res.body as { errors?: string[] } | null;
-      if (common) message = TEXT[common];
-      else if (res.status === 200) {
-        marking = null;
-        why = "";
-        message = TEXT.rfSaved;
-        await load();
-      } else if (res.status === 409) {
-        marking = null;
-        message = TEXT.rfChanged;
-        await load();
-      } else if (res.status === 422 && body?.errors)
-        message = body.errors.join(" ");
-      else message = TEXT.error;
+      await handle(res, (m) => (message = m), {
+        ok: {
+          say: TEXT.rfSaved,
+          then: async () => {
+            marking = null;
+            why = "";
+            await load();
+          },
+        },
+        conflict: {
+          say: TEXT.rfChanged,
+          then: async () => {
+            marking = null;
+            await load();
+          },
+        },
+      });
     });
   }
 </script>
@@ -245,6 +250,11 @@
               {#if powerText(r.speaker)}· {powerText(r.speaker)}{/if}
               {#if r.speaker.covers}· {TEXT.wsCovers}: {r.speaker.covers}{/if}
               {#if r.from_merged_record}· {TEXT.refusalFromMerged}{/if}
+              {#if r.speaker.late_entry}
+                <p data-testid="late-entry">
+                  {lateEntryText(r.speaker.late_entry)}
+                </p>
+              {/if}
               {#if r.speaker.views.length > 0}
                 <ul>
                   {#each r.speaker.views as v (v.about)}
@@ -352,9 +362,29 @@
             {TEXT.wsAddView}
           </button>
         {/if}
+        <label>
+          <input type="checkbox" bind:checked={late} />
+          {TEXT.allergyLate}
+        </label>
+        {#if late}
+          <SiteTimeInput
+            id="ws-late-when"
+            label={TEXT.allergyLateWhen}
+            zone={entryZone}
+            past
+            bind:value={lateWhen}
+            bind:instant={lateInstant}
+          />
+          <label for="ws-late-source">{TEXT.allergyLateSource}</label>
+          <select id="ws-late-source" bind:value={lateSource}>
+            {#each Object.entries(TEXT.lateSources) as [k, v] (k)}
+              <option value={k}>{v}</option>
+            {/each}
+          </select>
+        {/if}
         <button type="submit" disabled={busy.on}>{TEXT.wsSave}</button>
       </form>
     {/if}
-    {#if message}<p role="status">{message}</p>{/if}
+    <Said bind:message />
   </section>
 {/if}

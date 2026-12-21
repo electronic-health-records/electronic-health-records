@@ -1,45 +1,40 @@
 <script lang="ts">
+  import {
+    allAnswered,
+    loadUnreviewed,
+    REVIEW_QUESTIONS,
+    type Grant,
+    type ReviewAnswers,
+  } from "#lib/break-glass.js";
   import { Busy } from "#lib/busy.svelte.js";
   import { call, commonProblem } from "#lib/api.js";
+  import { handle } from "#lib/answers.js";
   import { siteWhenText } from "#lib/access-log.js";
   import { TEXT } from "#lib/i18n.js";
-
-  type Grant = {
-    id: string;
-    patient_id: string;
-    subject: string;
-    reason: string;
-    /** The opener's answers (RF-6, PI-10). Null for a grant opened before they were asked; absent from an older API. */
-    emergency?: {
-      threat: "life" | "limb" | "neither" | "not-known";
-      time_to_harm: "minutes" | "hours" | "days" | "not-known";
-      can_be_asked: "yes" | "no" | "not-known";
-      asked_and_said: string | null;
-    } | null;
-    granted_at: string;
-    expires_at: string;
-    /** Unreviewed for longer than the service's limit. Absent from an older API: not overdue. */
-    overdue?: boolean;
-  };
+  import Said from "#lib/Said.svelte";
+  import DataAge from "#lib/DataAge.svelte";
+  import DrillMark from "#lib/DrillMark.svelte";
+  import { ListRead } from "#lib/list-read.svelte.js";
 
   const busy = new Busy();
+  const read = new ListRead();
   let grants = $state<Grant[] | null>(null);
   let limit = $state(50);
   // The service says when the list was cut short; an older API says nothing, so a full list counts as cut.
   let more = $state(false);
   let siteZone = $state<string | undefined>(undefined);
   let message = $state<string | null>(null);
+  // What the open form says, beside its button: the list can be long, and the top of the page out of sight.
+  let formMessage = $state<string | null>(null);
   let open = $state<string | null>(null);
-  let outcome = $state<"appropriate" | "inappropriate">("appropriate");
+  // Nothing is chosen for the reviewer: a verdict or an answer nobody gave must not be sent.
+  let outcome = $state<"" | "appropriate" | "inappropriate">("");
+  let answers = $state<Partial<ReviewAnswers>>({});
   let note = $state("");
 
   async function load() {
-    const res = await call<{
-      grants: Grant[];
-      limit?: number;
-      more?: boolean;
-      site_time_zone?: string;
-    }>("GET", "/api/break-glass/reviews");
+    const res = await loadUnreviewed();
+    if (read.keeps(res.status, grants !== null)) return;
     const problem = commonProblem(res.status, res.body);
     if (problem) {
       grants = null;
@@ -49,10 +44,27 @@
       limit = res.body.limit ?? 50;
       more = res.body.more ?? grants.length >= limit;
       siteZone = res.body.site_time_zone;
-    } else message = TEXT.error;
+    } else {
+      grants = null;
+      message = TEXT.error;
+    }
   }
   $effect(() => {
     void load();
+  });
+
+  /** Open the form on one grant, or close it: what was entered for another is never left in it. */
+  function start(id: string | null) {
+    open = id;
+    formMessage = null;
+    outcome = "";
+    answers = {};
+    note = "";
+  }
+  const questions = $derived({
+    necessary: TEXT.glassNecessary,
+    minimum_data: TEXT.glassMinimum,
+    patient_told: TEXT.glassTold,
   });
 
   async function record(event: SubmitEvent) {
@@ -62,33 +74,52 @@
 
   async function recordNow() {
     if (!open) return;
+    const said = allAnswered(answers);
+    if (!outcome || !said) {
+      formMessage = TEXT.glassReviewNeeded;
+      return;
+    }
     if (!note.trim()) {
-      message = TEXT.glassNoteNeeded;
+      formMessage = TEXT.glassNoteNeeded;
       return;
     }
     const res = await call("POST", `/api/break-glass/reviews/${open}`, {
       outcome,
       note: note.trim(),
+      answers: said,
     });
-    const problem = commonProblem(res.status, res.body);
-    const body = res.body as { errors?: string[] } | null;
-    if (problem) message = TEXT[problem];
-    else if (res.status === 200) message = TEXT.glassReviewed;
-    else if (res.status === 409) message = TEXT.glassAlready;
-    else if (res.status === 422 && body?.errors) message = TEXT.glassOwn;
-    else message = TEXT.error;
-    if (res.status === 200 || res.status === 409) {
-      open = null;
-      note = "";
+    const again = async () => {
+      start(null);
       await load();
-    }
+    };
+    // Recorded, or by someone else: the form closes, so the page says it. Anything else leaves the form open.
+    const closes = res.status === 200 || res.status === 409;
+    const say = (m: string) => {
+      if (closes) message = m;
+      else formMessage = m;
+    };
+    await handle(res, say, {
+      ok: { say: TEXT.glassReviewed, then: again },
+      conflict: { say: TEXT.glassAlready, then: again },
+      invalid: { say: TEXT.glassOwn },
+    });
   }
 </script>
 
 <svelte:head><title>{TEXT.glassReviewTitle}</title></svelte:head>
 <h1>{TEXT.glassReviewTitle}</h1>
 <p>{TEXT.glassReviewIntro}</p>
-{#if message}<p role="status">{message}</p>{/if}
+<Said bind:message />
+{#if read.at}
+  <DataAge
+    list
+    lastRead={read.at}
+    failed={read.failed}
+    zone={siteZone}
+    busy={busy.on}
+    onagain={() => void busy.run(load)}
+  />
+{/if}
 {#if grants !== null}
   {#if grants.length === 0}
     <p>{TEXT.glassReviewNone}</p>
@@ -99,6 +130,7 @@
     <ul>
       {#each grants as g (g.id)}
         <li>
+          <DrillMark drill={g.drill} />
           {#if g.overdue}<strong class="overdue">{TEXT.glassOverdue}</strong> ·{/if}
           {siteWhenText(g.granted_at, siteZone)} · {TEXT.glassBy}
           <code>{g.subject}</code>
@@ -122,13 +154,14 @@
           {:else}
             <p>{TEXT.glassNotAsked}</p>
           {/if}
-          <button type="button" onclick={() => (open = g.id)}>
+          <button type="button" onclick={() => start(g.id)}>
             {TEXT.glassReview}
           </button>
           {#if open === g.id}
             <form onsubmit={record}>
               <label for="g-outcome">{TEXT.glassOutcome}</label>
               <select id="g-outcome" bind:value={outcome}>
+                <option value="">{TEXT.raiseChoose}</option>
                 <option value="appropriate">
                   {TEXT.glassOutcomes.appropriate}
                 </option>
@@ -136,11 +169,28 @@
                   {TEXT.glassOutcomes.inappropriate}
                 </option>
               </select>
+              {#each REVIEW_QUESTIONS as q (q)}
+                <fieldset>
+                  <legend>{questions[q]}</legend>
+                  {#each ["yes", "no", "not-known"] as const as a (a)}
+                    <label>
+                      <input
+                        type="radio"
+                        name="g-{q}"
+                        value={a}
+                        bind:group={answers[q]}
+                      />
+                      {TEXT.anKnown[a]}
+                    </label>
+                  {/each}
+                </fieldset>
+              {/each}
               <label for="g-note">{TEXT.glassNote}</label>
               <input id="g-note" bind:value={note} autocomplete="off" />
               <button disabled={busy.on} type="submit">
                 {TEXT.glassRecord}
               </button>
+              <Said bind:message={formMessage} />
             </form>
           {/if}
         </li>

@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { Busy } from "#lib/busy.svelte.js";
+  import DataAge from "#lib/DataAge.svelte";
+  import { noAnswer, wouldLose } from "#lib/data-age.js";
+  import NationalNumbers from "#lib/NationalNumbers.svelte";
   import ImplantsGlance from "#lib/ImplantsGlance.svelte";
   import PrintNote from "#lib/PrintNote.svelte";
   // The emergency sheet (RF-7): every refusal of treatment on the record, in large type, one key from the record, and
@@ -10,11 +14,12 @@
   import { untrack } from "svelte";
   import { page } from "$app/state";
   import { siteWhenText } from "#lib/access-log.js";
-  import { call, commonProblem } from "#lib/api.js";
+  import { commonProblem } from "#lib/api.js";
   import { DEFAULT_LOCALE, localizePath } from "#lib/locales.js";
   import {
     NATIONAL_NUMBER_SYSTEM,
-    nationalNumbersText,
+    nationalNumbers,
+    readPatient,
     type Stored,
   } from "#lib/patient.js";
   import {
@@ -22,7 +27,8 @@
     type ListedRefusal,
     type RefusalLoad,
   } from "#lib/treatment-refusals.js";
-  import { TEXT } from "#lib/i18n.js";
+  import { drillTitle } from "#lib/drill.js";
+  import { ltr, TEXT } from "#lib/i18n.js";
   import { lateEntryText } from "#lib/allergies.js";
   import { loadImplants, type ImplantLoad } from "#lib/implants.js";
 
@@ -31,34 +37,52 @@
   let printNote = $state<ReturnType<typeof PrintNote> | undefined>();
 
   let stored = $state<Stored | null>(null);
-  let loadedAt = $state<string | null>(null);
+  let loadedAt = $state<Date | null>(null);
+  // The last try to read it again got no answer, so what is shown is from before (EC-12).
+  let againFailed = $state(false);
+  const busy = new Busy();
   let refusals = $state<RefusalLoad | null>(null);
   let implants = $state<ImplantLoad | null>(null);
   let message = $state<string | null>(null);
   // The page is reused when the address moves to another patient (CQ-6, H-016).
   let ticket = 0;
 
-  async function load() {
-    const forId = id ?? "";
-    const mine = ++ticket;
+  function clear() {
     stored = null;
     loadedAt = null;
     refusals = null;
     implants = null;
     message = null;
+    againFailed = false;
+  }
+
+  // Read again, the sheet stays as it is until the answer is there, and after it when there is none: a lost
+  // connection must not take a refusal off the screen.
+  async function load(again = false) {
+    const forId = id ?? "";
+    const mine = ++ticket;
+    if (!again) clear();
     const [p, r, i] = await Promise.all([
-      call<Stored>("GET", `/api/patients/${forId}`),
+      readPatient(forId),
       loadRefusals(forId),
       loadImplants(forId),
     ]);
     if (mine !== ticket) return;
+    if (
+      again &&
+      (noAnswer(p.status) || wouldLose([refusals, implants], [r, i]))
+    ) {
+      againFailed = true;
+      return;
+    }
+    clear();
     const common = commonProblem(p.status);
     if (common) message = TEXT[common];
     else if (p.status === 404) message = TEXT.notFound;
     else if (p.status !== 200) message = TEXT.error;
     else {
       stored = p.body;
-      loadedAt = new Date().toISOString();
+      loadedAt = new Date();
     }
     refusals = r;
     implants = i;
@@ -89,7 +113,7 @@
       .filter(Boolean)
       .join(", ");
   });
-  const national = $derived(nationalNumbersText(stored?.patient));
+  const national = $derived(nationalNumbers(stored?.patient).length > 0);
   const other = $derived(
     stored?.patient.identifiers.find(
       (i) => i.system !== NATIONAL_NUMBER_SYSTEM,
@@ -109,7 +133,9 @@
   };
 </script>
 
-<svelte:head><title>{TEXT.emTitle}</title></svelte:head>
+<svelte:head>
+  <title>{drillTitle(TEXT.emTitle, stored?.drill)}</title>
+</svelte:head>
 
 <div class="emergency">
   {#if id}
@@ -117,6 +143,7 @@
       bind:this={printNote}
       patientId={id}
       page="emergency"
+      version={stored?.version ?? null}
       zone={stored?.site_time_zone ?? "UTC"}
     />
   {/if}
@@ -143,19 +170,23 @@
     {/if}
     <p class="who">
       <strong>{name || TEXT.notAvailable}</strong>
-      · {TEXT.bannerBorn}: {stored.patient.birth_date ?? TEXT.bannerNoBirthDate}
-      · {TEXT.bannerNationalNumber}: {national ? national : TEXT.bannerNone}
+      · {TEXT.bannerBorn}: {ltr(stored.patient.birth_date ?? "") ||
+        TEXT.bannerNoBirthDate}
+      · {TEXT.bannerNationalNumber}: {#if national}<NationalNumbers
+          patient={stored.patient}
+        />{:else}{TEXT.bannerNone}{/if}
       {#if other}
-        · {TEXT.bannerOtherId}: {other.system} {other.value}
+        · {TEXT.bannerOtherId}: {ltr(`${other.system} ${other.value}`)}
       {/if}
     </p>
     {#if loadedAt}
-      <p class="read-at">
-        {TEXT.dataReadAt.replace(
-          "{time}",
-          siteWhenText(loadedAt, stored.site_time_zone),
-        )}
-      </p>
+      <DataAge
+        lastRead={loadedAt}
+        failed={againFailed}
+        zone={stored.site_time_zone}
+        busy={busy.on}
+        onagain={() => void busy.run(() => load(true))}
+      />
     {/if}
     {#if stored.patient.temporary_identity}
       <p class="loud" role="alert">{TEXT.bannerTemporaryIdentity}</p>
@@ -216,9 +247,9 @@
                   )}{/if}
               </dd>
               <dt>{TEXT.emMadeOn}</dt>
-              <dd>{x.made_on ?? TEXT.emNotKnown}</dd>
+              <dd>{ltr(x.made_on ?? "") || TEXT.emNotKnown}</dd>
               <dt>{TEXT.emConfirmedOn}</dt>
-              <dd>{x.confirmed_on ?? TEXT.emNotKnown}</dd>
+              <dd>{ltr(x.confirmed_on ?? "") || TEXT.emNotKnown}</dd>
               <dt>{TEXT.emForm}</dt>
               <dd>{form(x)}</dd>
               <dt>{TEXT.emKept}</dt>

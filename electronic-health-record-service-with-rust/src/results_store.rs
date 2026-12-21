@@ -6,6 +6,7 @@
 use crate::ids;
 use crate::links;
 use crate::patients_store::{self, StoreError};
+use crate::pg_time::PgTimestamp;
 use crate::pool::Db;
 use crate::results::{self, Refusal, ResultRecord, SignOff, Status};
 use crate::task_rules::{Event, Rule};
@@ -60,7 +61,8 @@ pub struct ResultView {
     pub sign_off: SignOff,
     /// The latest sign-off, of any version.
     pub last_sign_off: Option<StoredSignOff>,
-    /// The version that was signed, when the result has changed since: what the signer saw.
+    /// The version that was signed, when the result has changed or was withdrawn (entered in error) since: what the
+    /// signer saw, and may have acted on.
     pub signed_version: Option<StoredResult>,
 }
 
@@ -170,7 +172,8 @@ pub async fn create_with_rules(
 }
 
 /// The task event a later version raises (TL-3), on the writer's connection. Entered in error raises
-/// `result-entered-in-error` with the facts as they were, so the tasks the result made can be cancelled. A version that
+/// `result-entered-in-error` with the facts as they were, so the tasks the result made can be cancelled, and whether it
+/// had been signed off, so that a rule can ask someone to look at what was done because of it (EC-3). A version that
 /// stands raises `result-filed` again when it is abnormal or critical, or when an earlier version had been signed off
 /// ([`results::raises_again`]): the signature met the obligation of the version it named and no later one (H-050). A
 /// rule whose task for this result is still open makes no second.
@@ -181,21 +184,15 @@ async fn raise_for_change(
     now: &StoredResult,
 ) -> Result<(), StoreError> {
     let source = source(&now.id, now.version);
+    let signed = signed_before(&mut *conn, &now.id, now.version).await?;
     if now.result.status == Status::EnteredInError {
         if was.result.status != Status::EnteredInError {
-            let facts = results::task_facts(&was.result);
+            let facts = results::with_sign_off(&was.result, signed);
             let event = Event::ResultEnteredInError;
             tasks_store::raise(conn, rules, event, &facts, &now.patient_id, &source).await?;
         }
         return Ok(());
     }
-    let signed: bool = sqlx::query_scalar(
-        "SELECT EXISTS (SELECT 1 FROM result_signoffs WHERE result_id = $1::uuid)",
-    )
-    .bind(&now.id)
-    .fetch_one(&mut *conn)
-    .await
-    .map_err(db_err)?;
     if results::raises_again(&now.result, signed) {
         let open = tasks_store::open_rules(&mut *conn, &now.patient_id, &source).await?;
         let due: Vec<Rule> = rules
@@ -208,6 +205,22 @@ async fn raise_for_change(
         tasks_store::raise(conn, &due, event, &facts, &now.patient_id, &source).await?;
     }
     Ok(())
+}
+
+/// Whether a version of the result before `version` was signed off.
+async fn signed_before(
+    conn: &mut sqlx::PgConnection,
+    result_id: &str,
+    version: i32,
+) -> Result<bool, StoreError> {
+    sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM result_signoffs WHERE result_id = $1::uuid AND result_version < $2)",
+    )
+    .bind(result_id)
+    .bind(version)
+    .fetch_one(conn)
+    .await
+    .map_err(db_err)
 }
 
 /// The task source for a version of a result.
@@ -436,7 +449,7 @@ pub async fn list(pool: &PgPool, patient_id: &str) -> Result<Vec<ResultView>, St
         let versions: Vec<i32> = mine.iter().map(|s| s.version).collect();
         let state = results::sign_off_state(current.version, current.result.status, &versions);
         let last = mine.last().map(|s| (*s).clone());
-        if let (SignOff::ChangedSinceSignOff, Some(s)) = (&state, &last) {
+        if let (SignOff::ChangedSinceSignOff | SignOff::NotApplicable, Some(s)) = (&state, &last) {
             wanted.push((current.id.clone(), s.version));
         }
         staged.push((current, state, last));
@@ -445,7 +458,7 @@ pub async fn list(pool: &PgPool, patient_id: &str) -> Result<Vec<ResultView>, St
     let mut out = Vec::with_capacity(staged.len());
     for (current, state, last) in staged {
         let signed_version = match (&state, &last) {
-            (SignOff::ChangedSinceSignOff, Some(s)) => Some(
+            (SignOff::ChangedSinceSignOff | SignOff::NotApplicable, Some(s)) => Some(
                 signed_versions
                     .remove(&(current.id.clone(), s.version))
                     .ok_or(StoreError::NotFound)?,
@@ -461,6 +474,82 @@ pub async fn list(pool: &PgPool, patient_id: &str) -> Result<Vec<ResultView>, St
     }
     tx.commit().await.map_err(db_err)?;
     Ok(out)
+}
+
+/// A result as it stood at a past time.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct ResultAt {
+    /// The version that was current then.
+    #[serde(flatten)]
+    pub stored: StoredResult,
+    /// Whether that version had been signed off **by then**. One signed later reads as unsigned here.
+    pub sign_off: SignOff,
+    /// The latest sign-off made by then, of any version.
+    pub last_sign_off: Option<StoredSignOff>,
+    /// Whether a later version has been filed since, so that this is no longer what the record says.
+    pub changed_since: bool,
+}
+
+/// The results of a patient record as they stood at `at` (EH-2): for each, the latest version filed by then, with the
+/// sign-offs made by then, and those of the records that were merged into this one then, newest filed first. The versions
+/// and the sign-offs are read from one snapshot, as in [`list`].
+///
+/// # Errors
+///
+/// [`StoreError::Db`] on a database failure.
+pub async fn list_at(
+    pool: &PgPool,
+    patient_id: &str,
+    at: jiff::Timestamp,
+) -> Result<Vec<ResultAt>, StoreError> {
+    let mut tx = pool
+        .begin_with("BEGIN ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+        .await
+        .map_err(db_err)?;
+    let db = &mut *tx;
+    let records = ids::uuids(&links::linked_ids_at(&mut *db, patient_id, at).await?);
+    let rows = sqlx::query(AssertSqlSafe(format!(
+        "SELECT {COLUMNS},
+                 EXISTS (SELECT 1 FROM result_versions n
+                         WHERE n.result_id = v.result_id AND n.version > v.version) AS changed_since
+                 FROM (SELECT DISTINCT ON (result_id) * FROM result_versions
+                       WHERE patient_id = ANY($1::uuid[]) AND recorded_at <= $2
+                       ORDER BY result_id, version DESC) v
+                 ORDER BY recorded_at DESC, result_id"
+    )))
+    .bind(records.clone())
+    .bind(PgTimestamp(at))
+    .fetch_all(&mut *db)
+    .await
+    .map_err(db_err)?;
+    let signed = sqlx::query(AssertSqlSafe(format!(
+        "SELECT {SIGN_COLUMNS} FROM result_signoffs
+         WHERE patient_id = ANY($1::uuid[]) AND recorded_at <= $2
+         ORDER BY result_version"
+    )))
+    .bind(records)
+    .bind(PgTimestamp(at))
+    .fetch_all(&mut *db)
+    .await
+    .map_err(db_err)?
+    .iter()
+    .map(row_to_sign_off)
+    .collect::<Result<Vec<_>, _>>()?;
+    tx.commit().await.map_err(db_err)?;
+    rows.iter()
+        .map(|row| {
+            let stored = row_to_stored(row)?;
+            let mine: Vec<&StoredSignOff> =
+                signed.iter().filter(|s| s.result_id == stored.id).collect();
+            let versions: Vec<i32> = mine.iter().map(|s| s.version).collect();
+            Ok(ResultAt {
+                sign_off: results::sign_off_state(stored.version, stored.result.status, &versions),
+                last_sign_off: mine.last().map(|s| (*s).clone()),
+                changed_since: row.try_get("changed_since").map_err(db_err)?,
+                stored,
+            })
+        })
+        .collect()
 }
 
 /// Sign off `version` of a result. Only the current version can be signed: an older one is a
@@ -497,6 +586,23 @@ pub async fn sign_off_with_owner(
     version: i32,
     signer: &str,
 ) -> Result<(StoredSignOff, bool, String), StoreError> {
+    let rules = tasks_store::rules()?;
+    sign_off_with_rules(db, patient_id, result_id, version, signer, &rules).await
+}
+
+/// [`sign_off_with_owner`] under the given task rules instead of the service's: the same write, for a test of a rule.
+///
+/// # Errors
+///
+/// As [`sign_off`].
+pub async fn sign_off_with_rules(
+    db: impl Into<Db<'_>>,
+    patient_id: &str,
+    result_id: &str,
+    version: i32,
+    signer: &str,
+    rules: &[Rule],
+) -> Result<(StoredSignOff, bool, String), StoreError> {
     let mut conn = db.into().acquire().await.map_err(db_err)?;
     let db = &mut *conn;
     lock(&mut *db, result_id).await?;
@@ -524,11 +630,12 @@ pub async fn sign_off_with_owner(
     .await
     .map_err(db_err)?;
     if let Some(row) = inserted {
+        let again = signed_before(&mut *db, &current.id, version).await?;
         tasks_store::raise(
             &mut *db,
-            &tasks_store::rules()?,
+            rules,
             Event::ResultSignedOff,
-            &results::task_facts(&current.result),
+            &results::with_sign_off(&current.result, again),
             &current.patient_id,
             &source(&current.id, version),
         )

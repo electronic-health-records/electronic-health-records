@@ -5,7 +5,8 @@
   // request, withdraws one before it is decided, and states that they disagree with a refusal (RC-4,
   // H-035). The purpose is `patient-access`. Who is asking is the token. A statement is kept as
   // written and shown as text.
-  import { call, commonProblem } from "./api.js";
+  import { call } from "./api.js";
+  import { handle } from "./answers.js";
   import { siteWhenText } from "./access-log.js";
   import {
     aboutText,
@@ -30,6 +31,7 @@
     vitalLine,
     type StoredObservation,
   } from "./vitals.js";
+  import Said from "./Said.svelte";
 
   const PURPOSE = "patient-access";
   const busy = new Busy();
@@ -79,21 +81,6 @@
     untrack(() => void load());
   });
 
-  function report(
-    res: { status: number; body: { errors?: string[] } | null },
-    ok: number,
-    done: string,
-  ) {
-    const common = commonProblem(res.status, res.body);
-    if (common) message = TEXT[common];
-    else if (res.status === ok) message = done;
-    else if (res.status === 409) message = TEXT.amendConflict;
-    else if (res.status === 422 && res.body?.errors)
-      message = res.body.errors.join(" ");
-    else message = TEXT.error;
-    return res.status === ok;
-  }
-
   async function ask(event: SubmitEvent) {
     event.preventDefault();
     await busy.run(async () => {
@@ -112,16 +99,22 @@
         message = built.problem;
         return;
       }
-      const res = await call<{ errors?: string[] }>(
+      const res = await call(
         "POST",
         `/api/patients/${patientId}/amendments`,
         built.body,
         PURPOSE,
       );
-      if (report(res, 201, TEXT.askSent)) {
-        reading = text = "";
-        await load();
-      }
+      await handle(res, (m) => (message = m), {
+        ok: {
+          say: TEXT.askSent,
+          then: async () => {
+            reading = text = "";
+            await load();
+          },
+        },
+        conflict: { say: TEXT.amendConflict },
+      });
     });
   }
 
@@ -132,17 +125,23 @@
   ) {
     await busy.run(async () => {
       message = null;
-      const res = await call<{ errors?: string[] }>(
+      const res = await call(
         "PUT",
         `/api/patients/${patientId}/amendments/${a.id}`,
         body,
         PURPOSE,
       );
-      if (report(res, 200, done)) {
-        stating = null;
-        statement = "";
-        await load();
-      }
+      await handle(res, (m) => (message = m), {
+        ok: {
+          say: done,
+          then: async () => {
+            stating = null;
+            statement = "";
+            await load();
+          },
+        },
+        conflict: { say: TEXT.amendConflict },
+      });
     });
   }
 
@@ -261,4 +260,4 @@
     </ul>
   {/if}
 {/if}
-{#if message}<p role="status">{message}</p>{/if}
+<Said bind:message />

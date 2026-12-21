@@ -2,7 +2,7 @@
 //!
 //! - `GET  /api/patients/{id}/watch-list`: who is watching this patient and why: every entry, active
 //!   first, ended and lapsed ones kept.
-//! - `POST /api/patients/{id}/watch-list` `{entry: {reason, until?}}`: put the patient on one's own list;
+//! - `POST /api/patients/{id}/watch-list` `{entry: {reason, until?, late_entry?}}`: put the patient on one's own list;
 //!   409 if already on it.
 //! - `PUT  /api/patients/{id}/watch-list/{entry_id}` `{expected_version, end_reason}`: end one's own entry.
 //! - `GET  /api/watch-list`: one's own active entries across patients, as pointers with no reason.
@@ -16,6 +16,7 @@ use super::common::{Access, audit_resource, authorize, begin, commit, purpose_of
 use crate::api_error::ApiError;
 use crate::audit::Action;
 use crate::auth::Agent;
+use crate::patients_store::Marked;
 use crate::patients_store::StoreError;
 use crate::policy::{self, Purpose, Resource, Subject};
 use crate::pool::Pool;
@@ -60,13 +61,13 @@ pub struct EntryList {
 #[derive(Debug, Serialize)]
 pub struct OwnList {
     /// Oldest first.
-    pub items: Vec<Pointer>,
+    pub items: Vec<Marked<Pointer>>,
     /// The most returned.
     pub limit: i64,
     /// Whether any were left out.
     pub more: bool,
     /// Entries whose last day has passed and that the owner has not ended, oldest last day first.
-    pub lapsed: Vec<Pointer>,
+    pub lapsed: Vec<Marked<Pointer>>,
     /// Whether any lapsed ones were left out.
     pub lapsed_more: bool,
 }
@@ -358,6 +359,16 @@ pub(super) async fn own(
         Ok(p) => p,
         Err(e) => return failure(e).into_response(),
     };
+    let items =
+        match crate::patients_store::mark_drills(&ctx.pool(), items, |i| &i.patient_id).await {
+            Ok(i) => i,
+            Err(e) => return failure(e).into_response(),
+        };
+    let lapsed =
+        match crate::patients_store::mark_drills(&ctx.pool(), lapsed, |i| &i.patient_id).await {
+            Ok(i) => i,
+            Err(e) => return failure(e).into_response(),
+        };
     if let Err(r) = audit_resource(
         &ctx.pool(),
         &agent,

@@ -1,7 +1,18 @@
 // Implants (OM-8): loaded from the service's list, shown on the summary. The service decides what stands and what is in
 // place; this file only words it. The MRI status is the service's, as recorded: nothing here infers one.
 import { call } from "./api.js";
-import { TEXT } from "./i18n.js";
+import {
+  anyWord,
+  count,
+  flag,
+  list,
+  maybe,
+  object,
+  text,
+  word,
+  type Shape,
+} from "./shape.js";
+import { ltr, TEXT } from "./i18n.js";
 
 export type MriSafety = "safe" | "conditional" | "unsafe" | "not-known";
 
@@ -40,12 +51,48 @@ export type ImplantList = {
   summary: ImplantSummary;
 };
 
+const orNull = maybe(text) as Shape<string | null>;
+/** An MRI status this page does not know is shown as the service gave it (`mriText`), never as safe. */
+export const IMPLANTS = object<ImplantList>({
+  implants: list(
+    object<StoredImplant>({
+      id: text,
+      patient_id: text,
+      version: count,
+      author: text,
+      state: word<StoredImplant["state"]>("stands", "entered-in-error"),
+      reason: orNull,
+      implant: object<Implant>({
+        device: text,
+        udi: maybe(text),
+        site: text,
+        implanted_on: maybe(text),
+        implanted_on_not_known_because: maybe(text),
+        removed_on: maybe(text),
+        mri: anyWord<MriSafety>(),
+        mri_conditions: maybe(text),
+        source: text,
+      }),
+      from_merged_record: maybe(flag),
+    }),
+  ),
+  summary: object<ImplantSummary>({
+    state: word<ImplantSummary["state"]>("none-recorded", "recorded"),
+    in_place: list(text),
+    mri_unsafe_in_place: list(text),
+    mri_not_known_in_place: list(text),
+  }),
+});
+
 export type ImplantLoad = { status: number; data: ImplantList | null };
 
 export async function loadImplants(patientId: string): Promise<ImplantLoad> {
-  const res = await call<ImplantList>(
+  const res = await call(
     "GET",
     `/api/patients/${patientId}/implants`,
+    undefined,
+    undefined,
+    { shape: IMPLANTS },
   );
   return { status: res.status, data: res.status === 200 ? res.body : null };
 }
@@ -63,11 +110,23 @@ export function mriText(i: Implant): string {
     : words;
 }
 
+/** {@link implantLine}, and whether it was taken out or entered in error: for a list that shows every one. */
+export const implantFullLine = (s: StoredImplant): string =>
+  [
+    implantLine(s),
+    s.implant.removed_on
+      ? TEXT.implantRemoved.replace("{day}", ltr(s.implant.removed_on))
+      : null,
+    s.state === "entered-in-error" ? TEXT.anEnteredInError : null,
+  ]
+    .filter((part): part is string => part !== null)
+    .join(" · ");
+
 /** One implant as a line: what, where, since when, and its MRI status. */
 export function implantLine(s: StoredImplant): string {
   const i = s.implant;
   const since = i.implanted_on
-    ? TEXT.implantSince.replace("{day}", i.implanted_on)
+    ? TEXT.implantSince.replace("{day}", ltr(i.implanted_on))
     : TEXT.implantSinceNotKnown;
   return `${i.device} · ${i.site} · ${since} · ${mriText(i)}`;
 }

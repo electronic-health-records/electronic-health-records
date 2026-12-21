@@ -47,6 +47,38 @@ pub struct LateEntry {
     pub source: LateSource,
 }
 
+/// The FHIR extension that codes a late entry. A placeholder base: not yet published or registered.
+pub const LATE_ENTRY_URL: &str =
+    "https://electronic-health-record.example/fhir/StructureDefinition/late-entry";
+
+impl LateEntry {
+    /// The sentence for a reader of an export, in English, as an amendment notice is.
+    #[must_use]
+    pub fn describe(&self) -> String {
+        let why = match self.source {
+            LateSource::Downtime => "written on paper during a downtime and entered later",
+            LateSource::Retrospective => "entered later",
+        };
+        format!(
+            "This happened at {} and was {why}. The recorded date is when it was entered.",
+            self.occurred_at
+        )
+    }
+
+    /// The late entry as a FHIR extension on the resource: when it happened, and why it was entered later. FHIR has no
+    /// element for it: `recordedDate` is the time of writing, and an onset is when the condition began.
+    #[must_use]
+    pub fn fhir_extension(&self) -> serde_json::Value {
+        serde_json::json!({
+            "url": LATE_ENTRY_URL,
+            "extension": [
+                { "url": "occurredAt", "valueDateTime": self.occurred_at },
+                { "url": "source", "valueCode": self.source.as_str() },
+            ],
+        })
+    }
+}
+
 /// The entry with `occurred_at` in UTC, or the sentence that says what is wrong with it. `now` is the time of
 /// writing.
 ///
@@ -86,7 +118,7 @@ pub enum WhenItHappened {
     LateEntry,
     /// It has its own clinical time, named here, which the writer gives.
     OwnField(&'static str),
-    /// It is written by staff about care and has neither yet: open in CA-9.
+    /// It is written by staff about care and has neither yet. None is, since 2026-12-18 (CA-9); it is for a new kind.
     NotYet,
     /// The policy names it, but no record of this kind is stored yet: there is nothing to date. It becomes
     /// [`WhenItHappened::NotYet`] or better when its store is built.
@@ -99,11 +131,16 @@ pub enum WhenItHappened {
 #[must_use]
 pub fn when_it_happened(r: crate::policy::Resource) -> WhenItHappened {
     use crate::policy::Resource as R;
-    use WhenItHappened::{LateEntry, NoStore, NotCare, NotYet, OwnField};
+    use WhenItHappened::{LateEntry, NoStore, NotCare, OwnField};
     match r {
-        R::AllergyIntolerance | R::TreatmentRefusal | R::Adjustment | R::QuestionnaireResponse => {
-            LateEntry
-        }
+        R::AllergyIntolerance
+        | R::TreatmentRefusal
+        | R::Adjustment
+        | R::QuestionnaireResponse
+        | R::RelativeHistory
+        | R::Speakers
+        | R::WatchList
+        | R::Referral => LateEntry,
         R::Condition => OwnField("onset, abated"),
         R::Observation => OwnField("effective_at"),
         R::CompatibilityTyping => OwnField("collected_at"),
@@ -115,7 +152,6 @@ pub fn when_it_happened(r: crate::policy::Resource) -> WhenItHappened {
         R::DiagnosticReport => OwnField("issued"),
         R::DecisionAbility | R::AskingNow => OwnField("at"),
         R::Encounter | R::MedicationRequest | R::Document => NoStore,
-        R::RelativeHistory | R::Speakers | R::Referral | R::WatchList => NotYet,
         R::PatientIdentity
         | R::DisclosureReviews
         | R::DeathReports
@@ -149,10 +185,7 @@ mod tests {
             .map(Resource::name)
             .collect();
         // Moving one out of this list is CA-9's progress: change the list, the task and the spec together.
-        assert_eq!(
-            open,
-            ["RelativeHistory", "Speakers", "Referral", "WatchList"]
-        );
+        assert!(open.is_empty(), "{open:?}");
         // Named by the policy with no store behind them (no table, no route uses them): checked 2026-12-14.
         let unbuilt: Vec<&str> = Resource::ALL
             .into_iter()

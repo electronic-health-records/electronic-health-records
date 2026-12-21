@@ -15,6 +15,7 @@
 //!   cargo test --test main http_referral_worklist:: -- --ignored --test-threads=1
 //! ```
 
+use crate::birth_dates::unshared as dob;
 use authentication_verifier::test_idp::{AUDIENCE, REALM, TestIdp};
 use axa_test::prelude::request_with;
 use axum::http::{HeaderName, HeaderValue, StatusCode};
@@ -28,17 +29,6 @@ fn nanos() -> u128 {
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
         .as_nanos()
-}
-
-/// A birth date no earlier run shares, so the duplicate check does not shortlist their patients.
-fn dob() -> String {
-    let n = nanos() / 1000;
-    format!(
-        "{}-{:02}-{:02}",
-        1900 + n % 100,
-        1 + n / 100 % 12,
-        1 + n / 1200 % 28
-    )
 }
 
 fn bearer(token: &str) -> (HeaderName, HeaderValue) {
@@ -96,7 +86,7 @@ async fn the_sender_sees_what_came_back_and_nobody_else_does() {
         let made = server
             .post("/api/patients")
             .add_header(ah.clone(), av.clone())
-            .json(&json!({ "patient": {
+            .json(&json!({ "drill": true, "patient": {
                 "names": [{ "family": family, "given": [family] }], "birth_date": dob() } }))
             .await;
         assert_eq!(made.status_code(), StatusCode::CREATED, "{}", made.text());
@@ -167,6 +157,10 @@ async fn the_sender_sees_what_came_back_and_nobody_else_does() {
             .find(|i| i["referral_id"] == rid.as_str())
             .expect("the declined referral is listed");
         assert_eq!(item["state"], "declined");
+        assert_eq!(
+            item["drill"], true,
+            "the patient is a drill record, and the entry says so (EC-10)"
+        );
         assert_eq!(item["patient_id"], pid.as_str());
         let version = item["version"].as_i64().unwrap();
         let other_list = server

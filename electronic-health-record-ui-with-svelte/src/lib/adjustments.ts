@@ -5,11 +5,22 @@
 import { siteWhenText } from "./access-log.js";
 import {
   lateEntryFromForm,
+  LATE_ENTRY,
   type LateEntry,
   type LateSource,
 } from "./allergies.js";
-import { call } from "./api.js";
-import { TEXT } from "./i18n.js";
+import { call, read } from "./api.js";
+import {
+  count,
+  flag,
+  list,
+  maybe,
+  object,
+  text,
+  word,
+  type Shape,
+} from "./shape.js";
+import { ltr, TEXT } from "./i18n.js";
 
 /** One need whose check is overdue (`GET /api/overdue-reviews`): a pointer, with no code, note or reason. */
 export interface OverdueReview {
@@ -18,6 +29,8 @@ export interface OverdueReview {
   version: number;
   review_by: string;
   contact_held: boolean;
+  /** A drill or test record, not a real patient (EC-10). Absent from an older API. */
+  drill?: boolean;
 }
 
 /** The catalogue, by category. `tests/unit/adjustments.test.ts` fails if it differs from the service's. */
@@ -72,6 +85,33 @@ export interface StoredAdjustment {
   overdue: boolean;
 }
 
+const orNull = maybe(text) as Shape<string | null>;
+export interface AdjustmentList {
+  adjustments: StoredAdjustment[];
+}
+export const ADJUSTMENTS = object<AdjustmentList>({
+  adjustments: list(
+    object<StoredAdjustment>({
+      id: text,
+      patient_id: text,
+      version: count,
+      author: text,
+      recorded_at: text,
+      adjustment: object<StoredAdjustment["adjustment"]>({
+        code: text,
+        note: orNull,
+        status: word<"active" | "ended">("active", "ended"),
+        review_by: orNull,
+        reason: text,
+        late_entry: maybe(LATE_ENTRY),
+      }),
+      category: text,
+      display: text,
+      overdue: flag,
+    }),
+  ),
+});
+
 export interface AdjustmentLoad {
   status: number;
   adjustments: StoredAdjustment[] | null;
@@ -82,12 +122,12 @@ export async function loadAdjustments(
   patientId: string,
   options: { background?: boolean; purpose?: string } = {},
 ): Promise<AdjustmentLoad> {
-  const res = await call<{ adjustments: StoredAdjustment[] }>(
+  const res = await call(
     "GET",
     `/api/patients/${patientId}/adjustments`,
     undefined,
     options.purpose,
-    options,
+    { background: options.background, shape: ADJUSTMENTS },
   );
   return {
     status: res.status,
@@ -218,7 +258,28 @@ export function adjustmentDetail(a: StoredAdjustment, zone?: string): string {
     ? (a.overdue
         ? TEXT.adjustmentReviewOverdue
         : TEXT.adjustmentReviewBy
-      ).replace("{date}", a.adjustment.review_by)
+      ).replace("{date}", ltr(a.adjustment.review_by))
     : TEXT.adjustmentNoReview;
   return `${TEXT.adjustmentRecorded.replace("{when}", when)} ${review}`;
 }
+
+export interface OverdueList {
+  items: OverdueReview[];
+  limit: number;
+  more: boolean;
+}
+const OVERDUE = object<OverdueList>({
+  items: list(
+    object<OverdueReview>({
+      adjustment_id: text,
+      patient_id: text,
+      version: count,
+      review_by: text,
+      contact_held: flag,
+      drill: maybe(flag),
+    }),
+  ),
+  limit: count,
+  more: flag,
+});
+export const loadOverdueReviews = () => read("/api/overdue-reviews", OVERDUE);

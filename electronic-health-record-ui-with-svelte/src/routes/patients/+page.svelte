@@ -1,17 +1,19 @@
 <script lang="ts">
+  import NationalNumbers from "#lib/NationalNumbers.svelte";
   import { Busy } from "#lib/busy.svelte.js";
   import { page } from "$app/state";
-  import { call, commonProblem } from "#lib/api.js";
+  import { commonProblem } from "#lib/api.js";
   import { DEFAULT_LOCALE, localizePath } from "#lib/locales.js";
   import PatientFields from "#lib/PatientFields.svelte";
   import {
     emptyForm,
-    nationalNumbersText,
+    nationalNumbers,
     patientToForm,
+    searchPatients,
     searchQuery,
     type Stored,
   } from "#lib/patient.js";
-  import { TEXT } from "#lib/i18n.js";
+  import { ltr, TEXT } from "#lib/i18n.js";
 
   const locale = $derived(page.data.locale ?? DEFAULT_LOCALE);
   let form = $state(emptyForm());
@@ -37,20 +39,18 @@
       message = TEXT.searchNothing;
       return;
     }
-    const res = await call<{ results: Stored[]; limit: number }>(
-      "GET",
-      `/api/patients?${query}`,
-    );
+    const res = await searchPatients(`/api/patients?${query}`);
     const problem = commonProblem(res.status, res.body);
     if (problem) {
       found = null;
-      message = TEXT[problem];
+      // "Nobody found" and "could not look" lead to different acts: the second must not end in a new record (H-002).
+      message = problem === "error" ? TEXT.searchFailed : TEXT[problem];
     } else if (res.status === 200) {
       found = res.body.results;
       next = res.next ?? null;
     } else {
       found = null;
-      message = TEXT.error;
+      message = TEXT.searchFailed;
     }
   }
 
@@ -61,7 +61,7 @@
   // The next page is added below the ones shown. A failure leaves them, and says so.
   async function moreNow() {
     if (!next || !found) return;
-    const res = await call<{ results: Stored[]; limit: number }>("GET", next);
+    const res = await searchPatients(next);
     const problem = commonProblem(res.status, res.body);
     if (problem) message = TEXT[problem];
     else if (res.status === 200) {
@@ -130,10 +130,12 @@
                 {/if}
               </td>
               <td role="cell" data-label={TEXT.birthDate}>
-                {f.birthDate || TEXT.notAvailable}
+                {ltr(f.birthDate) || TEXT.notAvailable}
               </td>
               <td role="cell" data-label={TEXT.nationalNumber}>
-                {nationalNumbersText(s.patient) || TEXT.notAvailable}
+                {#if nationalNumbers(s.patient).length > 0}<NationalNumbers
+                    patient={s.patient}
+                  />{:else}{TEXT.notAvailable}{/if}
               </td>
               <td role="cell">
                 <a href={localizePath(`/patients/${s.id}`, locale)}>

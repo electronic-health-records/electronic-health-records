@@ -7,53 +7,19 @@
   // lets the reader list these records.
   import { Busy } from "#lib/busy.svelte.js";
   import { siteWhenText } from "./access-log.js";
-  import { call, commonProblem } from "./api.js";
+  import { call } from "./api.js";
+  import { handle } from "./answers.js";
   import { newIdempotencyKey, SentNow } from "./idempotency.js";
-  import { TEXT } from "./i18n.js";
+  import { ltr, TEXT } from "./i18n.js";
   import SiteTimeInput from "./SiteTimeInput.svelte";
   import { typedInstant } from "./vitals.js";
-
-  type Known = "yes" | "no" | "not-known";
-  interface Asked {
-    offered: string;
-    explained: {
-      risks: Known;
-      benefits: Known;
-      alternatives: Known;
-      language?: string;
-      helped_by?: string;
-    };
-    refused?: string;
-    accepted?: string;
-    told_may_change_mind: Known;
-    in_private: Known;
-    with_whom?: string;
-    leaving_against_advice: boolean;
-    written: Known;
-    signed: Known;
-    witnessed: Known;
-    at: string;
-    by: string;
-  }
-  interface Listed {
-    id: string;
-    version: number;
-    state: "recorded" | "entered-in-error";
-    reason?: string | null;
-    asked: Asked;
-    from_merged_record: boolean;
-    /** What the place's pack asks for that this record does not show as done; null with no pack in force. */
-    pack_gaps?: string[] | null;
-  }
-  interface InForce {
-    id: string;
-    place: string;
-    law_as_of: string;
-    lawyer?: string;
-    clinician?: string;
-    reviewed_on?: string;
-    review: "unreviewed" | "lapsed" | "current";
-  }
+  import {
+    loadAsked,
+    type AskedList,
+    type Known,
+    type Listed,
+  } from "./asking-now.js";
+  import Said from "./Said.svelte";
 
   const busy = new Busy();
   let {
@@ -70,11 +36,7 @@
   let ticket = 0;
 
   const KNOWN: Known[] = ["yes", "no", "not-known"];
-  let loaded = $state<{
-    records: Listed[];
-    left_against_advice: number;
-    pack?: InForce | null;
-  } | null>(null);
+  let loaded = $state<AskedList | null>(null);
   let loadProblem = $state<string | null>(null);
   let message = $state<string | null>(null);
 
@@ -107,11 +69,7 @@
   async function load() {
     const forId = patientId;
     const mine = ++ticket;
-    const res = await call<{
-      records: Listed[];
-      left_against_advice: number;
-      pack?: InForce | null;
-    }>("GET", `/api/patients/${forId}/asking-now`);
+    const res = await loadAsked(forId);
     if (forId !== patientId || mine !== ticket) return;
     if (res.status === 200 && res.body) {
       loaded = res.body;
@@ -209,36 +167,35 @@
       { idempotencyKey },
     );
     sentNow.answered(res.status);
-    const common = commonProblem(res.status, res.body);
-    const body = res.body as { errors?: string[] } | null;
-    if (common) message = TEXT[common];
-    else if (res.status === 201) {
-      offered =
-        language =
-        helpedBy =
-        refused =
-        accepted =
-        withWhom =
-        at =
-        by =
-          "";
-      atNow = false;
-      risks =
-        benefits =
-        alternatives =
-        mayChange =
-        inPrivate =
-        written =
-        signed =
-        witnessed =
-          "";
-      leaving = false;
-      idempotencyKey = newIdempotencyKey();
-      message = TEXT.rfSaved;
-      await load();
-    } else if (res.status === 422 && body?.errors)
-      message = body.errors.join(" ");
-    else message = TEXT.error;
+    await handle(res, (m) => (message = m), {
+      ok: {
+        say: TEXT.rfSaved,
+        then: async () => {
+          offered =
+            language =
+            helpedBy =
+            refused =
+            accepted =
+            withWhom =
+            at =
+            by =
+              "";
+          atNow = false;
+          risks =
+            benefits =
+            alternatives =
+            mayChange =
+            inPrivate =
+            written =
+            signed =
+            witnessed =
+              "";
+          leaving = false;
+          idempotencyKey = newIdempotencyKey();
+          await load();
+        },
+      },
+    });
   }
 
   async function markError(event: SubmitEvent, r: Listed) {
@@ -254,21 +211,23 @@
         `/api/patients/${patientId}/asking-now/${r.id}/entered-in-error`,
         { expected_version: r.version, reason: why.trim() },
       );
-      const common = commonProblem(res.status, res.body);
-      const body = res.body as { errors?: string[] } | null;
-      if (common) message = TEXT[common];
-      else if (res.status === 200) {
-        marking = null;
-        why = "";
-        message = TEXT.rfSaved;
-        await load();
-      } else if (res.status === 409) {
-        marking = null;
-        message = TEXT.rfChanged;
-        await load();
-      } else if (res.status === 422 && body?.errors)
-        message = body.errors.join(" ");
-      else message = TEXT.error;
+      await handle(res, (m) => (message = m), {
+        ok: {
+          say: TEXT.rfSaved,
+          then: async () => {
+            marking = null;
+            why = "";
+            await load();
+          },
+        },
+        conflict: {
+          say: TEXT.rfChanged,
+          then: async () => {
+            marking = null;
+            await load();
+          },
+        },
+      });
     });
   }
 
@@ -308,7 +267,7 @@
         <p>
           {TEXT.anPack
             .replace("{place}", loaded.pack.place)
-            .replace("{day}", loaded.pack.law_as_of)}
+            .replace("{day}", ltr(loaded.pack.law_as_of))}
           {(TEXT.anPackReview as Record<string, string>)[loaded.pack.review]}
         </p>
       {:else}
@@ -446,6 +405,6 @@
         <button type="submit" disabled={busy.on}>{TEXT.anSave}</button>
       </form>
     {/if}
-    {#if message}<p role="status">{message}</p>{/if}
+    <Said bind:message />
   </section>
 {/if}

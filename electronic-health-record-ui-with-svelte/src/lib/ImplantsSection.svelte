@@ -4,15 +4,18 @@
   // asked for as recorded on the card, by the maker or by a radiology check; "not known" is an answer, and nothing here
   // infers one. Shown only when the API lets the reader list them.
   import { Busy } from "#lib/busy.svelte.js";
-  import { call, commonProblem } from "./api.js";
+  import { call } from "./api.js";
+  import { handle } from "./answers.js";
   import { newIdempotencyKey } from "./idempotency.js";
-  import { TEXT } from "./i18n.js";
+  import { ltr, TEXT } from "./i18n.js";
   import {
     implantLine,
+    loadImplants,
     type ImplantList,
     type MriSafety,
     type StoredImplant,
   } from "./implants.js";
+  import Said from "./Said.svelte";
 
   const busy = new Busy();
   let {
@@ -45,13 +48,10 @@
   async function load() {
     const forId = patientId;
     const mine = ++ticket;
-    const res = await call<ImplantList>(
-      "GET",
-      `/api/patients/${forId}/implants`,
-    );
+    const res = await loadImplants(forId);
     if (forId !== patientId || mine !== ticket) return;
-    if (res.status === 200 && res.body) {
-      loaded = res.body;
+    if (res.data) {
+      loaded = res.data;
       loadProblem = null;
     } else if (res.status === 403) {
       loaded = null;
@@ -73,21 +73,16 @@
     status: number;
     body: unknown;
   }): Promise<boolean> {
-    const common = commonProblem(res.status, res.body);
-    const body = res.body as { errors?: string[] } | null;
-    if (common) message = TEXT[common];
-    else if (res.status === 200 || res.status === 201) {
-      message = TEXT.rfSaved;
-      await load();
-      return true;
-    } else if (res.status === 409) {
-      acting = null;
-      message = TEXT.rfChanged;
-      await load();
-    } else if (res.status === 422 && body?.errors)
-      message = body.errors.join(" ");
-    else message = TEXT.error;
-    return false;
+    return handle(res, (m) => (message = m), {
+      ok: { say: TEXT.rfSaved, then: load },
+      conflict: {
+        say: TEXT.rfChanged,
+        then: async () => {
+          acting = null;
+          await load();
+        },
+      },
+    });
   }
 
   async function record(event: SubmitEvent) {
@@ -197,7 +192,7 @@
               {implantLine(s)}
               {#if s.implant.removed_on}· {TEXT.implantRemoved.replace(
                   "{day}",
-                  s.implant.removed_on,
+                  ltr(s.implant.removed_on),
                 )}{/if}
               {#if s.from_merged_record}· {TEXT.refusalFromMerged}{/if}
               {#if s.state === "entered-in-error"}
@@ -294,6 +289,6 @@
         <button type="submit" disabled={busy.on}>{TEXT.implantSave}</button>
       </form>
     {/if}
-    {#if message}<p role="status">{message}</p>{/if}
+    <Said bind:message />
   </section>
 {/if}

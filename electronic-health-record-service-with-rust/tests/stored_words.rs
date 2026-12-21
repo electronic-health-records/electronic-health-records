@@ -16,8 +16,8 @@ use sqlx::{PgPool, Row};
 use std::collections::BTreeSet;
 
 use electronic_health_record::{
-    adjustments, allergies, consent, death, decision_ability, declined_refusal, disclosure,
-    emergency, implant, implants_store, problem, referral, relative_history, results,
+    adjustments, allergies, assessments, consent, death, decision_ability, declined_refusal,
+    disclosure, emergency, implant, implants_store, problem, referral, relative_history, results,
     speakers_store, suspicion, treatment_refusal, typing, watch_list, who_speaks,
 };
 
@@ -269,6 +269,10 @@ fn columns() -> Vec<(&'static str, Words)> {
             Code(words!(decision_ability::State: Recorded, EnteredInError)),
         ),
         (
+            "assessment_versions.state",
+            Code(words!(assessments::State: Recorded, EnteredInError)),
+        ),
+        (
             "decision_ability_versions.state",
             Code(words!(decision_ability::State: Recorded, EnteredInError)),
         ),
@@ -287,6 +291,18 @@ fn columns() -> Vec<(&'static str, Words)> {
         (
             "break_glass_grants.can_be_asked",
             Code(words!(emergency::CanBeAsked: Yes, No, NotKnown)),
+        ),
+        (
+            "break_glass_reviews.necessary",
+            Code(words!(emergency::Answer: Yes, No, NotKnown)),
+        ),
+        (
+            "break_glass_reviews.minimum_data",
+            Code(words!(emergency::Answer: Yes, No, NotKnown)),
+        ),
+        (
+            "break_glass_reviews.patient_told",
+            Code(words!(emergency::Answer: Yes, No, NotKnown)),
         ),
         (
             "treatment_refusal_versions.state",

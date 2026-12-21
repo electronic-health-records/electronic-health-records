@@ -1,19 +1,26 @@
 <script lang="ts">
   import { Busy } from "#lib/busy.svelte.js";
   import { call, commonProblem } from "#lib/api.js";
+  import { handle } from "#lib/answers.js";
   import {
     clearBody,
     HOWS,
     queueHeadline,
     type How,
+    loadReferralQueue,
+    loadReferralQueueEntry,
     type QueueEntry,
   } from "#lib/referral-queue.js";
   import { readable } from "#lib/feed-queue.js";
   import { refreshReferralQueueCount } from "#lib/feed-count.svelte.js";
   import { newIdempotencyKey } from "#lib/idempotency.js";
   import { TEXT } from "#lib/i18n.js";
+  import Said from "#lib/Said.svelte";
+  import DataAge from "#lib/DataAge.svelte";
+  import { ListRead } from "#lib/list-read.svelte.js";
 
   const busy = new Busy();
+  const read = new ListRead();
   let open = $state<QueueEntry[] | null>(null);
   let limit = $state(50);
   // The service says when the list was cut short (PR-1); an older one says nothing, so a full list counts as cut.
@@ -28,12 +35,8 @@
   let idempotencyKey = newIdempotencyKey();
 
   async function load() {
-    const res = await call<{
-      entries: QueueEntry[];
-      limit: number;
-      more?: boolean;
-      site_time_zone?: string;
-    }>("GET", "/api/referral-queue");
+    const res = await loadReferralQueue();
+    if (read.keeps(res.status, open !== null)) return;
     const problem = commonProblem(res.status, res.body);
     if (problem) {
       open = null;
@@ -44,7 +47,10 @@
       more = res.body.more ?? open.length >= limit;
       siteZone = res.body.site_time_zone;
       void refreshReferralQueueCount();
-    } else message = TEXT.error;
+    } else {
+      open = null;
+      message = TEXT.error;
+    }
   }
   $effect(() => {
     void load();
@@ -59,7 +65,7 @@
       shown = null;
       return;
     }
-    const res = await call<QueueEntry>("GET", `/api/referral-queue/${e.id}`);
+    const res = await loadReferralQueueEntry(e.id);
     const problem = commonProblem(res.status, res.body);
     if (problem) message = TEXT[problem];
     else if (res.status === 200) {
@@ -91,22 +97,31 @@
       undefined,
       { idempotencyKey },
     );
-    const problem = commonProblem(res.status, res.body);
-    if (problem) message = TEXT[problem];
-    else if (res.status === 200) message = TEXT.rqCleared;
-    else if (res.status === 409) message = TEXT.rqAlready;
-    else message = TEXT.error;
-    if (!problem && (res.status === 200 || res.status === 409)) {
+    const again = async () => {
       shown = null;
       await load();
-    }
+    };
+    await handle(res, (m) => (message = m), {
+      ok: { say: TEXT.rqCleared, then: again },
+      conflict: { say: TEXT.rqAlready, then: again },
+    });
   }
 </script>
 
 <svelte:head><title>{TEXT.rqTitle}</title></svelte:head>
 <h1>{TEXT.rqTitle}</h1>
 <p>{TEXT.rqIntro}</p>
-{#if message}<p role="status">{message}</p>{/if}
+<Said bind:message />
+{#if read.at}
+  <DataAge
+    list
+    lastRead={read.at}
+    failed={read.failed}
+    zone={siteZone}
+    busy={busy.on}
+    onagain={() => void busy.run(load)}
+  />
+{/if}
 {#if open !== null}
   {#if open.length === 0}
     <p>{TEXT.rqNone}</p>

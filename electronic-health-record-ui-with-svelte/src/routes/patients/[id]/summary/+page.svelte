@@ -1,8 +1,11 @@
 <script lang="ts">
+  import { Busy } from "#lib/busy.svelte.js";
+  import DataAge from "#lib/DataAge.svelte";
+  import { noAnswer, wouldLose } from "#lib/data-age.js";
   import PrintNote from "#lib/PrintNote.svelte";
   import { untrack } from "svelte";
   import { page } from "$app/state";
-  import { call, commonProblem } from "#lib/api.js";
+  import { commonProblem } from "#lib/api.js";
   import { DEFAULT_LOCALE, localizePath } from "#lib/locales.js";
   import { siteWhenText } from "#lib/access-log.js";
   import {
@@ -15,9 +18,12 @@
   import ImplantsGlance from "#lib/ImplantsGlance.svelte";
   import { loadAdjustments, type AdjustmentLoad } from "#lib/adjustments.js";
   import { loadRefusals, type RefusalLoad } from "#lib/treatment-refusals.js";
+  import ProblemsGlance from "#lib/ProblemsGlance.svelte";
+  import { loadProblems, type ProblemLoad } from "#lib/problem-list.js";
   import PatientBanner from "#lib/PatientBanner.svelte";
-  import type { Stored } from "#lib/patient.js";
+  import { readPatient, type Stored } from "#lib/patient.js";
   import { latestReadings, sectionsFor } from "#lib/summary.js";
+  import { drillTitle } from "#lib/drill.js";
   import { TEXT } from "#lib/i18n.js";
   import {
     assessmentText,
@@ -42,26 +48,82 @@
   let adjustments = $state<AdjustmentLoad | null>(null);
   let refusals = $state<RefusalLoad | null>(null);
   let implants = $state<ImplantLoad | null>(null);
+  let problems = $state<ProblemLoad | null>(null);
   let loading = $state(true);
+  // When it was read, and whether the last try to read it again got no answer (EC-12).
+  let lastRead = $state<Date | null>(null);
+  let againFailed = $state(false);
+  const busy = new Busy();
   let message = $state<string | null>(null);
 
   // The page is reused when the address moves to another patient: every answer is checked against
   // the patient now on screen before it is used (CQ-6, hazard H-016).
   let ticket = 0;
 
+  const lists = (forId: string) =>
+    Promise.all([
+      loadAllergies(forId),
+      loadObservations(forId),
+      loadDeath(forId),
+      loadAdjustments(forId),
+      loadRefusals(forId),
+      loadImplants(forId),
+      loadProblems(forId),
+    ]);
+  function show([a, v, d, n, r, i, p]: Awaited<ReturnType<typeof lists>>) {
+    allergies = a;
+    vitals = v;
+    death = d;
+    adjustments = n;
+    refusals = r;
+    implants = i;
+    problems = p;
+  }
+
+  // Read again, everything stays on screen until every answer is there, and after it when one that was shown has none
+  // now: a lost connection must not take an allergy off the page.
+  async function readAgain() {
+    const forId = id ?? "";
+    const mine = ++ticket;
+    const [res, all] = await Promise.all([readPatient(forId), lists(forId)]);
+    if (mine !== ticket) return;
+    const before = [
+      allergies,
+      vitals,
+      death,
+      adjustments,
+      refusals,
+      implants,
+      problems,
+    ];
+    if (noAnswer(res.status) || wouldLose(before, all)) {
+      againFailed = true;
+      return;
+    }
+    // Access has ended, or the record is not there: the page says which, and shows nothing of it.
+    if (res.status !== 200) return load();
+    stored = res.body;
+    show(all);
+    lastRead = new Date();
+    againFailed = false;
+  }
+
   async function load() {
     const forId = id ?? "";
     const mine = ++ticket;
     stored = null;
+    lastRead = null;
+    againFailed = false;
     allergies = null;
     vitals = null;
     death = null;
     adjustments = null;
     refusals = null;
     implants = null;
+    problems = null;
     message = null;
     loading = true;
-    const res = await call<Stored>("GET", `/api/patients/${forId}`);
+    const res = await readPatient(forId);
     if (mine !== ticket) return;
     loading = false;
     const common = commonProblem(res.status, res.body);
@@ -70,21 +132,9 @@
     else if (res.status !== 200) message = TEXT.error;
     else {
       stored = res.body;
-      const [a, v, d, n, r, i] = await Promise.all([
-        loadAllergies(forId),
-        loadObservations(forId),
-        loadDeath(forId),
-        loadAdjustments(forId),
-        loadRefusals(forId),
-        loadImplants(forId),
-      ]);
-      if (mine !== ticket) return;
-      allergies = a;
-      vitals = v;
-      death = d;
-      adjustments = n;
-      refusals = r;
-      implants = i;
+      lastRead = new Date();
+      const all = await lists(forId);
+      if (mine === ticket) show(all);
     }
   }
 
@@ -99,12 +149,15 @@
   );
 </script>
 
-<svelte:head><title>{TEXT.summaryTitle}</title></svelte:head>
+<svelte:head>
+  <title>{drillTitle(TEXT.summaryTitle, stored?.drill)}</title>
+</svelte:head>
 
 {#if id}
   <PrintNote
     patientId={id}
     page="summary"
+    version={stored?.version ?? null}
     zone={stored?.site_time_zone ?? "UTC"}
   />
 {/if}
@@ -122,6 +175,15 @@
 {/if}
 
 {#if stored}
+  {#if lastRead}
+    <DataAge
+      {lastRead}
+      failed={againFailed}
+      zone={siteZone}
+      busy={busy.on}
+      onagain={() => void busy.run(readAgain)}
+    />
+  {/if}
   {#each sections as section (section)}
     {#if section === "banner"}
       <PatientBanner {stored} {allergies} {death} {adjustments} {refusals} />
@@ -157,6 +219,12 @@
       </section>
     {:else if section === "implants"}
       <ImplantsGlance {implants} headingId="sum-implants-h" />
+    {:else if section === "problems"}
+      <ProblemsGlance
+        {problems}
+        patientId={stored.id}
+        headingId="sum-problems-h"
+      />
     {:else if section === "vitals"}
       <section aria-labelledby="sum-vitals-h">
         <h2 id="sum-vitals-h">{TEXT.summaryVitals}</h2>
@@ -193,10 +261,23 @@
         <h2 id="sum-elsewhere-h">{TEXT.summaryElsewhere}</h2>
         <p>{TEXT.summaryElsewhereNote}</p>
         <ul>
-          {#each Object.values(TEXT.summaryElsewhereItems) as name (name)}
-            <li>{name}</li>
+          {#each Object.entries(TEXT.summaryElsewhereItems) as [key, name] (key)}
+            <!-- Two have a screen (EH-15), so the note above is not true of them. -->
+            {#if key !== "relatives" && key !== "problems"}
+              <li>{name}</li>
+            {/if}
           {/each}
         </ul>
+        <!-- A layout may hide the problem list: then it is named here, so that its absence is never "none". -->
+        {#each ["problems", "relatives"] as const as key (key)}
+          {#if key === "relatives" || !sections.includes("problems")}
+            <p>
+              <a href={localizePath(`/patients/${id}`, locale)}>
+                {TEXT.summaryElsewhereItems[key]}
+              </a>: {TEXT.rhElsewhere}
+            </p>
+          {/if}
+        {/each}
       </section>
     {:else if section === "not-kept"}
       <section aria-labelledby="sum-notkept-h">

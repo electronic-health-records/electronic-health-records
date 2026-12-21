@@ -4,19 +4,28 @@
   // service decides who may take a step (the sender of a referral is the referrer, anyone else with
   // access the recipient), so a button for the other party's step is answered with a refusal, not hidden.
   // A cancellation is a request until the recipient confirms it. Text from the referral is shown as text.
-  import { call, commonProblem } from "./api.js";
+  import {
+    lateEntryFromForm,
+    lateEntryText,
+    type LateSource,
+  } from "./allergies.js";
+  import { call } from "./api.js";
+  import { handle } from "./answers.js";
   import { newIdempotencyKey } from "./idempotency.js";
   import { siteWhenText } from "./access-log.js";
   import {
     PRIORITIES,
     PROVISIONAL,
     loadReferrals,
+    missedText,
     type NextEvent,
     type Priority,
     type StoredReferral,
   } from "./referrals.js";
   import { TEXT } from "./i18n.js";
+  import SiteTimeInput from "./SiteTimeInput.svelte";
   import SuspicionView from "./SuspicionView.svelte";
+  import Said from "./Said.svelte";
 
   const busy = new Busy();
   let {
@@ -38,6 +47,11 @@
   let reason = $state("");
   let question = $state("");
   let priority = $state<Priority>("routine");
+  // Made earlier and typed now (CA-9): the wait for an answer counts from when it was made.
+  let late = $state(false);
+  let lateWhen = $state("");
+  let lateInstant = $state("");
+  let lateSource = $state<LateSource>("downtime");
   // One key per referral form; a new one after each success (OF-1).
   let idempotencyKey = newIdempotencyKey();
   // The one step being filled in, on one referral.
@@ -66,25 +80,34 @@
   });
 
   async function settle(res: { status: number; body: unknown }, ok: string) {
-    const common = commonProblem(res.status, res.body);
-    const body = res.body as { errors?: string[] } | null;
-    if (common) message = TEXT[common];
-    else if (res.status === 200 || res.status === 201) {
-      message = ok;
-      open = null;
-      note = "";
-      await load();
-    } else if (res.status === 409) {
-      message = TEXT.referralChanged;
-      open = null;
-      await load();
-    } else if (res.status === 422 && body?.errors)
-      message = body.errors.join(" ");
-    else message = TEXT.error;
+    await handle(res, (m) => (message = m), {
+      ok: {
+        say: ok,
+        then: async () => {
+          open = null;
+          note = "";
+          await load();
+        },
+      },
+      conflict: {
+        say: TEXT.referralChanged,
+        then: async () => {
+          open = null;
+          await load();
+        },
+      },
+    });
   }
 
   async function send(event: SubmitEvent) {
     event.preventDefault();
+    const lateEntry = late
+      ? lateEntryFromForm(lateWhen, entryZone, lateInstant, lateSource)
+      : null;
+    if (lateEntry && "problem" in lateEntry) {
+      message = lateEntry.problem;
+      return;
+    }
     await busy.run(async () => {
       message = null;
       const res = await call(
@@ -96,14 +119,17 @@
             reason: reason.trim(),
             question: question.trim(),
             priority,
+            ...(lateEntry ? { late_entry: lateEntry.entry } : {}),
           },
         },
         undefined,
         { idempotencyKey },
       );
       if (res.status === 201) {
-        recipient = reason = question = "";
+        recipient = reason = question = lateWhen = lateInstant = "";
         priority = "routine";
+        late = false;
+        lateSource = "downtime";
         idempotencyKey = newIdempotencyKey();
       }
       await settle(res, TEXT.referralSent);
@@ -158,17 +184,16 @@
             · {TEXT.referralPriorities[r.referral.priority]}
             · {TEXT.referralStates[r.state]}
             · {siteWhenText(r.recorded_at, siteZone)}
+            {#if r.patient_id !== patientId}· {TEXT.refusalFromMerged}{/if}
             {#if PROVISIONAL.includes(r.state)}
               <p role="note">{TEXT.referralProvisional}</p>
             {/if}
             {#if r.state === "no-show"}
-              <p>
-                {r.last_event?.missed
-                  ? TEXT.referralMissedReason.replace(
-                      "{reason}",
-                      () => r.last_event?.missed?.words ?? "",
-                    )
-                  : TEXT.referralMissedNotRecorded}
+              <p>{missedText(r)}</p>
+            {/if}
+            {#if r.referral.late_entry}
+              <p data-testid="late-entry">
+                {lateEntryText(r.referral.late_entry)}
               </p>
             {/if}
             <p>{TEXT.referralReason}: {r.referral.reason}</p>
@@ -260,8 +285,28 @@
           <option value={p}>{TEXT.referralPriorities[p]}</option>
         {/each}
       </select>
+      <label>
+        <input type="checkbox" bind:checked={late} />
+        {TEXT.allergyLate}
+      </label>
+      {#if late}
+        <SiteTimeInput
+          id="ref-late-when"
+          label={TEXT.allergyLateWhen}
+          zone={entryZone}
+          past
+          bind:value={lateWhen}
+          bind:instant={lateInstant}
+        />
+        <label for="ref-late-source">{TEXT.allergyLateSource}</label>
+        <select id="ref-late-source" bind:value={lateSource}>
+          {#each Object.entries(TEXT.lateSources) as [k, v] (k)}
+            <option value={k}>{v}</option>
+          {/each}
+        </select>
+      {/if}
       <button disabled={busy.on} type="submit">{TEXT.referralSend}</button>
     </form>
   {/if}
-  {#if message}<p role="status">{message}</p>{/if}
+  <Said bind:message />
 </section>

@@ -4,7 +4,13 @@
   // owner may end an entry, which the service decides: anyone else is told so, not hidden the button.
   // A 403 or a failed load says so, never "none". Text from the record is shown as text.
   import { Busy } from "#lib/busy.svelte.js";
-  import { call, commonProblem } from "./api.js";
+  import {
+    lateEntryFromForm,
+    lateEntryText,
+    type LateSource,
+  } from "./allergies.js";
+  import { call } from "./api.js";
+  import { handle } from "./answers.js";
   import { siteWhenText } from "./access-log.js";
   import {
     buildWatchEntry,
@@ -12,18 +18,32 @@
     type WatchEntry,
     type WatchLoad,
   } from "./watch-list.js";
-  import { TEXT } from "./i18n.js";
+  import { ltr, TEXT } from "./i18n.js";
+  import SiteTimeInput from "./SiteTimeInput.svelte";
+  import Said from "./Said.svelte";
 
   let {
     patientId,
     siteZone = "UTC",
     refresh = null,
-  }: { patientId: string; siteZone?: string; refresh?: unknown } = $props();
+    entryZone = undefined,
+  }: {
+    patientId: string;
+    siteZone?: string;
+    refresh?: unknown;
+    // The zone a typed time is read in; none when the operator set none (CQ-48).
+    entryZone?: string;
+  } = $props();
 
   const busy = new Busy();
   let res = $state<WatchLoad | null>(null);
   let reason = $state("");
   let until = $state("");
+  // Decided earlier and added now (CA-9).
+  let late = $state(false);
+  let lateWhen = $state("");
+  let lateInstant = $state("");
+  let lateSource = $state<LateSource>("downtime");
   let ending = $state<string | null>(null);
   let endReason = $state("");
   let message = $state<string | null>(null);
@@ -43,17 +63,16 @@
     void load();
   });
 
-  function problemOf(status: number, body: unknown): string | null {
-    const common = commonProblem(status);
-    const errors = (body as { errors?: string[] } | null)?.errors;
-    if (common) return TEXT[common];
-    if (status === 422 && errors) return errors.join(" ");
-    return null;
-  }
-
   async function add(event: SubmitEvent) {
     event.preventDefault();
-    const built = buildWatchEntry(reason, until);
+    const lateEntry = late
+      ? lateEntryFromForm(lateWhen, entryZone, lateInstant, lateSource)
+      : undefined;
+    if (lateEntry && "problem" in lateEntry) {
+      message = lateEntry.problem;
+      return;
+    }
+    const built = buildWatchEntry(reason, until, lateEntry?.entry);
     if (built.problem) {
       message = TEXT.watchNeedReason;
       return;
@@ -65,12 +84,18 @@
         `/api/patients/${patientId}/watch-list`,
         built.body,
       );
-      if (r.status === 201) {
-        message = TEXT.watchAdded;
-        reason = until = "";
-        await load();
-      } else if (r.status === 409) message = TEXT.watchAlready;
-      else message = problemOf(r.status, r.body) ?? TEXT.error;
+      await handle(r, (m) => (message = m), {
+        ok: {
+          say: TEXT.watchAdded,
+          then: async () => {
+            reason = until = lateWhen = lateInstant = "";
+            late = false;
+            lateSource = "downtime";
+            await load();
+          },
+        },
+        conflict: { say: TEXT.watchAlready },
+      });
     });
   }
 
@@ -87,16 +112,21 @@
         `/api/patients/${patientId}/watch-list/${e.id}`,
         { expected_version: e.version, end_reason: endReason.trim() },
       );
-      if (r.status === 200) {
-        message = TEXT.watchEnded;
-        ending = null;
-        endReason = "";
-        await load();
-      } else if (r.status === 404) message = TEXT.watchNotOwner;
-      else if (r.status === 409) {
-        message = TEXT.referralChanged;
-        await load();
-      } else message = problemOf(r.status, r.body) ?? TEXT.error;
+      if (r.status === 404) {
+        message = TEXT.watchNotOwner;
+        return;
+      }
+      await handle(r, (m) => (message = m), {
+        ok: {
+          say: TEXT.watchEnded,
+          then: async () => {
+            ending = null;
+            endReason = "";
+            await load();
+          },
+        },
+        conflict: { say: TEXT.referralChanged, then: load },
+      });
     });
   }
 </script>
@@ -121,8 +151,14 @@
             · {TEXT.watchEntry
               .replace("{since}", siteWhenText(e.since, siteZone))
               .replace("{owner}", e.owner)}
-            {#if e.until}· {TEXT.watchUntil.replace("{until}", e.until)}{/if}
+            {#if e.until}· {TEXT.watchUntil.replace(
+                "{until}",
+                ltr(e.until),
+              )}{/if}
             <p>{TEXT.watchReason}: {e.reason}</p>
+            {#if e.late_entry}
+              <p data-testid="late-entry">{lateEntryText(e.late_entry)}</p>
+            {/if}
             {#if e.end_reason}
               <p>{TEXT.watchEndReason}: {e.end_reason}</p>
             {/if}
@@ -169,8 +205,28 @@
       />
       <label for="watch-until">{TEXT.watchAddUntil}</label>
       <input id="watch-until" type="date" bind:value={until} />
+      <label>
+        <input type="checkbox" bind:checked={late} />
+        {TEXT.allergyLate}
+      </label>
+      {#if late}
+        <SiteTimeInput
+          id="watch-late-when"
+          label={TEXT.allergyLateWhen}
+          zone={entryZone}
+          past
+          bind:value={lateWhen}
+          bind:instant={lateInstant}
+        />
+        <label for="watch-late-source">{TEXT.allergyLateSource}</label>
+        <select id="watch-late-source" bind:value={lateSource}>
+          {#each Object.entries(TEXT.lateSources) as [k, v] (k)}
+            <option value={k}>{v}</option>
+          {/each}
+        </select>
+      {/if}
       <button disabled={busy.on} type="submit">{TEXT.watchAdd}</button>
     </form>
   {/if}
-  {#if message}<p role="status">{message}</p>{/if}
+  <Said bind:message />
 </section>

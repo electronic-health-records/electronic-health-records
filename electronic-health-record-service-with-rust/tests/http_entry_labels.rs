@@ -7,6 +7,7 @@
 //!   cargo test --test main http_entry_labels:: -- --ignored --test-threads=1
 //! ```
 
+use crate::birth_dates::unshared as dob;
 use authentication_verifier::test_idp::{AUDIENCE, REALM, TestIdp};
 use axa_test::prelude::request_with;
 use axum::http::{HeaderName, HeaderValue, StatusCode};
@@ -21,17 +22,6 @@ fn nanos() -> u128 {
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
         .as_nanos()
-}
-
-/// A birth date no earlier run shares, so the duplicate check does not shortlist their patients.
-fn dob(seed: u128) -> String {
-    let n = nanos() / 1000 + seed;
-    format!(
-        "{}-{:02}-{:02}",
-        1900 + n % 100,
-        1 + n / 100 % 12,
-        1 + n / 1200 % 28
-    )
 }
 
 fn bearer(token: &str) -> (HeaderName, HeaderValue) {
@@ -70,6 +60,7 @@ async fn a_labelled_entry_does_not_appear_and_who_may_label_and_what_break_the_g
     let (doctor, other) = (token("clinician", 1), token("clinician", 2));
     // A nurse on the team, one who will break the glass on the team, and one with no relationship.
     let (nurse, urgent, stranger) = (token("nurse", 3), token("nurse", 4), token("nurse", 5));
+    let outsider = token("clinician", 9);
 
     request_with::<App, _, _>(&settings, |server, ctx| async move {
         let server = &server;
@@ -96,7 +87,7 @@ async fn a_labelled_entry_does_not_appear_and_who_may_label_and_what_break_the_g
         let (status, text) = call("POST", &admin, "/api/patients".into(),
             json!({ "patient": serde_json::to_value(Patient {
                 names: vec![HumanName { family: Some(family.clone()), given: vec![family] }],
-                birth_date: Some(dob(3)),
+                birth_date: Some(dob()),
                 ..Default::default()
             }).unwrap() })).await;
         assert_eq!(status, StatusCode::CREATED, "{text}");
@@ -169,6 +160,29 @@ async fn a_labelled_entry_does_not_appear_and_who_may_label_and_what_break_the_g
             }
             for at in [format!("{one}/versions"), labels.clone()] {
                 assert_eq!(get(&nurse, at).await.0, StatusCode::NOT_FOUND);
+            }
+            // Nor is it in FHIR, in either release, and the reader is told that the list is not whole (EH-15).
+            if path == "problems" {
+                for release in ["R4", "R5"] {
+                    let at = format!("/fhir/{release}/Condition?patient={pid}");
+                    let (status, text) = get(&nurse, at.clone()).await;
+                    assert_eq!(status, StatusCode::OK, "{text}");
+                    assert!(!text.contains("QUOKKA") && !text.contains(&id), "{release}: {text}");
+                    assert!(text.contains("1 more withheld"), "{release}: {text}");
+                    assert!(get(&doctor, at).await.1.contains("QUOKKA"), "{release}");
+                    // By its id: withheld is answered as an id that is not there, and someone with no relationship is
+                    // refused.
+                    let by_id = |id: &str| format!("/fhir/{release}/Condition/{id}");
+                    let hidden = get(&nurse, by_id(&id)).await;
+                    assert_eq!(hidden.0, StatusCode::NOT_FOUND, "{release}: {}", hidden.1);
+                    assert_eq!(hidden, get(&nurse, by_id("00000000-0000-4000-8000-000000000000")).await);
+                    let (status, text) = get(&doctor, by_id(&id)).await;
+                    assert_eq!(status, StatusCode::OK, "{release}: {text}");
+                    assert!(text.contains("QUOKKA"), "{release}: {text}");
+                    let (status, text) = get(&outsider, by_id(&id)).await;
+                    assert_eq!(status, StatusCode::FORBIDDEN, "{release}: {text}");
+                    assert!(!text.contains("QUOKKA") && !text.contains(&pid), "{release}: {text}");
+                }
             }
             // A write is answered as for an id that is not there (a nurse may write a problem and not a typing).
             let mut said = Vec::new();
@@ -287,7 +301,7 @@ async fn a_consent_that_names_a_label_decides_for_the_entries_that_carry_it() {
             "/api/patients".into(),
             json!({ "patient": serde_json::to_value(Patient {
                 names: vec![HumanName { family: Some(family.clone()), given: vec![family] }],
-                birth_date: Some(dob(5)),
+                birth_date: Some(dob()),
                 ..Default::default()
             }).unwrap() }),
         )

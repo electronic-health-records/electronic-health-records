@@ -1,10 +1,23 @@
 // The patient identity record as the API sends it, and the pure functions that turn it into form
 // fields and back. No runes and no `$app/*` imports, so unit tests can use them.
 //
-// The edit form shows only some fields. `formToPatient` therefore starts from the record being
-// edited and changes only what the form owns: a PUT replaces the whole record, so anything the
-// form dropped would be deleted from the next version.
-import type { ConflictCode } from "./conflicts.js";
+// The edit form shows only some fields. An edit therefore starts from the record as it was read and
+// changes only the fields the person changed (`patchToPatient`): a PUT replaces the whole record, so
+// anything dropped would be deleted from the next version.
+import { call, read, type ApiResult } from "./api.js";
+import { CONFLICT_CODES, type ConflictCode } from "./conflicts.js";
+import { ltr } from "./i18n.js";
+import {
+  count,
+  flag,
+  list,
+  maybe,
+  object,
+  text,
+  word,
+  either,
+  type Shape,
+} from "./shape.js";
 
 /** The FHIR identifier system real records carry for the national health number, kept as it is so they are recognised. */
 export const NATIONAL_NUMBER_SYSTEM = "https://fhir.nhs.uk/Id/nhs-number";
@@ -51,6 +64,68 @@ export interface Stored extends Saved {
   /** The merges behind `replaces`, link by link (CQ-51); absent from an older API. */
   merges?: { source: string; target: string }[];
 }
+
+/**
+ * What a read of a patient must be (CQ-32). The service sends every list, empty or not, so one that is missing is a
+ * garbled answer and not a person with no name; and a sex the page does not know is not shown as a blank.
+ */
+const PATIENT = object<Stored>({
+  id: text,
+  version: count,
+  author: text,
+  patient: object<PatientRecord>({
+    id: maybe(text),
+    names: list(
+      object<PatientRecord["names"][number]>({
+        family: maybe(text),
+        given: list(text),
+      }),
+    ),
+    birth_date: maybe(text),
+    sex: maybe(word<Sex>(...SEXES)),
+    identifiers: list(
+      object<{ system: string; value: string }>({ system: text, value: text }),
+    ),
+    addresses: list(
+      object<{ postal_code?: string | null }>({ postal_code: maybe(text) }),
+    ),
+    telecom: list(
+      object<{ system: string; value: string }>({ system: text, value: text }),
+    ),
+    temporary_identity: maybe(flag),
+  }),
+  drill: maybe(flag),
+  photo_version: maybe(count),
+  photo_record_version: maybe(count),
+  site_time_zone: maybe(text),
+  site_time_zone_set: maybe(flag),
+  replaced_by: maybe(text),
+  replaces: maybe(list(text)),
+  merges: maybe(
+    list(
+      object<{ source: string; target: string }>({
+        source: text,
+        target: text,
+      }),
+    ),
+  ),
+});
+
+/** One patient, as every page reads it. */
+export const readPatient = (
+  id: string,
+  options: { background?: boolean } = {},
+) =>
+  call("GET", `/api/patients/${id}`, undefined, undefined, {
+    ...options,
+    shape: PATIENT,
+  });
+
+/** One page of a search: `path` is the first, or the next that the one before named. */
+export const searchPatients = (path: string) =>
+  call("GET", path, undefined, undefined, {
+    shape: object<{ results: Stored[] }>({ results: list(PATIENT) }),
+  });
 
 export interface MatchResult {
   score: number;
@@ -100,6 +175,9 @@ export const emptyForm = (): PatientForm => ({
   postalCode: "",
   temporaryIdentity: false,
 });
+
+/** A typed or pasted date or number without the invisible direction marks a copy may carry (`ltr`). */
+const visible = (s: string): string => s.replace(/\p{Cf}/gu, "");
 
 const blankToNull = (s: string): string | null => s.trim() || null;
 
@@ -186,7 +264,9 @@ export const nationalNumbers = (p?: PatientRecord): string[] => [
 
 /** What a reader is shown: every different national number, never only the first (CQ-47); "" for none. */
 export const nationalNumbersText = (p?: PatientRecord): string =>
-  nationalNumbers(p).map(nationalNumberDisplay).join(", ");
+  nationalNumbers(p)
+    .map((n) => ltr(nationalNumberDisplay(n)))
+    .join(", ");
 
 /** The form's view of a record: the first name, the national health number, the first postcode. */
 export function patientToForm(p: PatientRecord): PatientForm {
@@ -204,49 +284,111 @@ export function patientToForm(p: PatientRecord): PatientForm {
   };
 }
 
+const givenNames = (s: string): string[] => s.split(/\s+/).filter(Boolean);
+
 /**
- * The record to send. `base` is the record being edited; names after the first, identifiers in
- * other systems, other addresses and every phone number or email survive untouched. The `id` is
- * never sent: the server assigns it.
+ * The identifiers with the national number `original` replaced by `national` where it sits, added when there was
+ * none, or taken out when `national` is empty. Every other identifier stays (CQ-47).
+ */
+function correctNationalNumber(
+  identifiers: PatientRecord["identifiers"],
+  original: string,
+  national: string,
+): PatientRecord["identifiers"] {
+  if (national === original) return identifiers;
+  const value = { system: NATIONAL_NUMBER_SYSTEM, value: national };
+  if (!original) return [value, ...identifiers];
+  return identifiers.flatMap((i) =>
+    i.system !== NATIONAL_NUMBER_SYSTEM ||
+    nationalNumberDigits(i.value) !== original
+      ? [i]
+      : national
+        ? [value]
+        : [],
+  );
+}
+
+/**
+ * The record to send for an edit: `base`, the record as it was read, with only the fields in `patch` changed (CQ-70).
+ * Everything else goes back as it came, a field this form does not know included: a PUT replaces the whole record.
+ * The `id` is never sent: the server assigns it. With `correcting`, `nationalNumber` must be there too.
+ */
+export function patchToPatient(
+  patch: Partial<PatientForm>,
+  base: PatientRecord,
+): PatientRecord {
+  const out: PatientRecord = { ...base };
+  delete out.id;
+  if (patch.family !== undefined || patch.given !== undefined) {
+    const first = base.names[0];
+    out.names = [
+      {
+        ...first,
+        family:
+          patch.family === undefined
+            ? (first?.family ?? null)
+            : blankToNull(patch.family),
+        given:
+          patch.given === undefined
+            ? (first?.given ?? [])
+            : givenNames(patch.given),
+      },
+      ...base.names.slice(1),
+    ];
+  }
+  if (patch.birthDate !== undefined)
+    out.birth_date = blankToNull(visible(patch.birthDate));
+  if (patch.sex !== undefined) out.sex = patch.sex || null;
+  if (patch.nationalNumber !== undefined)
+    out.identifiers = correctNationalNumber(
+      base.identifiers,
+      patch.correcting ?? nationalNumbers(base)[0] ?? "",
+      nationalNumberDigits(visible(patch.nationalNumber)),
+    );
+  if (patch.postalCode !== undefined) {
+    const postal = blankToNull(patch.postalCode);
+    if (base.addresses[0] || postal)
+      out.addresses = [
+        { ...base.addresses[0], postal_code: postal },
+        ...base.addresses.slice(1),
+      ];
+  }
+  if (patch.temporaryIdentity === true) out.temporary_identity = true;
+  else if (patch.temporaryIdentity === false) delete out.temporary_identity;
+  return out;
+}
+
+/**
+ * The record to send. Without `base`, a new record. With it, an edit: only the fields that differ from what the form
+ * opened with are changed (`patchToPatient`).
  */
 export function formToPatient(
   form: PatientForm,
   base?: PatientRecord,
 ): PatientRecord {
-  const first = {
-    family: blankToNull(form.family),
-    given: form.given.split(/\s+/).filter(Boolean),
-  };
-  const national = nationalNumberDigits(form.nationalNumber);
-  // CQ-47: identifiers stay as they were unless this field changed, and then only the number it was
-  // showing changes, where it already sits.
-  const original = form.correcting ?? nationalNumbers(base)[0] ?? "";
-  let identifiers = [...(base?.identifiers ?? [])];
-  if (national !== original) {
-    const value = { system: NATIONAL_NUMBER_SYSTEM, value: national };
-    if (!original) identifiers.unshift(value);
-    else
-      identifiers = identifiers.flatMap((i) =>
-        i.system !== NATIONAL_NUMBER_SYSTEM ||
-        nationalNumberDigits(i.value) !== original
-          ? [i]
-          : national
-            ? [value]
-            : [],
-      );
+  if (base) {
+    const opened = patientToForm(base);
+    const patch = Object.fromEntries(
+      Object.entries(form).filter(
+        ([key, value]) =>
+          value !== opened[key as keyof PatientForm] ||
+          // Which number is being corrected says nothing without the number typed.
+          (key === "nationalNumber" && form.correcting !== undefined),
+      ),
+    ) as Partial<PatientForm>;
+    return patchToPatient(patch, base);
   }
+  const national = nationalNumberDigits(visible(form.nationalNumber));
   const postal = blankToNull(form.postalCode);
-  const addresses = [...(base?.addresses ?? [])];
-  if (addresses[0] || postal) {
-    addresses[0] = { ...addresses[0], postal_code: postal };
-  }
   return {
-    names: [first, ...(base?.names ?? []).slice(1)],
-    birth_date: blankToNull(form.birthDate),
+    names: [
+      { family: blankToNull(form.family), given: givenNames(form.given) },
+    ],
+    birth_date: blankToNull(visible(form.birthDate)),
     sex: form.sex || null,
-    identifiers,
-    addresses,
-    telecom: base?.telecom ?? [],
+    identifiers: correctNationalNumber([], "", national),
+    addresses: postal ? [{ postal_code: postal }] : [],
+    telecom: [],
     ...(form.temporaryIdentity ? { temporary_identity: true } : {}),
   };
 }
@@ -258,8 +400,9 @@ export function formToPatient(
 export function searchQuery(form: PatientForm): string {
   const q = new URLSearchParams();
   if (form.family.trim()) q.set("family", form.family.trim());
-  if (form.birthDate.trim()) q.set("birth_date", form.birthDate.trim());
-  const national = nationalNumberDigits(form.nationalNumber);
+  const born = visible(form.birthDate).trim();
+  if (born) q.set("birth_date", born);
+  const national = nationalNumberDigits(visible(form.nationalNumber));
   if (national) q.set("identifier", `${NATIONAL_NUMBER_SYSTEM}|${national}`);
   return q.toString();
 }
@@ -295,3 +438,78 @@ export function comparisonRows(
       norm(field, entered[field]) !== "",
   }));
 }
+
+/** A record the signed-in person may read as the patient, or for them. */
+export interface OwnRecord {
+  relationship: "self" | "proxy";
+  patient: Stored;
+  photo_version?: number | null;
+}
+const OWN_RECORDS = object<{ records: OwnRecord[] }>({
+  records: list(
+    object<OwnRecord>({
+      relationship: word<OwnRecord["relationship"]>("self", "proxy"),
+      patient: PATIENT,
+      photo_version: maybe(count),
+    }),
+  ),
+});
+export const loadOwnRecords = (background: boolean) =>
+  read("/api/me/patients", OWN_RECORDS, {
+    purpose: "patient-access",
+    background,
+  });
+
+const MATCH = {
+  score: count,
+  decision: word<MatchResult["decision"]>("auto_link", "review", "non_match"),
+  fields: list(
+    object<MatchResult["fields"][number]>({
+      field: text,
+      similarity: maybe(count) as Shape<number | null>,
+      weight: count,
+      note: text,
+    }),
+  ),
+  deterministic: maybe(text) as Shape<string | null>,
+  conflicts: list(text),
+  conflict_codes: maybe(CONFLICT_CODES),
+};
+/** The possible duplicates of a refused registration. One that does not fit and none of them is shown as if it did. */
+export const CANDIDATES: Shape<Candidate[]> = list(
+  either(
+    object<{ restricted: true }>({ restricted: word<true>(true) }),
+    object<FullCandidate>({ ...MATCH, existing: PATIENT }),
+  ),
+);
+
+/** Compare two identities that the caller gives. */
+export const comparePatients = (a: unknown, b: unknown) =>
+  call("POST", "/api/patients/compare", { a, b }, undefined, {
+    shape: object<MatchResult>(MATCH),
+  });
+
+// A write whose 2xx answer does not fit may have been carried out: the status is kept and the body is null, so a page
+// looks at the body before it says that anything was stored.
+export const registerPatient = (
+  body: {
+    patient: unknown;
+    reason: string | undefined;
+    override_reason: string | undefined;
+  },
+  idempotencyKey: string,
+): Promise<ApiResult<Saved | null>> =>
+  call("POST", "/api/patients", body, undefined, {
+    idempotencyKey,
+    shape: PATIENT,
+  });
+
+export const savePatient = (
+  id: string,
+  body: {
+    patient: unknown;
+    expected_version: number;
+    reason: string | undefined;
+  },
+): Promise<ApiResult<Saved | null>> =>
+  call("PUT", `/api/patients/${id}`, body, undefined, { shape: PATIENT });

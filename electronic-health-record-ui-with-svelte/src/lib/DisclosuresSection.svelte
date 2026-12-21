@@ -6,35 +6,20 @@
   // API lets the reader list them.
   import { Busy } from "#lib/busy.svelte.js";
   import { siteWhenText } from "./access-log.js";
-  import { call, commonProblem } from "./api.js";
+  import { call } from "./api.js";
+  import { handle } from "./answers.js";
   import { newIdempotencyKey, SentNow } from "./idempotency.js";
-  import { TEXT } from "./i18n.js";
+  import { ltr, TEXT } from "./i18n.js";
   import SiteTimeInput from "./SiteTimeInput.svelte";
   import { typedInstant } from "./vitals.js";
-
-  type Basis =
-    "consent" | "law" | "court-order" | "vital-interests" | "public-interest";
-  type Told = "yes" | "no" | "not-yet";
-  interface Disclosure {
-    what: string;
-    to: string;
-    why: string;
-    basis: Basis;
-    compelled: boolean;
-    decided_by: string;
-    disclosed_at: string;
-    told: Told;
-    told_at?: string | null;
-    not_told_because?: string | null;
-    review_on?: string | null;
-  }
-  interface Listed {
-    id: string;
-    version: number;
-    state: "recorded" | "entered-in-error";
-    disclosure: Disclosure;
-    from_merged_record: boolean;
-  }
+  import {
+    loadDisclosures,
+    type Basis,
+    type Disclosure,
+    type Listed,
+    type Told,
+  } from "./disclosures.js";
+  import Said from "./Said.svelte";
 
   const busy = new Busy();
   let {
@@ -91,10 +76,7 @@
   async function load() {
     const forId = patientId;
     const mine = ++ticket;
-    const res = await call<{ disclosures: Listed[] }>(
-      "GET",
-      `/api/patients/${forId}/disclosures`,
-    );
+    const res = await loadDisclosures(forId);
     if (forId !== patientId || mine !== ticket) return;
     if (res.status === 200 && res.body) {
       loaded = res.body.disclosures;
@@ -126,28 +108,23 @@
     return TEXT.dcNotToldLine
       .replace("{state}", TEXT.dcToldWords[d.told])
       .replace("{why}", d.not_told_because ?? "")
-      .replace("{day}", d.review_on ?? "");
+      .replace("{day}", ltr(d.review_on ?? ""));
   }
 
   async function answered(res: {
     status: number;
     body: unknown;
   }): Promise<boolean> {
-    const common = commonProblem(res.status, res.body);
-    const body = res.body as { errors?: string[] } | null;
-    if (common) message = TEXT[common];
-    else if (res.status === 200 || res.status === 201) {
-      message = TEXT.rfSaved;
-      await load();
-      return true;
-    } else if (res.status === 409) {
-      acting = null;
-      message = TEXT.rfChanged;
-      await load();
-    } else if (res.status === 422 && body?.errors)
-      message = body.errors.join(" ");
-    else message = TEXT.error;
-    return false;
+    return handle(res, (m) => (message = m), {
+      ok: { say: TEXT.rfSaved, then: load },
+      conflict: {
+        say: TEXT.rfChanged,
+        then: async () => {
+          acting = null;
+          await load();
+        },
+      },
+    });
   }
 
   async function record(event: SubmitEvent) {
@@ -274,7 +251,9 @@
           {#each loaded as d (d.id)}
             {@const x = d.disclosure}
             <li>
-              <strong>{x.to}</strong> · {x.what} · {TEXT.dcBasisWords[x.basis]}
+              <strong>{x.to}</strong> · {x.what} · {(
+                TEXT.dcBasisWords as Record<string, string>
+              )[x.basis] ?? x.basis}
               {#if x.compelled}· {TEXT.dcCompelledShort}{/if}
               · {when(x.disclosed_at)} · {x.decided_by} · {x.why}
               <br />{toldText(x)}
@@ -395,6 +374,6 @@
         <button type="submit" disabled={busy.on}>{TEXT.dcSave}</button>
       </form>
     {/if}
-    {#if message}<p role="status">{message}</p>{/if}
+    <Said bind:message />
   </section>
 {/if}

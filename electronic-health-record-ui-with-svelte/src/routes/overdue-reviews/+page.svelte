@@ -1,22 +1,25 @@
 <script lang="ts">
-  import { call, commonProblem } from "#lib/api.js";
-  import type { OverdueReview } from "#lib/adjustments.js";
+  import { commonProblem } from "#lib/api.js";
+  import { loadOverdueReviews, type OverdueReview } from "#lib/adjustments.js";
+  import { Busy } from "#lib/busy.svelte.js";
+  import DataAge from "#lib/DataAge.svelte";
+  import DrillMark from "#lib/DrillMark.svelte";
+  import { ListRead } from "#lib/list-read.svelte.js";
   import { page } from "$app/state";
   import { DEFAULT_LOCALE, localizePath } from "#lib/locales.js";
-  import { TEXT } from "#lib/i18n.js";
+  import { ltr, TEXT } from "#lib/i18n.js";
 
   const locale = $derived(page.data.locale ?? DEFAULT_LOCALE);
+  const busy = new Busy();
+  const read = new ListRead();
   let items = $state<OverdueReview[] | null>(null);
   let limit = $state(50);
   let more = $state(false);
   let message = $state<string | null>(null);
 
   async function load() {
-    const res = await call<{
-      items: OverdueReview[];
-      limit: number;
-      more: boolean;
-    }>("GET", "/api/overdue-reviews");
+    const res = await loadOverdueReviews();
+    if (read.keeps(res.status, items !== null)) return;
     const problem = commonProblem(res.status, res.body);
     if (problem) {
       items = null;
@@ -25,7 +28,10 @@
       items = res.body.items;
       limit = res.body.limit;
       more = res.body.more;
-    } else message = TEXT.error;
+    } else {
+      items = null;
+      message = TEXT.error;
+    }
   }
   $effect(() => {
     void load();
@@ -37,6 +43,15 @@
 <p>{TEXT.orIntro}</p>
 <p>{TEXT.orAccountable}</p>
 {#if message}<p role="status">{message}</p>{/if}
+{#if read.at}
+  <DataAge
+    list
+    lastRead={read.at}
+    failed={read.failed}
+    busy={busy.on}
+    onagain={() => void busy.run(load)}
+  />
+{/if}
 {#if items !== null}
   {#if items.length === 0}
     <p>{TEXT.orNone}</p>
@@ -48,7 +63,8 @@
     <ul>
       {#each items as i (i.adjustment_id)}
         <li>
-          <strong>{TEXT.orDue.replace("{day}", i.review_by)}</strong>
+          <DrillMark drill={i.drill} />
+          <strong>{TEXT.orDue.replace("{day}", ltr(i.review_by))}</strong>
           {#if i.contact_held}<p>{TEXT.orHeld}</p>{/if}
           <a
             href={localizePath(

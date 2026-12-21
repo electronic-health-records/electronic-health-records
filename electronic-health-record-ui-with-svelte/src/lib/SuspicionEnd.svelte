@@ -3,13 +3,15 @@
   // outcome entered in error (RS-7). Nothing is preselected; each kind asks only for what it carries.
   // A 409 means the suspicion changed: the view reloads. The service's refusals are shown as it words them.
   import { Busy } from "#lib/busy.svelte.js";
-  import { call, commonProblem } from "./api.js";
+  import { call } from "./api.js";
+  import { handle } from "./answers.js";
   import {
     EMPTY_OUTCOME,
     buildOutcome,
     type OutcomeForm,
   } from "./suspicions.js";
   import { TEXT } from "./i18n.js";
+  import Said from "./Said.svelte";
 
   let {
     patientId,
@@ -34,23 +36,11 @@
     `/api/patients/${patientId}/referrals/${referralId}/suspicion/outcome`,
   );
 
-  async function settle(
-    res: { status: number; body: unknown },
-    ok: string,
-    okStatus: number,
-  ) {
-    const common = commonProblem(res.status, res.body);
-    const body = res.body as { errors?: string[] } | null;
-    if (common) message = TEXT[common];
-    else if (res.status === okStatus) {
-      message = ok;
-      done();
-    } else if (res.status === 409) {
-      message = TEXT.referralChanged;
-      done();
-    } else if (res.status === 422 && body?.errors)
-      message = body.errors.join(" ");
-    else message = TEXT.error;
+  async function settle(res: { status: number; body: unknown }, ok: string) {
+    await handle(res, (m) => (message = m), {
+      ok: { say: ok, then: done },
+      conflict: { say: TEXT.referralChanged, then: done },
+    });
   }
 
   async function end(event: SubmitEvent) {
@@ -65,7 +55,7 @@
     }
     await busy.run(async () => {
       message = null;
-      await settle(await call("POST", base, built.body), TEXT.endDone, 201);
+      await settle(await call("POST", base, built.body), TEXT.endDone);
     });
   }
 
@@ -83,7 +73,6 @@
           reason: reason.trim(),
         }),
         TEXT.errorDone,
-        200,
       );
     });
   }
@@ -145,4 +134,4 @@
     </form>
   </details>
 {/if}
-{#if message}<p role="status">{message}</p>{/if}
+<Said bind:message />

@@ -80,6 +80,7 @@ new version never changes the dates of an old suspicion. Each pathway version ha
 |---|---|---|
 | `id`, `version`, `title` | Versions run 1, 2, 3 and none is removed | `suspected-cancer-wales` v1 |
 | `sources` | Keys in this page's source list | `WNOP`, `GOVWNEW` |
+| `[pathway.source]` | Where it comes from (OM-1): author, evidence, the evidence's day, whom it is for, known limits, whether it predicts. All required and none empty; `not-known` is written, and shown as written | every built-in one: "A draft no clinician has approved..." |
 | `approved_by`, `approved_on` | Both, or neither; neither is a **draft**, shown as one | empty: every built-in pathway is a draft |
 | `clock_from` | `point-of-suspicion` or `referral-sent` | Wales counts from suspicion; England's 28 days from referral |
 | `priority` and `target`s | A referral priority (`routine`, `urgent`, `asap`, `stat`) and targets in days from the clock start (0 is the same day, at most 365) | diagnosis 28 days, first treatment 62 |
@@ -92,7 +93,7 @@ new version never changes the dates of an old suspicion. Each pathway version ha
 
 For one suspicion, the plan is the pathway's (or band's) priority raised by every factor that applies, and each
 target's **due day**: the clock start's day in the site's time zone (`EHR_SITE_TIME_ZONE`, UTC when unset; the plan names it as `time_zone`) plus the target's days. A target is **overdue** once that day has
-passed, so a same-day target is overdue from the next day. These are the record's view of the dates, for the screen and
+passed, so a same-day target is overdue from the next day. The plan carries `rule_source`: the source attributes and the approval (null for a draft) of the pathway version the suspicion was raised under (OM-1). These are the record's view of the dates, for the screen and
 the referrer's list; the PAS owns the reported clock, its pauses and its stops (PA-15).
 
 The built-in pathways are the seven conditions on this page, with the figures from the table above; they are examples
@@ -108,7 +109,8 @@ suspicion (RFC 3339, not in the future), an optional `subtype` `{scheme, code}` 
 instruction, `patient_told` (`told`, `not-told`), and the pathway, version, band, factors and agreement the pathway
 asks for. Version 1 is as raised; every later version is an amendment with a reason, and one that changes nothing is
 refused. Each version lists the fields it `changed` and carries its own plan, so moving the point of suspicion moves
-the due days and the earlier version keeps its own.
+the due days and the earlier version keeps its own. A suspicion follows its referral through a merge, and is stored on
+the record the referral was made on ([rule 8](../interoperability/closed-loop-referral.md#rules-each-from-the-source-to-be-checked-against-360x)).
 
 It is authorised as `Condition` (a provisional diagnosis): role, care relationship, purpose and consent. A read with
 the `patient-access` purpose is refused until RS-4 decides what a patient sees. The audit row holds ids, versions and
@@ -120,7 +122,8 @@ versions of the same referral, so they never touch its suspicion. A redirect end
 replaces it names it in `replaces` (a redirected referral of the same patient, replaced once only, else 422), and in
 the same transaction its current suspicion becomes the replacement's version 1: the same body, the point of suspicion
 unchanged, `carried_from` naming the old referral. A pathway whose clock runs from `referral-sent` counts from the
-first referral in the chain, not the replacement.
+first referral in the chain, not the replacement, and for a referral typed later (`late_entry`, CA-9) from when it was
+made, not when it was typed.
 
 **It ends only by an outcome (RS-3).** `POST …/suspicion/outcome {outcome, expected_version}` records `confirmed`
 (with the diagnosis, and a code if given), `ruled-out` (with who ruled it out, and on what) or `withdrawn` (with the
@@ -142,7 +145,7 @@ there (a stop is final), so a correction after a stop is held for a person; the 
 **Messages do not name an untold suspicion (RS-4).** Everything the service sends goes through the outbox
 (`src/outbox.rs`), whose gate decides each event before any sink sees it. An event whose payload names a suspected
 condition carries `names_suspicion_of` (the referral). To a patient or a proxy it is refused (`suspicion-not-told`)
-unless that referral's current suspicion says `told`, and for a referral that is not that patient's. The record is
+unless that referral's current suspicion says `told`, and for a referral that is not on that patient's chart (their own record, or one merged into it when the event is sent, CQ-76). The record is
 read when the event is sent, not when it was queued. The sender's other choice is a message that does not name the
 condition ("an urgent appointment"). This rests on the sender setting the field; nothing reads a payload to find a
 condition named without it. No letter, portal or text sender exists yet, and PA-13's opt-outs and quiet hours are

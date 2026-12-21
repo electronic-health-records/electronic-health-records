@@ -3,8 +3,20 @@
 // assertion stands, and sends nothing without the words the service requires. Who is acting is the
 // token: nothing here names a person. "Not known to have died" never means alive, so no text here says so.
 import { siteWhenText } from "./access-log.js";
-import { call } from "./api.js";
-import { TEXT } from "./i18n.js";
+import { call, read } from "./api.js";
+import {
+  anyWord,
+  count,
+  either,
+  flag,
+  list,
+  maybe,
+  object,
+  text,
+  word,
+  type Shape,
+} from "./shape.js";
+import { ltr, TEXT } from "./i18n.js";
 
 export type Status =
   "reported" | "verified" | "certified" | "registered" | "withdrawn-in-error";
@@ -57,12 +69,71 @@ export type Answer =
       holds_contact: true;
     };
 
+type Asserted = Extract<Answer, { answer: "asserted" }>;
+const ANSWER = either(
+  object<Extract<Answer, { answer: "not-known-to-have-died" }>>({
+    answer: word("not-known-to-have-died"),
+    holds_contact: word(false),
+  }),
+  object<Asserted>({
+    answer: word("asserted"),
+    status: word<Asserted["status"]>(
+      "reported",
+      "verified",
+      "certified",
+      "registered",
+    ),
+    confirmed: flag,
+    occurred: maybe(text) as Shape<string | null>,
+    dates_differ: flag,
+    holds_contact: word(true),
+  }),
+);
+const ASSERTIONS = object<{ assertions: StoredAssertion[] }>({
+  assertions: list(
+    object<StoredAssertion>({
+      id: text,
+      patient_id: text,
+      version: count,
+      author: text,
+      recorded_at: text,
+      assertion: object<StoredAssertion["assertion"]>({
+        source: anyWord<Source>(),
+        reported_by: object<{ kind: "person" | "feed"; id: string }>({
+          kind: anyWord<"person" | "feed">(),
+          id: text,
+        }),
+        occurred: either(
+          object<Extract<Occurred, { kind: "known" }>>({
+            kind: word("known"),
+            at: text,
+          }),
+          object<Extract<Occurred, { kind: "not-known" }>>({
+            kind: word("not-known"),
+            reason: text,
+          }),
+        ),
+        status: word<Status>(
+          "reported",
+          "verified",
+          "certified",
+          "registered",
+          "withdrawn-in-error",
+        ),
+        reason: text,
+      }),
+    }),
+  ),
+});
+
 /** One report that waits for a person (`GET /api/death-reports`): a pointer, with no reason. */
 export interface WaitingReport {
   assertion_id: string;
   patient_id: string;
   version: number;
   reported_at: string;
+  /** A drill or test record, not a real patient (EC-10). Absent from an older API. */
+  drill?: boolean;
 }
 
 export interface DeathLoad {
@@ -75,12 +146,12 @@ export async function loadDeath(
   patientId: string,
   options: { background?: boolean; purpose?: string } = {},
 ): Promise<DeathLoad> {
-  const res = await call<Answer>(
+  const res = await call(
     "GET",
     `/api/patients/${patientId}/death`,
     undefined,
     options.purpose,
-    options,
+    { background: options.background, shape: ANSWER },
   );
   return {
     status: res.status,
@@ -92,9 +163,12 @@ export async function loadAssertions(patientId: string): Promise<{
   status: number;
   assertions: StoredAssertion[];
 }> {
-  const res = await call<{ assertions: StoredAssertion[] }>(
+  const res = await call(
     "GET",
     `/api/patients/${patientId}/death/assertions`,
+    undefined,
+    undefined,
+    { shape: ASSERTIONS },
   );
   return {
     status: res.status,
@@ -122,7 +196,7 @@ export function bannerDeath(load: DeathLoad | null): BannerDeath {
     ? TEXT.bannerDeathConfirmed.replace("{status}", statusText(a.status))
     : TEXT.bannerDeathReported;
   const date = a.occurred
-    ? TEXT.bannerDeathDate.replace("{date}", a.occurred)
+    ? TEXT.bannerDeathDate.replace("{date}", ltr(a.occurred))
     : TEXT.bannerDeathNoDate;
   const differ = a.dates_differ ? ` ${TEXT.bannerDeathDatesDiffer}` : "";
   return {
@@ -201,7 +275,7 @@ export function assertionLine(a: StoredAssertion, zone?: string): string {
   const o = a.assertion.occurred;
   const date =
     o.kind === "known"
-      ? TEXT.bannerDeathDate.replace("{date}", o.at)
+      ? TEXT.bannerDeathDate.replace("{date}", ltr(o.at))
       : TEXT.deathNoDateBecause.replace("{reason}", o.reason);
   return TEXT.deathLine
     .replace("{status}", statusText(a.assertion.status))
@@ -209,3 +283,25 @@ export function assertionLine(a: StoredAssertion, zone?: string): string {
     .replace("{date}", date)
     .replace("{when}", siteWhenText(a.recorded_at, zone));
 }
+
+export interface WaitingList {
+  items: WaitingReport[];
+  limit: number;
+  more: boolean;
+  site_time_zone?: string;
+}
+const WAITING = object<WaitingList>({
+  items: list(
+    object<WaitingReport>({
+      assertion_id: text,
+      patient_id: text,
+      version: count,
+      reported_at: text,
+      drill: maybe(flag),
+    }),
+  ),
+  limit: count,
+  more: flag,
+  site_time_zone: maybe(text),
+});
+export const loadWaitingReports = () => read("/api/death-reports", WAITING);

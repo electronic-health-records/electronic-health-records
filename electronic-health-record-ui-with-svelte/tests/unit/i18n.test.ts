@@ -4,6 +4,8 @@ import PatientBanner from "../../src/lib/PatientBanner.svelte";
 import {
   currentLocale,
   ENGLISH,
+  firstSentence,
+  ltr,
   REGION_WORDS,
   REVIEW,
   setLocaleSource,
@@ -42,6 +44,7 @@ const english = new Map(leaves(STRINGS) as [string, string][]);
 // Words kept the same in every language: the ASTM F2503 MRI labels, as printed on a device and its card
 // (OM-8). A reader must match the words on the card, so they are not translated.
 const SAME_IN_EVERY_LANGUAGE = new Set([
+  "elWords.HIV", // the virus is written so in most of these languages
   "implantMri.safe",
   "implantMri.conditional",
   "implantMri.unsafe",
@@ -305,5 +308,58 @@ describe("which refusal", () => {
       expect(String(value), key).not.toMatch(ambiguous);
     for (const [key, value] of leaves(CY))
       expect(String(value), key).not.toMatch(/gwrthodiad caniatâd/i);
+  });
+});
+
+// CQ-74: a number or date after Arabic letters is laid out in reversed groups unless it is isolated. What a reader sees is
+// checked in a browser (`patients.spec.ts`); this checks what the helper gives.
+describe("ltr", () => {
+  it("every date written into a right-to-left table is isolated, so an example is not shown backwards", () => {
+    let dates = 0;
+    for (const [locale, table] of Object.entries(TABLES).filter(([l]) =>
+      /^(ar|ur)-/.test(l),
+    ))
+      for (const [key, value] of leaves(table)) {
+        const bare = String(value).replace(
+          /\u{2066}\d{4}-\d{2}(-\d{2})?\u{2069}/gu,
+          () => (dates++, ""),
+        );
+        expect(bare, `${locale} ${key}`).not.toMatch(/\d{4}-\d{2}/);
+      }
+    expect(dates).toBeGreaterThan(0);
+  });
+
+  it("isolates a figure in a right-to-left locale, and leaves it alone in every other", () => {
+    for (const locale of LOCALES) {
+      setLocaleSource(() => locale);
+      expect(ltr("943 476 5919"), locale).toBe(
+        /^(ar|ur)-/.test(locale)
+          ? "\u{2066}943 476 5919\u{2069}"
+          : "943 476 5919",
+      );
+      expect(ltr(""), locale).toBe("");
+    }
+  });
+});
+
+describe("the first sentence, where there is no room for the rest (EC-10, H-033)", () => {
+  const all = Object.entries({ en: STRINGS, ...TABLES });
+  it("is cut at the full stop of every language", () => {
+    expect(all).toHaveLength(22);
+    for (const [locale, table] of all)
+      for (const key of [
+        "bannerDrill",
+        "bannerTemporaryIdentity",
+        "bannerMerged",
+      ] as const) {
+        const short = firstSentence(table[key]);
+        expect(short.length, `${locale} ${key}`).toBeGreaterThan(5);
+        expect(short, `${locale} ${key}`).not.toMatch(/[.。।۔]/);
+        expect(table[key].startsWith(short)).toBe(true);
+      }
+  });
+
+  it("is all of a text that has only one", () => {
+    expect(firstSentence("Only one")).toBe("Only one");
   });
 });

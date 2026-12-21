@@ -37,7 +37,7 @@ Decided by the maintainer as OQ-BV2, not yet reviewed by a Clinical Safety Offic
 | Integration | No | No | Yes, as a feed | No | No |
 | Patient, proxy, auditor, Clinical Safety Officer | No | No | No | No | No |
 
-The decision names verifying and withdrawing. `certified` and `registered` are read as the same kind of step as verifying. No care relationship is needed, because reception must see the answer before ringing a family and the staff who confirm a death are often not on the care team. The reasons are kept from the wider group because they are free text and may hold clinical detail. A refused consent stops a read of the answer, as it stops any read by staff; this needs review, because a banner that cannot answer is less safe than one that can.
+The decision names verifying and withdrawing. `certified` and `registered` are read as the same kind of step as verifying. No care relationship is needed, because reception must see the answer before ringing a family and the staff who confirm a death are often not on the care team. The reasons are kept from the wider group because they are free text and may hold clinical detail. A refused consent stops a read of the answer, as it stops any read by staff (**true only since 2026-12-19**, VC-6, OQ-VC2); this needs review, because a banner that cannot answer is less safe than one that can.
 
 ## Who is told, and who is accountable
 
@@ -60,7 +60,7 @@ Decided by the maintainer on 2026-11-06 as OQ-BV4, not yet reviewed by a Clinica
 | `GET /api/patients/{id}/death/assertions` | Every assertion, newest first, withdrawn ones included |
 | `POST /api/patients/{id}/death/assertions` | Report: `{source, occurred, reason}`. The reporter is the token |
 | `PUT /api/patients/{id}/death/assertions/{assertion_id}` | One step: `{expected_version, to, reason}` |
-| `GET /api/death-reports` | Every report that waits for a person: `{items: [{assertion_id, patient_id, version, reported_at}], limit, more, accountable_role, site_time_zone}` |
+| `GET /api/death-reports` | Every report that waits for a person: `{items: [{assertion_id, patient_id, version, reported_at, drill}], limit, more, accountable_role, site_time_zone}` |
 | `GET /api/death-reports/count` | `{open}` |
 
 A stale `expected_version` is a 409 and a refused step a 422. Every read and write is audited; the audit row holds ids, versions and statuses, never a reason or a date.

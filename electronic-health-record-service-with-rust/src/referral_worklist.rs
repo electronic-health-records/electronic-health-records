@@ -9,7 +9,8 @@
 //!
 //! A referral is also listed when it has gone quiet for longer than the configured period ([`Why::NoResponse`],
 //! [`Why::NoOutcome`], PC-3, `referral_timeouts.rs`); such an item cannot be acknowledged and leaves the list when
-//! the referral moves (or when the sender asks to cancel it).
+//! the referral moves. A cancellation is a request (PC-4, hazard H-106): asking for one starts the wait for an answer
+//! again, and one that nobody has confirmed in time is listed, because the service may still see the patient.
 //!
 //! A referral that has ended (declined, completed, cancelled or redirected) while its suspicion is still open is
 //! listed too ([`Why::OpenSuspicion`], RS-3), unless the suspicion was carried to a replacement (RS-2). It cannot
@@ -35,7 +36,7 @@ pub const LIST_LIMIT: u64 = 50;
 
 /// The states that put a referral on its referrer's worklist: the recipient has said or done something the
 /// referrer did not ask for or cannot tell from the request. Not here: `requested`, `accepted`,
-/// `appointment-booked` and `cancel-requested` (the referral is moving as asked), and `cancelled` (the referrer
+/// `appointment-booked` and `cancel-requested` (the referral is moving as asked; each is timed instead), and `cancelled` (the referrer
 /// asked for it).
 pub const ATTENTION: [State; 7] = [
     State::Declined,
@@ -62,7 +63,14 @@ pub struct Item {
     pub why: Why,
     /// When that version was written (UTC).
     pub recorded_at: String,
+    /// When the wait counts from (UTC): `recorded_at`, or for a request typed later, when it was made (CA-9).
+    pub waiting_since: String,
 }
+
+/// When the current version `c` began to wait: when it was written, or, for a request typed later, when it was made
+/// (CA-9). A step after the request is written as it happens, so only version 1 can carry an earlier time.
+const WAITED: &str = "CASE WHEN c.version = 1 THEN LEAST(c.recorded_at, \
+     (c.body->'late_entry'->>'occurred_at')::timestamptz) ELSE c.recorded_at END";
 
 /// The `IN (...)` list of [`ATTENTION`] words. Constants of this crate, never user input.
 fn attention_sql() -> String {
@@ -72,6 +80,9 @@ fn attention_sql() -> String {
         .collect::<Vec<_>>()
         .join(", ")
 }
+
+/// The states in which the recipient owes an answer, timed against [`Timeouts::no_response`].
+pub const AWAITING_RESPONSE: [State; 2] = [State::Requested, State::CancelRequested];
 
 /// The states in which a referral with no outcome is timed against [`Timeouts::no_outcome`].
 pub const AWAITING_OUTCOME: [State; 3] = [
@@ -86,7 +97,8 @@ pub const AWAITING_OUTCOME: [State; 3] = [
 pub enum Why {
     /// The recipient answered in a way that waits for the sender; acknowledge it.
     Reply,
-    /// Nobody has answered for longer than the configured period (PC-3). It leaves when the referral moves.
+    /// Nobody has answered the referral, or the request to cancel it, for longer than the configured period (PC-3,
+    /// PC-4). It leaves when the referral moves.
     NoResponse,
     /// It was accepted but no outcome has come for longer than the configured period (PC-3).
     NoOutcome,
@@ -104,7 +116,7 @@ fn ended_sql() -> String {
         .join(", ")
 }
 
-/// `OR` of one clause per configured priority: the referral's priority and a current version older than that
+/// `OR` of one clause per configured priority: the referral's priority and a wait ([`WAITED`]) longer than that
 /// many days. `false` when nothing is configured. The words and numbers come from [`Timeouts::parse`], which
 /// accepts only the four priority words and whole numbers of days.
 fn overdue_sql(periods: &std::collections::BTreeMap<String, u32>) -> String {
@@ -116,7 +128,7 @@ fn overdue_sql(periods: &std::collections::BTreeMap<String, u32>) -> String {
         .iter()
         .map(|(priority, days)| {
             format!(
-                "(c.body->>'priority' = '{priority}' AND c.recorded_at < $2::timestamptz - interval '{days} days')"
+                "(c.body->>'priority' = '{priority}' AND {WAITED} < $2::timestamptz - interval '{days} days')"
             )
         })
         .collect::<Vec<_>>()
@@ -126,14 +138,18 @@ fn overdue_sql(periods: &std::collections::BTreeMap<String, u32>) -> String {
 /// The query shared by the list and the count: this person's referrals with a reason to be on the list, as a
 /// sub-select with a `why` column.
 fn waiting(timeouts: &Timeouts) -> String {
-    let outcome_states = AWAITING_OUTCOME
-        .iter()
-        .map(|s| format!("'{}'", s.as_str()))
-        .collect::<Vec<_>>()
-        .join(", ");
+    let words = |states: &[State]| {
+        states
+            .iter()
+            .map(|s| format!("'{}'", s.as_str()))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    let response_states = words(&AWAITING_RESPONSE);
+    let outcome_states = words(&AWAITING_OUTCOME);
     format!(
         "FROM (
-           SELECT c.referral_id, c.patient_id, c.version, c.state, c.recorded_at,
+           SELECT c.referral_id, c.patient_id, c.version, c.state, c.recorded_at, {WAITED} AS waiting_since,
                   CASE
                     WHEN a.referral_id IS NULL AND c.state IN ({attention}) THEN 'reply'
                     WHEN c.state IN ({ended})
@@ -143,7 +159,7 @@ fn waiting(timeouts: &Timeouts) -> String {
                                          WHERE o.referral_id = c.referral_id)
                          AND NOT EXISTS (SELECT 1 FROM referral_suspicion_versions r
                                          WHERE r.carried_from = c.referral_id) THEN 'open-suspicion'
-                    WHEN c.state = 'requested' AND ({response}) THEN 'no-response'
+                    WHEN c.state IN ({response_states}) AND ({response}) THEN 'no-response'
                     WHEN c.state IN ({outcome_states}) AND ({outcome}) THEN 'no-outcome'
                   END AS why
            FROM referral_current c
@@ -200,8 +216,9 @@ pub async fn list_at(
     let db = &mut *conn;
     let rows = sqlx::query(AssertSqlSafe(format!(
                 "SELECT c.referral_id::text AS id, c.patient_id::text AS patient_id, c.version, c.state, c.why,
-                        to_char(c.recorded_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS at
-                 {} ORDER BY c.recorded_at, c.referral_id LIMIT {}",
+                        to_char(c.recorded_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS at,
+                        to_char(c.waiting_since AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS since
+                 {} ORDER BY c.waiting_since, c.referral_id LIMIT {}",
                 waiting(timeouts),
                 LIST_LIMIT + 1
             )))
@@ -232,6 +249,7 @@ pub async fn list_at(
             state,
             why,
             recorded_at: row.try_get("at").map_err(db_err)?,
+            waiting_since: row.try_get("since").map_err(db_err)?,
         });
     }
     Ok(Page::cut(items, LIST_LIMIT))
@@ -363,6 +381,15 @@ mod tests {
             assert!(
                 !words.contains(&waiting_on_recipient),
                 "{waiting_on_recipient}"
+            );
+        }
+        // Every state that has not ended waits for the sender or is timed, so none is on nobody's list (PC-4).
+        for state in State::ALL {
+            let timed = AWAITING_RESPONSE.contains(&state) || AWAITING_OUTCOME.contains(&state);
+            assert!(
+                state.is_end() || ATTENTION.contains(&state) || timed,
+                "{} is on no list",
+                state.as_str()
             );
         }
         // Every state is either on the worklist or deliberately off it.

@@ -86,11 +86,11 @@ async fn the_on_duty_clinician_alone_sees_what_is_overdue() {
         // A birth date of its own, so that a repeat run does not read as a likely duplicate.
         let n = nanos();
         let family = format!("overduereviews{n}");
-        let born = format!("19{:02}-0{}-1{}", n % 100, n % 9 + 1, n % 9);
+        let born = crate::birth_dates::unshared();
         let made = server
             .post("/api/patients")
             .add_header(admin.0.clone(), admin.1.clone())
-            .json(&json!({ "patient": {
+            .json(&json!({ "drill": true, "patient": {
                 "names": [{ "family": family, "given": [family] }], "birth_date": born },
                 "override_reason": "test setup: a repeat run on one database" }))
             .await;
@@ -157,6 +157,10 @@ async fn the_on_duty_clinician_alone_sees_what_is_overdue() {
             "not {in_time}"
         );
         assert_eq!(rows[0]["review_by"], "2001-01-01");
+        assert_eq!(
+            rows[0]["drill"], true,
+            "the patient is a drill record, and the entry says so (EC-10)"
+        );
         assert_eq!(rows[0]["contact_held"], false);
         assert!(rows[0].get("code").is_none() && rows[0].get("note").is_none());
 
@@ -300,7 +304,7 @@ async fn the_date_to_check_is_judged_on_the_site_s_day() {
                             .add_header(purpose.clone(), ops.clone())
                             .json(&json!({ "patient": {
                                 "names": [{ "family": family, "given": [family] }],
-                                "birth_date": format!("19{:02}-0{}-1{}", n % 100, n % 9 + 1, n % 9) },
+                                "birth_date": crate::birth_dates::unshared() },
                                 "override_reason": "test setup: a repeat run on one database" }))
                             .await;
                         assert_eq!(made.status_code(), StatusCode::CREATED, "{}", made.text());

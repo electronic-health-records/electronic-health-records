@@ -99,18 +99,30 @@ fn time(s: &str) -> Result<jiff::Timestamp, StoreError> {
     crate::clock::parse_rfc3339(s).ok_or_else(|| db_err(format!("not an RFC 3339 time: {s}")))
 }
 
-/// The referral, when it belongs to this patient; a referral from another record is a miss.
+/// When a referral was made, from its first version: when that was written, or, for one typed later, the earlier time it
+/// gives (CA-9).
+fn made_at(first: &referrals_store::StoredReferral) -> Result<jiff::Timestamp, StoreError> {
+    let written = time(&first.recorded_at)?;
+    match &first.referral.late_entry {
+        Some(late) => Ok(time(&late.occurred_at)?.min(written)),
+        None => Ok(written),
+    }
+}
+
+/// When the referral was made ([`made_at`]) and the record it was made on, when it is on this patient's chart
+/// ([`referrals_store::on_chart`]); a referral from any other record is a miss. What is written about it goes on **its own**
+/// record, so that undoing a merge leaves the suspicion with its referral.
 async fn referral_sent(
     db: &mut sqlx::PgConnection,
     patient_id: &str,
     referral_id: &str,
-) -> Result<jiff::Timestamp, StoreError> {
+) -> Result<(jiff::Timestamp, String), StoreError> {
     let versions = referrals_store::history(&mut *db, referral_id).await?;
     let first = versions.first().ok_or(StoreError::NotFound)?;
-    if first.patient_id != patient_id {
+    if !referrals_store::on_chart(&mut *db, patient_id, &first.patient_id).await? {
         return Err(StoreError::NotFound);
     }
-    time(&first.recorded_at)
+    Ok((made_at(first)?, first.patient_id.clone()))
 }
 
 /// The most redirects followed back to the first referral.
@@ -141,7 +153,7 @@ async fn first_sent(
             return Ok(sent);
         };
         let versions = referrals_store::history(&mut *db, &from).await?;
-        sent = time(&versions.first().ok_or(StoreError::NotFound)?.recorded_at)?;
+        sent = made_at(versions.first().ok_or(StoreError::NotFound)?)?;
         id = from;
     }
     Err(StoreError::Db(
@@ -333,7 +345,7 @@ pub async fn history(
 ) -> Result<SuspicionHistory, StoreError> {
     let mut conn = db.into().acquire().await.map_err(db_err)?;
     let db = &mut *conn;
-    let own = referral_sent(&mut *db, patient_id, referral_id).await?;
+    let (own, _) = referral_sent(&mut *db, patient_id, referral_id).await?;
     let sent = first_sent(&mut *db, referral_id, own).await?;
     let rows = rows(&mut *db, referral_id).await?;
     let outcome = outcome_of(&mut *db, referral_id).await?;
@@ -394,7 +406,7 @@ pub async fn raise(
 ) -> Result<StoredSuspicion, StoreError> {
     let mut conn = db.into().acquire().await.map_err(db_err)?;
     let db = &mut *conn;
-    let sent = referral_sent(&mut *db, patient_id, referral_id).await?;
+    let (sent, owner) = referral_sent(&mut *db, patient_id, referral_id).await?;
     let referral_id = ids::uuid(referral_id).ok_or(StoreError::NotFound)?;
     if let Some(last) = rows(&mut *db, &referral_id).await?.last() {
         return Err(StoreError::Conflict {
@@ -402,7 +414,7 @@ pub async fn raise(
         });
     }
     check(&mut *db, patient_id, s, now).await?;
-    match insert(&mut *db, &referral_id, 1, patient_id, author, None, None, s).await? {
+    match insert(&mut *db, &referral_id, 1, &owner, author, None, None, s).await? {
         crate::store::Appended::Row(row) => row_to_stored(&row, None, sent, now),
         crate::store::Appended::Taken => Err(StoreError::Conflict { current: 1_i32 }),
     }
@@ -430,7 +442,7 @@ pub async fn amend(
     now: jiff::Timestamp,
 ) -> Result<StoredSuspicion, StoreError> {
     let mut conn = db.into().acquire().await.map_err(db_err)?;
-    let own = referral_sent(&mut conn, patient_id, referral_id).await?;
+    let (own, owner) = referral_sent(&mut conn, patient_id, referral_id).await?;
     let referral_id = ids::uuid(referral_id).ok_or(StoreError::NotFound)?;
     // An amendment, an outcome and its withdrawal take turns on the referral, so that none passes on what another is
     // about to change.
@@ -463,7 +475,7 @@ pub async fn amend(
         &mut *db,
         &referral_id,
         new_version,
-        patient_id,
+        &owner,
         author,
         reason,
         None,
@@ -507,7 +519,7 @@ pub async fn carry(
     let mut conn = db.into().acquire().await.map_err(db_err)?;
     let db = &mut *conn;
     referral_sent(&mut *db, patient_id, from).await?;
-    let own = referral_sent(&mut *db, patient_id, to).await?;
+    let (own, owner) = referral_sent(&mut *db, patient_id, to).await?;
     let (from, to) = (
         ids::uuid(from).ok_or(StoreError::NotFound)?,
         ids::uuid(to).ok_or(StoreError::NotFound)?,
@@ -521,7 +533,7 @@ pub async fn carry(
     };
     let body: serde_json::Value = last.try_get("body").map_err(db_err)?;
     let s: Suspicion = serde_json::from_value(body).map_err(db_err)?;
-    match insert(&mut *db, &to, 1, patient_id, author, None, Some(&from), &s).await? {
+    match insert(&mut *db, &to, 1, &owner, author, None, Some(&from), &s).await? {
         crate::store::Appended::Row(row) => {
             let sent = first_sent(&mut *db, &to, own).await?;
             row_to_stored(&row, None, sent, now).map(Some)
@@ -551,7 +563,7 @@ pub async fn end(
         return Err(refuse(problems.join("; ")));
     }
     let mut conn = db.into().acquire().await.map_err(db_err)?;
-    let own = referral_sent(&mut conn, patient_id, referral_id).await?;
+    let (own, owner) = referral_sent(&mut conn, patient_id, referral_id).await?;
     let referral_id = ids::uuid(referral_id).ok_or(StoreError::NotFound)?;
     // An amendment, an outcome and its withdrawal take turns on the referral, so that none passes on what another is
     // about to change.
@@ -584,7 +596,7 @@ pub async fn end(
         )
         .bind(referral_id.clone())
         .bind(expected_version)
-        .bind(patient_id.to_string())
+        .bind(owner)
         .bind(author.to_string())
         .bind(outcome.kind.word())
         .bind(serde_json::to_value(outcome).map_err(db_err)?),
@@ -626,7 +638,7 @@ pub async fn mark_outcome_in_error(
         return Err(refuse("the reason is too long"));
     }
     let mut conn = db.into().acquire().await.map_err(db_err)?;
-    let own = referral_sent(&mut conn, patient_id, referral_id).await?;
+    let (own, owner) = referral_sent(&mut conn, patient_id, referral_id).await?;
     let referral_id = ids::uuid(referral_id).ok_or(StoreError::NotFound)?;
     // An amendment, an outcome and its withdrawal take turns on the referral, so that none passes on what another is
     // about to change.
@@ -653,7 +665,7 @@ pub async fn mark_outcome_in_error(
         )
         .bind(referral_id.clone())
         .bind(seq)
-        .bind(patient_id.to_string())
+        .bind(owner)
         .bind(author.to_string())
         .bind(reason.to_string()),
     )
@@ -669,7 +681,8 @@ pub async fn mark_outcome_in_error(
 }
 
 /// Whether the record says the patient was told of a referral's suspected condition (RS-4): `None` when
-/// the referral is not this patient's or carries no suspicion. Read by the outbound gate
+/// the referral is not on this patient's chart ([`referrals_store::on_chart`]: their own record, or one merged into it
+/// now) or carries no suspicion. Read by the outbound gate
 /// (`outbox::decide`), so a message naming the condition reaches the patient only once they were told.
 ///
 /// # Errors
@@ -682,15 +695,16 @@ pub async fn told(
 ) -> Result<Option<bool>, StoreError> {
     let mut conn = db.into().acquire().await.map_err(db_err)?;
     let db = &mut *conn;
-    let (Some(patient), Some(referral)) = (ids::uuid(patient_id), ids::uuid(referral_id)) else {
+    let Some(referral) = ids::uuid(referral_id) else {
         return Ok(None);
     };
+    let records = ids::uuids(&links::linked_ids(&mut *db, patient_id).await?);
     let row = sqlx::query(
         "SELECT body->>'patient_told' AS told FROM referral_suspicion_current
-         WHERE referral_id = $1::uuid AND patient_id = $2::uuid",
+         WHERE referral_id = $1::uuid AND patient_id = ANY($2::uuid[])",
     )
     .bind(referral)
-    .bind(patient)
+    .bind(records)
     .fetch_optional(&mut *db)
     .await
     .map_err(db_err)?;

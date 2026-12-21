@@ -61,6 +61,18 @@ export const DE: Strings = {
     "treatment-refusal": "Aus einer Behandlungsablehnung",
   },
   tkOpen: "Patientenakte öffnen",
+  tkWhy: "Woher diese Regel stammt",
+  tkRule: "Regel",
+  tkAuthor: "Verfasst von",
+  tkEvidence: "Evidenz",
+  tkEvidenceOn: "Tag der Evidenz",
+  tkPopulation: "Gedacht für",
+  tkLimits: "Bekannte Grenzen",
+  tkPredictive: "Sagt ein Risiko voraus",
+  tkApproved: "Freigegeben von",
+  tkDraft: "Noch niemand: Sie ist ein Entwurf",
+  tkNoSource:
+    "Der Dienst verwendet diese Version der Regel derzeit nicht, daher kann ihre Herkunft nicht angezeigt werden.",
   tkCloseLegend: "Diese Aufgabe abschließen",
   tkDone: "Erledigt",
   tkCancel: "Nicht nötig: abbrechen",
@@ -94,6 +106,7 @@ export const DE: Strings = {
   wlWhy: {
     "no-response": "Noch keine Antwort",
     "no-outcome": "Angenommen, noch kein Ergebnis",
+    "open-suspicion": "Überweisung beendet, Verdacht noch offen",
   },
   wlUntimed:
     "Für diese Dringlichkeiten ist keine Wartezeit festgelegt: {list}. Eine Überweisung dieser Dringlichkeit, auf die nichts mehr folgt, erscheint hier nicht.",
@@ -243,6 +256,10 @@ export const DE: Strings = {
   conflicts: "Gründe, warum dies nicht automatisch verknüpft werden kann",
   error:
     "Die Anfrage ist fehlgeschlagen. Gehen Sie nicht davon aus, dass sie ausgeführt wurde oder dass es nichts anzuzeigen gibt.",
+  searchFailed:
+    "Die Suche hat nicht funktioniert. Das bedeutet nicht, dass die Person hier keine Akte hat. Suchen Sie erneut, bevor Sie jemanden registrieren.",
+  saveUnknown:
+    "Es ist nicht bekannt, ob dies gespeichert wurde. Prüfen Sie, was eingetragen ist, bevor Sie es erneut senden.",
   compareFailed: "Der Vergleich ist fehlgeschlagen.",
   forbidden: "Ihre Rolle erlaubt dies nicht.",
   signInRequired: "Melden Sie sich an, um fortzufahren.",
@@ -283,6 +300,7 @@ export const DE: Strings = {
     unknown: "Unbekannt",
   },
   givenHint: "Trennen Sie mehrere Vornamen durch Leerzeichen.",
+  identityEdit: "Identität bearbeiten",
   temporaryIdentity: "Vorläufige Identität",
   temporaryIdentityHint:
     "Für jemanden, der noch nicht identifiziert werden kann. Name und Geburtsdatum werden nicht zum Abgleich von Akten verwendet. Um dies zu entfernen, geben Sie die echten Angaben und eine Begründung ein.",
@@ -303,6 +321,10 @@ export const DE: Strings = {
   themeLabel: "Design",
   languageLabel: "Sprache",
   languageChange: "Wechseln",
+  languageTyped:
+    "Beim Wechsel der Sprache beginnt diese Seite von vorn. Was Sie eingegeben und nicht gespeichert haben, geht verloren.",
+  languageTypedGo: "Sprache wechseln und Eingaben verlieren",
+  languageTypedStay: "Auf dieser Seite bleiben",
   themes: { system: "Diesem Gerät folgen", light: "Hell", dark: "Dunkel" },
   navMyRecord: "Meine Akte",
   myRecordTitle: "Meine Akte",
@@ -562,6 +584,39 @@ export const DE: Strings = {
     point: "Der Zeitpunkt des Verdachts ist keine Uhrzeit.",
     unchanged: "Es wurde nichts geändert.",
   },
+  assessTitle: "Einschätzungen",
+  assessNote:
+    "Jede wird mit den Fragen der Formularversion gezeigt, auf der sie beruht. Der Wortlaut des Formulars wird unverändert auf Englisch gezeigt.",
+  assessNone:
+    "Hier ist keine Einschätzung dokumentiert. Das heißt nicht, dass niemand eine vorgenommen hat.",
+  assessNotShown: "Einschätzungen werden Ihnen nicht angezeigt.",
+  assessCouldNot:
+    "Die Einschätzungen konnten nicht geladen werden. Es kann welche geben.",
+  assessDraft:
+    "Formularentwurf: Keine klinische Fachkraft hat ihn freigegeben.",
+  assessApproved: "Formular freigegeben von {who}, {when}.",
+  assessVersion: "Formularversion {v}",
+  assessNewer: "Es gibt eine neuere Version ({v}) des Formulars.",
+  assessBy: "dokumentiert von {author}, {when}",
+  assessNotAnswered: "Nicht beantwortet: {reason}",
+  assessMistake:
+    "Irrtümlich eingegeben, markiert von {author}, {when}. Nicht verwenden.",
+  assessMistakeWhy: "Warum:",
+  assessShow: "Zeigen, was dokumentiert wurde",
+  assessRecord: "Einschätzung dokumentieren",
+  assessForm: "Formular",
+  assessNoAnswer: "Keine Antwort",
+  assessWhyNot: "Warum es keine Antwort gibt (erforderlich)",
+  assessAnswerNeeded:
+    "Beantworten Sie dies oder wählen Sie keine Antwort und nennen Sie den Grund: {question}",
+  assessWhyNeeded:
+    "Nennen Sie den Grund, warum es keine Antwort gibt: {question}",
+  assessSave: "Einschätzung speichern",
+  assessSaved: "Die Einschätzung ist gespeichert.",
+  assessMarkNote:
+    "Eine Einschätzung wird nie geändert. Sie bleibt hier, als Irrtum markiert. Wird noch eine gebraucht, dokumentieren Sie sie neu.",
+  assessMark: "Als irrtümlich eingegeben markieren",
+  assessMarked: "Als irrtümlich eingegeben markiert.",
   watchTitle: "Beobachtungslisten",
   watchNote:
     "Eine Beobachtungsliste ist eine Erinnerung für die Klinikerin oder den Kliniker, die oder der sie führt. Sie sendet keine Ergebnisse oder Nachrichten an irgendjemanden.",
@@ -675,6 +730,33 @@ export const DE: Strings = {
     declined: "abgelehnt",
     failed: "Versuch fehlgeschlagen",
     unknown: "nicht bekannt",
+  },
+  painNumeric: "Schmerz, 0 bis 10, laut Patientenangabe",
+  painTitle: "Schmerzwert dokumentieren",
+  painNote:
+    "Nur die Zahl, die die Person selbst nennt. Kann sie keine nennen, wählen Sie das aus: niemals schätzen.",
+  painAsk: "Welche Zahl hat die Person genannt?",
+  painLeast: "kein Schmerz",
+  painMost: "der schlimmste vorstellbare Schmerz",
+  painNone: "Kein Wert: {why}",
+  painPick: "Wählen Sie eine Zahl oder den Grund, warum es keine gibt.",
+  painCheck: "Prüfen",
+  painConfirm: "Sie dokumentieren gleich:",
+  painRecord: "Dokumentieren",
+  painChange: "Ändern",
+  painSaved: "Der Schmerzwert ist dokumentiert.",
+  painAfter:
+    "Dieser Wert wurde nach einer Maßnahme erhoben, z. B. einem Arzneimittel",
+  painDone: "Zeitpunkt der Maßnahme",
+  painGap: "Zeit von der Maßnahme bis zu diesem Wert",
+  painBefore: "Wert vor der Maßnahme",
+  painPickBefore: "Wählen Sie den Wert vor der Maßnahme.",
+  painBeforeGone: "nicht in dieser Liste",
+  painNoRange: "Ein Punktwert ohne Normalbereich",
+  painAbsent: {
+    "not-asked": "nicht gefragt",
+    "unable-to-self-report": "eine Selbstauskunft war nicht möglich",
+    asleep: "die Person schlief",
   },
   vitalAbsentUnstated: "kein Grund angegeben",
   vitalNoValue: "Kein Wert:",
@@ -861,6 +943,11 @@ export const DE: Strings = {
   glassNote: "Notiz (erforderlich)",
   glassReview: "Prüfen",
   glassRecord: "Die Prüfung erfassen",
+  glassNecessary: "War der Zugriff notwendig? (erforderlich)",
+  glassMinimum: "Wurde nur das Nötige gelesen? (erforderlich)",
+  glassTold: "Wurde der Patient oder die Patientin informiert? (erforderlich)",
+  glassReviewNeeded:
+    "Wählen Sie ein Urteil und beantworten Sie jede Frage, um die Überprüfung zu erfassen.",
   glassNoteNeeded: "Schreiben Sie eine Notiz, um die Prüfung zu erfassen.",
   glassReviewed: "Prüfung erfasst.",
   glassAlready: "Jemand anderes hat sie geprüft. Die Liste wurde neu geladen.",
@@ -1027,6 +1114,12 @@ export const DE: Strings = {
   accessChanged:
     "Das hat sich inzwischen geändert. Die Liste wurde neu geladen.",
   dataReadAt: "Akte gelesen um {time}.",
+  dataReadOld:
+    "Diese Seite aktualisiert sich nicht selbst. Sie wurde um {time} gelesen. Lesen Sie sie erneut, bevor Sie danach handeln.",
+  listReadAt: "Liste gelesen um {time}.",
+  listMayBeOld:
+    "Diese Liste ist möglicherweise nicht aktuell: Sie wurde zuletzt um {time} gelesen, und die letzte Prüfung ist fehlgeschlagen oder überfällig. Prüfen Sie Ihre Verbindung.",
+  dataReadAgain: "Erneut lesen",
   dataMayBeOld:
     "Diese Akte ist möglicherweise nicht aktuell: Sie wurde zuletzt um {time} gelesen, und die letzte Prüfung ist fehlgeschlagen oder überfällig. Prüfen Sie Ihre Verbindung.",
   bannerDrill:
@@ -1245,6 +1338,170 @@ export const DE: Strings = {
   },
   wsAddView: "Ihre Sicht zu einer Entscheidung hinzufügen",
   wsSave: "Erfassen, wer spricht",
+  plIntro:
+    "Was Klinikerinnen und Kliniker eingetragen haben und wie sicher sie waren. Eine leere Liste bedeutet nicht, dass es keine Probleme gibt. Ungeprüfter Wortlaut.",
+  plCertainty: "Wie sicher",
+  plCertaintyWords: {
+    unconfirmed: "Unbestätigt",
+    provisional: "Vorläufig (Arbeitsdiagnose)",
+    differential: "Differenzialdiagnose (eine von mehreren möglichen)",
+    confirmed: "Bestätigt",
+    refuted: "Ausgeschlossen",
+  },
+  plStatus: "Ob es aktuell ist",
+  plStatusWords: {
+    active: "aktiv",
+    remission: "in Remission",
+    inactive: "nicht aktuell, nicht bekannt, ob behoben",
+    resolved: "behoben",
+  },
+  plCurrent: "Aktuell, bestätigt",
+  plUnsure: "Aktuell, nicht bestätigt",
+  plPast: "Nicht mehr aktuell",
+  plSeverityWords: {
+    mild: "leicht",
+    moderate: "mittelschwer",
+    severe: "schwer",
+  },
+  plTitleField: "Das Problem, in Worten",
+  plSeverity: "Wie schwer (optional)",
+  plBodySite: "Wo im Körper, mit der Seite (optional)",
+  plOnset: "Wann es begann (optional), als 2019, 2019-05 oder 2019-05-31",
+  plAbated: "Wann es endete oder in Remission ging (optional)",
+  plSince: "seit {day}",
+  plUntil: "bis {day}",
+  plCause: "Verursacht durch (optional)",
+  plCausedBy: "verursacht durch: {title}",
+  plCauseMissing:
+    "die dafür eingetragene Ursache wird in dieser Liste nicht gezeigt",
+  plCauseRefuted: "die dafür eingetragene Ursache wurde ausgeschlossen",
+  plDate: "Schreiben Sie ein Datum als 2019, 2019-05 oder 2019-05-31.",
+  plCodedTitle:
+    "Dieser Eintrag hat einen Code, daher kann sein Wortlaut hier nicht geändert werden.",
+  plRecord: "Ein Problem erfassen",
+  plChange: "Ändern",
+  plWhy: "Warum es geändert wird (erforderlich)",
+  rhIntro:
+    "Diese Angaben betreffen Angehörige, nicht die Patientin oder den Patienten. Schreiben Sie nie den Namen von Angehörigen. Ein Eintrag kann eine Adoption, eine Spende oder eine Abstammung verraten, von der die betroffene Person vielleicht nichts weiß. Wortlaut ungeprüft.",
+  rhOpen: "Einträge öffnen",
+  rhGenetic: "Genetische Verbindung",
+  rhGeneticWords: {
+    "genetic-parent": "Genetischer Elternteil",
+    "full-sibling": "Vollgeschwister",
+    "half-sibling": "Halbgeschwister",
+    "identical-twin": "Eineiiger Zwilling",
+    "fraternal-twin": "Zweieiiger Zwilling",
+    "genetic-child": "Genetisches Kind",
+    grandparent: "Großelternteil",
+    "aunt-uncle": "Onkel oder Tante",
+    cousin: "Cousin oder Cousine",
+    none: "Keine genetische Verbindung",
+    unknown: "Genetische Verbindung nicht bekannt",
+  },
+  rhLine: "Über welchen genetischen Elternteil",
+  rhLineWords: {
+    maternal: "mütterlich (Eizelle)",
+    paternal: "väterlich (Samenzelle)",
+    unknown: "Seite nicht bekannt",
+  },
+  rhGestational:
+    "Die Schwangerschaft, aus der die Patientin oder der Patient stammt",
+  rhGestationalWords: {
+    yes: "hat die Schwangerschaft ausgetragen",
+    no: "hat die Schwangerschaft nicht ausgetragen",
+    unknown: "nicht bekannt, wer die Schwangerschaft ausgetragen hat",
+  },
+  rhEnvironment: "Wann im gemeinsamen Haushalt",
+  rhEnvironmentWords: {
+    childhood: "gemeinsamer Haushalt in der Kindheit",
+    adulthood: "gemeinsamer Haushalt im Erwachsenenalter",
+    both: "gemeinsamer Haushalt in der Kindheit und im Erwachsenenalter",
+    never: "nie ein gemeinsamer Haushalt",
+    unknown: "nicht bekannt, ob ein gemeinsamer Haushalt bestand",
+  },
+  rhSex: "Geschlecht bei der Geburt (freiwillig)",
+  rhNotStated: "Nicht angegeben",
+  rhMember: "Wer, wenn es mehrere gibt (eine Nummer, nie ein Name)",
+  rhCondition: "Die Erkrankung (nie der Name einer Person)",
+  rhPresence: "Ob diese Person sie hatte",
+  rhPresenceWords: {
+    present: "hatte sie",
+    absent: "hatte sie nicht",
+    unknown: "nicht bekannt, ob diese Person sie hatte",
+  },
+  rhOnsetAge: "Alter bei Beginn, in Jahren (freiwillig)",
+  rhOnsetShown: "ab {n} Jahren",
+  rhSource: "Wer das gesagt hat",
+  rhSourceWords: {
+    patient: "die Patientin oder der Patient",
+    "acting-for-patient":
+      "jemand, der für die Patientin oder den Patienten handelt",
+    "genetics-service": "ein genetischer Dienst",
+    professional: "eine andere Fachperson",
+  },
+  rhNotInherited: "kein erbliches Risiko",
+  rhWithheld:
+    "{n} weitere werden Ihnen nicht gezeigt: Das ist nicht die ganze Liste.",
+  rhUnstated:
+    "Einige Einträge werden Ihnen vielleicht nicht gezeigt: Die Liste ist möglicherweise unvollständig.",
+  rhRecord: "Erkrankung bei Angehörigen erfassen",
+  rhElsewhere: "auf der Patientenseite, hier nicht gezeigt",
+  elOpen: "Wer dies sehen darf",
+  elNote:
+    "Eine Kennzeichnung verbirgt den ganzen Eintrag mit seinem Verlauf vor manchen Rollen. Anderen im Team wird nur gesagt, dass etwas zurückgehalten wird. Nur eine Ärztin oder ein Arzt, die den Patienten behandeln, fügt eine hinzu oder hebt sie auf. Ungeprüfter Wortlaut.",
+  elOn: "Gekennzeichnet: {labels}",
+  elLabel: "Welche Kennzeichnung",
+  elBasis: "Auf wessen Entscheidung",
+  elAdd: "Kennzeichnung hinzufügen",
+  elMayLose:
+    "Danach können Sie den Eintrag vielleicht selbst nicht mehr sehen, und eine von Ihnen hinzugefügte Kennzeichnung können Sie nicht aufheben.",
+  elLift: "Kennzeichnung aufheben",
+  elLiftWhy: "Warum sie aufgehoben wird",
+  elAdded: "{label}: hinzugefügt von {who}, {when} · {basis}",
+  elLifted: "{label}: aufgehoben von {who}, {when} · {basis} · {reason}",
+  elService: "dem Dienst",
+  elNone: "Es wurde keine Kennzeichnung hinzugefügt.",
+  elSaved:
+    "Gespeichert. Wenn Sie den Eintrag jetzt nicht sehen dürfen, steht er nicht mehr auf der Liste.",
+  elUnknown: "eine Kennzeichnung, die diese Seite nicht kennt ({code})",
+  elWords: {
+    R: "Eingeschränkt",
+    V: "Stark eingeschränkt",
+    PSY: "Psychische Gesundheit",
+    HIV: "HIV",
+    SUD: "Substanzgebrauch",
+    ETH: "Substanzgebrauch (älterer Code)",
+  },
+  elBasisWords: {
+    clinical: "Klinisches Urteil",
+    "patient-asked": "Der Patient hat darum gebeten",
+    custody: "Ein Aufenthalt in Gewahrsam",
+  },
+  asTitle: "Die Akte zu einem früheren Zeitpunkt",
+  asWarning:
+    "Dies ist nicht die Akte, wie sie jetzt ist. Sie ist aus dem wiederhergestellt, was bis zum angegebenen Zeitpunkt gespeichert war, und sagt nicht, was jemandem gezeigt wurde oder was jemand wusste. Behandeln Sie niemanden danach. Nur das Patientenbanner ist von heute.",
+  asWhen: "Der frühere Zeitpunkt",
+  asShow: "Gespeichertes anzeigen",
+  asStored: "{list}, wie gespeichert am {when}",
+  asChanged: "seitdem geändert: Die Akte sagt dies nicht mehr",
+  asNone:
+    "Bis zu diesem Zeitpunkt war kein Eintrag gespeichert. Das bedeutet nicht, dass es keine gab.",
+  asReferralNote:
+    "Hier steht nicht, ob eine Überweisung eine Verdachtsdiagnose enthielt.",
+  asBadTime:
+    "Der Zeitpunkt konnte nicht verwendet werden. Er muss in der Vergangenheit liegen.",
+  asNotPrinted:
+    "Die frühere Akte wird nicht gedruckt. Lesen Sie sie am Bildschirm.",
+  asLeftOut: "Was hier fehlt",
+  asLeftOutWords: {
+    "amendment-notices": "Anträge auf Änderung eines Eintrags",
+    "access-rules-at-the-time": "Die damaligen Zugriffsregeln",
+    "patient-identity-at-the-time":
+      "Die damaligen Identitätsangaben des Patienten",
+    "what-a-screen-showed": "Was ein Bildschirm gezeigt hat",
+    "whether-a-write-in-progress-had-finished":
+      "Ob ein damals laufender Schreibvorgang abgeschlossen war",
+  },
   daTitle: "Ob sie diese Entscheidung jetzt treffen können",
   daIntro:
     "Jede Einschätzung stammt von einer Person, betrifft eine Entscheidung und gilt für einen Zeitpunkt. Es gibt weder eine Punktzahl noch ein Urteil; eine Einschätzung veralten, daher wird ihr Alter angezeigt, und eine neue Sicht ist eine neue Einschätzung. Ungeprüfte Formulierung.",
@@ -1699,8 +1956,41 @@ export const DE: Strings = {
     "not-known": "MRT-Sicherheit nicht bekannt",
   },
   summaryElsewhere: "Auf dieser Zusammenfassung nicht angezeigt",
+  resTitle: "Untersuchungsergebnisse",
+  resIntro:
+    "Hier stehen nur Ergebnisse, die in diesem System abgelegt sind. Noch sendet sie kein Labor; sehen Sie anderswo nach, bevor Sie davon ausgehen, dass es keine gibt.",
+  resNone:
+    "Hier sind keine Ergebnisse abgelegt. Das heißt nicht, dass es keine gibt.",
+  resLoadFailed:
+    "Die Ergebnisse konnten nicht gelesen werden. Werten Sie das nicht als keine.",
+  resToSign: "Warten auf Abzeichnung",
+  resRest: "Abgezeichnet oder irrtümlich eingetragen",
+  resFlags: {
+    normal: "als normal gekennzeichnet",
+    abnormal: "AUFFÄLLIG",
+    critical: "KRITISCH",
+  },
+  resNoFlag: "keine Kennzeichnung, was nicht normal bedeutet",
+  resNoValue: "kein Wert berichtet",
+  resRange: "Bereich {range}",
+  resStatuses: {
+    preliminary: "vorläufig",
+    final: "endgültig",
+    amended: "ergänzt",
+    corrected: "korrigiert",
+  },
+  resIssued: "berichtet {when}",
+  resSignedBy: "Zuletzt abgezeichnet von",
+  resChanged: "SEIT DER ABZEICHNUNG GEÄNDERT",
+  resWithdrawn:
+    "NACH DER ABZEICHNUNG ZURÜCKGEZOGEN. Prüfen Sie, was aufgrund dessen getan wurde.",
+  resWas: "Bei der Abzeichnung stand dort",
+  resWhy: "Grund der Änderung",
+  resSign: "Abzeichnen",
+  resConfirm: "Ich habe dieses Ergebnis gelesen: abzeichnen",
+  resSaved: "Abgezeichnet.",
   summaryElsewhereNote:
-    "Dieses System kann diese Angaben enthalten, und diese Zusammenfassung zeigt sie nicht. Für diese Patientin oder diesen Patienten können welche erfasst sein. Noch kein Bildschirm zeigt sie an: Fragen Sie das zuständige Team, bevor Sie sich darauf verlassen, dass es keine gibt.",
+    "Dieses System kann diese Angaben enthalten, und diese Übersicht zeigt sie nicht. Einige können zu dieser Person erfasst sein. Sehen Sie in der Patientenakte nach, die ebenfalls nicht alle zeigt, und fragen Sie das zuständige Team, bevor Sie davon ausgehen, dass es keine gibt.",
   summaryElsewhereItems: {
     problems: "Probleme und Diagnosen",
     results: "Ergebnisse und ihre Freigabe",

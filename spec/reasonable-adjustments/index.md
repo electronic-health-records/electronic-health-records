@@ -44,7 +44,7 @@ The codes are this project's own. **No national code list is used**, because the
 
 Decided by the maintainer on 2026-11-05: patients see and correct their own needs, on "my record" (PX-1). They may add, check and end one, and each change is written as a new version under their own name, so staff can see who changed it. Nothing waits for a member of staff to approve it, because the person is the authority on what they need: that reading is for review. A patient or proxy acts only through their own relationship, so neither can reach anyone else's needs. A proxy reads only, because a need recorded on someone's behalf is a different thing from their saying so.
 
-No care relationship is needed for staff, because reception must know before the person arrives. A refused consent stops a read, as it stops any read by staff; this needs review, because not knowing a person needs an interpreter is its own harm. This table is a first draft.
+No care relationship is needed for staff, because reception must know before the person arrives. A refused consent stops a read, as it stops any read by staff, and by FHIR `Flag` too (**true only since 2026-12-19**: until then the refusal was not asked about, VC-6); this needs review, because not knowing a person needs an interpreter is its own harm (OQ-VC2). This table is a first draft.
 
 ## Overdue checks across patients
 
@@ -62,7 +62,7 @@ Decided by the maintainer on 2026-11-06, not yet reviewed by a Clinical Safety O
 |---|---|
 | `GET /api/patients/{id}/adjustments` | Every adjustment, newest first, ended ones included, each with `overdue` |
 | `POST /api/patients/{id}/adjustments` | Record one: `{code, note?, review_by?, reason, late_entry?}` |
-| `GET /api/overdue-reviews` | `{items: [{adjustment_id, patient_id, version, review_by, contact_held}], limit, more, accountable_role}`, oldest date first |
+| `GET /api/overdue-reviews` | `{items: [{adjustment_id, patient_id, version, review_by, contact_held, drill}], limit, more, accountable_role}`, oldest date first |
 | `GET /api/overdue-reviews/count` | `{open}` |
 | `PUT /api/patients/{id}/adjustments/{adjustment_id}` | `{expected_version, action, review_by?, reason}`, where `action` is `review` or `end` |
 
@@ -79,6 +79,8 @@ A stale `expected_version` is a 409 and a refused change a 422. Every read and w
 | Code and category | `urn:ehr:reasonable-adjustment` and `urn:ehr:reasonable-adjustment-category`, this project's own |
 | Note | `code.text` |
 | Reason, review date, overdue | Not sent |
+
+A need written down later carries its `late_entry` as an extension (`occurredAt`, `source`; CA-9, 2026-12-18). `Flag` has no note, so a receiver that does not read the extension is not told. It is not `period.start`: when a need was told is not when it began.
 
 The shape follows the [HL7 `Flag` resource](https://hl7.org/fhir/R4/flag.html). It does not claim the Reasonable Adjustment Flag of England's national health body or any national profile, because no national code is used. An empty result carries a warning that this does not mean the person has none.
 

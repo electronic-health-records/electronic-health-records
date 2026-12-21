@@ -4,12 +4,13 @@
 //! it never happened; a receiver that took it before can ask for those alone ([`retracted_to_fhir`]). A missing value is `dataAbsentReason`, never a quantity of zero. The flag is
 //! the one computed when read ([`crate::observations::flag`]) and goes out as `interpretation`;
 //! no flag, no `interpretation`. The critical range has no element in `Observation`, so it is not
-//! exported (its effect survives as the `LL`/`HH` interpretation).
+//! exported (its effect survives as the `LL`/`HH` interpretation). A reassessment goes out with the score it follows
+//! (PN-8), but not with the time of the intervention between them, which has no element either.
 //!
 //! Systolic and diastolic pressure stay two observations, as stored; they are not folded into a
 //! FHIR blood-pressure panel.
 
-use crate::observations::{AbsentReason, Flag, Range};
+use crate::observations::{AbsentReason, Flag, Range, is_score};
 use crate::observations_store::{Status, StoredObservation};
 use fhir::r4::resources::Resource;
 use fhir::r4::validate::Validate;
@@ -19,16 +20,33 @@ const LOINC: &str = "http://loinc.org";
 const UCUM: &str = "http://unitsofmeasure.org";
 const CATEGORY: &str = "http://terminology.hl7.org/CodeSystem/observation-category";
 const INTERPRETATION: &str = "http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation";
+/// "This observation follows the target observation" (FHIR R4 4.0.1).
+const SEQUEL_TO: &str = "http://hl7.org/fhir/StructureDefinition/observation-sequelTo";
 const ABSENT: &str = "http://terminology.hl7.org/CodeSystem/data-absent-reason";
 
-/// The FHIR `data-absent-reason` code for why a value is missing. Absence is stated with a reason, never as zero.
-fn absent_code(r: AbsentReason) -> &'static str {
+/// The FHIR `data-absent-reason` code for why a value is missing, and words when the code alone does not say it
+/// (`spec/pain`, section 3). Absence is stated with a reason, never as zero.
+fn absent_code(r: AbsentReason) -> (&'static str, Option<&'static str>) {
     match r {
-        AbsentReason::NotDone => "not-performed",
-        AbsentReason::Declined => "asked-declined",
-        AbsentReason::Failed => "error",
-        AbsentReason::Unknown => "unknown",
+        AbsentReason::NotDone => ("not-performed", None),
+        AbsentReason::Declined => ("asked-declined", None),
+        AbsentReason::Failed => ("error", None),
+        AbsentReason::Unknown => ("unknown", None),
+        AbsentReason::NotAsked => ("not-asked", None),
+        AbsentReason::UnableToSelfReport => ("not-performed", Some("unable to self-report")),
+        AbsentReason::Asleep => ("not-performed", Some("asleep")),
     }
+}
+
+/// A score as a FHIR integer. One that is not a whole number is refused, never rounded.
+fn whole(value: f64) -> Result<Value, String> {
+    if value.fract().abs() > 0.0_f64 {
+        return Err(format!("a score of {value} is not a whole number"));
+    }
+    let n: i64 = format!("{value:.0}")
+        .parse()
+        .map_err(|_| format!("a score of {value} is not a whole number"))?;
+    Ok(json!(n))
 }
 
 /// The FHIR interpretation code and its display text for a computed flag (`LL`, `L`, `N`, `H`, `HH`).
@@ -135,13 +153,17 @@ pub fn to_fhir(
         "issued": stored.recorded_at,
     });
     match (r.value, r.unit.as_deref(), r.absent_reason) {
+        (Some(v), Some(_), _) if is_score(&r.code) => {
+            crate::json::set(&mut out, "valueInteger", whole(v)?);
+        }
         (Some(v), Some(u), _) => crate::json::set(&mut out, "valueQuantity", quantity(v, u)),
         (_, _, Some(reason)) => {
-            crate::json::set(
-                &mut out,
-                "dataAbsentReason",
-                json!({ "coding": [{ "system": ABSENT, "code": absent_code(reason) }] }),
-            );
+            let (code, words) = absent_code(reason);
+            let mut absent = json!({ "coding": [{ "system": ABSENT, "code": code }] });
+            if let Some(words) = words {
+                crate::json::set(&mut absent, "text", json!(words));
+            }
+            crate::json::set(&mut out, "dataAbsentReason", absent);
         }
         // Stored records always have one or the other; refuse rather than guess.
         _ => return Err("an observation has neither a value with a unit nor a reason".into()),
@@ -160,6 +182,14 @@ pub fn to_fhir(
         .and_then(|x| reference_range(x, r.unit.as_deref()))
     {
         crate::json::set(&mut out, "referenceRange", json!([range]));
+    }
+    // Not `derivedFrom`, which says a value was worked out from another. When the intervention was has no element.
+    if let Some(link) = &r.reassesses {
+        crate::json::set(
+            &mut out,
+            "extension",
+            json!([{ "url": SEQUEL_TO, "valueReference": { "reference": format!("Observation/{}", link.observation_id) } }]),
+        );
     }
     // A reader of the export is told the record is disputed, in the same words as a reader of the page.
     if !notices.is_empty() {
@@ -189,6 +219,7 @@ mod tests {
             recorded_at: "2026-10-26T09:31:00.123456Z".into(),
             site_zone: "Europe/London".into(),
             record: ObservationRecord {
+                reassesses: None,
                 code: "8867-4".into(),
                 value: Some(130.0),
                 unit: Some("/min".into()),
@@ -229,6 +260,25 @@ mod tests {
     }
 
     #[test]
+    fn a_reassessment_names_the_score_it_follows_and_any_other_names_none() {
+        let mut s = stored();
+        assert!(json_of(&s).get("extension").is_none());
+        s.record.reassesses = Some(crate::observations_store::Reassessment {
+            observation_id: "44444444-4444-4444-8444-444444444444".into(),
+            intervention_at: "2026-10-26T09:10:00Z".into(),
+        });
+        let j = json_of(&s);
+        assert_eq!(
+            j["extension"],
+            json!([{
+                "url": "http://hl7.org/fhir/StructureDefinition/observation-sequelTo",
+                "valueReference": { "reference": "Observation/44444444-4444-4444-8444-444444444444" },
+            }])
+        );
+        assert!(j.get("derivedFrom").is_none());
+    }
+
+    #[test]
     fn critical_flags_map_to_ll_and_hh_and_the_critical_range_is_not_exported() {
         let mut s = stored();
         s.flag = Some(Flag::CriticalHigh);
@@ -255,20 +305,58 @@ mod tests {
     }
 
     #[test]
-    fn every_absent_reason_has_its_own_code() {
+    fn every_absent_reason_has_its_own_code_or_words() {
         let codes: Vec<_> = [
             AbsentReason::NotDone,
             AbsentReason::Declined,
             AbsentReason::Failed,
             AbsentReason::Unknown,
+            AbsentReason::NotAsked,
+            AbsentReason::UnableToSelfReport,
+            AbsentReason::Asleep,
         ]
         .into_iter()
         .map(absent_code)
         .collect();
         assert_eq!(
             codes,
-            ["not-performed", "asked-declined", "error", "unknown"]
+            [
+                ("not-performed", None),
+                ("asked-declined", None),
+                ("error", None),
+                ("unknown", None),
+                ("not-asked", None),
+                ("not-performed", Some("unable to self-report")),
+                ("not-performed", Some("asleep")),
+            ]
         );
+    }
+
+    #[test]
+    fn a_pain_score_is_an_integer_under_its_scale_and_none_is_a_reason() {
+        let mut s = stored();
+        s.record.code = crate::observations::PAIN_NUMERIC.into();
+        s.record.unit = Some("{score}".into());
+        s.record.range = None;
+        s.record.critical = None;
+        s.flag = None;
+        for (value, sent) in [(0.0, 0), (6.0, 6), (10.0, 10)] {
+            s.record.value = Some(value);
+            let j = json_of(&s);
+            assert_eq!(j["code"]["coding"][0]["code"], "72514-3");
+            assert_eq!(j["valueInteger"], sent);
+            assert!(j.get("valueQuantity").is_none());
+            assert!(j.get("interpretation").is_none());
+        }
+        s.record.value = Some(5.5);
+        assert!(to_fhir(&s, "P1", &[]).is_err(), "never rounded");
+        s.record.value = None;
+        s.record.unit = None;
+        s.record.absent_reason = Some(AbsentReason::Asleep);
+        let j = json_of(&s);
+        assert!(j.get("valueInteger").is_none() && j.get("valueQuantity").is_none());
+        assert_eq!(j["dataAbsentReason"]["coding"][0]["code"], "not-performed");
+        assert_eq!(j["dataAbsentReason"]["text"], "asleep");
     }
 
     #[test]

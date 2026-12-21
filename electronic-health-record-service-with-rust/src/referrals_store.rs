@@ -10,8 +10,10 @@
 //! this is called.
 
 use crate::ids;
+use crate::links;
 use crate::missed;
 use crate::patients_store::StoreError;
+use crate::pg_time::PgTimestamp;
 use crate::pool::Db;
 use crate::referral::{self, Actor, Event, State};
 use crate::task_rules::Rule;
@@ -58,6 +60,10 @@ pub struct Referral {
     /// `redirected`, replaced at most once. Its suspicion, if any, is carried to this one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub replaces: Option<String>,
+    /// When the referral was made, for one typed later, as after a downtime on paper (CA-9): checked, and kept in UTC. The
+    /// wait for an answer, and a pathway that counts from the referral, count from it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub late_entry: Option<crate::late_entry::LateEntry>,
 }
 
 /// An event the state table allows from a referral's current state.
@@ -246,6 +252,9 @@ pub async fn request_with_rules(
     let patient = ids::uuid(patient_id).ok_or(StoreError::NotFound)?;
     crate::patients_store::current(&mut *db, &patient).await?;
     let mut referral = referral.clone();
+    if let Some(late) = &referral.late_entry {
+        referral.late_entry = Some(crate::late_entry::normalize(late, now).map_err(refuse)?);
+    }
     if let Some(old) = referral.replaces.as_deref() {
         let old =
             ids::uuid(old).ok_or_else(|| refuse("the referral replaced is not a referral id"))?;
@@ -303,7 +312,22 @@ async fn raise(
     .map(|_| ())
 }
 
-/// Refuse to replace a referral that is not this patient's, not redirected, or already replaced. A
+/// Whether a referral made on the record `owner` is on the chart of `patient_id`: made on that record, or on one that is
+/// merged into it. Every route that takes a referral's id asks this, so that the list and the steps agree.
+///
+/// # Errors
+///
+/// [`StoreError::Db`] when the read fails.
+pub async fn on_chart(
+    db: impl Into<Db<'_>>,
+    patient_id: &str,
+    owner: &str,
+) -> Result<bool, StoreError> {
+    let linked = links::linked_ids(db, patient_id).await?;
+    Ok(linked.iter().any(|id| id == owner))
+}
+
+/// Refuse to replace a referral that is not on this patient's chart, not redirected, or already replaced. A
 /// lock on the old referral's rows makes two replacements at once wait for each other.
 async fn replaceable(
     db: &mut sqlx::PgConnection,
@@ -326,7 +350,7 @@ async fn replaceable(
         row.try_get("patient_id").map_err(db_err)?,
         row.try_get("state").map_err(db_err)?,
     );
-    if owner != patient {
+    if !on_chart(&mut *db, patient, &owner).await? {
         return Err(refuse(
             "the referral replaced does not exist on this record",
         ));
@@ -376,7 +400,8 @@ pub async fn current(
     row_to_referral(&row)
 }
 
-/// A patient's referrals, current version of each, newest first.
+/// A patient's referrals, current version of each, newest first: those made on this record and on the records merged
+/// into it, each still naming its own.
 ///
 /// # Errors
 ///
@@ -387,19 +412,87 @@ pub async fn for_patient(
 ) -> Result<Vec<StoredReferral>, StoreError> {
     let mut conn = db.into().acquire().await.map_err(db_err)?;
     let db = &mut *conn;
-    let Some(id) = ids::uuid(patient_id) else {
-        return Ok(Vec::new());
-    };
+    let records = ids::uuids(&links::linked_ids(&mut *db, patient_id).await?);
     let rows = sqlx::query(AssertSqlSafe(format!(
-        "SELECT {} FROM referral_current WHERE patient_id = $1::uuid
+        "SELECT {} FROM referral_current WHERE patient_id = ANY($1::uuid[])
                  ORDER BY recorded_at DESC, referral_id",
         columns()
     )))
-    .bind(id)
+    .bind(records)
     .fetch_all(&mut *db)
     .await
     .map_err(db_err)?;
     rows.iter().map(row_to_referral).collect()
+}
+
+/// A referral as it stood at a past time. It has no `next`: what may follow is decided by the referral as it stands now.
+#[derive(Debug, Clone, Serialize)]
+pub struct ReferralAt {
+    /// The referral id.
+    pub id: String,
+    /// The version that was current then.
+    pub version: i32,
+    /// Who wrote that version.
+    pub author: String,
+    /// When it was written (UTC).
+    pub recorded_at: String,
+    /// The record it was made on.
+    pub patient_id: String,
+    /// Where the referral was.
+    pub state: State,
+    /// The request.
+    pub referral: Referral,
+    /// What had happened last by then.
+    pub last_event: serde_json::Value,
+    /// Whether a step has been taken since, so that this is no longer where the referral is.
+    pub changed_since: bool,
+}
+
+/// The referrals of a patient record as they stood at `at` (EH-2): for each, the latest version written by then, with those
+/// of the records that were merged into this one then, newest written first.
+///
+/// # Errors
+///
+/// [`StoreError::Db`] when the read fails.
+pub async fn list_at(
+    db: impl Into<Db<'_>>,
+    patient_id: &str,
+    at: jiff::Timestamp,
+) -> Result<Vec<ReferralAt>, StoreError> {
+    let mut conn = db.into().acquire().await.map_err(db_err)?;
+    let db = &mut *conn;
+    let records = ids::uuids(&links::linked_ids_at(&mut *db, patient_id, at).await?);
+    let rows = sqlx::query(AssertSqlSafe(format!(
+        "SELECT {},
+                 EXISTS (SELECT 1 FROM referral_versions n
+                         WHERE n.referral_id = v.referral_id AND n.version > v.version) AS changed_since
+                 FROM (SELECT DISTINCT ON (referral_id) * FROM referral_versions
+                       WHERE patient_id = ANY($1::uuid[]) AND recorded_at <= $2
+                       ORDER BY referral_id, version DESC) v
+                 ORDER BY recorded_at DESC, referral_id",
+        columns()
+    )))
+    .bind(records)
+    .bind(PgTimestamp(at))
+    .fetch_all(&mut *db)
+    .await
+    .map_err(db_err)?;
+    rows.iter()
+        .map(|row| {
+            let then = row_to_referral(row)?;
+            Ok(ReferralAt {
+                id: then.id,
+                version: then.version,
+                author: then.author,
+                recorded_at: then.recorded_at,
+                patient_id: then.patient_id,
+                state: then.state,
+                referral: then.referral,
+                last_event: then.last_event,
+                changed_since: row.try_get("changed_since").map_err(db_err)?,
+            })
+        })
+        .collect()
 }
 
 /// Every version of one referral, oldest first: the whole history of the loop.
@@ -604,6 +697,7 @@ mod tests {
             priority: Priority::Routine,
             external_ids: vec![],
             replaces: None,
+            late_entry: None,
         }
     }
 

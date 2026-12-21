@@ -813,8 +813,9 @@ fn permitted(role: Role, resource: Resource) -> &'static [Action] {
         (Role::Clinician, Results) => &[Read, Search, Create, Update, Eie],
         (Role::Nurse | Role::Pharmacist | Role::AlliedHealth, Results) => &[Read, Search],
         // Assessments under versioned forms (WL-3, unreviewed): those who assess record them; a pharmacist
-        // reads. No correction route exists yet, so no Update.
-        (Role::Clinician | Role::Nurse | Role::AlliedHealth, Assess) => &[Read, Search, Create],
+        // reads. An assessment is never changed, so there is no Update; only a clinician marks one entered in error.
+        (Role::Clinician, Assess) => &[Read, Search, Create, Eie],
+        (Role::Nurse | Role::AlliedHealth, Assess) => &[Read, Search, Create],
         (Role::Pharmacist, Assess) => &[Read, Search],
         // Amendments: a clinician reads and decides; the patient asks, withdraws and disagrees. Which
         // step belongs to which role is checked by the route.
@@ -1910,7 +1911,7 @@ mod tests {
         }
         // 18 roles × 39 resources × 6 actions × 8 × 5 × 3 × 8 purposes × 2: guard against the loops silently shrinking.
         assert_eq!(cells, 18 * 39 * 6 * 8 * 5 * 3 * 8 * 2);
-        assert_eq!(allows, 150_864);
+        assert_eq!(allows, 151_152);
     }
 
     #[test]

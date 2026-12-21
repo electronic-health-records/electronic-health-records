@@ -10,6 +10,7 @@
 //!   cargo test --test main http_watch_list:: -- --ignored --test-threads=1
 //! ```
 
+use crate::birth_dates::unshared as dob;
 use authentication_verifier::test_idp::{AUDIENCE, REALM, TestIdp};
 use axa_test::prelude::request_with;
 use axum::http::{HeaderName, HeaderValue, StatusCode};
@@ -24,16 +25,6 @@ fn nanos() -> u128 {
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
         .as_nanos()
-}
-
-fn dob() -> String {
-    let n = nanos() / 1000;
-    format!(
-        "{}-{:02}-{:02}",
-        1900 + n % 100,
-        1 + n / 100 % 12,
-        1 + n / 1200 % 28
-    )
 }
 
 fn bearer(token: &str) -> (HeaderName, HeaderValue) {
@@ -87,7 +78,7 @@ async fn a_watch_list_entry_has_a_reason_and_an_end_and_stays_in_the_history() {
         let made = server
             .post("/api/patients")
             .add_header(ah.clone(), av.clone())
-            .json(&json!({ "patient": serde_json::to_value(Patient {
+            .json(&json!({ "drill": true, "patient": serde_json::to_value(Patient {
                 names: vec![HumanName { family: Some(family.clone()), given: vec![family] }],
                 birth_date: Some(dob()),
                 ..Default::default()
@@ -115,13 +106,27 @@ async fn a_watch_list_entry_has_a_reason_and_an_end_and_stays_in_the_history() {
                 .await;
             assert_eq!(r.status_code(), StatusCode::UNPROCESSABLE_ENTITY, "{entry}: {}", r.text());
         }
+        // CA-9: one decided on earlier says when, and a time not yet come, or with no offset, is refused.
+        for at in ["2999-01-01T00:00:00Z", "2026-12-13T21:15:00"] {
+            let r = server
+                .post(&url)
+                .add_header(oh.clone(), ov.clone())
+                .json(&json!({ "entry": { "reason": "r", "late_entry": { "occurred_at": at, "source": "downtime" } } }))
+                .await;
+            assert_eq!(r.status_code(), StatusCode::UNPROCESSABLE_ENTITY, "{at}: {}", r.text());
+            assert!(r.text().contains("late_entry.occurred_at"), "{}", r.text());
+        }
         let added = server
             .post(&url)
             .add_header(oh.clone(), ov.clone())
-            .json(&json!({ "entry": { "reason": "Sodium 128 after discharge; recheck Friday" } }))
+            .json(&json!({ "entry": { "reason": "Sodium 128 after discharge; recheck Friday",
+                "late_entry": { "occurred_at": "2026-12-13T22:15:00+01:00", "source": "downtime" } } }))
             .await;
         assert_eq!(added.status_code(), StatusCode::CREATED, "{}", added.text());
         let entry: Value = added.json();
+        let late = json!({ "occurred_at": "2026-12-13T21:15:00.000000Z", "source": "downtime" });
+        assert_eq!(entry["late_entry"], late, "kept in UTC");
+        assert_ne!(entry["since"], late["occurred_at"], "on the list since it was added, not before");
         let entry_id = entry["id"].as_str().unwrap().to_string();
         assert_eq!(entry["state"], "active");
         let twice = server
@@ -158,6 +163,7 @@ async fn a_watch_list_entry_has_a_reason_and_an_end_and_stays_in_the_history() {
             .clone();
         assert!(item.get("reason").is_none(), "no reason on the own list: {item}");
         assert_eq!(item["patient_id"], json!(pid));
+        assert_eq!(item["drill"], true, "the patient is a drill record, and the entry says so (EC-10)");
 
         // Only the owner ends it, and only with a reason.
         let end_url = format!("{url}/{entry_id}");
@@ -221,8 +227,8 @@ async fn a_watch_list_entry_has_a_reason_and_an_end_and_stays_in_the_history() {
             .find(|e| e["state"] == "lapsed").unwrap().clone();
         let theirs = own(ch.clone(), cv.clone()).await;
         assert!(
-            theirs["lapsed"].as_array().unwrap().iter().any(|i| i["id"] == gone["id"]),
-            "lapsed: on the colleague's lapsed list: {theirs}"
+            theirs["lapsed"].as_array().unwrap().iter().any(|i| i["id"] == gone["id"] && i["drill"] == json!(true)),
+            "lapsed: on the colleague's lapsed list, and marked as a drill: {theirs}"
         );
         assert!(
             !own(oh.clone(), ov.clone()).await["lapsed"].as_array().unwrap().iter()
@@ -248,6 +254,8 @@ async fn a_watch_list_entry_has_a_reason_and_an_end_and_stays_in_the_history() {
             .unwrap();
         assert_eq!(ended["end_reason"], "sodium normal");
         assert_eq!(ended["reason"], "Sodium 128 after discharge; recheck Friday");
+        assert_eq!(ended["late_entry"], late, "ending it keeps when it was decided");
+        assert!(gone["late_entry"].is_null(), "added on the day: {gone}");
 
         // The trail holds ids, versions and states, never a reason.
         let rows = sqlx::query(AssertSqlSafe(format!(

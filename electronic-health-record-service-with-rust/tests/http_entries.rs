@@ -9,6 +9,7 @@
 //!   cargo test --test main http_entries:: -- --ignored --test-threads=1
 //! ```
 
+use crate::birth_dates::unshared as dob;
 use authentication_verifier::test_idp::{AUDIENCE, REALM, TestIdp};
 use axa_test::prelude::request_with;
 use axum::http::{HeaderName, HeaderValue, StatusCode};
@@ -23,17 +24,6 @@ fn nanos() -> u128 {
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
         .as_nanos()
-}
-
-/// A birth date no earlier run shares, so the duplicate check does not shortlist their patients.
-fn dob(seed: u128) -> String {
-    let n = nanos() / 1000 + seed;
-    format!(
-        "{}-{:02}-{:02}",
-        1900 + n % 100,
-        1 + n / 100 % 12,
-        1 + n / 1200 % 28
-    )
 }
 
 fn bearer(token: &str) -> (HeaderName, HeaderValue) {
@@ -117,18 +107,18 @@ async fn who_may_record_read_and_retract_a_problem_or_a_relative_history_entry()
                     .status_code()
             }
         };
-        let person = |label: &str, seed: u128| {
+        let person = |label: &str| {
             let family = format!("ent{label}{}", nanos());
             json!({ "patient": serde_json::to_value(Patient {
                 names: vec![HumanName { family: Some(family.clone()), given: vec![family] }],
-                birth_date: Some(dob(seed)),
+                birth_date: Some(dob()),
                 ..Default::default()
             }).unwrap() })
         };
         let mut ids = Vec::new();
-        for (label, seed) in [("a", 0), ("b", 777)] {
+        for label in ["a", "b"] {
             let (status, text) =
-                call("POST", &admin, "/api/patients".into(), person(label, seed)).await;
+                call("POST", &admin, "/api/patients".into(), person(label)).await;
             assert_eq!(status, StatusCode::CREATED, "{text}");
             let made: Value = serde_json::from_str(&text).unwrap();
             ids.push(made["id"].as_str().unwrap().to_string());
@@ -193,8 +183,15 @@ async fn who_may_record_read_and_retract_a_problem_or_a_relative_history_entry()
                 assert_eq!(status, StatusCode::FORBIDDEN, "{kind}");
             }
             // Reads: the list, as at now, and the versions, for the same people.
-            let past = format!("{url}/as-at?time={}", now());
-            for path in [url.clone(), past.clone(), format!("{entry}/versions")] {
+            let past = format!("{url}/as-at?time={}", crate::db_clock::now(&ctx.pool()).await);
+            let mut reads = vec![url.clone(), past.clone(), format!("{entry}/versions")];
+            // FHIR answers the same people, and refuses the same (EH-15).
+            if kind == "problems" {
+                reads.extend(["R4", "R5"].map(|r| format!("/fhir/{r}/Condition?patient={pid}")));
+                let id = made["id"].as_str().unwrap();
+                reads.extend(["R4", "R5"].map(|r| format!("/fhir/{r}/Condition/{id}")));
+            }
+            for path in reads {
                 for (token, expected) in [
                     (&clinician, StatusCode::OK),
                     (&nurse, StatusCode::OK),
@@ -285,6 +282,60 @@ async fn who_may_record_read_and_retract_a_problem_or_a_relative_history_entry()
                 }
             }
         }
+
+        // CA-9: an entry written down later says when it was told, in UTC, beside when it was typed.
+        let history = format!("/api/patients/{pid}/relative-history");
+        let late = |at: &str| {
+            let mut record = relative("recorded");
+            record["late_entry"] = json!({ "occurred_at": at, "source": "downtime" });
+            record
+        };
+        let told = json!({ "occurred_at": "2026-12-13T21:15:00.000000Z", "source": "downtime" });
+        let (status, text) = call(
+            "POST",
+            &nurse,
+            history.clone(),
+            json!({ "record": late("2026-12-13T22:15:00+01:00") }),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED, "{text}");
+        let made: Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(made["record"]["late_entry"], told, "{text}");
+        assert_ne!(made["recorded_at"], told["occurred_at"]);
+        let entry = format!("{history}/{}", made["id"].as_str().unwrap());
+        // Changed through the other path that writes one: checked and kept in UTC there too.
+        let (status, text) = call(
+            "PUT",
+            &nurse,
+            entry.clone(),
+            json!({ "record": late("2026-12-13T21:45:00Z"), "expected_version": 1, "reason": "the paper says 21:45" }),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{text}");
+        let (_, text) = call("GET", &clinician, history.clone(), Value::Null).await;
+        let list: Value = serde_json::from_str(&text).unwrap();
+        let shown = list["entries"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|e| e["id"] == made["id"])
+            .unwrap_or_else(|| panic!("not in the list: {text}"));
+        assert_eq!(shown["record"]["late_entry"]["occurred_at"], "2026-12-13T21:45:00.000000Z");
+        // Not yet happened, or with no offset: refused on both paths, and nothing is written.
+        for bad in ["2999-01-01T00:00:00Z", "2026-12-13T21:15:00"] {
+            let change = json!({ "record": late(bad), "expected_version": 2, "reason": "r" });
+            for (method, url, body) in [
+                ("POST", &history, json!({ "record": late(bad) })),
+                ("PUT", &entry, change),
+            ] {
+                let (status, text) = call(method, &nurse, url.clone(), body).await;
+                assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{method} {bad}: {text}");
+                assert!(text.contains("late_entry.occurred_at"), "{text}");
+            }
+        }
+        let (_, text) = call("GET", &clinician, history, Value::Null).await;
+        let after: Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(after["entries"], list["entries"], "a refused write leaves nothing");
 
         // A relative has no name, whatever the client sends.
         let mut named = relative("recorded");

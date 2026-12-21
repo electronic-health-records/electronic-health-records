@@ -98,6 +98,19 @@ fn retype(value: &mut serde_json::Value) {
                     }
                 }
             }
+            // R5 requires `clinicalStatus` on a `Condition`, and R4 forbids it on one entered in error (`con-5`), which is
+            // the only one this service writes without it. R5 has a word for a status that is not stated.
+            if map.get("resourceType").and_then(|t| t.as_str()) == Some("Condition")
+                && !map.contains_key("clinicalStatus")
+            {
+                map.insert(
+                    "clinicalStatus".into(),
+                    serde_json::json!({ "coding": [{
+                        "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+                        "code": "unknown",
+                    }] }),
+                );
+            }
             map.values_mut().for_each(retype);
         }
         _ => {}
@@ -178,22 +191,9 @@ fn failed(why: &str) -> Response {
     outcome(StatusCode::INTERNAL_SERVER_ERROR, "exception", why)
 }
 
-/// A request that names another release in `Accept` is refused, never answered in this one.
+/// A request that names another release is refused, never answered in this one.
 fn wrong_release(headers: &HeaderMap) -> Option<Response> {
-    let accept = headers.get(header::ACCEPT)?.to_str().ok()?;
-    let named = accept
-        .split(',')
-        .flat_map(|part| part.split(';').skip(1))
-        .filter_map(|p| p.trim().strip_prefix("fhirVersion="))
-        .map(|v| v.trim_matches('"').to_string())
-        .find(|v| !(v == "5.0" || v.starts_with("5.0.")));
-    named.map(|v| {
-        outcome(
-            StatusCode::NOT_ACCEPTABLE,
-            "not-supported",
-            &format!("this is FHIR R5 (5.0.0); fhirVersion {v} was asked for"),
-        )
-    })
+    r4::other_release(headers, "5.0")
 }
 
 /// `GET /fhir/R5/Patient/{id}`: the R4 read, converted. A request asking for another FHIR release is refused first.
@@ -282,6 +282,44 @@ async fn search_observations(
     .await
 }
 
+/// `GET /fhir/R5/Condition/{id}` (EH-15): the R4 read, converted. A conversion that loses anything fails the response.
+async fn read_condition(
+    OriginalUri(uri): OriginalUri,
+    state: State<AppContext>,
+    agent: Extension<Agent>,
+    subject: Extension<Subject>,
+    headers: HeaderMap,
+    id: Path<String>,
+) -> Response {
+    if let Some(refused) = wrong_release(&headers) {
+        return refused;
+    }
+    derive(
+        r4::read_condition(state, agent, subject, headers, id).await,
+        &request_of(&uri),
+    )
+    .await
+}
+
+/// `GET /fhir/R5/Condition` (EH-15): the R4 search, converted. A conversion that loses anything fails the response.
+async fn search_conditions(
+    OriginalUri(uri): OriginalUri,
+    state: State<AppContext>,
+    agent: Extension<Agent>,
+    subject: Extension<Subject>,
+    headers: HeaderMap,
+    params: Query<HashMap<String, String>>,
+) -> Response {
+    if let Some(refused) = wrong_release(&headers) {
+        return refused;
+    }
+    derive(
+        r4::search_conditions(state, agent, subject, headers, params).await,
+        &request_of(&uri),
+    )
+    .await
+}
+
 /// `GET /fhir/R5/Flag`: the R4 search, converted. A conversion that loses anything fails the response.
 async fn search_flags(
     OriginalUri(uri): OriginalUri,
@@ -334,31 +372,32 @@ async fn read_device(
     r4::read_device_r5(&ctx, &agent, &subject, &headers, &id).await
 }
 
-/// The R5 capability statement: base R5, reads only, no UK Core or US Core claim.
+/// The day the R5 statement last changed. A test holds it to the statement's content.
+const STATEMENT_DATE: &str = "2026-12-18";
+
+/// The R5 capability statement: base R5, reads only, no UK Core or US Core claim. Its resource types and interactions are
+/// generated from the mounted routes, as R4's are (IO-1).
 fn capability() -> serde_json::Value {
-    let read_search = |kind: &str, interactions: &[&str]| {
-        serde_json::json!({
-            "type": kind,
-            "interaction": interactions.iter().map(|c| serde_json::json!({ "code": c })).collect::<Vec<_>>(),
+    let resources: Vec<serde_json::Value> = r4::interactions_of(routes())
+        .into_iter()
+        .map(|(kind, codes)| {
+            let codes: Vec<_> = codes
+                .iter()
+                .map(|c| serde_json::json!({ "code": c }))
+                .collect();
+            serde_json::json!({ "type": kind, "interaction": codes })
         })
-    };
+        .collect();
     serde_json::json!({
         "resourceType": "CapabilityStatement",
         "status": "active",
-        "date": "2026-10-29",
+        "date": STATEMENT_DATE,
         "kind": "instance",
         "software": { "name": "electronic-health-record", "version": env!("CARGO_PKG_VERSION") },
         "fhirVersion": "5.0.0",
         "format": ["json"],
-        "description": "NOT FOR CLINICAL USE. A read-only R5 view derived from the R4 record: Patient (read, search-type), AllergyIntolerance, Observation and Flag (search-type, by patient), DeviceAssociation (search-type, by patient, with each Device included) and Device (read), written as R5 since R5 Device has no patient. Base R5 only: no UK Core or US Core conformance is claimed. A resource that cannot be converted without losing something is not served.",
-        "rest": [{ "mode": "server", "resource": [
-            read_search("Patient", &["read", "search-type"]),
-            read_search("AllergyIntolerance", &["search-type"]),
-            read_search("Observation", &["search-type"]),
-            read_search("Flag", &["search-type"]),
-            read_search("DeviceAssociation", &["search-type"]),
-            read_search("Device", &["read"]),
-        ] }],
+        "description": "NOT FOR CLINICAL USE. A read-only R5 view derived from the R4 record: Patient (read, search-type), Condition (read, and search-type by patient), AllergyIntolerance, Observation and Flag (search-type, by patient), DeviceAssociation (search-type, by patient, with each Device included) and Device (read), written as R5 since R5 Device has no patient. Base R5 only: no UK Core or US Core conformance is claimed. A resource that cannot be converted without losing something is not served.",
+        "rest": [{ "mode": "server", "resource": resources }],
     })
 }
 
@@ -379,6 +418,8 @@ pub fn routes() -> Routes {
         .add("/Patient", get(search_patients))
         .add("/Patient/{id}", get(read_patient))
         .add("/AllergyIntolerance", get(search_allergies))
+        .add("/Condition", get(search_conditions))
+        .add("/Condition/{id}", get(read_condition))
         .add("/Observation", get(search_observations))
         .add("/Flag", get(search_flags))
         .add("/DeviceAssociation", get(search_device_associations))
@@ -442,6 +483,85 @@ mod tests {
         let mut typed = allergy(json!({ "manifestation": [{ "text": "rash" }] }));
         typed["type"] = json!("allergy");
         assert!(to_r5(&typed, "/fhir/R5/x").is_err());
+    }
+
+    #[test]
+    fn a_problem_converts_whole_and_one_withdrawn_gets_the_status_r5_requires() {
+        use crate::entries_store::Stored;
+        use crate::interop::fhir_condition::{DUE_TO, retracted_to_fhir, to_fhir};
+        let stored = |id: &str, record: serde_json::Value| Stored {
+            id: id.into(),
+            patient_id: "p1".into(),
+            version: 2,
+            author: "a".into(),
+            recorded_at: "2026-12-18T09:00:00.000000Z".into(),
+            reason: None,
+            labels: Vec::new(),
+            record: serde_json::from_value(record).unwrap(),
+        };
+        let cause = "11111111-1111-4111-8111-111111111112";
+        let all = [
+            stored(
+                cause,
+                json!({ "title": "angina", "certainty": "refuted", "status": "inactive" }),
+            ),
+            stored(
+                "c2",
+                json!({ "title": "chest pain", "certainty": "differential", "status": "resolved",
+                "severity": "mild", "body_site": "chest", "onset": "2019", "abated": "2020-05", "due_to": cause,
+                "coding": { "system": "http://snomed.info/sct", "code": "29857009" } }),
+            ),
+        ];
+        for s in &all {
+            let r4 = json!(to_fhir(s, "p1", &all).unwrap());
+            let r5 = to_r5(&r4, "/fhir/R5/x").unwrap();
+            for key in [
+                "clinicalStatus",
+                "verificationStatus",
+                "category",
+                "code",
+                "severity",
+                "bodySite",
+                "onsetDateTime",
+                "abatementDateTime",
+                "note",
+                "extension",
+            ] {
+                assert_eq!(r5.get(key), r4.get(key), "{key}");
+            }
+        }
+        let effect = json!(to_fhir(&all[1], "p1", &all).unwrap());
+        assert_eq!(effect["extension"][0]["url"], DUE_TO);
+        let mistake = stored(
+            "c3",
+            json!({ "title": "x", "certainty": "confirmed", "status": "entered-in-error" }),
+        );
+        let r5 = to_r5(
+            &json!(retracted_to_fhir(&mistake, "p1").unwrap()),
+            "/fhir/R5/x",
+        )
+        .unwrap();
+        assert_eq!(r5["clinicalStatus"]["coding"][0]["code"], "unknown");
+        assert_eq!(
+            r5["verificationStatus"]["coding"][0]["code"],
+            "entered-in-error"
+        );
+    }
+
+    #[test]
+    fn a_late_entry_reaches_an_r5_reader_whole() {
+        let late = json!([{ "url": crate::late_entry::LATE_ENTRY_URL, "extension": [
+            { "url": "occurredAt", "valueDateTime": "2026-12-13T21:15:00.000000Z" },
+            { "url": "source", "valueCode": "downtime" },
+        ] }]);
+        for mut r4 in [
+            json!({ "resourceType": "AllergyIntolerance", "id": "a1", "patient": { "reference": "Patient/p1" } }),
+            json!({ "resourceType": "Flag", "id": "f1", "status": "active", "code": { "text": "x" },
+                "subject": { "reference": "Patient/p1" } }),
+        ] {
+            r4["extension"] = late.clone();
+            assert_eq!(to_r5(&r4, "/fhir/R5/x").unwrap()["extension"], late);
+        }
     }
 
     #[test]
@@ -541,6 +661,79 @@ mod tests {
         assert!(wrong_release(&with("application/fhir+json; fhirVersion=5.0")).is_none());
         assert!(wrong_release(&with("application/fhir+json")).is_none());
         assert!(wrong_release(&HeaderMap::new()).is_none());
+        // Named in any of the ways a client may write it.
+        for refused in [
+            "application/fhir+json;FHIRVERSION=\"4.0\"",
+            "application/json, application/fhir+json; charset=utf-8; fhirVersion=4.3",
+            "application/fhir+json; fhirVersion=5.01",
+        ] {
+            assert!(wrong_release(&with(refused)).is_some(), "{refused}");
+        }
+        // A client that takes either release can have this one.
+        for answered in [
+            "application/fhir+json; fhirVersion=4.0, application/fhir+json; fhirVersion=5.0",
+            "application/fhir+json; fhirVersion=5.0.0",
+        ] {
+            assert!(wrong_release(&with(answered)).is_none(), "{answered}");
+        }
+    }
+
+    #[test]
+    fn a_body_of_another_release_is_refused_as_a_media_type_before_accept_is_read() {
+        let mut h = HeaderMap::new();
+        h.insert(
+            header::CONTENT_TYPE,
+            "application/fhir+json; fhirVersion=5.0".parse().unwrap(),
+        );
+        assert_eq!(
+            r4::other_release(&h, "4.0").unwrap().status(),
+            StatusCode::UNSUPPORTED_MEDIA_TYPE
+        );
+        assert!(r4::other_release(&h, "5.0").is_none());
+        h.insert(
+            header::ACCEPT,
+            "application/fhir+json; fhirVersion=4.0".parse().unwrap(),
+        );
+        assert!(
+            r4::other_release(&h, "4.0").is_some(),
+            "the two headers disagree"
+        );
+        assert!(
+            r4::other_release(&h, "5.0").is_some(),
+            "the two headers disagree"
+        );
+    }
+
+    /// IO-1: what is stated is what is mounted, read here from the routes and not through the generator.
+    #[test]
+    fn the_capability_statement_lists_exactly_the_mounted_routes_at_its_date() {
+        use std::collections::BTreeSet;
+        let mounted: BTreeSet<String> = routes()
+            .handlers
+            .iter()
+            .flat_map(|h| h.methods().into_iter().map(|m| format!("{m} {}", h.uri)))
+            .collect();
+        let c = capability();
+        let mut stated = BTreeSet::from(["GET /metadata".to_string()]);
+        for r in c["rest"][0]["resource"].as_array().unwrap() {
+            let kind = r["type"].as_str().unwrap();
+            for i in r["interaction"].as_array().unwrap() {
+                stated.insert(match i["code"].as_str().unwrap() {
+                    "read" => format!("GET /{kind}/{{id}}"),
+                    "search-type" => format!("GET /{kind}"),
+                    other => format!("not a read: {other} {kind}"),
+                });
+            }
+        }
+        assert_eq!(mounted, stated);
+        assert_eq!(
+            (
+                c["date"].as_str().unwrap(),
+                r4::statement_digest(&c).as_str()
+            ),
+            ("2026-12-18", "4ef9caa8a9ee6ef5"),
+            "the statement changed: set STATEMENT_DATE to today, and both values here"
+        );
     }
 
     #[test]

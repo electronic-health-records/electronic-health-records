@@ -6,44 +6,22 @@
   // else). What a judgement does not record is shown beside it, and is not a verdict either. Where the latest views of two
   // people differ about one decision, the page says so and takes no side. Shown only when the API lets the reader list them.
   import { Busy } from "#lib/busy.svelte.js";
-  import { call, commonProblem } from "./api.js";
+  import { call } from "./api.js";
+  import { handle } from "./answers.js";
   import { newIdempotencyKey, SentNow } from "./idempotency.js";
   import { TEXT } from "./i18n.js";
   import SiteTimeInput from "./SiteTimeInput.svelte";
   import { typedInstant } from "./vitals.js";
-  import { gapText } from "./decision-ability.js";
-
-  type Known = "yes" | "no" | "not-known";
-  type Communicates = "speaks" | "other-means" | "no" | "not-known";
-  type Decides = "can" | "cannot" | "not-known";
-  type Help =
-    | "interpreter"
-    | "communication-aid"
-    | "time"
-    | "place"
-    | "supporter"
-    | "information"
-    | "other";
-  interface Judgement {
-    about: string;
-    at: string;
-    conscious: Known;
-    communicates: Communicates;
-    decides: Decides;
-    help_given: Help[];
-    help_words?: string;
-    because: string;
-    by: string;
-  }
-  interface Listed {
-    id: string;
-    version: number;
-    state: "recorded" | "entered-in-error";
-    judgement: Judgement;
-    age_minutes: number | null;
-    gaps: string[];
-    from_merged_record: boolean;
-  }
+  import {
+    gapText,
+    loadJudgements,
+    type Communicates,
+    type Decides,
+    type Help,
+    type Known,
+    type Listed,
+  } from "./decision-ability.js";
+  import Said from "./Said.svelte";
 
   const busy = new Busy();
   let {
@@ -104,10 +82,7 @@
   async function load() {
     const forId = patientId;
     const mine = ++ticket;
-    const res = await call<{ judgements: Listed[]; disputed: string[] }>(
-      "GET",
-      `/api/patients/${forId}/decision-ability`,
-    );
+    const res = await loadJudgements(forId);
     if (forId !== patientId || mine !== ticket) return;
     if (res.status === 200 && res.body) {
       loaded = res.body;
@@ -203,20 +178,19 @@
       { idempotencyKey },
     );
     sentNow.answered(res.status);
-    const common = commonProblem(res.status, res.body);
-    const body = res.body as { errors?: string[] } | null;
-    if (common) message = TEXT[common];
-    else if (res.status === 201) {
-      about = at = helpWords = because = by = "";
-      atNow = false;
-      conscious = communicates = decides = "";
-      help = [];
-      idempotencyKey = newIdempotencyKey();
-      message = TEXT.rfSaved;
-      await load();
-    } else if (res.status === 422 && body?.errors)
-      message = body.errors.join(" ");
-    else message = TEXT.error;
+    await handle(res, (m) => (message = m), {
+      ok: {
+        say: TEXT.rfSaved,
+        then: async () => {
+          about = at = helpWords = because = by = "";
+          atNow = false;
+          conscious = communicates = decides = "";
+          help = [];
+          idempotencyKey = newIdempotencyKey();
+          await load();
+        },
+      },
+    });
   }
 
   async function markError(event: SubmitEvent, r: Listed) {
@@ -232,21 +206,23 @@
         `/api/patients/${patientId}/decision-ability/${r.id}/entered-in-error`,
         { expected_version: r.version, reason: why.trim() },
       );
-      const common = commonProblem(res.status, res.body);
-      const body = res.body as { errors?: string[] } | null;
-      if (common) message = TEXT[common];
-      else if (res.status === 200) {
-        marking = null;
-        why = "";
-        message = TEXT.rfSaved;
-        await load();
-      } else if (res.status === 409) {
-        marking = null;
-        message = TEXT.rfChanged;
-        await load();
-      } else if (res.status === 422 && body?.errors)
-        message = body.errors.join(" ");
-      else message = TEXT.error;
+      await handle(res, (m) => (message = m), {
+        ok: {
+          say: TEXT.rfSaved,
+          then: async () => {
+            marking = null;
+            why = "";
+            await load();
+          },
+        },
+        conflict: {
+          say: TEXT.rfChanged,
+          then: async () => {
+            marking = null;
+            await load();
+          },
+        },
+      });
     });
   }
 </script>
@@ -392,6 +368,6 @@
         <button type="submit" disabled={busy.on}>{TEXT.daSave}</button>
       </form>
     {/if}
-    {#if message}<p role="status">{message}</p>{/if}
+    <Said bind:message />
   </section>
 {/if}

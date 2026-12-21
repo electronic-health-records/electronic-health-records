@@ -5,8 +5,9 @@
   // the emergency (RF-6, PI-10) and an acknowledgement are required; nothing is sent without all of
   // them. "Not known" is an answer. Each answer is the opener's word: nothing here works one out.
   // The grant lasts 4 hours and is reviewed afterwards.
-  import { call, commonProblem } from "./api.js";
+  import { call, commonProblem, errorsIn } from "./api.js";
   import { TEXT } from "./i18n.js";
+  import { object, text } from "./shape.js";
 
   type Threat = "life" | "limb" | "neither" | "not-known";
   type TimeToHarm = "minutes" | "hours" | "days" | "not-known";
@@ -50,7 +51,7 @@
       message = TEXT.glassNeeded;
       return;
     }
-    const res = await call<{ expires_at: string }>(
+    const res = await call(
       "POST",
       `/api/patients/${patientId}/break-glass`,
       {
@@ -62,18 +63,19 @@
           asked_and_said: canBeAsked === "yes" ? said.trim() : null,
         },
       },
+      undefined,
+      { shape: object<{ expires_at: string }>({ expires_at: text }) },
     );
     const problem = commonProblem(res.status, res.body);
-    const body = res.body as { errors?: string[] } | null;
+    const reasons = errorsIn(res.body);
     if (problem) message = TEXT[problem];
-    else if (res.status === 200 || res.status === 201) {
+    else if ((res.status === 200 || res.status === 201) && res.body) {
       reason = "";
       said = "";
       threat = timeToHarm = canBeAsked = null;
       acknowledged = false;
       await onopened(res.body.expires_at);
-    } else if (res.status === 422 && body?.errors)
-      message = body.errors.join(" ");
+    } else if (res.status === 422 && reasons) message = reasons;
     else message = TEXT.error;
   }
 </script>

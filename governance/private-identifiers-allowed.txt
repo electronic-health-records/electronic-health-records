@@ -33,6 +33,7 @@ modules/clinical-decision-support/SECURITY.md | joel@joelparkerhenderson.com | t
 .gitignore | private-identifiers.local | the file name `.private-identifiers.local`, not a host | 2026-12-02
 scripts/pre-push-fingerprint.py | private-identifiers.local | file name of the ignored identifier rules used by the hook | 2026-12-19
 scripts/test_pre_push.sh | private-identifiers.local | fixture for the same ignored rules file in a temporary repository | 2026-12-19
+.githooks/pre-push | private-identifiers.local | the file name `.private-identifiers.local`, not a host | 2026-12-18
 scripts/test_check_private_identifiers.py | private-identifiers.local | the file name `.private-identifiers.local`, not a host | 2026-12-02
 CHANGELOG.md | private-identifiers.local | the file name `.private-identifiers.local`, not a host | 2026-12-02
 modules/patient-administration-service/* | private-identifiers.local | the file name `.private-identifiers.local`, not a host | 2026-12-20

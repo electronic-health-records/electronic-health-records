@@ -882,6 +882,7 @@ pub fn routes() -> Routes {
             post(super::entries::relabel::<TypingRecord>),
         )
         .add("/{id}/referrals", get(super::referrals::list))
+        .add("/{id}/referrals/as-at", get(super::referrals::as_at))
         .add("/{id}/referrals", post(super::referrals::create))
         .add(
             "/{id}/referrals/{referral_id}",
@@ -915,6 +916,11 @@ pub fn routes() -> Routes {
         .add("/{id}/watch-list", post(super::watch_list::add))
         .add("/{id}/watch-list/{entry_id}", put(super::watch_list::end))
         .add("/{id}/observations", get(super::observations::list))
+        .add("/{id}/observations/as-at", get(super::observations::as_at))
+        .add(
+            "/{id}/observations/average",
+            get(super::observations::average_of),
+        )
         .add("/{id}/observations", post(super::observations::create))
         .add(
             "/{id}/observations/{observation_id}/versions",
@@ -926,7 +932,12 @@ pub fn routes() -> Routes {
         )
         .add("/{id}/assessments", get(super::assessments::list))
         .add("/{id}/assessments", post(super::assessments::create))
+        .add(
+            "/{id}/assessments/{assessment_id}/entered-in-error",
+            post(super::assessments::entered_in_error),
+        )
         .add("/{id}/results", get(super::results::list))
+        .add("/{id}/results/as-at", get(super::results::as_at))
         .add("/{id}/results", post(super::results::create))
         .add("/{id}/results/{result_id}", put(super::results::update))
         .add(
@@ -934,6 +945,7 @@ pub fn routes() -> Routes {
             post(super::results::sign_off),
         )
         .add("/{id}/adjustments", get(super::adjustments::list))
+        .add("/{id}/adjustments/as-at", get(super::adjustments::as_at))
         .add("/{id}/adjustments", post(super::adjustments::create))
         .add(
             "/{id}/adjustments/{adjustment_id}",
@@ -968,6 +980,10 @@ pub fn routes() -> Routes {
             get(super::treatment_refusals::list),
         )
         .add(
+            "/{id}/treatment-refusals/as-at",
+            get(super::treatment_refusals::as_at),
+        )
+        .add(
             "/{id}/treatment-refusals/{refusal_id}",
             put(super::treatment_refusals::update),
         )
@@ -1000,6 +1016,7 @@ pub fn routes() -> Routes {
         )
         .add("/{id}/implants", post(super::implants::create))
         .add("/{id}/implants", get(super::implants::list))
+        .add("/{id}/implants/as-at", get(super::implants::as_at))
         .add("/{id}/implants/{implant_id}", put(super::implants::update))
         .add("/{id}/speakers", post(super::speakers::create))
         .add("/{id}/speakers", get(super::speakers::list))
