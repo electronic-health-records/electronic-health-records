@@ -32,6 +32,8 @@ NOT_GATES = {
     ("icu-ui", "pnpm install --frozen-lockfile"): "setup: installs the module UI's packages",
     ("icu-ui", "pnpm exec playwright install"): "setup: installs the browser",
     ("icu-ui", "pnpm audit"): "GitHub only: needs the advisory service; not a local gate",
+    ("cpw-ui", "pnpm install --frozen-lockfile"): "setup: installs the module UI's packages",
+    ("cpw-ui", "pnpm audit"): "GitHub only: needs the advisory service; not a local gate",
     ("pas-ui", "pnpm install --frozen-lockfile"): "setup: installs the module UI's packages",
     ("pas-ui", "pnpm audit"): "GitHub only: needs the advisory service; not a local gate",
     ("try-it", "set -eu"): "setup: starts Podman's socket, which compose hands off to on the runner",

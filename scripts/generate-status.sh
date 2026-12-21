@@ -56,6 +56,8 @@ generate() {
   pas_vitest=$(count_ts '^[[:space:]]*(it|test)(\.each)?[(`]' "$PAS_UI/tests/unit")
   pas_playwright=$(count_ts '^[[:space:]]*test(\.each)?\(' "$PAS_UI/tests/e2e")
   mods_tests=$(count_rs '^[[:space:]]*#\[(tokio::)?test' "$ROOT/modules/laboratory" "$ROOT/modules/pharmacy" "$ROOT/modules/emergency-department" "$ROOT/modules/operating-theatre" "$ROOT/modules/maternity-neonatal" "$ROOT/modules/paediatrics" "$ROOT/modules/task-management" "$ROOT/modules/patient-flow")
+  cpw_tests=$(count_rs '^[[:space:]]*#\[(tokio::)?test' "$ROOT/modules/care-pathway/care-pathway-matcher-with-rust" "$ROOT/modules/care-pathway/care-pathway-service-with-rust")
+  cpw_ignored=$(count_rs '^[[:space:]]*#\[ignore' "$ROOT/modules/care-pathway/care-pathway-service-with-rust")
   icu_tests=$(count_rs '^[[:space:]]*#\[(tokio::)?test' "$ICU")
   icu_vitest=$(count_ts '^[[:space:]]*(it|test)(\.each)?[(`]' "$ICU/intensive-care-unit-ui-with-svelte/tests/unit")
   icu_playwright=$(count_ts '^[[:space:]]*test(\.each)?\(' "$ICU/intensive-care-unit-ui-with-svelte/tests/e2e")
@@ -89,6 +91,7 @@ generate() {
   echo "| Patient administration UI tests | $pas_vitest unit, $pas_playwright browser | \`it(\` / \`test(\` lines in its UI |"
   echo "| Intensive care unit tests | $icu_tests | \`#[test]\` and \`#[tokio::test]\` lines in the module |"
   echo "| Eight pure-rule module tests (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal, paediatrics, task management, patient flow) | $mods_tests | \`#[test]\` lines in the eight modules |"
+  echo "| Care pathway tests (matcher and service) | $cpw_tests, plus $cpw_ignored \`#[ignore]\`d in the service (database gated) | \`#[test]\` and \`#[tokio::test]\` lines; \`#[ignore]\` lines |"
   echo "| Intensive care unit UI tests | $icu_vitest unit, $icu_playwright browser | \`it(\` / \`test(\` lines in its UI |"
   echo "| Front-end unit tests (vitest) | $vitest | \`it(\` / \`test(\` lines in \`tests/unit\` |"
   echo "| Front-end end-to-end tests (Playwright) | $playwright | \`test(\` lines in \`tests/e2e\` |"

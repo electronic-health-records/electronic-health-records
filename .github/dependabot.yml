@@ -158,6 +158,52 @@ updates:
     groups:
       cargo-patient-flow:
         patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/care-pathway/care-pathway-matcher-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-cpw-care-pathway-matcher:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/care-pathway/care-pathway-service-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-cpw-care-pathway-service:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/care-pathway/entity-ref-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-cpw-entity-ref:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/care-pathway/integrity-mac-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-cpw-integrity-mac:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/care-pathway/authentication-verifier-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-cpw-authentication-verifier:
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /modules/care-pathway/care-pathway-ui-with-svelte
+    schedule:
+      interval: weekly
+    ignore:
+      # As for the decision support UI, above.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+    groups:
+      npm-cpw-ui:
+        patterns: ["*"]
   - package-ecosystem: npm
     directory: /modules/intensive-care-unit/intensive-care-unit-ui-with-svelte
     schedule:

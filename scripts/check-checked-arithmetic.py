@@ -41,11 +41,28 @@ RULES = [
 FALLBACKS = re.compile(r"checked_\w+\([^;{}]*?\)\s*\.(unwrap_or|unwrap_or_else|map_or|map_or_else)\b", re.S)
 MARKER = "RCA-IN-3: absent only"
 
-# Known debt (QA-17): hits that exist today, as file -> (rule, how many, why it is still there). A new hit anywhere fails;
+# Known debt (QA-17): hits that exist today, as file -> a list of (rule, how many, why it is still there). A new hit anywhere fails;
 # a count that goes down must be lowered here, so the list only shrinks.
 SERVICE = "electronic-health-record-service-with-rust/"
+CPS = "modules/care-pathway/care-pathway-service-with-rust/"
+# The care pathway service was copied in on 2026-12-21 with its own arithmetic and environment fallbacks (CP-9): the hits it has today are
+# held here, by file and rule, and only go down. A new one anywhere in it fails like any other.
+CP_WHY = "copied in with the care pathway service (CP-9); to rewrite with checked arithmetic and reported errors"
 KNOWN = {
-    SERVICE + "src/authz.rs": ("RCA-ENF-7", 1, "an unreadable request-id header becomes empty, then a new id; to review"),
+    SERVICE + "src/authz.rs": [("RCA-ENF-7", 1, "an unreadable request-id header becomes empty, then a new id; to review")],
+    CPS + "src/auth.rs": [("RCA-ENF-7", 4, CP_WHY)],
+    CPS + "src/bulk/handlers.rs": [("RCA-INT-4/5", 1, CP_WHY)],
+    CPS + "src/bulk/store.rs": [("RCA-ENF-7", 1, CP_WHY)],
+    CPS + "src/conformance.rs": [("RCA-INT-4/5", 2, CP_WHY)],
+    CPS + "src/controllers/instances.rs": [("RCA-INT-4/5", 1, CP_WHY)],
+    CPS + "src/controllers/tba.rs": [("RCA-INT-4/5", 1, CP_WHY)],
+    CPS + "src/data/journeys.rs": [("RCA-INT-4/5", 3, CP_WHY)],
+    CPS + "src/flow_metrics.rs": [("RCA-ENF-7", 1, CP_WHY)],
+    CPS + "src/instances.rs": [("RCA-INT-4/5", 1, CP_WHY)],
+    CPS + "src/journey.rs": [("RCA-INT-4/5", 3, CP_WHY)],
+    CPS + "src/relay.rs": [("RCA-INT-4/5", 1, CP_WHY), ("RCA-ENF-7", 5, CP_WHY)],
+    CPS + "src/tasks/search.rs": [("RCA-INT-4/5", 1, CP_WHY)],
+    CPS + "src/tba.rs": [("RCA-INT-4/5", 28, CP_WHY)],
 }
 
 
@@ -99,14 +116,17 @@ def main(argv):
     for f in failures:
         path, _, rest = f.partition(":")
         rule = rest.split(": ")[1]
-        known = KNOWN.get(path)
-        seen[path] = seen.get(path, 0) + 1
-        if known and known[0] == rule and seen[path] <= known[1]:
+        allowed = {r: c for r, c, _ in KNOWN.get(path, [])}
+        seen[(path, rule)] = seen.get((path, rule), 0) + 1
+        if seen[(path, rule)] <= allowed.get(rule, 0):
             continue
         fresh.append(f)
-    for path, (_, count, _) in KNOWN.items():
-        if not listing and seen.get(path, 0) < count:
-            fresh.append(f"{path}: fewer known hits than listed ({seen.get(path, 0)} < {count}): lower KNOWN in this script")
+    for path, entries in KNOWN.items():
+        for rule, count, _ in entries:
+            if not listing and seen.get((path, rule), 0) < count:
+                fresh.append(
+                    f"{path}: fewer known hits than listed ({seen.get((path, rule), 0)} < {count}): lower KNOWN in this script"
+                )
     failures = fresh
     for f in failures:
         print(f)

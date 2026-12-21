@@ -172,6 +172,11 @@ fn every_cryptographic_crate_that_is_locked_is_in_the_inventory() {
         "../modules/paediatrics/paediatrics-safety-with-rust/Cargo.lock",
         "../modules/task-management/ward-tasks-with-rust/Cargo.lock",
         "../modules/patient-flow/patient-flow-with-rust/Cargo.lock",
+        "../modules/care-pathway/care-pathway-matcher-with-rust/Cargo.lock",
+        "../modules/care-pathway/care-pathway-service-with-rust/Cargo.lock",
+        "../modules/care-pathway/entity-ref-with-rust/Cargo.lock",
+        "../modules/care-pathway/integrity-mac-with-rust/Cargo.lock",
+        "../modules/care-pathway/authentication-verifier-with-rust/Cargo.lock",
     ];
     let mut all_locked = BTreeSet::new();
     for path in cargo_locks {
@@ -191,6 +196,7 @@ fn every_cryptographic_crate_that_is_locked_is_in_the_inventory() {
         "../modules/clinical-decision-support/clinical-decision-support-ui-with-svelte/pnpm-lock.yaml",
         "../modules/patient-administration-system/patient-administration-system-ui-with-svelte/pnpm-lock.yaml",
         "../modules/intensive-care-unit/intensive-care-unit-ui-with-svelte/pnpm-lock.yaml",
+        "../modules/care-pathway/care-pathway-ui-with-svelte/pnpm-lock.yaml",
     ] {
         let pnpm_lock = read(path);
         assert_eq!(
@@ -212,15 +218,15 @@ fn every_cryptographic_crate_that_is_locked_is_in_the_inventory() {
 fn a_planted_dependency_is_noticed() {
     let inventory = read("../governance/crypto-inventory.csv");
     let lock = format!(
-        "{}\n[[package]]\nname = \"openssl\"\n\n[[package]]\nname = \"sha3\"\n\n[[package]]\nname = \"sharded-slab\"\n",
+        "{}\n[[package]]\nname = \"openssl\"\n\n[[package]]\nname = \"sha9\"\n\n[[package]]\nname = \"sharded-slab\"\n",
         read("Cargo.lock")
     );
-    assert_eq!(unnamed(&lock, &inventory), ["openssl", "sha3"]);
+    assert_eq!(unnamed(&lock, &inventory), ["openssl", "sha9"]);
     let matcher_lock = format!(
-        "{}\n[[package]]\nname = \"sha3\"\n",
+        "{}\n[[package]]\nname = \"sha9\"\n",
         read("../electronic-health-record-matcher-with-rust/Cargo.lock")
     );
-    assert_eq!(unnamed(&matcher_lock, &inventory), ["sha3"]);
+    assert_eq!(unnamed(&matcher_lock, &inventory), ["sha9"]);
     let pnpm_lock = read("../electronic-health-record-ui-with-svelte/pnpm-lock.yaml").replacen(
         "packages:\n",
         "packages:\n\n  jose@6.2.0:\n    resolution: {integrity: sha512-x}\n",

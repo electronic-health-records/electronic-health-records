@@ -1,0 +1,56 @@
+# cargo-deny supply-chain policy (SEC-I1). Used by the `security.yml`
+# workflow's `cargo deny check` step. Copied per crate (drift-accepted,
+# same posture as the other per-crate configs); keep the crates in sync
+# when this policy changes.
+
+[advisories]
+version = 2
+yanked = "warn"
+# Every ignore says why and when it lapses, as `expires YYYY-MM-DD` in its comment.
+ignore = [
+    # 2026-12-21: curve25519-dalek has a scalar-multiplication bug in its AVX-512 backend, with no patched release. The backend is
+    # opt-in (a cfg or target feature) and nothing in this module sets it. Delete this when a fixed release is in the lock. expires 2027-02-17
+    { id = "RUSTSEC-2026-0620", reason = "curve25519-dalek AVX-512 backend bug, no patch; the backend is opt-in and no build here sets it" },
+    # 2026-12-21: chrono is unmaintained (no vulnerability, no fixed version). It is in the tests only, through axa-test's axum-test and
+    # its expect-json, as in the main service. Delete this when they drop it. expires 2027-02-17
+    { id = "RUSTSEC-2026-0543", reason = "chrono unmaintained; only in dev-dependencies (axum-test's expect-json)" },
+]
+
+[licenses]
+version = 2
+# Permissive licenses used across the Rust / axa stack. A dependency
+# whose license is not listed FAILS the check — a deliberate signal to
+# review a new license, not to silently accept it.
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "Unicode-3.0",
+    "Unicode-DFS-2016",
+    "MPL-2.0",
+    "CC0-1.0",
+    "BSL-1.0",
+    "0BSD",
+    "Unlicense",
+    "OpenSSL",
+    "CDLA-Permissive-2.0",
+]
+confidence-threshold = 0.8
+# Local, unpublished crates (the service itself)
+# carry no `license` field and must not be license-checked.
+private = { ignore = true }
+
+[bans]
+# Duplicate versions are a warning (the axa/sqlx stack pulls a few);
+# not a hard failure, so the gate stays green while still surfacing bloat.
+multiple-versions = "warn"
+wildcards = "warn"
+
+[sources]
+unknown-registry = "warn"
+unknown-git = "warn"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

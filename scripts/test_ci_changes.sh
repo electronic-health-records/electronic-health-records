@@ -97,13 +97,15 @@ check_local "intensive care unit code and lockfile" "icu" modules/intensive-care
 check_local "intensive care unit doc" "icu docs" modules/intensive-care-unit/README.md
 check_local "laboratory code and lockfile" "mods" modules/laboratory/laboratory-results-with-rust/Cargo.lock modules/laboratory/laboratory-results-with-rust/src/delta.rs
 check_local "paediatrics doc" "mods docs" modules/paediatrics/README.md
+check_local "care pathway code and lockfile" "cpw" modules/care-pathway/care-pathway-matcher-with-rust/Cargo.lock modules/care-pathway/care-pathway-service-with-rust/src/auth.rs
+check_local "care pathway doc" "cpw docs" modules/care-pathway/README.md
 check_local "matcher doc" "matcher docs" electronic-health-record-matcher-with-rust/README.md
 check_local "UI source defers Rust census locally" "ui" electronic-health-record-ui-with-svelte/src/lib/strings.ts
 check_local "service code" "service" electronic-health-record-service-with-rust/src/app.rs
 check_local "SECURITY.md runs service, ui and docs" "service ui docs" SECURITY.md
-check_local "rust-toolchain.toml runs every Rust project" "matcher rcm cds pas icu mods service" rust-toolchain.toml
+check_local "rust-toolchain.toml runs every Rust project" "matcher rcm cds pas icu mods cpw service" rust-toolchain.toml
 check_local "mobile banner fixture runs ui, swift, kotlin and docs" "ui swift kotlin docs" spec/mobile-apps/fixtures/national-numbers.json
-check_local "unknown file runs all projects" "matcher rcm cds pas icu mods service ui swift kotlin docs" .github/workflows/ci.yml
+check_local "unknown file runs all projects" "matcher rcm cds pas icu mods cpw service ui swift kotlin docs" .github/workflows/ci.yml
 
 if [ "$(needs_script_docs scripts/generate-status.sh)" = "true" ] && [ "$(needs_script_docs tasks.md)" = "false" ]; then
   echo "ok: --needs-script-docs separates script harnesses from prose"

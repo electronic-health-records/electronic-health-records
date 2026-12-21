@@ -66,3 +66,6 @@ modules/patient-administration-system/* | 10.9.9.9 | an example client address i
 modules/patient-administration-system/* | /Home/ProfilesandExtensions | a path in a cited web address, not a home directory | 2026-12-20
 modules/patient-administration-system/* | /users/count | a Keycloak admin API path, not a home directory | 2026-12-20
 modules/patient-administration-system/* | joel@joelparkerhenderson.com | the maintainer's contact address in the published API description, published on purpose | 2026-12-20
+modules/care-pathway/LICENSE.md | joel@joelparkerhenderson.com | the copyright holder's contact address, published on purpose | 2026-12-21
+modules/care-pathway/authentication-verifier-with-rust/CHANGELOG.md | v4.local | the PASETO v4 "local" purpose, not a host name | 2026-12-21
+modules/care-pathway/authentication-verifier-with-rust/src/paseto.rs | v4.local | the PASETO v4 "local" purpose in a test token, not a host name | 2026-12-21

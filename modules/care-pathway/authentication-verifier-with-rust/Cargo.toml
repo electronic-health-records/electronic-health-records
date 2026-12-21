@@ -1,0 +1,93 @@
+[package]
+name = "authentication-verifier"
+version = "0.10.0"
+edition = "2024"
+rust-version = "1.98"
+authors = ["Joel Parker Henderson <joel@joelparkerhenderson.com>"]
+description = "Offline PASETO v4.public token verification for the Main X Index federation: fetch the authentication-service Ed25519 public keys once, then verify peer-service bearer tokens locally — no shared secret, no per-request introspection hop."
+license = "MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR OGL-UK-3.0 OR CC-BY-SA-4.0 OR CECILL-B"
+repository = "https://github.com/electronic-health-records/electronic-health-records"
+readme = "README.md"
+keywords = ["paseto", "ed25519", "authentication", "verification", "token"]
+categories = ["authentication", "web-programming"]
+include = ["src/**/*", "LICENSE.md", "README.md", "CHANGELOG.md"]
+
+[features]
+# PASETO stays on by default, so every existing consumer is unchanged.
+default = ["paseto"]
+# PASETO v4.public verification (`Verifier`, `ReloadableVerifier`). Disable
+# with `default-features = false` for a Keycloak-only deployment.
+paseto = ["dep:rusty_paseto", "dep:base64"]
+# Pull the PASETO public keys over HTTP at boot (`Verifier::from_paseto_keys_url`).
+fetch = ["paseto", "dep:reqwest", "dep:rustls"]
+# Verify Keycloak (OIDC) access tokens and map them onto `Claims`, via
+# `axum-keycloak-auth` (the engine `loco-keycloak-auth` wraps). Off by default.
+keycloak = ["dep:axum-keycloak-auth", "dep:keycloak-reqwest", "dep:rustls"]
+# A local OIDC provider (`test_idp::TestIdp`) so a service can test a Keycloak
+# token through its real guard without a Keycloak container. TESTS ONLY: its
+# signing key is public. Use as a dev-dependency feature, never in a release.
+test-idp = ["keycloak", "dep:jsonwebtoken", "dep:tokio"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip", "arbitrary_precision"] }
+thiserror = "2"
+base64 = { version = "0.23", optional = true }
+rusty_paseto = { version = "0.10.1", default-features = false, features = ["v4_public", "serde_json"], optional = true }
+reqwest = { version = "0.13", default-features = false, features = [
+  "rustls-no-provider",
+  "json",
+], optional = true }
+# reqwest's `rustls-no-provider` brings no crypto backend; `aws-lc-rs` is the
+# one this family uses, for the post-quantum hybrid `X25519MLKEM768`. reqwest
+# needs it installed as the process default, which
+# `Verifier::from_paseto_keys_url` does unless a default is already installed.
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std", "tls12"], optional = true }
+
+# Keycloak/OIDC access-token verification (feature `keycloak`). rustls, like
+# the rest of the family: no native-tls / OpenSSL.
+# Its `rustls-tls` feature would select `ring`. Instead the same reqwest it uses
+# is given TLS with no provider of its own, and `KeycloakVerifier::new` installs
+# `aws-lc-rs`.
+axum-keycloak-auth = { version = "0.8.4", default-features = false, optional = true }
+keycloak-reqwest = { package = "reqwest", version = "0.12", default-features = false, features = ["rustls-tls-webpki-roots-no-provider"], optional = true }
+
+# Signs the `test-idp` tokens. jsonwebtoken 10+ bundles no crypto backend;
+# `aws_lc_rs` is the family's (`rust_crypto` would bring in `rsa`).
+jsonwebtoken = { version = "12.0", features = ["aws_lc_rs"], optional = true }
+tokio = { version = "1", features = ["net", "io-util", "rt"], optional = true }
+
+[dev-dependencies]
+# A throwaway certificate for the local TLS server that records which key
+# exchange group a client negotiates.
+rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs", "crypto"] }
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std", "tls12"] }
+time = "0.3"
+criterion = { version = "0.8", features = ["html_reports"] }
+ed25519-dalek = "3.0.0"
+tokio = { version = "1", features = ["rt", "macros", "net", "io-util"] }
+
+[[bench]]
+name = "verify_and_authorize"
+harness = false
+# The bench mints and verifies PASETO tokens.
+required-features = ["paseto"]
+
+# Faster dev builds: line tables are enough for backtraces and panics, and
+# dependencies carry no debug info at all.
+[profile.dev]
+debug = "line-tables-only"
+split-debuginfo = "unpacked"
+
+[profile.dev.package."*"]
+debug = false
+# Without this, cargo strips debug info from proc-macro dylibs (sqlx-macros),
+# and macOS then refuses to load them.
+strip = "none"
+
+# cargo-mutants builds every mutant once in a throwaway copy of the tree: no debug information and no
+# incremental state make each build quicker and smaller. `.cargo/mutants.toml` selects it.
+[profile.mutants]
+inherits = "test"
+debug = "none"
+incremental = false

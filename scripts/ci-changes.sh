@@ -8,7 +8,7 @@
 #   swift=true|false    iOS app (MP-4)
 #   kotlin=true|false   Android app (MP-4)
 #
-# With --local-projects: prints space-separated local ci-local.sh project names (`matcher rcm cds pas icu mods service ui swift kotlin docs`)
+# With --local-projects: prints space-separated local ci-local.sh project names (`matcher rcm cds pas icu mods cpw service ui swift kotlin docs`)
 # for the changed files, deferring cross-project census checks (e.g. UI -> Rust censuses) to GitHub CI.
 # With --needs-script-docs: prints `true` or `false` (whether script/workflow/monitoring/tutorial tests were touched).
 #
@@ -41,6 +41,7 @@ l_cds=false
 l_pas=false
 l_icu=false
 l_mods=false
+l_cpw=false
 l_service=false
 l_ui=false
 l_swift=false
@@ -77,6 +78,7 @@ while IFS= read -r path; do
       l_pas=true
       l_icu=true
       l_mods=true
+      l_cpw=true
       l_service=true ;;
     # Read by the service's tests, or built into the service.
     governance/personal-data-inventory.csv | governance/crypto-inventory.csv)
@@ -204,6 +206,16 @@ while IFS= read -r path; do
     modules/patient-flow/*)
       rust=true
       l_mods=true ;;
+    # Care pathway: a registry of clinical pathways, with its own matcher, service, UI and three vendored libraries, which the record does
+    # not use. Documents go to the docs job; the rest sets `rust`, for its jobs and the service's censuses.
+    modules/care-pathway/*.md | \
+    modules/care-pathway/spec/* | \
+    modules/care-pathway/agents/*)
+      l_cpw=true
+      l_docs=true ;;
+    modules/care-pathway/*)
+      rust=true
+      l_cpw=true ;;
     # Read by the matcher's tests (tests/main/tutorial.rs holds the first tutorial's files to what the page says).
     docs/tutorials/01-match-two-records/*)
       rust=true
@@ -293,6 +305,7 @@ while IFS= read -r path; do
       l_pas=true
       l_icu=true
       l_mods=true
+      l_cpw=true
       l_service=true
       l_ui=true
       l_swift=true
@@ -318,6 +331,7 @@ case "$mode" in
     [ "$l_pas" = true ] && out="$out pas"
     [ "$l_icu" = true ] && out="$out icu"
     [ "$l_mods" = true ] && out="$out mods"
+    [ "$l_cpw" = true ] && out="$out cpw"
     [ "$l_service" = true ] && out="$out service"
     [ "$l_ui" = true ] && out="$out ui"
     [ "$l_swift" = true ] && out="$out swift"
