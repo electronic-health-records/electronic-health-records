@@ -28,38 +28,46 @@ pub enum Answer {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Progress {
     /// Items done.
-    pub done: u32,
+    pub done: usize,
     /// Items not done.
-    pub not_done: u32,
+    pub not_done: usize,
     /// Items that do not apply, with a reason.
-    pub not_applicable: u32,
+    pub not_applicable: usize,
     /// Items nobody answered, or answered without a reason.
-    pub unrecorded: u32,
+    pub unrecorded: usize,
     /// True only when there is at least one item and every one is done or not applicable with a reason.
     pub may_proceed: bool,
+}
+
+#[derive(PartialEq, Eq)]
+enum Kind {
+    Done,
+    NotDone,
+    NotApplicable,
+    Unrecorded,
+}
+
+fn kind(answer: Option<&Answer>) -> Kind {
+    match answer {
+        Some(Answer::Done) => Kind::Done,
+        Some(Answer::NotDone { reason }) if !reason.trim().is_empty() => Kind::NotDone,
+        Some(Answer::NotApplicable { reason }) if !reason.trim().is_empty() => Kind::NotApplicable,
+        _ => Kind::Unrecorded,
+    }
 }
 
 /// Progress through a phase. Answers about items that are not in the phase are ignored. Pure.
 #[must_use]
 pub fn progress(items: &[String], answers: &BTreeMap<String, Answer>) -> Progress {
-    let mut p = Progress {
-        done: 0,
-        not_done: 0,
-        not_applicable: 0,
-        unrecorded: 0,
-        may_proceed: false,
-    };
-    let bump = |n: &mut u32| *n = n.saturating_add(1);
-    for item in items {
-        match answers.get(item) {
-            Some(Answer::Done) => bump(&mut p.done),
-            Some(Answer::NotDone { reason }) if !reason.trim().is_empty() => bump(&mut p.not_done),
-            Some(Answer::NotApplicable { reason }) if !reason.trim().is_empty() => {
-                bump(&mut p.not_applicable);
-            }
-            _ => bump(&mut p.unrecorded),
-        }
+    let kinds: Vec<Kind> = items.iter().map(|i| kind(answers.get(i))).collect();
+    let count = |k: Kind| kinds.iter().filter(|x| **x == k).count();
+    let not_done = count(Kind::NotDone);
+    let unrecorded = count(Kind::Unrecorded);
+    Progress {
+        done: count(Kind::Done),
+        not_done,
+        not_applicable: count(Kind::NotApplicable),
+        unrecorded,
+        may_proceed: !items.is_empty() && not_done == 0 && unrecorded == 0,
     }
-    p.may_proceed = !items.is_empty() && p.not_done == 0 && p.unrecorded == 0;
-    p
 }

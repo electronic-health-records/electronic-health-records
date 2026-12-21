@@ -61,13 +61,15 @@ pub fn status(arrived: Option<i64>, treated: Option<i64>, now: i64, target_minut
             Some(_) => Clock::Met,
             None => unknown("the times are too large"),
         },
-        None => match deadline.checked_sub(now) {
-            Some(left) if left >= 0 => Clock::Running {
-                remaining_seconds: left,
-            },
-            Some(left) => Clock::Breached {
-                over_seconds: left.saturating_abs(),
-            },
+        None => match now.checked_sub(deadline) {
+            Some(over) if over > 0 => Clock::Breached { over_seconds: over },
+            Some(_) => {
+                deadline
+                    .checked_sub(now)
+                    .map_or(unknown("the times are too large"), |left| Clock::Running {
+                        remaining_seconds: left,
+                    })
+            }
             None => unknown("the times are too large"),
         },
     }

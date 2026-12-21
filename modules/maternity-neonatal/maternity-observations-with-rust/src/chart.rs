@@ -92,9 +92,9 @@ pub struct Scored {
     /// Each parameter.
     pub parameters: Vec<ParameterScore>,
     /// The total, only when every parameter has a score.
-    pub total: Option<u8>,
+    pub total: Option<u32>,
     /// The total or the floor: the sum of the scores there are.
-    pub at_least: u8,
+    pub at_least: u32,
     /// Whether a response is triggered.
     pub trigger: Trigger,
 }
@@ -202,17 +202,26 @@ pub fn score(chart: &Chart, observations: &[Observation]) -> Scored {
             }
         })
         .collect();
-    let at_least = parameters
+    let Some(at_least) = parameters
         .iter()
         .filter_map(|p| p.score)
-        .fold(0_u8, |n, s| n.saturating_add(s));
+        .try_fold(0_u32, |n, s| n.checked_add(u32::from(s)))
+    else {
+        return Scored {
+            chart_problems: vec!["the scores are too large to add".to_string()],
+            parameters,
+            total: None,
+            at_least: 0,
+            trigger: Trigger::Unknown,
+        };
+    };
     let complete = parameters.iter().all(|p| p.score.is_some());
     let total = complete.then_some(at_least);
     let single = parameters
         .iter()
         .filter_map(|p| p.score)
         .any(|s| s >= chart.trigger_single);
-    let trigger = if at_least >= chart.trigger_total || single {
+    let trigger = if at_least >= u32::from(chart.trigger_total) || single {
         Trigger::Yes
     } else if complete {
         Trigger::No
