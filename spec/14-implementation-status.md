@@ -94,7 +94,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | TL | 6 | 9 |
 | MP | 4 | 29 |
 | CF | 0 | 4 |
-| EH | 2 | 15 |
+| EH | 2 | 27 |
 | AG | 2 | 14 |
 | QI | 26 | 54 |
 | RF | 2 | 10 |
@@ -107,6 +107,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | NA | 16 | 6 |
 | AC | 13 | 3 |
 | RV | 3 | 4 |
-| **Total** | **288** | **570** |
+| ER | 0 | 13 |
+| **Total** | **288** | **595** |
 
 <!-- generated:end -->

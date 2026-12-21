@@ -2563,3 +2563,72 @@ Read as search results on 2026-12-10, not as full texts:
 - EN 301 549: <https://www.deque.com/blog/en-301-549-v4-1-1-is-final-what-changed-what-it-means-and-what-you-should-do/> (a vendor), <https://www.w3.org/WAI/news/2025-10-21/wcag22-iso>
 - DTAC: <https://transform.england.nhs.uk/key-tools-and-info/digital-technology-assessment-criteria-dtac>, <https://innovation.nhs.uk/news/updated-nhs-england-digital-technology-assessment-criteria-dtac-form-and-guidance/>
 - OpenSSF: <https://www.bestpractices.dev/criteria/0>, <https://github.com/ossf/scorecard/blob/main/docs/checks.md>
+
+## 45. Research pass 2026-12-21: `openemr-rust`, an OpenEMR rewrite in Rust
+
+Asked for on 2026-12-21: research ``/git/openemr-rust`, assess, advise, and add ideas to the plan, tasks and spec. (The checkout is ``/git/openemr-rust/openemr-rust`.) Spec: [`spec/lessons/openemr-rust/index.md`](spec/lessons/openemr-rust/index.md). Tasks ER-1 to ER-13; open question OQ-ER1. Specs and tasks only; no code was changed.
+
+### 45.1 What it is
+
+A research rewrite of OpenEMR 8.6.0 by the same maintainer, on Axum, Axa, sqlx and PostgreSQL 19: about 49,000 lines in three days, an importer with a verifier, an OAuth 2 server, and the standard REST API checked against about 600 recorded answers from a running PHP OpenEMR. Not certified and not in use. GPL-3.0-or-later, because it reproduces OpenEMR.
+
+### 45.2 Assessment
+
+Its aim differs from this project's: parity with one product, against an oracle, where this project builds a record to its own specification. It is not a dependency and its code may not be copied here (licence). Its value is its audits. Two Codex audits found, in the code that is easy to leave out, an importer that erased a target-only row, a verifier that repeated the importer's omission of a column, a report that printed a password, a failed import that moved an identity sequence, a patient number chosen by `max+1`, a file deleted after its row committed, and a replay loop that skipped an unreadable answer. This project has none of those tools yet but has the same kinds of code (the HL7 feed, exports, registration), so the findings become tests here.
+
+### 45.3 Ideas, ranked
+
+| # | Idea | Effort | Clinical | Task |
+|---|---|---|---|---|
+| 1 | Check that production refuses a database connection that does not verify the server's name | M | no | ER-2 |
+| 2 | A test of two simultaneous registrations, and one transaction for the patient and its identifiers | S | yes | ER-5 |
+| 3 | Name search that ignores case and accents, specified and tested | M | yes | ER-11 |
+| 4 | A sentinel date is absent with a reason, counted, never coerced | S | yes | ER-12 |
+| 5 | Rules for any import: compare the real inventory, refuse an unmapped column, verify from a different source | M | no | ER-4 |
+| 6 | No credential in a report or log; no silent skip in a replay loop; file and row commit or clean together | S | no | ER-10, ER-7, ER-6 |
+| 7 | Pin images by digest; optimise the crypto crates in the test profile | S | no | ER-8, ER-9 |
+| 8 | Keep their code out: a written licence boundary | S | no | ER-1 |
+| 9 | A FHIR Bulk import for a site leaving OpenEMR, only if one asks | M | no | ER-3, OQ-ER1 |
+| 10 | Generic Inferno kits against the facade | S | no | ER-13 |
+
+**Advice:** do ER-1 now (it is only words), then ER-2 and ER-5, which are cheap checks of things that could be wrong today. Not adopted: parity as the aim, an OpenEMR-compatible API, a MySQL reader, a separate audit register, and ONC certification work.
+
+### 45.4 Open question
+
+**OQ-ER1.** Does any site want to move from OpenEMR to this record? If none, ER-3 stays unbuilt.
+
+### 45.5 Not done
+
+Nothing of theirs was run and no number was re-measured. No customer was asked. The licence reading is not legal advice. No hazard row changed.
+
+
+## 46. Research pass 2026-12-21: `openehr-rust` again, after three releases
+
+Asked for on 2026-12-21: research ``/git/openehr-rust`, assess, advise, and add ideas. The first pass is §40. Spec: the update at the end of [`spec/lessons/openehr-rust/index.md`](spec/lessons/openehr-rust/index.md). Tasks EH-18 to EH-29. Specs and tasks only.
+
+### 46.1 What changed
+
+Forty-three commits since the first reading (0.11.0), three releases (0.12.0, 0.13.0 and 0.13.1, 2026-12-03 to 2026-12-07), each refusing something the last one accepted: versions committed out of order, a deletion carrying content, a version naming the wrong contribution, an audit chain that mixed keyed and unkeyed entries, a redaction that left original content behind, error messages that echoed query values, and two crashes on hostile archetype text. Its audit register grew to twenty-nine findings, most of them about gates that did not cover what they claimed.
+
+### 46.2 Assessment
+
+The advice of §40 stands: not a dependency, and the record-keeping ideas stay the useful part. What is new is a set of checks to run against this repository's own code. Each is a question I did not answer from here; the tasks ask it and write the test.
+
+### 46.3 Ideas, ranked
+
+| # | Idea | Effort | Clinical | Task |
+|---|---|---|---|---|
+| 1 | Reads as at a time: a rule for equal instants and a clock that steps back | S | yes | EH-19 |
+| 2 | A census that every versioned store refuses an out-of-order or duplicate version | S | yes | EH-18 |
+| 3 | An audit chain with a keyed and an unkeyed part, or a half-filled tag, never reads as verified | S | no | EH-20 |
+| 4 | A gate census: every crate, test target and fuzz directory is run by some gate | M | no | EH-26 |
+| 5 | A masked entry carries nothing derived from what it hides | S | yes | EH-21 |
+| 6 | Errors never echo request values; depth and multi-byte tests on every parser of outside input | S | no | EH-22, EH-23 |
+| 7 | Strict decoders; a result keeps its recorded precision | S | yes | EH-24, EH-25 |
+| 8 | Versions stated once; a register of publish-age waivers; Trusted Publishing later | S | no | EH-27, EH-28, EH-29 |
+
+**Advice:** EH-26 and EH-27 first: they stop a class of error that cost this session real time (a gate that was not wired, a version written by hand). Then EH-19 and EH-20, which are the likeliest to find something.
+
+### 46.4 Not done
+
+Nothing was run. No hazard row changed, because no behaviour changed; if a task below changes what a clinician sees, its own commit updates the log.

@@ -47,3 +47,32 @@ Customers want more electronic health record (EHR) capabilities. openEHR is a sp
 ## Not done, not verified
 
 No openEHR specification, archetype or conformance test was read or run; what the table says of openEHR is what the crate's requirements say. No clinician, customer or openEHR practitioner was asked. Which EHR capabilities customers want most was not asked: the order is the author's. The readiness figures are theirs.
+
+## Update 2026-12-21: what changed in `openehr-rust` since the first reading
+
+Read again from the same checkout at commit `7ba4a18` (2026-12-07, crates 0.13.1; 43 commits after `320e1e84`): the changelog for 0.12.0, 0.13.0 and 0.13.1, `spec/audit.md` (findings `W-01` to `W-29`), `CLAUDE.md`, and the layout. No archetype, test or release was run or read in full. It is still a library family, still not a dependency here, and its Reference Model coverage did not change what the table above advises. What changed is its **discipline**: three releases of refusing things the last one accepted, each found by an audit of its own code. That is the part worth taking.
+
+### What the three releases corrected, and what it means here
+
+| What they fixed | Here | Task |
+|---|---|---|
+| Versions committed in the order 1, 3, 2 were accepted and the history then failed its own check; a deletion carrying content was accepted | Appends take the expected version plus one in the patient store (seen in `patients_store.rs`); the other versioned stores were **not checked** | EH-18 |
+| `version_at_time` answered by commit order, not commit time; equal instants needed a rule | The as-at reads say "when its version was written"; equal instants and a clock that steps back were **not checked**, and this repository's own guide records a Podman clock that drifts | EH-19 |
+| A chain that mixed tagged and unkeyed entries still verified, so stripping tags from a suffix and recomputing SHA-256 passed; a half-filled tag was silently read as unkeyed | Our chain can be keyed (`EHR_INTEGRITY_MAC_KEY`) or unkeyed; the mixed and half-tag cases were **not checked** | EH-20 |
+| Redaction left original content, narrative and timing behind a masked element | EH-8 and EH-11 say nothing about what rides along with a masked entry | EH-21 |
+| An error message echoed values from the query; they now name the construct and cut any echoed identifier | **Not checked** for our problem documents and FHIR operation outcomes | EH-22 |
+| Deeply nested archetype text overflowed the stack and aborted the process; a multi-byte character in a time zone panicked; the AQL parser got a depth limit | The service denies `clippy::string_slice`; site-supplied rule and pathway files, the HL7 reader and search parameters have **no depth test** that I found | EH-23 |
+| A base64 decoder accepted trailing characters and non-zero pad bits; an absent integrity algorithm was guessed as SHA-256 | Our link tokens and export checks: whether a second spelling of one token is refused was **not checked** | EH-24 |
+| A proportion lost the precision it was recorded with | We enable `float_roundtrip` and `arbitrary_precision` in `serde_json`; whether a result of 5.10 keeps its zero to the screen and FHIR was **not checked** | EH-25 |
+| A mutation gate that never ran on `main`, tests CI never ran, a layering guard that omitted eight of seventeen crates, a coverage figure neither complete nor gated, a fuzz seed corpus nothing checked | `check-gates.py` proves every gate script is called by CI; nothing proves every crate, test target and fuzz directory is run by some gate | EH-26 |
+| The published version was stated in five places and updated in one; every README told a reader to depend on the previous release | `AGENTS.md`, the README and the skills state versions by hand, and each release means editing them; no check compares them with the manifests | EH-27 |
+| A written record of each publish-age waiver, with the evidence that no third-party version differed | We published with the age check overridden at the maintainer's instruction; the CHANGELOG says so but there is no register | EH-28 |
+| An intention to publish by Trusted Publishing once every forge supports it | We publish by hand with a token | EH-29 |
+
+### Not adopted
+
+Six database dialects with a conformance ladder, canonical JSON and AQL (as before), and a separate `spec/audit.md` register: audits here go into `tasks.md` and the hazard log, which is the same rule ("a gap not written down reads as a pass") kept in one place.
+
+### Not done, not verified
+
+Nothing in this update was run. The "not checked" entries are things I did not look for in this repository's code, not findings that it lacks them. No clinician reviewed any of it, and no hazard row was changed.

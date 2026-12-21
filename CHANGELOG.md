@@ -2,6 +2,11 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-21 - Research: openemr-rust and openehr-rust (ER, EH-18 to EH-29)
+
+- **Added:** [`spec/lessons/openemr-rust/index.md`](spec/lessons/openemr-rust/index.md) (new), an update at the end of [`spec/lessons/openehr-rust/index.md`](spec/lessons/openehr-rust/index.md), plan.md §45 and §46, tasks ER-1 to ER-13 and EH-18 to EH-29, and open question OQ-ER1. Advice: take no code from either; take the audit findings as tests here.
+- **Not done / not verified:** research only. Nothing from either repository was run, no figure was re-measured, and where a task asks whether this project already does something, that was not looked up. The licence reading of `openemr-rust` is not legal advice. No customer, clinician or Clinical Safety Officer was asked; no hazard row changed. Not clinical.
+
 ## 2026-12-21 - Document gate for the patient administration module (AC-16)
 
 - **Changed:** six broken or private-item links in the module's doc comments (`hl7v2/src/escape.rs`, `domain/src/config/env.rs`, `domain/src/suspicions/profile.rs`, `src/noshow/assess.rs`, `src/referrals/mod.rs`) are plain text or escaped, with no change to behaviour. New gate `pas-rust-doc` (`cargo doc -D warnings --document-private-items`) runs in `--fast`, `--full` and the `pas` CI job. Canonical gate count 78.
