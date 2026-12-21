@@ -22,3 +22,15 @@ faa5d2f97efcedc9398b322e47ea7acbae55dd64:electronic-patient-record-service-with-
 # 2026-12-05: in 78d5321 (operations/backup/README.md) the dump file name `keycloak18.dump`, after the word
 # `keycloak`, was read as a key. It is a file name in a command, not a credential. The file is now `signin18.dump`.
 78d532139a70b030f01b2d9f7763c3aaf1e6e79d:operations/backup/README.md:generic-api-key:32
+
+# 2026-12-21: six findings in 198711e0b, which copied the patient administration module in (AC-15). Each is a test fixture:
+# totp.test.ts is the RFC 6238 appendix B test secret; listener.rs line 897 is a PEM-shaped placeholder ("AAAA") that a
+# test passes to prove it is refused; user_auth_test.rs line 1039 is a made-up "carrier-secret" string for a parser test;
+# the three tests/fixtures/tls/*.key files are test-only keys that their README says are public on purpose and used
+# nowhere else. None keys a deployment. The lines stay in history.
+198711e0b31c89077619dcf1898efc6db4d53732:modules/patient-administration-service/patient-administration-system-ui-with-svelte/tests/unit/totp.test.ts:generic-api-key:7
+198711e0b31c89077619dcf1898efc6db4d53732:modules/patient-administration-service/patient-administration-system-with-rust/src/hl7v2/listener.rs:private-key:897
+198711e0b31c89077619dcf1898efc6db4d53732:modules/patient-administration-service/patient-administration-system-with-rust/tests/fixtures/tls/client.key:private-key:1
+198711e0b31c89077619dcf1898efc6db4d53732:modules/patient-administration-service/patient-administration-system-with-rust/tests/fixtures/tls/server.key:private-key:1
+198711e0b31c89077619dcf1898efc6db4d53732:modules/patient-administration-service/patient-administration-system-with-rust/tests/fixtures/tls/stranger.key:private-key:1
+198711e0b31c89077619dcf1898efc6db4d53732:modules/patient-administration-service/patient-administration-system-with-rust/tests/user_auth_test.rs:generic-api-key:1039

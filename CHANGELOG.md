@@ -2,6 +2,11 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-21 - Fix the CI failures on the pushed commits
+
+- **Fixed:** the advisory-expiry census array was one short after the intensive care module's `deny.toml` was added (a mistake of mine: I did not run the service's tests before pushing); `rust-msrv` stopped on the patient administration workspace for want of a root `rust-version` (added a `[workspace.package]` one, 1.98, the members' value); `pas-ui-lint` failed on a fresh checkout because `svelte-kit sync` had not written the tsconfig it extends (the gate now runs it); gitleaks reported six findings in the patient administration copy-in, all test fixtures (RFC 6238 secret, placeholder PEM text, a made-up carrier string, three test-only TLS keys that their README calls public), each listed in `.gitleaksignore` with the reason.
+- **Verified locally:** gitleaks full history ("no leaks found"), the `advisory_expiry` tests, `rust-msrv` on every crate, the smoke gates. **Not verified:** the hosted run. The `icu` job itself passed on GitHub.
+
 ## 2026-12-21 - Add the intensive care unit module (ICU-1)
 
 - **Added:** `modules/intensive-care-unit/`, standalone, with one pure Rust crate, `intensive-care-unit-scores-with-rust` (no IO, only `serde`; not published): the original SOFA score (SI units; a missing or impossible input gives that organ no score, the total none, and a floor), the CAM-ICU delirium screen with RASS (RASS -4 and -5 are Unassessable, never Negative), the ICU Liberation bundle record (a blank element is Unrecorded, never done), and the flowsheet rule that a raw device reading is never charted. 38 tests, both edges of every SOFA band. A specification with requirement ids, nine hazards (none accepted or closed), a backlog (ICU-1 to ICU-15) and five open questions.
