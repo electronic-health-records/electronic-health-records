@@ -5,6 +5,7 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 ## 2026-12-21 - HO-7 decided: stay with ring for now
 
 - **Decided (maintainer):** keep `ring` for token signatures (`jsonwebtoken` 9 through `axum-keycloak-auth`, and `rusty_paseto`). HO-7 is ticked as a decision, not as a removal: `cargo tree -i ring` still finds both.
+- **Also:** HO-10 now says Codeberg is down (the maintainer: for weeks), so its push errors are the outage, not the key. Still open until it returns.
 - **Not done:** no code or dependency change. Dependabot alerts 1 and 2 stay open (judged unreachable; a test shows it). To revisit when `axum-keycloak-auth` 0.9.0 is published.
 
 ## 2026-12-21 - Count the modules' tests in the status block (AC-16)

@@ -120,7 +120,7 @@ moved tag `34ddb3c59`: image on GHCR, SBOMs and the conformance report attached)
 person's uncommitted changes, left alone: the UI `package.json` and `pnpm-lock.yaml` (dependency bumps) and the
 matcher's `Cargo.lock`.
 
-- [ ] **HO-10 (S) — Codeberg behind.** Load the key Codeberg accepts (`ssh-add`), then `git push origin main`.
+- [ ] **HO-10 (S) — Codeberg behind.** **Blocked 2026-12-21 (maintainer): Codeberg has been down for weeks**, so the "Cannot find repository" push errors are the outage, not the key; nothing to do until it is back. Then load the key Codeberg accepts (`ssh-add`) and `git push origin main`; the other three remotes are current.
   **Acceptance:** `git ls-remote` on the Codeberg push URL shows the head of `main`.
 - [x] **HO-11 (S) — The iOS job was cancelled on `613d42f0f`.** Read why (a timeout or a runner), re-run it. **Done 2026-12-11, as far as it can be:** the cancelled job's log is gone (GitHub answers `BlobNotFound`), so why is not known. It was cancelled again in the nightly run of 2026-12-10 after exactly 15 minutes; it passed on push runs since (`dc142d5dc`, `e2de30461`, 1 to 3 minutes). The job now has `timeout-minutes: 20`, so a hang fails with a log. **Not done:** the cause.
   **Acceptance:** the iOS job green on `main`, or the cause recorded.
