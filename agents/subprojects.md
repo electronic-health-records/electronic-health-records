@@ -16,6 +16,8 @@ engine, which uses a NEWS2 crate (both pure). The record's service does not call
 
 `modules/intensive-care-unit` stands alone too, in three parts: a pure Rust crate (`intensive-care-unit-scores-with-rust`, no IO, only `serde`) with SOFA, CAM-ICU, the ICU Liberation bundle and the rule that a device reading is not a charted value; a stateless Axum and `axa` service over it (`-service-with-rust`, loopback only, no sign-in); and a SvelteKit 3 UI on the Lily Design System (`-ui-with-svelte`). It has its own hazard log and reviewer list, and nothing in it is clinically reviewed.
 
+Six more modules stand alone, each one pure Rust library with its own hazard log, spec and backlog, and **no clinical content built in** (every range, rule and chart is data the caller supplies with its source): `modules/laboratory` (`laboratory-results-with-rust`), `modules/pharmacy` (`pharmacy-safety-with-rust`), `modules/emergency-department` (`emergency-flow-with-rust`), `modules/operating-theatre` (`theatre-safety-with-rust`), `modules/maternity-neonatal` (`maternity-observations-with-rust`) and `modules/paediatrics` (`paediatrics-safety-with-rust`). Their gates are `mods-*`, one set for all six. None has a service or a UI yet (each module's `tasks.md` lists them).
+
 `modules/patient-administration-system` stands alone as well, and keeps its own Cargo workspace: an Axum and `axa` service (with a domain crate, an HL7 v2 codec crate and a migrations crate), a server-rendered dashboard, a SvelteKit UI and two patient apps. It reaches identity and workforce services of its own over HTTP, and it does not call the record's service (the boundary is OQ-PA1).
 
 The dependency direction is strictly downward. The matcher depends on nothing in the workspace. The service uses the

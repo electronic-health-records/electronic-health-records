@@ -1,0 +1,180 @@
+use maternity_observations::chart::{
+    Band, Chart, Observation, Parameter, Trigger, score, validate,
+};
+
+// A made-up chart for the tests: two invented parameters, not any published score.
+fn chart() -> Chart {
+    let band = |min, max, score| Band { min, max, score };
+    Chart {
+        name: "test chart".into(),
+        source: "invented for the tests".into(),
+        reviewed_by: None,
+        parameters: vec![
+            Parameter {
+                name: "alpha".into(),
+                unit: "u".into(),
+                bands: vec![
+                    band(None, Some(10.0), 2),
+                    band(Some(10.0), Some(20.0), 0),
+                    band(Some(20.0), None, 3),
+                ],
+            },
+            Parameter {
+                name: "beta".into(),
+                unit: "v".into(),
+                bands: vec![band(None, Some(5.0), 1), band(Some(5.0), None, 0)],
+            },
+        ],
+        trigger_total: 4,
+        trigger_single: 3,
+    }
+}
+
+fn obs(name: &str, value: Option<f64>, unit: &str) -> Observation {
+    Observation {
+        name: name.into(),
+        value,
+        unit: unit.into(),
+    }
+}
+
+fn both(a: f64, b: f64) -> Vec<Observation> {
+    vec![obs("alpha", Some(a), "u"), obs("beta", Some(b), "v")]
+}
+
+#[test]
+fn a_valid_chart_has_no_problems() {
+    assert!(validate(&chart()).is_empty());
+}
+
+#[test]
+fn both_edges_of_every_band() {
+    let at = |a: f64| {
+        score(&chart(), &both(a, 6.0))
+            .parameters
+            .first()
+            .and_then(|p| p.score)
+    };
+    assert_eq!(at(9.99), Some(2));
+    assert_eq!(at(10.0), Some(0));
+    assert_eq!(at(19.99), Some(0));
+    assert_eq!(at(20.0), Some(3));
+    let beta = |b: f64| {
+        score(&chart(), &both(15.0, b))
+            .parameters
+            .get(1)
+            .and_then(|p| p.score)
+    };
+    assert_eq!(beta(4.99), Some(1));
+    assert_eq!(beta(5.0), Some(0));
+}
+
+#[test]
+fn a_complete_set_has_a_total_and_a_trigger_that_is_no_when_below() {
+    let s = score(&chart(), &both(15.0, 6.0));
+    assert_eq!(s.total, Some(0));
+    assert_eq!(s.trigger, Trigger::No);
+}
+
+#[test]
+fn the_total_edge_triggers() {
+    // alpha 2 + beta 1 = 3: below 4. alpha 3 is a single trigger.
+    assert_eq!(score(&chart(), &both(5.0, 4.0)).trigger, Trigger::No);
+    let s = score(&chart(), &both(25.0, 6.0));
+    assert_eq!(s.trigger, Trigger::Yes, "a single score of 3 triggers");
+}
+
+#[test]
+fn the_total_trigger_at_exactly_the_limit() {
+    let mut c = chart();
+    c.trigger_single = 9;
+    c.trigger_total = 3;
+    assert_eq!(score(&c, &both(5.0, 4.0)).trigger, Trigger::Yes);
+    c.trigger_total = 4;
+    assert_eq!(score(&c, &both(5.0, 4.0)).trigger, Trigger::No);
+}
+
+#[test]
+fn a_missing_observation_gives_no_total_and_never_a_quiet_chart() {
+    let s = score(&chart(), &[obs("alpha", Some(15.0), "u")]);
+    assert_eq!(s.total, None);
+    assert_eq!(s.trigger, Trigger::Unknown);
+    assert_eq!(
+        s.parameters.get(1).map(|p| p.note.as_str()),
+        Some("not recorded")
+    );
+}
+
+#[test]
+fn a_missing_observation_does_not_hide_a_trigger_the_floor_already_has() {
+    let s = score(&chart(), &[obs("alpha", Some(25.0), "u")]);
+    assert_eq!(s.total, None);
+    assert_eq!(s.at_least, 3);
+    assert_eq!(s.trigger, Trigger::Yes);
+}
+
+#[test]
+fn a_different_unit_or_a_value_that_is_not_a_number_is_not_scored() {
+    let s = score(
+        &chart(),
+        &[
+            obs("alpha", Some(15.0), "x"),
+            obs("beta", Some(f64::NAN), "v"),
+        ],
+    );
+    assert!(s.parameters.iter().all(|p| p.score.is_none()));
+    assert_eq!(s.trigger, Trigger::Unknown);
+}
+
+#[test]
+fn a_gap_an_overlap_and_a_backwards_band_make_the_chart_unusable() {
+    let mut gap = chart();
+    gap.parameters[0].bands[1].max = Some(18.0);
+    assert!(validate(&gap).iter().any(|p| p.contains("gap")));
+    let mut overlap = chart();
+    overlap.parameters[0].bands[1].max = Some(22.0);
+    assert!(validate(&overlap).iter().any(|p| p.contains("overlap")));
+    let mut backwards = chart();
+    backwards.parameters[0].bands[1].min = Some(25.0);
+    assert!(!validate(&backwards).is_empty());
+    let scored = score(&gap, &both(15.0, 6.0));
+    assert!(!scored.chart_problems.is_empty());
+    assert_eq!(scored.trigger, Trigger::Unknown);
+    assert_eq!(scored.total, None);
+}
+
+#[test]
+fn a_chart_open_at_neither_end_has_a_hole_at_the_end() {
+    let mut c = chart();
+    c.parameters[1].bands = vec![
+        Band {
+            min: Some(0.0),
+            max: Some(5.0),
+            score: 1,
+        },
+        Band {
+            min: Some(5.0),
+            max: Some(9.0),
+            score: 0,
+        },
+    ];
+    let problems = validate(&c);
+    assert!(problems.iter().any(|p| p.contains("below the lowest")));
+    assert!(problems.iter().any(|p| p.contains("above the highest")));
+}
+
+#[test]
+fn an_empty_chart_is_unusable() {
+    let mut c = chart();
+    c.parameters.clear();
+    assert!(!validate(&c).is_empty());
+}
+
+#[test]
+fn it_round_trips_through_json_and_says_who_reviewed_it() {
+    let c = chart();
+    let json = serde_json::to_string(&c).unwrap();
+    let back: Chart = serde_json::from_str(&json).unwrap();
+    assert_eq!(back, c);
+    assert_eq!(back.reviewed_by, None);
+}

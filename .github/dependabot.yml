@@ -102,6 +102,48 @@ updates:
     groups:
       cargo-icu-service:
         patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/laboratory/laboratory-results-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-laboratory:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/pharmacy/pharmacy-safety-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-pharmacy:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/emergency-department/emergency-flow-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-emergency-department:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/operating-theatre/theatre-safety-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-operating-theatre:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/maternity-neonatal/maternity-observations-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-maternity-neonatal:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/paediatrics/paediatrics-safety-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-paediatrics:
+        patterns: ["*"]
   - package-ecosystem: npm
     directory: /modules/intensive-care-unit/intensive-care-unit-ui-with-svelte
     schedule:

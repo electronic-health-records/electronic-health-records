@@ -26,6 +26,12 @@ modules/clinical-decision-support/CITATION.cff | joel@joelparkerhenderson.com | 
 modules/clinical-decision-support/CODEOWNERS | joel@joelparkerhenderson.com | the maintainer's contact address, published on purpose | 2026-12-20
 modules/clinical-decision-support/LICENSE.md | joel@joelparkerhenderson.com | the copyright holder's contact address, published on purpose | 2026-12-20
 modules/intensive-care-unit/LICENSE.md | joel@joelparkerhenderson.com | the copyright holder's contact address, published on purpose | 2026-12-21
+modules/laboratory/LICENSE.md | joel@joelparkerhenderson.com | the copyright holder's contact address, published on purpose | 2026-12-21
+modules/pharmacy/LICENSE.md | joel@joelparkerhenderson.com | the copyright holder's contact address, published on purpose | 2026-12-21
+modules/emergency-department/LICENSE.md | joel@joelparkerhenderson.com | the copyright holder's contact address, published on purpose | 2026-12-21
+modules/operating-theatre/LICENSE.md | joel@joelparkerhenderson.com | the copyright holder's contact address, published on purpose | 2026-12-21
+modules/maternity-neonatal/LICENSE.md | joel@joelparkerhenderson.com | the copyright holder's contact address, published on purpose | 2026-12-21
+modules/paediatrics/LICENSE.md | joel@joelparkerhenderson.com | the copyright holder's contact address, published on purpose | 2026-12-21
 modules/clinical-decision-support/MAINTAINERS.md | joel@joelparkerhenderson.com | the maintainer's contact address, published on purpose | 2026-12-20
 modules/clinical-decision-support/RFC.md | joel@joelparkerhenderson.com | the maintainer's contact address, published on purpose | 2026-12-20
 modules/clinical-decision-support/SECURITY.md | joel@joelparkerhenderson.com | the security contact, published on purpose | 2026-12-20

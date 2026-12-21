@@ -34,6 +34,12 @@ fn declared() -> Vec<String> {
         "modules/patient-administration-system/patient-administration-system-with-rust/Cargo.toml",
         "modules/intensive-care-unit/intensive-care-unit-scores-with-rust/Cargo.toml",
         "modules/intensive-care-unit/intensive-care-unit-service-with-rust/Cargo.toml",
+        "modules/laboratory/laboratory-results-with-rust/Cargo.toml",
+        "modules/pharmacy/pharmacy-safety-with-rust/Cargo.toml",
+        "modules/emergency-department/emergency-flow-with-rust/Cargo.toml",
+        "modules/operating-theatre/theatre-safety-with-rust/Cargo.toml",
+        "modules/maternity-neonatal/maternity-observations-with-rust/Cargo.toml",
+        "modules/paediatrics/paediatrics-safety-with-rust/Cargo.toml",
     ] {
         let text = fs::read_to_string(root.join(manifest)).expect(manifest);
         let line = text

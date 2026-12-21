@@ -1,0 +1,64 @@
+use pharmacy_safety::allergy::{AllergyCheck, AllergyStatus, CrossReaction, check};
+
+fn cross() -> Vec<CrossReaction> {
+    vec![CrossReaction {
+        allergen: "alpha".into(),
+        substance: "beta".into(),
+        source: "test".into(),
+    }]
+}
+
+#[test]
+fn not_asked_is_unknown_and_never_clear() {
+    assert!(matches!(
+        check(&AllergyStatus::NotAsked, "alpha", &cross()),
+        AllergyCheck::Unknown { .. }
+    ));
+}
+
+#[test]
+fn asked_and_none_known_is_clear() {
+    assert_eq!(
+        check(&AllergyStatus::NoKnownAllergies, "alpha", &cross()),
+        AllergyCheck::Clear
+    );
+}
+
+#[test]
+fn a_direct_match_ignores_case_and_spaces() {
+    let s = AllergyStatus::Known(vec!["  Alpha ".into()]);
+    assert_eq!(
+        check(&s, "ALPHA", &[]),
+        AllergyCheck::Conflict {
+            substance: "ALPHA".into(),
+            allergen: "Alpha".into()
+        }
+    );
+}
+
+#[test]
+fn a_cross_reaction_is_a_conflict_in_the_supplied_direction_only() {
+    let s = AllergyStatus::Known(vec!["alpha".into()]);
+    assert!(matches!(
+        check(&s, "beta", &cross()),
+        AllergyCheck::Conflict { .. }
+    ));
+    let reverse = AllergyStatus::Known(vec!["beta".into()]);
+    assert_eq!(check(&reverse, "alpha", &cross()), AllergyCheck::Clear);
+}
+
+#[test]
+fn a_list_that_names_none_is_unknown() {
+    for list in [vec![], vec!["".to_string()], vec!["  ".to_string()]] {
+        assert!(matches!(
+            check(&AllergyStatus::Known(list), "alpha", &[]),
+            AllergyCheck::Unknown { .. }
+        ));
+    }
+}
+
+#[test]
+fn no_match_is_clear() {
+    let s = AllergyStatus::Known(vec!["gamma".into()]);
+    assert_eq!(check(&s, "alpha", &cross()), AllergyCheck::Clear);
+}

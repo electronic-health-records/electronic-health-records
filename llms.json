@@ -317,6 +317,42 @@
           "description": "Working in the standalone intensive care module."
         },
         {
+          "title": "Laboratory spec",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/laboratory/spec/index.md",
+          "path": "modules/laboratory/spec/index.md",
+          "description": "A standalone module of pure rules with no clinical content built in; the record does not use it."
+        },
+        {
+          "title": "Pharmacy spec",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/pharmacy/spec/index.md",
+          "path": "modules/pharmacy/spec/index.md",
+          "description": "A standalone module of pure rules with no clinical content built in; the record does not use it."
+        },
+        {
+          "title": "Emergency department spec",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/emergency-department/spec/index.md",
+          "path": "modules/emergency-department/spec/index.md",
+          "description": "A standalone module of pure rules with no clinical content built in; the record does not use it."
+        },
+        {
+          "title": "Operating theatre spec",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/operating-theatre/spec/index.md",
+          "path": "modules/operating-theatre/spec/index.md",
+          "description": "A standalone module of pure rules with no clinical content built in; the record does not use it."
+        },
+        {
+          "title": "Maternity neonatal spec",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/maternity-neonatal/spec/index.md",
+          "path": "modules/maternity-neonatal/spec/index.md",
+          "description": "A standalone module of pure rules with no clinical content built in; the record does not use it."
+        },
+        {
+          "title": "Paediatrics spec",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/paediatrics/spec/index.md",
+          "path": "modules/paediatrics/spec/index.md",
+          "description": "A standalone module of pure rules with no clinical content built in; the record does not use it."
+        },
+        {
           "title": "Intensive care unit spec",
           "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/intensive-care-unit/spec/index.md",
           "path": "modules/intensive-care-unit/spec/index.md",
