@@ -219,6 +219,27 @@ jobs:
   # Patient administration: its gates run in the module, which has its own workspace, lockfile and toolchain pin. No database,
   # Keycloak or browser here (AC-15, AC-16): its integration and end-to-end suites stay in the module's own workflows, which GitHub
   # does not run from a subdirectory.
+  icu:
+    name: Intensive care unit (fmt, clippy, tests, docs)
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # The action has no 1.100.1 branch; @master with an explicit toolchain.
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.100.1
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: modules/intensive-care-unit/intensive-care-unit-scores-with-rust
+      - run: sh scripts/gates/icu-rust-fmt.sh
+      - run: sh scripts/gates/icu-rust-clippy.sh
+      - run: sh scripts/gates/icu-rust-doc.sh
+      - run: sh scripts/gates/icu-rust-test.sh
+      - run: sh scripts/gates/icu-docs.sh
+
   pas:
     name: Patient administration (fmt, clippy, database-free tests)
     needs: changes
@@ -401,6 +422,7 @@ jobs:
           - modules/clinical-decision-support/clinical-decision-support-engine-with-rust
           - modules/clinical-decision-support/clinical-decision-support-service-with-rust
           - modules/patient-administration-service
+          - modules/intensive-care-unit/intensive-care-unit-scores-with-rust
     steps:
       - uses: actions/checkout@v7
       - uses: EmbarkStudios/cargo-deny-action@v2
@@ -592,6 +614,13 @@ jobs:
       # The clinical decision support module keeps a hazard log and a reviewer list of its own.
       - if: ${{ !cancelled() }}
         working-directory: modules/clinical-decision-support
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+          AUTHOR: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login || github.actor }}
+        run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
+      # The intensive care unit module keeps a hazard log and a reviewer list of its own.
+      - if: ${{ !cancelled() }}
+        working-directory: modules/intensive-care-unit
         env:
           BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
           AUTHOR: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login || github.actor }}
@@ -804,7 +833,7 @@ jobs:
     if: always()
     # A job the `changes` job left out is `skipped`, which passes; a failed `changes` fails this. Only `success` and
     # `skipped` pass, whatever else GitHub answers: a job no runner ever took is `abandoned`, and is untested.
-    needs: [changes, matcher, rcm, rcm-ui, cds, cds-ui, pas, pas-ui, api, msrv, api-db, fhir-validator, deny, coverage, codeql, pnpm-audit, secrets, ui, mobile-swift, mobile-kotlin, docs, hazard-log, hazard-signoff, container, fresh-clone, performance, try-it]
+    needs: [changes, matcher, rcm, rcm-ui, cds, cds-ui, pas, pas-ui, icu, api, msrv, api-db, fhir-validator, deny, coverage, codeql, pnpm-audit, secrets, ui, mobile-swift, mobile-kotlin, docs, hazard-log, hazard-signoff, container, fresh-clone, performance, try-it]
     runs-on: ubuntu-latest
     steps:
       - env:

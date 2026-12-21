@@ -88,6 +88,13 @@ updates:
     groups:
       cargo-pas:
         patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/intensive-care-unit/intensive-care-unit-scores-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-icu:
+        patterns: ["*"]
   - package-ecosystem: npm
     directory: /modules/patient-administration-service/patient-administration-system-ui-with-svelte
     schedule:

@@ -92,6 +92,8 @@ SECTIONS = [
         ("Revenue cycle management UI spec", "modules/revenue-cycle-management-service/revenue-cycle-management-ui-with-svelte/spec/index.md", "Three pages over the billing service."),
         ("Clinical decision support AGENTS", "modules/clinical-decision-support/AGENTS.md", "Working in the standalone decision support module."),
         ("Clinical decision support spec", "modules/clinical-decision-support/spec/index.md", "NEWS2, rules as data, a CDS Hooks service and a UI; the record does not use it, and no clinician has reviewed it."),
+        ("Intensive care unit AGENTS", "modules/intensive-care-unit/AGENTS.md", "Working in the standalone intensive care module."),
+        ("Intensive care unit spec", "modules/intensive-care-unit/spec/index.md", "SOFA, CAM-ICU, the ICU Liberation bundle and validated readings; the record does not use it."),
         ("Patient administration AGENTS", "modules/patient-administration-service/AGENTS.md", "Working in the standalone patient administration module."),
         ("Patient administration spec", "modules/patient-administration-service/spec/index.md", "Appointments, waiting lists and reminders; administrative, not clinical; the record does not call it."),
         ("Service AGENTS", "electronic-health-record-service-with-rust/AGENTS.md", "Working in the loco.rs service."),

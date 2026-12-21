@@ -2,6 +2,12 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-21 - Add the intensive care unit module (ICU-1)
+
+- **Added:** `modules/intensive-care-unit/`, standalone, with one pure Rust crate, `intensive-care-unit-scores-with-rust` (no IO, only `serde`; not published): the original SOFA score (SI units; a missing or impossible input gives that organ no score, the total none, and a floor), the CAM-ICU delirium screen with RASS (RASS -4 and -5 are Unassessable, never Negative), the ICU Liberation bundle record (a blank element is Unrecorded, never done), and the flowsheet rule that a raw device reading is never charted. 38 tests, both edges of every SOFA band. A specification with requirement ids, nine hazards (none accepted or closed), a backlog (ICU-1 to ICU-15) and five open questions.
+- **Wired in:** project `icu` in `ci-local.sh`, `ci-changes.sh`, both hooks and `ci.yml` (job, deny matrix, hazard-log step, `ci-ok`), five gates (`icu-rust-fmt`, `-clippy`, `-test`, `-doc`, `icu-docs`; 83 gates in all), MSRV, Dependabot, and the service's licence, crypto and advisory censuses.
+- **Not done or not verified:** every threshold comes from search summaries of the published tables, not the primary papers (Vincent 1996, Singer 2016, Ely 2001, Sessler 2002, the SCCM pages), and no clinician reviewed any of it (ICU-2, H-007). SOFA-2 (2025), APACHE, paediatric scores, plausible-range checks, flowsheet storage, device integration (HL7 v2, IEEE 11073, FHIR), titration and medication records, alerts, any service or UI are **not built**. Licence terms for the CAM-ICU worksheet were not read (ICU-OQ-1), so the crate is not published. The new module row in the 22 skill locale files is machine-written and not reviewed by a speaker. The new `icu` job has not run on GitHub; the gates ran locally only. Not for clinical use.
+
 ## 2026-12-21 - Research: openemr-rust and openehr-rust (ER, EH-18 to EH-29)
 
 - **Added:** [`spec/lessons/openemr-rust/index.md`](spec/lessons/openemr-rust/index.md) (new), an update at the end of [`spec/lessons/openehr-rust/index.md`](spec/lessons/openehr-rust/index.md), plan.md §45 and §46, tasks ER-1 to ER-13 and EH-18 to EH-29, and open question OQ-ER1. Advice: take no code from either; take the audit findings as tests here.

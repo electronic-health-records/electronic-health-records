@@ -16,6 +16,7 @@ const FILES: [&str; 8] = [
     "../modules/clinical-decision-support/clinical-decision-support-engine-with-rust/deny.toml",
     "../modules/clinical-decision-support/clinical-decision-support-service-with-rust/deny.toml",
     "../modules/patient-administration-service/deny.toml",
+    "../modules/intensive-care-unit/intensive-care-unit-scores-with-rust/deny.toml",
 ];
 const MAX_DAYS_AHEAD: i64 = 190;
 

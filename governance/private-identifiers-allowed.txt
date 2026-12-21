@@ -25,6 +25,7 @@ SECURITY.md | joel@joelparkerhenderson.com | the security contact, published on 
 modules/clinical-decision-support/CITATION.cff | joel@joelparkerhenderson.com | the maintainer's contact address, published on purpose | 2026-12-20
 modules/clinical-decision-support/CODEOWNERS | joel@joelparkerhenderson.com | the maintainer's contact address, published on purpose | 2026-12-20
 modules/clinical-decision-support/LICENSE.md | joel@joelparkerhenderson.com | the copyright holder's contact address, published on purpose | 2026-12-20
+modules/intensive-care-unit/LICENSE.md | joel@joelparkerhenderson.com | the copyright holder's contact address, published on purpose | 2026-12-21
 modules/clinical-decision-support/MAINTAINERS.md | joel@joelparkerhenderson.com | the maintainer's contact address, published on purpose | 2026-12-20
 modules/clinical-decision-support/RFC.md | joel@joelparkerhenderson.com | the maintainer's contact address, published on purpose | 2026-12-20
 modules/clinical-decision-support/SECURITY.md | joel@joelparkerhenderson.com | the security contact, published on purpose | 2026-12-20

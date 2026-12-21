@@ -19,7 +19,7 @@
 # EHR_CI_KEEP_CACHE=1 to keep it. The database gates use a scratch database made for the run and dropped after:
 # on the server DB_URL names, if set, or in a throwaway Postgres 19 on a free port.
 #
-# EHR_CI_ONLY="matcher rcm cds pas service ui swift kotlin docs" (any of the nine, space-separated) runs only those projects' gates;
+# EHR_CI_ONLY="matcher rcm cds pas icu service ui swift kotlin docs" (any of the ten, space-separated) runs only those projects' gates;
 # the others show in the table as "off", so a narrowed run never reads as a whole one. The pre-push hook sets it (LC-5).
 #
 # This proves the gates passed on this machine. It is not the CI run, and it does not replace it: cargo deny,
@@ -182,9 +182,9 @@ fi
 
 for project in $only; do
   case "$project" in
-    matcher | rcm | cds | pas | service | ui | swift | kotlin | docs) ;;
+    matcher | rcm | cds | pas | icu | service | ui | swift | kotlin | docs) ;;
     *)
-      echo "EHR_CI_ONLY: unknown project '$project' (use matcher, rcm, cds, pas, service, ui, swift, kotlin, docs)" >&2
+      echo "EHR_CI_ONLY: unknown project '$project' (use matcher, rcm, cds, pas, icu, service, ui, swift, kotlin, docs)" >&2
       exit 64
       ;;
   esac
@@ -196,6 +196,7 @@ project_of() { # gate name -> the project it checks
     rcm-*) echo rcm ;;
     cds-*) echo cds ;;
     pas-*) echo pas ;;
+    icu-*) echo icu ;;
     service-* | scratch-* | fhir-* | container-api | coverage-service | rust-msrv) echo service ;;
     ui-* | container-ui) echo ui ;;
     mobile-swift-*) echo swift ;;
@@ -300,6 +301,7 @@ if [ "$mode" = "--smoke" ]; then
   gate_script pas-rust-fmt
   gate_script pas-ui-lint
   gate_script pas-checked-arithmetic
+  gate_script icu-rust-fmt
   gate_script service-fmt
   gate_script service-checked-arithmetic
   gate_script ui-lint
@@ -327,6 +329,7 @@ if [ "$mode" = "--smoke" ]; then
   gate_script rcm-ui-check
   gate_script cds-rust-clippy
   gate_script pas-rust-clippy
+  gate_script icu-rust-clippy
   gate_script pas-ui-check
   gate_script service-clippy-arithmetic
   gate_script ui-check
@@ -352,6 +355,7 @@ if [ "$mode" = "--smoke" ]; then
     fi
   '
   gate_script pas-ui-unit
+  gate_script icu-rust-test
   gate service-test-smoke "$service" '
     if command -v cargo-nextest >/dev/null 2>&1; then
       cargo nextest run --workspace --lib --locked
@@ -402,6 +406,11 @@ else
   gate_script pas-ui-lint
   gate_script pas-ui-check
   gate_script pas-ui-unit
+  gate_script icu-rust-fmt
+  gate_script icu-rust-clippy
+  gate_script icu-rust-doc
+  gate_script icu-rust-test
+  gate_script icu-docs
   gate_script service-fmt
   gate_script service-clippy
   gate_script service-checked-arithmetic

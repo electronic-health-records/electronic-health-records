@@ -37,11 +37,11 @@ done
 projects=""
 script_docs=false
 if [ "$everything" = yes ]; then
-  projects="matcher rcm cds pas service ui swift kotlin docs"
+  projects="matcher rcm cds pas icu service ui swift kotlin docs"
   script_docs=true
 elif [ -n "$(printf '%s' "$changed" | tr -d '[:space:]')" ]; then
   classified="$(printf '%s\n' "$changed" | sh scripts/ci-changes.sh --local-projects)"
-  for p in matcher rcm cds pas service ui swift kotlin; do
+  for p in matcher rcm cds pas icu service ui swift kotlin; do
     case " $classified " in *" $p "*) projects="$projects $p" ;; esac
   done
   projects="${projects# } docs"
@@ -122,6 +122,7 @@ for project in $run_projects; do
     rcm) dir=modules/revenue-cycle-management-service ;;
     cds) dir=modules/clinical-decision-support ;;
     pas) dir=modules/patient-administration-service ;;
+    icu) dir=modules/intensive-care-unit ;;
     service) dir=electronic-health-record-service-with-rust ;;
     ui) dir=electronic-health-record-ui-with-svelte ;;
     swift) dir=electronic-health-record-mobile-app-with-swift ;;

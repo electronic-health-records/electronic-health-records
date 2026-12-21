@@ -1,0 +1,34 @@
+[package]
+name = "intensive-care-unit-scores"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.98"
+# Not published: the terms for reproducing the scores are not settled (spec/16-open-questions.md, ICU-OQ-1).
+publish = false
+authors = ["Joel Parker Henderson <joel@joelparkerhenderson.com>"]
+description = "Intensive care unit scores (SOFA, CAM-ICU), the ICU Liberation bundle and the line between a device reading and a validated one: pure, explained, and they say when they do not know"
+repository = "https://github.com/electronic-health-records/electronic-health-records"
+homepage = "https://electronic-health-records.github.io"
+license = "MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR OGL-UK-3.0 OR CC-BY-SA-4.0 OR CECILL-B"
+keywords = ["clinical", "healthcare", "icu", "sofa", "delirium"]
+categories = ["algorithms"]
+
+[lib]
+name = "intensive_care_unit_scores"
+path = "src/lib.rs"
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+
+[dev-dependencies]
+serde_json = "1.0"
+
+[profile.release]
+overflow-checks = true
+
+[profile.dev]
+debug = "line-tables-only"
+
+[[test]]
+name = "main"
+path = "tests/main/main.rs"

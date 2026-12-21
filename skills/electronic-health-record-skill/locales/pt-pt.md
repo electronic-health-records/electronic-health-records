@@ -17,6 +17,7 @@ Dez projetos vivem num só repositório:
 | `electronic-health-record-ui-with-svelte/` | interface clínica SvelteKit 3 / Svelte 5 com um proxy da interface (backend-for-frontend) |
 | `modules/revenue-cycle-management-service/` | gestão do ciclo de receitas (faturação): uma biblioteca Rust, um serviço Axum e uma interface SvelteKit; independente, o registo não a usa |
 | `modules/clinical-decision-support/` | apoio à decisão clínica: NEWS2, um motor de regras, um serviço CDS Hooks e uma interface; independente, o registo não o usa; nenhum clínico o reviu |
+| `modules/intensive-care-unit/` | Cuidados intensivos: SOFA, CAM-ICU, o pacote ICU Liberation e a regra das leituras validadas, como biblioteca Rust pura; autónomo, o processo clínico não a utiliza; nenhum clínico a reviu |
 | `modules/patient-administration-service/` | administração de doentes: consultas, listas de espera e lembretes; um serviço Axum, uma interface e duas aplicações para doentes; administrativo, não clínico; independente, o registo não o usa; nenhum responsável pela segurança clínica o reviu |
 | `electronic-health-record-mobile-app-with-swift/`, `...-with-kotlin/` | estruturas iniciais de iOS e Android sobre o Lily Design System |
 
