@@ -19,6 +19,10 @@ RCM="$ROOT/modules/revenue-cycle-management-service/revenue-cycle-management"
 RCM_SERVICE="$ROOT/modules/revenue-cycle-management-service/revenue-cycle-management-service-with-rust"
 RCM_UI="$ROOT/modules/revenue-cycle-management-service/revenue-cycle-management-ui-with-svelte"
 UI="$ROOT/electronic-health-record-ui-with-svelte"
+CDS="$ROOT/modules/clinical-decision-support"
+PAS="$ROOT/modules/patient-administration-service"
+PAS_UI="$PAS/patient-administration-system-ui-with-svelte"
+ICU="$ROOT/modules/intensive-care-unit"
 TASKS="$ROOT/tasks.md"
 START='<!-- generated:start -->'
 END='<!-- generated:end -->'
@@ -46,6 +50,12 @@ generate() {
   rcm_service_tests=$(count_rs '^[[:space:]]*#\[(tokio::)?test' "$RCM_SERVICE/src" "$RCM_SERVICE/tests")
   rcm_vitest=$(count_ts '^[[:space:]]*(it|test)(\.each)?[(`]' "$RCM_UI/tests/unit")
   rcm_playwright=$(count_ts '^[[:space:]]*test(\.each)?\(' "$RCM_UI/tests/e2e")
+  cds_tests=$(count_rs '^[[:space:]]*#\[(tokio::)?test' "$CDS")
+  pas_tests=$(count_rs '^[[:space:]]*#\[(tokio::)?test' "$PAS")
+  pas_ignored=$(count_rs '^[[:space:]]*#\[ignore' "$PAS")
+  pas_vitest=$(count_ts '^[[:space:]]*(it|test)(\.each)?[(`]' "$PAS_UI/tests/unit")
+  pas_playwright=$(count_ts '^[[:space:]]*test(\.each)?\(' "$PAS_UI/tests/e2e")
+  icu_tests=$(count_rs '^[[:space:]]*#\[test' "$ICU")
   vitest=$(count_ts '^[[:space:]]*(it|test)(\.each)?[(`]' "$UI/tests/unit")
   playwright=$(count_ts '^[[:space:]]*test(\.each)?\(' "$UI/tests/e2e")
   locales=$(awk '/^export const LOCALES = \[/{f=1;next} f&&/\] as const/{exit} f&&/"/{n++} END{print n+0}' "$UI/src/lib/locales.ts")
@@ -71,6 +81,10 @@ generate() {
   echo "| Revenue cycle management tests | $rcm_tests | \`#[test]\` lines in the module |"
   echo "| Revenue cycle management service tests | $rcm_service_tests | the same patterns in its service |"
   echo "| Revenue cycle management UI tests | $rcm_vitest unit, $rcm_playwright browser | \`it(\` / \`test(\` lines in its UI |"
+  echo "| Clinical decision support tests | $cds_tests | \`#[test]\` and \`#[tokio::test]\` lines in the module |"
+  echo "| Patient administration tests | $pas_tests, plus $pas_ignored \`#[ignore]\`d (database gated) | the same patterns in the module |"
+  echo "| Patient administration UI tests | $pas_vitest unit, $pas_playwright browser | \`it(\` / \`test(\` lines in its UI |"
+  echo "| Intensive care unit tests | $icu_tests | \`#[test]\` lines in the module |"
   echo "| Front-end unit tests (vitest) | $vitest | \`it(\` / \`test(\` lines in \`tests/unit\` |"
   echo "| Front-end end-to-end tests (Playwright) | $playwright | \`test(\` lines in \`tests/e2e\` |"
   echo "| Hazards | $1, of which $2 open and $3 accepted or closed; $4 name a test | \`scripts/check-hazard-log.py --counts\` |"

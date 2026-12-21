@@ -2,6 +2,11 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-21 - Count the modules' tests in the status block (AC-16)
+
+- **Added:** four rows in `spec/14-implementation-status.md`, written by `scripts/generate-status.sh`: clinical decision support tests (52), patient administration tests (1,874, plus 732 `#[ignore]`d for the database), its UI tests (247 unit, 130 browser) and intensive care unit tests (38). They are source-line counts, as the rest of the block is, not test runs.
+- **Not done:** the patient administration database tests, mobile gates and the rest of AC-16 are still open. Nothing was run on GitHub for this change.
+
 ## 2026-12-21 - Fix the CI failures on the pushed commits
 
 - **Fixed:** the advisory-expiry census array was one short after the intensive care module's `deny.toml` was added (a mistake of mine: I did not run the service's tests before pushing); `rust-msrv` stopped on the patient administration workspace for want of a root `rust-version` (added a `[workspace.package]` one, 1.98, the members' value); `pas-ui-lint` failed on a fresh checkout because `svelte-kit sync` had not written the tsconfig it extends (the gate now runs it); gitleaks reported six findings in the patient administration copy-in, all test fixtures (RFC 6238 secret, placeholder PEM text, a made-up carrier string, three test-only TLS keys that their README calls public), each listed in `.gitleaksignore` with the reason.
