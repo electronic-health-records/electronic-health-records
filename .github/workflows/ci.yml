@@ -263,6 +263,8 @@ jobs:
             modules/operating-theatre/theatre-safety-with-rust
             modules/maternity-neonatal/maternity-observations-with-rust
             modules/paediatrics/paediatrics-safety-with-rust
+            modules/task-management/ward-tasks-with-rust
+            modules/patient-flow/patient-flow-with-rust
       - run: sh scripts/gates/mods-rust-fmt.sh
       - run: sh scripts/gates/mods-rust-clippy.sh
       - run: sh scripts/gates/mods-rust-doc.sh
@@ -491,6 +493,8 @@ jobs:
           - modules/operating-theatre/theatre-safety-with-rust
           - modules/maternity-neonatal/maternity-observations-with-rust
           - modules/paediatrics/paediatrics-safety-with-rust
+          - modules/task-management/ward-tasks-with-rust
+          - modules/patient-flow/patient-flow-with-rust
     steps:
       - uses: actions/checkout@v7
       - uses: EmbarkStudios/cargo-deny-action@v2
@@ -731,6 +735,20 @@ jobs:
       # The paediatrics module keeps a hazard log and a reviewer list of its own.
       - if: ${{ !cancelled() }}
         working-directory: modules/paediatrics
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+          AUTHOR: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login || github.actor }}
+        run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
+      # The task-management module keeps a hazard log and a reviewer list of its own.
+      - if: ${{ !cancelled() }}
+        working-directory: modules/task-management
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+          AUTHOR: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login || github.actor }}
+        run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
+      # The patient-flow module keeps a hazard log and a reviewer list of its own.
+      - if: ${{ !cancelled() }}
+        working-directory: modules/patient-flow
         env:
           BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
           AUTHOR: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login || github.actor }}

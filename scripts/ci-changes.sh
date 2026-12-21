@@ -182,14 +182,16 @@ while IFS= read -r path; do
     modules/intensive-care-unit/*)
       rust=true
       l_icu=true ;;
-    # Six small modules of pure rules (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal,
-    # paediatrics), which the record does not use. As for the intensive care unit: documents to the docs job, the rest to `rust`.
+    # Eight small modules of pure rules (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal,
+    # paediatrics, task management, patient flow), which the record does not use. As for the intensive care unit: documents to the docs job, the rest to `rust`.
     modules/laboratory/*.md | \
     modules/pharmacy/*.md | \
     modules/emergency-department/*.md | \
     modules/operating-theatre/*.md | \
     modules/maternity-neonatal/*.md | \
-    modules/paediatrics/*.md)
+    modules/paediatrics/*.md | \
+    modules/task-management/*.md | \
+    modules/patient-flow/*.md)
       l_mods=true
       l_docs=true ;;
     modules/laboratory/* | \
@@ -197,7 +199,9 @@ while IFS= read -r path; do
     modules/emergency-department/* | \
     modules/operating-theatre/* | \
     modules/maternity-neonatal/* | \
-    modules/paediatrics/*)
+    modules/paediatrics/* | \
+    modules/task-management/* | \
+    modules/patient-flow/*)
       rust=true
       l_mods=true ;;
     # Read by the matcher's tests (tests/main/tutorial.rs holds the first tutorial's files to what the page says).

@@ -1,0 +1,96 @@
+use ward_tasks::handover::{Ack, Handover, Item, status};
+
+const AT: i64 = 1_000;
+
+fn item(id: &str, urgent: bool, by: Option<&str>) -> Item {
+    Item {
+        id: id.into(),
+        urgent,
+        acknowledged: by.map(|b| Ack {
+            by: b.into(),
+            at_unix: AT + 5,
+        }),
+    }
+}
+
+fn h(items: Vec<Item>) -> Handover {
+    Handover {
+        from: "alice".into(),
+        to: "bob".into(),
+        items,
+        declared_empty: false,
+    }
+}
+
+#[test]
+fn complete_only_when_the_named_person_acknowledged_every_item() {
+    let done = h(vec![
+        item("a", false, Some("bob")),
+        item("b", true, Some(" bob ")),
+    ]);
+    assert!(status(&done, AT, AT + 10, 60).complete);
+    let one_missing = h(vec![item("a", false, Some("bob")), item("b", false, None)]);
+    let s = status(&one_missing, AT, AT + 10, 60);
+    assert!(!s.complete);
+    assert_eq!((s.acknowledged, s.unacknowledged), (1, 1));
+}
+
+#[test]
+fn an_acknowledgement_by_someone_else_or_by_nobody_does_not_count() {
+    for by in ["carol", "", "  ", "alice"] {
+        let s = status(&h(vec![item("a", false, Some(by))]), AT, AT + 10, 60);
+        assert!(!s.complete, "{by:?}");
+        assert_eq!(s.unacknowledged, 1);
+    }
+}
+
+#[test]
+fn a_handover_to_oneself_or_with_a_blank_name_is_not_complete() {
+    let mut same = h(vec![item("a", false, Some("alice"))]);
+    same.to = "alice".into();
+    assert!(!status(&same, AT, AT + 10, 60).complete);
+    let mut blank = h(vec![item("a", false, Some("bob"))]);
+    blank.to = "  ".into();
+    assert!(!status(&blank, AT, AT + 10, 60).complete);
+}
+
+#[test]
+fn an_empty_list_is_complete_only_when_it_was_declared_empty() {
+    assert!(!status(&h(vec![]), AT, AT + 10, 60).complete);
+    let mut declared = h(vec![]);
+    declared.declared_empty = true;
+    assert!(status(&declared, AT, AT + 10, 60).complete);
+}
+
+#[test]
+fn declaring_empty_and_listing_items_is_a_contradiction() {
+    let mut both = h(vec![item("a", false, Some("bob"))]);
+    both.declared_empty = true;
+    let s = status(&both, AT, AT + 10, 60);
+    assert!(!s.complete);
+    assert!(!s.problems.is_empty());
+}
+
+#[test]
+fn an_urgent_item_is_overdue_only_after_the_deadline() {
+    let list = h(vec![
+        item("a", true, None),
+        item("b", false, None),
+        item("c", true, Some("bob")),
+    ]);
+    assert_eq!(status(&list, AT, AT + 60, 60).urgent_overdue, 0);
+    assert_eq!(status(&list, AT, AT + 61, 60).urgent_overdue, 1);
+}
+
+#[test]
+fn a_deadline_that_overflows_counts_nothing_overdue() {
+    let list = h(vec![item("a", true, None)]);
+    assert_eq!(status(&list, i64::MAX, 0, 60).urgent_overdue, 0);
+}
+
+#[test]
+fn it_arrives_through_serde_and_still_needs_the_named_person() {
+    let json = r#"{"from":"alice","to":"bob","items":[{"id":"a","urgent":false,"acknowledged":{"by":"","at_unix":1}}],"declared_empty":false}"#;
+    let parsed: Handover = serde_json::from_str(json).unwrap();
+    assert!(!status(&parsed, AT, AT, 60).complete);
+}

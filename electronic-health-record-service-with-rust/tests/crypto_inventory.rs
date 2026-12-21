@@ -170,6 +170,8 @@ fn every_cryptographic_crate_that_is_locked_is_in_the_inventory() {
         "../modules/operating-theatre/theatre-safety-with-rust/Cargo.lock",
         "../modules/maternity-neonatal/maternity-observations-with-rust/Cargo.lock",
         "../modules/paediatrics/paediatrics-safety-with-rust/Cargo.lock",
+        "../modules/task-management/ward-tasks-with-rust/Cargo.lock",
+        "../modules/patient-flow/patient-flow-with-rust/Cargo.lock",
     ];
     let mut all_locked = BTreeSet::new();
     for path in cargo_locks {

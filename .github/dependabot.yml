@@ -144,6 +144,20 @@ updates:
     groups:
       cargo-paediatrics:
         patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/task-management/ward-tasks-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-task-management:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/patient-flow/patient-flow-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-patient-flow:
+        patterns: ["*"]
   - package-ecosystem: npm
     directory: /modules/intensive-care-unit/intensive-care-unit-ui-with-svelte
     schedule:

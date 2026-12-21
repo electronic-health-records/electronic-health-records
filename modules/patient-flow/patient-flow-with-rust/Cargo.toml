@@ -1,0 +1,27 @@
+[package]
+name = "patient-flow"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.98"
+publish = false
+authors = ["Joel Parker Henderson <joel@joelparkerhenderson.com>"]
+description = "Patient flow as a pure Rust library: a bed that is not known to be free is not free, an occupancy figure that says when it is a range, and a discharge that is ready only when every criterion is recorded"
+repository = "https://github.com/electronic-health-records/electronic-health-records"
+homepage = "https://electronic-health-records.github.io"
+license = "MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR OGL-UK-3.0 OR CC-BY-SA-4.0 OR CECILL-B"
+
+[lib]
+name = "patient_flow"
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+
+[dev-dependencies]
+serde_json = "1.0"
+
+[[test]]
+name = "main"
+path = "tests/main/main.rs"
+
+[profile.release]
+overflow-checks = true

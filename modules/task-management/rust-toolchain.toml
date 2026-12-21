@@ -1,0 +1,11 @@
+# Pin the Rust toolchain for the whole Clinical Decision Support repository.
+#
+# Every crate in this tree inherits this pin, so `cargo build`, `cargo clippy` and `cargo fmt` give the same
+# results on every machine and in CI (.github/workflows/ci.yml must name the same version).
+#
+# Bump deliberately (in one commit, re-running `cargo fmt` across all
+# crates) rather than letting `rustup` float.
+[toolchain]
+channel = "1.100.1"
+components = ["clippy", "rustfmt"]
+profile = "minimal"

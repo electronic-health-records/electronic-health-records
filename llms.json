@@ -353,6 +353,18 @@
           "description": "A standalone module of pure rules with no clinical content built in; the record does not use it."
         },
         {
+          "title": "Task management spec",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/task-management/spec/index.md",
+          "path": "modules/task-management/spec/index.md",
+          "description": "A standalone module of pure rules with no clinical content built in; the record does not use it."
+        },
+        {
+          "title": "Patient flow spec",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/patient-flow/spec/index.md",
+          "path": "modules/patient-flow/spec/index.md",
+          "description": "A standalone module of pure rules with no clinical content built in; the record does not use it."
+        },
+        {
           "title": "Intensive care unit spec",
           "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/intensive-care-unit/spec/index.md",
           "path": "modules/intensive-care-unit/spec/index.md",

@@ -1,7 +1,7 @@
 #!/bin/sh
-# Gate mods-docs: run by .github/workflows/ci.yml and scripts/ci-local.sh. The six pure-rule modules: each hazard log, its shape, and that every test it names exists.
+# Gate mods-docs: run by .github/workflows/ci.yml and scripts/ci-local.sh. The small pure-rule modules: each hazard log, its shape, and that every test it names exists.
 set -eu
 cd "$(dirname "$0")/../../modules"
-for module in laboratory pharmacy emergency-department operating-theatre maternity-neonatal paediatrics; do
+for module in laboratory pharmacy emergency-department operating-theatre maternity-neonatal paediatrics task-management patient-flow; do
   (cd "$module" && python3 scripts/check-hazard-log.py .)
 done

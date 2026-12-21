@@ -32,7 +32,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | Patient administration tests | 1874, plus 732 `#[ignore]`d (database gated) | the same patterns in the module |
 | Patient administration UI tests | 247 unit, 130 browser | `it(` / `test(` lines in its UI |
 | Intensive care unit tests | 55 | `#[test]` and `#[tokio::test]` lines in the module |
-| Six pure-rule module tests (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal, paediatrics) | 84 | `#[test]` lines in the six modules |
+| Eight pure-rule module tests (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal, paediatrics, task management, patient flow) | 127 | `#[test]` lines in the eight modules |
 | Intensive care unit UI tests | 12 unit, 9 browser | `it(` / `test(` lines in its UI |
 | Front-end unit tests (vitest) | 654 | `it(` / `test(` lines in `tests/unit` |
 | Front-end end-to-end tests (Playwright) | 218 | `test(` lines in `tests/e2e` |

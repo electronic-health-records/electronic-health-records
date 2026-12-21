@@ -99,6 +99,8 @@ SECTIONS = [
         ("Operating theatre spec", "modules/operating-theatre/spec/index.md", "A standalone module of pure rules with no clinical content built in; the record does not use it."),
         ("Maternity neonatal spec", "modules/maternity-neonatal/spec/index.md", "A standalone module of pure rules with no clinical content built in; the record does not use it."),
         ("Paediatrics spec", "modules/paediatrics/spec/index.md", "A standalone module of pure rules with no clinical content built in; the record does not use it."),
+        ("Task management spec", "modules/task-management/spec/index.md", "A standalone module of pure rules with no clinical content built in; the record does not use it."),
+        ("Patient flow spec", "modules/patient-flow/spec/index.md", "A standalone module of pure rules with no clinical content built in; the record does not use it."),
         ("Intensive care unit spec", "modules/intensive-care-unit/spec/index.md", "SOFA, CAM-ICU, the ICU Liberation bundle and validated readings, as a library, a service and a UI; the record does not use it."),
         ("Patient administration AGENTS", "modules/patient-administration-system/AGENTS.md", "Working in the standalone patient administration module."),
         ("Patient administration spec", "modules/patient-administration-system/spec/index.md", "Appointments, waiting lists and reminders; administrative, not clinical; the record does not call it."),
