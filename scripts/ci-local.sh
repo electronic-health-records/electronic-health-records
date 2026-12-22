@@ -555,6 +555,11 @@ else
     else
       skip ui-browser "run pnpm install first"
     fi
+    if [ "$list_only" = yes ] || [ -d "$root/modules/care-pathway/care-pathway-ui-with-svelte/node_modules/.bin" ]; then
+      gate cpw-ui-browser "$root" "PW_PORT=${CPW_PW_PORT:-4263} sh scripts/gates/cpw-ui-browser.sh"
+    else
+      skip cpw-ui-browser "run pnpm install in modules/care-pathway/care-pathway-ui-with-svelte first"
+    fi
     if [ "$list_only" = yes ] || [ -d "$root/modules/revenue-cycle-management-service/revenue-cycle-management-ui-with-svelte/node_modules/.bin" ]; then
       gate rcm-ui-browser "$root" "PW_PORT=${RCM_PW_PORT:-4283} sh scripts/gates/rcm-ui-browser.sh"
     else

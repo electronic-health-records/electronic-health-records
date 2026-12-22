@@ -1,13 +1,17 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// Smoke tests run against the Vite dev server. The backend is stubbed
-// per-test via `page.route`, so no running Rust service is required.
+// The tests run against the production build served by `vite preview`. The backend is
+// stubbed per test via `page.route`, so no running Rust service is required.
+// `PW_PORT` (default 4173) moves the server when another project holds the port.
+const port = Number(process.env.PW_PORT ?? 4173);
+const origin = `http://127.0.0.1:${port}`;
+
 export default defineConfig({
   testDir: "tests/e2e",
   timeout: 30_000,
   fullyParallel: true,
   use: {
-    baseURL: "http://localhost:4173",
+    baseURL: origin,
     trace: "on-first-retry",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
@@ -15,8 +19,8 @@ export default defineConfig({
   // correctly-typed ES modules, avoiding the `vite dev` cold-start
   // dependency-optimisation race that flakes module loading.
   webServer: {
-    command: "npm run build && npm run preview -- --port 4173 --strictPort",
-    url: "http://localhost:4173",
+    command: `pnpm run build && pnpm run preview --host 127.0.0.1 --port ${port} --strictPort`,
+    url: origin,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },

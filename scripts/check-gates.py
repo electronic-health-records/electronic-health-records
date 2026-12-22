@@ -33,6 +33,7 @@ NOT_GATES = {
     ("icu-ui", "pnpm exec playwright install"): "setup: installs the browser",
     ("icu-ui", "pnpm audit"): "GitHub only: needs the advisory service; not a local gate",
     ("cpw-ui", "pnpm install --frozen-lockfile"): "setup: installs the module UI's packages",
+    ("cpw-ui", "pnpm exec playwright install"): "setup: installs the browser",
     ("cpw-ui", "pnpm audit"): "GitHub only: needs the advisory service; not a local gate",
     ("pas-ui", "pnpm install --frozen-lockfile"): "setup: installs the module UI's packages",
     ("pas-ui", "pnpm audit"): "GitHub only: needs the advisory service; not a local gate",

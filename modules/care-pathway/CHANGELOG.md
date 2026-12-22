@@ -1,5 +1,11 @@
 # Changelog — Care Pathway
 
+## 2026-12-22 — CP-7: browser tests and the container image
+
+- **Verified:** the UI's 27 Playwright tests pass; the service image builds from `modules/care-pathway` (205 MB) and its CLI runs.
+- **Changed:** `playwright.config.ts` takes `PW_PORT` and serves on `127.0.0.1`; the registry-grid test takes its cookie host from `baseURL`; new gate `cpw-ui-browser` (in `--full` and the `cpw-ui` CI job); the service `Containerfile` copies from this layout and has a header that says how to build; new `.containerignore` (and the `.dockerignore` symlink).
+- **Not done:** the container was not started or health-probed; default features only; no CI job builds the image; the hosted run of the browser gate is pending.
+
 ## 2026-12-22 — CP-9: checked arithmetic and settings that say when they are wrong
 
 - **Changed:** the service's 53 hits against `spec/rust-checked-arithmetic` are rewritten (see `tasks.md` CP-9) and this module's baseline in `scripts/check-checked-arithmetic.py` is removed. New: `src/checked.rs`, `src/envcfg.rs`.

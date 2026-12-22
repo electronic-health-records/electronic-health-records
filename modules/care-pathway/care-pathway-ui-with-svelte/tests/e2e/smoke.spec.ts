@@ -222,7 +222,11 @@ test("anonymous home is the splash page with a sign-in call to action", async ({
   ).toHaveAttribute("href", "/signin");
 });
 
-test("registry grid renders the seeded pathway", async ({ page, context }) => {
+test("registry grid renders the seeded pathway", async ({
+  page,
+  context,
+  baseURL,
+}) => {
   // The registry (Dashboard) is the signed-in home; an opaque session
   // cookie is enough for the BFF layout load to report `signedIn`.
   await context.addCookies([
@@ -231,7 +235,7 @@ test("registry grid renders the seeded pathway", async ({ page, context }) => {
       value: "e2e-session",
       // `domain` + `path` rather than `url`: Chromium rejects a `__Host-`
       // cookie given by an http `url`.
-      domain: "localhost",
+      domain: new URL(baseURL ?? "http://127.0.0.1").hostname,
       path: "/",
       secure: true, // required by the `__Host-` prefix
     },

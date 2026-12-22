@@ -269,7 +269,7 @@ jobs:
       - run: sh scripts/gates/cpw-docs.sh
 
   cpw-ui:
-    name: Care pathway UI (lint, check, unit tests)
+    name: Care pathway UI (lint, check, unit tests, browser tests)
     needs: changes
     if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
@@ -288,6 +288,9 @@ jobs:
       - run: sh scripts/gates/cpw-ui-lint.sh
       - run: sh scripts/gates/cpw-ui-check.sh
       - run: sh scripts/gates/cpw-ui-unit.sh
+      - run: pnpm exec playwright install --with-deps chromium
+        working-directory: modules/care-pathway/care-pathway-ui-with-svelte
+      - run: sh scripts/gates/cpw-ui-browser.sh
       - run: pnpm audit --audit-level high
         working-directory: modules/care-pathway/care-pathway-ui-with-svelte
 

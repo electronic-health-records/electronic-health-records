@@ -4,17 +4,17 @@
 # works if a user has Docker installed instead).
 # Base image:        debian:13-slim (Trixie, current Debian stable).
 #
-# IMPORTANT — build context must be the REPOSITORY ROOT, not this
-# crate's own directory. This crate's Cargo.toml (like every crate in
-# the family — there is no root Cargo.toml, so no shared vendor/lock
-# step) depends on sibling crates by path: `integrity-mac`,
-# `authentication-verifier`, `care-pathway-matcher`. Build with:
+# IMPORTANT — build context must be modules/care-pathway, not this
+# crate's own directory. This crate's Cargo.toml depends on sibling
+# crates by path (`../integrity-mac-with-rust`,
+# `../authentication-verifier-with-rust`, `../care-pathway-matcher-with-rust`,
+# `../entity-ref-with-rust`). From the repository root:
 #
-#   podman build -f care-pathway/care-pathway-service-with-rust/Dockerfile \
-#     -t care-pathway-service .
+#   podman build -f modules/care-pathway-service-with-rust/Containerfile \
+#     -t care-pathway-service modules/care-pathway
 #
-# run from the repository root (see examples/compose/ for the wired
-# multi-service stacks that build every image this way).
+# The context is this module's directory; modules/care-pathway/.containerignore
+# keeps `target/` and `node_modules/` out of it.
 
 FROM rust:1.100-slim AS builder
 
@@ -35,37 +35,31 @@ WORKDIR /app
 
 # Sibling path dependencies, copied in before this crate's own sources
 # so they layer-cache independently of day-to-day edits here.
-COPY integrity/integrity-mac-with-rust integrity/integrity-mac-with-rust
-COPY authentication/authentication-verifier-with-rust authentication/authentication-verifier-with-rust
-COPY care-pathway/care-pathway-matcher-with-rust care-pathway/care-pathway-matcher-with-rust
-# `entity-ref` (the continues_as journey-link write side, landed
-# 2026-08-24) is a sibling path dependency this Dockerfile never
-# picked up — this crate's container was last verified 2026-08-03,
-# before that dependency existed. Found building a fresh image for
-# the T-28o runbook verification: "failed to read
-# /app/link/entity-ref-with-rust/Cargo.toml".
-COPY link/entity-ref-with-rust link/entity-ref-with-rust
+COPY integrity-mac-with-rust integrity-mac-with-rust
+COPY authentication-verifier-with-rust authentication-verifier-with-rust
+COPY care-pathway-matcher-with-rust care-pathway-matcher-with-rust
+COPY entity-ref-with-rust entity-ref-with-rust
 
 # This crate itself: manifests first (better layer caching), then the
 # plain-SQL migrations `sqlx::migrate!` embeds, then the `.sqlx/` query
 # data the `query!` macros check against (no database at build time),
 # then sources.
-COPY care-pathway/care-pathway-service-with-rust/Cargo.toml care-pathway/care-pathway-service-with-rust/Cargo.lock care-pathway/care-pathway-service-with-rust/
-COPY care-pathway/care-pathway-service-with-rust/migrations care-pathway/care-pathway-service-with-rust/migrations
-COPY care-pathway/care-pathway-service-with-rust/.sqlx care-pathway/care-pathway-service-with-rust/.sqlx
+COPY care-pathway-service-with-rust/Cargo.toml care-pathway-service-with-rust/Cargo.lock care-pathway-service-with-rust/
+COPY care-pathway-service-with-rust/migrations care-pathway-service-with-rust/migrations
+COPY care-pathway-service-with-rust/.sqlx care-pathway-service-with-rust/.sqlx
 # The IEC 62304 §5.3.3 SOUP register (src/compliance/soup.rs embeds it
 # via a relative include_str! from src/compliance/../../compliance/).
-COPY care-pathway/care-pathway-service-with-rust/compliance care-pathway/care-pathway-service-with-rust/compliance
-COPY care-pathway/care-pathway-service-with-rust/src care-pathway/care-pathway-service-with-rust/src
+COPY care-pathway-service-with-rust/compliance care-pathway-service-with-rust/compliance
+COPY care-pathway-service-with-rust/src care-pathway-service-with-rust/src
 # Cargo parses the whole manifest even for a --bin-only build, and
 # this crate's Cargo.toml declares `[[bench]] name = "service_bench"`
 # — the same trap place-service's own container fix documented for
 # its `bridge_bench`. Without this, cargo refuses to parse the
 # manifest at all ("can't find `service_bench` bench at
 # `benches/service_bench.rs`").
-COPY care-pathway/care-pathway-service-with-rust/benches care-pathway/care-pathway-service-with-rust/benches
+COPY care-pathway-service-with-rust/benches care-pathway-service-with-rust/benches
 
-WORKDIR /app/care-pathway/care-pathway-service-with-rust
+WORKDIR /app/care-pathway-service-with-rust
 
 # Build the binary target declared by src/bin/main.rs. Migration SQL
 # is embedded into the binary at compile time by `sqlx::migrate!`, so
@@ -99,7 +93,7 @@ RUN useradd --create-home --uid 1000 --shell /bin/bash carepathway
 WORKDIR /app
 
 COPY --from=builder --chown=carepathway:carepathway \
-    /app/care-pathway/care-pathway-service-with-rust/target/release/care-pathway-service \
+    /app/care-pathway-service-with-rust/target/release/care-pathway-service \
     /app/care-pathway-service
 
 

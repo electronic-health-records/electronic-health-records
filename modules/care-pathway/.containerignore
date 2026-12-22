@@ -1,0 +1,12 @@
+# Build context for care-pathway-service-with-rust/Containerfile (the context is this directory).
+**/target
+**/node_modules
+**/.svelte-kit
+**/build
+**/.git
+**/.DS_Store
+**/*.log
+care-pathway-ui-with-svelte
+care-pathway-service-with-rust/data
+care-pathway-service-with-rust/fuzz
+care-pathway-matcher-with-rust/fuzz
