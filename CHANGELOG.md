@@ -2,6 +2,14 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-22 - What kept CI red: a security advisory, two lints and a test that raced
+
+- **Security:** `rusty_paseto` 0.10.1 to 0.10.2 in the five lock files that hold it (RUSTSEC-2026-0714: its token parser could skip an exact claim check). Nothing here uses that parser: the verifier takes the low-level module and checks the claims itself. The advisory stopped the `cargo deny` job from 2026-12-22.
+- **Fixed:** the misspelt-setting check (FH-1) used saturating arithmetic and an unchecked index, which this project's rules and lints refuse. It never reached `main` on the servers. What it accepts and refuses is unchanged.
+- **Fixed (tests):** a sign-in browser test looked for the only status message on a page that can have two, and failed in the nightly run when the other loaded first.
+- **Known and not fixed:** one test of `authentication-verifier` (`every_example_policy_parses`) fails here, before and after this change: it reads example policies that were not copied into this repository, and no CI job runs that crate's tests (AD-40).
+- **Not run here:** the sign-in browser tests and the database suites, left to CI until 2026-12-25.
+
 ## 2026-12-22 - An administrator cannot give themselves access to a chart (AD-2)
 
 - **Fixed:** a person who is both a clinical administrator and a clinician could record themselves on any patient's care team and then read the whole chart, with no emergency-access grant and no review. An active relationship of any kind whose subject is the person recording it is now refused (422), when it is made and when it is changed, and each attempt is a row in the patient's log. They can still end their own access. H-011 says so; its status is unchanged.
