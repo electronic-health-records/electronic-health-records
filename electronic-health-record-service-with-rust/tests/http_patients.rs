@@ -54,6 +54,69 @@ fn settings() -> Vec<(&'static str, &'static str)> {
     vec![("DB_URL", url), ("EHR_REQUIRE_AUTH", "false")]
 }
 
+/// ER-5, H-002. Registrations that arrive at once through the route: of one person, one is stored and the others are
+/// refused with the candidate; of different people, each gets an identifier of its own.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn simultaneous_registrations_neither_double_a_person_nor_share_an_identifier() {
+    let mut pooled = settings();
+    // More than one connection, so that the requests really are in the database together.
+    pooled.push(("DB_MAX_CONNECTIONS", "4"));
+    request_with::<App, _, _>(&pooled, |server, _ctx| async move {
+        let register = async |body: serde_json::Value| {
+            let r = server.post("/api/patients").json(&body).await;
+            (r.status_code(), r.json::<serde_json::Value>())
+        };
+        // A kept test database holds many people with any birth date, so the names must be unlike all of them: six
+        // random Armenian letters, a script no other test writes, share almost nothing with any name.
+        let random = || {
+            uuid::Uuid::new_v4()
+                .as_bytes()
+                .iter()
+                .take(6)
+                .filter_map(|b| char::from_u32(0x0561 + u32::from(*b % 38)))
+                .collect::<String>()
+        };
+        let one = serde_json::json!({ "patient": patient(&random(), &dob()) });
+        let (a, b, c, d) = tokio::join!(
+            register(one.clone()),
+            register(one.clone()),
+            register(one.clone()),
+            register(one.clone())
+        );
+        let answers = [a, b, c, d];
+        let created = answers
+            .iter()
+            .filter(|(status, _)| *status == StatusCode::CREATED)
+            .count();
+        assert_eq!(created, 1, "{answers:?}");
+        assert!(
+            answers
+                .iter()
+                .all(|(status, _)| [StatusCode::CREATED, StatusCode::CONFLICT].contains(status)),
+            "{answers:?}"
+        );
+
+        // Different people: names and birth dates that share nothing.
+        let other = || serde_json::json!({ "patient": patient(&random(), &dob()) });
+        let (a, b, c, d) = tokio::join!(
+            register(other()),
+            register(other()),
+            register(other()),
+            register(other())
+        );
+        let mut ids = std::collections::BTreeSet::new();
+        for (status, body) in [a, b, c, d] {
+            assert_eq!(status, StatusCode::CREATED, "{body}");
+            assert!(
+                ids.insert(body["id"].as_str().unwrap().to_string()),
+                "{body}"
+            );
+        }
+    })
+    .await;
+}
+
 /// CQ-53: a read says the latest photo record version, so that a photo can follow a withdrawn one.
 #[tokio::test]
 #[ignore = "needs Postgres: set DB_URL"]

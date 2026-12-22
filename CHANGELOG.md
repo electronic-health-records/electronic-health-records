@@ -2,6 +2,11 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-22 - A test of simultaneous registrations through the route (ER-5)
+
+- **Added:** four registrations of one person sent at once give one record and three refusals; four of different people give four identifiers. Run with four database connections; sixty runs passed. No code changed: identifiers are inside the patient version row, so the record and its identifiers are stored together by one insert.
+- **Not verified:** more than one service instance, or the HL7 feed racing a person through HTTP (the store-level test covers the lock they share).
+
 ## 2026-12-22 - Patient search ignores accents, apostrophes and hyphens (ER-11)
 
 - **Fixed:** `GET /api/patients?family=` and the FHIR `family` search compared names without case only, so "Jose" did not find "José", "OBrien" did not find "O’Brien" and "Smith Jones" did not find "Smith-Jones". A search that finds nobody invites a second record (H-002). The stored folded names the duplicate check already uses (migration 46) are now searched too; the plain prefix still applies, so nothing that was found before is lost.
