@@ -25,7 +25,7 @@ Service 0.2.1, domain 0.3.1, matcher 0.10.1, revenue-cycle-management 0.1.1 (cra
 
 1. **Spec first.** `spec/` and each project's `spec/index.md` are the source of truth. A behavioural change is one
    commit with a spec edit, a code edit and a test edit ([`agents/spec-driven-development.md`](agents/spec-driven-development.md)).
-2. **One item, one commit, one push**, then look at CI. Stage named files, never `git add -A`.
+2. **One item, one commit, one push**, then look at CI. Stage named files, never `git add -A`. **Push at will:** the maintainer has authorised agents to push `main` to the mirrors (GitHub, GitLab, Codefloe; Codeberg errors are expected while it is down) after the gates pass, without asking each time. This covers pushes only: never force-push, never skip hooks with `--no-verify`, and still ask before anything else outward-facing (publishing a crate, opening or merging a pull request, deleting a branch).
 3. **Say plainly what is not built or not tested.** Every change to `CHANGELOG.md` states what was not done or not
    verified. Never weaken a guard or a census test to get green; fix the cause or record why.
 4. **Clinical risk.** If a change could alter what a clinician sees, decides or signs, say so and update `governance/clinical-safety/hazard-log.csv` (task AS-1) in the same commit; a `clinical-impact` PR without that change fails CI. Never set a hazard to `accepted` or `closed`: only the Clinical Safety Officer does. When unsure, treat it as clinical.
