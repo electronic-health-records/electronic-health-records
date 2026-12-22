@@ -180,46 +180,52 @@ fn from_kubernetes(name: &str, value: &str) -> bool {
         return (rest.is_empty() || rest.starts_with('_')) && value.parse::<u16>().is_ok();
     }
     // `…_PORT_<number>_<TCP or UDP>`, and that with `_PROTO`, `_PORT` or `_ADDR` after it.
-    name.match_indices("_PORT_").any(|(at, sep)| {
-        let mut parts = name[at + sep.len()..].split('_');
-        parts.next().is_some_and(|n| n.parse::<u16>().is_ok())
+    let mut left = name;
+    while let Some((_, after)) = left.split_once("_PORT_") {
+        let mut parts = after.split('_');
+        if parts.next().is_some_and(|n| n.parse::<u16>().is_ok())
             && matches!(parts.next(), Some("TCP" | "UDP" | "SCTP"))
             && matches!(parts.next(), None | Some("PROTO" | "PORT" | "ADDR"))
             && parts.next().is_none()
-    })
+        {
+            return true;
+        }
+        left = after;
+    }
+    false
 }
 
 /// The name in [`READ`] nearest to `name`, when it is near enough to be what was meant: at most a third of the letters
 /// after `EHR_` wrong.
 fn closest(name: &str) -> Option<&'static str> {
-    let letters = name.len().saturating_sub("EHR_".len());
+    let letters = name.strip_prefix("EHR_")?.len();
     READ.iter()
-        .map(|known| (distance(name, known), *known))
+        .filter_map(|known| Some((distance(name, known)?, *known)))
         .min()
-        .filter(|(wrong, _)| wrong.saturating_mul(3) <= letters)
+        .filter(|(wrong, _)| wrong.checked_mul(3).is_some_and(|w| w <= letters))
         .map(|(_, known)| known)
 }
 
-/// How many letters must be put in, taken out or changed to make `a` into `b` (Levenshtein).
-fn distance(a: &str, b: &str) -> usize {
+/// How many letters must be put in, taken out or changed to make `a` into `b` (Levenshtein). `None` when the
+/// count does not fit, and then no name is suggested.
+fn distance(a: &str, b: &str) -> Option<usize> {
     let b: Vec<char> = b.chars().collect();
     let mut row: Vec<usize> = (0..=b.len()).collect();
     for (i, x) in a.chars().enumerate() {
+        let mut left = i.checked_add(1)?;
         let mut next = Vec::with_capacity(row.len());
-        next.push(i.saturating_add(1));
+        next.push(left);
         for (above, y) in row.windows(2).zip(&b) {
             let [diagonal, up] = above else { continue };
-            let left = next.last().copied().unwrap_or(usize::MAX);
-            next.push(
-                diagonal
-                    .saturating_add(usize::from(x != *y))
-                    .min(up.saturating_add(1))
-                    .min(left.saturating_add(1)),
-            );
+            left = diagonal
+                .checked_add(usize::from(x != *y))?
+                .min(up.checked_add(1)?)
+                .min(left.checked_add(1)?);
+            next.push(left);
         }
         row = next;
     }
-    row.last().copied().unwrap_or(usize::MAX)
+    row.last().copied()
 }
 
 #[cfg(test)]
@@ -330,9 +336,9 @@ mod tests {
 
     #[test]
     fn distance_counts_edits() {
-        assert_eq!(distance("", "abc"), 3);
-        assert_eq!(distance("abc", ""), 3);
-        assert_eq!(distance("kitten", "sitting"), 3);
-        assert_eq!(distance("same", "same"), 0);
+        assert_eq!(distance("", "abc"), Some(3));
+        assert_eq!(distance("abc", ""), Some(3));
+        assert_eq!(distance("kitten", "sitting"), Some(3));
+        assert_eq!(distance("same", "same"), Some(0));
     }
 }
