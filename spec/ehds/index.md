@@ -38,7 +38,7 @@ more than the text asks.
 | 6 | Rectification asked for easily, online | Amendment requests; not for a proxy | |
 | 7 | Data goes to another provider "without hindrance from the healthcare provider or from the manufacturers" | Not built | IO-4, IO-8 |
 | 8 | The person restricts access; the restriction "shall not be visible to healthcare providers" | Staff are told how many entries are withheld (OQ-PI5): **conflicts** for shared access | EHDS-5 |
-| 9 | Who accessed, when, which data, for three years, with notifications | Log exists; **searches are missing from it**; no notifications | EHDS-1, EHDS-4, EHDS-8 |
+| 9 | Who accessed, when, which data, for three years, with notifications | Log exists, searches included since 2026-12-22 (worklists unchecked); no notifications | EHDS-1, EHDS-4, EHDS-8 |
 | 11(5) | Emergency override logged, and easy for the person to find | Break-glass, review queue, flag in the log | |
 | 12 | Professionals sign in with recognised electronic identification | PASETO or Keycloak; no European scheme | EHDS-10 |
 | 13 | Each entry names the professional and the provider | Author and time; no provider on the tables checked | NA-12 |
@@ -51,11 +51,11 @@ OQ-NA4, for a lawyer.
 
 ## The finding that does not wait for 2029
 
-A clinician who sees a patient in the results of `GET /api/patients`, a FHIR search or `Patient/$match` is **not** in
-that patient's access log: the one audit row names no patient (search) or names candidates only in its detail
-(`$match`), and the log selects on the patient. Checked in the code on 2026-12-22. Some worklists also write rows
-that name no patient; each was not checked. This is **EHDS-1**, and it is worth doing whether or not the regulation
-applies (H-005, H-009 to be reviewed with it).
+A clinician who saw a patient in the results of `GET /api/patients`, a FHIR search or `Patient/$match` was **not** in
+that patient's access log: the one audit row named no patient (search) or named candidates only in its detail
+(`$match`), and the log selects on the patient. Checked in the code and **fixed for those, and for the duplicate
+refusal of registration, on 2026-12-22**: each patient shown has a row. Some worklists also write rows that name no
+patient; each was not checked. That is what is left of **EHDS-1**, worth doing whether or not the regulation applies.
 
 ## Implementing acts, as of 2026-12-22
 

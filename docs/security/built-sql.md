@@ -24,7 +24,8 @@ Every value written into a built query's text was listed mechanically (the named
 | An archived partition's name: `partition` | `audit.rs` | Read from the service's own anchors, and refused unless `plain_name` accepts it |
 
 **Read since:** 2026-12-18, `holders` in `patients_store.rs` (AC-1): the column list, `NOT_MERGED_AWAY` and `SEARCH_LIMIT`; the
-identifiers are bound.
+identifiers are bound. 2026-12-22, the batch audit insert in `audit.rs` (EHDS-1), the one `QueryBuilder`: its text is
+fixed words and the constant `TS_FORMAT`, and every value of every row is bound.
 
 **Finding:** nothing from a request reaches the text of a built query. Two values come from the deployer's settings,
 and both are checked against a fixed form before the service starts. Not checked: the queries' behaviour, which their
@@ -33,7 +34,7 @@ pass checked settings or test values.
 
 ## Keeping it true
 
-`tests/built_sql_census.rs` counts `AssertSqlSafe(` in every file of the service and its domain crate and compares
+`tests/built_sql_census.rs` counts `AssertSqlSafe(` and `QueryBuilder::` in every file of the service and its domain crate and compares
 the counts with a reviewed list. A new built query fails the test until someone has read it and raised the count.
 Breaking one count on purpose made it fail. It counts calls, not what they splice: a reviewer still has to read the new
 call, with the [security review checklist](review-checklist.md).

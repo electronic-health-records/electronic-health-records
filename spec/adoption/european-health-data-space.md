@@ -81,7 +81,7 @@ the regulation: the common specifications that define a pass are not yet read, a
 | 2.6 | No feature that burdens authorised export for replacing the system | None known; a whole-record export is planned and not built (IO-4, IO-8) | none |
 | 3.1 | Reliable identification and authentication of health professionals | Sign-in enforced (PASETO, or OpenID Connect through Keycloak); a second factor is not enforced; no European electronic identification | built in part |
 | 3.2(a) | Each access logged with the healthcare provider | The caller's organisation, where the token carries one; a first guess, not a provider register's identifier | built in part |
-| 3.2(b) | ... and the natural person who accessed | The token's subject on every audit row, but a search or `$match` row names no patient, so it is not in that person's log (EHDS-1) | built in part |
+| 3.2(b) | ... and the natural person who accessed | The token's subject on every audit row; a patient shown by a search or `$match` has a row (2026-12-22), worklists were not checked (EHDS-1) | built in part |
 | 3.2(c) | ... the categories of data accessed | The kind of resource and the record; not the regulation's categories | built in part |
 | 3.2(d) | ... the time and date | `recorded_at` on every row, in an append-only, hash-chained table | built |
 | 3.2(e) | ... the origin or origins of the data | Not recorded on the access event | none |

@@ -118,6 +118,7 @@ async fn a_labelled_entry_does_not_appear_and_who_may_label_and_what_break_the_g
             // The entry's own stamp, from the database's clock: a time from this process's clock can fall before it when
             // the two clocks differ by a few milliseconds (HO-12), and the as-at read then finds no entry at all.
             let at_first = made["recorded_at"].as_str().unwrap().to_string();
+            crate::db_clock::passed(&at_first).await;
             let one = format!("{url}/{id}");
             let labels = format!("{one}/labels");
             let change = |act: &str, reason: Option<&str>| {

@@ -2,6 +2,14 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-22 - A patient shown by a search is told in their access log (EHDS-1, in part)
+
+- **Fixed:** a patient search, the FHIR searches, `Patient/$match` and the 409 for a likely duplicate showed patients' identities without putting the access in those patients' logs. Each patient shown now has a row of their own. A search returning 50 patients writes 51 audit rows where it wrote one, so the audit table grows faster.
+- **Added:** `audit::append_many`, which writes several rows under one taking of the chain lock, all or none. The built-SQL census now counts `QueryBuilder` too.
+- **Fixed (tests):** two more reads of a time just written now wait for a database clock that runs ahead of the test machine's.
+- **Cost:** a search showing 50 patients took a median 6.4 ms against 5.1 ms before (40 requests, release build, one laptop; not a load test). With one insert per row it took 51.7 ms.
+- **Not done:** worklists and other lists across patients are not covered, and there is no census that fails on a new route that names nobody. Past searches are not back-filled. The patient sees "viewed identity record", not "listed in a search". Not measured: many searches at once, or the growth of a real audit table.
+
 ## 2026-12-22 - Research: FerroHEALTH, Ruben Talstra's crates, and the European Health Data Space
 
 - **Added:** [FerroHEALTH](spec/lessons/ferrohealth/index.md), [the crate list](spec/lessons/rubentalstra/index.md) and [EHDS](spec/ehds/index.md); plan.md §47 and §48; tasks FH-1 to FH-11 and EHDS-1 to EHDS-12.

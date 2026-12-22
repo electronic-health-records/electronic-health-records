@@ -425,7 +425,9 @@ async fn a_deployments_own_reasons_reach_the_care_team_and_the_patient_and_nobod
         assert_eq!(status, StatusCode::OK, "{text}");
         assert!(text.contains(WORDS));
         let missed: Value = serde_json::from_str(&text).unwrap();
-        let past = format!("{base}/as-at?time={}", missed["recorded_at"].as_str().unwrap());
+        let missed_at = missed["recorded_at"].as_str().unwrap();
+        crate::db_clock::passed(missed_at).await;
+        let past = format!("{base}/as-at?time={missed_at}");
 
         let read = async |who: &(HeaderName, HeaderValue), purpose: &'static str, url: String| {
             let r = server

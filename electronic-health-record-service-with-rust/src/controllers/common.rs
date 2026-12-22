@@ -582,16 +582,25 @@ pub(super) async fn audit_resource(
 ) -> Result<(), ApiError> {
     let mut conn = db.into().acquire().await.map_err(acquire_failed)?;
     let db = &mut *conn;
+    audit::append(
+        &mut *db,
+        &audit::chain(),
+        &access_event(agent, access, detail),
+    )
+    .await
+    .map(|_| ())
+    .map_err(|e| audit_failed(&e))
+}
+
+/// The audit row an access writes, not yet written.
+pub(super) fn access_event(agent: &Agent, access: Access<'_>, detail: serde_json::Value) -> Event {
     let mut event = Event::new(access.action, agent.0.clone());
     event.outcome = access.outcome;
     event.patient_ref = access.patient_id.map(|id| format!("Patient/{id}"));
     event.resource_ref = Some(access.resource.to_string());
     event.purpose_of_use = Some(access.purpose.code().to_string());
     event.detail = Some(detail);
-    audit::append(&mut *db, &audit::chain(), &event)
-        .await
-        .map(|_| ())
-        .map_err(|e| audit_failed(&e))
+    event
 }
 
 /// A store error as its response ([`ApiError`]'s `From<&StoreError>`).

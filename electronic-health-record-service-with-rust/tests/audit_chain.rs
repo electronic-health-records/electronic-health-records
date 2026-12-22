@@ -112,6 +112,41 @@ async fn appended_rows_form_an_intact_chain_keyed_and_unkeyed() {
 
 #[tokio::test]
 #[ignore = "needs Postgres: set DB_URL"]
+async fn rows_appended_together_are_one_run_of_the_chain() {
+    for chain in [keyed(KEY), Chain::unkeyed()] {
+        let s = Scratch::new().await;
+        assert!(
+            audit::append_many(&s.db, &chain, &[])
+                .await
+                .unwrap()
+                .is_empty()
+        );
+        audit::append(&s.db, &chain, &event(0)).await.unwrap();
+        let batch: Vec<Event> = (1..6).map(event).collect();
+        let ids = audit::append_many(&s.db, &chain, &batch).await.unwrap();
+        assert_eq!(ids.len(), 5);
+        assert!(ids.windows(2).all(|w| w[0] < w[1]), "{ids:?}");
+        audit::append(&s.db, &chain, &event(6)).await.unwrap();
+        assert_eq!(
+            audit::verify(&s.db, &chain).await.unwrap(),
+            Verdict::Intact { rows: 7 }
+        );
+        // In the order given: each row is about the patient its event named.
+        for (id, n) in ids.iter().zip(1..6) {
+            let named: String =
+                sqlx::query_scalar("SELECT patient_ref FROM audit_events WHERE id = $1")
+                    .bind(id)
+                    .fetch_one(&s.db)
+                    .await
+                    .unwrap();
+            assert_eq!(named, format!("Patient/{n}"));
+        }
+        s.finish().await;
+    }
+}
+
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
 async fn an_empty_table_is_intact() {
     let s = Scratch::new().await;
     assert_eq!(

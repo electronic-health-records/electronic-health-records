@@ -137,6 +137,8 @@ mod http_deaths;
 mod http_decision_ability;
 #[path = "http_declined_refusals.rs"]
 mod http_declined_refusals;
+#[path = "http_disclosure_log.rs"]
+mod http_disclosure_log;
 #[path = "http_disclosure_reviews.rs"]
 mod http_disclosure_reviews;
 #[path = "http_disclosures.rs"]

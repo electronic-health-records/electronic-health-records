@@ -2,7 +2,8 @@
 //! matcher's own types: there is no adapter layer.
 
 use super::common::{
-    Access, audit_resource, authorize, begin, commit, consent_verdicts, purpose_of,
+    Access, access_event, audit_failed, audit_resource, authorize, begin, commit, consent_verdicts,
+    purpose_of,
 };
 use crate::api_error::ApiError;
 use crate::audit::{self, Action, AuditError, Chain, Event};
@@ -159,6 +160,41 @@ pub fn likely_duplicates(new: &Patient, existing: Vec<store::Stored>) -> Vec<Can
     found
 }
 
+/// Write `summary`, the row of an operation that showed several patients (if it has one), and after it a row for each
+/// patient `shown`, so that each has the access in their own log (EHDS-1). All are written or none.
+async fn audit_shown<'a>(
+    db: impl Into<Db<'_>>,
+    agent: &Agent,
+    purpose: Purpose,
+    summary: Option<Event>,
+    listed_by: &str,
+    shown: impl IntoIterator<Item = &'a str>,
+) -> Result<(), ApiError> {
+    let mut events: Vec<Event> = summary.into_iter().collect();
+    events.extend(shown.into_iter().map(|id| {
+        let access = Access {
+            action: Action::Read,
+            outcome: 0,
+            purpose,
+            resource: "Patient",
+            patient_id: Some(id),
+        };
+        access_event(agent, access, serde_json::json!({ "listed_by": listed_by }))
+    }));
+    if events.is_empty() {
+        return Ok(());
+    }
+    let mut conn = db
+        .into()
+        .acquire()
+        .await
+        .map_err(super::common::acquire_failed)?;
+    audit::append_many(&mut *conn, &audit::chain(), &events)
+        .await
+        .map(|_| ())
+        .map_err(|e| audit_failed(&e))
+}
+
 /// Write the audit row for a completed access to a patient. Never put demographics in `detail`.
 async fn audit_access(
     db: impl Into<Db<'_>>,
@@ -309,6 +345,12 @@ pub(super) async fn create_service(
             }),
         )
         .await?;
+        // Each candidate whose record the answer carries, not those it only says are restricted (EHDS-1).
+        let disclosed = ids
+            .iter()
+            .copied()
+            .filter(|id| may_view_candidates && !restricted(id));
+        audit_shown(&mut *tx, agent, purpose, None, "duplicate-check", disclosed).await?;
         commit(tx).await?;
         return Err(ApiError::conflict(
             "possible duplicate; resend with override_reason to register anyway",
@@ -663,13 +705,15 @@ pub(super) async fn search_service(
     .filter(|(_, v)| v.as_deref().is_some_and(|s| !s.trim().is_empty()))
     .map(|(k, _)| k)
     .collect();
-    audit_access(
-        &pool,
+    let summary = access_event(
         agent,
-        Action::Read,
-        0,
-        purpose,
-        None,
+        Access {
+            action: Action::Read,
+            outcome: 0,
+            purpose,
+            resource: "Patient",
+            patient_id: None,
+        },
         serde_json::json!({
             "search": used,
             "results": found.len(),
@@ -677,6 +721,14 @@ pub(super) async fn search_service(
             "hidden_by_consent": hidden.load(std::sync::atomic::Ordering::Relaxed),
             "next": filled.next.is_some(),
         }),
+    );
+    audit_shown(
+        &pool,
+        agent,
+        purpose,
+        Some(summary),
+        "search",
+        found.iter().map(|s| s.id.as_str()),
     )
     .await?;
     Ok((found, filled.next, page.limit()))
@@ -735,13 +787,15 @@ pub(super) async fn match_service(
     }
     shown.truncate(count);
     let answered: Vec<&str> = shown.iter().map(|c| c.existing.id.as_str()).collect();
-    audit_access(
-        &pool,
+    let summary = access_event(
         agent,
-        Action::Execute,
-        0,
-        purpose,
-        None,
+        Access {
+            action: Action::Execute,
+            outcome: 0,
+            purpose,
+            resource: "Patient",
+            patient_id: None,
+        },
         serde_json::json!({
             "operation": "Patient/$match",
             "candidates": answered,
@@ -749,6 +803,14 @@ pub(super) async fn match_service(
             "hidden_by_consent": hidden,
             "only_certain": only.is_some(),
         }),
+    );
+    audit_shown(
+        &pool,
+        agent,
+        purpose,
+        Some(summary),
+        "$match",
+        answered.iter().copied(),
     )
     .await?;
     Ok((shown, cut))

@@ -1,5 +1,5 @@
 //! Built-SQL census (QA-9, ASVS V1): every place the service hands `sqlx` a query it built with `format!`, wrapped in
-//! `AssertSqlSafe`, is counted here per file, and a new one fails this test until someone has read it and raised the
+//! `AssertSqlSafe`, or with a `QueryBuilder`, is counted here per file, and a new one fails this test until someone has read it and raised the
 //! count. The review of 2026-12-12 (`docs/security/built-sql.md`) found that every value spliced into those queries is
 //! a constant, a fragment built from constants, a number, a timestamp the code formats itself, a setting checked
 //! against a fixed list at start-up, or an archive partition name checked by `plain_name`; none comes from a request.
@@ -8,7 +8,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-/// Files that build SQL, with how many `AssertSqlSafe(` calls each holds. Raise a count only after reading the new
+/// Files that build SQL, with how many `AssertSqlSafe(` and `QueryBuilder::` calls each holds. Raise a count only after reading the new
 /// call and checking that nothing from a request reaches its text.
 const REVIEWED: &[(&str, usize)] = &[
     ("src/adjustments_store.rs", 7),
@@ -66,10 +66,8 @@ fn every_built_query_is_in_a_reviewed_file_and_count() {
     );
     let mut found: BTreeMap<String, usize> = BTreeMap::new();
     for path in &files {
-        let n = std::fs::read_to_string(path)
-            .unwrap()
-            .matches("AssertSqlSafe(")
-            .count();
+        let text = std::fs::read_to_string(path).unwrap();
+        let n = text.matches("AssertSqlSafe(").count() + text.matches("QueryBuilder::").count();
         if n > 0 {
             let name = path.strip_prefix(&root).unwrap().display().to_string();
             found.insert(name, n);

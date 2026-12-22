@@ -24,7 +24,7 @@ use crate::pool::Db;
 use integrity_mac::{KeyConfig, KeySet};
 use sha2::{Digest, Sha256};
 use sqlx::postgres::PgRow;
-use sqlx::{AssertSqlSafe, PgPool, Row};
+use sqlx::{AssertSqlSafe, PgPool, Postgres, QueryBuilder, Row};
 use std::fmt::Write as _;
 use std::sync::Arc;
 
@@ -565,7 +565,13 @@ pub async fn append(
     // Inside the count: an audit row that cannot be written because no connection could be had is the
     // failure this metric exists to show.
     let result = match db.into().acquire().await {
-        Ok(mut conn) => append_row(&mut *conn, chain, event).await,
+        Ok(mut conn) => append_rows(&mut *conn, chain, std::slice::from_ref(event))
+            .await
+            .and_then(|ids| {
+                ids.first()
+                    .copied()
+                    .ok_or_else(|| AuditError("insert returned no row".into(), false))
+            }),
         Err(e) => Err(err(e)),
     };
     if result.is_err() {
@@ -574,28 +580,51 @@ pub async fn append(
     result
 }
 
-/// Write one audit row in its own transaction. Takes the chain's advisory lock so two writers cannot fork the chain, reads
-/// the previous digest (or the newest archive anchor when every partition has been archived), stamps the row from the
-/// database clock, computes the digest over the previous digest, the time and the event, and inserts it. The event is
-/// first given the request's actor, request id, origin and break-glass flag.
+/// Append several events as [`append`] does one, in order, in one transaction and under one taking of the chain's
+/// lock: all are written or none. For an access that shows several patients, each of whom must have it in their log.
+///
+/// # Errors
+///
+/// As [`append`].
+pub async fn append_many(
+    db: impl Into<Db<'_>>,
+    chain: &Chain,
+    events: &[Event],
+) -> Result<Vec<i64>, AuditError> {
+    let result = match db.into().acquire().await {
+        Ok(mut conn) => append_rows(&mut *conn, chain, events).await,
+        Err(e) => Err(err(e)),
+    };
+    if result.is_err() {
+        crate::metrics::AUDIT_APPEND_FAILURES.inc();
+    }
+    result
+}
+
+/// Write audit rows in one transaction of their own. Takes the chain's advisory lock so two writers cannot fork the chain,
+/// reads the previous digest (or the newest archive anchor when every partition has been archived) and one time from
+/// the database clock, computes each row's digest over the one before it, the time and the event, and inserts them all
+/// with one statement. Each event is first given the request's actor, request id, origin and break-glass flag.
 ///
 /// # Errors
 ///
 /// [`AuditError`] for any database failure. The caller then refuses the request.
-async fn append_row(
+async fn append_rows(
     db: impl Into<Db<'_>>,
     chain: &Chain,
-    event: &Event,
-) -> Result<i64, AuditError> {
+    events: &[Event],
+) -> Result<Vec<i64>, AuditError> {
     let mut conn = db.into().acquire().await.map_err(err)?;
     let db = &mut *conn;
-    let event = &with_glass(&with_origin(&with_request_id(&with_actor(event))));
     let mut tx = sqlx::Connection::begin(&mut *db).await.map_err(err)?;
     sqlx::query("SELECT pg_advisory_xact_lock($1)")
         .bind(LOCK_KEY)
         .execute(&mut *tx)
         .await
         .map_err(err)?;
+    if events.is_empty() {
+        return Ok(Vec::new());
+    }
     let prev = sqlx::query("SELECT digest FROM audit_events ORDER BY id DESC LIMIT 1")
         .fetch_optional(&mut *tx)
         .await
@@ -604,10 +633,11 @@ async fn append_row(
         .transpose()
         .map_err(err)?;
     // With every partition archived the table is empty, and the chain continues from the newest anchor.
-    let prev = match prev {
+    let mut prev = match prev {
         Some(p) => Some(p),
         None => newest_anchor(&mut *tx).await?.map(|(_, digest)| digest),
     };
+    // One time for the whole batch: the rows are one access, and their order in the chain is by id.
     let at: String = sqlx::query(AssertSqlSafe(format!(
         "SELECT to_char(clock_timestamp() AT TIME ZONE 'UTC', '{TS_FORMAT}') AS ts"
     )))
@@ -617,34 +647,54 @@ async fn append_row(
     .ok_or_else(|| AuditError("no timestamp".into(), false))?
     .try_get("ts")
     .map_err(err)?;
-    let digest = chain.digest(prev.as_deref(), &at, event);
-    let row = sqlx::query(AssertSqlSafe(format!(
+    // Each row's digest covers the one before, so all are computed here and written by one statement.
+    let rows: Vec<(Event, Option<String>, String)> = events
+        .iter()
+        .map(|event| {
+            let event = with_glass(&with_origin(&with_request_id(&with_actor(event))));
+            let digest = chain.digest(prev.as_deref(), &at, &event);
+            let before = prev.replace(digest.clone());
+            (event, before, digest)
+        })
+        .collect();
+    let mut insert = QueryBuilder::<Postgres>::new(
         "INSERT INTO audit_events
                    (recorded_at, action, outcome, agent, patient_ref, resource_ref, purpose_of_use,
-                    break_glass, network_address, detail, prev_digest, digest)
-                 VALUES (to_timestamp($1, '{TS_FORMAT}') AT TIME ZONE 'UTC' AT TIME ZONE 'UTC',
-                         $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-                 RETURNING id"
-    )))
-    .bind(at)
-    .bind(event.action.code())
-    .bind(event.outcome)
-    .bind(event.agent.clone())
-    .bind(event.patient_ref.clone())
-    .bind(event.resource_ref.clone())
-    .bind(event.purpose_of_use.clone())
-    .bind(event.break_glass)
-    .bind(event.network_address.clone())
-    .bind(event.detail.clone())
-    .bind(prev)
-    .bind(digest)
-    .fetch_optional(&mut *tx)
-    .await
-    .map_err(err)?
-    .ok_or_else(|| AuditError("insert returned no row".into(), false))?;
-    let id: i64 = row.try_get("id").map_err(err)?;
+                    break_glass, network_address, detail, prev_digest, digest) ",
+    );
+    // A multi-row `VALUES` is inserted in the order written, so the ids follow the chain.
+    insert.push_values(rows, |mut row, (event, before, digest)| {
+        row.push("to_timestamp(")
+            .push_bind_unseparated(at.clone())
+            .push_unseparated(format!(
+                ", '{TS_FORMAT}') AT TIME ZONE 'UTC' AT TIME ZONE 'UTC'"
+            ))
+            .push_bind(event.action.code())
+            .push_bind(event.outcome)
+            .push_bind(event.agent)
+            .push_bind(event.patient_ref)
+            .push_bind(event.resource_ref)
+            .push_bind(event.purpose_of_use)
+            .push_bind(event.break_glass)
+            .push_bind(event.network_address)
+            .push_bind(event.detail)
+            .push_bind(before)
+            .push_bind(digest);
+    });
+    insert.push(" RETURNING id");
+    let ids = insert
+        .build()
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(err)?
+        .iter()
+        .map(|r| r.try_get::<i64, _>("id").map_err(err))
+        .collect::<Result<Vec<_>, _>>()?;
+    if ids.len() != events.len() {
+        return Err(AuditError("insert returned too few rows".into(), false));
+    }
     tx.commit().await.map_err(err)?;
-    Ok(id)
+    Ok(ids)
 }
 
 /// The id and digest of the newest archived row (the newest anchor), or `None` when nothing is archived.
