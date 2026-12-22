@@ -3,9 +3,9 @@
 The Main X Index targets worldwide public governmental health
 systems, so the full healthcare-compliance posture applies to this
 entity. Frameworks:
-`agents/share/compliance-for-healthcare.md`
+`agents/share/compliance-for-healthcare (not here).md`
 and
-`agents/share/compliance-for-technology.md`.
+`agents/share/compliance-for-technology (not here).md`.
 
 ### 12.1 Data classification
 
@@ -44,11 +44,11 @@ material. Two caveats keep the healthcare posture in force:
 - **Auditability.** MVP ships soft delete with timestamps; the
   compliance bar for production in a national health system is the
   full audit log + event stream of
-  `agents/share/auditability.md`
+  `agents/share/auditability (not here).md`
   — tracked as §13 T-3 and roadmap §15.
 - **Access control.** Production deployments MUST sit behind SSO
   (central authentication entity, PASETO v4 public token verification
-  per `agents/share/authentication-sessions.md`
+  per `agents/share/authentication-sessions (not here).md`
   — roadmap) and TLS; the registry is read-mostly and writes are
   restricted to registry operators.
 - **Explainability for accountability.** Per-component match
@@ -59,7 +59,7 @@ material. Two caveats keep the healthcare posture in force:
 
 Four frameworks impose obligations beyond the §12.2 table, and this
 entity is the family's **reference implementation** of all four (see
-`agents/share/compliance-for-healthcare.md`
+`agents/share/compliance-for-healthcare (not here).md`
 §2 for the regime detail and
 `spec/compliance` §8 for the
 repository-wide status). The service-side design and task breakdown
@@ -87,7 +87,7 @@ algorithms" below for why both are kept.
 > nothing writes the digests and runs none of the rest: no auth on the
 > audit endpoints, no read auditing, no keyed MAC, no external witness.
 > Turning it on — in an order that matters — is
-> `agents/share/runbooks/integrity-activation.md`.
+> `agents/share/runbooks/integrity-activation (not here).md`.
 
 
 | Digest | Covers | Detects | Blind to |
@@ -675,7 +675,7 @@ prefix.
   off so adopting the change is behaviour-neutral; a HIPAA-facing
   deployment MUST turn it on, alongside `CARE_PATHWAY_REQUIRE_AUTH`
   (§12.3, and the activation gate in
-  `agents/share/security.md` §4).
+  `agents/share/security (not here).md` §4).
 - **Content-derived sensitivity covers ICD only.** A pathway is flagged
   `sensitive_setting` by an ICD-10 chapter V or ICD-11 chapter 06 code
   (§13 T-15a), but a SNOMED CT mental-disorder concept is not

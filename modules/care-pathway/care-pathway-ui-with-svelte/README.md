@@ -1,5 +1,7 @@
 # care-pathway-ui-with-svelte
 
+> **In this repository** (copied from another repository, 2026-12-21): some things this document names are not here: the shared `agents/share/*` documents, the authentication entity, the link graph and the sibling entities. [What is present, and what the service does without the rest](../spec/this-repository.md).
+
 Operator UI for the [Care Pathway Service](../care-pathway-service-with-rust):
 care-pathway **CRUD + matching + merge + audit trail + registry
 insights + instance tracking (board/Gantt)**.
@@ -36,7 +38,7 @@ exchanges the session for a short-lived **PASETO v4.public** token and
 calls the care pathway service server-side. Mutating requests are
 CSRF-protected; there is no `localStorage` and no `mxi_access_token`.
 Source of truth:
-`agents/share/authentication-sessions.md`
+`agents/share/authentication-sessions (not here).md`
 (RS256 JWT + JWKS and the `#access_token` fragment handoff
 decommissioned). The runtime is the BFF: sign-in via the app's own
 `/signin` + `/verify` routes, API calls via the same-origin `/api/proxy`
@@ -59,7 +61,7 @@ pnpm dev                 # http://localhost:5173
 | Var | Default | Purpose |
 |---|---|---|
 | `CARE_PATHWAY_API_URL` | `http://localhost:5150` | Care pathway service REST base URL (read server-side by the BFF proxy; see `src/lib/server/config.ts`). |
-| `AUTH_API_URL` | `http://localhost:5150` | Authentication service base URL (BFF-side magic-link + session→PASETO exchange); see `agents/share/authentication-sessions.md`. |
+| `AUTH_API_URL` | `http://localhost:5150` | Authentication service base URL (BFF-side magic-link + session→PASETO exchange); see `agents/share/authentication-sessions (not here).md`. |
 
 ## How it works
 

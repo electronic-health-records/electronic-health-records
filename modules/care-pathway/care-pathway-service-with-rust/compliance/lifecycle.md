@@ -3,7 +3,7 @@
 The IEC 62304 §5.1 development-plan record for `care-pathway-service`, and
 the index of the evidence artefacts the standard's other clauses call for.
 The regime detail is in
-`agents/share/compliance-for-healthcare.md`
+`agents/share/compliance-for-healthcare (not here).md`
 §2.4; the repository-wide status is
 `spec/compliance` §8.4.
 
@@ -43,7 +43,7 @@ deployment adopted.
 |---|---|---|
 | §5.1 | Development plan; declared safety classification | This document; `GET /api/compliance` |
 | §5.2 | Software requirements | `spec/index.md` §6–§7; `../../spec/06-functional-requirements.md` |
-| §5.3 | Architecture | `spec/index.md` §8; `agents/share/architecture.md` |
+| §5.3 | Architecture | `spec/index.md` §8; `agents/share/architecture (not here).md` |
 | §5.3.3, §8.1.2 | **SOUP list** — identity, version, purpose, safety relevance | `compliance/soup.tsv`; `GET /api/compliance/sbom` |
 | §5.5–§5.7 | Unit verification, integration and system testing | `spec/index.md` §11; the unit tests in `src/`, the integration tests in `tests/` |
 | §5.2 ↔ §5.7 | **Traceability**, requirement → verification | `compliance/traceability.tsv`, enforced by `tests/traceability.rs` |
@@ -80,7 +80,7 @@ non-debug profile — so the claim is evidence, not assertion.
 
 **Signing is out of scope for this repository.** Signing keys are a
 deployment secret and must not be handled by a repository script
-(`agents/share/security.md` §5). Sign
+(`agents/share/security (not here).md` §5). Sign
 in the release pipeline and publish the signature alongside the SBOM.
 
 ## 5. What is not here

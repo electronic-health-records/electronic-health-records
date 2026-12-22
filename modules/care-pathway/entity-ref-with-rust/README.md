@@ -1,7 +1,7 @@
 # entity-ref
 
 The one shared **contract** for cross-service entity linking in the Main X
-Index family — `agents/share/cross-service-linking.md` §3 (the `EntityRef`
+Index family — `agents/share/cross-service-linking (not here).md` §3 (the `EntityRef`
 value type) and §9 (the v1 edge-kind registry). Rollout **step 1**: land
 the contracts, no behaviour yet.
 
@@ -86,7 +86,7 @@ Cross-service links are still **never** a matcher signal — see
       mentioned anywhere in this file.
       `care-pathway-service-with-rust/Cargo.toml:49` confirms
       `entity-ref = { path = "../../link/entity-ref-with-rust" }`, and
-      `agents/share/cross-service-linking.md` §11 records why: care-pathway
+      `agents/share/cross-service-linking (not here).md` §11 records why: care-pathway
       landed the `continues_as` write-side 2026-08-24 — the **fifth**
       edge-originating service, not just a fourth consumer app)*.
       **Resolved:** updated the "Who actually consumes this" list and

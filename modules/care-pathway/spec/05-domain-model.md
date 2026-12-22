@@ -3,7 +3,7 @@
 The care-pathway entity has **one canonical domain model with one
 shape end to end**: the matcher crate's `CarePathway` type is the
 API DTO, the persisted payload, and the matching input. Unlike the
-person entity (which projects a service model through an adapter),
+person entity of the original repository (not here; which projects a service model through an adapter),
 there is deliberately **no separate service model and no adapter to
 drift**.
 
@@ -28,7 +28,7 @@ normative reference: matcher
 | `tags` | Vec\<String\> | Operator-applied labels for grouping / workflow — see below |
 | `identifiers` | Vec\<PathwayIdentifier\> | `{ scheme: IdentifierScheme, value: String }` |
 | `same_as` | Vec\<String\> | Canonical URLs (schema.org `sameAs`) |
-| `in_language` | Option\<String\> | ISO 639-1 code — see `agents/share/locales.md` |
+| `in_language` | Option\<String\> | ISO 639-1 code — see `agents/share/locales (not here).md` |
 | `relationships` | Vec\<CarePathwayRelationship\> | Typed pathway-to-pathway links — `{ relation: RelationKind, pathway_id: String }` |
 
 **Relationships** — typed care-pathway-to-care-pathway links:

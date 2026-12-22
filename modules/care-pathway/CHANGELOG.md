@@ -1,5 +1,11 @@
 # Changelog — Care Pathway
 
+## 2026-12-22 — CP-4: what is and is not in this repository
+
+- **Added:** [spec/this-repository.md](spec/this-repository.md): what is present, and what the service does without the authentication entity, the link graph, the sibling entities, the event broker and the shared `agents/share/*` documents. A note linking to it heads the module, entity, service, UI and matcher documents. 102 references to `agents/share/*` are marked "(not here)"; sibling-entity and project-root statements were reworded.
+- **Corrected:** hazard H-005 said the API requires a verified token. It does only when `CARE_PATHWAY_REQUIRE_AUTH` is on, and it is off by default; the title, control and residual risk now say so. The hazard stays `controlled-unreviewed`.
+- **Not done:** the bodies of the long service and UI specs (about 2,400 lines together) still use the family's words; the `mxi` cookie and key-domain names are unchanged on purpose (renaming changes behaviour); no clinician or documentation reviewer has read the changes.
+
 ## 2026-12-21 — Copied from main-x-service and integrated
 
 - **Added:** the `care-pathway` entity of the author's `main-x-service` repository: a matcher library (`care-pathway-matcher`), a registry service (`care-pathway-service`, Axum and `axa`, PostgreSQL, 42 migrations) and a SvelteKit UI, with the entity's `spec/` and `agents/`. Renamed to this repository's convention (`-with-rust`, `-with-svelte`; `Dockerfile` is `Containerfile`). The three sibling libraries the service needs by path (`entity-ref`, `integrity-mac`, `authentication-verifier`) are vendored beside it, with their `src`, `benches` and manifests only. The licence expression is this repository's. A hazard log (five hazards, none accepted or closed), a reviewer list, the pinned toolchain and the licence texts were added. The link-graph producer fixtures the service's contract test reads were copied into its `tests/fixtures/producers/` (the care-pathway ones only).

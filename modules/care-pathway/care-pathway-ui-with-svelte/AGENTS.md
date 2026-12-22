@@ -1,5 +1,7 @@
 # AGENTS.md — Care Pathway Front-End
 
+> **In this repository** (copied from another repository, 2026-12-21): some things this document names are not here: the shared `agents/share/*` documents, the authentication entity, the link graph and the sibling entities. [What is present, and what the service does without the rest](../spec/this-repository.md).
+
 Operator UI for the [Care Pathway Service](../care-pathway-service-with-rust):
 care-pathway CRUD + matching + merge + audit trail + registry insights +
 instance tracking (Kanban board / Gantt) + time-based analysis + native
@@ -124,7 +126,7 @@ Service-side blanket enforcement (`CARE_PATHWAY_REQUIRE_AUTH`) is off by
 default and unchanged in semantics — only the credential changes.
 
 Source of truth:
-`agents/share/authentication-sessions.md`
+`agents/share/authentication-sessions (not here).md`
 (RS256 JWT + JWKS and the cross-origin `#access_token` fragment handoff
 are decommissioned). The former `auth.svelte.ts` client-held-token store
 keyed on `localStorage["mxi_access_token"]` / `captureFromLocation`

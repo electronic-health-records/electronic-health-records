@@ -1,5 +1,7 @@
 # Care Pathway Front-End — Specification
 
+> **In this repository** (copied from another repository, 2026-12-21): some things this document names are not here: the shared `agents/share/*` documents, the authentication entity, the link graph and the sibling entities. [What is present, and what the service does without the rest](../../spec/this-repository.md).
+
 > **Single source of truth.** Code conforms to this spec. Behavioural
 > change = spec + code + test. Live work queue is §13.
 >
@@ -21,7 +23,7 @@ detail page's instances section, the SVAR **Kanban** board, and the SVAR
 **Gantt** instance timeline), the intervention-**sequence** Gantt, a
 merge-duplicate action on the detail page, a per-pathway audit-trail
 view on the detail page, and a BFF + httpOnly-cookie session (§6.9, per
-`../../../agents/share/authentication-sessions.md`).
+`../../../agents/share/authentication-sessions (not here).md`).
 Out of scope: fuzzy/full-text search UI, system-wide audit feed. The
 repository still carries `search()` and `recentEvents()` methods
 (unit-tested) from the pre-SVAR list page; neither is wired to any route
@@ -108,7 +110,7 @@ Cross-cutting UI rule for every `*-front-end-with-svelte` app:
    calls carry a CSRF token; **Sign out** revokes the session. This lets
    operator traffic through once the service turns on blanket enforcement
    (`CARE_PATHWAY_REQUIRE_AUTH`, off by default). Per
-   `../../../agents/share/authentication-sessions.md`.
+   `../../../agents/share/authentication-sessions (not here).md`.
 10. Layout shell: global navigation is a full-width **top bar** (header)
     with a **hamburger** toggle on narrow viewports — NOT a left sidebar —
     and the main content area is **full-width**.
@@ -408,7 +410,7 @@ for any access/audit requirements.
   **superseded** (see auth-migration task below).
 - [x] Auth — adopt BFF + httpOnly cookie + CSRF; remove
   `mxi_access_token`/`localStorage` bearer + fragment handoff (per
-  `../../../agents/share/authentication-sessions.md`).
+  `../../../agents/share/authentication-sessions (not here).md`).
   **Done:** `src/lib/server/` (session cookie + magic-link +
   session→PASETO exchange), `/signin` + `/verify` routes, and the
   same-origin `/api/proxy` BFF route that injects the PASETO bearer

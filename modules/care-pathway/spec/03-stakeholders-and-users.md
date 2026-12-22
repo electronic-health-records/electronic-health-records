@@ -14,7 +14,7 @@ governmental health system. Stakeholders span the trio:
 | Auditors / information-governance officers | Who changed what, when; explainable match decisions; compliance evidence | Soft-delete timestamps today; audit endpoints on the roadmap (§15) |
 | Operations / DBA / SRE | Schema + migration discipline, backups, health checks, scaling | Service deployment artefacts, `/_health/live`, `/_health/ready`, `/_health/startup` |
 | Developers / AI agents | Clear SDD contracts; which spec governs what | This spec + the three crate specs |
-| Other Main X Index entities | Cross-references via `pid`; provider organisations resolve in the organization entity | Service REST API |
+| Other entities of the original family (not in this repository) | Cross-references via `pid`; provider organisations resolve in the organization entity; neither exists here, so a reference to one is not resolved | Service REST API |
 
 Per-subproject stakeholder detail: service
 [spec §3](../care-pathway-service-with-rust/spec/index.md), matcher

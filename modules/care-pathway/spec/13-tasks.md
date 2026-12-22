@@ -66,7 +66,7 @@ manual check confirms it. Split tasks too big for one PR
     T-7). Read endpoints `GET /api/care-pathways/audit/recent` and
     `GET /api/care-pathways/{pid}/audit`.
   - [x] Event publish per CRUD per
-    `agents/share/auditability.md`.
+    `agents/share/auditability (not here).md`.
     **Done:** `streaming.rs` in-memory ring buffer (cap 1 000,
     `OnceLock` global, same MVP shape as the organization service —
     siblings swap a real broker behind `publish`); `created`/`updated`/
@@ -161,7 +161,7 @@ manual check confirms it. Split tasks too big for one PR
     /api/care-pathways/whoami` is protected. CRUD now stamps the audit
     `actor` from the token when present (previously always `NULL`).
   - [x] *Switch the credential RS256-JWT → **PASETO v4 public** per
-    `agents/share/authentication-sessions.md`*
+    `agents/share/authentication-sessions (not here).md`*
     (supersedes the RS256-JWT + JWKS model). **Done:** `Verifier` verifies
     `Authorization: Bearer v4.public.…` tokens against the auth-service's
     published Ed25519 key; the embedded `authentication-verifier` (0.2) is
@@ -919,7 +919,7 @@ manual check confirms it. Split tasks too big for one PR
       to it too, not merely "does not exist".
     - [x] **The bare instance count is never withheld, only detail
       is** — matching this family's existing scalar-suppression
-      convention (`agents/share/time-based-analysis.md` §12.2: hide
+      convention (`agents/share/time-based-analysis (not here).md` §12.2: hide
       detail, not the count). `split.matched.instances`/
       `split.complement.instances` are always published; `decide()`'s
       verdict on the two-cell table governs only whether that side's

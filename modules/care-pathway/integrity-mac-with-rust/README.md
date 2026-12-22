@@ -94,7 +94,7 @@ unverifiable rather than invalid.
       `integrity-mac` 0.2.0 to crates.io (mirroring entity-ref's
       publish), per the family's "cargo publish authorized" convention
       for an already-verified-green, already-published-shape crate.
-      Update `agents/share/overview.md` and the root `AGENTS.md` Library
+      Update `agents/share/overview (not here).md` and the root `AGENTS.md` Library
       Crates table to drop the "not yet published" framing (leaving the
       accurate note, matching entity-ref's own history, that every
       in-tree consumer still takes the `path` dependency rather than the
@@ -118,7 +118,7 @@ unverifiable rather than invalid.
       `care-pathway-service-with-rust` carry their own
       `src/compliance/audit_chain.rs` + `checkpoint.rs` too — four
       copies total, matching this crate's own origin story exactly.
-      `agents/share/runbooks/integrity-activation.md` additionally
+      `agents/share/runbooks/integrity-activation (not here).md` additionally
       documents checkpoint **storage** as "undefined" family-wide (line
       32: "checkpoint storage | undefined | wholesale deletion of the
       trail is undetectable"), a second axis of duplicated-and-unsolved

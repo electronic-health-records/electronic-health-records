@@ -121,7 +121,7 @@ Emerging AI tools:
   [matcher](../care-pathway-matcher-with-rust/spec/index.md),
   [front-end](../care-pathway-ui-with-svelte/spec/index.md).
 - Entity AGENTS reference set: [`agents/index.md`](../agents/index.md).
-- Shared docs: `agents/share/index.md`;
+- Shared docs: `agents/share/index (not here).md`;
   sibling entity-level spec exemplar:
   person/spec.
 - axa: [axa](https://axa/) — the service framework.

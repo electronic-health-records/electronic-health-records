@@ -44,7 +44,7 @@ health systems:
   carry the second-highest matching weight.
 - **Multinational by design.** `in_language` on every record;
   operator surfaces localize to the locales in
-  `agents/share/locales.md`
+  `agents/share/locales (not here).md`
   (roadmap, §15).
 - **Audit-grade.** Soft delete from day one; full audit logging and
   event streaming reach the family baseline on the roadmap (§15),
@@ -67,6 +67,6 @@ health systems:
   the whole index is the
   authentication entity (passwordless
   magic-link, cookie session + PASETO v4 public cross-service tokens —
-  see `agents/share/authentication-sessions.md`,
+  see `agents/share/authentication-sessions (not here).md`,
   which supersedes the prior RS256-JWT + JWKS model); this entity is a
   token *verifier* (roadmap, §15).

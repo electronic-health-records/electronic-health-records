@@ -1,5 +1,7 @@
 # AGENTS directory — Care Pathway Entity
 
+> **In this repository** (copied from another repository, 2026-12-21): some things this document names are not here: the shared `agents/share/*` documents, the authentication entity, the link graph and the sibling entities. [What is present, and what the service does without the rest](../spec/this-repository.md).
+
 Entity-level reference documentation for the care-pathway trio:
 service crate + matcher crate + front-end.
 
@@ -22,10 +24,9 @@ service crate + matcher crate + front-end.
 | [care-pathway-matcher-with-rust](../care-pathway-matcher-with-rust/) | [spec/index.md](../care-pathway-matcher-with-rust/spec/index.md) | [AGENTS.md](../care-pathway-matcher-with-rust/AGENTS.md) | [agents/](../care-pathway-matcher-with-rust/agents/index.md) (algorithm, normalization, SDD, testing) |
 | [care-pathway-ui-with-svelte](../care-pathway-ui-with-svelte/) | [spec/index.md](../care-pathway-ui-with-svelte/spec/index.md) | [AGENTS.md](../care-pathway-ui-with-svelte/AGENTS.md) | — (thin) |
 
-## Shared documents (project root)
+## Shared documents (original repository)
 
-The shared reference docs live at the project root under
-`../../agents/share/`.
+The shared reference docs lived at the original repository's root under `agents/share/`. **They are not in this repository**; the list shows what they were.
 
 | Document | Description |
 |---|---|
@@ -49,6 +50,5 @@ The shared reference docs live at the project root under
 
 - [`../spec/index.md`](../spec/index.md) — entity-level living spec
   (source of truth for the cross-subproject contract)
-- `../../AGENTS.md` — repo-root agent entry point
-- `../../person/spec/index.md` — the
-  mature sibling entity spec, useful as a parity reference
+- [`../AGENTS.md`](../AGENTS.md) — this module's agent entry point
+- [`../spec/this-repository.md`](../spec/this-repository.md) — what is and is not here

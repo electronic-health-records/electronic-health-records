@@ -32,7 +32,7 @@ matcher. The matcher depends on nothing in the workspace (serde,
 strsim, unicode-normalization, thiserror only). The service declares
 `care-pathway-matcher = { path = "../care-pathway-matcher-with-rust" }`
 and uses the matcher's `CarePathway` directly as its API DTO — there
-is no adapter layer (contrast with the person entity).
+is no adapter layer (contrast with the person entity of the original repository, which is not here).
 
 ### 8.2 Service layout (axa)
 
@@ -69,15 +69,15 @@ development). The front-end runs with `pnpm dev` against
 
 Today: one stateless service instance + PostgreSQL, the SPA served as
 static assets. Target shape *(roadmap, §15)*, consistent with
-`agents/share/architecture.md`
-and `agents/share/availability.md`:
+`agents/share/architecture (not here).md`
+and `agents/share/availability (not here).md`:
 
 - N stateless service replicas behind a load balancer; PostgreSQL
   primary + replicas; connection pooling.
 - PASETO v4 public token verification at the service edge against the
   central auth-service's published Ed25519 key (offline, no per-request
   auth-service call) — see
-  `agents/share/authentication-sessions.md`,
+  `agents/share/authentication-sessions (not here).md`,
   which supersedes the prior RS256-JWT + JWKS model.
 - Durable event bus for CRUD events; OTLP observability pipeline.
 - Per-nation deployment with cross-registry linkage through

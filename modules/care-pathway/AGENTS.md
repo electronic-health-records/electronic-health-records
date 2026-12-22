@@ -1,5 +1,7 @@
 # AGENTS.md — Care Pathway
 
+> **In this repository** (copied from another repository, 2026-12-21): some things this document names are not here: the shared `agents/share/*` documents, the authentication entity, the link graph and the sibling entities. [What is present, and what the service does without the rest](spec/this-repository.md).
+
 Entry point for AI coding agents in `modules/care-pathway`, which stands alone inside the electronic-health-records repository. Six projects live here; each has its own `AGENTS.md` where it had one.
 
 | Project | Directory |

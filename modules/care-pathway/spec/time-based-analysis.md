@@ -11,7 +11,7 @@
 >
 > **Family contract.** The measurement model is shared with the
 > portfolio trio and is fixed in
-> `agents/share/time-based-analysis.md`;
+> `agents/share/time-based-analysis (not here).md`;
 > this document is the care-pathway *adoption* of it. Where the two
 > disagree, the family contract wins on the model and this spec wins on
 > anything care-pathway-specific.
@@ -933,7 +933,7 @@ it — the lean stands.
 
 ### Family cross-references
 
-- `agents/share/compliance-for-healthcare.md` — HIPAA audit controls, GDPR/EHDS.
-- `agents/share/security.md` — the invariants cited in §12–§13.
-- `agents/share/privacy.md` — masking on every read path.
+- `agents/share/compliance-for-healthcare (not here).md` — HIPAA audit controls, GDPR/EHDS.
+- `agents/share/security (not here).md` — the invariants cited in §12–§13.
+- `agents/share/privacy (not here).md` — masking on every read path.
 - [`06-functional-requirements.md`](06-functional-requirements.md), [`09-api-surface.md`](09-api-surface.md), [`10-persistence.md`](10-persistence.md), [`12-compliance.md`](12-compliance.md).

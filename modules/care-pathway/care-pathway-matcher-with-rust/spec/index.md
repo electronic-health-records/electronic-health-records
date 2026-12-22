@@ -1,5 +1,7 @@
 # care-pathway-matcher — Specification
 
+> **In this repository** (copied from another repository, 2026-12-21): some things this document names are not here: the shared `agents/share/*` documents, the authentication entity, the link graph and the sibling entities. [What is present, and what the service does without the rest](../../spec/this-repository.md).
+
 > **Single source of truth.** Code conforms to this spec. A behavioural
 > change is a three-part PR: spec edit + code edit + test edit. Live
 > work queue is §23; open questions are §16.
@@ -156,7 +158,7 @@ shape as the sibling `organization-matcher` crate's identical
 
 **Evidence bar.** `proof_bits` (default `30`, `#[serde(default)]`) is
 the evidence at or above which an uncontradicted pair is `Proven`
-(§17.1; `agents/share/match-evidence.md`
+(§17.1; `agents/share/match-evidence (not here).md`
 §4). It never changes `score` or `is_match`. `validated` rejects a
 `proof_bits` that is not finite and positive.
 
@@ -240,7 +242,7 @@ contributing weights.
 ### 17.1 Evidence (`src/evidence.rs`)
 
 Implements the family contract
-`agents/share/match-evidence.md`
+`agents/share/match-evidence (not here).md`
 verbatim. `MatchResult` gains `#[serde(default)] evidence: Evidence`
 (`weight_bits`, `fields_compared`, `contradictions`, `strength`), so
 JSON written before the field deserialises. `score`, `is_match`,
@@ -376,7 +378,7 @@ add IO, async, or panics to library code.
       `tags_score` field on `MatchBreakdown`, and `tags_weight` (default
       `0.05`) on `MatchConfig`, with the weighted average renormalised
       over present components (§17). Done 2026-08-28.
-- [x] **Match evidence** (repo-wide, `agents/share/match-evidence.md`
+- [x] **Match evidence** (repo-wide, `agents/share/match-evidence (not here).md`
       rollout step 2). `src/evidence.rs` with `component_bits`,
       `AGREE_AT`/`DISAGREE_AT`, `IDENTIFIER_BITS`, the §17.1 m/u table,
       `Evidence`/`Contradiction`/`MatchStrength` (re-exported),
@@ -481,7 +483,7 @@ add IO, async, or panics to library code.
       unbounded `Vec`s scored by O(n·m) Jaccard/identifier loops in
       `src/matcher.rs`, with no length cap anywhere in this crate — the
       family's SEC-M1 fix for this exact DoS class
-      (`agents/share/security.md` §2, §3 invariant 3: "Bound every
+      (`agents/share/security (not here).md` §2, §3 invariant 3: "Bound every
       input... Unbounded fan-out into O(n·m) scoring is a DoS") lives
       only in the *service*'s `src/validation.rs`, which this
       standalone, dependency-light library (its own README/AGENTS.md

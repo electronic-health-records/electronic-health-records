@@ -35,7 +35,7 @@ only to this front-end's own SvelteKit server (BFF), which exchanges the
 session for a short-lived **PASETO v4.public** token and calls the
 service server-side (mutations CSRF-protected; no `localStorage`, no
 `mxi_access_token`). Source of truth:
-`agents/share/authentication-sessions.md`
+`agents/share/authentication-sessions (not here).md`
 (RS256 JWT + JWKS and the `#access_token` fragment handoff
 decommissioned). The runtime is the BFF: `src/lib/server/` + the
 `/api/proxy` server route hold the session and inject the PASETO

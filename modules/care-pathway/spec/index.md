@@ -1,5 +1,7 @@
 # Care Pathway Entity — Living Specification
 
+> **In this repository** (copied from another repository, 2026-12-21): some things this document names are not here: the shared `agents/share/*` documents, the authentication entity, the link graph and the sibling entities. [What is present, and what the service does without the rest](this-repository.md).
+
 > **Source of truth — for the cross-subproject contract.** This
 > document is the canonical artefact for the **care-pathway entity as
 > a whole**: how the trio composes (front-end → service REST API →
@@ -22,7 +24,7 @@ Subproject specs:
 - [care-pathway-ui-with-svelte/spec](../care-pathway-ui-with-svelte/spec/index.md) — operator UI (§1–§18, single file today)
 
 For shared infrastructure (technology stack, observability,
-compliance), see the project-root `AGENTS.md` and
+compliance), see the original repository's root `AGENTS.md` and
 `agents/share/*`. For entity-level agent
 reference (subproject map, models, matching, REST, testing), see
 [`agents/`](../agents/).
