@@ -60,6 +60,7 @@ pub use electronic_health_record_domain::consent;
 pub mod consents_store;
 pub mod crypto;
 pub mod cursor;
+pub mod db_tls;
 pub use electronic_health_record_domain::late_entry;
 pub use electronic_health_record_domain::treatment_refusal;
 pub mod controllers;

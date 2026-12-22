@@ -2,6 +2,12 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-22 - Production refuses a database connection that does not verify the server's name (ER-2)
+
+- **Changed:** in a production-like environment the service now refuses to start (and `check` refuses) when `DB_URL` names another machine without `sslmode=verify-full`. `axa` alone also accepts `require` and `verify-ca`, which encrypt without checking whose certificate answered. The exemptions are `axa`'s: a loopback or Unix-socket database, and `DB_ALLOW_INSECURE=true`. The message does not hold the connection string.
+- **Effect on an existing deployment:** one that uses `require` or `verify-ca` will not start after upgrading until it sets `verify-full` (with `sslrootcert` for a private CA). No clinical rule changed; the risk is an outage that was not expected, so the deployment notes should be read first.
+- **Verified:** three unit tests and one test of the real binary (`check` and `start`). **Not verified:** a `verify-full` start against a live TLS database was not run for this change (the `service-pq-tls-db` gate does that in CI); the revenue cycle, patient administration, care pathway and other module services have their own settings and were not changed.
+
 ## 2026-12-21 - A care pathway module, copied from another repository and integrated
 
 - **Added:** `modules/care-pathway`, a registry of clinical care pathway identities (not their content) with explainable duplicate matching: a matcher library, an Axum and `axa` service with PostgreSQL, a SvelteKit UI, and three vendored libraries (`entity-ref`, `integrity-mac`, `authentication-verifier`, with `src`, `benches` and manifests only). Renamed to this repository's convention; this repository's licence expression; a hazard log (five hazards, none accepted or closed); module README, AGENTS, CHANGELOG and backlog (CP-1 to CP-8). Wired as project `cpw` (gates `cpw-*`, jobs `cpw` and `cpw-ui`, deny matrix, hazard-log step, dependabot, hooks, MSRV, the three service census tests, the cryptography inventory rows CR-16 to CR-18, skill rows in 22 locales).

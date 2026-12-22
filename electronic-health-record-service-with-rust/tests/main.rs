@@ -79,6 +79,8 @@ mod data_rules_census;
 mod database_down_sweep;
 #[path = "db_commands.rs"]
 mod db_commands;
+#[path = "db_tls_binary.rs"]
+mod db_tls_binary;
 #[path = "death_scenarios.rs"]
 mod death_scenarios;
 #[path = "death_store.rs"]

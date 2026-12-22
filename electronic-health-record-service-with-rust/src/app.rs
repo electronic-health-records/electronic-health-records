@@ -188,6 +188,18 @@ impl App {
         // First: whoever installs a provider first wins, and axa installs ring when it connects (PQ-3).
         crate::crypto::install_provider();
         let environment = cli.environment();
+        // ER-2: before `check` answers and before anything connects, so both refuse. A configuration `axa`
+        // cannot read is left to `axa` to report.
+        if !matches!(cli.command, Command::Health { .. })
+            && let Ok(config) = cli.config(&environment, &defaults())
+        {
+            crate::db_tls::check(
+                &environment,
+                &config.database.uri,
+                crate::runtime::setting(crate::db_tls::ALLOW_INSECURE).as_deref(),
+            )
+            .map_err(|e| Error::Message(e.to_string()))?;
+        }
         // `check` and `health` are answered before anything connects (axa 0.24): `check` reads the settings and must
         // work with the database down, and `health` asks the running server on this machine, for an image with no `curl`.
         if let Some(answered) = axa::cli::answer(&cli, &environment, &defaults()).await {
