@@ -12,7 +12,9 @@
 //! break-glass. What a grant allows is the policy engine's decision (see `break_glass.rs` at the crate root).
 //! There is no real-time notification: the review queue and its count are what exist.
 
-use super::common::{Access, audit_resource, authorize, begin, commit, purpose_of, store_failure};
+use super::common::{
+    Access, audit_list, audit_resource, authorize, begin, commit, purpose_of, store_failure,
+};
 use crate::api_error::ApiError;
 use crate::audit::{self, Action};
 use crate::auth::Agent;
@@ -193,17 +195,14 @@ async fn list(
             Ok(i) => i,
             Err(e) => return failure(e),
         };
-    if let Err(r) = audit_resource(
+    if let Err(r) = audit_list(
         &ctx.pool(),
         &agent,
-        Access {
-            action: Action::Read,
-            outcome: 0,
-            purpose,
-            resource: "BreakGlass",
-            patient_id: None,
-        },
+        purpose,
+        "BreakGlass",
         serde_json::json!({ "unreviewed": items.len() }),
+        "break-glass-reviews",
+        items.iter().map(|i| i.entry.patient_id.as_str()),
     )
     .await
     {

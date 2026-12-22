@@ -7,7 +7,9 @@
 //! change and its audit row are one transaction. See `links.rs` for the rules and what a merge does
 //! and does not carry over.
 
-use super::common::{Access, audit_resource, authorize, begin, commit, purpose_of, store_failure};
+use super::common::{
+    Access, audit_list, audit_resource, authorize, begin, commit, purpose_of, store_failure,
+};
 use crate::api_error::ApiError;
 use crate::audit::Action;
 use crate::auth::Agent;
@@ -303,7 +305,7 @@ struct ClashPage {
 
 /// `GET /api/patient-links/clashes`: the merged groups that hold two different verified national identifiers, as
 /// record ids and the matcher's codes (CQ-46). For a clinical administrator; it changes nothing. Audited with the
-/// counts and no patient's id.
+/// counts, and in the log of each record it names (EHDS-1).
 async fn clashes(
     State(ctx): State<AppContext>,
     Extension(agent): Extension<Agent>,
@@ -338,17 +340,20 @@ async fn clashes(
         Err(e) => return failure(e),
     };
     drop(tx);
-    if let Err(r) = audit_resource(
+    let shown: Vec<&str> = report
+        .clashes
+        .iter()
+        .flat_map(|c| [&c.survivor, &c.records[0], &c.records[1]])
+        .map(String::as_str)
+        .collect();
+    if let Err(r) = audit_list(
         &ctx.pool(),
         &agent,
-        Access {
-            action: Action::Read,
-            outcome: 0,
-            purpose,
-            resource: "PatientLink",
-            patient_id: None,
-        },
+        purpose,
+        "PatientLink",
         serde_json::json!({ "groups": report.groups, "clashes": report.clashes.len(), "more": report.next.is_some() }),
+        "link-clashes",
+        shown,
     )
     .await
     {

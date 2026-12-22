@@ -7,7 +7,9 @@
 //! (`told` is `no` or `not-yet`), or marked entered in error, is not in their list, and nothing in the answer says it
 //! exists. Audit rows carry ids, the version, the state, the basis and `told`, never the words.
 
-use super::common::{Access, audit_resource, authorize, begin, commit, purpose_of, store_failure};
+use super::common::{
+    Access, audit_list, audit_resource, authorize, begin, commit, purpose_of, store_failure,
+};
 use crate::api_error::ApiError;
 use crate::audit::Action;
 use crate::auth::Agent;
@@ -454,24 +456,22 @@ async fn due_guard(
     Ok(purpose)
 }
 
-/// Audit a look at the list, with the count and never an id of a patient.
-async fn audit_due(
+/// Audit a look at the list with the count, and in the log of each patient `shown` (none for a count).
+async fn audit_due<'a>(
     ctx: &AppContext,
     agent: &Agent,
     purpose: Purpose,
     due: i64,
+    shown: impl IntoIterator<Item = &'a str>,
 ) -> Result<(), ApiError> {
-    audit_resource(
+    audit_list(
         &ctx.pool(),
         agent,
-        Access {
-            action: Action::Read,
-            outcome: 0,
-            purpose,
-            resource: "DisclosureReviews",
-            patient_id: None,
-        },
+        purpose,
+        "DisclosureReviews",
         serde_json::json!({ "due": due }),
+        "disclosure-reviews",
+        shown,
     )
     .await
 }
@@ -498,7 +498,15 @@ pub(super) async fn due(
             Ok(i) => i,
             Err(e) => return store_failure(&e),
         };
-    if let Err(r) = audit_due(&ctx, &agent, purpose, seen).await {
+    if let Err(r) = audit_due(
+        &ctx,
+        &agent,
+        purpose,
+        seen,
+        items.iter().map(|i| i.entry.patient_id.as_str()),
+    )
+    .await
+    {
         return r.into_response();
     }
     Json(serde_json::json!({ "items": items, "limit": store::DUE_LIMIT, "more": page.more }))
@@ -520,7 +528,7 @@ pub(super) async fn due_count(
         Ok(n) => n,
         Err(e) => return store_failure(&e),
     };
-    if let Err(r) = audit_due(&ctx, &agent, purpose, open).await {
+    if let Err(r) = audit_due(&ctx, &agent, purpose, open, []).await {
         return r.into_response();
     }
     Json(serde_json::json!({ "open": open })).into_response()

@@ -162,6 +162,7 @@ async fn the_sender_sees_what_came_back_and_nobody_else_does() {
             "the patient is a drill record, and the entry says so (EC-10)"
         );
         assert_eq!(item["patient_id"], pid.as_str());
+        crate::shown::assert_logged(&ctx.pool(), &body, "referral-worklist", &pid).await;
         let version = item["version"].as_i64().unwrap();
         let other_list = server
             .get("/api/referrals/worklist")

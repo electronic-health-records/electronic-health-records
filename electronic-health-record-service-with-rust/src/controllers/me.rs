@@ -9,7 +9,8 @@
 //! touched this record and when. See the private `access_log` handler.
 
 use super::common::{
-    Access, audit_failed, audit_resource, authorize, authorize_scoped, store_failure, time_now,
+    Access, audit_failed, audit_list, audit_resource, authorize, authorize_scoped, store_failure,
+    time_now,
 };
 use crate::api_error::ApiError;
 use crate::audit::{self, Action, PatientLogRow};
@@ -39,6 +40,7 @@ async fn patients_of_caller(
         Err(e) => return store_failure(&e),
     };
     let mut records = Vec::new();
+    let mut shown = Vec::new();
     for (id, kind) in &linked {
         // A refusal here is audited by `authorize`; the patient is simply left out.
         if authorize(
@@ -62,6 +64,7 @@ async fn patients_of_caller(
                         Ok(p) => p.filter(|p| p.bytes.is_some()).map(|p| p.version),
                         Err(e) => return store_failure(&e),
                     };
+                shown.push(stored.id.clone());
                 records.push(serde_json::json!({
                     "relationship": kind.as_str(),
                     "patient": stored,
@@ -71,17 +74,14 @@ async fn patients_of_caller(
             Err(e) => return store_failure(&e),
         }
     }
-    if let Err(r) = audit_resource(
+    if let Err(r) = audit_list(
         &ctx.pool(),
         &agent,
-        Access {
-            action: Action::Read,
-            outcome: 0,
-            purpose,
-            resource: "Patient",
-            patient_id: None,
-        },
+        purpose,
+        "Patient",
         serde_json::json!({ "own_record": true, "linked": linked.len(), "shown": records.len() }),
+        "own-records",
+        shown.iter().map(String::as_str),
     )
     .await
     {

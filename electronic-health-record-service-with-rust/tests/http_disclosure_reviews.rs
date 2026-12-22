@@ -155,6 +155,7 @@ async fn the_clinical_administrator_alone_sees_disclosures_due_a_look() {
                 .collect()
         };
         let body = list().await;
+        crate::shown::assert_logged(&ctx.pool(), &body, "disclosure-reviews", &pid).await;
         assert_eq!(mine(&body), vec![older.clone(), newer.clone()], "oldest day first; not ahead, told or in error");
         for id in [&ahead, &mistaken, &told] {
             assert!(!mine(&body).contains(id));

@@ -603,6 +603,70 @@ pub(super) fn access_event(agent: &Agent, access: Access<'_>, detail: serde_json
     event
 }
 
+/// Write `summary`, the row of an operation that showed several patients (if it has one), and after it a row for each
+/// patient `shown`, once each however often they were listed, so that each has the access in their own log (EHDS-1). All
+/// are written or none, and the caller then answers nothing.
+///
+/// The patient reads these rows. They name the resource `Patient` whatever the list was, so that a list whose very name
+/// tells something (a disclosure not yet told, a report of death) does not tell it there; `listed_by`, in the detail an
+/// auditor sees and a patient does not, says which it was.
+pub(super) async fn audit_shown<'a>(
+    db: impl Into<Db<'_>>,
+    agent: &Agent,
+    purpose: Purpose,
+    summary: Option<Event>,
+    listed_by: &str,
+    shown: impl IntoIterator<Item = &'a str>,
+) -> Result<(), ApiError> {
+    let mut events: Vec<Event> = summary.into_iter().collect();
+    let mut named = std::collections::HashSet::new();
+    events.extend(
+        shown
+            .into_iter()
+            .filter(|id| named.insert(id.to_lowercase()))
+            .map(|id| {
+                let access = Access {
+                    action: Action::Read,
+                    outcome: 0,
+                    purpose,
+                    resource: "Patient",
+                    patient_id: Some(id),
+                };
+                access_event(agent, access, serde_json::json!({ "listed_by": listed_by }))
+            }),
+    );
+    if events.is_empty() {
+        return Ok(());
+    }
+    let mut conn = db.into().acquire().await.map_err(acquire_failed)?;
+    audit::append_many(&mut *conn, &audit::chain(), &events)
+        .await
+        .map(|_| ())
+        .map_err(|e| audit_failed(&e))
+}
+
+/// Audit a look at a list across patients: a row for the list itself, naming no patient, with `detail`, and
+/// [`audit_shown`]'s row for each patient on it. A count shows nobody and passes none.
+pub(super) async fn audit_list<'a>(
+    db: impl Into<Db<'_>>,
+    agent: &Agent,
+    purpose: Purpose,
+    resource: &str,
+    detail: serde_json::Value,
+    listed_by: &str,
+    shown: impl IntoIterator<Item = &'a str>,
+) -> Result<(), ApiError> {
+    let access = Access {
+        action: Action::Read,
+        outcome: 0,
+        purpose,
+        resource,
+        patient_id: None,
+    };
+    let summary = access_event(agent, access, detail);
+    audit_shown(db, agent, purpose, Some(summary), listed_by, shown).await
+}
+
 /// A store error as its response ([`ApiError`]'s `From<&StoreError>`).
 pub(super) fn store_failure(e: &StoreError) -> Response {
     ApiError::from(e).into_response()

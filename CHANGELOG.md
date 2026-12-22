@@ -2,6 +2,13 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-22 - A patient on a worklist has that in their access log (EHDS-1)
+
+- **Fixed:** nine lists across patients (tasks, the referral worklist, the own watch list, death reports, overdue reviews, disclosure reviews, break-glass reviews, clashing merged groups, and `GET /api/me/patients`) wrote a count and named nobody. Each patient on the answer now has a row in their own log, or nothing is answered. A proxy who only opened their list of records left no trace in the patient's log before.
+- **Kept from the patient on purpose:** the row says `Patient`, not which list, since "disclosure reviews" would tell someone of a disclosure they have not been told of. An auditor sees the list's name in the detail.
+- **Added:** a census that fails when a new route shows patients and does not say what it writes in their logs. It checks that the word is written somewhere in the controllers, not that the route writes it; the per-list tests do that.
+- **Not done:** an auditor's reading of the trail is still one row that names no patient; whether a patient should see it is undecided. The patient's page is unchanged, so an entry reads "viewed identity record" for a look at a list. No list was timed; each writes at most its limit of rows in one batch. Run here: the 34 tests of the touched files. The full database suite was left to CI (long local tests are deferred to 2026-12-25).
+
 ## 2026-12-22 - A patient shown by a search is told in their access log (EHDS-1, in part)
 
 - **Fixed:** a patient search, the FHIR searches, `Patient/$match` and the 409 for a likely duplicate showed patients' identities without putting the access in those patients' logs. Each patient shown now has a row of their own. A search returning 50 patients writes 51 audit rows where it wrote one, so the audit table grows faster.

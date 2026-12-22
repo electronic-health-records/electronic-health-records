@@ -181,6 +181,7 @@ late_reminder = "skip"
         let body = listed.json::<Value>();
         let mine = body["items"].as_array().unwrap().iter().find(|t| t["id"] == task.id.as_str()).unwrap();
         assert_eq!(mine["drill"], true, "the patient is a drill record, and the entry says so (EC-10)");
+        crate::shown::assert_logged(db, &body, "tasks", mine["patient_id"].as_str().unwrap()).await;
         assert!(mine["reminded_on"].is_null(), "{mine}");
         // The running rules do not hold the test's rule, and the entry says null, not another rule's source.
         assert!(mine.as_object().unwrap().contains_key("rule_source"), "{mine}");

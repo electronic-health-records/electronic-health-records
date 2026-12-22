@@ -131,6 +131,7 @@ async fn every_alerted_role_sees_what_waits_and_nobody_else_does() {
             let body = list.json::<Value>();
             assert_eq!(body["accountable_role"], "on-duty-clinician");
             assert_eq!(mine(&body), vec![first.clone(), second.clone()]);
+            crate::shown::assert_logged(&ctx.pool(), &body, "death-reports", &pid).await;
             // The patient is a drill record, and the entry says so (EC-10).
             for item in body["items"].as_array().unwrap() {
                 if item["patient_id"] == json!(pid) {

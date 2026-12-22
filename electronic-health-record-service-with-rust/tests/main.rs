@@ -24,6 +24,8 @@ mod http_log_privacy;
 mod openapi_breaks;
 #[path = "openapi_support/mod.rs"]
 mod openapi_support;
+#[path = "shown/mod.rs"]
+mod shown;
 
 #[path = "advisory_expiry.rs"]
 mod advisory_expiry;

@@ -167,6 +167,64 @@ fn every_route_that_gives_something_out_says_what_a_refusal_does() {
     assert_eq!(listed.len(), ACROSS.len(), "a route is listed twice");
 }
 
+/// What each route in [`ACROSS`] that shows patients writes in the log of each patient it shows (EHDS-1): the word in
+/// `detail.listed_by`, or why it writes nothing. The rows themselves are proved in the test named beside each.
+const IN_THEIR_LOG: &[(&str, Result<&str, &str>)] = &[
+    ("/api/patients", Ok("search")),           // http_disclosure_log
+    ("/fhir/R4/Patient", Ok("search")),        // http_disclosure_log
+    ("/fhir/R5/Patient", Ok("search")),        // http_disclosure_log
+    ("/fhir/R4/Patient/$match", Ok("$match")), // http_disclosure_log
+    ("/api/patient-links/clashes", Ok("link-clashes")), // http_disclosure_log
+    ("/api/tasks", Ok("tasks")),               // http_tasks
+    ("/api/referrals/worklist", Ok("referral-worklist")), // http_referral_worklist
+    ("/api/watch-list", Ok("watch-list")),     // http_watch_list
+    ("/api/death-reports", Ok("death-reports")), // http_death_reports
+    ("/api/overdue-reviews", Ok("overdue-reviews")), // http_overdue_reviews
+    ("/api/disclosure-reviews", Ok("disclosure-reviews")), // http_disclosure_reviews
+    ("/api/break-glass/reviews", Ok("break-glass-reviews")), // http_roles
+    ("/api/me/patients", Ok("own-records")),   // http_proxy_scopes
+    (
+        "/api/me/patients/{id}/access-log",
+        Err("about one patient, and its own row names them"),
+    ),
+    ("/api/audit", Err(AUDITOR)),
+    ("/api/audit/export", Err(AUDITOR)),
+    ("/api/audit/exports", Err(AUDITOR)),
+    ("/api/audit/exports/{id}/file", Err(AUDITOR)),
+    ("/fhir/R4/AuditEvent", Err(AUDITOR)),
+];
+
+/// Why reading the trail is not itself in each patient's log.
+const AUDITOR: &str = "the trail itself: a row for every row read would double it at each reading; the reading is one row, \
+                       which says the criteria used and names no patient, by the trail's own rule";
+
+#[test]
+fn every_route_that_shows_patients_says_what_it_writes_in_their_logs() {
+    let shows: BTreeSet<&str> = ACROSS
+        .iter()
+        .filter(|(_, _, what)| !matches!(what, NoPatient | Unmatched))
+        .map(|(_, p, _)| *p)
+        .collect();
+    let listed: BTreeSet<&str> = IN_THEIR_LOG.iter().map(|(p, _)| *p).collect();
+    assert_eq!(
+        listed, shows,
+        "a new way to show patients: call audit_list or audit_shown, prove the row, and list it"
+    );
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/controllers");
+    let source: String = std::fs::read_dir(dir)
+        .unwrap()
+        .map(|f| std::fs::read_to_string(f.unwrap().path()).unwrap_or_default())
+        .collect();
+    for (path, word) in IN_THEIR_LOG {
+        if let Ok(word) = word {
+            assert!(
+                source.contains(&format!("\"{word}\",")),
+                "{path}: nothing writes {word}"
+            );
+        }
+    }
+}
+
 const CLINICIAN: &str = "0c4f1e2a-0000-4000-8000-0000000006c1";
 const PATIENT: &str = "0c4f1e2a-0000-4000-8000-0000000006e1";
 

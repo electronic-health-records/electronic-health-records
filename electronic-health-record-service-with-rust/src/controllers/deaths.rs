@@ -14,7 +14,9 @@
 //! none of these. **Who is acting is the token, never the body.** A write and its audit row are one
 //! transaction; the audit row holds ids, versions and statuses, never a reason or a date.
 
-use super::common::{Access, audit_resource, authorize, begin, commit, purpose_of, with_records};
+use super::common::{
+    Access, audit_list, audit_resource, authorize, begin, commit, purpose_of, with_records,
+};
 use crate::api_error::ApiError;
 use crate::audit::Action;
 use crate::auth::{self, Agent};
@@ -144,24 +146,22 @@ async fn reports_guard(
     Ok(purpose)
 }
 
-/// Audit a look at the list, with the count and never an id of a patient.
-async fn audit_reports(
+/// Audit a look at the list with the count, and in the log of each patient `shown` (none for a count).
+async fn audit_reports<'a>(
     ctx: &AppContext,
     agent: &Agent,
     purpose: Purpose,
     waiting: i64,
+    shown: impl IntoIterator<Item = &'a str>,
 ) -> Result<(), ApiError> {
-    audit_resource(
+    audit_list(
         &ctx.pool(),
         agent,
-        Access {
-            action: Action::Read,
-            outcome: 0,
-            purpose,
-            resource: "DeathReports",
-            patient_id: None,
-        },
+        purpose,
+        "DeathReports",
         serde_json::json!({ "waiting": waiting }),
+        "death-reports",
+        shown,
     )
     .await
 }
@@ -187,7 +187,15 @@ pub(super) async fn reports(
             Ok(i) => i,
             Err(e) => return failure(e).into_response(),
         };
-    if let Err(r) = audit_reports(&ctx, &agent, purpose, seen).await {
+    if let Err(r) = audit_reports(
+        &ctx,
+        &agent,
+        purpose,
+        seen,
+        items.iter().map(|i| i.entry.patient_id.as_str()),
+    )
+    .await
+    {
         return r.into_response();
     }
     Json(serde_json::json!({
@@ -213,7 +221,7 @@ pub(super) async fn reports_count(
         Ok(n) => n,
         Err(e) => return failure(e).into_response(),
     };
-    if let Err(r) = audit_reports(&ctx, &agent, purpose, open).await {
+    if let Err(r) = audit_reports(&ctx, &agent, purpose, open, []).await {
         return r.into_response();
     }
     Json(serde_json::json!({ "open": open })).into_response()

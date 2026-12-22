@@ -16,8 +16,8 @@
 //! holds ids, versions and statuses, never a code, a note or a reason.
 
 use super::common::{
-    Access, AsAtQuery, LEFT_OUT, RECONSTRUCTION, audit_resource, authorize, begin, commit,
-    purpose_of, with_records,
+    Access, AsAtQuery, LEFT_OUT, RECONSTRUCTION, audit_list, audit_resource, authorize, begin,
+    commit, purpose_of, with_records,
 };
 use crate::adjustments::{self, Change};
 use crate::adjustments_store::{self as store, StoredAdjustment};
@@ -497,24 +497,22 @@ async fn overdue_guard(
     Ok(purpose)
 }
 
-/// Audit a look at the list, with the count and never an id of a patient.
-async fn audit_overdue(
+/// Audit a look at the list with the count, and in the log of each patient `shown` (none for a count).
+async fn audit_overdue<'a>(
     ctx: &AppContext,
     agent: &Agent,
     purpose: Purpose,
     overdue: i64,
+    shown: impl IntoIterator<Item = &'a str>,
 ) -> Result<(), ApiError> {
-    audit_resource(
+    audit_list(
         &ctx.pool(),
         agent,
-        Access {
-            action: Action::Read,
-            outcome: 0,
-            purpose,
-            resource: "OverdueReviews",
-            patient_id: None,
-        },
+        purpose,
+        "OverdueReviews",
         serde_json::json!({ "overdue": overdue }),
+        "overdue-reviews",
+        shown,
     )
     .await
 }
@@ -540,7 +538,15 @@ pub(super) async fn overdue(
             Ok(i) => i,
             Err(e) => return failure(e).into_response(),
         };
-    if let Err(r) = audit_overdue(&ctx, &agent, purpose, seen).await {
+    if let Err(r) = audit_overdue(
+        &ctx,
+        &agent,
+        purpose,
+        seen,
+        items.iter().map(|i| i.entry.patient_id.as_str()),
+    )
+    .await
+    {
         return r.into_response();
     }
     Json(serde_json::json!({
@@ -565,7 +571,7 @@ pub(super) async fn overdue_count(
         Ok(n) => n,
         Err(e) => return failure(e).into_response(),
     };
-    if let Err(r) = audit_overdue(&ctx, &agent, purpose, open).await {
+    if let Err(r) = audit_overdue(&ctx, &agent, purpose, open, []).await {
         return r.into_response();
     }
     Json(serde_json::json!({ "open": open })).into_response()

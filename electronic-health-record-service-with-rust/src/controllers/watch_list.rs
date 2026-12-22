@@ -12,7 +12,7 @@
 //! through the patient's route, under the full decision. Audit rows hold ids, versions, states and
 //! counts, never a reason.
 
-use super::common::{Access, audit_resource, authorize, begin, commit, purpose_of};
+use super::common::{Access, audit_list, audit_resource, authorize, begin, commit, purpose_of};
 use crate::api_error::ApiError;
 use crate::audit::Action;
 use crate::auth::Agent;
@@ -369,17 +369,17 @@ pub(super) async fn own(
             Ok(i) => i,
             Err(e) => return failure(e).into_response(),
         };
-    if let Err(r) = audit_resource(
+    if let Err(r) = audit_list(
         &ctx.pool(),
         &agent,
-        Access {
-            action: Action::Read,
-            outcome: 0,
-            purpose,
-            resource: "OwnWatchList",
-            patient_id: None,
-        },
+        purpose,
+        "OwnWatchList",
         serde_json::json!({ "entries": items.len(), "more": more, "lapsed": lapsed.len() }),
+        "watch-list",
+        items
+            .iter()
+            .chain(&lapsed)
+            .map(|i| i.entry.patient_id.as_str()),
     )
     .await
     {

@@ -163,6 +163,7 @@ async fn a_watch_list_entry_has_a_reason_and_an_end_and_stays_in_the_history() {
             .clone();
         assert!(item.get("reason").is_none(), "no reason on the own list: {item}");
         assert_eq!(item["patient_id"], json!(pid));
+        crate::shown::assert_logged(&ctx.pool(), &mine, "watch-list", &pid).await;
         assert_eq!(item["drill"], true, "the patient is a drill record, and the entry says so (EC-10)");
 
         // Only the owner ends it, and only with a reason.

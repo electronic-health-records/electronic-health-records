@@ -14,7 +14,8 @@
 //! is audited with ids and counts, never a reason's text. A close and its audit rows are one transaction.
 
 use super::common::{
-    Access, audit_resource, authorize, begin, commit, consent_verdicts, purpose_of, store_failure,
+    Access, audit_list, audit_resource, authorize, begin, commit, consent_verdicts, purpose_of,
+    store_failure,
 };
 use crate::api_error::ApiError;
 use crate::audit::Action;
@@ -240,22 +241,19 @@ async fn list(
             v
         })
         .collect();
-    if let Err(r) = audit_resource(
+    if let Err(r) = audit_list(
         &ctx.pool(),
         &agent,
-        Access {
-            action: Action::Read,
-            outcome: 0,
-            purpose,
-            resource: RESOURCE,
-            patient_id: None,
-        },
+        purpose,
+        RESOURCE,
         serde_json::json!({
             "team": team,
             "open": items.len(),
             "hidden_by_consent": hidden_by_consent,
             "more": more,
         }),
+        "tasks",
+        tasks.iter().map(|t| t.entry.patient_id.as_str()),
     )
     .await
     {

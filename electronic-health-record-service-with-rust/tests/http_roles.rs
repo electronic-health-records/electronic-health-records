@@ -16,6 +16,7 @@ use authentication_verifier::test_idp::{AUDIENCE, REALM, TestIdp};
 use axa_test::prelude::request_with;
 use axum::http::{HeaderName, HeaderValue, StatusCode};
 use electronic_health_record::app::App;
+use electronic_health_record::pool::Pool;
 use electronic_health_record_matcher::{HumanName, Patient};
 use serde_json::{Value, json};
 
@@ -83,7 +84,7 @@ async fn roles_consent_and_break_glass_through_the_router() {
     let clinician = token("clinician", "0c4f1e2a-0000-4000-8000-0000000000c1");
     let auditor = token("auditor", "0c4f1e2a-0000-4000-8000-0000000000d1");
 
-    request_with::<App, _, _>(&settings, |server, _ctx| async move {
+    request_with::<App, _, _>(&settings, |server, ctx| async move {
         let (h, v) = bearer(&admin);
         let family = tag("roles");
         let born = dob();
@@ -262,6 +263,7 @@ async fn roles_consent_and_break_glass_through_the_router() {
             .await;
         assert_eq!(reviews.status_code(), StatusCode::OK, "{}", reviews.text());
         let listed = reviews.json::<Value>();
+        crate::shown::assert_logged(&ctx.pool(), &listed, "break-glass-reviews", &pid).await;
         for (patient, drill) in [(&pid, false), (&exercise, true)] {
             let g = listed["grants"]
                 .as_array()

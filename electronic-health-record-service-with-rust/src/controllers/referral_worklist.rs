@@ -12,7 +12,9 @@
 //! view and acknowledgement is audited with ids, counts and states, never text. A write and its audit row are
 //! one transaction.
 
-use super::common::{Access, audit_resource, authorize, begin, commit, purpose_of, store_failure};
+use super::common::{
+    Access, audit_list, audit_resource, authorize, begin, commit, purpose_of, store_failure,
+};
 use crate::api_error::ApiError;
 use crate::audit::Action;
 use crate::auth::Agent;
@@ -94,17 +96,14 @@ async fn list(
             Ok(i) => i,
             Err(e) => return failure(e),
         };
-    if let Err(r) = audit_resource(
+    if let Err(r) = audit_list(
         &ctx.pool(),
         &agent,
-        Access {
-            action: Action::Read,
-            outcome: 0,
-            purpose,
-            resource: "ReferralWorklist",
-            patient_id: None,
-        },
+        purpose,
+        "ReferralWorklist",
         serde_json::json!({ "waiting": items.len() }),
+        "referral-worklist",
+        items.iter().map(|i| i.entry.patient_id.as_str()),
     )
     .await
     {

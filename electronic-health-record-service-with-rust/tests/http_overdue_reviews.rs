@@ -149,6 +149,7 @@ async fn the_on_duty_clinician_alone_sees_what_is_overdue() {
         };
 
         let body = list().await;
+        crate::shown::assert_logged(&ctx.pool(), &body, "overdue-reviews", &pid).await;
         assert_eq!(body["accountable_role"], "on-duty-clinician");
         let rows = mine(&body);
         assert_eq!(

@@ -2,7 +2,7 @@
 //! matcher's own types: there is no adapter layer.
 
 use super::common::{
-    Access, access_event, audit_failed, audit_resource, authorize, begin, commit, consent_verdicts,
+    Access, access_event, audit_resource, audit_shown, authorize, begin, commit, consent_verdicts,
     purpose_of,
 };
 use crate::api_error::ApiError;
@@ -158,41 +158,6 @@ pub fn likely_duplicates(new: &Patient, existing: Vec<store::Stored>) -> Vec<Can
             .then_with(|| a.existing.id.cmp(&b.existing.id))
     });
     found
-}
-
-/// Write `summary`, the row of an operation that showed several patients (if it has one), and after it a row for each
-/// patient `shown`, so that each has the access in their own log (EHDS-1). All are written or none.
-async fn audit_shown<'a>(
-    db: impl Into<Db<'_>>,
-    agent: &Agent,
-    purpose: Purpose,
-    summary: Option<Event>,
-    listed_by: &str,
-    shown: impl IntoIterator<Item = &'a str>,
-) -> Result<(), ApiError> {
-    let mut events: Vec<Event> = summary.into_iter().collect();
-    events.extend(shown.into_iter().map(|id| {
-        let access = Access {
-            action: Action::Read,
-            outcome: 0,
-            purpose,
-            resource: "Patient",
-            patient_id: Some(id),
-        };
-        access_event(agent, access, serde_json::json!({ "listed_by": listed_by }))
-    }));
-    if events.is_empty() {
-        return Ok(());
-    }
-    let mut conn = db
-        .into()
-        .acquire()
-        .await
-        .map_err(super::common::acquire_failed)?;
-    audit::append_many(&mut *conn, &audit::chain(), &events)
-        .await
-        .map(|_| ())
-        .map_err(|e| audit_failed(&e))
 }
 
 /// Write the audit row for a completed access to a patient. Never put demographics in `detail`.

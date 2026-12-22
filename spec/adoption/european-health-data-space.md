@@ -13,7 +13,7 @@ V in full, Annexes I, III and IV in detail, any implementing or delegated act, a
 Commission has yet adopted the common specifications of Article 36 was not checked.
 
 **Since then (2026-12-22):** the Commission published a **draft** of those specifications on 2026-12-09, and Chapter
-II was read; see [EHDS](../ehds/index.md). Row 3.2(b) below was too kind: searches name no patient (EHDS-1).
+II was read; see [EHDS](../ehds/index.md). Row 3.2(b) below was too kind: searches named no patient until EHDS-1, 2026-12-22.
 
 ## What the regulation says
 
@@ -81,7 +81,7 @@ the regulation: the common specifications that define a pass are not yet read, a
 | 2.6 | No feature that burdens authorised export for replacing the system | None known; a whole-record export is planned and not built (IO-4, IO-8) | none |
 | 3.1 | Reliable identification and authentication of health professionals | Sign-in enforced (PASETO, or OpenID Connect through Keycloak); a second factor is not enforced; no European electronic identification | built in part |
 | 3.2(a) | Each access logged with the healthcare provider | The caller's organisation, where the token carries one; a first guess, not a provider register's identifier | built in part |
-| 3.2(b) | ... and the natural person who accessed | The token's subject on every audit row; a patient shown by a search or `$match` has a row (2026-12-22), worklists were not checked (EHDS-1) | built in part |
+| 3.2(b) | ... and the natural person who accessed | The token's subject on every audit row; a patient shown by a search, `$match` or a list has a row (2026-12-22, EHDS-1) | built in part |
 | 3.2(c) | ... the categories of data accessed | The kind of resource and the record; not the regulation's categories | built in part |
 | 3.2(d) | ... the time and date | `recorded_at` on every row, in an append-only, hash-chained table | built |
 | 3.2(e) | ... the origin or origins of the data | Not recorded on the access event | none |
