@@ -12,6 +12,9 @@ Chapter III (Articles 25 to 49), Annex II and Article 105, with recitals 44 and 
 V in full, Annexes I, III and IV in detail, any implementing or delegated act, and any national law. Whether the
 Commission has yet adopted the common specifications of Article 36 was not checked.
 
+**Since then (2026-12-22):** the Commission published a **draft** of those specifications on 2026-12-09, and Chapter
+II was read; see [EHDS](../ehds/index.md). Row 3.2(b) below was too kind: searches name no patient (EHDS-1).
+
 ## What the regulation says
 
 - **An EHR system** is software (or hardware with software) that lets personal electronic health data in the
@@ -78,7 +81,7 @@ the regulation: the common specifications that define a pass are not yet read, a
 | 2.6 | No feature that burdens authorised export for replacing the system | None known; a whole-record export is planned and not built (IO-4, IO-8) | none |
 | 3.1 | Reliable identification and authentication of health professionals | Sign-in enforced (PASETO, or OpenID Connect through Keycloak); a second factor is not enforced; no European electronic identification | built in part |
 | 3.2(a) | Each access logged with the healthcare provider | The caller's organisation, where the token carries one; a first guess, not a provider register's identifier | built in part |
-| 3.2(b) | ... and the natural person who accessed | The token's subject on every audit row | built |
+| 3.2(b) | ... and the natural person who accessed | The token's subject on every audit row, but a search or `$match` row names no patient, so it is not in that person's log (EHDS-1) | built in part |
 | 3.2(c) | ... the categories of data accessed | The kind of resource and the record; not the regulation's categories | built in part |
 | 3.2(d) | ... the time and date | `recorded_at` on every row, in an append-only, hash-chained table | built |
 | 3.2(e) | ... the origin or origins of the data | Not recorded on the access event | none |

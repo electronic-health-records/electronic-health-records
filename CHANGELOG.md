@@ -2,6 +2,13 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-22 - Research: FerroHEALTH, Ruben Talstra's crates, and the European Health Data Space
+
+- **Added:** [FerroHEALTH](spec/lessons/ferrohealth/index.md), [the crate list](spec/lessons/rubentalstra/index.md) and [EHDS](spec/ehds/index.md); plan.md §47 and §48; tasks FH-1 to FH-11 and EHDS-1 to EHDS-12.
+- **Found, not fixed:** a patient search or `$match` is not in the access log of the patients it showed (EHDS-1).
+- **Corrected:** plan.md called the matcher Fellegi-Sunter style; it is a weighted mean. The adoption page's row on Annex II 3.2(b) said "built".
+- **Not done or not verified:** research only, by AI agents and checked in part; nothing of FerroHEALTH's was built or run and no code was taken; the regulation reading is not legal advice; the drafts may change; no hazard row changed.
+
 ## 2026-12-22 - A test of simultaneous registrations through the route (ER-5)
 
 - **Added:** four registrations of one person sent at once give one record and three refusals; four of different people give four identifiers. Run with four database connections; sixty runs passed. No code changed: identifiers are inside the patient version row, so the record and its identifiers are stored together by one insert.

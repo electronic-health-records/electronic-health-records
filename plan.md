@@ -161,7 +161,7 @@ with a small dependency tree, is the product.
 | Legacy feeds | **HL7 v2.5.1** inbound ADT / ORU / SIU through an adapter; outbound VXU later | Labs, ADT and devices still use v2. |
 | Documents | IPS document `$summary`; **C-CDA R2.1** export only when a US network requires it | HTI-5 (final, 2026-10-28) removes some C-CDA requirements and favours FHIR (§12). Do not invest early. |
 | Terminology | SNOMED CT, LOINC, UCUM, ICD-10 / ICD-11, RxNorm (US), dm+d (UK), CVX. External terminology server (Snowstorm or Ontoserver) behind a `TerminologyService` trait, with an embedded subset for tests | Licensing and size make embedding the full content wrong. SNOMED is free in member countries. CPT needs an AMA licence. |
-| Identity matching | Fellegi-Sunter style weighted matching in the matcher crate, with national identifiers (national health number via PDS) as deterministic keys; FHIR `Patient/$match`; IHE PDQm | Reuses the project-portfolio-management matcher pattern. |
+| Identity matching | Weighted-mean matching in the matcher crate (first written here as "Fellegi-Sunter style", which it is not; corrected 2026-12-22), with national identifiers (national health number via PDS) as deterministic keys; FHIR `Patient/$match`; IHE PDQm | Reuses the project-portfolio-management matcher pattern. |
 | Audit | FHIR **AuditEvent** using IHE **BALP** patterns; ATNA syslog export optional | ONC (d)(2) / (d)(3), UK health service rules, HIPAA. |
 | openEHR | **Not** the persistence model in 1.0; study its versioning (VERSIONED_OBJECT, contribution) and archetypes for form content | One canonical model (FHIR) keeps the team small. Revisit at M6. |
 
@@ -2632,3 +2632,28 @@ The advice of §40 stands: not a dependency, and the record-keeping ideas stay t
 ### 46.4 Not done
 
 Nothing was run. No hazard row changed, because no behaviour changed; if a task below changes what a clinician sees, its own commit updates the log.
+
+## 47. Research pass 2026-12-22: FerroHEALTH and Ruben Talstra's crates
+
+Asked for on 2026-12-22. Pages: [FerroHEALTH](spec/lessons/ferrohealth/index.md) and
+[the crate list](spec/lessons/rubentalstra/index.md). Nothing was built or run; the licences are mostly Business Source
+License 1.1, so ideas only.
+
+**Assessment.** A large, young, pre-1.0 family built around openEHR, IHE profiles and the European regulation. Not a
+dependency. Its access-logging work is the closest thing to a worked example of Annex II 3.2 seen so far.
+
+**Advice.** (1) Fix the gap it led to: searches are missing from a patient's access log (EHDS-1). (2) Refuse unknown
+settings (FH-1). (3) Put the two matching questions, a sex conflict and a remembered "not the same person", to the
+Clinical Safety Officer (FH-2, FH-3). (4) Leave the rest to the milestone each belongs to.
+
+## 48. Research pass 2026-12-22: the European Health Data Space
+
+Asked for on 2026-12-22. Page: [EHDS](spec/ehds/index.md), adding to §44's reading.
+
+**What is new.** A draft of the common specifications for the two EHR components (2026-12-09, comments to 2027-01-20),
+drafts of the exchange format and the testing environment, and a reading of Chapter II. Article 9 asks who, when and
+which data, not why. A restriction must not be visible to providers, which OQ-PI5's count of withheld entries would
+break for shared access.
+
+**Order.** EHDS-1 now; EHDS-3 (whether to comment) before 2027-01-20; the rest behind NA-12, NA-13 and a lawyer's
+answer to OQ-NA4.

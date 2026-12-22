@@ -28,6 +28,8 @@ IDs are grouped by prefix so they do not collide with the numbered build-out in
 | `XP-` | Mobile viewability, care settings, specialty views, clinician pathway design, privacy-preserving analysis (user request 2026-11-04) | XP-1 first; the rest in plan.md §27.3 order |
 | `LC-` | Local CI/CD: more of the checking on the author's machine, less waiting on GitHub (research 2026-11-04) | LC-1 first; the rest in plan.md §26.8 order |
 | `RV-` | Revenue cycle management, a standalone billing library with its own service and UI (user request 2026-12-20) | RV-2 and RV-7 next; outside the 1.0 claim |
+| `FH-` | Ideas from FerroHEALTH (research 2026-12-22) | EHDS-1 and FH-1 first |
+| `EHDS-` | What Regulation (EU) 2025/327 asks of the software (research 2026-12-22) | EHDS-1 now; EHDS-3 by 2027-01-20 |
 | `MP-` | Native mobile apps: iOS (Swift, SwiftUI) and Android (Kotlin, Jetpack Compose), both on Lily Design System (user request 2026-11-23) | MP-1 first; the rest in plan.md §39 order |
 
 `HO-` is work left at a handoff. `NA-` is the newcomer's path and adoption for production (2026-12-10, [spec](spec/newcomers.md)). `PQ-` is post-quantum cryptography (SE-12), in the order of [its page](spec/post-quantum-cryptography/project.md#order-of-work).
@@ -2621,6 +2623,37 @@ From [`spec/lessons/openemr-rust`](spec/lessons/openemr-rust/index.md) and plan.
 - [ ] **ER-12 (S, clinical) — A sentinel date is absent with a reason.** Their importer turns MySQL zero dates into NULL plus a count and stops on `0000-00-00` in a NOT NULL column. **Acceptance:** the HL7 feed and any import treat 0000-00-00, 1900-01-01, 1970-01-01 and 9999-12-31 as absent with a reason and a count, never as a date; a test for each field that takes a date.
 - [ ] **ER-13 (S, explore) — The generic Inferno kits.** The SMART and Bulk Data kits are not US-only; US Core is. **Acceptance:** when IO-4 is built, a run of those kits against the facade in Podman, the failures written up, and no claim of conformance made from a pass.
 
+## Research 2026-12-22 — FerroHEALTH (FH)
 
+From [`spec/lessons/ferrohealth`](spec/lessons/ferrohealth/index.md) and plan.md §47. Ideas only: their code is under
+the Business Source License and none is taken. Where a task says "not checked", look first, then test.
 
+- [ ] **FH-1 (S) — An unknown `EHR_` setting stops the service.** **Acceptance:** start-up and `check` refuse an `EHR_` name nothing reads and suggest the closest one; a census fails when a setting is read and not listed. Decide separately whether production refuses to start without the audit key.
+- [ ] **FH-2 (S, clinical, H-001) — A sex conflict on a shared identifier goes to a person.** **Needs first:** the Clinical Safety Officer (a recorded sex can legitimately change). **Acceptance:** same verified number and two different known sexes gives `Review` with a conflict code, in both orders; a matcher release.
+- [ ] **FH-3 (M, clinical, H-001, H-002) — "Not the same person" is remembered.** **Acceptance:** an append-only decision with a reason suppresses that pair until either record's demographics change; "not yet known" returns on a date.
+- [ ] **FH-4 (S, clinical) — A held result is not given away by the access log.** Not checked. With PP-1. **Acceptance:** while a result is held the person's log and its CSV leave out rows about it; staff see them; they appear with their original times on release.
+- [ ] **FH-5 (S) — Unknown and restricted answer alike.** Not checked. **Acceptance:** for read and write, per kind of caller, status and body do not tell a restricted patient from none.
+- [ ] **FH-6 (S) — A released migration cannot be edited.** **Acceptance:** CI fails when a migration present at the last release tag changes or disappears.
+- [ ] **FH-7 (M) — A terminology adapter over the FHIR terminology operations.** Refines RC-7. **Acceptance:** the RC-7 trait tests pass against a real server with a pinned release; no server is bundled.
+- [ ] **FH-8 (S, measure) — An idle service's cost has a budget.** **Acceptance:** the load profile fails above a stated idle processor share and database transactions a second.
+- [ ] **FH-9 (S, decision) — Sender-constrained tokens.** With IO-2 and OQ-3. **Acceptance:** DPoP, mutual TLS or neither is decided and recorded in IO-2.
+- [ ] **FH-10 (S) — No submitted secret comes back in a page.** Not checked. **Acceptance:** a browser or server test submits a marker secret to each form action and does not find it in the HTML.
+- [ ] **FH-11 (M, clinical) — HL7 v2 is read in the character set it declares.** **Acceptance:** a declared ISO 8859 message decodes; a byte outside the declared set is a negative acknowledgement, never a replacement character.
 
+## Research 2026-12-22 — European Health Data Space (EHDS)
+
+From [`spec/ehds`](spec/ehds/index.md) and plan.md §48. NA-12 (log fields), NA-13 (specifications and format) and
+NA-14 (documents) stay as they are. Not legal advice.
+
+- [ ] **EHDS-1 (M, clinical, H-005, H-009) — A search is in the log of each patient it showed.** `GET /api/patients`, the FHIR searches and `Patient/$match` write no row naming the patients returned; some worklists may not either. **Acceptance:** each returned patient's access log shows the access; a route census fails on a new route that returns patient data and names nobody; the added audit writes are measured (CQ-18); the hazard log says so.
+- [ ] **EHDS-2 (M) — Read the draft common specifications in full.** **Acceptance:** a row per GEN, IOP and LOG requirement with where it stands, marked as a draft.
+- [ ] **EHDS-3 (S, the maintainer's; by 2027-01-20) — Comment on the draft specifications, or decline.** Candidate topics: independence of the two components, electronic identification, publishers of open source. **Acceptance:** sent, or declined and recorded.
+- [ ] **EHDS-4 (M, clinical) — The patient's log names the data accessed.** **Acceptance:** each entry shows the kind of data, and a test fails for a resource with no name.
+- [ ] **EHDS-5 (M, clinical) — A restriction providers cannot see, where the law says so.** **Needs first:** OQ-DR7, a lawyer and the Clinical Safety Officer. **Acceptance:** under that setting, answers to providers are the same with and without a restriction.
+- [ ] **EHDS-6 (M, clinical) — The patient downloads their record.** **Needs first:** PP-1. **Acceptance:** what is held by category, audited; no claim of the European format.
+- [ ] **EHDS-7 (M, clinical) — Information the patient adds.** **Needs first:** clinical design. **Acceptance:** stored and shown as the patient's; professionals' entries unchanged.
+- [ ] **EHDS-8 (S) — Access notifications, chosen by the patient.** **Needs first:** a delivery channel and a privacy lead. **Acceptance:** an access queues a notice with no clinical content.
+- [ ] **EHDS-9 (M) — Every coded element records its terminology and version.** **Acceptance:** the adopted IOP-150 test passes. **Needs first:** adoption.
+- [ ] **EHDS-10 (M) — Sign-in with a European electronic identification.** **Needs first:** a deployer. **Acceptance:** one notified scheme works end to end.
+- [ ] **EHDS-11 (M) — Retention and access rights by category and origin.** **Needs first:** NA-12. **Acceptance:** two categories behave differently; nothing clinical is deleted.
+- [ ] **EHDS-12 (S, a lawyer first) — The manufacturer's duties have an owner.** OQ-NA4, incidents (three days), complaints, registration, CE marking. **Acceptance:** each duty has an owner or says none.
