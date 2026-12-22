@@ -459,6 +459,7 @@ async fn the_implants_as_at_a_time_are_those_stored_by_then_with_the_merges_of_t
         let (kept, gone) = (&people[0], &people[1]);
         let list = format!("/api/patients/{kept}/implants");
         let then = async |id: &str, time: &str| {
+            crate::db_clock::passed(time).await;
             let r = server.get(&format!("/api/patients/{id}/implants/as-at?time={time}")).await;
             assert_eq!(r.status_code(), StatusCode::OK, "{}", r.text());
             r.json::<Value>()

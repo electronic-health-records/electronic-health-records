@@ -18,14 +18,23 @@ pub async fn now(pool: &PgPool) -> String {
     .fetch_one(pool)
     .await
     .unwrap();
-    let at = electronic_health_record::clock::parse_rfc3339(&text).unwrap();
+    passed(&text).await;
+    text
+}
+
+/// Wait until this machine's clock has passed `time`, which the database wrote (a `recorded_at`, say). Asked for at
+/// once, such a time is still to come by the service's clock when the database's is ahead, and is refused. Text that
+/// is not a time, and a time long past, pass straight through.
+pub async fn passed(time: &str) {
+    let Some(at) = electronic_health_record::clock::parse_rfc3339(time) else {
+        return;
+    };
     let ahead = at.duration_since(jiff::Timestamp::now());
     assert!(
-        ahead.abs() < APART,
-        "the database's clock and this machine's are {ahead:#} apart: set the virtual machine's clock (AGENTS.md)"
+        ahead < APART,
+        "the database's clock is {ahead:#} ahead of this machine's: set the virtual machine's clock (AGENTS.md)"
     );
     while jiff::Timestamp::now() <= at {
         tokio::time::sleep(std::time::Duration::from_millis(1)).await;
     }
-    text
 }

@@ -214,6 +214,7 @@ async fn the_refusals_as_at_a_time_are_those_stored_by_then_with_the_merges_of_t
         let (kept, gone) = (new_patient(&server, &family).await, new_patient(&server, &family).await);
         let path = format!("/api/patients/{kept}/treatment-refusals");
         let then = async |id: &str, time: &str| {
+            crate::db_clock::passed(time).await;
             let r = server
                 .get(&format!("/api/patients/{id}/treatment-refusals/as-at?time={time}"))
                 .await;

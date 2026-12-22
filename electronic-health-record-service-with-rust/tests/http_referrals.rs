@@ -662,6 +662,7 @@ async fn the_referrals_as_at_a_time_are_where_they_were_then() {
         let registered = crate::db_clock::now(&ctx.pool()).await;
         let list = format!("/api/patients/{kept}/referrals");
         let then = async |time: &str| {
+            crate::db_clock::passed(time).await;
             let r = server.get(&format!("{list}/as-at?time={time}")).await;
             assert_eq!(r.status_code(), StatusCode::OK, "{}", r.text());
             r.json::<Value>()

@@ -155,7 +155,8 @@ async fn a_labelled_entry_is_not_there_for_someone_who_may_not_see_it() {
         .unwrap();
     assert_eq!(untold.completeness, Completeness::Unstated);
     // As at a time **before** the label, by today's label.
-    let now = jiff::Timestamp::now();
+    let now =
+        electronic_health_record::clock::parse_rfc3339(&crate::db_clock::now(&db).await).unwrap();
     let then = store::list_at::<ProblemRecord>(&db, &p, now, &viewer)
         .await
         .unwrap();

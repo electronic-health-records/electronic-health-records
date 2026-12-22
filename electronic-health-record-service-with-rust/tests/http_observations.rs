@@ -504,6 +504,7 @@ async fn the_observations_as_at_a_time_are_those_written_by_then_with_the_merges
         let (kept, gone) = (&people[0], &people[1]);
         let list = format!("/api/patients/{kept}/observations");
         let then = async |time: &str| {
+            crate::db_clock::passed(time).await;
             let r = server.get(&format!("{list}/as-at?time={time}")).await;
             assert_eq!(r.status_code(), StatusCode::OK, "{}", r.text());
             r.json::<Value>()

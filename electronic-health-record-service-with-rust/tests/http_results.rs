@@ -284,6 +284,7 @@ async fn the_results_as_at_a_time_are_those_filed_by_then_with_the_sign_offs_of_
         let (kept, gone) = (&people[0], &people[1]);
         let list = format!("/api/patients/{kept}/results");
         let then = async |time: &str| {
+            crate::db_clock::passed(time).await;
             let r = server.get(&format!("{list}/as-at?time={time}")).await;
             assert_eq!(r.status_code(), StatusCode::OK, "{}", r.text());
             r.json::<Value>()

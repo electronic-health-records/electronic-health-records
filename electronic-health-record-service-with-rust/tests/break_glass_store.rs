@@ -84,8 +84,9 @@ async fn a_grant_lasts_four_hours_and_asking_again_does_not_extend_it() {
     )
     .unwrap();
     let left = g.expires_unix - now;
+    // The database stamps the grant and this machine reads `now`: a few seconds apart is not the grant's fault.
     assert!(
-        (i64::from(GRANT_HOURS) * 3600 - 60..=i64::from(GRANT_HOURS) * 3600).contains(&left),
+        (i64::from(GRANT_HOURS) * 3600 - 60..=i64::from(GRANT_HOURS) * 3600 + 5).contains(&left),
         "{left}"
     );
     assert_eq!(
