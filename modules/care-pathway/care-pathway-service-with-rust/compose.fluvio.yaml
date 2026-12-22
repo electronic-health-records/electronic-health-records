@@ -41,14 +41,14 @@ services:
   sc-setup:
     image: localhost/mxi-fluvio-cli:0.18.1
     build:
-      context: ../../ci/fluvio
+      context: ../ci/fluvio
     container_name: mxi-care-pathway-fluvio-sc-setup
     environment:
       RUST_LOG: warn
       SPU_PUBLIC: "127.0.0.1:9110"
       TOPICS: "mxi-care-pathway-events mxi-care-pathway-events-test"
     volumes:
-      - ../../ci/fluvio/setup.sh:/setup.sh:ro,z
+      - ../ci/fluvio/setup.sh:/setup.sh:ro,z
     entrypoint: ["/bin/sh", "/setup.sh"]
     depends_on:
       - sc

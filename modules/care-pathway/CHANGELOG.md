@@ -1,5 +1,11 @@
 # Changelog — Care Pathway
 
+## 2026-12-22 — CP-2: the database suites run
+
+- **Verified:** the service's ignored tests, against PostgreSQL 18 (alpine) from `compose.test.yaml`: 13 library tests, the 99-test request suite and every integration binary passed, 0 failed, including the three the hazard log names for H-003, H-004 and H-005. The H-003 to H-005 residual text no longer says "not run".
+- **Fixed:** `compose.test.yaml` and `compose.fluvio.yaml` pointed at `../../ci/`; after the copy it is `../ci/`.
+- **Not done:** no gate or CI job runs them; PostgreSQL 19 was not tried; the `fluvio`, OTLP and post-quantum suites need features or services that were not enabled, so they ran no tests; the UI browser tests and the container build are CP-7.
+
 ## 2026-12-22 — CP-4: what is and is not in this repository
 
 - **Added:** [spec/this-repository.md](spec/this-repository.md): what is present, and what the service does without the authentication entity, the link graph, the sibling entities, the event broker and the shared `agents/share/*` documents. A note linking to it heads the module, entity, service, UI and matcher documents. 102 references to `agents/share/*` are marked "(not here)"; sibling-entity and project-root statements were reworded.
