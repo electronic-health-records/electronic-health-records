@@ -4,8 +4,8 @@
 //! policy engine's patient and proxy roles work *only* through such a relationship, and clinical
 //! content needs a treating one. Records are append-only versions; ending one is a new version.
 //!
-//! Only a `clinical-admin` creates or ends them (the table gives the subject no way to grant
-//! themselves access). **Nothing here proves** the person holding a `sub` is the patient: that is
+//! Only a `clinical-admin` creates or ends them, and one who is also a clinician cannot record their own
+//! ([`is_own_access`], which the routes ask). **Nothing here proves** the person holding a `sub` is the patient: that is
 //! the administrator's identity check, outside this service.
 
 // RCA-ENF-3: this module is converted, so the arithmetic lints are denied here; the rest of the crate follows.
@@ -150,6 +150,13 @@ pub fn validate(r: &RelationshipRecord, recorded_by: &str, now: i64) -> Vec<Stri
         }
     }
     problems
+}
+
+/// Whether `recorded_by` would be giving access to themselves: the record is in force and they are its subject, whatever
+/// its kind (AD-2, H-011). Ending one's own access is not that. Two logins of one person are two people here.
+#[must_use]
+pub fn is_own_access(r: &RelationshipRecord, recorded_by: &str) -> bool {
+    r.status == Status::Active && r.subject == recorded_by
 }
 
 /// The strongest relationship in force at `now`. Order: self, proxy, active encounter, care team,
@@ -669,6 +676,20 @@ mod tests {
         );
         let team = rec(Kind::CareTeam, Status::Active);
         assert_eq!(resolve(&[p, team], NOW, ID), Relationship::CareTeam);
+    }
+
+    #[test]
+    fn a_record_in_force_for_its_own_recorder_is_own_access_and_an_ended_one_is_not() {
+        for kind in [
+            Kind::CareTeam,
+            Kind::ActiveEncounter,
+            Kind::SelfPatient,
+            Kind::Proxy,
+        ] {
+            assert!(is_own_access(&rec(kind, Status::Active), "u"), "{kind:?}");
+            assert!(!is_own_access(&rec(kind, Status::Active), "admin"));
+            assert!(!is_own_access(&rec(kind, Status::Ended), "u"));
+        }
     }
 
     #[test]

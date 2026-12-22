@@ -2,6 +2,14 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-22 - An administrator cannot give themselves access to a chart (AD-2)
+
+- **Fixed:** a person who is both a clinical administrator and a clinician could record themselves on any patient's care team and then read the whole chart, with no emergency-access grant and no review. An active relationship of any kind whose subject is the person recording it is now refused (422), when it is made and when it is changed, and each attempt is a row in the patient's log. They can still end their own access. H-011 says so; its status is unchanged.
+- **Clinical impact:** where one person holds both roles and works alone, a second administrator must now add them to a care team. Emergency access is unchanged.
+- **Look for old ones:** access recorded this way before today still stands, and no screen lists it. In the database: `SELECT patient_id, subject, kind FROM relationship_current WHERE status = 'active' AND subject = author`. It misses one that somebody else has changed since.
+- **Not done:** two logins of one person are two people here, and two administrators can still record each other. No rule says which roles one person may hold (RA-7).
+- **Run here:** 14 database tests that touch relationships, and the censuses. The full database suite was left to CI (long local tests are deferred to 2026-12-25).
+
 ## 2026-12-22 - A misspelt setting name stops the service (FH-1)
 
 - **Added:** `check`, `start` and the `db` commands refuse to run when the environment holds an `EHR_` name that nothing reads, and suggest the closest one: `EHR_INTEGRITY_MAC_KY (did you mean EHR_INTEGRITY_MAC_KEY?)`. Before, a misspelt name was ignored, and a misspelt audit key left the chain unkeyed with only the usual warning.

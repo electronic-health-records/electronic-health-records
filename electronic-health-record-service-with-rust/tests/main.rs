@@ -169,6 +169,8 @@ mod http_lockout;
 mod http_observations;
 #[path = "http_overdue_reviews.rs"]
 mod http_overdue_reviews;
+#[path = "http_own_access.rs"]
+mod http_own_access;
 #[path = "http_patient_match.rs"]
 mod http_patient_match;
 #[path = "http_patient_search_pages.rs"]

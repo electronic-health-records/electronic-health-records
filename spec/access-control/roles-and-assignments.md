@@ -90,11 +90,11 @@ These sources were read through search results, not in full, and the 2014 alerts
 | --- | --- | --- |
 | Roles | 16 roles in `policy.rs`; unknown roles grant nothing | No sub-roles (consultant, midwife, ward clerk, student), no secretary, coder, privacy officer or administrator role |
 | Role grant | Role comes from the token (PASETO attrs or Keycloak realm roles via `role-map.json`) | No assignment record in this service: no sponsor, no start or end date, no reason |
-| Patient assignment | Care relationships (care team, active encounter, self, proxy) created by `clinical-admin`; the subject cannot grant themselves | No team model, no cover or delegation, no automatic end at discharge or move, no relationship by ward or service |
+| Patient assignment | Care relationships (care team, active encounter, self, proxy) created by `clinical-admin`; the subject cannot grant themselves (enforced since 2026-12-22, also for an administrator who is a clinician; two logins of one person are not noticed) | No team model, no cover or delegation, no automatic end at discharge or move, no relationship by ward or service |
 | Permissions | Route gate table role x resource x action; record decision with labels, purpose, consent, break-glass | Table unreviewed clinically; no field-level or minimum-necessary views |
 | Joiners, movers, leavers | None in this service (identity provider holds users) | No JML process, no leaver evidence |
 | Recertification | None | No periodic review of assignments or relationships |
-| Separation of duties | Admin grants relationships; reviewer of break-glass is someone else | No static conflict rules between roles in one token |
+| Separation of duties | Admin grants relationships, never their own; reviewer of break-glass is someone else | No static conflict rules between roles in one token |
 | Emergency access | 4-hour read-only grant, reason, flagged rows, review queue; no real-time notice | No notification; review deadline (72 h) is a guess |
 | Service accounts | `integrator` role, identity only | No ownership, rotation or review record |
 | Own, family, colleague records | Not handled | No same-surname or employee flag |

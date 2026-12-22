@@ -22,6 +22,9 @@ use serde::Deserialize;
 /// The refusal of a new `self` or `proxy` relationship that does not say how identity was checked.
 pub const IDENTITY_CHECK_REQUIRED: &str = "reason: say how this person's identity was checked; it is required for a self or proxy relationship";
 
+/// The refusal of a relationship that would give its own recorder access.
+pub const OWN_ACCESS: &str = "subject: you cannot record your own access to a patient's record; another clinical administrator must record it";
+
 /// A new relationship.
 #[derive(Debug, Deserialize)]
 pub struct CreateRequest {
@@ -93,6 +96,42 @@ async fn refused(
     }
 }
 
+/// Refuse a relationship that would give its own recorder access (AD-2, H-011), and put the attempt in the patient's log.
+/// `None` when it would not.
+async fn refuse_own_access(
+    ctx: &AppContext,
+    agent: &Agent,
+    purpose: policy::Purpose,
+    action: Action,
+    patient: &str,
+    record: &RelationshipRecord,
+) -> Option<Response> {
+    if !store::is_own_access(record, &agent.0) {
+        return None;
+    }
+    let known = match patients_store::current(&ctx.pool(), patient).await {
+        Ok(p) => p,
+        Err(e) => return Some(refused(ctx, agent, purpose, action, &e).await),
+    };
+    if let Err(r) = audit_resource(
+        &ctx.pool(),
+        agent,
+        Access {
+            action,
+            outcome: 4,
+            purpose,
+            resource: "CareRelationship",
+            patient_id: Some(&known.id),
+        },
+        serde_json::json!({ "refused": "own_access", "kind": record.kind.as_str() }),
+    )
+    .await
+    {
+        return Some(r.into_response());
+    }
+    Some(ApiError::invalid(vec![OWN_ACCESS.to_string()]).into_response())
+}
+
 /// `POST /api/patients/{id}/relationships`: record who is on the care team, or who is the patient or their proxy.
 /// Clinical administrators only, never the person who would gain access by it.
 pub(super) async fn create(
@@ -119,6 +158,18 @@ pub(super) async fn create(
     .await
     {
         return r.into_response();
+    }
+    if let Some(r) = refuse_own_access(
+        &ctx,
+        &agent,
+        purpose,
+        Action::Create,
+        &patient,
+        &request.relationship,
+    )
+    .await
+    {
+        return r;
     }
     let mut problems = store::validate(&request.relationship, &agent.0, super::common::time_now());
     // The service cannot check that a sign-in belongs to the patient or to their proxy: a person does. A link that
@@ -258,6 +309,18 @@ pub(super) async fn update(
     .await
     {
         return r.into_response();
+    }
+    if let Some(r) = refuse_own_access(
+        &ctx,
+        &agent,
+        purpose,
+        Action::Update,
+        &patient,
+        &request.relationship,
+    )
+    .await
+    {
+        return r;
     }
     let mut problems = store::validate(&request.relationship, &agent.0, super::common::time_now());
     // A change that leaves a patient's or a proxy's access in force (a later last day, more scopes) is the same act
