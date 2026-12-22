@@ -618,6 +618,11 @@ fn like_prefix(s: &str) -> String {
 
 /// Search current versions, at most [`SEARCH_LIMIT`], ordered by family name then id.
 ///
+/// A family name is matched by prefix without case, and also by the database's fold (`name_key`, migration 46) of
+/// what was typed against the folded names and the long parts of a double one, so accents, apostrophes, spaces and
+/// hyphens do not hide a record (ER-11). The fold only ever finds more: the plain prefix still applies, and text
+/// that folds to nothing matches by the plain prefix alone.
+///
 /// # Errors
 ///
 /// [`StoreError::Db`] on a database failure, or when `identifier` is not `system|value`.
@@ -662,7 +667,9 @@ pub async fn search_page(
         "SELECT {COLUMNS} FROM patient_current
                  WHERE ($1::text IS NULL OR EXISTS (
                          SELECT 1 FROM jsonb_array_elements(body->'names') n
-                         WHERE lower(n->>'family') LIKE lower($1) ESCAPE '\\'))
+                         WHERE lower(n->>'family') LIKE lower($1) ESCAPE '\\')
+                         OR (name_key($7) <> '' AND EXISTS (
+                             SELECT 1 FROM unnest(family_name_keys) k WHERE starts_with(k, name_key($7)))))
                    AND ($2::text IS NULL OR body->>'birth_date' = $2)
                    AND ($3::text[] IS NULL OR id_keys @> $3::text[])
                    AND drill = $4
@@ -676,6 +683,7 @@ pub async fn search_page(
     .bind(q.drill)
     .bind(limit)
     .bind(offset)
+    .bind(family)
     .fetch_all(db)
     .await
     .map_err(db_err)?;

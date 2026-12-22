@@ -2,6 +2,13 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-22 - Patient search ignores accents, apostrophes and hyphens (ER-11)
+
+- **Fixed:** `GET /api/patients?family=` and the FHIR `family` search compared names without case only, so "Jose" did not find "José", "OBrien" did not find "O’Brien" and "Smith Jones" did not find "Smith-Jones". A search that finds nobody invites a second record (H-002). The stored folded names the duplicate check already uses (migration 46) are now searched too; the plain prefix still applies, so nothing that was found before is lost.
+- **Changed:** a search also finds a part of four letters or more of a double name ("Jones" finds "Smith-Jones"), so some searches return more people than before. Results are still ordered by the first family name as stored.
+- **Cost:** counting matches over 50,000 synthetic patients took about 51 ms against 45 ms (three runs each, one laptop; not a load test, and not a measure of the endpoint).
+- **Not done:** given names are not searched; other scripts are not transliterated, so a Cyrillic or Chinese name is found only as written; no clinician reviewed the folding.
+
 ## 2026-12-22 - A test that no database password is printed (ER-10)
 
 - **Added:** `tests/db_url_secrets.rs` puts a password in the authority and in the query part of `DB_URL`, runs the real binary's `check`, `start` and `db status` with five bad or refused addresses in development and production at trace level, and finds neither password in the output. It passed as written: no code change was needed.

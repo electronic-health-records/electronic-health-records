@@ -247,6 +247,86 @@ async fn names_are_folded_by_case_accent_space_and_hyphen_and_by_nothing_else() 
     }
 }
 
+/// ER-11, H-002. A family name is found however its case, accents, apostrophes and hyphens are typed, on
+/// either side; another name is not.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn patient_search_ignores_case_accents_apostrophes_and_hyphens() {
+    let db = db().await;
+    // Letters only, so that no other run's names share a prefix.
+    let tag: String = stamp()
+        .to_string()
+        .bytes()
+        .map(|b| char::from(b.wrapping_add(b'a'.wrapping_sub(b'0'))))
+        .collect();
+    let mut ids = Vec::new();
+    for family in [
+        format!("Jos\u{e9}{tag}"),
+        format!("O\u{2019}Brien{tag}"),
+        format!("{tag}-M\u{fc}ller"),
+    ] {
+        let patient = Patient {
+            names: vec![HumanName {
+                family: Some(family),
+                given: vec!["K".into()],
+            }],
+            ..Default::default()
+        };
+        ids.push(
+            patients_store::create(&db, "t", None, &patient)
+                .await
+                .unwrap()
+                .id,
+        );
+    }
+    let found = async |family: String| {
+        let query = Search {
+            family: Some(family),
+            ..Search::default()
+        };
+        patients_store::search(&db, &query)
+            .await
+            .unwrap()
+            .into_iter()
+            .map(|s| s.id)
+            .collect::<Vec<_>>()
+    };
+    for (typed, expected) in [
+        (format!("jose{tag}"), 0),
+        (format!("JOS\u{c9}{tag}"), 0),
+        (format!("Jose\u{301}{tag}"), 0),
+        (format!("o'brien{tag}"), 1),
+        (format!("OBrien{tag}"), 1),
+        (format!("{tag} muller"), 2),
+        (format!("{tag}Mull"), 2),
+        (format!("{tag}-M\u{fc}"), 2),
+    ] {
+        assert_eq!(
+            found(typed.clone()).await,
+            [ids[expected].clone()],
+            "{typed}"
+        );
+    }
+    for nobody in [
+        format!("josa{tag}"),
+        format!("{tag}miller"),
+        // Wildcards stay literal, the full-width one that normalization turns into `%` included.
+        format!("%{tag}"),
+        format!("\u{ff05}{tag}"),
+        format!("\u{ff3f}ose{tag}"),
+        // Nothing but punctuation folds to nothing, and must not find everyone.
+        "''".to_string(),
+    ] {
+        assert!(
+            found(nobody.clone())
+                .await
+                .iter()
+                .all(|id| !ids.contains(id)),
+            "{nobody}"
+        );
+    }
+}
+
 /// The keys are the database's, made from what was recorded, and follow each new version.
 #[tokio::test]
 #[ignore = "needs Postgres: set DB_URL"]
