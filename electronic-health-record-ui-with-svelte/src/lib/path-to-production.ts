@@ -62,7 +62,7 @@ export const PRODUCTION_STEPS: readonly ProductionStep[] = [
   {
     area: "Transport",
     question:
-      "TLS everywhere, including in front of MLLP, and `DB_URL` sets `sslmode` to `require`, `verify-ca` or `verify-full`",
+      "TLS everywhere, including in front of MLLP, and `DB_URL` sets `sslmode=verify-full`",
     today:
       "TLS for the API and the pages is not built here; MLLP speaks TLS, with client certificates, only when they are set, and is plaintext otherwise",
     estimate: 20,
