@@ -45,13 +45,13 @@ journey  ──>  GET    /api/instances/{pid}/journey                           
 `link` and `journey` are governed reads: a policy denial is `404`, not
 `403` (spec §6.20) — see [spec §6.18–§6.19](./spec/index.md) for the
 full time-based-analysis / journey-links contract, and
-`agents/share/time-based-analysis (not here).md` /
+`agents/share/time-based-analysis.md (not here)` /
 [`../spec/time-based-analysis.md`](../spec/time-based-analysis.md) for
 the design.
 
-`compliance` and `fhir` are the family's reference-implementation
+`compliance` and `fhir` were the original family's reference-implementation
 surfaces for the four control-driving frameworks in
-`agents/share/compliance-for-healthcare (not here).md`;
+`agents/share/compliance-for-healthcare.md (not here)`;
 see [README.md](./README.md) for their full endpoint tables and
 [spec §12](./spec/index.md) for the design.
 
@@ -81,4 +81,4 @@ public).
 Auth pivot done in this crate (RS256 JWT + JWKS decommissioned in favour
 of cookie sessions + PASETO v4.public; `src/auth.rs` embeds the
 `authentication-verifier` crate). Source of truth:
-agents/share/authentication-sessions (not here).md.
+agents/share/authentication-sessions.md (not here).

@@ -69,15 +69,15 @@ development). The front-end runs with `pnpm dev` against
 
 Today: one stateless service instance + PostgreSQL, the SPA served as
 static assets. Target shape *(roadmap, §15)*, consistent with
-`agents/share/architecture (not here).md`
-and `agents/share/availability (not here).md`:
+`agents/share/architecture.md (not here)`
+and `agents/share/availability.md (not here)`:
 
 - N stateless service replicas behind a load balancer; PostgreSQL
   primary + replicas; connection pooling.
 - PASETO v4 public token verification at the service edge against the
   central auth-service's published Ed25519 key (offline, no per-request
   auth-service call) — see
-  `agents/share/authentication-sessions (not here).md`,
+  `agents/share/authentication-sessions.md (not here)`,
   which supersedes the prior RS256-JWT + JWKS model.
 - Durable event bus for CRUD events; OTLP observability pipeline.
 - Per-nation deployment with cross-registry linkage through

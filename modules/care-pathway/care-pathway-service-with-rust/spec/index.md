@@ -32,7 +32,7 @@ ranked constraints, Little's-Law flow; §6.18, §13 T-13 2026-08-23) — and
 the cross-service **`continues_as` journey edge**, which lets TBA follow
 a journey across a service boundary instead of stopping at it (§6.19,
 §13 2026-08-24 through 2026-08-27). Full design:
-`agents/share/time-based-analysis (not here).md`
+`agents/share/time-based-analysis.md (not here)`
 and
 [`../../spec/time-based-analysis.md`](../../spec/time-based-analysis.md).
 Instance-layer record-level authz and masking for
@@ -49,7 +49,7 @@ list and search (§6.2; offset paging 2026-08-01, cursor paging
 2026-11-07). Token
 issuance is out of scope — provided by the central authentication-service.
 The session / cross-service token model is fixed by
-`agents/share/authentication-sessions (not here).md`,
+`agents/share/authentication-sessions.md (not here)`,
 which supersedes the prior RS256-JWT model.
 
 ## 3. Stakeholders and users
@@ -105,7 +105,7 @@ The API DTO is `care_pathway_matcher::CarePathway`: `name`,
 3. `GET /api/care-pathways/{pid}` — return the stored `CarePathway`,
    unless the record-level ABAC decision carries the **`mask`
    obligation**, in which case the masked view (§6.16) is returned
-   instead — see `agents/share/authorization-attributes (not here).md` §9/§11.
+   instead — see `agents/share/authorization-attributes.md (not here)` §9/§11.
 4. `PUT /api/care-pathways/{pid}` — replace the payload (`422` if
    `name` is blank, or any `condition_codes` / `identifiers` /
    `in_language` entry is malformed).
@@ -174,7 +174,7 @@ The API DTO is `care_pathway_matcher::CarePathway`: `name`,
    (execution model, five endpoints, JSONL/CSV/Parquet codecs,
    upsert-by-stable-key + dedupe-to-review, per-row error report, export
    masking + audit) is fixed in
-   `agents/share/bulk-import-export (not here).md`;
+   `agents/share/bulk-import-export.md (not here)`;
    this crate's rollout is JSONL/CSV/TSV (no Parquet). Care-pathway-specific
    bits — stable upsert keys (a deterministic
    scheme-scoped identifier the matcher short-circuits on /
@@ -221,12 +221,12 @@ The API DTO is `care_pathway_matcher::CarePathway`: `name`,
    detail) and a ranked list of constraint findings.
    `GET /api/instances/{flow,time-standards}` serve Little's-Law flow
    (λ/μ/ρ/κ/τ) and the access-standard catalogue. Never per-clinician:
-   see `agents/share/time-based-analysis (not here).md`
+   see `agents/share/time-based-analysis.md (not here)`
    §7 for the family-wide refusal and §6.x above for this crate's one
    permitted, not-yet-buildable exception (utilisation). Pure
    computation: [`src/tba.rs`](../src/tba.rs); HTTP surface:
    [`src/controllers/tba.rs`](../src/controllers/tba.rs). Full design:
-   `agents/share/time-based-analysis (not here).md`,
+   `agents/share/time-based-analysis.md (not here)`,
    [`../../spec/time-based-analysis.md`](../../spec/time-based-analysis.md).
    Landed §13 T-13, 2026-08-23.
 19. **Cross-service journey links (`continues_as`).** `POST`/`GET`/`DELETE
@@ -243,7 +243,7 @@ The API DTO is `care_pathway_matcher::CarePathway`: `name`,
    and withholds the combined totals unless every leg resolved (a
    stitched total missing a leg is a wrong number, not an imprecise one).
    `continues_as` is a **high**-sensitivity kind alongside `subject_of`
-   (`agents/share/cross-service-linking (not here).md`
+   (`agents/share/cross-service-linking.md (not here)`
    §10.2): edges are authorised at the read-the-journey level against the
    instance's own pathway template (including its `sensitive_setting`
    flag), every write is audited, and the bulk pull is gated as a
@@ -678,7 +678,7 @@ and pinned by `a_denied_request_is_reported_as_not_found` and
 
 ### 6.21 Match evidence and the auto-merge gate
 
-Per `agents/share/match-evidence (not here).md`
+Per `agents/share/match-evidence.md (not here)`
 (§10 step 4). A similarity `score` cannot tell "nothing contradicts a
 match" from "the data proves a match": two pathways sharing only a title
 score `1.0`. The embedded matcher's `MatchResult.evidence` answers the
@@ -743,7 +743,7 @@ Frequencies change only `evidence`, never `score`, `is_match` or
 **Decision 2026-08-25.** Per-person utilisation — recorded effort
 against declared available capacity — is **permitted** in this service,
 extending the exception in
-`agents/share/time-based-analysis (not here).md` §7.1.
+`agents/share/time-based-analysis.md (not here)` §7.1.
 The family refusal to compute **per-clinician cycle time, throughput or
 efficiency** is **unchanged** and still binds here: this reverses one
 narrow thing, and utilisation does not reach the others.
@@ -788,7 +788,7 @@ is a `503`. A `deduplicate` response MUST say how much was
 covered: `all_records_scanned` (every active record was loaded as a scan
 probe) and `all_pairs_compared` (every pair of active records was scored). A
 run with either `false` does not show that the registry has no other
-duplicates. No total is returned (`agents/share/restful (not here).md`).
+duplicates. No total is returned (`agents/share/restful.md (not here)`).
 
 ## 7. Non-functional requirements
 
@@ -886,14 +886,14 @@ the live `ReloadableVerifier` that the guard and the bearer extractors
 read per request, so a key rotation reaches a running process without a
 restart. A failed refresh keeps the current key set rather than locking
 every caller out on a transient auth-service outage. See the family contract
-`agents/share/jwt-enforcement (not here).md`; the session / token model is fixed by
-`agents/share/authentication-sessions (not here).md`,
+`agents/share/jwt-enforcement.md (not here)`; the session / token model is fixed by
+`agents/share/authentication-sessions.md (not here)`,
 which supersedes the prior RS256-JWT model.
 
 **Authorization (ABAC).** Inside the same guard — so only when
 `CARE_PATHWAY_REQUIRE_AUTH` is on — a verified token is authorized by
 **attribute-based access control** per
-`agents/share/authorization-attributes (not here).md`:
+`agents/share/authorization-attributes.md (not here)`:
 the request's action is derived from the HTTP method plus this crate's
 destructive named POSTs (`auth::DESTRUCTIVE_POST_SUFFIXES` — `/merge`,
 `/deduplicate`, `/import`; the latter two ahead of the dedup-scan and
@@ -1045,7 +1045,7 @@ Care pathways are clinical artefacts, not patient data — but the audit
 trail, the instance layer, and every disclosure decision are governed
 all the same. This service is the family's **reference implementation**
 of the four control-driving frameworks in
-`agents/share/compliance-for-healthcare (not here).md`
+`agents/share/compliance-for-healthcare.md (not here)`
 §2; the entity-level engagement analysis is
 [entity spec §12.4–§12.5](../../spec/12-compliance.md) and the
 repository-wide status is
@@ -1126,10 +1126,10 @@ as another. No key configured ⇒ no MAC is written, and rows are reported
 `mac_absent` rather than as mismatches — adopting the control must not
 manufacture a wall of false accusations. `cargo run -- task
 integrity_key` generates/checks/reports the key without ever logging it
-(§ no-secret-in-logs, `agents/share/security (not here).md`); `cargo run -- task
+(§ no-secret-in-logs, `agents/share/security.md (not here)`); `cargo run -- task
 integrity_resign` re-signs existing rows after a key rotation. Landed
 2026-07-27; the family-wide activation order and env vars are
-`agents/share/runbooks/integrity-activation (not here).md`.
+`agents/share/runbooks/integrity-activation.md (not here)`.
 
 **External-witness checkpoints** ([`src/compliance/checkpoint.rs`](../src/compliance/checkpoint.rs)).
 The hash chain cannot see the chain's own tail deleted: removing the
@@ -1288,7 +1288,7 @@ the evidence bundle.
   `GET /fhir/PlanDefinition/{id}` and FHIR search returned pathways with
   no `authorize_record` decision, though `GET /api/care-pathways/{pid}`
   and, since CP-T2, the REST collection reads take one
-  (`agents/share/fhir (not here).md` §8). With `CARE_PATHWAY_REQUIRE_AUTH` on, the
+  (`agents/share/fhir.md (not here)` §8). With `CARE_PATHWAY_REQUIRE_AUTH` on, the
   FHIR read takes the REST read's decision before it is recorded as a
   disclosure: a denial is a `403` `OperationOutcome` (`forbidden`; `401`
   `login` with no token), as REST answers `403`, and a `mask` obligation
@@ -1304,7 +1304,7 @@ the evidence bundle.
   `GET /api/care-pathways/review-queue` returned at most 500 rows with
   no cursor, so a longer queue could not be read past its first page,
   and a larger `limit` was quietly clamped where
-  `agents/share/restful (not here).md` §Pagination refuses it (found by place
+  `agents/share/restful.md (not here)` §Pagination refuses it (found by place
   T-20). It now pages through `axa::cursor_pagination` like
   `GET /api/care-pathways`: `?limit=&cursor=`, default 100, at most
   500, a `422` above that or on an unsigned cursor, `Link: rel="next"`
@@ -1414,7 +1414,7 @@ the evidence bundle.
   one hit is a unit test for the auth middleware, not an app-level
   router. No `otlp-test-tonic` rename was needed (this crate declares
   no `tonic` dependency of its own). See
-  `agents/share/rust-tracing-opentelemetry-stack (not here).md`
+  `agents/share/rust-tracing-opentelemetry-stack.md (not here)`
   for the full rollout status. Because this crate is the family's IEC
   62304 SOUP-register reference implementation, the port also required
   8 new `compliance/soup.tsv` rows (found by running
@@ -1463,7 +1463,7 @@ the evidence bundle.
   access-standard catalogue, cohort rollup, constraint ranking, Little's
   Law — no I/O, `as_of` always a parameter); HTTP surface in
   `src/controllers/tba.rs`; documented in `openapi.json`. Full contract:
-  `agents/share/time-based-analysis (not here).md`,
+  `agents/share/time-based-analysis.md (not here)`,
   [`../../spec/time-based-analysis.md`](../../spec/time-based-analysis.md).
   **Acceptance:** a 100-day journey with 14 value-adding days reports
   0.14 — and the same journey with only its value-adding segments
@@ -1645,7 +1645,7 @@ the evidence bundle.
   cursor paging, 2026-11-07). `GET
   /api/care-pathways` and `GET /api/care-pathways/search` take
   `?limit=`/`?offset=` and report `X-Total-Count`/`X-Limit`/`X-Offset`
-  (§6.2), per the family convention in `agents/share/restful (not here).md`
+  (§6.2), per the family convention in `agents/share/restful.md (not here)`
   (first implemented in organization). Defaults reproduce the old hard
   caps (100 list / 50 search); `limit` clamps to 500 rather than
   erroring; `offset` past 10 000 is `400` (SEC-G7). The search total is
@@ -1685,7 +1685,7 @@ the evidence bundle.
   the entity mutation's transaction (`streaming.rs`; default `memory`).
   **Phase 3** (relay + retention) is implemented — see the dedicated
   Phase-3 item below, now joined by the real-broker sink; designed in
-  `agents/share/event-bus (not here).md`;
+  `agents/share/event-bus.md (not here)`;
   `actor` is wired through `publish_with_actor`.
 - [x] **Durable event bus — Phase 3 (relay + retention).** `src/relay.rs`:
   the `EventSink` trait (the bus seam), a working no-broker **`LoggingSink`**
@@ -1719,7 +1719,7 @@ the evidence bundle.
   today only by compiling under `--features fluvio` (no broker is stood
   up by any automated run in this repo). `compliance/soup.tsv` carries
   the `fluvio` SOUP row. See
-  `agents/share/event-bus (not here).md` §5,
+  `agents/share/event-bus.md (not here)` §5,
   §8.
 - [ ] Privacy controls if any restricted fields appear.
 - [x] Record merge — `POST /merge` folds a duplicate into a survivor
@@ -1762,7 +1762,7 @@ the evidence bundle.
   auth-service JWKS; the credential has since been switched to PASETO —
   below.)
   - [x] Switch the credential RS256-JWT → **PASETO v4 public** per
-    `agents/share/authentication-sessions (not here).md`
+    `agents/share/authentication-sessions.md (not here)`
     (supersedes the RS256-JWT + JWKS model). **Done:** `Verifier` verifies
     `v4.public.…` tokens against the auth-service's published Ed25519
     key; `from_paseto_keys_value` / `from_paseto_keys_url` replaced
@@ -1775,7 +1775,7 @@ the evidence bundle.
     `CARE_PATHWAY_REQUIRE_AUTH` (`auth::require_auth`, off by default;
     `1`/`true`/`yes`/`on` ⇒ on). Public paths (`/_health/live`, `/_health/ready`, `/_health/startup`,
     `/api-docs/openapi.json`, `/swagger-ui*`) stay open. Family contract:
-    `agents/share/jwt-enforcement (not here).md` (credential now PASETO, semantics
+    `agents/share/jwt-enforcement.md (not here)` (credential now PASETO, semantics
     unchanged). Activation is an operations decision once the SSO token
     flow is live.
   - [x] paseto-keys-over-HTTP fetch from the auth service at boot.
@@ -1819,7 +1819,7 @@ the evidence bundle.
   (`masking_profile`, masked default via `crate::privacy::mask_pathway`)
   + `include_soft_deleted` gating (rejected as not-yet-supported) +
   per-export audit gating delivery, even zero-row (SEC-B8). Uniform
-  contract: `agents/share/bulk-import-export (not here).md`;
+  contract: `agents/share/bulk-import-export.md (not here)`;
   entity-level detail: entity spec §9.4 / §10.4 / §13 T-10. Three
   disclosed scope decisions (full rationale in `src/bulk/`'s own module
   docs): the row's `active` column round-trips on export but is never
@@ -1839,7 +1839,7 @@ the evidence bundle.
   field (the record's `active` flag is the source of truth — FHIR `status`/`type`
   are emitted but not carried back inbound); instantiated `CarePlan` remains
   roadmap. Original task text follows for reference. — adopt the family contract
-  (`agents/share/fhir (not here).md`). Map the stored
+  (`agents/share/fhir.md (not here)`). Map the stored
   `care_pathway_matcher::CarePathway` DTO to a FHIR **`PlanDefinition`**
   (§3, `medium` fidelity — a clinical pathway *template*): `name` →
   `title`, provider-scoped `pathway_code` (with `provider_id` /
@@ -2065,7 +2065,7 @@ the evidence bundle.
   off-box storage of the checkpoint, not the code — a checkpoint kept in
   this database is exactly as deletable as the rows it witnesses.
   Family-wide activation order:
-  `agents/share/runbooks/integrity-activation (not here).md`.
+  `agents/share/runbooks/integrity-activation.md (not here)`.
   *Verified:* a DB-gated test empties `audit_logs`, asserts
   `/audit/verify` still reports `verified: true` (stating the blind spot
   outright), then shows a checkpoint catches it; unit tests for every
@@ -2074,7 +2074,7 @@ the evidence bundle.
 
 - [x] **CP-T1 (M) Batch `/deduplicate` + persisted `review_queue`.**
   **Done, 2026-09-13.** Unlike person/worker/place/thing/organization
-  (`agents/share/match-search-merge (not here).md`: "Review queue persisted... —
+  (`agents/share/match-search-merge.md (not here)`: "Review queue persisted... —
   person / worker / place / thing / organization"), this crate had only
   real-time `check-duplicates`; there was no batch scan endpoint. The
   `review_queue` table, its model, and the `GET /review-queue` +
@@ -2119,7 +2119,7 @@ the evidence bundle.
   gated `deny` rule) still let those pathways' existence and name leak
   through the collection endpoints even though the direct `GET /{pid}`
   would `403`. This is the same gap as the family's SEC-G3 (partial for
-  person) and violates `agents/share/security (not here).md` invariant 5 ("masking
+  person) and violates `agents/share/security.md (not here)` invariant 5 ("masking
   on every read path" — restated here as "no aggregate read may
   disclose more than the equivalent single read").
   **Correction to the original framing:** this task as written asked
@@ -2226,7 +2226,7 @@ the evidence bundle.
 
 - [x] **CP-T5 (M) Carry match evidence; auto-merge only on `Proven`
   (2026-11-09).** Per
-  `agents/share/match-evidence (not here).md`
+  `agents/share/match-evidence.md (not here)`
   §10 step 4, specified in §6.21. `evidence` on `/match` results,
   `check-duplicates` hits, and every review-queue item (new nullable
   `review_queue.evidence` column, written by the batch scan and the
@@ -2324,7 +2324,7 @@ bearer-token verification + blanket `/api/*` enforcement middleware. The
 original v0.2 / v0.3 milestone split was never cut as a separate
 release — it landed inside the same `0.1.0` line. The credential switch
 RS256-JWT → PASETO v4 public per
-`agents/share/authentication-sessions (not here).md`
+`agents/share/authentication-sessions.md (not here)`
 landed (§13), as did the boot-time paseto-keys-over-HTTP fetch plus a
 background refresh loop (`CARE_PATHWAY_PASETO_KEYS_URL`/`_REFRESH_SECS`;
 §9/§13), ABAC policy hot-reload (§9/§13), field masking + audited GDPR

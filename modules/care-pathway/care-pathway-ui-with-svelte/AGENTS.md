@@ -126,7 +126,7 @@ Service-side blanket enforcement (`CARE_PATHWAY_REQUIRE_AUTH`) is off by
 default and unchanged in semantics — only the credential changes.
 
 Source of truth:
-`agents/share/authentication-sessions (not here).md`
+`agents/share/authentication-sessions.md (not here)`
 (RS256 JWT + JWKS and the cross-origin `#access_token` fragment handoff
 are decommissioned). The former `auth.svelte.ts` client-held-token store
 keyed on `localStorage["mxi_access_token"]` / `captureFromLocation`

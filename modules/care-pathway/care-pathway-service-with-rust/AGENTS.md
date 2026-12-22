@@ -30,7 +30,7 @@ adapter to drift.
 
 ## API surface
 
-API URLs are version-free; select the version with the `Accepts-version` header (default `1.0`) — see `agents/share/api-versioning (not here).md`.
+API URLs are version-free; select the version with the `Accepts-version` header (default `1.0`) — see `agents/share/api-versioning.md (not here)`.
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -82,7 +82,7 @@ total; cursors are signed with `CURSOR_KEY`.
 
 This crate is also the family's **reference implementation** of the
 compliance controls in
-`agents/share/compliance-for-healthcare (not here).md`
+`agents/share/compliance-for-healthcare.md (not here)`
 §2 (spec §12) — a full `/api/compliance/*` surface (posture, SBOM, audit
 hash-chain verify, row-integrity verify, MAC'd external-witness
 checkpoints) plus a mounted FHIR R5 `PlanDefinition` surface (spec
@@ -119,11 +119,11 @@ why, and for the explicit note that the patient-identifying linkage
 surface. The durable bus's real broker sink (BUS-3, `FluvioSink` in
 `src/relay.rs`, behind this crate's own `fluvio` Cargo feature, off by
 default) landed 2026-08-03, ported from case-service's BUS-1 reference —
-see `agents/share/event-bus (not here).md`. **Time-based analysis** (`src/tba.rs` +
+see `agents/share/event-bus.md (not here)`. **Time-based analysis** (`src/tba.rs` +
 `src/controllers/tba.rs`, spec §6.18, T-13) and **cross-service journey
 links** (`continues_as`; `src/journey.rs` + `src/controllers/links.rs`,
 spec §6.19) landed 2026-08-23 through 2026-08-27 — see the API surface
-table above and `agents/share/time-based-analysis (not here).md` /
+table above and `agents/share/time-based-analysis.md (not here)` /
 `../../spec/time-based-analysis.md` for the full contract. The pathway
 analytics suite T-14 builds on TBA. All twelve of this crate's own
 backend sub-tasks have landed. T-14 also has a thirteenth,
@@ -377,7 +377,7 @@ key reaches a running process with no restart; the ABAC policy
 
 The full **compliance surface** (`src/compliance/`, spec §12) — the
 family's reference implementation of
-`agents/share/compliance-for-healthcare (not here).md`
+`agents/share/compliance-for-healthcare.md (not here)`
 §2 — landed 2026-07-25 through 2026-08-04: a tamper-evident audit hash
 chain, keyed HMAC integrity MACs with per-domain HKDF subkeys
 (`src/compliance/mac.rs`, embedding the shared `integrity-mac` crate),
@@ -393,14 +393,14 @@ stored DTO to `PlanDefinition`, with `$validate`, conditional SMART
 discovery, and a durable (worker + artifact-store) Bulk Data `$export`.
 Family-wide activation order for the compliance controls (all default
 off/inert):
-`agents/share/runbooks/integrity-activation (not here).md`.
+`agents/share/runbooks/integrity-activation.md (not here)`.
 
 Auth pivot done in this crate: the family moved from RS256 JWT + JWKS to
 cookie sessions + short-lived PASETO v4.public verified offline against a
 published Ed25519 key (RS256/JWKS decommissioned); the
 `CARE_PATHWAY_REQUIRE_AUTH` flag and enforcement semantics are unchanged,
 only the credential changed. See
-agents/share/authentication-sessions (not here).md
+agents/share/authentication-sessions.md (not here)
 (source of truth); `src/auth.rs` verifies PASETO via the
 `authentication-verifier` crate (0.9.0, `from_paseto_keys_*`).
 
@@ -584,7 +584,7 @@ hundreds of GB of build artifacts). The wired multi-service
 written.
 
 **Re-verified 2026-09-07** for
-`agents/share/runbooks/first-deployment (not here).md`'s
+`agents/share/runbooks/first-deployment.md (not here)`'s
 T-28o exercise (run against project-portfolio-management-service, then
 rolled here), which found two more real defects the 2026-08-03 pass had
 not: (3) the same dead axa JWT `auth:` block as portfolio's — a

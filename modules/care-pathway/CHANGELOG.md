@@ -4,6 +4,7 @@
 
 - **Added:** [spec/this-repository.md](spec/this-repository.md): what is present, and what the service does without the authentication entity, the link graph, the sibling entities, the event broker and the shared `agents/share/*` documents. A note linking to it heads the module, entity, service, UI and matcher documents. 102 references to `agents/share/*` are marked "(not here)"; sibling-entity and project-root statements were reworded.
 - **Corrected:** hazard H-005 said the API requires a verified token. It does only when `CARE_PATHWAY_REQUIRE_AUTH` is on, and it is off by default; the title, control and residual risk now say so. The hazard stays `controlled-unreviewed`.
+- **Follow-up, same day:** the 102 "(not here)" markers had been inserted inside the file names (`x (not here).md`); they now follow the name. The framing sentences in the purpose, scope, glossary, functional and non-functional requirement, compliance and reference documents and the matcher and service indexes were reworded to "original family … not in this repository".
 - **Not done:** the bodies of the long service and UI specs (about 2,400 lines together) still use the family's words; the `mxi` cookie and key-domain names are unchanged on purpose (renaming changes behaviour); no clinician or documentation reviewer has read the changes.
 
 ## 2026-12-21 — Copied from main-x-service and integrated

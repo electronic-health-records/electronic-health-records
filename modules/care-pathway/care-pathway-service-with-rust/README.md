@@ -72,7 +72,7 @@ on every replica; elsewhere an unset key is random per process.
 Every figure is derived on read — nothing is stored — and the
 denominator is always elapsed calendar time, never the sum of recorded
 activity. Full design:
-`agents/share/time-based-analysis (not here).md`,
+`agents/share/time-based-analysis.md (not here)`,
 [`../spec/time-based-analysis.md`](../spec/time-based-analysis.md).
 
 ### Seeded synthetic journey cohorts (T-14m)
@@ -376,7 +376,7 @@ and MAC controls above are inert until configured** —
 `CARE_PATHWAY_INTEGRITY_MAC_KEY` (or `_KEY_FILE`) turns on keyed MACs,
 and a checkpoint only protects what an operator actually stores off-box.
 See
-`agents/share/runbooks/integrity-activation (not here).md`
+`agents/share/runbooks/integrity-activation.md (not here)`
 for the activation order; `cargo run -- task integrity_key` generates and
 checks the key without ever logging it.
 
@@ -536,7 +536,7 @@ caller's own credential) — see the two tables above.
 **Compliance (2026-07-25 through 2026-08-04)** — this crate is the
 family's reference implementation of the four control-driving
 frameworks in
-`agents/share/compliance-for-healthcare (not here).md`
+`agents/share/compliance-for-healthcare.md (not here)`
 §2: a tamper-evident audit hash chain + read/disclosure auditing +
 keyed HMAC integrity MACs with per-domain HKDF subkeys + MAC'd
 external-witness chain checkpoints (closing the tail-truncation gap the
@@ -552,7 +552,7 @@ requirement→test traceability and reproducible-build tooling
 **inert until a key is configured**; for a compliance deployment also
 set `CARE_PATHWAY_REQUIRE_AUTH`, `CARE_PATHWAY_EVENT_TRANSPORT=outbox`,
 and `CARE_PATHWAY_INTEGRITY_MAC_KEY` — see
-`agents/share/runbooks/integrity-activation (not here).md`
+`agents/share/runbooks/integrity-activation.md (not here)`
 for the order. See [spec §12](./spec/index.md) — including §12.5, which
 states the limits plainly.
 
@@ -586,7 +586,7 @@ cookie sessions + short-lived PASETO v4.public verified offline against a
 published Ed25519 key (RS256/JWKS decommissioned); the
 `CARE_PATHWAY_REQUIRE_AUTH` flag and enforcement semantics are unchanged,
 only the credential changed. See
-agents/share/authentication-sessions (not here).md
+agents/share/authentication-sessions.md (not here)
 (source of truth); `src/auth.rs` verifies PASETO via the
 `authentication-verifier` crate.
 

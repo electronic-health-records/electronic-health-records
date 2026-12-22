@@ -48,7 +48,7 @@ decommissioned. The `AuthUser` extractor requires a token; `MaybeAuthUser`
 is optional and feeds the audit `actor`. Blanket `/api/*` enforcement is
 wired but default-off (`CARE_PATHWAY_REQUIRE_AUTH`); published-key fetch
 at boot remains a follow-up (entity spec §13). Source of truth:
-agents/share/authentication-sessions (not here).md.
+agents/share/authentication-sessions.md (not here).
 
 ### Audit & events
 
@@ -82,7 +82,7 @@ in-memory stream. Durable broker is roadmap.
 Auth via the central auth-service: offline **PASETO v4.public**
 verification against the published Ed25519 key (RS256 JWT + JWKS
 decommissioned). See
-agents/share/authentication-sessions (not here).md
+agents/share/authentication-sessions.md (not here)
 (source of truth); remaining follow-up (entity spec §13):
 paseto-keys-over-HTTP fetch at boot.
 

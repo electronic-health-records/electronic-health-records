@@ -6,7 +6,7 @@ crate. Every statement is a compile-time-checked `query!` /
 verified against the committed `.sqlx/` data; the schema is the plain
 SQL under `migrations/` (one reversible `<version>_<name>.up.sql` /
 `.down.sql` pair per migration), run by `sqlx::migrate!`. Family
-conventions: `agents/share/postgresql (not here).md`
+conventions: `agents/share/postgresql.md (not here)`
 and `spec/tech-stack/index.md` §5.
 
 ### 10.1 Tables
@@ -84,7 +84,7 @@ export output, error report) live in the config-driven artifact store
 the optional `s3` cargo feature, issuing presigned download URLs capped at
 one hour). Requesting `s3` from a binary built without the feature is an
 error rather than a silent fall back to local disk. See
-`agents/share/bulk-import-export (not here).md`
+`agents/share/bulk-import-export.md (not here)`
 §12 for the full contract and the reasoning.
 
 **Honest limit.** The S3 backend's key-safety and reference-parsing rules

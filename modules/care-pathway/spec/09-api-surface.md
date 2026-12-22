@@ -35,7 +35,7 @@ is roadmap (§15).
 
 Bearer-token verification (PASETO v4 public against the auth-service's
 published Ed25519 key, offline — per
-`agents/share/authentication-sessions (not here).md`,
+`agents/share/authentication-sessions.md (not here)`,
 which supersedes the prior RS256-JWT model) is available via the
 `AuthUser` extractor; `whoami` is protected by it, and
 create/update/delete stamp the audit `actor` from the token when one is

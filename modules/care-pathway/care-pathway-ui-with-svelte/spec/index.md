@@ -23,7 +23,7 @@ detail page's instances section, the SVAR **Kanban** board, and the SVAR
 **Gantt** instance timeline), the intervention-**sequence** Gantt, a
 merge-duplicate action on the detail page, a per-pathway audit-trail
 view on the detail page, and a BFF + httpOnly-cookie session (§6.9, per
-`../../../agents/share/authentication-sessions (not here).md`).
+`../../../agents/share/authentication-sessions.md (not here)`).
 Out of scope: fuzzy/full-text search UI, system-wide audit feed. The
 repository still carries `search()` and `recentEvents()` methods
 (unit-tested) from the pre-SVAR list page; neither is wired to any route
@@ -110,7 +110,7 @@ Cross-cutting UI rule for every `*-front-end-with-svelte` app:
    calls carry a CSRF token; **Sign out** revokes the session. This lets
    operator traffic through once the service turns on blanket enforcement
    (`CARE_PATHWAY_REQUIRE_AUTH`, off by default). Per
-   `../../../agents/share/authentication-sessions (not here).md`.
+   `../../../agents/share/authentication-sessions.md (not here)`.
 10. Layout shell: global navigation is a full-width **top bar** (header)
     with a **hamburger** toggle on narrow viewports — NOT a left sidebar —
     and the main content area is **full-width**.
@@ -410,7 +410,7 @@ for any access/audit requirements.
   **superseded** (see auth-migration task below).
 - [x] Auth — adopt BFF + httpOnly cookie + CSRF; remove
   `mxi_access_token`/`localStorage` bearer + fragment handoff (per
-  `../../../agents/share/authentication-sessions (not here).md`).
+  `../../../agents/share/authentication-sessions.md (not here)`).
   **Done:** `src/lib/server/` (session cookie + magic-link +
   session→PASETO exchange), `/signin` + `/verify` routes, and the
   same-origin `/api/proxy` BFF route that injects the PASETO bearer

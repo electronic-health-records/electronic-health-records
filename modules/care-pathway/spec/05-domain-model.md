@@ -28,7 +28,7 @@ normative reference: matcher
 | `tags` | Vec\<String\> | Operator-applied labels for grouping / workflow — see below |
 | `identifiers` | Vec\<PathwayIdentifier\> | `{ scheme: IdentifierScheme, value: String }` |
 | `same_as` | Vec\<String\> | Canonical URLs (schema.org `sameAs`) |
-| `in_language` | Option\<String\> | ISO 639-1 code — see `agents/share/locales (not here).md` |
+| `in_language` | Option\<String\> | ISO 639-1 code — see `agents/share/locales.md (not here)` |
 | `relationships` | Vec\<CarePathwayRelationship\> | Typed pathway-to-pathway links — `{ relation: RelationKind, pathway_id: String }` |
 
 **Relationships** — typed care-pathway-to-care-pathway links:

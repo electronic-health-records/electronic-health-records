@@ -5,7 +5,7 @@ and accept. Ordered roughly by intent.
 
 - **Family parity — match / search / merge.** Bring the entity to
   the mature-sibling baseline
-  (`agents/share/match-search-merge (not here).md`):
+  (`agents/share/match-search-merge.md (not here)`):
   Tantivy full-text + fuzzy search, search-blocked duplicate
   candidates, real-time `409` duplicate detection on create, review
   queue, merge with link tracking and snapshots, batch deduplicate
@@ -17,7 +17,7 @@ and accept. Ordered roughly by intent.
   row once token auth (T-7) supplies the caller identity.
 - **Security.** Enforcement on `/api/*` verifying **PASETO v4 public**
   tokens against the central auth-service's published Ed25519 key (per
-  `agents/share/authentication-sessions (not here).md`,
+  `agents/share/authentication-sessions.md (not here)`,
   which supersedes the prior RS256-JWT model); role split between
   read-side integrators and registry operators; rate limiting.
   (Seed: T-7.)
@@ -32,7 +32,7 @@ and accept. Ordered roughly by intent.
   and cross-system mapping (e.g. SNOMED ↔ ICD-10), so two pathways
   coded in different systems for the same condition can corroborate.
 - **Localization.** Operator UI in the
-  `agents/share/locales (not here).md` locale
+  `agents/share/locales.md (not here)` locale
   set; multilingual pathway names via `alternate_names` +
   `in_language`; cross-language duplicate linkage through
   deterministic identifiers.

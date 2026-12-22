@@ -86,7 +86,7 @@ Algorithm reference:
 
 ### 6.4 Deferred — family parity (see §15 roadmap)
 
-The following Main X Index common features are **deferred** for this
+The following common features of the original Main X Index family are **deferred** for this
 entity (MVP decision, §2.3):
 
 | Deferred capability | Owner when it lands |

@@ -58,6 +58,6 @@ tracked in §13 / §15 and the crate specs' §13:
 - OpenAPI / Swagger, gRPC, richer validation (ICD / SNOMED code
   formats).
 - Token verification middleware — PASETO v4 public, per
-  `agents/share/authentication-sessions (not here).md`
-  (SSO provider exists in the authentication entity).
+  `agents/share/authentication-sessions.md (not here)`
+  (the SSO provider is the original family's authentication entity, not in this repository).
 - Request-level integration tests against PostgreSQL.

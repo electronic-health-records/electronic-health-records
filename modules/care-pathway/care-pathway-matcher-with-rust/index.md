@@ -71,5 +71,5 @@ So the pair lands at `0.75` — `Medium` confidence, below the default
 `0.85` threshold. The mismatched setting demonstrably drags the
 name-only score down from `~1.0`.
 
-Part of the Main X Index family; embedded by
+Written as part of the Main X Index family (another repository); embedded by
 [care-pathway-service](../care-pathway-service-with-rust).
