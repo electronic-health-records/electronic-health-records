@@ -2,6 +2,11 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-22 - A test that no database password is printed (ER-10)
+
+- **Added:** `tests/db_url_secrets.rs` puts a password in the authority and in the query part of `DB_URL`, runs the real binary's `check`, `start` and `db status` with five bad or refused addresses in development and production at trace level, and finds neither password in the output. It passed as written: no code change was needed.
+- **Not verified:** a successful start against a live database, the logs of a running service after a connection is lost, `DB_URL_FILE`, `EHR_REDIS_URL` and the module services.
+
 ## 2026-12-22 - Production refuses a database connection that does not verify the server's name (ER-2)
 
 - **Changed:** in a production-like environment the service now refuses to start (and `check` refuses) when `DB_URL` names another machine without `sslmode=verify-full`. `axa` alone also accepts `require` and `verify-ca`, which encrypt without checking whose certificate answered. The exemptions are `axa`'s: a loopback or Unix-socket database, and `DB_ALLOW_INSECURE=true`. The message does not hold the connection string.

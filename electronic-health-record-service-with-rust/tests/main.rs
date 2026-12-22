@@ -81,6 +81,8 @@ mod database_down_sweep;
 mod db_commands;
 #[path = "db_tls_binary.rs"]
 mod db_tls_binary;
+#[path = "db_url_secrets.rs"]
+mod db_url_secrets;
 #[path = "death_scenarios.rs"]
 mod death_scenarios;
 #[path = "death_store.rs"]
