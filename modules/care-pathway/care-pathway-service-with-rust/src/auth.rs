@@ -222,17 +222,26 @@ pub fn spawn_key_refresh() {
 /// The `paseto` half of [`spawn_key_refresh`].
 #[cfg(feature = "paseto")]
 fn spawn_paseto_key_refresh() {
-    let Some(url) = std::env::var("CARE_PATHWAY_PASETO_KEYS_URL")
-        .ok()
-        .map(|u| u.trim().to_string())
-        .filter(|u| !u.is_empty())
-    else {
-        return;
+    let url = match crate::envcfg::text("CARE_PATHWAY_PASETO_KEYS_URL") {
+        Ok(Some(url)) => url.trim().to_string(),
+        Ok(None) => return,
+        Err(err) => {
+            tracing::error!("{err}; the key refresh will NOT start");
+            return;
+        }
     };
-    let secs = std::env::var("CARE_PATHWAY_PASETO_KEYS_REFRESH_SECS")
-        .ok()
-        .and_then(|v| v.trim().parse::<u64>().ok())
-        .unwrap_or(KEY_REFRESH_DEFAULT_SECS);
+    // RCA-IN-3: the default applies only when the setting is absent; a value that is
+    // supplied and not a whole number stops the refresh, and says so.
+    let secs = match crate::envcfg::parsed::<u64>(
+        "CARE_PATHWAY_PASETO_KEYS_REFRESH_SECS",
+        "a whole number of seconds (0 turns the refresh off)",
+    ) {
+        Ok(secs) => secs.unwrap_or(KEY_REFRESH_DEFAULT_SECS),
+        Err(err) => {
+            tracing::error!("{err}; the key refresh will NOT start");
+            return;
+        }
+    };
     if secs == 0 {
         return;
     }
@@ -656,10 +665,16 @@ pub async fn enforce_request(
 /// override the sensible default.
 #[cfg(feature = "paseto")]
 fn env_or(name: &str, default: &str) -> String {
-    std::env::var(name)
-        .ok()
-        .filter(|s| !s.trim().is_empty())
-        .unwrap_or_else(|| default.to_string())
+    match std::env::var(name) {
+        Ok(value) if !value.trim().is_empty() => value,
+        Ok(_) | Err(std::env::VarError::NotPresent) => default.to_string(),
+        // Supplied and not UTF-8: never the default (that would accept tokens from an issuer the
+        // operator did not name). The lossy text matches no real issuer, so every token is rejected.
+        Err(std::env::VarError::NotUnicode(raw)) => {
+            tracing::error!("{name} is not valid UTF-8; every token will be rejected");
+            raw.to_string_lossy().into_owned()
+        }
+    }
 }
 
 /// Build the process-wide [`Verifier`] from the environment: issuer,
@@ -679,11 +694,21 @@ fn build_from_env() -> Verifier {
 /// service still boots.
 #[cfg(feature = "paseto")]
 fn env_verifier(issuer: &str, audience: &str) -> Verifier {
-    let keys = std::env::var("CARE_PATHWAY_PASETO_KEYS")
-        .ok()
-        .filter(|s| !s.trim().is_empty())
-        .and_then(|raw| serde_json::from_str::<serde_json::Value>(&raw).ok())
-        .unwrap_or_else(|| serde_json::json!({ "keys": [] }));
+    let no_keys = || serde_json::json!({ "keys": [] });
+    // Absent: no keys, by declaration. Supplied and unreadable: also no keys (fail closed), and said.
+    let keys = match crate::envcfg::text("CARE_PATHWAY_PASETO_KEYS") {
+        Ok(Some(raw)) => serde_json::from_str::<serde_json::Value>(&raw).unwrap_or_else(|err| {
+            tracing::error!(
+                "CARE_PATHWAY_PASETO_KEYS is not valid JSON ({err}); every token will be rejected"
+            );
+            no_keys()
+        }),
+        Ok(None) => no_keys(),
+        Err(err) => {
+            tracing::error!("{err}; every token will be rejected");
+            no_keys()
+        }
+    };
     Verifier::from_paseto_keys_value(&keys, issuer, audience)
         .unwrap_or_else(|_| empty_verifier(issuer, audience))
 }

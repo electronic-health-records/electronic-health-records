@@ -62,7 +62,7 @@ pub async fn reindex(db: &PgPool, batch: u64) -> Result<ReindexReport> {
         if rows.is_empty() {
             break;
         }
-        offset = offset.saturating_add(batch);
+        let next_offset = offset.checked_add(batch);
         for row in rows {
             report.scanned += 1;
             match row.to_pathway() {
@@ -76,6 +76,11 @@ pub async fn reindex(db: &PgPool, batch: u64) -> Result<ReindexReport> {
                 }
             }
         }
+        // A scan that cannot count past the end of the type has read every page it can address.
+        let Some(next) = next_offset else {
+            break;
+        };
+        offset = next;
     }
     tracing::info!(
         scanned = report.scanned,

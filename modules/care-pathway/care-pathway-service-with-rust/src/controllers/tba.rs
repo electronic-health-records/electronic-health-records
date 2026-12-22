@@ -504,7 +504,7 @@ async fn instance_timeline(
         .iter()
         .map(|row| {
             let end = row.ended_at.map_or(as_of_ms, ms);
-            let duration = end.saturating_sub(ms(row.started_at)).max(0);
+            let duration = crate::checked::elapsed_ms(end, ms(row.started_at)).max(0);
             (
                 ms(row.started_at),
                 serde_json::json!({

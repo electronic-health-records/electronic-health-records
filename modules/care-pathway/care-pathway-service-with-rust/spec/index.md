@@ -1694,7 +1694,7 @@ the evidence bundle.
   `purge_published` (retention: deletes `published_at < now() -
   INTERVAL '<CARE_PATHWAY_EVENT_RETENTION_DAYS> days'`, default 7). A
   background loop (`relay::spawn`, started in `App::after_routes`) ticks
-  every `CARE_PATHWAY_EVENT_RELAY_INTERVAL_SECS` (default 5, floored at 1)
+  every `CARE_PATHWAY_EVENT_RELAY_INTERVAL_SECS` (default 5 when absent; a whole number of at least 1, otherwise the relay does not start and the error is logged; changed 2026-12-22, CP-9)
   and purges every N ticks — **gated by `CARE_PATHWAY_EVENT_TRANSPORT=outbox`
   AND `CARE_PATHWAY_EVENT_RELAY`** (truthy `1`/`true`/`yes`/`on`), so it is
   a no-op by default. Tests: DB-free `LoggingSink`/capturing-sink send +

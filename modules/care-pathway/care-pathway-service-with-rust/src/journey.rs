@@ -285,7 +285,7 @@ pub struct StitchedTotals {
 #[must_use]
 pub fn stitch(legs: &[Leg]) -> StitchedTotals {
     let resolved = legs.iter().filter(|l| l.status.is_resolved()).count();
-    let unresolved = legs.len().saturating_sub(resolved);
+    let unresolved = crate::checked::count_after(legs.len(), resolved);
 
     if legs.is_empty() {
         return StitchedTotals {
@@ -328,9 +328,9 @@ pub fn stitch(legs: &[Leg]) -> StitchedTotals {
             legs_unresolved: unresolved,
         };
     };
-    let lead = stop.saturating_sub(start).max(0);
+    let lead = crate::checked::elapsed_ms(stop, start).max(0);
     let value = legs.iter().fold(0i64, |acc, l| {
-        acc.saturating_add(l.value_time_ms.unwrap_or(0))
+        crate::checked::add_ms(acc, l.value_time_ms.unwrap_or(0))
     });
 
     StitchedTotals {

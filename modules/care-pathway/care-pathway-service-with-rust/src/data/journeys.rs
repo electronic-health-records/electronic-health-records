@@ -210,6 +210,13 @@ pub struct GeneratedCohort {
 /// cryptographic — irrelevant for synthetic fixture data, where the
 /// only requirement is that the same seed always replays the same
 /// stream.
+/// `value` modulo `2^64`. `SplitMix64` is defined on that arithmetic, which is the one place this
+/// crate wants a reduction, not an overflow: the operands are widened to `u128` (no overflow is
+/// possible there) and the low 64 bits are kept by masking, then converted exactly.
+fn mod_2_64(value: u128) -> u64 {
+    u64::try_from(value & u128::from(u64::MAX)).unwrap_or(0)
+}
+
 struct Rng(u64);
 
 impl Rng {
@@ -218,10 +225,10 @@ impl Rng {
     }
 
     fn next_u64(&mut self) -> u64 {
-        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        self.0 = mod_2_64(u128::from(self.0) + u128::from(0x9E37_79B9_7F4A_7C15_u64));
         let mut z = self.0;
-        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z = mod_2_64(u128::from(z ^ (z >> 30)) * u128::from(0xBF58_476D_1CE4_E5B9_u64));
+        z = mod_2_64(u128::from(z ^ (z >> 27)) * u128::from(0x94D0_49BB_1331_11EB_u64));
         z ^ (z >> 31)
     }
 

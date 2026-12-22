@@ -44,25 +44,8 @@ MARKER = "RCA-IN-3: absent only"
 # Known debt (QA-17): hits that exist today, as file -> a list of (rule, how many, why it is still there). A new hit anywhere fails;
 # a count that goes down must be lowered here, so the list only shrinks.
 SERVICE = "electronic-health-record-service-with-rust/"
-CPS = "modules/care-pathway/care-pathway-service-with-rust/"
-# The care pathway service was copied in on 2026-12-21 with its own arithmetic and environment fallbacks (CP-9): the hits it has today are
-# held here, by file and rule, and only go down. A new one anywhere in it fails like any other.
-CP_WHY = "copied in with the care pathway service (CP-9); to rewrite with checked arithmetic and reported errors"
 KNOWN = {
     SERVICE + "src/authz.rs": [("RCA-ENF-7", 1, "an unreadable request-id header becomes empty, then a new id; to review")],
-    CPS + "src/auth.rs": [("RCA-ENF-7", 4, CP_WHY)],
-    CPS + "src/bulk/handlers.rs": [("RCA-INT-4/5", 1, CP_WHY)],
-    CPS + "src/bulk/store.rs": [("RCA-ENF-7", 1, CP_WHY)],
-    CPS + "src/conformance.rs": [("RCA-INT-4/5", 2, CP_WHY)],
-    CPS + "src/controllers/instances.rs": [("RCA-INT-4/5", 1, CP_WHY)],
-    CPS + "src/controllers/tba.rs": [("RCA-INT-4/5", 1, CP_WHY)],
-    CPS + "src/data/journeys.rs": [("RCA-INT-4/5", 3, CP_WHY)],
-    CPS + "src/flow_metrics.rs": [("RCA-ENF-7", 1, CP_WHY)],
-    CPS + "src/instances.rs": [("RCA-INT-4/5", 1, CP_WHY)],
-    CPS + "src/journey.rs": [("RCA-INT-4/5", 3, CP_WHY)],
-    CPS + "src/relay.rs": [("RCA-INT-4/5", 1, CP_WHY), ("RCA-ENF-7", 5, CP_WHY)],
-    CPS + "src/tasks/search.rs": [("RCA-INT-4/5", 1, CP_WHY)],
-    CPS + "src/tba.rs": [("RCA-INT-4/5", 28, CP_WHY)],
 }
 
 

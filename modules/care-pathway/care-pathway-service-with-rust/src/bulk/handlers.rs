@@ -168,10 +168,11 @@ enum CappedRead {
 
 /// Would appending a `chunk_len`-byte chunk to a buffer already `have`
 /// bytes long push the running total past `max`? The pure boundary used
-/// by [`read_field_capped`] (SEC-B2). Uses a saturating add so a hostile
-/// length near `usize::MAX` trips the cap rather than overflowing.
+/// by [`read_field_capped`] (SEC-B2). A total that does not fit in `usize`
+/// is over the cap, so a hostile length near `usize::MAX` trips it rather
+/// than overflowing.
 fn exceeds_cap(have: usize, chunk_len: usize, max: usize) -> bool {
-    have.saturating_add(chunk_len) > max
+    have.checked_add(chunk_len).is_none_or(|total| total > max)
 }
 
 /// Read a multipart field chunk-by-chunk, bailing the instant the

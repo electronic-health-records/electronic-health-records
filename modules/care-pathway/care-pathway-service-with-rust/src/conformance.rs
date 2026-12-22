@@ -64,7 +64,7 @@ pub struct PairVerdict {
 /// One instance's full conformance report.
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct Conformance {
-    /// Total adjacent declared pairs (`steps.len().saturating_sub(1)`)
+    /// Total adjacent declared pairs (`steps.len()` less one, and 0 for no steps)
     /// — the ratio's denominator, fixed by the template regardless of
     /// completion state.
     pub declared_pairs: usize,
@@ -102,7 +102,7 @@ pub fn conformance(
 ) -> Conformance {
     steps.sort_by_key(|s| s.position);
 
-    let mut pairs = Vec::with_capacity(steps.len().saturating_sub(1));
+    let mut pairs = Vec::with_capacity(crate::checked::count_after(steps.len(), 1));
     let mut pairs_in_order = 0usize;
     for w in steps.windows(2) {
         let (a, b) = (w[0], w[1]);

@@ -28,6 +28,8 @@
 
 use std::time::Duration;
 
+use crate::envcfg::{self, EnvError};
+
 use sqlx::PgPool;
 
 use crate::models::ModelResult;
@@ -200,24 +202,36 @@ pub fn relay_enabled() -> bool {
     )
 }
 
-/// Relay poll interval in seconds (`CARE_PATHWAY_EVENT_RELAY_INTERVAL_SECS`,
-/// default 5, floored at 1).
-#[must_use]
-pub fn interval_secs() -> u64 {
-    std::env::var("CARE_PATHWAY_EVENT_RELAY_INTERVAL_SECS")
-        .ok()
-        .and_then(|v| v.trim().parse::<u64>().ok())
-        .unwrap_or(5)
-        .max(1)
+/// Relay poll interval in seconds (`CARE_PATHWAY_EVENT_RELAY_INTERVAL_SECS`):
+/// 5 when absent; a whole number of at least 1 otherwise.
+///
+/// # Errors
+///
+/// [`EnvError`] when the setting is supplied and is not a whole number of at least 1.
+pub fn interval_secs() -> Result<u64, EnvError> {
+    const NAME: &str = "CARE_PATHWAY_EVENT_RELAY_INTERVAL_SECS";
+    const EXPECTED: &str = "a whole number of seconds, at least 1";
+    let secs = envcfg::parsed::<u64>(NAME, EXPECTED)?.unwrap_or(5); // RCA-IN-3: absent only
+    if secs == 0 {
+        return Err(EnvError::Invalid {
+            name: NAME.to_string(),
+            expected: EXPECTED,
+        });
+    }
+    Ok(secs)
 }
 
-/// Outbox retention in days (`CARE_PATHWAY_EVENT_RETENTION_DAYS`, default 7).
-#[must_use]
-pub fn retention_days() -> i64 {
-    std::env::var("CARE_PATHWAY_EVENT_RETENTION_DAYS")
-        .ok()
-        .and_then(|v| v.trim().parse::<i64>().ok())
-        .unwrap_or(7)
+/// Outbox retention in days (`CARE_PATHWAY_EVENT_RETENTION_DAYS`): 7 when absent.
+///
+/// # Errors
+///
+/// [`EnvError`] when the setting is supplied and is not a whole number.
+pub fn retention_days() -> Result<i64, EnvError> {
+    Ok(envcfg::parsed::<i64>(
+        "CARE_PATHWAY_EVENT_RETENTION_DAYS",
+        "a whole number of days",
+    )?
+    .unwrap_or(7)) // RCA-IN-3: absent only
 }
 
 /// Fluvio broker endpoint (`CARE_PATHWAY_FLUVIO_ENDPOINT`, §7). Unset/blank
@@ -232,12 +246,13 @@ pub fn fluvio_endpoint() -> Option<String> {
 
 /// The topic events publish to (`CARE_PATHWAY_EVENT_TOPIC`, default
 /// `mxi-care-pathway-events` per §7's `mxi-<entity>-events` convention).
-#[must_use]
-pub fn event_topic() -> String {
-    std::env::var("CARE_PATHWAY_EVENT_TOPIC")
-        .ok()
-        .filter(|s| !s.trim().is_empty())
-        .unwrap_or_else(|| "mxi-care-pathway-events".to_string())
+///
+/// # Errors
+///
+/// [`EnvError`] when the setting is supplied and is not UTF-8.
+pub fn event_topic() -> Result<String, EnvError> {
+    Ok(envcfg::text("CARE_PATHWAY_EVENT_TOPIC")?
+        .unwrap_or_else(|| "mxi-care-pathway-events".to_string())) // RCA-IN-3: absent only
 }
 
 /// How many drain ticks between retention purges (purge is cheaper and
@@ -261,13 +276,12 @@ const RECONNECT_BACKOFF_SECS: u64 = 5;
 /// explicit backend choice" rule exists to prevent
 /// (`agents/share/bulk-import-export.md` §12).
 #[cfg(feature = "fluvio")]
-async fn build_sink(endpoint: Option<&str>) -> Box<dyn EventSink> {
+async fn build_sink(endpoint: Option<&str>, topic: &str) -> Box<dyn EventSink> {
     let Some(endpoint) = endpoint else {
         return Box::new(LoggingSink);
     };
-    let topic = event_topic();
     loop {
-        match FluvioSink::connect(endpoint, &topic).await {
+        match FluvioSink::connect(endpoint, topic).await {
             Ok(sink) => {
                 tracing::info!(endpoint, topic, "relay: connected FluvioSink");
                 return Box::new(sink);
@@ -286,7 +300,7 @@ async fn build_sink(endpoint: Option<&str>) -> Box<dyn EventSink> {
 /// variants share one call site in [`spawn`].
 #[cfg(not(feature = "fluvio"))]
 #[allow(clippy::unused_async)]
-async fn build_sink(_endpoint: Option<&str>) -> Box<dyn EventSink> {
+async fn build_sink(_endpoint: Option<&str>, _topic: &str) -> Box<dyn EventSink> {
     Box::new(LoggingSink)
 }
 
@@ -297,7 +311,9 @@ async fn run_drain_loop(db: PgPool, sink: Box<dyn EventSink>, interval: u64, ret
         if let Err(err) = drain_once(&db, sink.as_ref(), 100).await {
             tracing::warn!(error = %err, "relay drain pass failed");
         }
-        ticks = ticks.wrapping_add(1);
+        // The tick count only paces the retention purge; at the (never reached) end of u64 it
+        // starts over, which purges once early. Declared here: no other figure depends on it.
+        ticks = ticks.checked_add(1).unwrap_or(0);
         if ticks.is_multiple_of(PURGE_EVERY_TICKS) {
             match purge_published(&db, retention).await {
                 Ok(n) if n > 0 => {
@@ -340,8 +356,18 @@ pub fn spawn(db: PgPool) {
         tracing::error!("{reason}; the relay will NOT start");
         return;
     }
-    let interval = interval_secs();
-    let retention = retention_days();
+    let (interval, retention, topic) = match (interval_secs(), retention_days(), event_topic()) {
+        (Ok(interval), Ok(retention), Ok(topic)) => (interval, retention, topic),
+        (interval, retention, topic) => {
+            for err in [interval.err(), retention.err(), topic.err()]
+                .into_iter()
+                .flatten()
+            {
+                tracing::error!("{err}; the relay will NOT start");
+            }
+            return;
+        }
+    };
     tracing::info!(
         interval_secs = interval,
         retention_days = retention,
@@ -349,7 +375,7 @@ pub fn spawn(db: PgPool) {
         "starting event-outbox relay"
     );
     tokio::spawn(async move {
-        let sink = build_sink(endpoint.as_deref()).await;
+        let sink = build_sink(endpoint.as_deref(), &topic).await;
         run_drain_loop(db, sink, interval, retention).await;
     });
 }
@@ -425,10 +451,10 @@ mod tests {
             assert!(!relay_enabled());
         }
         if std::env::var("CARE_PATHWAY_EVENT_RELAY_INTERVAL_SECS").is_err() {
-            assert_eq!(interval_secs(), 5);
+            assert_eq!(interval_secs(), Ok(5));
         }
         if std::env::var("CARE_PATHWAY_EVENT_RETENTION_DAYS").is_err() {
-            assert_eq!(retention_days(), 7);
+            assert_eq!(retention_days(), Ok(7));
         }
     }
 }

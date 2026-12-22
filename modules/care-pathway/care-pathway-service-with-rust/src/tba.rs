@@ -26,6 +26,8 @@
 
 use serde::Serialize;
 
+use crate::checked;
+
 /// Milliseconds in one day — the unit every duration is reported in.
 pub const DAY_MS: i64 = 86_400_000;
 
@@ -220,13 +222,13 @@ pub fn subtract_intervals(keep: &[(i64, i64)], remove: &[(i64, i64)]) -> Vec<(i6
     out
 }
 
-/// Total duration of a merged interval set, saturating rather than
+/// Total duration of a merged interval set, held at the `i64` limit (see [`crate::checked`]) rather than
 /// overflowing on absurd input (security invariant 2: never panic on
 /// attacker-controlled values).
 #[must_use]
 pub fn total_ms(spans: &[(i64, i64)]) -> i64 {
     spans.iter().fold(0i64, |acc, (start, end)| {
-        acc.saturating_add(end.saturating_sub(*start))
+        checked::add_ms(acc, checked::elapsed_ms(*end, *start))
     })
 }
 
@@ -271,7 +273,7 @@ impl Clock {
     /// check [`Clock::is_measurable`] before dividing.
     #[must_use]
     pub fn lead_time_ms(&self) -> i64 {
-        self.stop_ms.saturating_sub(self.start_ms).max(0)
+        checked::elapsed_ms(self.stop_ms, self.start_ms).max(0)
     }
 
     /// Whether the clock spans a positive duration. A stop at or before
@@ -618,12 +620,12 @@ pub fn analyze(clock: Clock, segments: &[Segment], as_of_ms: i64) -> InstanceAna
     let value_ms = total_ms(&value);
     let process = merge_intervals([value.clone(), necessary.clone()].concat());
     let process_ms = total_ms(&process);
-    let necessary_only_ms = process_ms.saturating_sub(value_ms);
+    let necessary_only_ms = checked::elapsed_ms(process_ms, value_ms);
     let unnecessary_only_ms = total_ms(&subtract_intervals(&unnecessary, &process));
     let covered_ms = total_ms(&all);
-    let unrecorded_ms = lead.saturating_sub(covered_ms);
+    let unrecorded_ms = checked::elapsed_ms(lead, covered_ms);
     let touch_ms = clipped.iter().fold(0i64, |acc, (_, (start, end))| {
-        acc.saturating_add(end.saturating_sub(*start))
+        checked::add_ms(acc, checked::elapsed_ms(*end, *start))
     });
 
     let by_category = vec![
@@ -655,7 +657,7 @@ pub fn analyze(clock: Clock, segments: &[Segment], as_of_ms: i64) -> InstanceAna
         process_time_ms: process_ms,
         waste_time_ms: unnecessary_only_ms,
         touch_time_ms: touch_ms,
-        wait_time_ms: lead.saturating_sub(process_ms),
+        wait_time_ms: checked::elapsed_ms(lead, process_ms),
         unrecorded_ms,
         value_adding_ratio: Ratio::new(value_ms, lead),
         activity_ratio: Ratio::new(process_ms, lead),
@@ -725,8 +727,8 @@ fn compute_gaps(
             Gap {
                 start_ms: start,
                 end_ms: end,
-                duration_ms: end.saturating_sub(start),
-                days: as_days(end.saturating_sub(start)),
+                duration_ms: checked::elapsed_ms(end, start),
+                days: as_days(checked::elapsed_ms(end, start)),
                 after: after.map(|(seg, _)| seg.label.clone()),
                 before: before.map(|(seg, _)| seg.label.clone()),
                 // Attributed to what the patient was waiting to reach;
@@ -776,7 +778,7 @@ fn compute_handoffs(clipped: &[(&Segment, (i64, i64))], gaps: &[Gap]) -> Handoff
         gap_ms_at_handoffs: gaps
             .iter()
             .filter(|g| g.at_handoff)
-            .fold(0i64, |acc, g| acc.saturating_add(g.duration_ms)),
+            .fold(0i64, |acc, g| checked::add_ms(acc, g.duration_ms)),
     }
 }
 
@@ -826,12 +828,12 @@ fn compute_stages(
             let gap_ms = gaps
                 .iter()
                 .filter(|g| g.stage.as_deref() == Some(stage.as_str()))
-                .fold(0i64, |acc, g| acc.saturating_add(g.duration_ms));
+                .fold(0i64, |acc, g| checked::add_ms(acc, g.duration_ms));
             let _ = process; // process union informs `non_va` via VA subtraction
             StageShare {
                 stage,
                 ms: total_ms(&merged),
-                non_value_adding_ms: non_va.saturating_add(gap_ms),
+                non_value_adding_ms: checked::add_ms(non_va, gap_ms),
                 share: Ratio::new(total_ms(&merged), lead).value,
                 segments: count,
             }
@@ -849,7 +851,7 @@ fn compute_wastes(clipped: &[(&Segment, (i64, i64))]) -> Vec<WasteShare> {
         }
         if let Some(waste) = &seg.waste {
             let entry = per.entry(waste.clone()).or_insert((0, 0));
-            entry.0 = entry.0.saturating_add(span.1.saturating_sub(span.0));
+            entry.0 = checked::add_ms(entry.0, checked::elapsed_ms(span.1, span.0));
             entry.1 += 1;
         }
     }
@@ -886,7 +888,7 @@ pub fn percentile(sorted: &[i64], p: f64) -> Option<i64> {
     }
     let n = sorted.len();
     let rank = (p * n as f64).ceil().max(1.0);
-    let index = (rank as usize).min(n).saturating_sub(1);
+    let index = checked::count_after((rank as usize).min(n), 1);
     sorted.get(index).copied()
 }
 
@@ -930,7 +932,7 @@ pub fn distribution(values: &[i64]) -> Option<Distribution> {
     let mut sorted = values.to_vec();
     sorted.sort_unstable();
     let n = sorted.len();
-    let sum = sorted.iter().fold(0i64, |a, v| a.saturating_add(*v));
+    let sum = sorted.iter().fold(0i64, |a, v| checked::add_ms(a, *v));
     #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]
     let mean = sum / (n as i64).max(1);
     let at = |p: f64| percentile(&sorted, p).unwrap_or(0);
@@ -1178,7 +1180,7 @@ pub fn compliance_for(lead_times_ms: &[i64], spec: &ComplianceSpec<'_>) -> Compl
         .iter()
         .filter(|lt| **lt <= spec.threshold_ms && spec.not_before_ms.is_none_or(|lo| **lt >= lo))
         .count();
-    let breached = lead_times_ms.len().saturating_sub(within);
+    let breached = checked::count_after(lead_times_ms.len(), within);
     #[allow(clippy::cast_precision_loss)] // display ratio
     let achieved = (!lead_times_ms.is_empty()).then(|| within as f64 / lead_times_ms.len() as f64);
     Compliance {
@@ -1786,12 +1788,12 @@ pub struct CohortAnalysis {
 #[must_use]
 pub fn cohort(analyses: &[InstanceAnalysis]) -> CohortAnalysis {
     let lead_times: Vec<i64> = analyses.iter().map(|a| a.lead_time_ms).collect();
-    let total_lead = lead_times.iter().fold(0i64, |a, v| a.saturating_add(*v));
+    let total_lead = lead_times.iter().fold(0i64, |a, v| checked::add_ms(a, *v));
     let total_value = analyses
         .iter()
-        .fold(0i64, |a, x| a.saturating_add(x.value_time_ms));
+        .fold(0i64, |a, x| checked::add_ms(a, x.value_time_ms));
     let total_covered = analyses.iter().fold(0i64, |a, x| {
-        a.saturating_add(x.lead_time_ms.saturating_sub(x.unrecorded_ms))
+        checked::add_ms(a, checked::elapsed_ms(x.lead_time_ms, x.unrecorded_ms))
     });
 
     let mut ratios: Vec<f64> = analyses
@@ -1823,8 +1825,8 @@ pub fn cohort(analyses: &[InstanceAnalysis]) -> CohortAnalysis {
     for analysis in analyses {
         for stage in &analysis.by_stage {
             let entry = stage_totals.entry(stage.stage.clone()).or_insert((0, 0, 0));
-            entry.0 = entry.0.saturating_add(stage.ms);
-            entry.1 = entry.1.saturating_add(stage.non_value_adding_ms);
+            entry.0 = checked::add_ms(entry.0, stage.ms);
+            entry.1 = checked::add_ms(entry.1, stage.non_value_adding_ms);
             entry.2 += stage.segments;
         }
     }
@@ -1845,7 +1847,7 @@ pub fn cohort(analyses: &[InstanceAnalysis]) -> CohortAnalysis {
     for analysis in analyses {
         for waste in &analysis.by_waste {
             let entry = waste_totals.entry(waste.waste.clone()).or_insert((0, 0));
-            entry.0 = entry.0.saturating_add(waste.ms);
+            entry.0 = checked::add_ms(entry.0, waste.ms);
             entry.1 += waste.segments;
         }
     }
@@ -1905,7 +1907,7 @@ fn stage_findings(summary: &CohortAnalysis) -> Vec<Finding> {
     let total_non_va: i64 = summary
         .by_stage
         .iter()
-        .fold(0i64, |a, s| a.saturating_add(s.non_value_adding_ms));
+        .fold(0i64, |a, s| checked::add_ms(a, s.non_value_adding_ms));
     summary
         .by_stage
         .iter()
@@ -1991,9 +1993,9 @@ pub fn constraints(analyses: &[InstanceAnalysis], summary: &CohortAnalysis) -> V
         .filter(|a| a.handoffs.total >= HANDOFF_HEAVY)
         .count();
     if handoff_heavy > 0 {
-        let cost = analyses
-            .iter()
-            .fold(0i64, |a, x| a.saturating_add(x.handoffs.gap_ms_at_handoffs));
+        let cost = analyses.iter().fold(0i64, |a, x| {
+            checked::add_ms(a, x.handoffs.gap_ms_at_handoffs)
+        });
         findings.push(Finding {
             rule: "handoff_heavy",
             subject: format!("{handoff_heavy} instances"),
@@ -2234,7 +2236,7 @@ pub fn flow_metric_rows(
         // and a dashboard does not reshuffle between scrapes.
         (std::cmp::Reverse(cohort.instances), pid.clone())
     });
-    let dropped = eligible.len().saturating_sub(max_pathways);
+    let dropped = checked::count_after(eligible.len(), max_pathways);
     eligible.truncate(max_pathways);
 
     FlowMetricSet {

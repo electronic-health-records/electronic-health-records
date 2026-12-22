@@ -1,5 +1,12 @@
 # Changelog — Care Pathway
 
+## 2026-12-22 — CP-9: checked arithmetic and settings that say when they are wrong
+
+- **Changed:** the service's 53 hits against `spec/rust-checked-arithmetic` are rewritten (see `tasks.md` CP-9) and this module's baseline in `scripts/check-checked-arithmetic.py` is removed. New: `src/checked.rs`, `src/envcfg.rs`.
+- **Behaviour change:** a setting that is supplied and invalid no longer falls back to its default silently: the affected feature does not start (or the pass fails) and the error names the setting. The 0 values of `CARE_PATHWAY_EVENT_RELAY_INTERVAL_SECS` and of the flow-metrics bounds, previously raised to 1 or replaced by the default, are now errors. Operators who relied on a typo falling back to the default must fix the value.
+- **Verified:** clippy `-D warnings`, 529 unit tests (6 new), the arithmetic gate, `--features fluvio` compiles, and the 132 database tests pass against PostgreSQL 18.
+- **Not done:** no end-to-end test that boots the service with a bad setting; the `fluvio` build was checked, not run against a broker; the unused `mimalloc` dependency warning in the service manifest remains.
+
 ## 2026-12-22 — CP-2: the database suites run
 
 - **Verified:** the service's ignored tests, against PostgreSQL 18 (alpine) from `compose.test.yaml`: 13 library tests, the 99-test request suite and every integration binary passed, 0 failed, including the three the hazard log names for H-003, H-004 and H-005. The H-003 to H-005 residual text no longer says "not run".

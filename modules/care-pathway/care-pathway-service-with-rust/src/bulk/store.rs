@@ -315,9 +315,9 @@ impl S3ArtifactStore {
                 )
             })?;
 
-        let region = std::env::var("CARE_PATHWAY_BULK_S3_REGION")
-            .ok()
-            .filter(|s| !s.trim().is_empty())
+        // RCA-IN-3: the default region applies only when the setting is absent.
+        let region = crate::envcfg::text("CARE_PATHWAY_BULK_S3_REGION")
+            .map_err(|e| Error::Message(e.to_string()))?
             .unwrap_or_else(|| "us-east-1".to_string());
 
         // rustls on aws-lc-rs, named explicitly: it offers the post-quantum

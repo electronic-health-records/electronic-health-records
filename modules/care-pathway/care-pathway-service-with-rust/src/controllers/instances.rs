@@ -847,7 +847,7 @@ async fn stalled(
             let activity = by_pid.get(&instance.pid).copied().unwrap_or_else(|| {
                 rules::last_activity(date_ms(instance.enrolled_on), None, None, None, None)
             });
-            let idle_ms = as_of_ms.saturating_sub(activity.at_ms);
+            let idle_ms = crate::checked::elapsed_ms(as_of_ms, activity.at_ms);
             rules::is_stalled(activity.at_ms, as_of_ms, idle_days).then(|| {
                 (
                     idle_ms,

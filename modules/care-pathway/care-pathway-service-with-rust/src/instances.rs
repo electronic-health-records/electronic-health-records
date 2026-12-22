@@ -172,7 +172,7 @@ pub fn last_activity(
 #[must_use]
 pub fn is_stalled(activity_ms: i64, as_of_ms: i64, idle_days: i64) -> bool {
     let idle_ms = idle_days.max(0) * 86_400_000;
-    as_of_ms.saturating_sub(activity_ms) > idle_ms
+    crate::checked::elapsed_ms(as_of_ms, activity_ms) > idle_ms
 }
 
 #[cfg(test)]

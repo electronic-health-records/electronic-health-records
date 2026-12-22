@@ -39,6 +39,7 @@ pub mod auth;
 /// Bulk operations: durable `bulk_jobs` state and artifact storage.
 pub mod bulk;
 /// Request limits per client and a lockout after failed authentication.
+pub mod checked;
 pub mod client_limits;
 pub mod compliance;
 /// Conformance to the enrolled template: per instance, declared step
@@ -57,6 +58,7 @@ pub mod data;
 /// name) plus per-stage missingness percentage and entropy (spec
 /// `13-tasks.md` T-14h). Never imputes — the report is the finding.
 pub mod data_quality;
+pub mod envcfg;
 /// HL7 FHIR R5 interop: the `PlanDefinition` resource + envelope wire
 /// types, and search-parameter parsing for the mounted `/fhir` endpoints.
 pub mod fhir;

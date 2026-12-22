@@ -32,6 +32,7 @@ use std::time::Duration;
 
 use axa::prelude::*;
 
+use crate::envcfg::{self, EnvError};
 use crate::metrics::Metrics;
 use crate::models::care_pathways::Model as PathwayModel;
 use crate::tba;
@@ -40,58 +41,81 @@ use crate::tba;
 /// labelled (spec §12.2).
 pub const DEFAULT_MIN_COHORT: usize = 5;
 
+/// The refresh interval's variable.
+const INTERVAL_VAR: &str = "CARE_PATHWAY_FLOW_METRICS_SECS";
+
 /// Parse a refresh interval, or `None` when the loop is switched off.
 ///
-/// A zero or unparsable value reads as **off**, not as "every instant":
-/// a typo in a deployment variable must not turn into a busy loop
-/// against the database. Pure, so the whole matrix is testable without
-/// touching the process environment — which this crate could not do in
-/// a unit test anyway, since it forbids `unsafe`.
-#[must_use]
-pub fn parse_interval(raw: Option<&str>) -> Option<Duration> {
-    let secs: u64 = raw?.trim().parse().ok()?;
-    (secs > 0).then(|| Duration::from_secs(secs))
+/// Absent or zero is **off**, not "every instant". A value that is supplied and
+/// not a whole number is an error, not "off": a typo must be seen, and must not
+/// turn into a busy loop against the database either. Pure, so the whole matrix
+/// is testable without touching the process environment — which this crate could
+/// not do in a unit test anyway, since it forbids `unsafe`.
+///
+/// # Errors
+///
+/// [`EnvError::Invalid`] when `raw` is supplied and is not a whole number.
+pub fn parse_interval(raw: Option<&str>) -> Result<Option<Duration>, EnvError> {
+    let Some(raw) = raw.filter(|r| !r.trim().is_empty()) else {
+        return Ok(None);
+    };
+    let secs: u64 = envcfg::parse_value(INTERVAL_VAR, raw, "a whole number of seconds (0 is off)")?;
+    Ok((secs > 0).then(|| Duration::from_secs(secs)))
 }
 
-/// Parse a positive bound, falling back to `default`.
+/// Parse a positive bound; absent (or blank) is `default`.
 ///
-/// Zero falls back rather than applying: a cap of zero would export
-/// nothing while looking configured, which is the worst of both.
-#[must_use]
-pub fn parse_bound(raw: Option<&str>, default: usize) -> usize {
-    raw.and_then(|value| value.trim().parse::<usize>().ok())
-        .filter(|value| *value > 0)
-        .unwrap_or(default)
+/// Zero is an error, not a fallback: a cap of zero would export nothing while
+/// looking configured, and a quiet default would hide the mistake.
+///
+/// # Errors
+///
+/// [`EnvError::Invalid`] when `raw` is supplied and is not a whole number above zero.
+pub fn parse_bound(name: &str, raw: Option<&str>, default: usize) -> Result<usize, EnvError> {
+    let Some(raw) = raw.filter(|r| !r.trim().is_empty()) else {
+        return Ok(default); // RCA-IN-3: absent means the default
+    };
+    let value: usize = envcfg::parse_value(name, raw, "a whole number above zero")?;
+    if value == 0 {
+        return Err(EnvError::Invalid {
+            name: name.to_string(),
+            expected: "a whole number above zero",
+        });
+    }
+    Ok(value)
 }
 
 /// The refresh interval from the environment.
-#[must_use]
-pub fn interval_from_env() -> Option<Duration> {
-    parse_interval(
-        std::env::var("CARE_PATHWAY_FLOW_METRICS_SECS")
-            .ok()
-            .as_deref(),
-    )
+///
+/// # Errors
+///
+/// [`EnvError`] when the setting is supplied and invalid.
+pub fn interval_from_env() -> Result<Option<Duration>, EnvError> {
+    parse_interval(envcfg::text(INTERVAL_VAR)?.as_deref())
 }
 
 /// The per-pathway series cap.
-#[must_use]
-pub fn max_pathways_from_env() -> usize {
+///
+/// # Errors
+///
+/// [`EnvError`] when the setting is supplied and invalid.
+pub fn max_pathways_from_env() -> Result<usize, EnvError> {
     parse_bound(
-        std::env::var("CARE_PATHWAY_FLOW_METRICS_MAX_PATHWAYS")
-            .ok()
-            .as_deref(),
+        "CARE_PATHWAY_FLOW_METRICS_MAX_PATHWAYS",
+        envcfg::text("CARE_PATHWAY_FLOW_METRICS_MAX_PATHWAYS")?.as_deref(),
         tba::DEFAULT_METRIC_MAX_PATHWAYS,
     )
 }
 
 /// The cohort size below which a pathway is counted but not labelled.
-#[must_use]
-pub fn min_cohort_from_env() -> usize {
+///
+/// # Errors
+///
+/// [`EnvError`] when the setting is supplied and invalid.
+pub fn min_cohort_from_env() -> Result<usize, EnvError> {
     parse_bound(
-        std::env::var("CARE_PATHWAY_FLOW_METRICS_MIN_COHORT")
-            .ok()
-            .as_deref(),
+        "CARE_PATHWAY_FLOW_METRICS_MIN_COHORT",
+        envcfg::text("CARE_PATHWAY_FLOW_METRICS_MIN_COHORT")?.as_deref(),
         DEFAULT_MIN_COHORT,
     )
 }
@@ -137,8 +161,9 @@ pub async fn refresh_once(ctx: &AppContext) -> Result<tba::FlowMetricSet> {
         per_pathway.push((pathway.pid.to_string(), tba::cohort(&analyses)));
     }
 
-    let mut set =
-        tba::flow_metric_rows(&per_pathway, max_pathways_from_env(), min_cohort_from_env());
+    let max_pathways = max_pathways_from_env().map_err(|e| Error::Message(e.to_string()))?;
+    let min_cohort = min_cohort_from_env().map_err(|e| Error::Message(e.to_string()))?;
+    let mut set = tba::flow_metric_rows(&per_pathway, max_pathways, min_cohort);
     set.suppressed_pathways += withheld;
     #[allow(clippy::cast_precision_loss)] // seconds since the epoch
     Metrics::global().publish_flow(&set, as_of.timestamp() as f64);
@@ -148,9 +173,18 @@ pub async fn refresh_once(ctx: &AppContext) -> Result<tba::FlowMetricSet> {
 /// Spawn the refresh loop. A no-op unless
 /// `CARE_PATHWAY_FLOW_METRICS_SECS` is set to a positive number.
 pub fn spawn(ctx: &AppContext) {
-    let Some(period) = interval_from_env() else {
-        tracing::debug!("flow metrics: CARE_PATHWAY_FLOW_METRICS_SECS unset; gauges not exported");
-        return;
+    let period = match interval_from_env() {
+        Ok(Some(period)) => period,
+        Ok(None) => {
+            tracing::debug!(
+                "flow metrics: CARE_PATHWAY_FLOW_METRICS_SECS unset; gauges not exported"
+            );
+            return;
+        }
+        Err(err) => {
+            tracing::error!("{err}; the flow-metrics refresh will NOT start");
+            return;
+        }
     };
     let ctx = ctx.clone();
     tokio::spawn(async move {
@@ -180,32 +214,39 @@ pub fn spawn(ctx: &AppContext) {
 mod tests {
     use super::*;
 
-    /// The loop is off unless explicitly configured, and a nonsense
-    /// value reads as off rather than as a busy loop.
+    /// The loop is off unless explicitly configured; a value that is
+    /// supplied and nonsense is an error, not a quiet "off".
     #[test]
-    fn the_interval_is_off_by_default_and_on_bad_input() {
-        assert_eq!(parse_interval(None), None, "unset ⇒ off");
-        for raw in ["0", "", "   ", "nonsense", "-5", "1.5"] {
-            assert_eq!(parse_interval(Some(raw)), None, "for {raw:?}");
+    fn the_interval_is_off_when_absent_or_zero_and_an_error_when_invalid() {
+        assert_eq!(parse_interval(None), Ok(None), "unset ⇒ off");
+        for raw in ["0", "", "   "] {
+            assert_eq!(parse_interval(Some(raw)), Ok(None), "for {raw:?}");
         }
-        assert_eq!(parse_interval(Some("30")), Some(Duration::from_secs(30)));
+        for raw in ["nonsense", "-5", "1.5"] {
+            assert!(parse_interval(Some(raw)).is_err(), "for {raw:?}");
+        }
+        assert_eq!(
+            parse_interval(Some("30")),
+            Ok(Some(Duration::from_secs(30)))
+        );
         assert_eq!(
             parse_interval(Some("  45  ")),
-            Some(Duration::from_secs(45))
+            Ok(Some(Duration::from_secs(45)))
         );
     }
 
-    /// A bound falls back to its documented default rather than to zero
-    /// — a cap of zero would export nothing while looking configured.
+    /// A bound is the default only when absent. A cap of zero, or a typo, is
+    /// an error that names the setting: zero would export nothing while
+    /// looking configured.
     #[test]
-    fn a_bound_falls_back_rather_than_disabling_itself() {
-        assert_eq!(parse_bound(None, 50), 50);
-        assert_eq!(parse_bound(Some("0"), 50), 50, "zero falls back");
-        assert_eq!(parse_bound(Some("oops"), 50), 50);
-        assert_eq!(parse_bound(Some(""), 50), 50);
-        assert_eq!(parse_bound(Some("-1"), 50), 50);
-        assert_eq!(parse_bound(Some("10"), 50), 10);
-        assert_eq!(parse_bound(Some(" 7 "), 50), 7);
+    fn a_bound_is_the_default_only_when_absent() {
+        assert_eq!(parse_bound("X", None, 50), Ok(50));
+        assert_eq!(parse_bound("X", Some(""), 50), Ok(50), "blank is absent");
+        for raw in ["0", "oops", "-1", "1.5"] {
+            assert!(parse_bound("X", Some(raw), 50).is_err(), "for {raw:?}");
+        }
+        assert_eq!(parse_bound("X", Some("10"), 50), Ok(10));
+        assert_eq!(parse_bound("X", Some(" 7 "), 50), Ok(7));
     }
 
     /// The defaults are the ones the module docs promise.
