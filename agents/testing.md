@@ -7,7 +7,7 @@
 | `--ignored` DB tests | Migrations apply; audit table refuses change | Anything about stored patient data (none yet) |
 | `vitest` | Locale helpers, headers, proxy rules | Rendering |
 | Playwright + axe | Pages render, headers present, no axe violations | Usability with real clinicians |
-| `coverage` job (OS-4) | Lines ran: matcher at least 95 percent, service database-free tests at least 50 (measured 97.65 and 52.24 on 2026-10-30) | That anything was asserted about them; the database-gated tests, the UI and Rust static analysis are outside it |
+| `coverage` job (OS-4) | Lines ran: matcher at least 95 percent, service database-free tests at least 50 (measured 99.55 and, with the domain crate, 58.99 on 2026-12-22; the target is 99, AD-43) | That anything was asserted about them; the database-gated tests, the UI and Rust static analysis are outside it |
 | `doc_census` (OS-9) | Config, `SECURITY.md` and `deny.toml` name only files that exist | That their description is true |
 
 To check a change for real, boot the service (`cargo run -- start` against a test Postgres) and curl

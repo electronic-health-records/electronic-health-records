@@ -2,6 +2,13 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-22 - Audit of the whole repository (AD)
+
+- **Added:** [the audit](docs/audits/2026-12-22.md) (48 findings: 13 high, 30 medium, 5 low), tasks AD-1 to AD-48, plan.md §49, [the rules it asks for](spec/corrections.md) and open questions OQ-AD1 to OQ-AD6.
+- **Found, not fixed:** among the high ones, the HL7 feed can match a visit number to another patient's record number (AD-1), an administrator who is also a clinician can give themselves access to any chart (AD-2), one failed background read closes an open form and blanks the allergy banner (AD-3), NEWS2 can score an older reading or lose a recorded scale (AD-4, AD-5), and a hazard sign-off that CI refuses passes on the next push (AD-12).
+- **Corrected:** the access control page said nobody can grant themselves access; the hazard page said the sign-off check covers every push. The testing pages have the coverage of today.
+- **Not done or not verified:** no code, test or hazard row changed. Nearly all findings come from reading, most by one reader; none was reproduced against a running service. The database, browser, container and load suites were not run, and the modules' Rust coverage was not measured.
+
 ## 2026-12-22 - A misspelt setting name stops the service (FH-1)
 
 - **Added:** `check`, `start` and the `db` commands refuse to run when the environment holds an `EHR_` name that nothing reads, and suggest the closest one: `EHR_INTEGRITY_MAC_KY (did you mean EHR_INTEGRITY_MAC_KEY?)`. Before, a misspelt name was ignored, and a misspelt audit key left the chain unkeyed with only the usual warning.

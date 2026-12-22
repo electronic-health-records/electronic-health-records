@@ -29,6 +29,15 @@ create and update. `tests/http_audit_refusal.rs` (login off) and `http_audit_ref
 route is added without such a test. **Not verified:** that the response body is useful, that the failure counter moves,
 and a real storage failure (the test uses a trigger).
 
+## Checkpoints and the alarm: known faults
+
+Found by reading on 2026-12-22 and not yet fixed:
+
+- **A checkpoint in the archive (AD-15).** Verification starts at the newest archive anchor, so a genuine saved `head` older than that is
+  reported as missing (409). Until it is fixed, do not pass a checkpoint older than `EHR_AUDIT_ARCHIVE_AFTER_MONTHS` (12 by default).
+- **The sample systemd unit (AD-41).** Its `OnFailure=` is in the wrong section, so a failed check raises no alarm. Put it under
+  `[Unit]`.
+
 ## IHE BALP
 
 An `AuditEvent` claims `IHE.BasicAudit.PatientRead`, `PatientCreate` or `PatientUpdate` in `meta.profile` only when `fhir_audit::violations` finds nothing in its row (task PX-4). A row that cannot meet the profile is still exported, in the shape it always had, without the claim. Read 2026-11-07 from the `ihe.iti.balp` 1.1.4 package itself, and checked by the HL7 validator with that package loaded (`tests/fhir_validator.rs`), which also refuses a claim with its server agent removed.

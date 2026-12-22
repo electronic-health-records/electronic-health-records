@@ -2657,3 +2657,54 @@ break for shared access.
 
 **Order.** EHDS-1 now; EHDS-3 (whether to comment) before 2027-01-20; the rest behind NA-12, NA-13 and a lawyer's
 answer to OQ-NA4.
+
+## 49. Audit 2026-12-22: the whole repository, and the order of the repairs
+
+Asked for on 2026-12-22. Report: [`docs/audits/2026-12-22.md`](docs/audits/2026-12-22.md). Rules: [`spec/corrections.md`](spec/corrections.md). Tasks: AD-1 to
+AD-48. 13 findings are high, 30 medium and 5 low; 28 are clinical. Nearly all come from reading and none was reproduced
+against a running service.
+
+### 49.1 Assessment
+
+The core record held up: of the 18 critical and high findings of 2026-11-30, 11 are fixed, 6 are fixed but for a
+remainder, and backup and recovery is still open. The new high findings are at the record's edges (the HL7 feed, who may
+grant access), in the modules added since (8 of 13), and in the check that guards hazard sign-off. The modules came in
+with many database tests, and CI runs none of them.
+
+### 49.2 Order of work
+
+| Step | Tasks | Why here |
+|---|---|---|
+| 1. The wrong chart | AD-1, AD-2 | Wrong-patient data and self-granted access, in the main record |
+| 2. The guard | AD-12 | Small, and every later sign-off depends on it |
+| 3. The open chart | AD-3, AD-18, AD-19, AD-20 | Lost typing, a lost allergy banner, a wrong time, no identity shown |
+| 4. Early-warning scores | AD-4, AD-5, AD-28 | A score that reassures when the patient is getting worse |
+| 5. Run the tests that exist | AD-40, then the measuring half of AD-43 | Before any module is changed |
+| 6. Module faults, high | AD-8, AD-9, AD-10, AD-11, AD-6, AD-7; AD-13 before Redis sessions are used | Bookings, beds and enrolments first |
+| 7. The record's medium faults | AD-14, AD-15, AD-16, AD-17, AD-21, AD-22, AD-23, AD-24, AD-41 | Silent failures, and entries lost from view after a merge |
+| 8. The modules' medium faults | AD-25 to AD-39 except AD-28, and AD-42 | AD-25 to AD-27 before a service calls those libraries |
+| 9. The rest | AD-43 to AD-48 | Coverage rises with each step, since each fix brings a test |
+
+Steps 1 and 2 come before new features. Steps 3 to 5 can go side by side. A step that waits for a person (49.3) does not
+hold up the ones after it.
+
+### 49.3 Decisions needed
+
+OQ-AD1 to OQ-AD6 in [`spec/16-open-questions.md`](spec/16-open-questions.md): identifiers already stored from the feed, the purpose a
+clinical read must declare, who handles a hidden task, SOFA without urine output, a proxy's cancellation of an urgent
+appointment, and what a broken policy file does.
+
+### 49.4 Risks
+
+- **A finding may be wrong.** Most had one reader. The failing test comes first, and a test that passes closes the task.
+- **Stricter HL7 matching makes more work for people.** Messages that matched on a visit number will arrive as unmatched.
+  Count them on sample traffic before the change goes to a site.
+- **Turning on 866 tests will show failures nobody has seen.** Care pathway's passed once by hand on PostgreSQL 18; this
+  repository uses 19. Fix or record each one; do not leave the jobs optional.
+- **A coverage target can be met by tests that check nothing.** Four findings are held in place by tests that expect the
+  fault. Mutation runs (QA-2, QI-25) go beside the figure.
+
+### 49.5 Not done
+
+No code, test or hazard row was changed. The database, browser, container and load suites were not run for the audit,
+and Rust coverage of the modules was not measured. What was not read is listed at the end of the report.

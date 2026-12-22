@@ -56,6 +56,8 @@ Successful runs: wall time **median 13.4 min, p90 15.6, max 38.3**. Job minutes 
 
 **Reading it.** Two jobs, the container build and CodeQL for Rust, are about 24.5 of the 42.3 job-minutes (58%), and the container build alone sets the wall time. Trimming those (LC-7) or moving them off every push saves more than any speed-up of the Rust tests (LC-8).
 
+**On 2026-12-22** one push took 31 minutes, and CodeQL for Rust was 30.6 of them; the container build took 14 (AD-46). The table above is older than the modules.
+
 **Failures in the newest 40 runs (five jobs, three runs):** the UI type check and the UI image build (2026-11-03 06:04); the database-gated test step three times (2026-11-01 22:01 and 22:46, 2026-11-02 01:33). Each failed in a step that runs our tests or our build, not in checkout, tool install or runner start-up, which is what a platform fault would look like. **I did not read the logs**, so "ours" is an inference from the step names; the other nine failures were outside this window and were not looked at.
 
 **Not measured:** minutes are start to end, not GitHub's per-job rounding up; queue time before a job starts is not in these numbers (it is where a platform slowdown would show); one 38.3-minute wall time was not looked into.
@@ -320,6 +322,9 @@ and runs `sh scripts/ci-local.sh --smoke` by default (`EHR_PRE_PUSH_MODE=smoke|f
 installs it with the pre-commit hook). A deleted branch, or a push with no new commits, checks nothing. When the remote's
 commit is not in the clone (fetch first), every project is checked. `git push --no-verify` or `EHR_PRE_PUSH_MODE=off`
 skips it once.
+
+**Gap (found 2026-12-22, AD-40).** The hook's own list of projects leaves out the eight small modules (`mods`) and care pathway
+(`cpw`), which the script does name, so a push that touches only those runs the docs gates and records a pass.
 
 **Mirror deduplication (LC-23).** Each of the four mirrors configured on `origin` invokes the hook separately.
 The first successful run saves a SHA-256 fingerprint and the projects that passed in `target/ci-local/pre-push.stamp`.

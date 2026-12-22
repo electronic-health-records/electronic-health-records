@@ -24,3 +24,8 @@ not built): a **marker test** that pushes one distinctive value through every fi
 and fails if it appears in any log, error, metric, `MSA-3` or audit row (IH-4); **golden acknowledgements** for the
 sample messages, compared byte for byte and never re-captured to make a test pass (IH-2, IH-11); and a redactor fuzzed
 for properties ("the marker never survives", "never panics") rather than outputs.
+
+**Coverage (AD-43, 2026-12-22).** The target is 99 percent of lines. Measured in CI at `0afbc8138`: matcher 99.55, domain crate 99.47, service
+without its database tests 46.17. Measured by hand: clinician UI 99.23, for `src/lib/**/*.ts` only; patient administration UI 97.34, for
+its server code only. Not measured: the other four UIs, every module's Rust code, both mobile apps, and the service with its database
+tests since 2026-11-21 (95.79). **866 database tests of patient administration and care pathway run in no CI job** (AD-40).

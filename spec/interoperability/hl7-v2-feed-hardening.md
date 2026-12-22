@@ -42,6 +42,12 @@ Found while reading for this pass:
   message time with the last one applied for that patient from that sender. The hub keeps order with bus sessions
   (`spec/01-architecture.md` §6.2), which this service does not have.
 
+**Found 2026-12-22, not fixed:**
+
+- The identifier type (PID-3.5) is ignored, so a visit number can match another patient's record number from the same authority (AD-1).
+- A message the database can never accept is answered as a temporary failure and never queued, and the feed still reads healthy (AD-14).
+- An empty first PID-3 repetition drops every identifier, and the PID-5 name type is ignored (AD-44).
+
 ## Rules proposed
 
 Each is a design to be confirmed, not a built behaviour. Clinical ones add hazard rows with their first code.
