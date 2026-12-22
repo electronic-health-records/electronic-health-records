@@ -42,7 +42,6 @@ x-api-environment: &api-environment
   # machine, on a private network with made-up data, so it says so by name. A real deployment must not copy this:
   # it sets `sslmode=verify-full` in DB_URL (governance/production-readiness.md).
   DB_ALLOW_INSECURE: "true"
-  EHR_REDIS_URL: redis://:${EHR_REDIS_PASSWORD:-${POSTGRES_PASSWORD}}@redis:6379/0
   EHR_PASETO_KEYS_URL: ${EHR_PASETO_KEYS_URL:-}
   EHR_PASETO_KEYS: ${EHR_PASETO_KEYS:-}
   # Audit hash-chain key (32+ bytes of hex). Set it BEFORE the first write: rows written without one

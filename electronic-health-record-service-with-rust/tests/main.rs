@@ -24,6 +24,8 @@ mod http_log_privacy;
 mod openapi_breaks;
 #[path = "openapi_support/mod.rs"]
 mod openapi_support;
+#[path = "setting_names_census.rs"]
+mod setting_names_census;
 #[path = "shown/mod.rs"]
 mod shown;
 

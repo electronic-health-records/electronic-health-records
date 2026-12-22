@@ -188,6 +188,11 @@ impl App {
         // First: whoever installs a provider first wins, and axa installs ring when it connects (PQ-3).
         crate::crypto::install_provider();
         let environment = cli.environment();
+        // FH-1: a name nobody reads is a setting somebody thinks is on. `health` runs beside a server that has started.
+        if !matches!(cli.command, Command::Health { .. }) {
+            crate::setting_names::check(crate::setting_names::process_environment())
+                .map_err(Error::Message)?;
+        }
         // ER-2: before `check` answers and before anything connects, so both refuse. A configuration `axa`
         // cannot read is left to `axa` to report.
         if !matches!(cli.command, Command::Health { .. })

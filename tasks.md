@@ -28,7 +28,7 @@ IDs are grouped by prefix so they do not collide with the numbered build-out in
 | `XP-` | Mobile viewability, care settings, specialty views, clinician pathway design, privacy-preserving analysis (user request 2026-11-04) | XP-1 first; the rest in plan.md §27.3 order |
 | `LC-` | Local CI/CD: more of the checking on the author's machine, less waiting on GitHub (research 2026-11-04) | LC-1 first; the rest in plan.md §26.8 order |
 | `RV-` | Revenue cycle management, a standalone billing library with its own service and UI (user request 2026-12-20) | RV-2 and RV-7 next; outside the 1.0 claim |
-| `FH-` | Ideas from FerroHEALTH (research 2026-12-22) | FH-1 first |
+| `FH-` | Ideas from FerroHEALTH (research 2026-12-22) | FH-12 needs a decision; then FH-2 |
 | `EHDS-` | What Regulation (EU) 2025/327 asks of the software (research 2026-12-22) | EHDS-3 by 2027-01-20 |
 | `MP-` | Native mobile apps: iOS (Swift, SwiftUI) and Android (Kotlin, Jetpack Compose), both on Lily Design System (user request 2026-11-23) | MP-1 first; the rest in plan.md §39 order |
 
@@ -2628,7 +2628,7 @@ From [`spec/lessons/openemr-rust`](spec/lessons/openemr-rust/index.md) and plan.
 From [`spec/lessons/ferrohealth`](spec/lessons/ferrohealth/index.md) and plan.md §47. Ideas only: their code is under
 the Business Source License and none is taken. Where a task says "not checked", look first, then test.
 
-- [ ] **FH-1 (S) — An unknown `EHR_` setting stops the service.** **Acceptance:** start-up and `check` refuse an `EHR_` name nothing reads and suggest the closest one; a census fails when a setting is read and not listed. Decide separately whether production refuses to start without the audit key.
+- [x] **FH-1 (S) — An unknown `EHR_` setting stops the service.** **Acceptance:** start-up and `check` refuse an `EHR_` name nothing reads and suggest the closest one; a census fails when a setting is read and not listed. Decide separately whether production refuses to start without the audit key (FH-12). **Done, 2026-12-22:** `setting_names.rs`; see the service spec for what it does not catch.
 - [ ] **FH-2 (S, clinical, H-001) — A sex conflict on a shared identifier goes to a person.** **Needs first:** the Clinical Safety Officer (a recorded sex can legitimately change). **Acceptance:** same verified number and two different known sexes gives `Review` with a conflict code, in both orders; a matcher release.
 - [ ] **FH-3 (M, clinical, H-001, H-002) — "Not the same person" is remembered.** **Acceptance:** an append-only decision with a reason suppresses that pair until either record's demographics change; "not yet known" returns on a date.
 - [ ] **FH-4 (S, clinical) — A held result is not given away by the access log.** Not checked. With PP-1. **Acceptance:** while a result is held the person's log and its CSV leave out rows about it; staff see them; they appear with their original times on release.
@@ -2639,6 +2639,7 @@ the Business Source License and none is taken. Where a task says "not checked", 
 - [ ] **FH-9 (S, decision) — Sender-constrained tokens.** With IO-2 and OQ-3. **Acceptance:** DPoP, mutual TLS or neither is decided and recorded in IO-2.
 - [ ] **FH-10 (S) — No submitted secret comes back in a page.** Not checked. **Acceptance:** a browser or server test submits a marker secret to each form action and does not find it in the HTML.
 - [ ] **FH-11 (M, clinical) — HL7 v2 is read in the character set it declares.** **Acceptance:** a declared ISO 8859 message decodes; a byte outside the declared set is a negative acknowledgement, never a replacement character.
+- [ ] **FH-12 (S, decision, H-009) — Whether production starts without an audit key.** Today it starts with a warning, and an unkeyed chain can be recomputed by whoever can write to the database. Refusing would stop a deployment that runs that way now. **Acceptance:** a decision by the maintainer, recorded; if refusing, a named exemption as for `DB_ALLOW_INSECURE`, and a test through the real binary.
 
 ## Research 2026-12-22 — European Health Data Space (EHDS)
 

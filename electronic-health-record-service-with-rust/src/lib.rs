@@ -140,6 +140,7 @@ pub use electronic_health_record_domain::role_views;
 pub mod rest_versions;
 pub mod routes;
 pub mod schema_match;
+pub mod setting_names;
 pub mod site;
 pub mod speakers_store;
 pub use electronic_health_record_domain::who_speaks;

@@ -2,6 +2,14 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-22 - A misspelt setting name stops the service (FH-1)
+
+- **Added:** `check`, `start` and the `db` commands refuse to run when the environment holds an `EHR_` name that nothing reads, and suggest the closest one: `EHR_INTEGRITY_MAC_KY (did you mean EHR_INTEGRITY_MAC_KEY?)`. Before, a misspelt name was ignored, and a misspelt audit key left the chain unkeyed with only the usual warning.
+- **May stop a deployment at its next upgrade:** one that sets an `EHR_` name of its own, or one the service no longer reads. Run `electronic-health-record check` with the deployment's settings first.
+- **Removed:** `EHR_REDIS_URL` from the API's settings in `compose.yaml` and from the spec, which called it the "production cache". Nothing in the service has read it. It is still accepted, since a script prints it. The `redis` container in `compose.yaml` now has no reader and was left in place.
+- **Not done:** a misspelt prefix, `axa`'s own names and the UI's settings are not checked. The Kubernetes names were tested from its documented form, not in a cluster. Whether production should refuse to start without an audit key is open (FH-12).
+- **Not run here:** the full database suite, left to CI until 2026-12-25.
+
 ## 2026-12-22 - A patient on a worklist has that in their access log (EHDS-1)
 
 - **Fixed:** nine lists across patients (tasks, the referral worklist, the own watch list, death reports, overdue reviews, disclosure reviews, break-glass reviews, clashing merged groups, and `GET /api/me/patients`) wrote a count and named nobody. Each patient on the answer now has a row in their own log, or nothing is answered. A proxy who only opened their list of records left no trace in the patient's log before.
