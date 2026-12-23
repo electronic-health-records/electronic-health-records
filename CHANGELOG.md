@@ -3493,7 +3493,6 @@ the full suite and the Playwright run were not run; `src/api_error.rs` is untouc
 - **Verified:** `swift test` (27 tests) and the iOS Simulator build pass; `./gradlew :core:test :app:testDebugUnitTest :app:assembleDebug` passes (24 core tests, 5 Robolectric tests). The Android banner test, at 320 dp and twice the font size, failed when the name was given `maxLines = 1` with an ellipsis, then passed again without. Each app was run once on a simulator or emulator (iPhone 16e, iOS 27.2; Pixel 10, API 37) at the default and the largest text size and looked at: every banner line wrapped.
 - **Not done / not verified:** no sign-in, network call, record screen, idle lock, snapshot cover or `FLAG_SECURE`, translation, release build, signing or distribution. Neither GitHub CI nor `scripts/ci-local.sh` runs the apps' tests yet (MP-4). No VoiceOver or TalkBack pass, no real device, no tablet, landscape or dark mode. Keycloak has no `ehr-ios` or `ehr-android` client. No clinician, user or Clinical Safety Officer has seen any of it. The pinned Lily checkout is fetched from GitHub by a script, not by a package manager, and Lily's own build prints Gradle deprecation warnings.
 
-||||||| 59d11012
 ## 2026-11-23 - `url` 2.5.9 and `form_urlencoded` 1.2.3 (RUSTSEC-2026-0592)
 
 - **Clinical risk:** none: a dependency patch in the service lockfile.
