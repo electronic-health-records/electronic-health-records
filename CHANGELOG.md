@@ -2,6 +2,15 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - A message that can never be stored waits for a person, and a failing feed is not healthy (AD-14)
+
+- **Fixed (safety, H-023):** every database error on an HL7 message was answered "temporary failure, please retry". A name with an escaped NUL (`\X00\`), or one too long for an index, was therefore sent again for ever and no person was told. A control character in a name, number, address or contact is now refused by the reader, and a value the database refuses (error classes 22, 23 and 54) is kept in the work queue and answered `AR`.
+- **Fixed (safety, H-023):** messages answered "please retry" are in no queue, so a feed that only failed read as healthy. They now make it a warning, then critical, by the same limits as refusals. `GET /api/feed/health` adds `retries_last_hour`.
+- **Fixed:** when the health could not be judged, `ehr_feed_health` kept its last value, so the alert for "unknown" never fired. It goes to 0.
+- **Not done:** a refusal that could not be written to the queue is logged and audited, and does not count toward the health. The API does not check a name for control characters either; that was not changed.
+- **Check:** after upgrading, a message a sender has been repeating will appear in the queue.
+- **Run:** the feed's database tests (the new ones fail on the old code) and the database-free tests. **Not run here:** the other database tests (left to CI), and the alert rules with a real Prometheus.
+
 ## 2026-12-23 - Repeated, future and part-blank inputs are no longer accepted as good (AD-27)
 
 - **Fixed (clinical):** in five modules of pure rules. Maternity: two readings with one name are not scored (H-006, new). Emergency department: a treatment after now is Unknown, not Met (H-002). Patient flow: a leaving time after now is Unknown, not Left (H-006, new). Task management: an acknowledgement after now does not count (H-001). Pharmacy: an allergy list with a blank beside names that do not match is Unknown, not Clear (H-001), and decisions about one medicine that clash leave it undecided (H-004).

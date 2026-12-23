@@ -275,6 +275,7 @@ async fn health(
             "last_message_at": facts.last_message_at.map(crate::clock::rfc3339_z),
             "refusals_last_hour": facts.refusals_last_hour,
             "open_refusals": facts.open_refusals,
+            "retries_last_hour": facts.retries_last_hour,
             "thresholds": thresholds,
         }));
     }

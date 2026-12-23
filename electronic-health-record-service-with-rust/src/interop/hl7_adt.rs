@@ -5,7 +5,7 @@
 //! dictionary check from `hl7::v2` is reported as `warnings` rather than as a refusal. What *does*
 //! refuse a message is the identity rules the rest of the service already applies
 //! (`patients_store::validate`): a patient with no family name or a bad national health number is not
-//! registered because a feed said so.
+//! registered because a feed said so. Nor is one with a control character in a name, number, address or contact.
 //!
 //! The reply is an `ACK` built by `hl7::v2`: `AA` accepted, `AE` the message was understood but
 //! its patient is unacceptable, `AR` the message type is not one this adapter handles.
@@ -228,6 +228,9 @@ fn get(message: &er7::Message, path: &str) -> String {
         .map_or_else(String::new, |v| v.trim().to_string())
 }
 
+/// Why a message with a control character in the patient's details is refused. Time-free and with no value, like every reason.
+pub const CONTROL_CHARACTER: &str = "a name, number, address or contact holds a control character (a NUL, say), which cannot be right and may be impossible to store";
+
 /// What HL7 sends for "this has no value", as against leaving the field out.
 const CLEARED: &str = "\"\"";
 
@@ -235,6 +238,29 @@ const CLEARED: &str = "\"\"";
 fn is_cleared(message: &er7::Message, path: &str) -> bool {
     path.parse::<er7::Path>()
         .is_ok_and(|p| message.query_path_raw(&p).iter().any(|v| v == CLEARED))
+}
+
+/// Whether anything read into the patient holds a control character. A sender can write one as an escape (`\X00\`), so
+/// looking at the message's own bytes is not enough.
+fn holds_a_control_character(patient: &Patient) -> bool {
+    let names = patient
+        .names
+        .iter()
+        .flat_map(|n| n.family.iter().chain(&n.given));
+    let identifiers = patient
+        .identifiers
+        .iter()
+        .flat_map(|i| [&i.system, &i.value]);
+    let addresses = patient
+        .addresses
+        .iter()
+        .filter_map(|a| a.postal_code.as_ref());
+    let telecom = patient.telecom.iter().flat_map(|t| [&t.system, &t.value]);
+    names
+        .chain(identifiers)
+        .chain(addresses)
+        .chain(telecom)
+        .any(|v| v.chars().any(char::is_control))
 }
 
 /// Read the patient from an ADT message.
@@ -361,6 +387,9 @@ pub fn patient_from_adt(text: &str) -> Result<Inbound, Rejection> {
         warnings.push("PID-8 is not a known sex code; left blank".to_string());
     }
     let mut problems = patients_store::validate(&patient);
+    if holds_a_control_character(&patient) {
+        problems.push(CONTROL_CHARACTER.to_string());
+    }
     let death = reports_a_death(&get(&message, "PID-29"), &get(&message, "PID-30"))
         .then(|| death_occurred(&get(&message, "PID-29")));
     if !problems.is_empty() {
@@ -810,6 +839,25 @@ mod tests {
         let text = ADT.replace("SMITH^ANN^MARIE", "O'BRIEN \\T\\ SONS^ANN");
         let i = patient_from_adt(&text).unwrap();
         assert_eq!(i.patient.names[0].family.as_deref(), Some("O'BRIEN & SONS"));
+    }
+
+    #[test]
+    fn a_control_character_written_as_an_escape_is_refused_not_passed_on() {
+        // PostgreSQL cannot hold a NUL in text, so such a message was answered "please retry" for ever (AD-14).
+        for (from, to) in [
+            ("SMITH^ANN^MARIE", "SM\\X00\\ITH^ANN^MARIE"),
+            ("SMITH^ANN^MARIE", "SMITH^A\\X07\\NN^MARIE"),
+            ("9434765919", "94347\\X00\\65919"),
+        ] {
+            let text = ADT.replace(from, to);
+            assert_ne!(text, ADT);
+            match patient_from_adt(&text) {
+                Err(Rejection::Invalid(why)) => {
+                    assert!(why.contains(&CONTROL_CHARACTER.to_string()), "{why:?}");
+                }
+                other => panic!("{to}: {other:?}"),
+            }
+        }
     }
 
     #[test]

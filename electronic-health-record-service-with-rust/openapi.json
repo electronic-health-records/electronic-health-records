@@ -3328,6 +3328,10 @@
                 "refusals_last_hour": {
                   "type": "integer"
                 },
+                "retries_last_hour": {
+                  "description": "Messages in the last hour that could not be stored and were answered AE, please retry. They are in no queue.",
+                  "type": "integer"
+                },
                 "sender": {
                   "description": "The feed's configured agent (EHR_MLLP_AGENT).",
                   "type": "string"
@@ -3395,6 +3399,7 @@
                 "last_message_at",
                 "refusals_last_hour",
                 "open_refusals",
+                "retries_last_hour",
                 "thresholds"
               ],
               "type": "object"

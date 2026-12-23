@@ -935,6 +935,109 @@ async fn an_update_that_would_give_a_merged_person_a_second_national_number_wait
 }
 
 #[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn a_message_the_database_can_never_hold_waits_for_a_person_and_is_not_asked_for_again() {
+    // AD-14. A NUL written as an escape is refused by the reader; a name too long for an index only by the database.
+    let db = db().await;
+    let agent = tag("mllp:never");
+    let name = agent.clone();
+    let addr = start(&db, move |c| c.agent = name).await;
+    let mut s = TcpStream::connect(addr).await.unwrap();
+    let long: String = (0..4000).map(|_| tag("")).collect();
+    let mut kept = 0;
+    for family in ["Nul\\X00\\ley".to_string(), long] {
+        let mrn = tag("mrn");
+        let message = adt("A28", &tag("N"), &mrn, "Plain", &dob(), "")
+            .replace("Plain^", &format!("{family}^"));
+        let ack = send(&mut s, &message).await.unwrap();
+        assert_eq!(code(&ack), "AR", "{ack}");
+        assert!(ack.contains("kept for review"), "{ack}");
+        assert!(by_mrn(&db, &mrn).await.is_empty());
+        kept += 1;
+        let waiting: i64 =
+            sqlx::query_scalar("SELECT count(*) FROM feed_refusals WHERE agent = $1")
+                .bind(&agent)
+                .fetch_one(&db)
+                .await
+                .unwrap();
+        assert_eq!(waiting, kept);
+    }
+}
+
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn messages_answered_please_retry_make_a_feed_a_warning_then_critical() {
+    // AD-14: a temporary failure is not in the queue, so a feed that only fails read as healthy.
+    use electronic_health_record::audit::{self, Action, Event};
+    use electronic_health_record::feed_health::{self, State, Thresholds};
+    let db = db().await;
+    let agent = tag("mllp:retry");
+    let t = Thresholds::default();
+    let utc = jiff::tz::TimeZone::UTC;
+    let failed = |refused: &'static str| {
+        let mut row = Event::new(Action::Execute, agent.clone());
+        row.outcome = 4;
+        row.resource_ref = Some("Patient/hl7".into());
+        row.detail = Some(serde_json::json!({ "refused": refused }));
+        row
+    };
+    // A refusal that is in the queue is counted there, not here.
+    audit::append(&db, &audit::chain(), &failed("conflict"))
+        .await
+        .unwrap();
+    let judge = || async {
+        feed_health::check(&db, &agent, jiff::Timestamp::now(), &utc, &t)
+            .await
+            .unwrap()
+            .0
+    };
+    assert_eq!(judge().await.state, State::Healthy);
+    audit::append(&db, &audit::chain(), &failed("temporary"))
+        .await
+        .unwrap();
+    let a = judge().await;
+    assert_eq!(
+        (a.state, a.reasons),
+        (State::Warning, vec![feed_health::SOME_FAILED])
+    );
+    for _ in 1..t.refusals_critical {
+        audit::append(&db, &audit::chain(), &failed("temporary"))
+            .await
+            .unwrap();
+    }
+    let a = judge().await;
+    assert_eq!(
+        (a.state, a.reasons),
+        (State::Critical, vec![feed_health::MANY_FAILED])
+    );
+}
+
+#[tokio::test]
+async fn a_feed_whose_health_cannot_be_judged_shows_unknown_not_its_last_state() {
+    use electronic_health_record::{feed_health, metrics};
+    let agent = tag("mllp:unjudged");
+    metrics::feed_health(&agent, 1);
+    let dead = sqlx::postgres::PgPoolOptions::new()
+        .acquire_timeout(std::time::Duration::from_millis(50))
+        .connect_lazy("postgres://nobody@127.0.0.1:1/none")
+        .unwrap();
+    let judged = feed_health::check(
+        &dead,
+        &agent,
+        jiff::Timestamp::now(),
+        &jiff::tz::TimeZone::UTC,
+        &feed_health::Thresholds::default(),
+    )
+    .await;
+    assert!(judged.is_err());
+    assert!(
+        metrics::render()
+            .unwrap()
+            .contains(&format!("ehr_feed_health{{sender=\"{agent}\"}} 0"))
+    );
+}
+
+#[tokio::test]
 async fn a_refusal_that_cannot_be_kept_is_answered_ae_so_the_sender_tries_again() {
     // No database: nothing can be read or kept, so a resend is exactly what is wanted.
     let db = sqlx::postgres::PgPoolOptions::new()

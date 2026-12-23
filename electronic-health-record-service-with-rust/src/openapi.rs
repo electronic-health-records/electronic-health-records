@@ -2366,7 +2366,7 @@ fn feed_schemas() -> Value {
             "properties": {
                 "feeds": {"type": "array", "items": {
                     "type": "object",
-                    "required": ["sender", "state", "window", "reasons", "since", "last_message_at", "refusals_last_hour", "open_refusals", "thresholds"],
+                    "required": ["sender", "state", "window", "reasons", "since", "last_message_at", "refusals_last_hour", "open_refusals", "retries_last_hour", "thresholds"],
                     "properties": {
                         "sender": {"type": "string", "description": "The feed's configured agent (EHR_MLLP_AGENT)."},
                         "state": {"type": "string", "enum": ["unknown", "healthy", "warning", "critical"], "description": "No data is unknown, never healthy."},
@@ -2376,6 +2376,7 @@ fn feed_schemas() -> Value {
                         "last_message_at": {"type": ["string", "null"], "format": "date-time"},
                         "refusals_last_hour": {"type": "integer"},
                         "open_refusals": {"type": "integer"},
+                        "retries_last_hour": {"type": "integer", "description": "Messages in the last hour that could not be stored and were answered AE, please retry. They are in no queue."},
                         "thresholds": {"type": "object", "required": ["silence_day", "silence_evening", "silence_weekend", "refusals_warning", "refusals_critical"],
                             "properties": {
                                 "silence_day": {"type": "integer"}, "silence_evening": {"type": "integer"}, "silence_weekend": {"type": "integer"},

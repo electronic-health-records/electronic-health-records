@@ -200,6 +200,7 @@ fn feed_health_assess(c: &mut Criterion) {
         last_message_at: Some(now - jiff::SignedDuration::from_mins(7)),
         refusals_last_hour: 3,
         open_refusals: 2,
+        retries_last_hour: 0,
     };
     c.bench_function("feed_health/assess", |b| {
         b.iter(|| feed_health::assess(black_box(now), &london, black_box(&facts), &thresholds))

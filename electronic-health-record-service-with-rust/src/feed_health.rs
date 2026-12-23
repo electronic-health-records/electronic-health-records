@@ -7,6 +7,7 @@
 //! - `critical`: no message for longer than the window allows (`EHR_FEED_SILENCE_MINUTES`), or at least
 //!   `EHR_FEED_REFUSALS_CRITICAL` refusals in the last hour.
 //! - `warning`: at least `EHR_FEED_REFUSALS_WARNING` refusals in the last hour, or any refusal still open.
+//!   Messages that failed here and were answered "please retry" count by the same two limits, on their own.
 //! - `healthy`: none of these.
 //!
 //! The windows are the site's (`EHR_SITE_TIME_ZONE`): `day` is Monday to Friday 08:00 to 17:59, `evening` the rest of a
@@ -212,6 +213,8 @@ pub struct Facts {
     pub refusals_last_hour: u64,
     /// Refusals nobody has closed.
     pub open_refusals: u64,
+    /// Messages in the hour before now that failed here and were answered "please retry" (AD-14). They are in no queue.
+    pub retries_last_hour: u64,
 }
 
 /// The judgement of one feed.
@@ -233,6 +236,11 @@ pub const SILENT: &str = "no message for longer than this window allows";
 pub const MANY_REFUSED: &str = "many messages were refused in the last hour";
 /// Why a feed is a warning for refusals.
 pub const SOME_REFUSED: &str = "messages were refused in the last hour";
+/// Why a feed is critical for failures.
+pub const MANY_FAILED: &str = "many messages in the last hour could not be stored, and the sender was asked to send them again";
+/// Why a feed is a warning for failures.
+pub const SOME_FAILED: &str =
+    "messages in the last hour could not be stored, and the sender was asked to send them again";
 /// Why a feed is a warning for its queue.
 pub const WAITING: &str = "refused messages are waiting for a person";
 
@@ -260,6 +268,11 @@ pub fn assess(now: Timestamp, zone: &TimeZone, facts: &Facts, t: &Thresholds) ->
         raise(State::Critical, MANY_REFUSED);
     } else if facts.refusals_last_hour >= u64::from(t.refusals_warning) {
         raise(State::Warning, SOME_REFUSED);
+    }
+    if facts.retries_last_hour >= u64::from(t.refusals_critical) {
+        raise(State::Critical, MANY_FAILED);
+    } else if facts.retries_last_hour >= u64::from(t.refusals_warning) {
+        raise(State::Warning, SOME_FAILED);
     }
     if facts.open_refusals > 0 {
         raise(State::Warning, WAITING);
@@ -292,7 +305,9 @@ pub async fn facts(
              AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS last_message_at,
            (SELECT count(*) FROM feed_refusals WHERE agent = $1 AND received_at > $2::timestamptz) AS refusals_last_hour,
            (SELECT count(*) FROM feed_refusals f LEFT JOIN feed_refusal_resolutions r USING (refusal_id)
-             WHERE f.agent = $1 AND r.refusal_id IS NULL) AS open_refusals",
+             WHERE f.agent = $1 AND r.refusal_id IS NULL) AS open_refusals,
+           (SELECT count(*) FROM audit_events WHERE agent = $1 AND resource_ref = 'Patient/hl7'
+             AND recorded_at > $2::timestamptz AND detail->>'refused' = 'temporary') AS retries_last_hour",
     )
     .bind(agent)
     .bind(crate::clock::rfc3339_micros(hour_ago))
@@ -312,6 +327,7 @@ pub async fn facts(
             .and_then(crate::clock::parse_rfc3339),
         refusals_last_hour: n("refusals_last_hour")?,
         open_refusals: n("open_refusals")?,
+        retries_last_hour: n("retries_last_hour")?,
     })
 }
 
@@ -354,7 +370,14 @@ pub async fn check(
     zone: &TimeZone,
     t: &Thresholds,
 ) -> Result<(Assessment, bool), StoreError> {
-    let found = facts(db, agent, now).await?;
+    let found = match facts(db, agent, now).await {
+        Ok(found) => found,
+        Err(e) => {
+            // The last value would go on saying "healthy", and the alert for "unknown" would not fire (AD-14).
+            crate::metrics::feed_health(agent, State::Unknown.gauge());
+            return Err(e);
+        }
+    };
     let judged = assess(now, zone, &found, t);
     crate::metrics::feed_health(agent, judged.state.gauge());
     let before = last_state(db, agent).await?.map(|(s, _)| s);
@@ -490,6 +513,7 @@ mod tests {
                 last_message_at: None,
                 refusals_last_hour: 0,
                 open_refusals: 0,
+                retries_last_hour: 0,
             },
             &Thresholds::default(),
         );
@@ -505,6 +529,7 @@ mod tests {
             last_message_at: Some(now - SignedDuration::from_mins(mins)),
             refusals_last_hour: last_hour,
             open_refusals: open,
+            retries_last_hour: 0,
         };
         let judge = |f: Facts| assess(now, &TimeZone::UTC, &f, &t);
         assert_eq!(judge(facts(5, 0, 0)).state, State::Healthy);
@@ -526,12 +551,25 @@ mod tests {
             (many.state, many.reasons),
             (State::Critical, vec![MANY_REFUSED, WAITING])
         );
+        // Messages answered "please retry" are in no queue, and count by the same limits.
+        for (retries, state, why) in [
+            (1, State::Warning, SOME_FAILED),
+            (9, State::Warning, SOME_FAILED),
+            (10, State::Critical, MANY_FAILED),
+        ] {
+            let failing = judge(Facts {
+                retries_last_hour: retries,
+                ..facts(5, 0, 0)
+            });
+            assert_eq!((failing.state, failing.reasons), (state, vec![why]));
+        }
         // The same silence at the weekend is within its twelve hours.
         let saturday = at("2026-11-21T10:00:00Z");
         let f = Facts {
             last_message_at: Some(saturday - SignedDuration::from_mins(300)),
             refusals_last_hour: 0,
             open_refusals: 0,
+            retries_last_hour: 0,
         };
         assert_eq!(
             assess(saturday, &TimeZone::UTC, &f, &t).state,

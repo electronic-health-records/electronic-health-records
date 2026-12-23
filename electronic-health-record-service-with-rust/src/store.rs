@@ -10,9 +10,11 @@ use sqlx::query::Query;
 /// A database failure in `store`, kept as text with the store's name so the log says where.
 pub(crate) fn db_err<E: std::fmt::Display + 'static>(store: &str, e: E) -> StoreError {
     let any: &dyn std::any::Any = &e;
-    let unavailable = any.downcast_ref::<sqlx::Error>().is_some_and(unavailable);
-    if unavailable {
+    let error = any.downcast_ref::<sqlx::Error>();
+    if error.is_some_and(unavailable) {
         StoreError::Unavailable(format!("{store}: {e}"))
+    } else if error.is_some_and(refused) {
+        StoreError::Refused(format!("{store}: {e}"))
     } else {
         StoreError::Db(format!("{store}: {e}"))
     }
@@ -46,6 +48,17 @@ pub fn unavailable(error: &sqlx::Error) -> bool {
         }),
         _ => false,
     }
+}
+
+/// Whether a database error is about the value itself, so that the same value fails every time: a Postgres code for data
+/// it cannot hold (22…, a NUL in text for one), a constraint (23…) or a limit of the program (54…, a value too long for
+/// an index for one).
+#[must_use]
+pub fn refused(error: &sqlx::Error) -> bool {
+    error
+        .as_database_error()
+        .and_then(sqlx::error::DatabaseError::code)
+        .is_some_and(|c| ["22", "23", "54"].iter().any(|class| c.starts_with(class)))
 }
 
 /// Defines the module's `db_err`, naming its store in every database error.
@@ -151,6 +164,8 @@ mod tests {
             "reset"
         ))));
         assert!(!unavailable(&sqlx::Error::RowNotFound));
+        assert!(!refused(&sqlx::Error::RowNotFound));
+        assert!(!refused(&sqlx::Error::PoolTimedOut));
         assert!(matches!(
             db_err("patients", sqlx::Error::PoolTimedOut),
             StoreError::Unavailable(m) if m.starts_with("patients: ")

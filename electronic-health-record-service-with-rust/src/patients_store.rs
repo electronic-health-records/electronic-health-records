@@ -55,6 +55,9 @@ pub enum StoreError {
     TemporaryIdentityCleared,
     /// The database failed.
     Db(String),
+    /// The database will never hold this value ([`crate::store::refused`]): the same request fails the same way again. To
+    /// a caller of the API it is a failure like [`StoreError::Db`]; the HL7 feed must not ask for the message again.
+    Refused(String),
     /// The database cannot serve for now (no free connection, a lost connection, a server shutting
     /// down, read-only or full): the service's trouble, and it passes, so it is a 503 with `Retry-After`.
     Unavailable(String),
@@ -71,7 +74,7 @@ impl StoreError {
             StoreError::BadQuery(_) => "record_refused",
             StoreError::NotSamePerson { .. } => "not_same_person",
             StoreError::TemporaryIdentityCleared => "temporary_identity_cleared",
-            StoreError::Db(_) => "database_error",
+            StoreError::Db(_) | StoreError::Refused(_) => "database_error",
             StoreError::Unavailable(_) => "database_unavailable",
         }
     }
@@ -85,7 +88,7 @@ impl std::fmt::Display for StoreError {
             StoreError::BadQuery(e) => write!(f, "bad query: {e}"),
             StoreError::NotSamePerson { message, .. } => write!(f, "bad query: {message}"),
             StoreError::TemporaryIdentityCleared => write!(f, "{TEMPORARY_IDENTITY_CLEARED}"),
-            StoreError::Db(e) => write!(f, "database error: {e}"),
+            StoreError::Db(e) | StoreError::Refused(e) => write!(f, "database error: {e}"),
             StoreError::Unavailable(e) => write!(f, "database unavailable: {e}"),
         }
     }

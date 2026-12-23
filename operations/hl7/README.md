@@ -88,11 +88,11 @@ hour). Windows are the site's local day (weekdays 08:00 to 17:59), evening and w
 | Variable | Meaning | Default (a placeholder) |
 |---|---|---|
 | `EHR_FEED_SILENCE_MINUTES` | Longest silence per window, `day=N,evening=N,weekend=N` | `day=60,evening=240,weekend=720` |
-| `EHR_FEED_REFUSALS_WARNING` | Refusals in an hour that make a warning | 1 |
-| `EHR_FEED_REFUSALS_CRITICAL` | Refusals in an hour that make it critical | 10 |
+| `EHR_FEED_REFUSALS_WARNING` | Refusals in an hour that make a warning; also messages answered "please retry" in an hour | 1 |
+| `EHR_FEED_REFUSALS_CRITICAL` | The same, for critical | 10 |
 
 A change of state is logged once ("HL7 feed alarm", an error when critical) and stored, so a restart does not log it
-again. Alert on that line or on the gauge `ehr_feed_health{sender}` (3 is critical). `GET /api/feed/health` shows the
+again. Alert on that line or on the gauge `ehr_feed_health{sender}` (3 is critical, 0 is unknown, also when the health could not be judged). `GET /api/feed/health` shows the
 state, the window, why, since when and the facts, to a clinical administrator. Nothing pages anyone by itself.
 
 ## Refused messages

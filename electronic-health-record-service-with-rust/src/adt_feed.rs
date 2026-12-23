@@ -26,7 +26,7 @@
 //!
 //! - A refusal kept in the work queue (`feed_queue`) is answered `AR` by default (IH-1): a person will deal with it, so
 //!   the sender should not send it again. `AE` is kept for what a resend can fix (the database unavailable, the
-//!   refusal not stored). A resend of a message already waiting adds no row and gets the same answer.
+//!   refusal not stored); a message the database can never hold is kept, not asked for again (AD-14). A resend of a message already waiting adds no row and gets the same answer.
 //!   `EHR_MLLP_KEPT_ANSWER=AE` answers kept refusals `AE` instead, for a sender that needs it (OQ-IH1).
 //!
 //! Not built: `A40` merges, `PV1`, `ORU`/`SIU`. (TLS is the listener's: [`crate::mllp`].)
@@ -425,10 +425,23 @@ fn permitted(resource: Resource, action: policy::Action) -> bool {
     .allowed()
 }
 
-/// A store failure as a refusal the sender should retry (`Temporary`); the real error is logged and never sent.
-fn temporary(e: &StoreError) -> Refusal {
+/// Why a message the database will never hold waits for a person (AD-14). Names no value: it reaches `MSA-3`.
+pub const CANNOT_BE_STORED: &str = "the database cannot hold something this message says, and sending it again will not help: a person must look";
+
+/// A store failure as a refusal; the real error is logged and never sent. The sender should retry (`Temporary`), unless
+/// the database refused the value itself: then the message would fail the same way for ever, so a person must look.
+fn not_stored(e: &StoreError) -> Refusal {
     tracing::error!(error = %e, "an ADT message could not be applied");
-    Refusal::Temporary("temporary failure, please retry".into())
+    if matches!(e, StoreError::Refused(_)) {
+        Refusal::Conflict(vec![CANNOT_BE_STORED.into()])
+    } else {
+        Refusal::Temporary("temporary failure, please retry".into())
+    }
+}
+
+/// [`not_stored`] for an error of the driver's.
+fn db_failed(e: sqlx::Error) -> Refusal {
+    not_stored(&crate::store::db_err("adt feed", e))
 }
 
 /// Why an update older than one already applied is refused (IH-5). Time-free, like every reason: it reaches `MSA-3`.
@@ -442,7 +455,6 @@ async fn newer_applied(
     patient_id: &str,
     at: jiff::Timestamp,
 ) -> Result<bool, Refusal> {
-    let db_err = |e: sqlx::Error| temporary(&StoreError::Db(e.to_string()));
     sqlx::query(
         "SELECT pg_advisory_xact_lock(hashtextextended('feed-order:' || $1 || ':' || $2, 0))",
     )
@@ -450,7 +462,7 @@ async fn newer_applied(
     .bind(patient_id)
     .execute(&mut **tx)
     .await
-    .map_err(db_err)?;
+    .map_err(db_failed)?;
     let newer: bool = sqlx::query_scalar(
         "SELECT EXISTS (SELECT 1 FROM feed_message_times
                          WHERE agent = $1 AND patient_id = $2::uuid AND message_time > $3)",
@@ -460,7 +472,7 @@ async fn newer_applied(
     .bind(crate::pg_time::PgTimestamp(at))
     .fetch_one(&mut **tx)
     .await
-    .map_err(db_err)?;
+    .map_err(db_failed)?;
     Ok(newer)
 }
 
@@ -482,7 +494,7 @@ async fn record_time(
     .execute(&mut **tx)
     .await
     .map(|_| ())
-    .map_err(|e| temporary(&StoreError::Db(e.to_string())))
+    .map_err(db_failed)
 }
 
 /// Find the one patient a message is about, by **every** identifier it carries. Numbers held by more than one patient,
@@ -499,7 +511,7 @@ async fn find(
         .collect();
     let mut found = store::holders(db, &carried)
         .await
-        .map_err(|e| temporary(&e))?;
+        .map_err(|e| not_stored(&e))?;
     if found.len() > 1 {
         return Err(Refusal::Conflict(vec![format!(
             "{} patients carry the identifiers on this message: a person must sort this out",
@@ -566,7 +578,7 @@ async fn death_report(
         .map_err(|_| Refusal::Temporary("temporary failure, please retry".into()))?;
     let earlier: Vec<_> = death_store::list(db, patient_id)
         .await
-        .map_err(|e| temporary(&e))?
+        .map_err(|e| not_stored(&e))?
         .into_iter()
         .map(|s| s.assertion)
         .filter(|a| a.reported_by == feed && same_date(&a.occurred, &assertion.occurred))
@@ -673,10 +685,7 @@ async fn apply_message(
             "no patient on record matches this message".into(),
         ]));
     }
-    let mut tx = db
-        .begin()
-        .await
-        .map_err(|e| temporary(&StoreError::Db(e.to_string())))?;
+    let mut tx = db.begin().await.map_err(db_failed)?;
     // Nothing is written on an answer that has gone stale (AC-1): the identifiers are looked up again here, and a
     // message that registers or changes a number first takes the registration lock, which every registration and every
     // change of identifiers takes (CQ-7), so no other can give one of these numbers to somebody else meanwhile. Taken
@@ -691,7 +700,7 @@ async fn apply_message(
     ) {
         store::lock_registration(&mut *tx)
             .await
-            .map_err(|e| temporary(&e))?;
+            .map_err(|e| not_stored(&e))?;
     }
     let holder = find(&mut *tx, &inbound.patient).await?.map(|s| s.id);
     let planned = match &plan {
@@ -734,7 +743,7 @@ async fn apply_message(
                 Err(StoreError::NotSamePerson { message, .. }) => {
                     return Err(Refusal::Conflict(vec![message]));
                 }
-                Err(e) => return Err(temporary(&e)),
+                Err(e) => return Err(not_stored(&e)),
             }
         }
         Plan::Create => {
@@ -742,7 +751,7 @@ async fn apply_message(
             // person or a second feed connection, cannot pass the same check at the same time.
             let (pool, cut) = store::candidates_ranked(&mut *tx, &inbound.patient)
                 .await
-                .map_err(|e| temporary(&e))?;
+                .map_err(|e| not_stored(&e))?;
             candidates_cut = cut;
             let likely = likely_duplicates(&inbound.patient, pool);
             if !likely.is_empty() {
@@ -753,7 +762,7 @@ async fn apply_message(
             }
             match store::create(&mut *tx, &who.agent, Some(&reason), &inbound.patient).await {
                 Ok(s) => (Applied::Created { id: s.id }, Action::Create),
-                Err(e) => return Err(temporary(&e)),
+                Err(e) => return Err(not_stored(&e)),
             }
         }
     };
@@ -767,11 +776,11 @@ async fn apply_message(
         // connections carrying the same death message cannot insert duplicate assertions.
         crate::store::one_at_a_time(&mut tx, "death_assertions", &id)
             .await
-            .map_err(|e| temporary(&e))?;
+            .map_err(|e| not_stored(&e))?;
         if let Some(assertion) = death_report(&mut *tx, &id, occurred, &reason, who).await? {
             let stored = death_store::report(&mut *tx, &id, &assertion)
                 .await
-                .map_err(|e| temporary(&e))?;
+                .map_err(|e| not_stored(&e))?;
             let mut row = Event::new(Action::Create, who.agent.clone());
             row.patient_ref = Some(format!("Patient/{id}"));
             row.resource_ref = Some("DeathAssertion".into());
@@ -785,7 +794,7 @@ async fn apply_message(
             })));
             audit::append(&mut *tx, &audit::chain(), &row)
                 .await
-                .map_err(|e| temporary(&StoreError::Db(e.to_string())))?;
+                .map_err(|e| not_stored(&StoreError::Db(e.to_string())))?;
         }
     }
     // The message's time, for the next message's order check (IH-5). A message with no usable time is applied, as
@@ -812,13 +821,13 @@ async fn apply_message(
     })));
     audit::append(&mut *tx, &audit::chain(), &event)
         .await
-        .map_err(|e| temporary(&StoreError::Db(e.to_string())))?;
+        .map_err(|e| not_stored(&StoreError::Db(e.to_string())))?;
     match mode {
         Mode::Apply => tx.commit().await,
         // A dry run keeps nothing: the change, the death report, the message time and the audit rows all go (IH-11).
         Mode::DryRun => tx.rollback().await,
     }
-    .map_err(|e| temporary(&StoreError::Db(e.to_string())))?;
+    .map_err(db_failed)?;
     Ok(applied)
 }
 
