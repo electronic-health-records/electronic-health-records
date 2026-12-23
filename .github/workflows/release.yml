@@ -75,19 +75,35 @@ jobs:
     name: cargo deny
     needs: verify
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: true
-      matrix:
-        crate:
-          - electronic-health-record-service-with-rust
-          - electronic-health-record-matcher-with-rust
     steps:
       - uses: actions/checkout@v7
-      - uses: EmbarkStudios/cargo-deny-action@v2
+      # The action has no 1.100.1 branch; @master with an explicit toolchain.
+      - uses: dtolnay/rust-toolchain@master
         with:
-          manifest-path: ${{ matrix.crate }}/Cargo.toml
-          arguments: --all-features
-          command: check
+          toolchain: 1.100.1
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny@0.22.2
+      - run: sh scripts/cargo-deny.sh "$API" "$MATCHER"
+
+  # A push does not run it (AD-46), so a release does. It reports to code scanning: it fails when the analysis fails,
+  # not when it finds something, so read the alerts before the tag is pushed.
+  codeql-rust:
+    name: CodeQL (rust)
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: rust
+          build-mode: none
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:rust
 
   test:
     name: Verify tests before publishing
@@ -303,7 +319,7 @@ jobs:
   # The only job that gives the image a name, after every check (CQ-57).
   promote:
     name: Tag the image
-    needs: [verify, image, sbom, conformance]
+    needs: [verify, image, sbom, conformance, codeql-rust]
     runs-on: ubuntu-latest
     # One promotion at a time for each `major.minor` (CQ-66): two patch releases of a series cannot tag at once,
     # and each works out its tags from the git tags as they stand when its turn comes.

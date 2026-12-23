@@ -2,6 +2,15 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - A push no longer waits half an hour for one check (AD-46)
+
+- **Changed:** CodeQL for Rust took 30.6 of a run's 31 minutes. It now runs every night, by hand, and in the release workflow before the image gets its tag, not on each push. `cargo deny` is one job (`scripts/cargo-deny.sh`) for all 23 crates and workspaces, not 23 jobs, and it names each one that fails. A new crate is found by its `deny.toml`.
+- **Fixed:** the hazard logs of the intensive care unit, the eight small modules and care pathway were not checked when they changed alone. The docs job, which every push runs, now checks them.
+- **Moved:** the audit of 2026-11-30 is in `docs/audits/` with the newer one.
+- **What this gives up:** a fault that only CodeQL finds in Rust code is now seen the next morning, and the release job fails when the analysis fails, not when it finds something: read the alerts before tagging.
+- **Run here:** `cargo-deny.sh` with the version CI uses (0.22.2): all 23 pass, in half a minute. The workflow, release and docs gates. **Not run:** the release workflow, until a version tag; the time saved is not measured yet.
+- **Not done yet:** actions are pinned by tag, not by commit, and `CHANGELOG.md` and `tasks.md` are not split.
+
 ## 2026-12-23 - A page to add to a record you may not see (DR-20, H-107, H-108)
 
 - **Added (clinical):** `/patients/add`, for a patient who is with you and whom no search finds because they refuse that they are shown. You type the four parts as the patient says them, and are told match or no match. On a match the page repeats what you typed, shows nothing of the record, and offers the forms to record an allergy, vital signs, a problem and nine other kinds of entry. The search page and a patient page that is refused link to it.

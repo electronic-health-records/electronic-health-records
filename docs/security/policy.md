@@ -58,7 +58,7 @@ cannot give ([MAINTAINERS.md](../../MAINTAINERS.md)).
 | No message value from an HL7 feed in a log line, an audit row or a metric | The marker tests in `tests/mllp_feed.rs` (IH-4) |
 | The UI sends a strict Content Security Policy and security headers | `tests/unit/security-headers.test.ts`, `tests/e2e/smoke.spec.ts` |
 | Code is formatted, linted with warnings as errors, documented and tested | The gates of `scripts/ci-local.sh` and CI ([`spec/local-ci.md`](../../spec/local-ci.md)) |
-| Static analysis | CodeQL in CI |
+| Static analysis | CodeQL in CI: JavaScript on every change to the UI, Rust every night and before a release |
 | The readers of outside input (HL7 v2, MLLP framing, FHIR Patient JSON) are fuzzed | By hand, not in CI: [`fuzz/`](../../electronic-health-record-service-with-rust/fuzz/README.md) records each run (QI-29). The matcher has [a target of its own](../../electronic-health-record-matcher-with-rust/fuzz/README.md) (CQ-30) |
 | A change that could alter what a clinician sees or signs updates the hazard log | CI's `hazard-log` job on a `clinical-impact` pull request; `AGENTS.md` |
 

@@ -137,7 +137,9 @@ printf '{"bomFormat":"CycloneDX","components":[{"type":"library","name":"libc6",
 code=0; python3 "$root/scripts/check-image-sbom.py" "$work/img.json" >/dev/null || code=$?
 check "an image SBOM with no operating system fails" 1 "$code"
 # Every check comes first, the FHIR validator's among them (AD-42).
-check "promote waits" yes "$(has promote 'needs: \[verify, image, sbom, conformance\]')"
+check "promote waits" yes "$(has promote 'needs: \[verify, image, sbom, conformance, codeql-rust\]')"
+# A push does not analyse Rust, so the release does, before the image gets a tag (AD-46).
+check "codeql-rust analyses" yes "$(has codeql-rust 'github/codeql-action/analyze@')"
 check "release waits" yes "$(has release 'needs: \[verify, image, sbom, promote, conformance\]')"
 # Conformance evidence (OM-14): the validator runs for the release, the report is attached, and the notes say so.
 check "conformance validates" yes "$(has conformance 'sh scripts/gates/fhir-validator.sh')"

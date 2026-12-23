@@ -52,6 +52,7 @@ NOT_GATES = {
     ("ci-ok", 'echo "$NEEDS"'): "GitHub only: the aggregate of the jobs",
     ("fresh-clone", 'want="$(sed'): "GitHub only: compares the pin with CI's own toolchain",
     ("pnpm-audit", "pnpm audit"): "GitHub only: needs the advisory service; not a local gate",
+    ("deny", "sh scripts/cargo-deny.sh"): "GitHub only: needs the advisory database; not a local gate",
     ("api-db", "PGPASSWORD=loco psql"): "setup: applies ci/postgres-init to the job's database; locally "
                                          "scripts/scratch-db.sh applies it to each scratch database",
     ("container", "set -u"): "CI only: brings up compose.yaml on a clean runner and checks the API refuses to start "
@@ -68,7 +69,7 @@ NOT_GATES = {
 NOT_MOVED_YET = set()
 
 # Gates that are GitHub actions with no `run:` step and no local twin, listed so the gap is visible.
-GITHUB_ONLY_ACTIONS = ["CodeQL (github/codeql-action)", "cargo deny (EmbarkStudios/cargo-deny-action)"]
+GITHUB_ONLY_ACTIONS = ["CodeQL (github/codeql-action)"]
 
 GATE_CALL = re.compile(r"^sh scripts/gates/([a-z0-9-]+)\.sh(?: .*)?$")
 

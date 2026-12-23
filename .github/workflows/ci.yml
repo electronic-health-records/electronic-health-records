@@ -240,7 +240,6 @@ jobs:
       - run: sh scripts/gates/icu-rust-clippy.sh
       - run: sh scripts/gates/icu-rust-doc.sh
       - run: sh scripts/gates/icu-rust-test.sh
-      - run: sh scripts/gates/icu-docs.sh
 
   cpw:
     name: Care pathway (fmt, clippy, docs, database-free tests)
@@ -266,7 +265,6 @@ jobs:
       - run: sh scripts/gates/cpw-rust-clippy.sh
       - run: sh scripts/gates/cpw-rust-doc.sh
       - run: sh scripts/gates/cpw-rust-test.sh
-      - run: sh scripts/gates/cpw-docs.sh
 
   cpw-db:
     name: Care pathway (Postgres 19 tests)
@@ -341,7 +339,6 @@ jobs:
       - run: sh scripts/gates/mods-rust-clippy.sh
       - run: sh scripts/gates/mods-rust-doc.sh
       - run: sh scripts/gates/mods-rust-test.sh
-      - run: sh scripts/gates/mods-docs.sh
 
   icu-ui:
     name: Intensive care unit UI (lint, check, unit tests, browser tests)
@@ -564,46 +561,22 @@ jobs:
           key: msrv
       - run: sh scripts/gates/rust-msrv.sh
 
+  # Every crate in one job (AD-46): as 23 jobs it took about 17 runner-minutes, most of them starting up.
   deny:
     name: cargo deny
     needs: changes
     if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
-    strategy:
-      # One crate's fault, or one network fault, must not hide the other crates' results.
-      fail-fast: false
-      matrix:
-        crate:
-          - electronic-health-record-service-with-rust
-          - electronic-health-record-matcher-with-rust
-          - modules/revenue-cycle-management-service/revenue-cycle-management
-          - modules/revenue-cycle-management-service/revenue-cycle-management-service-with-rust
-          - modules/clinical-decision-support/clinical-decision-support-news2-with-rust
-          - modules/clinical-decision-support/clinical-decision-support-engine-with-rust
-          - modules/clinical-decision-support/clinical-decision-support-service-with-rust
-          - modules/patient-administration-system
-          - modules/intensive-care-unit/intensive-care-unit-scores-with-rust
-          - modules/intensive-care-unit/intensive-care-unit-service-with-rust
-          - modules/laboratory/laboratory-results-with-rust
-          - modules/pharmacy/pharmacy-safety-with-rust
-          - modules/emergency-department/emergency-flow-with-rust
-          - modules/operating-theatre/theatre-safety-with-rust
-          - modules/maternity-neonatal/maternity-observations-with-rust
-          - modules/paediatrics/paediatrics-safety-with-rust
-          - modules/task-management/ward-tasks-with-rust
-          - modules/patient-flow/patient-flow-with-rust
-          - modules/care-pathway/care-pathway-matcher-with-rust
-          - modules/care-pathway/care-pathway-service-with-rust
-          - modules/care-pathway/entity-ref-with-rust
-          - modules/care-pathway/integrity-mac-with-rust
-          - modules/care-pathway/authentication-verifier-with-rust
     steps:
       - uses: actions/checkout@v7
-      - uses: EmbarkStudios/cargo-deny-action@v2
+      # The action has no 1.100.1 branch; @master with an explicit toolchain.
+      - uses: dtolnay/rust-toolchain@master
         with:
-          manifest-path: ${{ matrix.crate }}/Cargo.toml
-          arguments: --all-features
-          command: check
+          toolchain: 1.100.1
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny@0.22.2
+      - run: sh scripts/cargo-deny.sh
 
   ui:
     name: UI (check, unit tests, browser tests)
@@ -655,7 +628,11 @@ jobs:
       - run: sh scripts/gates/docs-gates.sh
       - run: sh scripts/gates/docs-load-harness.sh
       - run: sh scripts/gates/docs-alert-rules.sh
+      # Here, not in the modules' jobs: a hazard log that changes alone starts none of those (AD-46).
       - run: sh scripts/gates/cds-docs.sh
+      - run: sh scripts/gates/icu-docs.sh
+      - run: sh scripts/gates/mods-docs.sh
+      - run: sh scripts/gates/cpw-docs.sh
 
   # Load and benchmarks (OS-5, spec/performance-testing.md), nightly and by hand only: a release build and a
   # standard load run take about 30 minutes, too long for every push. The smoke and the benchmark runs are gates
@@ -1005,8 +982,10 @@ jobs:
         language: [javascript-typescript, rust]
     needs: changes
     env:
-      # `matrix` cannot be read in a job-level `if`, so each step asks whether its language changed.
-      WANTED: ${{ (matrix.language == 'rust' && needs.changes.outputs.rust == 'true') || (matrix.language == 'javascript-typescript' && needs.changes.outputs.ui == 'true') }}
+      # `matrix` cannot be read in a job-level `if`, so each step asks whether its language is wanted. Rust takes half
+      # an hour, twice the next slowest job, so it runs every night, by hand, and before a release (release.yml), not
+      # on a push (AD-46).
+      WANTED: ${{ (matrix.language == 'rust' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')) || (matrix.language == 'javascript-typescript' && needs.changes.outputs.ui == 'true') }}
     steps:
       - if: env.WANTED == 'true'
         uses: actions/checkout@v7

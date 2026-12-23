@@ -120,8 +120,9 @@ exists, or be listed in the check with its reason:
 
 It also fails when a gate script has no local twin, or a listed step no longer exists, so the list stays true.
 `scripts/test_check_gates.sh` adds an inline gate, a call to a missing script and a stale entry to copies of the
-workflow, and each fails. CodeQL and cargo deny are GitHub actions with no `run:` step and no local twin; the check
-names them.
+workflow, and each fails. CodeQL is a GitHub action with no `run:` step and no local twin; the check names it. `cargo deny` runs
+from `scripts/cargo-deny.sh`, on GitHub only, since it asks the advisory database; run it by hand with the version `ci.yml` pins,
+because others judge unmaintained crates differently.
 
 `ci-local.sh --full` gained the two coverage floors (`coverage-matcher`, `coverage-service`), which only CI ran before.
 They SKIP without `cargo-llvm-cov` (`cargo-tarpaulin` from 2026-11-17 to 2026-11-29).
@@ -210,7 +211,7 @@ for the Clinical Safety Officer; until then it may not.
 ## CI runs only what a push needs (LC-7, built 2026-11-15; LC-22, 2026-12-18)
 
 A `changes` job in `ci.yml` lists the files changed and runs `scripts/ci-changes.sh` on them, which answers five
-questions: does Rust need checking (`rust`: matcher, API unit/census tests, MSRV, deny, coverage, CodeQL), does the
+questions: does Rust need checking (`rust`: matcher, API unit/census tests, MSRV, deny, coverage), does the
 service's database/FHIR/container side need checking (`service`), does the UI need checking (`ui`), the iOS app (`swift`),
 the Android app (`kotlin`)?
 
@@ -222,11 +223,12 @@ the Android app (`kotlin`)?
 | iOS app (`mobile-swift`, on `macos-latest`) | `swift`: its directory, its gate scripts, `scripts/fetch-lily.sh` (MP-4) |
 | Android app (`mobile-kotlin`) | `kotlin`: its directory, its gate scripts, `scripts/fetch-lily.sh` (MP-4) |
 | Container images | `service` or `ui` |
-| CodeQL | per language: `rust` or `ui` (a skipped language still starts a runner for a few seconds) |
+| CodeQL for JavaScript | `ui` |
+| CodeQL for Rust | not on a push: every night, by hand, and before a release (AD-46) |
 | Docs, secret scan, toolchain pin, hazard log, `ci-ok` | every push |
 
 Files in the matcher's directory set `rust` only (`service=false`), so `matcher`, `api` (including `risk_field_census`,
-`grief_census`, `crate_pages`, `doc_census`, `advisory_expiry` and `licence_files`), `msrv`, `deny`, `coverage` and CodeQL
+`grief_census`, `crate_pages`, `doc_census`, `advisory_expiry` and `licence_files`), `msrv`, `deny` and `coverage`
 run without building the container image or running Postgres/FHIR tests (the container image builds the published
 crates.io matcher from `Cargo.lock`). The UI's `src/` sets `ui` and `rust` (`service=false`), so the service's risk and
 grief censuses run in `api` without running Postgres or FHIR. `scripts/load/` sets `rust` and `service` (skipping mobile
@@ -254,6 +256,12 @@ then never check the cancelled run's files. For a pull request it is where the b
 (03:17 UTC), a manual run, or a branch with no green commit runs everything. The nightly run catches what no file shows,
 such as a new advisory for a locked crate or a changed base image. The concurrency group names the event, so a push
 does not cancel the nightly run.
+
+**Less on each push (AD-46, 2026-12-23).** CodeQL for Rust took 30.6 minutes of a 31-minute run, and a newer push cancels a run,
+so six in a row never finished. It now runs every night, by hand, and in the release workflow, where the image gets no tag until the
+analysis has run. It does not fail on what it finds: that is in GitHub's code scanning, which someone has to read. `cargo deny` is
+one job for every crate with a `deny.toml`, not 23, and names each crate that fails. The document checks of the intensive care unit,
+the eight small modules and care pathway are in the docs job, which every push runs, so a hazard log that changes alone is checked.
 
 **Fuzzing (AD-40, 2026-12-23).** The nightly run, or one started by hand, gives every fuzz target a minute (job `fuzz`, one part for
 each of the five fuzz crates, `sh scripts/fuzz.sh <crate> [seconds]`) on a pinned nightly toolchain. The pure crates are built

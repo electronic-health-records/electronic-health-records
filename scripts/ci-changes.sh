@@ -2,7 +2,7 @@
 # Which CI jobs or local projects a set of changed files needs (LC-7, LC-22). Reads paths, one per line, on stdin.
 #
 # Default (no flag): prints GitHub Actions outputs:
-#   rust=true|false     matcher, API unit/census tests, MSRV, cargo deny, coverage, CodeQL (Rust)
+#   rust=true|false     matcher, API unit/census tests, MSRV, cargo deny, coverage
 #   service=true|false  API Postgres tests, FHIR validator, API container image
 #   ui=true|false       clinician UI, pnpm audit, UI container image, CodeQL (JS/TS)
 #   swift=true|false    iOS app (MP-4)
@@ -140,7 +140,7 @@ while IFS= read -r path; do
       l_service=true
       l_ui=true ;;
     # Matcher-only changes (LC-22): run matcher + API unit/census tests (risk_field_census, grief_census, crate_pages,
-    # doc_census, advisory_expiry, licence_files) + msrv + deny + coverage + CodeQL, skipping api-db, fhir-validator
+    # doc_census, advisory_expiry, licence_files) + msrv + deny + coverage, skipping api-db, fhir-validator
     # and the 15-minute container image build (which builds the published crates.io matcher named in service Cargo.lock).
     electronic-health-record-matcher-with-rust/*.md | electronic-health-record-matcher-with-rust/*/*.md)
       rust=true
