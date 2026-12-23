@@ -28,8 +28,8 @@ const OFF: u8 = 0;
 const ACCEPTING: u8 = 1;
 const STOPPED: u8 = 2;
 
-/// `off` (no listener in this process), `accepting`, or `stopped` (it was started and is no longer taking
-/// connections: the bind or an accept failed).
+/// `off` (no listener in this process), `accepting`, or `stopped` (it was started and is not taking connections now: the
+/// bind failed, or taking a connection does, which is tried again).
 pub fn listener_state() -> &'static str {
     match LISTENER_STATE.load(std::sync::atomic::Ordering::Relaxed) {
         ACCEPTING => "accepting",
@@ -40,6 +40,58 @@ pub fn listener_state() -> &'static str {
 
 fn set_state(state: u8) {
     LISTENER_STATE.store(state, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// The first wait after a connection could not be taken; each further failure doubles it, up to [`LONGEST_WAIT`].
+const FIRST_WAIT: Duration = Duration::from_millis(100);
+/// The longest wait between two tries, so that intake is back within seconds of the cause being gone.
+const LONGEST_WAIT: Duration = Duration::from_secs(5);
+/// After a failure, this long without another means that the listener is waiting for senders again.
+const SETTLED: Duration = Duration::from_secs(1);
+
+/// The next connection. A failure to take one (too many open files, a sender that hung up first) is about that moment
+/// and not about the listener, so it is logged and tried again, less and less often: ending here would stop every HL7
+/// message until someone restarted the server (NFR-31, AD-33). `state` is told `STOPPED` while it fails and `ACCEPTING`
+/// once it does not. `accept` must be safe to drop before it is done, as `TcpListener::accept` is.
+async fn next_connection<T, F>(accept: impl Fn() -> F, state: impl Fn(u8)) -> T
+where
+    F: Future<Output = std::io::Result<T>>,
+{
+    let mut wait = FIRST_WAIT;
+    let mut failing = false;
+    loop {
+        let taken = if failing {
+            match tokio::time::timeout(SETTLED, accept()).await {
+                Ok(taken) => taken,
+                Err(_) => {
+                    failing = false;
+                    wait = FIRST_WAIT;
+                    state(ACCEPTING);
+                    tracing::info!(target: "pas::hl7v2::mllp", "taking connections again");
+                    continue;
+                }
+            }
+        } else {
+            accept().await
+        };
+        match taken {
+            Ok(connection) => {
+                if failing {
+                    state(ACCEPTING);
+                }
+                return connection;
+            }
+            Err(e) => {
+                failing = true;
+                state(STOPPED);
+                tracing::error!(target: "pas::hl7v2::mllp", "accept: {e}; trying again in {wait:?}");
+                tokio::time::sleep(wait).await;
+                wait = wait
+                    .checked_mul(2)
+                    .map_or(LONGEST_WAIT, |longer| longer.min(LONGEST_WAIT));
+            }
+        }
+    }
 }
 
 /// How the MLLP listener takes connections (NFR-31, HUB-3).
@@ -193,9 +245,8 @@ impl MllpServer {
         self
     }
 
-    /// Bind and accept connections forever. Returns only on a fatal accept
-    /// error (e.g. socket closed); per-connection errors are logged and the
-    /// connection is dropped, but the listener keeps running.
+    /// Bind and accept connections forever. Returns only when the address cannot be bound; a connection that
+    /// cannot be taken, or that fails, is logged and the listener keeps running.
     pub async fn serve(self, bind: &str) -> Result<()> {
         let listener = TcpListener::bind(bind).await.map_err(|e| {
             set_state(STOPPED);
@@ -218,14 +269,7 @@ impl MllpServer {
             .map(tokio_rustls::TlsAcceptor::from);
         let idle = self.options.idle;
         loop {
-            let (sock, peer) = match listener.accept().await {
-                Ok(v) => v,
-                Err(e) => {
-                    set_state(STOPPED);
-                    tracing::error!(target: "pas::hl7v2::mllp", "accept: {e}");
-                    return Err(Error::Streaming(format!("MLLP accept: {e}")));
-                }
-            };
+            let (sock, peer) = next_connection(|| listener.accept(), set_state).await;
             let Ok(slot) = slots.clone().try_acquire_owned() else {
                 tracing::warn!(target: "pas::hl7v2::mllp", "{peer}: refused, {} connections already open", self.options.max_connections);
                 drop(sock);
@@ -912,6 +956,58 @@ mod tests {
             segments: vec![],
         };
         assert_eq!(message_type(&no_msh), (String::new(), String::new()));
+    }
+
+    /// NFR-31 (AD-33): running out of files, say, does not end intake, and health says so while it lasts.
+    #[tokio::test]
+    async fn a_connection_that_cannot_be_taken_is_tried_again_and_the_state_says_so() {
+        use std::sync::Mutex;
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let tries = AtomicUsize::new(0);
+        let states = Mutex::new(Vec::new());
+        let started = tokio::time::Instant::now();
+        let accept = || {
+            let n = tries.fetch_add(1, Ordering::Relaxed);
+            async move {
+                if n < 3 {
+                    Err(std::io::Error::other("too many open files"))
+                } else {
+                    Ok(n)
+                }
+            }
+        };
+        let taken = next_connection(accept, |s| states.lock().unwrap().push(s)).await;
+        assert_eq!(taken, 3, "the fourth try took one");
+        assert!(
+            started.elapsed() >= FIRST_WAIT * 7,
+            "it waits longer each time, and does not spin"
+        );
+        assert_eq!(
+            *states.lock().unwrap(),
+            [STOPPED, STOPPED, STOPPED, ACCEPTING]
+        );
+    }
+
+    /// After a failure with nobody calling, health does not go on saying that intake has stopped.
+    #[tokio::test]
+    async fn a_quiet_listener_is_accepting_again_after_a_failure() {
+        use std::sync::Mutex;
+        use std::sync::atomic::{AtomicBool, Ordering};
+        let failed = AtomicBool::new(false);
+        let states = Mutex::new(Vec::new());
+        let accept = || {
+            let first = !failed.swap(true, Ordering::Relaxed);
+            async move {
+                if first {
+                    return Err(std::io::Error::other("too many open files"));
+                }
+                std::future::pending::<std::io::Result<()>>().await
+            }
+        };
+        let quiet = next_connection(accept, |s| states.lock().unwrap().push(s));
+        let ended = tokio::time::timeout(SETTLED + FIRST_WAIT * 5, quiet).await;
+        assert!(ended.is_err(), "nobody called");
+        assert_eq!(*states.lock().unwrap(), [STOPPED, ACCEPTING]);
     }
 
     #[tokio::test]

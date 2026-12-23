@@ -2,6 +2,12 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - One connection error no longer stops HL7 intake (AD-33, patient administration)
+
+- **Fixed (safety, H-31 of the module):** one connection that could not be taken, for instance with too many files open, ended the HL7 v2 listener, and no message came in until a restart. It now tries again, at most 5 seconds apart, and `GET /api/health` says `stopped` and `degraded` only while it fails.
+- **Not done:** an address that cannot be bound at start still leaves the listener stopped until a restart.
+- **Run:** the module's tests that need no database, with the failure simulated. **Not run here:** its database tests (left to CI), and no server was made to run out of files.
+
 ## 2026-12-23 - The patient page keeps its forms when a refusal closes a list (H-107)
 
 - **Added:** when the patient refuses that a kind of entry is shown (allergies, vital signs, problems and nine others), its section on the patient page keeps the form for a new entry. It says that something may already be recorded that the reader cannot see, never "none". "No known allergies" is not offered for a list that cannot be seen.
