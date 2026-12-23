@@ -1,0 +1,33 @@
+Kuidas küsida küsimust, mis saab hea vastuse
+
+See kategooria on küsimustele, millel on vastused: kuidas projekti Electronic Health Record käivitada, testida, seadistada või mõista. Kui vastus lahendab teie küsimuse, märkige see vastuseks, et järgmine sama küsimusega inimene leiaks selle kiiresti.
+
+Enne küsimist vaadake [README-d](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md), [AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md) (kus on loetletud kergesti märkamata jäävad lõksud, näiteks pordid, Podman ja kella triivimine) ja [teostuse seisu](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md), mis ütleb, mis on ehitatud ja mis mitte.
+
+## Küsimuse kontrollnimekiri
+
+Pange küsimuse pealkirjaks probleem, näiteks „Kuidas käivitada andmebaasitestid teisel pordil?”, mitte „Appi”. Küsige ühes arutelus üks küsimus. Seejärel lisage:
+
+- **Eesmärk:** mida te püüate teha, ühe lausega.
+- **Mida proovisin:** sammud või käsud järjekorras.
+- **Oodatud:** mida arvasite juhtuvat.
+- **Tegelik:** mis juhtus, koos täpse veateatega koodiplokis, mitte ekraanipildina.
+- **Keskkond:** commit või versioon; alamprojekt (matcher, service või UI); teie operatsioonisüsteem; ning vajaduse korral Rusti, Node'i, pnpm-i, Podmani ja PostgreSQL-i versioonid.
+- **Minimaalne näide:** väikseim käskude või koodi hulk, mis probleemi endiselt näitab.
+
+Kleepige tekst piiratud koodiplokkidesse:
+
+```text
+the exact error message goes here
+```
+
+## Palun ärge kleepige
+
+- **Päris patsiendiandmeid.** Tarkvara ei ole mõeldud kliiniliseks kasutamiseks. Kasutage väljamõeldud kirjeid ja öelge seda.
+- **Saladusi**, näiteks tokeneid, võtmeid, paroole või parooli sisaldavat `DB_URL`-i. Asendage need kohatäitega.
+
+## Kuhu veel pöörduda
+
+- Kui leidsite vea, avage [issue](https://github.com/electronic-health-records/electronic-health-records/issues).
+- Kui soovite funktsiooni, postitage kategooriasse Ideas.
+- Kui tegu on turvaprobleemiga, teatage sellest privaatselt, nagu selgitab [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md).

@@ -1,0 +1,30 @@
+Velkomin í umræður um Electronic Health Record
+
+Nú eru umræður opnar um Electronic Health Record, opinn hugbúnað fyrir örugga, endurskoðaða sjúkraskrá sem aðeins er bætt við, með FHIR R4 bæði sem gagnalíkan og forritaskil (API) og með útskýranlegri samsvörun á auðkennum sjúklinga. Hér er staðurinn til að spyrja spurninga, stinga upp á hugmyndum og deila því sem þú smíðar, opinberlega og á einum stað.
+
+> **Ekki til klínískra nota. Sláðu ekki inn raunveruleg sjúklingagögn.** Verkefnið er grind á forútgáfustigi. Hvað raunveruleg notkun myndi fela í sér, og hvað þarf að gera fyrst, kemur fram í [leiðinni að raunnotkun](https://github.com/electronic-health-records/electronic-health-records/blob/main/governance/production-readiness.md).
+
+## Það sem er til í dag
+
+- Rust-safn sem ber saman tvær auðkennisskrár sjúklinga og útskýrir niðurstöðuna, reit fyrir reit.
+- Rust-þjónusta með REST- og FHIR-forritaskilum, PostgreSQL-geymslu og endurskoðunarslóð sem ekki er hægt að breyta.
+- SvelteKit-viðmót fyrir heilbrigðisstarfsfólk sem talar við þjónustuna í gegnum eigin milliþjón.
+- Forskrift, verkefnalisti og hættuskrá, allt geymt með kóðanum. [Staða útfærslunnar](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md) segir nákvæmlega hvað er smíðað og prófað.
+
+## Hvert á að leita með hvað
+
+- **Spurningar** um keyrslu, prófanir eða skilning á kóðanum: Q&A.
+- **Tillögur** að eiginleikum eða breytingum: Ideas.
+- **Eitthvað sem þú smíðaðir** með verkefninu eða í kringum það: Show and tell.
+- **Atkvæðagreiðslur** um opnar spurningar verkefnisins: Polls.
+- **Allt annað**, þar á meðal kynningar: General.
+- **Villur**: opnaðu [verkbeiðni (issue)](https://github.com/electronic-health-records/electronic-health-records/issues) þar sem fram kemur hvað þú gerðir, við hverju þú bjóst og hvað gerðist.
+- **Öryggisvandamál**: tilkynntu þau í trúnaði, eins og [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md) útskýrir, aldrei í umræðu.
+
+## Hvernig við vinnum
+
+Vinsamlegast fylgdu [siðareglunum](https://github.com/electronic-health-records/electronic-health-records/blob/main/CODE_OF_CONDUCT.md). Breytingar hefjast í forskriftinni, eins og [leiðbeiningar fyrir þátttakendur](https://github.com/electronic-health-records/electronic-health-records/blob/main/CONTRIBUTING.md) útskýra. Verkefnið hefur einn umsjónarmann, svo svör geta tekið nokkra daga. Stór hluti vinnunnar er skrifaður með gervigreindaraðstoð undir stjórn umsjónarmannsins, eins og [yfirlýsingin um gervigreind](https://github.com/electronic-health-records/electronic-health-records/blob/main/AI_STATEMENT.md) útskýrir, og ekkert hefur enn verið yfirfarið klínískt.
+
+## Næstu skref
+
+Lestu spurningarnar sex í [RFC.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/RFC.md) og svaraðu þeirri sem þú þekkir best, í nýrri umræðu í General eða í svari hér.

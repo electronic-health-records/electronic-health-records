@@ -18,7 +18,7 @@ describe("the words for a request that failed", () => {
     const tables = readdirSync("src/lib").filter((f) =>
       /^strings(\.\w+)?\.ts$/.test(f),
     );
-    expect(tables.length).toBe(22);
+    expect(tables.length).toBe(27);
     for (const file of tables) {
       const text = source(`src/lib/${file}`);
       const value = (key: string) =>

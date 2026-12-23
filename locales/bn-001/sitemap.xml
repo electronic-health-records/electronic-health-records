@@ -11,6 +11,8 @@
 		<xhtml:link rel="alternate" hreflang="cy-AR" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/cy-ar/cyfathrebu/trafodaethau-github/announcements.txt"/>
 		<xhtml:link rel="alternate" hreflang="cy-GB" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/cy-gb/cyfathrebu/trafodaethau-github/announcements.txt"/>
 		<xhtml:link rel="alternate" hreflang="da" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/da-001/kommunikation/github-diskussioner/announcements.txt"/>
+		<xhtml:link rel="alternate" hreflang="da-DK" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/da-dk/kommunikation/github-diskussioner/announcements.txt"/>
+		<xhtml:link rel="alternate" hreflang="da-GL" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/da-gl/kommunikation/github-diskussioner/announcements.txt"/>
 		<xhtml:link rel="alternate" hreflang="de" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/de-001/kommunikation/github-diskussionen/announcements.txt"/>
 		<xhtml:link rel="alternate" hreflang="de-AT" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/de-at/kommunikation/github-diskussionen/announcements.txt"/>
 		<xhtml:link rel="alternate" hreflang="de-DE" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/de-de/kommunikation/github-diskussionen/announcements.txt"/>
@@ -20,6 +22,10 @@
 		<xhtml:link rel="alternate" hreflang="es" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/es-001/comunicaciones/debates-de-github/announcements.txt"/>
 		<xhtml:link rel="alternate" hreflang="es-ES" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/es-es/comunicaciones/debates-de-github/announcements.txt"/>
 		<xhtml:link rel="alternate" hreflang="es-MX" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/es-mx/comunicaciones/discusiones-de-github/announcements.txt"/>
+		<xhtml:link rel="alternate" hreflang="et" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/et-001/suhtlus/github-arutelud/announcements.txt"/>
+		<xhtml:link rel="alternate" hreflang="et-EE" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/et-ee/suhtlus/github-arutelud/announcements.txt"/>
+		<xhtml:link rel="alternate" hreflang="fi" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/fi-001/viestint%C3%A4/github-keskustelut/announcements.txt"/>
+		<xhtml:link rel="alternate" hreflang="fi-FI" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/fi-fi/viestint%C3%A4/github-keskustelut/announcements.txt"/>
 		<xhtml:link rel="alternate" hreflang="fr" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/fr-001/communications/discussions-github/announcements.txt"/>
 		<xhtml:link rel="alternate" hreflang="fr-CA" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/fr-ca/communications/discussions-github/announcements.txt"/>
 		<xhtml:link rel="alternate" hreflang="fr-FR" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/fr-fr/communications/discussions-github/announcements.txt"/>
@@ -29,6 +35,8 @@
 		<xhtml:link rel="alternate" hreflang="id" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/id-001/komunikasi/diskusi-github/announcements.txt"/>
 		<xhtml:link rel="alternate" hreflang="id-ID" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/id-id/komunikasi/diskusi-github/announcements.txt"/>
 		<xhtml:link rel="alternate" hreflang="id-MY" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/id-my/komunikasi/perbincangan-github/announcements.txt"/>
+		<xhtml:link rel="alternate" hreflang="is" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/is-001/samskipti/github-umr%C3%A6%C3%B0ur/announcements.txt"/>
+		<xhtml:link rel="alternate" hreflang="is-IS" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/is-is/samskipti/github-umr%C3%A6%C3%B0ur/announcements.txt"/>
 		<xhtml:link rel="alternate" hreflang="it" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/it-001/comunicazioni/discussioni-github/announcements.txt"/>
 		<xhtml:link rel="alternate" hreflang="it-IT" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/it-it/comunicazioni/discussioni-github/announcements.txt"/>
 		<xhtml:link rel="alternate" hreflang="ja" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/ja-001/%E3%82%B3%E3%83%9F%E3%83%A5%E3%83%8B%E3%82%B1%E3%83%BC%E3%82%B7%E3%83%A7%E3%83%B3/github-%E3%83%87%E3%82%A3%E3%82%B9%E3%82%AB%E3%83%83%E3%82%B7%E3%83%A7%E3%83%B3/announcements.txt"/>
@@ -47,7 +55,13 @@
 		<xhtml:link rel="alternate" hreflang="sv-SE" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/sv-se/kommunikation/github-diskussioner/announcements.txt"/>
 		<xhtml:link rel="alternate" hreflang="sw" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/sw-001/mawasiliano/majadiliano-ya-github/announcements.txt"/>
 		<xhtml:link rel="alternate" hreflang="sw-TZ" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/sw-tz/mawasiliano/majadiliano-ya-github/announcements.txt"/>
+		<xhtml:link rel="alternate" hreflang="th" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/th-001/%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%AA%E0%B8%B7%E0%B9%88%E0%B8%AD%E0%B8%AA%E0%B8%B2%E0%B8%A3/%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%AA%E0%B8%99%E0%B8%97%E0%B8%99%E0%B8%B2-github/announcements.txt"/>
+		<xhtml:link rel="alternate" hreflang="th-TH" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/th-th/%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%AA%E0%B8%B7%E0%B9%88%E0%B8%AD%E0%B8%AA%E0%B8%B2%E0%B8%A3/%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%AA%E0%B8%99%E0%B8%97%E0%B8%99%E0%B8%B2-github/announcements.txt"/>
+		<xhtml:link rel="alternate" hreflang="tr" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/tr-001/ileti%C5%9Fim/github-tart%C4%B1%C5%9Fmalar%C4%B1/announcements.txt"/>
+		<xhtml:link rel="alternate" hreflang="tr-TR" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/tr-tr/ileti%C5%9Fim/github-tart%C4%B1%C5%9Fmalar%C4%B1/announcements.txt"/>
 		<xhtml:link rel="alternate" hreflang="ur" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/ur-001/%D9%85%D9%88%D8%A7%D8%B5%D9%84%D8%A7%D8%AA/github-%D9%85%D8%A8%D8%A7%D8%AD%D8%AB%DB%92/announcements.txt"/>
+		<xhtml:link rel="alternate" hreflang="ur-IN" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/ur-in/%D9%85%D9%88%D8%A7%D8%B5%D9%84%D8%A7%D8%AA/github-%D9%85%D8%A8%D8%A7%D8%AD%D8%AB%DB%92/announcements.txt"/>
+		<xhtml:link rel="alternate" hreflang="ur-PK" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/ur-pk/%D9%85%D9%88%D8%A7%D8%B5%D9%84%D8%A7%D8%AA/github-%D9%85%D8%A8%D8%A7%D8%AD%D8%AB%DB%92/announcements.txt"/>
 		<xhtml:link rel="alternate" hreflang="vi" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/vi-001/truy%E1%BB%81n-th%C3%B4ng/th%E1%BA%A3o-lu%E1%BA%ADn-github/announcements.txt"/>
 		<xhtml:link rel="alternate" hreflang="vi-VN" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/vi-vn/truy%E1%BB%81n-th%C3%B4ng/th%E1%BA%A3o-lu%E1%BA%ADn-github/announcements.txt"/>
 		<xhtml:link rel="alternate" hreflang="zh" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/zh-001/%E6%B2%9F%E9%80%9A/github-%E8%AE%A8%E8%AE%BA/announcements.txt"/>
@@ -66,6 +80,8 @@
 		<xhtml:link rel="alternate" hreflang="cy-AR" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/cy-ar/cyfathrebu/trafodaethau-github/general.txt"/>
 		<xhtml:link rel="alternate" hreflang="cy-GB" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/cy-gb/cyfathrebu/trafodaethau-github/general.txt"/>
 		<xhtml:link rel="alternate" hreflang="da" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/da-001/kommunikation/github-diskussioner/general.txt"/>
+		<xhtml:link rel="alternate" hreflang="da-DK" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/da-dk/kommunikation/github-diskussioner/general.txt"/>
+		<xhtml:link rel="alternate" hreflang="da-GL" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/da-gl/kommunikation/github-diskussioner/general.txt"/>
 		<xhtml:link rel="alternate" hreflang="de" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/de-001/kommunikation/github-diskussionen/general.txt"/>
 		<xhtml:link rel="alternate" hreflang="de-AT" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/de-at/kommunikation/github-diskussionen/general.txt"/>
 		<xhtml:link rel="alternate" hreflang="de-DE" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/de-de/kommunikation/github-diskussionen/general.txt"/>
@@ -75,6 +91,10 @@
 		<xhtml:link rel="alternate" hreflang="es" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/es-001/comunicaciones/debates-de-github/general.txt"/>
 		<xhtml:link rel="alternate" hreflang="es-ES" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/es-es/comunicaciones/debates-de-github/general.txt"/>
 		<xhtml:link rel="alternate" hreflang="es-MX" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/es-mx/comunicaciones/discusiones-de-github/general.txt"/>
+		<xhtml:link rel="alternate" hreflang="et" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/et-001/suhtlus/github-arutelud/general.txt"/>
+		<xhtml:link rel="alternate" hreflang="et-EE" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/et-ee/suhtlus/github-arutelud/general.txt"/>
+		<xhtml:link rel="alternate" hreflang="fi" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/fi-001/viestint%C3%A4/github-keskustelut/general.txt"/>
+		<xhtml:link rel="alternate" hreflang="fi-FI" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/fi-fi/viestint%C3%A4/github-keskustelut/general.txt"/>
 		<xhtml:link rel="alternate" hreflang="fr" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/fr-001/communications/discussions-github/general.txt"/>
 		<xhtml:link rel="alternate" hreflang="fr-CA" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/fr-ca/communications/discussions-github/general.txt"/>
 		<xhtml:link rel="alternate" hreflang="fr-FR" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/fr-fr/communications/discussions-github/general.txt"/>
@@ -84,6 +104,8 @@
 		<xhtml:link rel="alternate" hreflang="id" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/id-001/komunikasi/diskusi-github/general.txt"/>
 		<xhtml:link rel="alternate" hreflang="id-ID" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/id-id/komunikasi/diskusi-github/general.txt"/>
 		<xhtml:link rel="alternate" hreflang="id-MY" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/id-my/komunikasi/perbincangan-github/general.txt"/>
+		<xhtml:link rel="alternate" hreflang="is" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/is-001/samskipti/github-umr%C3%A6%C3%B0ur/general.txt"/>
+		<xhtml:link rel="alternate" hreflang="is-IS" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/is-is/samskipti/github-umr%C3%A6%C3%B0ur/general.txt"/>
 		<xhtml:link rel="alternate" hreflang="it" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/it-001/comunicazioni/discussioni-github/general.txt"/>
 		<xhtml:link rel="alternate" hreflang="it-IT" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/it-it/comunicazioni/discussioni-github/general.txt"/>
 		<xhtml:link rel="alternate" hreflang="ja" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/ja-001/%E3%82%B3%E3%83%9F%E3%83%A5%E3%83%8B%E3%82%B1%E3%83%BC%E3%82%B7%E3%83%A7%E3%83%B3/github-%E3%83%87%E3%82%A3%E3%82%B9%E3%82%AB%E3%83%83%E3%82%B7%E3%83%A7%E3%83%B3/general.txt"/>
@@ -102,7 +124,13 @@
 		<xhtml:link rel="alternate" hreflang="sv-SE" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/sv-se/kommunikation/github-diskussioner/general.txt"/>
 		<xhtml:link rel="alternate" hreflang="sw" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/sw-001/mawasiliano/majadiliano-ya-github/general.txt"/>
 		<xhtml:link rel="alternate" hreflang="sw-TZ" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/sw-tz/mawasiliano/majadiliano-ya-github/general.txt"/>
+		<xhtml:link rel="alternate" hreflang="th" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/th-001/%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%AA%E0%B8%B7%E0%B9%88%E0%B8%AD%E0%B8%AA%E0%B8%B2%E0%B8%A3/%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%AA%E0%B8%99%E0%B8%97%E0%B8%99%E0%B8%B2-github/general.txt"/>
+		<xhtml:link rel="alternate" hreflang="th-TH" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/th-th/%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%AA%E0%B8%B7%E0%B9%88%E0%B8%AD%E0%B8%AA%E0%B8%B2%E0%B8%A3/%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%AA%E0%B8%99%E0%B8%97%E0%B8%99%E0%B8%B2-github/general.txt"/>
+		<xhtml:link rel="alternate" hreflang="tr" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/tr-001/ileti%C5%9Fim/github-tart%C4%B1%C5%9Fmalar%C4%B1/general.txt"/>
+		<xhtml:link rel="alternate" hreflang="tr-TR" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/tr-tr/ileti%C5%9Fim/github-tart%C4%B1%C5%9Fmalar%C4%B1/general.txt"/>
 		<xhtml:link rel="alternate" hreflang="ur" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/ur-001/%D9%85%D9%88%D8%A7%D8%B5%D9%84%D8%A7%D8%AA/github-%D9%85%D8%A8%D8%A7%D8%AD%D8%AB%DB%92/general.txt"/>
+		<xhtml:link rel="alternate" hreflang="ur-IN" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/ur-in/%D9%85%D9%88%D8%A7%D8%B5%D9%84%D8%A7%D8%AA/github-%D9%85%D8%A8%D8%A7%D8%AD%D8%AB%DB%92/general.txt"/>
+		<xhtml:link rel="alternate" hreflang="ur-PK" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/ur-pk/%D9%85%D9%88%D8%A7%D8%B5%D9%84%D8%A7%D8%AA/github-%D9%85%D8%A8%D8%A7%D8%AD%D8%AB%DB%92/general.txt"/>
 		<xhtml:link rel="alternate" hreflang="vi" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/vi-001/truy%E1%BB%81n-th%C3%B4ng/th%E1%BA%A3o-lu%E1%BA%ADn-github/general.txt"/>
 		<xhtml:link rel="alternate" hreflang="vi-VN" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/vi-vn/truy%E1%BB%81n-th%C3%B4ng/th%E1%BA%A3o-lu%E1%BA%ADn-github/general.txt"/>
 		<xhtml:link rel="alternate" hreflang="zh" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/zh-001/%E6%B2%9F%E9%80%9A/github-%E8%AE%A8%E8%AE%BA/general.txt"/>
@@ -121,6 +149,8 @@
 		<xhtml:link rel="alternate" hreflang="cy-AR" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/cy-ar/cyfathrebu/trafodaethau-github/ideas.txt"/>
 		<xhtml:link rel="alternate" hreflang="cy-GB" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/cy-gb/cyfathrebu/trafodaethau-github/ideas.txt"/>
 		<xhtml:link rel="alternate" hreflang="da" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/da-001/kommunikation/github-diskussioner/ideas.txt"/>
+		<xhtml:link rel="alternate" hreflang="da-DK" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/da-dk/kommunikation/github-diskussioner/ideas.txt"/>
+		<xhtml:link rel="alternate" hreflang="da-GL" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/da-gl/kommunikation/github-diskussioner/ideas.txt"/>
 		<xhtml:link rel="alternate" hreflang="de" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/de-001/kommunikation/github-diskussionen/ideas.txt"/>
 		<xhtml:link rel="alternate" hreflang="de-AT" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/de-at/kommunikation/github-diskussionen/ideas.txt"/>
 		<xhtml:link rel="alternate" hreflang="de-DE" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/de-de/kommunikation/github-diskussionen/ideas.txt"/>
@@ -130,6 +160,10 @@
 		<xhtml:link rel="alternate" hreflang="es" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/es-001/comunicaciones/debates-de-github/ideas.txt"/>
 		<xhtml:link rel="alternate" hreflang="es-ES" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/es-es/comunicaciones/debates-de-github/ideas.txt"/>
 		<xhtml:link rel="alternate" hreflang="es-MX" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/es-mx/comunicaciones/discusiones-de-github/ideas.txt"/>
+		<xhtml:link rel="alternate" hreflang="et" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/et-001/suhtlus/github-arutelud/ideas.txt"/>
+		<xhtml:link rel="alternate" hreflang="et-EE" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/et-ee/suhtlus/github-arutelud/ideas.txt"/>
+		<xhtml:link rel="alternate" hreflang="fi" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/fi-001/viestint%C3%A4/github-keskustelut/ideas.txt"/>
+		<xhtml:link rel="alternate" hreflang="fi-FI" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/fi-fi/viestint%C3%A4/github-keskustelut/ideas.txt"/>
 		<xhtml:link rel="alternate" hreflang="fr" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/fr-001/communications/discussions-github/ideas.txt"/>
 		<xhtml:link rel="alternate" hreflang="fr-CA" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/fr-ca/communications/discussions-github/ideas.txt"/>
 		<xhtml:link rel="alternate" hreflang="fr-FR" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/fr-fr/communications/discussions-github/ideas.txt"/>
@@ -139,6 +173,8 @@
 		<xhtml:link rel="alternate" hreflang="id" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/id-001/komunikasi/diskusi-github/ideas.txt"/>
 		<xhtml:link rel="alternate" hreflang="id-ID" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/id-id/komunikasi/diskusi-github/ideas.txt"/>
 		<xhtml:link rel="alternate" hreflang="id-MY" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/id-my/komunikasi/perbincangan-github/ideas.txt"/>
+		<xhtml:link rel="alternate" hreflang="is" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/is-001/samskipti/github-umr%C3%A6%C3%B0ur/ideas.txt"/>
+		<xhtml:link rel="alternate" hreflang="is-IS" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/is-is/samskipti/github-umr%C3%A6%C3%B0ur/ideas.txt"/>
 		<xhtml:link rel="alternate" hreflang="it" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/it-001/comunicazioni/discussioni-github/ideas.txt"/>
 		<xhtml:link rel="alternate" hreflang="it-IT" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/it-it/comunicazioni/discussioni-github/ideas.txt"/>
 		<xhtml:link rel="alternate" hreflang="ja" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/ja-001/%E3%82%B3%E3%83%9F%E3%83%A5%E3%83%8B%E3%82%B1%E3%83%BC%E3%82%B7%E3%83%A7%E3%83%B3/github-%E3%83%87%E3%82%A3%E3%82%B9%E3%82%AB%E3%83%83%E3%82%B7%E3%83%A7%E3%83%B3/ideas.txt"/>
@@ -157,7 +193,13 @@
 		<xhtml:link rel="alternate" hreflang="sv-SE" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/sv-se/kommunikation/github-diskussioner/ideas.txt"/>
 		<xhtml:link rel="alternate" hreflang="sw" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/sw-001/mawasiliano/majadiliano-ya-github/ideas.txt"/>
 		<xhtml:link rel="alternate" hreflang="sw-TZ" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/sw-tz/mawasiliano/majadiliano-ya-github/ideas.txt"/>
+		<xhtml:link rel="alternate" hreflang="th" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/th-001/%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%AA%E0%B8%B7%E0%B9%88%E0%B8%AD%E0%B8%AA%E0%B8%B2%E0%B8%A3/%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%AA%E0%B8%99%E0%B8%97%E0%B8%99%E0%B8%B2-github/ideas.txt"/>
+		<xhtml:link rel="alternate" hreflang="th-TH" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/th-th/%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%AA%E0%B8%B7%E0%B9%88%E0%B8%AD%E0%B8%AA%E0%B8%B2%E0%B8%A3/%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%AA%E0%B8%99%E0%B8%97%E0%B8%99%E0%B8%B2-github/ideas.txt"/>
+		<xhtml:link rel="alternate" hreflang="tr" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/tr-001/ileti%C5%9Fim/github-tart%C4%B1%C5%9Fmalar%C4%B1/ideas.txt"/>
+		<xhtml:link rel="alternate" hreflang="tr-TR" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/tr-tr/ileti%C5%9Fim/github-tart%C4%B1%C5%9Fmalar%C4%B1/ideas.txt"/>
 		<xhtml:link rel="alternate" hreflang="ur" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/ur-001/%D9%85%D9%88%D8%A7%D8%B5%D9%84%D8%A7%D8%AA/github-%D9%85%D8%A8%D8%A7%D8%AD%D8%AB%DB%92/ideas.txt"/>
+		<xhtml:link rel="alternate" hreflang="ur-IN" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/ur-in/%D9%85%D9%88%D8%A7%D8%B5%D9%84%D8%A7%D8%AA/github-%D9%85%D8%A8%D8%A7%D8%AD%D8%AB%DB%92/ideas.txt"/>
+		<xhtml:link rel="alternate" hreflang="ur-PK" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/ur-pk/%D9%85%D9%88%D8%A7%D8%B5%D9%84%D8%A7%D8%AA/github-%D9%85%D8%A8%D8%A7%D8%AD%D8%AB%DB%92/ideas.txt"/>
 		<xhtml:link rel="alternate" hreflang="vi" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/vi-001/truy%E1%BB%81n-th%C3%B4ng/th%E1%BA%A3o-lu%E1%BA%ADn-github/ideas.txt"/>
 		<xhtml:link rel="alternate" hreflang="vi-VN" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/vi-vn/truy%E1%BB%81n-th%C3%B4ng/th%E1%BA%A3o-lu%E1%BA%ADn-github/ideas.txt"/>
 		<xhtml:link rel="alternate" hreflang="zh" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/zh-001/%E6%B2%9F%E9%80%9A/github-%E8%AE%A8%E8%AE%BA/ideas.txt"/>
@@ -176,6 +218,8 @@
 		<xhtml:link rel="alternate" hreflang="cy-AR" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/cy-ar/cyfathrebu/trafodaethau-github/polls.txt"/>
 		<xhtml:link rel="alternate" hreflang="cy-GB" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/cy-gb/cyfathrebu/trafodaethau-github/polls.txt"/>
 		<xhtml:link rel="alternate" hreflang="da" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/da-001/kommunikation/github-diskussioner/polls.txt"/>
+		<xhtml:link rel="alternate" hreflang="da-DK" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/da-dk/kommunikation/github-diskussioner/polls.txt"/>
+		<xhtml:link rel="alternate" hreflang="da-GL" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/da-gl/kommunikation/github-diskussioner/polls.txt"/>
 		<xhtml:link rel="alternate" hreflang="de" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/de-001/kommunikation/github-diskussionen/polls.txt"/>
 		<xhtml:link rel="alternate" hreflang="de-AT" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/de-at/kommunikation/github-diskussionen/polls.txt"/>
 		<xhtml:link rel="alternate" hreflang="de-DE" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/de-de/kommunikation/github-diskussionen/polls.txt"/>
@@ -185,6 +229,10 @@
 		<xhtml:link rel="alternate" hreflang="es" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/es-001/comunicaciones/debates-de-github/polls.txt"/>
 		<xhtml:link rel="alternate" hreflang="es-ES" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/es-es/comunicaciones/debates-de-github/polls.txt"/>
 		<xhtml:link rel="alternate" hreflang="es-MX" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/es-mx/comunicaciones/discusiones-de-github/polls.txt"/>
+		<xhtml:link rel="alternate" hreflang="et" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/et-001/suhtlus/github-arutelud/polls.txt"/>
+		<xhtml:link rel="alternate" hreflang="et-EE" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/et-ee/suhtlus/github-arutelud/polls.txt"/>
+		<xhtml:link rel="alternate" hreflang="fi" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/fi-001/viestint%C3%A4/github-keskustelut/polls.txt"/>
+		<xhtml:link rel="alternate" hreflang="fi-FI" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/fi-fi/viestint%C3%A4/github-keskustelut/polls.txt"/>
 		<xhtml:link rel="alternate" hreflang="fr" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/fr-001/communications/discussions-github/polls.txt"/>
 		<xhtml:link rel="alternate" hreflang="fr-CA" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/fr-ca/communications/discussions-github/polls.txt"/>
 		<xhtml:link rel="alternate" hreflang="fr-FR" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/fr-fr/communications/discussions-github/polls.txt"/>
@@ -194,6 +242,8 @@
 		<xhtml:link rel="alternate" hreflang="id" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/id-001/komunikasi/diskusi-github/polls.txt"/>
 		<xhtml:link rel="alternate" hreflang="id-ID" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/id-id/komunikasi/diskusi-github/polls.txt"/>
 		<xhtml:link rel="alternate" hreflang="id-MY" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/id-my/komunikasi/perbincangan-github/polls.txt"/>
+		<xhtml:link rel="alternate" hreflang="is" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/is-001/samskipti/github-umr%C3%A6%C3%B0ur/polls.txt"/>
+		<xhtml:link rel="alternate" hreflang="is-IS" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/is-is/samskipti/github-umr%C3%A6%C3%B0ur/polls.txt"/>
 		<xhtml:link rel="alternate" hreflang="it" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/it-001/comunicazioni/discussioni-github/polls.txt"/>
 		<xhtml:link rel="alternate" hreflang="it-IT" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/it-it/comunicazioni/discussioni-github/polls.txt"/>
 		<xhtml:link rel="alternate" hreflang="ja" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/ja-001/%E3%82%B3%E3%83%9F%E3%83%A5%E3%83%8B%E3%82%B1%E3%83%BC%E3%82%B7%E3%83%A7%E3%83%B3/github-%E3%83%87%E3%82%A3%E3%82%B9%E3%82%AB%E3%83%83%E3%82%B7%E3%83%A7%E3%83%B3/polls.txt"/>
@@ -212,7 +262,13 @@
 		<xhtml:link rel="alternate" hreflang="sv-SE" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/sv-se/kommunikation/github-diskussioner/polls.txt"/>
 		<xhtml:link rel="alternate" hreflang="sw" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/sw-001/mawasiliano/majadiliano-ya-github/polls.txt"/>
 		<xhtml:link rel="alternate" hreflang="sw-TZ" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/sw-tz/mawasiliano/majadiliano-ya-github/polls.txt"/>
+		<xhtml:link rel="alternate" hreflang="th" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/th-001/%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%AA%E0%B8%B7%E0%B9%88%E0%B8%AD%E0%B8%AA%E0%B8%B2%E0%B8%A3/%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%AA%E0%B8%99%E0%B8%97%E0%B8%99%E0%B8%B2-github/polls.txt"/>
+		<xhtml:link rel="alternate" hreflang="th-TH" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/th-th/%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%AA%E0%B8%B7%E0%B9%88%E0%B8%AD%E0%B8%AA%E0%B8%B2%E0%B8%A3/%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%AA%E0%B8%99%E0%B8%97%E0%B8%99%E0%B8%B2-github/polls.txt"/>
+		<xhtml:link rel="alternate" hreflang="tr" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/tr-001/ileti%C5%9Fim/github-tart%C4%B1%C5%9Fmalar%C4%B1/polls.txt"/>
+		<xhtml:link rel="alternate" hreflang="tr-TR" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/tr-tr/ileti%C5%9Fim/github-tart%C4%B1%C5%9Fmalar%C4%B1/polls.txt"/>
 		<xhtml:link rel="alternate" hreflang="ur" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/ur-001/%D9%85%D9%88%D8%A7%D8%B5%D9%84%D8%A7%D8%AA/github-%D9%85%D8%A8%D8%A7%D8%AD%D8%AB%DB%92/polls.txt"/>
+		<xhtml:link rel="alternate" hreflang="ur-IN" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/ur-in/%D9%85%D9%88%D8%A7%D8%B5%D9%84%D8%A7%D8%AA/github-%D9%85%D8%A8%D8%A7%D8%AD%D8%AB%DB%92/polls.txt"/>
+		<xhtml:link rel="alternate" hreflang="ur-PK" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/ur-pk/%D9%85%D9%88%D8%A7%D8%B5%D9%84%D8%A7%D8%AA/github-%D9%85%D8%A8%D8%A7%D8%AD%D8%AB%DB%92/polls.txt"/>
 		<xhtml:link rel="alternate" hreflang="vi" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/vi-001/truy%E1%BB%81n-th%C3%B4ng/th%E1%BA%A3o-lu%E1%BA%ADn-github/polls.txt"/>
 		<xhtml:link rel="alternate" hreflang="vi-VN" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/vi-vn/truy%E1%BB%81n-th%C3%B4ng/th%E1%BA%A3o-lu%E1%BA%ADn-github/polls.txt"/>
 		<xhtml:link rel="alternate" hreflang="zh" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/zh-001/%E6%B2%9F%E9%80%9A/github-%E8%AE%A8%E8%AE%BA/polls.txt"/>
@@ -231,6 +287,8 @@
 		<xhtml:link rel="alternate" hreflang="cy-AR" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/cy-ar/cyfathrebu/trafodaethau-github/qa.txt"/>
 		<xhtml:link rel="alternate" hreflang="cy-GB" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/cy-gb/cyfathrebu/trafodaethau-github/qa.txt"/>
 		<xhtml:link rel="alternate" hreflang="da" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/da-001/kommunikation/github-diskussioner/qa.txt"/>
+		<xhtml:link rel="alternate" hreflang="da-DK" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/da-dk/kommunikation/github-diskussioner/qa.txt"/>
+		<xhtml:link rel="alternate" hreflang="da-GL" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/da-gl/kommunikation/github-diskussioner/qa.txt"/>
 		<xhtml:link rel="alternate" hreflang="de" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/de-001/kommunikation/github-diskussionen/qa.txt"/>
 		<xhtml:link rel="alternate" hreflang="de-AT" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/de-at/kommunikation/github-diskussionen/qa.txt"/>
 		<xhtml:link rel="alternate" hreflang="de-DE" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/de-de/kommunikation/github-diskussionen/qa.txt"/>
@@ -240,6 +298,10 @@
 		<xhtml:link rel="alternate" hreflang="es" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/es-001/comunicaciones/debates-de-github/qa.txt"/>
 		<xhtml:link rel="alternate" hreflang="es-ES" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/es-es/comunicaciones/debates-de-github/qa.txt"/>
 		<xhtml:link rel="alternate" hreflang="es-MX" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/es-mx/comunicaciones/discusiones-de-github/qa.txt"/>
+		<xhtml:link rel="alternate" hreflang="et" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/et-001/suhtlus/github-arutelud/qa.txt"/>
+		<xhtml:link rel="alternate" hreflang="et-EE" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/et-ee/suhtlus/github-arutelud/qa.txt"/>
+		<xhtml:link rel="alternate" hreflang="fi" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/fi-001/viestint%C3%A4/github-keskustelut/qa.txt"/>
+		<xhtml:link rel="alternate" hreflang="fi-FI" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/fi-fi/viestint%C3%A4/github-keskustelut/qa.txt"/>
 		<xhtml:link rel="alternate" hreflang="fr" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/fr-001/communications/discussions-github/qa.txt"/>
 		<xhtml:link rel="alternate" hreflang="fr-CA" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/fr-ca/communications/discussions-github/qa.txt"/>
 		<xhtml:link rel="alternate" hreflang="fr-FR" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/fr-fr/communications/discussions-github/qa.txt"/>
@@ -249,6 +311,8 @@
 		<xhtml:link rel="alternate" hreflang="id" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/id-001/komunikasi/diskusi-github/qa.txt"/>
 		<xhtml:link rel="alternate" hreflang="id-ID" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/id-id/komunikasi/diskusi-github/qa.txt"/>
 		<xhtml:link rel="alternate" hreflang="id-MY" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/id-my/komunikasi/perbincangan-github/qa.txt"/>
+		<xhtml:link rel="alternate" hreflang="is" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/is-001/samskipti/github-umr%C3%A6%C3%B0ur/qa.txt"/>
+		<xhtml:link rel="alternate" hreflang="is-IS" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/is-is/samskipti/github-umr%C3%A6%C3%B0ur/qa.txt"/>
 		<xhtml:link rel="alternate" hreflang="it" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/it-001/comunicazioni/discussioni-github/qa.txt"/>
 		<xhtml:link rel="alternate" hreflang="it-IT" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/it-it/comunicazioni/discussioni-github/qa.txt"/>
 		<xhtml:link rel="alternate" hreflang="ja" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/ja-001/%E3%82%B3%E3%83%9F%E3%83%A5%E3%83%8B%E3%82%B1%E3%83%BC%E3%82%B7%E3%83%A7%E3%83%B3/github-%E3%83%87%E3%82%A3%E3%82%B9%E3%82%AB%E3%83%83%E3%82%B7%E3%83%A7%E3%83%B3/qa.txt"/>
@@ -267,7 +331,13 @@
 		<xhtml:link rel="alternate" hreflang="sv-SE" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/sv-se/kommunikation/github-diskussioner/qa.txt"/>
 		<xhtml:link rel="alternate" hreflang="sw" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/sw-001/mawasiliano/majadiliano-ya-github/qa.txt"/>
 		<xhtml:link rel="alternate" hreflang="sw-TZ" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/sw-tz/mawasiliano/majadiliano-ya-github/qa.txt"/>
+		<xhtml:link rel="alternate" hreflang="th" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/th-001/%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%AA%E0%B8%B7%E0%B9%88%E0%B8%AD%E0%B8%AA%E0%B8%B2%E0%B8%A3/%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%AA%E0%B8%99%E0%B8%97%E0%B8%99%E0%B8%B2-github/qa.txt"/>
+		<xhtml:link rel="alternate" hreflang="th-TH" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/th-th/%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%AA%E0%B8%B7%E0%B9%88%E0%B8%AD%E0%B8%AA%E0%B8%B2%E0%B8%A3/%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%AA%E0%B8%99%E0%B8%97%E0%B8%99%E0%B8%B2-github/qa.txt"/>
+		<xhtml:link rel="alternate" hreflang="tr" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/tr-001/ileti%C5%9Fim/github-tart%C4%B1%C5%9Fmalar%C4%B1/qa.txt"/>
+		<xhtml:link rel="alternate" hreflang="tr-TR" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/tr-tr/ileti%C5%9Fim/github-tart%C4%B1%C5%9Fmalar%C4%B1/qa.txt"/>
 		<xhtml:link rel="alternate" hreflang="ur" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/ur-001/%D9%85%D9%88%D8%A7%D8%B5%D9%84%D8%A7%D8%AA/github-%D9%85%D8%A8%D8%A7%D8%AD%D8%AB%DB%92/qa.txt"/>
+		<xhtml:link rel="alternate" hreflang="ur-IN" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/ur-in/%D9%85%D9%88%D8%A7%D8%B5%D9%84%D8%A7%D8%AA/github-%D9%85%D8%A8%D8%A7%D8%AD%D8%AB%DB%92/qa.txt"/>
+		<xhtml:link rel="alternate" hreflang="ur-PK" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/ur-pk/%D9%85%D9%88%D8%A7%D8%B5%D9%84%D8%A7%D8%AA/github-%D9%85%D8%A8%D8%A7%D8%AD%D8%AB%DB%92/qa.txt"/>
 		<xhtml:link rel="alternate" hreflang="vi" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/vi-001/truy%E1%BB%81n-th%C3%B4ng/th%E1%BA%A3o-lu%E1%BA%ADn-github/qa.txt"/>
 		<xhtml:link rel="alternate" hreflang="vi-VN" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/vi-vn/truy%E1%BB%81n-th%C3%B4ng/th%E1%BA%A3o-lu%E1%BA%ADn-github/qa.txt"/>
 		<xhtml:link rel="alternate" hreflang="zh" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/zh-001/%E6%B2%9F%E9%80%9A/github-%E8%AE%A8%E8%AE%BA/qa.txt"/>
@@ -286,6 +356,8 @@
 		<xhtml:link rel="alternate" hreflang="cy-AR" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/cy-ar/cyfathrebu/trafodaethau-github/show-and-tell.txt"/>
 		<xhtml:link rel="alternate" hreflang="cy-GB" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/cy-gb/cyfathrebu/trafodaethau-github/show-and-tell.txt"/>
 		<xhtml:link rel="alternate" hreflang="da" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/da-001/kommunikation/github-diskussioner/show-and-tell.txt"/>
+		<xhtml:link rel="alternate" hreflang="da-DK" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/da-dk/kommunikation/github-diskussioner/show-and-tell.txt"/>
+		<xhtml:link rel="alternate" hreflang="da-GL" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/da-gl/kommunikation/github-diskussioner/show-and-tell.txt"/>
 		<xhtml:link rel="alternate" hreflang="de" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/de-001/kommunikation/github-diskussionen/show-and-tell.txt"/>
 		<xhtml:link rel="alternate" hreflang="de-AT" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/de-at/kommunikation/github-diskussionen/show-and-tell.txt"/>
 		<xhtml:link rel="alternate" hreflang="de-DE" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/de-de/kommunikation/github-diskussionen/show-and-tell.txt"/>
@@ -295,6 +367,10 @@
 		<xhtml:link rel="alternate" hreflang="es" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/es-001/comunicaciones/debates-de-github/show-and-tell.txt"/>
 		<xhtml:link rel="alternate" hreflang="es-ES" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/es-es/comunicaciones/debates-de-github/show-and-tell.txt"/>
 		<xhtml:link rel="alternate" hreflang="es-MX" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/es-mx/comunicaciones/discusiones-de-github/show-and-tell.txt"/>
+		<xhtml:link rel="alternate" hreflang="et" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/et-001/suhtlus/github-arutelud/show-and-tell.txt"/>
+		<xhtml:link rel="alternate" hreflang="et-EE" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/et-ee/suhtlus/github-arutelud/show-and-tell.txt"/>
+		<xhtml:link rel="alternate" hreflang="fi" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/fi-001/viestint%C3%A4/github-keskustelut/show-and-tell.txt"/>
+		<xhtml:link rel="alternate" hreflang="fi-FI" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/fi-fi/viestint%C3%A4/github-keskustelut/show-and-tell.txt"/>
 		<xhtml:link rel="alternate" hreflang="fr" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/fr-001/communications/discussions-github/show-and-tell.txt"/>
 		<xhtml:link rel="alternate" hreflang="fr-CA" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/fr-ca/communications/discussions-github/show-and-tell.txt"/>
 		<xhtml:link rel="alternate" hreflang="fr-FR" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/fr-fr/communications/discussions-github/show-and-tell.txt"/>
@@ -304,6 +380,8 @@
 		<xhtml:link rel="alternate" hreflang="id" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/id-001/komunikasi/diskusi-github/show-and-tell.txt"/>
 		<xhtml:link rel="alternate" hreflang="id-ID" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/id-id/komunikasi/diskusi-github/show-and-tell.txt"/>
 		<xhtml:link rel="alternate" hreflang="id-MY" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/id-my/komunikasi/perbincangan-github/show-and-tell.txt"/>
+		<xhtml:link rel="alternate" hreflang="is" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/is-001/samskipti/github-umr%C3%A6%C3%B0ur/show-and-tell.txt"/>
+		<xhtml:link rel="alternate" hreflang="is-IS" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/is-is/samskipti/github-umr%C3%A6%C3%B0ur/show-and-tell.txt"/>
 		<xhtml:link rel="alternate" hreflang="it" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/it-001/comunicazioni/discussioni-github/show-and-tell.txt"/>
 		<xhtml:link rel="alternate" hreflang="it-IT" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/it-it/comunicazioni/discussioni-github/show-and-tell.txt"/>
 		<xhtml:link rel="alternate" hreflang="ja" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/ja-001/%E3%82%B3%E3%83%9F%E3%83%A5%E3%83%8B%E3%82%B1%E3%83%BC%E3%82%B7%E3%83%A7%E3%83%B3/github-%E3%83%87%E3%82%A3%E3%82%B9%E3%82%AB%E3%83%83%E3%82%B7%E3%83%A7%E3%83%B3/show-and-tell.txt"/>
@@ -322,7 +400,13 @@
 		<xhtml:link rel="alternate" hreflang="sv-SE" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/sv-se/kommunikation/github-diskussioner/show-and-tell.txt"/>
 		<xhtml:link rel="alternate" hreflang="sw" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/sw-001/mawasiliano/majadiliano-ya-github/show-and-tell.txt"/>
 		<xhtml:link rel="alternate" hreflang="sw-TZ" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/sw-tz/mawasiliano/majadiliano-ya-github/show-and-tell.txt"/>
+		<xhtml:link rel="alternate" hreflang="th" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/th-001/%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%AA%E0%B8%B7%E0%B9%88%E0%B8%AD%E0%B8%AA%E0%B8%B2%E0%B8%A3/%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%AA%E0%B8%99%E0%B8%97%E0%B8%99%E0%B8%B2-github/show-and-tell.txt"/>
+		<xhtml:link rel="alternate" hreflang="th-TH" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/th-th/%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%AA%E0%B8%B7%E0%B9%88%E0%B8%AD%E0%B8%AA%E0%B8%B2%E0%B8%A3/%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%AA%E0%B8%99%E0%B8%97%E0%B8%99%E0%B8%B2-github/show-and-tell.txt"/>
+		<xhtml:link rel="alternate" hreflang="tr" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/tr-001/ileti%C5%9Fim/github-tart%C4%B1%C5%9Fmalar%C4%B1/show-and-tell.txt"/>
+		<xhtml:link rel="alternate" hreflang="tr-TR" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/tr-tr/ileti%C5%9Fim/github-tart%C4%B1%C5%9Fmalar%C4%B1/show-and-tell.txt"/>
 		<xhtml:link rel="alternate" hreflang="ur" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/ur-001/%D9%85%D9%88%D8%A7%D8%B5%D9%84%D8%A7%D8%AA/github-%D9%85%D8%A8%D8%A7%D8%AD%D8%AB%DB%92/show-and-tell.txt"/>
+		<xhtml:link rel="alternate" hreflang="ur-IN" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/ur-in/%D9%85%D9%88%D8%A7%D8%B5%D9%84%D8%A7%D8%AA/github-%D9%85%D8%A8%D8%A7%D8%AD%D8%AB%DB%92/show-and-tell.txt"/>
+		<xhtml:link rel="alternate" hreflang="ur-PK" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/ur-pk/%D9%85%D9%88%D8%A7%D8%B5%D9%84%D8%A7%D8%AA/github-%D9%85%D8%A8%D8%A7%D8%AD%D8%AB%DB%92/show-and-tell.txt"/>
 		<xhtml:link rel="alternate" hreflang="vi" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/vi-001/truy%E1%BB%81n-th%C3%B4ng/th%E1%BA%A3o-lu%E1%BA%ADn-github/show-and-tell.txt"/>
 		<xhtml:link rel="alternate" hreflang="vi-VN" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/vi-vn/truy%E1%BB%81n-th%C3%B4ng/th%E1%BA%A3o-lu%E1%BA%ADn-github/show-and-tell.txt"/>
 		<xhtml:link rel="alternate" hreflang="zh" href="https://github.com/electronic-health-records/electronic-health-records/blob/main/locales/zh-001/%E6%B2%9F%E9%80%9A/github-%E8%AE%A8%E8%AE%BA/show-and-tell.txt"/>

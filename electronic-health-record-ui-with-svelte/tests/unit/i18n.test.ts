@@ -151,6 +151,13 @@ const SAME_IN_LANGUAGE: Record<string, Set<string>> = {
     "roleNames.patient",
     "version",
   ]),
+  "tr-001": new Set([
+    "assessForm",
+    "allergyCriticality",
+    "adjustmentCodes.braille",
+  ]),
+  "et-001": new Set(["allergyCriticality"]),
+  "is-001": new Set(["emForm"]),
   "zh-001": new Set(["privacyPlaces.cookie"]),
   "zh-tw": new Set(["privacyPlaces.cookie"]),
 };
@@ -345,7 +352,7 @@ describe("ltr", () => {
 describe("the first sentence, where there is no room for the rest (EC-10, H-033)", () => {
   const all = Object.entries({ en: STRINGS, ...TABLES });
   it("is cut at the full stop of every language", () => {
-    expect(all).toHaveLength(22);
+    expect(all).toHaveLength(27);
     for (const [locale, table] of all)
       for (const key of [
         "bannerDrill",

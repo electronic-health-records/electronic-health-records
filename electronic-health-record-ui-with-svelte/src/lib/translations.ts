@@ -8,6 +8,11 @@ import { STRINGS } from "./strings.js";
 import { baseLocale, type Locale } from "./locales.js";
 import type { Strings } from "./i18n.js";
 import { CY } from "./strings.cy.js";
+import { TR } from "./strings.tr.js";
+import { TH } from "./strings.th.js";
+import { ET } from "./strings.et.js";
+import { FI } from "./strings.fi.js";
+import { IS } from "./strings.is.js";
 
 export const LOG_FORM_KEYS = [
   "filterTitle",
@@ -611,6 +616,11 @@ const ar: LogFormStrings = {
 
 // Welsh has a full table (`strings.cy.ts`, also machine-written and unreviewed); the form reads it.
 const cy: LogFormStrings = fromTable(CY);
+const logForm_tr: LogFormStrings = fromTable(TR);
+const logForm_th: LogFormStrings = fromTable(TH);
+const logForm_et: LogFormStrings = fromTable(ET);
+const logForm_fi: LogFormStrings = fromTable(FI);
+const logForm_is: LogFormStrings = fromTable(IS);
 
 /** Machine-written, not reviewed. `de-de` reads as `de-001`, and `zh-cn` as `zh-001` (simplified); `zh-tw` has its own (traditional). */
 const da: LogFormStrings = {
@@ -759,6 +769,20 @@ export const LOG_FORM: Partial<Record<Locale, LogFormStrings>> = {
   "zh-001": zh,
   "zh-cn": zh,
   "zh-tw": zhtw,
+  "ur-in": ur,
+  "ur-pk": ur,
+  "da-dk": da,
+  "da-gl": da,
+  "tr-001": logForm_tr,
+  "tr-tr": logForm_tr,
+  "th-001": logForm_th,
+  "th-th": logForm_th,
+  "et-001": logForm_et,
+  "et-ee": logForm_et,
+  "fi-001": logForm_fi,
+  "fi-fi": logForm_fi,
+  "is-001": logForm_is,
+  "is-is": logForm_is,
 };
 
 /** The filter form's words in `locale`, English where there is no translation. */
@@ -1341,6 +1365,129 @@ const conflict_ur: ConflictWords = {
   notSamePerson: "ایسا لگتا ہے کہ یہ ایک ہی شخص نہیں ہیں:",
 };
 
+const conflict_tr: ConflictWords = {
+  differentNationalNumbers: "doğrulanmış ulusal sağlık numaraları farklı",
+  sameNationalNumberDifferentBirthDates:
+    "ulusal sağlık numarası aynı ama doğum tarihleri farklı",
+  sameNationalNumberDifferentNames:
+    "ulusal sağlık numarası aynı ama adlar farklı",
+  differentIhis: "doğrulanmış IHI değerleri farklı",
+  sameIhiDifferentBirthDates: "IHI aynı ama doğum tarihleri farklı",
+  sameIhiDifferentNames: "IHI aynı ama adlar farklı",
+  namesSoundAlike: "adlar kulağa benzer geliyor ama farklı yazılıyor",
+  namesSwapped: "ad ve soyadı yer değiştirmiş görünüyor",
+  extraGivenName: "bir kayıtta diğerinde olmayan bir ad var",
+  fieldUnavailable: "bağlantıyı doğrulamak için {field} mevcut değil",
+  fieldBelowMinimum:
+    "{field} benzerliği {similarity}, {minimum} değerinin altında",
+  evidenceThin: "kanıtın yalnızca %{percent} kadarı mevcut",
+  noSharedIdentifier:
+    "ortak doğrulanmış tanımlayıcı yok, bu nedenle bir kişi karar vermeli",
+  temporaryIdentity:
+    "geçici bir kimliğin adları ve doğum tarihi kanıt sayılmaz",
+  givenName: "ad",
+  familyName: "soyadı",
+  birthDate: "doğum tarihi",
+  notSamePerson: "Bunlar aynı kişi gibi görünmüyor:",
+};
+
+const conflict_th: ConflictWords = {
+  differentNationalNumbers: "หมายเลขสุขภาพแห่งชาติที่ตรวจยืนยันแล้วไม่ตรงกัน",
+  sameNationalNumberDifferentBirthDates:
+    "หมายเลขสุขภาพแห่งชาติเดียวกัน แต่วันเกิดต่างกัน",
+  sameNationalNumberDifferentNames: "หมายเลขสุขภาพแห่งชาติเดียวกัน แต่ชื่อต่างกัน",
+  differentIhis: "หมายเลข IHI ที่ตรวจยืนยันแล้วไม่ตรงกัน",
+  sameIhiDifferentBirthDates: "IHI เดียวกัน แต่วันเกิดต่างกัน",
+  sameIhiDifferentNames: "IHI เดียวกัน แต่ชื่อต่างกัน",
+  namesSoundAlike: "ชื่อออกเสียงคล้ายกันแต่สะกดต่างกัน",
+  namesSwapped: "ชื่อและนามสกุลดูเหมือนสลับกัน",
+  extraGivenName: "ระเบียนหนึ่งมีชื่อที่อีกระเบียนไม่มี",
+  fieldUnavailable: "ไม่มีข้อมูล{field}สำหรับการตรวจการเชื่อมโยง",
+  fieldBelowMinimum: "{field}: ความคล้ายคลึง {similarity} ต่ำกว่า {minimum}",
+  evidenceThin: "มีหลักฐานเพียง {percent}%",
+  noSharedIdentifier: "ไม่มีตัวระบุที่ตรวจยืนยันแล้วที่ตรงกัน จึงต้องมีบุคคลตัดสิน",
+  temporaryIdentity: "ชื่อและวันเกิดของข้อมูลระบุตัวชั่วคราวไม่ถือเป็นหลักฐาน",
+  givenName: "ชื่อ",
+  familyName: "นามสกุล",
+  birthDate: "วันเกิด",
+  notSamePerson: "ดูเหมือนไม่ใช่บุคคลเดียวกัน:",
+};
+
+const conflict_et: ConflictWords = {
+  differentNationalNumbers: "erinevad kontrollitud riiklikud tervisenumbrid",
+  sameNationalNumberDifferentBirthDates:
+    "sama riiklik tervisenumber, kuid erinevad sünnikuupäevad",
+  sameNationalNumberDifferentNames:
+    "sama riiklik tervisenumber, kuid erinevad nimed",
+  differentIhis: "erinevad kontrollitud IHI numbrid",
+  sameIhiDifferentBirthDates: "sama IHI, kuid erinevad sünnikuupäevad",
+  sameIhiDifferentNames: "sama IHI, kuid erinevad nimed",
+  namesSoundAlike: "nimed kõlavad sarnaselt, kuid on kirjutatud erinevalt",
+  namesSwapped: "ees- ja perekonnanimi näivad olevat vahetuses",
+  extraGivenName: "ühel kirjel on eesnimi, mis teisel puudub",
+  fieldUnavailable: "{field}: pole seose kinnitamiseks saadaval",
+  fieldBelowMinimum: "{field}: sarnasus {similarity} jääb alla {minimum}",
+  evidenceThin: "olemas on ainult {percent}% tõendusmaterjalist",
+  noSharedIdentifier:
+    "ühist kontrollitud identifikaatorit ei ole, seega peab otsustama inimene",
+  temporaryIdentity:
+    "ajutise identiteedi nimed ja sünnikuupäev ei ole tõendusmaterjal",
+  givenName: "eesnimi",
+  familyName: "perekonnanimi",
+  birthDate: "sünnikuupäev",
+  notSamePerson: "Need ei näi olevat sama inimene:",
+};
+
+const conflict_fi: ConflictWords = {
+  differentNationalNumbers: "Varmennetut kansalliset terveysnumerot eroavat",
+  sameNationalNumberDifferentBirthDates:
+    "Sama kansallinen terveysnumero, mutta eri syntymäajat",
+  sameNationalNumberDifferentNames:
+    "Sama kansallinen terveysnumero, mutta eri nimet",
+  differentIhis: "Varmennetut IHI-numerot eroavat",
+  sameIhiDifferentBirthDates: "Sama IHI, mutta eri syntymäajat",
+  sameIhiDifferentNames: "Sama IHI, mutta eri nimet",
+  namesSoundAlike:
+    "Nimet kuulostavat samalta, mutta ne kirjoitetaan eri tavoin",
+  namesSwapped: "Etunimi ja sukunimi näyttävät vaihtaneen paikkaa",
+  extraGivenName: "Toisessa tietueessa on etunimi, joka toisesta puuttuu",
+  fieldUnavailable: "{field} ei ole käytettävissä yhdistämisen vahvistamiseen",
+  fieldBelowMinimum: "{field}: samankaltaisuus {similarity}, alle {minimum}",
+  evidenceThin: "Vain {percent} % näytöstä on käytettävissä",
+  noSharedIdentifier:
+    "Yhteistä varmennettua tunnistetta ei ole, joten ihmisen on päätettävä",
+  temporaryIdentity:
+    "Tilapäisen henkilöllisyyden nimet ja syntymäaika eivät ole näyttöä",
+  givenName: "etunimi",
+  familyName: "sukunimi",
+  birthDate: "syntymäaika",
+  notSamePerson: "Nämä eivät näytä olevan sama henkilö:",
+};
+
+const conflict_is: ConflictWords = {
+  differentNationalNumbers: "Staðfest heilbrigðisnúmer eru ólík",
+  sameNationalNumberDifferentBirthDates:
+    "Sama heilbrigðisnúmer en ólíkir fæðingardagar",
+  sameNationalNumberDifferentNames: "Sama heilbrigðisnúmer en ólík nöfn",
+  differentIhis: "Staðfest IHI-númer eru ólík",
+  sameIhiDifferentBirthDates: "Sama IHI en ólíkir fæðingardagar",
+  sameIhiDifferentNames: "Sama IHI en ólík nöfn",
+  namesSoundAlike: "Nöfnin hljóma eins en eru stafsett á ólíkan hátt",
+  namesSwapped: "Eiginnafn og eftirnafn virðast hafa víxlast",
+  extraGivenName: "Önnur skráin hefur eiginnafn sem hina vantar",
+  fieldUnavailable: "{field}: ekki tiltækt til að staðfesta tenginguna",
+  fieldBelowMinimum: "{field}: líkindi {similarity}, undir {minimum}",
+  evidenceThin: "Aðeins {percent}% gagnanna liggja fyrir",
+  noSharedIdentifier:
+    "Ekkert staðfest auðkenni er sameiginlegt, svo manneskja verður að ákveða",
+  temporaryIdentity:
+    "Nöfn og fæðingardagur bráðabirgðaauðkennis eru ekki sönnunargögn",
+  givenName: "eiginnafn",
+  familyName: "eftirnafn",
+  birthDate: "fæðingardagur",
+  notSamePerson: "Þetta virðist ekki vera sami einstaklingurinn:",
+};
+
 export const CONFLICT_WORDS: Partial<Record<Locale, ConflictWords>> = {
   "ar-001": conflict_ar,
   "ar-dz": conflict_ar,
@@ -1391,6 +1538,20 @@ export const CONFLICT_WORDS: Partial<Record<Locale, ConflictWords>> = {
   "zh-001": conflict_zh,
   "zh-cn": conflict_zh,
   "zh-tw": conflict_zhtw,
+  "ur-in": conflict_ur,
+  "ur-pk": conflict_ur,
+  "da-dk": conflict_da,
+  "da-gl": conflict_da,
+  "tr-001": conflict_tr,
+  "tr-tr": conflict_tr,
+  "th-001": conflict_th,
+  "th-th": conflict_th,
+  "et-001": conflict_et,
+  "et-ee": conflict_et,
+  "fi-001": conflict_fi,
+  "fi-fi": conflict_fi,
+  "is-001": conflict_is,
+  "is-is": conflict_is,
 };
 
 /** The conflict words for `locale`, English where there is no translation. */
@@ -1693,6 +1854,69 @@ const refusal_ur: RefusalWords = {
     "اس سے 16 سے زیادہ انضمام کی زنجیر بن جائے گی جو پڑھی نہیں جا سکے گی: پہلے کوئی ایک انضمام واپس کریں۔",
 };
 
+const refusal_tr: RefusalWords = {
+  reasonRequired: "Bir gerekçe zorunludur.",
+  sameRecord: "Bir kayıt kendisiyle birleştirilemez.",
+  drillAndReal: "Bir tatbikat kaydı ile gerçek bir kayıt asla birleştirilemez.",
+  notMerged: "Bu kayıt şu anda bu kayda birleştirilmiş değil.",
+  sourceAlreadyMerged:
+    "Birleştirilecek kayıt zaten şu kayda birleştirilmiş: {id}.",
+  targetAlreadyMerged:
+    "Kalacak kaydın kendisi şu kayda birleştirilmiş: {id}. Birleştirmeyi o kayda yapın.",
+  chainTooLong:
+    "Bu, okunamayacak olan 16'dan fazla birleştirmelik bir zincir oluşturur: önce bir birleştirmeyi geri alın.",
+};
+
+const refusal_th: RefusalWords = {
+  reasonRequired: "ต้องระบุเหตุผล",
+  sameRecord: "รวมเวชระเบียนเข้ากับตัวเองไม่ได้",
+  drillAndReal: "รวมเวชระเบียนฝึกซ้อมกับเวชระเบียนจริงไม่ได้ในทุกกรณี",
+  notMerged: "ระเบียนนั้นไม่ได้ถูกรวมเข้ากับระเบียนนี้ในขณะนี้",
+  sourceAlreadyMerged: "ระเบียนที่จะรวมเข้ามาถูกรวมเข้ากับ {id} อยู่แล้ว",
+  targetAlreadyMerged:
+    "ระเบียนที่จะคงไว้ถูกรวมเข้ากับ {id} อยู่แล้ว ให้รวมเข้ากับระเบียนนั้นแทน",
+  chainTooLong: "จะทำให้เกิดสายการรวมมากกว่า 16 ครั้ง ซึ่งอ่านไม่ได้: ให้เลิกทำการรวมก่อน",
+};
+
+const refusal_et: RefusalWords = {
+  reasonRequired: "Põhjus on kohustuslik.",
+  sameRecord: "Kirjet ei saa ühendada iseendaga.",
+  drillAndReal: "Õppuse kirjet ja päris kirjet ei tohi kunagi ühendada.",
+  notMerged: "See kirje ei ole praegu selle kirjega ühendatud.",
+  sourceAlreadyMerged: "Äraühendatav kirje on juba ühendatud kirjega {id}.",
+  targetAlreadyMerged:
+    "Alles jääv kirje on ise ühendatud kirjega {id}: ühendage sellega.",
+  chainTooLong:
+    "See tekitaks üle 16 ühendamisest koosneva ahela, mida ei saaks lugeda: võtke kõigepealt mõni ühendamine tagasi.",
+};
+
+const refusal_fi: RefusalWords = {
+  reasonRequired: "Perustelu vaaditaan.",
+  sameRecord: "Potilaskertomusta ei voi yhdistää itseensä.",
+  drillAndReal:
+    "Harjoitustietuetta ja todellista tietuetta ei voi koskaan yhdistää.",
+  notMerged: "Tuo tietue ei ole tällä hetkellä yhdistettynä tähän.",
+  sourceAlreadyMerged:
+    "Pois yhdistettävä tietue on jo yhdistetty tietueeseen {id}.",
+  targetAlreadyMerged:
+    "Säilytettävä tietue on itse yhdistetty tietueeseen {id}: yhdistäkää siihen.",
+  chainTooLong:
+    "Tästä syntyisi yli 16 yhdistämisen ketju, jota ei voitaisi lukea: kumotkaa ensin jokin yhdistäminen.",
+};
+
+const refusal_is: RefusalWords = {
+  reasonRequired: "Ástæða er nauðsynleg.",
+  sameRecord: "Ekki er hægt að sameina skrá sjálfri sér.",
+  drillAndReal: "Aldrei er hægt að sameina æfingaskrá og raunverulega skrá.",
+  notMerged: "Sú skrá er ekki sameinuð þessari núna.",
+  sourceAlreadyMerged:
+    "Skráin sem á að sameina hefur þegar verið sameinuð {id}.",
+  targetAlreadyMerged:
+    "Skráin sem á að standa eftir var sjálf sameinuð {id}: sameinaðu í hana.",
+  chainTooLong:
+    "Þetta myndi mynda keðju með fleiri en 16 sameiningum, sem ekki væri hægt að lesa: afturkallaðu sameiningu fyrst.",
+};
+
 export const REFUSAL_WORDS: Partial<Record<Locale, RefusalWords>> = {
   "ar-001": refusal_ar,
   "ar-dz": refusal_ar,
@@ -1743,6 +1967,20 @@ export const REFUSAL_WORDS: Partial<Record<Locale, RefusalWords>> = {
   "zh-001": refusal_zh,
   "zh-cn": refusal_zh,
   "zh-tw": refusal_zhtw,
+  "ur-in": refusal_ur,
+  "ur-pk": refusal_ur,
+  "da-dk": refusal_da,
+  "da-gl": refusal_da,
+  "tr-001": refusal_tr,
+  "tr-tr": refusal_tr,
+  "th-001": refusal_th,
+  "th-th": refusal_th,
+  "et-001": refusal_et,
+  "et-ee": refusal_et,
+  "fi-001": refusal_fi,
+  "fi-fi": refusal_fi,
+  "is-001": refusal_is,
+  "is-is": refusal_is,
 };
 
 /** The refusal words for `locale`, English where there is no translation. */
@@ -2032,6 +2270,69 @@ const problem_ur: PatientProblemWords = {
     "یہ ایک عارضی شناخت ہے۔ حقیقی شناخت درج کرنے کے لیے وجہ دینا ضروری ہے۔",
 };
 
+const problem_tr: PatientProblemWords = {
+  familyNameRequired: "Soyadı içeren en az bir ad zorunludur.",
+  birthDateInvalid:
+    "Doğum tarihi bir yıl, yıl ve ay veya gerçek bir tarih olmalıdır.",
+  nationalNumberPlaceholder:
+    "Ulusal sağlık numarası bir yer tutucudur (aynı rakam on kez), verilmiş bir numara değildir.",
+  nationalNumberCheckDigit:
+    "Ulusal sağlık numarası kontrol basamağı denetiminden geçmiyor.",
+  identifierIncomplete: "Bir tanımlayıcı için bir sistem ve bir değer gerekir.",
+  temporaryIdentityReasonRequired:
+    "Bu geçici bir kimliktir: gerçek bir kimlik için gerekçe zorunludur.",
+};
+
+const problem_th: PatientProblemWords = {
+  familyNameRequired: "ต้องมีชื่ออย่างน้อยหนึ่งชื่อที่มีนามสกุล",
+  birthDateInvalid: "วันเกิดต้องเป็นปี ปีและเดือน หรือวันที่ที่มีอยู่จริง",
+  nationalNumberPlaceholder:
+    "หมายเลขสุขภาพแห่งชาตินี้เป็นค่าแทนที่ (เลขหลักเดียวกันสิบครั้ง) ไม่ใช่หมายเลขที่ออกให้จริง",
+  nationalNumberCheckDigit: "หมายเลขสุขภาพแห่งชาติไม่ผ่านการตรวจเลขตรวจสอบ",
+  identifierIncomplete: "ตัวระบุต้องมีทั้งระบบและค่า",
+  temporaryIdentityReasonRequired:
+    "นี่เป็นข้อมูลระบุตัวชั่วคราว ต้องระบุเหตุผลเพื่อป้อนข้อมูลระบุตัวจริง",
+};
+
+const problem_et: PatientProblemWords = {
+  familyNameRequired: "Vaja on vähemalt ühte nime koos perekonnanimega.",
+  birthDateInvalid:
+    "Sünnikuupäev peab olema aasta, aasta ja kuu või tegelik kuupäev.",
+  nationalNumberPlaceholder:
+    "Riiklik tervisenumber on kohatäide (sama number kümme korda), mitte väljastatud number.",
+  nationalNumberCheckDigit:
+    "Riiklik tervisenumber ei läbi kontrollnumbri kontrolli.",
+  identifierIncomplete: "Identifikaatoril peab olema süsteem ja väärtus.",
+  temporaryIdentityReasonRequired:
+    "See on ajutine identiteet: tegeliku identiteedi sisestamiseks on vaja põhjendust.",
+};
+
+const problem_fi: PatientProblemWords = {
+  familyNameRequired: "Vähintään yksi nimi, jossa on sukunimi, vaaditaan.",
+  birthDateInvalid:
+    "Syntymäajan on oltava vuosi, vuosi ja kuukausi tai todellinen päivämäärä.",
+  nationalNumberPlaceholder:
+    "Kansallinen terveysnumero on paikanpitäjä (sama numero kymmenen kertaa), ei myönnetty numero.",
+  nationalNumberCheckDigit:
+    "Kansallisen terveysnumeron tarkistusnumero ei täsmää.",
+  identifierIncomplete: "Tunnisteessa on oltava järjestelmä ja arvo.",
+  temporaryIdentityReasonRequired:
+    "Tämä on tilapäinen henkilöllisyys. Todellisen henkilöllisyyden antaminen vaatii perustelun.",
+};
+
+const problem_is: PatientProblemWords = {
+  familyNameRequired:
+    "Að minnsta kosti eitt nafn með eftirnafni er nauðsynlegt.",
+  birthDateInvalid:
+    "Fæðingardagurinn verður að vera ár, ár og mánuður eða raunveruleg dagsetning.",
+  nationalNumberPlaceholder:
+    "Heilbrigðisnúmerið er staðgengill (tíu eintök af sama tölustaf), ekki útgefið númer.",
+  nationalNumberCheckDigit: "Heilbrigðisnúmerið stenst ekki athugun vartölu.",
+  identifierIncomplete: "Auðkenni þarf bæði kerfi og gildi.",
+  temporaryIdentityReasonRequired:
+    "Þetta er bráðabirgðaauðkenni: að gefa því raunverulegt auðkenni krefst ástæðu.",
+};
+
 export const PATIENT_PROBLEM_WORDS: Partial<
   Record<Locale, PatientProblemWords>
 > = {
@@ -2084,6 +2385,20 @@ export const PATIENT_PROBLEM_WORDS: Partial<
   "zh-001": problem_zh,
   "zh-cn": problem_zh,
   "zh-tw": problem_zhtw,
+  "ur-in": problem_ur,
+  "ur-pk": problem_ur,
+  "da-dk": problem_da,
+  "da-gl": problem_da,
+  "tr-001": problem_tr,
+  "tr-tr": problem_tr,
+  "th-001": problem_th,
+  "th-th": problem_th,
+  "et-001": problem_et,
+  "et-ee": problem_et,
+  "fi-001": problem_fi,
+  "fi-fi": problem_fi,
+  "is-001": problem_is,
+  "is-is": problem_is,
 };
 
 /** The patient-problem words for `locale`, or null where there is no translation (the API's English is shown). */

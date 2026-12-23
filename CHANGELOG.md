@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-23 - Turkish, Thai, Estonian, Finnish and Icelandic, and fourteen locales in all
+
+- **Added:** `tr-001`, `th-001`, `et-001`, `fi-001` and `is-001` with their regions `tr-tr`, `th-th`, `et-ee`, `fi-fi` and `is-is`, and the regions `da-dk`, `da-gl`, `ur-in` and `ur-pk` (the last two right to left), in the web UI, the matcher's conflict words, the service's fixed sentences, both mobile apps, `locales/` and the skills (the five languages). 66 locales in all. A region reads its language's words unchanged.
+- **Changed (tests):** counts follow the new set; the mobile tests use Polish where they used Turkish as a language with no words; a few words that are the same as English in Turkish, Estonian and Icelandic are listed as such.
+- **Not done / not verified:** every translation is machine-written and no speaker or clinician has read any of them (H-051). No screen was looked at in these languages, no browser or mobile test or build was run, and Thai line breaking and the Thai calendar were not considered.
+
 ## 2026-12-23 - The audit's plan, tasks and open questions join `main`
 
 - **Added:** from the branch `audit-2026-12-22`: tasks AD-1 to AD-48, plan.md §49, [the rules the audit asks for](spec/corrections.md) and open questions OQ-AD1 to OQ-AD6. Forty-one tasks are ticked from the audit's own record of what was fixed; two are done in part and five wait for a person.

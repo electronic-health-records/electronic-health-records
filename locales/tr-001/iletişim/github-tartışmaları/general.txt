@@ -1,0 +1,17 @@
+Merhaba deyin: sizi açık kaynaklı bir hasta kaydına ne getirdi?
+
+General bölümüne hoş geldiniz. Burası başka hiçbir yere uymayan sohbetlerin yeridir: tanışmalar, kullanım senaryoları, görüşler ve projenin nereye gittiğine dair sorular.
+
+İlk ben başlayayım. Ben Joel, projenin bakımcısıyım. Electronic Health Record, tasarımı gereği güvenli bir hasta kaydı olmayı amaçlıyor: klinik kayda yalnızca ekleme yapılır, böylece hiçbir şeyin üzerine yazılmaz; erişim denetlenir; yazılım iki hasta kaydını karşılaştırdığında da yanıtını açıklar. Proje erken aşamada bir iskelettir ve klinik kullanım için değildir; dolayısıyla onu şekillendirmek için iyi bir zaman.
+
+**Size tek bir sorum var:** sizi buraya ne getirdi ve hasta kayıtlarıyla bağlantınız nedir? Klinisyen, geliştirici, entegrasyon uzmanı, hasta, güvenlik veya mahremiyet sorumlusu olabilirsiniz ya da yalnızca merak ediyor olabilirsiniz. Bir iki cümle yeterli.
+
+## Diğer konular nereye yazılır
+
+- Kodu çalıştırma veya anlama hakkında sorular: Q&A.
+- Özellik önerileri: Ideas.
+- Geliştirdiğiniz bir şey: Show and tell.
+- Hatalar: [Issues](https://github.com/electronic-health-records/electronic-health-records/issues).
+- Güvenlik sorunları: [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md) dosyasında anlatıldığı gibi, özel olarak.
+
+Lütfen [davranış kurallarına](https://github.com/electronic-health-records/electronic-health-records/blob/main/CODE_OF_CONDUCT.md) uyun. Uğradığınız için teşekkürler. İlk yorumları bizzat yanıtlayacağım.

@@ -125,7 +125,7 @@ merge refusals, and the FHIR refusals (428, 412, 409, 422, 404, 400). **Still un
 token (self-service routes), the access-log route, audit export, HL7 feed refusals, the Keycloak-expiry 401 path, and
 the audit row written for each refused write.
 
-## 2b. Messages in the 52 locales (WL-9, two slices built)
+## 2b. Messages in the 66 locales (WL-9, two slices built)
 
 The service says things to a person in one place: the `detail` of a problem+json body and the `diagnostics` of a FHIR
 `OperationOutcome`, plus the lines of `errors` on a refused record. Today they are fixed English, built at about
@@ -134,7 +134,7 @@ The codes beside them (`error_codes`, `conflict_codes`, reason codes) are langua
 translates them needs nothing from this section.
 
 The design: a message is an id (`records.refused`, `observation.value_or_reason`), English words with `{name}` slots,
-and one table of the same ids for each of the 52 locales in `LOCALES` of the UI. The request's `Accept-Language`
+and one table of the same ids for each of the 66 locales in `LOCALES` of the UI. The request's `Accept-Language`
 picks the locale (the UI's `-001`, regional and fallback rules: a regional locale reads its `-001` table, an
 unsupported one reads English); the answer carries `Content-Language`, and the English text stays in an `en` extension
 member of the problem body so a log or a support call reads the same words everywhere. A message built from patient data
@@ -147,7 +147,7 @@ unless listed (as the UI's `i18n` test does), and no source site that builds a m
 **Built (first slice):** `src/messages.rs` holds the sixteen sentences the service builds from fixed wording (`forbidden`,
 `not found`, `internal error`, `the record was refused`, `version conflict`, the 503 text, `possible duplicate`, the merged-record
 conflict, the two unknown-header refusals, the three time and date refusals, the NUL byte refusal, `checkpoint_id` and the
-temporary-identity reason) in the 52 locales: 22 tables, `zh-tw` and `pt-pt` with their own, a region reading its language.
+temporary-identity reason) in the 66 locales: 27 tables, `zh-tw` and `pt-pt` with their own, a region reading its language.
 Rather than convert each site to an id, a middleware (`messages::translate_mw`, outside the request-id layer) reads
 `Accept-Language` (quality order; `fr-CA` is `fr-ca`, an unlisted region reads `-001`, English or an unknown language reads
 nothing), and on a 4xx or 5xx `application/problem+json` or `application/fhir+json` answer swaps a sentence that is exactly
@@ -163,7 +163,7 @@ sentence is still one the source builds (so the catalogue cannot drift), negotia
 **Not built:** about 1,250 other sites (`Err("...")`, `problems.push(format!(...))`, the domain crate's messages) are still
 English only; they need ids with `{slot}` words, and the census of sites that bypass the catalogue waits for that. A refused
 record's `errors` lines translate only where one is exactly a catalogued sentence. `Accept-Language` does not reach a log line
-or the UI's own text. No speaker has read any table. A slice is committed only with its tables for all 52 locales, never
+or the UI's own text. No speaker has read any table. A slice is committed only with its tables for all 66 locales, never
 English with stubs.
 
 ## 3. Not built

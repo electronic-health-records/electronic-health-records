@@ -87,5 +87,5 @@ make test-coverage        # cargo-llvm-cov; floors: matcher 95 percent, service 
 
 ## 其他語言
 
-本技能還有另外 20 種語言版本,位於本檔案旁邊的 `locales/<locale>.md` 中:`ar-001 bn-001 cy-001 da-001 de-001 es-001 fr-001 hi-001 id-001 it-001 ja-001 ko-001 nl-001 pt-001 pt-pt ru-001 sv-001 sw-001 ur-001 vi-001 zh-001 zh-tw`。
+本技能還有另外 25 種語言版本,位於本檔案旁邊的 `locales/<locale>.md` 中:`ar-001 bn-001 cy-001 da-001 de-001 es-001 et-001 fi-001 fr-001 hi-001 id-001 is-001 it-001 ja-001 ko-001 nl-001 pt-001 pt-pt ru-001 sv-001 sw-001 th-001 tr-001 ur-001 vi-001 zh-001 zh-tw`。
 地區性語言環境讀取其語言的 `-001` 檔案(`es-mx` 讀取 `es-001`),但 `pt-pt` 和 `zh-tw` 有各自的檔案。如果對方用其中某種語言與你交流,請同時閱讀相應的檔案。這些翻譯是**機器翻譯,尚未經母語者審閱**;如有出入,以英文原文為準。命令、路徑、設定名稱和程式碼在每種語言中都保持英文。

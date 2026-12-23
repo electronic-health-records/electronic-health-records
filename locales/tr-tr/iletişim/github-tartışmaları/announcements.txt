@@ -1,0 +1,30 @@
+Electronic Health Record Tartışmalarına hoş geldiniz
+
+Electronic Health Record için Tartışmalar artık açık. Bu, güvenli, yalnızca ekleme yapılan ve denetim kaydı tutulan bir hasta kaydı için geliştirilen açık kaynaklı bir yazılımdır; hem veri modeli hem de API'si FHIR R4'tür ve hasta kimliği eşleştirmesini açıklanabilir biçimde yapar. Soru sormak, fikir önermek ve geliştirdiklerinizi paylaşmak için yer burasıdır: herkese açık olarak ve tek bir yerde.
+
+> **Klinik kullanım için değildir. Gerçek hasta verisi girmeyin.** Proje, yayın öncesi bir iskelet aşamasındadır. Üretim ortamının ne anlama geleceği ve önce nelerin yapılması gerektiği [üretime giden yol](https://github.com/electronic-health-records/electronic-health-records/blob/main/governance/production-readiness.md) belgesinde anlatılır.
+
+## Bugün neler var
+
+- İki hasta kimlik kaydını karşılaştıran ve sonucu alan alan açıklayan bir Rust kütüphanesi.
+- REST ve FHIR API'si, PostgreSQL depolaması ve düzenlenemeyen bir denetim izi olan bir Rust servisi.
+- Servisle kendi vekil sunucusu üzerinden konuşan, SvelteKit ile yazılmış bir klinisyen arayüzü.
+- Tümü kodla birlikte tutulan bir şartname, bir iş listesi ve bir tehlike kaydı. Neyin geliştirildiği ve test edildiği tam olarak [uygulama durumu](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md) belgesinde yazılıdır.
+
+## Neyi nerede bulursunuz
+
+- Kodu çalıştırma, test etme veya anlama hakkında **sorular**: Q&A.
+- Özellik veya değişiklik **önerileri**: Ideas.
+- Projeyle veya projenin çevresinde **geliştirdiğiniz bir şey**: Show and tell.
+- Açık proje soruları için **oylamalar**: Polls.
+- Tanışma dahil **diğer her şey**: General.
+- **Hatalar**: ne yaptığınızı, ne beklediğinizi ve ne olduğunu yazarak bir [issue](https://github.com/electronic-health-records/electronic-health-records/issues) açın.
+- **Güvenlik sorunları**: [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md) dosyasında anlatıldığı gibi özel olarak bildirin; asla bir tartışmada paylaşmayın.
+
+## Nasıl çalışıyoruz
+
+Lütfen [davranış kurallarına](https://github.com/electronic-health-records/electronic-health-records/blob/main/CODE_OF_CONDUCT.md) uyun. [Katkı kılavuzunda](https://github.com/electronic-health-records/electronic-health-records/blob/main/CONTRIBUTING.md) anlatıldığı gibi, değişiklikler şartnameden başlar. Projenin tek bir bakımcısı vardır, bu nedenle yanıtlar birkaç gün sürebilir. [Yapay zekâ beyanında](https://github.com/electronic-health-records/electronic-health-records/blob/main/AI_STATEMENT.md) açıklandığı gibi, çalışmanın büyük bölümü bakımcının yönlendirmesiyle bir yapay zekâ yardımcısıyla yazılmıştır ve henüz hiçbir şey klinik incelemeden geçmemiştir.
+
+## Sırada ne var
+
+[RFC.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/RFC.md) dosyasındaki altı soruyu okuyun ve en iyi bildiğiniz soruyu General altında yeni bir tartışmada veya buraya yanıt yazarak cevaplayın.

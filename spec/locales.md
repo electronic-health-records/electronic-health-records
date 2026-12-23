@@ -12,15 +12,15 @@ has no table and reads English for every key; the small machine-written tables i
 access-log filter form, the reasons a link cannot be automatic, the merge refusals) cover their own words only. Pages
 read `TEXT`, which picks the table of the URL's locale per request on the server and from `page.data` in the browser.
 No translation is claimed to be reviewed.
-The matcher's conflict words are in all 52 locales too, machine-written and unreviewed (`electronic-health-record-matcher-with-rust/spec/messages.md`, WL-9).
+The matcher's conflict words are in all 66 locales too, machine-written and unreviewed (`electronic-health-record-matcher-with-rust/spec/messages.md`, WL-9).
 
 **The agent skill (WL-9).** `skills/electronic-health-record-skill/SKILL.md` is the English source; the same text is in
-`skills/electronic-health-record-skill/locales/<locale>.md` for 20 other languages (22 files: `pt-pt` and `zh-tw` have their own, every other region
+`skills/electronic-health-record-skill/locales/<locale>.md` for 25 other languages (27 files: `pt-pt` and `zh-tw` have their own, every other region
 reads its language's `-001` file, and English reads `SKILL.md`). A translation keeps the headings, tables, fenced code blocks and every inline-code
 token (command, path, setting, directory) as they are in English and translates the prose; each starts with a notice that it is
 machine-written and not reviewed. `scripts/check-skill-locales.py` checks that shape (not the quality of the words): the same
-files as the 52 locales need, the same headings, rows and list items, code blocks equal to English, every inline-code token kept, and no prose
-line left in English. The maintainer skill (`skills/electronic-health-record-maintainer-skill/`) has the same 22 files and the same check. The short user skill at the repository root, `electronic-health-record-skill/SKILL.md`, points to those and is English only.
+files as the 66 locales need, the same headings, rows and list items, code blocks equal to English, every inline-code token kept, and no prose
+line left in English. The maintainer skill (`skills/electronic-health-record-maintainer-skill/`) has the same 27 files and the same check. The short user skill at the repository root, `electronic-health-record-skill/SKILL.md`, points to those and is English only.
 No translation is claimed to be reviewed.
 
 ## Clinical text (TR-13, PN-11)

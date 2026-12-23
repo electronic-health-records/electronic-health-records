@@ -1,0 +1,33 @@
+Näin kysytte niin, että saatte hyvän vastauksen
+
+Tämä kategoria on kysymyksille, joihin on vastaus: miten Electronic Health Recordia ajetaan, testataan ja määritetään tai miten sitä ymmärretään. Kun jokin vastaus ratkaisee kysymyksenne, merkitkää se vastaukseksi, jotta seuraava samaa pohtiva löytää sen nopeasti.
+
+Ennen kysymistä tarkistakaa [README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md), [AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md) (jossa luetellaan helposti huomaamatta jäävät sudenkuopat, kuten portit, Podman ja kellon siirtymä) sekä [toteutuksen tila](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md), josta näkee, mitä on rakennettu ja mitä ei.
+
+## Kysymyksen tarkistuslista
+
+Otsikoikaa kysymys ongelman mukaan, esimerkiksi ”Miten ajan tietokantatestit toisessa portissa?”, älkää ”Apua”. Esittäkää yksi kysymys keskustelua kohti. Liittäkää sitten mukaan:
+
+- **Tavoite:** mitä yritätte tehdä, yhdellä lauseella.
+- **Mitä kokeilin:** vaiheet tai komennot järjestyksessä.
+- **Odotettu tulos:** mitä arvelitte tapahtuvan.
+- **Todellinen tulos:** mitä tapahtui, tarkka virheteksti koodilohkossa, ei kuvakaappauksena.
+- **Ympäristö:** commit tai versio; aliprojekti (matcher, service tai UI); käyttöjärjestelmänne; sekä Rust-, Node-, pnpm-, Podman- ja PostgreSQL-versiot soveltuvin osin.
+- **Vähimmäisesimerkki:** pienin komento- tai koodijoukko, jolla ongelma näkyy edelleen.
+
+Liittäkää teksti aidattuihin koodilohkoihin:
+
+```text
+tarkka virheilmoitus tähän
+```
+
+## Älkää liittäkö
+
+- **Oikeita potilastietoja.** Ohjelmisto ei ole kliiniseen käyttöön. Käyttäkää keksittyjä tietueita ja kertokaa niiden olevan keksittyjä.
+- **Salaisuuksia**, kuten tokeneita, avaimia, salasanoja tai `DB_URL`-arvoa, jossa on salasana. Korvatkaa ne paikkamerkillä.
+
+## Minne muuten
+
+- Jos löysitte virheen, avatkaa [issue](https://github.com/electronic-health-records/electronic-health-records/issues).
+- Jos haluatte ominaisuuden, lähettäkää viesti Ideas-kategoriaan.
+- Jos kyse on tietoturvaongelmasta, ilmoittakaa siitä yksityisesti, kuten [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md) selittää.

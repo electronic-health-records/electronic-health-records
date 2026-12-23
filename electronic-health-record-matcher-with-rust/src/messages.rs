@@ -1,4 +1,4 @@
-//! The words of a [`ConflictCode`] in the 52 locales of the clinician UI (WL-9).
+//! The words of a [`ConflictCode`] in the 66 locales of the clinician UI (WL-9).
 //!
 //! **Every table here is machine-written and has not been reviewed by a speaker.** Nothing in this
 //! crate may call one reviewed; the review record is `governance/translation-review.md` at the
@@ -12,14 +12,15 @@
 
 use crate::engine::{ConflictCode, GuardField};
 
-/// The 52 locales the repository supports, the same list as `LOCALES` in the clinician UI.
-pub const LOCALES: [&str; 52] = [
+/// The 66 locales the repository supports, the same list as `LOCALES` in the clinician UI.
+pub const LOCALES: [&str; 66] = [
     "ar-001", "ar-dz", "ar-eg", "bn-001", "bn-bd", "bn-in", "cy-001", "cy-ar", "cy-gb", "de-001",
     "de-at", "de-de", "en-001", "en-gb", "en-us", "es-001", "es-es", "es-mx", "fr-001", "fr-ca",
     "fr-fr", "hi-001", "hi-in", "hi-np", "id-001", "id-id", "id-my", "it-001", "it-it", "ja-001",
     "ja-jp", "ko-001", "ko-kr", "sw-001", "sw-tz", "sv-001", "sv-se", "nl-001", "nl-nl", "pt-001",
-    "pt-br", "pt-pt", "ur-001", "da-001", "vi-001", "vi-vn", "ru-001", "ru-by", "ru-ru", "zh-001",
-    "zh-cn", "zh-tw",
+    "pt-br", "pt-pt", "ur-001", "ur-in", "ur-pk", "da-001", "da-dk", "da-gl", "tr-001", "tr-tr",
+    "th-001", "th-th", "et-001", "et-ee", "fi-001", "fi-fi", "is-001", "is-is", "vi-001", "vi-vn",
+    "ru-001", "ru-by", "ru-ru", "zh-001", "zh-cn", "zh-tw",
 ];
 
 /// One language's words: the three field names, then the fourteen sentences in the order of
@@ -491,6 +492,106 @@ const IT: Words = Words {
     ],
 };
 
+const TR: Words = Words {
+    fields: ["ad", "soyadı", "doğum tarihi"],
+    texts: [
+        "farklı doğrulanmış ulusal sağlık numaraları",
+        "ulusal sağlık numarası aynı ancak doğum tarihleri farklı",
+        "ulusal sağlık numarası aynı ancak adlar farklı",
+        "farklı doğrulanmış IHI'ler",
+        "IHI aynı ancak doğum tarihleri farklı",
+        "IHI aynı ancak adlar farklı",
+        "adlar benzer okunuyor ancak farklı yazılıyor",
+        "ad ve soyadı yer değiştirmiş görünüyor",
+        "bir kayıtta diğerinde bulunmayan bir ad var",
+        "bağlantıyı doğrulamak için {field} mevcut değil",
+        "{field} benzerliği {similarity}, {minimum} değerinin altında",
+        "geçici bir kimliğin adları ve doğum tarihi kanıt sayılmaz",
+        "ortak bir doğrulanmış tanımlayıcı yok, bu yüzden bir kişinin karar vermesi gerekir",
+        "kanıtın yalnızca %{percent} kadarı mevcut",
+    ],
+};
+
+const TH: Words = Words {
+    fields: ["ชื่อ", "นามสกุล", "วันเกิด"],
+    texts: [
+        "หมายเลขสุขภาพแห่งชาติที่ยืนยันแล้วแตกต่างกัน",
+        "หมายเลขสุขภาพแห่งชาติเดียวกันแต่วันเกิดต่างกัน",
+        "หมายเลขสุขภาพแห่งชาติเดียวกันแต่ชื่อต่างกัน",
+        "IHI ที่ยืนยันแล้วแตกต่างกัน",
+        "IHI เดียวกันแต่วันเกิดต่างกัน",
+        "IHI เดียวกันแต่ชื่อต่างกัน",
+        "ชื่อออกเสียงคล้ายกันแต่สะกดต่างกัน",
+        "ชื่อและนามสกุลดูเหมือนสลับกัน",
+        "ระเบียนหนึ่งมีชื่อที่อีกระเบียนหนึ่งไม่มี",
+        "ไม่มีข้อมูล{field}สำหรับยืนยันการเชื่อมโยง",
+        "ความคล้ายของ{field}คือ {similarity} ซึ่งต่ำกว่า {minimum}",
+        "ชื่อและวันเกิดของตัวตนชั่วคราวไม่ถือเป็นหลักฐาน",
+        "ไม่มีตัวระบุที่ยืนยันแล้วซึ่งตรงกัน จึงต้องให้บุคคลเป็นผู้ตัดสิน",
+        "มีหลักฐานอยู่เพียง {percent}%",
+    ],
+};
+
+const ET: Words = Words {
+    fields: ["eesnimi", "perekonnanimi", "sünnikuupäev"],
+    texts: [
+        "erinevad kontrollitud riiklikud tervisenumbrid",
+        "sama riiklik tervisenumber, kuid erinevad sünnikuupäevad",
+        "sama riiklik tervisenumber, kuid erinevad nimed",
+        "erinevad kontrollitud IHI-d",
+        "sama IHI, kuid erinevad sünnikuupäevad",
+        "sama IHI, kuid erinevad nimed",
+        "nimed kõlavad sarnaselt, kuid on erinevalt kirjutatud",
+        "eesnimi ja perekonnanimi näivad olevat vahetuses",
+        "ühel kirjel on eesnimi, mis teisel puudub",
+        "{field} puudub, seega ei saa seost kinnitada",
+        "välja „{field}“ sarnasus on {similarity}, alla {minimum}",
+        "ajutise identiteedi nimed ja sünnikuupäev ei ole tõendid",
+        "ühist kontrollitud identifikaatorit ei ole, seega peab otsustama inimene",
+        "olemas on ainult {percent}% tõenditest",
+    ],
+};
+
+const FI: Words = Words {
+    fields: ["etunimi", "sukunimi", "syntymäaika"],
+    texts: [
+        "eri vahvistetut kansalliset terveysnumerot",
+        "sama kansallinen terveysnumero mutta eri syntymäajat",
+        "sama kansallinen terveysnumero mutta eri nimet",
+        "eri vahvistetut IHI-tunnukset",
+        "sama IHI mutta eri syntymäajat",
+        "sama IHI mutta eri nimet",
+        "nimet kuulostavat samalta mutta kirjoitetaan eri tavoin",
+        "etunimi ja sukunimi näyttävät vaihtaneen paikkaa",
+        "toisessa tietueessa on etunimi, joka toisesta puuttuu",
+        "yhteyden vahvistamiseen tarvittava tieto ei ole saatavilla: {field}",
+        "samankaltaisuus kentässä {field} on {similarity}, alle vaaditun {minimum}",
+        "tilapäisen henkilöllisyyden nimet ja syntymäaika eivät ole näyttöä",
+        "yhteistä vahvistettua tunnistetta ei ole, joten ihmisen on päätettävä",
+        "näytöstä on saatavilla vain {percent} %",
+    ],
+};
+
+const IS: Words = Words {
+    fields: ["eiginnafn", "ættarnafn", "fæðingardagur"],
+    texts: [
+        "ólík staðfest heilbrigðisnúmer",
+        "sama heilbrigðisnúmer en ólíkir fæðingardagar",
+        "sama heilbrigðisnúmer en ólík nöfn",
+        "ólík staðfest IHI-númer",
+        "sama IHI-númer en ólíkir fæðingardagar",
+        "sama IHI-númer en ólík nöfn",
+        "nöfnin hljóma eins en eru stafsett á ólíkan hátt",
+        "eiginnafn og ættarnafn virðast hafa víxlast",
+        "önnur skráin hefur eiginnafn sem vantar í hina",
+        "{field}: ekki tiltækt til að staðfesta tenginguna",
+        "{field}: líkindi {similarity}, undir lágmarkinu {minimum}",
+        "nöfn og fæðingardagur bráðabirgðaauðkennis eru ekki sönnunargögn",
+        "ekkert staðfest auðkennisnúmer er sameiginlegt, svo manneskja verður að ákveða",
+        "aðeins {percent}% sönnunargagnanna liggja fyrir",
+    ],
+};
+
 /// The table for `locale`: its own if it has one, else its language's, else English. Case and `_`
 /// are forgiven; a locale of no known language reads English.
 pub(crate) fn words(locale: &str) -> &'static Words {
@@ -519,6 +620,11 @@ pub(crate) fn words(locale: &str) -> &'static Words {
         "de" => &DE,
         "pt" => &PT,
         "ur" => &UR,
+        "tr" => &TR,
+        "th" => &TH,
+        "et" => &ET,
+        "fi" => &FI,
+        "is" => &IS,
         "da" => &DA,
         "it" => &IT,
         _ => &EN,
@@ -663,10 +769,10 @@ mod tests {
     }
 
     #[test]
-    fn the_list_has_52_distinct_locales() {
+    fn the_list_has_66_distinct_locales() {
         let mut l = LOCALES.to_vec();
         l.sort_unstable();
         l.dedup();
-        assert_eq!(l.len(), 52);
+        assert_eq!(l.len(), 66);
     }
 }

@@ -6,7 +6,7 @@
 
 Each locale's sitemap lists the files under its directory, with an `xhtml:link rel="alternate" hreflang` for the same file
 in every other locale (a file's peer is the file with the same name; a directory's peer is the `.locale-peer-id` file) and an
-`x-default` of en-001. Checks: all 52 locales are present, each directory and subdirectory has a `.locale-peer-id` that is
+`x-default` of en-001. Checks: all 66 locales are present, each directory and subdirectory has a `.locale-peer-id` that is
 32 lowercase hex digits and is the same in every locale, the two directory segments are those of scripts/locale-segments.tsv
 and are not the English words in a non-English locale, no `README.md` under locales/ is a regular file, and each sitemap is
 under 50,000 URLs and 50 MB. Exit 0 clean, 1 on a stale file or a shape error.

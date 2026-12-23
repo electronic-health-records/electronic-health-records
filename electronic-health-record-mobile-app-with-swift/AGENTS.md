@@ -11,7 +11,7 @@ Swift 6, SwiftUI, Lily Design System for Swift. iOS and iPadOS 18 or later. Read
   group, so a new file there needs no project edit. Put a rule in `EHRCore` with a Swift Testing test, never in a view.
 - **Lily** comes from the pinned checkout: run `sh ../scripts/fetch-lily.sh` once (or after the pin moves). Use a Lily
   component where Lily's catalogue says `lily`; pass every word as a `String` from `Strings`.
-  `Strings` has 52 machine-written, unreviewed locales (`StringsTables.swift`, `Locales`); never call one reviewed.
+  `Strings` has 66 machine-written, unreviewed locales (`StringsTables.swift`, `Locales`); never call one reviewed.
 - **Safety rules** (contract §3): absent is "not available", never `0` or empty; the banner wraps and is never
   truncated (no `lineLimit`, no `truncationMode`); only a 422 `errors` list is shown from the API; nothing from the
   record is written to disk; synthetic data only, and a sample patient is a drill.

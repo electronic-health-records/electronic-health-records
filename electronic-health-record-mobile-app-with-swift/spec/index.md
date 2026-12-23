@@ -23,14 +23,14 @@ wins where the two disagree.
     CQ-65); `NationalNumbersFixtureTests` runs the cases shared with the web UI and the Android app
     (`spec/mobile-apps/fixtures/national-numbers.json`).
   - `Strings.english`: the words above, named as the web UI's keys where the meaning is the same.
-  - **Words in 52 locales (WL-9).** `StringsTables.swift` has 22 tables of the 13 words: `zh-tw` and `pt-pt` have their own, and
+  - **Words in 66 locales (WL-9).** `StringsTables.swift` has 27 tables of the 13 words: `zh-tw` and `pt-pt` have their own, and
     every other regional locale reads its language's `-001` table; English and an unknown locale read `Strings.english`.
     Eleven words are copied from the UI's tables (`strings.*.ts`; `pt-pt` is the Brazilian table with the UI's `pt-pt` word
-    swaps), and `warningPrefix` and `sampleHeading` are written only here. `Locales.all` is the UI's 52 codes;
+    swaps), and `warningPrefix` and `sampleHeading` are written only here. `Locales.all` is the UI's 66 codes;
     `Locales.locale(forTag:)` maps a platform tag (`fr-CA`, `zh-Hant-TW`, `pt_PT`) to one, an unlisted region to its language's
     `-001`, `Hant` to `zh-tw` and `Hans` to `zh-cn`; `Locales.negotiate` takes the first preferred language the app has.
     `HomeView(locale:)` defaults to the device's preferred languages and sets a right-to-left layout for `ar-001`, `ar-dz`,
-    `ar-eg` and `ur-001`. **Machine-written; no speaker has read any table, and none may be called reviewed.**
+    `ar-eg`, `ur-001`, `ur-in` and `ur-pk`. **Machine-written; no speaker has read any table, and none may be called reviewed.**
 - **`EHRAppUI`**: `HomeView` (title, Lily `WarningText` with the notice, a Lily `Card` holding the sample banner) and
   `PatientBannerView` (every line wraps; one accessibility group named "Patient banner").
   `SyntheticPatients.sample` is a drill record with a 999-range number.
@@ -42,13 +42,13 @@ wins where the two disagree.
 `swift test`: `ApiRequestTests` (every refusal above, query encoding, loopback only when allowed), `PatientTests`
 (the search answer, absent and `null` fields, an unknown sex, a missing limit), `BannerTests` (every part present and
 absent, a long name and identifier kept whole, alert order, the number grouping) and `RenderTests` (each view renders at
-320 points) and `LocalesTests` (52 distinct locales, every word filled, no non-English locale equal to the English notices, tag
+320 points) and `LocalesTests` (66 distinct locales, every word filled, no non-English locale equal to the English notices, tag
 negotiation, right to left, region tables). The gate holds them to a floor of 98 percent of the lines in `Sources` (AD-43); the app
 target in `App/`, the snapshot cover among it, is not measured and has no test. The simulator build compiles the app for iOS.
 
 ## 3. Not built, not verified
 
-The words are in 52 locales but were not looked at in any of them on a simulator or device, nor in right-to-left, nor with VoiceOver in
+The words are in 66 locales but were not looked at in any of them on a simulator or device, nor in right-to-left, nor with VoiceOver in
 another language. "Born: …" keeps an ASCII colon in every language. The display name and the App Store listing stay English. The
 shared key census (MP-9) is not built.
 

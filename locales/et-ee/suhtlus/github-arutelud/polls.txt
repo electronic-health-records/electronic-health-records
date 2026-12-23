@@ -1,0 +1,24 @@
+Millise riigi standarditele peaks esimene väljalase kõigepealt vastama: Ühendkuningriigi või USA omadele?
+
+Projekt kavatseb vastata nii Ühendkuningriigi kui ka USA riiklikele patsiendikirjete standarditele. Tööd tuleb kuskilt alustada ja järjekord muudab seda, mida kõigepealt ehitatakse. See on küsimus 2 failis [RFC.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/RFC.md) ja see hääletus on kiire viis sellele vastata.
+
+**Mida iga valik tähendab:**
+
+- **Kõigepealt Ühendkuningriik:** UK Core'i FHIR-profiilid, Personal Demographics Service (PDS) ja kliinilise ohutuse standard DCB0129 koos DTAC-hindamisega.
+- **Kõigepealt USA:** US Core'i FHIR-profiilid ja ONC sertifitseerimisreeglid.
+
+**Kuidas tulemust kasutatakse:** hääletus on nõuandev. Otsuse teeb hooldaja, kes paneb selle kirja faili [plan.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/plan.md) ja selgitab seda selles lõimes. Tulemust kaalutakse koos kommentaarides toodud põhjustega, seda ei loeta üksinda. Lõppkuupäeva pole veel määratud.
+
+**Palun öelge kommentaaris, miks**, eriti kui töötate kummagi standardikomplektiga. Hääl näitab, mida inimesed eelistavad, ja kommentaar näitab põhjusi.
+
+Projekt on väljalaske-eelne karkass ega ole mõeldud kliiniliseks kasutamiseks. Kumbki valik ei ole lubadus ühegi kuupäeva kohta.
+
+---
+
+Hääletuse küsimus: millise riigi standarditele peaks esimene väljalase kõigepealt vastama?
+
+Valikud:
+1. Ühendkuningriigi (UK Core, PDS, DCB0129 ja DTAC)
+2. USA (US Core ja ONC sertifitseerimine)
+3. Veel mitte kumbagi: kõigepealt lõpetada ühine tuum
+4. Midagi muud (selgitage kommentaaris)

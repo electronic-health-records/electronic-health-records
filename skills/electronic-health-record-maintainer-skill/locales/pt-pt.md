@@ -91,5 +91,5 @@ o que foi entregue e o que não foi; a pesquisa vai para `plan.md`; as lições 
 
 ## Outras línguas
 
-Esta competência também está escrita em mais 20 línguas, em `locales/<locale>.md` junto a este ficheiro: `ar-001 bn-001 cy-001 da-001 de-001 es-001 fr-001 hi-001 id-001 it-001 ja-001 ko-001 nl-001 pt-001 pt-pt ru-001 sv-001 sw-001 ur-001 vi-001 zh-001 zh-tw`.
+Esta competência também está escrita em mais 25 línguas, em `locales/<locale>.md` junto a este ficheiro: `ar-001 bn-001 cy-001 da-001 de-001 es-001 et-001 fi-001 fr-001 hi-001 id-001 is-001 it-001 ja-001 ko-001 nl-001 pt-001 pt-pt ru-001 sv-001 sw-001 th-001 tr-001 ur-001 vi-001 zh-001 zh-tw`.
 Uma localização regional lê o ficheiro `-001` da sua língua (`es-mx` lê `es-001`), exceto `pt-pt` e `zh-tw`, que têm o seu próprio. Se a pessoa lhe escrever numa delas, leia também esse ficheiro. As traduções são **automáticas e não foram revistas** por um falante; este texto em inglês vale onde houver diferença. Os comandos, os caminhos, os nomes das definições e o código ficam em inglês em todas as línguas.

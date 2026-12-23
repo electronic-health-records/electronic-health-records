@@ -1,0 +1,56 @@
+Deildu því sem þú smíðaðir: hér útskýrir samsvörunarsafnið skrá sem það vildi ekki tengja
+
+Þessi flokkur er fyrir það sem þú hefur búið til með Electronic Health Record eða í kringum það: samþættingar, skriftur, sýnidæmi, kennsluefni og tilraunir. Til að sýna sniðið er hér lítið dæmi um það sem verkefnið gerir nú þegar.
+
+## Hvað þetta er
+
+Samsvörunarsafnið (matcher) er Rust-safn sem ber saman tvær auðkennisskrár sjúklinga og segir, reit fyrir reit, af hverju það myndi eða myndi ekki tengja þær.
+
+## Af hverju það er til
+
+Ef skrár tveggja ólíkra einstaklinga eru tengdar saman blandast sjúkrasaga þeirra, og það getur skaðað báða. Þess vegna tekur samsvörunarsafnið aldrei ákvörðun í hljóði. Reitur sem vantar er tilkynntur sem vantandi, aldrei talinn sem samræmi, og sumar eyður koma alfarið í veg fyrir sjálfvirka tengingu.
+
+## Prófaðu
+
+Tvær tilbúnar skrár: sama ættarnafn og fæðingardagur, en í þeirri seinni er ekkert eiginnafn.
+
+```sh
+git clone https://github.com/electronic-health-records/electronic-health-records.git
+cd electronic-health-records/electronic-health-record-matcher-with-rust
+echo '{"names":[{"family":"Rivera","given":["Alex"]}],"birth_date":"1980-04-12","sex":"female"}' > a.json
+echo '{"names":[{"family":"Rivera","given":[]}],"birth_date":"1980-04-12"}' > b.json
+cargo run -- a.json b.json
+```
+
+Hluti af úttakinu:
+
+```json
+{
+  "score": 1.0,
+  "decision": "review",
+  "fields": [
+    { "field": "family_name", "similarity": 1.0, "weight": 0.25, "note": "similarity 1.00" },
+    { "field": "given_name", "similarity": null, "weight": 0.2, "note": "no given name on one or both records" },
+    { "field": "birth_date", "similarity": 1.0, "weight": 0.3, "note": "similarity 1.00" }
+  ],
+  "conflicts": [ "given name not available to confirm the link" ]
+}
+```
+
+## Það sem kom mér á óvart
+
+Allir reitir sem skrárnar tvær eiga sameiginlega stemma, svo einkunnin er 1.0, og samt neitar samsvörunarsafnið að tengja þær. Það vísar þeim til manneskju, því eiginnafn sem vantar getur aldrei staðfest tengingu. Há einkunn dugar ekki ein og sér.
+
+Þröskuldarnir hafa ekki verið fullgiltir og hugbúnaðurinn er ekki til klínískra nota.
+
+## Deildu þínu
+
+Birtu það sem þú bjóst til í nýrri umræðu hér og taktu fram:
+
+- hvað það er, í einni setningu;
+- af hverju þú bjóst það til;
+- eitthvað til að skoða: kóðabút, skjámynd eða tengil;
+- hvernig aðrir geta prófað það;
+- hvers konar endurgjöf þú vilt.
+
+Vinsamlegast notaðu aðeins tilbúnar skrár, aldrei raunveruleg sjúklingagögn. Og ef þú byggir á verkum annarra skaltu geta þeirra.

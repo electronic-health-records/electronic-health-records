@@ -1,0 +1,37 @@
+Näin ehdotatte ideaa Electronic Health Recordille
+
+Tämä kategoria on muutoksen tai ominaisuuden ehdottamiseen ennen kuin kukaan kirjoittaa koodia. Hyvä idea alkaa ongelmasta, jonka se ratkaisee, koska ongelmaa voi arvioida silloinkin, kun ensimmäinen ratkaisu ei ole oikea.
+
+Kyseessä on potilaskertomus, joten idea voi muuttaa sitä, mitä kliinikko näkee, päättää tai allekirjoittaa. Sellaista saa ehdottaa, ja juuri siksi idea tarvitsee ongelman, perustelun ja huolellisen arvion siitä, mikä voisi mennä vikaan.
+
+## Näin ehdotatte ideaa
+
+Aloittakaa uusi keskustelu Ideas-kategoriassa, yksi idea keskustelua kohti. Otsikoikaa se ongelman tai lopputuloksen mukaan, esimerkiksi ”Näytä, milloin tulos on viimeksi tarkistettu”, älkää ratkaisun mukaan. Kopioikaa nämä otsikot viestiin:
+
+### Ongelma
+
+Mikä hankaloittaa nykyään, ketä ja milloin? Yksi tai kaksi lausetta.
+
+### Ehdotus
+
+Mitä muuttaisitte, selkokielellä. Lyhyt luettelo käy, jos ehdotuksessa on osia.
+
+### Vaihtoehdot
+
+Muita tapoja ratkaista asia, mukaan lukien kiertotavat ja se, ettei tehdä mitään.
+
+### Kustannukset ja riskit
+
+Mitä ehdotus vaikeuttaisi: monimutkaisuus, yhteensopivuus, ylläpito, tietosuoja tai potilasturvallisuus. Jos se voisi näyttää kliinikolle jotain väärää tai piilottaa jotain, mitä hän tarvitsee, sanokaa se.
+
+### Avoimet kysymykset
+
+Mistä ette ole varmoja, ja yksi asia, johon eniten toivotte lukijoiden vastaavan.
+
+## Mitä seuraavaksi tapahtuu
+
+Toteutettavaksi otettu idea kirjataan tiedostoon [tasks.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/tasks.md) ja viedään [määrittelyyn](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/index.md) ennen kuin koodia kirjoitetaan, kuten [osallistumisopas](https://github.com/electronic-health-records/electronic-health-records/blob/main/CONTRIBUTING.md) selittää. Ehdotus ei ole lupaus, että se toteutetaan, ja koska ylläpitäjiä on yksi, vastaukseen voi kulua muutama päivä.
+
+Virheet kuuluvat kohtaan [Issues](https://github.com/electronic-health-records/electronic-health-records/issues) ja tietoturvaongelmat yksityiseen ilmoitukseen, kuten [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md) selittää.
+
+**Aluksi:** jos teillä on idea jo nyt, lähettäkää se yllä olevilla otsikoilla. Jos ette ole varmoja, että ongelma on todellinen, kysykää ensin General-kategoriassa.

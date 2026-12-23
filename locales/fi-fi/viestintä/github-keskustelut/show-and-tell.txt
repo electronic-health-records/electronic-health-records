@@ -1,0 +1,56 @@
+Kertokaa, mitä olette rakentaneet: tässä matcher selittää tietueen, jota se ei suostunut yhdistämään
+
+Tämä kategoria on asioille, joita olette tehneet Electronic Health Recordin avulla tai sen ympärille: integraatioille, komentosarjoille, demoille, oppaille ja kokeiluille. Muodon näyttämiseksi tässä on pieni asia, jonka projekti jo osaa.
+
+## Mikä se on
+
+Matcher on Rust-kirjasto, joka vertaa kahta potilaan henkilötietuetta ja kertoo kenttä kentältä, miksi se yhdistäisi tai ei yhdistäisi ne.
+
+## Miksi se on olemassa
+
+Kahden eri henkilön tietueiden yhdistäminen sekoittaa heidän sairaushistoriansa, ja siitä voi olla haittaa kummallekin. Siksi matcher ei koskaan päätä äänettömästi. Puuttuva kenttä ilmoitetaan puuttuvaksi, sitä ei koskaan lasketa yhtäpitävyydeksi, ja jotkin puutteet estävät automaattisen yhdistämisen kokonaan.
+
+## Kokeilkaa
+
+Kaksi keksittyä tietuetta: sama sukunimi ja syntymäaika, mutta toisesta puuttuu etunimi.
+
+```sh
+git clone https://github.com/electronic-health-records/electronic-health-records.git
+cd electronic-health-records/electronic-health-record-matcher-with-rust
+echo '{"names":[{"family":"Rivera","given":["Alex"]}],"birth_date":"1980-04-12","sex":"female"}' > a.json
+echo '{"names":[{"family":"Rivera","given":[]}],"birth_date":"1980-04-12"}' > b.json
+cargo run -- a.json b.json
+```
+
+Osa tulosteesta:
+
+```json
+{
+  "score": 1.0,
+  "decision": "review",
+  "fields": [
+    { "field": "family_name", "similarity": 1.0, "weight": 0.25, "note": "similarity 1.00" },
+    { "field": "given_name", "similarity": null, "weight": 0.2, "note": "no given name on one or both records" },
+    { "field": "birth_date", "similarity": 1.0, "weight": 0.3, "note": "similarity 1.00" }
+  ],
+  "conflicts": [ "given name not available to confirm the link" ]
+}
+```
+
+## Mikä yllätti minut
+
+Jokainen kenttä, joka tietueilla on yhteinen, täsmää, joten pistemäärä on 1.0, ja silti matcher kieltäytyy yhdistämästä niitä. Se ohjaa ne ihmisen arvioitaviksi, koska puuttuva etunimi ei voi koskaan vahvistaa yhdistämistä. Korkea pistemäärä ei yksin riitä.
+
+Kynnysarvoja ei ole validoitu, eikä ohjelmisto ole kliiniseen käyttöön.
+
+## Jakakaa omanne
+
+Kertokaa tekemästänne uudessa keskustelussa täällä ja mainitkaa:
+
+- mikä se on, yhdellä lauseella;
+- miksi teitte sen;
+- jotain katsottavaa: koodinpätkä, kuvakaappaus tai linkki;
+- miten joku muu voi kokeilla sitä;
+- millaista palautetta toivotte.
+
+Käyttäkää vain keksittyjä tietueita, älkää koskaan oikeita potilastietoja. Ja jos rakennatte jonkun toisen työn varaan, mainitkaa hänet.

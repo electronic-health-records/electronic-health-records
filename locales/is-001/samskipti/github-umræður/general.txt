@@ -1,0 +1,17 @@
+Heilsaðu upp á okkur: hvað dregur þig að opinni sjúkraskrá?
+
+Velkomin í General, staðinn fyrir samræður sem eiga hvergi annars staðar heima: kynningar, notkunartilvik, skoðanir og spurningar um hvert verkefnið stefnir.
+
+Ég byrja. Ég heiti Joel og er umsjónarmaður verkefnisins. Markmið Electronic Health Record er að vera sjúkraskrá sem er örugg í grunnhönnun: aðeins er bætt við klínísku skrána, svo ekkert er skrifað yfir; aðgangur er endurskoðaður; og þegar hugbúnaðurinn ber saman tvær sjúklingaskrár útskýrir hann svar sitt. Þetta er grind á frumstigi og ekki til klínískra nota, svo nú er góður tími til að móta verkefnið.
+
+**Mín eina spurning til þín:** hvað leiddi þig hingað og hver eru tengsl þín við sjúkraskrár? Þú gætir verið heilbrigðisstarfsmaður, forritari, sá sem tengir saman kerfi, sjúklingur, öryggis- eða persónuverndarfulltrúi eða bara forvitinn. Ein eða tvær setningar duga vel.
+
+## Hvar önnur efni eiga heima
+
+- Spurningar um keyrslu eða skilning á kóðanum: Q&A.
+- Tillögur að eiginleikum: Ideas.
+- Eitthvað sem þú smíðaðir: Show and tell.
+- Villur: [Issues](https://github.com/electronic-health-records/electronic-health-records/issues).
+- Öryggisvandamál: í trúnaði, eins og [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md) útskýrir.
+
+Vinsamlegast fylgdu [siðareglunum](https://github.com/electronic-health-records/electronic-health-records/blob/main/CODE_OF_CONDUCT.md). Takk fyrir innlitið. Ég svara fyrstu athugasemdunum sjálfur.

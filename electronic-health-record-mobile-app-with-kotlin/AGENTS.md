@@ -6,7 +6,7 @@ Kotlin, Jetpack Compose, Lily Design System for Kotlin. Android 9 (API 28) or la
 - **Status**: scaffold (MP-2). One screen with the not-for-clinical-use notice and a sample banner on a synthetic
   patient. Not built: sign-in, any network call, any record screen, the idle lock, a
   release build, signing, distribution.
-- **Words**: `Strings` has 52 machine-written, unreviewed locales (`StringsTables.kt`, `Locales`); never call one reviewed.
+- **Words**: `Strings` has 66 machine-written, unreviewed locales (`StringsTables.kt`, `Locales`); never call one reviewed.
 - **Layout.** `:core` is a Kotlin JVM module with no Android and no UI: rules with tests (`./gradlew :core:test`). `:app` is
   the Compose screens and the one activity. Put a rule in `:core` with a test, never in a composable.
 - **Lily** comes from the pinned checkout as an included build: run `sh ../scripts/fetch-lily.sh` once (or after the pin

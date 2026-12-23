@@ -1,0 +1,56 @@
+Jagage, mida olete ehitanud: siin selgitab matcher kirjet, mida ta ei seoks
+
+See kategooria on asjadele, mille olete teinud projektiga Electronic Health Record või selle ümber: integratsioonid, skriptid, demod, õpetused ja katsetused. Vormi näitamiseks on siin väike asi, mida projekt juba teeb.
+
+## Mis see on
+
+Matcher on Rusti teek, mis võrdleb kahte patsiendi identiteedikirjet ja ütleb väli välja haaval, miks ta need seoks või ei seoks.
+
+## Miks see olemas on
+
+Kahe eri inimese kirje sidumine segab kokku nende haiguslood ja see võib kahjustada mõlemat. Seepärast ei otsusta matcher kunagi vaikides. Puuduvast väljast antakse teada kui puuduvast, seda ei loeta kunagi kokkulangevuseks ja mõned lüngad välistavad automaatse seose täielikult.
+
+## Proovige
+
+Kaks väljamõeldud kirjet: sama perekonnanimi ja sünnikuupäev, kuid teisel pole eesnime.
+
+```sh
+git clone https://github.com/electronic-health-records/electronic-health-records.git
+cd electronic-health-records/electronic-health-record-matcher-with-rust
+echo '{"names":[{"family":"Rivera","given":["Alex"]}],"birth_date":"1980-04-12","sex":"female"}' > a.json
+echo '{"names":[{"family":"Rivera","given":[]}],"birth_date":"1980-04-12"}' > b.json
+cargo run -- a.json b.json
+```
+
+Osa väljundist:
+
+```json
+{
+  "score": 1.0,
+  "decision": "review",
+  "fields": [
+    { "field": "family_name", "similarity": 1.0, "weight": 0.25, "note": "similarity 1.00" },
+    { "field": "given_name", "similarity": null, "weight": 0.2, "note": "no given name on one or both records" },
+    { "field": "birth_date", "similarity": 1.0, "weight": 0.3, "note": "similarity 1.00" }
+  ],
+  "conflicts": [ "given name not available to confirm the link" ]
+}
+```
+
+## Mis mind üllatas
+
+Kõik väljad, mis mõlemal kirjel on, langevad kokku, seega on skoor 1.0, ja matcher keeldub neid siiski sidumast. Ta saadab need inimesele, sest puuduv eesnimi ei saa kunagi seost kinnitada. Kõrgest skoorist üksi ei piisa.
+
+Lävendid ei ole valideeritud ja tarkvara ei ole mõeldud kliiniliseks kasutamiseks.
+
+## Jagage enda oma
+
+Postitage oma töö siia uue aruteluna ja lisage:
+
+- mis see on, ühe lausega;
+- miks te selle tegite;
+- midagi vaatamiseks: koodijupp, ekraanipilt või link;
+- kuidas keegi teine saab seda proovida;
+- millist tagasisidet soovite.
+
+Palun kasutage ainult väljamõeldud kirjeid, mitte kunagi päris patsiendiandmeid. Ja kui ehitate kellegi teise töö peale, märkige ära, kelle oma see on.

@@ -1,0 +1,37 @@
+Kuidas pakkuda ideed projektile Electronic Health Record
+
+See kategooria on muudatuse või funktsiooni pakkumiseks enne, kui keegi koodi kirjutab. Hea idee algab probleemist, mida see lahendab, sest probleemi saab hinnata ka siis, kui esimene lahendus pole õige.
+
+Tegu on patsiendikirjega, seega võib idee muuta seda, mida kliinik näeb, otsustab või allkirjastab. Seda on sobiv pakkuda ja just seepärast vajab idee siin probleemi, põhjust ja hoolikat pilku sellele, mis võib valesti minna.
+
+## Kuidas ideed pakkuda
+
+Alustage kategoorias Ideas uus arutelu, üks idee arutelu kohta. Pange pealkirjaks probleem või tulemus, näiteks „Näidata, millal tulemust viimati üle vaadati”, mitte lahendus. Kopeerige teksti need pealkirjad:
+
+### Probleem
+
+Mis teeb täna muret, kellele ja millal? Üks või kaks lauset.
+
+### Ettepanek
+
+Mida te muudaksite, lihtsas keeles. Kui sel on osi, sobib lühike loetelu.
+
+### Alternatiivid
+
+Muud viisid selle lahendamiseks, sealhulgas ajutised lahendused ja mitte midagi tegemine.
+
+### Kulud ja riskid
+
+Mille see raskemaks teeks: keerukus, ühilduvus, hooldus, privaatsus või patsiendiohutus. Kui see võib näidata kliinikule midagi valesti või varjata midagi, mida ta vajab, öelge seda.
+
+### Avatud küsimused
+
+Milles te kindel pole ja millele soovite lugejatelt kõige rohkem vastust.
+
+## Mis edasi saab
+
+Töösse võetud ideest saab kirje failis [tasks.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/tasks.md) ja muudatus [spetsifikatsioonis](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/index.md) enne, kui koodi kirjutatakse, nagu selgitab [kaastöö juhend](https://github.com/electronic-health-records/electronic-health-records/blob/main/CONTRIBUTING.md). Ettepanek ei ole lubadus, et see ehitatakse, ja ühe hooldaja puhul võib vastus võtta paar päeva.
+
+Vead kuuluvad lehele [Issues](https://github.com/electronic-health-records/electronic-health-records/issues) ja turvaprobleemid privaatsesse teatesse, nagu selgitab [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md).
+
+**Alustamiseks:** kui teil on juba idee, postitage see ülaltoodud pealkirjadega. Kui te pole kindel, et probleem on päris, küsige enne kategoorias General.

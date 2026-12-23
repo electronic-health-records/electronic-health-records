@@ -15,8 +15,8 @@ class LocalesTest {
     )
 
     @Test fun thereAreFiftyTwoDistinctLocales() {
-        assertEquals(52, Locales.all.size)
-        assertEquals(52, Locales.all.toSet().size)
+        assertEquals(66, Locales.all.size)
+        assertEquals(66, Locales.all.toSet().size)
         assertTrue(Locales.all.all { it == it.lowercase() && '-' in it })
     }
 
@@ -69,7 +69,7 @@ class LocalesTest {
         assertEquals("pt-pt", Locales.localeForTag("pt-PT"))
         assertEquals("pt-br", Locales.localeForTag("pt-BR"))
         assertEquals("ar-001", Locales.localeForTag("ar-SA"))
-        assertEquals("en-001", Locales.localeForTag("tr-TR"))
+        assertEquals("en-001", Locales.localeForTag("pl-PL"))
         // A region of three digits, one of four letters that is no script we have, and one that is no region.
         assertEquals("es-001", Locales.localeForTag("es-419"))
         assertEquals("zh-001", Locales.localeForTag("zh-Latn"))
@@ -78,10 +78,10 @@ class LocalesTest {
     }
 
     @Test fun negotiationTakesTheFirstLanguageWeHave() {
-        assertEquals("de-at", Locales.negotiate(listOf("tr-TR", "de-AT", "fr")))
+        assertEquals("de-at", Locales.negotiate(listOf("pl-PL", "de-AT", "fr")))
         assertEquals("en-us", Locales.negotiate(listOf("en-US", "fr")))
         assertEquals("en-001", Locales.negotiate(listOf("en", "fr")))
-        assertEquals("en-001", Locales.negotiate(listOf("tr", "xx")))
+        assertEquals("en-001", Locales.negotiate(listOf("pl", "xx")))
         assertEquals("en-001", Locales.negotiate(emptyList()))
     }
 
@@ -90,11 +90,11 @@ class LocalesTest {
         assertEquals("cy-gb", Locales.fromDevice(listOf("cy-GB"), listOf("en-US", "cy-GB")))
         assertEquals("de-at", Locales.fromDevice(listOf("de-AT"), listOf("en-US")))
         assertEquals("en-us", Locales.fromDevice(emptyList(), listOf("en-US", "cy-GB")))
-        assertEquals("de-at", Locales.fromDevice(listOf("tr"), listOf("de-AT")))
+        assertEquals("de-at", Locales.fromDevice(listOf("pl"), listOf("de-AT")))
     }
 
     @Test fun rightToLeftIsArabicAndUrduOnly() {
-        assertEquals(setOf("ar-001", "ar-dz", "ar-eg", "ur-001"), Locales.rightToLeft)
+        assertEquals(setOf("ar-001", "ar-dz", "ar-eg", "ur-001", "ur-in", "ur-pk"), Locales.rightToLeft)
         assertTrue(Locales.isRightToLeft("ar-eg"))
         assertTrue(!Locales.isRightToLeft("fr-ca"))
     }

@@ -1,0 +1,30 @@
+ยินดีต้อนรับสู่ Discussions ของ Electronic Health Record
+
+เปิดให้ใช้ Discussions แล้วสำหรับ Electronic Health Record ซอฟต์แวร์โอเพนซอร์สสำหรับระเบียนผู้ป่วยที่ปลอดภัย เพิ่มต่อได้อย่างเดียว และมีการตรวจสอบย้อนหลัง โดยใช้ FHIR R4 เป็นทั้งแบบจำลองข้อมูลและ API พร้อมการจับคู่ตัวตนผู้ป่วยที่อธิบายเหตุผลได้ ที่นี่คือที่สำหรับถามคำถาม เสนอแนวคิด และแบ่งปันสิ่งที่คุณสร้าง อย่างเปิดเผยและอยู่ในที่เดียว
+
+> **ห้ามใช้ทางคลินิก ห้ามกรอกข้อมูลผู้ป่วยจริง** โครงการนี้เป็นโครงร่างก่อนเผยแพร่ การใช้งานจริงหมายถึงอะไร และต้องทำอะไรก่อน อยู่ใน[เส้นทางสู่การใช้งานจริง](https://github.com/electronic-health-records/electronic-health-records/blob/main/governance/production-readiness.md)
+
+## สิ่งที่มีอยู่ในปัจจุบัน
+
+- ไลบรารี Rust ที่เปรียบเทียบระเบียนตัวตนผู้ป่วยสองระเบียน และอธิบายผลทีละฟิลด์
+- บริการ Rust ที่มี REST และ FHIR API จัดเก็บด้วย PostgreSQL และมีร่องรอยการตรวจสอบที่แก้ไขไม่ได้
+- UI สำหรับบุคลากรทางคลินิกด้วย SvelteKit ที่สื่อสารกับบริการผ่านพร็อกซีของตัวเอง
+- ข้อกำหนด งานค้าง และบันทึกอันตราย ซึ่งทั้งหมดเก็บไว้กับโค้ด [สถานะการพัฒนา](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md) ระบุอย่างชัดเจนว่าสิ่งใดสร้างแล้วและทดสอบแล้ว
+
+## เรื่องใดไปที่ใด
+
+- **คำถาม**เกี่ยวกับการรัน การทดสอบ หรือการทำความเข้าใจโค้ด: Q&A
+- **ข้อเสนอแนะ**เรื่องฟีเจอร์หรือการเปลี่ยนแปลง: Ideas
+- **สิ่งที่คุณสร้าง**ด้วยโครงการนี้หรือเกี่ยวกับโครงการนี้: Show and tell
+- **การลงคะแนน**ในคำถามของโครงการที่ยังเปิดอยู่: Polls
+- **เรื่องอื่น ๆ** รวมถึงการแนะนำตัว: General
+- **บั๊ก**: เปิด [issue](https://github.com/electronic-health-records/electronic-health-records/issues) โดยระบุว่าคุณทำอะไร คาดว่าจะเกิดอะไร และเกิดอะไรขึ้นจริง
+- **ปัญหาความมั่นคงปลอดภัย**: รายงานเป็นการส่วนตัวตามที่ [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md) อธิบายไว้ ห้ามรายงานในการสนทนา
+
+## วิธีการทำงานของเรา
+
+โปรดปฏิบัติตาม[จรรยาบรรณ](https://github.com/electronic-health-records/electronic-health-records/blob/main/CODE_OF_CONDUCT.md) การเปลี่ยนแปลงเริ่มจากข้อกำหนด ตามที่[คู่มือการร่วมพัฒนา](https://github.com/electronic-health-records/electronic-health-records/blob/main/CONTRIBUTING.md)อธิบายไว้ โครงการมีผู้ดูแลคนเดียว การตอบกลับจึงอาจใช้เวลาสองสามวัน งานส่วนใหญ่เขียนโดยใช้ผู้ช่วย AI ภายใต้การกำกับของผู้ดูแล ตามที่[คำแถลงเรื่อง AI](https://github.com/electronic-health-records/electronic-health-records/blob/main/AI_STATEMENT.md)อธิบายไว้ และยังไม่มีสิ่งใดผ่านการตรวจทานทางคลินิก
+
+## ขั้นต่อไป
+
+อ่านคำถามหกข้อใน [RFC.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/RFC.md) แล้วตอบข้อที่คุณรู้มากที่สุด โดยเปิดการสนทนาใหม่ใน General หรือตอบกลับที่นี่

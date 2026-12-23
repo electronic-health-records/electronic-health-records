@@ -1,0 +1,24 @@
+Staðla hvaða lands ætti fyrsta útgáfan að uppfylla fyrst: Bretlands eða Bandaríkjanna?
+
+Verkefnið hyggst uppfylla landsstaðla bæði Bretlands og Bandaríkjanna fyrir sjúkraskrár. Einhvers staðar verður að byrja, og röðin ræður því hvað er smíðað fyrst. Þetta er spurning 2 í [RFC.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/RFC.md), og þessi könnun er fljótleg leið til að svara henni.
+
+**Hvað hver valkostur þýðir:**
+
+- **Bretland fyrst:** UK Core FHIR-snið, Personal Demographics Service (PDS) og klíníski öryggisstaðallinn DCB0129 ásamt DTAC-matinu.
+- **Bandaríkin fyrst:** US Core FHIR-snið og vottunarreglur ONC.
+
+**Hvernig niðurstaðan verður notuð:** atkvæðagreiðslan er ráðgefandi. Umsjónarmaðurinn tekur ákvörðunina, skráir hana í [plan.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/plan.md) og útskýrir hana í þessum þræði. Niðurstaðan verður metin ásamt rökunum í athugasemdunum, ekki talin ein og sér. Lokadagur hefur ekki enn verið ákveðinn.
+
+**Vinsamlegast segðu af hverju í athugasemd**, sérstaklega ef þú vinnur með annað hvort staðlasafnið. Atkvæði sýnir hvað fólk vill helst, en athugasemd sýnir ástæðurnar.
+
+Verkefnið er grind á forútgáfustigi og ekki til klínískra nota. Hvorugur valkosturinn er loforð um dagsetningu.
+
+---
+
+Spurning könnunarinnar: Staðla hvaða lands ætti fyrsta útgáfan að uppfylla fyrst?
+
+Valkostir:
+1. Bretlands (UK Core, PDS, DCB0129 og DTAC)
+2. Bandaríkjanna (US Core og ONC-vottun)
+3. Hvorugs enn: ljúka fyrst sameiginlega kjarnanum
+4. Eitthvað annað (útskýrðu í athugasemd)

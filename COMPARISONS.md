@@ -50,7 +50,7 @@ Stars say how many people pressed a button. They say nothing about safety.
 | Tracing | None. Counters and request times only (OS-6) | [Medplum](https://github.com/medplum/medplum/tree/main/packages/server/src/otel) [read] |
 | Performance | [One laptop run](BENCHMARKS.md), not a capacity claim | EHRbase keeps [load tests](https://github.com/ehrbase/ehrbase/tree/develop/tests/perf) in its repository [read] and runs them in CI [scan] |
 | Many organisations on one system | Planned, not built | Medplum by project, HAPI by [partition](https://github.com/hapifhir/hapi-fhir/tree/master/hapi-fhir-docs/src/main/resources/ca/uhn/hapi/fhir/docs/server_jpa_partitioning) ([read] for HAPI, [scan] for Medplum) |
-| Translation | 52 locales, all machine-written outside English and [reviewed by no speaker](governance/translation-review.md) | OpenEMR has 34 languages, OpenMRS uses Transifex [scan]; whether theirs are reviewed is [unverified] |
+| Translation | 66 locales, all machine-written outside English and [reviewed by no speaker](governance/translation-review.md) | OpenEMR has 34 languages, OpenMRS uses Transifex [scan]; whether theirs are reviewed is [unverified] |
 | People | A very small project. See [MAINTAINERS.md](MAINTAINERS.md) | Larger communities [unverified] |
 
 ## Where this project does something the others were not seen to do

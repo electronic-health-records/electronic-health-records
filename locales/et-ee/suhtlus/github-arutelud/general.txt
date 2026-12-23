@@ -1,0 +1,17 @@
+Öelge tere: mis toob teid avatud lähtekoodiga patsiendikirje juurde?
+
+Tere tulemast kategooriasse General, kohta vestlustele, mis mujale ei sobi: enda tutvustamine, kasutusjuhud, arvamused ja küsimused selle kohta, kuhu projekt liigub.
+
+Alustan ise. Mina olen Joel, projekti hooldaja. Electronic Health Record püüab olla ülesehituse poolest turvaline patsiendikirje: kliinilist kirjet saab ainult täiendada, nii et midagi ei kirjutata üle; juurdepääs auditeeritakse; ja kui tarkvara võrdleb kahte patsiendikirjet, selgitab ta oma vastust. See on varajane karkass ega ole mõeldud kliiniliseks kasutamiseks, seega on nüüd hea aeg seda kujundada.
+
+**Minu üks küsimus teile:** mis teid siia tõi ja milline on teie seos patsiendikirjetega? Võite olla kliinik, arendaja, integreerija, patsient, ohutus- või privaatsusametnik või lihtsalt uudishimulik. Lause või paar on täiesti piisav.
+
+## Kuhu kuuluvad muud teemad
+
+- Küsimused koodi käivitamise või mõistmise kohta: Q&A.
+- Funktsioonide ettepanekud: Ideas.
+- Midagi, mille olete ehitanud: Show and tell.
+- Vead: [Issues](https://github.com/electronic-health-records/electronic-health-records/issues).
+- Turvaprobleemid: privaatselt, nagu selgitab [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md).
+
+Palun järgige [käitumisjuhist](https://github.com/electronic-health-records/electronic-health-records/blob/main/CODE_OF_CONDUCT.md). Aitäh, et läbi astusite. Esimestele kommentaaridele vastan ise.

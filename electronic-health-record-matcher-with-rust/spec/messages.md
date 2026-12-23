@@ -1,8 +1,8 @@
-# Matcher — conflict words in the 52 locales (WL-9)
+# Matcher — conflict words in the 66 locales (WL-9)
 
 `MatchResult.conflicts` keeps its English text, and `conflict_codes` keeps the stable codes a client should
 translate. For a caller that has only the matcher to show a person, `ConflictCode::message_in(locale)` (module
-`messages`) gives the same sentence as `message()` in any of the 52 locales of the clinician UI (`messages::LOCALES`).
+`messages`) gives the same sentence as `message()` in any of the 66 locales of the clinician UI (`messages::LOCALES`).
 
 - A locale is `<language>-<region>`, lowercase and hyphenated; case and `_` are forgiven. A region reads its language's
   table, except `zh-tw` (Traditional characters) and `pt-pt` (European Portuguese), which have their own. A locale of no
@@ -17,7 +17,7 @@ translate. For a caller that has only the matcher to show a person, `ConflictCod
   fiscale); several languages use a colon form for "{field}: not available" to avoid grammatical agreement with a
   field name.
 
-Tests (`messages::tests`, 5): every one of the 52 locales answers every code with no slot left and, outside English,
+Tests (`messages::tests`, 5): every one of the 66 locales answers every code with no slot left and, outside English,
 not the English sentence; both numbers survive in every locale; a region reads its language; the list is 52 distinct
 locales.
 

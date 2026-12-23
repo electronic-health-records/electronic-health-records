@@ -1,0 +1,24 @@
+İlk sürüm önce hangi ülkenin standartlarını karşılamalı: Birleşik Krallık'ın mı, ABD'nin mi?
+
+Proje, hasta kayıtlarına ilişkin hem Birleşik Krallık'ın hem de ABD'nin ulusal standartlarını karşılamayı planlıyor. İşe bir yerden başlamak gerekiyor ve sıralama, önce neyin geliştirileceğini değiştiriyor. Bu, [RFC.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/RFC.md) dosyasındaki 2. sorudur ve bu oylama onu yanıtlamanın hızlı bir yoludur.
+
+**Her seçeneğin anlamı:**
+
+- **Önce Birleşik Krallık:** UK Core FHIR profilleri, Personal Demographics Service (PDS) ve DTAC değerlendirmesiyle birlikte DCB0129 klinik güvenlik standardı.
+- **Önce ABD:** US Core FHIR profilleri ve ONC sertifikasyon kuralları.
+
+**Sonuç nasıl kullanılacak:** oylama tavsiye niteliğindedir. Kararı bakımcı verir, [plan.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/plan.md) dosyasına kaydeder ve bu başlıkta açıklar. Sonuç tek başına sayılmayacak, yorumlardaki gerekçelerle birlikte değerlendirilecektir. Henüz bir kapanış tarihi belirlenmemiştir.
+
+**Lütfen nedenini bir yorumda yazın**, özellikle bu standart kümelerinden biriyle çalışıyorsanız. Oy insanların neyi tercih ettiğini, yorum ise gerekçeleri gösterir.
+
+Proje, yayın öncesi bir iskelet aşamasındadır ve klinik kullanım için değildir. Hiçbir seçenek bir tarih sözü değildir.
+
+---
+
+Oylama sorusu: İlk sürüm önce hangi ülkenin standartlarını karşılamalı?
+
+Seçenekler:
+1. Birleşik Krallık'ınkiler (UK Core, PDS, DCB0129 ve DTAC)
+2. ABD'ninkiler (US Core ve ONC sertifikasyonu)
+3. Henüz hiçbiri: önce ortak çekirdek tamamlansın
+4. Başka bir şey (yorumda açıklayın)

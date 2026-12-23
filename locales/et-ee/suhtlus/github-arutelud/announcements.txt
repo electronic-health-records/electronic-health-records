@@ -1,0 +1,30 @@
+Tere tulemast elektroonilise tervisekaardi aruteludesse
+
+Arutelud on nüüd avatud projektile Electronic Health Record. See on avatud lähtekoodiga tarkvara turvalise, ainult täiendatava ja auditeeritava patsiendikirje jaoks, mille andmemudel ja API on FHIR R4 ning milles patsiendi identiteedi sobitamine on selgitatav. Siin saab küsida küsimusi, pakkuda ideid ja jagada seda, mida olete ehitanud, avalikult ja ühes kohas.
+
+> **Mitte kliiniliseks kasutamiseks. Ärge sisestage päris patsiendiandmeid.** Projekt on väljalaske-eelne karkass. Mida tootmiskasutus tähendaks ja mida tuleb enne teha, on kirjas [teekonnas tootmisse](https://github.com/electronic-health-records/electronic-health-records/blob/main/governance/production-readiness.md).
+
+## Mis on täna olemas
+
+- Rusti teek, mis võrdleb kahte patsiendi identiteedikirjet ja selgitab tulemust väli välja haaval.
+- Rusti teenus REST- ja FHIR-API, PostgreSQL-i salvestuse ja muudetamatu auditijäljega.
+- SvelteKiti kliiniku kasutajaliides, mis suhtleb teenusega oma puhverserveri kaudu.
+- Spetsifikatsioon, tööde loend ja ohulogi, mida hoitakse koos koodiga. [Teostuse seis](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md) ütleb täpselt, mis on ehitatud ja testitud.
+
+## Kuhu millega pöörduda
+
+- **Küsimused** koodi käivitamise, testimise või mõistmise kohta: Q&A.
+- **Ettepanekud** funktsioonide või muudatuste kohta: Ideas.
+- **Midagi, mille olete ehitanud** projektiga või selle ümber: Show and tell.
+- **Hääletused** projekti avatud küsimustes: Polls.
+- **Kõik muu**, sealhulgas enda tutvustamine: General.
+- **Vead**: avage [issue](https://github.com/electronic-health-records/electronic-health-records/issues) ja kirjeldage, mida tegite, mida ootasite ja mis juhtus.
+- **Turvaprobleemid**: teatage privaatselt, nagu selgitab [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md), mitte kunagi arutelus.
+
+## Kuidas me töötame
+
+Palun järgige [käitumisjuhist](https://github.com/electronic-health-records/electronic-health-records/blob/main/CODE_OF_CONDUCT.md). Muudatused lähtuvad spetsifikatsioonist, nagu selgitab [kaastöö juhend](https://github.com/electronic-health-records/electronic-health-records/blob/main/CONTRIBUTING.md). Projektil on üks hooldaja, seega võivad vastused võtta paar päeva. Suur osa tööst kirjutatakse tehisintellekti assistendiga hooldaja juhtimisel, nagu selgitab [tehisintellekti avaldus](https://github.com/electronic-health-records/electronic-health-records/blob/main/AI_STATEMENT.md), ja midagi pole veel kliiniliselt üle vaadatud.
+
+## Mida edasi teha
+
+Lugege kuut küsimust failis [RFC.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/RFC.md) ja vastake sellele, mida kõige paremini tunnete, uues arutelus kategoorias General või vastusena siin.

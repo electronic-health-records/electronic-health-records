@@ -1,0 +1,37 @@
+Electronic Health Record için fikir nasıl önerilir
+
+Bu kategori, kimse kod yazmadan önce bir değişiklik veya özellik önermek içindir. İyi bir fikir çözdüğü sorunla başlar; çünkü ilk çözüm doğru olmasa bile sorun değerlendirilebilir.
+
+Bu bir hasta kaydıdır; dolayısıyla bir fikir, klinisyenin gördüğünü, karar verdiğini veya imzaladığını değiştirebilir. Böyle bir öneride bulunmanızda sakınca yoktur; işte bu yüzden buradaki bir fikir bir sorun, bir gerekçe ve neyin ters gidebileceğine dair dikkatli bir değerlendirme gerektirir.
+
+## Fikir nasıl önerilir
+
+Ideas altında yeni bir tartışma açın; her tartışmada tek bir fikir olsun. Başlığa çözümü değil, sorunu veya istenen sonucu yazın; örneğin "Bir sonucun en son ne zaman incelendiği gösterilsin". Şu başlıkları metne kopyalayın:
+
+### Sorun
+
+Bugün ne sıkıntı yaratıyor, kimin için ve ne zaman? Bir iki cümle.
+
+### Öneri
+
+Neyi değiştireceğinizi sade sözcüklerle yazın. Birden çok parçası varsa kısa bir liste yeterlidir.
+
+### Seçenekler
+
+Geçici çözümler ve hiçbir şey yapmamak dahil, sorunu çözmenin diğer yolları.
+
+### Maliyetler ve riskler
+
+Neyi zorlaştıracağı: karmaşıklık, uyumluluk, bakım, mahremiyet veya hasta güvenliği. Klinisyene yanlış bir şey gösterebilecekse veya ihtiyaç duyduğu bir şeyi gizleyebilecekse, bunu belirtin.
+
+### Açık sorular
+
+Emin olmadığınız noktalar ve okurların en çok yanıtlamasını istediğiniz tek soru.
+
+## Sonrasında ne olur
+
+Benimsenen bir fikir, [katkı kılavuzunda](https://github.com/electronic-health-records/electronic-health-records/blob/main/CONTRIBUTING.md) anlatıldığı gibi, herhangi bir kod yazılmadan önce [tasks.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/tasks.md) dosyasına bir madde olarak eklenir ve [şartnamede](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/index.md) bir değişikliğe dönüşür. Bir öneri, geliştirileceğine dair söz değildir; tek bir bakımcı olduğu için yanıt birkaç gün sürebilir.
+
+Hatalar [Issues](https://github.com/electronic-health-records/electronic-health-records/issues) bölümüne aittir; güvenlik sorunları ise [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md) dosyasında anlatıldığı gibi özel bir bildirimle iletilmelidir.
+
+**Başlamak için:** aklınızda bir fikir varsa yukarıdaki başlıklarla paylaşın. Sorunun gerçek olduğundan emin değilseniz önce General altında sorun.

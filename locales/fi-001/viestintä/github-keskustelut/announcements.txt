@@ -1,0 +1,30 @@
+Tervetuloa Electronic Health Record -keskusteluihin
+
+Keskustelut ovat nyt avoinna Electronic Health Recordille. Se on avoimen lähdekoodin ohjelmisto turvallista, vain lisäyksiä sallivaa ja auditoitua potilaskertomusta varten: FHIR R4 on sekä sen tietomalli että sen rajapinta, ja potilaan henkilöllisyyden täsmäytys on selitettävää. Täällä voitte esittää kysymyksiä, ehdottaa ideoita ja kertoa, mitä olette rakentaneet, julkisesti ja yhdessä paikassa.
+
+> **Ei kliiniseen käyttöön. Älkää syöttäkö oikeita potilastietoja.** Projekti on julkaisua edeltävä runkototeutus. Mitä tuotantokäyttö tarkoittaisi ja mitä on tehtävä ensin, kerrotaan asiakirjassa [tie tuotantoon](https://github.com/electronic-health-records/electronic-health-records/blob/main/governance/production-readiness.md).
+
+## Mitä on jo olemassa
+
+- Rust-kirjasto, joka vertaa kahta potilaan henkilötietuetta ja selittää tuloksen kenttä kentältä.
+- Rust-palvelu, jossa on REST- ja FHIR-rajapinta, PostgreSQL-tallennus ja auditointiloki, jota ei voi muokata.
+- SvelteKit-käyttöliittymä kliinikoille; se keskustelee palvelun kanssa oman välityspalvelimensa kautta.
+- Määrittely, työjono ja vaaraloki, joita kaikkia ylläpidetään koodin yhteydessä. [Toteutuksen tila](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md) kertoo täsmälleen, mitä on rakennettu ja testattu.
+
+## Mihin mikäkin kuuluu
+
+- **Kysymykset** koodin ajamisesta, testaamisesta tai ymmärtämisestä: Q&A.
+- **Ehdotukset** ominaisuuksista tai muutoksista: Ideas.
+- **Jotain, mitä olette rakentaneet** projektin avulla tai sen ympärille: Show and tell.
+- **Äänestykset** projektin avoimista kysymyksistä: Polls.
+- **Kaikki muu**, myös esittäytymiset: General.
+- **Virheet**: avatkaa [issue](https://github.com/electronic-health-records/electronic-health-records/issues) ja kertokaa, mitä teitte, mitä odotitte ja mitä tapahtui.
+- **Tietoturvaongelmat**: ilmoittakaa yksityisesti, kuten [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md) selittää, ei koskaan keskustelussa.
+
+## Näin toimimme
+
+Noudattakaa [käyttäytymissääntöjä](https://github.com/electronic-health-records/electronic-health-records/blob/main/CODE_OF_CONDUCT.md). Muutokset lähtevät määrittelystä, kuten [osallistumisopas](https://github.com/electronic-health-records/electronic-health-records/blob/main/CONTRIBUTING.md) selittää. Projektilla on yksi ylläpitäjä, joten vastauksiin voi kulua muutama päivä. Suuri osa työstä on kirjoitettu tekoälyavustajan kanssa ylläpitäjän ohjauksessa, kuten [tekoälyä koskeva selvitys](https://github.com/electronic-health-records/electronic-health-records/blob/main/AI_STATEMENT.md) kertoo, eikä mitään ole vielä kliinisesti arvioitu.
+
+## Seuraavaksi
+
+Lukekaa kuusi kysymystä tiedostosta [RFC.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/RFC.md) ja vastatkaa siihen, josta tiedätte eniten, uudessa keskustelussa General-kategoriassa tai vastauksena tähän viestiin.

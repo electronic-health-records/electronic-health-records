@@ -1,0 +1,56 @@
+Geliştirdiğinizi paylaşın: matcher'ın bağlamayacağı bir kaydı nasıl açıkladığını gösteriyoruz
+
+Bu kategori, Electronic Health Record ile veya çevresinde yaptığınız şeyler içindir: entegrasyonlar, betikler, demolar, öğreticiler ve denemeler. Biçimi göstermek için projenin bugün yaptığı küçük bir şeyi aşağıda paylaşıyoruz.
+
+## Nedir
+
+Matcher, iki hasta kimlik kaydını karşılaştıran ve onları neden bağlayacağını veya bağlamayacağını alan alan söyleyen bir Rust kütüphanesidir.
+
+## Neden var
+
+Farklı kişilere ait iki kaydı bağlamak tıbbi geçmişlerini birbirine karıştırır ve bu ikisine de zarar verebilir. Bu yüzden matcher hiçbir zaman sessizce karar vermez. Eksik bir alan eksik olarak bildirilir, asla uyuşma sayılmaz; bazı boşluklar ise otomatik bağlamayı tümden engeller.
+
+## Deneyin
+
+İki uydurma kayıt: soyadı ve doğum tarihi aynı, ancak ikincisinde ad yok.
+
+```sh
+git clone https://github.com/electronic-health-records/electronic-health-records.git
+cd electronic-health-records/electronic-health-record-matcher-with-rust
+echo '{"names":[{"family":"Rivera","given":["Alex"]}],"birth_date":"1980-04-12","sex":"female"}' > a.json
+echo '{"names":[{"family":"Rivera","given":[]}],"birth_date":"1980-04-12"}' > b.json
+cargo run -- a.json b.json
+```
+
+Çıktının bir bölümü:
+
+```json
+{
+  "score": 1.0,
+  "decision": "review",
+  "fields": [
+    { "field": "family_name", "similarity": 1.0, "weight": 0.25, "note": "similarity 1.00" },
+    { "field": "given_name", "similarity": null, "weight": 0.2, "note": "no given name on one or both records" },
+    { "field": "birth_date", "similarity": 1.0, "weight": 0.3, "note": "similarity 1.00" }
+  ],
+  "conflicts": [ "given name not available to confirm the link" ]
+}
+```
+
+## Beni şaşırtan
+
+İki kaydın ortak olan her alanı uyuşuyor, dolayısıyla puan 1.0; matcher yine de onları bağlamayı reddediyor. Onları bir insana gönderiyor, çünkü eksik bir ad bir bağlantıyı asla doğrulayamaz. Yüksek bir puan tek başına yeterli değildir.
+
+Eşikler doğrulanmamıştır ve yazılım klinik kullanım için değildir.
+
+## Sizinkini paylaşın
+
+Yaptığınız şeyi burada yeni bir tartışmada şunlarla birlikte paylaşın:
+
+- ne olduğu, tek cümleyle;
+- neden yaptığınız;
+- bakılacak bir şey: bir kod parçası, ekran görüntüsü veya bağlantı;
+- başkasının onu nasıl deneyebileceği;
+- istediğiniz geri bildirimin türü.
+
+Lütfen yalnızca uydurma kayıtlar kullanın, asla gerçek hasta verisi kullanmayın. Başkasının çalışmasının üzerine bir şey geliştiriyorsanız ona atıfta bulunun.

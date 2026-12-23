@@ -15,8 +15,8 @@ import Testing
     }
 
     @Test func thereAreFiftyTwoDistinctLocales() {
-        #expect(Locales.all.count == 52)
-        #expect(Set(Locales.all).count == 52)
+        #expect(Locales.all.count == 66)
+        #expect(Set(Locales.all).count == 66)
         #expect(Locales.all.allSatisfy { $0 == $0.lowercased() && $0.contains("-") })
     }
 
@@ -73,7 +73,7 @@ import Testing
         #expect(Locales.locale(forTag: "pt-PT") == "pt-pt")
         #expect(Locales.locale(forTag: "pt-BR") == "pt-br")
         #expect(Locales.locale(forTag: "ar-SA") == "ar-001")
-        #expect(Locales.locale(forTag: "tr-TR") == "en-001")
+        #expect(Locales.locale(forTag: "pl-PL") == "en-001")
         // A region of three digits, one of four letters that is no script we have, and one that is no region.
         #expect(Locales.locale(forTag: "es-419") == "es-001")
         #expect(Locales.locale(forTag: "zh-Latn") == "zh-001")
@@ -82,15 +82,15 @@ import Testing
     }
 
     @Test func negotiationTakesTheFirstLanguageWeHave() {
-        #expect(Locales.negotiate(["tr-TR", "de-AT", "fr"]) == "de-at")
+        #expect(Locales.negotiate(["pl-PL", "de-AT", "fr"]) == "de-at")
         #expect(Locales.negotiate(["en-US", "fr"]) == "en-us")
         #expect(Locales.negotiate(["en", "fr"]) == "en-001")
-        #expect(Locales.negotiate(["tr", "xx"]) == "en-001")
+        #expect(Locales.negotiate(["pl", "xx"]) == "en-001")
         #expect(Locales.negotiate([]) == "en-001")
     }
 
     @Test func rightToLeftIsArabicAndUrduOnly() {
-        #expect(Locales.rightToLeft == ["ar-001", "ar-dz", "ar-eg", "ur-001"])
+        #expect(Locales.rightToLeft == ["ar-001", "ar-dz", "ar-eg", "ur-001", "ur-in", "ur-pk"])
         #expect(Locales.isRightToLeft("ar-eg"))
         #expect(!Locales.isRightToLeft("fr-ca"))
     }

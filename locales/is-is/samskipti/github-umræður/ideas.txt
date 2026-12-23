@@ -1,0 +1,37 @@
+Svona stingur þú upp á hugmynd fyrir Electronic Health Record
+
+Þessi flokkur er til að leggja fram breytingu eða eiginleika áður en nokkur skrifar kóða. Góð hugmynd byrjar á vandamálinu sem hún leysir, því hægt er að meta vandamál jafnvel þegar fyrsta lausnin er ekki sú rétta.
+
+Þetta er sjúkraskrá, svo hugmynd getur breytt því sem heilbrigðisstarfsmaður sér, ákveður eða undirritar. Það er í lagi að leggja slíkt til, og þess vegna þarf hugmynd hér vandamál, ástæðu og vandlega athugun á því hvað gæti farið úrskeiðis.
+
+## Svona stingur þú upp á hugmynd
+
+Stofnaðu nýja umræðu í Ideas, eina hugmynd í hverri umræðu. Gefðu henni titil eftir vandamálinu eða útkomunni, til dæmis „Sýna hvenær niðurstaða var síðast yfirfarin“, ekki eftir lausninni. Afritaðu þessar fyrirsagnir í meginmálið:
+
+### Vandamál
+
+Hvað veldur óþægindum í dag, hjá hverjum og hvenær? Ein eða tvær setningar.
+
+### Tillaga
+
+Hverju þú myndir breyta, á mannamáli. Stuttur listi er í lagi ef tillagan er í mörgum hlutum.
+
+### Aðrir kostir
+
+Aðrar leiðir til að leysa vandann, þar á meðal hjáleiðir og að gera ekkert.
+
+### Kostnaður og áhætta
+
+Hvað yrði erfiðara: flækjustig, samhæfi, viðhald, persónuvernd eða öryggi sjúklinga. Ef hugmyndin gæti sýnt heilbrigðisstarfsmanni eitthvað rangt, eða falið eitthvað sem hann þarf, skaltu taka það fram.
+
+### Opnar spurningar
+
+Það sem þú ert ekki viss um, og það eina sem þú vilt helst að lesendur svari.
+
+## Hvað gerist næst
+
+Hugmynd sem tekin er upp verður að færslu í [tasks.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/tasks.md) og breytingu á [forskriftinni](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/index.md) áður en nokkur kóði er skrifaður, eins og [leiðbeiningar fyrir þátttakendur](https://github.com/electronic-health-records/electronic-health-records/blob/main/CONTRIBUTING.md) útskýra. Tillaga er ekki loforð um að hún verði smíðuð, og með einn umsjónarmann getur svar tekið nokkra daga.
+
+Villur eiga heima í [Issues](https://github.com/electronic-health-records/electronic-health-records/issues) og öryggisvandamál í trúnaðartilkynningu, eins og [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md) útskýrir.
+
+**Til að byrja:** ef þú ert með hugmynd núna skaltu birta hana með fyrirsögnunum hér að ofan. Ef þú ert ekki viss um að vandamálið sé raunverulegt skaltu spyrja fyrst í General.

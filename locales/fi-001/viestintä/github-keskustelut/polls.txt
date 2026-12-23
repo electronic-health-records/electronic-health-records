@@ -1,0 +1,24 @@
+Kumman maan standardit ensimmäisen julkaisun tulisi täyttää ensin: Yhdistyneen kuningaskunnan vai Yhdysvaltojen?
+
+Projektin on tarkoitus täyttää sekä Yhdistyneen kuningaskunnan että Yhdysvaltojen kansalliset potilaskertomusstandardit. Jostain on aloitettava, ja järjestys vaikuttaa siihen, mitä rakennetaan ensin. Tämä on tiedoston [RFC.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/RFC.md) kysymys 2, ja tämä äänestys on nopea tapa vastata siihen.
+
+**Mitä vaihtoehdot tarkoittavat:**
+
+- **Yhdistynyt kuningaskunta ensin:** UK Core -FHIR-profiilit, Personal Demographics Service (PDS) sekä kliinisen turvallisuuden standardi DCB0129 ja DTAC-arviointi.
+- **Yhdysvallat ensin:** US Core -FHIR-profiilit ja ONC-sertifiointisäännöt.
+
+**Miten tulosta käytetään:** äänestys on neuvoa-antava. Ylläpitäjä tekee päätöksen, kirjaa sen tiedostoon [plan.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/plan.md) ja perustelee sen tässä ketjussa. Tulosta punnitaan yhdessä kommenteissa esitettyjen perustelujen kanssa, ei pelkkänä äänimääränä. Päättymispäivää ei ole vielä asetettu.
+
+**Kertokaa perustelunne kommentissa**, etenkin jos työskentelette jommankumman standardikokonaisuuden parissa. Ääni kertoo, mitä ihmiset haluavat, ja kommentti kertoo syyt.
+
+Projekti on julkaisua edeltävä runkototeutus eikä kliiniseen käyttöön. Kumpikaan vaihtoehto ei ole lupaus aikataulusta.
+
+---
+
+Äänestyskysymys: Kumman maan standardit ensimmäisen julkaisun tulisi täyttää ensin?
+
+Vaihtoehdot:
+1. Yhdistyneen kuningaskunnan (UK Core, PDS, DCB0129 ja DTAC)
+2. Yhdysvaltojen (US Core ja ONC-sertifiointi)
+3. Ei vielä kumpaakaan: ensin yhteinen ydin valmiiksi
+4. Jokin muu (perustelkaa kommentissa)

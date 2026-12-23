@@ -36,6 +36,11 @@ import { SV } from "./strings.sv.js";
 import { SW } from "./strings.sw.js";
 import { ZH } from "./strings.zh.js";
 import { ZH_TW } from "./strings.zhtw.js";
+import { TR } from "./strings.tr.js";
+import { TH } from "./strings.th.js";
+import { ET } from "./strings.et.js";
+import { FI } from "./strings.fi.js";
+import { IS } from "./strings.is.js";
 import { baseLocale, DEFAULT_LOCALE, isRtl, type Locale } from "./locales.js";
 
 /** The shape of `STRINGS` with every literal widened to `string`: what a locale's table must fill. */
@@ -66,6 +71,11 @@ export const TABLES = {
   "pt-001": PT,
   "ur-001": UR,
   "da-001": DA,
+  "tr-001": TR,
+  "th-001": TH,
+  "et-001": ET,
+  "fi-001": FI,
+  "is-001": IS,
   "it-001": IT,
   "bn-001": BN,
   "zh-001": ZH,
@@ -122,6 +132,16 @@ export const REVIEW: Record<"en-001" | keyof typeof TABLES, Review> = {
   "ur-001": { written: "machine", reviewed: false, reviewer: null, date: null },
   // Machine-written on 2026-12-01. Not read by a Danish speaker, nor by a clinician who speaks Danish.
   "da-001": { written: "machine", reviewed: false, reviewer: null, date: null },
+  // Machine-written on 2026-12-23. Not read by a Turkish speaker, nor by a clinician who speaks Turkish.
+  "tr-001": { written: "machine", reviewed: false, reviewer: null, date: null },
+  // Machine-written on 2026-12-23. Not read by a Thai speaker, nor by a clinician who speaks Thai.
+  "th-001": { written: "machine", reviewed: false, reviewer: null, date: null },
+  // Machine-written on 2026-12-23. Not read by an Estonian speaker, nor by a clinician who speaks Estonian.
+  "et-001": { written: "machine", reviewed: false, reviewer: null, date: null },
+  // Machine-written on 2026-12-23. Not read by a Finnish speaker, nor by a clinician who speaks Finnish.
+  "fi-001": { written: "machine", reviewed: false, reviewer: null, date: null },
+  // Machine-written on 2026-12-23. Not read by an Icelandic speaker, nor by a clinician who speaks Icelandic.
+  "is-001": { written: "machine", reviewed: false, reviewer: null, date: null },
   // Machine-written on 2026-12-01. Not read by an Italian speaker, nor by a clinician who speaks Italian.
   "it-001": { written: "machine", reviewed: false, reviewer: null, date: null },
   // Machine-written on 2026-12-01. Not read by a Russian speaker, nor by a clinician who speaks Russian.

@@ -1,0 +1,33 @@
+Svona spyrð þú spurningar sem fær gott svar
+
+Þessi flokkur er fyrir spurningar sem hægt er að svara: hvernig á að keyra, prófa, stilla eða skilja Electronic Health Record. Þegar svar leysir spurninguna þína skaltu merkja það sem svarið, svo næsti maður með sömu spurningu finni það fljótt.
+
+Áður en þú spyrð skaltu skoða [README-skrána](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md), [AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md) (sem telur upp gildrur sem auðvelt er að missa af, svo sem gáttir, Podman og klukkuskekkju) og [stöðu útfærslunnar](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md), sem segir hvað er smíðað og hvað ekki.
+
+## Gátlisti fyrir spurninguna þína
+
+Gefðu spurningunni titil eftir vandamálinu, til dæmis „Hvernig keyri ég gagnagrunnsprófin á annarri gátt?“, ekki „Hjálp“. Spyrðu einnar spurningar í hverri umræðu. Taktu svo fram:
+
+- **Markmið:** hvað þú ert að reyna að gera, í einni setningu.
+- **Það sem ég reyndi:** skrefin eða skipanirnar, í réttri röð.
+- **Vænt niðurstaða:** hvað þú hélst að myndi gerast.
+- **Raunveruleg niðurstaða:** hvað gerðist, með nákvæmum villutexta í kóðablokk, ekki skjámynd.
+- **Umhverfi:** commit eða útgáfa; undirverkefnið (samsvörunarsafnið, þjónustan eða viðmótið); stýrikerfið þitt; og útgáfur Rust, Node, pnpm, Podman og PostgreSQL, eftir því sem við á.
+- **Lágmarksdæmi:** minnsta safn skipana eða kóða sem sýnir enn vandamálið.
+
+Límdu texta inn í afmarkaðar kóðablokkir:
+
+```text
+the exact error message goes here
+```
+
+## Vinsamlegast límdu ekki inn
+
+- **Raunveruleg sjúklingagögn.** Hugbúnaðurinn er ekki til klínískra nota. Notaðu tilbúnar skrár og taktu fram að þær séu tilbúnar.
+- **Leyndarmál**, svo sem tóka, lykla, lykilorð eða `DB_URL` með lykilorði í. Settu staðgengil í stað þeirra.
+
+## Aðrir staðir til að leita á
+
+- Ef þú fannst villu skaltu opna [verkbeiðni (issue)](https://github.com/electronic-health-records/electronic-health-records/issues).
+- Ef þú vilt fá nýjan eiginleika skaltu skrifa í Ideas.
+- Ef um öryggisvandamál er að ræða skaltu tilkynna það í trúnaði, eins og [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md) útskýrir.

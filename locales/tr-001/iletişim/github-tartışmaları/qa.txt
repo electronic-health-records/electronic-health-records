@@ -1,0 +1,33 @@
+İyi bir yanıt alacak soru nasıl sorulur
+
+Bu kategori yanıtı olan sorular içindir: Electronic Health Record nasıl çalıştırılır, test edilir, yapılandırılır veya anlaşılır. Bir yanıt sorunuzu çözdüğünde lütfen onu yanıt olarak işaretleyin; böylece aynı soruyu soran bir sonraki kişi onu hızla bulur.
+
+Sormadan önce [README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md) dosyasına, [AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md) dosyasına (bağlantı noktaları, Podman ve saat kayması gibi kolayca gözden kaçan tuzakları listeler) ve neyin geliştirilip neyin geliştirilmediğini söyleyen [uygulama durumu](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md) belgesine bakın.
+
+## Sorunuz için kontrol listesi
+
+Sorunuzun başlığına "Yardım" değil, sorunu yazın; örneğin "Veritabanı testlerini farklı bir bağlantı noktasında nasıl çalıştırırım?". Her tartışmada tek bir soru sorun. Ardından şunları ekleyin:
+
+- **Amaç:** ne yapmaya çalıştığınız, tek cümleyle.
+- **Denediklerim:** adımlar veya komutlar, sırasıyla.
+- **Beklenen:** ne olacağını düşündüğünüz.
+- **Gerçekleşen:** ne olduğu; hata metninin tamamını ekran görüntüsü olarak değil, kod bloğu içinde verin.
+- **Ortam:** commit veya sürüm; alt proje (matcher, servis veya arayüz); işletim sisteminiz; ve ilgili olduğu ölçüde Rust, Node, pnpm, Podman ve PostgreSQL sürümleri.
+- **Asgari örnek:** sorunu hâlâ gösteren en küçük komut veya kod kümesi.
+
+Metni çitlerle çevrili kod bloklarının içine yapıştırın:
+
+```text
+tam hata iletisi buraya yazılır
+```
+
+## Lütfen şunları yapıştırmayın
+
+- **Gerçek hasta verisi.** Yazılım klinik kullanım için değildir. Uydurma kayıtlar kullanın ve bunu belirtin.
+- **Gizli bilgiler**: belirteçler, anahtarlar, parolalar veya içinde parola bulunan bir `DB_URL` gibi. Bunların yerine bir yer tutucu koyun.
+
+## Başka nereye başvurabilirsiniz
+
+- Bir hata bulduysanız bir [issue](https://github.com/electronic-health-records/electronic-health-records/issues) açın.
+- Bir özellik istiyorsanız Ideas altında paylaşın.
+- Bir güvenlik sorunuysa [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md) dosyasında anlatıldığı gibi özel olarak bildirin.

@@ -1,0 +1,17 @@
+Tervehtikää: mikä tuo teidät avoimen lähdekoodin potilaskertomuksen pariin?
+
+Tervetuloa General-kategoriaan, joka on tarkoitettu keskustelulle, joka ei sovi muualle: esittäytymisille, käyttötapauksille, mielipiteille ja kysymyksille projektin suunnasta.
+
+Aloitan itse. Olen Joel, projektin ylläpitäjä. Electronic Health Record pyrkii olemaan suunnittelultaan turvallinen potilaskertomus: kliiniseen kertomukseen voidaan vain lisätä, joten mitään ei kirjoiteta yli; käyttö auditoidaan; ja kun ohjelmisto vertaa kahta potilastietuetta, se selittää vastauksensa. Se on varhainen runkototeutus eikä kliiniseen käyttöön, joten nyt on hyvä aika vaikuttaa sen muotoutumiseen.
+
+**Yksi kysymys teille:** mikä toi teidät tänne, ja mikä on yhteytenne potilaskertomuksiin? Voitte olla kliinikko, kehittäjä, integraattori, potilas, turvallisuus- tai tietosuojavastaava tai vain utelias. Lause tai pari riittää hyvin.
+
+## Minne muut aiheet kuuluvat
+
+- Kysymykset koodin ajamisesta tai ymmärtämisestä: Q&A.
+- Ominaisuusehdotukset: Ideas.
+- Jotain, mitä olette rakentaneet: Show and tell.
+- Virheet: [Issues](https://github.com/electronic-health-records/electronic-health-records/issues).
+- Tietoturvaongelmat: yksityisesti, kuten [SECURITY.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md) selittää.
+
+Noudattakaa [käyttäytymissääntöjä](https://github.com/electronic-health-records/electronic-health-records/blob/main/CODE_OF_CONDUCT.md). Kiitos, että poikkesitte. Vastaan ensimmäisiin kommentteihin itse.
