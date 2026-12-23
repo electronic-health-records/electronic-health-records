@@ -271,6 +271,8 @@ export const NL: Strings = {
   idleEnded:
     "U bent mogelijk uitgelogd omdat er een tijd niets is gedaan. Alles wat niet is opgeslagen, kan verloren zijn.",
   staySignedIn: "Blijf ingelogd",
+  stayFailed:
+    "Het verzoek heeft de server niet bereikt, dus het is niet bekend of u nog bent ingelogd. Wat op deze pagina staat, is er nog. Probeer het opnieuw en sla uw werk zo snel mogelijk op.",
   signIn: "Inloggen",
   searchTitle: "Zoek een patiënt",
   searchHint:

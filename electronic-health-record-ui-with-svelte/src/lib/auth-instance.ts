@@ -122,7 +122,7 @@ export async function sessionFrom(
   cookies: Cookies,
   secure: boolean,
   options: { activity?: boolean } = {},
-): Promise<Session | null> {
+): Promise<Session | null | "unavailable"> {
   if (!auth) return null;
   try {
     return await auth.store.get(
@@ -130,9 +130,9 @@ export async function sessionFrom(
       options,
     );
   } catch (e) {
-    // The shared store is unreachable: show the reader as signed out, but delete nothing.
+    // The shared store is unreachable: delete nothing, and do not say that the session is over.
     console.error("session lookup failed:", e instanceof Error ? e.message : e);
-    return null;
+    return "unavailable";
   }
 }
 

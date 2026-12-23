@@ -37,7 +37,12 @@
     isAdminPage,
     refreshFeedCount,
   } from "#lib/feed-count.svelte.js";
-  import { idleWarning, lastActivityAt, noteActivity } from "#lib/idle.js";
+  import {
+    askToStay,
+    idleWarning,
+    lastActivityAt,
+    noteActivity,
+  } from "#lib/idle.js";
   import { ThemePicker } from "@lilydesignsystem/svelte-theme-picker";
   import {
     normalizeTheme,
@@ -168,26 +173,30 @@
     page.data.signIn?.idleSeconds ?? null,
   );
   let minutesLeft = $state<number | null>(null);
+  // The server said that the session is over: the page stays hidden, whatever this page's own clock says.
+  let ended = false;
+  let stayFailed = $state(false);
   $effect(() => {
     const limit = idleSeconds;
-    const tick = () =>
-      (minutesLeft = idleWarning(Date.now(), lastActivityAt(), limit));
+    const tick = () => {
+      const left = ended ? 0 : idleWarning(Date.now(), lastActivityAt(), limit);
+      minutesLeft = left;
+      if (left === null) stayFailed = false;
+    };
     tick();
     const timer = setInterval(tick, 15_000);
     return () => clearInterval(timer);
   });
   async function staySignedIn() {
-    try {
-      const res = await fetch("/auth/keepalive", { method: "POST" });
-      if (res.ok) {
-        noteActivity();
-        minutesLeft = null;
-      } else {
-        minutesLeft = 0;
-      }
-    } catch {
+    stayFailed = false;
+    const answer = await askToStay();
+    if (answer === "kept") {
+      noteActivity();
+      minutesLeft = null;
+    } else if (answer === "ended") {
+      ended = true;
       minutesLeft = 0;
-    }
+    } else stayFailed = true; // the page, and what is typed in it, stays
   }
 
   // "My record" always declares patient access, and the aggregates page reporting (AR-1), so the staff choice does
@@ -352,6 +361,7 @@
   <div class="idle" role="alert">
     {#if minutesLeft > 0}
       <p>{TEXT.idleWarning.replace("{n}", String(minutesLeft))}</p>
+      {#if stayFailed}<p>{TEXT.stayFailed}</p>{/if}
       <button type="button" onclick={() => void staySignedIn()}>
         {TEXT.staySignedIn}
       </button>

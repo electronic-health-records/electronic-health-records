@@ -271,6 +271,8 @@ export const ES: Strings = {
   idleEnded:
     "Es posible que se haya cerrado su sesión porque no se hizo nada durante un rato. Lo que no estuviera guardado puede haberse perdido.",
   staySignedIn: "Mantener la sesión iniciada",
+  stayFailed:
+    "La solicitud no llegó al servidor, así que no se sabe si la sesión sigue iniciada. Lo que hay en esta página sigue aquí. Inténtelo de nuevo y guarde su trabajo en cuanto pueda.",
   signIn: "Iniciar sesión",
   searchTitle: "Buscar a un paciente",
   searchHint:

@@ -268,6 +268,8 @@ export const IT: Strings = {
   idleEnded:
     "Potresti essere stato disconnesso perché per un po' non è stato fatto nulla. Tutto ciò che non è salvato potrebbe essere perso.",
   staySignedIn: "Resta connesso",
+  stayFailed:
+    "La richiesta non ha raggiunto il server, quindi non si sa se la sessione è ancora attiva. Il contenuto di questa pagina è ancora qui. Riprovare e salvare il lavoro appena possibile.",
   signIn: "Accedi",
   searchTitle: "Trova un paziente",
   searchHint:

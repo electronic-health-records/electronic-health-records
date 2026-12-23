@@ -269,6 +269,8 @@ export const SV: Strings = {
   idleEnded:
     "Du kan ha loggats ut eftersom ingenting gjordes under en tid. Allt som inte sparats kan ha gått förlorat.",
   staySignedIn: "Förbli inloggad",
+  stayFailed:
+    "Det nådde inte servern, så det är inte känt om du fortfarande är inloggad. Det som finns på den här sidan finns kvar. Försök igen och spara ditt arbete så snart du kan.",
   signIn: "Logga in",
   searchTitle: "Hitta en patient",
   searchHint:

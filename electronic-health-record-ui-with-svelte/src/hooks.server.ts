@@ -60,9 +60,11 @@ export const handle: Handle = async (input) => {
           activity: !isBackground(event.request.headers.get(BACKGROUND_HEADER)),
         })
       : null;
-    event.locals.user = session
-      ? { subject: session.subject, name: session.name }
-      : null;
+    event.locals.sessionUnavailable = session === "unavailable";
+    event.locals.user =
+      session && session !== "unavailable"
+        ? { subject: session.subject, name: session.name }
+        : null;
   }
   const response = await localeHandle(input);
   try {

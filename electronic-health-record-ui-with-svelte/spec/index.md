@@ -36,7 +36,9 @@ cross-subproject contract.
   live session. Idle limit 900 s and absolute limit 28800 s (`EHR_SESSION_IDLE_SECONDS`, `EHR_SESSION_ABSOLUTE_SECONDS`). A
   background look (the patient page's minute poll) sends `x-ehr-background: 1`; the hook and the proxy do not count it as activity,
   and the header is not forwarded. Two minutes before the idle limit the layout shows an alert with the minutes left and "Stay
-  signed in" (`POST /auth/keepalive`, same-origin, 204 or 401, no API call); hazard H-025. `returnTo`
+  signed in" (`POST /auth/keepalive`, same-origin, no API call: 204; 401 when there is no session; 503 when the session store cannot be
+  asked); hazard H-025. Only a 401, or the limit itself, takes the page away, and it then stays away; after any other answer or
+  none the page and what is typed in it stay, and the alert says that it is not known whether the reader is still signed in (AD-18). `returnTo`
   is a same-site path only. Plain `http://` is accepted only for loopback. A cookie over plain HTTP is an explicit opt-in, set only when the environment is explicitly local (CQ-40, below). Environment: `EHR_OIDC_ISSUER`, `EHR_OIDC_CLIENT_ID`
   (default `ehr-web`), `EHR_PUBLIC_URL` (required with an issuer; its origin must be one the client allows).
   **Proxy resilience (CQ-31)**: the proxy gives the API 30 s (`UPSTREAM_TIMEOUT_MS`); a timeout is a 504 and any other

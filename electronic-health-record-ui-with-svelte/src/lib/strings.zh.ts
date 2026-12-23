@@ -256,6 +256,8 @@ export const ZH: Strings = {
   idleEnded:
     "因为一段时间没有操作，您可能已被退出登录。未保存的内容可能会丢失。",
   staySignedIn: "保持登录",
+  stayFailed:
+    "请求未能到达服务器，因此无法得知您是否仍处于登录状态。此页面上的内容仍然保留。请重试，并尽快保存您的工作。",
   signIn: "登录",
   searchTitle: "查找患者",
   searchHint:

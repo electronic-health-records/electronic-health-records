@@ -136,6 +136,16 @@ describe("hooks.server (CQ-35)", () => {
     expect(i.event.locals.user).toBeNull();
   });
 
+  it("tells an unreachable session store from no session (AD-18)", async () => {
+    const i = input("/auth/keepalive");
+    await i.run();
+    expect(i.event.locals.sessionUnavailable).toBe(false);
+    auth.sessionFrom.mockResolvedValue("unavailable");
+    await i.run();
+    expect(i.event.locals.user).toBeNull();
+    expect(i.event.locals.sessionUnavailable).toBe(true);
+  });
+
   it("skips the duplicate session lookup on /api/proxy routes while keeping security headers", async () => {
     const i = input("/api/proxy/patients");
     const res = (await i.run()) as Response;

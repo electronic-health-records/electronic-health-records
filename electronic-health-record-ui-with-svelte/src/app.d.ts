@@ -11,6 +11,8 @@ declare global {
       locale?: import("#lib/locales.js").Locale;
       // The signed-in reader, or null. Never holds a token.
       user: { subject: string; name: string | null } | null;
+      // The session store could not be asked, so `user` is null without anyone having signed out.
+      sessionUnavailable?: boolean;
     }
     interface PageData {
       title?: string;

@@ -111,7 +111,7 @@ describe("cookies and origin", () => {
 });
 
 describe("looking up the session", () => {
-  it("is null without sign-in, passes the cookie to the store, and shows signed out when the store fails", async () => {
+  it("is null without sign-in, passes the cookie to the store, and says so when the store fails", async () => {
     expect(getAuth()).toBeNull();
     expect(getAuth()).toBeNull();
     expect(await sessionFrom(null, cookies({}), false)).toBeNull();
@@ -133,7 +133,7 @@ describe("looking up the session", () => {
       },
     } as unknown as Auth;
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(await sessionFrom(failing, cookies({}), false)).toBeNull();
+    expect(await sessionFrom(failing, cookies({}), false)).toBe("unavailable");
     expect(log).toHaveBeenCalledWith("session lookup failed:", "redis down");
 
     const throwingString = {
@@ -143,7 +143,9 @@ describe("looking up the session", () => {
         },
       },
     } as unknown as Auth;
-    expect(await sessionFrom(throwingString, cookies({}), false)).toBeNull();
+    expect(await sessionFrom(throwingString, cookies({}), false)).toBe(
+      "unavailable",
+    );
     expect(log).toHaveBeenCalledWith("session lookup failed:", "socket closed");
   });
 

@@ -268,6 +268,8 @@ export const SW: Strings = {
   idleEnded:
     "Huenda umetolewa kwa sababu hakuna kilichofanywa kwa muda. Chochote ambacho hakijahifadhiwa kinaweza kupotea.",
   staySignedIn: "Endelea kuwa umeingia",
+  stayFailed:
+    "Ombi hilo halikufika kwenye seva, kwa hivyo haijulikani kama bado umeingia. Yaliyo kwenye ukurasa huu bado yapo. Jaribu tena, na uhifadhi kazi yako haraka iwezekanavyo.",
   signIn: "Ingia",
   searchTitle: "Tafuta mgonjwa",
   searchHint:

@@ -2,6 +2,14 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - A network fault on "Stay signed in" no longer wipes the page (AD-18)
+
+- **Fixed (safety, H-025):** pressing "Stay signed in" while the network or the session store was down removed the page and everything typed, though the session was still good. The page now stays, and the alert says that it is not known whether you are still signed in. Only a confirmed end of the session, or the time limit, hides it.
+- **Fixed:** after a confirmed end the page came back, empty, within 15 seconds. It stays hidden.
+- **Changed:** `POST /auth/keepalive` answers 503, not 401, when the session store cannot be reached.
+- **Words:** one new sentence in all 22 tables, machine-written outside English and not reviewed. It says the server was not reached, which is loose when only the session store is down.
+- **Run:** the UI unit tests. **Not run here:** the browser tests (left to CI) and the sign-in suite against a real Keycloak.
+
 ## 2026-12-23 - Sessions in Redis: requests no longer undo each other (AD-13)
 
 - **Fixed (safety, H-025), only where `EHR_SESSION_REDIS_URL` is set:** when an access token was about to expire, requests sent together got the old one, which could bring a 401 that clears the chart and what was typed; two UI replicas refreshing together could sign the clinician out. One replica now refreshes at a time and all get the new token.

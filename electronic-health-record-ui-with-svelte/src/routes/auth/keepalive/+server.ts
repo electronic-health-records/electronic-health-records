@@ -9,5 +9,8 @@ export const POST: RequestHandler = ({ request, locals }) => {
   if (!auth) error(404, "not found");
   if (!sameOrigin(request, auth.config.publicUrl))
     error(403, "cross-site request refused");
+  // The page ends on a 401 only, so a store that cannot be asked must not answer one (AD-18).
+  if (locals.sessionUnavailable)
+    return new Response(null, { status: 503, headers: { "retry-after": "5" } });
   return new Response(null, { status: locals.user ? 204 : 401 });
 };
