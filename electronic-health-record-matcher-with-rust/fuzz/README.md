@@ -1,7 +1,8 @@
 # The matcher's fuzz target (CQ-30)
 
 Two patients, as anyone could type them, run through `MatchingEngine::compare` with `cargo-fuzz` (libFuzzer) on nightly
-Rust. **Not run in CI**: a person runs it, and this page says when they last did.
+Rust. CI's nightly `fuzz` job runs it
+for a minute (AD-40, `scripts/fuzz.sh`); a person runs it for longer, and this page says when they last did.
 
 `compare` must not panic, and for every pair, with the Australian IHI off and on:
 

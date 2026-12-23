@@ -11,6 +11,7 @@ exit 0 when every step is accounted for.
 
 import os
 import re
+import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -57,6 +58,7 @@ NOT_GATES = {
                             "with no keys; locally its ports and container names are often taken",
     ("performance", "EHR_LOAD_SKIP_BUILD=1"): "measurement, not a gate: the nightly standard load run, kept as an "
                                              "artefact; its gate is service-load-smoke, which ci-local.sh runs",
+    ("fuzz", "sh scripts/fuzz.sh"): "nightly only: a minute of random inputs for each target, on a nightly toolchain",
     ("container", "set -eu"): "CI only: brings up compose.yaml with keys and checks /_health/live and a 401; locally "
                              "its ports and container names are often taken",
 }
@@ -135,6 +137,13 @@ def main():
             continue
         problems.append(f"{job}: `{first[:80]}` is an inline gate: move it to scripts/gates/<name>.sh, "
                         "or list it in scripts/check-gates.py with the reason it is not a gate")
+
+    # Every fuzz crate is in the nightly job (AD-40): five were written and none ran.
+    tracked = subprocess.run(["git", "ls-files", "*fuzz/Cargo.toml"], cwd=ROOT, capture_output=True, text=True, check=True)
+    for manifest in tracked.stdout.split():
+        crate = manifest.removesuffix("/fuzz/Cargo.toml")
+        if f"- crate: {crate}\n" not in workflow:
+            problems.append(f"{manifest}: the `fuzz` job in ci.yml does not run it")
 
     for name in scripts:
         if f"scripts/gates/{name}.sh" not in local and f"gate_script {name}" not in local:

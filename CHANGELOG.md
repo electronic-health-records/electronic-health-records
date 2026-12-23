@@ -2,17 +2,23 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - Tests that ran nowhere, part 3: the fuzz targets, nightly (AD-40)
+
+- **Added:** CI's nightly run gives each of the 14 fuzz targets a minute, with `scripts/fuzz.sh`. `check-gates.py` fails when a fuzz crate is not in that job.
+- **Run here:** the eight targets of the three pure crates, five seconds each: no crash. That shows that the script works, not that the code is safe.
+- **Not verified:** the two crates that contain a whole server were not built here. They are built without optimising, to fit a hosted runner's memory, and may still not fit; the first nightly run will tell.
+- **Not done:** inputs found one night are not kept for the next.
+
 ## 2026-12-23 - Tests that ran nowhere, part 2: the database tests of two modules (AD-40)
 
 - **Added:** gates `pas-database` and `cpw-database`, with a CI job each, run the 732 database tests of patient administration and the 134 of care pathway. Each starts a PostgreSQL 19 of its own in Podman and removes it at the end. They run in CI and in `ci-local.sh --full`, not before a push.
 - **Not verified:** one test of each was run here through its gate. The first full run is CI's, since long local tests are deferred to 2026-12-25; a test that fails there is new information, not a new fault.
-- **Not done:** patient administration's Keycloak and real-API browser suites (AC-16), and the fuzz crates.
+- **Not done:** patient administration's Keycloak and real-API browser suites (AC-16).
 
 ## 2026-12-23 - Tests that ran nowhere, part 1: three security libraries and the pre-push hook (AD-40)
 
 - **Fixed (tests):** the care pathway module's token verifier, integrity MAC and entity reference libraries had 123 tests that were built and never run. The gate and CI now run them, with every feature, and all pass. One stays out, marked with its reason: it reads example policies that were not copied here.
 - **Fixed:** the pre-push hook kept its own list of projects, which left out care pathway and the eight small modules. It now takes the answer of the script it asks. A push that touches them takes longer.
-- **Not done:** the 866 database tests of patient administration and care pathway, and the five fuzz crates, still run in no CI job.
 
 ## 2026-12-23 - NEWS2 still finds an SpO2 scale or pregnancy recorded long ago (AD-5)
 

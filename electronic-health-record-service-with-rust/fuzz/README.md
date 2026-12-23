@@ -1,7 +1,7 @@
 # Fuzz targets (QI-29)
 
-The service's readers of outside input, run with `cargo-fuzz` (libFuzzer) on nightly Rust. **Not run in CI**: a
-person runs them, and this page says when they last did.
+The service's readers of outside input, run with `cargo-fuzz` (libFuzzer) on nightly Rust. CI's nightly `fuzz` job runs each
+for a minute (AD-40, `scripts/fuzz.sh`); a person runs them for longer, and this page says when they last did.
 
 | Target | What it reads | What must hold besides "no panic" |
 |---|---|---|

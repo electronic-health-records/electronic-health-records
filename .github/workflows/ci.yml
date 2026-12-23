@@ -707,6 +707,46 @@ jobs:
           path: target/load/
           if-no-files-found: warn
 
+  # Every fuzz target for a minute (AD-40). Nightly or by hand only. scripts/check-gates.py fails if a fuzz crate is missing.
+  fuzz:
+    name: Fuzz (${{ matrix.crate }})
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - crate: electronic-health-record-matcher-with-rust
+            build: -O
+          - crate: modules/care-pathway/care-pathway-matcher-with-rust
+            build: -O
+          - crate: modules/patient-administration-system/patient-administration-system-with-rust
+            build: -O
+          # These two build a whole server, which does not fit a runner's 16 GB when optimised under the sanitizer.
+          - crate: electronic-health-record-service-with-rust
+            build: --dev
+          - crate: modules/care-pathway/care-pathway-service-with-rust
+            build: --dev
+    env:
+      EHR_FUZZ_TOOLCHAIN: nightly-2026-12-02
+      EHR_FUZZ_BUILD: ${{ matrix.build }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: nightly-2026-12-02
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-fuzz
+      - run: sh scripts/fuzz.sh "${{ matrix.crate }}" 60
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: fuzz-crashes-${{ strategy.job-index }}
+          path: ${{ matrix.crate }}/fuzz/artifacts
+          if-no-files-found: ignore
+
   # What a newcomer does (NA-3): the try-it stack (Podman, a real Keycloak, the real API, the synthetic sandbox, the UI),
   # the sign-in browser tests against it (scripts/try-it-browser.sh), then every tutorial's commands as written
   # (scripts/check-tutorials.py --run, which starts its own stack). Nightly or by hand only: it takes a build.
@@ -1050,7 +1090,7 @@ jobs:
     if: always()
     # A job the `changes` job left out is `skipped`, which passes; a failed `changes` fails this. Only `success` and
     # `skipped` pass, whatever else GitHub answers: a job no runner ever took is `abandoned`, and is untested.
-    needs: [changes, matcher, rcm, rcm-ui, cds, cds-ui, pas, pas-db, pas-ui, icu, icu-ui, mods, cpw, cpw-db, cpw-ui, api, msrv, api-db, fhir-validator, deny, coverage, codeql, pnpm-audit, secrets, ui, mobile-swift, mobile-kotlin, docs, hazard-log, hazard-signoff, container, fresh-clone, performance, try-it]
+    needs: [changes, matcher, rcm, rcm-ui, cds, cds-ui, pas, pas-db, pas-ui, icu, icu-ui, mods, cpw, cpw-db, cpw-ui, api, msrv, api-db, fhir-validator, deny, coverage, codeql, pnpm-audit, secrets, ui, mobile-swift, mobile-kotlin, docs, hazard-log, hazard-signoff, container, fresh-clone, performance, fuzz, try-it]
     runs-on: ubuntu-latest
     steps:
       - env:

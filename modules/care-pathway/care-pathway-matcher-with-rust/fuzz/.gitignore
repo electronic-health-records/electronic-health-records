@@ -2,3 +2,5 @@ target
 corpus
 artifacts
 coverage
+# As in the service's fuzz crate: made by a run.
+Cargo.lock

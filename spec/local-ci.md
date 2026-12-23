@@ -255,6 +255,12 @@ then never check the cancelled run's files. For a pull request it is where the b
 such as a new advisory for a locked crate or a changed base image. The concurrency group names the event, so a push
 does not cancel the nightly run.
 
+**Fuzzing (AD-40, 2026-12-23).** The nightly run, or one started by hand, gives every fuzz target a minute (job `fuzz`, one part for
+each of the five fuzz crates, `sh scripts/fuzz.sh <crate> [seconds]`) on a pinned nightly toolchain. The pure crates are built
+optimised; the two that contain a whole server are not, since that takes more memory than the runner has, so they try far
+fewer inputs. A crash fails the run and its input is kept as an artefact. `check-gates.py` fails when a tracked fuzz crate is
+not in the job. It has no local gate: one minute of luck is not a check before a push.
+
 `ci-ok` waits on `changes` as well as every job, and stays the single required check. A job the `changes` job left out
 is `skipped`, which passes; a failed `changes` job fails `ci-ok`. `ci-ok` passes only on `success` and `skipped`: any
 other result fails it, such as `abandoned`, GitHub's answer for a job no runner took.
