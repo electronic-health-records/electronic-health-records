@@ -267,12 +267,21 @@ async fn time_based_analysis_round_trip() {
             ))
             .await
             .json();
-        assert_eq!(cohort["cohort"]["instances"], 1);
         assert_eq!(cohort["suppressed"], true, "n=1 identifies the patient");
-        assert_eq!(cohort["cohort"]["lead_time"], Value::Null);
-        assert_eq!(cohort["compliance"]["standard"], "rtt_18_weeks");
-        assert_eq!(cohort["compliance"]["within"], 1, "100 days is under 126");
-        assert_eq!(cohort["compliance"]["threshold_days"], 126.0);
+        // Nothing but the size: a ratio's `denominator_ms` over one
+        // instance is that patient's exact lead time, and so is a score
+        // against a `target_days` the caller may choose (AD-36).
+        for (key, value) in cohort["cohort"].as_object().expect("cohort") {
+            if key == "instances" {
+                assert_eq!(value, 1);
+            } else {
+                assert_eq!(value, &Value::Null, "{key} is withheld");
+            }
+        }
+        assert!(cohort["cohort"].get("coverage_ratio").is_some());
+        for key in ["compliance", "survival", "conformance"] {
+            assert_eq!(cohort.get(key), Some(&Value::Null), "{key} is withheld");
+        }
         assert_eq!(
             cohort["suppression_note"],
             "withheld: fewer than the minimum cell count"
@@ -285,10 +294,14 @@ async fn time_based_analysis_round_trip() {
             ))
             .await
             .json();
-        assert!(
-            removed_cohort["cohort"].get("lead_time").is_none(),
-            "remove mode drops the key"
+        assert_eq!(
+            removed_cohort["cohort"],
+            json!({ "instances": 1 }),
+            "remove mode drops the keys"
         );
+        for key in ["compliance", "survival", "conformance"] {
+            assert!(removed_cohort.get(key).is_none(), "{key} is dropped");
+        }
 
         assert_eq!(
             request
@@ -931,9 +944,19 @@ async fn anchored_compliance_round_trip() {
             .await
             .assert_status_ok();
 
+        // Three more, enrolled today with nothing recorded: below five
+        // instances the score is withheld (AD-36). They reach no stage.
+        for _ in 0..3 {
+            request
+                .post(&format!("/api/care-pathways/{pathway}/instances"))
+                .json(&json!({ "subject_ref": format!("person:{}", uuid::Uuid::new_v4()) }))
+                .await
+                .assert_status_ok();
+        }
+
         // ── Anchored: referral -> diagnostics, 28-day threshold.
-        // Instance A (20 days) is within; instance B never reaches
-        // diagnostics, so it is `unreached`, not `breached`.
+        // Instance A (20 days) is within; instance B and the three never
+        // reach diagnostics, so they are `unreached`, not `breached`.
         let anchored: Value = request
             .get(&format!(
                 "/api/care-pathways/{pathway}/time-analysis\
@@ -945,14 +968,13 @@ async fn anchored_compliance_round_trip() {
         assert_eq!(compliance["within"], 1);
         assert_eq!(compliance["breached"], 0);
         assert_eq!(
-            compliance["unreached"], 1,
+            compliance["unreached"], 4,
             "excluded from within/breached, but disclosed"
         );
         assert_eq!(compliance["anchor_note"], Value::Null);
 
         // ── The whole-clock rtt_18_weeks standard, no anchor named:
-        // both instances sit well inside 100 days against a 126-day
-        // threshold, and `unreached` never applies to a whole-clock score.
+        // every instance sits well inside 126 days, and `unreached` never applies to a whole-clock score.
         let whole_clock: Value = request
             .get(&format!(
                 "/api/care-pathways/{pathway}/time-analysis?standard=rtt_18_weeks"
@@ -960,7 +982,7 @@ async fn anchored_compliance_round_trip() {
             .await
             .json();
         let compliance = &whole_clock["compliance"];
-        assert_eq!(compliance["within"], 2);
+        assert_eq!(compliance["within"], 5);
         assert_eq!(compliance["breached"], 0);
         assert_eq!(compliance["unreached"], 0);
         assert_eq!(compliance["anchor_note"], Value::Null);
@@ -980,8 +1002,8 @@ async fn anchored_compliance_round_trip() {
         assert_eq!(compliance["within"], 1);
         assert_eq!(compliance["breached"], 0);
         assert_eq!(
-            compliance["unreached"], 1,
-            "instance B never reaches diagnostics, via the catalogue's own anchor"
+            compliance["unreached"], 4,
+            "only instance A reaches diagnostics, via the catalogue's own anchor"
         );
         assert_eq!(compliance["anchor_note"], Value::Null);
 
@@ -1000,9 +1022,9 @@ async fn anchored_compliance_round_trip() {
         assert_eq!(compliance["standard"], "cancer_fds_28_days");
         assert_eq!(
             compliance["within"], 1,
-            "instance B reaches triage on day 3; instance A never does"
+            "instance B reaches triage on day 3; no other does"
         );
-        assert_eq!(compliance["unreached"], 1);
+        assert_eq!(compliance["unreached"], 4);
 
         // ── An unrecognised `to_anchor` falls back to the whole-clock
         // score, with the fallback disclosed rather than silent.
@@ -1774,7 +1796,8 @@ async fn nice_qs158_s4_scores_discharge_to_follow_up_window() {
             .unwrap()
             .to_string();
 
-        for review_day in [30_i64, 75, 120] {
+        // Five, because a smaller cohort's score is withheld (AD-36).
+        for review_day in [30_i64, 75, 80, 85, 120] {
             let inst: Value = request
                 .post(&format!("/api/care-pathways/{pathway}/instances"))
                 .json(&json!({ "subject_ref": format!("person:{}", uuid::Uuid::new_v4()) }))
@@ -1812,8 +1835,8 @@ async fn nice_qs158_s4_scores_discharge_to_follow_up_window() {
         let compliance = &analysed["compliance"];
         assert_eq!(compliance["standard"], "nice_qs158_s4");
         assert_eq!(
-            compliance["within"], 1,
-            "only day 75 lies within 60-90 days"
+            compliance["within"], 3,
+            "days 75, 80 and 85 lie within 60-90 days"
         );
         assert_eq!(compliance["breached"], 2, "day 30 and day 120 both breach");
         assert_eq!(compliance["not_before_days"], 60.0);

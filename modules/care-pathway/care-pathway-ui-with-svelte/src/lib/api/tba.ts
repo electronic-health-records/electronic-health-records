@@ -213,18 +213,19 @@ export interface Distribution {
   method: string;
 }
 
-/** The cohort rollup. */
+/** The cohort rollup. All but `instances` is `null` when the cohort is
+ * too small: over one patient a ratio's `denominator_ms` is their exact
+ * lead time (AD-36). */
 export interface CohortAnalysis {
   instances: number;
-  /** `null` when suppressed for a small cohort. */
   lead_time: Distribution | null;
-  aggregate_value_adding_ratio: Ratio;
+  aggregate_value_adding_ratio: Ratio | null;
   median_value_adding_ratio: number | null;
   /** `concentrated` when the waste sits in a minority of journeys. */
-  waste_shape: "concentrated" | "uniform" | "insufficient_data";
-  coverage_ratio: Ratio;
-  by_stage: StageShare[];
-  by_waste: WasteShare[];
+  waste_shape: "concentrated" | "uniform" | "insufficient_data" | null;
+  coverage_ratio: Ratio | null;
+  by_stage: StageShare[] | null;
+  by_waste: WasteShare[] | null;
 }
 
 /** How a cohort scored against an access standard. */
@@ -294,7 +295,8 @@ export interface CohortTimeAnalysis {
   as_of: string;
   pathway: { pid: string; name: string };
   note: string;
-  /** True when the cohort is too small to disclose percentile detail. */
+  /** True when the cohort is too small to disclose more than its size:
+   * `compliance` is then `null` too, whatever standard was asked for. */
   suppressed: boolean;
   suppression_note: string | null;
   cohort: CohortAnalysis;

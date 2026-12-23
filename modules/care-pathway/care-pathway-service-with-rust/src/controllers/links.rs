@@ -376,21 +376,52 @@ async fn bulk_links(
 /// reading its own clock and segments. No HTTP, no configuration: the
 /// most common journey, a transfer between pathways, stitches with
 /// nothing wired up at all.
-async fn local_leg(ctx: &AppContext, pid: Uuid, hop: usize, as_of_ms: i64) -> Leg {
-    let entity_ref = journey::instance_ref(pid);
-    let Ok(instance) = find_instance(ctx, &pid.to_string()).await else {
-        return Leg {
-            entity_ref,
-            hop,
-            status: journey::LegStatus::UnavailableOrDenied,
-            detail: journey::LegStatus::UnavailableOrDenied.detail(),
-            lead_time_ms: None,
-            value_time_ms: None,
-            clock_start_ms: None,
-            clock_stop_ms: None,
-        };
+///
+/// The caller takes the same decision here as when they open the leg
+/// itself (AD-36). Returns the leg, and whether the caller may read it:
+/// the walk goes no further from one they may not, because where a hidden
+/// journey went next is part of it.
+async fn local_leg(
+    ctx: &AppContext,
+    caller: &MaybeAuthUser,
+    pid: Uuid,
+    hop: usize,
+    as_of_ms: i64,
+) -> (Leg, bool) {
+    let readable = match find_instance(ctx, &pid.to_string()).await {
+        Ok(instance) => super::access::instance_access(ctx, caller, Action::Read, &instance)
+            .await
+            .is_ok()
+            .then_some(instance),
+        Err(_) => None,
     };
-    match super::tba::analyze_instance(ctx, &instance, as_of_ms).await {
+    match readable {
+        None => (
+            Leg {
+                entity_ref: journey::instance_ref(pid),
+                hop,
+                status: journey::LegStatus::UnavailableOrDenied,
+                detail: journey::LegStatus::UnavailableOrDenied.detail(),
+                lead_time_ms: None,
+                value_time_ms: None,
+                clock_start_ms: None,
+                clock_stop_ms: None,
+            },
+            false,
+        ),
+        Some(instance) => (timed_leg(ctx, &instance, hop, as_of_ms).await, true),
+    }
+}
+
+/// The clock and value time of a local leg the caller may read.
+async fn timed_leg(
+    ctx: &AppContext,
+    instance: &pathway_instances::Model,
+    hop: usize,
+    as_of_ms: i64,
+) -> Leg {
+    let entity_ref = journey::instance_ref(instance.pid);
+    match super::tba::analyze_instance(ctx, instance, as_of_ms).await {
         Ok(analysis) => Leg {
             entity_ref,
             hop,
@@ -498,7 +529,8 @@ async fn journey_view(
 
     let mut seen: std::collections::BTreeSet<String> =
         std::collections::BTreeSet::from([journey::instance_ref(instance.pid)]);
-    let mut legs = vec![local_leg(&ctx, instance.pid, 0, as_of_ms).await];
+    // Already authorised above.
+    let mut legs = vec![timed_leg(&ctx, &instance, 0, as_of_ms).await];
     // Frontier of local instances whose outbound edges still need
     // following. A remote leg is a terminus here: this service cannot
     // read another's links, and asking it to would be the aggregator's
@@ -522,8 +554,11 @@ async fn journey_view(
                     continue;
                 };
                 if target.entity_type == EntityType::CarePathwayInstance {
-                    legs.push(local_leg(&ctx, target.id, hop, as_of_ms).await);
-                    next_frontier.push(target.id);
+                    let (leg, readable) = local_leg(&ctx, &caller, target.id, hop, as_of_ms).await;
+                    legs.push(leg);
+                    if readable {
+                        next_frontier.push(target.id);
+                    }
                 } else {
                     legs.push(remote_leg(&target, hop, bearer.as_deref()).await);
                 }

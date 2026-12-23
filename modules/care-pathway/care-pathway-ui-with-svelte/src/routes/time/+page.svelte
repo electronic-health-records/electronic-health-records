@@ -160,7 +160,7 @@
   }
 
   const ratio = $derived(
-    cohort?.cohort.aggregate_value_adding_ratio.value ?? null,
+    cohort?.cohort.aggregate_value_adding_ratio?.value ?? null,
   );
 
   /**
@@ -259,21 +259,25 @@
 {#if cohort}
   <h2>The cohort</h2>
   <div class="tiles">
-    <div class="tile" data-testid="cohort-ratio">
-      <span class="tile-label">Value-adding time</span>
-      <span class="tile-value">{percent(ratio, 1)}</span>
-      <span class="tile-note">
-        of the cohort's elapsed time. Typical journey:
-        {percent(cohort.cohort.median_value_adding_ratio, 1)}.
-      </span>
-    </div>
+    {#if !cohort.suppressed}
+      <div class="tile" data-testid="cohort-ratio">
+        <span class="tile-label">Value-adding time</span>
+        <span class="tile-value">{percent(ratio, 1)}</span>
+        <span class="tile-note">
+          of the cohort's elapsed time. Typical journey:
+          {percent(cohort.cohort.median_value_adding_ratio, 1)}.
+        </span>
+      </div>
+    {/if}
     <div class="tile">
       <span class="tile-label">Journeys</span>
       <span class="tile-value">{cohort.cohort.instances}</span>
-      <span class="tile-note">
-        coverage {percent(cohort.cohort.coverage_ratio.value)} — how much of them
-        is mapped at all
-      </span>
+      {#if cohort.cohort.coverage_ratio}
+        <span class="tile-note">
+          coverage {percent(cohort.cohort.coverage_ratio.value)} — how much of them
+          is mapped at all
+        </span>
+      {/if}
     </div>
     {#if cohort.cohort.lead_time}
       <div class="tile" data-testid="lead-time">

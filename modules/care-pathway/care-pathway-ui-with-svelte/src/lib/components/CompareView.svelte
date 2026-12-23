@@ -39,7 +39,7 @@
         <div class="tile">
           <span class="tile-label">Value-adding time</span>
           <span class="tile-value">
-            {percent(data.cohort.aggregate_value_adding_ratio.value, 1)}
+            {percent(data.cohort.aggregate_value_adding_ratio?.value, 1)}
           </span>
         </div>
       {/if}

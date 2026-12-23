@@ -2,6 +2,13 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - Two care pathway reports no longer give away what they withhold (AD-36)
+
+- **Fixed (confidentiality, H-003 of the module):** a stitched journey timed enrolments on pathways the reader is denied. Each one in this service is now checked, and the walk stops at one the reader may not see.
+- **Fixed (privacy):** a cohort of fewer than five gave the exact lead time of a cohort of one. It now gives only its size and the attrition counts, so it is no longer scored against an access standard either.
+- **Not done:** two cohorts of five or more that differ by one patient can still be subtracted from each other.
+- **Run:** 15 of the module's database tests, its unit tests and the time page's browser tests. **Not run here:** the rest (left to CI).
+
 ## 2026-12-23 - The dashboard says what it could not read (AD-34, patient administration)
 
 - **Fixed (safety, H-32 of the module):** when the database failed, the service's dashboard showed "No active pathways" and "All events delivered", and left out a pathway or ward it could not read. It now says that the panel, or some of its rows, could not be read.

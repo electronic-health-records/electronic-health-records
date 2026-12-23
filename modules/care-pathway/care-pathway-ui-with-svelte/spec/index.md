@@ -148,7 +148,7 @@ Cross-cutting UI rule for every `*-front-end-with-svelte` app:
     percentiles, NHS access-standard compliance, ranked constraint
     findings, Little's Law flow) plus one enrolled journey drawn to
     scale on the timeline wall (`JourneyTimeline.svelte`). A cohort
-    below the service's minimum cell count has its percentile detail
+    below the service's minimum cell count has everything but its size
     withheld, shown as a stated suppression, never as missing data.
 15. Time-based analysis, T-14 extensions (spec `13-tasks.md` T-14l,
     landed 2026-09-11): `/time` gains the directly-follows **process

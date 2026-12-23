@@ -1302,6 +1302,24 @@ fn survival_analysis(
     })
 }
 
+/// Withhold `keys` of a suppressed payload: `null` or no key, by `mode`.
+fn withhold(
+    map: &mut serde_json::Map<String, serde_json::Value>,
+    keys: &[&str],
+    mode: suppression::Mode,
+) {
+    for key in keys {
+        match mode {
+            suppression::Mode::Withhold => {
+                map.insert((*key).to_string(), serde_json::Value::Null);
+            }
+            suppression::Mode::Remove => {
+                map.remove(*key);
+            }
+        }
+    }
+}
+
 /// `GET /api/care-pathways/{pathway}/time-analysis` — the cohort view
 /// (spec §7).
 #[debug_handler]
@@ -1321,9 +1339,10 @@ async fn cohort_time_analysis(
     let survival = survival_analysis(&instances, &analyses, &query)?;
 
     // Small-number suppression (spec §12.2, generalised T-14k): below
-    // the deployment's cell-count floor the percentile detail would
-    // isolate an individual patient, so the counts and the ranking are
-    // returned without it. `?mode=remove` drops the key entirely
+    // the deployment's cell-count floor every figure is about a few
+    // people, and over one patient a ratio's `denominator_ms` is that
+    // patient's exact lead time (AD-36). So only the number of
+    // instances is returned. `?mode=remove` drops the keys entirely
     // instead of nulling it; either way the *decision* is the same
     // (`suppression::is_suppressed`), so the two can never disagree on
     // whether this cohort is small.
@@ -1331,14 +1350,10 @@ async fn cohort_time_analysis(
     let mode = suppression::Mode::parse(query.mode.as_deref());
     let mut body = serde_json::to_value(&summary).unwrap_or_else(|_| serde_json::json!({}));
     if suppressed && let Some(map) = body.as_object_mut() {
-        match mode {
-            suppression::Mode::Withhold => {
-                map.insert("lead_time".to_string(), serde_json::Value::Null);
-            }
-            suppression::Mode::Remove => {
-                map.remove("lead_time");
-            }
-        }
+        // Whatever the cohort view holds, now or later, but its size.
+        let detail: Vec<String> = map.keys().filter(|k| *k != "instances").cloned().collect();
+        let detail: Vec<&str> = detail.iter().map(String::as_str).collect();
+        withhold(map, &detail, mode);
     }
 
     let mut response = serde_json::json!({
@@ -1355,19 +1370,14 @@ async fn cohort_time_analysis(
         "compliance": compliance,
         "survival": survival,
     });
-    // The survival curves carry the identical disclosure risk the
-    // percentile detail above does — a handful of instances' own
-    // closure/anchor times, not an aggregate — so they are withheld
-    // under the same suppression decision, never a separate one.
+    // The survival curves and the score against a standard carry the
+    // identical disclosure risk — a handful of instances' own closure
+    // times, and whether one of them waited longer than `target_days`,
+    // which a caller could move until the answer changes (AD-36) — so
+    // they are withheld under the same suppression decision, never a
+    // separate one. A side of a split withholds the same three.
     if suppressed && let Some(map) = response.as_object_mut() {
-        match mode {
-            suppression::Mode::Withhold => {
-                map.insert("survival".to_string(), serde_json::Value::Null);
-            }
-            suppression::Mode::Remove => {
-                map.remove("survival");
-            }
-        }
+        withhold(map, &["compliance", "survival"], mode);
     }
 
     // Rule-based cohort split (spec T-14f): absent unless the query
@@ -1427,14 +1437,7 @@ async fn cohort_time_analysis(
     // patient's own compliance as precisely as the percentile detail
     // does.
     if suppressed && let Some(map) = response.as_object_mut() {
-        match mode {
-            suppression::Mode::Withhold => {
-                map.insert("conformance".to_string(), serde_json::Value::Null);
-            }
-            suppression::Mode::Remove => {
-                map.remove("conformance");
-            }
-        }
+        withhold(map, &["conformance"], mode);
     }
 
     format::json(response)
@@ -1477,14 +1480,7 @@ async fn cohort_constraints(
         "findings": findings,
     });
     if suppressed && let Some(map) = body.as_object_mut() {
-        match mode {
-            suppression::Mode::Withhold => {
-                map.insert("findings".to_string(), serde_json::Value::Null);
-            }
-            suppression::Mode::Remove => {
-                map.remove("findings");
-            }
-        }
+        withhold(map, &["findings"], mode);
     }
 
     // Rule-based cohort split (spec T-14f) — same precondition and

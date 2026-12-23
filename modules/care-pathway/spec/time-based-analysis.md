@@ -618,8 +618,12 @@ the disclosure trail (§164.312(b) — reads are activity).
 
 A cohort view over a small cohort discloses individual journeys by
 arithmetic. Cohort responses therefore report `n`, and a cohort below a
-small-number threshold returns the counts and the constraint ranking
-without the percentile detail that would isolate one patient. A bulk or
+small-number threshold returns its size and the attrition counts and
+nothing else: no percentiles, ratios, stage or waste totals, score
+against a standard, survival curves, conformance or constraint findings.
+A ratio is no safer than a percentile: over one patient its
+`denominator_ms` is that patient's exact lead time, and a score against a
+`target_days` the caller chooses finds it by trial (AD-36). A bulk or
 aggregate read must never reveal more than the equivalent single read
 (security invariant 5).
 
@@ -839,7 +843,10 @@ design questions rather than deferring them:
   the pathway journey but not the inpatient stay would receive the
   stay's timeline anyway, because the far service would see only a
   trusted peer asking. No bearer presented ⇒ none forwarded, preserving
-  the default-off posture instead of silently escalating.
+  the default-off posture instead of silently escalating. A **local**
+  leg takes the decision that opening it takes, and the walk stops at a
+  leg the caller may not read: neither its times nor where it went next
+  is told (AD-36).
 - **A partial answer publishes no total.** Every leg carries a status
   and the resolved legs report their own figures, but the combined
   figures are `null` with a stated reason unless *every* leg resolved: a

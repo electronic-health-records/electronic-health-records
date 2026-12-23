@@ -297,6 +297,59 @@ async fn instances_take_the_record_level_decision_of_their_pathway() {
         );
         assert_eq!(full["measures"].as_array().unwrap().len(), 1, "{full}");
 
+        // A stitched journey takes the same decision on each leg as opening
+        // it (AD-36): orthopaedic, then the sensitive one, then orthopaedic
+        // again.
+        let enrolled = request
+            .post(&format!("/api/care-pathways/{ortho}/instances"))
+            .add_header(writer.0.clone(), writer.1.clone())
+            .json(&json!({ "subject_ref": "person:22222222-2222-2222-2222-222222222222" }))
+            .await;
+        assert_eq!(enrolled.status_code(), 200, "{}", enrolled.text());
+        let onward = enrolled.json::<Value>()["pid"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        for (from, to) in [(&o_inst, &s_inst), (&s_inst, &onward)] {
+            let linked = request
+                .post(&format!("/api/instances/{from}/links"))
+                .add_header(writer.0.clone(), writer.1.clone())
+                .json(&json!({
+                    "kind": "continues_as",
+                    "to_ref": format!("care_pathway_instance:{to}"),
+                }))
+                .await;
+            assert_eq!(linked.status_code(), 200, "{}", linked.text());
+        }
+        let seen: Value = request
+            .get(&format!("/api/instances/{o_inst}/journey"))
+            .add_header(writer.0.clone(), writer.1.clone())
+            .await
+            .json();
+        assert_eq!(seen["totals"]["legs_resolved"], 3, "{seen}");
+        let hidden: Value = request
+            .get(&format!("/api/instances/{o_inst}/journey"))
+            .add_header(outsider.0.clone(), outsider.1.clone())
+            .await
+            .json();
+        let legs = hidden["legs"].as_array().unwrap();
+        assert_eq!(legs.len(), 2, "the walk stops at the hidden leg: {hidden}");
+        assert_eq!(legs[0]["status"], "resolved", "{hidden}");
+        assert_eq!(legs[1]["status"], "unavailable_or_denied", "{hidden}");
+        for figure in [
+            "lead_time_ms",
+            "value_time_ms",
+            "clock_start_ms",
+            "clock_stop_ms",
+        ] {
+            assert!(legs[1][figure].is_null(), "{figure}: {hidden}");
+        }
+        assert!(hidden["totals"]["lead_time_ms"].is_null(), "{hidden}");
+        assert!(
+            !hidden.to_string().contains(&onward),
+            "where the hidden journey went next is not told: {hidden}"
+        );
+
         // The public flow gauges never label the sensitive pathway.
         let set = care_pathway_service::flow_metrics::refresh_once(&ctx)
             .await

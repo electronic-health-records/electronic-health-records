@@ -605,6 +605,44 @@ test.describe("time-based analysis", () => {
     );
   });
 
+  test("a cohort too small to show says so and shows only its size", async ({
+    page,
+  }) => {
+    await stubTime(page);
+    // As the service answers for one enrolment (AD-36).
+    await page.route("**/time-analysis*", async (route) => {
+      if (!route.request().url().includes("/care-pathways/"))
+        return route.fallback();
+      return route.fulfill({
+        json: {
+          ...COHORT,
+          suppressed: true,
+          suppression_note: "withheld: fewer than the minimum cell count",
+          cohort: {
+            instances: 1,
+            lead_time: null,
+            aggregate_value_adding_ratio: null,
+            median_value_adding_ratio: null,
+            waste_shape: null,
+            coverage_ratio: null,
+            by_stage: null,
+            by_waste: null,
+          },
+          compliance: null,
+          survival: null,
+          conformance: null,
+        },
+      });
+    });
+    await page.goto("/time");
+
+    await expect(page.getByTestId("suppressed")).toContainText("withheld");
+    for (const id of ["cohort-ratio", "lead-time", "compliance"])
+      await expect(page.getByTestId(id)).toHaveCount(0);
+    // The rest of the page is still there.
+    await expect(page.getByTestId("littles-law")).toBeVisible();
+  });
+
   test("the wall carries a table view — the palette's relief rule", async ({
     page,
   }) => {

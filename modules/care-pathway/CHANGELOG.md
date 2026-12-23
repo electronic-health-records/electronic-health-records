@@ -1,5 +1,13 @@
 # Changelog — Care Pathway
 
+## 2026-12-23 — Two reports no longer give away what they withhold (AD-36)
+
+- **Fixed (confidentiality, H-003):** a stitched journey checked only the first enrolment, then followed and timed the others, so a reader saw the times of a pathway they are denied, and where the patient went next. Each local leg now takes the decision that opening it takes, and the walk stops at one the reader may not see. Only with sign-in on; without it every leg is still shown.
+- **Fixed (privacy):** a cohort of fewer than five withheld its percentiles but still gave the exact lead time of a cohort of one, as a ratio's `denominator_ms`. It now gives its size and the attrition counts only.
+- **Changed (behaviour):** for such a cohort `time-analysis` answers `null` for every other `cohort` figure and for `compliance`, or leaves them out with `?mode=remove`. A score against a standard is no longer available below five patients. The time page shows the size and the reason.
+- **Not done:** two cohorts of five or more that differ by one patient, as `?status=` can make them, can still be subtracted from each other. The attrition trail still says how many of a small cohort have a clock that does not run forward. A leg in another service is checked by that service.
+- **Run here:** 15 database tests by name on PostgreSQL 19 (the two changed for this fail on the old code), the unit tests, and the time page's 9 browser tests. The rest is left to CI until 2026-12-25.
+
 ## 2026-12-23 — Every read of a pathway takes the reader's permission (AD-7)
 
 With sign-in on; with it off, only the masked view (now audited) and a native job's id on the FHIR status route (now 404) change.
