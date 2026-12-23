@@ -22,6 +22,12 @@ use care_pathway_matcher::CarePathway;
 use care_pathway_service::merge;
 use libfuzzer_sys::fuzz_target;
 
+/// The ids of the two records, as `(main, duplicate)`.
+const PIDS: (&str, &str) = (
+    "11111111-1111-4111-8111-111111111111",
+    "22222222-2222-4222-8222-222222222222",
+);
+
 /// Build a `CarePathway` from a byte slice, round-robining NUL-separated chunks
 /// across the collections the fold unions.
 fn build(data: &[u8]) -> CarePathway {
@@ -45,15 +51,15 @@ fuzz_target!(|data: &[u8]| {
     let main = build(&data[..mid]);
     let duplicate = build(&data[mid..]);
 
-    let first = merge::merge_pathways(&main, &duplicate);
+    let first = merge::merge_pathways(&main, &duplicate, PIDS);
     assert_eq!(first.merged.name, main.name, "merge renamed the survivor");
     assert_eq!(
-        merge::merge_pathways(&main, &duplicate).merged.name,
+        merge::merge_pathways(&main, &duplicate, PIDS).merged.name,
         first.merged.name,
         "merge is not deterministic"
     );
 
-    let second = merge::merge_pathways(&first.merged, &duplicate);
+    let second = merge::merge_pathways(&first.merged, &duplicate, PIDS);
     for (field, a, b) in [
         (
             "alternate_names",

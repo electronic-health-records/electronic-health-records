@@ -4,6 +4,13 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-23 - The fuzz programs compile on every push
+
+- **Fixed:** care pathway's fuzz program for merges had not compiled since the merge took the two records' ids (AD-48, earlier today), so the nightly fuzz job for that service would have failed before it fuzzed anything. A run of all jobs by hand found it.
+- **Added:** the lint gates of the matcher, the service, patient administration and care pathway also compile their fuzz programs.
+- **Run here:** the three fuzz programs of the care pathway service for 15 seconds each, with nothing found; the four gates; the merge gate fails without the fix.
+- **Not done / not verified:** compiling is not fuzzing, which stays nightly. The program does not make relationships or tags, which a merge now keeps too.
+
 ## 2026-12-23 - Svelte files are measured in two web apps (AD-43, in part)
 
 - **Added:** the coverage of the clinician UI and care pathway counts `.svelte` files, each with a floor just under what was measured: 44 percent of lines and 30 of branches (measured 44.65 and 30.93), and 90 and 64 (91.14 and 65.11). The floors for `.ts` files are unchanged and now apply to those files alone. Each floor was seen to fail when set too high.
