@@ -25,11 +25,14 @@ export default defineConfig({
         globals: true,
         coverage: {
             provider: "v8",
-            include: ["src/**/*.ts"],
+            include: ["src/**/*.ts", "src/**/*.svelte"],
             exclude: ["src/**/*.d.ts"],
             reporter: ["text"],
             // Just under what was measured on 2026-12-23 (AD-43). A floor may rise; lowering one needs a written reason.
-            thresholds: { lines: 90, branches: 83 },
+            thresholds: {
+                "src/**/*.ts": { lines: 90, branches: 83 },
+                "src/**/*.svelte": { lines: 90, branches: 64 },
+            },
         },
     },
 });

@@ -52,11 +52,16 @@ export default defineConfig({
     globals: true,
     coverage: {
       provider: "v8",
-      include: ["src/lib/**/*.ts"],
+      include: ["src/lib/**/*.ts", "src/**/*.svelte"],
       reporter: ["text-summary", "lcov"],
       // Floors sit just under the figures measured on 2026-12-23 (lines 99.23, branches 95.36); 92.17 and 86.57 on 2026-10-30.
       // A floor may rise; lowering one needs a written reason.
-      thresholds: { lines: 98, branches: 94 },
+      // The Svelte files' own floor counts these unit tests alone (44.65 and 30.93): what the browser tests run is not
+      // counted, so a page they cover can read 0.
+      thresholds: {
+        "src/lib/**/*.ts": { lines: 98, branches: 94 },
+        "src/**/*.svelte": { lines: 44, branches: 30 },
+      },
     },
   },
 });

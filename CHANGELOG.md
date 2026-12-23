@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-23 - Svelte files are measured in two web apps (AD-43, in part)
+
+- **Added:** the coverage of the clinician UI and care pathway counts `.svelte` files, each with a floor just under what was measured: 44 percent of lines and 30 of branches (measured 44.65 and 30.93), and 90 and 64 (91.14 and 65.11). The floors for `.ts` files are unchanged and now apply to those files alone. Each floor was seen to fail when set too high.
+- **Not done / not verified:** these figures count unit tests only. Browser tests open many of the pages that read 0, and nothing measures what they run. In the patient administration, decision support, intensive care and revenue cycle apps no unit test loads a `.svelte` file: measured, 0 percent, with no floor. No test was added here.
+
 ## 2026-12-23 - Codefloe replaces Codeberg
 
 - **Changed (maintainer):** Codeberg is no longer a mirror. `main` goes to GitHub, GitLab and Codefloe, which already had every push. `AGENTS.md`, the release and incident runbooks, the pre-push documents and the hook's tests say three mirrors, and HO-10 is closed.
