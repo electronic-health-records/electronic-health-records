@@ -551,15 +551,16 @@ export now.
 
 ## Container image
 
-`Dockerfile` (multi-stage, Debian 13 slim runtime) builds this crate's
-production image. **Build context must be the repository root**, not
-this directory — this crate's sibling path dependencies
-(`integrity-mac`, `authentication-verifier`, `care-pathway-matcher`)
-live outside `care-pathway/care-pathway-service-with-rust/`:
+`Containerfile` (multi-stage, Debian 13 slim runtime) builds this crate's
+production image. **The build context is `modules/care-pathway`**, not
+this directory: this crate's sibling path dependencies
+(`integrity-mac`, `authentication-verifier`, `care-pathway-matcher`,
+`entity-ref`) live there, beside it:
 
 ```sh
-podman build -f care-pathway/care-pathway-service-with-rust/Dockerfile \
-  -t care-pathway-service .   # run from the repository root
+# from the repository root
+podman build -f modules/care-pathway/care-pathway-service-with-rust/Containerfile \
+  -t care-pathway-service modules/care-pathway
 ```
 
 Verified end-to-end (2026-08-03): builds clean, boots against a real
@@ -577,7 +578,7 @@ expected a string". This crate's `.gitignore` also excluded
 removed), which is why the SMTP bug had never been caught — the file
 never left this machine, so no other checkout could exercise it. Both
 are fixed (the file is now tracked; see the `.gitignore` for the
-reasoning). See `.containerignore` at the repository root (excludes
+reasoning). See `modules/care-pathway/.containerignore` (excludes
 every crate's `target/`, or the build context would try to copy
 hundreds of GB of build artifacts). The wired multi-service
 `examples/compose/` stacks (DEP-1) that build on this are not yet

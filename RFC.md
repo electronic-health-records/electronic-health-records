@@ -9,7 +9,7 @@ append-only longitudinal record, FHIR R4 as both the data model and the API, exp
 matching, and a clinician UI designed against the documented causes of clinician burnout. The research
 and decisions are in [`plan.md`](plan.md); the backlog is [`tasks.md`](tasks.md).
 
-**It is a scaffold today. It holds no clinical record and is not for clinical use.**
+**It is a scaffold today. Parts of a clinical record are built, nobody has validated them, and it is not for clinical use.**
 
 ## Questions
 

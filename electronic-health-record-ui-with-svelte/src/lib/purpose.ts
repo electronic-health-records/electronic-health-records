@@ -2,8 +2,9 @@
 // `X-Purpose-Of-Use`, the API checks it against the role, and the audit trail records it. No
 // runes and no `$app/*` imports, so unit tests can use it.
 //
-// Only the purposes a staff role can use today are offered. `emergency` is left out until
-// break-the-glass (SE-3) exists: declaring it would suggest an override that does not happen.
+// Only the purposes a staff member needs to declare are offered. `emergency` is left out: emergency
+// access is asked for on the patient's page, with a reason (SE-3), and declaring the purpose alone
+// would suggest an override that does not happen.
 // `payment`, `research` and `audit` are permitted to no staff role.
 
 export const STAFF_PURPOSES = ["operations", "treatment"] as const;

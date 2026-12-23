@@ -2,7 +2,7 @@
 
 Public-source research read 2026-11-04 plus this repository's own files. A proposal: nothing here is built, and no clinical safety officer has reviewed it.
 
-Related: [Clinical safety](index.md), [Hazard removal](../hazard/index.md), the [hazard log](../../governance/clinical-safety/hazard-log.csv), the [risk management plan](../../governance/clinical-safety/risk-management-plan.md), [Usability](../usability/index.md), task PR-2 in [`tasks.md`](../../tasks.md). **NOT FOR CLINICAL USE.** This scaffold holds no clinical record, so no measure below has ever been run on real care. Nothing here says the project meets any standard.
+Related: [Clinical safety](index.md), [Hazard removal](../hazard/index.md), the [hazard log](../../governance/clinical-safety/hazard-log.csv), the [risk management plan](../../governance/clinical-safety/risk-management-plan.md), [Usability](../usability/index.md), task PR-2 in [`tasks.md`](../../tasks.md). **NOT FOR CLINICAL USE.** This scaffold has never held a real patient's record, so no measure below has ever been run on real care. Nothing here says the project meets any standard.
 
 ## What 'safe' is taken to mean
 

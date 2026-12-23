@@ -83,7 +83,7 @@ Evidence is thin; this is largely the author's inference, supported by the Eurok
 | Mother and baby linkage | Not modelled | A non-identity relationship, never mergeable |
 | Proxy access | Proxy role and care relationships built for identity | Per-patient proxy sets; partner as proxy for baby only |
 | Hidden information | Label masking planned (FR-4.3) | "Not obvious it is hidden", partner-present mode, paper and PDF outputs |
-| Woman's own record | Patient role exists; no clinical record yet | A woman-held view; patient amendments; offline use |
+| Woman's own record | Patient role and a read-only page of the person's own record exist; nothing about a pregnancy is in it | A woman-held view; patient amendments; offline use |
 | Closed-loop referral | Built for referrals | Scans, screening results, newborn failsafe |
 | Device data (CTG) | Not planned | Waveform storage and a time-stamped link to the labour record |
 | National data set | None | An MSDS extract; country packs under the equity rule |

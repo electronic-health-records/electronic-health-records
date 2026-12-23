@@ -131,6 +131,31 @@ for (const path of [
   });
 }
 
+// The policy in `vite.config.ts` allows one inline style by its hash, SvelteKit's own. If SvelteKit changes it, or a page
+// sets a style attribute, the browser says so here.
+for (const path of [
+  "/en-001",
+  "/en-001/patients",
+  "/en-001/patients/new",
+  "/en-001/patients/compare",
+  "/en-001/privacy",
+]) {
+  test(`no content security policy violation on ${path}`, async ({ page }) => {
+    await page.addInitScript(() => {
+      const seen: string[] = [];
+      Object.assign(window, { cspViolations: seen });
+      document.addEventListener("securitypolicyviolation", (e) =>
+        seen.push(`${e.effectiveDirective} ${e.blockedURI} ${e.sample}`),
+      );
+    });
+    await page.goto(path);
+    const seen = await page.evaluate(
+      () => (window as unknown as { cspViolations: string[] }).cspViolations,
+    );
+    expect(seen).toEqual([]);
+  });
+}
+
 test("compare shows the explainable result and 'not available', never zero", async ({
   page,
 }) => {

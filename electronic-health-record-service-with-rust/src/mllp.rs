@@ -4,7 +4,7 @@
 //! `0x0B`, then `0x1C 0x0D`). The listener reads frames, hands each message to
 //! [`crate::adt_feed::process`] and writes the acknowledgement back in a frame.
 //!
-//! **MLLP has no authentication and no encryption.** The listener is therefore off unless
+//! **MLLP itself has no authentication and no encryption.** The listener is therefore off unless
 //! `EHR_MLLP_BIND` is set, refuses a non-loopback address unless `EHR_MLLP_ALLOW_REMOTE=true`, and
 //! when it is allowed to listen beyond the machine it must use TLS, sit behind a TLS terminator, or be
 //! on a private network that the deployer controls.
@@ -171,8 +171,7 @@ pub struct Config {
     pub rules: SenderRules,
 }
 
-/// A TLS server configuration from PEM files, with ring's provider chosen explicitly (it is the only one
-/// in the tree). With `client_ca`, every client must present a certificate that chains to it.
+/// A TLS server configuration from PEM files, with the service's own cryptography (aws-lc-rs, [`crate::crypto::provider`]). With `client_ca`, every client must present a certificate that chains to it.
 ///
 /// # Errors
 ///
@@ -266,6 +265,18 @@ impl Config {
         }
     }
 
+    /// What protects the port, in words for the log at the start.
+    #[must_use]
+    pub fn protection(&self) -> &'static str {
+        if self.tls.is_none() {
+            "it has no authentication or encryption"
+        } else if self.client_names.is_empty() {
+            "it speaks TLS only; without EHR_MLLP_TLS_CLIENT_CA_FILE it does not know who is sending"
+        } else {
+            "it speaks TLS only, to a sender whose certificate is valid for one of EHR_MLLP_TLS_CLIENT_NAMES"
+        }
+    }
+
     /// Settings from the environment, or `None` when `EHR_MLLP_BIND` is not set (the default).
     ///
     /// # Errors
@@ -298,8 +309,9 @@ impl Config {
             set("EHR_MLLP_ALLOW_REMOTE").is_some_and(|v| v.eq_ignore_ascii_case("true"));
         if !is_loopback(bind.ip()) && !allow_remote {
             return Err(format!(
-                "EHR_MLLP_BIND {bind} is not a loopback address. MLLP has no authentication or encryption: \
-                 set EHR_MLLP_ALLOW_REMOTE=true only behind a TLS terminator or a private network"
+                "EHR_MLLP_BIND {bind} is not a loopback address. MLLP itself has no authentication or encryption: \
+                 set EHR_MLLP_ALLOW_REMOTE=true only with TLS set here (EHR_MLLP_TLS_CERT_FILE), behind a TLS \
+                 terminator or on a private network"
             ));
         }
         let number = |k: &str, default: u64, lo: u64, hi: u64| -> Result<u64, String> {

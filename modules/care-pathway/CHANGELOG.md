@@ -1,5 +1,10 @@
 # Changelog — Care Pathway
 
+## 2026-12-23 — The image instructions name files that exist (AD-45)
+
+- **Corrected:** the service's `AGENTS.md` and the comment in its `Containerfile` gave a build command with a file and a folder that are not here. The context is `modules/care-pathway`, as the `Containerfile` already needed.
+- **Not run:** the image was not built with the command as written.
+
 ## 2026-12-23 — Writes that meet keep what was saved, and an erasure reaches retired pathways (AD-38)
 
 - **Fixed (safety, H-007):** a merge worked out its result before it locked the two pathways, so a correction saved in between was lost. It now merges what it reads under the locks.

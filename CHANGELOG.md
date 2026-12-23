@@ -2,6 +2,13 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - Statements that were false about the code (AD-45)
+
+- **Corrected:** `SECURITY.md` and `RFC.md` said that no clinical record is built, and `SECURITY.md` that no sign-in lockout is; parts of a record are built, and the lockout exists and is **off** unless `LOCKOUT_CLIENT_ADDRESS_AFTER_COUNT` is set. The UI's specification listed patient search, registration, the banner and the summary as not built, and said that a skipped hour is moved; it is refused. Comments said that audit archiving is off by default (it is on, after 12 months), that emergency access does not exist, that nothing calls the referral table, and that the feed's TLS uses another library. The care pathway's image instructions named a file and a folder that do not exist.
+- **Changed:** the HL7 listener's line in the log at the start said "no authentication or encryption" with TLS on too. It now says what protects the port that was asked for.
+- **Added:** a browser test on five pages for violations of the content security policy. A comment said that one existed; none did.
+- **Not done:** the other statements in these documents were not all checked against the code, and nothing checks such claims by itself. The care pathway's image was not built here.
+
 ## 2026-12-23 - A database failure is not called a bad date (AD-44 (e))
 
 - **Fixed:** when the database failed while it checked a date in a search of the audit log, or in the patient's own access log, the reader was told that the date was wrong. They now get the answer for a database that is away (503) or has failed (500). A date the database refuses is still a 400.

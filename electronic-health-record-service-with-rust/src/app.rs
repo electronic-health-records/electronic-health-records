@@ -248,8 +248,8 @@ impl App {
     ///
     /// In order: the authentication settings (`default_require_auth`, always on in production); the
     /// site time zone; the MLLP listener, only when `EHR_MLLP_BIND` is set; the outbox relay, only when
-    /// `EHR_OUTBOX_INTERVAL_SECS` is set; the audit-partition loop (archiving only when
-    /// `EHR_AUDIT_ARCHIVE_AFTER_MONTHS` is set); the country packs; the per-subject request limits; the
+    /// `EHR_OUTBOX_INTERVAL_SECS` is set; the audit-partition loop (which archives after 12 months unless
+    /// `EHR_AUDIT_ARCHIVE_AFTER_MONTHS` says another number or `never`); the country packs; the per-subject request limits; the
     /// lockout by client address, only when `LOCKOUT_CLIENT_ADDRESS_AFTER_COUNT` is set; and the
     /// idempotency-key purge loop. A setting that is present but wrong stops the service starting: a feature that
     /// was asked for and is silently absent is worse than no service.
@@ -310,7 +310,8 @@ impl App {
             tracing::warn!(
                 bind = %config.bind,
                 agent = %config.agent,
-                "MLLP listener is ON: it has no authentication or encryption"
+                "MLLP listener is ON: {}",
+                config.protection()
             );
             // The feed's health is judged every minute while it listens (IH-8). A bad threshold stops the start.
             let thresholds = crate::feed_health::Thresholds::from_env().map_err(Error::Message)?;

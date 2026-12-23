@@ -1959,6 +1959,21 @@ fn a_tls_setting_that_cannot_be_used_stops_the_start() {
     .unwrap()
     .unwrap();
     assert_eq!(named.client_names, ["test-sender", "10.0.0.7"]);
+    // What the log says at the start is true of the port that was asked for (AD-45).
+    assert!(named.protection().contains("EHR_MLLP_TLS_CLIENT_NAMES"));
+    let secure = config(vec![
+        ("EHR_MLLP_TLS_CERT_FILE", &cert),
+        ("EHR_MLLP_TLS_KEY_FILE", &key),
+    ])
+    .unwrap()
+    .unwrap();
+    assert!(secure.protection().contains("TLS only"));
+    let plain = config(vec![]).unwrap().unwrap();
+    assert!(
+        plain
+            .protection()
+            .contains("no authentication or encryption")
+    );
 }
 
 #[test]

@@ -10,7 +10,7 @@
 # `../authentication-verifier-with-rust`, `../care-pathway-matcher-with-rust`,
 # `../entity-ref-with-rust`). From the repository root:
 #
-#   podman build -f modules/care-pathway-service-with-rust/Containerfile \
+#   podman build -f modules/care-pathway/care-pathway-service-with-rust/Containerfile \
 #     -t care-pathway-service modules/care-pathway
 #
 # The context is this module's directory; modules/care-pathway/.containerignore

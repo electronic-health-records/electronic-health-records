@@ -1,7 +1,6 @@
 //! The referral state table (task PC-1, a draft from `spec/interoperability/closed-loop-referral.md`).
 //! It is pure: the caller passes the current [`State`] and an [`Event`] and gets the next state or a
-//! [`Refused`]. Nothing in the service uses it yet; CA-3 (referrals with a closed loop) and PA-14 (outcomes
-//! beyond accept and reject) are the intended callers.
+//! [`Refused`]. The service's referral store asks it before every step and offers the events it allows (CA-3).
 //!
 //! The states and transitions come from one outside, unreviewed source (a proof-of-concept guide built on
 //! IHE 360X, which I have not read), so the table is a **proposal**. Three states (`information-requested`,

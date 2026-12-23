@@ -11,7 +11,7 @@ itself to while it builds the software are in the [security policy](docs/securit
 | Owner | The maintainer ([MAINTAINERS.md](MAINTAINERS.md)) |
 | Next review | 2027-05-17, or sooner after any report that the policy handled badly |
 
-**This software is not for clinical use and holds no clinical record yet.** A report is still welcome and is handled
+**This software is not for clinical use, and no real patient's data may be put in it.** A report is still welcome and is handled
 as below: the point of building the process now is that it works before anyone depends on it.
 
 ## 1. Reporting a vulnerability
@@ -123,6 +123,8 @@ Checked by tests where a test is named (this is a pre-release scaffold, see
 No third party has audited it, and no certification (ONC, DTAC, DSPT, DCB0129, HIPAA) is claimed. Roles, consent,
 break-the-glass and a hash-chained audit trail are built for the routes listed in
 `spec/14-implementation-status.md` and refuse a write whose audit row cannot be written; a per-subject request limit
-exists (`src/rate_limit.rs`, in the process only); a clinical record, a sign-in lockout, a limit shared between
-replicas and a completed hazard review are not built (`tasks.md`: SE-*, AU-*, OS-2). A deployer is responsible for
-their own configuration, keys, backups and assessment.
+exists (`src/rate_limit.rs`, in the process only). A lockout of a client address after too many refused sign-ins exists
+(`src/lockout.rs`) and is **off** unless `LOCKOUT_CLIENT_ADDRESS_AFTER_COUNT` is set; read H-049 in the hazard log before
+you set it. A clinical record is built in part, and nobody has validated it. A limit shared between replicas and a
+completed hazard review are not built (`tasks.md`: SE-*, AU-*, OS-2). A deployer is responsible for their own
+configuration, keys, backups and assessment.
