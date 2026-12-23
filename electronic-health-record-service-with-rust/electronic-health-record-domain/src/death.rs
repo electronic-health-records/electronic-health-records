@@ -155,10 +155,11 @@ fn named(actor: &Actor) -> bool {
     }
 }
 
-/// The date's earliest moment is not after `now`: a partial date is compared at its start, so a
-/// death earlier this year or this month is accepted.
-fn check_date(at: &str, now: jiff::Timestamp) -> Result<(), Refusal> {
-    let start = if crate::dates::valid_birth_date(at) {
+/// The date is not later than `now`. A day is compared with the day it is where the site is, so that a death today is not
+/// refused in the first hours after a midnight that comes before the one in UTC (AD-44); a partial date is compared at
+/// its first day, so a death earlier this year or this month is accepted. An instant is compared with the instant.
+fn check_date(at: &str, now: jiff::Timestamp, today: jiff::civil::Date) -> Result<(), Refusal> {
+    let later = if crate::dates::valid_birth_date(at) {
         let mut parts = at.splitn(3, '-');
         let year: i32 = parts
             .next()
@@ -172,13 +173,11 @@ fn check_date(at: &str, now: jiff::Timestamp) -> Result<(), Refusal> {
             .next()
             .map_or(Some(1), |d| d.parse().ok())
             .ok_or(Refusal::DateInvalid)?;
-        crate::clock::ymd(year, month, day)
-            .and_then(crate::clock::day_start_utc)
-            .ok_or(Refusal::DateInvalid)?
+        crate::clock::ymd(year, month, day).ok_or(Refusal::DateInvalid)? > today
     } else {
-        crate::clock::parse_rfc3339(at).ok_or(Refusal::DateInvalid)?
+        crate::clock::parse_rfc3339(at).ok_or(Refusal::DateInvalid)? > now
     };
-    if start > now {
+    if later {
         Err(Refusal::DateInFuture)
     } else {
         Ok(())
@@ -186,7 +185,7 @@ fn check_date(at: &str, now: jiff::Timestamp) -> Result<(), Refusal> {
 }
 
 /// A new assertion. It starts as [`Status::Reported`], whoever made it, and from that moment holds
-/// outbound contact.
+/// outbound contact. `today` is the day it is at the site at `now`.
 ///
 /// # Errors
 ///
@@ -197,6 +196,7 @@ pub fn report(
     occurred: Occurred,
     reason: &str,
     now: jiff::Timestamp,
+    today: jiff::civil::Date,
 ) -> Result<Assertion, Refusal> {
     if !named(&reported_by) {
         return Err(Refusal::AuthorRequired);
@@ -205,7 +205,7 @@ pub fn report(
         return Err(Refusal::ReasonRequired);
     }
     match &occurred {
-        Occurred::Known { at } => check_date(at, now)?,
+        Occurred::Known { at } => check_date(at, now, today)?,
         Occurred::NotKnown { reason } if reason.trim().is_empty() => {
             return Err(Refusal::ReasonRequired);
         }
@@ -342,6 +342,10 @@ mod tests {
         "2026-11-05T12:00:00Z".parse::<jiff::Timestamp>().unwrap()
     }
 
+    fn today() -> jiff::civil::Date {
+        jiff::civil::date(2026, 11, 5)
+    }
+
     fn nurse() -> Actor {
         Actor::Person("nurse-1".into())
     }
@@ -423,6 +427,7 @@ mod tests {
             known("2026-11-01"),
             "ADT",
             now(),
+            today(),
         )
         .unwrap();
         assert_eq!(made.status, Reported);
@@ -509,7 +514,8 @@ mod tests {
 
     #[test]
     fn a_date_may_be_partial_or_an_instant_but_not_later_than_now() {
-        let try_at = |d: &str| report(Source::Hospital, nurse(), known(d), "r", now()).map(|_| ());
+        let try_at =
+            |d: &str| report(Source::Hospital, nurse(), known(d), "r", now(), today()).map(|_| ());
         for good in ["2026", "2026-11", "2026-11-05", "2026-11-05T11:00:00Z"] {
             assert_eq!(try_at(good), Ok(()), "{good}");
         }
@@ -521,20 +527,62 @@ mod tests {
     }
 
     #[test]
+    fn a_death_today_is_today_where_the_site_is() {
+        let told = |d: &str, now: &str, today: jiff::civil::Date| {
+            let now = now.parse::<jiff::Timestamp>().unwrap();
+            report(Source::Hospital, nurse(), known(d), "r", now, today).map(|_| ())
+        };
+        // Half past midnight on 2 July in the United Kingdom, still 1 July in UTC.
+        let (summer, second) = ("2026-07-01T23:30:00Z", jiff::civil::date(2026, 7, 2));
+        assert_eq!(told("2026-07-02", summer, second), Ok(()));
+        assert_eq!(
+            told("2026-07-03", summer, second),
+            Err(Refusal::DateInFuture)
+        );
+        // The first minutes of a month and of a year.
+        for d in ["2027", "2027-01", "2027-01-01"] {
+            let new_year = jiff::civil::date(2027, 1, 1);
+            assert_eq!(told(d, "2026-12-31T23:30:00Z", new_year), Ok(()), "{d}");
+        }
+        // Eight in the evening of 1 July west of there, when it is 2 July in UTC: tomorrow is still to come.
+        let (evening, first) = ("2026-07-02T00:00:00Z", jiff::civil::date(2026, 7, 1));
+        assert_eq!(told("2026-07-01", evening, first), Ok(()));
+        assert_eq!(
+            told("2026-07-02", evening, first),
+            Err(Refusal::DateInFuture)
+        );
+        // An instant is the same moment everywhere.
+        for today in [first, second] {
+            assert_eq!(told(summer, summer, today), Ok(()));
+            assert_eq!(
+                told("2026-07-01T23:31:00Z", summer, today),
+                Err(Refusal::DateInFuture)
+            );
+        }
+    }
+
+    #[test]
     fn a_blank_author_or_reason_is_refused() {
         let date = known("2026");
         let blank = Actor::Person(" ".into());
         assert_eq!(
-            report(Source::Hospital, blank.clone(), date.clone(), "r", now()),
+            report(
+                Source::Hospital,
+                blank.clone(),
+                date.clone(),
+                "r",
+                now(),
+                today()
+            ),
             Err(Refusal::AuthorRequired)
         );
         assert_eq!(
-            report(Source::Hospital, nurse(), date.clone(), " ", now()),
+            report(Source::Hospital, nurse(), date.clone(), " ", now(), today()),
             Err(Refusal::ReasonRequired)
         );
         let empty = Occurred::NotKnown { reason: " ".into() };
         assert_eq!(
-            report(Source::Hospital, nurse(), empty, "r", now()),
+            report(Source::Hospital, nurse(), empty, "r", now(), today()),
             Err(Refusal::ReasonRequired)
         );
         let a = at(Reported, date);
@@ -559,6 +607,7 @@ mod tests {
             },
             "reported by family",
             now(),
+            today(),
         )
         .unwrap();
         assert!(!answer(std::slice::from_ref(&unknown_date)).confirmed());

@@ -55,6 +55,7 @@ fn from_feed() -> death::Assertion {
         },
         "HL7 ADT",
         jiff::Timestamp::now(),
+        electronic_health_record::site::today(),
     )
     .unwrap()
 }

@@ -2,6 +2,13 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - A death dated today is taken just after midnight (AD-44 (f), H-046)
+
+- **Fixed (clinical):** the date of a death was compared with the day in UTC. In a British summer a death dated today was refused as in the future until 01:00, and a report from an HL7 feed in that hour lost its date. West of Greenwich, tomorrow's date was taken in the evening. The day is now the site's (`EHR_SITE_TIME_ZONE`).
+- **Clinical risk:** H-046 names the rule and its test. A site that has not set its zone is still judged by UTC. Reports that lost their date before today stay without one.
+- **Breaking for the domain library:** `death::report` takes the site's day as well. The library is not published by this change.
+- **Run:** the rule's test (it fails on the old rule) and the database tests of deaths, the feed and the outbox. **Not run here:** the full database suite; CI runs it.
+
 ## 2026-12-23 - A corrected result says that it was corrected (AD-44 (g), H-050)
 
 - **Fixed (clinical):** a final result could be replaced by another "final", with a new value and nothing in its status to show the change. After final, amended or corrected, the next version must now be amended, corrected or entered in error; anything else is 422 `back_to_preliminary`, whose words already said so.

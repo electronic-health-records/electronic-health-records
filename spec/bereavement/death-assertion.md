@@ -23,7 +23,7 @@ A death is an assertion with evidence, not a true-or-false field on the identity
 3. **Steps go forward only**, and may be skipped. A person told by a registrar can go from `reported` to `registered`.
 4. **Withdrawal is possible from any status and is final.** The assertion stays in the history and stops counting. A new report is a new assertion.
 5. **Every report and step needs an author and a reason.** The reason is not optional on a withdrawal: a corrected record with no reason is the failure the US audit found ([bereavement](index.md#a-death-recorded-in-error)).
-6. **A date may be `YYYY`, `YYYY-MM`, `YYYY-MM-DD` or an RFC 3339 instant, or absent with a reason.** It cannot be later than now; a partial date is compared at its start.
+6. **A date may be `YYYY`, `YYYY-MM`, `YYYY-MM-DD` or an RFC 3339 instant, or absent with a reason.** It cannot be later than now. A date is compared with the day it is at the site (`EHR_SITE_TIME_ZONE`), so that a death today is not refused just after midnight (AD-44, 2026-12-23; until then the day in UTC); a partial date is compared at its start.
 
 ## Who may do what
 

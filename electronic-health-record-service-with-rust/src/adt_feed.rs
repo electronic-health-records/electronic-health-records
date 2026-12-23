@@ -567,7 +567,14 @@ async fn death_report(
     let feed = Actor::Feed(who.agent.clone());
     let now = jiff::Timestamp::now();
     let report = |occurred: Occurred| {
-        death::report(Source::OtherSystem, feed.clone(), occurred, reason, now)
+        death::report(
+            Source::OtherSystem,
+            feed.clone(),
+            occurred,
+            reason,
+            now,
+            crate::site::today(),
+        )
     };
     let assertion = report(occurred.clone())
         .or_else(|_| {
