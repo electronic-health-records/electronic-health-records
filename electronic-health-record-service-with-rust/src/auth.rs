@@ -19,10 +19,12 @@
 //! Consent (`consent.rs`), break-the-glass (`break_glass.rs`) and record-level decisions (`policy.rs`) are
 //! built; what is still open is listed under tasks SE-2 to SE-4.
 
+use crate::paseto_keys::{self, Keys, Pace, Source};
 use crate::policy::Subject;
 use authentication_verifier::Verifier;
 use authentication_verifier::keycloak::KeycloakVerifier;
 use axum::http::{HeaderMap, StatusCode, header::AUTHORIZATION};
+use std::sync::Arc;
 
 const DEFAULT_ISSUER: &str = "authentication-service";
 const DEFAULT_AUDIENCE: &str = "electronic-health-record";
@@ -172,7 +174,7 @@ fn inline_keys(raw: Option<&str>) -> Result<serde_json::Value, String> {
 }
 
 /// Initialise the process-wide guard from config and environment, fetching the
-/// key set from `EHR_PASETO_KEYS_URL` when set. Call once before serving.
+/// key set from `EHR_PASETO_KEYS_URL` when set and keeping it fresh from then on ([`paseto_keys`]). Call once before serving.
 ///
 /// # Errors
 ///
@@ -184,27 +186,32 @@ pub async fn init(production: bool, config_require_auth: Option<bool>) -> Result
     );
     let url = crate::runtime::setting("EHR_PASETO_KEYS_URL").filter(|s| !s.trim().is_empty());
     let inline = inline_keys(crate::runtime::setting("EHR_PASETO_KEYS").as_deref())?;
-    let mut verifier = build(&inline)?;
-    if let Some(url) = &url {
-        let issuer = env_or("EHR_TOKEN_ISSUER", DEFAULT_ISSUER);
-        let audience = env_or("EHR_TOKEN_AUDIENCE", DEFAULT_AUDIENCE);
-        match Verifier::from_paseto_keys_url(url, &issuer, &audience).await {
-            Ok(fetched) => verifier = fetched,
-            Err(e) => {
-                tracing::warn!(error = %e, "key set fetch failed; every token is rejected until keys load")
-            }
-        }
-    }
+    let keys = Arc::new(Keys::new(build(&inline)?));
+    let source = url.map(|url| Source {
+        url,
+        issuer: env_or("EHR_TOKEN_ISSUER", DEFAULT_ISSUER),
+        audience: env_or("EHR_TOKEN_AUDIENCE", DEFAULT_AUDIENCE),
+    });
+    let fetched = match &source {
+        Some(source) => keys.refresh(source).await,
+        None => false,
+    };
+    let held = keys.current().key_count();
     let keycloak = init_keycloak()?;
-    check_startup(
-        production,
-        require,
-        verifier.key_count(),
-        url.is_some(),
-        keycloak,
-    )?;
+    check_startup(production, require, held, source.is_some(), keycloak)?;
+    if source.is_some() || held > 0 {
+        keys.show_count();
+    }
+    if let Some(source) = source {
+        tokio::spawn(paseto_keys::keep_fresh(
+            Arc::downgrade(&keys),
+            source,
+            Pace::DEFAULT,
+            fetched,
+        ));
+    }
     let runtime = Runtime::current();
-    let _ = runtime.auth_verifier.set(verifier);
+    let _ = runtime.auth_keys.set(keys);
     let _ = runtime.auth_require.set(require);
     Ok(())
 }
@@ -331,13 +338,13 @@ pub async fn require_auth_mw(
 ) -> axum::response::Response {
     let path = req.uri().path().to_string();
     let runtime = Runtime::current();
-    let decision = match (runtime.auth_require.get(), runtime.auth_verifier.get()) {
-        (Some(&require), Some(verifier)) => {
+    let decision = match (runtime.auth_require.get(), runtime.auth_keys.get()) {
+        (Some(&require), Some(keys)) => {
             authenticate(
                 require,
                 req.uri().path(),
                 req.headers(),
-                verifier,
+                &keys.current(),
                 runtime.auth_keycloak.get(),
             )
             .await

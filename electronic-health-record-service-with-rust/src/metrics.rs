@@ -177,6 +177,12 @@ pub static OUTBOX_PENDING: Gauge = Gauge::new();
 /// releases one, so a value above zero needs a person.
 pub static OUTBOX_STUCK: Gauge = Gauge::new();
 
+/// Usable PASETO keys held (AD-16). No value when neither a key set nor its address is configured.
+pub static PASETO_KEYS: Gauge = Gauge::new();
+
+/// 1 while the last fetch of the PASETO key set failed, 0 after one that worked (AD-16). No value when none is fetched.
+pub static PASETO_KEY_FETCH_FAILING: Gauge = Gauge::new();
+
 /// Requests refused because their subject was past a request limit (OS-2).
 pub static RATE_LIMITED: Counter = Counter::new();
 
@@ -490,7 +496,7 @@ fn all() -> [(&'static str, &'static str, &'static Counter); 13] {
 }
 
 /// `(name, help, gauge)` for everything served.
-fn gauges() -> [(&'static str, &'static str, &'static Gauge); 2] {
+fn gauges() -> [(&'static str, &'static str, &'static Gauge); 4] {
     [
         (
             "ehr_outbox_pending",
@@ -501,6 +507,16 @@ fn gauges() -> [(&'static str, &'static str, &'static Gauge); 2] {
             "ehr_outbox_stuck",
             "Outbox events that failed too often and are left.",
             &OUTBOX_STUCK,
+        ),
+        (
+            "ehr_paseto_keys",
+            "Usable PASETO keys held. At 0 every PASETO is refused. No sample when none is configured.",
+            &PASETO_KEYS,
+        ),
+        (
+            "ehr_paseto_key_fetch_failing",
+            "1 while the last fetch of the PASETO key set failed: a withdrawn key may still be accepted.",
+            &PASETO_KEY_FETCH_FAILING,
         ),
     ]
 }

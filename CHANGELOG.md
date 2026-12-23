@@ -2,6 +2,15 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - A failed fetch of the sign-in keys no longer locks people out until a restart (AD-16)
+
+- **Fixed (H-084):** when `EHR_PASETO_KEYS_URL` could not be reached at start, every PASETO was refused until someone restarted the service. The key set is now asked for again after 2 seconds, then less often, up to every 5 minutes.
+- **Fixed (security):** the key set was read once, so a withdrawn key was accepted, and a new one refused, until a restart. It is now fetched every 5 minutes.
+- **A failed fetch, or a set with no usable key, leaves the last good set in use.** So a stolen key is still accepted for as long as the fetches fail. Publishing an empty set does not withdraw every key either; to do that, restart the service while the set is empty.
+- **Added:** `ehr_paseto_keys` and `ehr_paseto_key_fetch_failing` at `/metrics`, two alerts with runbook sections, and `paseto-keys` in `/_dependencies` is degraded after a failed fetch, not only when the port is closed.
+- **Not done:** the 5 minutes cannot be set. A token with an unknown key does not start a fetch. Keycloak's keys are fetched by its own library and were not changed.
+- **Run:** new tests with a local key server that is down at start, changes its keys and fails (the first fails without the new loop); the alert rules with promtool. **Not run here:** the database tests that start the real binary (left to CI), and no real authentication service was tried.
+
 ## 2026-12-23 - An archived checkpoint, or an archive during a check, is not reported as tampering (AD-15)
 
 - **Fixed (H-042):** `GET /api/audit/verify` with a checkpoint older than the archive (on by default at 12 months) answered 409, "the checkpoint row is missing", which the runbook treats as a security incident. The row is now looked up in the archive. A checkpoint whose digest differs, or whose row is gone, is still a 409.

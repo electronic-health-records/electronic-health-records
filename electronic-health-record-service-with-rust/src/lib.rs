@@ -114,6 +114,7 @@ pub mod outbox;
 pub use electronic_health_record_domain::packs;
 pub use electronic_health_record_domain::page;
 pub use electronic_health_record_domain::pas_suspicion;
+pub mod paseto_keys;
 pub use electronic_health_record_domain::pathways;
 pub mod patients_store;
 pub mod permission;

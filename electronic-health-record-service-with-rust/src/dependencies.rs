@@ -7,7 +7,8 @@
 //!
 //! The route is public, so one answer is reused for 5 seconds and one round runs at a time: however
 //! often it is called, a dependency is asked once per round. A key service is asked by opening a TCP
-//! connection, which shows that it is listening and no more. Names are labels: an address or an error's
+//! connection, which shows that it is listening and no more. The PASETO key set is also down while the last
+//! fetch of it failed or brought no usable key (AD-16). Names are labels: an address or an error's
 //! text goes to the log, never to the caller.
 
 use crate::pool::Pool;
@@ -178,7 +179,12 @@ fn setting(name: &str) -> Option<String> {
 }
 
 /// The database, then each key service this deployment configures.
-fn configured(pool: PgPool, keycloak: Option<String>, paseto_keys: Option<String>) -> Vec<Check> {
+/// `paseto_keys` is where the key set is fetched, and how the last fetch went.
+fn configured(
+    pool: PgPool,
+    keycloak: Option<String>,
+    paseto_keys: Option<(String, Outcome)>,
+) -> Vec<Check> {
     let mut checks = vec![Check::new("database", async move {
         sqlx::query("SELECT 1")
             .execute(&pool)
@@ -189,8 +195,11 @@ fn configured(pool: PgPool, keycloak: Option<String>, paseto_keys: Option<String
     if let Some(url) = keycloak {
         checks.push(Check::new("keycloak", listening(url)));
     }
-    if let Some(url) = paseto_keys {
-        checks.push(Check::new("paseto-keys", listening(url)));
+    if let Some((url, last_fetch)) = paseto_keys {
+        checks.push(Check::new("paseto-keys", async move {
+            last_fetch?;
+            listening(url).await
+        }));
     }
     checks
 }
@@ -199,11 +208,16 @@ static LAST: LazyLock<Reused> = LazyLock::new(|| Reused::new(REUSE_FOR, TIME_LIM
 
 async fn report(ctx: AppContext, reused: Reused) -> Json<Report> {
     let pool = ctx.pool();
+    // Read here, in the request's runtime: the round runs in a task of its own.
+    let last_fetch = crate::runtime::Runtime::current()
+        .auth_keys
+        .get()
+        .map_or(Ok(()), |keys| keys.state());
     let answer = reused.answer(move || {
         configured(
             pool,
             setting("EHR_KEYCLOAK_URL"),
-            setting("EHR_PASETO_KEYS_URL"),
+            setting("EHR_PASETO_KEYS_URL").map(|url| (url, last_fetch)),
         )
     });
     Json(answer.await)
@@ -293,9 +307,20 @@ mod tests {
         assert_eq!(names(configured(pool(), None, None)), ["database"]);
         let url = || Some("http://127.0.0.1:1/".to_string());
         assert_eq!(
-            names(configured(pool(), url(), url())),
+            names(configured(pool(), url(), url().map(|u| (u, Ok(()))))),
             ["database", "keycloak", "paseto-keys"]
         );
+    }
+
+    #[tokio::test]
+    async fn a_key_server_that_listens_but_gave_no_keys_is_degraded() {
+        let up = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/", up.local_addr().unwrap());
+        for (last_fetch, down) in [(Ok(()), false), (Err("503".to_string()), true)] {
+            let checks = configured(pool(), None, Some((url.clone(), last_fetch)));
+            let report = round(checks, Duration::from_secs(1)).await;
+            assert_eq!(report.degraded.contains(&"paseto-keys".to_string()), down);
+        }
     }
 
     #[tokio::test]

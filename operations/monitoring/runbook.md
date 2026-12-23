@@ -81,6 +81,23 @@ will not without a person.
 **Warning, held 15 minutes.** Over 100 events are waiting. The receiving system is slow or down, or the relay is not
 running (`EHR_OUTBOX_INTERVAL_SECS`). Check the receiver first; the backlog drains by itself once it answers.
 
+## EhrNoSignInKeys
+
+**Critical, held 5 minutes.** The service holds no usable PASETO key, so everyone who signs in that way is refused with a
+401. Sign-in through Keycloak and integration tokens are not affected.
+
+1. The service log gives the reason ("PASETO key set fetch failed").
+2. Open the address in `EHR_PASETO_KEYS_URL` from the service's network: it must answer 200 over https with at least one
+   Ed25519 key. Tell the authentication service's team if it does not.
+3. **No restart is needed.** The service asks again at least every 5 minutes, and sooner after a first failure.
+4. Tell staff to use the downtime procedure until sign-in works.
+
+## EhrSignInKeyFetchFailing
+
+**Warning, held 15 minutes.** The key set could not be fetched, or held no usable key. The keys held stay in use, so people
+can still sign in. **If a key was withdrawn because it was stolen, it is still accepted.** Restart the service only then,
+and know that nobody can sign in with a PASETO until the key set can be fetched again.
+
 ## EhrRateLimiterOverflowed
 
 **Warning.** The limiter's table was full, so some requests were let through uncounted and limits

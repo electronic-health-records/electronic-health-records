@@ -19,6 +19,14 @@ tests:
         values: '0 0 2 2'
       - series: 'ehr_rate_limit_overflowed_total{instance="a"}'
         values: '0x10'
+      - series: 'ehr_paseto_keys{instance="a"}'
+        values: '0x20'
+      - series: 'ehr_paseto_keys{instance="b"}'
+        values: '2x20'
+      - series: 'ehr_paseto_key_fetch_failing{instance="a"}'
+        values: '0x20'
+      - series: 'ehr_paseto_key_fetch_failing{instance="b"}'
+        values: '1x20'
     alert_rule_test:
       - eval_time: 4m
         alertname: EhrAuditAppendFailing
@@ -60,6 +68,26 @@ tests:
       - eval_time: 9m
         alertname: EhrRateLimiterOverflowed
         exp_alerts: []
+      - eval_time: 4m
+        alertname: EhrNoSignInKeys
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: EhrNoSignInKeys
+        exp_alerts:
+          - exp_labels: {severity: critical, instance: a}
+            exp_annotations:
+              summary: "The service holds no sign-in key"
+              description: "Everyone who signs in with a PASETO is refused. The service goes on asking for the key set; no restart is needed once it is published."
+      - eval_time: 14m
+        alertname: EhrSignInKeyFetchFailing
+        exp_alerts: []
+      - eval_time: 16m
+        alertname: EhrSignInKeyFetchFailing
+        exp_alerts:
+          - exp_labels: {severity: warning, instance: b}
+            exp_annotations:
+              summary: "The sign-in key set has not been fetched for 15 minutes"
+              description: "The keys held stay in use, so a key that was withdrawn is still accepted and a new one is not."
   - interval: 1m
     input_series:
       - series: 'ehr_feed_health{instance="a",sender="mllp:ward"}'

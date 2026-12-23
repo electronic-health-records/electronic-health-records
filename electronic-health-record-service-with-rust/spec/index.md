@@ -104,7 +104,7 @@ With login off (development only) there is no subject and the gate stands aside,
 
 ## 2. Configuration
 
-`EHR_REQUIRE_AUTH`, `EHR_KEYCLOAK_URL` / `_REALM` / `_AUDIENCES` / `_ROLE_MAP_FILE` (see `operations/keycloak/README.md`), `EHR_PASETO_KEYS` (inline JSON key set; a blank value counts as unset; set but not valid JSON stops startup), `EHR_PASETO_KEYS_URL`, `EHR_INTEGRITY_MAC_KEY` / `EHR_INTEGRITY_MAC_KEY_FILE` (audit chain key), `EHR_TOKEN_ISSUER`
+`EHR_REQUIRE_AUTH`, `EHR_KEYCLOAK_URL` / `_REALM` / `_AUDIENCES` / `_ROLE_MAP_FILE` (see `operations/keycloak/README.md`), `EHR_PASETO_KEYS` (inline JSON key set; a blank value counts as unset; set but not valid JSON stops startup), `EHR_PASETO_KEYS_URL` (fetched before serving and kept fresh by `paseto_keys.rs`, AD-16: every 5 minutes, and after a failure from 2 seconds on, doubling up to that; a failed fetch or a set with no usable key leaves the last good set in use; `ehr_paseto_keys`, `ehr_paseto_key_fetch_failing` and `paseto-keys` in `/_dependencies` say how it went), `EHR_INTEGRITY_MAC_KEY` / `EHR_INTEGRITY_MAC_KEY_FILE` (audit chain key), `EHR_TOKEN_ISSUER`
 (default `authentication-service`), `EHR_TOKEN_AUDIENCE` (default `electronic-health-record`), `DB_URL`, `PORT`, `EHR_METRICS` (`1` or `true` serves `/metrics`).
 
 From `axa` 0.13 (AX-13), the database settings are read by `axa`, not here: `DB_URL`, or `DB_URL_FILE` naming a file that

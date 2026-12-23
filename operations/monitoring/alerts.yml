@@ -72,6 +72,22 @@ groups:
 
   - name: ehr-service
     rules:
+      - alert: EhrNoSignInKeys
+        expr: ehr_paseto_keys == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "The service holds no sign-in key"
+          description: "Everyone who signs in with a PASETO is refused. The service goes on asking for the key set; no restart is needed once it is published."
+      - alert: EhrSignInKeyFetchFailing
+        expr: ehr_paseto_key_fetch_failing == 1
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "The sign-in key set has not been fetched for 15 minutes"
+          description: "The keys held stay in use, so a key that was withdrawn is still accepted and a new one is not."
       - alert: EhrRateLimiterOverflowed
         expr: increase(ehr_rate_limit_overflowed_total[5m]) > 0
         labels:

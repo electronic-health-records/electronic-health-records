@@ -84,8 +84,8 @@ pub struct Runtime {
     pub(crate) feed_health: OnceLock<(String, crate::feed_health::Thresholds)>,
     /// The identity of the feed the listener serves, set when the listener starts (`adt_feed::set_configured`).
     pub(crate) feed_identity: OnceLock<crate::adt_feed::FeedIdentity>,
-    /// The PASETO verifier, built at start (`auth::init`).
-    pub(crate) auth_verifier: OnceLock<authentication_verifier::Verifier>,
+    /// The PASETO keys, set at start (`auth::init`) and kept fresh after it (`paseto_keys`).
+    pub(crate) auth_keys: OnceLock<Arc<crate::paseto_keys::Keys>>,
     /// The Keycloak verifier, when `EHR_KEYCLOAK_URL` is set (`auth::init`).
     pub(crate) auth_keycloak: OnceLock<authentication_verifier::keycloak::KeycloakVerifier>,
     /// Whether login is required, decided at start (`auth::init`).
@@ -137,7 +137,7 @@ impl Runtime {
             missed_reasons: OnceLock::new(),
             feed_health: OnceLock::new(),
             feed_identity: OnceLock::new(),
-            auth_verifier: OnceLock::new(),
+            auth_keys: OnceLock::new(),
             auth_keycloak: OnceLock::new(),
             auth_require: OnceLock::new(),
             auth_token_db: OnceLock::new(),
