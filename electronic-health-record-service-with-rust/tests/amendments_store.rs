@@ -320,6 +320,52 @@ async fn a_refusal_keeps_the_patients_statement_with_the_record_and_nothing_can_
     }
 }
 
+/// AD-22, H-035: an id is one id in either case (Swift writes them in capitals), and the entry disputed says so however
+/// the request named it, also in a row written when the id was stored as typed.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn a_request_that_names_its_entry_in_capitals_is_shown_beside_it() {
+    let db = db().await;
+    let p = person(&db).await;
+    let now = jiff::Timestamp::now;
+    let pulse = obs::create(&db, &p, "nurse", None, &heart(172.0), "UTC", now())
+        .await
+        .unwrap()
+        .id;
+    let capitals = pulse.to_uppercase();
+    assert_ne!(pulse, capitals);
+    let made = store::open(&db, &p, "pat", "Observation", &capitals, 1, "Wrong", now())
+        .await
+        .unwrap();
+    assert_eq!(made.request.target.id, pulse);
+    // What is not an id names no entry, and is not a fault.
+    let e = store::open(&db, &p, "pat", "Observation", "no-id", 1, "Wrong", now())
+        .await
+        .unwrap_err();
+    assert!(matches!(e, StoreError::NotFound), "{e:?}");
+    sqlx::query(
+        "INSERT INTO amendment_versions
+           (amendment_id, version, patient_id, author, state, target_kind, target_id, event, body)
+         SELECT gen_random_uuid(), 1, patient_id, author, state, target_kind, target_id, event,
+                jsonb_set(body, '{target,id}', to_jsonb($2::text))
+         FROM amendment_versions WHERE amendment_id = $1::uuid",
+    )
+    .bind(&made.id)
+    .bind(&capitals)
+    .execute(&db)
+    .await
+    .unwrap();
+    for named in [&pulse, &capitals] {
+        let one = store::notices(&db, &p, "Observation", named).await.unwrap();
+        assert_eq!(one.len(), 2, "{named}");
+    }
+    let all = store::notices_by_target(&db, &p, "Observation")
+        .await
+        .unwrap();
+    assert_eq!(all[&pulse].len(), 2);
+    assert_eq!(all.len(), 1);
+}
+
 async fn merge(db: &PgPool, target: &str, source: &str) {
     let mut tx = db.begin().await.unwrap();
     links::merge(&mut *tx, target, source, "admin", "same person")

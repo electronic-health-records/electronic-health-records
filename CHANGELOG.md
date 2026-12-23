@@ -2,6 +2,12 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - A disputed entry says so however the request named it (AD-22)
+
+- **Fixed (safety, H-035):** a request to correct a vital sign or an allergy that gave the entry's id in capitals, as Swift writes them, was accepted, but the entry showed no notice that it is disputed. The id is now kept in lower case, and requests already stored show their notice too. The web pages were never affected.
+- **Changed:** a request naming something that is not an id answers 404 whatever kind it names.
+- **Run:** the database tests of amendments; the new one fails on the old code. **Not run here:** the rest (left to CI).
+
 ## 2026-12-23 - An entry that came with a merge can be completed, and is logged on the chart that was open (AD-21)
 
 - **Fixed (safety, H-090):** after a merge, the surviving record listed the other record's disclosures and declined refusals with buttons that answered 404. A disclosure marked "not yet told" could never be marked told, so the patient never saw it. Both steps now work from the surviving record.

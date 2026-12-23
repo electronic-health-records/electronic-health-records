@@ -74,13 +74,18 @@ fn columns() -> String {
 /// [`StoreError::Db`] when a column is missing or the stored body is unreadable.
 fn row_to_amendment(row: &PgRow) -> Result<StoredAmendment, StoreError> {
     let body: serde_json::Value = row.try_get("body").map_err(db_err)?;
+    let mut request: Request = serde_json::from_value(body).map_err(db_err)?;
+    // Until 2026-12-23 the body kept the entry's id as it was typed, and a notice is matched to its entry by this text.
+    if let Some(id) = ids::uuid(&request.target.id) {
+        request.target.id = id;
+    }
     Ok(StoredAmendment {
         id: row.try_get("id").map_err(db_err)?,
         patient_id: row.try_get("patient_id").map_err(db_err)?,
         version: row.try_get("version").map_err(db_err)?,
         author: row.try_get("author").map_err(db_err)?,
         recorded_at: row.try_get("at").map_err(db_err)?,
-        request: serde_json::from_value(body).map_err(db_err)?,
+        request,
     })
 }
 
@@ -145,6 +150,8 @@ pub async fn open(
     let mut conn = db.into().acquire().await.map_err(db_err)?;
     let db = &mut *conn;
     let patient = patients_store::current(&mut *db, patient_id).await?;
+    // As the store writes it: a notice is matched to its entry by this text.
+    let target_id = &ids::uuid(target_id).ok_or(StoreError::NotFound)?;
     let current = target_version(&mut *db, &patient.id, kind, target_id).await?;
     if !(1_i32..=current).contains(&version) {
         return Err(StoreError::BadQuery(format!(
@@ -266,10 +273,13 @@ pub async fn notices(
 ) -> Result<Vec<Notice>, StoreError> {
     let mut conn = db.into().acquire().await.map_err(db_err)?;
     let db = &mut *conn;
+    let target_id = ids::uuid(target_id);
     Ok(found(&mut *db, patient_id, ABOUT)
         .await?
         .into_iter()
-        .filter(|a| a.request.target.kind == kind && a.request.target.id == target_id)
+        .filter(|a| {
+            a.request.target.kind == kind && Some(&a.request.target.id) == target_id.as_ref()
+        })
         .filter_map(|a| a.request.notice())
         .collect())
 }
