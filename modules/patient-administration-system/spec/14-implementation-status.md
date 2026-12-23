@@ -5,10 +5,10 @@ The block below is generated from the repository by [`scripts/generate-status.sh
 <!-- status:begin -->
 | Measure | Count |
 |---|---|
-| Rust test functions (server, domain, HL7 v2 codec, migrations, front-end) | 1872 |
-| of which `#[ignore]`d (need PostgreSQL) | 741 |
+| Rust test functions (server, domain, HL7 v2 codec, migrations, front-end) | 1874 |
+| of which `#[ignore]`d (need PostgreSQL) | 743 |
 | Server route registrations | 355 |
-| Migrations | 91 |
+| Migrations | 92 |
 | UI page routes | 20 |
 | UI unit test files | 29 |
 | UI browser spec files | 27 |

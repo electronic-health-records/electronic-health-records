@@ -783,6 +783,7 @@ hl7_inbound_messages,ack_text,none,"The reason sent back in the ACK: a field nam
 hl7_inbound_messages,received_at,none,"Not personal data (structure, status, timestamps, places, templates)",short-lived
 hl7_inbound_messages,finished_at,none,"Not personal data (structure, status, timestamps, places, templates)",short-lived
 outbox_events,next_attempt_at,none,"Not personal data (structure, status, timestamps, places, templates)",record
+outbox_events,fanned_out_at,none,"Not personal data (structure, status, timestamps, places, templates)",record
 outbox_events,aggregate_key,identifier,"The record an event is about (an appointment, person, encounter, admission or account id), so its events are delivered in order",record
 outbox_dead_letters,aggregate_key,identifier,"The record a dead letter is about, so it holds that record's later events until a person replays or skips it",record
 idempotency_keys,caller,identifier,"The verified identity of the caller that sent the request, so callers cannot see each other's answers",short-lived

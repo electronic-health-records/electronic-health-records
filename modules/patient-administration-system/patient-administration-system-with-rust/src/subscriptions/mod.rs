@@ -70,6 +70,14 @@ fn pattern(topic: &str) -> &'static str {
     }
 }
 
+/// Taken by a pass while it queues events, and by a registration before it takes its start time, so that a subscriber who
+/// registers during a pass starts after it and misses nothing (AD-47).
+pub const ONE_PASS: &str =
+    "SELECT pg_advisory_xact_lock(hashtextextended('subscription-fan-out', 0))";
+
+/// The most events one transaction of a pass queues.
+const FAN_OUT_BATCH: u16 = 1000;
+
 /// The canonical URL of a topic.
 pub fn topic_url(topic: &str) -> Option<&'static str> {
     TOPICS.iter().find(|(t, _)| *t == topic).map(|(_, u)| *u)
@@ -356,6 +364,7 @@ impl SubscriptionService {
         )?;
         let id = Uuid::new_v4();
         let txn = self.db.begin_txn().await?;
+        txn.run(Stmt::text(ONE_PASS.to_string())).await?;
         txn.run(Stmt::new(
             "INSERT INTO subscriptions (id, topic, endpoint, secret_env, created_by, created_at) \
              VALUES ($1, $2, $3, $4, $5, $6)",
@@ -436,20 +445,43 @@ impl SubscriptionService {
         self.deliver_due(now).await
     }
 
+    /// Queue each event that no pass has seen for the subscribers of its topic, and mark it seen, in one statement. An event
+    /// is known by its mark and not by its time, because one written earlier can be committed later (AD-47). An event
+    /// older than every active subscription is not read.
     async fn fan_out(&self, now: Timestamp) -> Result<()> {
-        for topic in TOPICS.map(|(t, _)| t) {
-            self.db
-                .run(Stmt::new("INSERT INTO subscription_deliveries \
-                       (id, subscription_id, outbox_event_id, event_type, payload, event_at, next_attempt_at) \
-                     SELECT gen_random_uuid(), s.id, e.id, e.event_type, e.payload, e.at, $2 \
-                     FROM subscriptions s JOIN outbox_events e ON e.event_type LIKE $3 AND e.at >= s.created_at \
-                     WHERE s.status = 'active' AND s.topic = $1 \
-                     ON CONFLICT (subscription_id, outbox_event_id) DO NOTHING",
-                    [topic.into(), now.into(), pattern(topic).into()],
+        loop {
+            let txn = self.db.begin_txn().await?;
+            txn.run(Stmt::text(ONE_PASS.to_string())).await?;
+            let seen = txn
+                .run(Stmt::new(
+                    "WITH seen AS ( \
+                       SELECT id, event_type, payload, at FROM outbox_events \
+                       WHERE fanned_out_at IS NULL \
+                         AND at >= (SELECT min(created_at) FROM subscriptions WHERE status = 'active') \
+                       ORDER BY at, id LIMIT $1 FOR UPDATE SKIP LOCKED \
+                     ), queued AS ( \
+                       INSERT INTO subscription_deliveries \
+                         (id, subscription_id, outbox_event_id, event_type, payload, event_at, next_attempt_at) \
+                       SELECT gen_random_uuid(), s.id, e.id, e.event_type, e.payload, e.at, $2 \
+                       FROM seen e JOIN subscriptions s ON s.status = 'active' AND e.at >= s.created_at \
+                         AND e.event_type LIKE CASE s.topic WHEN 'appointment' THEN $3 ELSE $4 END \
+                       ON CONFLICT (subscription_id, outbox_event_id) DO NOTHING \
+                     ) \
+                     UPDATE outbox_events o SET fanned_out_at = now() FROM seen WHERE o.id = seen.id",
+                    [
+                        i64::from(FAN_OUT_BATCH).into(),
+                        now.into(),
+                        pattern("appointment").into(),
+                        pattern("waiting-list").into(),
+                    ],
                 ))
-.await?;
+                .await?
+                .rows_affected();
+            txn.commit().await.map_err(Error::Database)?;
+            if seen < u64::from(FAN_OUT_BATCH) {
+                return Ok(());
+            }
         }
-        Ok(())
     }
 
     #[expect(

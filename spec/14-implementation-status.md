@@ -29,7 +29,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | Revenue cycle management service tests | 8 | the same patterns in its service |
 | Revenue cycle management UI tests | 8 unit, 7 browser | `it(` / `test(` lines in its UI |
 | Clinical decision support tests | 57 | `#[test]` and `#[tokio::test]` lines in the module |
-| Patient administration tests | 1899, plus 746 `#[ignore]`d (database gated) | the same patterns in the module |
+| Patient administration tests | 1901, plus 748 `#[ignore]`d (database gated) | the same patterns in the module |
 | Patient administration UI tests | 247 unit, 130 browser | `it(` / `test(` lines in its UI |
 | Intensive care unit tests | 55 | `#[test]` and `#[tokio::test]` lines in the module |
 | Eight pure-rule module tests (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal, paediatrics, task management, patient flow) | 137 | `#[test]` lines in the eight modules |
