@@ -643,3 +643,100 @@ async fn an_archive_written_under_a_key_this_build_does_not_hold_is_unchecked_no
     }
     s.finish().await;
 }
+
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn a_checkpoint_whose_row_was_archived_is_confirmed_and_a_wrong_or_missing_one_is_not() {
+    // AD-15: the check of the live rows starts after the archive, so an older checkpoint was "missing": a 409.
+    use axum::http::StatusCode;
+    use electronic_health_record::audit::{Head, verify_against};
+    use electronic_health_record::auth::Agent;
+    use electronic_health_record::controllers::audit::verify_audited;
+
+    let chain = Chain::unkeyed();
+    let s = archived(&chain).await;
+    let digest = s
+        .text("SELECT digest FROM audit_archive.audit_events_p0 WHERE id = 2")
+        .await
+        .unwrap();
+    let genuine = Head { id: 2, digest };
+    let who = Agent("auditor-1".into());
+    let (status, body) = verify_audited(&s.db, &chain, &who, Some(&genuine))
+        .await
+        .unwrap();
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["checkpoint_confirmed"], true);
+
+    let rewritten = Head {
+        id: 2,
+        digest: "not the one".into(),
+    };
+    match verify_against(&s.db, &chain, 2, Some(&rewritten))
+        .await
+        .unwrap()
+        .0
+    {
+        Verdict::Broken { id: 2, reason } => {
+            assert!(reason.contains("published checkpoint"), "{reason}");
+        }
+        other => panic!("{other:?}"),
+    }
+    tamper_archive(&s, "DELETE FROM audit_archive.audit_events_p0 WHERE id = 2").await;
+    match verify_against(&s.db, &chain, 2, Some(&genuine))
+        .await
+        .unwrap()
+        .0
+    {
+        Verdict::Broken { id: 2, reason } => assert!(reason.contains("missing"), "{reason}"),
+        other => panic!("{other:?}"),
+    }
+    s.finish().await;
+}
+
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn rows_archived_while_the_chain_is_checked_are_not_read_as_a_break() {
+    // AD-15: the anchor is read, then the rows. An archive between the two left a gap that read as tampering.
+    let s = Scratch::new(None).await;
+    let chain = Chain::unkeyed();
+    for n in 0..3 {
+        audit::append(&s.db, &chain, &event(n)).await.unwrap();
+    }
+    append_next_month(&s, &chain, 10).await;
+    // Hold the table, so that the check reads the anchor (there is none yet) and then waits for the rows.
+    let mut archive = s.db.begin().await.unwrap();
+    sqlx::query("LOCK TABLE audit_events IN ACCESS EXCLUSIVE MODE")
+        .execute(&mut *archive)
+        .await
+        .unwrap();
+    let check = tokio::spawn({
+        let db = s.db.clone();
+        async move { audit::verify(&db, &Chain::unkeyed()).await }
+    });
+    let mut waiting = 0;
+    for _ in 0..200 {
+        waiting = s
+            .n("SELECT count(*) FROM pg_locks WHERE NOT granted AND database = (SELECT oid FROM pg_database WHERE datname = current_database())")
+            .await;
+        if waiting > 0 {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+    assert_eq!(waiting, 1, "the check waits for the table");
+    sqlx::query(
+        "SELECT audit_archive_before(
+             (date_trunc('month', now() AT TIME ZONE 'UTC') + interval '1 month') AT TIME ZONE 'UTC'
+             + interval '1 day')",
+    )
+    .execute(&mut *archive)
+    .await
+    .unwrap();
+    archive.commit().await.unwrap();
+    assert_eq!(
+        check.await.unwrap().unwrap(),
+        Verdict::Intact { rows: 1 },
+        "the row that is still live, checked from the new anchor"
+    );
+    s.finish().await;
+}

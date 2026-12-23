@@ -1234,8 +1234,15 @@ pub async fn verify_in_batches(
 /// newer rows were removed (or the checkpoint is from another database); a different digest means
 /// the row was rewritten. Both are [`Verdict::Broken`] at the checkpoint's id.
 ///
+/// A checkpoint whose row has been archived since is looked up where the rows went (AD-15): the scan starts after the
+/// archive, which [`verify_archive`] checks.
+///
 /// The head is the newest row *checked*, so it never includes the row a caller appends to record
 /// the verification itself.
+///
+/// Rows can move to the archive while this runs, which leaves a gap that looks like a break. So a break counts only when
+/// the newest anchor is still the one the scan began at; otherwise the scan begins again. One transaction over the whole
+/// scan would hold off the archive step, and every audit write would then wait behind that.
 ///
 /// # Errors
 ///
@@ -1246,6 +1253,38 @@ pub async fn verify_against(
     batch: i64,
     checkpoint: Option<&Head>,
 ) -> Result<(Verdict, Option<Head>), AuditError> {
+    let mut anchor = newest_anchor(db).await?;
+    loop {
+        let found = verify_from(db, chain, batch, checkpoint, anchor.clone()).await?;
+        if !matches!(found.0, Verdict::Broken { .. }) {
+            return Ok(found);
+        }
+        // An anchor is never removed, so each turn begins at a later one and this ends.
+        let now = newest_anchor(db).await?;
+        if now == anchor {
+            return Ok(found);
+        }
+        anchor = now;
+    }
+}
+
+/// The digest stored for a row, live or archived.
+async fn stored_digest(db: &PgPool, id: i64) -> Result<Option<String>, AuditError> {
+    sqlx::query_scalar("SELECT digest FROM audit_events_all WHERE id = $1")
+        .bind(id)
+        .fetch_optional(db)
+        .await
+        .map_err(err)
+}
+
+/// One scan of the live rows after `anchor`, for [`verify_against`].
+async fn verify_from(
+    db: &PgPool,
+    chain: &Chain,
+    batch: i64,
+    mut checkpoint: Option<&Head>,
+    anchor: Option<(i64, String)>,
+) -> Result<(Verdict, Option<Head>), AuditError> {
     let missing = |c: &Head| Verdict::Broken {
         id: c.id,
         reason: format!(
@@ -1253,15 +1292,29 @@ pub async fn verify_against(
             c.id
         ),
     };
+    let rewritten = |c: &Head| Verdict::Broken {
+        id: c.id,
+        reason: "does not match the published checkpoint".into(),
+    };
     let mut head: Option<Head> = None;
     let mut unchecked: usize = 0;
     let mut first_unchecked: Option<i64> = None;
     let mut causes = std::collections::BTreeSet::new();
     // Rows moved to the archive are not re-read: the check starts at the newest anchor.
-    let (mut last_id, mut previous) = match newest_anchor(db).await? {
+    let (mut last_id, mut previous) = match anchor {
         Some((id, digest)) => (id, Some(digest)),
         None => (0, None),
     };
+    if let Some(c) = checkpoint
+        && c.id <= last_id
+    {
+        match stored_digest(db, c.id).await? {
+            None => return Ok((missing(c), None)),
+            Some(digest) if digest != c.digest => return Ok((rewritten(c), None)),
+            // Confirmed. The scan below does not come to this row.
+            Some(_) => checkpoint = None,
+        }
+    }
     let mut checked: usize = 0;
     loop {
         let rows = sqlx::query(AssertSqlSafe(format!(
@@ -1343,13 +1396,7 @@ pub async fn verify_against(
                 && c.id == id
                 && c.digest != digest
             {
-                return Ok((
-                    Verdict::Broken {
-                        id,
-                        reason: "does not match the published checkpoint".into(),
-                    },
-                    head,
-                ));
+                return Ok((rewritten(c), head));
             }
             head = Some(Head {
                 id,

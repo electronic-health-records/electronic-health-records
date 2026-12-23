@@ -2,6 +2,14 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - An archived checkpoint, or an archive during a check, is not reported as tampering (AD-15)
+
+- **Fixed (H-042):** `GET /api/audit/verify` with a checkpoint older than the archive (on by default at 12 months) answered 409, "the checkpoint row is missing", which the runbook treats as a security incident. The row is now looked up in the archive. A checkpoint whose digest differs, or whose row is gone, is still a 409.
+- **Fixed (H-042):** when rows were archived while the check ran, the gap they left was reported as a break. The check now starts again from the new archive anchor.
+- **Not as the audit advised:** the check does not run in one transaction. The archive step locks the whole audit table, so it would wait for the check, and every audit write would wait behind it.
+- **Check:** a 409 naming a missing checkpoint in an earlier check, or one at the time of an archive, may have been false. Verify again.
+- **Run:** all database tests of the audit chain and its partitions; the two new ones fail on the old code. **Not run here:** the other database tests (left to CI). Speed over many archived partitions was not measured.
+
 ## 2026-12-23 - A message that can never be stored waits for a person, and a failing feed is not healthy (AD-14)
 
 - **Fixed (safety, H-023):** every database error on an HL7 message was answered "temporary failure, please retry". A name with an escaped NUL (`\X00\`), or one too long for an index, was therefore sent again for ever and no person was told. A control character in a name, number, address or contact is now refused by the reader, and a value the database refuses (error classes 22, 23 and 54) is kept in the work queue and answered `AR`.
