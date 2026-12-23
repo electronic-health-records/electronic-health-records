@@ -962,6 +962,8 @@ jobs:
         run: sh scripts/gates/coverage-matcher.sh
       - name: Service lines (database-free tests only)
         run: sh scripts/gates/coverage-service.sh
+      - name: Module crates' lines (AD-43)
+        run: sh scripts/gates/coverage-modules.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-lcov

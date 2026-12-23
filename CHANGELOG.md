@@ -4,6 +4,15 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-23 - Nineteen module crates have a coverage floor, and tests for refusals that no test ran (AD-43, in part)
+
+- **Added:** gate `coverage-modules`: a floor on the lines run in each module crate whose tests need no database, just under what was measured. Thirteen of the 19 are at 99 percent or more. CI runs it in the coverage job, and `ci-local.sh --full` too.
+- **Changed:** the matcher's floor is 98 (it was 95; 98.54 measured) and the record service's, without its database tests, is 58 (it was 50; 58.85 measured).
+- **Added (tests only):** what the measurement showed had never run. In the policy: two roles together do exactly what either does, over every pair of roles, resource and action; before this, a doctor who is also a patient could have lost access and no test would have failed. In decision support: "confusion", "voice", "pain" and "unresponsive" are each read and scored 3 in NEWS2, a reading given as a limit is not scored, another patient's order or allergy stops the answer, and feedback that could not be written is not called stored. Also refusals in the rule engine, the metric registry, implants, SOFA, CAM-ICU, the observation chart, the emergency clock and the claim check.
+- **Clinical risk:** none: no code that runs in a service changed, and no new test found a fault.
+- **Run here:** the tests of the crates changed, the three coverage gates, and clippy on the record service. The policy test was seen to fail on each of two faults put in on purpose.
+- **Not done / not verified:** the record service with its database tests, patient administration and the care pathway service are still not measured in CI. Four of the six web apps and both mobile apps have no coverage tool, and the clinician UI's figure leaves out its `.svelte` files. A line that ran is not a line that was checked.
+
 ## 2026-12-23 - Lists across patients ask the database once, and the search for clashes holds no lock (AD-47, record service)
 
 - **Changed:** the lists of overdue checks, waiting death reports and disclosures due a look found the surviving record of each row with a query of its own, up to 51 (and more for the overdue checks, which also asked about a death for each). Each list now asks for all of them at once.

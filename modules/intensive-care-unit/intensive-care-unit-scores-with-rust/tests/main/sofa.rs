@@ -388,3 +388,14 @@ fn the_answer_round_trips_through_json() {
         s
     );
 }
+
+#[test]
+fn an_impossible_urine_output_is_unknown_and_never_a_low_or_a_good_one() {
+    for impossible in [-1.0, f64::NAN, f64::INFINITY] {
+        let mut i = full();
+        i.urine_ml_per_day = Some(impossible);
+        let s = score(&i);
+        assert_eq!((s.renal.score, s.renal.at_least), (None, 0));
+        assert_eq!(s.total, None);
+    }
+}

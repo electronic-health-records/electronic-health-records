@@ -112,3 +112,20 @@ fn every_rass_value_gives_an_answer() {
         let _ = screen(&input(rass, Some(true), Some(true), Some(true)));
     }
 }
+
+#[test]
+fn every_feature_not_assessed_is_named() {
+    // Feature 4 matters only at RASS 0, where feature 3 is absent.
+    for (rass, wanted) in [
+        (0, vec!["feature 1", "feature 2", "feature 4"]),
+        (-1, vec!["feature 1", "feature 2"]),
+    ] {
+        let CamIcu::Incomplete { missing } = screen(&input(rass, None, None, None)) else {
+            panic!("nothing was assessed, so there is no answer");
+        };
+        assert_eq!(missing.len(), wanted.len(), "{missing:?}");
+        for (said, feature) in missing.iter().zip(wanted) {
+            assert!(said.starts_with(feature), "{said}");
+        }
+    }
+}

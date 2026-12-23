@@ -197,7 +197,7 @@ project_of() { # gate name -> the project it checks
     cds-*) echo cds ;;
     pas-*) echo pas ;;
     icu-*) echo icu ;;
-    mods-*) echo mods ;;
+    mods-* | coverage-modules) echo mods ;;
     cpw-*) echo cpw ;;
     service-* | scratch-* | fhir-* | container-api | coverage-service | rust-msrv) echo service ;;
     ui-* | container-ui) echo ui ;;
@@ -589,9 +589,11 @@ else
     if [ "$list_only" = yes ] || command -v cargo-llvm-cov >/dev/null 2>&1; then
       gate_script coverage-matcher
       gate_script coverage-service
+      gate_script coverage-modules
     else
       skip coverage-matcher "cargo-llvm-cov is not installed (cargo install cargo-llvm-cov --locked)"
       skip coverage-service "cargo-llvm-cov is not installed (cargo install cargo-llvm-cov --locked)"
+      skip coverage-modules "cargo-llvm-cov is not installed (cargo install cargo-llvm-cov --locked)"
     fi
 
     if [ "$list_only" = yes ] || command -v java >/dev/null 2>&1; then

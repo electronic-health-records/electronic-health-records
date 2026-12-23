@@ -198,3 +198,31 @@ fn two_readings_with_one_name_are_not_scored_whatever_their_order() {
         );
     }
 }
+
+#[test]
+fn a_parameter_with_no_bands_or_a_limit_that_is_not_a_number_is_named_and_nothing_is_scored() {
+    let mut none = chart();
+    none.parameters[1].bands.clear();
+    let mut limit = chart();
+    limit.parameters[1].bands[0].max = Some(f64::NAN);
+    for (c, why) in [
+        (none, "beta: no bands"),
+        (limit, "beta: a limit is not a number"),
+    ] {
+        assert_eq!(validate(&c), [why]);
+        let s = score(&c, &both(15.0, 6.0));
+        assert_eq!((s.total, s.trigger), (None, Trigger::Unknown));
+        assert!(s.parameters.is_empty());
+    }
+}
+
+#[test]
+fn an_observation_with_no_value_is_not_a_score_of_zero() {
+    let s = score(
+        &chart(),
+        &[obs("alpha", None, "u"), obs("beta", Some(6.0), "v")],
+    );
+    assert_eq!(s.parameters[0].score, None);
+    assert_eq!(s.parameters[0].note, "no value");
+    assert_eq!((s.total, s.trigger), (None, Trigger::Unknown));
+}

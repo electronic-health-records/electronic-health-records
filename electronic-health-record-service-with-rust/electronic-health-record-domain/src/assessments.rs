@@ -442,4 +442,10 @@ mod tests {
         assert!(ps.iter().any(|p| p.contains("is too long")), "{ps:?}");
         assert!(parse("not = [valid toml").is_err());
     }
+
+    #[test]
+    fn the_stored_words_of_a_state_are_the_ones_the_database_holds() {
+        assert_eq!(State::Recorded.as_str(), "recorded");
+        assert_eq!(State::EnteredInError.as_str(), "entered-in-error");
+    }
 }

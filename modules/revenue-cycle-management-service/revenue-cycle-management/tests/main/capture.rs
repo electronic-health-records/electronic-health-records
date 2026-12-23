@@ -140,3 +140,19 @@ fn eligibility_says_unknown_when_evidence_is_missing() {
     };
     assert_eq!(own.eligibility(on), Eligibility::Eligible);
 }
+
+#[test]
+fn a_price_list_read_from_json_is_checked_like_any_other() {
+    let read = |minor: i64, currency: &str| {
+        let mut json =
+            serde_json::to_value(list(vec![price("visit", 1, "2026-01-01", None)])).unwrap();
+        json["prices"][0]["unit"] = serde_json::to_value(gbp(minor)).unwrap();
+        json["currency"] = currency.into();
+        serde_json::from_value::<PriceList>(json)
+    };
+    let good = read(5, "GBP").unwrap();
+    assert_eq!(good.currency().to_string(), "GBP");
+    assert!(read(-1, "GBP").is_err(), "a price below zero");
+    assert!(read(5, "USD").is_err(), "a price in another currency");
+    assert!(read(5, "gbp").is_err(), "not a currency");
+}

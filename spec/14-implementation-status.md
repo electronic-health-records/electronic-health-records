@@ -23,16 +23,16 @@ no network, database or compilation; counts are source lines, not test runs):
 | Front-end version | 0.2.1 | `version` in the front-end `package.json` |
 | Migrations | 61 | files named `*.sql` in `migrations` |
 | Route registrations | 174 | `.add(` calls in `src/controllers/*.rs` |
-| Service tests | 1407, plus 386 `#[ignore]`d (database gated) | `#[test]` and `#[tokio::test]` lines; `#[ignore]` lines |
+| Service tests | 1412, plus 386 `#[ignore]`d (database gated) | `#[test]` and `#[tokio::test]` lines; `#[ignore]` lines |
 | Matcher tests | 159, plus 0 `#[ignore]`d | the same patterns in the matcher |
-| Revenue cycle management tests | 35 | `#[test]` lines in the module |
+| Revenue cycle management tests | 37 | `#[test]` lines in the module |
 | Revenue cycle management service tests | 8 | the same patterns in its service |
 | Revenue cycle management UI tests | 8 unit, 7 browser | `it(` / `test(` lines in its UI |
-| Clinical decision support tests | 57 | `#[test]` and `#[tokio::test]` lines in the module |
+| Clinical decision support tests | 64 | `#[test]` and `#[tokio::test]` lines in the module |
 | Patient administration tests | 1901, plus 748 `#[ignore]`d (database gated) | the same patterns in the module |
 | Patient administration UI tests | 247 unit, 130 browser | `it(` / `test(` lines in its UI |
-| Intensive care unit tests | 55 | `#[test]` and `#[tokio::test]` lines in the module |
-| Eight pure-rule module tests (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal, paediatrics, task management, patient flow) | 137 | `#[test]` lines in the eight modules |
+| Intensive care unit tests | 58 | `#[test]` and `#[tokio::test]` lines in the module |
+| Eight pure-rule module tests (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal, paediatrics, task management, patient flow) | 140 | `#[test]` lines in the eight modules |
 | Care pathway tests (matcher, service and three vendored libraries) | 934, plus 151 `#[ignore]`d in the service (database gated) | `#[test]` and `#[tokio::test]` lines; `#[ignore]` lines |
 | Intensive care unit UI tests | 12 unit, 9 browser | `it(` / `test(` lines in its UI |
 | Front-end unit tests (vitest) | 705 | `it(` / `test(` lines in `tests/unit` |

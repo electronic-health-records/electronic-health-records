@@ -255,4 +255,23 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    fn a_date_and_a_reason_for_having_none_cannot_both_be_given() {
+        let both = Implant {
+            implanted_on_not_known_because: Some("no operation note".into()),
+            ..pacemaker()
+        };
+        let problems = validate(&both, today());
+        assert_eq!(problems.len(), 1, "{problems:?}");
+        assert!(problems[0].contains("only for an unknown implanted_on"));
+        let unknown = Implant {
+            implanted_on: None,
+            ..both
+        };
+        assert!(
+            validate(&unknown, today()).is_empty(),
+            "the reason alone is enough"
+        );
+    }
 }

@@ -1,0 +1,42 @@
+#!/bin/sh
+# Gate coverage-modules (AD-43): run by .github/workflows/ci.yml and scripts/ci-local.sh. Every module crate whose tests need
+# no database: lines run by its unit and integration tests, with a floor for each just under the figure measured on
+# 2026-12-23. A floor may rise; lowering one needs a written reason. A line that ran is not a line that was checked.
+#
+# Not here: patient administration and the care pathway service, most of whose tests need PostgreSQL.
+# Under 99, and why: a program's `main` (the engine's demo and the three services) is run by no test; the care pathway's
+# authentication verifier carries a test issuer that only the service's tests use.
+#
+# With Homebrew's Rust, which has no llvm-profdata, set LLVM_COV and LLVM_PROFDATA to those of an LLVM as new as rustc's.
+set -eu
+modules="$(cd "$(dirname "$0")/../../modules" && pwd)"
+failed=""
+while read -r floor crate; do
+  echo "== $crate (floor $floor)"
+  (cd "$modules/$crate" && cargo llvm-cov --locked --all-features --summary-only --fail-under-lines "$floor" \
+    --ignore-filename-regex '(\.cargo/registry|/tests/|/benches/)' </dev/null) || failed="$failed $crate"
+done <<'FLOORS'
+92 care-pathway/authentication-verifier-with-rust
+99 care-pathway/care-pathway-matcher-with-rust
+99 care-pathway/entity-ref-with-rust
+99 care-pathway/integrity-mac-with-rust
+92 clinical-decision-support/clinical-decision-support-engine-with-rust
+99 clinical-decision-support/clinical-decision-support-news2-with-rust
+94 clinical-decision-support/clinical-decision-support-service-with-rust
+99 emergency-department/emergency-flow-with-rust
+99 intensive-care-unit/intensive-care-unit-scores-with-rust
+80 intensive-care-unit/intensive-care-unit-service-with-rust
+99 laboratory/laboratory-results-with-rust
+92 maternity-neonatal/maternity-observations-with-rust
+99 operating-theatre/theatre-safety-with-rust
+99 paediatrics/paediatrics-safety-with-rust
+99 patient-flow/patient-flow-with-rust
+99 pharmacy/pharmacy-safety-with-rust
+76 revenue-cycle-management-service/revenue-cycle-management-service-with-rust
+97 revenue-cycle-management-service/revenue-cycle-management
+99 task-management/ward-tasks-with-rust
+FLOORS
+if [ -n "$failed" ]; then
+  echo "coverage-modules: a test failed or the lines run fell under the floor:$failed" >&2
+  exit 1
+fi

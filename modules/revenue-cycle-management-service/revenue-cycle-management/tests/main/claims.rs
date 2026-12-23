@@ -358,3 +358,22 @@ fn a_line_that_names_nobody_reads_back_as_it_was_written() {
     assert_eq!(stored["lines"][0].get("patient"), None);
     assert!(serde_json::from_value::<Claim>(stored).is_ok());
 }
+
+#[test]
+fn a_line_outside_the_cover_is_found_on_that_line_with_the_reason() {
+    let cover = Coverage {
+        valid_to: Some(day("2026-03-02")),
+        ..insured()
+    };
+    let mut after = line("2", "visit", 100);
+    after.date = day("2026-03-03");
+    assert_eq!(
+        check(
+            &claim(vec![line("1", "visit", 100), after]),
+            &Rules::default(),
+            &cover,
+            &[]
+        ),
+        [on("2", FindingKind::NotEligible(IneligibleReason::Ended))]
+    );
+}

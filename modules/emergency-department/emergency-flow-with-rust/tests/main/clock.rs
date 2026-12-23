@@ -79,3 +79,17 @@ fn a_treatment_after_the_current_time_is_unknown_never_met() {
     assert!(matches!(at(ARRIVED + 11), Clock::Unknown { .. }));
     assert!(matches!(at(ARRIVED + 100), Clock::Unknown { .. }));
 }
+
+#[test]
+fn times_too_far_apart_to_subtract_are_unknown_and_not_on_time() {
+    let too_large =
+        |c: Clock| matches!(c, Clock::Unknown { reason } if reason.contains("too large"));
+    assert!(too_large(status(Some(i64::MIN), None, i64::MAX, 1)));
+    assert!(too_large(status(
+        Some(i64::MIN),
+        Some(i64::MAX),
+        i64::MAX,
+        1
+    )));
+    assert!(too_large(status(Some(i64::MAX), None, i64::MAX, 1)));
+}

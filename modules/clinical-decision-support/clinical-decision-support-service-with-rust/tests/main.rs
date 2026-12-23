@@ -818,3 +818,87 @@ async fn the_site_names_its_clinical_safety_officer_or_says_there_is_none() {
         json!({"clinical_safety_officer": "Dr A Example"})
     );
 }
+
+#[tokio::test]
+async fn each_level_of_consciousness_is_read_as_itself() {
+    // Each but alert scores 3, and a code this service does not know scores nothing.
+    for (code, score) in [
+        ("alert", "| 0 |"),
+        ("confusion", "| 3 |"),
+        ("voice", "| 3 |"),
+        ("pain", "| 3 |"),
+        ("unresponsive", "| 3 |"),
+        ("drowsy", "no value this service knows"),
+    ] {
+        let mut set = normal();
+        set[5] = local("acvpu", code, 10);
+        let card = news2_card(&set).await;
+        assert!(
+            row(&card, "consciousness").contains(score),
+            "{code}: {card}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_reading_that_is_a_limit_and_not_a_value_is_not_scored() {
+    let mut set = normal();
+    set[1]["valueQuantity"]["comparator"] = json!("<");
+    let card = news2_card(&set).await;
+    assert!(
+        row(&card, "oxygen saturation").contains("a limit, not a value"),
+        "{card}"
+    );
+    assert!(summary(&card).contains("incomplete"), "{card}");
+}
+
+#[tokio::test]
+async fn scale_1_when_recorded_is_scale_1() {
+    // 93% on air is 2 on scale 1 and 0 on scale 2.
+    let mut set = normal();
+    set[1] = vital("2708-6", 93.0, "%", 10);
+    set.push(local("spo2-scale", "1", 10));
+    let card = news2_card(&set).await;
+    assert!(row(&card, "oxygen saturation").contains("| 2 |"), "{card}");
+}
+
+#[tokio::test]
+async fn an_order_or_an_allergy_of_another_patient_stops_everything() {
+    let mine = order(Some("a"), "Madeupicillin");
+    let recorded = allergy("a", "active", "confirmed");
+    let mut their_order = mine.clone();
+    their_order["subject"]["reference"] = json!("Patient/p2");
+    let mut their_allergy = recorded.clone();
+    their_allergy["patient"]["reference"] = json!("Patient/p2");
+    for (orders, allergies) in [
+        (
+            vec![mine.clone(), their_order],
+            bundle(std::slice::from_ref(&recorded)),
+        ),
+        (vec![mine], bundle(&[recorded.clone(), their_allergy])),
+    ] {
+        let (status, body) = sign(&orders, &allergies).await;
+        assert!(status.is_client_error(), "{status} {body}");
+        assert_eq!(body.get("cards"), None);
+    }
+    let (status, body) = sign(&[], &bundle(&[recorded])).await;
+    assert_eq!((status, &body["cards"]), (StatusCode::OK, &json!([])));
+}
+
+#[tokio::test]
+async fn feedback_that_could_not_be_written_is_not_called_stored() {
+    // A directory cannot be opened for appending.
+    let (status, body) = send(
+        router(Some(std::env::temp_dir())),
+        json_request(
+            "/cds-services/news2-patient-view/feedback",
+            &json!({"feedback": [{
+                "card": "9368d37b-283f-44a0-93ea-547cebab93ed", "outcome": "overridden",
+                "outcomeTimestamp": "2026-12-11T00:00:00Z"
+            }]}),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+    assert!(body.to_string().contains("not stored"), "{body}");
+}

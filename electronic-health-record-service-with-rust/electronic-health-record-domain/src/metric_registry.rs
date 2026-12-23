@@ -424,4 +424,42 @@ mod tests {
         assert!(parse(&bad_age).unwrap_err()[0].contains("max_age"));
         assert!(parse("nonsense = 1").is_err(), "an unknown field");
     }
+
+    /// Each field that is there and wrong is named, by file, and the entry is refused.
+    #[test]
+    fn a_field_with_a_value_it_cannot_have_is_refused() {
+        let (name, good) = FILES[0];
+        let with = |field: &str, value: &str| -> String {
+            good.lines()
+                .map(|l| {
+                    if l.split('=').next().is_some_and(|k| k.trim() == field) {
+                        format!("{field} = {value}")
+                    } else {
+                        l.to_string()
+                    }
+                })
+                .collect::<Vec<_>>()
+                .join("\n")
+        };
+        for (field, value, why) in [
+            ("kind", "\"guess\"", "is not one of"),
+            ("time_basis", "\"someday\"", "is not one of"),
+            ("version", "0", "version must be 1 or more"),
+            ("min_cell", "0", "min_cell must be 1 or more"),
+            ("rounding", "0", "rounding must be 1 or more"),
+            ("source", "[]", "names no table or view"),
+            ("status", "\"fine\"", "is not one of"),
+            ("status", "\"reviewed\"", "says who reviewed it"),
+        ] {
+            let text = with(field, value);
+            assert_ne!(text, good, "{field} is on a line of its own");
+            let problems = check_registry(&[(name, &text)]).unwrap_err();
+            assert!(
+                problems
+                    .iter()
+                    .any(|p| p.starts_with(name) && p.contains(why)),
+                "{field} = {value}: {problems:?}"
+            );
+        }
+    }
 }

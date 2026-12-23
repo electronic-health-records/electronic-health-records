@@ -254,4 +254,13 @@ mod tests {
         assert_eq!(json["value"], 40);
         assert!(json.get("reason").is_none());
     }
+
+    /// The caller is to pass the sum of the parts. If one does not, the total still goes rather than be shown beside a
+    /// small part it might give away.
+    #[test]
+    fn a_large_total_goes_too_when_no_other_part_can_be_hidden() {
+        let (t, p) = show_parts(("all", 40), &[("a", 3), ("b", 0)]);
+        assert_eq!((t.value, t.reason), (None, Some(SUPPRESSED_COMPLEMENT)));
+        assert_eq!((p[0].value, p[1].value), (None, Some(0)));
+    }
 }

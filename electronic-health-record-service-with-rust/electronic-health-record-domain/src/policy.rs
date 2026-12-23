@@ -2082,4 +2082,82 @@ mod tests {
             .allowed()
         );
     }
+
+    /// Two roles together do exactly what either does: neither takes anything from the other, whichever is looked at
+    /// first, and the pair gains nothing that neither has.
+    #[test]
+    fn a_second_role_never_takes_away_and_never_adds_more_than_its_own() {
+        let label_sets = [BTreeSet::new(), BTreeSet::from(Label::ALL)];
+        let (mut both_ways, mut offers) = (0_u32, 0_u32);
+        for resource in Resource::ALL {
+            for action in Action::ALL {
+                for labels in &label_sets {
+                    for relationship in [
+                        Relationship::None,
+                        Relationship::CareTeam,
+                        Relationship::SelfPatient,
+                    ] {
+                        for purpose in [Purpose::Treatment, Purpose::PatientAccess] {
+                            let decide = |roles: &[Role]| {
+                                evaluate(&Request {
+                                    subject: subject(roles),
+                                    labels: labels.clone(),
+                                    relationship,
+                                    purpose,
+                                    ..request(Role::Clinician, resource, action)
+                                })
+                            };
+                            let alone = Role::ALL.map(|r| (r, decide(&[r])));
+                            for (i, (a, da)) in alone.iter().enumerate() {
+                                for (b, db) in alone.iter().skip(i + 1) {
+                                    let at = format!(
+                                        "{a:?} and {b:?}: {resource:?} {action:?} {relationship:?}"
+                                    );
+                                    match (decide(&[*a, *b]), da, db) {
+                                        (
+                                            Decision::Allow(o),
+                                            Decision::Allow(x),
+                                            Decision::Allow(y),
+                                        ) => {
+                                            assert_eq!(
+                                                masked(&o),
+                                                masked(x).min(masked(y)),
+                                                "{at}"
+                                            );
+                                        }
+                                        (
+                                            Decision::Allow(o),
+                                            Decision::Allow(x),
+                                            Decision::Deny { .. },
+                                        )
+                                        | (
+                                            Decision::Allow(o),
+                                            Decision::Deny { .. },
+                                            Decision::Allow(x),
+                                        ) => {
+                                            both_ways += 1;
+                                            assert_eq!(&o, x, "{at}");
+                                        }
+                                        (
+                                            Decision::Deny { btg_offer, .. },
+                                            Decision::Deny { btg_offer: x, .. },
+                                            Decision::Deny { btg_offer: y, .. },
+                                        ) => {
+                                            offers += u32::from(btg_offer);
+                                            assert_eq!(btg_offer, *x || *y, "{at}");
+                                        }
+                                        (d, _, _) => panic!("{at}: {d:?} from {da:?} and {db:?}"),
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assert!(
+            both_ways > 0 && offers > 0,
+            "the cases were met: {both_ways}, {offers}"
+        );
+    }
 }

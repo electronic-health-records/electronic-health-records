@@ -188,3 +188,64 @@ fn a_rule_without_a_source_or_with_an_unknown_field_is_refused() {
     };
     assert!(rule.validate().is_ok());
 }
+
+#[test]
+fn a_rule_with_a_part_missing_is_refused_with_the_part_named() {
+    type Spoil = fn(&mut Rule);
+    let compare = |fact: &str, unit: &str, value: f64| Condition::Compare {
+        fact: fact.into(),
+        operator: Operator::Above,
+        value,
+        unit: unit.into(),
+        max_age_minutes: 1,
+    };
+    let cases: [(Spoil, &str); 6] = [
+        (|r| r.id = "Not Kebab".into(), "kebab"),
+        (|r| r.id = String::new(), "kebab"),
+        (|r| r.title = "  ".into(), "must not be empty"),
+        (|r| r.source.limits = " ".into(), "its limits"),
+        (|r| r.source.url = "http://example.org".into(), "https"),
+        (
+            |r| r.when = Condition::Flag { fact: " ".into() },
+            "a flag needs a fact",
+        ),
+    ];
+    for (spoil, why) in cases {
+        let mut rule = example();
+        spoil(&mut rule);
+        let said = rule.validate().unwrap_err().to_string();
+        assert!(said.contains(why), "{said} should say {why}");
+    }
+    for (when, why) in [
+        (compare(" ", "mmol/L", 1.0), "a fact and a unit"),
+        (compare("example-analyte", "", 1.0), "a fact and a unit"),
+        (
+            compare("example-analyte", "mmol/L", f64::INFINITY),
+            "finite",
+        ),
+    ] {
+        // Inside a `not` too: a refusal must not depend on how deep the part is.
+        for when in [when.clone(), Condition::Not(Box::new(when))] {
+            let said = Rule { when, ..example() }
+                .validate()
+                .unwrap_err()
+                .to_string();
+            assert!(said.contains(why), "{said} should say {why}");
+        }
+    }
+}
+
+#[test]
+fn every_built_in_source_says_what_it_misses_and_that_nobody_reviewed_it() {
+    for source in [
+        clinical_decision_support_engine::allergy::source(),
+        clinical_decision_support_engine::news2::source(),
+    ] {
+        assert!(source.url.starts_with("https://"), "{}", source.url);
+        assert!(!source.label.trim().is_empty() && !source.citation.trim().is_empty());
+        assert!(!source.limits.trim().is_empty());
+        assert_eq!(source.reviewed_by, None, "nobody has reviewed it");
+    }
+    let allergy = clinical_decision_support_engine::allergy::source();
+    assert!(allergy.limits.contains("does not mean no allergy"));
+}
