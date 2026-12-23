@@ -16,6 +16,7 @@ use care_pathway_matcher::{
     frequency_key, normalize, phonetic,
 };
 use proptest::prelude::*;
+use proptest::test_runner::FileFailurePersistence;
 
 // ---------- Strategies ----------
 
@@ -127,8 +128,20 @@ fn config_from(values: &[f64]) -> MatchConfig {
 
 // ---------- Properties ----------
 
+/// Saved failures stay beside this file (`property_tests.proptest-regressions`). Proptest's default would, now that
+/// `tests/main.rs` exists, look in `proptest-regressions/` at the crate root and ignore them.
+fn config(cases: u32) -> ProptestConfig {
+    ProptestConfig {
+        cases,
+        failure_persistence: Some(Box::new(FileFailurePersistence::WithSource(
+            "proptest-regressions",
+        ))),
+        ..ProptestConfig::default()
+    }
+}
+
 proptest! {
-    #![proptest_config(ProptestConfig { cases: 400, ..ProptestConfig::default() })]
+    #![proptest_config(config(400))]
 
     /// The pure normalisation / phonetic helpers MUST never panic on
     /// arbitrary strings, including empty, whitespace-only, and control
@@ -262,7 +275,7 @@ proptest! {
 // adding coverage — the property only needs a handful of large `n`
 // samples to prove the cap, not hundreds.
 proptest! {
-    #![proptest_config(ProptestConfig { cases: 20, ..ProptestConfig::default() })]
+    #![proptest_config(config(20))]
 
     /// CPM-T3: no element past [`MAX_ARRAY_LEN`] reaches scoring, in any
     /// of the unbounded array fields (`identifiers`, `same_as`,

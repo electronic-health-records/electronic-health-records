@@ -13,7 +13,7 @@
 //! # from the repo root; the test below needs a migrated `DB_URL`
 //! scripts/fluvio-test-broker.sh up care-pathway/care-pathway-service-with-rust
 //! CARE_PATHWAY_FLUVIO_ENDPOINT=127.0.0.1:9103 \
-//!   cargo test --features fluvio --test fluvio_relay -- --ignored
+//!   cargo test --features fluvio --test outbox fluvio_relay:: -- --ignored
 //! scripts/fluvio-test-broker.sh down care-pathway/care-pathway-service-with-rust
 //! ```
 //!

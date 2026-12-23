@@ -8,6 +8,7 @@ use care_pathway_matcher::CarePathway;
 use care_pathway_service::app::App;
 use care_pathway_service::models::care_pathways::Model;
 use serde_json::{Value, json};
+use serial_test::serial;
 use uuid::Uuid;
 
 /// Whether the response's `review_items` holds the pair `{a, b}`.
@@ -22,8 +23,11 @@ fn has_pair(body: &Value, a: Uuid, b: Uuid) -> bool {
 }
 
 #[tokio::test]
-#[ignore = "requires PostgreSQL; run with DB_URL=… cargo test --test deduplicate_coverage -- --ignored"]
+#[serial]
+#[ignore = "requires PostgreSQL; run with DB_URL=… cargo test --test main deduplicate_coverage:: -- --ignored"]
 async fn a_pair_more_than_a_page_apart_is_found_and_the_scan_continues() {
+    // Before the boot: the index path is read once per process, which other tests here share.
+    crate::requests::isolate_search_index();
     request::<App, _, _>(|request, ctx| async move {
         let index = care_pathway_service::search::engine().expect("search index");
         let token = Uuid::new_v4().simple().to_string();

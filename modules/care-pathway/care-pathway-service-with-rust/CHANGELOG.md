@@ -9,6 +9,14 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Changed — integration tests build as fewer programs
+
+- `tests/main.rs` and `tests/outbox.rs` (the `outbox` transport) replace one program per file; files that need a
+  process of their own stay separate (`Cargo.toml` says why). `tests/mod.rs` is gone. `autotests = false`: a new
+  file must be declared, or it does not run, and nothing checks this.
+- Run one file with `cargo test --test main <module>::`.
+- Not run: the database tests (PostgreSQL), and the `fluvio` and `s3` feature tests.
+
 ### Fixed (breaking) — every payload read takes the record decision (AD-7)
 
 With `CARE_PATHWAY_REQUIRE_AUTH` on (nothing changes with it off):

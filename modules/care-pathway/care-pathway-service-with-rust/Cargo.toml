@@ -6,6 +6,8 @@ version = "0.2.0"
 edition = "2024"
 rust-version = "1.98"
 publish = false
+# The integration tests are listed below: most share one program, so an edit relinks one, not twenty-six.
+autotests = false
 default-run = "care-pathway-service"
 description = "Care pathway service — clinical care-pathway registry that interoperates with the care-pathway-matcher crate"
 license = "MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR OGL-UK-3.0 OR CC-BY-SA-4.0 OR CECILL-B"
@@ -210,6 +212,61 @@ opentelemetry-proto = { version = "0.33", default-features = false, features = [
 # so there is no `E0464` extern-prelude collision to dodge.
 tonic = "0.14"
 tokio-stream = { version = "0.1", features = ["net"] }
+
+# One program for the integration tests that share nothing process-wide (tests/main.rs).
+[[test]]
+name = "main"
+path = "tests/main.rs"
+
+# The `outbox` event transport is read once per process; `main` runs with `memory`.
+[[test]]
+name = "outbox"
+path = "tests/outbox.rs"
+
+# Deletes and counts every unpublished outbox row, and reads a process-wide failure total.
+[[test]]
+name = "outbox_metrics"
+path = "tests/outbox_metrics.rs"
+
+# Expects exact counts from the process-wide metrics registry, which any other request would change.
+[[test]]
+name = "request_metrics"
+path = "tests/request_metrics.rs"
+
+# Installs the process's global tracing subscriber and OTLP export.
+[[test]]
+name = "otlp_export"
+path = "tests/otlp_export.rs"
+
+# The rest set the auth environment (require-auth, keys, policy), each its own, and auth reads it once per
+# process into `OnceLock`s.
+[[test]]
+name = "enforcement"
+path = "tests/enforcement.rs"
+
+[[test]]
+name = "fhir_record_level"
+path = "tests/fhir_record_level.rs"
+
+[[test]]
+name = "instance_authz"
+path = "tests/instance_authz.rs"
+
+[[test]]
+name = "keycloak_guard"
+path = "tests/keycloak_guard.rs"
+
+[[test]]
+name = "list_search_check_duplicates_authz"
+path = "tests/list_search_check_duplicates_authz.rs"
+
+[[test]]
+name = "masking"
+path = "tests/masking.rs"
+
+[[test]]
+name = "payload_reads_authz"
+path = "tests/payload_reads_authz.rs"
 
 [[bench]]
 name = "service_bench"

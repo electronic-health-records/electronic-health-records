@@ -21,7 +21,7 @@ re-exported surface (`use care_pathway_matcher::…`): R-0 for every
 deterministic scheme, provider-scoped/`Custom` NOT short-circuiting,
 R-1 pathway code, R-2 `same_as`, condition/setting corroboration,
 renormalisation, threshold presets, the one-to-many surface, and
-`MatchResult` JSON serialisation. Run `cargo test --test public_api`.
+`MatchResult` JSON serialisation. Run `cargo test --test main public_api::`.
 
 ## Gate
 

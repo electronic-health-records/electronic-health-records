@@ -8,10 +8,14 @@ use care_pathway_matcher::CarePathway;
 use care_pathway_service::app::App;
 use care_pathway_service::models::care_pathways::Model;
 use serde_json::Value;
+use serial_test::serial;
 
 #[tokio::test]
-#[ignore = "requires PostgreSQL; run with DB_URL=… cargo test --test same_name_duplicates -- --ignored"]
+#[serial]
+#[ignore = "requires PostgreSQL; run with DB_URL=… cargo test --test main same_name_duplicates:: -- --ignored"]
 async fn a_duplicate_outside_the_candidate_block_is_flagged() {
+    // Before the boot: the index path is read once per process, which other tests here share.
+    crate::requests::isolate_search_index();
     request::<App, _, _>(|request, ctx| async move {
         let name = format!("Chain zq{}", uuid::Uuid::new_v4().simple());
         // 210 pathways with one name, each with its own keywords.

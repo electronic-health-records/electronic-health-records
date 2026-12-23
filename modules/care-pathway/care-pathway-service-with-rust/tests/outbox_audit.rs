@@ -5,13 +5,13 @@
 //!
 //! This drives the real `streaming::create_and_emit` path (not a
 //! hand-built transaction like `tests/requests/event_outbox.rs`), so it
-//! also exercises the transport switch. It runs in its **own test binary**
-//! so the process-wide `transport()` `OnceLock` — pinned to `outbox` here
+//! also exercises the transport switch. It runs in the `outbox` test
+//! binary, so the process-wide `transport()` `OnceLock` — pinned to `outbox` there
 //! — does not leak into the enforcement-off request suite (which expects
 //! the default `memory`).
 //!
 //! `#[ignore]`d: boots the app against Postgres. Run with
-//! `cargo test --test outbox_audit -- --ignored`.
+//! `cargo test --test outbox outbox_audit:: -- --ignored`.
 
 use axa_test::prelude::*;
 use care_pathway_matcher::CarePathway;
@@ -22,7 +22,7 @@ use serial_test::serial;
 
 #[tokio::test]
 #[serial]
-#[ignore = "requires PostgreSQL (config/test.yaml); run with: cargo test --test outbox_audit -- --ignored"]
+#[ignore = "requires PostgreSQL (config/test.yaml); run with: cargo test --test outbox outbox_audit:: -- --ignored"]
 async fn outbox_create_and_emit_writes_entity_event_and_audit_atomically() {
     // Select the durable transport BEFORE the app boots (the transport is
     // read once into a process-wide OnceLock). `set_var` is `unsafe` in

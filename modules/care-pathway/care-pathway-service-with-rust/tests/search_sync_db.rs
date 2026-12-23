@@ -13,6 +13,7 @@ use care_pathway_service::search_sync::{
     save_watermark,
 };
 use serde_json::json;
+use serial_test::serial;
 use sqlx::PgPool;
 use tempfile::TempDir;
 use uuid::Uuid;
@@ -87,6 +88,7 @@ async fn remove(db: &PgPool, pids: &[Uuid]) {
 }
 
 #[tokio::test]
+#[serial]
 #[ignore = "requires PostgreSQL (DB_URL)"]
 async fn replica_catch_up_converges_across_create_update_failure_restart_and_delete() {
     let db = setup().await;
@@ -149,6 +151,7 @@ async fn replica_catch_up_converges_across_create_update_failure_restart_and_del
 /// More than two batches of rows written by one transaction are all indexed,
 /// including across a restart part of the way through.
 #[tokio::test]
+#[serial]
 #[ignore = "requires PostgreSQL (DB_URL)"]
 async fn catch_up_pages_through_rows_written_by_one_transaction() {
     let db = setup().await;
@@ -182,6 +185,7 @@ async fn catch_up_pages_through_rows_written_by_one_transaction() {
 
 /// A cursor from another database history is discarded, not trusted.
 #[tokio::test]
+#[serial]
 #[ignore = "requires PostgreSQL (DB_URL)"]
 async fn a_watermark_ahead_of_the_database_rebuilds() {
     let db = setup().await;
@@ -207,6 +211,7 @@ async fn a_watermark_ahead_of_the_database_rebuilds() {
 
 /// A change that commits long after it was stamped is still picked up.
 #[tokio::test]
+#[serial]
 #[ignore = "requires PostgreSQL (DB_URL)"]
 async fn catch_up_sees_a_change_that_commits_late() {
     let db = setup().await;
@@ -247,6 +252,7 @@ async fn catch_up_sees_a_change_that_commits_late() {
 /// A logical restore keeps the source cluster's transaction ids, which this
 /// one has not reached; those rows are still indexed.
 #[tokio::test]
+#[serial]
 #[ignore = "requires PostgreSQL (DB_URL)"]
 async fn changes_restored_from_another_cluster_are_indexed() {
     let db = setup().await;
@@ -276,6 +282,7 @@ async fn changes_restored_from_another_cluster_are_indexed() {
 /// A payload that cannot be read is dropped from the index and does not hold
 /// the cursor back.
 #[tokio::test]
+#[serial]
 #[ignore = "requires PostgreSQL (DB_URL)"]
 async fn an_unreadable_payload_does_not_stall_catch_up() {
     let db = setup().await;

@@ -94,7 +94,7 @@ fn the_s3_store_negotiates_the_post_quantum_hybrid() {
     let (port, server) = recording_server();
 
     let status = Command::new(std::env::current_exe().expect("this test binary"))
-        .args(["--exact", "s3_client_child"])
+        .args(["--exact", "post_quantum_handshake::s3_client_child"])
         .env(CHILD, "1")
         .env("CARE_PATHWAY_BULK_S3_BUCKET", "probe")
         .env(

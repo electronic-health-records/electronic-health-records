@@ -995,6 +995,9 @@ and `prev_hash` intact so the chain still verifies.
 
 ## 11. Testing strategy
 
+The integration tests are two shared programs, `tests/main.rs` and `tests/outbox.rs` (the `outbox` transport), and
+one program for each file that needs a process of its own; `Cargo.toml` lists them and says why.
+
 DB-free tests: `tests/matching.rs` (matcher embedding + JSON
 round-trip), the `src/validation.rs` unit tests (ICD-10 / ICD-11 /
 SNOMED-Verhoeff code formats, UUID / DOI identifier shapes, and BCP-47

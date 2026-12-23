@@ -9,9 +9,9 @@ Entity-level view; normative inventory in entity spec
 | Subproject | Suite | Command | Covers |
 |---|---|---|---|
 | matcher | Unit tests (`#[cfg(test)]` per module) | `cargo test` | Components, normalisation, deterministic rules, rank/find_matches |
-| matcher | Public-API integration | `cargo test --test public_api` | The `lib.rs` re-export surface |
+| matcher | Public-API integration | `cargo test --test main public_api::` | The `lib.rs` re-export surface |
 | matcher | Doctests | `cargo test` | rustdoc examples |
-| service | DB-free embedding tests | `cargo test --test matching` | Matcher embedding + `CarePathway` JSON round-trip (the DTO/JSONB contract) |
+| service | DB-free embedding tests | `cargo test --test main matching::` | Matcher embedding + `CarePathway` JSON round-trip (the DTO/JSONB contract) |
 | service | Controller validation units | `cargo test --lib` | Blank-name → `422` pin (DB-free) |
 | service | Request-level tests (`tests/requests/care_pathways.rs`) | `cargo test -- --ignored` + Postgres `DB_URL` | All seven endpoints: create, 422 on blank name (create/update), get 200/404, list, `/match`, `/check-duplicates` round-trip. `#[ignore]`-gated so default `cargo test` is DB-free |
 | front-end | Type-level check | `pnpm run check` | svelte-check strict, 0 errors / 0 warnings |

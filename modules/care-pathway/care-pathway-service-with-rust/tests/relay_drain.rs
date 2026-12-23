@@ -4,8 +4,8 @@
 //! and the retention purge removes published rows. `fluvio_relay.rs`
 //! covers a live broker behind the `fluvio` feature; this needs none.
 //!
-//! Its own binary: the transport is read once, and is pinned to `outbox`
-//! here. `#[ignore]`d: boots the app against Postgres.
+//! In `tests/outbox.rs`: the transport is read once, and is pinned to
+//! `outbox` there. `#[ignore]`d: boots the app against Postgres.
 
 use axa_test::prelude::*;
 use care_pathway_matcher::CarePathway;
@@ -48,7 +48,7 @@ impl EventSink for Failing {
 
 #[tokio::test]
 #[serial]
-#[ignore = "requires PostgreSQL; run with: cargo test --test relay_drain -- --ignored"]
+#[ignore = "requires PostgreSQL; run with: cargo test --test outbox relay_drain:: -- --ignored"]
 async fn drain_publishes_on_success_holds_on_failure_and_purge_removes() {
     // SAFETY: single-threaded setup, before the app reads them.
     unsafe {

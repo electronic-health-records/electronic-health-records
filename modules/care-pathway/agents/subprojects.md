@@ -33,7 +33,7 @@ cargo run                    # demo binary (not SemVer surface)
 cd care-pathway-service-with-rust
 export DB_URL=postgres://postgres:postgres@localhost:5432/care_pathway_service_development
 cargo run -- start             # migrations auto-run in development
-cargo test --test matching   # DB-free tests
+cargo test --test main matching::   # DB-free tests
 
 # Front-end — needs the service running
 cd care-pathway-ui-with-svelte

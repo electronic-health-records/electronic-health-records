@@ -10,6 +10,12 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Changed — integration tests build as one program
+
+- `tests/main.rs` declares the four files (`autotests = false`): a new file must be declared there, or it does not
+  run, and nothing checks this. Run one file with `cargo test --test main <module>::`.
+- `tests/property_tests.rs` names its proptest failure file, so the saved cases beside it are still replayed.
+
 ### Fixed — an unusable evidence bar could prove any pair (AUD-G3)
 
 - A zero or negative `proof_bits` reported `Proven` for a pair with little or

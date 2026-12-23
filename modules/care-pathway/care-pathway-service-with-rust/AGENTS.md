@@ -203,6 +203,8 @@ config/                   development/production/test yaml
 compose.fluvio.yaml        opt-in local Fluvio broker (`fluvio` feature, BUS-3; not part of CI)
 tests/fluvio_relay.rs       `fluvio`-feature-gated, #[ignore]d live-broker round-trip test
 compliance/                crate-root IEC 62304 evidence: lifecycle.md, soup.tsv, traceability.tsv
+tests/main.rs              one program for the integration tests that can share a process (a module per file)
+tests/outbox.rs            one program for those that need the `outbox` transport; other separate programs are in Cargo.toml
 tests/otlp_export.rs       the service's OTLP wiring proved over a real HTTP request, in-process collector, no database
 tests/otlp_collector/      the in-process OTLP/gRPC collector tests/otlp_export.rs uses
 ```
