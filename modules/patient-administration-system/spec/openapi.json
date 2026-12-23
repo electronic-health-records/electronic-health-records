@@ -8674,6 +8674,13 @@
                   },
                   "type": "array"
                 },
+                "merge_conflicts": {
+                  "description": "What the other record said, by field, where two merged records differ and only one answer could be kept.\n`None` when nothing does.",
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
                 "needs_reviewed_at": {
                   "description": "`None` when the needs were never reviewed.",
                   "format": "date-time",
@@ -8690,7 +8697,8 @@
               "required": [
                 "person_id",
                 "accessibility_needs",
-                "needs_reviewed_at"
+                "needs_reviewed_at",
+                "merge_conflicts"
               ],
               "type": "object"
             },
@@ -15321,6 +15329,13 @@
             },
             "type": "array"
           },
+          "merge_conflicts": {
+            "description": "What the other record said, by field, where two merged records differ and only one answer could be kept.\n`None` when nothing does.",
+            "type": [
+              "object",
+              "null"
+            ]
+          },
           "needs_reviewed_at": {
             "description": "`None` when the needs were never reviewed.",
             "format": "date-time",
@@ -15337,7 +15352,8 @@
         "required": [
           "person_id",
           "accessibility_needs",
-          "needs_reviewed_at"
+          "needs_reviewed_at",
+          "merge_conflicts"
         ],
         "type": "object"
       },

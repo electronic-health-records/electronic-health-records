@@ -175,6 +175,14 @@ pub(crate) async fn apply_person_merge(
                     .await?;
                 audit_merge_rows(txn, table, src, dst, r.rows_affected(), &ctx).await?;
             }
+            crate::contact::merge::merge_profiles(txn, src, dst, &ctx).await?;
+            // Agreement to WhatsApp that either record withdrew is withdrawn (FR-265).
+            txn.run(crate::db::sql::Stmt::new(
+                "UPDATE whatsapp_optins t SET withdrawn_at = s.withdrawn_at FROM whatsapp_optins s \
+                 WHERE t.person_id = $1 AND s.person_id = $2 AND t.withdrawn_at IS NULL AND s.withdrawn_at IS NOT NULL",
+                [dst.into(), src.into()],
+            ))
+            .await?;
             for table in PK_PERSON_TABLES {
                 let r = txn
                     .run(crate::db::sql::Stmt::new(
@@ -267,29 +275,36 @@ pub(crate) async fn apply_person_merge(
             let total_proxy = r1.rows_affected().checked_add(r2.rows_affected()).unwrap_or(u64::MAX);
             audit_merge_rows(txn, "proxy_authorities", src, dst, total_proxy, &ctx).await?;
 
-            // NFR-15: preserve STOP opt-outs conservatively across merges (`subject = 'person:<uuid>'`).
+            // NFR-15: preserve STOP opt-outs, and refusals of one kind of message (FR-265), conservatively across merges
+            // (`subject = 'person:<uuid>'`).
             let src_subj = format!("person:{src}");
             let dst_subj = format!("person:{dst}");
-            txn.run(crate::db::sql::Stmt::new(
-                "UPDATE message_optouts t SET resumed_at = NULL \
-                 WHERE t.subject = $1 AND t.resumed_at IS NOT NULL \
-                   AND EXISTS (SELECT 1 FROM message_optouts s WHERE s.subject = $2 AND s.channel = t.channel AND s.resumed_at IS NULL)",
-                [dst_subj.clone().into(), src_subj.clone().into()],
-            ))
-            .await?;
-            txn.run(crate::db::sql::Stmt::new(
-                "DELETE FROM message_optouts s WHERE s.subject = $2 \
-                 AND EXISTS (SELECT 1 FROM message_optouts t WHERE t.subject = $1 AND t.channel = s.channel)",
-                [dst_subj.clone().into(), src_subj.clone().into()],
-            ))
-            .await?;
-            let r = txn
-                .run(crate::db::sql::Stmt::new(
-                    "UPDATE message_optouts SET subject = $1 WHERE subject = $2",
-                    [dst_subj.into(), src_subj.into()],
+            for (table, what) in [("message_optouts", "channel"), ("message_kind_refusals", "kind")] {
+                txn.run(crate::db::sql::Stmt::new(
+                    format!(
+                        "UPDATE {table} t SET resumed_at = NULL \
+                         WHERE t.subject = $1 AND t.resumed_at IS NOT NULL \
+                           AND EXISTS (SELECT 1 FROM {table} s WHERE s.subject = $2 AND s.{what} = t.{what} AND s.resumed_at IS NULL)"
+                    ),
+                    [dst_subj.clone().into(), src_subj.clone().into()],
                 ))
                 .await?;
-            audit_merge_rows(txn, "message_optouts", src, dst, r.rows_affected(), &ctx).await?;
+                txn.run(crate::db::sql::Stmt::new(
+                    format!(
+                        "DELETE FROM {table} s WHERE s.subject = $2 \
+                         AND EXISTS (SELECT 1 FROM {table} t WHERE t.subject = $1 AND t.{what} = s.{what})"
+                    ),
+                    [dst_subj.clone().into(), src_subj.clone().into()],
+                ))
+                .await?;
+                let r = txn
+                    .run(crate::db::sql::Stmt::new(
+                        format!("UPDATE {table} SET subject = $1 WHERE subject = $2"),
+                        [dst_subj.clone().into(), src_subj.clone().into()],
+                    ))
+                    .await?;
+                audit_merge_rows(txn, table, src, dst, r.rows_affected(), &ctx).await?;
+            }
 
             Ok(true)
         })

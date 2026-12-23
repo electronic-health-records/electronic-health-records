@@ -9656,6 +9656,11 @@ export interface components {
       data?: {
         accessibility_needs: string[];
         /**
+         * @description What the other record said, by field, where two merged records differ and only one answer could be kept.
+         *     `None` when nothing does.
+         */
+        merge_conflicts: Record<string, never> | null;
+        /**
          * Format: date-time
          * @description `None` when the needs were never reviewed.
          */
@@ -11944,6 +11949,11 @@ export interface components {
     };
     DueReview: {
       accessibility_needs: string[];
+      /**
+       * @description What the other record said, by field, where two merged records differ and only one answer could be kept.
+       *     `None` when nothing does.
+       */
+      merge_conflicts: Record<string, never> | null;
       /**
        * Format: date-time
        * @description `None` when the needs were never reviewed.

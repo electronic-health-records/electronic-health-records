@@ -25,6 +25,10 @@ pub struct DueReview {
     /// `None` when the needs were never reviewed.
     #[schema(required = true)]
     pub needs_reviewed_at: Option<Timestamp>,
+    /// What the other record said, by field, where two merged records differ and only one answer could be kept.
+    /// `None` when nothing does.
+    #[schema(required = true, value_type = Option<Object>)]
+    pub merge_conflicts: Option<serde_json::Value>,
 }
 
 pub struct NeedsReviewService {
@@ -36,7 +40,7 @@ impl NeedsReviewService {
         Self { db }
     }
 
-    /// Record that a person reviewed the patient's communication needs with them at `at`.
+    /// Record that a person reviewed the patient's communication needs with them at `at`. What a merge left out is then settled.
     pub async fn record_review(
         &self,
         person_id: Uuid,
@@ -56,7 +60,7 @@ impl NeedsReviewService {
 .await?
             .ok_or_else(|| Error::not_found(format!("communication profile for {person_id}")))?;
         let old: Option<Timestamp> = before.col("needs_reviewed_at")?;
-        txn.run(Stmt::new("UPDATE patient_communication_profiles SET needs_reviewed_at = $2, needs_reviewed_by = $3 WHERE person_id = $1",
+        txn.run(Stmt::new("UPDATE patient_communication_profiles SET needs_reviewed_at = $2, needs_reviewed_by = $3, merge_conflicts = NULL WHERE person_id = $1",
             [person_id.into(), at.into(), by.into()],
         ))
 .await?;
@@ -74,7 +78,7 @@ impl NeedsReviewService {
     }
 
     /// Profiles with recorded needs that were never reviewed, or not in the `months` before `now`; the
-    /// never-reviewed first, then the oldest review. At most `fetch` rows (see `crate::paging`).
+    /// never-reviewed first, then the oldest review. Also those where a merge left an answer out (FR-265). At most `fetch` rows (see `crate::paging`).
     pub async fn due(
         &self,
         now: Timestamp,
@@ -89,9 +93,9 @@ impl NeedsReviewService {
             .ok_or_else(|| Error::validation("months is too large"))?;
         let rows = self
             .db
-            .all(Stmt::new("SELECT person_id, accessibility_needs, needs_reviewed_at FROM patient_communication_profiles \
-                 WHERE cardinality(accessibility_needs) > 0 \
-                   AND (needs_reviewed_at IS NULL OR needs_reviewed_at < $1) \
+            .all(Stmt::new("SELECT person_id, accessibility_needs, needs_reviewed_at, merge_conflicts FROM patient_communication_profiles \
+                 WHERE merge_conflicts IS NOT NULL OR (cardinality(accessibility_needs) > 0 \
+                   AND (needs_reviewed_at IS NULL OR needs_reviewed_at < $1)) \
                  ORDER BY needs_reviewed_at NULLS FIRST, person_id LIMIT $2 OFFSET $3",
                 [cutoff.into(), rows.fetch()?.into(), rows.offset()?.into()],
             ))
@@ -102,6 +106,7 @@ impl NeedsReviewService {
                     person_id: r.col("person_id")?,
                     accessibility_needs: r.col("accessibility_needs")?,
                     needs_reviewed_at: r.col("needs_reviewed_at")?,
+                    merge_conflicts: r.col("merge_conflicts")?,
                 })
             })
             .collect()

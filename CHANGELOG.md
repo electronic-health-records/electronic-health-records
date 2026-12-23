@@ -2,6 +2,13 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - Merging two patients keeps "letters only", interpreter needs and refusals (AD-30, patient administration)
+
+- **Fixed (safety, H-28 of the module):** when both records had a communication profile, one was dropped, so a person who asked for letters only could be sent texts. The needs of both are now kept, paper wins over another channel, and refusals of a kind of message are moved. An answer that could not be kept waits for a named person in the review list and the work queue.
+- **Check:** merges already made are not corrected. A profile still stored under a merged-in id shows where to look.
+- **Not done:** no screen shows the answers that were not kept (the API does), and no interpreter is requested for appointments already booked.
+- **Run:** the module's database tests of merges, reviews, opt-outs and the work queue; the new one fails without the fix. **Not run here:** the module's other database and browser tests (left to CI).
+
 ## 2026-12-23 - A failed fetch of the sign-in keys no longer locks people out until a restart (AD-16)
 
 - **Fixed (H-084):** when `EHR_PASETO_KEYS_URL` could not be reached at start, every PASETO was refused until someone restarted the service. The key set is now asked for again after 2 seconds, then less often, up to every 5 minutes.

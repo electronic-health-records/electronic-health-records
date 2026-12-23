@@ -259,8 +259,8 @@ impl WorkQueueService {
                 self.db
                     .all(Stmt::new(
                         "SELECT person_id FROM patient_communication_profiles \
-                         WHERE cardinality(accessibility_needs) > 0 \
-                           AND (needs_reviewed_at IS NULL OR needs_reviewed_at < $1)",
+                         WHERE merge_conflicts IS NOT NULL OR (cardinality(accessibility_needs) > 0 \
+                           AND (needs_reviewed_at IS NULL OR needs_reviewed_at < $1))",
                         [cutoff.into()],
                     ))
                     .await?

@@ -551,3 +551,161 @@ async fn a_webhook_event_id_header_that_is_not_an_id_is_refused() {
         std::env::remove_var("WORKER_SERVICE_WEBHOOK_SECRET");
     }
 }
+
+/// AD-30: both people have a communication profile and refusals. The stricter answer is kept, and what differs waits for a person.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL); run with `cargo test -- --ignored`"]
+async fn a_merge_keeps_letter_only_interpreter_needs_and_refusals_and_asks_a_person_about_the_rest()
+{
+    use patient_administration_system::db::repositories::audit::UserContext;
+    use patient_administration_system::db::row::RowExt;
+    use patient_administration_system::db::sql::{Conn, Stmt};
+    let _env_guard = ENV_LOCK.lock().await;
+    let state = common::build_state(&common::database_url().unwrap()).await;
+    let db = state.db.clone();
+    let app = patient_administration_system::api::rest::router(state);
+    unsafe {
+        std::env::set_var("PERSON_SERVICE_WEBHOOK_SECRET", "psecret");
+    }
+    let merge = async |from: Uuid, to: Uuid| {
+        let body =
+            serde_json::to_vec(&serde_json::json!({"source_id": from, "target_id": to})).unwrap();
+        let signature = sign(b"psecret", &body);
+        let path = "/api/upstream/person-merged";
+        let (status, answer) = post_webhook(&app, path, &body, Some(&signature), None).await;
+        assert_eq!(status, StatusCode::OK, "{answer}");
+    };
+
+    let (old, new) = (Uuid::new_v4(), Uuid::new_v4());
+    db.run(Stmt::new(
+        "INSERT INTO patient_communication_profiles (person_id, mobile_e164, preferred_channel, accessibility_needs, \
+           interpreter_kind, needs_reviewed_at, needs_reviewed_by) VALUES \
+         ($1, '+447700900111', 'print', '{letter_only,large_print}', 'bsl', now(), 'Nurse'), \
+         ($2, '+447700900222', 'sms', '{large_print,audio}', NULL, now(), 'Nurse')",
+        [old.into(), new.into()],
+    ))
+    .await
+    .unwrap();
+    let subjects = [format!("person:{old}"), format!("person:{new}")];
+    db.run(Stmt::new(
+        "INSERT INTO message_kind_refusals (subject, kind, source, resumed_at) VALUES \
+         ($1, 'survey', 'staff', NULL), ($1, 'experiment', 'staff', NULL), ($2, 'survey', 'staff', now())",
+        [subjects[0].clone().into(), subjects[1].clone().into()],
+    ))
+    .await
+    .unwrap();
+    db.run(Stmt::new(
+        "INSERT INTO whatsapp_optins (person_id, source, recorded_by, withdrawn_at) VALUES \
+         ($1, 'portal', 'x', now()), ($2, 'portal', 'x', NULL)",
+        [old.into(), new.into()],
+    ))
+    .await
+    .unwrap();
+
+    merge(old, new).await;
+
+    assert!(
+        patient_administration_system::contact::letter_only(&db, new)
+            .await
+            .unwrap(),
+        "the person who asked for letters only still gets letters only"
+    );
+    let kept = db
+        .one(Stmt::new(
+            "SELECT mobile_e164, preferred_channel, accessibility_needs, interpreter_kind, needs_reviewed_at IS NULL AS to_review \
+             FROM patient_communication_profiles WHERE person_id = $1",
+            [new.into()],
+        ))
+        .await
+        .unwrap()
+        .unwrap();
+    let mut needs: Vec<String> = kept.col("accessibility_needs").unwrap();
+    needs.sort();
+    assert_eq!(needs, ["audio", "large_print", "letter_only"]);
+    assert_eq!(kept.col::<String>("preferred_channel").unwrap(), "print");
+    assert_eq!(kept.col::<String>("interpreter_kind").unwrap(), "bsl");
+    assert_eq!(
+        kept.col::<String>("mobile_e164").unwrap(),
+        "+447700900222",
+        "the surviving record's own number"
+    );
+    assert!(kept.col::<bool>("to_review").unwrap());
+    let refused = db
+        .count(Stmt::new(
+            "SELECT count(*) AS n FROM message_kind_refusals WHERE subject = $1 AND resumed_at IS NULL",
+            [subjects[1].clone().into()],
+        ))
+        .await
+        .unwrap();
+    assert_eq!(refused, 2, "surveys and experiments are both still refused");
+    let withdrawn = db
+        .count(Stmt::new(
+            "SELECT count(*) AS n FROM whatsapp_optins WHERE person_id = $1 AND withdrawn_at IS NOT NULL",
+            [new.into()],
+        ))
+        .await
+        .unwrap();
+    assert_eq!(
+        withdrawn, 1,
+        "a withdrawn agreement to WhatsApp stays withdrawn"
+    );
+    let left = db
+        .count(Stmt::new(
+            "SELECT count(*) AS n FROM patient_communication_profiles WHERE person_id = $1",
+            [old.into()],
+        ))
+        .await
+        .unwrap();
+    assert_eq!(left, 0, "nothing is left under the merged-in id");
+
+    // What the surviving record did not take waits for a person, who sees it, until they have reviewed it.
+    let reviews = patient_administration_system::needs_review::NeedsReviewService::new(db.clone());
+    let due = async |person: Uuid| {
+        let all = reviews.due(jiff::Timestamp::now(), 12, 501).await.unwrap();
+        all.into_iter().find(|d| d.person_id == person)
+    };
+    let waiting = due(new).await.expect("a person has to look");
+    assert_eq!(
+        waiting.merge_conflicts,
+        Some(serde_json::json!({
+            "mobile_e164": ["+447700900111"],
+            "preferred_channel": ["sms"],
+        }))
+    );
+    reviews
+        .record_review(new, "Nurse", jiff::Timestamp::now(), &UserContext::system())
+        .await
+        .unwrap();
+    assert!(due(new).await.is_none());
+
+    // A difference is work for a person even when neither has an accessibility need.
+    let (old, new) = (Uuid::new_v4(), Uuid::new_v4());
+    db.run(Stmt::new(
+        "INSERT INTO patient_communication_profiles (person_id, interpreter_kind, interpreter_language) VALUES \
+         ($1, 'spoken', 'pl'), ($2, 'spoken', 'cy')",
+        [old.into(), new.into()],
+    ))
+    .await
+    .unwrap();
+    merge(old, new).await;
+    assert_eq!(
+        due(new)
+            .await
+            .expect("a person has to look")
+            .merge_conflicts,
+        Some(serde_json::json!({ "interpreter": [{ "kind": "spoken", "language": "pl" }] }))
+    );
+    let queue = patient_administration_system::work_queue::WorkQueueService::new(db.clone());
+    queue.sync(jiff::Timestamp::now()).await.unwrap();
+    let items = db
+        .count(Stmt::new(
+            "SELECT count(*) AS n FROM work_items WHERE kind = 'needs_review' AND person_id = $1 AND status <> 'closed'",
+            [new.into()],
+        ))
+        .await
+        .unwrap();
+    assert_eq!(items, 1, "it is in the work queue");
+    unsafe {
+        std::env::remove_var("PERSON_SERVICE_WEBHOOK_SECRET");
+    }
+}
