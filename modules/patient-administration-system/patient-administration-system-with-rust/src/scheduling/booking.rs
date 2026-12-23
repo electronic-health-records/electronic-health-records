@@ -1,7 +1,45 @@
 //! Part of [`super`]: booking.
 
 use super::*;
-use crate::db::sql::{Conn, Stmt, Transact};
+use crate::db::sql::{Conn, Stmt, Transact, Txn};
+
+/// True when the clinician who owns schedule `sc` has an appointment with no slot (a series makes them, and
+/// names the clinician on each) that overlaps slot `s` (AD-48). The slot searches use it too, so they do not
+/// offer what booking refuses.
+pub(crate) const IN_A_SERIES: &str = "EXISTS (SELECT 1 FROM appointments n WHERE sc.owner_kind = 'practitioner' \
+     AND n.worker_id = sc.owner_id AND n.slot_id IS NULL AND n.deleted_at IS NULL \
+     AND n.status NOT IN ('cancelled','no_show') \
+     AND n.start_datetime < s.end_datetime AND n.end_datetime > s.start_datetime)";
+
+/// Refuse a time at which `practitioner` is booked already, through a slot of theirs or by name (AD-48): the
+/// check of [`SchedulingService::check_owner_free`] for an appointment that has no slot. Hold the
+/// practitioner's lock (`absences::refuse_if_practitioner_away` takes it).
+pub(super) async fn refuse_if_practitioner_busy(
+    txn: &Txn,
+    practitioner: Uuid,
+    starts_at: jiff::Timestamp,
+    ends_at: jiff::Timestamp,
+) -> Result<()> {
+    let clash = txn
+        .one(Stmt::new(
+            "SELECT 1 AS ok WHERE EXISTS (SELECT 1 FROM appointments n WHERE n.worker_id = $1 \
+                 AND n.deleted_at IS NULL AND n.status NOT IN ('cancelled','no_show') \
+                 AND n.start_datetime < $3 AND n.end_datetime > $2) \
+               OR EXISTS (SELECT 1 FROM slots s JOIN schedules sc ON sc.id = s.schedule_id \
+                 WHERE sc.owner_kind = 'practitioner' AND sc.owner_id = $1 \
+                   AND (s.status = 'busy' OR EXISTS (SELECT 1 FROM appointments a WHERE a.slot_id = s.id \
+                        AND a.deleted_at IS NULL AND a.status NOT IN ('cancelled','no_show'))) \
+                   AND s.start_datetime < $3 AND s.end_datetime > $2)",
+            [practitioner.into(), starts_at.into(), ends_at.into()],
+        ))
+        .await?;
+    if clash.is_some() {
+        return Err(Error::conflict(format!(
+            "that clinician is already booked at {starts_at}"
+        )));
+    }
+    Ok(())
+}
 
 impl SchedulingService {
     /// Book `slot_id` for `person_id`. Fails (changing nothing) if the slot is not free or the
@@ -20,7 +58,7 @@ impl SchedulingService {
     /// owner is locked for the transaction, so two bookings arriving together through two schedules cannot
     /// both pass the check. (Overlapping slots within one schedule are that schedule's own business: a
     /// schedule may deliberately offer several places at one time.) Nor can they be booked while recorded
-    /// as away (FR-262).
+    /// as away (FR-262), nor a clinician while a series has them ([`IN_A_SERIES`]).
     pub(super) async fn check_owner_free(
         txn: &crate::db::sql::Txn,
         slot: &crate::models::schedule::Slot,
@@ -43,7 +81,16 @@ impl SchedulingService {
                 ],
             ))
 .await?;
-        if clash.is_some() {
+        let in_a_series = txn
+            .one(Stmt::new(
+                format!(
+                    "SELECT 1 AS ok FROM slots s JOIN schedules sc ON sc.id = s.schedule_id \
+                     WHERE s.id = $1 AND {IN_A_SERIES}"
+                ),
+                [slot.id.into()],
+            ))
+            .await?;
+        if clash.is_some() || in_a_series.is_some() {
             return Err(Error::conflict(
                 "that room, clinician or equipment is already booked at that time",
             ));

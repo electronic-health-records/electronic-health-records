@@ -9,7 +9,7 @@
 //!
 //! 1. **Create is atomic.** The series row, each occurrence row, the
 //!    audit log entry, and the outbox event all commit together; any
-//!    per-patient overlap rolls back the whole thing.
+//!    overlap, of the patient or the clinician, rolls back the whole thing.
 //! 2. **Cancel only touches future / not-yet-fulfilled occurrences.**
 //!    Past appointments (already `Fulfilled` / `NoShow` / `Cancelled`)
 //!    are left exactly as the audit trail recorded them.
@@ -170,12 +170,15 @@ impl SeriesService {
                                 c.id, c.start_datetime, c.end_datetime
                             )));
                         }
-                        // The clinician's absence refuses the series in the same way (FR-262).
+                        // The clinician's absence (FR-262) and their other bookings (FR-101) refuse the
+                        // series in the same way.
                         if let Some(clinician) = series_clone.worker_id {
                             crate::absences::refuse_if_practitioner_away(
                                 txn, clinician, start, end,
                             )
                             .await?;
+                            super::booking::refuse_if_practitioner_busy(txn, clinician, start, end)
+                                .await?;
                         }
                         let mut a = Appointment::new(series_clone.person_id, start, end);
                         a.worker_id = series_clone.worker_id;

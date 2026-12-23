@@ -28,7 +28,7 @@ use crate::db::repositories::appointment::AppointmentRepository;
 use crate::db::repositories::audit::{AuditLogRepository, UserContext};
 use crate::inbound::messages;
 use crate::models::appointment::{Appointment, AppointmentStatus};
-use crate::scheduling::SchedulingService;
+use crate::scheduling::{IN_A_SERIES, SchedulingService};
 use crate::{Error, Result};
 
 /// How many alternatives to offer.
@@ -144,7 +144,7 @@ impl RebookService {
         };
         let rows = self
             .db
-            .all(Stmt::new("SELECT s.id, s.start_datetime, s.end_datetime FROM slots s \
+            .all(Stmt::new(format!("SELECT s.id, s.start_datetime, s.end_datetime FROM slots s \
                  WHERE s.schedule_id = (SELECT schedule_id FROM slots WHERE id = $1) \
                    AND s.status = 'free' AND s.capacity = 1 AND NOT s.ring_fenced AND s.id <> $1 \
                    AND s.start_datetime >= $2 AND s.start_datetime < $3 \
@@ -164,7 +164,8 @@ impl RebookService {
                            AND (s2.status = 'busy' OR EXISTS (SELECT 1 FROM appointments b \
                                  WHERE b.slot_id = s2.id AND b.deleted_at IS NULL \
                                    AND b.status NOT IN ('cancelled','no_show')))) \
-                 ORDER BY s.start_datetime LIMIT 300", // Enough to pick OFFER_SIZE from; nothing is reported.
+                   AND NOT EXISTS (SELECT 1 FROM schedules sc WHERE sc.id = s.schedule_id AND {IN_A_SERIES}) \
+                 ORDER BY s.start_datetime LIMIT 300"), // Enough to pick OFFER_SIZE from; nothing is reported.
                 [
                     slot_id.into(),
                     crate::time::plus(now, Self::min_notice()?)?.into(),

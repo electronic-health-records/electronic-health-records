@@ -623,6 +623,72 @@ async fn more_ineligible_slots_than_one_search_do_not_hide_a_later_free_one() {
     assert_eq!(booked.appointment.slot_id, Some(slots[30]));
 }
 
+/// FR-106 (AD-48): the times at which a series has the clinician do not use up the search either.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL); run with `cargo test -- --ignored`"]
+async fn slots_during_the_clinicians_series_do_not_hide_a_later_free_one() {
+    use patient_administration_system::db::repositories::schedule::ScheduleRepository;
+    use patient_administration_system::models::appointment_series::{
+        Frequency, RecurrenceEnd, RecurrenceRule,
+    };
+    use patient_administration_system::models::schedule::{Schedule, ScheduleOwner};
+    use patient_administration_system::scheduling::series::CreateSeriesInput;
+    let w = world().await;
+    let clinician = Uuid::new_v4();
+    let clinic = ScheduleRepository::create(
+        &w.s.db,
+        &Schedule::new(ScheduleOwner::Practitioner(clinician), w.service.clone()),
+    )
+    .await
+    .unwrap()
+    .id;
+    let start = Timestamp::now() + SignedDuration::from_hours(24 * 30);
+    let mut slots = Vec::new();
+    for n in 0..31 {
+        let from = start + SignedDuration::from_mins(10 * n);
+        let slot = Slot::new(clinic, from, from + SignedDuration::from_mins(10));
+        slots.push(SlotRepository::create(&w.s.db, &slot).await.unwrap().id);
+    }
+    w.s.series
+        .create(
+            CreateSeriesInput {
+                person_id: Uuid::new_v4(),
+                worker_id: Some(clinician),
+                service_type: "x".into(),
+                start_datetime: start,
+                duration_minutes: 300,
+                rule: RecurrenceRule {
+                    frequency: Frequency::Daily,
+                    interval: 1,
+                    by_weekday: None,
+                    end: RecurrenceEnd::Count { count: 1 },
+                },
+                reason: None,
+            },
+            &sys(),
+        )
+        .await
+        .unwrap();
+    let (r, _) =
+        w.s.referrals
+            .create(
+                new(
+                    &w,
+                    Uuid::new_v4(),
+                    Some(&format!("U{}", Uuid::new_v4().simple())),
+                ),
+                &sys(),
+            )
+            .await
+            .unwrap();
+    let booked =
+        w.s.referrals
+            .book_first_available(r.id, &sys())
+            .await
+            .unwrap();
+    assert_eq!(booked.appointment.slot_id, Some(slots[30]));
+}
+
 /// FR-108 (AUD-5a): the plain waiting-list route takes a referral only when it is this patient's and still
 /// open to listing, and marks it listed.
 #[tokio::test]

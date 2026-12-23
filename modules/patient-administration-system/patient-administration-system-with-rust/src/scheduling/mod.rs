@@ -29,6 +29,8 @@ use crate::models::waitlist::WaitlistStatus;
 use crate::streaming::{DomainEvent, EventPublisher};
 use crate::{Error, Result};
 
+pub(crate) use booking::IN_A_SERIES;
+
 mod attendance;
 mod booking;
 mod cancelling;

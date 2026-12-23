@@ -582,7 +582,11 @@ async fn retries_of_a_cut_off_claim_have_one_effect() {
 #[ignore = "requires PostgreSQL (DATABASE_URL); run with `cargo test -- --ignored`"]
 async fn held_and_owner_busy_times_are_not_offered() {
     use patient_administration_system::db::repositories::schedule::ScheduleRepository;
-    use patient_administration_system::models::schedule::Schedule;
+    use patient_administration_system::models::appointment_series::{
+        Frequency, RecurrenceEnd, RecurrenceRule,
+    };
+    use patient_administration_system::models::schedule::{Schedule, ScheduleOwner};
+    use patient_administration_system::scheduling::series::CreateSeriesInput;
     let w = world().await;
     let held = w.add(6, 9).await;
     let busy = w.add(7, 14).await;
@@ -612,10 +616,11 @@ async fn held_and_owner_busy_times_are_not_offered() {
         .unwrap()
         .unwrap()
         .owner;
-    let other = ScheduleRepository::create(&w.s.db, &Schedule::new(owner, "other-work".into()))
-        .await
-        .unwrap()
-        .id;
+    let other =
+        ScheduleRepository::create(&w.s.db, &Schedule::new(owner.clone(), "other-work".into()))
+            .await
+            .unwrap()
+            .id;
     let elsewhere = slot(&w.s, other, busy.start_datetime, 15).await;
     w.s.scheduling
         .book_slot(elsewhere.id, Uuid::new_v4(), &sys())
@@ -623,4 +628,31 @@ async fn held_and_owner_busy_times_are_not_offered() {
         .unwrap();
 
     assert_eq!(offered().await, vec![own.id, free.id]);
+
+    // AD-48: nor a time at which a series has the clinician, which names them and takes no slot.
+    let ScheduleOwner::Practitioner(clinician) = owner else {
+        panic!("the clinic is a clinician's");
+    };
+    let later = w.add(10, 9).await;
+    w.s.series
+        .create(
+            CreateSeriesInput {
+                person_id: Uuid::new_v4(),
+                worker_id: Some(clinician),
+                service_type: "x".into(),
+                start_datetime: free.start_datetime,
+                duration_minutes: 15,
+                rule: RecurrenceRule {
+                    frequency: Frequency::Daily,
+                    interval: 1,
+                    by_weekday: None,
+                    end: RecurrenceEnd::Count { count: 1 },
+                },
+                reason: None,
+            },
+            &sys(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(offered().await, vec![own.id, later.id]);
 }

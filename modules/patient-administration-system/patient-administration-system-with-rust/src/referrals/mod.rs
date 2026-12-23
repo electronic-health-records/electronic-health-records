@@ -21,7 +21,7 @@ use crate::db::repositories::appointment::AppointmentRepository;
 use crate::db::repositories::audit::{AuditLogRepository, UserContext};
 use crate::models::appointment::Appointment;
 use crate::models::waitlist::{Priority, WaitlistEntry};
-use crate::scheduling::SchedulingService;
+use crate::scheduling::{IN_A_SERIES, SchedulingService};
 use crate::waitlist::WaitlistService;
 use crate::{Error, Result};
 
@@ -269,7 +269,7 @@ impl ReferralService {
                     // search (FR-106, FR-107). Booking still checks each, under its locks.
                     let slots = txn
                         .all(Stmt::new(
-                            "SELECT s.id FROM slots s JOIN schedules sc ON sc.id = s.schedule_id \
+                            format!("SELECT s.id FROM slots s JOIN schedules sc ON sc.id = s.schedule_id \
                              WHERE sc.service_type = $1 AND sc.active AND s.status = 'free' AND s.capacity = 1 \
                                AND NOT s.ring_fenced AND s.start_datetime > now() \
                                AND NOT EXISTS (SELECT 1 FROM slot_proposals p WHERE p.slot_id = s.id \
@@ -284,7 +284,8 @@ impl ReferralService {
                                      AND (s2.status = 'busy' OR EXISTS (SELECT 1 FROM appointments b \
                                          WHERE b.slot_id = s2.id AND b.deleted_at IS NULL \
                                            AND b.status NOT IN ('cancelled','no_show')))) \
-                             ORDER BY s.start_datetime, s.id LIMIT $2",
+                               AND NOT {IN_A_SERIES} \
+                             ORDER BY s.start_datetime, s.id LIMIT $2"),
                             [service.clone().into(), CANDIDATES.into(), person.into()],
                         ))
                         .await?;

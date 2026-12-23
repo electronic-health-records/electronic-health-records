@@ -319,3 +319,103 @@ async fn a_series_racing_a_slot_booking_cannot_double_book() {
         assert_eq!(live_appointments(&s, person).await, 1);
     }
 }
+
+/// One occurrence at `at`, for a new patient, with `clinician`.
+fn series_with(
+    clinician: Uuid,
+    at: Timestamp,
+) -> patient_administration_system::scheduling::series::CreateSeriesInput {
+    use patient_administration_system::models::appointment_series::{
+        Frequency, RecurrenceEnd, RecurrenceRule,
+    };
+    patient_administration_system::scheduling::series::CreateSeriesInput {
+        person_id: Uuid::new_v4(),
+        worker_id: Some(clinician),
+        service_type: "x".into(),
+        start_datetime: at,
+        duration_minutes: 30,
+        rule: RecurrenceRule {
+            frequency: Frequency::Daily,
+            interval: 1,
+            by_weekday: None,
+            end: RecurrenceEnd::Count { count: 1 },
+        },
+        reason: None,
+    }
+}
+
+// AD-48: a series checked the patient's other bookings and not the clinician's, and booking a slot did not
+// look at the series, so one clinician could be given two patients at once.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL); run with `cargo test -- --ignored`"]
+async fn a_series_and_a_slot_cannot_book_one_clinician_at_once() {
+    use patient_administration_system::models::appointment::CancellationReason;
+    let s = state().await;
+    let ctx = sys();
+    let clinician = Uuid::new_v4();
+    let clinic = schedule(&s, ScheduleOwner::Practitioner(clinician), "x").await;
+    let t = when();
+    let h = |n: i64| t + SignedDuration::from_hours(n);
+    let half_past = |n: i64| h(n) + SignedDuration::from_mins(15);
+
+    // The clinician's slot is taken: no series at that time, but one straight after it.
+    let taken = slot(&s, clinic, h(0), 30).await;
+    s.scheduling
+        .book_slot(taken, Uuid::new_v4(), &ctx)
+        .await
+        .unwrap();
+    let refused = series_with(clinician, half_past(0));
+    let patient = refused.person_id;
+    let err = s.series.create(refused, &ctx).await.unwrap_err();
+    assert!(err.to_string().contains("already booked"), "{err}");
+    assert_eq!(live_appointments(&s, patient).await, 0, "nothing is left");
+    let after = h(0) + SignedDuration::from_mins(30);
+    s.series
+        .create(series_with(clinician, after), &ctx)
+        .await
+        .unwrap();
+
+    // A series has the clinician: no second series and no slot, until it is cancelled.
+    let first = s
+        .series
+        .create(series_with(clinician, h(2)), &ctx)
+        .await
+        .unwrap();
+    assert!(
+        s.series
+            .create(series_with(clinician, half_past(2)), &ctx)
+            .await
+            .is_err()
+    );
+    let free = slot(&s, clinic, half_past(2), 30).await;
+    let err = s
+        .scheduling
+        .book_slot(free, Uuid::new_v4(), &ctx)
+        .await
+        .unwrap_err();
+    assert!(err.to_string().contains("already booked"), "{err}");
+    // Somebody else is free then.
+    s.series
+        .create(series_with(Uuid::new_v4(), h(2)), &ctx)
+        .await
+        .unwrap();
+    s.series
+        .cancel(first.series.id, CancellationReason::Other, &ctx)
+        .await
+        .unwrap();
+    s.scheduling
+        .book_slot(free, Uuid::new_v4(), &ctx)
+        .await
+        .unwrap();
+
+    // Arriving together, exactly one gets the clinician.
+    for i in 0..20 {
+        let at = h(4 + i);
+        let open = slot(&s, clinic, at, 30).await;
+        let (r1, r2) = tokio::join!(
+            s.scheduling.book_slot(open, Uuid::new_v4(), &ctx),
+            s.series.create(series_with(clinician, at), &ctx)
+        );
+        assert!(r1.is_ok() != r2.is_ok(), "exactly one wins, round {i}");
+    }
+}
