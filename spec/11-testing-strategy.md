@@ -27,4 +27,4 @@ for properties ("the marker never survives", "never panics") rather than outputs
 
 **Coverage (AD-43, 2026-12-23).** The target is 99 percent of lines. With their database tests, measured in CI: the record's service 96.21,
 patient administration 94.35, care pathway 92.86. The matcher was at 99.55 and the domain crate at 99.47 on 2026-12-22. The floors and what each
-figure leaves out are in [local CI](local-ci.md) and at [the finding](../docs/audits/2026-12-22.md#ad-43). No figure counts what the browser tests run.
+figure leaves out are in [local CI](local-ci.md) and in task AD-43. No figure counts what the browser tests run.

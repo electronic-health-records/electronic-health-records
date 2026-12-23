@@ -1,8 +1,14 @@
 # Changelog
 
-## [0.10.1] - 2026-12-20
+## [Unreleased]
 
 Nothing yet.
+
+## [0.10.2] - 2026-12-23
+
+- **Added:** the conflict sentences in Turkish, Thai, Estonian, Finnish and Icelandic, and for the regions `da-dk`, `da-gl`, `ur-in` and `ur-pk`. Machine-written; no speaker has read them. No score, threshold or decision changes, and the interface is the same (`cargo semver-checks`).
+- **Changed:** the lock file takes two newer build dependencies. The seeds and tests added since 0.10.1 change nothing in the library.
+- **Not done / not verified:** no clinician or speaker has reviewed any of this.
 
 ## [0.10.1] - 2026-12-20
 

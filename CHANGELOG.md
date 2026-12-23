@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-23 - The audit of 2026-12-22 is assessed into tasks and deleted
+
+- **Changed:** what each finding did, and what is left of it, is now in tasks AD-1 to AD-48. The leftovers that nothing tracked are tasks AD-49 to AD-55, in order of priority: first, a report of what the fixed faults had already stored. The report itself is in git history.
+- **Not done / not verified:** none of the new tasks is begun.
+
 ## 2026-12-23 - The secret scan passes the Indonesian text
 
 - **Changed:** the secret scan took a sentence of care pathway's Indonesian interface for a key. It is listed in `.gitleaksignore` with the reason.
@@ -20,10 +25,11 @@ and add its link here.
 - **Added (tests):** a segment with its waste, end and optional fields; a segment and a clock change that the service refuses; stopping the clock; a screening score under its threshold. Svelte 5.63 counts 11 more branches in the same source, which put this app under its floor of 64 percent. The floor is unchanged.
 - **Not done / not verified:** dragging a card on the board is still not covered by a unit test.
 
-## 2026-12-23 - Publish domain 0.4.0, service 0.3.0 and revenue-cycle-management 0.2.0
+## 2026-12-23 - Publish domain 0.4.0, service 0.3.0, revenue-cycle-management 0.2.0 and matcher 0.10.2
 
 - **Changed:** `electronic-health-record-domain` 0.3.1 to 0.4.0, `electronic-health-record` 0.2.1 to 0.3.0, `revenue-cycle-management` 0.1.1 to 0.2.0, and the clinician UI to 0.3.0 with the service. Each library breaks the interface of its last version (`cargo semver-checks`). The notes, with what to do before upgrading, are in the [service's](electronic-health-record-service-with-rust/CHANGELOG.md) and the [billing library's](modules/revenue-cycle-management-service/revenue-cycle-management/CHANGELOG.md) changelogs.
-- **Unchanged:** the matcher stays at 0.10.1, as its source has not changed. The patient administration and care pathway crates on crates.io belong to other repositories and are not published from here.
+- **Changed:** the matcher is 0.10.2, for its conflict sentences in five more languages and more regions; no score or decision changes. The service still builds 0.10.1, because a release must be two days old before it is used here, so its conflict sentences are in English in those languages until then.
+- **Unchanged:** the patient administration and care pathway crates on crates.io belong to other repositories and are not published from here.
 - **Not done / not verified:** no git tag, GitHub release or container image was made. Known faults that wait for a person (AD-1, the rest of AD-17, AD-24) are in this version, and its notes say so.
 
 ## 2026-12-23 - Dependency updates in every project
@@ -554,7 +560,7 @@ and add its link here.
 
 ## 2026-12-22 - Audit of the whole repository (AD)
 
-- **Added:** [the audit](docs/audits/2026-12-22.md) (48 findings: 13 high, 30 medium, 5 low), tasks AD-1 to AD-48, plan.md §49, [the rules it asks for](spec/corrections.md) and open questions OQ-AD1 to OQ-AD6.
+- **Added:** the audit (`docs/audits/2026-12-22.md`, since assessed and deleted) (48 findings: 13 high, 30 medium, 5 low), tasks AD-1 to AD-48, plan.md §49, [the rules it asks for](spec/corrections.md) and open questions OQ-AD1 to OQ-AD6.
 - **Found, not fixed:** among the high ones, the HL7 feed can match a visit number to another patient's record number (AD-1), an administrator who is also a clinician can give themselves access to any chart (AD-2), one failed background read closes an open form and blanks the allergy banner (AD-3), NEWS2 can score an older reading or lose a recorded scale (AD-4, AD-5), and a hazard sign-off that CI refuses passes on the next push (AD-12).
 - **Corrected:** the access control page said nobody can grant themselves access; the hazard page said the sign-off check covers every push. The testing pages have the coverage of today.
 - **Not done or not verified:** no code, test or hazard row changed. Nearly all findings come from reading, most by one reader; none was reproduced against a running service. The database, browser, container and load suites were not run, and the modules' Rust coverage was not measured.

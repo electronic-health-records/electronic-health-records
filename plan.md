@@ -2660,7 +2660,7 @@ answer to OQ-NA4.
 
 ## 49. Audit 2026-12-22: the whole repository, and the order of the repairs
 
-Asked for on 2026-12-22. Report: [`docs/audits/2026-12-22.md`](docs/audits/2026-12-22.md). Rules: [`spec/corrections.md`](spec/corrections.md). Tasks: AD-1 to
+Asked for on 2026-12-22. Report: in git history (`git show 48771c510:docs/audits/2026-12-22.md`), assessed into `tasks.md` and deleted. Rules: [`spec/corrections.md`](spec/corrections.md). Tasks: AD-1 to
 AD-48. 13 findings are high, 30 medium and 5 low; 28 are clinical. Nearly all come from reading and none was reproduced
 against a running service.
 
