@@ -527,6 +527,8 @@ jobs:
     if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
     strategy:
+      # One crate's fault, or one network fault, must not hide the other crates' results.
+      fail-fast: false
       matrix:
         crate:
           - electronic-health-record-service-with-rust
