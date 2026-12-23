@@ -28,11 +28,11 @@ no network, database or compilation; counts are source lines, not test runs):
 | Revenue cycle management tests | 33 | `#[test]` lines in the module |
 | Revenue cycle management service tests | 7 | the same patterns in its service |
 | Revenue cycle management UI tests | 8 unit, 7 browser | `it(` / `test(` lines in its UI |
-| Clinical decision support tests | 56 | `#[test]` and `#[tokio::test]` lines in the module |
+| Clinical decision support tests | 57 | `#[test]` and `#[tokio::test]` lines in the module |
 | Patient administration tests | 1885, plus 739 `#[ignore]`d (database gated) | the same patterns in the module |
 | Patient administration UI tests | 247 unit, 130 browser | `it(` / `test(` lines in its UI |
 | Intensive care unit tests | 55 | `#[test]` and `#[tokio::test]` lines in the module |
-| Eight pure-rule module tests (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal, paediatrics, task management, patient flow) | 127 | `#[test]` lines in the eight modules |
+| Eight pure-rule module tests (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal, paediatrics, task management, patient flow) | 128 | `#[test]` lines in the eight modules |
 | Care pathway tests (matcher, service and three vendored libraries) | 919, plus 139 `#[ignore]`d in the service (database gated) | `#[test]` and `#[tokio::test]` lines; `#[ignore]` lines |
 | Intensive care unit UI tests | 12 unit, 9 browser | `it(` / `test(` lines in its UI |
 | Front-end unit tests (vitest) | 683 | `it(` / `test(` lines in `tests/unit` |

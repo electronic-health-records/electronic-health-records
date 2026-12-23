@@ -6,7 +6,7 @@
 
 | Id | Requirement |
 |---|---|
-| LAB-1 | A result with no value, a value that is not a number, a different unit, no range or a range out of order is Unknown, never Normal. |
+| LAB-1 | A result with no value, a value that is not a number, a different unit, no range or a range out of order is Unknown, never Normal. So is a value that reaches no critical limit when critical limits are all that was given. |
 | LAB-2 | A value equal to a normal limit is Normal; a value equal to a critical limit is Critical. |
 | LAB-3 | Nothing is converted between units. |
 | LAB-4 | A delta check with a different unit, a prior not before the current, a prior outside the window or a number that is not a number is NotComparable, never Within. |

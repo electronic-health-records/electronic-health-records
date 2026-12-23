@@ -78,6 +78,36 @@ fn no_range_is_unknown_never_normal() {
 }
 
 #[test]
+fn critical_limits_alone_are_no_reference_range() {
+    for (low, high) in [
+        (Some(5.0), Some(30.0)),
+        (Some(5.0), None),
+        (None, Some(30.0)),
+    ] {
+        let r = Range {
+            low: None,
+            high: None,
+            critical_low: low,
+            critical_high: high,
+            ..range()
+        };
+        let flag = |v| interpret(&m(Some(v), "u"), &r);
+        assert!(
+            matches!(flag(15.0), Flag::Unknown { .. }),
+            "{low:?} {high:?}"
+        );
+        if low.is_some() {
+            assert_eq!(flag(5.0), Flag::CriticalLow);
+            assert!(matches!(flag(5.01), Flag::Unknown { .. }));
+        }
+        if high.is_some() {
+            assert_eq!(flag(30.0), Flag::CriticalHigh);
+            assert!(matches!(flag(29.99), Flag::Unknown { .. }));
+        }
+    }
+}
+
+#[test]
 fn a_one_sided_range_still_flags_that_side() {
     let only_high = Range {
         unit: "u".into(),

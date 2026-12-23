@@ -2,6 +2,11 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - Critical limits alone are no reference range (AD-26)
+
+- **Fixed (clinical, laboratory H-001):** with critical limits and no low or high limit, any value between them was flagged Normal. It is now Unknown, with the reason. A value that reaches a critical limit is still Critical.
+- **Not done or not verified:** a range with only a low or only a high limit still calls everything on its other side Normal. No clinician has reviewed this, and nothing calls the crate yet. H-001's status is unchanged.
+
 ## 2026-12-23 - "My record" says when a record was replaced, and when one could not be read (AD-23)
 
 - **Fixed:** `GET /api/me/patients` left out a record whenever the access check failed for any reason, a database fault included, and answered 200. It now leaves out only a record the person may not see (403); anything else fails the request, and the page says so.
