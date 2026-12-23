@@ -1,0 +1,26 @@
+Mikä potilasviestien lähetystapa meidän pitäisi liittää ensimmäisenä?
+
+## Kuvaus
+
+**Taustaa.** Patient Administration System osaa laatia muistutuksia ja muita viestejä potilaille, mutta se ei vielä lähetä niitä minkään oikean välittäjän kautta. Jokainen välittäjä liitettäisiin samaan rajapintaan, joten ensimmäisen valinta koskee järjestystä, ei suunnittelua. Kansalliset terveydenhuollon viestikanavat voisivat korvata erilliset välittäjäsopimukset, mutta jokainen niistä vaatii käyttöönoton kanavaa ylläpitävän organisaation kanssa. Nykytila on kuvattu asiakirjassa tie tuotantoon:
+https://github.com/patient-administration-system/patient-administration-system/blob/main/governance/path-to-production.md
+
+**Päätös.** Mikä kanava liitetään ja testataan ensin.
+
+**Miten tulosta käytetään.** Ylläpitäjät lukevat äänet ja ennen kaikkea kommentit sekä tarkastelevat, mitä kukin vaihtoehto vaatii (sopimus, käyttöönotto tai testiympäristö). Tulos on neuvoa-antava, ei sitova.
+
+**Aikataulu.** Tämä äänestys päättyy [täytettävä päivämäärä].
+
+Äänet kertovat, mitä. Kommentit kertovat, miksi, joten kertokaa, mihin käyttäisitte sitä.
+
+## Äänestyskysymys
+
+Mikä potilasviestien lähetystapa meidän pitäisi liittää ensimmäisenä?
+
+## Vaihtoehdot
+
+1. Sähköposti
+2. Tekstiviesti kaupallisen välittäjän kautta
+3. WhatsApp Business
+4. Kansallinen terveydenhuollon viestikanava
+5. Jokin muu (kertokaa kommenteissa)

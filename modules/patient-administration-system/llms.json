@@ -172,7 +172,7 @@
         {
           "title": "UI (SvelteKit)",
           "path": "patient-administration-system-ui-with-svelte/README.md",
-          "description": "Patient and staff UI: Keycloak sign-in, 52 locales, Lily components"
+          "description": "Patient and staff UI: Keycloak sign-in, 66 locales, Lily components"
         },
         {
           "title": "UI specification",

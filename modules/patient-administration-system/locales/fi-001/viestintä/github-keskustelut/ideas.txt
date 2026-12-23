@@ -1,0 +1,37 @@
+Näin ehdotatte ideaa Patient Administration Systemille
+
+Tämä kategoria on muutosten ja ominaisuuksien ehdottamiseen ennen kuin kukaan kirjoittaa koodia. Ideoita on helpointa arvioida, kun ne lähtevät ongelmasta, jonka ne ratkaisevat, joten käyttäkää alla olevaa pohjaa. Kopioikaa se uuteen keskusteluun, yksi idea keskustelua kohti.
+
+## Näin ehdotatte ideaa
+
+Kopioikaa tämä ja korvatkaa jokainen hakasulkeissa oleva rivi:
+
+```
+## Ongelma
+[Mikä menee nykyään vikaan tai puuttuu, keneltä ja milloin.]
+
+## Ehdotus
+[Mitä toivoisitte tapahtuvan, selkokielellä. Lyhyt luettelo käy.]
+
+## Vaihtoehdot
+[Muut tavat ratkaista asia, nykyään käyttämänne kiertotavat ja mitä tapahtuu, jos emme tee mitään.]
+
+## Kustannukset ja kompromissit
+[Mitä ehdotus voisi vaikeuttaa: monimutkaisuus, yhteensopivuus, tietosuoja, turvallisuus tai ylläpito.]
+
+## Avoimet kysymykset
+[Mistä ette ole varmoja tai mihin toivotte muiden ottavan kantaa.]
+```
+
+## Ennen lähettämistä
+
+- **Hakekaa ensin.** Joku on voinut ehdottaa samaa jo aiemmin. Lisätkää oma tapauksenne hänen keskusteluunsa.
+- **Tarkistakaa, mikä on rajattu pois.** Järjestelmä on hallinnollinen, ei kliininen: se ei kirjaa diagnooseja, lääkemääräyksiä eikä elintoimintoja. Potilaan henkilöllisyys ja henkilöstön tiedot ovat kahdessa muussa palvelussa, eivät tässä.
+- **Huomioikaa potilasturvallisuus ja tietosuoja.** Jos idea muuttaa sitä, mitä potilaalle tarjotaan, milloin häneen otetaan yhteyttä tai mitä tietoja säilytetään, mainitkaa se kohdassa ”Kustannukset ja kompromissit”.
+
+## Mitä seuraavaksi tapahtuu
+
+Ylläpitäjät lukevat ideat ja vastaavat kysymyksin. Idea, jonka ylläpitäjät päättävät ottaa työn alle, lisätään tehtävälistaan `tasks.md` yhdessä testin kanssa, joka osoittaa, milloin se on valmis:
+https://github.com/patient-administration-system/patient-administration-system/blob/main/tasks.md
+
+Idean lähettäminen ei ole lupaus, että se toteutetaan, ja joistakin ideoista kieltäydytään perustelujen kera. Kun vastaatte ideaan, hyödyllisintä on kertoa, ratkaisisiko se teidän tapauksenne ja miksi.

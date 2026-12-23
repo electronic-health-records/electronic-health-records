@@ -34,7 +34,7 @@ the file or change the spec on purpose in the same commit. The user skill is `pa
 3. **Rust**: edition 2024; no `unwrap()`/`expect()` in production code; every `#[allow]` has `reason = "..."`; money is
    `Decimal`, times `jiff::Timestamp` (dates `jiff::civil::Date`); multi-row changes share one transaction with the audit row and outbox row; never hold a
    lock guard across `.await`; never byte-slice untrusted `&str`; no SQL, paths or stack traces in client-visible errors. Integration tests are folded into `tests/main.rs` (`autotests = false`), except `hub5` and `hub6`.
-4. **UI**: every string is a catalogue key; all 52 locales must have exactly the English keys and placeholders
+4. **UI**: every string is a catalogue key; all 66 locales must have exactly the English keys and placeholders
    (`tests/unit/i18n.test.ts`); new routes go in `tests/e2e/a11y.spec.ts`; no inline `<style>` or scripts (CSP); shared
    constants out of `+page.server.ts` into `src/lib`.
 5. **Clock-dependent tests** must not depend on when they run (set `PAS_QUIET_HOURS=off`, centre windows at noon).

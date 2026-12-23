@@ -5,6 +5,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- **Default reminder and slot-offer wording in Turkish, Thai, Estonian, Finnish and Icelandic (NFR-26).** A patient who prefers one of these now gets that wording in place of English, unless a site has its own template. Machine-written, unreviewed by a speaker; database tests not run.
 ### Fixed
 - FR-264 (AD-11): `admit`, `change_to_inpatient` and `cancel_discharge` lock the patient and answer `409` while they are in a bed under another admission.
 - FR-263 (AD-10), **breaking (domain crate):** `compute_occurrences` takes the time zone and steps local dates; `SeriesService` passes `PAS_TIMEZONE`, so `preview` and `create` answer `422` when it is unset, as the time-zone guard already did.

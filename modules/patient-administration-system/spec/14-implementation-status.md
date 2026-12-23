@@ -12,7 +12,7 @@ The block below is generated from the repository by [`scripts/generate-status.sh
 | UI page routes | 20 |
 | UI unit test files | 29 |
 | UI browser spec files | 27 |
-| UI locale catalogues | 52 |
+| UI locale catalogues | 66 |
 | Functional requirements | 263 |
 | Non-functional requirements | 47 |
 | Requirements marked not yet tested or not yet built | 7 |

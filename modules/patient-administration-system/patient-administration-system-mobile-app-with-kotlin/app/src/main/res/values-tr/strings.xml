@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Türkçe. FIRST DRAFT awaiting fluent review (governance/translation-review.md). Names without "mobile" reuse the web UI Türkçe (tr-001.json); the mobile names, status.other and modality.* are new drafts. -->
+<resources>
+    <string name="app_name">Hasta İdare Sistemi</string>
+    <string name="myAppointments_title">Randevularım</string>
+    <string name="myAppointments_empty">Randevunuz bulunmuyor.</string>
+    <string name="mobile_upcoming">Yaklaşan</string>
+    <string name="mobile_past">Geçmiş</string>
+    <string name="mobile_when">Ne zaman</string>
+    <string name="mobile_how">Nasıl</string>
+    <string name="mobile_status">Durum</string>
+    <string name="mobile_loading">Randevularınız yükleniyor</string>
+    <string name="mobile_retry">Yeniden dene</string>
+    <string name="mobile_demoNotice">Bunlar sizin değil, örnek randevulardır. Uygulamanın bu sürümü henüz NHS sistemine bağlı değildir.</string>
+    <string name="mobile_error_title">Bir sorun var</string>
+    <string name="mobile_error_unreachable">Randevu hizmetine ulaşamadık. Bağlantınızı denetleyip yeniden deneyin.</string>
+    <string name="error_401">Devam etmek için lütfen oturum açın.</string>
+    <string name="error_403">Bu sayfaya erişiminiz yok.</string>
+    <string name="error_502">Bu sayfanın bağlı olduğu bir hizmet kullanılamıyor.</string>
+    <string name="status_proposed">Önerildi</string>
+    <string name="status_booked">Ayarlandı</string>
+    <string name="status_arrived">Geldi</string>
+    <string name="status_fulfilled">Tamamlandı</string>
+    <string name="status_cancelled">İptal edildi</string>
+    <string name="status_no_show">Gelmedi</string>
+    <string name="status_other">Diğer</string>
+    <string name="modality_in_person">Yüz yüze</string>
+    <string name="modality_video">Görüntülü</string>
+    <string name="modality_phone">Telefon</string>
+    <string name="modality_other">Diğer</string>
+</resources>

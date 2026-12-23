@@ -1,0 +1,26 @@
+Millise patsiendisõnumite saatmise viisi peaksime esimesena ühendama?
+
+## Kirjeldus
+
+**Taust.** Patsiendihalduse süsteem oskab patsientidele meeldetuletusi ja muid sõnumeid kirjutada, kuid ei saada neid veel ühegi päris sõnumiedastaja kaudu. Iga edastaja ühenduks sama liidese kaudu, seega on esimese valik järjekorra, mitte ülesehituse küsimus. Riiklikud tervishoiuteenuse sõnumikanalid võivad asendada eraldi lepingud edastajatega, kuid igaüks vajab liitumist seda haldava organisatsiooni juures. Praegune seis on teekonnas tootmisse:
+https://github.com/patient-administration-system/patient-administration-system/blob/main/governance/path-to-production.md
+
+**Otsus.** Milline kanal esimesena ühendada ja testida.
+
+**Kuidas tulemust kasutatakse.** Hooldajad loevad hääli ja eelkõige kommentaare koos sellega, mida iga valik vajab (leping, liitumine või liivakast). Tulemus on nõuandev, mitte siduv.
+
+**Ajakava.** See hääletus lõpeb [täitke kuupäev].
+
+Hääled ütlevad, mida. Kommentaarid ütlevad, miks, seega kirjutage palun, milleks te seda kasutaksite.
+
+## Hääletuse küsimus
+
+Millise patsiendisõnumite saatmise viisi peaksime esimesena ühendama?
+
+## Valikud
+
+1. E-post
+2. SMS kaubandusliku edastaja kaudu
+3. WhatsApp Business
+4. Riiklik tervishoiuteenuse sõnumikanal
+5. Midagi muud (selgitage kommentaarides)

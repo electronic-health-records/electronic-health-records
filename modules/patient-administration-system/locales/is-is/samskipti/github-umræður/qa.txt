@@ -1,0 +1,32 @@
+Svona spyrð þú spurningar sem fær skjótt svar
+
+Þessi flokkur er fyrir spurningar um uppsetningu, keyrslu eða notkun Patient Administration System. Nákvæmum spurningum er svarað hraðar, svo vinsamlegast gefðu okkur upplýsingarnar hér fyrir neðan. Aðeins ein spurning í hverri umræðu.
+
+## Áður en þú spyrð
+
+- Leitaðu í Q&A ef einhver skyldi þegar hafa spurt.
+- Lestu uppsetningarleiðbeiningarnar: https://github.com/patient-administration-system/patient-administration-system/blob/main/INSTALL.md
+- Til að keyra kerfið í alvöru skaltu lesa leiðbeiningarnar um dreifingu: https://github.com/patient-administration-system/patient-administration-system/blob/main/operations/deployment.md
+
+## Gátlisti fyrir spurninguna þína
+
+- **Titill:** nefndu vandamálið, til dæmis „Hvernig stilli ég kyrrðartíma áminninga?“ frekar en „Hjálp“.
+- **Markmið:** hvað þú ert að reyna að gera, í einni setningu.
+- **Það sem ég reyndi:** skrefin, í réttri röð.
+- **Vænt niðurstaða:** hvað þú hélst að myndi gerast.
+- **Raunveruleg niðurstaða:** hvað gerðist, með villuboðum límdum inn nákvæmlega eins og þau eru, í kóðablokk.
+- **Umhverfi:** útgáfan eða commit, stýrikerfið þitt og hvernig þú keyrir kerfið (Podman, cargo eða gámamyndirnar).
+- **Lágmarksdæmi:** minnsta safn skrefa eða skipana sem sýnir enn vandamálið.
+
+## Gættu öryggis
+
+- **Límdu aldrei inn raunveruleg sjúklingagögn**, auðkenni sjúklinga eða neitt sem auðkennir einstakling.
+- Fjarlægðu tóka, lykilorð og lykla úr annálum og stillingum áður en þú límir þau inn.
+
+## Aðrir staðir til að leita á
+
+- **Eitthvað er bilað** og þú getur sýnt það: opnaðu verkbeiðni (issue) á https://github.com/patient-administration-system/patient-administration-system/issues
+- **Öryggisvandamál**: ekki birta það hér. Fylgdu öryggisstefnunni á https://github.com/patient-administration-system/patient-administration-system/blob/main/SECURITY.md
+- **Tillaga** frekar en spurning: Ideas
+
+Þegar svar leysir vandamálið þitt skaltu merkja það sem svarið, svo næsti maður finni það.

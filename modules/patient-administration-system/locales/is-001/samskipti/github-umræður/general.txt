@@ -1,0 +1,17 @@
+Heilsaðu upp á okkur og segðu okkur hvað leiddi þig að Patient Administration System
+
+Velkomin! Hér er vettvangur fyrir samræður sem eiga hvergi annars staðar heima: kynningar, notkunartilvik, skoðanir og almennt spjall um Patient Administration System, opið stjórnsýslukerfi fyrir sjúkrahús og heilsugæslur.
+
+Til að byrja á einhverju, hér er ég: ég sé um verkefnið og er hér til að svara spurningum og heyra hvernig þú myndir nota það. Stór hluti vinnunnar hingað til var skrifaður með gervigreindaraðstoð undir minni stjórn, og yfirlýsingin um gervigreind segir hvernig:
+https://github.com/patient-administration-system/patient-administration-system/blob/main/AI_STATEMENT.md
+
+**Ein spurning til þín:** hvað leiddi þig hingað? Þú gætir til dæmis unnið á heilsugæslu eða hjá heilbrigðisstofnun, smíðað hugbúnað fyrir heilbrigðisþjónustu, látið þig varða hvernig sjúklingar fá tíma eða bara verið forvitinn. Ein eða tvær setningar duga vel.
+
+## Hvar önnur efni eiga heima
+
+- **Spurningar** um keyrslu eða notkun kerfisins: Q&A
+- **Tillögur** að eiginleikum eða breytingum: Ideas
+- **Villur**: Issues, á https://github.com/patient-administration-system/patient-administration-system/issues
+- **Öryggisvandamál**: öryggisstefnan, á https://github.com/patient-administration-system/patient-administration-system/blob/main/SECURITY.md
+
+Vinsamlegast verum vingjarnleg og uppbyggileg. Takk fyrir innlitið. Ég svara fyrstu athugasemdunum sjálfur.

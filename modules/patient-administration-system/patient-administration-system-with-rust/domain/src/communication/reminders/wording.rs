@@ -237,6 +237,66 @@ const TABLE: &[(&str, Words)] = &[
             r#"Promemoria: il Suo appuntamento è il {{ appointment.when }}. Risponda HELP se ha bisogno di parlare con noi."#,
         ],
     ),
+    (
+        "tr",
+        [
+            r#"Randevu hatırlatması"#,
+            r#"Merhaba {{ patient.name.given | default(value="") }}, {{ appointment.when }} tarihindeki randevunuzu hatırlatmak isteriz. Gelemeyecek misiniz? Bu saatin başka birine verilebilmesi için lütfen bize şimdi bildirin. Onaylamak için Y, iptal etmek için N, değiştirmek için R yazıp yanıtlayın.{% if reply_url %} Veya dokunun: {{ reply_url }}{% endif %}"#,
+            r#"Bir randevu boşaldı"#,
+            r#"Merhaba {{ patient.name.given | default(value="") }}, {{ offer.when }} tarihinde bir randevu boşaldı. Haber verilmesini istemiştiniz. Önümüzdeki {{ offer.minutes }} dakika içinde kabul ederseniz randevu sizindir: {{ offer_url }}"#,
+            r#"Merhaba {{ patient.name.given | default(value="") }}, {{ appointment.when }} tarihindeki randevunuzla ilgili henüz yanıtınızı almadık. Onaylamak için Y, iptal etmek için N, değiştirmek için R yazıp yanıtlayın.{% if reply_url %} Veya dokunun: {{ reply_url }}{% endif %}"#,
+            r#"Yarınki randevu"#,
+            r#"Hatırlatma: randevunuz {{ appointment.when }} tarihinde. Bizimle görüşmeniz gerekiyorsa HELP yazıp yanıtlayın."#,
+        ],
+    ),
+    (
+        "th",
+        [
+            r#"การแจ้งเตือนนัดหมาย"#,
+            r#"เรียนคุณ {{ patient.name.given | default(value="") }} นี่คือการแจ้งเตือนนัดหมายของคุณในวันที่ {{ appointment.when }} หากมาไม่ได้ โปรดแจ้งเราตอนนี้เพื่อให้ผู้อื่นได้ใช้เวลานัดนี้ ตอบ Y เพื่อยืนยัน N เพื่อยกเลิก หรือ R เพื่อเปลี่ยนแปลง{% if reply_url %} หรือแตะ: {{ reply_url }}{% endif %}"#,
+            r#"มีนัดว่างแล้ว"#,
+            r#"เรียนคุณ {{ patient.name.given | default(value="") }} มีนัดว่างในวันที่ {{ offer.when }} คุณได้ขอให้เราแจ้งให้ทราบ นัดนี้จะเป็นของคุณหากคุณตอบรับภายใน {{ offer.minutes }} นาทีข้างหน้า: {{ offer_url }}"#,
+            r#"เรียนคุณ {{ patient.name.given | default(value="") }} เรายังไม่ได้รับคำตอบเกี่ยวกับนัดหมายของคุณในวันที่ {{ appointment.when }} ตอบ Y เพื่อยืนยัน N เพื่อยกเลิก หรือ R เพื่อเปลี่ยนแปลง{% if reply_url %} หรือแตะ: {{ reply_url }}{% endif %}"#,
+            r#"นัดหมายวันพรุ่งนี้"#,
+            r#"แจ้งเตือน: นัดหมายของคุณคือวันที่ {{ appointment.when }} หากต้องการพูดคุยกับเรา ให้ตอบ HELP"#,
+        ],
+    ),
+    (
+        "et",
+        [
+            r#"Vastuvõtuaja meeldetuletus"#,
+            r#"Tere, {{ patient.name.given | default(value="") }}! Tuletame meelde, et teie vastuvõtuaeg on {{ appointment.when }}. Kas te ei saa tulla? Palun andke meile kohe teada, et keegi teine saaks selle aja. Vastake Y kinnitamiseks, N tühistamiseks või R muutmiseks.{% if reply_url %} Või vajutage: {{ reply_url }}{% endif %}"#,
+            r#"Vastuvõtuaeg on vabanenud"#,
+            r#"Tere, {{ patient.name.given | default(value="") }}! Vabanenud on vastuvõtuaeg: {{ offer.when }}. Palusite, et teile sellest teada antaks. Aeg on teie, kui võtate selle vastu järgmise {{ offer.minutes }} minuti jooksul: {{ offer_url }}"#,
+            r#"Tere, {{ patient.name.given | default(value="") }}! Me pole saanud teie vastust vastuvõtuaja kohta, mis on {{ appointment.when }}. Vastake Y kinnitamiseks, N tühistamiseks või R muutmiseks.{% if reply_url %} Või vajutage: {{ reply_url }}{% endif %}"#,
+            r#"Homne vastuvõtuaeg"#,
+            r#"Meeldetuletus: teie vastuvõtuaeg on {{ appointment.when }}. Kui soovite meiega rääkida, vastake HELP."#,
+        ],
+    ),
+    (
+        "fi",
+        [
+            r#"Muistutus ajanvarauksesta"#,
+            r#"Hei {{ patient.name.given | default(value="") }}, tämä on muistutus ajanvarauksestanne {{ appointment.when }}. Ettekö pääse tulemaan? Kertokaa meille nyt, jotta joku toinen voi saada ajan. Vastatkaa Y vahvistaaksenne, N peruaksenne tai R muuttaaksenne.{% if reply_url %} Tai napauttakaa: {{ reply_url }}{% endif %}"#,
+            r#"Aika on vapautunut"#,
+            r#"Hei {{ patient.name.given | default(value="") }}, aika {{ offer.when }} on vapautunut. Pyysitte saada tiedon. Aika on teidän, jos otatte sen seuraavien {{ offer.minutes }} minuutin kuluessa: {{ offer_url }}"#,
+            r#"Hei {{ patient.name.given | default(value="") }}, emme ole saaneet vastausta ajanvarauksestanne {{ appointment.when }}. Vastatkaa Y vahvistaaksenne, N peruaksenne tai R muuttaaksenne.{% if reply_url %} Tai napauttakaa: {{ reply_url }}{% endif %}"#,
+            r#"Ajanvaraus huomenna"#,
+            r#"Muistutus: aikanne on {{ appointment.when }}. Vastatkaa HELP, jos haluatte puhua kanssamme."#,
+        ],
+    ),
+    (
+        "is",
+        [
+            r#"Áminning um tímabókun"#,
+            r#"Sæl(l) {{ patient.name.given | default(value="") }}, þetta er áminning um bókaðan tíma þinn {{ appointment.when }}. Kemstu ekki? Láttu okkur vita núna svo að annar geti fengið tímann. Svaraðu Y til að staðfesta, N til að afbóka eða R til að breyta.{% if reply_url %} Eða smelltu: {{ reply_url }}{% endif %}"#,
+            r#"Tími hefur losnað"#,
+            r#"Sæl(l) {{ patient.name.given | default(value="") }}, tími hefur losnað {{ offer.when }}. Þú baðst um að fá að vita af því. Hann er þinn ef þú þiggur hann innan {{ offer.minutes }} mínútna: {{ offer_url }}"#,
+            r#"Sæl(l) {{ patient.name.given | default(value="") }}, við höfum ekki fengið svar varðandi bókaðan tíma þinn {{ appointment.when }}. Svaraðu Y til að staðfesta, N til að afbóka eða R til að breyta.{% if reply_url %} Eða smelltu: {{ reply_url }}{% endif %}"#,
+            r#"Tími á morgun"#,
+            r#"Áminning: bókaði tíminn þinn er {{ appointment.when }}. Svaraðu HELP ef þú þarft að tala við okkur."#,
+        ],
+    ),
 ];
 
 /// `(subject, body)` for a message name in a language (the lower-case primary code), or `None`.

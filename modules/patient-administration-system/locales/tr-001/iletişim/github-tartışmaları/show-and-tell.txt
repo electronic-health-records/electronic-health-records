@@ -1,0 +1,44 @@
+Show and tell: Patient Administration System ile ne geliştirdiniz veya denediniz?
+
+Bu kategori, projeyle yaptıklarınızı paylaşmak içindir: test verisiyle bir dağıtım, bir entegrasyon, bir betik, bir rapor, bir çeviri veya yol boyunca öğrendiğiniz bir şey. Başlangıç için bir şablon ve benim kendi örneğim aşağıda.
+
+## Şablon
+
+Bunu yeni bir tartışmaya kopyalayın:
+
+```
+## Nedir
+[Tek cümle.]
+
+## Neden yaptım
+[İki üç cümle.]
+
+## Gösterin
+[Bir ekran görüntüsü, kısa bir kod örneği veya bağlantı.]
+
+## Nasıl denenir
+[Birkaç adım.]
+
+## Neresi zor veya şaşırtıcıydı
+[Tek bir şey.]
+
+## Ne istiyorum
+[Geri bildirim, katkıcılar veya başkalarının örnekleri.]
+```
+
+Lütfen yalnızca uydurma veri kullanın. Ekran görüntüsünde bile olsa asla gerçek hasta ayrıntısı paylaşmayın.
+
+## Benim örneğim: her maddede bir kaydırıcıyla üretime giden yol
+
+**Nedir.** Sistemin gerçek hastalarla kullanılabilmesi için hâlâ ihtiyaç duyduğu her şeyin listesi; her madde için ne kadar ilerlendiğine dair %0 ile %100 arasında bir tahmin.
+
+**Neden yaptım.** "Üretime hazır değil" ifadesi okurlara neyin eksik olduğunu veya ne kadar uzakta olunduğunu söylemiyordu. Her madde için dürüst bir rakam içeren bir liste ikisini de söylüyor ve kalan işin çoğunun koda değil insanlara ihtiyaç duyduğunu gösteriyor: bir Klinik Güvenlik Sorumlusu, veri koruma onayı, dış bir sızma testi ve kullanılabilirlik testi.
+
+**Gösterin.** Her rakamın gerekçesiyle birlikte liste:
+https://github.com/patient-administration-system/patient-administration-system/blob/main/governance/path-to-production.md
+
+**Nasıl denenir.** Bağlantıyı açın, hakkında bilgi sahibi olduğunuz bir madde seçin ve rakamın adil olup olmadığına bakın.
+
+**Neresi zor veya şaşırtıcıydı.** Listeyi yazınca eski kontrol listesinin geride kaldığı ortaya çıktı: zaten geliştirilmiş beş madde hâlâ işaretlenmemişti.
+
+**Ne istiyorum.** Hangi tahminin yanlış olduğunu düşündüğünüzü ve nedenini söyleyin. Sonra kendi çalışmanızı aşağıda yeni bir tartışmada paylaşın.

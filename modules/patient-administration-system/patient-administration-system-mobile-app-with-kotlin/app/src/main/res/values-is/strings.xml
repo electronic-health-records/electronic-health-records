@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Íslenska. FIRST DRAFT awaiting fluent review (governance/translation-review.md). Names without "mobile_" reuse the web UI Íslenska (is-001.json); the "mobile_" names, status_other and modality_* are new drafts. -->
+<resources>
+    <string name="app_name">Umsýslukerfi sjúklinga</string>
+    <string name="myAppointments_title">Tímarnir mínir</string>
+    <string name="myAppointments_empty">Þú átt enga bókaða tíma.</string>
+    <string name="mobile_upcoming">Fram undan</string>
+    <string name="mobile_past">Fyrri tímar</string>
+    <string name="mobile_when">Hvenær</string>
+    <string name="mobile_how">Hvernig</string>
+    <string name="mobile_status">Staða</string>
+    <string name="mobile_loading">Sæki tímabókanirnar þínar</string>
+    <string name="mobile_retry">Reyna aftur</string>
+    <string name="mobile_demoNotice">Þetta eru sýnidæmi um tímabókanir, ekki þínar eigin. Þessi útgáfa forritsins er ekki enn tengd við NHS.</string>
+    <string name="mobile_error_title">Vandamál kom upp</string>
+    <string name="mobile_error_unreachable">Ekki náðist samband við tímabókunarþjónustuna. Athugaðu nettenginguna og reyndu aftur.</string>
+    <string name="error_401">Vinsamlegast skráðu þig inn til að halda áfram.</string>
+    <string name="error_403">Þú hefur ekki aðgang að þessari síðu.</string>
+    <string name="error_502">Þjónusta sem þessi síða er háð er ekki tiltæk.</string>
+    <string name="status_proposed">Lagt til</string>
+    <string name="status_booked">Bókað</string>
+    <string name="status_arrived">Mættur</string>
+    <string name="status_fulfilled">Lokið</string>
+    <string name="status_cancelled">Afbókað</string>
+    <string name="status_no_show">Mætti ekki</string>
+    <string name="status_other">Annað</string>
+    <string name="modality_in_person">Á staðnum</string>
+    <string name="modality_video">Myndsímtal</string>
+    <string name="modality_phone">Símtal</string>
+    <string name="modality_other">Annað</string>
+</resources>

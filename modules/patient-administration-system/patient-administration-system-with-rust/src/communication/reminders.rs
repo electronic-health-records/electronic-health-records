@@ -517,6 +517,6 @@ mod tests {
             default_wording(REMINDER_TEMPLATE_NAME, "pt-BR"),
             default_wording(REMINDER_TEMPLATE_NAME, "pt-001")
         );
-        assert!(default_wording(REMINDER_TEMPLATE_NAME, "tr").is_none());
+        assert!(default_wording(REMINDER_TEMPLATE_NAME, "pl").is_none());
     }
 }

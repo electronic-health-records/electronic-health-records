@@ -1,0 +1,37 @@
+Patient Administration System için fikir nasıl önerilir
+
+Bu kategori, kimse kod yazmadan önce değişiklik ve özellik önermek içindir. Fikirler çözdükleri sorundan yola çıktığında en kolay değerlendirilir; bu yüzden lütfen aşağıdaki şablonu kullanın. Şablonu yeni bir tartışmaya kopyalayın; her tartışmada tek bir fikir olsun.
+
+## Fikir nasıl önerilir
+
+Aşağıdakini kopyalayın ve köşeli ayraç içindeki her satırın yerine kendi metninizi yazın:
+
+```
+## Sorun
+[Bugün ne yanlış gidiyor veya eksik, kimin için ve ne zaman.]
+
+## Öneri
+[Ne olmasını istediğiniz, sade sözcüklerle. Kısa bir liste yeterlidir.]
+
+## Seçenekler
+[Sorunu çözmenin diğer yolları, şu anda kullandığınız geçici çözümler ve hiçbir şey yapmazsak ne olacağı.]
+
+## Maliyetler ve ödünleşimler
+[Neyi zorlaştırabileceği: karmaşıklık, uyumluluk, mahremiyet, güvenlik veya bakım.]
+
+## Açık sorular
+[Emin olmadığınız veya başkalarının görüşünü istediğiniz noktalar.]
+```
+
+## Göndermeden önce
+
+- **Önce arayın.** Biri bunu daha önce önermiş olabilir. Kendi durumunuzu onunkine ekleyin.
+- **Kapsam dışını kontrol edin.** Sistem klinik değil, idaridir: tanı, reçete veya yaşamsal bulgu kaydetmez. Hasta kimliği ve personel kayıtları burada değil, iki ayrı serviste tutulur.
+- **Hasta güvenliğini ve mahremiyeti gözetin.** Bir fikir, hastaya neyin sunulduğunu, onunla ne zaman iletişim kurulduğunu veya hangi verinin saklandığını değiştiriyorsa bunu "Maliyetler ve ödünleşimler" bölümünde belirtin.
+
+## Sonrasında ne olur
+
+Bakımcılar fikirleri okur ve sorularla yanıt verir. Bakımcıların üstlenmeyi kabul ettiği bir fikir, ne zaman tamamlandığını gösteren bir testle birlikte görev listesi olan `tasks.md` dosyasına eklenir:
+https://github.com/patient-administration-system/patient-administration-system/blob/main/tasks.md
+
+Bir fikir göndermek, geliştirileceğine dair söz değildir; bazı fikirler gerekçesi belirtilerek reddedilir. Bir fikri yanıtlarken söyleyebileceğiniz en yararlı şey, onun sizin durumunuzu çözüp çözmeyeceği ve nedenidir.

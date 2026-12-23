@@ -1,0 +1,17 @@
+Merhaba deyin ve sizi Patient Administration System'e neyin getirdiğini anlatın
+
+Hoş geldiniz! Burası başka hiçbir yere uymayan sohbetlerin yeridir: hastaneler ve klinikler için açık kaynaklı, idari bir sistem olan Patient Administration System hakkında tanışmalar, kullanım senaryoları, görüşler ve genel konuşmalar.
+
+İlk ben başlayayım: projenin bakımcısıyım; soruları yanıtlamak ve sistemi nasıl kullanacağınızı dinlemek için buradayım. Şimdiye kadarki çalışmanın büyük bölümü benim yönlendirmemle bir yapay zekâ yardımcısıyla yazıldı; yapay zekâ beyanı bunun nasıl yapıldığını anlatıyor:
+https://github.com/patient-administration-system/patient-administration-system/blob/main/AI_STATEMENT.md
+
+**Size tek bir soru:** sizi buraya ne getirdi? Örneğin bir klinikte veya sağlık kurulunda çalışıyor, sağlık yazılımı geliştiriyor, hastaların randevuyu nasıl aldığını önemsiyor ya da yalnızca merak ediyor olabilirsiniz. Bir iki cümle yeterli.
+
+## Diğer konular nereye yazılır
+
+- Sistemi çalıştırma veya kullanma hakkında **sorular**: Q&A
+- Özellik veya değişiklik **önerileri**: Ideas
+- **Hatalar**: Issues, https://github.com/patient-administration-system/patient-administration-system/issues adresinde
+- **Güvenlik sorunları**: güvenlik politikası, https://github.com/patient-administration-system/patient-administration-system/blob/main/SECURITY.md adresinde
+
+Lütfen nazik ve yapıcı olun. Uğradığınız için teşekkürler. İlk yorumları bizzat yanıtlayacağım.

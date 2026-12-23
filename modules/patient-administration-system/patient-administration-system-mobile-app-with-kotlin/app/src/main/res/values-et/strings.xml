@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Eesti. FIRST DRAFT awaiting fluent review (governance/translation-review.md). Machine-written. A name is the web UI key with "." as "_". -->
+<resources>
+    <string name="app_name">Patsiendihalduse süsteem</string>
+    <string name="myAppointments_title">Minu vastuvõtuajad</string>
+    <string name="myAppointments_empty">Teil pole vastuvõtuaegu.</string>
+    <string name="mobile_upcoming">Tulevased</string>
+    <string name="mobile_past">Möödunud</string>
+    <string name="mobile_when">Millal</string>
+    <string name="mobile_how">Kuidas</string>
+    <string name="mobile_status">Olek</string>
+    <string name="mobile_loading">Teie vastuvõtuaegade laadimine</string>
+    <string name="mobile_retry">Proovige uuesti</string>
+    <string name="mobile_demoNotice">Need on näidisajad, mitte teie enda omad. See rakenduse versioon pole veel NHS-iga ühendatud.</string>
+    <string name="mobile_error_title">Tekkis probleem</string>
+    <string name="mobile_error_unreachable">Vastuvõtuaegade teenusega ei õnnestunud ühendust saada. Kontrollige internetiühendust ja proovige uuesti.</string>
+    <string name="error_401">Jätkamiseks logige sisse.</string>
+    <string name="error_403">Teil pole sellele lehele juurdepääsu.</string>
+    <string name="error_502">Teenus, millest see leht sõltub, pole saadaval.</string>
+    <string name="status_proposed">Pakutud</string>
+    <string name="status_booked">Broneeritud</string>
+    <string name="status_arrived">Saabunud</string>
+    <string name="status_fulfilled">Toimunud</string>
+    <string name="status_cancelled">Tühistatud</string>
+    <string name="status_no_show">Jäi tulemata</string>
+    <string name="status_other">Muu</string>
+    <string name="modality_in_person">Kohapeal</string>
+    <string name="modality_video">Video</string>
+    <string name="modality_phone">Telefon</string>
+    <string name="modality_other">Muu</string>
+</resources>

@@ -1,0 +1,32 @@
+Kuidas küsida küsimust, mis saab kiire vastuse
+
+See kategooria on küsimustele patsiendihalduse süsteemi paigaldamise, käivitamise või kasutamise kohta. Konkreetsed küsimused saavad kiiremini vastuse, seega andke palun allolevad andmed. Palun üks küsimus arutelu kohta.
+
+## Enne küsimist
+
+- Otsige kategooriast Q&A, kas keegi on seda juba küsinud.
+- Lugege paigaldusjuhendit: https://github.com/patient-administration-system/patient-administration-system/blob/main/INSTALL.md
+- Päriskasutuseks lugege juurutusjuhendit: https://github.com/patient-administration-system/patient-administration-system/blob/main/operations/deployment.md
+
+## Küsimuse kontrollnimekiri
+
+- **Pealkiri:** nimetage probleem, näiteks „Kuidas seadistada meeldetuletuste vaikset aega?”, mitte „Appi”.
+- **Eesmärk:** mida te püüate teha, ühe lausega.
+- **Mida proovisin:** sammud järjekorras.
+- **Oodatud:** mida arvasite juhtuvat.
+- **Tegelik:** mis juhtus, koos täpselt kleebitud veateatega koodiplokis.
+- **Keskkond:** versioon või commit, teie operatsioonisüsteem ja kuidas te süsteemi käivitate (Podman, cargo või konteineritõmmised).
+- **Minimaalne näide:** väikseim sammude või käskude hulk, mis probleemi endiselt näitab.
+
+## Hoidke ohutust
+
+- **Ärge kunagi kleepige päris patsiendiandmeid**, patsiendi identifikaatoreid ega midagi, mis tuvastab inimese.
+- Eemaldage enne kleepimist logidest ja seadistustest tokenid, paroolid ja võtmed.
+
+## Kuhu veel pöörduda
+
+- **Midagi on katki** ja saate seda näidata: avage issue aadressil https://github.com/patient-administration-system/patient-administration-system/issues
+- **Turvaprobleem**: ärge postitage seda siia. Järgige turvapoliitikat aadressil https://github.com/patient-administration-system/patient-administration-system/blob/main/SECURITY.md
+- **Ettepanek**, mitte küsimus: Ideas
+
+Kui vastus lahendab teie probleemi, märkige see palun vastuseks, et järgmine inimene selle leiaks.

@@ -1,0 +1,17 @@
+Öelge tere ja rääkige, mis tõi teid patsiendihalduse süsteemi juurde
+
+Tere tulemast! See on koht vestlustele, mis mujale ei sobi: enda tutvustamine, kasutusjuhud, arvamused ja üldine jutt patsiendihalduse süsteemist, mis on avatud lähtekoodiga haldussüsteem haiglatele ja kliinikutele.
+
+Alustuseks minust: olen projekti hooldaja ja olen siin, et vastata küsimustele ja kuulda, kuidas te seda kasutaksite. Suur osa senisest tööst kirjutati tehisintellekti assistendiga minu juhtimisel ja tehisintellekti avaldus ütleb, kuidas:
+https://github.com/patient-administration-system/patient-administration-system/blob/main/AI_STATEMENT.md
+
+**Üks küsimus teile:** mis teid siia tõi? Näiteks võite töötada kliinikus või tervishoiuasutuses, arendada tervisetarkvara, hoolida sellest, kuidas patsiendid vastuvõtuaegu saavad, või olla lihtsalt uudishimulik. Lause või paar on täiesti piisav.
+
+## Kuhu kuuluvad muud teemad
+
+- **Küsimused** käivitamise või kasutamise kohta: Q&A
+- **Ettepanekud** funktsioonide või muudatuste kohta: Ideas
+- **Vead**: Issues aadressil https://github.com/patient-administration-system/patient-administration-system/issues
+- **Turvaprobleemid**: turvapoliitika aadressil https://github.com/patient-administration-system/patient-administration-system/blob/main/SECURITY.md
+
+Palun olge lahked ja konstruktiivsed. Aitäh, et läbi astusite. Esimestele kommentaaridele vastan ise.

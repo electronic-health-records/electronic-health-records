@@ -1,0 +1,31 @@
+Velkomin í umræður um Patient Administration System
+
+Nú eru umræður opnar um Patient Administration System: opið stjórnsýslukerfi (ekki klínískt) fyrir sjúkrahús og heilsugæslur sem heldur utan um tímabókanir, áminningar og svör, biðlista, tilvísanir og beiðnir um flutning og fjarheimsóknir. Hér er staðurinn til að spyrja spurninga, stinga upp á breytingum og deila því sem þú smíðar með kerfinu.
+
+## Hvað þetta þýðir fyrir þig
+
+- Þú getur spurt spurningar án þess að opna verkbeiðni (issue).
+- Þú getur stungið upp á hugmynd og fengið endurgjöf áður en nokkur skrifar kóða.
+- Umsjónarmennirnir birta hér fréttir, svo sem um útgáfur og stefnubreytingar.
+
+## Hvar við erum stödd í dag
+
+Kerfið hefur verið smíðað og prófað, en það er **ekki í notkun með raunverulegum sjúklingum**. Flest sem eftir er krefst fólks eða utanaðkomandi aðila: klínísks öryggisstjóra, samþykktar á mati á áhrifum á persónuvernd, raunverulegra skilaboðaveitna, utanaðkomandi innbrotsprófunar, nothæfisprófana með sjúklingum og starfsfólki og yfirlestrar þýðinganna af fólki með málið að móðurmáli. Leiðin að raunnotkun telur upp hvert atriði ásamt mati á því hversu langt það er komið:
+https://github.com/patient-administration-system/patient-administration-system/blob/main/governance/path-to-production.md
+
+## Hvert á að leita með hvað
+
+- **Spurningar** um keyrslu eða notkun kerfisins: Q&A
+- **Tillögur** að eiginleikum eða breytingum: Ideas
+- **Valkostir** sem við viljum fá atkvæði þitt um: Polls
+- **Eitthvað sem þú smíðaðir** eða prófaðir með kerfinu: Show and tell
+- **Allt annað**, þar á meðal kynningar: General
+- **Villur**: Issues, á https://github.com/patient-administration-system/patient-administration-system/issues
+- **Öryggisvandamál**: ekki hér. Fylgdu öryggisstefnunni á https://github.com/patient-administration-system/patient-administration-system/blob/main/SECURITY.md
+
+Áður en þú leggur til kóða skaltu lesa leiðbeiningarnar fyrir þátttakendur:
+https://github.com/patient-administration-system/patient-administration-system/blob/main/CONTRIBUTING.md
+
+## Næstu skref
+
+Farðu í General og kynntu þig: segðu okkur hver þú ert og hvað leiddi þig að verkefninu. Athugasemdir við þessa færslu eru einnig opnar, svo svaraðu hér ef eitthvað um fyrirkomulag umræðnanna er óljóst.

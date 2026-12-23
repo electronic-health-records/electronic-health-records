@@ -37,6 +37,13 @@ All non-English catalogues in `patient-administration-system-ui-with-svelte/src/
 | `ur-001` Urdu | AI (Claude), first draft | | | Unreviewed |
 | `vi-001`, `vi-vn` Vietnamese (identical text) | AI (Claude), first draft | | | Unreviewed |
 | `zh-tw` Traditional Chinese | AI (Claude), first draft | | | Unreviewed |
+| `tr-001`, `tr-tr` Turkish (identical text) | AI (Claude), first draft | | | Unreviewed |
+| `th-001`, `th-th` Thai (identical text) | AI (Claude), first draft | | | Unreviewed |
+| `et-001`, `et-ee` Estonian (identical text) | AI (Claude), first draft | | | Unreviewed |
+| `fi-001`, `fi-fi` Finnish (identical text) | AI (Claude), first draft | | | Unreviewed |
+| `is-001`, `is-is` Icelandic (identical text) | AI (Claude), first draft | | | Unreviewed |
+| `da-dk`, `da-gl` Danish (identical text to `da-001`) | AI (Claude), first draft | | | Unreviewed |
+| `ur-in`, `ur-pk` Urdu (identical text to `ur-001`) | AI (Claude), first draft | | | Unreviewed |
 
 ## Doubts raised while drafting (for the reviewer)
 
@@ -66,6 +73,7 @@ All non-English catalogues in `patient-administration-system-ui-with-svelte/src/
 - **The no-outcome work item in every language (OEMR-4, 2026-12-09).** `work.kind.no_outcome`: added by the AI, as first drafts, to every language. Regional variants copy their base language; `pt-pt` and `zh-tw` differ from `pt-br` and `zh-cn`.
 - **The overdue follow-up work item in every language (OEMR-13, 2026-12-09).** `work.kind.follow_up_overdue`: added by the AI, as first drafts, to every language. Regional variants copy their base language; `pt-pt` and `zh-tw` differ from `pt-br` and `zh-cn`.
 - **The template editor in every language (UI-8, 2026-12-18).** `admin.edit`, `admin.cancel`, `admin.close`, `admin.inactive`: added by the AI, as first drafts, to every language. "Cancel" here means drop the edit, not cancel an appointment. Regional variants copy their base language; `zh-tw` differs from `zh-cn`.
+- **Turkish, Thai, Estonian, Finnish and Icelandic (2026-12-23).** The web and mobile catalogues and the default reminder wording are machine-written and have not been read by a speaker. Check the register of address (the Icelandic reminders write "Sæl(l)" to cover both genders), the reminder lengths as text messages, and the literal rendering of the product name.
 
 ## How to record a review
 Fill in the table above, commit, and keep the reviewer's name out of the repository if they prefer (initials and a date are enough).

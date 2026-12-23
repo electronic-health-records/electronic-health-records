@@ -1,0 +1,32 @@
+Hızlı yanıt alacak soru nasıl sorulur
+
+Bu kategori, Patient Administration System'in kurulumu, çalıştırılması veya kullanımıyla ilgili sorular içindir. Belirli sorular daha hızlı yanıtlanır; bu yüzden lütfen aşağıdaki ayrıntıları verin. Her tartışmada tek soru olsun.
+
+## Sormadan önce
+
+- Birisi daha önce sormuş olabilir; Q&A bölümünde arayın.
+- Kurulum kılavuzunu okuyun: https://github.com/patient-administration-system/patient-administration-system/blob/main/INSTALL.md
+- Gerçek ortamda çalıştırmak için dağıtım kılavuzunu okuyun: https://github.com/patient-administration-system/patient-administration-system/blob/main/operations/deployment.md
+
+## Sorunuz için kontrol listesi
+
+- **Başlık:** "Yardım" yerine sorunu adlandırın; örneğin "Hatırlatma sessiz saatlerini nasıl ayarlarım?".
+- **Amaç:** ne yapmaya çalıştığınız, tek cümleyle.
+- **Denediklerim:** adımlar, sırasıyla.
+- **Beklenen:** ne olacağını düşündüğünüz.
+- **Gerçekleşen:** ne olduğu; varsa hata iletisini bir kod bloğu içinde aynen yapıştırın.
+- **Ortam:** sürüm veya commit, işletim sisteminiz ve nasıl çalıştırdığınız (Podman, cargo veya kapsayıcı imajları).
+- **Asgari örnek:** sorunu hâlâ gösteren en küçük adım veya komut kümesi.
+
+## Güvenli tutun
+
+- **Asla gerçek hasta verisi**, hasta tanımlayıcısı veya bir kişiyi tanımlayan herhangi bir şey yapıştırmayın.
+- Günlükleri ve yapılandırmayı yapıştırmadan önce belirteçleri, parolaları ve anahtarları çıkarın.
+
+## Başka nereye başvurabilirsiniz
+
+- **Bir şey bozuksa** ve bunu gösterebiliyorsanız https://github.com/patient-administration-system/patient-administration-system/issues adresinde bir issue açın
+- **Güvenlik sorununu** burada paylaşmayın. https://github.com/patient-administration-system/patient-administration-system/blob/main/SECURITY.md adresindeki güvenlik politikasını izleyin
+- Soru değil **öneri** ise: Ideas
+
+Bir yanıt sorununuzu çözdüğünde lütfen onu yanıt olarak işaretleyin; böylece sonraki kişi de bulabilir.

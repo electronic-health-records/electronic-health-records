@@ -1,0 +1,26 @@
+Hvaða leið til að senda sjúklingum skilaboð ættum við að tengja fyrst?
+
+## Lýsing
+
+**Bakgrunnur.** Patient Administration System getur samið áminningar og önnur skilaboð til sjúklinga, en sendir þau ekki enn í gegnum neina raunverulega skilaboðaveitu. Allar veitur myndu tengjast sama viðmóti, svo valið á þeirri fyrstu snýst um röð, ekki hönnun. Skilaboðarásir opinberrar heilbrigðisþjónustu gætu komið í stað sérstakra samninga við veitur, en hver þeirra krefst innleiðingarferlis hjá þeirri stofnun sem rekur hana. Núverandi stöðu má sjá í leiðinni að raunnotkun:
+https://github.com/patient-administration-system/patient-administration-system/blob/main/governance/path-to-production.md
+
+**Ákvörðunin.** Hvaða rás á að tengja og prófa fyrst.
+
+**Hvernig niðurstaðan verður notuð.** Umsjónarmennirnir lesa atkvæðin og umfram allt athugasemdirnar, ásamt því sem hver valkostur krefst (samnings, innleiðingarferlis eða prófunarumhverfis). Niðurstaðan er ráðgefandi, ekki bindandi.
+
+**Tímasetning.** Könnuninni lýkur [dagsetning verður fyllt inn].
+
+Atkvæði segja okkur hvað. Athugasemdir segja okkur af hverju, svo vinsamlegast segðu til hvers þú myndir nota rásina.
+
+## Spurning könnunarinnar
+
+Hvaða leið til að senda sjúklingum skilaboð ættum við að tengja fyrst?
+
+## Valkostir
+
+1. Tölvupóstur
+2. SMS í gegnum almenna veitu
+3. WhatsApp Business
+4. Skilaboðarás opinberrar heilbrigðisþjónustu
+5. Eitthvað annað (útskýrðu í athugasemdum)

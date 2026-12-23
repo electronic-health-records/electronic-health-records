@@ -32,7 +32,7 @@ import Testing
         .appending(path: "patient-administration-system-ui-with-svelte/src/lib/messages")
     for (mine, theirs) in [("en", "en-001"), ("cy", "cy-001"), ("ar", "ar-001"), ("de", "de-001"), ("es", "es-001"),
                           ("fr", "fr-001"), ("hi", "hi-001"), ("zh", "zh-001"),
-                           ("ru", "ru-001"), ("bn", "bn-001"), ("id", "id-001"), ("ja", "ja-001"), ("ko", "ko-001"), ("sw", "sw-001"), ("sv", "sv-001"), ("nl", "nl-001"), ("vi", "vi-001"), ("pt", "pt-001"), ("ur", "ur-001"), ("da", "da-001"), ("it", "it-001")] {
+                           ("ru", "ru-001"), ("bn", "bn-001"), ("id", "id-001"), ("ja", "ja-001"), ("ko", "ko-001"), ("sw", "sw-001"), ("sv", "sv-001"), ("nl", "nl-001"), ("vi", "vi-001"), ("pt", "pt-001"), ("ur", "ur-001"), ("da", "da-001"), ("it", "it-001"), ("tr", "tr-001"), ("th", "th-001"), ("et", "et-001"), ("fi", "fi-001"), ("is", "is-001")] {
         let data = try Data(contentsOf: web.appending(path: "\(theirs).json"))
         let webCatalogue = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
         let catalogue = try #require(Messages.catalogue(mine))
@@ -47,12 +47,12 @@ import Testing
 /// The catalogue language follows the person's preferences, and a language with no catalogue falls back to English.
 @Test func localeFollowsPreferences() {
     #expect(Messages.locale(for: ["cy-GB", "en-GB"]) == "cy")
-    #expect(Messages.locale(for: ["tr-TR", "cy"]) == "cy")
+    #expect(Messages.locale(for: ["pl-PL", "cy"]) == "cy")
     #expect(Messages.locale(for: ["fr-FR", "cy"]) == "fr")
     #expect(Messages.locale(for: ["de-AT"]) == "de")
     #expect(Messages.locale(for: ["zh-Hans-CN"]) == "zh")
     #expect(Messages.locale(for: ["pt-BR"]) == "pt")
-    #expect(Messages.locale(for: ["tr-TR"]) == "en")
+    #expect(Messages.locale(for: ["pl-PL"]) == "en")
     #expect(Messages.locale(for: []) == "en")
 }
 

@@ -1,0 +1,32 @@
+Näin kysytte niin, että saatte nopean vastauksen
+
+Tämä kategoria on kysymyksille Patient Administration Systemin asentamisesta, ajamisesta ja käytöstä. Täsmällisiin kysymyksiin vastataan nopeammin, joten antakaa alla mainitut tiedot. Yksi kysymys keskustelua kohti, kiitos.
+
+## Ennen kysymistä
+
+- Hakekaa Q&A:sta siltä varalta, että joku on jo kysynyt samaa.
+- Lukekaa asennusopas: https://github.com/patient-administration-system/patient-administration-system/blob/main/INSTALL.md
+- Todelliseen käyttöön ajamista varten lukekaa käyttöönotto-opas: https://github.com/patient-administration-system/patient-administration-system/blob/main/operations/deployment.md
+
+## Kysymyksen tarkistuslista
+
+- **Otsikko:** nimetkää ongelma, esimerkiksi ”Miten asetan muistutusten hiljaiset tunnit?” eikä ”Apua”.
+- **Tavoite:** mitä yritätte tehdä, yhdellä lauseella.
+- **Mitä kokeilin:** vaiheet järjestyksessä.
+- **Odotettu tulos:** mitä arvelitte tapahtuvan.
+- **Todellinen tulos:** mitä tapahtui, mahdollinen virheilmoitus tarkasti koodilohkoon liitettynä.
+- **Ympäristö:** versio tai commit, käyttöjärjestelmänne ja miten ajatte järjestelmää (Podman, cargo tai konttikuvat).
+- **Vähimmäisesimerkki:** pienin vaihe- tai komentojoukko, jolla ongelma näkyy edelleen.
+
+## Pitäkää se turvallisena
+
+- **Älkää koskaan liittäkö oikeita potilastietoja**, potilastunnisteita tai mitään, mistä henkilön voi tunnistaa.
+- Poistakaa tokenit, salasanat ja avaimet lokeista ja asetuksista ennen liittämistä.
+
+## Minne muuten
+
+- **Jokin on rikki** ja pystytte näyttämään sen: avatkaa issue osoitteessa https://github.com/patient-administration-system/patient-administration-system/issues
+- **Tietoturvaongelma**: älkää julkaisko sitä täällä. Noudattakaa tietoturvakäytäntöä osoitteessa https://github.com/patient-administration-system/patient-administration-system/blob/main/SECURITY.md
+- **Ehdotus** kysymyksen sijaan: Ideas
+
+Kun jokin vastaus ratkaisee ongelmanne, merkitkää se vastaukseksi, jotta seuraava löytää sen.

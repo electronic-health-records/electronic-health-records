@@ -1,0 +1,44 @@
+Näyttäkää ja kertokaa: mitä olette rakentaneet tai kokeilleet Patient Administration Systemin kanssa?
+
+Tässä kategoriassa jaetaan, mitä olette tehneet projektin avulla: käyttöönotto testiaineistolla, integraatio, komentosarja, raportti, käännös tai jotain, mitä opitte matkan varrella. Tässä on pohja ja oma esimerkkini aluksi.
+
+## Pohja
+
+Kopioikaa tämä uuteen keskusteluun:
+
+```
+## Mikä se on
+[Yksi lause.]
+
+## Miksi tein sen
+[Kaksi tai kolme lausetta.]
+
+## Näyttäkää
+[Kuvakaappaus, lyhyt koodiesimerkki tai linkki.]
+
+## Näin sitä voi kokeilla
+[Muutama vaihe.]
+
+## Mikä oli vaikeaa tai yllättävää
+[Yksi asia.]
+
+## Mitä toivoisin
+[Palautetta, osallistujia tai muiden esimerkkejä.]
+```
+
+Käyttäkää vain keksittyä aineistoa. Älkää koskaan jakako oikeita potilastietoja, älkää edes kuvakaappauksessa.
+
+## Oma esimerkkini: tie tuotantoon, liukusäädin jokaiselle kohdalle
+
+**Mikä se on.** Luettelo kaikesta, mitä järjestelmä vielä tarvitsee ennen kuin sitä voi käyttää oikeiden potilaiden kanssa, ja jokaisella kohdalla arvio 0–100 % siitä, kuinka pitkällä se on.
+
+**Miksi tein sen.** ”Ei tuotantovalmis” ei kertonut lukijoille mitään siitä, mitä puuttuu tai kuinka kaukana se on. Luettelo, jossa joka kohdalla on rehellinen luku, kertoo molemmat, ja se osoittaa, että suurin osa jäljellä olevasta työstä vaatii ihmisiä, ei koodia: kliinisen turvallisuuden vastaavan (Clinical Safety Officer), tietosuojahyväksynnän, ulkopuolisen tunkeutumistestin ja käytettävyystestauksen.
+
+**Näyttäkää.** Luettelo ja kunkin luvun perustelu:
+https://github.com/patient-administration-system/patient-administration-system/blob/main/governance/path-to-production.md
+
+**Näin sitä voi kokeilla.** Avatkaa linkki, valitkaa kohta, josta tiedätte jotain, ja tarkistakaa, onko luku kohtuullinen.
+
+**Mikä oli vaikeaa tai yllättävää.** Sen kirjoittaminen osoitti, että vanha tarkistuslista oli jäänyt jälkeen: viisi jo rakennettua kohtaa oli yhä rastittamatta.
+
+**Mitä toivoisin.** Kertokaa, mikä arvio on mielestänne väärä ja miksi. Jakakaa sitten oma työnne uudessa keskustelussa alla.

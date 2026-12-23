@@ -1,0 +1,44 @@
+Show and tell: hvað hefur þú smíðað eða prófað með Patient Administration System?
+
+Þessi flokkur er til að deila því sem þú hefur gert með verkefninu: uppsetningu með prófunargögnum, samþættingu, skriftu, skýrslu, þýðingu eða einhverju sem þú lærðir á leiðinni. Hér er sniðmát og dæmi frá mér til að byrja með.
+
+## Sniðmát
+
+Afritaðu þetta í nýja umræðu:
+
+```
+## Hvað þetta er
+[Ein setning.]
+
+## Af hverju ég bjó það til
+[Tvær eða þrjár setningar.]
+
+## Sýndu það
+[Skjámynd, stutt kóðadæmi eða tengill.]
+
+## Hvernig má prófa það
+[Nokkur skref.]
+
+## Hvað var erfitt eða kom á óvart
+[Eitt atriði.]
+
+## Það sem ég vil fá
+[Endurgjöf, þátttakendur eða dæmi frá öðrum.]
+```
+
+Vinsamlegast notaðu aðeins tilbúin gögn. Deildu aldrei raunverulegum upplýsingum um sjúklinga, ekki einu sinni á skjámynd.
+
+## Dæmið mitt: leið að raunnotkun, með sleða fyrir hvert atriði
+
+**Hvað þetta er.** Listi yfir allt sem kerfið þarf enn áður en hægt er að nota það með raunverulegum sjúklingum, þar sem hvert atriði hefur mat frá 0% til 100% á því hversu langt það er komið.
+
+**Af hverju ég bjó það til.** „Ekki tilbúið til raunnotkunar“ sagði lesendum ekkert um hvað vantaði eða hversu langt væri í það. Listi með heiðarlegri tölu fyrir hvert atriði segir hvort tveggja, og hann sýnir að mest af því sem eftir er krefst fólks, ekki kóða: klínísks öryggisstjóra, samþykktar á persónuvernd, utanaðkomandi innbrotsprófunar og nothæfisprófana.
+
+**Sýndu það.** Listinn, með rökstuðningi fyrir hverri tölu:
+https://github.com/patient-administration-system/patient-administration-system/blob/main/governance/path-to-production.md
+
+**Hvernig má prófa það.** Opnaðu tengilinn, veldu atriði sem þú þekkir eitthvað til og athugaðu hvort talan sé sanngjörn.
+
+**Hvað var erfitt eða kom á óvart.** Við skrifin kom í ljós að gamli gátlistinn hafði dregist aftur úr: fimm atriði sem þegar voru smíðuð voru enn ómerkt.
+
+**Það sem ég vil fá.** Segðu mér hvaða mat þér finnst rangt, og af hverju. Deildu svo þínu eigin verki í nýrri umræðu hér fyrir neðan.

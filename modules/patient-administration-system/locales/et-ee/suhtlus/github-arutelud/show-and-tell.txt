@@ -1,0 +1,44 @@
+Näidake ja rääkige: mida olete patsiendihalduse süsteemiga ehitanud või proovinud?
+
+See kategooria on selle jagamiseks, mida olete projektiga teinud: juurutus testandmetel, integratsioon, skript, aruanne, tõlge või midagi, mida tee peal õppisite. Siin on mall ja alustuseks minu enda näide.
+
+## Mall
+
+Kopeerige see uude arutellu:
+
+```
+## Mis see on
+[Üks lause.]
+
+## Miks ma selle tegin
+[Kaks või kolm lauset.]
+
+## Näidake
+[Ekraanipilt, lühike koodinäide või link.]
+
+## Kuidas seda proovida
+[Mõni samm.]
+
+## Mis oli raske või üllatav
+[Üks asi.]
+
+## Mida ma soovin
+[Tagasisidet, kaasaaitajaid või teiste näiteid.]
+```
+
+Palun kasutage ainult väljamõeldud andmeid. Ärge kunagi jagage päris patsiendiandmeid, isegi mitte ekraanipildil.
+
+## Minu näide: teekond tootmisse, iga punkti juures liugur
+
+**Mis see on.** Loend kõigest, mida süsteem veel vajab, enne kui seda saab päris patsientidega kasutada, ja iga punkti juures hinnang 0% kuni 100%, kui kaugele sellega on jõutud.
+
+**Miks ma selle tegin.** „Pole tootmisvalmis” ei öelnud lugejatele midagi selle kohta, mis on puudu või kui kaugel see on. Loend, kus igal punktil on aus näitaja, ütleb mõlemat ja näitab, et suurem osa järelejäänud tööst vajab inimesi, mitte koodi: kliinilise ohutuse ametnikku, andmekaitsealast kinnitust, välist läbistustesti ja kasutatavuse testimist.
+
+**Näidake.** Loend koos iga näitaja põhjendusega:
+https://github.com/patient-administration-system/patient-administration-system/blob/main/governance/path-to-production.md
+
+**Kuidas seda proovida.** Avage link, valige punkt, mille kohta midagi teate, ja kontrollige, kas näitaja on õiglane.
+
+**Mis oli raske või üllatav.** Kirjutamine näitas, et vana kontrollnimekiri oli maha jäänud: viis juba ehitatud punkti olid endiselt märkimata.
+
+**Mida ma soovin.** Öelge, milline hinnang on teie arvates vale ja miks. Seejärel jagage oma tööd allpool uues arutelus.

@@ -1,0 +1,37 @@
+Kuidas pakkuda ideed patsiendihalduse süsteemile
+
+See kategooria on muudatuste ja funktsioonide pakkumiseks enne, kui keegi koodi kirjutab. Ideid on kõige lihtsam hinnata, kui need algavad probleemist, mida need lahendavad, seega kasutage palun allolevat malli. Kopeerige see uude arutellu, üks idee arutelu kohta.
+
+## Kuidas ideed pakkuda
+
+Kopeerige see ja asendage iga nurksulgudes rida:
+
+```
+## Probleem
+[Mis läheb täna valesti või on puudu, kellele ja millal.]
+
+## Ettepanek
+[Mida soovite, et juhtuks, lihtsas keeles. Sobib lühike loetelu.]
+
+## Alternatiivid
+[Muud viisid selle lahendamiseks, praegu kasutatavad ajutised lahendused ja mis juhtub, kui me midagi ei tee.]
+
+## Kulud ja kompromissid
+[Mille see raskemaks teha võib: keerukus, ühilduvus, privaatsus, ohutus või hooldus.]
+
+## Avatud küsimused
+[Milles te kindel pole või mille kohta soovite teiste arvamust.]
+```
+
+## Enne postitamist
+
+- **Kõigepealt otsige.** Keegi võib olla seda juba pakkunud. Lisage oma juhtum tema omale.
+- **Kontrollige, mis on ulatusest väljas.** Süsteem on halduslik, mitte kliiniline: see ei registreeri diagnoose, retsepte ega elulisi näitajaid. Patsiendi identiteet ja töötajate andmed asuvad kahes teises teenuses, mitte siin.
+- **Pidage silmas patsiendiohutust ja privaatsust.** Kui idee muudab seda, mida patsiendile pakutakse, millal temaga ühendust võetakse või milliseid andmeid hoitakse, kirjutage see jaotisesse „Kulud ja kompromissid”.
+
+## Mis edasi saab
+
+Hooldajad loevad ideid ja vastavad küsimustega. Idee, mille hooldajad nõustuvad ette võtma, lisatakse tööde loendisse `tasks.md` koos testiga, mis näitab, millal see on tehtud:
+https://github.com/patient-administration-system/patient-administration-system/blob/main/tasks.md
+
+Idee postitamine ei ole lubadus, et see ehitatakse, ja osa ideid lükatakse tagasi koos põhjendusega. Kui vastate ideele, on kõige kasulikum öelda, kas see lahendaks teie juhtumi ja miks.

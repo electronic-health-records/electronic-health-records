@@ -2,7 +2,7 @@
 
 ## Languages
 
-Arabic (`ar-001`), Welsh (`cy-001`), German (`de-001`, `de-de`), English (`en-001`, the source), Spanish (`es-001`), French (`fr-001`), Hindi (`hi-001`) and Simplified Chinese (`zh-001`, `zh-cn`).
+The web UI ships 66 locales in 26 languages: Arabic, Bengali, Chinese, Danish, Dutch, English, Estonian, Finnish, French, German, Hindi, Icelandic, Indonesian, Italian, Japanese, Korean, Portuguese, Russian, Spanish, Swahili, Swedish, Thai, Turkish, Urdu, Vietnamese and Welsh. The codes are listed in [`../spec/locales.md`](../spec/locales.md).
 
 ## Honest status
 

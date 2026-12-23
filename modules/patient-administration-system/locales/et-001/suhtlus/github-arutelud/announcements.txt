@@ -1,0 +1,31 @@
+Tere tulemast patsiendihalduse süsteemi aruteludesse
+
+Arutelud on nüüd avatud patsiendihalduse süsteemile (Patient Administration System): see on avatud lähtekoodiga haldussüsteem (mitte kliiniline) haiglatele ja kliinikutele, mis tegeleb vastuvõtuaegade, meeldetuletuste ja vastuste, ootejärjekordade, saatekirjade ning transpordi- ja kaugvisiiditaotlustega. Siin saab küsida küsimusi, pakkuda muudatusi ja jagada seda, mida olete selle abil ehitanud.
+
+## Mida see teile tähendab
+
+- Saate küsida küsimust ilma issue't avamata.
+- Saate pakkuda ideed ja saada tagasisidet enne, kui keegi koodi kirjutab.
+- Hooldajad avaldavad siin uudiseid, näiteks väljalasetest ja suunamuutustest.
+
+## Kus me praegu oleme
+
+Süsteem on ehitatud ja testitud, kuid seda **ei kasutata päris patsientidega**. Suurem osa tegemata tööst vajab inimesi või väliseid osapooli: kliinilise ohutuse ametnikku, andmekaitsealase mõjuhinnangu kinnitamist, päris sõnumiedastajaid, välist läbistustesti, kasutatavuse testimist patsientide ja töötajatega ning tõlgete ülevaatamist emakeelena kõnelejate poolt. Teekonnas tootmisse on iga punkt koos hinnanguga, kui kaugele sellega on jõutud:
+https://github.com/patient-administration-system/patient-administration-system/blob/main/governance/path-to-production.md
+
+## Kuhu millega pöörduda
+
+- **Küsimused** käivitamise või kasutamise kohta: Q&A
+- **Ettepanekud** funktsioonide või muudatuste kohta: Ideas
+- **Valikud**, mille kohta soovime teie häält: Polls
+- **Midagi, mille olete sellega ehitanud** või proovinud: Show and tell
+- **Kõik muu**, sealhulgas enda tutvustamine: General
+- **Vead**: Issues aadressil https://github.com/patient-administration-system/patient-administration-system/issues
+- **Turvaprobleemid**: mitte siin. Järgige turvapoliitikat aadressil https://github.com/patient-administration-system/patient-administration-system/blob/main/SECURITY.md
+
+Enne koodi panustamist lugege palun kaastöö juhendit:
+https://github.com/patient-administration-system/patient-administration-system/blob/main/CONTRIBUTING.md
+
+## Mida edasi teha
+
+Minge kategooriasse General ja tutvustage end: rääkige, kes te olete ja mis teid projekti juurde tõi. Ka selle postituse kommentaarid on avatud, nii et kui midagi arutelude toimimise juures on ebaselge, vastake siin.

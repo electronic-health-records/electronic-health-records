@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Suomi. FIRST DRAFT awaiting fluent review (governance/translation-review.md). Names without "mobile_" reuse the web UI Suomi (fi-001.json); the "mobile_" names, status_other and modality_* are new drafts. -->
+<resources>
+    <string name="app_name">Potilashallintojärjestelmä</string>
+    <string name="myAppointments_title">Omat ajanvaraukset</string>
+    <string name="myAppointments_empty">Teillä ei ole ajanvarauksia.</string>
+    <string name="mobile_upcoming">Tulevat</string>
+    <string name="mobile_past">Menneet</string>
+    <string name="mobile_when">Milloin</string>
+    <string name="mobile_how">Miten</string>
+    <string name="mobile_status">Tila</string>
+    <string name="mobile_loading">Ajanvarauksianne ladataan</string>
+    <string name="mobile_retry">Yrittäkää uudelleen</string>
+    <string name="mobile_demoNotice">Nämä ovat esimerkkiaikoja, eivät teidän omianne. Tätä sovelluksen versiota ei ole vielä yhdistetty NHS:ään.</string>
+    <string name="mobile_error_title">Ilmeni ongelma</string>
+    <string name="mobile_error_unreachable">Emme saaneet yhteyttä ajanvarauspalveluun. Tarkistakaa yhteytenne ja yrittäkää uudelleen.</string>
+    <string name="error_401">Kirjautukaa sisään jatkaaksenne.</string>
+    <string name="error_403">Teillä ei ole oikeutta tälle sivulle.</string>
+    <string name="error_502">Palvelu, josta tämä sivu riippuu, ei ole käytettävissä.</string>
+    <string name="status_proposed">Ehdotettu</string>
+    <string name="status_booked">Varattu</string>
+    <string name="status_arrived">Saapunut</string>
+    <string name="status_fulfilled">Toteutunut</string>
+    <string name="status_cancelled">Peruttu</string>
+    <string name="status_no_show">Ei saapunut</string>
+    <string name="status_other">Muu</string>
+    <string name="modality_in_person">Paikan päällä</string>
+    <string name="modality_video">Video</string>
+    <string name="modality_phone">Puhelin</string>
+    <string name="modality_other">Muu</string>
+</resources>

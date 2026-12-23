@@ -1,0 +1,31 @@
+Tervetuloa Patient Administration System -keskusteluihin
+
+Keskustelut ovat nyt avoinna Patient Administration Systemille. Se on avoimen lähdekoodin hallinnollinen (ei kliininen) järjestelmä sairaaloille ja klinikoille, ja se hoitaa ajanvaraukset, muistutukset ja vastaukset, jonotuslistat, lähetteet sekä kuljetus- ja etäkäyntipyynnöt. Täällä voitte esittää kysymyksiä, ehdottaa muutoksia ja kertoa, mitä olette rakentaneet sen avulla.
+
+## Mitä tämä tarkoittaa teille
+
+- Voitte kysyä ilman, että avaatte issuen.
+- Voitte ehdottaa ideaa ja saada palautetta ennen kuin kukaan kirjoittaa koodia.
+- Ylläpitäjät julkaisevat täällä uutisia, kuten julkaisuja ja suunnanmuutoksia.
+
+## Missä olemme nyt
+
+Järjestelmä on rakennettu ja testattu, mutta se **ei ole käytössä oikeiden potilaiden kanssa**. Suurin osa jäljellä olevasta vaatii ihmisiä tai ulkopuolisia tahoja: kliinisen turvallisuuden vastaavan (Clinical Safety Officer), tietosuojaa koskevan vaikutustenarvioinnin hyväksynnän, oikeat viestinvälittäjät, ulkopuolisen tunkeutumistestin, käytettävyystestauksen potilaiden ja henkilöstön kanssa sekä käännösten tarkastuksen äidinkielisten puhujien toimesta. Asiakirja ”tie tuotantoon” luettelee jokaisen kohdan ja arvion siitä, kuinka pitkällä se on:
+https://github.com/patient-administration-system/patient-administration-system/blob/main/governance/path-to-production.md
+
+## Mihin mikäkin kuuluu
+
+- **Kysymykset** ajamisesta tai käytöstä: Q&A
+- **Ehdotukset** ominaisuuksista tai muutoksista: Ideas
+- **Valinnat**, joista haluamme äänenne: Polls
+- **Jotain, mitä olette rakentaneet** tai kokeilleet sen kanssa: Show and tell
+- **Kaikki muu**, myös esittäytymiset: General
+- **Virheet**: Issues, osoitteessa https://github.com/patient-administration-system/patient-administration-system/issues
+- **Tietoturvaongelmat**: ei tänne. Noudattakaa tietoturvakäytäntöä osoitteessa https://github.com/patient-administration-system/patient-administration-system/blob/main/SECURITY.md
+
+Ennen kuin osallistutte koodilla, lukekaa osallistumisopas:
+https://github.com/patient-administration-system/patient-administration-system/blob/main/CONTRIBUTING.md
+
+## Seuraavaksi
+
+Siirtykää General-kategoriaan ja esittäytykää: kertokaa, keitä olette ja mikä toi teidät projektin pariin. Myös tämän viestin kommentit ovat avoinna, joten vastatkaa tähän, jos jokin keskustelujen toiminnassa on epäselvää.

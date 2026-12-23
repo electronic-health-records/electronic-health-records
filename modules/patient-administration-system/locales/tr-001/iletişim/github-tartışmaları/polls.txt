@@ -1,0 +1,26 @@
+Hasta iletilerini göndermenin hangi yolunu önce bağlamalıyız?
+
+## Açıklama
+
+**Arka plan.** Patient Administration System hastalara hatırlatma ve başka iletiler yazabilir, ancak bunları henüz hiçbir gerçek taşıyıcı üzerinden göndermez. Her taşıyıcı aynı arayüze bağlanacaktır; dolayısıyla ilkini seçmek bir tasarım değil, sıralama tercihidir. Ulusal sağlık hizmeti ileti kanalları ayrı taşıyıcı sözleşmelerinin yerini alabilir, ancak her biri, kanalı işleten kuruluşla bir katılım süreci gerektirir. Güncel durum üretime giden yol belgesindedir:
+https://github.com/patient-administration-system/patient-administration-system/blob/main/governance/path-to-production.md
+
+**Karar.** Hangi kanalın önce bağlanıp test edileceği.
+
+**Sonuç nasıl kullanılacak.** Bakımcılar oyları ve özellikle yorumları, her seçeneğin neye ihtiyaç duyduğuyla (sözleşme, katılım süreci veya deneme ortamı) birlikte okuyacaktır. Sonuç tavsiye niteliğindedir, bağlayıcı değildir.
+
+**Zamanlama.** Bu oylama [doldurulacak tarih] tarihinde kapanacaktır.
+
+Oylar bize neyi, yorumlar ise nedenini söyler; bu yüzden lütfen kanalı ne için kullanacağınızı yazın.
+
+## Oylama sorusu
+
+Hasta iletilerini göndermenin hangi yolunu önce bağlamalıyız?
+
+## Seçenekler
+
+1. E-posta
+2. Ticari bir taşıyıcı üzerinden SMS
+3. WhatsApp Business
+4. Ulusal bir sağlık hizmeti ileti kanalı
+5. Başka bir şey (yorumlarda açıklayın)

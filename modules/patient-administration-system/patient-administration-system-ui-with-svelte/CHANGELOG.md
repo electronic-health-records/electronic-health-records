@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- **Fourteen more locales, 66 in all:** Turkish, Thai, Estonian, Finnish and Icelandic (`-001` and a regional code each), `da-dk`, `da-gl`, `ur-in` and `ur-pk` (right to left). Machine-written first drafts, unreviewed. Not verified: Playwright and the bundle budget were not run.
 ### Added
 - Schema.org `SoftwareApplication` JSON-LD in `<head>` of every HTML page matching the page locale and all eight SPDX licence URLs (`FR-261`, `src/lib/server/schema-org.ts`).
 

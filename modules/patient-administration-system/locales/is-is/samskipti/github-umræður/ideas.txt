@@ -1,0 +1,37 @@
+Svona stingur þú upp á hugmynd fyrir Patient Administration System
+
+Þessi flokkur er til að leggja fram breytingar og eiginleika áður en nokkur skrifar kóða. Auðveldast er að meta hugmyndir þegar þær byrja á vandamálinu sem þær leysa, svo notaðu sniðmátið hér fyrir neðan. Afritaðu það í nýja umræðu, eina hugmynd í hverri umræðu.
+
+## Svona stingur þú upp á hugmynd
+
+Afritaðu þetta og skiptu út hverri línu í hornklofum:
+
+```
+## Vandamál
+[Hvað fer úrskeiðis eða vantar í dag, hjá hverjum og hvenær.]
+
+## Tillaga
+[Hvað þú vilt að gerist, á mannamáli. Stuttur listi er í lagi.]
+
+## Aðrir kostir
+[Aðrar leiðir til að leysa vandann, hjáleiðir sem þú notar núna og hvað gerist ef við gerum ekkert.]
+
+## Kostnaður og málamiðlanir
+[Hvað hugmyndin gæti gert erfiðara: flækjustig, samhæfi, persónuvernd, öryggi eða viðhald.]
+
+## Opnar spurningar
+[Það sem þú ert ekki viss um eða vilt að aðrir leggi mat á.]
+```
+
+## Áður en þú birtir
+
+- **Leitaðu fyrst.** Einhver gæti þegar hafa stungið upp á þessu. Bættu þá þínu dæmi við hans.
+- **Athugaðu hvað fellur utan umfangsins.** Kerfið er stjórnsýslulegt, ekki klínískt: það skráir engar sjúkdómsgreiningar, lyfjaávísanir eða lífsmörk. Auðkenni sjúklinga og starfsmannaskrár eru í tveimur öðrum þjónustum, ekki hér.
+- **Hugaðu að öryggi sjúklinga og persónuvernd.** Ef hugmynd breytir því hvað sjúklingi er boðið, hvenær haft er samband við hann eða hvaða gögn eru geymd, skaltu taka það fram undir „Kostnaður og málamiðlanir“.
+
+## Hvað gerist næst
+
+Umsjónarmennirnir lesa hugmyndirnar og svara með spurningum. Hugmynd sem umsjónarmennirnir samþykkja að taka að sér er bætt á verkefnalistann, `tasks.md`, ásamt prófi sem sýnir hvenær henni er lokið:
+https://github.com/patient-administration-system/patient-administration-system/blob/main/tasks.md
+
+Þótt hugmynd sé birt er það ekki loforð um að hún verði smíðuð, og sumum hugmyndum verður hafnað, með rökstuðningi. Þegar þú svarar hugmynd er gagnlegast að segja hvort hún myndi leysa þitt tilvik, og af hverju.

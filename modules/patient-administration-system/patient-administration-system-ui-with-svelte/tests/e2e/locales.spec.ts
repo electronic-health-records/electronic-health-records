@@ -57,6 +57,8 @@ test("every language shows the sign-in page in that language", async ({ page }) 
     "cy-ar",
     "cy-gb",
     "da-001",
+    "da-dk",
+    "da-gl",
     "de-001",
     "de-at",
     "de-de",
@@ -66,6 +68,10 @@ test("every language shows the sign-in page in that language", async ({ page }) 
     "es-001",
     "es-es",
     "es-mx",
+    "et-001",
+    "et-ee",
+    "fi-001",
+    "fi-fi",
     "fr-001",
     "fr-ca",
     "fr-fr",
@@ -75,6 +81,8 @@ test("every language shows the sign-in page in that language", async ({ page }) 
     "id-001",
     "id-id",
     "id-my",
+    "is-001",
+    "is-is",
     "it-001",
     "it-it",
     "ja-001",
@@ -93,7 +101,13 @@ test("every language shows the sign-in page in that language", async ({ page }) 
     "sv-se",
     "sw-001",
     "sw-tz",
+    "th-001",
+    "th-th",
+    "tr-001",
+    "tr-tr",
     "ur-001",
+    "ur-in",
+    "ur-pk",
     "vi-001",
     "vi-vn",
     "zh-001",
@@ -105,6 +119,6 @@ test("every language shows the sign-in page in that language", async ({ page }) 
     expect(heading.trim().length, code).toBeGreaterThan(0);
     seen.add(heading.trim());
   }
-  // Fifty-two locales, six distinct words for "Sign in" at least (de-001/de-de and zh-001/zh-cn are identical).
+  // Sixty-six locales, six distinct words for "Sign in" at least (de-001/de-de and zh-001/zh-cn are identical).
   expect(seen.size).toBeGreaterThanOrEqual(6);
 });

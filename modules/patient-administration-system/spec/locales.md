@@ -42,6 +42,13 @@ Applies to the SvelteKit UI. Requirements NFR-4 and NFR-5 ([`07-non-functional-r
 | `ur-001` | Urdu | **rtl** | AI draft, unreviewed |
 | `vi-001`, `vi-vn` | Vietnamese | ltr | AI draft, unreviewed (identical text) |
 | `zh-tw` | Traditional Chinese | ltr | AI draft, unreviewed |
+| `tr-001`, `tr-tr` | Turkish | ltr | AI draft, unreviewed (identical text) |
+| `th-001`, `th-th` | Thai | ltr | AI draft, unreviewed (identical text) |
+| `et-001`, `et-ee` | Estonian | ltr | AI draft, unreviewed (identical text) |
+| `fi-001`, `fi-fi` | Finnish | ltr | AI draft, unreviewed (identical text) |
+| `is-001`, `is-is` | Icelandic | ltr | AI draft, unreviewed (identical text) |
+| `da-dk`, `da-gl` | Danish | ltr | AI draft, unreviewed (identical text to `da-001`) |
+| `ur-in`, `ur-pk` | Urdu | **rtl** | AI draft, unreviewed (identical text to `ur-001`) |
 
 Review status is tracked in [`../governance/translation-review.md`](../governance/translation-review.md). Welsh must be reviewed by a first-language speaker before patients see it.
 

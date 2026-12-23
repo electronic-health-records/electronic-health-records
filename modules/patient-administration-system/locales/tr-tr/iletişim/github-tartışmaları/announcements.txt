@@ -1,0 +1,31 @@
+Patient Administration System Tartışmalarına hoş geldiniz
+
+Patient Administration System için Tartışmalar artık açık. Bu, hastaneler ve klinikler için geliştirilen, açık kaynaklı ve idari (klinik olmayan) bir sistemdir; randevuları, hatırlatmaları ve yanıtlarını, bekleme listelerini, sevkleri, ulaşım ve sanal vizit taleplerini yönetir. Soru sormak, değişiklik önermek ve bu sistemle geliştirdiklerinizi paylaşmak için yer burasıdır.
+
+## Bunun sizin için anlamı
+
+- Bir issue açmadan soru sorabilirsiniz.
+- Kimse kod yazmadan önce bir fikir önerip geri bildirim alabilirsiniz.
+- Bakımcılar sürümler ve yön değişiklikleri gibi haberleri burada duyuracaktır.
+
+## Bugün nerede duruyoruz
+
+Sistem geliştirilmiş ve test edilmiştir, ancak **gerçek hastalarla kullanılmamaktadır**. Kalan işlerin çoğu insanlara veya dış taraflara ihtiyaç duyuyor: bir Klinik Güvenlik Sorumlusu, veri koruma etki değerlendirmesinin onaylanması, gerçek ileti taşıyıcıları, dış bir sızma testi, hastalar ve personelle kullanılabilirlik testi ve çevirilerin ana dili konuşurlarınca incelenmesi. Üretime giden yol belgesi her maddeyi, ne kadar ilerlendiğine dair bir tahminle birlikte listeler:
+https://github.com/patient-administration-system/patient-administration-system/blob/main/governance/path-to-production.md
+
+## Neyi nerede bulursunuz
+
+- Sistemi çalıştırma veya kullanma hakkında **sorular**: Q&A
+- Özellik veya değişiklik **önerileri**: Ideas
+- Oyunuzu istediğimiz **seçimler**: Polls
+- Sistemle **geliştirdiğiniz veya denediğiniz bir şey**: Show and tell
+- Tanışma dahil **diğer her şey**: General
+- **Hatalar**: Issues, https://github.com/patient-administration-system/patient-administration-system/issues adresinde
+- **Güvenlik sorunları**: burada değil. https://github.com/patient-administration-system/patient-administration-system/blob/main/SECURITY.md adresindeki güvenlik politikasını izleyin
+
+Kod katkısında bulunmadan önce lütfen katkı kılavuzunu okuyun:
+https://github.com/patient-administration-system/patient-administration-system/blob/main/CONTRIBUTING.md
+
+## Sırada ne var
+
+General bölümüne gidip kendinizi tanıtın: kim olduğunuzu ve sizi projeye neyin getirdiğini anlatın. Bu gönderi de yorumlara açıktır; Tartışmaların nasıl işleyeceği konusunda anlaşılmayan bir şey varsa buraya yanıt yazın.

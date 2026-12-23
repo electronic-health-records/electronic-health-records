@@ -1,0 +1,17 @@
+Tervehtikää ja kertokaa, mikä toi teidät Patient Administration Systemin pariin
+
+Tervetuloa! Tämä on paikka keskustelulle, joka ei sovi muualle: esittäytymisille, käyttötapauksille, mielipiteille ja yleiselle puheelle Patient Administration Systemistä, avoimen lähdekoodin hallinnollisesta järjestelmästä sairaaloille ja klinikoille.
+
+Aloitan itse: ylläpidän projektia ja olen täällä vastaamassa kysymyksiin ja kuulemassa, miten käyttäisitte sitä. Suuri osa tähänastisesta työstä on kirjoitettu tekoälyavustajan kanssa minun ohjauksessani, ja tekoälyä koskeva selvitys kertoo, miten:
+https://github.com/patient-administration-system/patient-administration-system/blob/main/AI_STATEMENT.md
+
+**Yksi kysymys teille:** mikä toi teidät tänne? Voitte esimerkiksi työskennellä klinikalla tai terveyspiirissä, rakentaa terveydenhuollon ohjelmistoja, olla kiinnostunut siitä, miten potilaat saavat aikoja, tai olla vain utelias. Lause tai pari riittää hyvin.
+
+## Minne muut aiheet kuuluvat
+
+- **Kysymykset** ajamisesta tai käytöstä: Q&A
+- **Ehdotukset** ominaisuuksista tai muutoksista: Ideas
+- **Virheet**: Issues, osoitteessa https://github.com/patient-administration-system/patient-administration-system/issues
+- **Tietoturvaongelmat**: tietoturvakäytäntö osoitteessa https://github.com/patient-administration-system/patient-administration-system/blob/main/SECURITY.md
+
+Pidettäköön keskustelu ystävällisenä ja rakentavana. Kiitos, että poikkesitte. Vastaan ensimmäisiin kommentteihin itse.

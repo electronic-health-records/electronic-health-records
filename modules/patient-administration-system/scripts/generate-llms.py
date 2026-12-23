@@ -66,7 +66,7 @@ SECTIONS = [
         ("Server specification", "patient-administration-system-with-rust/spec.md", "Crate-level specification; wins over the root spec on crate internals"),
         ("Server agent notes", "patient-administration-system-with-rust/AGENTS.md", "Conventions and layout for working in the server crate"),
         ("Operator pages", "patient-administration-system-frontend/README.md", "Server-rendered operator pages over the shared database"),
-        ("UI (SvelteKit)", "patient-administration-system-ui-with-svelte/README.md", "Patient and staff UI: Keycloak sign-in, 52 locales, Lily components"),
+        ("UI (SvelteKit)", "patient-administration-system-ui-with-svelte/README.md", "Patient and staff UI: Keycloak sign-in, 66 locales, Lily components"),
         ("UI specification", "patient-administration-system-ui-with-svelte/spec/index.md", "Routes, roles, components, security, tests"),
         ("iOS app (Swift)", "patient-administration-system-mobile-app-with-swift/README.md", "Swift 6 / SwiftUI patient app (demo data until NFR-35 holds)"),
         ("Android app (Kotlin)", "patient-administration-system-mobile-app-with-kotlin/README.md", "Kotlin / Compose patient app (demo data until NFR-35 holds)"),
