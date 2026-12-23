@@ -2,6 +2,11 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - A database failure is not called a bad date (AD-44 (e))
+
+- **Fixed:** when the database failed while it checked a date in a search of the audit log, or in the patient's own access log, the reader was told that the date was wrong. They now get the answer for a database that is away (503) or has failed (500). A date the database refuses is still a 400.
+- **Run:** a new test with no database behind it (it fails on the old code), a new database test of six bad dates, and the tests of audit searches and of a lost database. **Not run here:** the full database suite; CI runs it.
+
 ## 2026-12-23 - A death dated today is taken just after midnight (AD-44 (f), H-046)
 
 - **Fixed (clinical):** the date of a death was compared with the day in UTC. In a British summer a death dated today was refused as in the future until 01:00, and a report from an HL7 feed in that hour lost its date. West of Greenwich, tomorrow's date was taken in the evening. The day is now the site's (`EHR_SITE_TIME_ZONE`).

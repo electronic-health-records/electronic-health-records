@@ -162,3 +162,35 @@ async fn a_successful_search_or_list_leaves_an_audit_row() {
     })
     .await;
 }
+
+/// AD-44: what the database refuses as a time is a bad query, whichever of its codes it gives, and a real time is searched.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn a_date_the_database_refuses_is_a_bad_query() {
+    use electronic_health_record::audit::{AuditQuery, SearchError, search};
+    let url = std::env::var("DB_URL").expect("DB_URL must be set for --ignored tests");
+    let db = PgPool::connect(&url).await.unwrap();
+    let ask = async |from: &str| {
+        let q = AuditQuery {
+            from: Some(from.to_string()),
+            ..AuditQuery::default()
+        };
+        search(&db, &q).await
+    };
+    for bad in [
+        "2026-02-30",
+        "2026-13-01",
+        "2026-12-01TnoonZ",
+        "2026-12-01T25:00:00Z",
+        "2026-12-01Tnowhere/placeZ",
+        "2026-12-01T00:00:00\0Z",
+    ] {
+        assert!(
+            matches!(ask(bad).await, Err(SearchError::BadQuery(_))),
+            "{bad:?}"
+        );
+    }
+    for good in ["2026-02-28", "2026-12-01T10:30:00Z"] {
+        assert!(ask(good).await.is_ok(), "{good}");
+    }
+}

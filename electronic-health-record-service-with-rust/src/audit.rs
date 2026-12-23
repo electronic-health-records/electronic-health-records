@@ -818,7 +818,7 @@ pub async fn patient_log(
 ) -> Result<Vec<PatientLogRow>, SearchError> {
     for (name, v) in [("from", &filter.from), ("to", &filter.to)] {
         if let Some(v) = v
-            && !valid_instant(db, v).await
+            && !valid_instant(db, v).await?
         {
             return Err(SearchError::BadQuery(format!(
                 "{name} must be YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ"
@@ -1015,8 +1015,9 @@ pub struct AuditRow {
     pub prev_digest: Option<String>,
 }
 
-/// Whether `v` is `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM:SSZ` and a real time to the database.
-async fn valid_instant(db: &PgPool, v: &str) -> bool {
+/// Whether `v` is `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM:SSZ` and a real time to the database. A database that cannot say is an
+/// error and not a bad date, which would send the reader to correct a date that is right (AD-44).
+async fn valid_instant(db: &PgPool, v: &str) -> Result<bool, SearchError> {
     let shaped = v.get(..10).is_some_and(|head| {
         head.bytes().enumerate().all(|(i, b)| {
             if i == 4 || i == 7 {
@@ -1026,12 +1027,25 @@ async fn valid_instant(db: &PgPool, v: &str) -> bool {
             }
         })
     }) && (v.len() == 10 || (v.as_bytes().get(10) == Some(&b'T') && v.ends_with('Z')));
-    shaped
-        && sqlx::query("SELECT $1::timestamptz AS t")
-            .bind(v.to_string())
-            .fetch_optional(db)
-            .await
-            .is_ok()
+    if !shaped {
+        return Ok(false);
+    }
+    match sqlx::query("SELECT $1::timestamptz AS t")
+        .bind(v.to_string())
+        .fetch_optional(db)
+        .await
+    {
+        Ok(_) => Ok(true),
+        Err(e) if not_a_time(&e) => Ok(false),
+        Err(e) => Err(SearchError::Audit(err(e))),
+    }
+}
+
+/// Whether the database refused the text itself: a data exception (`SQLSTATE` class 22), such as a day that does not exist.
+fn not_a_time(e: &sqlx::Error) -> bool {
+    e.as_database_error()
+        .and_then(sqlx::error::DatabaseError::code)
+        .is_some_and(|code| code.starts_with("22"))
 }
 
 /// Why a search failed.
@@ -1113,7 +1127,7 @@ async fn search_with(
         ("through", &q.through),
     ] {
         if let Some(v) = v
-            && !valid_instant(db, v).await
+            && !valid_instant(db, v).await?
         {
             return Err(SearchError::BadQuery(format!(
                 "{name} must be YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ"
@@ -1581,6 +1595,35 @@ pub async fn verify_archive(db: &PgPool, chain: &Chain, batch: i64) -> Result<Ve
 
 #[cfg(test)]
 mod tests {
+    /// AD-44: the reader is told that the log could not be read, and not that their date is wrong.
+    #[tokio::test]
+    async fn a_date_the_database_could_not_check_is_not_called_a_bad_date() {
+        let dead = sqlx::postgres::PgPoolOptions::new()
+            .acquire_timeout(std::time::Duration::from_millis(20))
+            .connect_lazy("postgres://127.0.0.1:1/never")
+            .unwrap();
+        for (from, bad) in [("2026-12-01", false), ("last week", true)] {
+            let from = Some(from.to_string());
+            let log = PatientLogFilter {
+                from: from.clone(),
+                ..PatientLogFilter::default()
+            };
+            let query = AuditQuery {
+                from,
+                ..AuditQuery::default()
+            };
+            for e in [
+                patient_log(&dead, "p", "c", &log, 1).await.unwrap_err(),
+                search(&dead, &query).await.unwrap_err(),
+            ] {
+                match e {
+                    SearchError::BadQuery(m) => assert!(bad, "{m}"),
+                    SearchError::Audit(a) => assert!(!bad && a.unavailable(), "{a}"),
+                }
+            }
+        }
+    }
+
     #[test]
     fn a_row_count_that_no_longer_fits_is_an_error_not_a_held_value() {
         let mut n = 0_usize;
