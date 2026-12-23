@@ -168,6 +168,13 @@ impl SeriesService {
                                 c.id, c.start_datetime, c.end_datetime
                             )));
                         }
+                        // The clinician's absence refuses the series in the same way (FR-262).
+                        if let Some(clinician) = series_clone.worker_id {
+                            crate::absences::refuse_if_practitioner_away(
+                                txn, clinician, start, end,
+                            )
+                            .await?;
+                        }
                         let mut a = Appointment::new(series_clone.person_id, start, end);
                         a.worker_id = series_clone.worker_id;
                         a.status = AppointmentStatus::Booked;

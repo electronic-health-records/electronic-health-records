@@ -5,6 +5,9 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- FR-262 (AD-8): `absences::release_slot` replaces the unconditional `free` in `cancel_tx` and `mark_no_show` and says whether the slot is open; `block_covered` closes slots generated, created or changed (FHIR) or given another group place during an absence; `check_owner_free` and `SeriesService::create` refuse one with `Conflict`. One advisory lock per owner, taken before the slot's row lock, serialises them with `AbsenceService`. `withdraw` hands slots to another absence that covers them. The `generate_slots` audit row has `blocked_by_absence`.
+
 ### Security
 - `ReminderService::ensure_built_in_templates` runs at startup (FR-251); `BUILT_IN_TEMPLATE_NAMES` lists the four messages with wording of their own.
 - `communication::contact_points::choose` picks the upstream contact point for a channel (FR-250): never `use: old` or out of `period`; mobile first for a text, then `rank`, then list order.

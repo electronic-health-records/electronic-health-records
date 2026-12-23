@@ -4,7 +4,7 @@ use super::*;
 use crate::db::sql::{Conn, Stmt, Transact};
 
 impl SchedulingService {
-    /// Cancel an appointment, free its slot, and record the facts of CAP-1.
+    /// Cancel an appointment, give up its slot, and record the facts of CAP-1.
     pub(crate) async fn cancel_tx(
         txn: &crate::db::sql::Txn,
         appointment_id: Uuid,
@@ -29,12 +29,14 @@ impl SchedulingService {
         appt.notice_days = Some(notice_days(now, appt.start_datetime));
         appt.updated_at = now;
         let appt = AppointmentRepository::update(txn, &appt).await?;
-        if let Some(sid) = appt.slot_id {
-            SlotRepository::update_status(txn, sid, SlotStatus::Free).await?;
-        }
+        // Free, unless its clinician or room is away (FR-262): then nobody else is offered it.
+        let reopened = match appt.slot_id {
+            Some(sid) => crate::absences::release_slot(txn, sid).await?,
+            None => false,
+        };
         // A cancelled booking puts the patient back on the waiting list. It never removes them.
         Self::sync_waitlist(txn, &appt, WaitlistStatus::Waiting, ctx).await?;
-        if let Some(class) = appt.release_class {
+        if reopened && let Some(class) = appt.release_class {
             crate::standby::record_release(txn, &appt, class).await?;
         }
         crate::interpreter::on_cancelled(txn, appt.id).await?;
@@ -108,6 +110,9 @@ impl SchedulingService {
                 "that is the slot the appointment is already in",
             ));
         }
+        // Both slots' owners at once, so two moves in opposite directions do not wait for each other.
+        let slots: Vec<Uuid> = old.slot_id.into_iter().chain([new_slot_id]).collect();
+        crate::absences::lock_owners_of_slots(txn, &slots).await?;
         let slot = SlotRepository::select_for_update(txn, new_slot_id)
             .await?
             .ok_or_else(|| Error::not_found(format!("slot {new_slot_id}")))?;

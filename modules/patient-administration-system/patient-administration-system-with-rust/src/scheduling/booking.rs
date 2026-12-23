@@ -19,16 +19,14 @@ impl SchedulingService {
     /// when a *different* schedule with the same owner already holds a busy slot overlapping this one. The
     /// owner is locked for the transaction, so two bookings arriving together through two schedules cannot
     /// both pass the check. (Overlapping slots within one schedule are that schedule's own business: a
-    /// schedule may deliberately offer several places at one time.)
+    /// schedule may deliberately offer several places at one time.) Nor can they be booked while recorded
+    /// as away (FR-262).
     pub(super) async fn check_owner_free(
         txn: &crate::db::sql::Txn,
         slot: &crate::models::schedule::Slot,
     ) -> Result<()> {
-        txn.run(Stmt::new("SELECT pg_advisory_xact_lock(hashtextextended(owner_kind || ':' || owner_id::text, 0)) \
-             FROM schedules WHERE id = $1",
-            [slot.schedule_id.into()],
-        ))
-.await?;
+        crate::absences::lock_owner_of_schedule(txn, slot.schedule_id).await?;
+        crate::absences::refuse_if_away(txn, slot.id).await?;
         let clash = txn
             .one(Stmt::new("SELECT 1 AS ok FROM slots s2 \
                  JOIN schedules sc2 ON sc2.id = s2.schedule_id \
@@ -77,6 +75,7 @@ impl SchedulingService {
                 )));
             }
         }
+        crate::absences::lock_owners_of_slots(txn, &[slot_id]).await?;
         let slot = SlotRepository::select_for_update(txn, slot_id)
             .await?
             .ok_or_else(|| Error::not_found(format!("slot {slot_id}")))?;

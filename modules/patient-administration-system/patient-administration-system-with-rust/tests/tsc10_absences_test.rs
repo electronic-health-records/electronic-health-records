@@ -13,7 +13,9 @@ use patient_administration_system::db::repositories::appointment::AppointmentRep
 use patient_administration_system::db::repositories::audit::UserContext;
 use patient_administration_system::db::row::RowExt;
 use patient_administration_system::db::sql::{Conn, Pool, Stmt};
-use patient_administration_system::models::appointment::{Appointment, AppointmentStatus};
+use patient_administration_system::models::appointment::{
+    Appointment, AppointmentStatus, CancellationReason,
+};
 use tower::ServiceExt;
 use uuid::Uuid;
 
@@ -342,4 +344,296 @@ async fn absences_are_listed_by_owner_active_and_window_soonest_first() {
     );
     let (st, _) = list(format!("&from={}&to={}", h(5), h(1))).await;
     assert_eq!(st, StatusCode::BAD_REQUEST);
+}
+
+/// Record an absence of a practitioner or a room over a window.
+async fn away(db: &Pool, kind: AbsentKind, owner: Uuid, from: Timestamp, to: Timestamp) -> Uuid {
+    AbsenceService::new(db.clone())
+        .record(
+            NewAbsence {
+                owner_kind: kind,
+                owner_id: owner,
+                starts_at: from,
+                ends_at: to,
+            },
+            "Rota",
+            &ctx(),
+        )
+        .await
+        .unwrap()
+        .id
+}
+
+/// How many times a slot was offered to the standby list.
+async fn releases(db: &Pool, slot: Uuid) -> i64 {
+    db.one(Stmt::new(
+        "SELECT count(*) AS n FROM slot_releases WHERE slot_id = $1",
+        [slot.into()],
+    ))
+    .await
+    .unwrap()
+    .unwrap()
+    .col("n")
+    .unwrap()
+}
+
+fn is_conflict<T: std::fmt::Debug>(r: Result<T, patient_administration_system::Error>) -> bool {
+    matches!(r, Err(patient_administration_system::Error::Conflict(_)))
+}
+
+/// AD-8, FR-262: a slot given up while its clinician is away is not free, whichever way it is given up,
+/// and nobody on standby is offered it. Withdrawing the absence frees it.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL); run with `cargo test -- --ignored`"]
+async fn a_slot_given_up_during_an_absence_stays_closed_until_the_absence_is_withdrawn() {
+    let state = common::build_state(&common::database_url().unwrap()).await;
+    let db = state.db.clone();
+    let clinician = Uuid::new_v4();
+    let mine = schedule(&db, "practitioner", clinician).await;
+    let theirs = schedule(&db, "practitioner", Uuid::new_v4()).await;
+    let t = day();
+    let h = |n: i64| t + SignedDuration::from_hours(n);
+    let mut appts = Vec::new();
+    let mut slots = Vec::new();
+    // Three inside the absence to give up in three ways, and one after it, as a control.
+    for n in [1, 2, 3, 20] {
+        let s = slot(&db, mine, h(n), "free").await;
+        let a = state
+            .scheduling
+            .book_slot(s, Uuid::new_v4(), &ctx())
+            .await
+            .unwrap();
+        slots.push(s);
+        appts.push(a.id);
+    }
+    let elsewhere = slot(&db, theirs, h(2), "free").await;
+    let absence = away(&db, AbsentKind::Practitioner, clinician, t, h(8)).await;
+
+    state
+        .scheduling
+        .rebook(appts[0], elsewhere, &ctx())
+        .await
+        .unwrap();
+    for a in [appts[1], appts[3]] {
+        state
+            .scheduling
+            .cancel(a, CancellationReason::PatientRequest, &ctx())
+            .await
+            .unwrap();
+    }
+    state
+        .scheduling
+        .mark_no_show(appts[2], &ctx())
+        .await
+        .unwrap();
+
+    for s in &slots[..3] {
+        assert_eq!(status(&db, *s).await, "blocked_out");
+        assert_eq!(releases(&db, *s).await, 0, "not offered on standby");
+        assert!(is_conflict(
+            state.scheduling.book_slot(*s, Uuid::new_v4(), &ctx()).await
+        ));
+    }
+    assert_eq!(status(&db, slots[3]).await, "free", "after the absence");
+    assert_eq!(releases(&db, slots[3]).await, 1);
+
+    AbsenceService::new(db.clone())
+        .withdraw(absence, "Rota", &ctx())
+        .await
+        .unwrap();
+    for s in &slots {
+        assert_eq!(status(&db, *s).await, "free");
+    }
+}
+
+/// AD-8, FR-262: a slot that says it is free is still refused while its owner is away, one made or
+/// changed during the absence is closed, and of two absences the later withdrawn one holds the slot.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL); run with `cargo test -- --ignored`"]
+async fn no_slot_opens_during_an_absence_by_being_made_changed_or_covered_twice() {
+    let state = common::build_state(&common::database_url().unwrap()).await;
+    let db = state.db.clone();
+    let svc = AbsenceService::new(db.clone());
+    let clinician = Uuid::new_v4();
+    let sched = schedule(&db, "practitioner", clinician).await;
+    let t = day();
+    let h = |n: i64| t + SignedDuration::from_hours(n);
+    let covered_twice = slot(&db, sched, h(5), "free").await;
+    let first = away(&db, AbsentKind::Practitioner, clinician, t, h(8)).await;
+
+    // Written behind the application's back, or left free by an earlier version.
+    let stray = slot(&db, sched, h(1), "free").await;
+    let refused = state
+        .scheduling
+        .book_slot(stray, Uuid::new_v4(), &ctx())
+        .await;
+    assert!(is_conflict(refused));
+
+    // Through FHIR: the answer says that it is not free.
+    let app = patient_administration_system::api::fhir::fhir_router(state.clone());
+    let send = |method: &'static str, uri: String, body: serde_json::Value| {
+        let app = app.clone();
+        async move {
+            let r = app
+                .oneshot(
+                    Request::builder()
+                        .method(method)
+                        .uri(uri)
+                        .header("content-type", "application/fhir+json")
+                        .body(Body::from(body.to_string()))
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            let status = r.status();
+            let bytes = axum::body::to_bytes(r.into_body(), 1 << 20).await.unwrap();
+            let v: serde_json::Value = serde_json::from_slice(&bytes).unwrap_or_default();
+            assert!(status.is_success(), "{status} {v}");
+            v
+        }
+    };
+    let body = |start: i64, status: &str| {
+        serde_json::json!({
+            "resourceType": "Slot", "status": status,
+            "schedule": { "reference": format!("Schedule/{sched}") },
+            "start": h(start), "end": h(start) + SignedDuration::from_mins(30),
+        })
+    };
+    let made = send("POST", "/fhir/Slot".into(), body(2, "free")).await;
+    assert_eq!(made["status"], "blocked_out", "{made}");
+    let after = send("POST", "/fhir/Slot".into(), body(20, "free")).await;
+    assert_eq!(after["status"], "free", "{after}");
+    // Moved into the absence.
+    let id = after["id"].as_str().unwrap().to_string();
+    let moved = send("PUT", format!("/fhir/Slot/{id}"), body(3, "free")).await;
+    assert_eq!(moved["status"], "blocked_out", "{moved}");
+
+    // The first absence blocked this slot; the second covers it too, and is still there.
+    let second = away(&db, AbsentKind::Practitioner, clinician, h(4), h(9)).await;
+    svc.withdraw(first, "Rota", &ctx()).await.unwrap();
+    assert_eq!(status(&db, covered_twice).await, "blocked_out");
+    svc.withdraw(second, "Rota", &ctx()).await.unwrap();
+    assert_eq!(status(&db, covered_twice).await, "free");
+}
+
+/// AD-8, FR-262: the other ways to be put with someone who is away: a clinic's generated slots, a group
+/// session given another place, and a recurring series that names the clinician.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL); run with `cargo test -- --ignored`"]
+async fn generated_slots_group_places_and_series_respect_an_absence() {
+    use patient_administration_system::clinic_templates::{Line, TemplateService, VersionInput};
+    use patient_administration_system::group_sessions::GroupSessionService;
+    use patient_administration_system::models::appointment_series::{
+        Frequency, RecurrenceEnd, RecurrenceRule,
+    };
+    use patient_administration_system::scheduling::CreateSeriesInput;
+
+    let state = common::build_state(&common::database_url().unwrap()).await;
+    let db = state.db.clone();
+    let clinician = Uuid::new_v4();
+    let sched = schedule(&db, "practitioner", clinician).await;
+    let now = Timestamp::now();
+    let t = day();
+    let h = |n: i64| t + SignedDuration::from_hours(n);
+
+    // A group of two, full: it is busy when the absence is recorded.
+    let group = slot(&db, sched, h(1), "free").await;
+    let groups = GroupSessionService::new(db.clone());
+    groups.set_capacity(group, 2, "Rota", &ctx()).await.unwrap();
+    for _ in 0..2 {
+        state
+            .scheduling
+            .book_slot(group, Uuid::new_v4(), &ctx())
+            .await
+            .unwrap();
+    }
+    assert_eq!(status(&db, group).await, "busy");
+    away(&db, AbsentKind::Practitioner, clinician, t, h(8)).await;
+    groups.set_capacity(group, 3, "Rota", &ctx()).await.unwrap();
+    assert_eq!(status(&db, group).await, "blocked_out");
+
+    // One weekly occurrence of three falls in the absence: the series is refused whole, as for a clash.
+    let series = |worker: Uuid| CreateSeriesInput {
+        person_id: Uuid::new_v4(),
+        worker_id: Some(worker),
+        service_type: "physio".into(),
+        start_datetime: h(2) - SignedDuration::from_hours(24 * 7),
+        duration_minutes: 30,
+        rule: RecurrenceRule {
+            frequency: Frequency::Daily,
+            interval: 7,
+            by_weekday: None,
+            end: RecurrenceEnd::Count { count: 3 },
+        },
+        reason: None,
+    };
+    assert!(is_conflict(
+        state.series.create(series(clinician), &ctx()).await
+    ));
+    assert!(
+        state
+            .series
+            .create(series(Uuid::new_v4()), &ctx())
+            .await
+            .is_ok(),
+        "with someone who is there"
+    );
+
+    // Generating a clinic on a day of leave makes its slots, closed.
+    let date = (now + patient_administration_system::time::days(14))
+        .to_zoned_datetime(jiff::tz::TimeZone::UTC)
+        .date();
+    let leave =
+        patient_administration_system::time::utc(date.year(), date.month(), date.day(), 0, 0, 0);
+    away(
+        &db,
+        AbsentKind::Practitioner,
+        clinician,
+        leave,
+        leave + SignedDuration::from_hours(24),
+    )
+    .await;
+    let templates = TemplateService::new(db.clone());
+    let template = templates
+        .create(sched, "Clinic", "Sister Hughes", &ctx())
+        .await
+        .unwrap();
+    let version = VersionInput {
+        weekday: i16::from(date.weekday().to_monday_one_offset()),
+        start_time: jiff::civil::time(10, 0, 0, 0),
+        slot_minutes: 20,
+        effective_from: date,
+        lines: vec![Line {
+            slot_type: "new".into(),
+            slots: 2,
+            ring_fenced: false,
+        }],
+        proposed_by: "Sister Hughes".into(),
+    };
+    let v = templates
+        .propose(template, &version, now, &ctx())
+        .await
+        .unwrap();
+    templates
+        .approve(template, v, "Dr Evans", now, &ctx())
+        .await
+        .unwrap();
+    // This week's clinic is in the leave; next week's is not.
+    let to = date + patient_administration_system::time::days(7);
+    let made = templates
+        .generate(template, date, to, "Dr Evans", now, &ctx())
+        .await
+        .unwrap();
+    assert_eq!(made.created, 4);
+    let statuses: Vec<String> = db
+        .all(Stmt::new(
+            "SELECT status FROM slots WHERE template_id = $1 ORDER BY start_datetime",
+            [template.into()],
+        ))
+        .await
+        .unwrap()
+        .iter()
+        .map(|r| r.col("status").unwrap())
+        .collect();
+    assert_eq!(statuses, ["blocked_out", "blocked_out", "free", "free"]);
 }

@@ -99,6 +99,7 @@ impl GroupSessionService {
             "set_by: the person setting the capacity is required",
         )?;
         let txn = self.db.begin_txn().await?;
+        crate::absences::lock_owners_of_slots(&txn, &[slot_id]).await?;
         let slot = txn
             .one(Stmt::new("SELECT capacity, updated_at, start_datetime > now() AS future FROM slots WHERE id = $1 FOR UPDATE",
                 [slot_id.into()],
@@ -130,6 +131,8 @@ impl GroupSessionService {
             [slot_id.into(), capacity.into(), booked.into()],
         ))
 .await?;
+        // A full session given another place while its clinician is away stays closed (FR-262).
+        crate::absences::block_covered(&txn, &[slot_id]).await?;
         AuditLogRepository::log(
             &txn,
             "slot",

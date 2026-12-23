@@ -213,6 +213,7 @@ impl SchedulingService {
                         ProposalStatus::Proposed if expires_at <= now => return Err(gone()),
                         _ => {}
                     }
+                    crate::absences::lock_owners_of_slots(txn, &[slot_id]).await?;
                     let slot = SlotRepository::select_for_update(txn, slot_id)
                         .await?
                         .ok_or_else(gone)?;

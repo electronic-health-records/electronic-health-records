@@ -177,9 +177,22 @@ pub(super) async fn save_slot(txn: &Txn, slot: &Slot, ctx: &UserContext) -> Resu
             slot.schedule_id
         )));
     }
+    crate::absences::lock_owner_of_schedule(txn, slot.schedule_id).await?;
     let saved = SlotRepository::create(txn, slot).await?;
+    let saved = closed_if_away(txn, saved).await?;
     record(txn, "Slot", saved.id, None, Some(audit_value(&saved)?), ctx).await?;
     Ok(saved)
+}
+
+/// A slot written as free while its clinician or room is away is blocked, and the answer says so (FR-262).
+async fn closed_if_away(txn: &Txn, mut slot: Slot) -> Result<Slot, Error> {
+    if !crate::absences::block_covered(txn, &[slot.id])
+        .await?
+        .is_empty()
+    {
+        slot.status = SlotStatus::BlockedOut;
+    }
+    Ok(slot)
 }
 
 /// The id in a reference such as `Patient/<uuid>`.
@@ -548,6 +561,7 @@ pub async fn update_slot(
 ) -> FhirResult {
     let saved = async {
         let txn = state.db.begin_txn().await?;
+        crate::absences::lock_owners_of_slots(&txn, &[id]).await?;
         let mut existing = SlotRepository::select_for_update(&txn, id)
             .await?
             .ok_or_else(|| Error::not_found(format!("Slot/{id}")))?;
@@ -568,6 +582,7 @@ pub async fn update_slot(
         }
         existing.updated_at = jiff::Timestamp::now();
         let saved = SlotRepository::update(&txn, &existing).await?;
+        let saved = closed_if_away(&txn, saved).await?;
         let after = audit_value(&saved)?;
         let ctx = request_audit_ctx(&headers);
         record(&txn, "Slot", id, Some(before), Some(after), &ctx).await?;

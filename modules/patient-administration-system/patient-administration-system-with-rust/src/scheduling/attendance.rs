@@ -183,7 +183,7 @@ impl SchedulingService {
         .await
     }
 
-    /// `Booked → NoShow`: frees the slot, returns the patient to the waiting list (never removes them, CAP-7),
+    /// `Booked → NoShow`: gives up the slot, returns the patient to the waiting list (never removes them, CAP-7),
     /// records the release for the standby list and raises any follow-up task. No version is compared; see
     /// [`Self::mark_no_show_if_unchanged`].
     pub async fn mark_no_show(
@@ -213,12 +213,14 @@ impl SchedulingService {
                     appt.status = appt.status.try_transition_to(AppointmentStatus::NoShow)?;
                     appt.updated_at = jiff::Timestamp::now();
                     let appt = AppointmentRepository::update(txn, &appt).await?;
-                    if let Some(sid) = appt.slot_id {
-                        SlotRepository::update_status(txn, sid, SlotStatus::Free).await?;
-                    }
+                    // As a cancellation does (FR-262).
+                    let reopened = match appt.slot_id {
+                        Some(sid) => crate::absences::release_slot(txn, sid).await?,
+                        None => false,
+                    };
                     // A miss returns the patient to the waiting list; it never removes them (CAP-7).
                     Self::sync_waitlist(txn, &appt, WaitlistStatus::Waiting, &ctx_clone).await?;
-                    if let Some(class) = appt.release_class {
+                    if reopened && let Some(class) = appt.release_class {
                         crate::standby::record_release(txn, &appt, class).await?;
                     }
                     // On a service a clinician has listed, a miss gets a person's follow-up (CAP-7).

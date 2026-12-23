@@ -2,6 +2,10 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - Nobody is booked with a clinician who is away (AD-8)
+
+- **Fixed (safety):** in the standalone patient administration module, rebooking a patient away from an absent clinician reopened the slot for the next patient. It now stays closed while the absence lasts, and booking into one is refused. **On upgrade,** withdraw and record again each absence still to come. The record does not use this module. Detail, and what is not done, in [its changelog](modules/patient-administration-system/CHANGELOG.md).
+
 ## 2026-12-23 - Every read of a care pathway takes the reader's permission (AD-7)
 
 - **Fixed (confidentiality):** in the standalone care pathway module, with sign-in on, the insights, audit, merge, event and masked views no longer show pathways the reader is denied; exports leave them out, belong to the person who asked, and the FHIR one needs the permission of the unmasked export. The record does not use this module. Detail, and what is not done, in [its changelog](modules/care-pathway/CHANGELOG.md).
