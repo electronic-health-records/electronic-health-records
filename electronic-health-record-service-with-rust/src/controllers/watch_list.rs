@@ -12,7 +12,9 @@
 //! through the patient's route, under the full decision. Audit rows hold ids, versions, states and
 //! counts, never a reason.
 
-use super::common::{Access, audit_list, audit_resource, authorize, begin, commit, purpose_of};
+use super::common::{
+    Access, audit_list, audit_resource, authorize, begin, commit, purpose_of, with_records,
+};
 use crate::api_error::ApiError;
 use crate::audit::Action;
 use crate::auth::Agent;
@@ -226,6 +228,7 @@ pub(super) async fn add(
         &agent,
         purpose,
         Action::Create,
+        &patient,
         tx,
         result,
         StatusCode::CREATED,
@@ -274,6 +277,7 @@ pub(super) async fn end(
         &agent,
         purpose,
         Action::Update,
+        &patient,
         tx,
         result,
         StatusCode::OK,
@@ -281,11 +285,16 @@ pub(super) async fn end(
     .await
 }
 
+#[expect(
+    clippy::too_many_arguments,
+    reason = "adding and ending share one body; each argument is a value of the request"
+)]
 async fn finish(
     ctx: &AppContext,
     agent: &Agent,
     purpose: Purpose,
     action: Action,
+    patient: &str,
     mut tx: sqlx::Transaction<'static, sqlx::Postgres>,
     result: Result<Entry, StoreError>,
     status: StatusCode,
@@ -300,13 +309,17 @@ async fn finish(
                     outcome: 0,
                     purpose,
                     resource: RESOURCE,
-                    patient_id: Some(&entry.patient_id),
+                    patient_id: Some(patient),
                 },
-                serde_json::json!({
-                    "entry": entry.id,
-                    "version": entry.version,
-                    "state": entry.state.word(),
-                }),
+                with_records(
+                    serde_json::json!({
+                        "entry": entry.id,
+                        "version": entry.version,
+                        "state": entry.state.word(),
+                    }),
+                    patient,
+                    [entry.patient_id.as_str()],
+                ),
             )
             .await
             {

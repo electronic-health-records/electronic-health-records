@@ -9,6 +9,7 @@
 
 use super::common::{
     Access, audit_list, audit_resource, authorize, begin, commit, purpose_of, store_failure,
+    with_records,
 };
 use crate::api_error::ApiError;
 use crate::audit::Action;
@@ -334,9 +335,9 @@ async fn write_step(
                     outcome: 0,
                     purpose,
                     resource: "Disclosure",
-                    patient_id: Some(&stored.patient_id),
+                    patient_id: Some(patient),
                 },
-                detail(&stored),
+                with_records(detail(&stored), patient, [stored.patient_id.as_str()]),
             )
             .await
             {

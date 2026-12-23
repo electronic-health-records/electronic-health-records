@@ -6,7 +6,8 @@
 //! entered in error do not; telling the patient takes one off; the item is a pointer with no words; the count; only the
 //! clinical administrator reads it (403 for every other role tried, the patient included); the audit rows hold the count
 //! and no words; the day comes on the site's day, not the UTC day.
-//! Not covered: a disclosure on a record merged away, and a list that is cut short.
+//! Not covered: a disclosure on a record merged away in the list itself (the step on one is in `http_merged_entries`), and a
+//! list that is cut short.
 //!
 //! ```text
 //! DB_URL=postgres://loco:loco@localhost:5543/electronic_health_record_test \

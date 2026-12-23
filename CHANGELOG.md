@@ -2,6 +2,13 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - An entry that came with a merge can be completed, and is logged on the chart that was open (AD-21)
+
+- **Fixed (safety, H-090):** after a merge, the surviving record listed the other record's disclosures and declined refusals with buttons that answered 404. A disclosure marked "not yet told" could never be marked told, so the patient never saw it. Both steps now work from the surviving record.
+- **Fixed (H-020):** changing a merged-in entry was logged against the old record for eight kinds of entry (disclosures, declined refusals, whether a person can decide, asking now, implants, who speaks for them, refusals of treatment, watch lists), so the surviving record's access log lacked it. It is now logged on the chart that was open, naming the old record in the detail staff see.
+- **Not done:** audit rows are never changed, so changes made before today stay in the old record's log only.
+- **Run:** the new database test, which fails on the old code, and the database tests of these eight kinds. **Not run here:** the rest of the database tests (left to CI).
+
 ## 2026-12-23 - Consent is not changed for a patient who is not shown (AD-20)
 
 - **Fixed (safety, H-006):** on "Access and consent", if the patient could not be read, nothing said so and consent and care relationships could still be changed. The page now says so and changes nothing until the patient has been read. If who the patient is is withheld, the page shows the record's id, and the reader must tick that they have checked it, because a patient's refusal has to stay withdrawable.

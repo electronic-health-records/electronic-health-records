@@ -379,9 +379,9 @@ pub(super) async fn update(
                     outcome: 0,
                     purpose,
                     resource: "TreatmentRefusal",
-                    patient_id: Some(&stored.patient_id),
+                    patient_id: Some(&patient),
                 },
-                detail(&stored),
+                with_records(detail(&stored), &patient, [stored.patient_id.as_str()]),
             )
             .await
             {

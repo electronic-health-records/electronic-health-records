@@ -6,7 +6,9 @@
 //! refusal still applies. The patient reads their own, as they must be told. Audit rows carry ids, the version, the state
 //! and the ground, never the words.
 
-use super::common::{Access, audit_resource, authorize, begin, commit, purpose_of, store_failure};
+use super::common::{
+    Access, audit_resource, authorize, begin, commit, purpose_of, store_failure, with_records,
+};
 use crate::api_error::ApiError;
 use crate::audit::Action;
 use crate::auth::Agent;
@@ -260,9 +262,9 @@ pub(super) async fn entered_in_error(
                     outcome: 0,
                     purpose,
                     resource: "DeclinedRefusal",
-                    patient_id: Some(&stored.patient_id),
+                    patient_id: Some(&patient),
                 },
-                detail(&stored),
+                with_records(detail(&stored), &patient, [stored.patient_id.as_str()]),
             )
             .await
             {

@@ -5,7 +5,9 @@
 //! no power, whether "nobody" sits beside a speaker, and on which decisions the powers that were seen disagree. Audit rows
 //! carry ids, the version, the role and the state, never names, paper or views.
 
-use super::common::{Access, audit_resource, authorize, begin, commit, purpose_of, store_failure};
+use super::common::{
+    Access, audit_resource, authorize, begin, commit, purpose_of, store_failure, with_records,
+};
 use crate::api_error::ApiError;
 use crate::audit::Action;
 use crate::auth::Agent;
@@ -322,9 +324,9 @@ pub(super) async fn update(
                     outcome: 0,
                     purpose,
                     resource: "Speakers",
-                    patient_id: Some(&stored.patient_id),
+                    patient_id: Some(&patient),
                 },
-                detail(&stored),
+                with_records(detail(&stored), &patient, [stored.patient_id.as_str()]),
             )
             .await
             {

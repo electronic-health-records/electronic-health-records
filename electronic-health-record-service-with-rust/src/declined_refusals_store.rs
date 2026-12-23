@@ -130,11 +130,11 @@ pub async fn list_with_merged(
     Ok(all)
 }
 
-/// The current version of one decline on one patient record.
+/// The current version of one decline on a patient record or on one merged into it, as [`list_with_merged`] shows them.
 ///
 /// # Errors
 ///
-/// [`StoreError::NotFound`] when there is no such decline on that record.
+/// [`StoreError::NotFound`] when there is no such decline on those records.
 pub async fn current(
     db: impl Into<Db<'_>>,
     patient_id: &str,
@@ -145,12 +145,13 @@ pub async fn current(
     else {
         return Err(StoreError::NotFound);
     };
+    let linked = crate::links::linked_ids(&mut *conn, &patient_id).await?;
     let row = sqlx::query(AssertSqlSafe(format!(
         "SELECT {COLUMNS} FROM declined_refusal_current
-                 WHERE decline_id = $1::uuid AND patient_id = $2::uuid"
+                 WHERE decline_id = $1::uuid AND patient_id = ANY($2::uuid[])"
     )))
     .bind(decline_id)
-    .bind(patient_id)
+    .bind(linked)
     .fetch_optional(&mut *conn)
     .await
     .map_err(db_err)?

@@ -112,11 +112,11 @@ pub async fn list_with_merged(
     Ok(all)
 }
 
-/// The current version of one disclosure on one patient record.
+/// The current version of one disclosure on a patient record or on one merged into it, as [`list_with_merged`] shows them.
 ///
 /// # Errors
 ///
-/// [`StoreError::NotFound`] when there is no such disclosure on that record.
+/// [`StoreError::NotFound`] when there is no such disclosure on those records.
 pub async fn current(
     db: impl Into<Db<'_>>,
     patient_id: &str,
@@ -127,12 +127,13 @@ pub async fn current(
     else {
         return Err(StoreError::NotFound);
     };
+    let linked = links::linked_ids(&mut *conn, &patient_id).await?;
     let row = sqlx::query(AssertSqlSafe(format!(
         "SELECT {COLUMNS} FROM disclosure_current
-                 WHERE disclosure_id = $1::uuid AND patient_id = $2::uuid"
+                 WHERE disclosure_id = $1::uuid AND patient_id = ANY($2::uuid[])"
     )))
     .bind(disclosure_id)
-    .bind(patient_id)
+    .bind(linked)
     .fetch_optional(&mut *conn)
     .await
     .map_err(db_err)?
