@@ -16,7 +16,7 @@ services:
   postgres:
     # Fully qualified: podman refuses a short name (or prompts for a
     # registry), which would hang an unattended run.
-    image: docker.io/library/postgres:18-alpine
+    image: docker.io/library/postgres:19-alpine
     container_name: mxi-care-pathway-test-db
     environment:
       POSTGRES_USER: postgres
@@ -35,8 +35,8 @@ services:
       # inherits them.
       - ../ci/postgres-init:/docker-entrypoint-initdb.d:ro,z
     tmpfs:
-      # PGDATA lives under /var/lib/postgresql in the 18 image
-      # (/var/lib/postgresql/18/docker — *not* the /var/lib/postgresql/data
+      # PGDATA lives under /var/lib/postgresql in the 18 and 19 images
+      # (/var/lib/postgresql/19/docker — *not* the /var/lib/postgresql/data
       # of earlier majors, which is why an earlier tmpfs mount at that path
       # silently did nothing). In RAM: a test database is disposable, and
       # every `up` should start from a clean initdb.
