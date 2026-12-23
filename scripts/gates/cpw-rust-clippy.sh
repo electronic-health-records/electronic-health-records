@@ -6,6 +6,7 @@ for crate in care-pathway-matcher-with-rust care-pathway-service-with-rust entit
   (cd "$crate" && cargo clippy --all-targets --locked -- -D warnings)
 done
 # The fuzz programs are built only at night: compile them here, so a changed function does not leave one behind.
+# Not --locked: their lock files are not in git, on purpose (fuzz/.gitignore).
 for crate in care-pathway-matcher-with-rust care-pathway-service-with-rust; do
-  (cd "$crate/fuzz" && cargo check --bins --locked --target-dir ../target)
+  (cd "$crate/fuzz" && cargo check --bins --target-dir ../target)
 done

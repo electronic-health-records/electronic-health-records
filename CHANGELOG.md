@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-23 - The lint gates compile the fuzz programs without a lock file where git has none
+
+- **Fixed:** the check added earlier today failed in CI for care pathway and patient administration. It asked for lock files that those modules leave out of git on purpose, and which were on the machine it was written on.
+- **Run here:** both gates, with those lock files moved away first.
+- **Not done / not verified:** without a lock file the check takes the newest allowed version of each dependency, so a bad release could fail it with no change here, as it could already fail the nightly fuzz job.
+
 ## 2026-12-23 - The three services have a coverage floor with their database tests (AD-43, in part)
 
 - **Added:** `scripts/coverage-database.sh` fails under 95 percent of lines for the record's service, 93 for patient administration and 92 for care pathway. The first figures, from a run of all CI jobs by hand, are 96.21, 94.35 and 92.86. Without its database tests the record's service showed 58.
