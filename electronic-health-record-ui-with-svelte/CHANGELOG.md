@@ -2,7 +2,16 @@
 
 ## Unreleased
 
-Nothing yet. Changes since 0.2.1 are recorded in the [repository changelog](../CHANGELOG.md).
+Nothing yet.
+
+## [0.3.0] - 2026-12-23
+
+Goes with `electronic-health-record` 0.3.0. Not for clinical use. Detail, and what was not done or run, is in the [repository changelog](../CHANGELOG.md).
+
+- **Before upgrading:** put this version in place before the service's. With sessions in Redis, the Redis user must be allowed `EVAL`, and old and new replicas must not run side by side (AD-13).
+- **Added:** a page to add to a record that you may not see, and a mark on entries written that way (H-107, H-108); Turkish, Thai, Estonian, Finnish and Icelandic, and more regional locales, which nobody has looked at on a screen.
+- **Fixed:** a failed background read keeps the allergies and a half-typed form (AD-3); a network fault on "Stay signed in" keeps the page (AD-18); a new vital sign takes the time of saving (AD-19); consent cannot be changed before the patient is shown (AD-20); a page's first requests carry the chosen purpose (AD-17, in part).
+- **Not done / not verified:** the container image was not built for this version; translations are machine-written and unreviewed.
 
 ## [0.2.1] - 2026-12-20
 

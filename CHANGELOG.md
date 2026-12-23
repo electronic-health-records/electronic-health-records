@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-23 - Publish domain 0.4.0, service 0.3.0 and revenue-cycle-management 0.2.0
+
+- **Changed:** `electronic-health-record-domain` 0.3.1 to 0.4.0, `electronic-health-record` 0.2.1 to 0.3.0, `revenue-cycle-management` 0.1.1 to 0.2.0, and the clinician UI to 0.3.0 with the service. Each library breaks the interface of its last version (`cargo semver-checks`). The notes, with what to do before upgrading, are in the [service's](electronic-health-record-service-with-rust/CHANGELOG.md) and the [billing library's](modules/revenue-cycle-management-service/revenue-cycle-management/CHANGELOG.md) changelogs.
+- **Unchanged:** the matcher stays at 0.10.1, as its source has not changed. The patient administration and care pathway crates on crates.io belong to other repositories and are not published from here.
+- **Not done / not verified:** no git tag, GitHub release or container image was made. Known faults that wait for a person (AD-1, the rest of AD-17, AD-24) are in this version, and its notes say so.
+
 ## 2026-12-23 - Dependency updates in every project
 
 - **Changed:** pull requests 9 to 12 are merged. Every Rust lock file takes the newest compatible versions (`axa` 0.27.1, `tokio` 1.55.0, `snomed` 0.62.1, `er7` 0.5.4, `tonic` 0.14.11 among them), and the six web apps take theirs (`svelte` 5.63.0, `vite` 8.4.5, `@playwright/test` 1.66.1). Each was at least two days old, but for the Lily packages, which have an exception.

@@ -2,7 +2,21 @@
 
 ## [Unreleased]
 
-Absorbed from the sibling electronic-patient-record repository's 0.3.0 release notes; this repository has not released these changes and has not bumped any version for them. Not for clinical use. Each item's detail, and what was not done or run, is in the [repository changelog](../CHANGELOG.md).
+## [0.3.0] - 2026-12-23
+
+With `electronic-health-record-domain` 0.4.0 and `electronic-health-record-matcher` 0.10.1. Not for clinical use. Each item's detail, and what was not done or run, is in the [repository changelog](../CHANGELOG.md). This part is what is new since 0.2.1; the part after it was absorbed from the sibling electronic-patient-record repository's notes for its own 0.3.0, and some of what it lists was in 0.2.1 already.
+
+- **Before upgrading:** run `electronic-health-record check` with the deployment's settings. The service now refuses to start with an `EHR_` name that it does not know (`FH-1`), and, in production, with a database on another machine unless `sslmode=verify-full` (`ER-2`). Deploy the UI before the service.
+- **Irreversible migrations:** `20261223000062_unseen_writes.sql` as well as the first two named below; `20261220000058` was in 0.2.1.
+- **Fixed, from the audit of 2026-12-22:** an administrator cannot give themselves access to a chart (`AD-2`); a message that can never be stored waits for a person, and a failing feed is not healthy (`AD-14`); an archived checkpoint is not reported as tampering (`AD-15`); a failed fetch of the sign-in keys is tried again (`AD-16`); steps on entries that came with a merge (`AD-21`); the dispute notice for an upper-case id (`AD-22`); "my record" says when a record was replaced or could not be read (`AD-23`); seven smaller faults in HL7 names and numbers, corrected results, dates of death and errors (`AD-44`); lists across patients ask the database once (`AD-47`).
+- **Changed (clinical, H-107, H-108):** a refusal of disclosure no longer stops staff from writing. What they write is marked, the answer gives out nothing that the refusal closes, and whoever refuses can be told so.
+- **Fixed:** patient search ignores accents, apostrophes and hyphens (`ER-11`).
+- **Added:** the service's fixed sentences in Turkish, Thai, Estonian, Finnish and Icelandic; machine-written and read by no speaker (`H-051`).
+- **Known and not fixed:** the HL7 feed can still match a visit number to another patient's record number (`AD-1`); a refusal limited to treatment can be passed by at the default purpose (the rest of `AD-17`); the team's task list leaves out tasks without saying so (`AD-24`). Each waits for a person's decision.
+- **Hazards:** `H-107` and `H-108` are new and open. No Clinical Safety Officer is named, and no clinician has reviewed any of this.
+- **Not done / not verified:** no trainers' page was written, no container image was released, and no upgrade of a database with data in it was tried.
+
+### Absorbed from the sibling repository
 
 - **Irreversible migrations:** this release adds forward-only migrations `20261218000058_assessment_entered_in_error.sql`
   (marking an assessment entered in error, `WL-3`), `20261218000059_break_glass_review_answers.sql` (structured answers
