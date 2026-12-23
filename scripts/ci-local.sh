@@ -317,6 +317,7 @@ if [ "$mode" = "--smoke" ]; then
   gate_script docs-schema-map
   gate docs-hazard-log "$root" "python3 scripts/check-hazard-log.py --report ."
   gate docs-private-identifiers "$root" "python3 scripts/check-private-identifiers.py --all"
+  gate_script docs-crypto-providers
   gate_script docs-locale-sitemaps
   gate docs-gates "$root" "python3 scripts/check-gates.py"
   if [ "$script_docs" = true ]; then
@@ -469,6 +470,7 @@ else
   gate_script docs-hazard-log
   gate_script docs-hooks
   gate_script docs-private-identifiers
+  gate_script docs-crypto-providers
   gate_script docs-locale-sitemaps
   gate_script docs-preflight
   gate_script docs-ci-changes

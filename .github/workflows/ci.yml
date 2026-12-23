@@ -620,6 +620,7 @@ jobs:
       - run: sh scripts/gates/docs-hazard-log.sh
       - run: sh scripts/gates/docs-hooks.sh
       - run: sh scripts/gates/docs-private-identifiers.sh
+      - run: sh scripts/gates/docs-crypto-providers.sh
       - run: sh scripts/gates/docs-locale-sitemaps.sh
       - run: sh scripts/gates/docs-preflight.sh
       - run: sh scripts/gates/docs-ci-changes.sh

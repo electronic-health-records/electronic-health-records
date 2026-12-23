@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-23 - Update pass: a gate against ring for TLS, the older audit, small fixes
+
+- **Added:** the gate `docs-crypto-providers` fails when any manifest chooses `ring` for TLS (SE-12).
+- **Changed:** the audit of 2026-11-30 is assessed into NV-1 to NV-5 and deleted. Care pathway's test database is Postgres 19, as CI's was; its service `AGENTS.md` is under 40k. Every module toolchain lists `llvm-tools`.
+- **Not done / not verified:** the gate reads manifests only, and no module's connections were measured. The care pathway database tests were not run on the changed compose file. NV-1 to NV-5 were checked by searching, not by running.
+
 ## 2026-12-23 - Care pathway: tests for refused saves on the board page
 
 - **Added (tests):** a segment with its waste, end and optional fields; a segment and a clock change that the service refuses; stopping the clock; a screening score under its threshold. Svelte 5.63 counts 11 more branches in the same source, which put this app under its floor of 64 percent. The floor is unchanged.

@@ -22,6 +22,13 @@
 - **Seen** (PQ-5): `ehr_mllp_tls_hybrid_total` and `ehr_mllp_tls_classical_total`, and measure M-18. The outbound and database connections are not counted.
 - **Preferred, never required.** No peer is refused for being old, and no group list is written in code: the library's default is used.
 
+## The modules
+
+The standalone modules under `modules/` are not in the inventory above. Their database drivers ask for `aws-lc-rs`, and
+`ring` is in their builds for token signatures only (read with `cargo tree`, 2026-12-23). Since that day the gate
+`docs-crypto-providers` (`scripts/check-crypto-providers.py`) fails when any tracked `Cargo.toml` chooses `ring` for TLS.
+It reads manifests only, not what a dependency of a dependency turns on. No module's connections were measured.
+
 ## For a deploying organisation
 
 - **Proxy:** offer `X25519MLKEM768` to browsers, and check each hop behind it, which is a separate connection. Measure with the `openssl s_client` command in [the guidance](index.md#standards).
