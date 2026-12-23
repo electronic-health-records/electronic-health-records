@@ -2,6 +2,13 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - A failed background read no longer blanks the chart's allergies or a half-typed form (AD-3)
+
+- **Fixed (clinical):** an open chart reads the allergies, refusals of treatment, needs and report of a death again every minute. When one of those readings failed, the banner went from the named allergy to "could not be loaded", and a half-typed allergy or refusal was lost, while the page said it had just been read. The part now stays, with the typing, and the page says it may not be current and since when. `/my-record` does the same. H-016 says so; its status is unchanged.
+- **Unchanged:** an answer that a part may not be shown (401, 403) takes it away at once. A reading that fails just after a save still says so, since the old list would lack what was saved.
+- **Not done:** the warning does not name the part that is old. What was lost this way before today is not known.
+- **Run here:** the new unit tests, and the browser tests of this change and its neighbours, in both themes; the new browser tests fail on the old pages. The full browser suite was left to CI (until 2026-12-25). The API was stubbed; no real outage was tried.
+
 ## 2026-12-23 - A refused hazard sign-off stays refused (AD-12)
 
 - **Fixed:** the check that only a listed reviewer accepts or closes a hazard compared each push with the commit before it. After a refused sign-off, the next push of anything passed, and a release could follow. It now compares with the newest commit on `main` whose push passed, so CI stays red until the sign-off is undone or a reviewer makes it. This also covers a run cancelled by a newer push, which judged nothing.

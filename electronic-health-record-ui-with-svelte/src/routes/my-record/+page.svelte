@@ -33,6 +33,7 @@
   import { page } from "$app/state";
   import { DEFAULT_LOCALE } from "#lib/locales.js";
   import { dataAge } from "#lib/data-age.js";
+  import { PartReads } from "#lib/list-read.svelte.js";
 
   let records = $state<OwnRecord[] | null>(null);
   let message = $state<string | null>(null);
@@ -46,13 +47,29 @@
   let decided = 0;
   let cleared = 0;
 
+  // A part that gets no answer when it is read again stays on screen, and the page says it may be old (AD-3).
+  const parts = new PartReads();
+  const shownAfter = <T extends { status: number }>(
+    part: string,
+    shown: T | undefined,
+    answer: T,
+    background: boolean,
+  ) =>
+    background ? parts.again(part, shown, answer) : parts.first(part, answer);
+
   async function loadNeeds(id: string, background = false) {
     const epoch = cleared;
     const needs = await loadAdjustments(id, {
       purpose: "patient-access",
       background,
     });
-    if (epoch === cleared) needsById[id] = needs;
+    if (epoch === cleared)
+      needsById[id] = shownAfter(
+        `needs ${id}`,
+        needsById[id],
+        needs,
+        background,
+      );
   }
 
   // EC-12: the page shows when the record was last read and says so when a later look failed. It
@@ -61,7 +78,9 @@
   let lastRead = $state<Date | null>(null);
   let lookFailed = $state(false);
   let now = $state(new Date());
-  const age = $derived(dataAge(lastRead, now, lookFailed, locale));
+  const age = $derived(
+    dataAge(parts.since(lastRead), now, lookFailed || parts.failed, locale),
+  );
 
   // This page is for the signed-in patient or proxy, so it always says so: the purpose of use is
   // `patient-access`, and the API fixes it for this endpoint too.
@@ -80,6 +99,7 @@
       lastRead = null;
       allergyById = {};
       needsById = {};
+      parts.forget();
       logs = {};
       applied = {};
       editing = {};
@@ -99,6 +119,12 @@
       lastRead = now = new Date();
       lookFailed = false;
       records = res.body.records;
+      parts.only(
+        res.body.records.flatMap((e) => [
+          `needs ${e.patient.id}`,
+          `allergies ${e.patient.id}`,
+        ]),
+      );
       for (const e of res.body.records) void loadNeeds(e.patient.id, refresh);
       // One allergy call per record, under the patient-access purpose.
       const epoch = cleared;
@@ -106,7 +132,13 @@
         void loadAllergies(r.patient.id, "patient-access", {
           background: refresh,
         }).then((l) => {
-          if (epoch === cleared) allergyById[r.patient.id] = l;
+          if (epoch === cleared)
+            allergyById[r.patient.id] = shownAfter(
+              `allergies ${r.patient.id}`,
+              allergyById[r.patient.id],
+              l,
+              refresh,
+            );
         });
       }
     } else message = TEXT.error;

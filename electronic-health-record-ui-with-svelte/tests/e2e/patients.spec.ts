@@ -58,6 +58,27 @@ const NOT_RECORDED = {
   statement: null,
   summary: { state: "not-recorded" },
 };
+const PENICILLIN = {
+  allergies: [
+    {
+      id: "a1",
+      patient_id: ANN.id,
+      version: 1,
+      author: "nurse-1",
+      recorded_at: "2026-12-01T10:00:00Z",
+      allergy: {
+        substance: "Penicillin",
+        criticality: "high",
+        status: "active",
+      },
+    },
+  ],
+  statement: null,
+  summary: {
+    state: "active",
+    items: [{ substance: "Penicillin", criticality: "high" }],
+  },
+};
 const stubAllergies = (
   page: Page,
   body: unknown = NOT_RECORDED,
@@ -1719,6 +1740,62 @@ test("the page says when the record was read, and says so loudly when it could n
   await expect(page.getByText("may not be current")).toHaveCount(0);
   await expect(page.getByText(/^Record read at/)).toBeVisible();
 });
+
+// AD-3, H-016: the record is read again and answers; only a part of it does not.
+for (const status of [0, 429, 503])
+  test(`a background read of the allergies or refusals that fails (${status}) keeps the banner and what is being typed`, async ({
+    page,
+  }) => {
+    let answer = 200;
+    const part = (body: unknown) => (route: Route) =>
+      answer === 0
+        ? route.abort("failed")
+        : json(route, answer, answer === 200 ? body : {});
+    await page.route(`**/api/proxy/api/patients/${ANN.id}`, (route) =>
+      json(route, 200, ANN),
+    );
+    await page.route("**/api/proxy/api/patients/*/allergies", part(PENICILLIN));
+    await page.route(
+      "**/api/proxy/api/patients/*/treatment-refusals",
+      part({ summary: { state: "none-recorded" }, refusals: [] }),
+    );
+    await page.goto(`/en-001/patients/${ANN.id}`);
+    const banner = page.getByRole("region", { name: "Patient banner" });
+    const old = page
+      .getByRole("alert")
+      .filter({ hasText: "may not be current" });
+    await expect(banner).toContainText("Penicillin");
+    const substance = page
+      .getByRole("region", { name: "Allergies and intolerances" })
+      .getByLabel("Substance");
+    await substance.fill("Latex");
+    const treatment = page
+      .getByRole("region", { name: "Record a refusal of treatment" })
+      .getByLabel("What is refused, in their words (required)");
+    await treatment.fill("Blood products");
+
+    answer = status;
+    await lookAgain(page);
+    await expect(old).toBeVisible();
+    await expect(banner).toContainText("Penicillin");
+    // The needs and the report of a death are not stubbed here, and say so: only these two lines are looked at.
+    await expect(banner).toContainText("none recorded here");
+    await expect(substance).toHaveValue("Latex");
+    await expect(treatment).toHaveValue("Blood products");
+
+    // A good look clears the warning and still keeps the typing.
+    answer = 200;
+    await lookAgain(page);
+    await expect(old).toHaveCount(0);
+    await expect(substance).toHaveValue("Latex");
+
+    // An answer that they may not be shown is an answer: they go.
+    answer = 403;
+    await lookAgain(page);
+    await expect(substance).toHaveCount(0);
+    await expect(banner).not.toContainText("Penicillin");
+    await expect(old).toHaveCount(0);
+  });
 
 test("the banner picks up another person's edit when the tab is shown again, and never overwrites typing", async ({
   page,
@@ -5930,6 +6007,30 @@ test("my record shows when it was read and warns when a later look fails", async
   await show();
   await expect(page.getByText("may not be current")).toHaveCount(0);
   await expect(page.getByText(/^Record read at/)).toBeVisible();
+});
+
+test("my record keeps the allergies it shows when only they cannot be read again (AD-3)", async ({
+  page,
+}) => {
+  let up = true;
+  await page.route("**/api/proxy/api/patients/*/allergies", (route) =>
+    json(route, up ? 200 : 503, up ? PENICILLIN : {}),
+  );
+  await page.route("**/api/proxy/api/me/patients", (route) =>
+    json(route, 200, { records: [{ relationship: "self", patient: ANN }] }),
+  );
+  await page.goto("/en-001/my-record");
+  const banner = page.getByRole("region", { name: "Patient banner" });
+  const old = page.getByRole("alert").filter({ hasText: "may not be current" });
+  await expect(banner).toContainText("Penicillin");
+  up = false;
+  await lookAgain(page);
+  await expect(old).toBeVisible();
+  await expect(banner).toContainText("Penicillin");
+  up = true;
+  await lookAgain(page);
+  await expect(old).toHaveCount(0);
+  await expect(banner).toContainText("Penicillin");
 });
 
 test("recording a proxy sends its basis, scopes and last day, and the list shows them", async ({

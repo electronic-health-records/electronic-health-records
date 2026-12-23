@@ -46,6 +46,7 @@
     type Stored,
   } from "#lib/patient.js";
   import { dataAge } from "#lib/data-age.js";
+  import { PartReads } from "#lib/list-read.svelte.js";
   import { anything } from "#lib/shape.js";
   import { drillTitle } from "#lib/drill.js";
   import { TEXT } from "#lib/i18n.js";
@@ -93,38 +94,54 @@
   let lookTicket = 0;
   let allergyTicket = 0;
   const current = (forId: string | undefined) => forId === id;
+  // Each part is read again every minute on its own. One that gets no answer stays on screen, with what is being typed
+  // into it, and the page says it may be old (AD-3).
+  const parts = new PartReads();
 
   async function reloadAllergies(background = false) {
     const forId = id;
     const ticket = ++allergyTicket;
     const res = await loadAllergies(forId ?? "", undefined, { background });
-    if (current(forId) && ticket === allergyTicket) allergies = res;
+    if (current(forId) && ticket === allergyTicket)
+      allergies = background
+        ? parts.again("allergies", allergies, res)
+        : parts.first("allergies", res);
   }
 
   async function reloadDeath(background = false) {
     const forId = id;
     const ticket = ++deathTicket;
     const res = await loadDeath(forId ?? "", { background });
-    if (current(forId) && ticket === deathTicket) death = res;
+    if (current(forId) && ticket === deathTicket)
+      death = background
+        ? parts.again("death", death, res)
+        : parts.first("death", res);
   }
 
   async function reloadAdjustments(background = false) {
     const forId = id;
     const ticket = ++adjustmentsTicket;
     const res = await loadAdjustments(forId ?? "", { background });
-    if (current(forId) && ticket === adjustmentsTicket) adjustments = res;
+    if (current(forId) && ticket === adjustmentsTicket)
+      adjustments = background
+        ? parts.again("adjustments", adjustments, res)
+        : parts.first("adjustments", res);
   }
 
   async function reloadRefusals(background = false) {
     const forId = id;
     const ticket = ++refusalsTicket;
     const res = await loadRefusals(forId ?? "", undefined, { background });
-    if (current(forId) && ticket === refusalsTicket) refusals = res;
+    if (current(forId) && ticket === refusalsTicket)
+      refusals = background
+        ? parts.again("refusals", refusals, res)
+        : parts.first("refusals", res);
   }
 
   async function load() {
     const forId = id;
     const ticket = ++loadTicket;
+    parts.forget();
     void reloadDeath();
     void reloadAdjustments();
     void reloadRefusals();
@@ -185,7 +202,9 @@
   let lastRead = $state<Date | null>(null);
   let lookFailed = $state(false);
   let now = $state(new Date());
-  const age = $derived(dataAge(lastRead, now, lookFailed, locale));
+  const age = $derived(
+    dataAge(parts.since(lastRead), now, lookFailed || parts.failed, locale),
+  );
   // Asked when a look answers, not derived: the draft tells its editor of each change, not the page.
   const dirty = () =>
     stored !== null && (!!draft?.changed.length || reason.trim() !== "");
@@ -222,6 +241,7 @@
       death = null;
       adjustments = null;
       glassUntil = null;
+      parts.forget();
       lookFailed = false;
       // What was typed, and every notice about it, goes too: some offer an action on the record (CQ-54).
       draft = null;
