@@ -2,35 +2,14 @@
 import { randomBytes } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { backendFrom } from "../../src/lib/auth-instance";
-import { RedisBackend, type RedisLike } from "../../src/lib/session-backends";
+import { RedisBackend } from "../../src/lib/session-backends";
 import { open, parseKey, seal, storageKey } from "../../src/lib/session-crypto";
-import { LOGIN_TTL_SECONDS, SessionStore } from "../../src/lib/session";
-
-/** An in-memory stand-in for Redis that honours EX against a fake clock. */
-function fakeRedis(clock: { t: number }) {
-  const data = new Map<string, { value: string; expires: number }>();
-  const redis: RedisLike = {
-    async get(key) {
-      const e = data.get(key);
-      if (!e || e.expires <= clock.t) return null;
-      return e.value;
-    },
-    async set(key, value, { EX }) {
-      data.set(key, { value, expires: clock.t + EX });
-      return "OK";
-    },
-    async getDel(key) {
-      // Atomic, like Redis GETDEL: no await between the read and the delete.
-      const e = data.get(key);
-      data.delete(key);
-      return !e || e.expires <= clock.t ? null : e.value;
-    },
-    async del(key) {
-      return data.delete(key) ? 1 : 0;
-    },
-  };
-  return { redis, data };
-}
+import {
+  LOGIN_TTL_SECONDS,
+  SessionStore,
+  type Session,
+} from "../../src/lib/session";
+import { fakeRedis } from "../fixtures/fake-redis";
 
 const init = {
   accessToken: "ACCESS-TOKEN-PLAINTEXT",
@@ -39,6 +18,12 @@ const init = {
   accessExpiresAt: 9999999999,
   subject: "sub-1",
   name: "Dr Example",
+};
+
+const rotate = (s: Session) => {
+  s.accessToken = "ROTATED";
+  s.refreshToken = "ROTATED-REFRESH";
+  return true;
 };
 
 function replicas(idle = 100, absolute = 1000) {
@@ -52,7 +37,7 @@ function replicas(idle = 100, absolute = 1000) {
       () => clock.t,
       new RedisBackend(redis, key),
     );
-  return { clock, data, a: make(), b: make(), key };
+  return { clock, data, redis, a: make(), b: make(), key };
 }
 
 describe("session encryption", () => {
@@ -163,10 +148,57 @@ describe("a session store shared by two replicas", () => {
   it("a refreshed token written by one replica is read by the other", async () => {
     const { a, b } = replicas();
     const made = await a.create(init);
-    const mine = (await a.get(made.id))!;
-    mine.accessToken = "ROTATED";
-    await a.save(mine);
+    await a.update(made.id, rotate);
     expect((await b.get(made.id))?.accessToken).toBe("ROTATED");
+  });
+
+  it("neither a look nor a refresh undoes the other's write, whichever comes first (AD-13)", async () => {
+    for (const lookFirst of [true, false]) {
+      const { clock, a, b } = replicas();
+      const { id } = await a.create(init);
+      clock.t += 60;
+      const look = () => a.get(id);
+      const refresh = () => b.update(id, rotate);
+      await Promise.all(lookFirst ? [look(), refresh()] : [refresh(), look()]);
+      clock.t += 60; // idle too long, had the look not counted
+      const now = await a.get(id, { activity: false });
+      expect(now?.accessToken).toBe("ROTATED");
+      expect(now?.refreshToken).toBe("ROTATED-REFRESH");
+    }
+  });
+
+  it("a session signed out during a look or a refresh stays signed out (AD-13)", async () => {
+    const { clock, data, a, b } = replicas();
+    const { id } = await a.create(init);
+    clock.t += 1;
+    const [looked, refreshed] = await Promise.all([
+      a.get(id),
+      a.update(id, rotate),
+      b.delete(id),
+    ]);
+    expect([looked, refreshed]).toEqual([null, null]);
+    expect(data.size).toBe(0);
+  });
+
+  it("gives the turn to refresh to one replica at a time, and takes it back from one that died", async () => {
+    const { clock, a, b } = replicas();
+    const { id } = await a.create(init);
+    const end = await a.takeRefreshTurn(id, 25);
+    expect(end).not.toBeNull();
+    expect(await b.takeRefreshTurn(id, 25)).toBeNull();
+    await end!();
+    expect(await b.takeRefreshTurn(id, 25)).not.toBeNull();
+    clock.t += 26; // b never ended its turn
+    expect(await a.takeRefreshTurn(id, 25)).not.toBeNull();
+    await end!(); // a's first turn is long over: this must not end the present one
+    expect(await b.takeRefreshTurn(id, 25)).toBeNull();
+  });
+
+  it("gives up, and says so, when it never gets to write", async () => {
+    const { redis, a } = replicas();
+    const { id } = await a.create(init);
+    redis.compareAndSet = async () => false;
+    await expect(a.update(id, rotate)).rejects.toThrow(/too many requests/);
   });
 
   it("stores neither a token nor the cookie value in the clear", async () => {
@@ -208,7 +240,7 @@ describe("a session store shared by two replicas", () => {
       100,
       1000,
       () => clock.t,
-      new RedisBackend(fakeRedisOver(data, clock), randomBytes(32)),
+      new RedisBackend(fakeRedis(clock, data).redis, randomBytes(32)),
     );
     expect(await other.get(made.id)).toBeNull();
     expect(await other.delete("does-not-exist")).toBeNull();
@@ -221,31 +253,6 @@ describe("a session store shared by two replicas", () => {
     expect(await a.size()).toBeNull();
   });
 });
-
-function fakeRedisOver(
-  data: Map<string, { value: string; expires: number }>,
-  clock: { t: number },
-): RedisLike {
-  const redis: RedisLike = {
-    async get(k) {
-      const e = data.get(k);
-      return !e || e.expires <= clock.t ? null : e.value;
-    },
-    async set(k, v, { EX }) {
-      data.set(k, { value: v, expires: clock.t + EX });
-      return "OK";
-    },
-    async getDel(k) {
-      const e = data.get(k);
-      data.delete(k);
-      return !e || e.expires <= clock.t ? null : e.value;
-    },
-    async del(k) {
-      return data.delete(k) ? 1 : 0;
-    },
-  };
-  return redis;
-}
 
 describe("choosing the backend", () => {
   const goodKey = randomBytes(32).toString("base64");

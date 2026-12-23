@@ -35,10 +35,13 @@ export class AuthUnavailableError extends Error {}
 /** Refresh the access token when it has less than this long to live. */
 export const REFRESH_MARGIN_SECONDS = 30;
 const TIMEOUT_MS = 10_000;
+/** Longer than the two requests a refresh may make (discovery and the token), each of `TIMEOUT_MS`. */
+const REFRESH_TURN_SECONDS = 25;
+const TURN_POLL_MS = 100;
 
 export class Auth {
   private endpointsPromise: Promise<Endpoints> | null = null;
-  private refreshing = new Map<string, Promise<boolean>>();
+  private refreshing = new Map<string, Promise<string | null>>();
 
   constructor(
     readonly config: OidcConfig,
@@ -135,54 +138,90 @@ export class Auth {
     return { session, returnTo: attempt.returnTo };
   }
 
+  private fresh(session: Session): boolean {
+    return session.accessExpiresAt - this.now() > REFRESH_MARGIN_SECONDS;
+  }
+
   /**
    * The access token to send to the API, refreshed if it is about to expire.
    * Null means the session is over (and has been removed).
    */
   async accessToken(session: Session): Promise<string | null> {
-    if (session.accessExpiresAt - this.now() > REFRESH_MARGIN_SECONDS)
-      return session.accessToken;
+    if (this.fresh(session)) return session.accessToken;
     let pending = this.refreshing.get(session.id);
     if (!pending) {
       // One refresh at a time per session: refresh tokens may rotate.
-      pending = this.refresh(session).finally(() =>
+      pending = this.refresh(session.id).finally(() =>
         this.refreshing.delete(session.id),
       );
       this.refreshing.set(session.id, pending);
     }
-    return (await pending) ? session.accessToken : null;
+    // The token itself, not `session`: with a shared store each request holds its own copy (AD-13).
+    return pending;
   }
 
   /**
-   * True when refreshed; false when the provider has refused the refresh token for good
-   * (`invalid_grant`, or none held), in which case the session is deleted. Any other failure
-   * (network, timeout, a 5xx, a malformed answer) throws `AuthUnavailableError` and keeps the
-   * session, so a provider blip does not sign every clinician out.
+   * The new access token; null when the session is over: signed out meanwhile, or the provider has
+   * refused the refresh token for good (`invalid_grant`, or none held), in which case it is deleted.
+   * Any other failure (network, timeout, a 5xx, a malformed answer) throws `AuthUnavailableError` and
+   * keeps the session, so a provider blip does not sign every clinician out.
    */
-  private async refresh(session: Session): Promise<boolean> {
-    if (!session.refreshToken) {
-      await this.store.delete(session.id);
-      return false;
-    }
+  private async refresh(id: string): Promise<string | null> {
     try {
-      const token = await this.tokenRequest(await this.endpoints(), {
-        grant_type: "refresh_token",
-        refresh_token: session.refreshToken,
-      });
-      session.accessToken = token.access_token;
-      session.refreshToken = token.refresh_token ?? session.refreshToken;
-      session.accessExpiresAt = this.now() + token.expires_in;
-      await this.store.save(session); // a shared store must see the rotated refresh token
-      return true;
-    } catch (e) {
-      if (e instanceof AuthError && e.code === "invalid_grant") {
-        await this.store.delete(session.id);
-        return false;
+      // Another replica may be refreshing it: wait for the turn, then look at what it left.
+      for (let waited = 0; waited <= REFRESH_TURN_SECONDS * 1000;) {
+        const endTurn = await this.store.takeRefreshTurn(
+          id,
+          REFRESH_TURN_SECONDS,
+        );
+        if (endTurn) {
+          try {
+            return await this.refreshInTurn(id);
+          } finally {
+            await endTurn().catch(() => {}); // it ends by itself
+          }
+        }
+        await new Promise((done) => setTimeout(done, TURN_POLL_MS));
+        waited += TURN_POLL_MS;
       }
+      throw new Error("another replica is still refreshing the session");
+    } catch (e) {
       throw new AuthUnavailableError("sign-in service unavailable", {
         cause: e,
       });
     }
+  }
+
+  private async refreshInTurn(id: string): Promise<string | null> {
+    const session = await this.store.get(id, { activity: false });
+    if (!session) return null;
+    if (this.fresh(session)) return session.accessToken; // another replica has just done it
+    if (!session.refreshToken) {
+      await this.store.delete(id);
+      return null;
+    }
+    let token;
+    try {
+      token = await this.tokenRequest(await this.endpoints(), {
+        grant_type: "refresh_token",
+        refresh_token: session.refreshToken,
+      });
+    } catch (e) {
+      if (!(e instanceof AuthError && e.code === "invalid_grant")) throw e;
+      await this.store.delete(id);
+      return null;
+    }
+    const refreshToken = token.refresh_token ?? session.refreshToken;
+    const kept = await this.store.update(id, (s) => {
+      s.accessToken = token.access_token;
+      s.refreshToken = refreshToken;
+      s.accessExpiresAt = this.now() + token.expires_in;
+      return true;
+    });
+    if (kept) return token.access_token;
+    // Signed out while the provider answered: the sign-out ended the old refresh token, so end this one.
+    await this.endAtProvider(refreshToken);
+    return null;
   }
 
   /**
@@ -192,7 +231,10 @@ export class Auth {
    */
   async signOut(sessionId: string | undefined): Promise<void> {
     const session = await this.store.delete(sessionId);
-    if (!session?.refreshToken) return;
+    if (session?.refreshToken) await this.endAtProvider(session.refreshToken);
+  }
+
+  private async endAtProvider(refreshToken: string): Promise<void> {
     try {
       const endpoints = await this.endpoints();
       if (!endpoints.end_session_endpoint) return;
@@ -201,7 +243,7 @@ export class Auth {
         headers: { "content-type": "application/x-www-form-urlencoded" },
         body: new URLSearchParams({
           client_id: this.config.clientId,
-          refresh_token: session.refreshToken,
+          refresh_token: refreshToken,
         }),
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });

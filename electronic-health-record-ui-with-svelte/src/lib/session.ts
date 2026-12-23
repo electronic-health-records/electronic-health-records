@@ -86,22 +86,44 @@ export class SessionStore {
     { activity = true }: { activity?: boolean } = {},
   ): Promise<Session | null> {
     if (!id) return null;
-    const session = await this.backend.getSession(id);
+    const now = this.now();
+    const session = activity
+      ? await this.update(id, (s) => {
+          if (!this.live(s) || s.lastSeen >= now) return false;
+          s.lastSeen = now;
+          return true;
+        })
+      : await this.backend.getSession(id);
     if (!session) return null;
     if (!this.live(session)) {
       await this.backend.deleteSession(id);
       return null;
     }
-    if (activity) {
-      session.lastSeen = this.now();
-      await this.backend.putSession(session, this.ttl(session));
-    }
     return session;
   }
 
-  /** Writes a session this process changed (a refreshed token), keeping its expiry. */
-  async save(session: Session): Promise<void> {
-    await this.backend.putSession(session, this.ttl(session));
+  /**
+   * Changes the stored session as it is now, not a copy read earlier, and keeps its expiry. Null when it is
+   * gone: a session that was signed out meanwhile stays signed out (AD-13).
+   */
+  async update(
+    id: string,
+    change: (s: Session) => boolean,
+  ): Promise<Session | null> {
+    return this.backend.updateSession(id, change, (s) => this.ttl(s));
+  }
+
+  /**
+   * The turn to refresh this session's token, across every replica: a function that ends the turn, or null
+   * while another has it. A replica that dies in its turn loses it after `ttlSeconds`.
+   */
+  async takeRefreshTurn(
+    id: string,
+    ttlSeconds: number,
+  ): Promise<(() => Promise<void>) | null> {
+    const holder = randomToken();
+    if (!(await this.backend.lockRefresh(id, holder, ttlSeconds))) return null;
+    return () => this.backend.unlockRefresh(id, holder);
   }
 
   async delete(id: string | undefined): Promise<Session | null> {

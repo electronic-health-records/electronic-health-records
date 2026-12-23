@@ -1,7 +1,10 @@
-import { describe, it, expect } from "vitest";
+import { randomBytes } from "node:crypto";
+import { describe, it, expect, vi } from "vitest";
 import { Auth, AuthError, AuthUnavailableError } from "../../src/lib/auth";
 import { loadOidcConfig } from "../../src/lib/oidc";
+import { RedisBackend } from "../../src/lib/session-backends";
 import { SessionStore } from "../../src/lib/session";
+import { fakeRedis } from "../fixtures/fake-redis";
 
 const ISSUER = "http://127.0.0.1:8081/realms/ehr";
 const cfg = loadOidcConfig({
@@ -395,5 +398,101 @@ describe("Auth tokens and sign-out", () => {
     await mNoEndpoint.auth.signOut(s2.id);
     expect(mNoEndpoint.calls.length).toBe(before2);
     expect(await mNoEndpoint.store.get(s2.id)).toBeNull();
+  });
+});
+
+/** AD-13: a provider that, like Keycloak, takes each refresh token once and ends the session on a second use. */
+describe("Auth refresh with sessions shared in Redis", () => {
+  function world() {
+    const clock = { t: 1000 };
+    const { redis, data } = fakeRedis(clock);
+    const key = randomBytes(32);
+    const used = new Set<string>();
+    let n = 1;
+    let onToken = async () => {};
+    const ended: string[] = [];
+    const fetchFn = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith("/.well-known/openid-configuration"))
+        return reply(discovery);
+      const token = (init!.body as URLSearchParams).get("refresh_token")!;
+      if (url.endsWith("/logout")) {
+        ended.push(token);
+        return new Response(null, { status: 204 });
+      }
+      await onToken();
+      if (used.has(token)) return reply({ error: "invalid_grant" }, 400);
+      used.add(token);
+      n++;
+      return reply({
+        access_token: `access-${n}`,
+        refresh_token: `refresh-${n}`,
+        expires_in: 300,
+      });
+    }) as typeof fetch;
+    const replica = (shared = true) => {
+      const backend = shared ? new RedisBackend(redis, key) : undefined;
+      const store = new SessionStore(900, 28800, () => clock.t, backend);
+      return new Auth(cfg, store, fetchFn, () => clock.t);
+    };
+    return {
+      clock,
+      data,
+      replica,
+      used,
+      ended,
+      during: (f: () => Promise<void>) => (onToken = f),
+    };
+  }
+  const nearExpiry = {
+    accessToken: "access-1",
+    refreshToken: "refresh-1",
+    idToken: null,
+    accessExpiresAt: 1010, // 10 s left: inside the margin
+    subject: "user-1",
+    name: null,
+  };
+
+  it("gives every waiting request the new token, on one replica and on two", async () => {
+    const w = world();
+    const [a, b] = [w.replica(), w.replica()];
+    const { id } = await a.store.create(nearExpiry);
+    const ask = async (auth: Auth) =>
+      auth.accessToken((await auth.store.get(id))!);
+    const tokens = await Promise.all([a, a, a, b, b].map(ask));
+    expect(tokens).toEqual(Array(5).fill("access-2"));
+    expect([...w.used]).toEqual(["refresh-1"]);
+    expect((await b.store.get(id))?.refreshToken).toBe("refresh-2");
+  });
+
+  it("does not bring back a session signed out during a refresh, and ends its new token", async () => {
+    for (const shared of [true, false]) {
+      const w = world();
+      const a = w.replica(shared);
+      const session = await a.store.create(nearExpiry);
+      w.during(() => a.signOut(session.id));
+      expect(await a.accessToken(session)).toBeNull();
+      expect(await a.store.get(session.id)).toBeNull();
+      expect(w.ended).toEqual(["refresh-1", "refresh-2"]);
+    }
+  });
+
+  it("asks the reader to try again, and keeps the session, when the turn never comes", async () => {
+    vi.useFakeTimers();
+    try {
+      const w = world();
+      const a = w.replica();
+      const session = await a.store.create(nearExpiry);
+      await w.replica().store.takeRefreshTurn(session.id, 25);
+      const refused = expect(a.accessToken(session)).rejects.toThrow(
+        AuthUnavailableError,
+      );
+      await vi.advanceTimersByTimeAsync(26_000); // the store's own clock stands still
+      await refused;
+      expect(w.used.size).toBe(0);
+      expect(await a.store.get(session.id)).not.toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

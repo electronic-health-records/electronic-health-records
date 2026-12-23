@@ -16,6 +16,17 @@ import { SessionStore, type Session } from "./session.js";
 
 let instance: Auth | null | undefined;
 
+// Redis runs a script as one step, so nothing can write between the comparison and the change.
+const COMPARE_AND_SET = `if redis.call('GET', KEYS[1]) == ARGV[1] then
+  redis.call('SET', KEYS[1], ARGV[2], 'EX', ARGV[3])
+  return 1
+end
+return 0`;
+const COMPARE_AND_DELETE = `if redis.call('GET', KEYS[1]) == ARGV[1] then
+  return redis.call('DEL', KEYS[1])
+end
+return 0`;
+
 /**
  * Memory unless `EHR_SESSION_REDIS_URL` is set. Redis needs `EHR_SESSION_ENCRYPTION_KEY` too (32
  * bytes, base64): tokens are encrypted before they leave this process. Half a setting stops startup.
@@ -51,7 +62,21 @@ export function backendFrom(
       get: async (k) => (await ready(), client.get(k)),
       set: async (k, v, o) => (await ready(), client.set(k, v, o)),
       getDel: async (k) => (await ready(), client.getDel(k)),
-      del: async (k) => (await ready(), client.del(k)),
+      compareAndSet: async (k, expected, v, { EX }) => {
+        await ready();
+        const set = await client.eval(COMPARE_AND_SET, {
+          keys: [k],
+          arguments: [expected, v, String(EX)],
+        });
+        return set === 1;
+      },
+      compareAndDelete: async (k, expected) => {
+        await ready();
+        await client.eval(COMPARE_AND_DELETE, {
+          keys: [k],
+          arguments: [expected],
+        });
+      },
     },
     key,
   );

@@ -2,6 +2,14 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - Sessions in Redis: requests no longer undo each other (AD-13)
+
+- **Fixed (safety, H-025), only where `EHR_SESSION_REDIS_URL` is set:** when an access token was about to expire, requests sent together got the old one, which could bring a 401 that clears the chart and what was typed; two UI replicas refreshing together could sign the clinician out. One replica now refreshes at a time and all get the new token.
+- **Fixed, in memory too:** signing out while a token was being refreshed no longer brings the session back, and the new token is ended at the provider.
+- **Found while fixing it:** in Redis, each request's note of activity rewrote the whole session, so it could undo a refresh or a sign-out. Every change is now one atomic step.
+- **On upgrade:** the Redis user must be allowed `EVAL`. Do not leave old and new UI replicas running side by side: the old ones do not take the lock.
+- **Run:** the UI unit tests, and the opt-in tests on a real Redis 7. **Not done or not run:** two real UI processes behind a proxy (OS-8), a Redis cluster, and the browser tests here (left to CI). CI does not run the opt-in Redis tests.
+
 ## 2026-12-23 - A patient is in one bed at a time (AD-11)
 
 - **Fixed (safety):** the standalone patient administration module admitted a patient to a second bed while they were in the first. It now refuses. **Patients already in two beds are not corrected or listed.** The record does not use this module. Detail in [its changelog](modules/patient-administration-system/CHANGELOG.md).

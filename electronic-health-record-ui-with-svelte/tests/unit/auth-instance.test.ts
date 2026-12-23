@@ -9,7 +9,7 @@ const client = vi.hoisted(() => ({
   get: vi.fn(async () => "v"),
   set: vi.fn(async () => "OK"),
   getDel: vi.fn(async () => "v"),
-  del: vi.fn(async () => 1),
+  eval: vi.fn(async () => 1),
 }));
 vi.mock("redis", () => ({ createClient: vi.fn(() => client) }));
 
@@ -53,7 +53,18 @@ describe("the session backend from the environment", () => {
     await redis.get("a");
     await redis.set("a", "b", { EX: 1 });
     await redis.getDel("a");
-    await redis.del("a");
+    expect(await redis.compareAndSet("a", "old", "new", { EX: 9 })).toBe(true);
+    expect(client.eval).toHaveBeenLastCalledWith(
+      expect.stringContaining("'SET'"),
+      { keys: ["a"], arguments: ["old", "new", "9"] },
+    );
+    client.eval.mockResolvedValueOnce(0);
+    expect(await redis.compareAndSet("a", "old", "new", { EX: 9 })).toBe(false);
+    await redis.compareAndDelete("a", "mine");
+    expect(client.eval).toHaveBeenLastCalledWith(
+      expect.stringContaining("'DEL'"),
+      { keys: ["a"], arguments: ["mine"] },
+    );
     expect(client.connect).toHaveBeenCalledTimes(1);
     const onError = client.on.mock.calls[0]![1] as (e: Error) => void;
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
