@@ -2666,6 +2666,10 @@ test("a role that may not read allergies sees no allergy section and a banner th
 test("an administrator records and ends a care relationship, and records and withdraws consent", async ({
   page,
 }) => {
+  await stubAllergies(page);
+  await page.route(`**/api/proxy/api/patients/${ANN.id}`, (route) =>
+    json(route, 200, ANN),
+  );
   const sent: { method: string; url: string; body: Json }[] = [];
   let rels: unknown[] = [];
   let consents: unknown[] = [];
@@ -2751,6 +2755,8 @@ test("an administrator records and ends a care relationship, and records and wit
     period: null,
   });
   await page.getByRole("button", { name: "End relationship" }).click();
+  await axe(page);
+  await page.getByRole("button", { name: "Confirm" }).click();
   await expect(page.locator("li", { hasText: "Ended" })).toBeVisible();
   expect(sent[1].body.expected_version).toBe(1);
   expect(sent[1].body.relationship.status).toBe("ended");
@@ -2765,6 +2771,7 @@ test("an administrator records and ends a care relationship, and records and wit
   expect(sent[2].body.consent.provisions[0].actors).toEqual(["receptionist"]);
   await axe(page);
   await page.getByRole("button", { name: "Withdraw" }).click();
+  await page.getByRole("button", { name: "Confirm" }).click();
   await expect(page.getByText("Withdrawn", { exact: true })).toBeVisible();
   expect(sent[3].body.expected_version).toBe(1);
   expect(sent[3].body.consent.status).toBe("inactive");
@@ -6036,6 +6043,9 @@ test("my record keeps the allergies it shows when only they cannot be read again
 test("recording a proxy sends its basis, scopes and last day, and the list shows them", async ({
   page,
 }) => {
+  await page.route(`**/api/proxy/api/patients/${ANN.id}`, (route) =>
+    json(route, 200, ANN),
+  );
   const sent: Json[] = [];
   let rels: unknown[] = [];
   await page.route("**/api/proxy/api/patients/*/relationships", (route) => {
@@ -6128,6 +6138,9 @@ test("a double click on save sends one request, and the button is off while it i
 test("two clicks at once on record relationship, and on record consent, send one request each", async ({
   page,
 }) => {
+  await page.route(`**/api/proxy/api/patients/${ANN.id}`, (route) =>
+    json(route, 200, ANN),
+  );
   const posts = { rel: 0, consent: 0 };
   let release: () => void = () => {};
   const held = new Promise<void>((r) => (release = r));

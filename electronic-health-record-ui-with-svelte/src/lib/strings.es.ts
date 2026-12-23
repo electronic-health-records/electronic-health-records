@@ -1023,6 +1023,12 @@ export const ES: Strings = {
   accessTitle: "Acceso y consentimiento",
   accessManage: "Gestionar quién puede ver esta historia, y el consentimiento",
   accessBack: "Volver al paciente",
+  accessWhoFailed:
+    "No se pudo leer quién es este paciente, así que aquí no se puede cambiar nada.",
+  accessWhoWithheld:
+    "No se le puede mostrar quién es este paciente; es posible que el paciente lo haya rechazado. Antes de cambiar nada, compare el número de historia con el que le dieron: {id}",
+  accessWhoChecked: "He comprobado que este es el paciente correcto",
+  accessChangeWhy: "Motivo de este cambio (opcional)",
   accessIntro:
     "Las relaciones asistenciales dicen quién puede ver la historia clínica. El consentimiento es la elección del paciente y siempre prevalece sobre una relación. Aquí no se elimina nada: finalizar o retirar es una versión nueva.",
   relTitle: "Relaciones asistenciales",

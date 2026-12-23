@@ -912,11 +912,13 @@ test("an administrator grants, ends and restricts access through the page, and t
     .locator("li", { hasText: "Deny: clinician" })
     .getByRole("button", { name: "Withdraw" })
     .click();
+  await page.getByRole("button", { name: "Confirm" }).click();
   await expect(page.locator("li", { hasText: "Withdrawn" })).toBeVisible();
   expect(await read()).toBe(200);
 
   // Ending the relationship takes the access away again.
   await page.getByRole("button", { name: "End relationship" }).click();
+  await page.getByRole("button", { name: "Confirm" }).click();
   await expect(page.locator("li", { hasText: clinicianSub })).toContainText(
     "Ended",
   );

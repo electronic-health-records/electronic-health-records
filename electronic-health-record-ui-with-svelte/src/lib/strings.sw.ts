@@ -1008,6 +1008,12 @@ export const SW: Strings = {
   accessTitle: "Ufikiaji na idhini",
   accessManage: "Simamia nani anaweza kuona rekodi hii, na idhini",
   accessBack: "Rudi kwa mgonjwa",
+  accessWhoFailed:
+    "Haikuweza kusomwa mgonjwa huyu ni nani, kwa hivyo hakuna kinachoweza kubadilishwa hapa.",
+  accessWhoWithheld:
+    "Huwezi kuonyeshwa mgonjwa huyu ni nani; huenda mgonjwa alikataa. Kabla ya kubadilisha chochote, linganisha nambari ya rekodi na ile uliyopewa: {id}",
+  accessWhoChecked: "Nimehakikisha kwamba huyu ndiye mgonjwa sahihi",
+  accessChangeWhy: "Sababu ya badiliko hili (si lazima)",
   accessIntro:
     "Mahusiano ya matibabu yanasema nani anaweza kuona rekodi ya kitabibu. Idhini ni chaguo la mgonjwa na daima inashinda uhusiano. Hakuna kinachofutwa hapa: kumaliza au kuondoa ni toleo jipya.",
   relTitle: "Mahusiano ya matibabu",

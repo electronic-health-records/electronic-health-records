@@ -1041,6 +1041,12 @@ export const DE: Strings = {
   accessTitle: "Zugriff und Einwilligung",
   accessManage: "Verwalten, wer diese Akte sehen kann, und die Einwilligung",
   accessBack: "Zurück zur Patientin oder zum Patienten",
+  accessWhoFailed:
+    "Es konnte nicht gelesen werden, wer dieser Patient ist, daher kann hier nichts geändert werden.",
+  accessWhoWithheld:
+    "Ihnen kann nicht angezeigt werden, wer dieser Patient ist; möglicherweise hat der Patient dies abgelehnt. Vergleichen Sie vor jeder Änderung die Aktennummer mit der Ihnen genannten: {id}",
+  accessWhoChecked: "Ich habe geprüft, dass dies der richtige Patient ist",
+  accessChangeWhy: "Grund für diese Änderung (optional)",
   accessIntro:
     "Behandlungsbeziehungen bestimmen, wer die klinische Akte sehen darf. Die Einwilligung ist die Entscheidung der Patientin oder des Patienten und hat stets Vorrang vor einer Beziehung. Hier wird nichts gelöscht: Beenden oder Widerrufen ist eine neue Version.",
   relTitle: "Behandlungsbeziehungen",

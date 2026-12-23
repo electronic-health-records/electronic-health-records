@@ -1030,6 +1030,12 @@ export const CY: Strings = {
   accessTitle: "Mynediad a chaniatâd",
   accessManage: "Rheoli pwy all weld y cofnod hwn, a chaniatâd",
   accessBack: "Yn ôl at y claf",
+  accessWhoFailed:
+    "Ni ellid darllen pwy yw'r claf hwn, felly ni ellir newid dim yma.",
+  accessWhoWithheld:
+    "Ni ellir dangos i chi pwy yw'r claf hwn; efallai bod y claf wedi gwrthod hynny. Cyn newid dim, gwiriwch rif y cofnod yn erbyn yr un a roddwyd i chi: {id}",
+  accessWhoChecked: "Rwyf wedi gwirio mai hwn yw'r claf cywir",
+  accessChangeWhy: "Rheswm dros y newid hwn (dewisol)",
   accessIntro:
     "Mae perthnasoedd gofal yn dweud pwy all weld y cofnod clinigol. Dewis y claf yw caniatâd ac mae bob amser yn drech na pherthynas. Nid oes dim yma'n cael ei ddileu: mae dod â rhywbeth i ben neu ei dynnu'n ôl yn fersiwn newydd.",
   relTitle: "Perthnasoedd gofal",

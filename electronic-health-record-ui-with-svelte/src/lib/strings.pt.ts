@@ -1019,6 +1019,12 @@ export const PT: Strings = {
   accessTitle: "Acesso e consentimento",
   accessManage: "Gerenciar quem pode ver este registro, e o consentimento",
   accessBack: "Voltar ao paciente",
+  accessWhoFailed:
+    "Não foi possível ler quem é este paciente, por isso nada pode ser alterado aqui.",
+  accessWhoWithheld:
+    "Não é possível mostrar a você quem é este paciente; o paciente pode ter recusado. Antes de alterar qualquer coisa, confira o número do registro com o que lhe foi dado: {id}",
+  accessWhoChecked: "Verifiquei que este é o paciente certo",
+  accessChangeWhy: "Motivo desta alteração (opcional)",
   accessIntro:
     "As relações de cuidado dizem quem pode ver o registro clínico. O consentimento é a escolha do paciente e sempre prevalece sobre uma relação. Nada aqui é apagado: encerrar ou retirar é uma nova versão.",
   relTitle: "Relações de cuidado",

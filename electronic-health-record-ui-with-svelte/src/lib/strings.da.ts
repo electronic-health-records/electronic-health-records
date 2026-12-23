@@ -1000,6 +1000,12 @@ export const DA: Strings = {
   accessTitle: "Adgang og samtykke",
   accessManage: "Administrer, hvem der kan se denne journal, og samtykke",
   accessBack: "Tilbage til patienten",
+  accessWhoFailed:
+    "Det kunne ikke læses, hvem denne patient er, så intet kan ændres her.",
+  accessWhoWithheld:
+    "Du kan ikke få vist, hvem denne patient er; patienten kan have afvist det. Før du ændrer noget, skal du sammenholde journalnummeret med det, du har fået oplyst: {id}",
+  accessWhoChecked: "Jeg har kontrolleret, at det er den rigtige patient",
+  accessChangeWhy: "Årsag til denne ændring (valgfrit)",
   accessIntro:
     "Behandlingsrelationer angiver, hvem der må se den kliniske journal. Samtykke er patientens valg og vejer altid tungere end en relation. Intet her slettes: at afslutte eller trække tilbage er en ny version.",
   relTitle: "Behandlingsrelationer",

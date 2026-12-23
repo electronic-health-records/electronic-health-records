@@ -1027,6 +1027,12 @@ export const IT: Strings = {
   accessTitle: "Accesso e consenso",
   accessManage: "Gestisci chi può vedere questa cartella e il consenso",
   accessBack: "Torna al paziente",
+  accessWhoFailed:
+    "Non è stato possibile leggere chi è questo paziente, quindi qui non si può modificare nulla.",
+  accessWhoWithheld:
+    "Non è possibile mostrarle chi è questo paziente; il paziente potrebbe averlo rifiutato. Prima di modificare qualsiasi cosa, confronti il numero della cartella con quello che le è stato dato: {id}",
+  accessWhoChecked: "Ho verificato che questo è il paziente giusto",
+  accessChangeWhy: "Motivo di questa modifica (facoltativo)",
   accessIntro:
     "Le relazioni di cura dicono chi può vedere la cartella clinica. Il consenso è la scelta del paziente e prevale sempre su una relazione. Qui nulla viene eliminato: terminare o ritirare è una nuova versione.",
   relTitle: "Relazioni di cura",

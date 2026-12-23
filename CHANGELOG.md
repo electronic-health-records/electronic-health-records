@@ -2,6 +2,14 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - Consent is not changed for a patient who is not shown (AD-20)
+
+- **Fixed (safety, H-006):** on "Access and consent", if the patient could not be read, nothing said so and consent and care relationships could still be changed. The page now says so and changes nothing until the patient has been read. If who the patient is is withheld, the page shows the record's id, and the reader must tick that they have checked it, because a patient's refusal has to stay withdrawable.
+- **Fixed:** the banner on that page said for ever that allergies and refusals were being checked. It now shows them.
+- **Changed:** "End relationship", "Withdraw" and "Entered in error" ask before they act, each with its own reason. Until now they sent the reason typed for a new entry, if any. "Entered in error" needs a reason; the page asks for it, the API does not.
+- **Check:** reasons stored with an ended relationship or a withdrawn consent before today may belong to something else. **Not done:** nothing looks for them.
+- **Run:** the UI unit tests. **Not run here:** the browser and Keycloak tests, which were changed to confirm each step (left to CI). The new words in 21 languages are machine-written and not reviewed.
+
 ## 2026-12-23 - A new vital sign is not stamped with the time the chart was opened (AD-19)
 
 - **Fixed (safety, H-087):** "Measured at" was filled in once, when the chart opened, so a blood pressure entered at 09:40 on a chart opened at 09:00 was stored as 09:00 unless someone noticed. It now follows the clock until someone edits it. A correction still keeps the time on record.

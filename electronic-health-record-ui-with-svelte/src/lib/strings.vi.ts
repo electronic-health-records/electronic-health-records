@@ -996,6 +996,12 @@ export const VI: Strings = {
   accessTitle: "Truy cập và đồng ý",
   accessManage: "Quản lý ai được xem hồ sơ này, và sự đồng ý",
   accessBack: "Quay lại bệnh nhân",
+  accessWhoFailed:
+    "Không đọc được bệnh nhân này là ai, nên không thể thay đổi gì ở đây.",
+  accessWhoWithheld:
+    "Không thể cho bạn biết bệnh nhân này là ai; có thể bệnh nhân đã từ chối. Trước khi thay đổi bất cứ điều gì, hãy đối chiếu số hồ sơ với số bạn được cung cấp: {id}",
+  accessWhoChecked: "Tôi đã kiểm tra đây là đúng bệnh nhân",
+  accessChangeWhy: "Lý do của thay đổi này (không bắt buộc)",
   accessIntro:
     "Mối quan hệ chăm sóc cho biết ai được xem hồ sơ lâm sàng. Sự đồng ý là lựa chọn của bệnh nhân và luôn thắng một mối quan hệ. Không có gì ở đây bị xóa: kết thúc hay rút lại là một phiên bản mới.",
   relTitle: "Mối quan hệ chăm sóc",

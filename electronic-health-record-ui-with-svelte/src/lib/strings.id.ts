@@ -1017,6 +1017,12 @@ export const ID: Strings = {
   accessTitle: "Akses dan persetujuan",
   accessManage: "Kelola siapa yang dapat melihat rekam ini, dan persetujuan",
   accessBack: "Kembali ke pasien",
+  accessWhoFailed:
+    "Identitas pasien ini tidak dapat dibaca, jadi tidak ada yang dapat diubah di sini.",
+  accessWhoWithheld:
+    "Identitas pasien ini tidak dapat ditampilkan kepada Anda; pasien mungkin menolaknya. Sebelum mengubah apa pun, cocokkan nomor rekam dengan yang diberikan kepada Anda: {id}",
+  accessWhoChecked: "Saya sudah memeriksa bahwa ini pasien yang benar",
+  accessChangeWhy: "Alasan perubahan ini (opsional)",
   accessIntro:
     "Hubungan perawatan menentukan siapa yang boleh melihat rekam klinis. Persetujuan adalah pilihan pasien dan selalu mengalahkan hubungan. Tidak ada yang dihapus di sini: mengakhiri atau menarik adalah versi baru.",
   relTitle: "Hubungan perawatan",

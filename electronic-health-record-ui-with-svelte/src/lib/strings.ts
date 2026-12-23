@@ -979,6 +979,12 @@ export const STRINGS = {
   accessTitle: "Access and consent",
   accessManage: "Manage who can see this record, and consent",
   accessBack: "Back to the patient",
+  accessWhoFailed:
+    "Who this patient is could not be read, so nothing can be changed here.",
+  accessWhoWithheld:
+    "Who this patient is cannot be shown to you; the patient may have refused it. Before you change anything, check the record number against the one you were given: {id}",
+  accessWhoChecked: "I have checked that this is the right patient",
+  accessChangeWhy: "Reason for this change (optional)",
   accessIntro:
     "Care relationships say who may see the clinical record. Consent is the patient's choice and always wins over a relationship. Nothing here is deleted: ending or withdrawing is a new version.",
   relTitle: "Care relationships",

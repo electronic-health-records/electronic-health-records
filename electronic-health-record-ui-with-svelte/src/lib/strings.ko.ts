@@ -994,6 +994,12 @@ export const KO: Strings = {
   accessTitle: "접근과 동의",
   accessManage: "이 기록을 볼 수 있는 사람과 동의 관리",
   accessBack: "환자로 돌아가기",
+  accessWhoFailed:
+    "이 환자가 누구인지 읽을 수 없어 여기서는 아무것도 변경할 수 없습니다.",
+  accessWhoWithheld:
+    "이 환자가 누구인지 표시할 수 없습니다. 환자가 거부했을 수 있습니다. 변경하기 전에 기록 번호를 전달받은 번호와 대조하세요: {id}",
+  accessWhoChecked: "올바른 환자인지 확인했습니다",
+  accessChangeWhy: "이 변경의 이유(선택 사항)",
   accessIntro:
     "진료 관계는 누가 임상 기록을 볼 수 있는지를 정합니다. 동의는 환자의 선택이며 항상 관계보다 우선합니다. 여기에서는 아무것도 삭제되지 않습니다. 종료하거나 철회하는 것은 새 버전입니다.",
   relTitle: "진료 관계",

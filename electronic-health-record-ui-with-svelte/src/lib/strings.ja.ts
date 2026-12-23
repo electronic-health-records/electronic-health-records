@@ -1001,6 +1001,12 @@ export const JA: Strings = {
   accessTitle: "アクセスと同意",
   accessManage: "この記録を閲覧できる人と同意の管理",
   accessBack: "患者に戻る",
+  accessWhoFailed:
+    "この患者が誰かを読み取れなかったため、ここでは何も変更できません。",
+  accessWhoWithheld:
+    "この患者が誰かは表示できません。患者が拒否した可能性があります。変更する前に、記録番号を伝えられた番号と照合してください: {id}",
+  accessWhoChecked: "正しい患者であることを確認しました",
+  accessChangeWhy: "この変更の理由（任意）",
   accessIntro:
     "ケア関係は、誰が臨床記録を閲覧できるかを定めます。同意は患者の選択であり、常にケア関係より優先されます。ここでは何も削除されません。終了や撤回は、新しいバージョンになります。",
   relTitle: "ケア関係",

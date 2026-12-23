@@ -1027,6 +1027,12 @@ export const FR: Strings = {
   accessTitle: "Accès et consentement",
   accessManage: "Gérer qui peut voir ce dossier, et le consentement",
   accessBack: "Retour au patient",
+  accessWhoFailed:
+    "L'identité de ce patient n'a pas pu être lue : rien ne peut être modifié ici.",
+  accessWhoWithheld:
+    "L'identité de ce patient ne peut pas vous être montrée ; le patient l'a peut-être refusé. Avant toute modification, comparez le numéro de dossier avec celui qui vous a été donné : {id}",
+  accessWhoChecked: "J'ai vérifié qu'il s'agit du bon patient",
+  accessChangeWhy: "Motif de cette modification (facultatif)",
   accessIntro:
     "Les relations de soins disent qui peut voir le dossier clinique. Le consentement est le choix du patient et l'emporte toujours sur une relation. Rien ici n'est supprimé : mettre fin ou retirer crée une nouvelle version.",
   relTitle: "Relations de soins",

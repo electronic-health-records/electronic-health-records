@@ -1002,6 +1002,12 @@ export const SV: Strings = {
   accessTitle: "Åtkomst och samtycke",
   accessManage: "Hantera vem som kan se den här journalen, och samtycke",
   accessBack: "Tillbaka till patienten",
+  accessWhoFailed:
+    "Det gick inte att läsa vem den här patienten är, så inget kan ändras här.",
+  accessWhoWithheld:
+    "Vem den här patienten är kan inte visas för dig; patienten kan ha nekat det. Innan du ändrar något ska du jämföra journalnumret med det du har fått: {id}",
+  accessWhoChecked: "Jag har kontrollerat att detta är rätt patient",
+  accessChangeWhy: "Orsak till ändringen (valfritt)",
   accessIntro:
     "Vårdrelationer anger vem som får se den kliniska journalen. Samtycke är patientens val och gäller alltid före en relation. Inget här raderas: att avsluta eller dra tillbaka är en ny version.",
   relTitle: "Vårdrelationer",

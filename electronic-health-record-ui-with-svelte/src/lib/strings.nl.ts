@@ -1015,6 +1015,12 @@ export const NL: Strings = {
   accessTitle: "Toegang en toestemming",
   accessManage: "Beheer wie dit dossier kan zien, en toestemming",
   accessBack: "Terug naar de patiënt",
+  accessWhoFailed:
+    "Er kon niet worden gelezen wie deze patiënt is, dus hier kan niets worden gewijzigd.",
+  accessWhoWithheld:
+    "Wie deze patiënt is, kan u niet worden getoond; mogelijk heeft de patiënt dat geweigerd. Vergelijk het dossiernummer met het nummer dat u hebt gekregen voordat u iets wijzigt: {id}",
+  accessWhoChecked: "Ik heb gecontroleerd dat dit de juiste patiënt is",
+  accessChangeWhy: "Reden voor deze wijziging (optioneel)",
   accessIntro:
     "Zorgrelaties bepalen wie het klinische dossier mag zien. Toestemming is de keuze van de patiënt en gaat altijd boven een relatie. Hier wordt niets verwijderd: beëindigen of intrekken is een nieuwe versie.",
   relTitle: "Zorgrelaties",

@@ -923,6 +923,11 @@ export const ZH_TW: Strings = {
   accessTitle: "訪問和同意",
   accessManage: "管理誰可以檢視此記錄，以及同意",
   accessBack: "返回患者",
+  accessWhoFailed: "無法讀取此病人的身分，因此無法在此進行任何變更。",
+  accessWhoWithheld:
+    "無法向您顯示此病人的身分；病人可能已拒絕。變更任何內容之前，請將紀錄編號與您收到的編號核對：{id}",
+  accessWhoChecked: "我已核對這是正確的病人",
+  accessChangeWhy: "此變更的原因（選填）",
   accessIntro:
     "照護關係決定誰可以檢視臨床記錄。同意是患者的選擇，始終優先於照護關係。此處不刪除任何內容：結束或撤回都是一個新版本。",
   relTitle: "照護關係",
