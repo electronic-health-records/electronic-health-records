@@ -2,6 +2,12 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - A release image gets its tags only after the FHIR check (AD-42)
+
+- **Fixed:** the job that gives a release image its public tags did not wait for the FHIR conformance check, so an image that failed it could be tagged with no release made. It now waits, and the release test holds it to that.
+- **Changed:** a tag comes later when the check takes longer than the image build.
+- **Not verified:** the changed workflow has not run; it runs on a version tag only.
+
 ## 2026-12-23 - The daily audit check can raise its alarm (AD-41, H-086)
 
 - **Fixed:** the sample systemd unit had `OnFailure=` in a section where systemd ignores it, so the check could find tampering and tell nobody. **If you copied the unit, move that line under `[Unit]`.**

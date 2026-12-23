@@ -263,7 +263,7 @@ jobs:
           if-no-files-found: error
 
   # Conformance evidence (OM-14): the HL7 validator on what the service writes, kept as a report that the release
-  # carries. A failed or missing check fails this job, and so no release is created.
+  # carries. A failed or missing check fails this job, and then the image gets no tag and no release is created (AD-42).
   conformance:
     name: Conformance report (FHIR validator)
     needs: [verify, deny]
@@ -303,7 +303,7 @@ jobs:
   # The only job that gives the image a name, after every check (CQ-57).
   promote:
     name: Tag the image
-    needs: [verify, image, sbom]
+    needs: [verify, image, sbom, conformance]
     runs-on: ubuntu-latest
     # One promotion at a time for each `major.minor` (CQ-66): two patch releases of a series cannot tag at once,
     # and each works out its tags from the git tags as they stand when its turn comes.

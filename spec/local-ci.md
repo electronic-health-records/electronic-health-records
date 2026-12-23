@@ -16,7 +16,7 @@ locally first with GitHub as a second, independent witness, and what that does a
 **Releases (CQ-57).** A tag `vX.Y.Z` stops unless the newest `ci-ok` check on that commit succeeded. The image is built into
 a registry on the runner, started with a throwaway PostgreSQL and asked whether it is live and refuses a request with no
 token (`scripts/smoke-image.sh`, amd64 only), published to GHCR **by digest, with no tag**, and attested. One job,
-`promote`, then tags it: the version, `sha-<commit>`, and `major.minor` only for the highest patch of that series
+`promote`, then waits for every check, the FHIR conformance report included (AD-42), and tags it: the version, `sha-<commit>`, and `major.minor` only for the highest patch of that series
 (`scripts/release-tags.sh`). **The tags are worked out when they are given, not when the run begins (CQ-66):** `promote`
 fetches every git tag again and takes its turn in a queue of its own for each `major.minor`
 (`release-publish.sh promote`), so an older patch whose run finishes after a newer one's leaves `major.minor` on the
