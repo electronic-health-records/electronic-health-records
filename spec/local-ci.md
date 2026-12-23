@@ -275,7 +275,7 @@ is `skipped`, which passes; a failed `changes` job fails `ci-ok`. `ci-ok` passes
 other result fails it, such as `abandoned`, GitHub's answer for a job no runner took.
 
 **Known inputs of the docs job (LC-20, 2026-12-10).** A project's own `CHANGELOG.md`, the generators
-(`scripts/generate-*.sh`, `scripts/generate-*.py`) and the docs gates (`scripts/gates/docs-*`) are named in a rule of
+(`scripts/generate-*.sh`, `scripts/generate-*.py`), the script that splits the changelog and the docs gates (`scripts/gates/docs-*`) are named in a rule of
 their own that sets nothing, above the project directories and the catch-all. Before that a handoff commit (a
 changelog, `generate-status.sh` and its output) compiled every project and built both containers.
 

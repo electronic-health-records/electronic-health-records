@@ -4,5 +4,6 @@ set -eu
 cd "$(dirname "$0")/../.."
 python3 scripts/check-links.py .
 python3 scripts/check-ids.py .
+python3 scripts/test_split_changelog.py
 python3 scripts/check-skill-locales.py
 python3 scripts/check-mobile-words.py

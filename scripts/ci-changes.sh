@@ -58,7 +58,7 @@ while IFS= read -r path; do
     # scripts/test_ci_changes.sh until it is moved to a rule of its own.
     electronic-health-record-*/CHANGELOG.md | modules/*/CHANGELOG.md)
       l_docs=true ;;
-    scripts/generate-*.sh | scripts/generate-*.py | scripts/gates/docs-*)
+    scripts/generate-*.sh | scripts/generate-*.py | scripts/*split[-_]changelog.py | scripts/gates/docs-*)
       l_docs=true
       l_script_docs=true ;;
     # Load harness (spec/performance-testing.md): service jobs in CI, no mobile runners (HO-1 / tasks.md).

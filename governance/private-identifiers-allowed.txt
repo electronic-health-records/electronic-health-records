@@ -13,7 +13,7 @@
 spec/16-open-questions.md | data.standards@wales.nhs.uk | a public contact address of a standards body, cited as the source of a question | 2026-12-02
 docs/duties-and-rights/east-and-southeast-asia.md | /Users/News | a path in a cited web address, not a home directory | 2026-12-23
 plan.md | manchestertriage@alsg.org | a public contact address of the Manchester Triage Group, cited as a source | 2026-12-02
-CHANGELOG.md | git@github.com | the user of an SSH remote URL, not a person | 2026-12-02
+CHANGELOG*.md | git@github.com | the user of an SSH remote URL, not a person | 2026-12-02
 *.gitignore | env.local | the file name `.env.local`, not a host | 2026-12-02
 spec/local-ci.md | private-identifiers.local | the file name `.private-identifiers.local`, not a host | 2026-12-02
 */packs.rs | v.local | a Rust field access (`v.local`, a phone number's local part), not a host | 2026-12-02
@@ -45,7 +45,7 @@ scripts/pre-push-fingerprint.py | private-identifiers.local | file name of the i
 scripts/test_pre_push.sh | private-identifiers.local | fixture for the same ignored rules file in a temporary repository | 2026-12-19
 .githooks/pre-push | private-identifiers.local | the file name `.private-identifiers.local`, not a host | 2026-12-18
 scripts/test_check_private_identifiers.py | private-identifiers.local | the file name `.private-identifiers.local`, not a host | 2026-12-02
-CHANGELOG.md | private-identifiers.local | the file name `.private-identifiers.local`, not a host | 2026-12-02
+CHANGELOG*.md | private-identifiers.local | the file name `.private-identifiers.local`, not a host | 2026-12-02
 modules/patient-administration-system/* | private-identifiers.local | the file name `.private-identifiers.local`, not a host | 2026-12-20
 modules/patient-administration-system/* | noreply@anthropic.com | the commit attribution line, not a person | 2026-12-20
 modules/patient-administration-system/* | 10.0.0.4 | an example client address in a test, not a site's network | 2026-12-20
