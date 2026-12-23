@@ -208,19 +208,26 @@ pub async fn overdue(
     .fetch_all(&mut *db)
     .await
     .map_err(db_err)?;
+    let records: Vec<String> = rows
+        .iter()
+        .map(|r| r.try_get("patient_id"))
+        .collect::<Result<_, _>>()
+        .map_err(db_err)?;
+    let survivors = links::merged_into_many(&mut *db, &records).await?;
+    let live: Vec<String> = records
+        .into_iter()
+        .map(|id| survivors.get(&id).cloned().unwrap_or(id))
+        .collect();
+    let answers = death_store::answers_for_many(&mut *db, &live).await?;
     let mut items = Vec::with_capacity(rows.len());
-    for row in rows {
-        let patient_id: String = row.try_get("patient_id").map_err(db_err)?;
-        let live = links::merged_into(&mut *db, &patient_id)
-            .await?
-            .unwrap_or(patient_id);
-        let answer = death_store::answer(&mut *db, &live).await?;
+    for (row, live) in rows.iter().zip(live) {
+        let contact_held = matches!(answers.get(&live), Some(Answer::Asserted { .. }));
         items.push(OverdueReview {
             adjustment_id: row.try_get("id").map_err(db_err)?,
             patient_id: live,
             version: row.try_get("version").map_err(db_err)?,
             review_by: row.try_get("review_by").map_err(db_err)?,
-            contact_held: matches!(answer, Answer::Asserted { .. }),
+            contact_held,
         });
     }
     Ok(Page::cut(items, OVERDUE_LIMIT))

@@ -294,13 +294,17 @@ pub async fn waiting(db: impl Into<Db<'_>>) -> Result<Page<Waiting>, StoreError>
     .fetch_all(&mut *db)
     .await
     .map_err(db_err)?;
+    let records: Vec<String> = rows
+        .iter()
+        .map(|r| r.try_get("patient_id"))
+        .collect::<Result<_, _>>()
+        .map_err(db_err)?;
+    let live = links::merged_into_many(&mut *db, &records).await?;
     let mut items = Vec::with_capacity(rows.len());
-    for row in rows {
-        let patient_id: String = row.try_get("patient_id").map_err(db_err)?;
-        let live = links::merged_into(&mut *db, &patient_id).await?;
+    for (row, patient_id) in rows.iter().zip(records) {
         items.push(Waiting {
             assertion_id: row.try_get("id").map_err(db_err)?,
-            patient_id: live.unwrap_or(patient_id),
+            patient_id: live.get(&patient_id).cloned().unwrap_or(patient_id),
             version: row.try_get("version").map_err(db_err)?,
             reported_at: row.try_get("at").map_err(db_err)?,
         });

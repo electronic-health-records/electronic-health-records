@@ -187,7 +187,7 @@ pub(crate) use crate::dates::valid_birth_date;
 /// # Errors
 ///
 /// [`StoreError::Db`] when a column is missing or the stored body is unreadable.
-fn row_to_stored(row: &PgRow) -> Result<Stored, StoreError> {
+pub(crate) fn row_to_stored(row: &PgRow) -> Result<Stored, StoreError> {
     let id: String = row.try_get("id").map_err(db_err)?;
     let body: serde_json::Value = row.try_get("body").map_err(db_err)?;
     let mut patient: Patient = serde_json::from_value(body).map_err(db_err)?;
@@ -207,7 +207,7 @@ const NOT_MERGED_AWAY: &str = "NOT EXISTS (
     SELECT 1 FROM patient_link_current l
     WHERE l.source_patient_id = patient_current.patient_id AND l.status = 'active')";
 
-const COLUMNS: &str = "patient_id::text AS id, version, author, body, drill";
+pub(crate) const COLUMNS: &str = "patient_id::text AS id, version, author, body, drill";
 
 /// Create a real patient at version 1. The server assigns the id; any `id` in `patient` is ignored.
 ///

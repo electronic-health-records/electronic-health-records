@@ -347,7 +347,7 @@ async fn every_clash(db: &PgPool) -> Vec<links::Clash> {
     let mut after: Option<String> = None;
     loop {
         let mut tx = db.begin().await.unwrap();
-        let page = links::clashes(&mut tx, after.as_deref()).await.unwrap();
+        let page = links::clashes(&mut *tx, after.as_deref()).await.unwrap();
         assert!(page.groups <= usize::try_from(page.limit).unwrap());
         found.extend(page.clashes);
         match page.next {
@@ -420,7 +420,7 @@ async fn a_group_that_already_holds_two_national_numbers_is_found_and_left_as_it
     // Something that is not a record id is refused, not read as "from the start".
     let mut tx = db.begin().await.unwrap();
     assert!(matches!(
-        links::clashes(&mut tx, Some("not-an-id")).await,
+        links::clashes(&mut *tx, Some("not-an-id")).await,
         Err(StoreError::BadQuery(_))
     ));
 }
@@ -814,4 +814,153 @@ async fn link_versions_cannot_be_changed_or_removed() {
             .to_string();
         assert!(e.contains("append-only"), "{sql}: {e}");
     }
+}
+
+/// The lists of work across patients name the record to open. Rolled back, so that no other test finds these rows at the
+/// top of a list that is cut short.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn the_lists_across_patients_name_the_record_at_the_top_of_a_chain_of_merges() {
+    let db = db().await;
+    let family = tag("lists");
+    let (first, middle, top, alone) = (
+        person(&db, &family).await,
+        person(&db, &family).await,
+        person(&db, &family).await,
+        person(&db, &family).await,
+    );
+    let mut tx = db.begin().await.unwrap();
+    let day = electronic_health_record::clock::parse_day("1900-02-01").unwrap();
+    let need: electronic_health_record::adjustments::Adjustment =
+        serde_json::from_value(serde_json::json!({
+        "code": "braille", "status": "active", "review_by": "1900-01-02", "reason": "they asked" }))
+        .unwrap();
+    let told_later: electronic_health_record::disclosure::Disclosure = serde_json::from_value(serde_json::json!({
+        "what": "a letter", "to": "a court", "why": "an order", "basis": "court-order", "compelled": true,
+        "decided_by": "Dr T", "disclosed_at": "2026-12-01T10:00:00Z", "told": "no",
+        "not_told_because": "the order forbids it", "review_on": "1900-01-02" }))
+    .unwrap();
+    let mut expected = Vec::new();
+    for (record, live) in [
+        (&first, &top),
+        (&middle, &top),
+        (&top, &top),
+        (&alone, &alone),
+    ] {
+        // Written as rows, because a day this long ago is not one that a person may give now.
+        let (need_id, disclosure_id, death_id) = (
+            uuid::Uuid::new_v4().to_string(),
+            uuid::Uuid::new_v4().to_string(),
+            uuid::Uuid::new_v4().to_string(),
+        );
+        sqlx::query(
+            "INSERT INTO adjustment_versions (adjustment_id, version, patient_id, author, status, body)
+             VALUES ($1::uuid, 1, $2::uuid, 't', 'active', $3)",
+        )
+        .bind(&need_id)
+        .bind(record)
+        .bind(serde_json::to_value(&need).unwrap())
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+        sqlx::query(
+            "INSERT INTO disclosure_versions (disclosure_id, version, patient_id, author, state, basis, told, body)
+             VALUES ($1::uuid, 1, $2::uuid, 't', 'recorded', 'court-order', 'no', $3)",
+        )
+        .bind(&disclosure_id)
+        .bind(record)
+        .bind(serde_json::to_value(&told_later).unwrap())
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+        // Only one of the group is reported to have died: the need of each record of the group is held.
+        if record != &middle && record != &top {
+            let made = electronic_health_record::death::report(
+                electronic_health_record::death::Source::OtherSystem,
+                electronic_health_record::death::Actor::Feed("mllp:t".into()),
+                electronic_health_record::death::Occurred::NotKnown {
+                    reason: "not given".into(),
+                },
+                "t",
+                jiff::Timestamp::now(),
+                electronic_health_record::site::today(),
+            )
+            .unwrap();
+            sqlx::query(
+                "INSERT INTO death_assertion_versions (assertion_id, version, patient_id, recorded_at, author, status, body)
+                 VALUES ($1::uuid, 1, $2::uuid, '1900-01-02', 't', 'reported', $3)",
+            )
+            .bind(&death_id)
+            .bind(record)
+            .bind(serde_json::to_value(&made).unwrap())
+            .execute(&mut *tx)
+            .await
+            .unwrap();
+            expected.push((death_id, live.clone()));
+        }
+        expected.push((need_id, live.clone()));
+        expected.push((disclosure_id, live.clone()));
+    }
+    for (target, source) in [(&middle, &first), (&top, &middle)] {
+        links::merge(&mut *tx, target, source, "admin", "same person")
+            .await
+            .unwrap();
+    }
+    let needs = electronic_health_record::adjustments_store::overdue(&mut *tx, day)
+        .await
+        .unwrap();
+    let due = electronic_health_record::disclosures_store::due(&mut *tx, day)
+        .await
+        .unwrap();
+    let deaths = electronic_health_record::death_store::waiting(&mut *tx)
+        .await
+        .unwrap();
+    assert!(
+        needs
+            .rows
+            .iter()
+            .all(|n| n.review_by != "1900-01-02" || n.contact_held)
+    );
+    let shown: HashMap<String, String> = needs
+        .rows
+        .into_iter()
+        .map(|n| (n.adjustment_id, n.patient_id))
+        .chain(
+            due.rows
+                .into_iter()
+                .map(|d| (d.disclosure_id, d.patient_id)),
+        )
+        .chain(
+            deaths
+                .rows
+                .into_iter()
+                .map(|w| (w.assertion_id, w.patient_id)),
+        )
+        .collect();
+    for (id, live) in expected {
+        assert_eq!(shown.get(&id), Some(&live));
+    }
+    tx.rollback().await.unwrap();
+}
+
+/// AD-47: it reads one snapshot, so a merge going on does not hold it up, nor it a merge.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn looking_for_clashes_waits_for_no_merge() {
+    let db = db().await;
+    let family = tag("nowait");
+    let (target, source) = (person(&db, &family).await, person(&db, &family).await);
+    let mut merging = db.begin().await.unwrap();
+    links::merge(&mut *merging, &target, &source, "admin", "same person")
+        .await
+        .unwrap();
+    let mut tx = db.begin().await.unwrap();
+    tokio::time::timeout(
+        std::time::Duration::from_secs(5),
+        links::clashes(&mut *tx, None),
+    )
+    .await
+    .expect("it waits for the merge")
+    .unwrap();
+    merging.rollback().await.unwrap();
 }

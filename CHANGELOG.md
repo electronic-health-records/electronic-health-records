@@ -4,6 +4,15 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-23 - Lists across patients ask the database once, and the search for clashes holds no lock (AD-47, record service)
+
+- **Changed:** the lists of overdue checks, waiting death reports and disclosures due a look found the surviving record of each row with a query of its own, up to 51 (and more for the overdue checks, which also asked about a death for each). Each list now asks for all of them at once.
+- **Changed:** `GET /api/patient-links/clashes` asked for each group and each record in it, for up to 500 groups, while no merge could happen. It now reads all of them in one statement and takes no lock, so neither waits for the other.
+- **Changed:** the reminder sender read every open task. It now reads only those with a reminder that has come and is not decided.
+- **Clinical risk:** none seen: what the lists show is the same.
+- **Run here:** the 51 database tests about merges, these lists, tasks, deaths and disclosures. Two are new: one gives each list a record at the bottom, middle and top of a chain of merges (it passes on the old code too), and one looks for clashes during a merge (it fails on the old code).
+- **Not done / not verified:** nothing was measured, on a large record or a small one, and no test counts queries. The search for clashes now holds up to 500 groups in memory. The reminder query still looks at every open task inside the database.
+
 ## 2026-12-23 - The changelog is split by month (AD-46)
 
 - **Changed:** this file was 1.2 MB, too much to read at once. It now holds December only (0.4 MB); November and October have files of their own beside it, `CHANGELOG-2026-11.md` and `CHANGELOG-2026-10.md`. No entry was changed or lost: the lines of the three together are those of the one before.

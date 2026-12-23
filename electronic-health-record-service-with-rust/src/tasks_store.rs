@@ -652,8 +652,14 @@ pub async fn reminders_due(
     let mut conn = db.into().acquire().await.map_err(db_err)?;
     let last = last_run(&mut *conn).await?;
     let rows = sqlx::query(AssertSqlSafe(format!(
-        "SELECT {COLUMNS} FROM task_current WHERE status = 'open' ORDER BY due_on, task_id"
+        "SELECT {COLUMNS} FROM task_current WHERE status = 'open' AND EXISTS (
+                 SELECT 1 FROM jsonb_array_elements_text(body->'reminders') AS day
+                 WHERE day::date <= $1::date AND NOT EXISTS (
+                     SELECT 1 FROM task_reminder_decisions d
+                     WHERE d.task_id = task_current.task_id AND d.remind_on = day::date))
+             ORDER BY due_on, task_id"
     )))
+    .bind(today.to_string())
     .fetch_all(&mut *conn)
     .await
     .map_err(db_err)?;

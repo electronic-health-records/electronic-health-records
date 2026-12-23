@@ -330,16 +330,10 @@ async fn clashes(
     {
         return r.into_response();
     }
-    // A transaction only to hold the merge lock while the groups are read; nothing is written in it.
-    let mut tx = match begin(&ctx.pool()).await {
-        Ok(t) => t,
-        Err(r) => return r.into_response(),
-    };
-    let report = match store::clashes(&mut tx, page.after.as_deref()).await {
+    let report = match store::clashes(&ctx.pool(), page.after.as_deref()).await {
         Ok(r) => r,
         Err(e) => return failure(e),
     };
-    drop(tx);
     let shown: Vec<&str> = report
         .clashes
         .iter()

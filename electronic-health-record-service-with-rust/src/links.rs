@@ -251,67 +251,79 @@ pub const CLASH_GROUP_LIMIT: i64 = 500;
 /// Merged groups that hold two different verified national identifiers (CQ-46, H-020). A merge or an edit that would
 /// make one has been refused since 2026-12-04; this finds the groups joined before then, or by a later change of the
 /// matcher's rules, so that a person can separate or correct them. It changes nothing. Groups are read in the order of
-/// their survivor's id, up to [`CLASH_GROUP_LIMIT`] from `after`. Takes the merge lock, so call inside a transaction: a
-/// merge cannot land between the list of groups and the reading of each.
+/// their survivor's id, up to [`CLASH_GROUP_LIMIT`] from `after`. One statement reads the groups and the patients in them,
+/// so all are as at one moment, and neither this nor a merge waits for the other (AD-47).
 ///
 /// # Errors
 ///
 /// [`StoreError::BadQuery`] when `after` is not a record id; [`StoreError::Db`] on a database failure.
 pub async fn clashes(
-    db: &mut sqlx::PgConnection,
+    db: impl Into<Db<'_>>,
     after: Option<&str>,
 ) -> Result<ClashReport, StoreError> {
     let after = match after {
         None => None,
         Some(a) => Some(ids::uuid(a).ok_or_else(|| StoreError::BadQuery(AFTER_NOT_AN_ID.into()))?),
     };
-    lock(&mut *db).await?;
-    let rows = sqlx::query(
-        "SELECT t::text AS id FROM (
-                 SELECT DISTINCT l.target_patient_id AS t FROM patient_link_current l
-                 WHERE l.status = 'active' AND NOT EXISTS (
-                     SELECT 1 FROM patient_link_current up
-                     WHERE up.source_patient_id = l.target_patient_id AND up.status = 'active')
-             ) survivors
-             WHERE $2::uuid IS NULL OR t > $2::uuid
-             ORDER BY t LIMIT $1",
-    )
+    let mut conn = db.into().acquire().await.map_err(db_err)?;
+    let rows = sqlx::query(AssertSqlSafe(format!(
+        "WITH RECURSIVE survivors AS (
+                 SELECT t FROM (
+                     SELECT DISTINCT l.target_patient_id AS t FROM patient_link_current l
+                     WHERE l.status = 'active' AND NOT EXISTS (
+                         SELECT 1 FROM patient_link_current up
+                         WHERE up.source_patient_id = l.target_patient_id AND up.status = 'active')
+                 ) tops
+                 WHERE $2::uuid IS NULL OR t > $2::uuid
+                 ORDER BY t LIMIT $1
+             ), member(survivor, record) AS (
+                 SELECT t, t FROM survivors
+               UNION
+                 SELECT member.survivor, l.source_patient_id FROM patient_link_current l
+                 JOIN member ON l.target_patient_id = member.record WHERE l.status = 'active'
+             )
+             SELECT member.survivor::text AS survivor, {}
+             FROM member JOIN patient_current ON patient_id = member.record
+             ORDER BY member.survivor, member.record <> member.survivor, member.record",
+        patients_store::COLUMNS
+    )))
     .bind(CLASH_GROUP_LIMIT + 1)
     .bind(after)
-    .fetch_all(&mut *db)
+    .fetch_all(&mut *conn)
     .await
     .map_err(db_err)?;
+    let mut groups: Vec<(String, Vec<patients_store::Stored>)> = Vec::new();
+    for row in &rows {
+        let survivor: String = row.try_get("survivor").map_err(db_err)?;
+        let record = patients_store::row_to_stored(row)?;
+        match groups.last_mut() {
+            Some((last, group)) if *last == survivor => group.push(record),
+            _ => groups.push((survivor, vec![record])),
+        }
+    }
     let limit = usize::try_from(CLASH_GROUP_LIMIT).unwrap_or(usize::MAX);
+    let more = groups.len() > limit;
+    groups.truncate(limit);
     let mut report = ClashReport {
         clashes: Vec::new(),
-        groups: 0,
+        groups: groups.len(),
         limit: CLASH_GROUP_LIMIT,
-        next: None,
+        next: groups.last().filter(|_| more).map(|(id, _)| id.clone()),
     };
-    report.groups = rows.len().min(limit);
-    for row in rows.iter().take(limit) {
-        let survivor: String = row.try_get("id").map_err(db_err)?;
-        let mut group = Vec::new();
-        for id in linked_ids(&mut *db, &survivor).await? {
-            let patient = patients_store::current(&mut *db, &id).await?.patient;
-            group.push((id, patient));
-        }
+    for (survivor, group) in &groups {
         // Every pair once: each record against those after it.
         let mut rest = group.as_slice();
-        while let Some(((a_id, a), tail)) = rest.split_first() {
-            for (b_id, b) in tail {
-                if let Some(conflict_codes) = identifier_clash(a, b) {
+        while let Some((a, tail)) = rest.split_first() {
+            for b in tail {
+                if let Some(conflict_codes) = identifier_clash(&a.patient, &b.patient) {
                     report.clashes.push(Clash {
                         survivor: survivor.clone(),
-                        records: [a_id.clone(), b_id.clone()],
+                        records: [a.id.clone(), b.id.clone()],
                         conflict_codes,
                     });
                 }
             }
             rest = tail;
-        }
-        if rows.len() > limit {
-            report.next = Some(survivor);
         }
     }
     Ok(report)
@@ -352,35 +364,55 @@ pub async fn merged_into(
     db: impl Into<Db<'_>>,
     patient_id: &str,
 ) -> Result<Option<String>, StoreError> {
+    Ok(merged_into_many(db, &[patient_id.to_string()])
+        .await?
+        .remove(&patient_id.to_lowercase()))
+}
+
+/// [`merged_into`] for many records in one query, keyed by the record (lower case). A live record has no entry, and an id
+/// that is not a UUID is ignored.
+///
+/// # Errors
+///
+/// As [`merged_into`].
+pub async fn merged_into_many(
+    db: impl Into<Db<'_>>,
+    patient_ids: &[String],
+) -> Result<std::collections::HashMap<String, String>, StoreError> {
+    let mut into = std::collections::HashMap::new();
+    let starts = ids::uuids(patient_ids);
+    if starts.is_empty() {
+        return Ok(into);
+    }
     let mut conn = db.into().acquire().await.map_err(db_err)?;
-    let db = &mut *conn;
-    let Some(start) = ids::uuid(patient_id) else {
-        return Ok(None);
-    };
-    let row = sqlx::query(
-        "WITH RECURSIVE up(id, depth) AS (
-                 SELECT target_patient_id, 1 FROM patient_link_current
-                 WHERE source_patient_id = $1::uuid AND status = 'active'
+    let rows = sqlx::query(
+        "WITH RECURSIVE up(root, id, depth) AS (
+                 SELECT source_patient_id, target_patient_id, 1 FROM patient_link_current
+                 WHERE source_patient_id = ANY($1::uuid[]) AND status = 'active'
                UNION ALL
-                 SELECT l.target_patient_id, up.depth + 1
+                 SELECT up.root, l.target_patient_id, up.depth + 1
                  FROM patient_link_current l JOIN up ON l.source_patient_id = up.id
                  WHERE l.status = 'active' AND up.depth < $2
              )
-             SELECT id::text AS id, depth FROM up ORDER BY depth DESC LIMIT 1",
+             SELECT DISTINCT ON (root) root::text AS root, id::text AS id, depth
+             FROM up ORDER BY root, depth DESC",
     )
-    .bind(start)
+    .bind(starts)
     .bind(DEPTH_BOUND)
-    .fetch_optional(&mut *db)
+    .fetch_all(&mut *conn)
     .await
     .map_err(db_err)?;
-    let Some(row) = row else { return Ok(None) };
-    let depth: i32 = row.try_get("depth").map_err(db_err)?;
-    if depth > MAX_DEPTH {
-        return Err(db_err(format!(
-            "record {patient_id} is merged through more than {MAX_DEPTH} records"
-        )));
+    for row in &rows {
+        let root: String = row.try_get("root").map_err(db_err)?;
+        let depth: i32 = row.try_get("depth").map_err(db_err)?;
+        if depth > MAX_DEPTH {
+            return Err(db_err(format!(
+                "record {root} is merged through more than {MAX_DEPTH} records"
+            )));
+        }
+        into.insert(root, row.try_get("id").map_err(db_err)?);
     }
-    row.try_get("id").map(Some).map_err(db_err)
+    Ok(into)
 }
 
 /// [`sources_of`] for many targets in one query: each target's merged-in records, keyed by the
