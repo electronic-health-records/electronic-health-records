@@ -34,8 +34,14 @@ Selecting a reading:
 7. A recorded pregnancy stops the score whatever its age; "not pregnant" counts for 12 hours.
 8. Age is the youngest the birth date allows, so a birth year alone does not make a 15-year-old 16. "Today" is UTC.
 
+Two searches ask for observations: `observations` for the vital signs, `standing` for the scale and pregnancy, which stand
+until somebody changes them and which days of vital signs would push off a shared page. Each is the newest 100. Either one
+missing or failed is a 412; null means that none is recorded. When `standing` has a next page, a scale or pregnancy that is
+not on it is not known, rather than not recorded: without the scale the saturation is not scored, and without the pregnancy
+there is no total, only the risk it cannot be below. The card says so.
+
 Cards: high is `critical`; medium and low–medium are `warning`; low is `info`. An incomplete set uses the risk it cannot be
-below. No observation at all gives no card.
+below. No vital sign at all gives no card.
 
 ## 2. Allergy on `order-sign` (`allergy-same-code-order-sign`)
 

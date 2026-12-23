@@ -2,6 +2,20 @@
 
 Each entry says what was not done or not verified.
 
+## 2026-12-23 - A scale or pregnancy recorded long ago is still found (AD-5)
+
+- **Fixed (clinical):** one search asked for the newest 100 observations of every kind, so after two or three days of vital
+  signs a scale 2 chosen at admission was no longer in it. A saturation of 97% on oxygen then scored 0 instead of 3, with a
+  total, and a pregnant patient was scored. The scale and pregnancy now have a search of their own, `standing`.
+- **Fixed (clinical):** when only part of that list is supplied and the scale or pregnancy is not in it, there is no total.
+  The card says why and still gives the risk that the score cannot be below.
+- **Breaking:** a client must send `prefetch.standing`; without it the answer is 412. A client that reads the discovery
+  document each time needs no change; one that kept the old queries does.
+- **Changed:** a patient with a scale or pregnancy on record but no vital sign gets no card, where one said "0 of 7".
+- **Not done / not verified:** whether unrecorded pregnancy should stop the score is still open (OQ-6). A server that cuts the
+  list without a next link cannot be noticed. No real CDS Hooks client was tried. H-008 and H-009 are updated, their
+  status is unchanged, and no clinician has reviewed this.
+
 ## 2026-12-23 - The newest oxygen saturation is scored, also when it has components (AD-4)
 
 - **Fixed (clinical):** an observation with components was skipped, with nothing said, when the reading was its own value. A

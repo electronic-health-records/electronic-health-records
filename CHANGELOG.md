@@ -2,6 +2,10 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - NEWS2 still finds an SpO2 scale or pregnancy recorded long ago (AD-5)
+
+- **Fixed (clinical):** the standalone clinical decision support module lost a scale 2 or a pregnancy once 100 newer observations were recorded, and gave a total without it. They now have a search of their own, and part of that list gives no total. Clients must send the new `standing` prefetch. The record does not use this module. Detail in [its changelog](modules/clinical-decision-support/CHANGELOG.md).
+
 ## 2026-12-23 - NEWS2 scores the newest oxygen saturation, also when it has components (AD-4)
 
 - **Fixed (clinical):** the standalone clinical decision support module skipped a pulse oximetry reading that also gave the flow of oxygen, and scored an older one. The record does not use this module. Detail, and what is not done, in [its changelog](modules/clinical-decision-support/CHANGELOG.md).

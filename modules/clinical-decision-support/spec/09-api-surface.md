@@ -23,7 +23,7 @@ or absent), never by the path; the answer names the version that served it, `1.0
 | 405 | No such method on this path |
 | 406 | Another `Accepts-version` |
 | 408 | Over 30 seconds |
-| 412 | Prefetch data not supplied, failed, or only part of an allergy list |
+| 412 | Prefetch data not supplied (`patient`, `observations` and `standing` for NEWS2), failed, or only part of an allergy list |
 | 413, 415 | Body over 2 MiB; not `application/json` |
 | 422 | JSON of the wrong shape, or data about another patient |
 | 501 | Feedback sent where none is kept |

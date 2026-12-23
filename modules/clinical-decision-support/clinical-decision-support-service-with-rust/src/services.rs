@@ -4,7 +4,7 @@ use crate::cards::{Card, Response, escape};
 use crate::fhir::{bundle, codings, is, is_cut, refers_to, text, words, youngest_age};
 use crate::hooks::{Request, ServiceInfo};
 use crate::refusal::Refusal;
-use crate::vitals::{Scored, assess, query_codes};
+use crate::vitals::{Scored, assess, standing_codes, vital_codes};
 use clinical_decision_support_engine::news2::{self, Risk};
 use clinical_decision_support_engine::{Indicator, allergy};
 use jiff::Timestamp;
@@ -33,11 +33,18 @@ pub fn all() -> Vec<ServiceInfo> {
                     "observations",
                     format!(
                         "Observation?patient={{{{context.patientId}}}}&code={}&_sort=-date&_count=100",
-                        query_codes()
+                        vital_codes()
+                    ),
+                ),
+                (
+                    "standing",
+                    format!(
+                        "Observation?patient={{{{context.patientId}}}}&code={}&_sort=-date&_count=100",
+                        standing_codes()
                     ),
                 ),
             ]),
-            usage_requirements: "Needs both prefetch results. No card means that no observation was supplied, not \
+            usage_requirements: "Needs all three prefetch results. No card means that no vital sign was supplied, not \
                 that the patient is well.",
         },
         ServiceInfo {
@@ -90,23 +97,36 @@ fn news2(request: &Request, patient_id: &str, now: Timestamp) -> Result<Vec<Card
         return Err(Refusal::other_patient("prefetch.patient"));
     }
     let supplied = request.prefetched("observations")?;
-    let observations = bundle(supplied, "prefetch.observations", "Observation")?;
+    let mut observations = bundle(supplied, "prefetch.observations", "Observation")?;
+    // Without this the scale would be taken for 1 and nobody for pregnant, so its absence is refused (AD-5).
+    let supplied_standing = request.prefetched("standing")?;
+    let standing = bundle(supplied_standing, "prefetch.standing", "Observation")?;
+    let none = observations.is_empty();
+    observations.extend(standing);
     if !observations
         .iter()
         .all(|o| refers_to(o, "subject", patient_id))
     {
         return Err(Refusal::other_patient("an observation"));
     }
-    if observations.is_empty() {
+    if none {
         return Ok(Vec::new());
     }
     let age = text(patient, "birthDate").and_then(|b| youngest_age(b, now));
-    let mut scored = assess(&observations, age, now);
-    if is_cut(supplied) && scored.news2.not_applicable.is_none() {
-        scored
-            .news2
-            .cautions
-            .push("The record has more observations than were supplied.".into());
+    let mut scored = assess(&observations, age, is_cut(supplied_standing), now);
+    if scored.news2.not_applicable.is_none() {
+        if is_cut(supplied) {
+            scored
+                .news2
+                .cautions
+                .push("The record has more observations than were supplied.".into());
+        }
+        if is_cut(supplied_standing) {
+            scored.news2.cautions.push(
+                "The record has more entries for SpO2 scale and pregnancy than were supplied."
+                    .into(),
+            );
+        }
     }
     Ok(vec![news2_card(&scored)])
 }
@@ -150,13 +170,24 @@ fn news2_card(scored: &Scored) -> Card {
             format!("NEWS2 is {total}: {name} clinical risk")
         }
         _ => {
-            detail.push_str("There is no score, because not every parameter could be used.\n\n");
+            let (why, known) = if scored.pregnancy_unsupplied {
+                (
+                    "not all records were supplied, and one may say that the person is pregnant",
+                    "pregnancy not known".to_owned(),
+                )
+            } else {
+                ("not every parameter could be used", format!("{count} of 7"))
+            };
+            detail.push_str(&format!("There is no score, because {why}.\n\n"));
             match (r.at_least, r.risk_at_least) {
                 (Some(floor), Some(risk)) if risk > Risk::Low => {
                     format!(
-                        "NEWS2 is incomplete ({count} of 7) but at least {floor}: {} risk or more",
+                        "NEWS2 is incomplete ({known}) but at least {floor}: {} risk or more",
                         chart_2(risk).0
                     )
+                }
+                _ if scored.pregnancy_unsupplied => {
+                    format!("NEWS2 is incomplete ({known}), so there is no score")
                 }
                 _ => format!(
                     "NEWS2 is incomplete: {count} of 7 parameters could be used, so there is no score"

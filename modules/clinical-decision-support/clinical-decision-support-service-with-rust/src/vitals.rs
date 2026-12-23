@@ -22,17 +22,28 @@ pub const MAX_SPREAD_MINUTES: i64 = 60;
 /// A clock may be this far ahead.
 const MAX_AHEAD_MINUTES: i64 = 5;
 
-/// The codes the prefetch query asks for.
+/// The codes the prefetch query for the vital signs asks for.
 #[must_use]
-pub fn query_codes() -> String {
+pub fn vital_codes() -> String {
     let loinc = [
         "9279-1", "2708-6", "59408-5", "85354-9", "8480-6", "8867-4", "8310-5",
     ]
     .map(|c| format!("{LOINC}|{c}"));
-    let local =
-        ["supplemental-oxygen", "acvpu", "spo2-scale", "pregnant"].map(|c| format!("{LOCAL}|{c}"));
+    let local = ["supplemental-oxygen", "acvpu"].map(|c| format!("{LOCAL}|{c}"));
     [loinc.as_slice(), local.as_slice()].concat().join(",")
 }
+
+/// The codes of what stands until somebody changes it. Asked for apart from the vital signs: days of those would push a
+/// scale chosen at admission off the page.
+#[must_use]
+pub fn standing_codes() -> String {
+    ["spo2-scale", "pregnant"]
+        .map(|c| format!("{LOCAL}|{c}"))
+        .join(",")
+}
+
+/// Why nothing was found.
+const NOT_RECORDED: &str = "not recorded";
 
 /// A scored set.
 #[derive(Debug, Clone)]
@@ -41,6 +52,9 @@ pub struct Scored {
     pub news2: News2,
     /// When the newest reading in the set was made.
     pub taken: Option<Timestamp>,
+    /// No total is given although every parameter may be scored: part of the record was not supplied, and it may say
+    /// that the person is pregnant.
+    pub pregnancy_unsupplied: bool,
 }
 
 type Reading<'a> = Result<(Timestamp, &'a Value), String>;
@@ -94,7 +108,7 @@ fn newest<'a>(
     if untimed {
         return Err("a reading has no time, so the newest cannot be told".into());
     }
-    let (at, holder) = best.ok_or("not recorded")?;
+    let (at, holder) = best.ok_or(NOT_RECORDED)?;
     if conflict {
         return Err("two different readings at the same time".into());
     }
@@ -157,9 +171,15 @@ fn acvpu(holder: &Value) -> Result<Consciousness, String> {
     }
 }
 
-/// Score the newest set.
+/// Score the newest set. With `standing_cut` the scales and pregnancies supplied are only part of those recorded, so one
+/// that is not among them is not known, rather than not recorded.
 #[must_use]
-pub fn assess(observations: &[&Value], age_years: Option<u16>, now: Timestamp) -> Scored {
+pub fn assess(
+    observations: &[&Value],
+    age_years: Option<u16>,
+    standing_cut: bool,
+    now: Timestamp,
+) -> Scored {
     let loinc = |codes: &[&str]| newest(observations, LOINC, codes, now);
     let local = |code: &str| newest(observations, LOCAL, &[code], now);
     let readings: [(&str, Reading); 7] = [
@@ -227,19 +247,34 @@ pub fn assess(observations: &[&Value], age_years: Option<u16>, now: Timestamp) -
     {
         Ok("1") => Some(Spo2Scale::One),
         Ok("2") => Some(Spo2Scale::Two),
-        Err(why) if why == "not recorded" => {
+        Err(why) if why == NOT_RECORDED && standing_cut => {
+            notes.push((
+                "oxygen saturation",
+                "not all records were supplied, so which SpO2 scale applies is not known".into(),
+            ));
+            None
+        }
+        Err(why) if why == NOT_RECORDED => {
             cautions.push("No SpO2 scale is recorded, so scale 1 was used.".to_owned());
             Some(Spo2Scale::One)
         }
         _ => None,
     };
     // A recorded pregnancy stops the score whatever its age; a recorded absence counts only while it is recent.
-    o.pregnant = local("pregnant").ok().and_then(|(at, h)| {
+    let pregnancy = local("pregnant");
+    let unsupplied = standing_cut && matches!(&pregnancy, Err(why) if why == NOT_RECORDED);
+    o.pregnant = pregnancy.ok().and_then(|(at, h)| {
         let pregnant = boolean(h).ok()?;
         (pregnant || minutes(at, now) <= MAX_AGE_MINUTES).then_some(pregnant)
     });
 
     let mut news2 = score(&o);
+    let pregnancy_unsupplied = unsupplied && news2.not_applicable.is_none();
+    if pregnancy_unsupplied {
+        // The floor stays, so that a serious set is still loud.
+        news2.total = None;
+        news2.risk = None;
+    }
     for p in &mut news2.parameters {
         if let Some((_, why)) = notes.iter().find(|(name, _)| *name == p.parameter) {
             p.note = Some(why.clone());
@@ -248,5 +283,9 @@ pub fn assess(observations: &[&Value], age_years: Option<u16>, now: Timestamp) -
     if news2.not_applicable.is_none() {
         news2.cautions.append(&mut cautions);
     }
-    Scored { news2, taken }
+    Scored {
+        news2,
+        taken,
+        pregnancy_unsupplied,
+    }
 }

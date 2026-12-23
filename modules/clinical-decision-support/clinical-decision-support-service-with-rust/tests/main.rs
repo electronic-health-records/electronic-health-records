@@ -115,7 +115,8 @@ fn patient_view(observations: &[Value]) -> Value {
         "context": {"userId": "Practitioner/1", "patientId": "p1"},
         "prefetch": {
             "patient": {"resourceType": "Patient", "id": "p1", "birthDate": "1970-01-01"},
-            "observations": bundle(observations)
+            "observations": bundle(observations),
+            "standing": bundle(&[])
         }
     })
 }
@@ -354,6 +355,95 @@ async fn scale_2_is_used_only_when_recorded() {
     assert!(summary(&news2_card(&set).await).starts_with("NEWS2 is 0"));
     set.push(local("spo2-scale", "nonsense", 1));
     assert!(summary(&news2_card(&set).await).contains("6 of 7"));
+}
+
+/// A page of a longer list.
+fn cut(resources: &[Value]) -> Value {
+    let mut page = bundle(resources);
+    page["link"] = json!([{"relation": "next", "url": "https://ehr.example/fhir?page=2"}]);
+    page
+}
+
+fn pregnant(yes: bool, minutes: i64) -> Value {
+    observation(LOCAL, "pregnant", minutes, ("valueBoolean", json!(yes)))
+}
+
+/// 97% on oxygen, among so many newer observations that the page of vital signs is cut (AD-5).
+fn on_oxygen() -> Value {
+    let mut set = normal();
+    set[1] = vital("2708-6", 97.0, "%", 10);
+    set[2] = observation(
+        LOCAL,
+        "supplemental-oxygen",
+        10,
+        ("valueBoolean", json!(true)),
+    );
+    let mut body = patient_view(&set);
+    body["prefetch"]["observations"] = cut(&set);
+    body
+}
+
+#[tokio::test]
+async fn a_scale_or_pregnancy_recorded_long_ago_is_asked_for_apart_from_the_vital_signs() {
+    let (_, discovery) = get("/cds-services").await;
+    let prefetch = &discovery["services"][0]["prefetch"];
+    for code in ["spo2-scale", "pregnant"] {
+        assert!(!prefetch["observations"].as_str().unwrap().contains(code));
+        assert!(prefetch["standing"].as_str().unwrap().contains(code));
+    }
+
+    let mut body = on_oxygen();
+    body["prefetch"]["standing"] = bundle(&[local("spo2-scale", "2", 100_000)]);
+    let (_, answer) = news2(&body).await;
+    assert!(
+        summary(&answer["cards"][0]).starts_with("NEWS2 is 5:"),
+        "3 for 97% on scale 2 and 2 for oxygen: {answer}"
+    );
+    body["prefetch"]["standing"] = bundle(&[pregnant(true, 50_000)]);
+    let (_, answer) = news2(&body).await;
+    assert!(
+        summary(&answer["cards"][0]).contains("pregnancy"),
+        "{answer}"
+    );
+    // Not supplied is not "none recorded".
+    body["prefetch"].as_object_mut().unwrap().remove("standing");
+    assert_eq!(news2(&body).await.0, StatusCode::PRECONDITION_FAILED);
+    body["prefetch"]["standing"] = json!({"resourceType": "OperationOutcome"});
+    assert_eq!(news2(&body).await.0, StatusCode::PRECONDITION_FAILED);
+    let mut other = pregnant(false, 1);
+    other["subject"]["reference"] = json!("Patient/p2");
+    body["prefetch"]["standing"] = bundle(&[other]);
+    assert_eq!(news2(&body).await.0, StatusCode::UNPROCESSABLE_ENTITY);
+}
+
+#[tokio::test]
+async fn part_of_the_scales_and_pregnancies_gives_no_total_when_one_is_missing() {
+    let mut body = on_oxygen();
+    let mut ask = async |standing: &[Value]| {
+        body["prefetch"]["standing"] = cut(standing);
+        news2(&body).await.1["cards"][0].clone()
+    };
+    let scale = || local("spo2-scale", "2", 100_000);
+
+    let card = ask(&[pregnant(false, 5)]).await;
+    assert!(summary(&card).contains("6 of 7"), "{card}");
+    assert!(
+        row(&card, "oxygen saturation").contains("which SpO2 scale applies is not known"),
+        "{card}"
+    );
+    assert!(!card.to_string().contains("scale 1 was used"), "{card}");
+
+    // Every parameter is scored, but the person may be pregnant. What is already serious stays loud.
+    let card = ask(&[scale()]).await;
+    assert_eq!(
+        summary(&card),
+        "NEWS2 is incomplete (pregnancy not known) but at least 5: medium risk or more"
+    );
+    assert_eq!(card["indicator"], "warning");
+
+    // Both are there: the rest of the list is older.
+    let card = ask(&[scale(), pregnant(false, 5)]).await;
+    assert!(summary(&card).starts_with("NEWS2 is 5:"), "{card}");
 }
 
 #[tokio::test]
