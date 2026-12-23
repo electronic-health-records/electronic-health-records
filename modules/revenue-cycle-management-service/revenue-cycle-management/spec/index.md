@@ -42,6 +42,7 @@ As [checked arithmetic](../../../../spec/rust-checked-arithmetic/index.md) asks.
 | RCM-21 | Lines change only in a draft, and a corrected claim is checked again. | `claims::a_rejected_claim_is_corrected_and_checked_again` |
 | RCM-22 | History is only added to, in date order, and is replayed when a claim is read back. | `claims::a_step_cannot_be_dated_before_the_last_one`, `claims::a_stored_claim_reads_back_and_an_impossible_one_does_not` |
 | RCM-23 | Payer rules: diagnosis, modifier, time limit, bundle, authorization units. | `claims::each_payer_rule_is_found_on_its_line`, `claims::a_component_is_found_on_the_same_day_only_and_a_modifier_lifts_it`, `claims::authorization_units_are_used_once` |
+| RCM-24 | A line made from a charge keeps the patient it was done for, and a claim for someone else refuses it: when it is made, when its lines change and when it is read back. A line that names no patient is not checked. | `claims::another_patients_activity_is_refused_wherever_a_claim_is_made`, `claims::a_line_that_names_nobody_reads_back_as_it_was_written` |
 | RCM-30 | On each line, the charge equals paid, adjusted, patient share and outstanding together. | `payments::each_line_always_adds_up_to_its_charge` |
 | RCM-31 | A notice is posted once, and wholly or not at all. | `payments::a_notice_is_posted_once_and_wholly_or_not_at_all` |
 | RCM-32 | A line with no contract amount is listed as not judged. | `payments::an_underpayment_is_found_and_a_line_without_a_contract_is_not_judged` |

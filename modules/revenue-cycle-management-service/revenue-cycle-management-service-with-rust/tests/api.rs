@@ -133,6 +133,17 @@ async fn a_body_the_library_would_not_build_is_refused_without_quoting_it() {
 }
 
 #[tokio::test]
+async fn a_line_for_another_patient_is_refused_without_naming_them() {
+    let mut body = check(json!("active"));
+    body["claim"]["lines"][0]["patient"] = json!("patient-1");
+    assert_eq!(post("/api/claims/check", body.clone()).await.0, 200);
+    body["claim"]["lines"][0]["patient"] = json!("secret-person");
+    let (status, problem) = post("/api/claims/check", body).await;
+    assert_eq!(status, 422, "{problem}");
+    assert!(!problem.to_string().contains("secret-person"), "{problem}");
+}
+
+#[tokio::test]
 async fn the_calculations_answer() {
     let activity = |id: &str, code: &str| {
         json!({"id": id, "patient": "p", "date": "2026-03-02", "quantity": 2,

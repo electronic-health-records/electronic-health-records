@@ -2,6 +2,12 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - A claim refuses another patient's activity (AD-39, revenue cycle)
+
+- **Fixed (privacy, billing):** a charge lost its patient when it became a claim line, so patient B's activity could go out on patient A's claim with no finding. The line now keeps the patient, and a claim for someone else refuses it, also when it is read back from storage or sent to the service.
+- **Not done:** a line that names no patient, typed by hand or stored before, is not checked. The library's next version is a breaking one and is not published.
+- **Run:** all tests of the library and of its service. **Not run here:** the UI's tests; it is not changed and sends no patient on a line.
+
 ## 2026-12-23 - Care pathway: writes that meet keep what was saved, and an erasure reaches retired pathways (AD-38)
 
 - **Fixed (safety, H-007 of the module):** a correction saved while a merge was under way was lost. The merge now works on what it reads under its locks.

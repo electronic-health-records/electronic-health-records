@@ -312,3 +312,49 @@ fn a_claim_refuses_bad_lines() {
         Err(Error::CurrencyMismatch { .. })
     ));
 }
+
+#[test]
+fn another_patients_activity_is_refused_wherever_a_claim_is_made() {
+    let charged = |id: &str, patient: &str| {
+        ClaimLine::from(Charge {
+            activity: Activity {
+                id: id.into(),
+                patient: patient.into(),
+                date: day("2026-03-02"),
+                code: code("visit"),
+                modifiers: vec![],
+                quantity: 1,
+                diagnoses: vec![],
+            },
+            amount: gbp(100),
+        })
+    };
+    let refused = Error::Invalid {
+        field: "claim_line.patient",
+        reason: "must be the claim's patient",
+    };
+    let (own, other) = (charged("1", "patient-1"), charged("2", "patient-2"));
+    let build = |lines| Claim::new("claim-1", "patient-1", "cover-1", gbp(0).currency(), lines);
+
+    assert_eq!(
+        build(vec![own.clone(), other.clone()]),
+        Err(refused.clone())
+    );
+
+    let mut draft = build(vec![own.clone()]).unwrap();
+    assert_eq!(draft.replace_lines(vec![other]), Err(refused));
+    assert_eq!(draft.lines(), [own], "a refused change changes nothing");
+
+    let stored = serde_json::to_string(&draft).unwrap();
+    assert_eq!(serde_json::from_str::<Claim>(&stored).unwrap(), draft);
+    let swapped = stored.replacen("patient-1", "patient-2", 1);
+    let error = serde_json::from_str::<Claim>(&swapped).unwrap_err();
+    assert!(error.to_string().contains("claim_line.patient"), "{error}");
+}
+
+#[test]
+fn a_line_that_names_nobody_reads_back_as_it_was_written() {
+    let stored = serde_json::to_value(claim(vec![line("1", "visit", 100)])).unwrap();
+    assert_eq!(stored["lines"][0].get("patient"), None);
+    assert!(serde_json::from_value::<Claim>(stored).is_ok());
+}

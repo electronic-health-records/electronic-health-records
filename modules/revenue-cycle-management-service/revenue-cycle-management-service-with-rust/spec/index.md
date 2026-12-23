@@ -19,6 +19,7 @@ this one do not call each other, and neither depends on the other's code.
 | RCS-5 | Only a check makes a claim ready; `next` lists the steps `advance` would take and never lists `ready`. | `unknown_eligibility_leaves_a_claim_a_draft_and_says_why` |
 | RCS-6 | What cannot be worked out is `null`, never zero. | `the_calculations_answer` |
 | RCS-7 | Outside production it listens on 127.0.0.1 unless `BINDING` says otherwise. | the UI's browser tests, which call that address |
+| RCS-8 | A claim line may carry the `patient` of the charge it came from (`activity.patient` in `/api/captures`); 422 when that is not the claim's patient. A line without one is not checked, so a caller that builds lines from charges must send it. | `a_line_for_another_patient_is_refused_without_naming_them` |
 
 `axa` refuses a `POST` whose `Origin` is another site (403), so a browser page elsewhere cannot call it.
 

@@ -20,6 +20,7 @@ pub fn code(text: &str) -> Code {
 pub fn line(id: &str, service: &str, amount: i64) -> ClaimLine {
     ClaimLine {
         id: id.into(),
+        patient: None,
         date: day("2026-03-02"),
         code: code(service),
         modifiers: vec![],

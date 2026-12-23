@@ -74,6 +74,10 @@ pub struct ClaimEvent {
 pub struct ClaimLine {
     /// Unique in the claim.
     pub id: String,
+    /// Who it was done for, when the line's source said: it must be the claim's patient. `None` is a line nobody said this
+    /// of, one typed by hand for instance, and then nothing checks it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub patient: Option<String>,
     /// The day of the service.
     pub date: Date,
     /// The service.
@@ -91,11 +95,12 @@ pub struct ClaimLine {
 }
 
 impl From<Charge> for ClaimLine {
-    /// The line takes the activity's identifier.
+    /// The line takes the activity's identifier, and its patient, so that a claim for someone else refuses it.
     fn from(charge: Charge) -> Self {
         let Charge { activity, amount } = charge;
         Self {
             id: activity.id,
+            patient: Some(activity.patient),
             date: activity.date,
             code: activity.code,
             modifiers: activity.modifiers,
@@ -148,12 +153,15 @@ impl TryFrom<RawClaim> for Claim {
     }
 }
 
-fn check_lines(lines: &[ClaimLine], currency: Currency) -> Result<(), Error> {
+fn check_lines(lines: &[ClaimLine], patient: &str, currency: Currency) -> Result<(), Error> {
     let mut seen = BTreeSet::new();
     for line in lines {
         require_id("claim_line.id", &line.id)?;
         if !seen.insert(line.id.as_str()) {
             return Err(invalid("claim_line.id", "must be unique in the claim"));
+        }
+        if line.patient.as_deref().is_some_and(|who| who != patient) {
+            return Err(invalid("claim_line.patient", "must be the claim's patient"));
         }
         if line.quantity == 0 {
             return Err(invalid("claim_line.quantity", "must be at least 1"));
@@ -167,7 +175,8 @@ impl Claim {
     /// A draft claim.
     ///
     /// # Errors
-    /// [`Error::Invalid`] for an empty identifier, a repeated line identifier, a zero quantity or an amount below zero;
+    /// [`Error::Invalid`] for an empty identifier, a repeated line identifier, a line made for another patient, a zero
+    /// quantity or an amount below zero;
     /// [`Error::CurrencyMismatch`] for a line in another currency.
     pub fn new(
         id: impl Into<String>,
@@ -180,7 +189,7 @@ impl Claim {
         require_id("claim.id", &id)?;
         require_id("claim.patient", &patient)?;
         require_id("claim.coverage_id", &coverage_id)?;
-        check_lines(&lines, currency)?;
+        check_lines(&lines, &patient, currency)?;
         Ok(Self {
             id,
             patient,
@@ -255,7 +264,7 @@ impl Claim {
         if self.status() != ClaimStatus::Draft {
             return Err(invalid("claim.lines", "may change only in a draft"));
         }
-        check_lines(&lines, self.currency)?;
+        check_lines(&lines, &self.patient, self.currency)?;
         self.lines = lines;
         Ok(())
     }
