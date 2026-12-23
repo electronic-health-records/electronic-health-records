@@ -8,7 +8,7 @@
 //! the audit + merge-history rows, publish the event) lives in the
 //! controller; this module is pure and unit-testable.
 
-use care_pathway_matcher::CarePathway;
+use care_pathway_matcher::{CarePathway, RelationshipRef};
 use serde_json::Value;
 
 /// The result of merging a duplicate into a surviving (main) pathway.
@@ -25,13 +25,38 @@ pub struct MergeOutcome {
 /// - **Scalars** (`pathway_code`, `provider_id`, `provider_name`,
 ///   `care_setting`): keep main's value, else take the duplicate's.
 /// - **Lists** (`alternate_names`, `interventions`, `keywords`,
-///   `same_as`, `in_language`, `condition_codes`, `identifiers`):
-///   unioned, dropping exact duplicates.
+///   `same_as`, `in_language`, `condition_codes`, `identifiers`,
+///   `relationships`, `tags`): unioned, dropping exact duplicates.
+/// - A relationship between the two is dropped: once they are one
+///   record it would relate the survivor to itself, or to a record that
+///   is gone. `pids` names the two, as `(main, duplicate)`.
 /// - The duplicate's primary `name` is added to the survivor's
 ///   `alternate_names` as a "former" title (when it differs from main's).
 /// - `name` itself is never changed — the survivor keeps its title.
 #[must_use]
-pub fn merge_pathways(main: &CarePathway, duplicate: &CarePathway) -> MergeOutcome {
+pub fn merge_pathways(
+    main: &CarePathway,
+    duplicate: &CarePathway,
+    pids: (&str, &str),
+) -> MergeOutcome {
+    // Every field is named, so that a field added to the matcher does not
+    // compile here until someone has said what a merge does with it.
+    let CarePathway {
+        name: _,
+        alternate_names: _,
+        pathway_code: _,
+        provider_id: _,
+        provider_name: _,
+        care_setting: _,
+        condition_codes: _,
+        interventions: _,
+        keywords: _,
+        identifiers: _,
+        same_as: _,
+        in_language: _,
+        relationships: _,
+        tags: _,
+    } = duplicate;
     let mut merged = main.clone();
 
     // The duplicate's former title becomes an alternate name on main.
@@ -70,12 +95,23 @@ pub fn merge_pathways(main: &CarePathway, duplicate: &CarePathway) -> MergeOutco
     merged.identifiers = union_by(&main.identifiers, &duplicate.identifiers, |a, b| {
         a.scheme == b.scheme && a.value == b.value
     });
+    merged.tags = union_strings(&main.tags, &duplicate.tags);
+    merged.relationships = union_by(&main.relationships, &duplicate.relationships, |a, b| a == b);
+    merged
+        .relationships
+        .retain(|r| !points_to(r, pids.0) && !points_to(r, pids.1));
 
     let transferred = serde_json::to_value(duplicate).unwrap_or(Value::Null);
     MergeOutcome {
         merged,
         transferred,
     }
+}
+
+/// Whether `r` refers to `pid`, read as the matcher reads it: without
+/// surrounding space or regard to case.
+fn points_to(r: &RelationshipRef, pid: &str) -> bool {
+    r.pathway_id.trim().eq_ignore_ascii_case(pid)
 }
 
 /// Union two string lists, preserving `main`'s order and appending each
@@ -100,7 +136,42 @@ fn union_by<T: Clone>(main: &[T], extra: &[T], eq: impl Fn(&T, &T) -> bool) -> V
 #[cfg(test)]
 mod tests {
     use super::*;
-    use care_pathway_matcher::{CareSetting, CodeSystem, ConditionCode};
+    use care_pathway_matcher::{CareSetting, CodeSystem, ConditionCode, RelationKind};
+
+    /// The pids of the two pathways the tests merge.
+    const PIDS: (&str, &str) = ("pid-main", "pid-dup");
+
+    /// Tags and relationships are carried over (AD-48), and what related
+    /// the two pathways to each other is not.
+    #[test]
+    fn tags_and_relationships_are_carried_over() {
+        let rel = |relation: RelationKind, id: &str| RelationshipRef {
+            relation,
+            pathway_id: id.to_string(),
+        };
+        let mut main = CarePathway::new("P");
+        main.tags = vec!["review".into()];
+        main.relationships = vec![
+            rel(RelationKind::FollowedBy, "pid-rehab"),
+            rel(RelationKind::SimilarTo, " PID-DUP "),
+        ];
+        let mut dup = CarePathway::new("Q");
+        dup.tags = vec!["review".into(), "fast-track".into()];
+        dup.relationships = vec![
+            rel(RelationKind::FollowedBy, "pid-rehab"),
+            rel(RelationKind::Supersedes, "pid-old"),
+            rel(RelationKind::SupersededBy, "pid-main"),
+        ];
+        let out = merge_pathways(&main, &dup, PIDS);
+        assert_eq!(out.merged.tags, ["review", "fast-track"]);
+        assert_eq!(
+            out.merged.relationships,
+            [
+                rel(RelationKind::FollowedBy, "pid-rehab"),
+                rel(RelationKind::Supersedes, "pid-old"),
+            ]
+        );
+    }
 
     /// Build a [`ConditionCode`] from a system + code (test brevity).
     fn cc(system: CodeSystem, code: &str) -> ConditionCode {
@@ -116,7 +187,7 @@ mod tests {
     fn duplicate_name_becomes_an_alternate_name() {
         let main = CarePathway::new("Acute Stroke Care Pathway");
         let dup = CarePathway::new("Cerebrovascular Accident Pathway");
-        let out = merge_pathways(&main, &dup);
+        let out = merge_pathways(&main, &dup, PIDS);
         assert_eq!(out.merged.name, "Acute Stroke Care Pathway");
         assert!(
             out.merged
@@ -131,7 +202,7 @@ mod tests {
     fn same_name_is_not_added_as_alternate() {
         let main = CarePathway::new("Stroke");
         let dup = CarePathway::new("Stroke");
-        let out = merge_pathways(&main, &dup);
+        let out = merge_pathways(&main, &dup, PIDS);
         assert!(out.merged.alternate_names.is_empty());
     }
 
@@ -145,7 +216,7 @@ mod tests {
         dup.pathway_code = Some("DUP-01".into());
         dup.provider_id = Some("trust-9".into());
         dup.care_setting = Some(CareSetting::Inpatient);
-        let out = merge_pathways(&main, &dup);
+        let out = merge_pathways(&main, &dup, PIDS);
         assert_eq!(out.merged.pathway_code.as_deref(), Some("MAIN-01")); // kept
         assert_eq!(out.merged.provider_id.as_deref(), Some("trust-9")); // adopted
         assert_eq!(out.merged.care_setting, Some(CareSetting::Inpatient)); // adopted
@@ -164,7 +235,7 @@ mod tests {
             cc(CodeSystem::Icd10, "I63.9"),      // same → dropped
             cc(CodeSystem::Snomed, "422504002"), // new
         ];
-        let out = merge_pathways(&main, &dup);
+        let out = merge_pathways(&main, &dup, PIDS);
         assert_eq!(out.merged.keywords, vec!["stroke", "neuro", "acute"]);
         assert_eq!(out.merged.condition_codes.len(), 2);
     }
@@ -176,7 +247,7 @@ mod tests {
         let main = CarePathway::new("P");
         let mut dup = CarePathway::new("Q");
         dup.keywords = vec!["x".into()];
-        let out = merge_pathways(&main, &dup);
+        let out = merge_pathways(&main, &dup, PIDS);
         assert_eq!(out.transferred["name"], "Q");
         assert_eq!(out.transferred["keywords"][0], "x");
     }

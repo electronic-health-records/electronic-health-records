@@ -487,7 +487,12 @@ async fn merge_folds_duplicate_into_survivor() {
             .json(&json!({
                 "name": "Cerebrovascular Accident Pathway",
                 "keywords": ["acute"],
-                "condition_codes": [{"system": "Snomed", "code": "422504002"}]
+                "condition_codes": [{"system": "Snomed", "code": "422504002"}],
+                "tags": ["fast-track"],
+                "relationships": [
+                    {"relation": "SimilarTo", "pathway_id": main_pid},
+                    {"relation": "FollowedBy", "pathway_id": "stroke-rehabilitation"}
+                ]
             }))
             .await
             .json();
@@ -512,6 +517,12 @@ async fn merge_folds_duplicate_into_survivor() {
                 .unwrap()
                 .iter()
                 .any(|k| k == "acute")
+        );
+        assert_eq!(merged["tags"], json!(["fast-track"]));
+        // What related the duplicate to the survivor is dropped (AD-48).
+        assert_eq!(
+            merged["relationships"],
+            json!([{"relation": "FollowedBy", "pathway_id": "stroke-rehabilitation"}])
         );
 
         // The duplicate is gone (soft-deleted).

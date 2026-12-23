@@ -69,7 +69,7 @@ care-pathway front-end.
 The API DTO is `care_pathway_matcher::CarePathway`: `name`,
 `alternate_names`, `pathway_code`, `provider_id`, `provider_name`,
 `care_setting`, `condition_codes`, `interventions`, `keywords`,
-`identifiers`, `same_as`, `in_language`.
+`identifiers`, `same_as`, `in_language`, `relationships`, `tags`.
 
 ## 6. Functional requirements
 
@@ -128,7 +128,8 @@ The API DTO is `care_pathway_matcher::CarePathway`: `name`,
    stored pathways; return those above threshold, ranked. Each hit
    carries `evidence` (§6.21).
 8. `POST /api/care-pathways/merge` — fold a duplicate into a survivor
-   (union fields, former-title alias, soft-delete the duplicate,
+   (union fields, `relationships` and `tags` among them, but not a
+   relationship between the two; former-title alias, soft-delete the duplicate,
    `merge_records` history, `Merged` event carrying `merged_from`, the
    duplicate's pid); `422` equal pids, `404`
    unknown. The duplicate's enrolments, closed ones included, move to the

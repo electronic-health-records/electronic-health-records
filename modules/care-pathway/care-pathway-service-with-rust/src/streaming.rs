@@ -905,7 +905,11 @@ pub async fn merge_and_emit(
     let MergeOutcome {
         merged: merged_pathway,
         transferred,
-    } = merge_pathways(&main.to_pathway()?, &duplicate.to_pathway()?);
+    } = merge_pathways(
+        &main.to_pathway()?,
+        &duplicate.to_pathway()?,
+        (&main_pid.to_string(), &dup_pid.to_string()),
+    );
     let merged = main.update_data(&mut *txn, &merged_pathway).await?;
     duplicate.soft_delete(&mut *txn).await?;
     MergeRecordModel::record(

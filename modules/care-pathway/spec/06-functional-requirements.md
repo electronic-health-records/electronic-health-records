@@ -68,7 +68,8 @@ Algorithm reference:
   descending.
 - **FR-10a** Record merge (service): `POST /api/care-pathways/merge`
   folds a confirmed-duplicate pathway into a surviving one — union the
-  list fields, keep the duplicate's title as an `alternate_names`
+  list fields (`relationships` and `tags` among them, AD-48, without a
+  relationship between the two), keep the duplicate's title as an `alternate_names`
   entry, soft-delete the duplicate, write a `merge_records` history row
   (with a snapshot of the transferred payload), all in one transaction on
   the payloads as locked (AD-38), and publish a `Merged` event. The duplicate's enrolments, closed ones included, move to the

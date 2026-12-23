@@ -1,5 +1,12 @@
 # Changelog — Care Pathway
 
+## 2026-12-23 — A merge keeps the duplicate's relationships and tags (AD-48 b)
+
+- **Fixed:** a merge dropped the relationships and the tags of the pathway that goes, without a word. They now move to the survivor, except a relationship between the two, which would relate the survivor to itself.
+- **Added:** the merge names every field of a pathway, so a new field does not compile until someone says what a merge does with it.
+- **Run here:** the merge's unit tests. The extended database test `merge_folds_duplicate_into_survivor` is left to CI.
+- **Not done:** merges already made are not corrected; the merge history holds the duplicate as it was. A third pathway that names the duplicate still names it.
+
 ## 2026-12-23 — The image instructions name files that exist (AD-45)
 
 - **Corrected:** the service's `AGENTS.md` and the comment in its `Containerfile` gave a build command with a file and a folder that are not here. The context is `modules/care-pathway`, as the `Containerfile` already needed.
