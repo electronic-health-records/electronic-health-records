@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-23 - Care pathway: three saved queries that nothing used are gone
+
+- **Removed:** three files in the service's `.sqlx` folder, left behind when their statements changed (AD-38 left two of them). The maintainer approved the deletion.
+- **No behaviour changed.** The service, its tests and every feature compile offline from the 152 files that stay.
+- **Not done / not verified:** the database tests were not run here for this; CI runs them.
+
 ## 2026-12-23 - CI keeps the Android job's downloads between runs
 
 - **Changed:** the Android job caches Gradle's downloads, as every other job caches its own. It fetched them all again on each run, and Maven Central refused one with "Too Many Requests", which failed the run of `58afe579f`.
