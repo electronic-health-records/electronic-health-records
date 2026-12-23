@@ -685,7 +685,7 @@ jobs:
           path: target/load/
           if-no-files-found: warn
 
-  # Lines run by each service's unit and database tests together (AD-43). A measurement with no floor yet; nightly or by hand.
+  # Lines run by each service's unit and database tests together (AD-43). With a floor for each; nightly or by hand.
   coverage-db:
     name: Coverage with the database tests (${{ matrix.service }})
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'

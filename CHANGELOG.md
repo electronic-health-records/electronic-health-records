@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-23 - The three services have a coverage floor with their database tests (AD-43, in part)
+
+- **Added:** `scripts/coverage-database.sh` fails under 95 percent of lines for the record's service, 93 for patient administration and 92 for care pathway. The first figures, from a run of all CI jobs by hand, are 96.21, 94.35 and 92.86. Without its database tests the record's service showed 58.
+- **Not done / not verified:** the floors rest on one measurement, and the job runs nightly or by hand, so a push that lowers a figure is seen the next morning. In that run one database test of the record's service failed (fixed today). None of the three is at 99 percent.
+
 ## 2026-12-23 - Two faults that only the nightly CI run would have shown
 
 - **Fixed (a test):** the test that patient search reaches an index failed in a run of all jobs by hand. On a table of a few dozen rows with fresh statistics PostgreSQL prefers the primary key, which the test had not ruled out. It does now, and still fails when the identifier index is dropped. Patient search itself was not at fault and did not change.

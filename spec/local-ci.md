@@ -130,7 +130,7 @@ because others judge unmaintained crates differently.
 `llvm-profdata`: set `LLVM_COV` and `LLVM_PROFDATA` to those of an LLVM as new as rustc's. Every web app's unit gate now has a floor
 for its `.ts` files, in its `vite.config.ts`. The clinician UI and care pathway have one for their `.svelte` files too, which counts
 the unit tests alone: no figure counts what the browser tests run. Every night `sh scripts/coverage-database.sh
-service|pas|cpw` measures each service's unit and database tests together, with no floor yet. The two mobile test gates hold each
+service|pas|cpw` measures each service's unit and database tests together, with floors of 95, 93 and 92 percent. The two mobile test gates hold each
 app to a floor with `scripts/check-mobile-coverage.py`, which reads what `swift test` and JaCoCo write.
 They SKIP without `cargo-llvm-cov` (`cargo-tarpaulin` from 2026-11-17 to 2026-11-29).
 

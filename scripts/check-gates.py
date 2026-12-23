@@ -60,8 +60,8 @@ NOT_GATES = {
     ("performance", "EHR_LOAD_SKIP_BUILD=1"): "measurement, not a gate: the nightly standard load run, kept as an "
                                              "artefact; its gate is service-load-smoke, which ci-local.sh runs",
     ("coverage-db", "PGPASSWORD=loco psql"): "setup: applies ci/postgres-init to the job's database",
-    ("coverage-db", "sh scripts/coverage-database.sh"): "measurement, not a gate (AD-43): no floor until a few nights have said "
-                                                        "what the figure is; the tests it runs are the database gates'",
+    ("coverage-db", "sh scripts/coverage-database.sh"): "nightly only: a coverage floor for each service (AD-43), which takes a "
+                                                        "build of its own; the tests it runs are the database gates'",
     ("fuzz", "sh scripts/fuzz.sh"): "nightly only: a minute of random inputs for each target, on a nightly toolchain",
     ("container", "set -eu"): "CI only: brings up compose.yaml with keys and checks /_health/live and a 401; locally "
                              "its ports and container names are often taken",
