@@ -48,3 +48,7 @@ faa5d2f97efcedc9398b322e47ea7acbae55dd64:electronic-patient-record-service-with-
 # 2026-12-23: a citation in docs/duties-and-rights: the address of a law in Rwanda's Official Gazette, on the ministry's public
 # site. The `token` in it is part of that public link and opens that one published file. It keys nothing of ours.
 78ab019a979a0706bbde5a7f9d417de02121cd92:docs/duties-and-rights/middle-east-and-africa.md:generic-api-key:270
+
+# 2026-12-23: Indonesian interface text in 742794f03 (`splash.benefits.4.title` and the line after it, about a tidier registry), read as a
+# key. It is a sentence shown on a public page, not a credential.
+742794f033b45f0f544227a226d183b4d999c4a4:modules/care-pathway/care-pathway-ui-with-svelte/src/lib/locales/id-001.json:generic-api-key:255

@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-23 - The secret scan passes the Indonesian text
+
+- **Changed:** the secret scan took a sentence of care pathway's Indonesian interface for a key. It is listed in `.gitleaksignore` with the reason.
+- **Not done / not verified:** the rest of the history was scanned by CI, which found nothing else.
+
 ## 2026-12-23 - Update pass: a gate against ring for TLS, the older audit, small fixes
 
 - **Added:** the gate `docs-crypto-providers` fails when any manifest chooses `ring` for TLS (SE-12).
