@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-23 - Dependency updates in every project
+
+- **Changed:** pull requests 9 to 12 are merged. Every Rust lock file takes the newest compatible versions (`axa` 0.27.1, `tokio` 1.55.0, `snomed` 0.62.1, `er7` 0.5.4, `tonic` 0.14.11 among them), and the six web apps take theirs (`svelte` 5.63.0, `vite` 8.4.5, `@playwright/test` 1.66.1). Each was at least two days old, but for the Lily packages, which have an exception.
+- **Not taken:** `axa` 0.28, `snomed` 0.65 and `fhir-r4` 4.3, which are hours old, and TypeScript 7 and the newer Lily pickers, which are larger changes. Pull request 8 is for a directory that has been renamed; 9 brings the same update.
+- **Not done / not verified:** run here: the record service's lint and its tests without a database, and each web app's lint, type check, unit tests and build. The other projects, and every database and browser test, were left to CI. The release notes were not read.
+
 ## 2026-12-23 - Turkish, Thai, Estonian, Finnish and Icelandic, and fourteen locales in all
 
 - **Added:** `tr-001`, `th-001`, `et-001`, `fi-001` and `is-001` with their regions `tr-tr`, `th-th`, `et-ee`, `fi-fi` and `is-is`, and the regions `da-dk`, `da-gl`, `ur-in` and `ur-pk` (the last two right to left), in the web UI, the matcher's conflict words, the service's fixed sentences, both mobile apps, `locales/` and the skills (the five languages). 66 locales in all. A region reads its language's words unchanged.
