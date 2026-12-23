@@ -251,6 +251,32 @@ impl Model {
         Ok(done.rows_affected())
     }
 
+    /// GDPR Art. 17: put `name` in place of an erased pathway's own name in
+    /// every event still held about it or about an enrolment on it (a link
+    /// event carries the pathway's name), sent or not. An event already on
+    /// the bus is out of reach.
+    ///
+    /// # Errors
+    ///
+    /// When the update fails.
+    pub async fn erase_name(
+        conn: &mut PgConnection,
+        entity_pid: Uuid,
+        name: &str,
+    ) -> ModelResult<()> {
+        sqlx::query!(
+            "UPDATE event_outbox
+             SET payload = jsonb_set(payload, '{name}', to_jsonb($2::text))
+             WHERE entity_pid = $1
+                OR entity_pid IN (SELECT pid FROM pathway_instances WHERE pathway_pid = $1)",
+            entity_pid,
+            name,
+        )
+        .execute(conn)
+        .await?;
+        Ok(())
+    }
+
     /// Every outbox row for one record pid, oldest first. Read by the
     /// DB-gated tests that prove a write enqueued its event.
     ///

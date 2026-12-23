@@ -14,7 +14,9 @@
 //!    `redacted_at` stamped, while its `hash` and `prev_hash` are left
 //!    intact — so `super::audit_chain::verify` still checks linkage
 //!    across it and the chain as a whole keeps verifying.
-//! 3. A final `erased` audit row is appended, chained normally, recording
+//! 3. The other stored copies go too (AD-38): the snapshot in the merge
+//!    history, and the name in stored events.
+//! 4. A final `erased` audit row is appended, chained normally, recording
 //!    who erased what and when.
 //!
 //! What survives is the **fact** that a record existed and was erased, by
@@ -23,7 +25,12 @@
 //! subject.
 //!
 //! Erasure is **irreversible**: the tombstone cannot reconstruct the
-//! payload, and no snapshot of it remains.
+//! payload, and this service's tables hold no snapshot of it.
+//!
+//! Out of reach: a pathway that an erased one was merged into took over its
+//! names, codes and identifiers, and must be erased itself
+//! (`merged_into` in the answer names it); events already sent; export
+//! files, until they expire; and backups.
 
 use care_pathway_matcher::CarePathway;
 use chrono::SubsecRound as _;
@@ -34,6 +41,8 @@ use uuid::Uuid;
 use crate::compliance::disclosure::AccessContext;
 use crate::models::audit_logs::Model as AuditModel;
 use crate::models::care_pathways::{Model as PathwayModel, Tombstone};
+use crate::models::event_outbox::Model as OutboxModel;
+use crate::models::merge_records::Model as MergeRecordModel;
 use crate::models::{ModelError, ModelResult};
 
 /// The audit action verb an erasure appends.
@@ -68,18 +77,25 @@ pub struct ErasureOutcome {
     pub was_active: bool,
     /// How many audit rows had their content redacted.
     pub audit_rows_redacted: u64,
-    /// Always `true` — the payload is replaced with the tombstone.
+    /// Whether there was a record, retired or not, whose payload is now the
+    /// tombstone. `false`: no pathway has this id.
     pub payload_erased: bool,
+    /// The pathway this one was merged into, if it was. That pathway still
+    /// holds what it took over, and is not erased.
+    pub merged_into: Option<String>,
     /// Restated in the response so a caller cannot mistake this for a
     /// reversible soft delete.
     pub irreversible: bool,
 }
 
-/// Erase one care pathway: tombstone the payload, soft-delete the record,
-/// redact its audit content, and append a chained `erased` audit row.
+/// Erase one care pathway, live or already retired: tombstone the payload,
+/// soft-delete the record, clear its stored copies, redact its audit
+/// content, and append a chained `erased` audit row.
+///
+/// `model` must be the row as read under its lock on this transaction.
 ///
 /// Runs on the caller's connection, which must be an open transaction
-/// (`&mut *txn`): the three steps commit or roll back together, so a
+/// (`&mut *txn`): the steps commit or roll back together, so a
 /// failure part-way leaves the record exactly as it was rather than half
 /// erased. The controller ([`crate::controllers::care_pathways`]) is the
 /// one caller and opens it.
@@ -99,8 +115,7 @@ pub struct ErasureOutcome {
 ///
 /// # Errors
 ///
-/// When any of the payload update, the redaction sweep, or the audit
-/// append fails.
+/// When any of the payload update, the sweeps, or the audit append fails.
 pub async fn erase(
     db: &mut PgConnection,
     model: PathwayModel,
@@ -115,8 +130,10 @@ pub async fn erase(
     //    under `record_integrity` — erasure is a legitimate write, not a
     //    reason for the row to look tampered with.
     let payload = serde_json::to_value(tombstone()).map_err(|e| ModelError::Any(e.into()))?;
-    let deleted_at: chrono::DateTime<chrono::FixedOffset> =
-        chrono::Utc::now().trunc_subsecs(6).into();
+    // A record retired earlier keeps the time it was retired.
+    let deleted_at: chrono::DateTime<chrono::FixedOffset> = model
+        .deleted_at
+        .unwrap_or_else(|| chrono::Utc::now().trunc_subsecs(6).into());
     let d = super::record_integrity::digests(&super::record_integrity::RecordInput {
         pid,
         name: TOMBSTONE_NAME,
@@ -136,14 +153,39 @@ pub async fn erase(
         )
         .await?;
 
-    // 2. Destroy the audit content, keeping the chain linkage. The chain
-    //    lock is taken first and held to the commit (see above).
+    // 2. The stored copies, the audit content and the accountability row.
+    let (audit_rows_redacted, merged_into) = sweep(&mut *db, pid, actor, ctx).await?;
+
+    Ok(ErasureOutcome {
+        pid: pid.to_string(),
+        was_active,
+        audit_rows_redacted,
+        payload_erased: true,
+        merged_into,
+        irreversible: true,
+    })
+}
+
+/// Destroy every copy held outside the entity row, then append the
+/// `erased` row. Returns how many audit rows were redacted, and the
+/// pathway this one was merged into, if any.
+async fn sweep(
+    db: &mut PgConnection,
+    pid: Uuid,
+    actor: Option<&str>,
+    ctx: &AccessContext,
+) -> ModelResult<(u64, Option<String>)> {
+    let merged_into = MergeRecordModel::erase_transferred(&mut *db, pid).await?;
+    OutboxModel::erase_name(&mut *db, pid, TOMBSTONE_NAME).await?;
+
+    // Destroy the audit content, keeping the chain linkage. The chain lock
+    // is taken first and held to the commit (see [`erase`]).
     AuditModel::lock_chain(&mut *db).await?;
     let audit_rows_redacted = AuditModel::redact_for_entity(&mut *db, pid).await?;
 
-    // 3. Append the accountability record for the erasure itself. It is
-    //    chained normally and is *not* redacted — it is the controller's
-    //    own record and holds no subject data.
+    // The accountability record for the erasure itself. It is chained
+    // normally and is *not* redacted — it is the controller's own record
+    // and holds no subject data.
     AuditModel::record_with_context(
         &mut *db,
         pid,
@@ -154,14 +196,7 @@ pub async fn erase(
         ctx.is_disclosure(),
     )
     .await?;
-
-    Ok(ErasureOutcome {
-        pid: pid.to_string(),
-        was_active,
-        audit_rows_redacted,
-        payload_erased: true,
-        irreversible: true,
-    })
+    Ok((audit_rows_redacted, merged_into.map(|pid| pid.to_string())))
 }
 
 /// The context JSON recorded on the `erased` row: the caller's declared
@@ -176,43 +211,29 @@ fn erasure_context(ctx: &AccessContext, redacted: u64) -> serde_json::Value {
     context
 }
 
-/// Erase a `pid` that has no live record — the idempotent re-erasure and
-/// unknown-record path. Redacts any audit content still held about it and
-/// appends the `erased` accountability row, without touching an entity
-/// row that is not there.
-///
-/// This exists because a subject's right to erasure does not evaporate
-/// once the record is soft-deleted: the audit content is still personal
-/// data, and re-running an erasure must be safe.
+/// Erase a `pid` that no pathway carries. Redacts any audit content still
+/// held about it and appends the `erased` accountability row, without
+/// touching an entity row that is not there. A **retired** pathway has a
+/// row, and goes through [`erase`] (AD-38).
 ///
 /// Runs on an open transaction, under the same rules as [`erase`].
 ///
 /// # Errors
 ///
-/// When the redaction sweep or the audit append fails.
+/// When a sweep or the audit append fails.
 pub async fn erase_audit_only(
     db: &mut PgConnection,
     pid: Uuid,
     actor: Option<&str>,
     ctx: &AccessContext,
 ) -> ModelResult<ErasureOutcome> {
-    AuditModel::lock_chain(&mut *db).await?;
-    let audit_rows_redacted = AuditModel::redact_for_entity(&mut *db, pid).await?;
-    AuditModel::record_with_context(
-        &mut *db,
-        pid,
-        ACTION_ERASED,
-        actor,
-        None,
-        Some(erasure_context(ctx, audit_rows_redacted)),
-        ctx.is_disclosure(),
-    )
-    .await?;
+    let (audit_rows_redacted, merged_into) = sweep(&mut *db, pid, actor, ctx).await?;
     Ok(ErasureOutcome {
         pid: pid.to_string(),
         was_active: false,
         audit_rows_redacted,
         payload_erased: false,
+        merged_into,
         irreversible: true,
     })
 }
@@ -276,6 +297,7 @@ mod tests {
             was_active: true,
             audit_rows_redacted: 0,
             payload_erased: true,
+            merged_into: None,
             irreversible: true,
         };
         let json = serde_json::to_value(&outcome).expect("serialize");

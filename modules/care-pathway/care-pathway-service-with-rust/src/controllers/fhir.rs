@@ -130,12 +130,9 @@ async fn read(
     caller: MaybeAuthUser,
     access: AccessContext,
 ) -> Response {
-    let Ok(model) = PathwayModel::find_by_pid(&ctx.db, &id).await else {
-        return fhir_error(
-            StatusCode::NOT_FOUND,
-            "not-found",
-            format!("PlanDefinition/{id} not found"),
-        );
+    let model = match PathwayModel::find_by_pid(&ctx.db, &id).await {
+        Ok(model) => model,
+        Err(e) => return lookup_error(&id, &e),
     };
     let pathway = match model.to_pathway() {
         Ok(p) => p,
@@ -250,6 +247,36 @@ async fn create(
     }
 }
 
+/// The answer to a lookup that gave no resource: `404`, unless the database
+/// failed, which says nothing about whether it exists.
+fn lookup_error(id: &str, err: &ModelError) -> Response {
+    match err {
+        ModelError::Sqlx(_) => write_error(id, err),
+        _ => write_error(id, &ModelError::EntityNotFound),
+    }
+}
+
+/// The answer to an update or a delete that failed. A resource retired since
+/// it was looked up is a `404` (AD-38).
+fn write_error(id: &str, err: &ModelError) -> Response {
+    match err {
+        ModelError::EntityNotFound => fhir_error(
+            StatusCode::NOT_FOUND,
+            "not-found",
+            format!("PlanDefinition/{id} not found"),
+        ),
+        // Patients are still enrolled on it (AD-6).
+        ModelError::OpenEnrolments(_) => {
+            fhir_error(StatusCode::CONFLICT, "conflict", err.to_string())
+        }
+        _ => fhir_error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "exception",
+            err.to_string(),
+        ),
+    }
+}
+
 /// `PUT /fhir/PlanDefinition/{id}` — replace from a FHIR payload. `200`
 /// with the updated resource; `404` unknown id; `400` invalid FHIR; `422`
 /// validation failure. Audits + emits an `Updated` event.
@@ -276,23 +303,14 @@ async fn update(
     if let Some(resp) = validate_fhir(&fhir, &pathway) {
         return resp;
     }
-    let Ok(model) = PathwayModel::find_by_pid(&ctx.db, &id).await else {
-        return fhir_error(
-            StatusCode::NOT_FOUND,
-            "not-found",
-            format!("PlanDefinition/{id} not found"),
-        );
+    let model = match PathwayModel::find_by_pid(&ctx.db, &id).await {
+        Ok(model) => model,
+        Err(e) => return lookup_error(&id, &e),
     };
     // Update + `Updated` event, atomic under the active transport.
     let updated = match streaming::update_and_emit(&ctx.db, model, &pathway, caller.actor()).await {
         Ok(m) => m,
-        Err(e) => {
-            return fhir_error(
-                StatusCode::INTERNAL_SERVER_ERROR,
-                "exception",
-                e.to_string(),
-            );
-        }
+        Err(e) => return write_error(&id, &e),
     };
     Metrics::global().care_pathway_updated_total.inc();
     // Audit is written inside `update_and_emit` — see `streaming`.
@@ -312,22 +330,13 @@ async fn remove(
     State(ctx): State<AppContext>,
     caller: MaybeAuthUser,
 ) -> Response {
-    let Ok(model) = PathwayModel::find_by_pid(&ctx.db, &id).await else {
-        return fhir_error(
-            StatusCode::NOT_FOUND,
-            "not-found",
-            format!("PlanDefinition/{id} not found"),
-        );
+    let model = match PathwayModel::find_by_pid(&ctx.db, &id).await {
+        Ok(model) => model,
+        Err(e) => return lookup_error(&id, &e),
     };
     // Soft-delete + `Deleted` event, atomic under the active transport.
     if let Err(e) = streaming::delete_and_emit(&ctx.db, model, caller.actor()).await {
-        let (status, code) = match e {
-            ModelError::EntityNotFound => (StatusCode::NOT_FOUND, "not-found"),
-            // Patients are still enrolled on it (AD-6).
-            ModelError::OpenEnrolments(_) => (StatusCode::CONFLICT, "conflict"),
-            _ => (StatusCode::INTERNAL_SERVER_ERROR, "exception"),
-        };
-        return fhir_error(status, code, e.to_string());
+        return write_error(&id, &e);
     }
     Metrics::global().care_pathway_deleted_total.inc();
     // Audit is written inside `delete_and_emit` — see `streaming`.

@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE event_outbox\n             SET payload = jsonb_set(payload, '{name}', to_jsonb($2::text))\n             WHERE entity_pid = $1\n                OR entity_pid IN (SELECT pid FROM pathway_instances WHERE pathway_pid = $1)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4a16a57b0bafe97e1f5609b58b013d64825092ecda1c7bd5fffc7fd2e96cb92f"
+}

@@ -32,13 +32,15 @@ use std::sync::{Mutex, OnceLock};
 use axa::postgres_sqlx::Db;
 use care_pathway_matcher::CarePathway;
 use serde::{Deserialize, Serialize};
-use sqlx::{PgConnection, PgPool};
+use sqlx::{Connection as _, PgConnection, PgPool};
 use uuid::Uuid;
 
+use crate::merge::{MergeOutcome, merge_pathways};
 use crate::models::audit_logs::Model as AuditModel;
 use crate::models::care_pathways::Model as PathwayModel;
 use crate::models::entity_links::{Model as EntityLinkModel, NewEdge};
 use crate::models::event_outbox::{Model as OutboxRow, OutboxInsert};
+use crate::models::merge_records::Model as MergeRecordModel;
 use crate::models::pathway_instances::Model as InstanceModel;
 use crate::models::{ModelError, ModelResult};
 
@@ -185,6 +187,16 @@ impl InMemoryPublisher {
             buffer: Mutex::new(VecDeque::with_capacity(CAPACITY)),
         }
     }
+
+    /// Put `name` in place of the name in every event held about `pid`:
+    /// an erased pathway's own name must not stay here (GDPR Art. 17).
+    fn erase_name(&self, pid: &str, name: &str) {
+        if let Ok(mut buf) = self.buffer.lock() {
+            for env in buf.iter_mut().filter(|env| env.pid == pid) {
+                env.name = name.to_string();
+            }
+        }
+    }
 }
 
 impl EventPublisher for InMemoryPublisher {
@@ -285,6 +297,13 @@ pub fn publish_with_actor(kind: EventKind, pid: &str, name: &str, actor: Option<
 #[must_use]
 pub fn recent(limit: usize) -> Vec<EventView> {
     publisher().recent(limit)
+}
+
+/// Put `name` in place of an erased pathway's name in this process's
+/// recent events. Other replicas keep theirs until they fall off the ring
+/// or the process ends.
+pub fn erase_recent_name(pid: Uuid, name: &str) {
+    publisher().erase_name(&pid.to_string(), name);
 }
 
 /// Which event transport is active (event-bus.md §7). `memory` is the
@@ -397,6 +416,35 @@ async fn audit_best_effort(
     }
 }
 
+/// Append a write's audit row on that write's own transaction, under
+/// either transport. Under `outbox` a failure fails the write; under
+/// `memory` it is logged and only the audit row is undone (a savepoint).
+///
+/// On the transaction, because the row may carry the whole payload: one
+/// appended after the commit could land after an erasure had swept the
+/// trail, and keep what was erased (AD-38).
+async fn audit_on(
+    conn: &mut PgConnection,
+    entity_pid: Uuid,
+    action: &str,
+    actor: Option<&str>,
+    snapshot: Option<serde_json::Value>,
+) -> ModelResult<()> {
+    if transport().is_outbox() {
+        AuditModel::record(&mut *conn, entity_pid, action, actor, snapshot).await?;
+        return Ok(());
+    }
+    let mut savepoint = conn.begin().await?;
+    match AuditModel::record(&mut *savepoint, entity_pid, action, actor, snapshot).await {
+        Ok(_) => savepoint.commit().await?,
+        Err(err) => {
+            tracing::warn!(error = %err, action, "failed to write audit log");
+            savepoint.rollback().await?;
+        }
+    }
+    Ok(())
+}
+
 /// Run a blocking index write on the blocking pool. The write waits for the
 /// writer lock and commits to disk, which must not hold a runtime thread
 /// (AUD-M21).
@@ -448,26 +496,22 @@ pub async fn deindex_best_effort(pid: Uuid) {
 }
 
 /// What a write made on a caller's transaction still owes once that
-/// transaction commits: under `memory`, the event and the best-effort
-/// audit row; under both transports, the search index. Returned by
+/// transaction commits: under `memory`, the event; under both transports,
+/// the search index. Returned by
 /// [`create_on`] and [`update_on`].
 ///
 /// None of it may happen before the commit. An event or an index entry
 /// for a row a rolled-back transaction never wrote would advertise a
-/// record that does not exist; under `outbox` the event and audit rows
-/// are already on the transaction, so only the index is left.
+/// record that does not exist; under `outbox` the event is already on the
+/// transaction, as the audit row is under both, so only the index is left.
 #[must_use = "run it once the caller's transaction has committed"]
 pub struct AfterCommit {
     /// The event to publish under `memory`.
     kind: EventKind,
-    /// The audit action to record under `memory`.
-    action: &'static str,
     /// The written row's pid.
     pid: Uuid,
     /// The written row's name, the envelope's label.
     name: String,
-    /// The written row's payload, the audit snapshot.
-    snapshot: serde_json::Value,
     /// The acting user, if any.
     actor: Option<String>,
     /// The pathway as written, for the search index.
@@ -477,11 +521,10 @@ pub struct AfterCommit {
 impl AfterCommit {
     /// Run the side effects. Call only after the transaction the write
     /// was made on has committed; dropping it on a rollback is correct.
-    pub async fn run(self, db: &PgPool) {
+    pub async fn run(self) {
         if !transport().is_outbox() {
             let actor = self.actor.as_deref();
             publish_with_actor(self.kind, &self.pid.to_string(), &self.name, actor);
-            audit_best_effort(db, self.pid, self.action, actor, Some(self.snapshot)).await;
         }
         index_best_effort(self.pid, &self.pathway).await;
     }
@@ -513,21 +556,12 @@ pub async fn create_on(
             actor,
         );
         OutboxPublisher.publish(&mut *conn, &env).await?;
-        AuditModel::record(
-            &mut *conn,
-            model.pid,
-            "created",
-            actor,
-            Some(model.data.clone()),
-        )
-        .await?;
     }
+    audit_on(conn, model.pid, "created", actor, Some(model.data.clone())).await?;
     let after = AfterCommit {
         kind: EventKind::Created,
-        action: "created",
         pid: model.pid,
         name: model.name.clone(),
-        snapshot: model.data.clone(),
         actor: actor.map(str::to_string),
         pathway: pathway.clone(),
     };
@@ -536,19 +570,26 @@ pub async fn create_on(
 
 /// Replace a care pathway's payload on the caller's open transaction
 /// `conn`, with its `Updated` outbox and audit rows on the same
-/// transaction under `outbox` (see [`create_on`]). Consumes the fetched
-/// `model`.
+/// transaction under `outbox` (see [`create_on`]).
+///
+/// `model` says which pathway; it is locked and read again here, so an
+/// update that meets a delete, a merge or an erasure writes nothing
+/// (AD-38). Two updates that meet both succeed and the later one stays:
+/// each replaces the whole payload, and the trail keeps both.
 ///
 /// # Errors
 ///
-/// When the update, or (for `outbox`) the outbox or audit insert, fails.
+/// [`ModelError::EntityNotFound`] when the pathway is retired by the time
+/// it is locked; otherwise when the update, or (for `outbox`) the outbox or
+/// audit insert, fails.
 pub async fn update_on(
     conn: &mut PgConnection,
     model: PathwayModel,
     pathway: &CarePathway,
     actor: Option<&str>,
 ) -> ModelResult<(PathwayModel, AfterCommit)> {
-    let updated = model.update_data(&mut *conn, pathway).await?;
+    let current = PathwayModel::lock_active(&mut *conn, model.pid).await?;
+    let updated = current.update_data(&mut *conn, pathway).await?;
     if transport().is_outbox() {
         let env = envelope(
             EventKind::Updated,
@@ -557,21 +598,19 @@ pub async fn update_on(
             actor,
         );
         OutboxPublisher.publish(&mut *conn, &env).await?;
-        AuditModel::record(
-            &mut *conn,
-            updated.pid,
-            "updated",
-            actor,
-            Some(updated.data.clone()),
-        )
-        .await?;
     }
+    audit_on(
+        conn,
+        updated.pid,
+        "updated",
+        actor,
+        Some(updated.data.clone()),
+    )
+    .await?;
     let after = AfterCommit {
         kind: EventKind::Updated,
-        action: "updated",
         pid: updated.pid,
         name: updated.name.clone(),
-        snapshot: updated.data.clone(),
         actor: actor.map(str::to_string),
         pathway: pathway.clone(),
     };
@@ -582,9 +621,9 @@ pub async fn update_on(
 /// the active transport: [`create_on`] on a transaction of its own, then
 /// the [`AfterCommit`] side effects. `memory`: the row commits, then the
 /// event goes to the ring buffer and the audit row is written
-/// best-effort. `outbox`: the row, the `event_outbox` row **and** the
-/// audit row commit together, so a crash can never persist one without
-/// the others. The index follows the commit either way.
+/// best-effort on the row's transaction. `outbox`: the row, the
+/// `event_outbox` row **and** the audit row commit together, so a crash can
+/// never persist one without the others. The index follows the commit either way.
 ///
 /// # Errors
 ///
@@ -598,7 +637,7 @@ pub async fn create_and_emit(
     let mut txn = db.begin().await?;
     let (model, after) = create_on(&mut txn, pathway, actor).await?;
     txn.commit().await?;
-    after.run(db).await;
+    after.run().await;
     Ok(model)
 }
 
@@ -608,7 +647,7 @@ pub async fn create_and_emit(
 ///
 /// # Errors
 ///
-/// When the update (or, for `outbox`, the outbox / audit insert) fails.
+/// As [`update_on`]. Nothing is written on any error.
 pub async fn update_and_emit(
     db: &PgPool,
     model: PathwayModel,
@@ -618,7 +657,7 @@ pub async fn update_and_emit(
     let mut txn = db.begin().await?;
     let (updated, after) = update_on(&mut txn, model, pathway, actor).await?;
     txn.commit().await?;
-    after.run(db).await;
+    after.run().await;
     Ok(updated)
 }
 
@@ -626,20 +665,17 @@ pub async fn update_and_emit(
 /// erase), and refuse while patients are still on it (AD-6): an enrolment
 /// whose pathway is gone leaves the caseload, the overdue reviews and the
 /// stalled list. Enrolling takes the same lock, so nobody can be enrolled
-/// between this check and the caller's commit.
+/// between this check and the caller's commit. Returns the row as locked.
 ///
 /// # Errors
 ///
 /// [`ModelError::EntityNotFound`] when the row is no longer active once
 /// locked; [`ModelError::OpenEnrolments`] when any enrolment on it is
 /// open; otherwise when a query fails.
-pub async fn lock_to_retire(txn: &mut PgConnection, pid: Uuid) -> ModelResult<()> {
-    PathwayModel::lock_for_update(txn, pid).await?;
-    if !PathwayModel::is_active(txn, pid).await? {
-        return Err(ModelError::EntityNotFound);
-    }
+pub async fn lock_to_retire(txn: &mut PgConnection, pid: Uuid) -> ModelResult<PathwayModel> {
+    let current = PathwayModel::lock_active(txn, pid).await?;
     match InstanceModel::count_open(txn, pid).await? {
-        0 => Ok(()),
+        0 => Ok(current),
         open => Err(ModelError::OpenEnrolments(open)),
     }
 }
@@ -658,21 +694,22 @@ pub async fn delete_and_emit(
     model: PathwayModel,
     actor: Option<&str>,
 ) -> ModelResult<(Uuid, String)> {
-    let (pid, name) = (model.pid, model.name.clone());
     let outbox = transport().is_outbox();
     // On an early return the transaction drops and rolls back.
     let mut txn = db.begin().await?;
-    lock_to_retire(&mut txn, pid).await?;
-    model.soft_delete(&mut *txn).await?;
+    // The row under its lock, not `model`: hashing an older payload would
+    // make this delete look like tampering (AD-38).
+    let current = lock_to_retire(&mut txn, model.pid).await?;
+    let (pid, name) = (current.pid, current.name.clone());
+    current.soft_delete(&mut *txn).await?;
     if outbox {
         let env = envelope(EventKind::Deleted, &pid.to_string(), &name, actor);
         OutboxPublisher.publish(&mut *txn, &env).await?;
-        AuditModel::record(&mut *txn, pid, "deleted", actor, None).await?;
     }
+    audit_on(&mut txn, pid, "deleted", actor, None).await?;
     txn.commit().await?;
     if !outbox {
         publish_with_actor(EventKind::Deleted, &pid.to_string(), &name, actor);
-        audit_best_effort(db, pid, "deleted", actor, None).await;
     }
     // A soft-deleted row is invisible to lookups, so it must stop being
     // a search hit too.
@@ -820,9 +857,8 @@ pub struct Merged {
 /// on the survivor, `Deleted` on the duplicate), atomically under the
 /// active transport. Under `outbox`, both writes, both outbox rows and
 /// both audit rows share one transaction; under `memory`, the two writes
-/// share one and the events and audit follow the commit, best-effort.
-/// Returns the [`Merged`] outcome for the caller's merge-record
-/// follow-up.
+/// and their best-effort audit rows share one and the events follow the
+/// commit.
 ///
 /// AD-6: the duplicate's enrolments, closed ones included, move to the
 /// survivor in the same transaction, each with an audit row under its own
@@ -830,47 +866,57 @@ pub struct Merged {
 /// has two enrolments on the survivor: neither is closed here, because
 /// which one to keep is a clinical decision.
 ///
-/// SEC-B5 (CP-M1): `main` and `duplicate` were read, unlocked, by the
-/// handler before this runs, so a second merge could retire either in
-/// between. Under both transports the transaction first locks both rows
-/// `FOR UPDATE`, in pid order so two opposing merges cannot deadlock,
-/// then re-checks that both are still active. A merge that lost the race
-/// fails closed with [`ModelError::EntityNotFound`] (`404`) and writes
+/// SEC-B5 (CP-M1): another write can change or retire either pathway before
+/// this runs. Under both transports the transaction first locks both rows
+/// `FOR UPDATE`, in pid order so two opposing merges cannot deadlock, and
+/// reads them under the lock; what is folded is what the lock shows
+/// (AD-38), so an edit that commits first is kept. A merge that lost the
+/// race fails closed with [`ModelError::EntityNotFound`] (`404`) and writes
 /// nothing, rather than folding a retired duplicate's data into a second
 /// survivor or writing the merge into a survivor that is itself gone.
-/// Case's merge checks only the duplicate; the survivor is checked too
-/// here, since it can be merged away just as easily.
+///
+/// The merge-history row, with its snapshot of the duplicate, is in the same
+/// transaction: written after it, it could outlive an erasure.
 ///
 /// # Errors
 ///
 /// [`ModelError::EntityNotFound`] when either row is no longer active
-/// once locked; otherwise when either write (or, for `outbox`, the
-/// outbox or audit insert) fails. The transaction rolls back the whole
-/// merge on any error.
+/// once locked; otherwise when a payload does not parse or a write (for
+/// `outbox`, the outbox and audit inserts too) fails. The transaction rolls
+/// back the whole merge on any error.
 pub async fn merge_and_emit(
     db: &PgPool,
-    main: PathwayModel,
-    duplicate: PathwayModel,
-    merged_pathway: &CarePathway,
+    main_pid: Uuid,
+    dup_pid: Uuid,
+    reason: Option<&str>,
     actor: Option<&str>,
 ) -> ModelResult<Merged> {
-    let (dup_pid, dup_name) = (duplicate.pid, duplicate.name.clone());
-    let main_pid = main.pid;
     let outbox = transport().is_outbox();
+    // On an early return the transaction drops and rolls back.
     let mut txn = db.begin().await?;
-    let mut lock_pids = [main_pid, dup_pid];
-    lock_pids.sort();
-    for pid in lock_pids {
-        PathwayModel::lock_for_update(&mut txn, pid).await?;
-    }
-    if !PathwayModel::is_active(&mut txn, main_pid).await?
-        || !PathwayModel::is_active(&mut txn, dup_pid).await?
-    {
-        txn.rollback().await?;
-        return Err(ModelError::EntityNotFound);
-    }
-    let merged = main.update_data(&mut *txn, merged_pathway).await?;
+    let first = PathwayModel::lock_active(&mut txn, main_pid.min(dup_pid)).await?;
+    let second = PathwayModel::lock_active(&mut txn, main_pid.max(dup_pid)).await?;
+    let (main, duplicate) = if first.pid == main_pid {
+        (first, second)
+    } else {
+        (second, first)
+    };
+    let dup_name = duplicate.name.clone();
+    let MergeOutcome {
+        merged: merged_pathway,
+        transferred,
+    } = merge_pathways(&main.to_pathway()?, &duplicate.to_pathway()?);
+    let merged = main.update_data(&mut *txn, &merged_pathway).await?;
     duplicate.soft_delete(&mut *txn).await?;
+    MergeRecordModel::record(
+        &mut txn,
+        main_pid,
+        dup_pid,
+        reason,
+        actor,
+        Some(transferred),
+    )
+    .await?;
     let moved = InstanceModel::move_to_pathway(&mut txn, dup_pid, main_pid).await?;
     for instance_pid in &moved {
         AuditModel::record(
@@ -890,17 +936,16 @@ pub async fn merge_and_emit(
         OutboxPublisher.publish(&mut *txn, &merged_env).await?;
         let deleted_env = envelope(EventKind::Deleted, &dup_pid.to_string(), &dup_name, actor);
         OutboxPublisher.publish(&mut *txn, &deleted_env).await?;
-        // Both audit rows join the same transaction as the merge.
-        AuditModel::record(
-            &mut *txn,
-            merged.pid,
-            "merged",
-            actor,
-            Some(merged.data.clone()),
-        )
-        .await?;
-        AuditModel::record(&mut *txn, dup_pid, "merged_into", actor, None).await?;
     }
+    audit_on(
+        &mut txn,
+        merged.pid,
+        "merged",
+        actor,
+        Some(merged.data.clone()),
+    )
+    .await?;
+    audit_on(&mut txn, dup_pid, "merged_into", actor, None).await?;
     txn.commit().await?;
     if !outbox {
         publisher().publish(merge_envelope(
@@ -910,14 +955,12 @@ pub async fn merge_and_emit(
             dup_pid,
         ));
         publish_with_actor(EventKind::Deleted, &dup_pid.to_string(), &dup_name, actor);
-        audit_best_effort(db, merged.pid, "merged", actor, Some(merged.data.clone())).await;
-        audit_best_effort(db, dup_pid, "merged_into", actor, None).await;
     }
     // The survivor absorbed the duplicate's names and identifiers, so it
     // is re-indexed with the merged payload; the duplicate is
     // soft-deleted and leaves the index. Doing only one of the two would
     // let a merged pair keep matching as two records.
-    index_best_effort(merged.pid, merged_pathway).await;
+    index_best_effort(merged.pid, &merged_pathway).await;
     deindex_best_effort(dup_pid).await;
     Ok(Merged {
         survivor: merged,

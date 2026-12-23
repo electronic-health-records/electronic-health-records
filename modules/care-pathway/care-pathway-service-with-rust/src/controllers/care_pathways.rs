@@ -18,7 +18,6 @@ use crate::auth::{AuthUser, MaybeAuthUser};
 use crate::compliance::disclosure::{self, AccessContext};
 use crate::compliance::erasure;
 use crate::controllers::access;
-use crate::merge::merge_pathways;
 use crate::metrics::Metrics;
 use crate::models::audit_logs::Model as AuditModel;
 use crate::models::care_pathways::Model as PathwayModel;
@@ -202,7 +201,14 @@ fn record_rejection((status, reason): (StatusCode, String)) -> Error {
 /// database; the `404`-on-unknown-pid path still requires the DB.
 #[must_use]
 fn is_self_merge(main_pid: &str, duplicate_pid: &str) -> bool {
-    main_pid == duplicate_pid
+    match (
+        uuid::Uuid::parse_str(main_pid),
+        uuid::Uuid::parse_str(duplicate_pid),
+    ) {
+        // One id has several spellings (case, hyphens).
+        (Ok(main), Ok(duplicate)) => main == duplicate,
+        _ => main_pid == duplicate_pid,
+    }
 }
 
 /// Lightweight reference to a stored pathway: the public id plus the
@@ -770,7 +776,7 @@ async fn check_duplicates(
 ///
 /// `POST /api/care-pathways/merge` — request body is a [`MergeRequest`];
 /// response is `{main_pid, duplicate_pid, main, enrolments_moved}` (`main` is
-/// the survivor's merged payload). The pure folding logic lives in [`merge_pathways`]; this
+/// the survivor's merged payload). The pure folding logic lives in [`crate::merge`]; this
 /// handler does the DB orchestration and side effects.
 ///
 /// # Errors
@@ -792,7 +798,8 @@ async fn merge(
         ));
     }
     // Both must exist and be active; either missing is the `find_by_pid`
-    // `404`.
+    // `404`. Only their ids are used: `merge_and_emit` reads both again
+    // under its locks.
     let main = PathwayModel::find_by_pid(&ctx.db, &req.main_pid)
         .await
         .map_err(super::model_not_found)?;
@@ -800,37 +807,23 @@ async fn merge(
         .await
         .map_err(super::model_not_found)?;
 
-    let outcome = merge_pathways(&main.to_pathway()?, &duplicate.to_pathway()?);
-
-    // Update the survivor + retire the duplicate, emitting `Merged` (main)
-    // and `Deleted` (duplicate) — all atomic under the active transport.
+    // Fold, update the survivor, retire the duplicate, write the merge
+    // history and the two audit entries, emitting `Merged` (main) and
+    // `Deleted` (duplicate) — all atomic under the active transport.
     // The duplicate's enrolments move to the survivor with it (AD-6).
     let streaming::Merged {
         survivor: merged,
         duplicate_pid: dup_pid,
         enrolments_moved,
-    } = streaming::merge_and_emit(&ctx.db, main, duplicate, &outcome.merged, caller.actor())
-        .await?;
-    Metrics::global().care_pathway_merged_total.inc();
-
-    if let Err(err) = MergeRecordModel::record(
+    } = streaming::merge_and_emit(
         &ctx.db,
-        merged.pid,
-        dup_pid,
+        main.pid,
+        duplicate.pid,
         req.reason.as_deref(),
         caller.actor(),
-        Some(outcome.transferred),
     )
-    .await
-    {
-        // The merge-history row is best-effort, like the audit log; a
-        // failure here must not roll back the already-committed merge.
-        tracing::warn!(error = %err, "failed to write merge record");
-    }
-    // The two audit entries (survivor "merged", duplicate "merged_into")
-    // are written inside `merge_and_emit` — atomic with the merge under
-    // `outbox`. The merge-history row above stays a best-effort side
-    // channel (merge metadata, not the §3 audit trail).
+    .await?;
+    Metrics::global().care_pathway_merged_total.inc();
 
     format::json(serde_json::json!({
         "main_pid": merged.pid.to_string(),
@@ -944,9 +937,10 @@ async fn entity_disclosures(
 /// why it is a **destructive** action under ABAC
 /// (`auth::DESTRUCTIVE_POST_SUFFIXES`) and requires `access=admin`.
 ///
-/// Idempotent: erasing an already-erased or already-deleted `pid` still
-/// sweeps any audit content held about it, because the subject's right
-/// does not lapse when the record is soft-deleted.
+/// A record already deleted or merged away is erased the same way: its row
+/// still holds the payload (AD-38). Idempotent, and an unknown `pid` still
+/// has any audit content held about it swept. `merged_into` in the answer
+/// names a pathway that took over this one's data and is not erased.
 ///
 /// # Errors
 ///
@@ -962,23 +956,27 @@ async fn erase(
     let Ok(uuid) = uuid::Uuid::parse_str(&pid) else {
         return bad_request("invalid pid");
     };
-    let found = PathwayModel::find_by_pid(&ctx.db, &pid).await;
     // One transaction for every step, so a failure part-way leaves the
     // record exactly as it was rather than half erased (tombstoned, or
     // redacted with no `erased` row saying why). On an early return the
     // transaction drops and rolls back; the chained `erased` row is
     // inside it, so it commits only with the erasure it records.
     let mut txn = ctx.db.begin().await?;
-    let outcome = match found {
-        Ok(model) => {
-            // Erasing retires the record too, so the same refusal applies.
-            streaming::lock_to_retire(&mut txn, model.pid).await?;
+    // Locked before anything is decided, and only "no such row" means there
+    // is none: a database error fails the erasure (AD-38).
+    let outcome = match PathwayModel::lock_for_update(&mut txn, uuid).await? {
+        // Erasing a live record retires it too, so the same refusal applies.
+        Some(model) if model.deleted_at.is_none() => {
+            let model = streaming::lock_to_retire(&mut txn, model.pid).await?;
             erasure::erase(&mut txn, model, caller.actor(), &access).await?
         }
-        // No live record: still sweep the audit content held about it.
-        Err(_) => erasure::erase_audit_only(&mut txn, uuid, caller.actor(), &access).await?,
+        // Deleted or merged away: the row still holds the payload.
+        Some(model) => erasure::erase(&mut txn, model, caller.actor(), &access).await?,
+        // No such pathway: still sweep the audit content held about it.
+        None => erasure::erase_audit_only(&mut txn, uuid, caller.actor(), &access).await?,
     };
     txn.commit().await?;
+    streaming::erase_recent_name(uuid, erasure::TOMBSTONE_NAME);
     // The index holds its own copy of the name and the searchable
     // payload, so the erased content must leave it too. After the commit,
     // as for soft delete: the database is the source of truth, and a
@@ -1119,6 +1117,13 @@ mod tests {
     fn is_self_merge_detects_equal_pids() {
         let pid = "00000000-0000-4000-8000-000000000000";
         assert!(is_self_merge(pid, pid), "equal pids are a self-merge");
+        assert!(
+            is_self_merge(
+                "ABCDEF00-0000-4000-8000-000000000000",
+                "abcdef00000040008000000000000000"
+            ),
+            "two spellings of one pid are a self-merge"
+        );
         assert!(
             !is_self_merge(pid, "11111111-1111-4111-8111-111111111111"),
             "distinct pids are not a self-merge"

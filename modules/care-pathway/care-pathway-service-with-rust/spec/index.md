@@ -108,7 +108,13 @@ The API DTO is `care_pathway_matcher::CarePathway`: `name`,
    instead — see `agents/share/authorization-attributes.md (not here)` §9/§11.
 4. `PUT /api/care-pathways/{pid}` — replace the payload (`422` if
    `name` is blank, or any `condition_codes` / `identifiers` /
-   `in_language` entry is malformed).
+   `in_language` entry is malformed). Every write to a stored pathway
+   (update, delete, merge, erasure, native or FHIR) MUST lock its row,
+   read it again under the lock and act on that (AD-38): a write that
+   meets a delete, a merge or an erasure answers `404` and changes
+   nothing, and a merge folds the payloads as the locks show them. Two
+   updates that meet both succeed and the later replaces the earlier:
+   there is no `If-Match`, so the second writer is not told.
 5. `DELETE /api/care-pathways/{pid}` — soft-delete. `409`
    (`open_enrolments`) while any enrolment on it is `active` or `on_hold`,
    as for `POST /{pid}/erase` and the FHIR `DELETE` (AD-6): a retired
@@ -176,7 +182,8 @@ The API DTO is `care_pathway_matcher::CarePathway`: `name`,
    shrunk. `GET /api/care-pathways/{pid}/audit/disclosures` — HIPAA
    §164.528 accounting, stating its own completeness.
    `POST /api/care-pathways/{pid}/erase` — GDPR Art. 17 erasure
-   (**destructive** under ABAC; irreversible; idempotent).
+   (**destructive** under ABAC; irreversible; idempotent), for a live,
+   deleted or merged-away pathway alike (§12.2).
 14. **FHIR conformance additions** (§12.3).
    `POST /fhir/PlanDefinition/$validate` — profile + terminology +
    payload validation without persisting (always `200` with an
@@ -1205,10 +1212,19 @@ building anything further. Landed 2026-07-27.
   name and payload do not survive there. Redaction preserves each row's
   `hash` and `prev_hash`, so the chain still verifies and still proves
   the events occurred. `actor` and `action` survive on purpose — the controller's own
-  accountability record under Art. 17(3)(b). Irreversible and idempotent:
-  re-erasing, or erasing an already-soft-deleted `pid`, still sweeps any
-  audit content held about it, because the subject's right does not lapse
-  when the record is retired. **Destructive** under ABAC (`/erase` is in
+  accountability record under Art. 17(3)(b). Irreversible and idempotent.
+  A pathway already deleted or merged away is erased the same way, since
+  its row still holds the payload, and keeps the time it was retired
+  (AD-38); only an id no pathway carries has just its audit content swept,
+  and a database error fails the erasure. The same transaction clears the
+  `transferred` snapshot in `merge_records` and the pathway's name in
+  `event_outbox`; the name also leaves this process's recent events.
+  Not reached: the pathway it was merged into, which keeps what it took
+  over (the answer's `merged_into` names it, to be erased itself); events
+  already sent; another replica's recent events; link events in the recent
+  events; export files, until they expire; and backups. An index write
+  that an earlier update still owes can finish after the erasure and put
+  the old text back in that replica's index until the next reindex. **Destructive** under ABAC (`/erase` is in
   `DESTRUCTIVE_POST_SUFFIXES`), so `access=write` cannot reach it.
 - **Declarations** ([`src/compliance/mod.rs`](../src/compliance/mod.rs)).
   `CARE_PATHWAY_DATA_RESIDENCY`, `_LAWFUL_BASIS`, `_ART9_CONDITION`, and

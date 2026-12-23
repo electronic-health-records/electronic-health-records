@@ -222,10 +222,10 @@ fn compliance_paths() -> Value {
                 "post": {
                     "tags": ["compliance"],
                     "summary": "Erase a care pathway under GDPR Art. 17 (irreversible)",
-                    "description": "Replaces the payload with a tombstone, retires the record, destroys the content of every audit row about it, and appends a chained 'erased' accountability row — the audit chain still verifies. This is NOT the reversible soft delete (DELETE /{pid}); it is a DESTRUCTIVE action under ABAC and requires access=admin under the default policy. Idempotent: re-erasing, or erasing an already-deleted pid, still sweeps any audit content held about it.",
+                    "description": "Replaces the payload with a tombstone, retires the record, destroys the content of every audit row about it, and appends a chained 'erased' accountability row — the audit chain still verifies. This is NOT the reversible soft delete (DELETE /{pid}); it is a DESTRUCTIVE action under ABAC and requires access=admin under the default policy. An already deleted or merged-away pathway is erased too. Idempotent. `merged_into` names the pathway that took over this one's data, if any: it is not erased. A database error fails the erasure.",
                     "security": [{ "bearer": [] }],
                     "responses": {
-                        "200": { "description": "Erasure outcome (pid, rows redacted, irreversible: true)" },
+                        "200": { "description": "Erasure outcome (pid, rows redacted, payload_erased, merged_into, irreversible: true)" },
                         "400": { "description": "pid is not a UUID" },
                         "403": { "description": "Valid credential, but the policy denies a destructive action" },
                         "409": { "description": "open_enrolments: patients are still enrolled on it, as for DELETE" }

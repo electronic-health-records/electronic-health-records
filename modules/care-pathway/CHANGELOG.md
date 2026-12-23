@@ -1,5 +1,19 @@
 # Changelog — Care Pathway
 
+## 2026-12-23 — Writes that meet keep what was saved, and an erasure reaches retired pathways (AD-38)
+
+- **Fixed (safety, H-007):** a merge worked out its result before it locked the two pathways, so a correction saved in between was lost. It now merges what it reads under the locks.
+- **Fixed (privacy):** an update that met an erasure put the erased content back. An update of a pathway that has been deleted, merged away or erased since now answers 404 and writes nothing. In a bulk import such a row is counted and listed as an error.
+- **Fixed (privacy):** erasing a pathway that was already deleted or merged away answered 200 and left its content in the database. It is now erased, with its copy in the merge history and its name in stored events.
+- **Fixed (privacy):** a database error during an erasure was taken as "no such pathway" and answered 200. It now fails with 500. The FHIR read, update and delete no longer answer 404 for a database error.
+- **Fixed (audit integrity):** a delete that met an edit made the record look tampered with.
+- **Fixed:** a merge of a pathway with itself was let through when its id was written in two ways (capitals, no hyphens), and would have deleted it.
+- **Changed:** the erasure's answer has a new field, `merged_into`: the pathway that took over the erased one's data and still holds it. The merge history row is written with the merge, so a merge whose history cannot be written now fails. With the `memory` transport audit rows are written in the same transaction as the change; one that cannot be written still does not stop it.
+- **Corrected:** the specification said an erasure clears the record's digest. It is taken again over the empty record.
+- **Hazard:** H-007 added, `controlled-unreviewed`.
+- **Run here:** 35 database tests by name on PostgreSQL 19, seven of them new, six of which fail on the old code; the unit tests. The rest is left to CI until 2026-12-25.
+- **Not done:** two people who edit the same pathway still overwrite each other: the later save wins and nobody is told (there is no `If-Match`). Pathways "erased" after a delete or a merge before this version still hold their content: erase them again. Corrections lost to earlier merges are not looked for. An erasure does not reach the pathway merged into, events already sent, another replica's recent events, names on recent link events held in memory, export files until they expire, or backups; and a search index write still under way from an earlier update can bring the old text back into that index until it is rebuilt.
+
 ## 2026-12-23 — Audited reads that meet no longer look like tampering (AD-37)
 
 - **Fixed (audit integrity):** two audit rows written at the same moment outside a transaction could both follow the same row, and verification then reported a break, as if the trail had been altered. This was so for every audited read (`CARE_PATHWAY_AUDIT_READS`) and, with the `memory` transport, for every write. Each append now runs in a transaction, so its lock holds until the row is saved.

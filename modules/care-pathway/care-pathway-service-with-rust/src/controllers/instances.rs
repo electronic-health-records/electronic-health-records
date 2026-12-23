@@ -173,10 +173,7 @@ async fn enroll(
     let mut txn = ctx.db.begin().await?;
     // The template was read unlocked: a merge or a delete may have retired
     // it since, and would not have seen this enrolment (AD-6).
-    PathwayModel::lock_for_update(&mut txn, template.pid).await?;
-    if !PathwayModel::is_active(&mut txn, template.pid).await? {
-        return Err(Error::NotFound);
-    }
+    PathwayModel::lock_active(&mut txn, template.pid).await?;
     let instance = pathway_instances::Model::insert(
         &mut *txn,
         &NewInstance {

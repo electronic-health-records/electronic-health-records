@@ -2,6 +2,14 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - Care pathway: writes that meet keep what was saved, and an erasure reaches retired pathways (AD-38)
+
+- **Fixed (safety, H-007 of the module):** a correction saved while a merge was under way was lost. The merge now works on what it reads under its locks.
+- **Fixed (privacy):** an update that met an erasure put the erased content back; erasing a pathway already deleted or merged away said it was done and left the content; and so did an erasure during a database error. Each is now erased, or refused with an error.
+- **Do after the upgrade:** erase again any pathway that was erased after it had been deleted or merged away.
+- **Not done:** two people who edit the same pathway still overwrite each other, and nobody is told. An erasure does not reach the pathway merged into (the answer now names it), events already sent, export files until they expire, or backups.
+- **Run:** 35 of the module's database tests and its unit tests. **Not run here:** the rest (left to CI).
+
 ## 2026-12-23 - Care pathway: audited reads that meet no longer look like tampering (AD-37)
 
 - **Fixed (audit integrity):** two reads recorded at the same moment could split the module's audit chain, and verification then reported tampering where there was none. Each row is now added under a lock that holds until it is saved.

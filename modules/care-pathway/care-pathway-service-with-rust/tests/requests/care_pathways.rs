@@ -1011,17 +1011,13 @@ async fn merge_refuses_a_duplicate_retired_after_it_was_read() {
         let (main, duplicate) = two_pathways(&request, &ctx.db).await;
         let (main_pid, dup_pid) = (main.pid, duplicate.pid);
         let before = main.data.clone();
-        let mut folded = main.to_pathway().unwrap();
-        folded
-            .keywords
-            .push("folded-from-a-retired-duplicate".to_string());
 
         // Retired after the read, before the merge runs.
         let mut conn = ctx.db.acquire().await.unwrap();
         retire(&mut conn, dup_pid).await;
         drop(conn);
 
-        let outcome = streaming::merge_and_emit(&ctx.db, main, duplicate, &folded, None).await;
+        let outcome = streaming::merge_and_emit(&ctx.db, main_pid, dup_pid, None, None).await;
         assert!(
             matches!(outcome, Err(ModelError::EntityNotFound)),
             "a merge whose duplicate is gone must fail closed, got {:?}",
@@ -1053,7 +1049,6 @@ async fn merge_waits_for_a_concurrent_lock_then_fails_closed() {
         let (main, duplicate) = two_pathways(&request, &ctx.db).await;
         let (main_pid, dup_pid) = (main.pid, duplicate.pid);
         let before = main.data.clone();
-        let folded = main.to_pathway().unwrap();
 
         // The holder: its own connection, outside the pool.
         let mut holder = sqlx::PgConnection::connect_with(&ctx.db.connect_options())
@@ -1069,7 +1064,7 @@ async fn merge_waits_for_a_concurrent_lock_then_fails_closed() {
         let merging = tokio::spawn({
             let db = ctx.db.clone();
             async move {
-                streaming::merge_and_emit(&db, main, duplicate, &folded, None)
+                streaming::merge_and_emit(&db, main_pid, dup_pid, None, None)
                     .await
                     .map(|m| m.survivor.pid)
             }
@@ -1114,6 +1109,135 @@ async fn merge_waits_for_a_concurrent_lock_then_fails_closed() {
             .await
             .unwrap();
         assert_eq!(survivor.data, before, "the survivor must be untouched");
+    })
+    .await;
+}
+
+// AD-38: the row an update was given may have been erased since it was
+// read. Writing on the id alone put the erased payload back.
+#[tokio::test]
+#[serial]
+#[ignore = "requires PostgreSQL (config/test.yaml); run with `cargo test -- --ignored`"]
+async fn an_update_that_meets_an_erasure_writes_nothing() {
+    use care_pathway_service::models::ModelError;
+    use care_pathway_service::streaming;
+
+    super::isolate_search_index();
+    request::<App, _, _>(|request, ctx| async move {
+        let (read_before, _) = two_pathways(&request, &ctx.db).await;
+        let pid = read_before.pid;
+        let edited = read_before.to_pathway().unwrap();
+        let erased = request
+            .post(&format!("/api/care-pathways/{pid}/erase"))
+            .await;
+        assert_eq!(erased.status_code(), 200);
+
+        let outcome = streaming::update_and_emit(&ctx.db, read_before, &edited, None).await;
+        assert!(
+            matches!(outcome, Err(ModelError::EntityNotFound)),
+            "an update of an erased pathway must fail closed, got {:?}",
+            outcome.map(|m| m.pid)
+        );
+        let (name, data): (String, Value) =
+            sqlx::query_as("SELECT name, data FROM care_pathways WHERE pid = $1")
+                .bind(pid)
+                .fetch_one(&ctx.db)
+                .await
+                .unwrap();
+        assert_eq!(name, "(erased)");
+        assert_eq!(data["name"], "(erased)", "the payload must stay erased");
+    })
+    .await;
+}
+
+// AD-38: a delete given a row that was edited since it was read hashed the
+// older payload, and the record then verified as tampered.
+#[tokio::test]
+#[serial]
+#[ignore = "requires PostgreSQL (config/test.yaml); run with `cargo test -- --ignored`"]
+async fn a_delete_that_meets_an_edit_still_verifies() {
+    use care_pathway_service::streaming;
+
+    super::isolate_search_index();
+    request::<App, _, _>(|request, ctx| async move {
+        let (read_before, _) = two_pathways(&request, &ctx.db).await;
+        let pid = read_before.pid;
+        let edited = request
+            .put(&format!("/api/care-pathways/{pid}"))
+            .json(&json!({ "name": "Edited since it was read" }))
+            .await;
+        assert_eq!(edited.status_code(), 200);
+
+        let (_, name) = streaming::delete_and_emit(&ctx.db, read_before, None)
+            .await
+            .expect("the delete");
+        assert_eq!(name, "Edited since it was read", "the name as it stands");
+        let report: Value = request.get("/api/compliance/records/verify").await.json();
+        assert_eq!(report["verified"], true, "not tampering: {report}");
+    })
+    .await;
+}
+
+// AD-38: the merge folded the two payloads before it took the locks, so an
+// edit that committed in between was overwritten. Deterministic: the edit
+// holds the survivor's lock until Postgres reports the merge blocked on it.
+#[tokio::test]
+#[serial]
+#[ignore = "requires PostgreSQL (config/test.yaml); run with `cargo test -- --ignored`"]
+async fn a_merge_keeps_an_edit_that_commits_first() {
+    use sqlx::Connection as _;
+
+    super::isolate_search_index();
+    request::<App, _, _>(|request, ctx| async move {
+        let (main, duplicate) = two_pathways(&request, &ctx.db).await;
+        let options = ctx.db.connect_options();
+        let mut editor = sqlx::PgConnection::connect_with(&options).await.unwrap();
+        let mut edit = editor.begin().await.unwrap();
+        sqlx::query(
+            r#"UPDATE care_pathways SET data = jsonb_set(data, '{keywords}', '["edited"]')
+               WHERE pid = $1"#,
+        )
+        .bind(main.pid)
+        .execute(&mut *edit)
+        .await
+        .unwrap();
+
+        let merging = async {
+            request
+                .post("/api/care-pathways/merge")
+                .json(&json!({ "main_pid": main.pid, "duplicate_pid": duplicate.pid }))
+                .await
+        };
+        let committing = async {
+            let mut watcher = sqlx::PgConnection::connect_with(&options).await.unwrap();
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
+            loop {
+                let waiting: i64 = sqlx::query_scalar(
+                    "SELECT count(*) FROM pg_stat_activity \
+                     WHERE datname = current_database() AND wait_event_type = 'Lock' \
+                       AND query ILIKE '%care_pathways%'",
+                )
+                .fetch_one(&mut watcher)
+                .await
+                .unwrap();
+                if waiting > 0 {
+                    break;
+                }
+                assert!(
+                    std::time::Instant::now() < deadline,
+                    "the merge did not wait for the edit"
+                );
+                tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+            }
+            edit.commit().await.unwrap();
+        };
+        let (merged, ()) = tokio::join!(merging, committing);
+        assert_eq!(merged.status_code(), 200, "{}", merged.text());
+        assert_eq!(
+            merged.json::<Value>()["main"]["keywords"],
+            json!(["edited"]),
+            "the edit must survive the merge"
+        );
     })
     .await;
 }

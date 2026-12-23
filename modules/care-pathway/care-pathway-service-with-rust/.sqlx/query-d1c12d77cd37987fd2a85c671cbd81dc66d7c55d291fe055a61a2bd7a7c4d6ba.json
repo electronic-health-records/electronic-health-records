@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE merge_records SET transferred = NULL, updated_at = now()\n             WHERE duplicate_pid = $1\n             RETURNING main_pid",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "main_pid",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "merge_records",
+            "name": "main_pid"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "d1c12d77cd37987fd2a85c671cbd81dc66d7c55d291fe055a61a2bd7a7c4d6ba"
+}

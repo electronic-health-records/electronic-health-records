@@ -637,11 +637,14 @@ asserts every record still verifies afterwards. Those tests were each
 confirmed to fail when a rehash is removed, so they are known to be load-
 bearing rather than decorative.
 
-**Erasure clears the digest rather than recomputing one.** After an Art. 17
-erasure the child rows are gone, so there is no assembled record left to
-hash; a recomputation would certify a half-destroyed state. `NULL` puts
-the row in the `unhashed` bucket, so an erased record reads as a gap, not
-as tampering. The chained `erased` audit row is the stronger evidence.
+**Erasure recomputes the digest over the tombstone**, so an erased row
+still verifies. The chained `erased` audit row is the evidence of the
+erasure. (Until 2026-12-23 this said the digest is cleared, which is not
+what this service does.)
+
+**A digest is taken over the row as locked, never as read earlier**
+(AD-38): a delete that met an edit hashed the older payload, and the
+record then verified as tampered.
 
 **Version tag: `r1`.**
 

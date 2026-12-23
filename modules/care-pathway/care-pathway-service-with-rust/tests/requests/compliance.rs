@@ -1239,3 +1239,189 @@ async fn erasure_removes_the_pathway_from_the_search_index() {
     })
     .await;
 }
+
+/// A pathway's stored name, payload and retirement time, retired or not.
+async fn stored(db: &sqlx::PgPool, pid: &str) -> (String, Value, Option<String>) {
+    sqlx::query_as(
+        "SELECT name, data, deleted_at::text FROM care_pathways WHERE pid = $1::text::uuid",
+    )
+    .bind(pid)
+    .fetch_one(db)
+    .await
+    .expect("the row")
+}
+
+/// AD-38: a deleted pathway keeps its payload, and an erasure asked for
+/// after the delete answered 200 and left it there.
+#[tokio::test]
+#[serial]
+#[ignore = "requires PostgreSQL (config/test.yaml); run with `cargo test -- --ignored`"]
+async fn a_deleted_pathway_is_erased_too() {
+    super::isolate_search_index();
+    request::<App, _, _>(|request, ctx| async move {
+        let pid = create(&request, &rich_pathway()).await;
+        let deleted = request.delete(&format!("/api/care-pathways/{pid}")).await;
+        assert_eq!(deleted.status_code(), 200);
+        let (name, _, retired_at) = stored(&ctx.db, &pid).await;
+        assert_eq!(name, "Acute Stroke Care Pathway", "a delete keeps the data");
+
+        // An event in the outbox table names the pathway too.
+        sqlx::query(
+            "INSERT INTO event_outbox
+                 (event_id, entity, entity_pid, kind, occurred_at, schema_version, payload)
+             VALUES (gen_random_uuid(), 'care_pathway', $1::text::uuid, 'deleted', now(), 1,
+                     '{\"name\": \"Acute Stroke Care Pathway\"}')",
+        )
+        .bind(&pid)
+        .execute(&ctx.db)
+        .await
+        .expect("an event");
+
+        let erased = request
+            .post(&format!("/api/care-pathways/{pid}/erase"))
+            .await;
+        assert_eq!(erased.status_code(), 200, "{}", erased.text());
+        let outcome: Value = erased.json();
+        assert_eq!(outcome["was_active"], false);
+        assert_eq!(outcome["payload_erased"], true);
+        assert_eq!(outcome["merged_into"], Value::Null);
+
+        let (name, data, still_retired_at) = stored(&ctx.db, &pid).await;
+        assert_eq!(name, "(erased)");
+        assert_eq!(data["name"], "(erased)", "the payload must be gone: {data}");
+        assert_eq!(still_retired_at, retired_at, "it was retired before");
+        let event: Value = sqlx::query_scalar(
+            "SELECT payload FROM event_outbox WHERE entity_pid = $1::text::uuid",
+        )
+        .bind(&pid)
+        .fetch_one(&ctx.db)
+        .await
+        .expect("the event");
+        assert_eq!(event["name"], "(erased)");
+        let recent: Value = request.get("/api/care-pathways/events/recent").await.json();
+        for event in recent.as_array().expect("events") {
+            if event["pid"] == pid.as_str() {
+                assert_eq!(event["name"], "(erased)", "{event}");
+            }
+        }
+        assert_eq!(verify(&request).await["verified"], true);
+        assert_eq!(verify_records(&request).await["verified"], true);
+    })
+    .await;
+}
+
+/// AD-38: a merged-away pathway's payload is in its own row and in the
+/// merge history. Erasing it clears both, and says which pathway took its
+/// data over and was not erased.
+#[tokio::test]
+#[serial]
+#[ignore = "requires PostgreSQL (config/test.yaml); run with `cargo test -- --ignored`"]
+async fn a_merged_away_pathway_is_erased_with_its_snapshot() {
+    super::isolate_search_index();
+    request::<App, _, _>(|request, ctx| async move {
+        let main = create(&request, &rich_pathway()).await;
+        let duplicate = create(&request, &rich_pathway()).await;
+        let merged = request
+            .post("/api/care-pathways/merge")
+            .json(&json!({ "main_pid": main, "duplicate_pid": duplicate }))
+            .await;
+        assert_eq!(merged.status_code(), 200, "{}", merged.text());
+        let snapshot = || async {
+            sqlx::query_scalar::<_, Option<Value>>(
+                "SELECT transferred FROM merge_records WHERE duplicate_pid = $1::text::uuid",
+            )
+            .bind(&duplicate)
+            .fetch_one(&ctx.db)
+            .await
+            .expect("the merge record")
+        };
+        assert!(snapshot().await.is_some(), "a merge keeps a snapshot");
+
+        let erased = request
+            .post(&format!("/api/care-pathways/{duplicate}/erase"))
+            .await;
+        assert_eq!(erased.status_code(), 200, "{}", erased.text());
+        let outcome: Value = erased.json();
+        assert_eq!(outcome["payload_erased"], true);
+        assert_eq!(outcome["merged_into"], main.as_str());
+        assert_eq!(snapshot().await, None, "the snapshot must be gone");
+        assert_eq!(stored(&ctx.db, &duplicate).await.0, "(erased)");
+        assert_eq!(
+            stored(&ctx.db, &main).await.0,
+            "Acute Stroke Care Pathway",
+            "the survivor is another record"
+        );
+    })
+    .await;
+}
+
+/// AD-38: only "no such row" means there is no record. A database that
+/// cannot answer must fail the erasure, not report one that did not happen.
+#[tokio::test]
+#[serial]
+#[ignore = "requires PostgreSQL (config/test.yaml); run with `cargo test -- --ignored`"]
+async fn an_erasure_the_database_cannot_look_up_fails() {
+    super::isolate_search_index();
+    request::<App, _, _>(|request, ctx| async move {
+        let pid = create(&request, &rich_pathway()).await;
+        sqlx::query("ALTER TABLE care_pathways RENAME TO care_pathways_away")
+            .execute(&ctx.db)
+            .await
+            .expect("take the table away");
+        let erase = request
+            .post(&format!("/api/care-pathways/{pid}/erase"))
+            .await;
+        let fhir = request.get(&format!("/fhir/PlanDefinition/{pid}")).await;
+        sqlx::query("ALTER TABLE care_pathways_away RENAME TO care_pathways")
+            .execute(&ctx.db)
+            .await
+            .expect("put the table back");
+
+        assert_eq!(erase.status_code(), 500, "{}", erase.text());
+        assert_eq!(fhir.status_code(), 500, "not a 404: {}", fhir.text());
+        let (_, _, erased) = audit_counts(&ctx.db, &pid).await;
+        assert_eq!(erased, 0, "no row for an erasure that did not happen");
+    })
+    .await;
+}
+
+/// Under the `memory` transport an audit row that cannot be written does
+/// not fail the write it records, though both are on one transaction
+/// (AD-38).
+#[tokio::test]
+#[serial]
+#[ignore = "requires PostgreSQL (config/test.yaml); run with `cargo test -- --ignored`"]
+async fn a_failed_audit_row_does_not_undo_the_update() {
+    super::isolate_search_index();
+    request::<App, _, _>(|request, ctx| async move {
+        let pid = create(&request, &rich_pathway()).await;
+        for sql in [
+            "CREATE OR REPLACE FUNCTION cp_ad38_fail_updated() RETURNS trigger
+                 LANGUAGE plpgsql AS $$
+                 BEGIN RAISE EXCEPTION 'test: updated audit row refused'; END $$",
+            "DROP TRIGGER IF EXISTS cp_ad38_fail_updated ON audit_logs",
+            "CREATE TRIGGER cp_ad38_fail_updated BEFORE INSERT ON audit_logs
+                 FOR EACH ROW WHEN (NEW.action = 'updated')
+                 EXECUTE FUNCTION cp_ad38_fail_updated()",
+        ] {
+            sqlx::query(sql)
+                .execute(&ctx.db)
+                .await
+                .expect("the trigger");
+        }
+        let updated = request
+            .put(&format!("/api/care-pathways/{pid}"))
+            .json(&json!({ "name": "Saved without its audit row" }))
+            .await;
+        for sql in [
+            "DROP TRIGGER cp_ad38_fail_updated ON audit_logs",
+            "DROP FUNCTION cp_ad38_fail_updated()",
+        ] {
+            sqlx::query(sql).execute(&ctx.db).await.expect("clean up");
+        }
+        assert_eq!(updated.status_code(), 200, "{}", updated.text());
+        assert_eq!(stored(&ctx.db, &pid).await.0, "Saved without its audit row");
+        assert_eq!(verify(&request).await["verified"], true);
+    })
+    .await;
+}

@@ -2,7 +2,7 @@
 
 use chrono::{DateTime, FixedOffset};
 use serde::{Deserialize, Serialize};
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use super::ModelResult;
@@ -31,13 +31,15 @@ pub struct Model {
     /// The actor that performed the merge (bearer `sub`), else `None`.
     pub actor: Option<String>,
     /// JSON snapshot of the duplicate's payload at merge time, so the
-    /// merged-away data is recoverable from the history.
+    /// merged-away data is recoverable from the history. `None` once the
+    /// duplicate is erased.
     pub transferred: Option<serde_json::Value>,
 }
 
 /// Recording and query helpers for the merge history.
 impl Model {
-    /// Record one merge. `transferred` is a snapshot of the merged-away
+    /// Record one merge on the merge's own transaction `conn`, so an
+    /// erasure cannot run between the merge and its snapshot. `transferred` is a snapshot of the merged-away
     /// duplicate's payload. `actor` is the caller's `sub` when a verified
     /// token was presented, else `None`.
     ///
@@ -51,7 +53,7 @@ impl Model {
     ///
     /// When the insert fails.
     pub async fn record(
-        db: &PgPool,
+        conn: &mut PgConnection,
         main_pid: Uuid,
         duplicate_pid: Uuid,
         reason: Option<&str>,
@@ -71,9 +73,31 @@ impl Model {
             actor,
             transferred,
         )
-        .fetch_one(db)
+        .fetch_one(conn)
         .await?;
         Ok(row)
+    }
+
+    /// GDPR Art. 17: destroy the snapshot of an erased pathway's payload.
+    /// Returns the pathway it was merged into, if it was: that one took
+    /// over its names, codes and identifiers.
+    ///
+    /// # Errors
+    ///
+    /// When the update fails.
+    pub async fn erase_transferred(
+        conn: &mut PgConnection,
+        duplicate_pid: Uuid,
+    ) -> ModelResult<Option<Uuid>> {
+        let survivors = sqlx::query_scalar!(
+            "UPDATE merge_records SET transferred = NULL, updated_at = now()
+             WHERE duplicate_pid = $1
+             RETURNING main_pid",
+            duplicate_pid,
+        )
+        .fetch_all(conn)
+        .await?;
+        Ok(survivors.last().copied())
     }
 
     /// Most-recent merge records, capped at `limit`.

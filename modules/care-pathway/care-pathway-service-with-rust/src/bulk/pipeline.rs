@@ -296,7 +296,7 @@ async fn import_upsert(
     txn.commit()
         .await
         .map_err(crate::models::ModelError::from)?;
-    after.run(db).await;
+    after.run().await;
     Ok((saved, was_upsert))
 }
 
@@ -882,7 +882,7 @@ mod stable_key_lock_tests {
         }
 
         first.commit().await.unwrap();
-        first_after.run(&db).await;
+        first_after.run().await;
         let second_was_upsert = second.await.unwrap().expect("second upsert");
 
         let rows: i64 = sqlx::query_scalar(

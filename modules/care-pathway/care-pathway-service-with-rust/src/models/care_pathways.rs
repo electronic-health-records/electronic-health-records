@@ -553,41 +553,51 @@ impl Model {
         updated(done.rows_affected())
     }
 
-    /// Lock one row `FOR UPDATE` until the caller's transaction ends: the
-    /// SEC-B5 merge guard (CP-M1, as case's). A missing row locks nothing
-    /// and is not an error; the caller re-checks liveness with
-    /// [`Self::is_active`].
+    /// Lock the row carrying `pid`, retired or not, until the caller's
+    /// transaction ends, and return it **as it stands under the lock**.
+    /// `None` when there is no such row.
+    ///
+    /// Every write to a stored pathway starts here (AD-38): a row read
+    /// before the lock may have been changed, retired or erased since.
     ///
     /// # Errors
     ///
     /// When the query fails.
-    pub async fn lock_for_update(conn: &mut PgConnection, pid: Uuid) -> ModelResult<()> {
-        sqlx::query_scalar!(
-            "SELECT id FROM care_pathways WHERE pid = $1 LIMIT 1 FOR UPDATE",
-            pid
+    pub async fn lock_for_update(conn: &mut PgConnection, pid: Uuid) -> ModelResult<Option<Self>> {
+        let row = sqlx::query_as!(
+            Self,
+            r#"SELECT created_at AS "created_at: _", updated_at AS "updated_at: _",
+                      id, pid, name, data, active,
+                      deleted_at AS "deleted_at: _",
+                      content_hash, content_hash_sha3, content_mac
+               FROM care_pathways
+               WHERE pid = $1
+               LIMIT 1
+               FOR UPDATE"#,
+            pid,
         )
         .fetch_optional(conn)
         .await?;
-        Ok(())
+        Ok(row)
     }
 
-    /// Whether an active (not soft-deleted) row carries `pid`.
+    /// [`Self::lock_for_update`] for a write that needs a live pathway.
     ///
     /// # Errors
     ///
-    /// When the query fails.
-    pub async fn is_active(conn: &mut PgConnection, pid: Uuid) -> ModelResult<bool> {
-        let hit = sqlx::query_scalar!(
-            "SELECT id FROM care_pathways WHERE pid = $1 AND deleted_at IS NULL LIMIT 1",
-            pid
-        )
-        .fetch_optional(conn)
-        .await?;
-        Ok(hit.is_some())
+    /// [`ModelError::EntityNotFound`] when there is no such row or it is
+    /// retired; otherwise when the query fails.
+    pub async fn lock_active(conn: &mut PgConnection, pid: Uuid) -> ModelResult<Self> {
+        Self::lock_for_update(conn, pid)
+            .await?
+            .filter(|row| row.deleted_at.is_none())
+            .ok_or(ModelError::EntityNotFound)
     }
 
     /// Replace the payload of this care pathway, returning the updated
-    /// row.
+    /// row. `self` must be the row as read under its lock
+    /// ([`Self::lock_active`]): the digests are taken over its lifecycle
+    /// fields.
     ///
     /// Takes a [`Db`], so the update can run on a transaction alongside
     /// the outbox insert (see [`Model::create`]).
@@ -634,7 +644,8 @@ impl Model {
         row.ok_or(ModelError::Sqlx(sqlx::Error::RowNotFound))
     }
 
-    /// Soft-delete: mark inactive and stamp `deleted_at`.
+    /// Soft-delete: mark inactive and stamp `deleted_at`. `self` must be
+    /// the row as read under its lock, as for [`Self::update_data`].
     ///
     /// Takes a [`Db`], so the soft-delete can run on a transaction
     /// alongside the outbox insert (see [`Model::create`]).
