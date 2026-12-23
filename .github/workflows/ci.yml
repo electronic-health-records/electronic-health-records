@@ -685,6 +685,53 @@ jobs:
           path: target/load/
           if-no-files-found: warn
 
+  # Lines run by each service's unit and database tests together (AD-43). A measurement with no floor yet; nightly or by hand.
+  coverage-db:
+    name: Coverage with the database tests (${{ matrix.service }})
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [service, pas, cpw]
+    services:
+      # For the record service; the other two gates start their own, in Podman, on other ports.
+      postgres:
+        image: postgres:19-alpine
+        env:
+          POSTGRES_USER: loco
+          POSTGRES_PASSWORD: loco
+          POSTGRES_DB: electronic_health_record_test
+        ports:
+          - "5432:5432"
+        options: >-
+          --health-cmd "pg_isready -U loco -d electronic_health_record_test"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The action has no 1.100.1 branch; @master with an explicit toolchain.
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-23
+        with:
+          toolchain: 1.100.1
+          components: llvm-tools
+      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+        with:
+          tool: cargo-llvm-cov,cargo-nextest
+      - name: Apply ci/postgres-init
+        run: PGPASSWORD=loco psql -v ON_ERROR_STOP=1 -h localhost -U loco -d electronic_health_record_test -f ci/postgres-init/00-extensions.sql
+      - name: Unit and database tests, with coverage
+        run: sh scripts/coverage-database.sh ${{ matrix.service }}
+        env:
+          # Read by the record service's gate only: the other two set their own.
+          DB_URL: postgres://loco:loco@localhost:5432/electronic_health_record_test
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-db-${{ matrix.service }}
+          path: "**/target/coverage-database/lcov.info"
+          if-no-files-found: warn
+
   # Every fuzz target for a minute (AD-40). Nightly or by hand only. scripts/check-gates.py fails if a fuzz crate is missing.
   fuzz:
     name: Fuzz (${{ matrix.crate }})
@@ -1072,7 +1119,7 @@ jobs:
     if: always()
     # A job the `changes` job left out is `skipped`, which passes; a failed `changes` fails this. Only `success` and
     # `skipped` pass, whatever else GitHub answers: a job no runner ever took is `abandoned`, and is untested.
-    needs: [changes, matcher, rcm, rcm-ui, cds, cds-ui, pas, pas-db, pas-ui, icu, icu-ui, mods, cpw, cpw-db, cpw-ui, api, msrv, api-db, fhir-validator, deny, coverage, codeql, pnpm-audit, secrets, ui, mobile-swift, mobile-kotlin, docs, hazard-log, hazard-signoff, container, fresh-clone, performance, fuzz, try-it]
+    needs: [changes, matcher, rcm, rcm-ui, cds, cds-ui, pas, pas-db, pas-ui, icu, icu-ui, mods, cpw, cpw-db, cpw-ui, api, msrv, api-db, fhir-validator, deny, coverage, codeql, pnpm-audit, secrets, ui, mobile-swift, mobile-kotlin, docs, hazard-log, hazard-signoff, container, fresh-clone, performance, coverage-db, fuzz, try-it]
     runs-on: ubuntu-latest
     steps:
       - env:

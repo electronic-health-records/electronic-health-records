@@ -6,4 +6,4 @@ cd clinical-decision-support-ui-with-svelte
 pnpm run lint
 pnpm run check
 pnpm run check:tests
-pnpm test
+pnpm test --coverage

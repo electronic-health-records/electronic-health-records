@@ -3,4 +3,4 @@
 set -eu
 cd "$(dirname "$0")/../../modules/patient-administration-system"
 cd patient-administration-system-ui-with-svelte
-pnpm exec vitest run
+pnpm exec vitest run --coverage

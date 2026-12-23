@@ -31,5 +31,16 @@ export default defineConfig({
     }),
   ],
   server: { port: 5174 },
-  test: { include: ["tests/unit/**/*.test.ts"], environment: "node" },
+  test: {
+    include: ["tests/unit/**/*.test.ts"],
+    environment: "node",
+    coverage: {
+      provider: "v8",
+      include: ["src/**/*.ts"],
+      exclude: ["src/**/*.d.ts"],
+      reporter: ["text"],
+      // Just under what was measured on 2026-12-23 (AD-43). A floor may rise; lowering one needs a written reason.
+      thresholds: { lines: 97, branches: 90 },
+    },
+  },
 });

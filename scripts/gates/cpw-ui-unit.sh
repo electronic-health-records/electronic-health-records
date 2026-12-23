@@ -3,4 +3,4 @@
 set -eu
 cd "$(dirname "$0")/../../modules/care-pathway"
 cd care-pathway-ui-with-svelte
-pnpm test
+pnpm test --coverage

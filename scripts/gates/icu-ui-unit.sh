@@ -3,4 +3,4 @@
 set -eu
 cd "$(dirname "$0")/../../modules/intensive-care-unit"
 cd intensive-care-unit-ui-with-svelte
-pnpm test
+pnpm test --coverage

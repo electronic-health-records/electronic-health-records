@@ -4,6 +4,16 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-23 - Every web app has a coverage floor, and the services are measured with their database tests at night (AD-43, in part)
+
+- **Added:** `@vitest/coverage-v8` (5.1.2, which two web apps had already) in the care pathway, decision support, intensive care and billing web apps, with a floor on the lines and branches of their `.ts` files: 90 and 83, 93 and 89, 96 and 94, 97 and 90.
+- **Fixed:** the patient administration web app had a floor of 95 that its gate never applied. It does now (97.3 percent measured). The clinician UI's floor is 98 for lines and 94 for branches (they were 90 and 84).
+- **Added (tests only):** the server side of the pages of the decision support, intensive care and billing web apps, which only browser tests had run: a field with a mistake sends nothing, an outage says so and is never a result, and no page is kept by the browser.
+- **Added:** a nightly CI job, `coverage-db`, measures the record service, patient administration and the care pathway service with their database tests (`scripts/coverage-database.sh`). It has no floor until a few nights have given a figure.
+- **Clinical risk:** none: no code that runs in a service or a page changed.
+- **Run here:** the unit gates of all six web apps, with lint and type checks for the four that changed, and `coverage-database.sh cpw` with only the database tests about FHIR.
+- **Not done / not verified:** the nightly job has not run: a full run of the database tests is left to CI. The record service's build with coverage is large and may not fit on a hosted runner. No figure counts a `.svelte` file. The mobile apps have no coverage tool.
+
 ## 2026-12-23 - Nineteen module crates have a coverage floor, and tests for refusals that no test ran (AD-43, in part)
 
 - **Added:** gate `coverage-modules`: a floor on the lines run in each module crate whose tests need no database, just under what was measured. Thirteen of the 19 are at 99 percent or more. CI runs it in the coverage job, and `ci-local.sh --full` too.

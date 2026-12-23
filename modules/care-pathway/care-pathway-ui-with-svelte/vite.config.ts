@@ -23,5 +23,13 @@ export default defineConfig({
         include: ["tests/unit/**/*.{test,spec}.{ts,js}"],
         environment: "jsdom",
         globals: true,
+        coverage: {
+            provider: "v8",
+            include: ["src/**/*.ts"],
+            exclude: ["src/**/*.d.ts"],
+            reporter: ["text"],
+            // Just under what was measured on 2026-12-23 (AD-43). A floor may rise; lowering one needs a written reason.
+            thresholds: { lines: 90, branches: 83 },
+        },
     },
 });
