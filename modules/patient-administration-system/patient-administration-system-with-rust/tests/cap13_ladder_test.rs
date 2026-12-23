@@ -346,6 +346,118 @@ async fn a_late_booked_appointment_gets_only_the_latest_due_step() {
     );
 }
 
+/// A carrier, or person-service, that is down until it is switched on.
+struct Down(&'static str, Arc<std::sync::atomic::AtomicBool>, Log);
+
+#[async_trait]
+impl MessageSender for Down {
+    fn is_enabled(&self) -> bool {
+        true
+    }
+    async fn send(
+        &self,
+        to: &str,
+        subject: &str,
+        body: &str,
+    ) -> patient_administration_system::Result<()> {
+        if self.1.load(std::sync::atomic::Ordering::SeqCst) {
+            return Capture(self.0, self.2.clone())
+                .send(to, subject, body)
+                .await;
+        }
+        Err(patient_administration_system::Error::upstream(
+            "the carrier is down",
+        ))
+    }
+}
+
+/// FR-266 (AD-31): a carrier outage at T-7 must not lose the reminder: it goes once the carrier is back, once.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL); run with `cargo test -- --ignored`"]
+async fn a_reminder_that_an_outage_stopped_goes_when_it_is_over_and_only_once() {
+    let mut w = world().await;
+    let up = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    for (channel, name) in [
+        (DeliveryChannel::Sms, "sms"),
+        (DeliveryChannel::WhatsApp, "whatsapp"),
+        (DeliveryChannel::Email, "email"),
+    ] {
+        let down = Arc::new(Down(name, up.clone(), w.log.clone()));
+        w.s = w.s.clone().with_sender(channel, down);
+    }
+    let only = || vec![w.appt.clone()];
+    let r = w.ladder().run_for(only(), w.at(D7())).await.unwrap();
+    assert_eq!((r.retrying, r.skipped_no_channel), (1, 0), "{r:?}");
+    assert!(w.steps().await.is_empty(), "the step is still due");
+
+    up.store(true, std::sync::atomic::Ordering::SeqCst);
+    // Not on every scan: a failed send is tried again after a delay. The letters carry the real time.
+    let r = w.ladder().run_for(only(), w.at(D7())).await.unwrap();
+    assert_eq!(r.sent, 1, "{r:?}");
+    let r = w.ladder().run_for(only(), w.at(D7())).await.unwrap();
+    assert_eq!(r.sent, 0, "{r:?}");
+    assert_eq!(w.channels().len(), 1);
+    assert_eq!(
+        w.steps().await,
+        vec![("main".to_string(), "sent".to_string())]
+    );
+}
+
+/// FR-266: a scan soon after a failure waits, and a step that failed until the next was due is on record as failed.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL); run with `cargo test -- --ignored`"]
+async fn a_failed_reminder_waits_before_the_next_try_and_is_recorded_as_failed_when_its_time_is_over()
+ {
+    let mut w = world().await;
+    let up = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    for channel in [
+        DeliveryChannel::Sms,
+        DeliveryChannel::WhatsApp,
+        DeliveryChannel::Email,
+    ] {
+        let down = Arc::new(Down("sms", up.clone(), w.log.clone()));
+        w.s = w.s.clone().with_sender(channel, down);
+    }
+    let failed = async || {
+        w.s.db
+            .count(Stmt::new(
+                "SELECT count(*) AS n FROM generated_letters WHERE appointment_id = $1 AND status = 'failed'",
+                [w.appt.id.into()],
+            ))
+            .await
+            .unwrap()
+    };
+    let l = w.ladder();
+    l.run_for(vec![w.appt.clone()], w.at(D7())).await.unwrap();
+    let once = failed().await;
+    assert!(once > 0);
+    // As if the failure had been just now, on the ladder's pretend clock.
+    let at = w.at(D7());
+    w.s.db
+        .run(Stmt::new(
+            "UPDATE generated_letters SET updated_at = $2 WHERE appointment_id = $1",
+            [w.appt.id.into(), at.into()],
+        ))
+        .await
+        .unwrap();
+    let soon = at + SignedDuration::from_mins(4);
+    let r = l.run_for(vec![w.appt.clone()], soon).await.unwrap();
+    assert_eq!((r.retrying, failed().await), (1, once), "too soon to try");
+    let later = at + SignedDuration::from_mins(6);
+    l.run_for(vec![w.appt.clone()], later).await.unwrap();
+    assert!(failed().await > once, "tried again");
+
+    up.store(true, std::sync::atomic::Ordering::SeqCst);
+    l.run_for(vec![w.appt.clone()], w.at(D4())).await.unwrap();
+    assert_eq!(
+        w.steps().await,
+        vec![
+            ("main".to_string(), "failed".to_string()),
+            ("second".to_string(), "sent".to_string())
+        ]
+    );
+}
+
 #[tokio::test]
 #[ignore = "requires PostgreSQL (DATABASE_URL); run with `cargo test -- --ignored`"]
 async fn the_touch_cap_stops_further_sends() {

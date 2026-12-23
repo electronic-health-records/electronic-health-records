@@ -21,6 +21,10 @@
 //! If a scan finds several steps due at once (an appointment booked late), only the latest runs and the
 //! earlier ones are logged as `skipped_late`: nobody gets three reminders in a minute.
 //!
+//! **An outage does not use a step up (FR-266).** When an address cannot be looked up, or a send fails, the step is not
+//! logged: it stays due and is tried again, after a growing delay once a send has failed, until it is sent, the next
+//! step is due, or a channel has failed `MAX_FAILED_ATTEMPTS` times.
+//!
 //! Guardrails, all checked on every send: a touch cap per appointment, quiet hours (a held step stays due
 //! and goes in the morning), STOP and opt-out (`communication::consent`), no clinical detail (the wording),
 //! and the language variant of the patient's preference.
@@ -37,7 +41,6 @@ use super::reminders::{MAX_FAILED_ATTEMPTS, ReminderService};
 use crate::config::env;
 use crate::db::repositories::appointment::AppointmentRepository;
 use crate::db::repositories::audit::UserContext;
-use crate::db::repositories::letter::LetterRepository;
 use crate::models::appointment::Appointment;
 use crate::models::communication::{DeliveryChannel, LetterStatus};
 use crate::{Error, Result};
@@ -58,6 +61,8 @@ pub struct LadderReport {
     pub skipped_no_channel: usize,
     pub capped: usize,
     pub failed: usize,
+    /// Not sent because something was down, or waiting after that: still due, so a later scan tries again (FR-266).
+    pub retrying: usize,
     /// No longer booked at that time when its step came to run: nothing sent, the reason logged (TSC-2).
     pub skipped_not_booked: usize,
 }
@@ -71,7 +76,20 @@ enum Delivery {
     Deferred,
     OptedOut,
     NoChannel,
+    /// Something was down: the step stays due.
+    Retry,
     Failed,
+}
+
+/// Whether an error can pass by itself. The others are answers: no such person, a refusal, a template that will not render.
+fn can_pass(e: &Error) -> bool {
+    matches!(
+        e,
+        Error::Upstream(_)
+            | Error::Database(_)
+            | Error::Streaming(_)
+            | Error::DeliveryDeferred { .. }
+    )
 }
 
 pub struct LadderService {
@@ -194,6 +212,41 @@ impl LadderService {
         Ok(())
     }
 
+    /// How often the worst channel has failed for this message, and when one last did.
+    async fn failures(
+        &self,
+        appointment_id: Uuid,
+        template_ids: Vec<Uuid>,
+    ) -> Result<(i64, Option<Timestamp>)> {
+        let row = self
+            .db
+            .one(Stmt::new(
+                "SELECT coalesce(max(n), 0)::bigint AS n, max(last) AS last FROM ( \
+                   SELECT count(*) AS n, max(updated_at) AS last FROM generated_letters \
+                   WHERE appointment_id = $1 AND status = 'failed' AND template_id = ANY($2) GROUP BY channel) c",
+                [appointment_id.into(), template_ids.into()],
+            ))
+            .await?
+            .ok_or_else(|| Error::internal("counting failed messages returned no row"))?;
+        Ok((row.col("n")?, row.col("last")?))
+    }
+
+    /// Whether a message of this step was tried and failed.
+    async fn tried_and_failed(&self, appointment_id: Uuid, step: Step) -> Result<bool> {
+        let n = self
+            .db
+            .count(Stmt::new(
+                "SELECT count(*) AS n FROM generated_letters \
+                 WHERE appointment_id = $1 AND status = 'failed' AND \"trigger\" = $2",
+                [
+                    appointment_id.into(),
+                    format!("reminder_ladder:{}", step.as_str()).into(),
+                ],
+            ))
+            .await?;
+        Ok(n > 0)
+    }
+
     async fn deliver(
         &self,
         a: &Appointment,
@@ -212,14 +265,16 @@ impl LadderService {
         else {
             return Ok(Delivery::NoChannel);
         };
-        let mut failed: i64 = 0;
-        for t in &templates {
-            // Saturating: the total is only compared with MAX_FAILED_ATTEMPTS.
-            let n = LetterRepository::count_failed_for_appointment(&self.db, a.id, t.id).await?;
-            failed = crate::arith::add("failed letters", failed, n)?;
-        }
+        let ids = templates.iter().map(|t| t.id).collect();
+        let (failed, last) = self.failures(a.id, ids).await?;
         if failed >= MAX_FAILED_ATTEMPTS {
             return Ok(Delivery::Failed);
+        }
+        if let Some(last) = last
+            && crate::time::plus(last, crate::receipts::retry_delay(failed))
+                .map_or(true, |due| now < due)
+        {
+            return Ok(Delivery::Retry);
         }
         let preferred = crate::contact::preferred_channel(&self.db, a.person_id)
             .await?
@@ -238,6 +293,8 @@ impl LadderService {
             }
         });
         let (mut deferred, mut opted_out) = (false, false);
+        // Something was down, and nothing may have been sent without our knowing.
+        let (mut down, mut unsure) = (false, false);
         let mut link_minted = false;
         for channel in &order {
             if !self.communication.channel_ready(*channel) {
@@ -252,6 +309,7 @@ impl LadderService {
                 Ok(None) => continue,
                 Err(e) => {
                     tracing::warn!(target: "pas::ladder", appointment_id = %a.id, "recipient lookup failed: {e}");
+                    down = can_pass(&e);
                     break;
                 }
             };
@@ -300,15 +358,26 @@ impl LadderService {
                         letter_id: letter.id,
                     });
                 }
-                Ok(_) => continue,
+                Ok(letter) => {
+                    // A failed send can be tried again. One left pending may have been sent and not recorded.
+                    if letter.status == LetterStatus::Failed {
+                        down = true;
+                    } else {
+                        unsure = true;
+                    }
+                }
                 Err(e) => {
                     tracing::warn!(target: "pas::ladder", appointment_id = %a.id, "send failed: {e}");
-                    continue;
+                    down |= can_pass(&e);
                 }
             }
         }
+        // Paused while this ran (FR-248): what was refused for that goes after the pause.
+        let paused = !deferred && super::pause::is_paused(&self.db).await?;
         Ok(if deferred {
             Delivery::Deferred
+        } else if (down || paused) && !unsure {
+            Delivery::Retry
         } else if opted_out {
             Delivery::OptedOut
         } else {
@@ -368,11 +437,16 @@ impl LadderService {
             let Some((&(step, planned), earlier)) = due.split_last() else {
                 continue;
             };
-            // Earlier steps that were never run because the appointment was booked late.
+            // Earlier steps that were never run because the appointment was booked late, or that failed until now.
             for (s, at) in earlier {
-                self.log(a.id, *s, *at, None, None, StepOutcome::SkippedLate, None)
-                    .await?;
-                report.skipped_late += 1;
+                let outcome = if self.tried_and_failed(a.id, *s).await? {
+                    report.failed += 1;
+                    StepOutcome::Failed
+                } else {
+                    report.skipped_late += 1;
+                    StepOutcome::SkippedLate
+                };
+                self.log(a.id, *s, *at, None, None, outcome, None).await?;
             }
 
             // The purpose is checked at the moment the step would act, not only when the scan ran (TSC-2).
@@ -457,6 +531,8 @@ impl LadderService {
                         }
                         // A held step stays due and goes on a later scan.
                         Delivery::Deferred => report.deferred_quiet_hours += 1,
+                        // So does one that something being down stopped.
+                        Delivery::Retry => report.retrying += 1,
                         Delivery::OptedOut => {
                             self.log(
                                 a.id,

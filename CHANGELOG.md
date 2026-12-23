@@ -2,6 +2,13 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - A short outage no longer loses a reminder (AD-31, patient administration)
+
+- **Fixed (safety, H-29 of the module):** when the address lookup or a carrier was down during a scan, the reminder ladder counted the step as done, so every appointment due then lost that reminder. The step now stays due and is tried again, less and less often, until it is sent or the next step is due.
+- **Check:** a carrier that delivers a message but answers with an error can now cause a second copy of it.
+- **Not done:** reminders already lost are not sent again, and nobody is told when the last reminder before an appointment never goes.
+- **Run:** 80 of the module's database tests; the two new ones fail without the fix. **Not run here:** its other database tests (left to CI), and no real carrier was tried.
+
 ## 2026-12-23 - Merging two patients keeps "letters only", interpreter needs and refusals (AD-30, patient administration)
 
 - **Fixed (safety, H-28 of the module):** when both records had a communication profile, one was dropped, so a person who asked for letters only could be sent texts. The needs of both are now kept, paper wins over another channel, and refusals of a kind of message are moved. An answer that could not be kept waits for a named person in the review list and the work queue.

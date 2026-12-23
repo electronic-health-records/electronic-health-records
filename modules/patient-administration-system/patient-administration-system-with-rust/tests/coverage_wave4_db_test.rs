@@ -1573,7 +1573,7 @@ async fn ladder_and_reminders_failed_send_and_no_channel_edge_cases() {
         .unwrap();
     assert_eq!(r_empty.skipped_no_channel, 1);
 
-    // 2. Ladder + Reminders with FailingSender on Email -> Delivery::Failed, StepOutcome::Failed, reminder warn!.
+    // 2. Ladder + Reminders with FailingSender on Email -> the step stays due, reminder warn!.
     let with_email = stub
         .create(
             PersonCreate {
@@ -1603,9 +1603,9 @@ async fn ladder_and_reminders_failed_send_and_no_channel_edge_cases() {
     );
     let ladder_fail = LadderService::new(state.db.clone(), comm_fail.clone());
     let rep_f = ladder_fail.run_for(vec![a2.clone()], now).await.unwrap();
-    assert_eq!(rep_f.considered, 1);
+    assert_eq!((rep_f.retrying, rep_f.skipped_no_channel), (1, 0));
 
-    // 3. Unreachable PersonClient makes generate_letter_for return Err -> hits ladder send failed + StepOutcome::Failed!
+    // 3. Unreachable PersonClient makes generate_letter_for return Err -> the step stays due.
     let s3 = common::free_slot_in_hours(&state.db, sched.id, 146).await;
     let a3 = state
         .scheduling
@@ -1627,7 +1627,7 @@ async fn ladder_and_reminders_failed_send_and_no_channel_edge_cases() {
     );
     let ladder_err = LadderService::new(state.db.clone(), comm_err.clone());
     let rep_e = ladder_err.run_for(vec![a3.clone()], now).await.unwrap();
-    assert_eq!(rep_e.considered, 1);
+    assert_eq!((rep_e.retrying, rep_e.skipped_no_channel), (1, 0));
     let rem_err = ReminderService::new(state.db.clone(), comm_err);
     let tpls = rem_err
         .ensure_templates_named("appointment_reminder")
@@ -2374,10 +2374,11 @@ async fn ladder_failed_cap_and_flaky_sender_edge_cases() {
         .book_slot(s3.id, p_flaky, &ctx)
         .await
         .unwrap();
-    let _ = LadderService::new(state.db.clone(), comm_flaky)
+    let rep3 = LadderService::new(state.db.clone(), comm_flaky)
         .run_for(vec![a3], now)
         .await
         .unwrap();
+    assert_eq!((rep3.retrying, rep3.skipped_no_channel), (1, 0));
     flaky_srv.abort();
 
     // 4. BackfillService: unknown slot_id in notify (342), quiet hours skip (385), notify Err (425),
