@@ -90,6 +90,37 @@ async fn authorized_instance(
     Ok((instance, granted))
 }
 
+/// [`authorized_instance`] for a change that depends on what the instance
+/// says: the row is locked in the transaction handed back, and what the
+/// caller checks is the locked row, so a hold that meets a close cannot
+/// reopen the instance (AD-48). The change, its event and its audit row go
+/// in the same transaction.
+async fn held_instance(
+    ctx: &AppContext,
+    caller: &MaybeAuthUser,
+    raw: &str,
+) -> Result<(
+    sqlx::Transaction<'static, sqlx::Postgres>,
+    pathway_instances::Model,
+)> {
+    let seen = authorized_instance(ctx, caller, Action::Write, raw)
+        .await?
+        .0;
+    let mut txn = ctx.db.begin().await?;
+    let instance = pathway_instances::Model::lock_live(&mut txn, seen.pid)
+        .await?
+        .ok_or(Error::NotFound)?;
+    // A merge can have moved it to another pathway meanwhile, which the
+    // caller may not be allowed to write to.
+    if instance.pathway_pid != seen.pathway_pid {
+        let granted = access::instance_access(ctx, caller, Action::Write, &instance).await?;
+        if granted.masked {
+            return Err(Error::NotFound);
+        }
+    }
+    Ok((txn, instance))
+}
+
 /// An instance as JSON, with `subject_ref` withheld under a `mask`
 /// obligation.
 fn mask_instance(instance: &pathway_instances::Model, access: access::Access) -> serde_json::Value {
@@ -301,9 +332,7 @@ async fn set_status(
             rules::OUTCOMES
         )));
     }
-    let instance = authorized_instance(&ctx, &caller, Action::Write, &raw)
-        .await?
-        .0;
+    let (mut txn, instance) = held_instance(&ctx, &caller, &raw).await?;
     rules::instance_transition(&instance.status, &payload.to).map_err(|r| refuse(&r))?;
     if payload.outcome.is_some() && !rules::is_terminal(&payload.to) {
         return Err(refuse(
@@ -320,7 +349,7 @@ async fn set_status(
         // `spec/time-based-analysis.md` §12.3.
         instance
             .close(
-                &ctx.db,
+                &mut txn,
                 &payload.to,
                 today,
                 chrono::Utc::now().into(),
@@ -329,16 +358,17 @@ async fn set_status(
             )
             .await?
     } else {
-        instance.set_status(&ctx.db, &payload.to).await?
+        instance.set_status(&mut txn, &payload.to).await?
     };
     Audit::record(
-        &ctx.db,
+        &mut *txn,
         instance_pid,
         "instance_status_changed",
         caller.actor(),
         Some(serde_json::json!({ "from": from, "to": payload.to })),
     )
     .await?;
+    txn.commit().await?;
     format::json(updated)
 }
 
@@ -360,18 +390,16 @@ async fn record_review(
     Path(raw): Path<String>,
     Json(payload): Json<ReviewPayload>,
 ) -> Result<Response> {
-    let instance = authorized_instance(&ctx, &caller, Action::Write, &raw)
-        .await?
-        .0;
+    let (mut txn, instance) = held_instance(&ctx, &caller, &raw).await?;
     if rules::is_terminal(&instance.status) {
         return Err(refuse("a closed instance is not reviewed"));
     }
     let instance_pid = instance.pid;
     let updated = instance
-        .set_next_review(&ctx.db, payload.next_review_on)
+        .set_next_review(&mut txn, payload.next_review_on)
         .await?;
     instance_events::Model::insert(
-        &ctx.db,
+        &mut *txn,
         instance_pid,
         "review",
         chrono::Utc::now().into(),
@@ -380,13 +408,14 @@ async fn record_review(
     )
     .await?;
     Audit::record(
-        &ctx.db,
+        &mut *txn,
         instance_pid,
         "instance_reviewed",
         caller.actor(),
         None,
     )
     .await?;
+    txn.commit().await?;
     format::json(updated)
 }
 
@@ -413,9 +442,7 @@ async fn set_urgency(
             rules::URGENCY_LEVELS
         )));
     }
-    let instance = authorized_instance(&ctx, &caller, Action::Write, &raw)
-        .await?
-        .0;
+    let (mut txn, instance) = held_instance(&ctx, &caller, &raw).await?;
     let from_rank = rules::URGENCY_LEVELS
         .iter()
         .position(|u| *u == instance.urgency);
@@ -427,9 +454,9 @@ async fn set_urgency(
     };
     let from = instance.urgency.clone();
     let instance_pid = instance.pid;
-    let updated = instance.set_urgency(&ctx.db, &payload.to).await?;
+    let updated = instance.set_urgency(&mut txn, &payload.to).await?;
     instance_events::Model::insert(
-        &ctx.db,
+        &mut *txn,
         instance_pid,
         kind,
         chrono::Utc::now().into(),
@@ -438,13 +465,14 @@ async fn set_urgency(
     )
     .await?;
     Audit::record(
-        &ctx.db,
+        &mut *txn,
         instance_pid,
         "instance_urgency_changed",
         caller.actor(),
         Some(serde_json::json!({ "from": from, "to": payload.to })),
     )
     .await?;
+    txn.commit().await?;
     format::json(updated)
 }
 
@@ -466,16 +494,14 @@ async fn set_tier(
     Path(raw): Path<String>,
     Json(payload): Json<TierPayload>,
 ) -> Result<Response> {
-    let instance = authorized_instance(&ctx, &caller, Action::Write, &raw)
-        .await?
-        .0;
+    let (mut txn, instance) = held_instance(&ctx, &caller, &raw).await?;
     let kind = rules::tier_transition(&instance.status, instance.tier.as_deref(), &payload.to)
         .map_err(|e| refuse(&e))?;
     let from = instance.tier.clone();
     let instance_pid = instance.pid;
-    let updated = instance.set_tier(&ctx.db, &payload.to).await?;
+    let updated = instance.set_tier(&mut txn, &payload.to).await?;
     instance_events::Model::insert(
-        &ctx.db,
+        &mut *txn,
         instance_pid,
         kind,
         chrono::Utc::now().into(),
@@ -484,7 +510,7 @@ async fn set_tier(
     )
     .await?;
     Audit::record(
-        &ctx.db,
+        &mut *txn,
         instance_pid,
         "instance_tier_changed",
         caller.actor(),
@@ -495,6 +521,7 @@ async fn set_tier(
         })),
     )
     .await?;
+    txn.commit().await?;
     format::json(updated)
 }
 

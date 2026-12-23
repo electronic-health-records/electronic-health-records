@@ -815,3 +815,88 @@ async fn enrolling_waits_for_a_concurrent_retirement_then_is_refused() {
     })
     .await;
 }
+
+// AD-48 (e): a hold read "active", waited while a close committed, and then
+// put the closed enrolment on hold: the patient was back on the caseload,
+// with a closing date. Deterministic: the close holds the row until Postgres
+// reports the hold blocked on it.
+#[tokio::test]
+#[serial]
+#[ignore = "requires PostgreSQL (config/test.yaml); run with `cargo test -- --ignored`"]
+async fn a_hold_that_meets_a_close_does_not_reopen_the_enrolment() {
+    use sqlx::Connection as _;
+
+    super::isolate_search_index();
+    request::<App, _, _>(|request, ctx| async move {
+        for (path, body) in [
+            ("status", json!({ "to": "on_hold" })),
+            ("review", json!({ "next_review_on": "2030-01-01" })),
+            ("tier", json!({ "to": "targeted" })),
+        ] {
+            let pathway: Value = request
+                .post("/api/care-pathways")
+                .json(&json!({ "name": format!("Pathway for {path}") }))
+                .await
+                .json();
+            let instance: Value = request
+                .post(&format!(
+                    "/api/care-pathways/{}/instances",
+                    pathway["pid"].as_str().unwrap()
+                ))
+                .json(&json!({ "subject_ref": format!("person:{}", uuid::Uuid::new_v4()) }))
+                .await
+                .json();
+            let pid: uuid::Uuid = instance["pid"].as_str().unwrap().parse().unwrap();
+
+            let options = ctx.db.connect_options();
+            let mut closer = sqlx::PgConnection::connect_with(&options).await.unwrap();
+            let mut close = closer.begin().await.unwrap();
+            sqlx::query(
+                "UPDATE pathway_instances SET status = 'completed', closed_on = current_date \
+                 WHERE pid = $1",
+            )
+            .bind(pid)
+            .execute(&mut *close)
+            .await
+            .unwrap();
+
+            let changing = async {
+                request
+                    .post(&format!("/api/instances/{pid}/{path}"))
+                    .json(&body)
+                    .await
+            };
+            let committing = async {
+                let mut watcher = sqlx::PgConnection::connect_with(&options).await.unwrap();
+                let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
+                loop {
+                    let waiting: i64 = sqlx::query_scalar(
+                        "SELECT count(*) FROM pg_stat_activity \
+                         WHERE datname = current_database() AND wait_event_type = 'Lock' \
+                           AND query ILIKE '%pathway_instances%'",
+                    )
+                    .fetch_one(&mut watcher)
+                    .await
+                    .unwrap();
+                    if waiting > 0 {
+                        break;
+                    }
+                    assert!(
+                        std::time::Instant::now() < deadline,
+                        "{path} did not wait for the close"
+                    );
+                    tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+                }
+                close.commit().await.unwrap();
+            };
+            let (changed, ()) = tokio::join!(changing, committing);
+            assert_eq!(changed.status_code(), 422, "{path}: {}", changed.text());
+            let after: Value = request.get(&format!("/api/instances/{pid}")).await.json();
+            assert_eq!(after["instance"]["status"], "completed", "{path}");
+            assert_eq!(after["instance"]["next_review_on"], Value::Null, "{path}");
+            assert_eq!(after["instance"]["tier"], Value::Null, "{path}");
+            assert!(after["events"].as_array().unwrap().is_empty(), "{path}");
+        }
+    })
+    .await;
+}

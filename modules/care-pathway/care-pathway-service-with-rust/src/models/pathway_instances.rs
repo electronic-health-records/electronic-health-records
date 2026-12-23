@@ -400,12 +400,39 @@ impl Model {
         Ok(rows)
     }
 
+    /// The live row with this pid, locked until the transaction `conn` is in
+    /// ends, or `None`. A change that depends on what the row says (its
+    /// status, its tier) reads it here first, so that two that meet are
+    /// checked one after the other (AD-48).
+    ///
+    /// # Errors
+    ///
+    /// When the query fails.
+    pub async fn lock_live(conn: &mut PgConnection, pid: Uuid) -> ModelResult<Option<Self>> {
+        let row = sqlx::query_as!(
+            Self,
+            r#"SELECT created_at AS "created_at: _", updated_at AS "updated_at: _",
+                      id, pid, pathway_pid, subject_ref, status, urgency, tier, enrolled_on,
+                      next_review_on, closed_on, closure_reason, outcome,
+                      clock_start_at AS "clock_start_at: _",
+                      clock_stop_at AS "clock_stop_at: _",
+                      deleted_at AS "deleted_at: _"
+               FROM pathway_instances
+               WHERE pid = $1 AND deleted_at IS NULL
+               FOR UPDATE"#,
+            pid,
+        )
+        .fetch_optional(conn)
+        .await?;
+        Ok(row)
+    }
+
     /// Move a non-terminal status: writes `status` only.
     ///
     /// # Errors
     ///
     /// When the update fails, including `RowNotFound` when the row is gone.
-    pub async fn set_status(self, db: &PgPool, status: &str) -> ModelResult<Self> {
+    pub async fn set_status(self, conn: &mut PgConnection, status: &str) -> ModelResult<Self> {
         let row = sqlx::query_as!(
             Self,
             r#"UPDATE pathway_instances SET status = $2 WHERE id = $1
@@ -418,7 +445,7 @@ impl Model {
             self.id,
             status,
         )
-        .fetch_optional(db)
+        .fetch_optional(conn)
         .await?;
         gone(row)
     }
@@ -431,7 +458,7 @@ impl Model {
     /// When the update fails, including `RowNotFound` when the row is gone.
     pub async fn close(
         self,
-        db: &PgPool,
+        conn: &mut PgConnection,
         status: &str,
         closed_on: NaiveDate,
         clock_stop_at: DateTime<FixedOffset>,
@@ -457,7 +484,7 @@ impl Model {
             closure_reason,
             outcome,
         )
-        .fetch_optional(db)
+        .fetch_optional(conn)
         .await?;
         gone(row)
     }
@@ -469,7 +496,7 @@ impl Model {
     /// When the update fails, including `RowNotFound` when the row is gone.
     pub async fn set_next_review(
         self,
-        db: &PgPool,
+        conn: &mut PgConnection,
         next_review_on: NaiveDate,
     ) -> ModelResult<Self> {
         let row = sqlx::query_as!(
@@ -484,7 +511,7 @@ impl Model {
             self.id,
             next_review_on,
         )
-        .fetch_optional(db)
+        .fetch_optional(conn)
         .await?;
         gone(row)
     }
@@ -494,7 +521,7 @@ impl Model {
     /// # Errors
     ///
     /// When the update fails, including `RowNotFound` when the row is gone.
-    pub async fn set_urgency(self, db: &PgPool, urgency: &str) -> ModelResult<Self> {
+    pub async fn set_urgency(self, conn: &mut PgConnection, urgency: &str) -> ModelResult<Self> {
         let row = sqlx::query_as!(
             Self,
             r#"UPDATE pathway_instances SET urgency = $2 WHERE id = $1
@@ -507,7 +534,7 @@ impl Model {
             self.id,
             urgency,
         )
-        .fetch_optional(db)
+        .fetch_optional(conn)
         .await?;
         gone(row)
     }
@@ -517,7 +544,7 @@ impl Model {
     /// # Errors
     ///
     /// When the update fails, including `RowNotFound` when the row is gone.
-    pub async fn set_tier(self, db: &PgPool, tier: &str) -> ModelResult<Self> {
+    pub async fn set_tier(self, conn: &mut PgConnection, tier: &str) -> ModelResult<Self> {
         let row = sqlx::query_as!(
             Self,
             r#"UPDATE pathway_instances SET tier = $2 WHERE id = $1
@@ -530,7 +557,7 @@ impl Model {
             self.id,
             tier,
         )
-        .fetch_optional(db)
+        .fetch_optional(conn)
         .await?;
         gone(row)
     }

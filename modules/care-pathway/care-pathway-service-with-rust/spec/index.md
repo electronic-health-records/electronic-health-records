@@ -120,7 +120,10 @@ The API DTO is `care_pathway_matcher::CarePathway`: `name`,
    as for `POST /{pid}/erase` and the FHIR `DELETE` (AD-6): a retired
    pathway's patients would leave the caseload, the overdue reviews and
    the stalled list. Enrolling locks the pathway's row, as retiring does,
-   so neither can miss the other.
+   so neither can miss the other. A change of an enrolment's status,
+   review date, urgency or tier MUST lock the enrolment, read it again
+   under the lock and check that (AD-48, H-008): a hold, a review or a
+   tier that meets a close answers `422` and writes nothing.
 6. `POST /api/care-pathways/match` — rank an explicit `{query,
    candidates}` set (no persistence). Each result carries the matcher's
    `evidence` (§6.21), with no value frequencies.

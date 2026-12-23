@@ -1,5 +1,13 @@
 # Changelog — Care Pathway
 
+## 2026-12-23 — A hold that meets a close does not reopen the enrolment (AD-48 e)
+
+- **Fixed (safety, H-008):** a hold sent at the moment somebody closed the enrolment put it back on the caseload, on hold, with a closing date. A new review date or a new tier could land on a closed enrolment in the same way. Each now locks the enrolment and checks it again, and is refused with 422.
+- **Fixed (audit integrity):** the change, its event and its audit row are written together. Before, a failure in between left a change with no audit row.
+- **Hazard:** H-008 added, `controlled-unreviewed`.
+- **Run here:** the nine enrolment database tests on PostgreSQL 19, one of them new, which fails on the old code. The rest is left to CI until 2026-12-25.
+- **Not done:** enrolments reopened before this version are not looked for: they have a closing date (`closed_on`) and the status `active` or `on_hold`. The clock, steps, team and free events of a closed enrolment can still be changed, as before.
+
 ## 2026-12-23 — A merge keeps the duplicate's relationships and tags (AD-48 b)
 
 - **Fixed:** a merge dropped the relationships and the tags of the pathway that goes, without a word. They now move to the survivor, except a relationship between the two, which would relate the survivor to itself.
