@@ -77,13 +77,14 @@ async fn my_records_says_which_was_replaced_and_never_leaves_one_out_in_silence(
             }
         };
         let family = format!("or{}", letters());
+        let born = crate::birth_dates::unshared();
         let mut ids = Vec::new();
         for _ in 0..4 {
             ids.push(
                 send(
                     "/api/patients".into(),
                     json!({ "patient": {
-                    "names": [{ "family": family, "given": ["Sam"] }], "birth_date": "1975-06-01" },
+                    "names": [{ "family": family, "given": ["Sam"] }], "birth_date": born },
                     "override_reason": "test setup" }),
                 )
                 .await,
@@ -153,13 +154,24 @@ async fn my_records_says_which_was_replaced_and_never_leaves_one_out_in_silence(
         // A consent that cannot be read: whether the record may be shown is not known, which is no refusal.
         sqlx::query(
             "INSERT INTO consent_versions (consent_id, version, patient_id, author, status, body)
-             VALUES (gen_random_uuid(), 1, $1::uuid, 't', 'active', '{\"kind\": 7}')",
+             VALUES ($2::uuid, 1, $1::uuid, 't', 'active', '{\"kind\": 7}')",
         )
+        .bind(plain)
         .bind(plain)
         .execute(&ctx.pool())
         .await
         .unwrap();
         let r = mine().await;
+        // It is ended before anything is asserted: while it stands, no one who resembles this person can be registered, by
+        // any test on this database, since the duplicate check reads the consent of each candidate.
+        sqlx::query(
+            "INSERT INTO consent_versions (consent_id, version, patient_id, author, status, body)
+             VALUES ($1::uuid, 2, $1::uuid, 't', 'inactive', '{\"kind\": 7}')",
+        )
+        .bind(plain)
+        .execute(&ctx.pool())
+        .await
+        .unwrap();
         assert_eq!(
             r.status_code(),
             StatusCode::INTERNAL_SERVER_ERROR,

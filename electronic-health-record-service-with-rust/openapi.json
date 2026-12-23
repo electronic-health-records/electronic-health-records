@@ -5043,17 +5043,22 @@
               "self",
               "proxy"
             ]
+          },
+          "replaced": {
+            "description": "True when this record was merged into another: it no longer changes, and the caller is not linked to the surviving one by it.",
+            "type": "boolean"
           }
         },
         "required": [
           "relationship",
           "patient",
-          "photo_version"
+          "photo_version",
+          "replaced"
         ],
         "type": "object"
       },
       "OwnRecordList": {
-        "description": "Only records the full record-level decision allows; a refused one is left out (and the refusal audited).",
+        "description": "Only records the full record-level decision allows; a refused one is left out (and the refusal audited). When whether to show one cannot be found out, the request fails.",
         "properties": {
           "records": {
             "items": {
