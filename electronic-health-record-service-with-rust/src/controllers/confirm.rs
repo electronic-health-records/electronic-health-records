@@ -218,7 +218,8 @@ async fn treats(
         .allowed())
 }
 
-/// The route's answer: `{"result": "match", "id": …}` or `{"result": "no_match"}`.
+/// The route's answer: `{"result": "match", "id": …}` or `{"result": "no_match"}`. A match has the site's time zone too, which a
+/// form needs to read a typed time in and which otherwise comes with the patient, whom the caller may not read.
 pub(super) async fn confirm(
     State(ctx): State<AppContext>,
     Extension(agent): Extension<Agent>,
@@ -227,7 +228,13 @@ pub(super) async fn confirm(
     Json(said): Json<Said>,
 ) -> Response {
     match confirm_service(&ctx, &agent, &subject, &headers, &said).await {
-        Ok(Some(id)) => Json(serde_json::json!({ "result": "match", "id": id })).into_response(),
+        Ok(Some(id)) => Json(serde_json::json!({
+            "result": "match",
+            "id": id,
+            "site_time_zone": crate::site::time_zone(),
+            "site_time_zone_set": crate::site::time_zone_set(),
+        }))
+        .into_response(),
         Ok(None) => Json(serde_json::json!({ "result": "no_match" })).into_response(),
         Err(e) => e.into_response(),
     }

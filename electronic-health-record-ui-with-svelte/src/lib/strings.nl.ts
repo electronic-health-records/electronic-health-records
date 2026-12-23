@@ -765,6 +765,19 @@ export const NL: Strings = {
     "Geef elk uiteinde van het bereik als getal, of laat het leeg.",
   vitalsNone:
     "Geen vitale waarden vastgelegd in dit systeem. Dit betekent niet dat er geen zijn gemeten.",
+  auTitle: "Toevoegen aan een dossier dat u niet kunt zien",
+  auLink: "De patiënt is bij u en geen zoekopdracht vindt hem of haar",
+  auHint:
+    "Vraag de patiënt wie hij of zij is, of lees het op het document, en vul alle vier de velden in. U krijgt alleen te horen of ze overeenkomen met één dossier van een patiënt die u behandelt.",
+  auCheck: "Controleren",
+  auMissing: "Vul alle vier de velden in. De geboortedatum moet volledig zijn.",
+  auNoMatch:
+    "Geen overeenkomst. Een gegeven kan afwijken, of u staat niet vastgelegd als behandelaar van deze patiënt. Dit betekent niet dat de patiënt hier geen dossier heeft: registreer de patiënt daarom niet opnieuw.",
+  auMatch:
+    "Wat u hebt ingevuld komt overeen met één dossier. Van dat dossier wordt hier niets getoond.",
+  auTyped: "U hebt ingevuld",
+  auReadable: "U mag dit dossier zien.",
+  auAnother: "Een andere patiënt",
   writeUnseen:
     "De patiënt heeft geweigerd dat dit aan u wordt getoond. U kunt nog steeds vastleggen. Er kan al iets zijn vastgelegd dat u niet kunt zien.",
   vitalsNotShown:

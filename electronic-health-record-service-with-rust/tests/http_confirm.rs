@@ -93,9 +93,10 @@ async fn only_whoever_treats_the_patient_is_told_that_all_the_parts_agree() {
             &json!({ "consent": { "kind": "general", "status": "active", "provisions": [{ "effect": "deny" }] } })).await;
         assert_eq!(status, StatusCode::CREATED, "{text}");
 
+        let matched = json!({ "result": "match", "id": id, "site_time_zone": "UTC", "site_time_zone_set": false });
         let right = json!({ "family": family.to_uppercase(), "given": "Zoe", "birth_date": born,
             "identifier": format!("{HOSPITAL}|{number}") });
-        assert_eq!(confirm(&treats, &right).await, json!({ "result": "match", "id": id }));
+        assert_eq!(confirm(&treats, &right).await, matched);
 
         // One part that differs, a number nobody holds, and somebody who does not treat the patient: one answer.
         for (part, other) in [
@@ -151,12 +152,12 @@ async fn only_whoever_treats_the_patient_is_told_that_all_the_parts_agree() {
             assert!(status.is_success(), "{text}");
         };
         merge(&second).await;
-        assert_eq!(confirm(&treats, &right).await, json!({ "result": "match", "id": id }));
+        assert_eq!(confirm(&treats, &right).await, matched);
         let old_number = uuid::Uuid::new_v4().simple().to_string();
         merge(&register(&old_number).await).await;
         let mut by_old = right.clone();
         by_old["identifier"] = json!(format!("{HOSPITAL}|{old_number}"));
-        assert_eq!(confirm(&treats, &by_old).await, json!({ "result": "match", "id": id }));
+        assert_eq!(confirm(&treats, &by_old).await, matched);
         assert_eq!(confirm(&stranger, &by_old).await, no_match);
     })
     .await;

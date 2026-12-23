@@ -2,6 +2,15 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - A page to add to a record you may not see (DR-20, H-107, H-108)
+
+- **Added (clinical):** `/patients/add`, for a patient who is with you and whom no search finds because they refuse that they are shown. You type the four parts as the patient says them, and are told match or no match. On a match the page repeats what you typed, shows nothing of the record, and offers the forms to record an allergy, vital signs, a problem and nine other kinds of entry. The search page and a patient page that is refused link to it.
+- **No match** has one wording for every reason. It says that the patient may still have a record here, so that they are not registered twice.
+- **Changed:** a match also gives the site's time zone, which the forms read a typed time in.
+- **Clinical risk:** H-108 names the page and its test, and stays open. Entries written this way are not marked yet, and the patient is not told, when they refuse, that staff can still write.
+- **Not done:** only the national number can be typed; assessments, corrections and a report of a death are not offered there. The mobile apps have no such page. No clinician has read the words, and those in 21 languages are machine-written and not reviewed.
+- **Run:** all UI unit tests, and the browser test of the page in both themes, with the accessibility check. **Not run here:** the other browser tests and the full database suite; CI runs them.
+
 ## 2026-12-23 - The answer to a write gives out nothing that a refusal closes (OQ-DR14, H-006, H-108)
 
 - **Fixed (privacy):** when a patient refused disclosure, staff could write in the record, and most writes answered with the whole stored record: what others had written in the entry, and through `PUT /fhir/R4/Patient/{id}` the whole patient. Such an answer now has only the id, the version, the state, the author and the time, and `"withheld": "refusal-of-disclosure"`. Under `/fhir` it has no body, and the `ETag` gives the version.

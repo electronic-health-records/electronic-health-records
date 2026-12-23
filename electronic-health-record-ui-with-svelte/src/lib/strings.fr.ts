@@ -773,6 +773,20 @@ export const FR: Strings = {
     "Indiquez chaque borne de la plage sous la forme d'un nombre, ou laissez-la vide.",
   vitalsNone:
     "Aucun signe vital enregistré dans ce système. Cela ne signifie pas qu'aucun n'a été relevé.",
+  auTitle: "Ajouter à un dossier que vous ne pouvez pas voir",
+  auLink: "Le patient est avec vous et aucune recherche ne le trouve",
+  auHint:
+    "Demandez au patient qui il est, ou lisez-le sur son document, et remplissez les quatre champs. Il vous est seulement dit s’ils concordent avec un dossier d’un patient que vous soignez.",
+  auCheck: "Vérifier",
+  auMissing:
+    "Remplissez les quatre champs. La date de naissance doit être complète.",
+  auNoMatch:
+    "Aucune concordance. Un élément peut différer, ou vous n’êtes peut-être pas enregistré comme soignant ce patient. Cela ne signifie pas que le patient n’a pas de dossier ici : ne l’enregistrez pas de nouveau pour cette raison.",
+  auMatch:
+    "Ce que vous avez saisi concorde avec un dossier. Rien de ce dossier n’est montré ici.",
+  auTyped: "Vous avez saisi",
+  auReadable: "Vous pouvez voir ce dossier.",
+  auAnother: "Un autre patient",
   writeUnseen:
     "Le patient a refusé que ceci vous soit montré. Vous pouvez tout de même enregistrer. Il se peut qu’un élément que vous ne voyez pas soit déjà enregistré.",
   vitalsNotShown:

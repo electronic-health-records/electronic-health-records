@@ -35,8 +35,8 @@ no network, database or compilation; counts are source lines, not test runs):
 | Eight pure-rule module tests (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal, paediatrics, task management, patient flow) | 137 | `#[test]` lines in the eight modules |
 | Care pathway tests (matcher, service and three vendored libraries) | 931, plus 150 `#[ignore]`d in the service (database gated) | `#[test]` and `#[tokio::test]` lines; `#[ignore]` lines |
 | Intensive care unit UI tests | 12 unit, 9 browser | `it(` / `test(` lines in its UI |
-| Front-end unit tests (vitest) | 689 | `it(` / `test(` lines in `tests/unit` |
-| Front-end end-to-end tests (Playwright) | 221 | `test(` lines in `tests/e2e` |
+| Front-end unit tests (vitest) | 697 | `it(` / `test(` lines in `tests/unit` |
+| Front-end end-to-end tests (Playwright) | 222 | `test(` lines in `tests/e2e` |
 | Hazards | 108, of which 84 open and 0 accepted or closed; 83 name a test | `scripts/check-hazard-log.py --counts` |
 | Locales | 52 | entries of `LOCALES` in `src/lib/locales.ts` |
 
