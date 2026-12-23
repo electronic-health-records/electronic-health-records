@@ -7,7 +7,8 @@ impl AdtService {
     /// Cancel a wrong discharge (HL7 v2 ADT^A13 semantics): reinstate the
     /// admission, put the patient back in the original bed.
     ///
-    /// Transactional steps: load the admission + discharge, locate the
+    /// Transactional steps: load the admission + discharge, refuse a patient
+    /// who has been admitted again since (FR-264), locate the
     /// most-recently-released `BedAssignment` for the encounter, lock the
     /// original bed (must be in `Available` or `Cleaning` — anything else
     /// means another patient now owns it and we can't undo the discharge),
@@ -46,6 +47,14 @@ impl AdtService {
                     let adm =
                         AdmissionRepository::lock_and_bump_if_current(txn, admission_id, expected)
                             .await?;
+
+                    // They may have been admitted again since, to another bed.
+                    let enc = EncounterRepository::find_by_id(txn, adm.encounter_id)
+                        .await?
+                        .ok_or_else(|| {
+                            Error::not_found(format!("encounter {}", adm.encounter_id))
+                        })?;
+                    refuse_if_admitted(txn, enc.person_id, Some(admission_id)).await?;
 
                     let prior_ba = AdmissionRepository::find_latest_bed_assignment_for_encounter(
                         txn,

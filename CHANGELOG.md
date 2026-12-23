@@ -2,6 +2,10 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - A patient is in one bed at a time (AD-11)
+
+- **Fixed (safety):** the standalone patient administration module admitted a patient to a second bed while they were in the first. It now refuses. **Patients already in two beds are not corrected or listed.** The record does not use this module. Detail in [its changelog](modules/patient-administration-system/CHANGELOG.md).
+
 ## 2026-12-23 - Recurring appointments keep their time and miss no week (AD-10)
 
 - **Fixed (safety):** in the standalone patient administration module, a recurring series moved an hour when the clocks changed and could skip a week at new year. **Series already made are not corrected:** check those that cross either. The record does not use this module. Detail in [its changelog](modules/patient-administration-system/CHANGELOG.md).

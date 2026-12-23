@@ -114,7 +114,8 @@ impl AdtService {
     /// (transfer, discharge) can locate the new inpatient state.
     ///
     /// Transactional steps:
-    /// 1. Lock the destination bed (404 if missing; 409 if not
+    /// 1. Refuse a patient who is admitted already (409, FR-264), then
+    ///    lock the destination bed (404 if missing; 409 if not
     ///    `Available`).
     /// 2. Find the patient's most-recent active ambulatory encounter
     ///    (404 + AE if none).
@@ -139,6 +140,7 @@ impl AdtService {
             .in_txn::<_, AdmissionResult>(|txn| {
                 let source_for_txn = source_owned.clone();
                 Box::pin(async move {
+                    refuse_if_admitted(txn, person_id, None).await?;
                     let bed = BedRepository::select_for_update(txn, bed_id)
                         .await?
                         .ok_or_else(|| Error::not_found(format!("bed {bed_id}")))?;

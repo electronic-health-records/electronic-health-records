@@ -17,6 +17,7 @@ use uuid::Uuid;
 
 use crate::db::repositories::{
     admission::AdmissionRepository,
+    appointment::AppointmentRepository,
     audit::{AuditLogRepository, UserContext},
     bed::BedRepository,
     encounter::EncounterRepository,
@@ -28,6 +29,25 @@ use crate::models::encounter::{Encounter, EncounterClass, EncounterStatus};
 use crate::models::facility::BedStatus;
 use crate::streaming::{DomainEvent, EventPublisher};
 use crate::{Error, Result};
+
+/// Hold the patient until the transaction ends, and refuse with a conflict when they are in a bed already
+/// (FR-264). Every path that puts a person in a bed starts here, before it locks the bed, so two for one
+/// person run one after the other. A patient on leave keeps their bed, so they are still admitted. `undoing`
+/// is the admission whose discharge is being undone: that one is not a second admission.
+async fn refuse_if_admitted(
+    txn: &crate::db::sql::Txn,
+    person_id: Uuid,
+    undoing: Option<Uuid>,
+) -> Result<()> {
+    AppointmentRepository::lock_patient(txn, person_id).await?;
+    match AdmissionRepository::find_open_for_patient(txn, person_id).await? {
+        Some(open) if Some(open.id) != undoing => Err(Error::conflict(format!(
+            "the patient is already admitted (admission {}); transfer or discharge them first",
+            open.id
+        ))),
+        _ => Ok(()),
+    }
+}
 
 mod admission;
 mod discharge;

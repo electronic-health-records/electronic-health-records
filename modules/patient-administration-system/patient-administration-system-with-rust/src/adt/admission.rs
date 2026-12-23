@@ -9,7 +9,8 @@ impl AdtService {
     ///
     /// Transactional steps:
     ///
-    /// 1. `SELECT … FOR UPDATE` the target bed.
+    /// 1. Refuse a patient who is admitted already (FR-264), then
+    ///    `SELECT … FOR UPDATE` the target bed.
     /// 2. Assert `Bed.status == Available`.
     /// 3. Create the `Encounter` (Inpatient, status transitions
     ///    Planned → Arrived → InProgress).
@@ -43,6 +44,7 @@ impl AdtService {
         bed_id: Uuid,
         ctx: &UserContext,
     ) -> Result<AdmissionResult> {
+        refuse_if_admitted(txn, person_id, None).await?;
         let bed = BedRepository::select_for_update(txn, bed_id)
             .await?
             .ok_or_else(|| Error::not_found(format!("bed {bed_id}")))?;
