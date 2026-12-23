@@ -343,20 +343,6 @@ pub(super) async fn authorize_scoped(
             verdict = v;
         }
     }
-    // A record merged into another is read-only: changes go to the surviving record. (Consent and
-    // relationship changes are allowed, so a refusal on the old record can still be withdrawn.)
-    if !action.reads()
-        && (resource == Resource::PatientIdentity || resource.clinical())
-        && let Some(id) = patient_id
-        && let Some(into) = links::merged_into(db, id)
-            .await
-            .map_err(|e| ApiError::from(&e))?
-    {
-        return Err(
-            ApiError::conflict("this record was merged into another: change that one")
-                .with("replaced_by", into),
-        );
-    }
     // The subject's relationship to this patient, from the recorded relationships. A failed lookup
     // fails the request: assuming "none" would be safe, but would hide an outage as a refusal.
     let relationship = match patient_id {
@@ -423,6 +409,21 @@ pub(super) async fn authorize_scoped(
         }
     );
     if decision.allowed() {
+        // A record merged into another is read-only: changes go to the surviving record. (Consent and relationship
+        // changes are allowed, so a refusal on the old record can still be withdrawn.) Said only to a caller who may
+        // make the change: the answer names the surviving record (AD-44).
+        if !action.reads()
+            && (resource == Resource::PatientIdentity || resource.clinical())
+            && let Some(id) = patient_id
+            && let Some(into) = links::merged_into(db, id)
+                .await
+                .map_err(|e| ApiError::from(&e))?
+        {
+            return Err(
+                ApiError::conflict("this record was merged into another: change that one")
+                    .with("replaced_by", into),
+            );
+        }
         return Ok(());
     }
     let mut event = Event::new(Action::Execute, agent.0.clone());

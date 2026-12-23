@@ -2,6 +2,13 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - A merged record is named only to somebody who may write on it (AD-44 (b), H-011)
+
+- **Fixed (privacy):** a clinician with no care relationship who tried to write on a merged-away record got a 409 with the id of the surviving record, and no audit row. They now get the audited 403 of any other record. Somebody who may make the change still gets the 409.
+- **Changed:** care relationships do not follow a merge, so a clinician on the surviving record's team only gets the 403 when they write on the old record. Reading either record is as before.
+- **Clinical risk:** H-011 names the rule and its test.
+- **Run:** the new test (it fails on the old code) and 42 database tests of access, merges and refusals. **Not run here:** the full database suite; CI runs it.
+
 ## 2026-12-23 - FHIR no longer gives a death answer that the patient refused (AD-44 (a), H-006)
 
 - **Fixed (privacy, clinical):** a refusal of disclosure that covers the answer about a death closed `GET /api/patients/{id}/death` and not FHIR: a Patient read, search and `$match`, in R4 and R5, still gave the date or the "death reported" tag. FHIR now leaves it out. A failed look at the refusal is an error, never an answer.
