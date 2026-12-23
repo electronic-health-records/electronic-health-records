@@ -237,7 +237,7 @@ This page was first written for the sibling Electronic Patient Record project an
 
 | Act | Today | Against what was read |
 |---|---|---|
-| Write | A patient's refusal closes looking. It does not stop staff from writing (decided 2026-12-23; every write route of the service is tested; the clinician screens do not offer it yet) | **Fits a provider's own record** in the places read. Would not fit a shared record where the patient may refuse an addition: Australia, Austria, Germany, Luxembourg |
+| Write | A patient's refusal closes looking. It does not stop staff from writing (decided 2026-12-23; every write route of the service is tested; the clinician's patient page keeps its forms when a kind of record is refused, and shows none when the patient's identity is) | **Fits a provider's own record** in the places read. Would not fit a shared record where the patient may refuse an addition: Australia, Austria, Germany, Luxembourg |
 | Send | No setting was found for refusing a shared record, or one entry in it | Needed before a deployment sends to one, or is one |
 | Look | A refusal closes a kind of record; emergency access does not open it | Many places open it in an emergency. Should be a setting |
 | Is hiding told | The care team is told how many entries are withheld; others are not | Fits Spain and Sweden better than Italy or the EU rule from 2029 ([EHDS](../../spec/ehds/index.md)) |

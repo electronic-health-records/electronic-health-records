@@ -4,7 +4,7 @@
   // none (H-066). A problem is recorded, changed, or marked entered in error; each change is a new version with a reason.
   import { untrack } from "svelte";
   import { handle } from "./answers.js";
-  import { call } from "./api.js";
+  import { call, mayWrite } from "./api.js";
   import { Busy } from "./busy.svelte.js";
   import EntryHistory from "./EntryHistory.svelte";
   import EntryLabels from "./EntryLabels.svelte";
@@ -30,6 +30,7 @@
   } from "./problem-list.js";
   import { withheldText } from "./relative-history.js";
   import Said from "./Said.svelte";
+  import WriteUnseen from "./WriteUnseen.svelte";
 
   let {
     patientId,
@@ -46,6 +47,8 @@
   let loaded = $state<ProblemList | null>(null);
   let loadProblem = $state<string | null>(null);
   let message = $state<string | null>(null);
+  // The patient's refusal closes the list, and this reader may still record (OQ-DR14).
+  let unseen = $state(false);
   let form = $state(emptyProblem());
   // The entry being changed, and the one being marked entered in error: one at a time.
   let changing = $state<StoredProblem | null>(null);
@@ -73,7 +76,8 @@
     const res = await loadProblems(forId);
     if (forId !== patientId || mine !== ticket) return;
     loaded = res.status === 200 ? res.body : null;
-    loadProblem = loaded ? null : listProblem(res.status);
+    unseen = mayWrite(res.status, res.body);
+    loadProblem = loaded || unseen ? null : listProblem(res.status);
   }
 
   // Another patient: nothing of the last one is left on the page.
@@ -81,6 +85,7 @@
     void patientId;
     untrack(() => {
       loaded = null;
+      unseen = false;
       loadProblem = message = null;
       settle();
     });
@@ -304,6 +309,10 @@
         </ul>
       {/if}
     {/each}
+  {:else if unseen}
+    <WriteUnseen />
+  {/if}
+  {#if loaded || unseen}
     {#if !changing && !marking}
       <h3>{TEXT.plRecord}</h3>
       <form

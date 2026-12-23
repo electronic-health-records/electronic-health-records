@@ -2,6 +2,14 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - The patient page keeps its forms when a refusal closes a list (H-107)
+
+- **Added:** when the patient refuses that a kind of entry is shown (allergies, vital signs, problems and nine others), its section on the patient page keeps the form for a new entry. It says that something may already be recorded that the reader cannot see, never "none". "No known allergies" is not offered for a list that cannot be seen.
+- **Added to the API:** a read closed only by the patient's refusal says `may_write: true` to staff who treat the patient and may record that kind of entry. So the care team can tell a refusal from a missing role. In a place that forbids telling them, that has to be a setting; it is not one yet (OQ-DR1).
+- **Fixed:** a write sent again after a lost answer is said to be done, not refused.
+- **Not done:** **when the patient refuses that their identity is shown, the page still offers no form and a search does not find them.** The page could not show whose record it is, so a person has to decide how a writer makes sure. Existing entries cannot be corrected from the page unseen, only through the API. Assessments offer no form. The new sentence is machine-translated into 21 languages and unreviewed.
+- **Run:** new component tests, the UI's lint, checks and unit tests, and the service's checks that need no database with four of its database tests. **Not run here:** the browser tests and the other database tests (left to CI).
+
 ## 2026-12-23 - A change that meets a cancellation does not book the appointment again (AD-32, patient administration)
 
 - **Fixed (safety, H-30 of the module):** an HL7 change of reason, a cancellation, a move and a fall back to the phone read the appointment before taking its lock. One that met another change wrote old values back: a cancelled appointment was booked again while its slot was free, or an attended one was cancelled. Each now reads under the lock, and the later change is refused.
