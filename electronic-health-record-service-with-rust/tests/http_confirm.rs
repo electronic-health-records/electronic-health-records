@@ -16,6 +16,7 @@ use serde_json::{Value, json};
 
 const TREATS: &str = "0c4f1e2a-0000-4000-8000-0000000007c1";
 const STRANGER: &str = "0c4f1e2a-0000-4000-8000-0000000007c2";
+const NURSE: &str = "0c4f1e2a-0000-4000-8000-0000000007c3";
 const HOSPITAL: &str = "urn:example:hospital-number";
 
 #[tokio::test]
@@ -26,7 +27,7 @@ const HOSPITAL: &str = "urn:example:hospital-number";
 )]
 async fn only_whoever_treats_the_patient_is_told_that_all_the_parts_agree() {
     let idp = TestIdp::start().await;
-    let map: Value = ["clinical-admin", "clinician", "auditor"]
+    let map: Value = ["clinical-admin", "clinician", "nurse", "auditor"]
         .iter()
         .map(|r| ((*r).to_string(), json!({ "role": [r] })))
         .collect();
@@ -52,6 +53,7 @@ async fn only_whoever_treats_the_patient_is_told_that_all_the_parts_agree() {
     let admin = token("clinical-admin", "0c4f1e2a-0000-4000-8000-0000000007c0");
     let treats = token("clinician", TREATS);
     let stranger = token("clinician", STRANGER);
+    let nurse = token("nurse", NURSE);
 
     request_with::<App, _, _>(&settings, |server, ctx| async move {
         let post_for = async |who: &HeaderValue, purpose: &'static str, path: &str, body: &Value| {
@@ -73,6 +75,9 @@ async fn only_whoever_treats_the_patient_is_told_that_all_the_parts_agree() {
             serde_json::from_str::<Value>(&text).unwrap()
         };
         let no_match = json!({ "result": "no_match" });
+        // The people here are the same in every run, so only what this run writes is counted.
+        let before: i64 = sqlx::query_scalar("SELECT coalesce(max(id), 0) FROM audit_events")
+            .fetch_one(&ctx.pool()).await.unwrap();
 
         let (family, born) = (format!("Confirm{}", uuid::Uuid::new_v4().simple()), dob());
         let number = uuid::Uuid::new_v4().simple().to_string();
@@ -85,9 +90,11 @@ async fn only_whoever_treats_the_patient_is_told_that_all_the_parts_agree() {
             serde_json::from_str::<Value>(&text).unwrap()["id"].as_str().unwrap().to_string()
         };
         let id = register(&number).await;
-        let (status, text) = post_for(&admin, "operations", &format!("/api/patients/{id}/relationships"),
-            &json!({ "relationship": { "subject": TREATS, "kind": "care-team", "status": "active" } })).await;
-        assert_eq!(status, StatusCode::CREATED, "{text}");
+        for who in [TREATS, NURSE] {
+            let (status, text) = post_for(&admin, "operations", &format!("/api/patients/{id}/relationships"),
+                &json!({ "relationship": { "subject": who, "kind": "care-team", "status": "active" } })).await;
+            assert_eq!(status, StatusCode::CREATED, "{text}");
+        }
         // The patient refuses that anything is shown, their identity too.
         let (status, text) = post_for(&admin, "operations", &format!("/api/patients/{id}/consents"),
             &json!({ "consent": { "kind": "general", "status": "active", "provisions": [{ "effect": "deny" }] } })).await;
@@ -97,6 +104,21 @@ async fn only_whoever_treats_the_patient_is_told_that_all_the_parts_agree() {
         let right = json!({ "family": family.to_uppercase(), "given": "Zoe", "birth_date": born,
             "identifier": format!("{HOSPITAL}|{number}") });
         assert_eq!(confirm(&treats, &right).await, matched);
+
+        // A nurse may record care and not change an identity. The page that a match opens asks for the patient, and offers
+        // its forms only when the refusal says that they may write.
+        assert_eq!(confirm(&nurse, &right).await, matched);
+        for (who, may) in [(&treats, true), (&nurse, true), (&stranger, false)] {
+            let answer = server.get(&format!("/api/patients/{id}"))
+                .add_header(HeaderName::from_static("authorization"), who.clone()).await;
+            assert_eq!(answer.status_code(), StatusCode::FORBIDDEN, "{}", answer.text());
+            let said: Value = serde_json::from_str(&answer.text()).unwrap();
+            assert_eq!(said["may_write"] == true, may, "{said}");
+            assert!(!answer.text().contains(&family), "{said}");
+        }
+        let (status, text) = post_for(&nurse, "treatment", &format!("/api/patients/{id}/allergies"),
+            &json!({ "allergy": { "substance": "penicillin", "status": "active" } })).await;
+        assert_eq!(status, StatusCode::CREATED, "{text}");
 
         // One part that differs, a number nobody holds, and somebody who does not treat the patient: one answer.
         for (part, other) in [
@@ -125,9 +147,10 @@ async fn only_whoever_treats_the_patient_is_told_that_all_the_parts_agree() {
 
         // The match is on the patient's record. The rest name no patient, and nothing that was sent is kept.
         let rows: Vec<(Option<String>, Value)> = sqlx::query_as(
-            "SELECT patient_ref, detail FROM audit_events WHERE agent = ANY($1) AND detail->>'operation' = 'Patient/$confirm' ORDER BY id",
+            "SELECT patient_ref, detail FROM audit_events WHERE agent = ANY($1) AND id > $2 AND detail->>'operation' = 'Patient/$confirm' ORDER BY id",
         )
         .bind(vec![TREATS, STRANGER])
+        .bind(before)
         .fetch_all(&ctx.pool())
         .await
         .unwrap();

@@ -462,6 +462,12 @@ pub(super) async fn authorize_scoped(
         ApiError::forbidden().with("break_glass_offer", true)
     } else if refused_only
         && policy::evaluate(&policy::Request {
+            // Whose record it is closes the whole page. Who may write on it is whoever may record care there, as for
+            // `POST /api/patients/confirm`, and not only whoever may change an identity.
+            resource: match resource {
+                Resource::PatientIdentity => Resource::Observation,
+                other => other,
+            },
             action: policy::Action::Create,
             ..asked
         })

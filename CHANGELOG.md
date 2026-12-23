@@ -2,6 +2,13 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - A nurse can use the page for adding to a record they may not see (H-107)
+
+- **Fixed:** a nurse, pharmacist or allied health professional who confirmed a patient on `/patients/add` was then told that the page is forbidden. The service said that they may write only to somebody who may change an identity. It now says so to whoever treats the patient and may record care, as the confirmation itself does. What they may read and write is unchanged.
+- **Fixed:** the database test of the confirmation counted rows left by earlier runs, so it failed when run twice on one database.
+- **Clinical risk:** **Yes (H-107), it lowers it.** Before this, those staff could not record on the screen what they learnt from a patient who refuses that their identity is shown.
+- **Not done / not verified:** the browser tests supply the service's answer themselves, so they could not see this; no test drives the real page against the real service as a nurse. The sibling project's session found both faults.
+
 ## 2026-12-23 - Whoever refuses disclosure is told that staff can still write (DR-13, in part)
 
 - **Added:** the form that records a refusal says what to tell the patient: it stops people from looking, staff who treat them can still write, and what they write is closed to the same people. It then asks whether the patient was told, and has to be answered. A refusal in force where they were not told, or where it was not said, is shown so, with a button to record that they now were. The API keeps the answer as `writing_explained` on the consent.
