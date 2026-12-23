@@ -1,5 +1,13 @@
 # Changelog — Care Pathway
 
+## 2026-12-23 — A masked provider sent back is not saved as asterisks (AD-48 d, g; H-004, H-007)
+
+- **Fixed (data loss):** somebody who is shown the masked view and may write changed a pathway and saved it, and the provider's name and id were replaced by asterisks. A value that is exactly the masked form of the stored one now leaves the stored one as it is, by REST, FHIR and bulk import. Any other value still replaces it.
+- **Fixed (privacy):** a provider name or id of four characters or fewer was shown whole under the mask, and one of five to seven nearly so. A value of fewer than eight characters is now hidden whole.
+- **Hazards:** H-004 and H-007 name the rules.
+- **Run here:** the masking unit tests, and the masking database test on PostgreSQL 19, which fails on the old code. The rest is left to CI until 2026-12-25.
+- **Not done:** pathways that already hold asterisks are not looked for; the audit trail has the value they had before. If the provider changes between a masked read and the save, the asterisks are still stored. A masked export imported as **new** pathways stores them too.
+
 ## 2026-12-23 — A cancelled export stays cancelled, and a failed import can be sent again (AD-48 c, f)
 
 - **Fixed (privacy):** an export that was cancelled while it was being made was marked completed when the work ended, and was then served. A finish, a failure and a cancel now lock the job and look at it again: a cancelled job stays cancelled, and one that has ended is not cancelled.

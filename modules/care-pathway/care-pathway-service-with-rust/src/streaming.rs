@@ -43,6 +43,7 @@ use crate::models::event_outbox::{Model as OutboxRow, OutboxInsert};
 use crate::models::merge_records::Model as MergeRecordModel;
 use crate::models::pathway_instances::Model as InstanceModel;
 use crate::models::{ModelError, ModelResult};
+use crate::privacy::keep_masked;
 
 /// Current envelope schema version. Bumped only on a breaking change to
 /// the [`Envelope`] shape; additive fields do not bump it.
@@ -575,7 +576,9 @@ pub async fn create_on(
 /// `model` says which pathway; it is locked and read again here, so an
 /// update that meets a delete, a merge or an erasure writes nothing
 /// (AD-38). Two updates that meet both succeed and the later one stays:
-/// each replaces the whole payload, and the trail keeps both.
+/// each replaces the whole payload, and the trail keeps both. A value that
+/// is only the masked form of the stored one is not a change
+/// ([`keep_masked`]).
 ///
 /// # Errors
 ///
@@ -589,6 +592,12 @@ pub async fn update_on(
     actor: Option<&str>,
 ) -> ModelResult<(PathwayModel, AfterCommit)> {
     let current = PathwayModel::lock_active(&mut *conn, model.pid).await?;
+    // A masked view sent back must not store its asterisks (AD-48). A
+    // stored payload that cannot be read has nothing to keep.
+    let kept = current
+        .to_pathway()
+        .map_or_else(|_| pathway.clone(), |stored| keep_masked(pathway, &stored));
+    let pathway = &kept;
     let updated = current.update_data(&mut *conn, pathway).await?;
     if transport().is_outbox() {
         let env = envelope(

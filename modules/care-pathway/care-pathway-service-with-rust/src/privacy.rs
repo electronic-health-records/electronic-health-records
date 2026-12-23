@@ -53,7 +53,7 @@ use care_pathway_matcher::CarePathway;
 /// module docs for what counts as sensitive here and why the set is
 /// thin).
 ///
-/// Masking keeps the last four characters of a value visible so an
+/// Masking keeps the last four characters of a longer value visible so an
 /// operator can still tell two records apart on a review screen.
 #[must_use]
 pub fn mask_pathway(pathway: &CarePathway) -> CarePathway {
@@ -67,20 +67,42 @@ pub fn mask_pathway(pathway: &CarePathway) -> CarePathway {
     masked
 }
 
+/// `sent`, an update of `stored`, with every value that is only the masked
+/// form of the stored one put back to the stored one (AD-48).
+///
+/// A caller who is shown the masked view and may write sends the whole
+/// record back; without this their save replaces the provider with
+/// asterisks. Any other value is theirs to change, and one left out is
+/// removed, as in every update. The stored value is not told to them: an
+/// update answers with the pathway's id and name.
+#[must_use]
+pub fn keep_masked(sent: &CarePathway, stored: &CarePathway) -> CarePathway {
+    let masked = mask_pathway(stored);
+    let mut kept = sent.clone();
+    if kept.provider_name == masked.provider_name {
+        kept.provider_name.clone_from(&stored.provider_name);
+    }
+    if kept.provider_id == masked.provider_id {
+        kept.provider_id.clone_from(&stored.provider_id);
+    }
+    kept
+}
+
 /// Mask a string, keeping only its last `visible_chars` characters.
 ///
 /// Alphanumerics in the hidden prefix become `*`; punctuation is kept so
-/// the shape stays readable. Values no longer than `visible_chars` are
-/// returned unchanged — there is nothing to hide behind.
+/// the shape stays readable. A value with fewer than twice
+/// `visible_chars` characters is hidden whole: its tail would be most of
+/// it (AD-48).
 ///
 /// Counts `char`s, not bytes, so a multibyte value is masked correctly
 /// and can never be sliced across a UTF-8 boundary.
 fn mask_value(value: &str, visible_chars: usize) -> String {
     let char_count = value.chars().count();
-    if char_count <= visible_chars {
-        return value.to_string();
-    }
-    let hidden = char_count - visible_chars;
+    let hidden = char_count
+        .checked_sub(visible_chars)
+        .filter(|hidden| *hidden >= visible_chars)
+        .unwrap_or(char_count);
     value
         .chars()
         .enumerate()
@@ -189,13 +211,50 @@ mod tests {
         assert_eq!(masked.provider_id, None);
     }
 
-    /// Values no longer than the visible tail are left alone, and
-    /// masking counts characters rather than bytes.
+    /// Masking counts characters rather than bytes.
     #[test]
     fn mask_value_is_char_safe() {
         assert_eq!(mask_value("STROKE-01", 4), "*****E-01");
-        assert_eq!(mask_value("abc", 4), "abc");
-        assert_eq!(mask_value("naïve12", 4), "***ve12");
+        assert_eq!(mask_value("naïveté1", 4), "****eté1");
+    }
+
+    /// AD-48: a short value was shown whole, or nearly.
+    #[test]
+    fn a_short_value_is_hidden_whole() {
+        for (value, masked) in [
+            ("", ""),
+            ("ICU", "***"),
+            ("RJ1A", "****"),
+            ("Ward7", "*****"),
+            ("naïve12", "*******"),
+            ("A-9", "*-*"),
+            ("abcdefgh", "****efgh"),
+        ] {
+            assert_eq!(mask_value(value, 4), masked, "{value}");
+        }
+    }
+
+    /// AD-48: a masked view sent back changes nothing that it hid, and
+    /// everything else the sender wrote stands.
+    #[test]
+    fn a_masked_view_sent_back_keeps_what_it_hid() {
+        let stored = pathway();
+        let mut sent = mask_pathway(&stored);
+        sent.name = "Renamed".into();
+        let kept = keep_masked(&sent, &stored);
+        assert_eq!(kept.provider_name, stored.provider_name);
+        assert_eq!(kept.provider_id, stored.provider_id);
+        assert_eq!(kept.name, "Renamed");
+
+        sent.provider_name = Some("Another Trust".into());
+        sent.provider_id = None;
+        let kept = keep_masked(&sent, &stored);
+        assert_eq!(kept.provider_name.as_deref(), Some("Another Trust"));
+        assert_eq!(kept.provider_id, None);
+
+        // Nothing stored: nothing is invented.
+        let kept = keep_masked(&sent, &CarePathway::new("Bare"));
+        assert_eq!(kept.provider_name.as_deref(), Some("Another Trust"));
     }
 
     /// The export envelope names the subject, says when, and — the part

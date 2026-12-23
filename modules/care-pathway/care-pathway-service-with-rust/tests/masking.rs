@@ -133,7 +133,7 @@ async fn mask_obligation_redacts_reads_and_exports() {
         std::env::set_var("CARE_PATHWAY_SEARCH_BOOT_REINDEX", "0");
     }
 
-    request::<App, _, _>(|request, _ctx| async move {
+    request::<App, _, _>(|request, ctx| async move {
         let (wk, wv) = auth_header(&mint(&kid, &[("access", &["write"])]));
         let created = request
             .post("/api/care-pathways")
@@ -199,6 +199,56 @@ async fn mask_obligation_redacts_reads_and_exports() {
         .unwrap();
         assert_eq!(complete["masked"], false);
         assert_eq!(complete["record"]["provider_id"], "trust-9");
+
+        // AD-48: somebody who sees the masked record and may write
+        // changes the name and sends the whole record back. The provider
+        // they were not shown stays, by REST and by FHIR.
+        let (b_k, b_v) = auth_header(&mint(
+            &kid,
+            &[("dept", &["partner"]), ("access", &["write"])],
+        ));
+        let provider = async || -> (Value, Value) {
+            let data: Value =
+                sqlx::query_scalar("SELECT data FROM care_pathways WHERE pid = $1::uuid")
+                    .bind(&pid)
+                    .fetch_one(&ctx.db)
+                    .await
+                    .unwrap();
+            (data["provider_id"].clone(), data["provider_name"].clone())
+        };
+        let stored = (json!("trust-9"), json!("Riverside Mental Health Trust"));
+        let path = format!("/api/care-pathways/{pid}");
+        let mut seen: Value = serde_json::from_str(
+            &request
+                .get(&path)
+                .add_header(b_k.clone(), b_v.clone())
+                .await
+                .text(),
+        )
+        .unwrap();
+        assert!(seen["provider_name"].as_str().unwrap().contains('*'));
+        seen["name"] = json!("Community Crisis Pathway");
+        let saved = request
+            .put(&path)
+            .add_header(b_k.clone(), b_v.clone())
+            .json(&seen)
+            .await;
+        assert_eq!(saved.status_code(), 200, "{}", saved.text());
+        assert_eq!(provider().await, stored);
+
+        let path = format!("/fhir/PlanDefinition/{pid}");
+        let seen: Value = serde_json::from_str(
+            &request
+                .get(&path)
+                .add_header(b_k.clone(), b_v.clone())
+                .await
+                .text(),
+        )
+        .unwrap();
+        assert!(seen.to_string().contains("****"), "{seen}");
+        let saved = request.put(&path).add_header(b_k, b_v).json(&seen).await;
+        assert_eq!(saved.status_code(), 200, "{}", saved.text());
+        assert_eq!(provider().await, stored);
 
         // The always-masked view needs no policy to produce the same
         // redaction for an ordinary caller.

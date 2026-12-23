@@ -235,7 +235,8 @@ The API DTO is `care_pathway_matcher::CarePathway`: `name`,
    A job is shown and listed only to who submitted it; no administrator
    sees another's. An `Idempotency-Key` of another's job is a `409`.
 16. `GET /api/care-pathways/{pid}/masked` — the **masked view**:
-   `provider_name` and `provider_id` masked to their tail; every clinical
+   `provider_name` and `provider_id` masked to their last four characters
+   (a value of fewer than eight is hidden whole, AD-48); every clinical
    field (`name`, `condition_codes`, `interventions`, `keywords`,
    `identifiers`) untouched — redacting those would defeat the registry
    for no privacy gain, since a pathway *template* names no patient
@@ -1253,7 +1254,11 @@ building anything further. Landed 2026-07-27.
   record, note}` envelope, wired to the ABAC `mask` obligation via
   `auth::authorize_record` — a caller granted a masked read gets a
   masked export too, and the envelope says so. Every export is audited
-  as a disclosure regardless of whether it is masked. **Not** covered:
+  as a disclosure regardless of whether it is masked. **A masked view
+  sent back keeps what it hid (AD-48):** on every update (REST, FHIR and
+  bulk import) a provider name or id that is exactly the masked form of
+  the stored one is not a change, and the stored value stays
+  (`privacy::keep_masked`, under the row's lock). **Not** covered:
   the patient-identifying `pathway_instances.subject_ref` linkage (§16).
 
 ### 12.3 ONC / HTI — profile and terminology conformance
