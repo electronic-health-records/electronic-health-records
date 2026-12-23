@@ -1,4 +1,7 @@
 {# Lily Design System: badge + alert for the operator hint. #}
+{% if unread %}
+  <div class="alert" role="status"><strong>The undelivered events could not be read. There may be some.</strong></div>
+{% else %}
 <div class="stat">
   <span class="stat-value">
     {% if unpublished_count == 0 %}
@@ -13,4 +16,5 @@
   <div class="alert" role="status" style="font-size:12px;margin-top:8px;">Dispatcher polls every 2s; persistently stuck rows mean the configured <code class="code">EventPublisher</code> is rejecting events. Check <code class="code">GET /api/admin/outbox/unpublished</code>.</div>
 {% else %}
   <div class="alert" role="status" style="font-size:12px;margin-top:8px;">All events delivered.</div>
+{% endif %}
 {% endif %}

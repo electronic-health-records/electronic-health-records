@@ -2,6 +2,12 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - The dashboard says what it could not read (AD-34, patient administration)
+
+- **Fixed (safety, H-32 of the module):** when the database failed, the service's dashboard showed "No active pathways" and "All events delivered", and left out a pathway or ward it could not read. It now says that the panel, or some of its rows, could not be read.
+- **Not done:** it does not say which row is missing. A page left open whose requests fail keeps its last figures. The count of undelivered events still stops at 500 without saying so.
+- **Run:** the module's tests that need no database. **Not run here:** its other database tests (left to CI). No test makes one pathway unreadable in a real database.
+
 ## 2026-12-23 - One connection error no longer stops HL7 intake (AD-33, patient administration)
 
 - **Fixed (safety, H-31 of the module):** one connection that could not be taken, for instance with too many files open, ended the HL7 v2 listener, and no message came in until a restart. It now tries again, at most 5 seconds apart, and `GET /api/health` says `stopped` and `degraded` only while it fails.

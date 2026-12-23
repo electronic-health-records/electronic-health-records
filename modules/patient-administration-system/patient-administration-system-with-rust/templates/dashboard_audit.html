@@ -1,5 +1,7 @@
 {# Lily Design System: data-table family + badge + code. #}
-{% if audit | length == 0 %}
+{% if unread %}
+  <div class="alert" role="status"><strong>The recent audit entries could not be read. This does not mean that there are none.</strong></div>
+{% elif audit | length == 0 %}
   <div class="alert" role="status">No audit entries yet.</div>
 {% else %}
   <table class="data-table" aria-label="Recent audit entries">

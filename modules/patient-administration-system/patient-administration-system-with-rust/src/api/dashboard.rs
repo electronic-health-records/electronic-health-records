@@ -60,6 +60,13 @@ struct BreachRow {
     breach_weeks: u32,
 }
 
+/// The rows of a panel. `incomplete` when at least one could not be read or worked out, so that the panel says so and
+/// never "none" (FR-268). A panel that could not be read at all is `None`.
+struct Rows<T> {
+    rows: Vec<T>,
+    incomplete: bool,
+}
+
 #[derive(serde::Serialize)]
 struct AuditRow {
     at_short: String,
@@ -77,10 +84,10 @@ pub async fn dashboard_page(State(state): State<AppState>) -> Html<String> {
     let unpublished = collect_unpublished(&state).await;
     let audit = collect_audit(&state).await;
 
-    let wards_html = render_or_error(TEMPLATE_WARDS, &wards_ctx(&wards));
-    let breaches_html = render_or_error(TEMPLATE_BREACHES, &breaches_ctx(&breaches));
+    let wards_html = render_or_error(TEMPLATE_WARDS, &wards_ctx(wards.as_ref()));
+    let breaches_html = render_or_error(TEMPLATE_BREACHES, &breaches_ctx(breaches.as_ref()));
     let outbox_html = render_or_error(TEMPLATE_OUTBOX, &outbox_ctx(unpublished));
-    let audit_html = render_or_error(TEMPLATE_AUDIT, &audit_ctx(&audit));
+    let audit_html = render_or_error(TEMPLATE_AUDIT, &audit_ctx(audit.as_deref()));
 
     let mut ctx = Context::new();
     ctx.insert("version", env!("CARGO_PKG_VERSION"));
@@ -102,13 +109,16 @@ pub async fn dashboard_page(State(state): State<AppState>) -> Html<String> {
 /// `GET /dashboard/wards` — HTMX fragment: ward occupancy panel body only.
 pub async fn dashboard_wards(State(state): State<AppState>) -> Html<String> {
     let wards = collect_wards(&state).await;
-    Html(render_or_error(TEMPLATE_WARDS, &wards_ctx(&wards)))
+    Html(render_or_error(TEMPLATE_WARDS, &wards_ctx(wards.as_ref())))
 }
 
 /// `GET /dashboard/breaches` — HTMX fragment: RTT breach panel body only.
 pub async fn dashboard_breaches(State(state): State<AppState>) -> Html<String> {
     let breaches = collect_breaches(&state).await;
-    Html(render_or_error(TEMPLATE_BREACHES, &breaches_ctx(&breaches)))
+    Html(render_or_error(
+        TEMPLATE_BREACHES,
+        &breaches_ctx(breaches.as_ref()),
+    ))
 }
 
 /// `GET /dashboard/outbox` — HTMX fragment: outbox unpublished count.
@@ -120,31 +130,42 @@ pub async fn dashboard_outbox(State(state): State<AppState>) -> Html<String> {
 /// `GET /dashboard/audit` — HTMX fragment: last 10 audit rows.
 pub async fn dashboard_audit(State(state): State<AppState>) -> Html<String> {
     let audit = collect_audit(&state).await;
-    Html(render_or_error(TEMPLATE_AUDIT, &audit_ctx(&audit)))
+    Html(render_or_error(
+        TEMPLATE_AUDIT,
+        &audit_ctx(audit.as_deref()),
+    ))
 }
 
 // ---------------------------------------------------------------------------
 // Data collection
 // ---------------------------------------------------------------------------
 
-async fn collect_wards(state: &AppState) -> Vec<WardRow> {
-    let wards = state
-        .db
-        .all_as::<ward::Model>(Stmt::text("SELECT * FROM wards"))
-        .await
-        .unwrap_or_else(|e| {
-            tracing::error!(error = %e, "dashboard: wards could not be read");
-            Vec::new()
-        });
+/// `None`, and an error in the log, when a panel could not be read (FR-268).
+fn read<T>(panel: &str, result: crate::Result<T>) -> Option<T> {
+    result
+        .inspect_err(|e| tracing::error!(target: "pas::dashboard", panel, error = %e, "a dashboard panel could not be read"))
+        .ok()
+}
+
+async fn collect_wards(state: &AppState) -> Option<Rows<WardRow>> {
+    let wards = read(
+        "wards",
+        state
+            .db
+            .all_as::<ward::Model>(Stmt::text("SELECT * FROM wards"))
+            .await,
+    )?;
+    let mut incomplete = false;
     let mut rows: Vec<WardRow> = Vec::with_capacity(wards.len());
     for w in &wards {
         match state.resources.ward_occupancy(w.id).await {
             Ok(occ) => {
-                // A ward whose figures do not fit is left off, like one that could not be read.
+                // A ward whose figures do not fit is left off, like one that could not be read, and the panel says so.
                 let Some(other) =
                     crate::arith::checked_sum([occ.cleaning, occ.reserved, occ.out_of_service])
                 else {
                     tracing::warn!(target: "pas::dashboard", "ward {} occupancy is too large to add up", w.id);
+                    incomplete = true;
                     continue;
                 };
                 rows.push(WardRow {
@@ -158,34 +179,39 @@ async fn collect_wards(state: &AppState) -> Vec<WardRow> {
             }
             Err(e) => {
                 tracing::warn!(target: "pas::dashboard", "ward {} occupancy lookup: {e}", w.id);
+                incomplete = true;
             }
         }
     }
     rows.sort_by(|a, b| a.code.cmp(&b.code));
-    rows
+    Some(Rows { rows, incomplete })
 }
 
-async fn collect_breaches(state: &AppState) -> Vec<BreachRow> {
+async fn collect_breaches(state: &AppState) -> Option<Rows<BreachRow>> {
     use crate::db::entities::rtt_pathway;
     use crate::db::repositories::rtt::RttRepository;
 
-    let pathways = state
-        .db
-        .all_as::<rtt_pathway::Model>(Stmt::new(
-            "SELECT * FROM rtt_pathways WHERE status <> $1",
-            ["stopped".into()],
-        ))
-        .await
-        .unwrap_or_else(|e| {
-            tracing::error!(error = %e, "dashboard: RTT pathways could not be read");
-            Vec::new()
-        });
+    let pathways = read(
+        "breaches",
+        state
+            .db
+            .all_as::<rtt_pathway::Model>(Stmt::new(
+                "SELECT * FROM rtt_pathways WHERE status <> $1",
+                ["stopped".into()],
+            ))
+            .await,
+    )?;
+    let mut incomplete = false;
     let now = jiff::Timestamp::now();
     let mut out = Vec::new();
     for p in pathways {
         let events = match RttRepository::list_events_for_pathway(&state.db, p.id).await {
             Ok(v) => v,
-            Err(_) => continue,
+            Err(e) => {
+                tracing::error!(target: "pas::dashboard", "pathway {} clock events: {e}", p.id);
+                incomplete = true;
+                continue;
+            }
         };
         let weeks = compute_active_weeks(&events, now);
         // RCA-DECL-1: a negative threshold is read as none; `max(0)` leaves no other failure.
@@ -200,23 +226,26 @@ async fn collect_breaches(state: &AppState) -> Vec<BreachRow> {
         }
     }
     out.sort_by_key(|b| std::cmp::Reverse(b.weeks_waiting));
-    out
+    Some(Rows {
+        rows: out,
+        incomplete,
+    })
 }
 
-async fn collect_unpublished(state: &AppState) -> usize {
-    OutboxRepository::fetch_unpublished(&state.db, 500)
-        .await
-        .map(|v| v.len())
-        .unwrap_or(0)
+async fn collect_unpublished(state: &AppState) -> Option<usize> {
+    read(
+        "outbox",
+        OutboxRepository::fetch_unpublished(&state.db, 500).await,
+    )
+    .map(|v| v.len())
 }
 
-async fn collect_audit(state: &AppState) -> Vec<AuditRow> {
-    AuditLogRepository::list_recent(&state.db, 10)
-        .await
-        .unwrap_or_else(|e| {
-            tracing::error!(error = %e, "dashboard: recent audit rows could not be read");
-            Vec::new()
-        })
+async fn collect_audit(state: &AppState) -> Option<Vec<AuditRow>> {
+    let recent = read(
+        "audit",
+        AuditLogRepository::list_recent(&state.db, 10).await,
+    )?;
+    let rows = recent
         .into_iter()
         .map(|m| AuditRow {
             at_short: m.at.strftime("%Y-%m-%d %H:%M:%S").to_string(),
@@ -224,34 +253,49 @@ async fn collect_audit(state: &AppState) -> Vec<AuditRow> {
             action: m.action,
             user_id: m.user_id,
         })
-        .collect()
+        .collect();
+    Some(rows)
 }
 
 // ---------------------------------------------------------------------------
 // Tera context builders
 // ---------------------------------------------------------------------------
 
-fn wards_ctx(wards: &[WardRow]) -> Context {
+// Each says `unread` for a panel that could not be read, and then gives the template no rows and no count.
+
+fn rows_ctx<T: serde::Serialize>(name: &'static str, panel: Option<&Rows<T>>) -> Context {
     let mut ctx = Context::new();
-    ctx.insert("wards", wards);
+    ctx.insert("unread", &panel.is_none());
+    if let Some(panel) = panel {
+        ctx.insert(name, &panel.rows);
+        ctx.insert("incomplete", &panel.incomplete);
+    }
     ctx
 }
 
-fn breaches_ctx(breaches: &[BreachRow]) -> Context {
+fn wards_ctx(wards: Option<&Rows<WardRow>>) -> Context {
+    rows_ctx("wards", wards)
+}
+
+fn breaches_ctx(breaches: Option<&Rows<BreachRow>>) -> Context {
+    rows_ctx("breaches", breaches)
+}
+
+fn outbox_ctx(count: Option<usize>) -> Context {
     let mut ctx = Context::new();
-    ctx.insert("breaches", breaches);
+    ctx.insert("unread", &count.is_none());
+    if let Some(count) = count {
+        ctx.insert("unpublished_count", &count);
+    }
     ctx
 }
 
-fn outbox_ctx(count: usize) -> Context {
+fn audit_ctx(audit: Option<&[AuditRow]>) -> Context {
     let mut ctx = Context::new();
-    ctx.insert("unpublished_count", &count);
-    ctx
-}
-
-fn audit_ctx(audit: &[AuditRow]) -> Context {
-    let mut ctx = Context::new();
-    ctx.insert("audit", audit);
+    ctx.insert("unread", &audit.is_none());
+    if let Some(audit) = audit {
+        ctx.insert("audit", audit);
+    }
     ctx
 }
 
@@ -271,6 +315,45 @@ fn short_uuid(id: Uuid) -> String {
 mod tests {
     use super::*;
 
+    fn all<T>(rows: Vec<T>) -> Rows<T> {
+        Rows {
+            rows,
+            incomplete: false,
+        }
+    }
+
+    /// FR-268 (AD-34): a ward or a pathway that could not be read is said to be missing, with or without other rows.
+    #[test]
+    fn a_list_with_a_row_that_could_not_be_read_says_so_and_never_none() {
+        let none = |incomplete| Rows::<WardRow> {
+            rows: vec![],
+            incomplete,
+        };
+        let html = render_or_error(TEMPLATE_WARDS, &wards_ctx(Some(&none(true))));
+        assert!(html.contains("Some wards could not be read"), "{html}");
+        assert!(!html.contains("No wards"), "{html}");
+        let html = render_or_error(TEMPLATE_WARDS, &wards_ctx(Some(&none(false))));
+        assert!(!html.contains("could not be read"), "{html}");
+
+        let row = || BreachRow {
+            target_service: "cardiology".into(),
+            person_id_short: "abc12345".into(),
+            weeks_waiting: 24,
+            breach_weeks: 18,
+        };
+        for rows in [vec![], vec![row()]] {
+            let shown = !rows.is_empty();
+            let panel = Rows {
+                rows,
+                incomplete: true,
+            };
+            let html = render_or_error(TEMPLATE_BREACHES, &breaches_ctx(Some(&panel)));
+            assert!(html.contains("Some pathways could not be read"), "{html}");
+            assert!(!html.contains("No active pathways"), "{html}");
+            assert_eq!(html.contains("cardiology"), shown, "{html}");
+        }
+    }
+
     #[test]
     fn test_short_uuid_is_eight_chars() {
         let id = Uuid::new_v4();
@@ -281,7 +364,7 @@ mod tests {
 
     #[test]
     fn test_wards_fragment_empty_state() {
-        let html = render_or_error(TEMPLATE_WARDS, &wards_ctx(&[]));
+        let html = render_or_error(TEMPLATE_WARDS, &wards_ctx(Some(&all(vec![]))));
         assert!(html.contains("No wards configured"));
     }
 
@@ -295,7 +378,7 @@ mod tests {
             available: 2,
             other: 1,
         }];
-        let html = render_or_error(TEMPLATE_WARDS, &wards_ctx(&rows));
+        let html = render_or_error(TEMPLATE_WARDS, &wards_ctx(Some(&all(rows))));
         assert!(html.contains("Ward A"));
         assert!(html.contains("WARD-A"));
         assert!(html.contains(">7<"));
@@ -310,7 +393,7 @@ mod tests {
 
     #[test]
     fn test_breaches_fragment_empty_state() {
-        let html = render_or_error(TEMPLATE_BREACHES, &breaches_ctx(&[]));
+        let html = render_or_error(TEMPLATE_BREACHES, &breaches_ctx(Some(&all(vec![]))));
         assert!(html.contains("No active pathways"));
     }
 
@@ -322,7 +405,7 @@ mod tests {
             weeks_waiting: 24,
             breach_weeks: 18,
         }];
-        let html = render_or_error(TEMPLATE_BREACHES, &breaches_ctx(&rows));
+        let html = render_or_error(TEMPLATE_BREACHES, &breaches_ctx(Some(&all(rows))));
         assert!(html.contains("cardiology"));
         assert!(html.contains("abc12345"));
         assert!(html.contains(">24<"));
@@ -335,13 +418,13 @@ mod tests {
 
     #[test]
     fn test_outbox_fragment_zero() {
-        let html = render_or_error(TEMPLATE_OUTBOX, &outbox_ctx(0));
+        let html = render_or_error(TEMPLATE_OUTBOX, &outbox_ctx(Some(0)));
         assert!(html.contains("All events delivered"));
     }
 
     #[test]
     fn test_outbox_fragment_nonzero_uses_warn_badge_and_plural() {
-        let html = render_or_error(TEMPLATE_OUTBOX, &outbox_ctx(3));
+        let html = render_or_error(TEMPLATE_OUTBOX, &outbox_ctx(Some(3)));
         assert!(html.contains("unpublished events"));
         // Lily `badge` carries the status via data-status; the warn-color
         // styling sits in the page-level CSS.
@@ -351,14 +434,14 @@ mod tests {
 
     #[test]
     fn test_outbox_fragment_single_is_singular() {
-        let html = render_or_error(TEMPLATE_OUTBOX, &outbox_ctx(1));
+        let html = render_or_error(TEMPLATE_OUTBOX, &outbox_ctx(Some(1)));
         assert!(html.contains("unpublished event"));
         assert!(!html.contains("unpublished events"));
     }
 
     #[test]
     fn test_audit_fragment_empty_state() {
-        let html = render_or_error(TEMPLATE_AUDIT, &audit_ctx(&[]));
+        let html = render_or_error(TEMPLATE_AUDIT, &audit_ctx(Some(&[])));
         assert!(html.contains("No audit entries"));
     }
 
@@ -370,7 +453,7 @@ mod tests {
             action: "create".into(),
             user_id: Some("alice".into()),
         }];
-        let html = render_or_error(TEMPLATE_AUDIT, &audit_ctx(&rows));
+        let html = render_or_error(TEMPLATE_AUDIT, &audit_ctx(Some(&rows)));
         assert!(html.contains("alice"));
         assert!(html.contains("patient"));
         assert!(html.contains("create"));
@@ -448,7 +531,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_render_error_and_closed_db_fallbacks_return_safe_html() {
+    async fn a_database_that_does_not_answer_is_said_and_never_shown_as_good_news() {
         let broken = render_or_error("{% invalid syntax", &Context::new());
         assert!(broken.contains("Unable to display this panel right now."));
 
@@ -463,13 +546,25 @@ mod tests {
 
         let page = dashboard_page(State(state.clone())).await;
         assert!(page.0.contains("Lily Design System"));
-        let wards = dashboard_wards(State(state.clone())).await;
-        assert!(wards.0.contains("No wards"));
-        let breaches = dashboard_breaches(State(state.clone())).await;
-        assert!(breaches.0.contains("empty") || breaches.0.contains("breach"));
-        let outbox = dashboard_outbox(State(state.clone())).await;
-        assert!(outbox.0.contains('0'));
-        let audit = dashboard_audit(State(state)).await;
-        assert!(audit.0.contains("No audit"));
+        assert_eq!(page.0.matches("could not be read").count(), 4);
+        let panels = [
+            dashboard_wards(State(state.clone())).await.0,
+            dashboard_breaches(State(state.clone())).await.0,
+            dashboard_outbox(State(state.clone())).await.0,
+            dashboard_audit(State(state)).await.0,
+        ];
+        for panel in &panels {
+            assert!(panel.contains("could not be read"), "{panel}");
+        }
+        for good_news in [
+            "No wards",
+            "No active pathways",
+            "All events delivered",
+            "No audit entries",
+            "class=\"badge\" data-status=\"ok\"",
+        ] {
+            assert!(!page.0.contains(good_news), "{good_news}");
+            assert!(!panels.iter().any(|p| p.contains(good_news)), "{good_news}");
+        }
     }
 }
