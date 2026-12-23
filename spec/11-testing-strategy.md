@@ -24,3 +24,7 @@ not built): a **marker test** that pushes one distinctive value through every fi
 and fails if it appears in any log, error, metric, `MSA-3` or audit row (IH-4); **golden acknowledgements** for the
 sample messages, compared byte for byte and never re-captured to make a test pass (IH-2, IH-11); and a redactor fuzzed
 for properties ("the marker never survives", "never panics") rather than outputs.
+
+**Coverage (AD-43, 2026-12-23).** The target is 99 percent of lines. With their database tests, measured in CI: the record's service 96.21,
+patient administration 94.35, care pathway 92.86. The matcher was at 99.55 and the domain crate at 99.47 on 2026-12-22. The floors and what each
+figure leaves out are in [local CI](local-ci.md) and at [the finding](../docs/audits/2026-12-22.md#ad-43). No figure counts what the browser tests run.

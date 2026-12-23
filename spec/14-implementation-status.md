@@ -117,6 +117,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | ER | 4 | 9 |
 | FH | 1 | 11 |
 | EHDS | 1 | 11 |
-| **Total** | **297** | **613** |
+| AD | 41 | 7 |
+| **Total** | **338** | **620** |
 
 <!-- generated:end -->

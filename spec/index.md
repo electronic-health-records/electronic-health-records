@@ -116,6 +116,7 @@ Topics that span several numbered chapters and are kept whole:
 - [Measuring clinical safety](clinical-safety/measurement.md) — measures by hazard class, what software cannot measure, the risks of measuring (SM, plan.md §29).
 - [openEHR and `openehr-rust`](lessons/openehr-rust/index.md) — what a health record does, by that model, that this one does not (EH, plan.md §40); updated 2026-12-21 with what three later releases corrected (EH-18 to EH-29, plan.md §46).
 - [FerroHEALTH](lessons/ferrohealth/index.md) and [Ruben Talstra's crates](lessons/rubentalstra/index.md) — what an access log, a matcher and start-up should catch (FH, plan.md §47).
+- [Corrections](corrections.md) — how the software must behave where the audit of 2026-12-22 found that it did not; ten rules that hold everywhere, then by area; built except where a person must decide (AD, plan.md §49).
 - [European Health Data Space](ehds/index.md) — what Regulation (EU) 2025/327 asks of the software, and the drafts published so far (EHDS, plan.md §48).
 - [OpenEMR rewrite in Rust, `openemr-rust`](lessons/openemr-rust/index.md) — what its audits found in an importer, a verifier, a report and a replay loop, and which of those this project should test (ER, plan.md §45).
 - [Problem list](problem-list/index.md), [relative history](relative-history/index.md) and [reads as at a time](as-at/index.md) — built in the service, with a screen for relative history only, unreviewed (EH-1 to EH-3).

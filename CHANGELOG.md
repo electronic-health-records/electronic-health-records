@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-23 - The audit's plan, tasks and open questions join `main`
+
+- **Added:** from the branch `audit-2026-12-22`: tasks AD-1 to AD-48, plan.md §49, [the rules the audit asks for](spec/corrections.md) and open questions OQ-AD1 to OQ-AD6. Forty-one tasks are ticked from the audit's own record of what was fixed; two are done in part and five wait for a person.
+- **Changed on the way in:** the branch called faults unfixed that have been fixed since, so those notes were left out.
+- **Not done / not verified:** the acceptance lines were written before the work and were not each checked again.
+
 ## 2026-12-23 - The lint gates compile the fuzz programs without a lock file where git has none
 
 - **Fixed:** the check added earlier today failed in CI for care pathway and patient administration. It asked for lock files that those modules leave out of git on purpose, and which were on the machine it was written on.
@@ -511,6 +517,13 @@ and add its link here.
 - **Look for old ones:** access recorded this way before today still stands, and no screen lists it. In the database: `SELECT patient_id, subject, kind FROM relationship_current WHERE status = 'active' AND subject = author`. It misses one that somebody else has changed since.
 - **Not done:** two logins of one person are two people here, and two administrators can still record each other. No rule says which roles one person may hold (RA-7).
 - **Run here:** 14 database tests that touch relationships, and the censuses. The full database suite was left to CI (long local tests are deferred to 2026-12-25).
+
+## 2026-12-22 - Audit of the whole repository (AD)
+
+- **Added:** [the audit](docs/audits/2026-12-22.md) (48 findings: 13 high, 30 medium, 5 low), tasks AD-1 to AD-48, plan.md §49, [the rules it asks for](spec/corrections.md) and open questions OQ-AD1 to OQ-AD6.
+- **Found, not fixed:** among the high ones, the HL7 feed can match a visit number to another patient's record number (AD-1), an administrator who is also a clinician can give themselves access to any chart (AD-2), one failed background read closes an open form and blanks the allergy banner (AD-3), NEWS2 can score an older reading or lose a recorded scale (AD-4, AD-5), and a hazard sign-off that CI refuses passes on the next push (AD-12).
+- **Corrected:** the access control page said nobody can grant themselves access; the hazard page said the sign-off check covers every push. The testing pages have the coverage of today.
+- **Not done or not verified:** no code, test or hazard row changed. Nearly all findings come from reading, most by one reader; none was reproduced against a running service. The database, browser, container and load suites were not run, and the modules' Rust coverage was not measured.
 
 ## 2026-12-22 - A misspelt setting name stops the service (FH-1)
 
