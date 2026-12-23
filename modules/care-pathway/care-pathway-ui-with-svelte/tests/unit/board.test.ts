@@ -59,6 +59,8 @@ const IPAT_INSTRUMENT = {
 /** Reassigned per test; the stubbed global `fetch` always delegates here. */
 let calls: Call[] = [];
 let measureOverride: ((body: unknown) => Response) | null = null;
+/** When set, answers every segment and clock request. */
+let refusal: (() => Response) | null = null;
 
 function jsonResponse(body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -76,6 +78,7 @@ async function defaultHandler(
   const method = init?.method ?? "GET";
   const body = init?.body ? JSON.parse(String(init.body)) : undefined;
   calls.push({ path, method, body });
+  if (refusal && /\/(segments|clock)$/.test(path)) return refusal();
 
   if (path.endsWith("/api/proxy/api/care-pathways") && method === "GET") {
     return jsonResponse([{ pid: PATHWAY_PID, name: "Suspected stroke" }]);
@@ -146,6 +149,7 @@ afterEach(() => {
   cleanup();
   calls = [];
   measureOverride = null;
+  refusal = null;
 });
 
 /** Render the page and wait for `onMount`'s instance fetch to land. */
@@ -291,7 +295,114 @@ describe("/board record-segment panel", () => {
   });
 });
 
+describe("/board record-segment panel: every field, and refusals", () => {
+  const pick = (el: Element | null | undefined, value: string) => {
+    if (!el) throw new Error("the field did not render");
+    return fireEvent.change(el, { target: { value } });
+  };
+  const type = (el: Element | null | undefined, value: string) => {
+    if (!el) throw new Error("the field did not render");
+    return fireEvent.input(el, { target: { value } });
+  };
+
+  /** A wasteful, finished segment with every optional field filled. */
+  async function fillSegment(container: HTMLElement) {
+    await pick(
+      container.querySelector('[data-testid="segment-instance"]'),
+      INSTANCE_PID,
+    );
+    const form = container.querySelector("form")!;
+    const selects = form.querySelectorAll("select");
+    await pick(selects[1], "unnecessary_non_value_adding");
+    await pick(selects[2], "waiting");
+    const times = form.querySelectorAll('input[type="datetime-local"]');
+    await type(times[0], "2026-01-01T09:00");
+    await type(times[1], "2026-01-01T10:30");
+    const texts = Array.from(
+      form.querySelectorAll('input[type="text"], input:not([type]), textarea'),
+    );
+    for (const [i, el] of texts.entries()) await type(el, `  text ${i}  `);
+    return { form, texts: texts.length };
+  }
+
+  it("sends the waste, the end and the trimmed optional fields", async () => {
+    const { container, getByText } = await renderBoard();
+    const { form, texts } = await fillSegment(container);
+    expect(texts).toBe(4);
+    await fireEvent.submit(form);
+    await waitFor(() => expect(getByText(/recorded\./)).toBeTruthy());
+
+    const posted = calls.find((c) => c.path.endsWith("/segments"));
+    expect(posted?.body).toMatchObject({
+      label: "text 0",
+      category: "unnecessary_non_value_adding",
+      waste: "waiting",
+      actor_ref: "text 1",
+      location_ref: "text 2",
+      note: "text 3",
+      ended_at: new Date("2026-01-01T10:30").toISOString(),
+    });
+  });
+
+  it("shows a refused segment and keeps what was typed", async () => {
+    refusal = () =>
+      new Response(JSON.stringify({ title: "x", detail: "segment overlaps" }), {
+        status: 422,
+        headers: { "content-type": "application/problem+json" },
+      });
+    const { container, getByText } = await renderBoard();
+    const { form } = await fillSegment(container);
+    await fireEvent.submit(form);
+    await waitFor(() => expect(getByText(/segment overlaps/)).toBeTruthy());
+    expect(
+      (form.querySelector("input[type=text]") as HTMLInputElement).value,
+    ).toContain("text 0");
+  });
+
+  it("stops the clock, and says when the service refuses to", async () => {
+    const { container, getByText } = await renderBoard();
+    await pick(
+      container.querySelector('[data-testid="segment-instance"]'),
+      INSTANCE_PID,
+    );
+    await fireEvent.click(getByText("Stop clock"));
+    await waitFor(() => expect(getByText("Clock stopped.")).toBeTruthy());
+    expect(calls.find((c) => c.path.endsWith("/clock"))?.body).toEqual({
+      event: "stop",
+    });
+
+    refusal = () =>
+      new Response(JSON.stringify({ title: "x", detail: "clock not running" }), {
+        status: 422,
+        headers: { "content-type": "application/problem+json" },
+      });
+    await fireEvent.click(getByText("Stop clock"));
+    await waitFor(() => expect(getByText(/clock not running/)).toBeTruthy());
+  });
+});
+
 describe("/board record-measure instrument picker (TI-5)", () => {
+  it("calls a score under the threshold negative", async () => {
+    const { container, getByTestId } = await renderBoard();
+    await fireEvent.change(getByTestId("measure-instance"), {
+      target: { value: INSTANCE_PID },
+    });
+    await fireEvent.change(getByTestId("measure-instrument"), {
+      target: { value: "ipat" },
+    });
+    await fireEvent.input(getByTestId("measure-score"), {
+      target: { value: "3" },
+    });
+    await fireEvent.submit(
+      container.querySelector('[data-testid="measure-form"]')!,
+    );
+    await waitFor(() =>
+      expect(getByTestId("measure-success").textContent).toContain(
+        "Screen negative",
+      ),
+    );
+  });
+
   it("renders instrument metadata and refuses out-of-range scores client-side without POSTing", async () => {
     const { container, getByTestId } = await renderBoard();
 

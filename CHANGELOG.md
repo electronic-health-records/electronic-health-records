@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-23 - Care pathway: tests for refused saves on the board page
+
+- **Added (tests):** a segment with its waste, end and optional fields; a segment and a clock change that the service refuses; stopping the clock; a screening score under its threshold. Svelte 5.63 counts 11 more branches in the same source, which put this app under its floor of 64 percent. The floor is unchanged.
+- **Not done / not verified:** dragging a card on the board is still not covered by a unit test.
+
 ## 2026-12-23 - Publish domain 0.4.0, service 0.3.0 and revenue-cycle-management 0.2.0
 
 - **Changed:** `electronic-health-record-domain` 0.3.1 to 0.4.0, `electronic-health-record` 0.2.1 to 0.3.0, `revenue-cycle-management` 0.1.1 to 0.2.0, and the clinician UI to 0.3.0 with the service. Each library breaks the interface of its last version (`cargo semver-checks`). The notes, with what to do before upgrading, are in the [service's](electronic-health-record-service-with-rust/CHANGELOG.md) and the [billing library's](modules/revenue-cycle-management-service/revenue-cycle-management/CHANGELOG.md) changelogs.
