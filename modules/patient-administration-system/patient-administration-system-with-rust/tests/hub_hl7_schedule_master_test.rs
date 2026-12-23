@@ -512,3 +512,39 @@ async fn a_booking_made_elsewhere_is_followed_by_the_senders_own_id() {
     let long = book(&"9".repeat(201), "20271211093000").await;
     assert!(long.contains("SCH-1 is too long"), "{long:?}");
 }
+
+/// FR-267 (AD-32): a change of reason that meets a cancellation does not book the appointment again.
+#[tokio::test]
+#[ignore = "needs PostgreSQL"]
+async fn a_change_that_meets_a_cancellation_does_not_bring_the_appointment_back() {
+    let w = world().await;
+    let start = Some("20271208093000");
+    let book = post(
+        &w,
+        "/api/hl7/v2/schedule-book",
+        &siu(&w, "S12", None, start),
+    )
+    .await;
+    assert_eq!(code(&book), "AA", "{book:?}");
+    let id = uuid_in(&book).expect("the ACK names the appointment");
+    let change = siu(&w, "S14", Some(&id), start);
+    let appointment = Uuid::parse_str(&id).unwrap();
+    let answer = common::while_ending(
+        &w.s.db,
+        appointment,
+        "cancelled",
+        post(&w, "/api/hl7/v2/schedule-modify", &change),
+    )
+    .await;
+    assert_eq!(code(&answer), "AE", "{answer:?}");
+    let row =
+        w.s.db
+            .one(Stmt::new(
+                "SELECT status FROM appointments WHERE id = $1",
+                [appointment.into()],
+            ))
+            .await
+            .unwrap()
+            .unwrap();
+    assert_eq!(row.col::<String>("status").unwrap(), "cancelled");
+}

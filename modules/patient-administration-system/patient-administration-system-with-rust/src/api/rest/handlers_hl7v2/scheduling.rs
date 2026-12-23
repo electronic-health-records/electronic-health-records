@@ -312,31 +312,33 @@ pub async fn schedule_modify(
         Ok(id) => id,
         Err(e) => return ae(&r.inbound, &client_text(&e)),
     };
-    let existing = match AppointmentRepository::find_by_id(&state.db, filler).await {
-        Ok(Some(a)) => a,
-        Ok(None) => {
-            return ae(&r.inbound, "appointment in SCH-2 not found");
-        }
-        Err(e) => return ae(&r.inbound, &client_text(&e)),
-    };
-    if existing.person_id != r.person_id {
-        return ae(&r.inbound, "SCH-2 appointment does not match PID patient");
-    }
-    if matches!(
-        existing.status,
-        AppointmentStatus::Cancelled | AppointmentStatus::NoShow | AppointmentStatus::Fulfilled
-    ) {
-        return ae(
-            &r.inbound,
-            &format!("appointment {filler} is terminal ({:?})", existing.status),
-        );
-    }
-    let mut updated = existing.clone();
-    updated.reason = sch.reason.clone();
-    updated.updated_at = jiff::Timestamp::now();
-    // The change, its audit row and its event commit together, or none of them is kept (NFR-25).
-    if let Err(e) = async {
+    // The change, its audit row and its event commit together, or none of them is kept (NFR-25). The appointment is read
+    // under its lock, so a cancellation that lands meanwhile is seen, not undone (FR-267).
+    let modified = async {
         let txn = state.db.begin_txn().await?;
+        let existing = match AppointmentRepository::lock_if_current(&txn, filler, None).await {
+            Err(crate::Error::NotFound(_)) => {
+                return Ok(Err("appointment in SCH-2 not found".to_string()));
+            }
+            read => read?,
+        };
+        if existing.person_id != r.person_id {
+            return Ok(Err(
+                "SCH-2 appointment does not match PID patient".to_string()
+            ));
+        }
+        if matches!(
+            existing.status,
+            AppointmentStatus::Cancelled | AppointmentStatus::NoShow | AppointmentStatus::Fulfilled
+        ) {
+            return Ok(Err(format!(
+                "appointment {filler} is terminal ({:?})",
+                existing.status
+            )));
+        }
+        let mut updated = existing.clone();
+        updated.reason = sch.reason.clone();
+        updated.updated_at = jiff::Timestamp::now();
         let saved = AppointmentRepository::update(&txn, &updated).await?;
         AuditLogRepository::log(
             &txn,
@@ -359,13 +361,14 @@ pub async fn schedule_modify(
         )
         .await?;
         txn.commit().await.map_err(crate::Error::Database)?;
-        Ok::<_, crate::Error>(())
+        Ok::<_, crate::Error>(Ok(()))
     }
-    .await
-    {
-        return ae(&r.inbound, &client_text(&e));
+    .await;
+    match modified {
+        Ok(Ok(())) => aa(&r.inbound, Some(&format!("modified filler={filler}"))),
+        Ok(Err(refusal)) => ae(&r.inbound, &refusal),
+        Err(e) => ae(&r.inbound, &client_text(&e)),
     }
-    aa(&r.inbound, Some(&format!("modified filler={filler}")))
 }
 
 #[utoipa::path(

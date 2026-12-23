@@ -274,3 +274,58 @@ async fn an_admissions_version_moves_with_every_movement() {
 fn json<T: serde::Serialize>(v: &T) -> String {
     serde_json::to_string(v).unwrap()
 }
+
+/// FR-267 (AD-32): a cancellation, a move and a fall back to the phone each read the appointment under its lock, so one
+/// that meets another change sees it: an attended appointment is not cancelled, and a cancelled one stays cancelled.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL); run with `cargo test -- --ignored`"]
+async fn a_write_that_meets_another_change_sees_it_and_does_not_undo_it() {
+    use patient_administration_system::models::appointment::CancellationReason;
+    let (s, _) = world().await;
+    let ctx = UserContext::system();
+
+    let a = booked(&s).await;
+    let cancel = s
+        .scheduling
+        .cancel(a.id, CancellationReason::PatientRequest, &ctx);
+    let answer = common::while_ending(&s.db, a.id, "fulfilled", cancel).await;
+    assert!(answer.is_err(), "{answer:?}");
+    assert_eq!(status_of(&s, a.id).await, AppointmentStatus::Fulfilled);
+
+    let a = booked(&s).await;
+    let schedule = common::new_schedule(&s.db).await;
+    let slot = common::free_slot(&s.db, schedule.id, 500).await;
+    let moved = s.scheduling.rebook(a.id, slot.id, &ctx);
+    let answer = common::while_ending(&s.db, a.id, "cancelled", moved).await;
+    assert!(answer.is_err(), "{answer:?}");
+    let live =
+        s.db.count(Stmt::new(
+            "SELECT count(*) AS n FROM appointments WHERE person_id = $1 AND status = 'booked'",
+            [a.person_id.into()],
+        ))
+        .await
+        .unwrap();
+    assert_eq!(
+        live, 0,
+        "a cancelled appointment is not moved to a new time"
+    );
+
+    let a = booked(&s).await;
+    s.db.run(Stmt::new(
+        "UPDATE appointments SET modality = 'video' WHERE id = $1",
+        [a.id.into()],
+    ))
+    .await
+    .unwrap();
+    let visits =
+        patient_administration_system::virtual_visits::VirtualVisitService::new(s.db.clone());
+    let answer = common::while_ending(
+        &s.db,
+        a.id,
+        "cancelled",
+        visits.fall_back_to_phone(a.id, &ctx),
+    )
+    .await;
+    assert!(answer.is_err(), "{answer:?}");
+    assert_eq!(status_of(&s, a.id).await, AppointmentStatus::Cancelled);
+}

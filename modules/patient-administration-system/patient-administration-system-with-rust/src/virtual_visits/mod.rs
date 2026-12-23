@@ -258,9 +258,8 @@ impl VirtualVisitService {
         self.db
             .in_txn::<_, Appointment>(|txn| {
                 Box::pin(async move {
-                    let mut a = AppointmentRepository::find_by_id(txn, appointment_id)
-                        .await?
-                        .ok_or_else(|| Error::not_found(format!("appointment {appointment_id}")))?;
+                    let mut a =
+                        AppointmentRepository::lock_if_current(txn, appointment_id, None).await?;
                     if a.modality == Modality::Phone {
                         return Ok(a);
                     }

@@ -318,7 +318,7 @@ impl RebookService {
         expected: Option<Timestamp>,
         ctx: &UserContext,
     ) -> Result<(Appointment, Appointment)> {
-        AppointmentRepository::lock_if_current(txn, appointment_id, expected).await?;
+        AppointmentRepository::lock_with_patient(txn, appointment_id, expected).await?;
         let row = txn
             .one(Stmt::new(
                 "SELECT appointment_id, slot_ids, expires_at, chosen_at IS NOT NULL AS used \

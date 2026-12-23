@@ -2,6 +2,12 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - A change that meets a cancellation does not book the appointment again (AD-32, patient administration)
+
+- **Fixed (safety, H-30 of the module):** an HL7 change of reason, a cancellation, a move and a fall back to the phone read the appointment before taking its lock. One that met another change wrote old values back: a cancelled appointment was booked again while its slot was free, or an attended one was cancelled. Each now reads under the lock, and the later change is refused.
+- **Not done:** appointments already brought back are not corrected or listed. An HL7 change with no reason still clears the reason.
+- **Run:** 238 related database tests; the two new ones make the changes meet every time, and fail without the fix. **Not run here:** the module's other database tests (left to CI).
+
 ## 2026-12-23 - A refusal of disclosure no longer stops staff from writing (H-107)
 
 - **Decided by the maintainer (OQ-DR14, in part):** in a provider's own record, staff can write even when the patient has refused disclosure.

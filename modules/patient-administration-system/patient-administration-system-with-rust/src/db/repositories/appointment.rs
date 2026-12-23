@@ -77,6 +77,29 @@ impl AppointmentRepository {
         Ok(appt)
     }
 
+    /// [`Self::lock_patient`] for the appointment's patient, then [`Self::lock_if_current`]: the order every writer that
+    /// needs both takes them in, so two of them cannot wait for each other.
+    pub async fn lock_with_patient<C: Conn>(
+        conn: &C,
+        id: Uuid,
+        expected: Option<jiff::Timestamp>,
+    ) -> Result<Appointment> {
+        let seen = Self::find_by_id(conn, id)
+            .await?
+            .ok_or_else(|| Error::not_found(format!("appointment {id}")))?;
+        Self::lock_patient(conn, seen.person_id).await?;
+        let locked = Self::lock_if_current(conn, id, expected).await?;
+        if locked.person_id != seen.person_id {
+            // Merged into another record in between: the lock held is for the wrong patient.
+            return Err(Error::conflict(
+                "the appointment has just moved to another patient record; try again",
+            ));
+        }
+        Ok(locked)
+    }
+
+    /// Write every column of an appointment. The caller must have read `a` under [`Self::lock_if_current`] in this
+    /// transaction (FR-267): otherwise a change made in between, a cancellation say, is undone.
     pub async fn update<C: Conn>(conn: &C, a: &Appointment) -> Result<Appointment> {
         let stored = to_row(a).update_row(conn).await?;
         from_model(stored)

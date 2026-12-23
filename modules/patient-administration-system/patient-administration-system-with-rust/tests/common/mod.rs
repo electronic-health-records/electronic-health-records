@@ -253,3 +253,41 @@ impl Drop for RestoreEnv {
         }
     }
 }
+
+/// Run `write` while another transaction has set the appointment's status to `status` and not yet committed, and commit
+/// once `write` waits for it. So `write` meets the change at the worst moment, every time (FR-267).
+#[allow(dead_code, reason = "not every test module uses it")]
+pub async fn while_ending<T>(
+    db: &patient_administration_system::db::sql::Pool,
+    appointment: uuid::Uuid,
+    status: &str,
+    write: impl Future<Output = T>,
+) -> T {
+    use patient_administration_system::db::sql::{Conn, Stmt, Transact};
+    let first = db.begin_txn().await.unwrap();
+    first
+        .run(Stmt::new(
+            "UPDATE appointments SET status = $2, updated_at = now() WHERE id = $1",
+            [appointment.into(), status.into()],
+        ))
+        .await
+        .unwrap();
+    let commit = async {
+        for _ in 0..200 {
+            let waiting = db
+                .count(Stmt::text(
+                    "SELECT count(*) AS n FROM pg_stat_activity \
+                     WHERE datname = current_database() AND wait_event_type = 'Lock'",
+                ))
+                .await
+                .unwrap();
+            if waiting > 0 {
+                first.commit().await.unwrap();
+                return;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(25)).await;
+        }
+        panic!("the second write never waited for the first");
+    };
+    tokio::join!(write, commit).0
+}
