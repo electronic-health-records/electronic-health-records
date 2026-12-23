@@ -2,6 +2,13 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - An empty HL7 repetition no longer hides the numbers after it (AD-44 (c), H-021)
+
+- **Fixed (clinical):** the HL7 reader stopped at the first empty repetition of a field. A message whose PID-3 began with an empty one lost every patient number, with no warning, so it could register the person again or be refused as a possible duplicate. Names, addresses and telephone numbers were cut the same way. Empty repetitions are now passed over.
+- **Changed:** a field with more than 20 repetitions was cut to 20 in silence; the message's warnings now say so.
+- **Clinical risk:** H-021 names the rule and its test. Patients registered without their numbers before today stay as they are, and nothing lists them.
+- **Run:** the reader's tests (the new one fails on the old code) and 30 database tests of the feed. **Not run here:** the full database suite; CI runs it. Not tried with a real sender.
+
 ## 2026-12-23 - A merged record is named only to somebody who may write on it (AD-44 (b), H-011)
 
 - **Fixed (privacy):** a clinician with no care relationship who tried to write on a merged-away record got a 409 with the id of the surviving record, and no audit row. They now get the audited 403 of any other record. Somebody who may make the change still gets the 409.

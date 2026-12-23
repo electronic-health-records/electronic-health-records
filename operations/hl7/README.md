@@ -48,6 +48,9 @@ a renewed certificate needs a restart.
   left out is kept, so a family name alone keeps the given names; a changed family name with no given name, or the reverse, and
   HL7's explicit `""` for a part that is on record, are refused and kept for a person. Other names, telecom and
   addresses are added.
+- A repeated field (PID-3, PID-5, PID-11, PID-13) may hold an empty repetition, the first included: it is passed over and
+  those after it are read (2026-12-23, AD-44). The first 20 repetitions of a field are read; a message with more says so in
+  its warnings.
 - A repeat of what is held writes nothing (`AA`, "unchanged"). Every message, accepted or refused, writes an audit row with
   the event, the control id and the result, never the message. The control id (MSH-10) is kept only as a keyed
   fingerprint of the feed and the id (IH-3), in the audit row, the work queue, the version history and the log, because

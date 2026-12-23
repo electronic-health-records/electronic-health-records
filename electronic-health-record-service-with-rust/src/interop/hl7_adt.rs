@@ -204,10 +204,14 @@ fn death_occurred(date: &str) -> Occurred {
     }
 }
 
-/// Every repetition of a field, as long as at least one of `probe` components is present.
+/// The most repetitions of one field that are read. A message with more says so in its warnings.
+const MAX_REPETITIONS: usize = 20;
+
+/// The repetitions of a field that hold at least one of the `probes` components, up to [`MAX_REPETITIONS`]. A sender may
+/// leave one empty, the first included, and those after it still count (AD-44).
 fn repetitions(message: &er7::Message, field: &str, probes: &[&str]) -> Vec<usize> {
-    (1..=20)
-        .take_while(|n| {
+    (1..=MAX_REPETITIONS)
+        .filter(|n| {
             probes.iter().any(|p| {
                 message
                     .query(&format!("{field}[{n}]{p}"))
@@ -301,10 +305,25 @@ pub fn patient_from_adt(text: &str) -> Result<Inbound, Rejection> {
         return Err(Rejection::Invalid(vec!["no PID segment".into()]));
     }
 
+    for (field, number) in [("PID-3", 3), ("PID-5", 5), ("PID-11", 11), ("PID-13", 13)] {
+        let sent = message
+            .segment_at("PID", 1)
+            .and_then(|s| s.field(number))
+            .map_or(0, |f| f.repetitions.len());
+        if sent > MAX_REPETITIONS {
+            warnings.push(format!(
+                "{field} has {sent} repetitions; those after {MAX_REPETITIONS} were not read"
+            ));
+        }
+    }
+
+    let named = repetitions(&message, "PID-5", &[".1", ".2"]);
+    // With no name at all, what the first repetition cleared.
+    let first_name = named.first().copied().unwrap_or(1);
     let name_part_cleared = [".1", ".2", ".3"]
         .iter()
-        .any(|c| is_cleared(&message, &format!("PID-5[1]{c}")));
-    let names = repetitions(&message, "PID-5", &[".1", ".2"])
+        .any(|c| is_cleared(&message, &format!("PID-5[{first_name}]{c}")));
+    let names = named
         .into_iter()
         .map(|n| HumanName {
             family: Some(get(&message, &format!("PID-5[{n}].1"))).filter(|f| !f.is_empty()),
@@ -359,7 +378,10 @@ pub fn patient_from_adt(text: &str) -> Result<Inbound, Rejection> {
         }
     }
 
-    let postal = get(&message, "PID-11[1].5");
+    // The first address sent, which is not the first repetition when that one is empty.
+    let postal = repetitions(&message, "PID-11", &[".1", ".3", ".5"])
+        .first()
+        .map_or_else(String::new, |n| get(&message, &format!("PID-11[{n}].5")));
     let raw_sex = get(&message, "PID-8");
     let raw_birth = get(&message, "PID-7");
     let patient = Patient {
@@ -832,6 +854,45 @@ mod tests {
                 .iter()
                 .any(|w| w.contains("no assigning authority"))
         );
+    }
+
+    #[test]
+    fn an_empty_repetition_does_not_hide_the_ones_after_it() {
+        let whole = patient_from_adt(ADT).unwrap();
+        for (from, to) in [
+            ("9434765919^^^NHS^NH~M-1", "~9434765919^^^NHS^NH~M-1"),
+            ("9434765919^^^NHS^NH~M-1", "9434765919^^^NHS^NH~~M-1"),
+            (
+                "9434765919^^^NHS^NH~M-1",
+                "^^^LOCAL^MR~9434765919^^^NHS^NH~M-1",
+            ),
+            ("SMITH^ANN^MARIE", "~SMITH^ANN^MARIE"),
+            ("SMITH^ANN^MARIE~", "SMITH^ANN^MARIE~~"),
+            ("1 HIGH ST", "~1 HIGH ST"),
+            ("01632 960001~", "~01632 960001~~"),
+        ] {
+            let text = ADT.replace(from, to);
+            assert_ne!(text, ADT, "{from} is not in the message");
+            let read = patient_from_adt(&text).unwrap();
+            assert_eq!(read.patient, whole.patient, "{to}");
+            assert!(!read.name_part_cleared, "{to}");
+        }
+        // A part cleared in the first name that was sent, wherever it stands.
+        let text = ADT.replace("SMITH^ANN^MARIE", "~SMITH^ANN^\"\"");
+        assert!(patient_from_adt(&text).unwrap().name_part_cleared);
+    }
+
+    #[test]
+    fn repetitions_past_the_most_that_are_read_are_said_and_not_dropped_unseen() {
+        let many = |n: usize| {
+            let numbers: Vec<String> = (1..=n).map(|i| format!("M-{i}^^^LOCAL")).collect();
+            let text = ADT.replace("9434765919^^^NHS^NH~M-1^^^LOCAL", &numbers.join("~"));
+            let read = patient_from_adt(&text).unwrap();
+            let said = read.warnings.iter().any(|w| w.contains("PID-3 has"));
+            (read.patient.identifiers.len(), said)
+        };
+        assert_eq!(many(MAX_REPETITIONS), (MAX_REPETITIONS, false));
+        assert_eq!(many(21), (MAX_REPETITIONS, true));
     }
 
     #[test]
