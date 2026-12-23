@@ -71,3 +71,11 @@ fn times_that_overflow_are_unknown() {
         Clock::Unknown { .. }
     ));
 }
+
+#[test]
+fn a_treatment_after_the_current_time_is_unknown_never_met() {
+    let at = |treated| status(Some(ARRIVED), Some(treated), ARRIVED + 10, 1);
+    assert_eq!(at(ARRIVED + 10), Clock::Met);
+    assert!(matches!(at(ARRIVED + 11), Clock::Unknown { .. }));
+    assert!(matches!(at(ARRIVED + 100), Clock::Unknown { .. }));
+}

@@ -2,7 +2,7 @@
 //! their source; none is built in.
 //!
 //! "Nobody asked" is **not** "no known allergies": it is Unknown. A list that claims known allergies but names none is
-//! Unknown too. Names are compared after trimming and ignoring case; no spelling is guessed.
+//! Unknown too, and so is one with a blank beside the names, unless a name matches. Names are compared after trimming and ignoring case; no spelling is guessed.
 
 use serde::{Deserialize, Serialize};
 
@@ -54,6 +54,11 @@ fn same(a: &str, b: &str) -> bool {
 /// Check one substance against what is recorded. Pure.
 #[must_use]
 pub fn check(status: &AllergyStatus, substance: &str, cross: &[CrossReaction]) -> AllergyCheck {
+    if substance.trim().is_empty() {
+        return AllergyCheck::Unknown {
+            reason: "the medicine has no name".to_string(),
+        };
+    }
     let allergens = match status {
         AllergyStatus::NotAsked => {
             return AllergyCheck::Unknown {
@@ -79,6 +84,12 @@ pub fn check(status: &AllergyStatus, substance: &str, cross: &[CrossReaction]) -
                 allergen: allergen.trim().to_string(),
             };
         }
+    }
+    if allergens.iter().any(|a| a.trim().is_empty()) {
+        return AllergyCheck::Unknown {
+            reason: "none of the named allergies matches, and one on the list has no name"
+                .to_string(),
+        };
     }
     AllergyCheck::Clear
 }

@@ -180,10 +180,14 @@ pub fn score(chart: &Chart, observations: &[Observation]) -> Scored {
         .parameters
         .iter()
         .map(|p| {
-            let observation = observations.iter().find(|o| o.name == p.name);
-            let (score, note) = match observation {
-                None => (None, "not recorded".to_string()),
-                Some(o) => match o.value {
+            let mut named = observations.iter().filter(|o| o.name == p.name);
+            let (score, note) = match (named.next(), named.next()) {
+                (None, _) => (None, "not recorded".to_string()),
+                // Nothing says which is right or which is newer, and the order they came in must not decide.
+                (Some(_), Some(_)) => {
+                    (None, "recorded more than once: none was chosen".to_string())
+                }
+                (Some(o), None) => match o.value {
                     None => (None, "no value".to_string()),
                     Some(v) if !v.is_finite() => (None, "the value is not a number".to_string()),
                     Some(_) if o.unit.trim() != p.unit.trim() => {

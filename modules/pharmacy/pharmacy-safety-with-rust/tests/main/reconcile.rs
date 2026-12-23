@@ -70,3 +70,31 @@ fn it_arrives_through_serde_with_a_blank_reason_and_still_counts_as_undecided() 
         serde_json::from_str(r#"{"alpha":{"Stop":{"reason":" "}}}"#).unwrap();
     assert!(!reconcile(&list(&["alpha"]), &d).complete);
 }
+
+#[test]
+fn decisions_that_clash_leave_the_medicine_undecided() {
+    let stop = || Decision::Stop {
+        reason: "bleeding".into(),
+    };
+    for (first, second) in [(stop(), Decision::Continue), (Decision::Continue, stop())] {
+        let d = decisions(vec![("Alpha", first), ("alpha", second)]);
+        let r = reconcile(&list(&["alpha"]), &d);
+        assert_eq!(r.undecided, list(&["alpha"]));
+        assert!(!r.complete);
+    }
+    // The same decision written twice is one decision.
+    let d = decisions(vec![("Alpha", stop()), ("alpha", stop())]);
+    assert!(reconcile(&list(&["alpha"]), &d).complete);
+}
+
+#[test]
+fn a_medicine_with_no_name_on_the_list_is_undecided_whatever_was_decided() {
+    let d = decisions(vec![
+        ("alpha", Decision::Continue),
+        ("", Decision::Continue),
+    ]);
+    let r = reconcile(&list(&["alpha", " "]), &d);
+    assert_eq!(r.decided, list(&["alpha"]));
+    assert_eq!(r.undecided, list(&[""]));
+    assert!(!r.complete);
+}

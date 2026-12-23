@@ -31,7 +31,7 @@ A bed board is only as good as its last update. This module starts with the rule
 | PF-3 | Occupancy is a range in basis points (low counts unknown beds as free, high as occupied); there is none for no beds. |
 | PF-4 | The shortfall of beds is a range; an unknown bed is not counted as free in the worst case. |
 | PF-5 | A patient is ready only when there is at least one criterion and each is met or not applicable with a non-blank reason; a blank reason is unrecorded, even through serde. |
-| PF-6 | The wait for discharge is unknown, never zero, when the ready time was not recorded; a ready time in the future is Unknown. |
+| PF-6 | The wait for discharge is unknown, never zero, when the ready time was not recorded; a ready time in the future is Unknown, and so is a leaving time in the future, never Left. |
 | PF-7 | No criterion or limit is built in. |
 
 ## Open questions
@@ -45,4 +45,4 @@ A bed board is only as good as its last update. This module starts with the rule
 
 ## Hazards
 
-[`governance/clinical-safety/hazard-log.csv`](../governance/clinical-safety/hazard-log.csv): five hazards, none accepted or closed. Only a Clinical Safety Officer may do that.
+[`governance/clinical-safety/hazard-log.csv`](../governance/clinical-safety/hazard-log.csv): six hazards, none accepted or closed. Only a Clinical Safety Officer may do that.

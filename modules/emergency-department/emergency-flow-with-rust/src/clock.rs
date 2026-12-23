@@ -1,6 +1,6 @@
 //! A time-to-treatment clock. The target (in minutes) is data the caller supplies with its source; none is built in.
 //!
-//! A clock that cannot be started (no arrival time, an arrival after now, a treatment before the arrival, a target of zero)
+//! A clock that cannot be started (no arrival time, an arrival after now, a treatment before the arrival or after now, a target of zero)
 //! is **Unknown**. It never reads as met.
 
 use serde::{Deserialize, Serialize};
@@ -56,6 +56,7 @@ pub fn status(arrived: Option<i64>, treated: Option<i64>, now: i64, target_minut
     }
     match treated {
         Some(t) if t < arrived => unknown("the treatment is before the arrival"),
+        Some(t) if t > now => unknown("the treatment is after the current time"),
         Some(t) => match t.checked_sub(deadline) {
             Some(over) if over > 0 => Clock::MetLate { over_seconds: over },
             Some(_) => Clock::Met,

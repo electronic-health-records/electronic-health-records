@@ -114,3 +114,10 @@ fn a_ready_time_in_the_future_is_unknown() {
         Discharge::Unknown { .. }
     ));
 }
+
+#[test]
+fn a_leaving_time_after_the_current_time_is_unknown_never_left() {
+    let at = |left| status(&criteria(), &met_all(), None, Some(left), NOW);
+    assert_eq!(at(NOW), Discharge::Left);
+    assert!(matches!(at(NOW + 1), Discharge::Unknown { .. }));
+}

@@ -1,5 +1,10 @@
 # Changelog — Maternity and neonatal
 
+## 2026-12-23 — Two readings with one name are not scored (AD-27)
+
+- **Fixed (clinical, H-006, new):** of two readings with the same name the first was scored, so their order decided whether the chart triggered. Neither is scored now, there is no total, and the note says why.
+- **Not done or not verified:** no clinician has reviewed this, and nothing calls the crate yet. Names are compared exactly, so a reading under another spelling is still ignored.
+
 ## 2026-12-21 — The module starts
 
 - **Added:** the observations crate (`chart`: a chart as data, `validate`, `score`). five hazards, none accepted or closed.

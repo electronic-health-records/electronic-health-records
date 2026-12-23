@@ -178,3 +178,23 @@ fn it_round_trips_through_json_and_says_who_reviewed_it() {
     assert_eq!(back, c);
     assert_eq!(back.reviewed_by, None);
 }
+
+#[test]
+fn two_readings_with_one_name_are_not_scored_whatever_their_order() {
+    for (a, b) in [(15.0, 25.0), (25.0, 15.0), (15.0, 15.0)] {
+        let s = score(
+            &chart(),
+            &[
+                obs("alpha", Some(a), "u"),
+                obs("beta", Some(6.0), "v"),
+                obs("alpha", Some(b), "u"),
+            ],
+        );
+        assert_eq!(s.total, None, "{a} {b}");
+        assert_eq!(s.trigger, Trigger::Unknown, "{a} {b}");
+        assert_eq!(
+            s.parameters.first().map(|p| p.note.as_str()),
+            Some("recorded more than once: none was chosen")
+        );
+    }
+}

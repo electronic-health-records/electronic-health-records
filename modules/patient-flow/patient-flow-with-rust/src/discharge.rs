@@ -58,8 +58,14 @@ pub fn status(
     left_unix: Option<i64>,
     now: i64,
 ) -> Discharge {
-    if left_unix.is_some() {
-        return Discharge::Left;
+    match left_unix {
+        Some(left) if left > now => {
+            return Discharge::Unknown {
+                reason: "the time they left is in the future".to_string(),
+            };
+        }
+        Some(_) => return Discharge::Left,
+        None => {}
     }
     let not_met = criteria
         .iter()

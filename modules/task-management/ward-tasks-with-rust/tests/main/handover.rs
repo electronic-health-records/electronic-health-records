@@ -94,3 +94,25 @@ fn it_arrives_through_serde_and_still_needs_the_named_person() {
     let parsed: Handover = serde_json::from_str(json).unwrap();
     assert!(!status(&parsed, AT, AT, 60).complete);
 }
+
+#[test]
+fn an_acknowledgement_after_the_current_time_does_not_count() {
+    let list = h(vec![item("a", true, Some("bob"))]);
+    assert!(status(&list, AT, AT + 5, 60).complete);
+    let s = status(&list, AT, AT + 4, 2);
+    assert!(!s.complete);
+    assert_eq!(
+        (s.acknowledged, s.unacknowledged, s.urgent_overdue),
+        (0, 1, 1)
+    );
+}
+
+#[test]
+fn a_handover_after_the_current_time_is_not_complete() {
+    let mut declared = h(vec![]);
+    declared.declared_empty = true;
+    assert!(status(&declared, AT, AT, 60).complete);
+    let s = status(&declared, AT + 1, AT, 60);
+    assert!(!s.complete);
+    assert_eq!(s.problems.len(), 1);
+}

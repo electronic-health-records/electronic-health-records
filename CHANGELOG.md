@@ -2,6 +2,12 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - Repeated, future and part-blank inputs are no longer accepted as good (AD-27)
+
+- **Fixed (clinical):** in five modules of pure rules. Maternity: two readings with one name are not scored (H-006, new). Emergency department: a treatment after now is Unknown, not Met (H-002). Patient flow: a leaving time after now is Unknown, not Left (H-006, new). Task management: an acknowledgement after now does not count (H-001). Pharmacy: an allergy list with a blank beside names that do not match is Unknown, not Clear (H-001), and decisions about one medicine that clash leave it undecided (H-004).
+- **Also:** a medicine with no name is Unknown in the allergy check, and undecided on the list to reconcile.
+- **Not done / not verified:** the hazard ids are each module's own. No clinician has reviewed these rules, and nothing calls the crates yet.
+
 ## 2026-12-23 - An allergy entered in error does not count as an allergy status (AD-28)
 
 - **Fixed (clinical, decision support H-005):** when every entry on the allergy list was entered in error (on the wrong patient, say), signing an order gave no card. It now gives the warning that no allergy status is recorded, and says that the only entries were mistakes.

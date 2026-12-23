@@ -62,3 +62,31 @@ fn no_match_is_clear() {
     let s = AllergyStatus::Known(vec!["gamma".into()]);
     assert_eq!(check(&s, "alpha", &cross()), AllergyCheck::Clear);
 }
+
+#[test]
+fn a_blank_beside_a_named_allergy_is_unknown_and_hides_no_conflict() {
+    for list in [["gamma", " "], ["", "gamma"]] {
+        let s = AllergyStatus::Known(list.map(String::from).to_vec());
+        assert!(matches!(
+            check(&s, "alpha", &cross()),
+            AllergyCheck::Unknown { .. }
+        ));
+        assert!(matches!(
+            check(&s, "gamma", &cross()),
+            AllergyCheck::Conflict { .. }
+        ));
+    }
+}
+
+#[test]
+fn a_medicine_with_no_name_is_unknown_never_clear() {
+    for status in [
+        AllergyStatus::NoKnownAllergies,
+        AllergyStatus::Known(vec!["gamma".into()]),
+    ] {
+        assert!(matches!(
+            check(&status, "  ", &cross()),
+            AllergyCheck::Unknown { .. }
+        ));
+    }
+}

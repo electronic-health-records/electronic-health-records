@@ -6,7 +6,7 @@
 
 | Id | Requirement |
 |---|---|
-| ED-1 | A clock with no arrival time, a target of zero, times out of order or times that overflow is Unknown, never Met. |
+| ED-1 | A clock with no arrival time, a target of zero, times out of order, a treatment after now or times that overflow is Unknown, never Met. |
 | ED-2 | Treatment at the target second is Met; one second later is MetLate; a running clock is Breached only after the target second. |
 | ED-3 | An untriaged patient is shown first, longest waiting first, never last. |
 | ED-4 | The board order does not depend on the order of the input. |
