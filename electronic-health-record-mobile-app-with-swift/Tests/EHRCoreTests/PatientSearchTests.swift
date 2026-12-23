@@ -55,9 +55,17 @@ import Testing
             "<https://evil.example/api/patients?cursor=x>; rel=\"next\"",
             "</api/other?cursor=x>; rel=\"next\"",
             "</api/patients>; rel=\"next\"",
+            "/api/patients?cursor=x; rel=\"next\"",
+            "</api/patients?>; rel=\"next\"",
         ] {
             #expect(try PatientSearch.nextRequest(base: base, apiVersion: "1", linkHeader: link) == nil)
         }
+    }
+
+    @Test func theNextLinkIsFoundAfterAnother() throws {
+        let link = "</api/patients?a=1>; rel=\"prev\", </api/patients?a=2>; rel=\"next\""
+        let r = try #require(try PatientSearch.nextRequest(base: base, apiVersion: "1", linkHeader: link))
+        #expect(r.url.absoluteString.hasSuffix("/api/patients?a=2"))
     }
 
     @Test func aPlusInAValueIsSentEncoded() throws {

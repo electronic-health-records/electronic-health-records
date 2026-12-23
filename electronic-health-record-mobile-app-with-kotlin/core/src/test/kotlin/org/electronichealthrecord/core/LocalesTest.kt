@@ -70,6 +70,10 @@ class LocalesTest {
         assertEquals("pt-br", Locales.localeForTag("pt-BR"))
         assertEquals("ar-001", Locales.localeForTag("ar-SA"))
         assertEquals("en-001", Locales.localeForTag("tr-TR"))
+        // A region of three digits, one of four letters that is no script we have, and one that is no region.
+        assertEquals("es-001", Locales.localeForTag("es-419"))
+        assertEquals("zh-001", Locales.localeForTag("zh-Latn"))
+        assertEquals("fr-001", Locales.localeForTag("fr-abc"))
         assertEquals("en-001", Locales.localeForTag(""))
     }
 

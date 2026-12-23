@@ -59,6 +59,14 @@ class PatientSearchTest {
         assertNull(PatientSearch.nextRequest(base, "1", "<https://evil.example/api/patients?cursor=x>; rel=\"next\""))
         assertNull(PatientSearch.nextRequest(base, "1", "</api/other?cursor=x>; rel=\"next\""))
         assertNull(PatientSearch.nextRequest(base, "1", "</api/patients>; rel=\"next\""))
+        assertNull(PatientSearch.nextRequest(base, "1", "/api/patients?cursor=x; rel=\"next\""))
+        assertNull(PatientSearch.nextRequest(base, "1", "</api/patients?>; rel=\"next\""))
+    }
+
+    @Test
+    fun theNextLinkIsFoundAfterAnother() {
+        val r = PatientSearch.nextRequest(base, "1", "</api/patients?a=1>; rel=\"prev\", </api/patients?a=2>; rel=\"next\"")
+        assertEquals("$base/api/patients?a=2", r?.url)
     }
 
     @Test

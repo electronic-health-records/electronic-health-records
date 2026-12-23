@@ -4,7 +4,7 @@ Swift 6, SwiftUI, Lily Design System for Swift. iOS and iPadOS 18 or later. Read
 [`../spec/mobile-apps/index.md`](../spec/mobile-apps/index.md), then [`spec/index.md`](spec/index.md).
 
 - **Status**: scaffold (MP-2). One screen with the not-for-clinical-use notice and a sample banner on a synthetic
-  patient. Not built: sign-in, any network call, any record screen, the idle lock, the snapshot cover,
+  patient. Not built: sign-in, any network call, any record screen, the idle lock,
   signing, distribution.
 - **Layout.** `Package.swift` has `EHRCore` (no UI, no networking: rules with tests) and `EHRAppUI` (SwiftUI views from
   Lily). `App/ElectronicHealthRecord.xcodeproj` is the app target, a thin shell; its sources folder is a synchronised
@@ -16,7 +16,7 @@ Swift 6, SwiftUI, Lily Design System for Swift. iOS and iPadOS 18 or later. Read
   truncated (no `lineLimit`, no `truncationMode`); only a 422 `errors` list is shown from the API; nothing from the
   record is written to disk; synthetic data only, and a sample patient is a drill.
 - **Requests** go through `ApiRequest`: `/api/...` only, the version in `Accepts-version`, never `/api/v1`.
-- **Gates**: `swift test` (here), and `xcodebuild -project App/ElectronicHealthRecord.xcodeproj -scheme
+- **Gates**: `swift test` (here, with a floor on the lines it runs: `scripts/check-mobile-coverage.py`), and `xcodebuild -project App/ElectronicHealthRecord.xcodeproj -scheme
   ElectronicHealthRecord -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build`; both are
   `sh ../scripts/gates/mobile-swift-test.sh` and `mobile-swift-build.sh`, run by `ci-local.sh` (project `swift`) and by
   CI on macOS. Warnings are errors in the app target.

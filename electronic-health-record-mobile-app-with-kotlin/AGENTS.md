@@ -4,7 +4,7 @@ Kotlin, Jetpack Compose, Lily Design System for Kotlin. Android 9 (API 28) or la
 [`../spec/mobile-apps/index.md`](../spec/mobile-apps/index.md), then [`spec/index.md`](spec/index.md).
 
 - **Status**: scaffold (MP-2). One screen with the not-for-clinical-use notice and a sample banner on a synthetic
-  patient. Not built: sign-in, any network call, any record screen, the idle lock, `FLAG_SECURE`, a
+  patient. Not built: sign-in, any network call, any record screen, the idle lock, a
   release build, signing, distribution.
 - **Words**: `Strings` has 52 machine-written, unreviewed locales (`StringsTables.kt`, `Locales`); never call one reviewed.
 - **Layout.** `:core` is a Kotlin JVM module with no Android and no UI: rules with tests (`./gradlew :core:test`). `:app` is
@@ -17,7 +17,7 @@ Kotlin, Jetpack Compose, Lily Design System for Kotlin. Android 9 (API 28) or la
   `errors` list is shown from the API; nothing from the record is written to disk; `allowBackup` stays off; synthetic data
   only, and a sample patient is a drill.
 - **Requests** go through `ApiRequest`: `/api/...` only, the version in `Accepts-version`, never `/api/v1`.
-- **Gates**: `./gradlew :core:test :app:testDebugUnitTest` and `./gradlew :app:assembleDebug`, as
+- **Gates**: `./gradlew :core:test :app:testDebugUnitTest` (with a floor on the lines they run: `scripts/check-mobile-coverage.py`) and `./gradlew :app:assembleDebug`, as
   `sh ../scripts/gates/mobile-kotlin-test.sh` and `mobile-kotlin-build.sh`, run by `ci-local.sh` (project `kotlin`) and
   by CI. Kotlin warnings are errors. A `JAVA_HOME` that does not name a JDK breaks the wrapper: the gate scripts unset it.
 - **The Gradle wrapper checks what it downloads** (CQ-42): `gradle/wrapper/gradle-wrapper.properties` holds

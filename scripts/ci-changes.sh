@@ -271,7 +271,7 @@ while IFS= read -r path; do
       l_kotlin=true
       l_docs=true
       l_script_docs=true ;;
-    scripts/fetch-lily.sh)
+    scripts/fetch-lily.sh | scripts/check-mobile-coverage.py)
       swift=true
       kotlin=true
       l_swift=true

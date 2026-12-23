@@ -15,6 +15,10 @@ import Testing
         #expect(renders(HomeView()))
     }
 
+    @Test func homeRendersRightToLeft() {
+        #expect(renders(HomeView(locale: "ar-001")))
+    }
+
     @Test func aBannerWithEveryPartAbsentRenders() {
         #expect(renders(PatientBannerView(stored: StoredPatient(id: "p", version: 1, author: "a", patient: Patient()))))
     }

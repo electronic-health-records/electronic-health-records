@@ -74,6 +74,10 @@ import Testing
         #expect(Locales.locale(forTag: "pt-BR") == "pt-br")
         #expect(Locales.locale(forTag: "ar-SA") == "ar-001")
         #expect(Locales.locale(forTag: "tr-TR") == "en-001")
+        // A region of three digits, one of four letters that is no script we have, and one that is no region.
+        #expect(Locales.locale(forTag: "es-419") == "es-001")
+        #expect(Locales.locale(forTag: "zh-Latn") == "zh-001")
+        #expect(Locales.locale(forTag: "fr-abc") == "fr-001")
         #expect(Locales.locale(forTag: "") == "en-001")
     }
 

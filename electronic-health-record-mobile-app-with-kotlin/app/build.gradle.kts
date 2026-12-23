@@ -4,6 +4,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    jacoco
 }
 
 android {
@@ -17,6 +18,7 @@ android {
         versionName = "0.1.0"
     }
     buildTypes {
+        debug { enableUnitTestCoverage = true }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -30,6 +32,14 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     testOptions { unitTests { isIncludeAndroidResources = true } }
+}
+
+// Robolectric loads the classes itself, with no location, and JaCoCo leaves such classes out unless told.
+tasks.withType<Test>().configureEach {
+    extensions.configure<JacocoTaskExtension> {
+        isIncludeNoLocationClasses = true
+        excludes = listOf("jdk.*")
+    }
 }
 
 kotlin {

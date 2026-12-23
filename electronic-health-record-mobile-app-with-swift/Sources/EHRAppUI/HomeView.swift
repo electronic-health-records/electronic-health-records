@@ -15,12 +15,6 @@ public struct HomeView: View {
         direction = Locales.isRightToLeft(locale) ? .rightToLeft : .leftToRight
     }
 
-    /// The home screen in `strings`, left to right.
-    public init(strings: Strings) {
-        self.strings = strings
-        direction = .leftToRight
-    }
-
     public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {

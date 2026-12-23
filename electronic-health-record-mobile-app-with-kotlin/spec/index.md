@@ -42,7 +42,12 @@ both or the difference is written here.
 and the patient's name are headings, the banner is named as a group, an absent patient says so in words, the lines read
 top to bottom alerts first, and, at 320 dp and twice the font size, every banner line is laid out whole with no ellipsis
 and no line wider than the banner while the long name wraps. That test was checked by adding `maxLines = 1` with an
-ellipsis to the name: it failed, as it should.
+ellipsis to the name: it failed, as it should. In Arabic the title starts at the right edge and in English at the left, and
+`MainActivityTest` checks that the app opens on the home screen and that its window has `FLAG_SECURE`; each failed with its
+line removed.
+
+The gate holds the tests to a floor on the lines they run, measured by JaCoCo (AD-43): 97 percent of `:core` and 98 percent
+of `:app`.
 
 ## 3. Not built, not verified
 

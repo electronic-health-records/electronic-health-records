@@ -4,7 +4,10 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.kotlin.serialization)
+    jacoco
 }
+
+tasks.jacocoTestReport { reports { xml.required.set(true) } }
 
 java {
     sourceCompatibility = JavaVersion.VERSION_17

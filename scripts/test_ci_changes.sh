@@ -64,6 +64,7 @@ check "the Android app" "rust=false service=false ui=false swift=false kotlin=tr
 check "an iOS gate" "rust=false service=false ui=false swift=true kotlin=false" scripts/gates/mobile-swift-test.sh
 check "an Android gate" "rust=false service=false ui=false swift=false kotlin=true" scripts/gates/mobile-kotlin-build.sh
 check "the Lily pin is both apps'" "rust=false service=false ui=false swift=true kotlin=true" scripts/fetch-lily.sh
+check "the mobile coverage check is both apps'" "rust=false service=false ui=false swift=true kotlin=true" scripts/check-mobile-coverage.py
 check "the banner cases shared by the web UI and both apps" "rust=false service=false ui=true swift=true kotlin=true" spec/mobile-apps/fixtures/national-numbers.json
 check "a handoff commit (31ea7cf04): changelogs, a generator and its output" "rust=false service=false ui=false swift=false kotlin=false" \
   CHANGELOG.md electronic-health-record-service-with-rust/CHANGELOG.md scripts/generate-status.sh spec/14-implementation-status.md tasks.md

@@ -83,8 +83,4 @@ public enum Locales {
 
 extension Strings {
     /// The words for `locale` (one of `Locales.all`); English for anything else.
-    public static func `for`(locale: String) -> Strings { Locales.table(locale) }
-
-    /// The words for the person's preferred languages, in order (`Locale.preferredLanguages` on the device).
-    public static func preferred(_ tags: [String]) -> Strings { Locales.table(Locales.negotiate(tags)) }
-}
+    public static func `for`(locale: String) -> Strings { Locales.table(locale) }}

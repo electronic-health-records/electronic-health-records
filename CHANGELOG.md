@@ -4,6 +4,14 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-23 - The mobile apps' tests have a coverage floor (AD-43, in part; H-061)
+
+- **Added:** both mobile test gates fail when the tests run too few lines: iOS 98 percent (measured 99.8), Android 97 for its rules (98.7) and 98 for its screens (100). `scripts/check-mobile-coverage.py` reads the reports of `swift test` and JaCoCo.
+- **Tests:** Android: the app opens on the home screen, its window refuses screenshots, and Arabic is laid out right to left (the last two each failed with their line removed). iOS: the home screen renders in Arabic, which does not check where things are. Both: a region of three digits (`es-419`), a Chinese tag with another script, and a `Link` header with two links or a broken one.
+- **Removed:** two things that nothing called: iOS's `HomeView(strings:)`, which would have shown Arabic left to right, and `preferred` in both apps.
+- **Corrected:** both guides and H-061 said that the cover over the app's picture in the list of recent apps was not built. It is, in both. H-061 stays open.
+- **Not done / not verified:** the iOS app target, with its cover, is not measured and has no test. JaCoCo counts a line that always throws as not run. Nothing was tried on a device.
+
 ## 2026-12-23 - Dependencies that nothing used
 
 - **Removed:** `toml` from the record service's own crate (its domain crate uses it and keeps it); `regex`, `validator` and `aws-credential-types` from the care pathway service. No package left a lock file: all four still come in through other crates.

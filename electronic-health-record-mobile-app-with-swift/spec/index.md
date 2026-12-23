@@ -43,7 +43,8 @@ wins where the two disagree.
 (the search answer, absent and `null` fields, an unknown sex, a missing limit), `BannerTests` (every part present and
 absent, a long name and identifier kept whole, alert order, the number grouping) and `RenderTests` (each view renders at
 320 points) and `LocalesTests` (52 distinct locales, every word filled, no non-English locale equal to the English notices, tag
-negotiation, right to left, region tables). The simulator build compiles the app for iOS.
+negotiation, right to left, region tables). The gate holds them to a floor of 98 percent of the lines in `Sources` (AD-43); the app
+target in `App/`, the snapshot cover among it, is not measured and has no test. The simulator build compiles the app for iOS.
 
 ## 3. Not built, not verified
 

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
@@ -19,12 +20,14 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import org.electronichealthrecord.core.BannerText
 import org.electronichealthrecord.core.HumanName
 import org.electronichealthrecord.core.Identifier
+import org.electronichealthrecord.core.Locales
 import org.electronichealthrecord.core.Patient
 import org.electronichealthrecord.core.StoredPatient
 import org.electronichealthrecord.core.Strings
@@ -50,6 +53,19 @@ class HomeScreenTest {
         rule.setContent { HomeScreen() }
         rule.onNodeWithText(Strings.ENGLISH.homeTitle).assertIsDisplayed().assert(isHeading)
         rule.onNodeWithContentDescription("Important\nNot for clinical use. Do not enter real patient data.").assertExists()
+    }
+
+    /** In Arabic the title starts at the right edge, and in English at the left, whatever the device is set to. */
+    @Test fun arabicIsLaidOutRightToLeft() {
+        val locale = mutableStateOf("ar-001")
+        rule.setContent { HomeScreen(locale.value) }
+        val arabic = rule.onNodeWithText(Locales.strings("ar-001").homeTitle).fetchSemanticsNode()
+        val width = rule.onRoot().fetchSemanticsNode().boundsInRoot.width
+        val margin = with(rule.density) { 16.dp.toPx() }
+        assertEquals(width - margin, arabic.boundsInRoot.right, 1f)
+        locale.value = "en-001"
+        val english = rule.onNodeWithText(Strings.ENGLISH.homeTitle).fetchSemanticsNode()
+        assertEquals(margin, english.boundsInRoot.left, 1f)
     }
 
     @Test fun theSampleBannerIsADrillAndNamedAsAGroup() {
