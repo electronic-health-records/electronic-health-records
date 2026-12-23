@@ -10,6 +10,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Added
+
+- A test (in this repository's copy only) that a signed Keycloak token whose `nbf` or `exp` has the wrong JSON type is
+  refused, although `jsonwebtoken` 9 skips such a claim (GHSA-h395-gr6q-cpjc). It fails with the library's legacy policy.
+
 ## [0.10.0] - 2026-12-09
 
 ### Added — the key-set fetch's key exchange is measured (PQC-3)

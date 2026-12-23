@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-23 - Care pathway: a test that the jsonwebtoken advisory is not reachable
+
+- **Added:** the care pathway's copy of `authentication-verifier` has the test that the record's service has had since 2026-12-20: a token signed by the realm, whose `nbf` or `exp` is text, null or a fraction, is refused. `jsonwebtoken` 9 skips such a claim (GHSA-h395-gr6q-cpjc, four open Dependabot alerts); the strict policy of `axum-keycloak-auth` refuses it. With that library's legacy policy the test fails.
+- **No behaviour changed.** The alerts stay open: the newest `axum-keycloak-auth` on crates.io, 0.8.4, still asks for version 9.
+- **Not done / not verified:** no token from a real Keycloak was tried; the test signs its own. The original of this library, in another repository, was not changed.
+
 ## 2026-12-23 - A page's first requests carry the purpose the clinician chose (AD-17, in part; H-006)
 
 - **Fixed (privacy, clinical):** a clinician who had chosen Treatment and then opened or reloaded a page sent its first requests with no purpose: the patient's record, their needs, their treatment refusals and the answer about a death among them. The API took these as Operations, so the access log, which the patient can read, said Operations, and a refusal limited to treatment did not apply to them.

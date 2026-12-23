@@ -656,4 +656,57 @@ mod tests {
         assert!(shown.contains("mxi-api"), "{shown}");
         assert!(!shown.contains("editor"), "role map leaked: {shown}");
     }
+
+    /// GHSA-h395-gr6q-cpjc (CVE-2026-25537): `jsonwebtoken` before 10.3 skips
+    /// a time claim of the wrong JSON type, and `axum-keycloak-auth` 0.8 still
+    /// needs version 9. The strict policy has to refuse such a token itself,
+    /// even when the realm signed it. If this fails, the advisory has become
+    /// reachable.
+    #[cfg(feature = "test-idp")]
+    #[tokio::test]
+    async fn a_signed_token_with_a_malformed_time_claim_is_refused() {
+        use crate::test_idp::{AUDIENCE, REALM, TestIdp};
+        use serde_json::{Value, json};
+
+        let idp = TestIdp::start().await;
+        let verifier = KeycloakVerifier::new(KeycloakSettings {
+            url: idp.base_url.clone(),
+            realm: REALM.into(),
+            audiences: vec![AUDIENCE.into()],
+            role_map: BTreeMap::new(),
+            require_verified_email: true,
+        })
+        .expect("valid settings");
+
+        // Discovery runs in the background, so wait until a good token
+        // passes: a refusal below is then about the claim.
+        let mut ready = false;
+        for _ in 0..200 {
+            ready = verifier.verify(&idp.token(|_| {})).await.is_ok();
+            if ready {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+        assert!(ready, "the test identity provider was never ready");
+        let past = idp.token(|c| c["nbf"] = json!(1));
+        assert!(verifier.verify(&past).await.is_ok(), "an nbf in the past");
+
+        let malformed: [(&str, Value); 7] = [
+            ("nbf", json!("99999999999")),
+            ("nbf", json!("tomorrow")),
+            ("nbf", json!(null)),
+            ("nbf", json!(1.5)),
+            ("nbf", json!(99_999_999_999_i64)),
+            ("exp", json!("99999999999")),
+            ("exp", json!(null)),
+        ];
+        for (claim, value) in malformed {
+            let token = idp.token(|c| c[claim] = value.clone());
+            assert!(
+                matches!(verifier.verify(&token).await, Err(VerifyError::Keycloak(_))),
+                "{claim} = {value}"
+            );
+        }
+    }
 }
