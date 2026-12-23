@@ -31,6 +31,7 @@ IDs are grouped by prefix so they do not collide with the numbered build-out in
 | `FH-` | Ideas from FerroHEALTH (research 2026-12-22) | FH-12 needs a decision; then FH-2 |
 | `EHDS-` | What Regulation (EU) 2025/327 asks of the software (research 2026-12-22) | EHDS-3 by 2027-01-20 |
 | `AD-` | Faults found by the audit of the whole repository (2026-12-22) | AD-1, AD-17, AD-24, AD-25, AD-29 and AD-35 wait for a person (OQ-AD1 to OQ-AD6); AD-43 is open in part |
+| `NV-` | What is left of the audit of 2026-11-30 | NV-1 waits for OQ-TL3; then NV-2 |
 | `MP-` | Native mobile apps: iOS (Swift, SwiftUI) and Android (Kotlin, Jetpack Compose), both on Lily Design System (user request 2026-11-23) | MP-1 first; the rest in plan.md §39 order |
 
 `HO-` is work left at a handoff. `NA-` is the newcomer's path and adoption for production (2026-12-10, [spec](spec/newcomers.md)). `PQ-` is post-quantum cryptography (SE-12), in the order of [its page](spec/post-quantum-cryptography/project.md#order-of-work).
@@ -2662,6 +2663,16 @@ NA-14 (documents) stay as they are. Not legal advice.
 - [ ] **EHDS-10 (M) — Sign-in with a European electronic identification.** **Needs first:** a deployer. **Acceptance:** one notified scheme works end to end.
 - [ ] **EHDS-11 (M) — Retention and access rights by category and origin.** **Needs first:** NA-12. **Acceptance:** two categories behave differently; nothing clinical is deleted.
 - [ ] **EHDS-12 (S, a lawyer first) — The manufacturer's duties have an owner.** OQ-NA4, incidents (three days), complaints, registration, CE marking. **Acceptance:** each duty has an owner or says none.
+
+## Audit 2026-11-30: what is left (NV)
+
+From `docs/audits/2026-11-30.md` (baseline `bca3d3d70`), assessed on 2026-12-23 and deleted; it is in git history (`git show 48771c510:docs/audits/2026-11-30.md`). Its 18 critical and high findings were checked again by the audit of 2026-12-22: the fixed ones need nothing, and what remains of them is already tracked (backup and recovery: AS-7, AG-10, CQ-58; a different given name under a shared number: AC-4; the audit lock: CQ-18; releasing without tests: AD-42). The tasks below are what nothing else tracks, in priority order. They were checked by searching, not by running.
+
+- [ ] **NV-1 (M, clinical, needs a decision) — Consents, declined refusals and tasks without a care relationship.** The rest of its finding 14: any clinician can read a patient's consent refusals and declined refusals, and tasks show across patients, with no care relationship (OQ-TL3). **Acceptance:** OQ-TL3 is answered; the access table and a route test hold the answer; the hazard log says which.
+- [ ] **NV-2 (S, clinical) — Hazard rows that describe an earlier system.** H-001 ("no merge yet"), H-012 ("no listener yet") and H-016 ("no photo exists") have residual text the code has overtaken. **Acceptance:** each row says what is true now; no status changes.
+- [ ] **NV-3 (S) — The production-labelled compose file has local-only defaults.** `compose.yaml` sets `DB_ALLOW_INSECURE: "true"`, allows an empty `EHR_INTEGRITY_MAC_KEY` (unkeyed audit rows) and reuses `POSTGRES_PASSWORD` for Redis and the Keycloak administrator. **Acceptance:** a deployment cannot take these by default, or the file is named and labelled as a local stack.
+- [ ] **NV-4 (S) — Container base images are pinned by tag, not digest.** **Acceptance:** each `FROM` names a digest, and Dependabot's docker entries update it.
+- [ ] **NV-5 (S) — The mobile banner assumes one country's identifier.** `Banner.swift` and `Banner.kt` hard-code the NHS number system URI. **Acceptance:** the identifier system comes from the record or a setting, with a test for a second country (part of IO-19).
 
 ## Audit 2026-12-22 — the whole repository (AD)
 
