@@ -2,6 +2,14 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - The daily audit check can raise its alarm (AD-41, H-086)
+
+- **Fixed:** the sample systemd unit had `OnFailure=` in a section where systemd ignores it, so the check could find tampering and tell nobody. **If you copied the unit, move that line under `[Unit]`.**
+- **Fixed:** the restore runbook named an option the drill refuses, an answer the service does not give and a table that was dropped. It also said the drill had never been run on a database; it has.
+- **Added:** the backup drill gate now checks the unit's sections, and the runbook's options, tables and expected answer, against the script and the service. Both checks fail on the old pages.
+- **Clinical risk:** H-086 is unchanged; the runbook is one of its controls, and now matches the drill.
+- **Not done / not verified:** the units have not been run under systemd, and no alert unit is supplied.
+
 ## 2026-12-23 - A claim refuses another patient's activity (AD-39, revenue cycle)
 
 - **Fixed (privacy, billing):** a charge lost its patient when it became a claim line, so patient B's activity could go out on patient A's claim with no finding. The line now keeps the patient, and a claim for someone else refuses it, also when it is read back from storage or sent to the service.

@@ -40,14 +40,16 @@ With systemd, a service and a timer (paths are examples):
 
 ```ini
 # /etc/systemd/system/ehr-audit-verify.service
+[Unit]
+# OnFailure= names the unit that raises your alarm. It belongs here: under [Service], systemd ignores it.
+OnFailure=ehr-alert@%n.service
+
 [Service]
 Type=oneshot
 Environment=EHR_API=https://ehr.example
 Environment=EHR_AUDIT_VERIFY_LOG=/var/log/ehr/audit-verify.log
 Environment=EHR_AUDIT_TOKEN_COMMAND=/etc/ehr/auditor-token
 ExecStart=/bin/sh /opt/ehr/scripts/audit-verify-check.sh
-# OnFailure= names the unit that raises your alarm.
-OnFailure=ehr-alert@%n.service
 
 # /etc/systemd/system/ehr-audit-verify.timer
 [Timer]
@@ -57,6 +59,11 @@ Persistent=true
 [Install]
 WantedBy=timers.target
 ```
+
+`ehr-alert@.service` is yours to write; none is supplied. Before relying on the alarm, run `systemd-analyze verify` on both
+files, then make the check fail once on purpose (a wrong `EHR_AUDIT_TOKEN_COMMAND` gives exit 3) and see that the alarm
+reaches a person. **Not tried here:** these units have not been run under systemd. Until 2026-12-23 this page had
+`OnFailure=` under `[Service]`, where it does nothing: a unit copied from it before then raises no alarm.
 
 With cron, `MAILTO` mails the error output of a failing run:
 

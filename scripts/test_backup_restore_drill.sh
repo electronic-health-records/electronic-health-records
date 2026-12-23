@@ -42,7 +42,28 @@ case "$plan" in
   *) echo "FAIL: --dry-run output missing planned steps: $plan" >&2; exit 1 ;;
 esac
 
-# 6. On a real PostgreSQL.
+# 6. The runbook names what exists (AD-41): options the script takes, tables it counts, the answer the service gives.
+runbook="operations/backup/README.md"
+help="$(sh "$SCRIPT" --help)"
+named="$(grep -oE -- '--(source|target|keep|service|verify|dry)[a-z-]*' "$runbook" | sort -u)"
+[ -n "$named" ] || { echo "FAIL: the runbook names no option of the drill" >&2; exit 1; }
+for option in $named; do
+  printf '%s\n' "$help" | grep -q -- "$option " || { echo "FAIL: the runbook names $option, which the drill refuses" >&2; exit 1; }
+done
+counted="$(sed -n 's/^for tbl in \(.*\); do$/\1/p' "$SCRIPT")"
+[ -n "$counted" ] || { echo "FAIL: the drill's list of tables was not found" >&2; exit 1; }
+# shellcheck disable=SC2016 # the runbook's own backquotes
+for tbl in $(grep '^2\. Row counts match' "$runbook" | grep -o '`[a-z_]*`' | tr -d '`') $counted; do
+  case " $counted " in *" $tbl "*) ;; *) echo "FAIL: the runbook counts $tbl, which the drill does not" >&2; exit 1 ;; esac
+  grep -q "^2\. Row counts match.*\`$tbl\`" "$runbook" || { echo "FAIL: the runbook leaves out $tbl" >&2; exit 1; }
+done
+answer="$(grep '^4\. .*/api/audit/verify' "$runbook" | grep -oE '"[a-z]+": true' | head -n 1)"
+if [ -z "$answer" ] || ! grep -qF "$answer" electronic-health-record-service-with-rust/src/controllers/audit.rs; then
+  echo "FAIL: the runbook waits for an answer the service does not give: ${answer:-none}" >&2
+  exit 1
+fi
+
+# 7. On a real PostgreSQL.
 # shellcheck disable=SC2034,SC2154,SC1091 # shared with scratch-db.sh
 # shellcheck disable=SC2034,SC2154 # root and logs are read by scratch-db.sh, which sets why, pg_bin and admin_url
 root="$(pwd)"
@@ -105,7 +126,7 @@ esac
 drill t6 "DELETE FROM patient_versions WHERE id = 2"
 expect "a lost patient version is named" 1 "| 2 | 1 | FAIL |"
 
-# 7. A target with anything in it, the source under another spelling among them, is not written to.
+# 8. A target with anything in it, the source under another spelling among them, is not written to.
 code=0
 out="$(sh "$SCRIPT" --source-url "$server/source_db" --target-url "$server/source_db?connect_timeout=5" 2>&1)" || code=$?
 expect "a target that is not empty is refused" 2 "not empty"

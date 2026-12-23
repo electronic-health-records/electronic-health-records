@@ -61,5 +61,25 @@ if grep -q -- 'curl.* -H' scripts/audit-verify-check.sh || ! grep -q -- 'curl -s
   fails=$((fails + 1))
 fi
 
+# The sample units in the runbook (AD-41): systemd ignores a key in the wrong section with only a warning, and with
+# OnFailure= under [Service] nobody was told of tampering. Each key must be in the section that takes it.
+units="$(awk '/^```ini$/ { on = 1; next } /^```$/ { on = 0 } on' operations/audit/verify-daily.md)"
+misplaced="$(printf '%s\n' "$units" | awk '
+  BEGIN { n = split("Unit.OnFailure Service.Type Service.Environment Service.ExecStart Timer.OnCalendar Timer.Persistent Install.WantedBy", k, " ")
+          for (i = 1; i <= n; i++) known[k[i]] = 1 }
+  /^# \/etc\// { section = "none" }
+  /^\[/ { section = substr($0, 2, length($0) - 2) }
+  /^[A-Za-z]+=/ { key = section "." substr($0, 1, index($0, "=") - 1); if (!(key in known)) print key }')"
+if [ -n "$misplaced" ]; then
+  echo "FAIL: a key in a section that does not take it, in the sample units: $misplaced"
+  fails=$((fails + 1))
+fi
+for key in OnFailure ExecStart OnCalendar WantedBy; do
+  if ! printf '%s\n' "$units" | grep -q "^$key="; then
+    echo "FAIL: the sample units have no $key="
+    fails=$((fails + 1))
+  fi
+done
+
 [ "$fails" -eq 0 ] || { echo "$fails failed"; exit 1; }
 echo "audit-verify-check: all passed"

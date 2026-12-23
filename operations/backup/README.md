@@ -67,7 +67,8 @@ sh scripts/backup-restore-drill.sh \
 # 3. Point a scratch API instance (with the matching EHR_INTEGRITY_MAC_KEY) at the restored DB
 #    and verify the audit hash chain:
 #    GET http://127.0.0.1:<port>/api/audit/verify
-#    (or pass --verify-api-url and --verify-token directly to backup-restore-drill.sh)
+#    (or pass --service-binary and --verify-token to backup-restore-drill.sh, which starts the service on the
+#    restored database and asks it)
 
 # 4. Tear down the scratch container when finished
 podman rm -f ehr-restore-scratch
@@ -78,9 +79,9 @@ podman rm -f ehr-restore-scratch
 A restore is not complete until every check below passes and is recorded by both the operator and a witness:
 
 1. `_sqlx_migrations` matches the deployed binary's migration set.
-2. Row counts match source snapshots for `patient_versions`, `result_versions`, `result_signoffs`, `outbox_events`, and `audit_events` (zero missing clinical rows).
+2. Row counts match source snapshots for `patient_versions`, `result_versions`, `result_signoffs`, `axa_outbox_events`, `axa_outbox_owed`, and `audit_events` (zero missing clinical rows).
 3. Non-internal triggers on `audit_events` are present (`UPDATE` / `DELETE` still fail at the database level).
-4. `GET /api/audit/verify` returns `200 OK` with `"ok": true` using the deployment's `EHR_INTEGRITY_MAC_KEY`.
+4. `GET /api/audit/verify` returns `200 OK` with `"intact": true` using the deployment's `EHR_INTEGRITY_MAC_KEY`.
 5. Measured restore elapsed time is compared against the 4-hour RTO target and any bottleneck is logged.
 
 ## Witnessed restore record template
@@ -101,6 +102,6 @@ Save each drill's stdout from `scripts/backup-restore-drill.sh` with the fields 
 
 ## Not done / Not verified
 
-- `scripts/backup-restore-drill.sh` has been syntax-checked and dry-run tested offline (`sh scripts/test_backup_restore_drill.sh`), but has **not** been executed against a live PostgreSQL 18 instance here.
+- `scripts/backup-restore-drill.sh` is tested on a throwaway PostgreSQL where one is installed (`sh scripts/test_backup_restore_drill.sh`; on GitHub only the checks that need none run), and was run once on synthetic data on 2026-12-05. A drill whose audit chain has a key has **not** passed yet.
 - Continuous WAL archiving (`archive_mode=on`, `archive_timeout=300`) and PITR recovery are deployment-infrastructure responsibilities and are not provisioned by `compose.yaml`.
 - No restore has been witnessed on a real deployment.
