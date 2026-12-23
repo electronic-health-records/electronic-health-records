@@ -29,7 +29,7 @@ Compatibility ([compatibility](../compatibility/index.md)) and interoperability 
 - Scalability (NFR-3): stateless app tier is true of the UI only with `EHR_SESSION_REDIS_URL` set (OS-8, built, not run behind two replicas). The request limit is per process, so N replicas allow N times the limit (OS-2). No load run exists (NFR-2 has first numbers only, [BENCHMARKS.md](../../BENCHMARKS.md)).
 - Installability: Podman only, `Containerfile` and `compose` files, non-root containers (NFR-6); a pinned toolchain (NFR-11). Whether another container runtime works is untested.
 - Replaceability: data is exportable through FHIR R4; bulk export is not built (SE-2 acceptance names it). The UI is a backend-for-frontend over the same API.
-- Ten locales are listed (NFR-5); translations are machine-written until a speaker reviews them. None is claimed reviewed.
+- 66 locales are listed (NFR-5); translations are machine-written until a speaker reviews them. None is claimed reviewed.
 
 ## Measures
 

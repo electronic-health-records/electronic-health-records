@@ -1,6 +1,6 @@
 package org.electronichealthrecord.core
 
-// The app words in 52 locales (WL-9), one table per language: `zh-tw` and `pt-pt` have their own, every other
+// The app words in 66 locales (WL-9), one table per language: `zh-tw` and `pt-pt` have their own, every other
 // regional locale reads its language table (`Locales.strings`).
 //
 // MACHINE-WRITTEN on 2026-12-01. NOT REVIEWED by a speaker of any of these languages, nor by a clinician who speaks

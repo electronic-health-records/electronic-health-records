@@ -1,4 +1,4 @@
-// The app's words in 52 locales (WL-9), one table per language: `zh-tw` and `pt-pt` have their own, every other
+// The app's words in 66 locales (WL-9), one table per language: `zh-tw` and `pt-pt` have their own, every other
 // regional locale reads its language's table (`Locales.table`).
 //
 // MACHINE-WRITTEN on 2026-12-01. NOT REVIEWED by a speaker of any of these languages, nor by a clinician who speaks
