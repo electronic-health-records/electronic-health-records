@@ -555,10 +555,9 @@ async fn an_order_with_the_code_of_a_standing_allergy_is_critical() {
 }
 
 #[tokio::test]
-async fn a_refuted_mistaken_or_resolved_allergy_does_not_warn() {
+async fn a_refuted_or_resolved_allergy_does_not_warn() {
     for (clinical, verification) in [
         ("active", "refuted"),
-        ("active", "entered-in-error"),
         ("resolved", "confirmed"),
         ("inactive", "confirmed"),
     ] {
@@ -568,6 +567,26 @@ async fn a_refuted_mistaken_or_resolved_allergy_does_not_warn() {
         )
         .await;
         assert_eq!(body, json!({"cards": []}), "{clinical} {verification}");
+    }
+}
+
+#[tokio::test]
+async fn an_allergy_entered_in_error_does_not_establish_an_allergy_status() {
+    let mistake = || allergy("a", "active", "entered-in-error");
+    let (_, body) = sign(&[order(Some("a"), "x")], &bundle(&[mistake(), mistake()])).await;
+    assert_eq!(body["cards"].as_array().unwrap().len(), 1);
+    assert_eq!(body["cards"][0]["indicator"], "warning");
+    assert_eq!(
+        summary(&body["cards"][0]),
+        "No allergy status is recorded for this patient"
+    );
+    // Beside an entry that somebody did establish, the mistake changes nothing.
+    for other in [
+        allergy("b", "active", "confirmed"),
+        allergy("b", "active", "refuted"),
+    ] {
+        let (_, body) = sign(&[order(Some("a"), "x")], &bundle(&[mistake(), other])).await;
+        assert_eq!(body, json!({"cards": []}));
     }
 }
 

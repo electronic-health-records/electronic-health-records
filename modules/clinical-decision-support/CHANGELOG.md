@@ -2,6 +2,12 @@
 
 Each entry says what was not done or not verified.
 
+## 2026-12-23 - An allergy entered in error does not count as an allergy status (AD-28)
+
+- **Fixed (clinical, H-005):** when every entry on the allergy list was entered in error (on the wrong patient, say), signing an order gave no card. It now gives the warning that no allergy status is recorded, and says that the only entries were mistakes.
+- **Changed:** a test that expected no card for such a list now expects the warning. A refuted, resolved or inactive entry still counts: somebody asked.
+- **Not done / not verified:** no real CDS Hooks client was tried, and no clinician has reviewed this. H-005 stays open.
+
 ## 2026-12-23 - A scale or pregnancy recorded long ago is still found (AD-5)
 
 - **Fixed (clinical):** one search asked for the newest 100 observations of every kind, so after two or three days of vital

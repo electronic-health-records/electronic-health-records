@@ -217,15 +217,17 @@ fn news2_card(scored: &Scored) -> Card {
     Card::new(loudness(r.risk_at_least), &summary, &detail, &source)
 }
 
+/// True when one of the codes of this member is one of these.
+fn has(a: &Value, member: &str, codes: &[&str]) -> bool {
+    codings(a.get(member))
+        .iter()
+        .any(|c| codes.contains(&c.code.as_str()))
+}
+
 /// An allergy that still stands: not refuted, not entered in error, not inactive or resolved.
 fn stands(a: &Value) -> bool {
-    let has = |member: &str, codes: &[&str]| {
-        codings(a.get(member))
-            .iter()
-            .any(|c| codes.contains(&c.code.as_str()))
-    };
-    !has("verificationStatus", &["refuted", "entered-in-error"])
-        && !has("clinicalStatus", &["inactive", "resolved"])
+    !has(a, "verificationStatus", &["refuted", "entered-in-error"])
+        && !has(a, "clinicalStatus", &["inactive", "resolved"])
 }
 
 fn same_code(request: &Request, patient_id: &str) -> Result<Vec<Card>, Refusal> {
@@ -259,8 +261,16 @@ fn same_code(request: &Request, patient_id: &str) -> Result<Vec<Card>, Refusal> 
         .filter(|a| stands(a))
         .map(|a| codings(a.get("code")))
         .collect();
-    if recorded.is_empty() {
-        let detail = "Nobody has recorded an allergy, or that there is none. Ask before signing.";
+    // An entry made in error, on the wrong patient say, establishes nothing. One that was refuted or has resolved does: somebody asked.
+    if recorded
+        .iter()
+        .all(|a| has(a, "verificationStatus", &["entered-in-error"]))
+    {
+        let detail = if recorded.is_empty() {
+            "Nobody has recorded an allergy, or that there is none. Ask before signing."
+        } else {
+            "The only entries were made in error, so nobody has recorded an allergy, or that there is none. Ask before signing."
+        };
         return Ok(vec![Card::new(
             Indicator::Warning,
             "No allergy status is recorded for this patient",
