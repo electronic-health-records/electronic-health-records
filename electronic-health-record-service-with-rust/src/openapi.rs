@@ -2575,17 +2575,18 @@ fn referral_queue_schemas() -> Value {
 fn me_schemas() -> Value {
     json!({
         "OwnRecord": {
-            "type": "object", "required": ["relationship", "patient", "photo_version"],
+            "type": "object", "required": ["relationship", "patient", "photo_version", "replaced"],
             "description": "One record the caller is, or is a proxy for.",
             "properties": {
                 "relationship": {"enum": ["self", "proxy"]},
                 "patient": {"$ref": "#/components/schemas/Stored"},
-                "photo_version": {"type": ["integer", "null"], "description": "Null when there is no photo or it was withdrawn."}
+                "photo_version": {"type": ["integer", "null"], "description": "Null when there is no photo or it was withdrawn."},
+                "replaced": {"type": "boolean", "description": "True when this record was merged into another: it no longer changes, and the caller is not linked to the surviving one by it."}
             }
         },
         "OwnRecordList": {
             "type": "object", "required": ["records"],
-            "description": "Only records the full record-level decision allows; a refused one is left out (and the refusal audited).",
+            "description": "Only records the full record-level decision allows; a refused one is left out (and the refusal audited). When whether to show one cannot be found out, the request fails.",
             "properties": {"records": {"type": "array", "items": {"$ref": "#/components/schemas/OwnRecord"}}}
         },
         "AccessLogEntry": {

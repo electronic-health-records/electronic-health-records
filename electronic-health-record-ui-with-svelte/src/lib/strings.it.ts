@@ -334,6 +334,8 @@ export const IT: Strings = {
     "I dati conservati su di te. Per correggerli, rivolgiti al tuo studio.",
   myRecordNone:
     "Nessuna cartella è collegata al tuo accesso. Chiedi al tuo studio di collegarla, poi accedi di nuovo.",
+  myRecordReplaced:
+    "Questa cartella è stata unita a un'altra e non viene più aggiornata. Tutto ciò che è più recente, e chi l'ha consultata, si trova nell'altra cartella, che qui non può ancora vedere. Chieda al suo ambulatorio di collegarla a quella cartella.",
   myRecordProxy: "Stai visualizzando questa cartella come delegato.",
   changedElsewhere:
     "Qualcun altro ha modificato questa cartella (ora versione {v}). Il banner mostra la sua versione. Le tue modifiche non salvate sono conservate qui sotto, ma il loro salvataggio sarà rifiutato.",

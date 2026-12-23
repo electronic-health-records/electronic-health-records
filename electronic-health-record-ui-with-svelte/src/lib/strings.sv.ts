@@ -326,6 +326,8 @@ export const SV: Strings = {
     "Uppgifterna som finns om dig. För att rätta dem, kontakta din mottagning.",
   myRecordNone:
     "Ingen journal är kopplad till din inloggning. Be din mottagning att koppla den och logga sedan in igen.",
+  myRecordReplaced:
+    "Den här journalen har slagits ihop med en annan och uppdateras inte längre. Allt nyare, och vem som har tittat på den, finns i den andra journalen, som du ännu inte kan se här. Be din mottagning att koppla dig till den.",
   myRecordProxy: "Du tittar på den här journalen som ombud.",
   changedElsewhere:
     "Någon annan ändrade den här posten (nu version {v}). Banderollen visar deras version. Dina osparade ändringar finns kvar nedan, men det går inte att spara dem.",

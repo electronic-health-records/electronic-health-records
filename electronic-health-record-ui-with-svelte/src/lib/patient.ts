@@ -444,6 +444,8 @@ export interface OwnRecord {
   relationship: "self" | "proxy";
   patient: Stored;
   photo_version?: number | null;
+  /** Merged into another record, to which this link does not carry over (AD-23). Absent from an older API. */
+  replaced?: boolean | null;
 }
 const OWN_RECORDS = object<{ records: OwnRecord[] }>({
   records: list(
@@ -451,6 +453,7 @@ const OWN_RECORDS = object<{ records: OwnRecord[] }>({
       relationship: word<OwnRecord["relationship"]>("self", "proxy"),
       patient: PATIENT,
       photo_version: maybe(count),
+      replaced: maybe(flag),
     }),
   ),
 });

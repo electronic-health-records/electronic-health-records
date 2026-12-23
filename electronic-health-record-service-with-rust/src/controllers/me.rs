@@ -15,6 +15,7 @@ use super::common::{
 use crate::api_error::ApiError;
 use crate::audit::{self, Action, PatientLogRow};
 use crate::auth::Agent;
+use crate::links;
 use crate::patients_store as patients;
 use crate::policy::{self, Purpose, Relationship, Resource, Subject};
 use crate::pool::Pool;
@@ -24,11 +25,14 @@ use axa::extract::{Path, Query};
 use axa::prelude::*;
 use axum::{
     Extension,
+    http::StatusCode,
     response::{IntoResponse, Response},
 };
 
 /// `GET /api/me/patients`: the records the caller is, or is a proxy for, each through the full record-level decision at
-/// the fixed purpose `patient-access`. A record the decision refuses is left out and the refusal audited.
+/// the fixed purpose `patient-access`. A record the decision refuses is left out and the refusal audited; if whether to
+/// show one cannot be found out, the request fails. A record merged into another says so (`replaced`): the link to the
+/// person does not follow a merge, so an administrator links them to the surviving one (AD-23).
 async fn patients_of_caller(
     State(ctx): State<AppContext>,
     Extension(agent): Extension<Agent>,
@@ -42,8 +46,9 @@ async fn patients_of_caller(
     let mut records = Vec::new();
     let mut shown = Vec::new();
     for (id, kind) in &linked {
-        // A refusal here is audited by `authorize`; the patient is simply left out.
-        if authorize(
+        // A refusal here is audited by `authorize`; the patient is simply left out. Any other error is not a refusal, and
+        // the list would say nothing of the record it lacks (AD-23).
+        if let Err(e) = authorize(
             &ctx.pool(),
             &agent,
             &subject,
@@ -53,9 +58,11 @@ async fn patients_of_caller(
             Some(id),
         )
         .await
-        .is_err()
         {
-            continue;
+            if e.status() == StatusCode::FORBIDDEN {
+                continue;
+            }
+            return e.into_response();
         }
         match patients::current(&ctx.pool(), id).await {
             Ok(stored) => {
@@ -64,11 +71,17 @@ async fn patients_of_caller(
                         Ok(p) => p.filter(|p| p.bytes.is_some()).map(|p| p.version),
                         Err(e) => return store_failure(&e),
                     };
+                // Only that it was replaced, not by which record: nobody has said that one is theirs to see.
+                let replaced = match links::merged_into(&ctx.pool(), &stored.id).await {
+                    Ok(into) => into.is_some(),
+                    Err(e) => return store_failure(&e),
+                };
                 shown.push(stored.id.clone());
                 records.push(serde_json::json!({
                     "relationship": kind.as_str(),
                     "patient": stored,
                     "photo_version": photo_version,
+                    "replaced": replaced,
                 }));
             }
             Err(e) => return store_failure(&e),

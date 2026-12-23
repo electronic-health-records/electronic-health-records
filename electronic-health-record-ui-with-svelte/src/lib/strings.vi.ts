@@ -326,6 +326,8 @@ export const VI: Strings = {
     "Các thông tin được lưu về quý vị. Để sửa, hãy liên hệ cơ sở khám chữa bệnh của quý vị.",
   myRecordNone:
     "Không có hồ sơ nào được liên kết với tài khoản đăng nhập của quý vị. Hãy nhờ cơ sở khám chữa bệnh liên kết, rồi đăng nhập lại.",
+  myRecordReplaced:
+    "Hồ sơ này đã được gộp vào một hồ sơ khác và không còn được cập nhật. Mọi thông tin mới hơn, và ai đã xem, nằm ở hồ sơ kia, mà bạn chưa thể xem tại đây. Hãy yêu cầu cơ sở y tế liên kết bạn với hồ sơ đó.",
   myRecordProxy: "Quý vị đang xem hồ sơ này với tư cách người được ủy quyền.",
   changedElsewhere:
     "Người khác đã thay đổi hồ sơ này (nay là phiên bản {v}). Biểu ngữ hiển thị phiên bản của họ. Các thay đổi chưa lưu của quý vị được giữ bên dưới, nhưng việc lưu chúng sẽ bị từ chối.",

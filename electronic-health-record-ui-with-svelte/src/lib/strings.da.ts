@@ -324,6 +324,8 @@ export const DA: Strings = {
     "De oplysninger, der er gemt om dig. For at rette dem skal du kontakte din praksis.",
   myRecordNone:
     "Ingen journal er knyttet til dit login. Bed din praksis om at knytte den, og log derefter ind igen.",
+  myRecordReplaced:
+    "Denne journal er lagt sammen med en anden og bliver ikke længere opdateret. Alt nyere, og hvem der har set den, står i den anden journal, som du endnu ikke kan se her. Bed din praksis om at knytte dig til den.",
   myRecordProxy: "Du ser denne journal som stedfortræder.",
   changedElsewhere:
     "En anden har ændret denne journal (nu version {v}). Banneret viser deres version. Dine ugemte ændringer er bevaret nedenfor, men det vil blive afvist at gemme dem.",

@@ -328,6 +328,8 @@ export const NL: Strings = {
     "De gegevens die over u worden bewaard. Vraag het aan uw praktijk om ze te laten corrigeren.",
   myRecordNone:
     "Er is geen dossier aan uw login gekoppeld. Vraag uw praktijk het te koppelen en log daarna opnieuw in.",
+  myRecordReplaced:
+    "Dit dossier is samengevoegd met een ander en wordt niet meer bijgewerkt. Alles wat nieuwer is, en wie het heeft bekeken, staat in het andere dossier, dat u hier nog niet kunt zien. Vraag uw praktijk om u daaraan te koppelen.",
   myRecordProxy: "U bekijkt dit dossier als gemachtigde.",
   changedElsewhere:
     "Iemand anders heeft dit dossier gewijzigd (nu versie {v}). De banner toont hun versie. Uw niet-opgeslagen wijzigingen blijven hieronder staan, maar opslaan wordt geweigerd.",

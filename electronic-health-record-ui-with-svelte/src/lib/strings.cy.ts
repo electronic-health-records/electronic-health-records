@@ -346,6 +346,8 @@ export const CY: Strings = {
     "Y manylion a gedwir amdanoch. I'w cywiro, gofynnwch i'ch meddygfa.",
   myRecordNone:
     "Nid oes cofnod wedi'i gysylltu â'ch mewngofnodi. Gofynnwch i'ch meddygfa ei gysylltu, yna mewngofnodwch eto.",
+  myRecordReplaced:
+    "Cafodd y cofnod hwn ei uno ag un arall ac nid yw'n cael ei ddiweddaru mwyach. Mae unrhyw beth mwy newydd, a phwy sydd wedi edrych arno, ar y cofnod arall, na allwch ei weld yma eto. Gofynnwch i'ch practis eich cysylltu ag ef.",
   myRecordProxy: "Rydych yn gweld y cofnod hwn fel dirprwy.",
   changedElsewhere:
     "Newidiodd rhywun arall y cofnod hwn (fersiwn {v} bellach). Mae'r faner yn dangos eu fersiwn nhw. Mae eich newidiadau heb eu cadw yn cael eu cadw isod, ond bydd eu cadw yn cael ei wrthod.",

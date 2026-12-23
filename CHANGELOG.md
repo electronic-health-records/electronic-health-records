@@ -2,6 +2,13 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - "My record" says when a record was replaced, and when one could not be read (AD-23)
+
+- **Fixed:** `GET /api/me/patients` left out a record whenever the access check failed for any reason, a database fault included, and answered 200. It now leaves out only a record the person may not see (403); anything else fails the request, and the page says so.
+- **Fixed (safety, H-020):** after a merge, a patient or proxy linked to the old record kept seeing it with no word that it had been replaced. The page now says that it is no longer kept up to date and to ask the practice for a link to the other record. The API adds `replaced` to each record, and does not say which record replaced it.
+- **Not done:** the administrator who merges two records is not told that someone is linked to the one that goes; the link must still be made by hand.
+- **Run:** the new database test and UI unit tests. **Not run here:** the rest of the database tests and the browser tests (left to CI). The new sentence in 21 languages is machine-written and not reviewed.
+
 ## 2026-12-23 - The duties and rights of patients and providers over a record, worldwide
 
 - **Added:** [`docs/duties-and-rights/`](docs/duties-and-rights/index.md), a main page and ten regional pages with sources, for 71 countries and territories, copied from the sibling Electronic Patient Record project at the maintainer's request, with a section on what it means here. It separates four acts: writing, sending to a shared record, looking, and removing. New open questions OQ-DR14 and OQ-DR15.

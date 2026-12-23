@@ -330,6 +330,8 @@ export const SW: Strings = {
     "Maelezo yanayoshikiliwa kukuhusu. Ili kuyasahihisha, muulize kituo chako cha afya.",
   myRecordNone:
     "Hakuna rekodi iliyounganishwa na akaunti yako. Muulize kituo chako cha afya kiiunganishe, kisha ingia tena.",
+  myRecordReplaced:
+    "Rekodi hii iliunganishwa na nyingine na haisasishwi tena. Chochote kipya zaidi, na nani ameitazama, kiko kwenye rekodi nyingine, ambayo bado huwezi kuiona hapa. Omba kituo chako cha afya kikuunganishe nayo.",
   myRecordProxy: "Unaangalia rekodi hii kama mwakilishi.",
   changedElsewhere:
     "Mtu mwingine amebadilisha rekodi hii (sasa toleo {v}). Bango linaonyesha toleo lake. Mabadiliko yako ambayo hayajahifadhiwa yanabaki hapa chini, lakini kuyahifadhi kutakataliwa.",

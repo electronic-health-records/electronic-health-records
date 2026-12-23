@@ -334,6 +334,8 @@ export const DE: Strings = {
     "Die über Sie gespeicherten Angaben. Um sie zu berichtigen, wenden Sie sich an Ihre Praxis.",
   myRecordNone:
     "Mit Ihrer Anmeldung ist keine Akte verknüpft. Bitten Sie Ihre Praxis, sie zu verknüpfen, und melden Sie sich dann erneut an.",
+  myRecordReplaced:
+    "Diese Akte wurde mit einer anderen zusammengeführt und wird nicht mehr aktualisiert. Alles Neuere, und wer sie angesehen hat, steht in der anderen Akte, die Sie hier noch nicht sehen können. Bitten Sie Ihre Praxis, Sie mit ihr zu verknüpfen.",
   myRecordProxy:
     "Sie sehen diese Akte als Bevollmächtigte oder Bevollmächtigter.",
   changedElsewhere:

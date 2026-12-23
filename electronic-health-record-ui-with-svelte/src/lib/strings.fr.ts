@@ -335,6 +335,8 @@ export const FR: Strings = {
     "Les informations conservées sur vous. Pour les corriger, adressez-vous à votre cabinet.",
   myRecordNone:
     "Aucun dossier n'est lié à votre connexion. Demandez à votre cabinet de le lier, puis reconnectez-vous.",
+  myRecordReplaced:
+    "Ce dossier a été réuni avec un autre et n'est plus mis à jour. Tout ce qui est plus récent, et qui l'a consulté, se trouve dans l'autre dossier, que vous ne pouvez pas encore voir ici. Demandez à votre cabinet de vous y relier.",
   myRecordProxy: "Vous consultez ce dossier en tant que mandataire.",
   changedElsewhere:
     "Quelqu'un d'autre a modifié ce dossier (désormais version {v}). Le bandeau affiche sa version. Vos modifications non enregistrées sont conservées ci-dessous, mais leur enregistrement sera refusé.",

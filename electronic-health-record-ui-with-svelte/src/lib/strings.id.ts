@@ -336,6 +336,8 @@ export const ID: Strings = {
     "Data yang disimpan tentang Anda. Untuk memperbaikinya, hubungi praktik Anda.",
   myRecordNone:
     "Tidak ada rekam yang terhubung dengan akun masuk Anda. Minta praktik Anda menghubungkannya, lalu masuk lagi.",
+  myRecordReplaced:
+    "Rekam ini telah digabungkan dengan rekam lain dan tidak lagi diperbarui. Hal yang lebih baru, dan siapa yang melihatnya, ada di rekam lain itu, yang belum dapat Anda lihat di sini. Mintalah klinik Anda menautkan Anda ke rekam tersebut.",
   myRecordProxy: "Anda melihat rekam ini sebagai wakil.",
   changedElsewhere:
     "Orang lain mengubah rekam ini (sekarang versi {v}). Spanduk menampilkan versi mereka. Perubahan Anda yang belum disimpan tetap ada di bawah, tetapi penyimpanannya akan ditolak.",

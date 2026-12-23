@@ -308,6 +308,8 @@ export const STRINGS = {
     "The details held about you. To correct them, ask your practice.",
   myRecordNone:
     "No record is linked to your sign-in. Ask your practice to link it, then sign in again.",
+  myRecordReplaced:
+    "This record was joined to another one and is no longer kept up to date. Anything newer, and who has looked at it, is on the other record, which you cannot see here yet. Ask your practice to link you to it.",
   myRecordProxy: "You are viewing this record as a proxy.",
   changedElsewhere:
     "Someone else changed this record (now version {v}). The banner shows their version. Your unsaved changes are kept below, but saving them will be refused.",

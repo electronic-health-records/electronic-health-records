@@ -332,6 +332,8 @@ export const PT: Strings = {
     "Os dados mantidos sobre você. Para corrigi-los, fale com o seu consultório.",
   myRecordNone:
     "Nenhum registro está vinculado ao seu login. Peça ao seu consultório que o vincule e depois entre novamente.",
+  myRecordReplaced:
+    "Este registro foi unido a outro e não é mais atualizado. Tudo o que for mais recente, e quem o consultou, está no outro registro, que você ainda não pode ver aqui. Peça à sua clínica que o vincule a ele.",
   myRecordProxy: "Você está vendo este registro como procurador.",
   changedElsewhere:
     "Outra pessoa alterou este registro (agora versão {v}). O aviso mostra a versão dessa pessoa. As suas alterações não salvas ficam abaixo, mas salvá-las será recusado.",

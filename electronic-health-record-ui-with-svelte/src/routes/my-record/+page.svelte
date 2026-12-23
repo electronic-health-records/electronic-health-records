@@ -319,6 +319,7 @@
         today={now}
         allergies={allergyById[entry.patient.id] ?? null}
       />
+      {#if entry.replaced}<p>{TEXT.myRecordReplaced}</p>{/if}
       {#if entry.relationship === "proxy"}<p>{TEXT.myRecordProxy}</p>{/if}
       <AdjustmentsSection
         patientId={entry.patient.id}

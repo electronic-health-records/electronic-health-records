@@ -333,6 +333,8 @@ export const ES: Strings = {
     "Los datos que se conservan sobre usted. Para corregirlos, consulte a su centro de salud.",
   myRecordNone:
     "Ninguna historia está vinculada a su inicio de sesión. Pida a su centro de salud que la vincule y luego vuelva a iniciar sesión.",
+  myRecordReplaced:
+    "Esta historia se unió a otra y ya no se actualiza. Todo lo más reciente, y quién la ha consultado, está en la otra historia, que todavía no puede ver aquí. Pida a su consulta que le vincule a ella.",
   myRecordProxy: "Está viendo esta historia como representante.",
   changedElsewhere:
     "Otra persona cambió esta historia (ahora versión {v}). El aviso muestra su versión. Sus cambios sin guardar se conservan abajo, pero se rechazará guardarlos.",
