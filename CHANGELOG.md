@@ -2,6 +2,13 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - A corrected result says that it was corrected (AD-44 (g), H-050)
+
+- **Fixed (clinical):** a final result could be replaced by another "final", with a new value and nothing in its status to show the change. After final, amended or corrected, the next version must now be amended, corrected or entered in error; anything else is 422 `back_to_preliminary`, whose words already said so.
+- **Changed for clients:** a client that sends a changed result as `final` is refused and must say `amended` or `corrected`. This service has no feed of results and its own screens send none.
+- **Clinical risk:** H-050 names the rule and its test. Results replaced this way before today keep the status `final`; their version number is above 1, and nothing lists them.
+- **Run:** the rule's test (it fails on the old code) and 25 database tests of results, tasks and refusals. **Not run here:** the full database suite; CI runs it.
+
 ## 2026-12-23 - An HL7 maiden name or alias no longer replaces the name shown (AD-44 (d), H-021)
 
 - **Fixed (clinical):** the HL7 reader ignored the type of a name (PID-5.7) and took the first one sent, so a maiden name or an alias listed first became the name on the banner. A name at birth, alias, maiden name, nickname, partner's name, pseudonym, or one marked bad or no longer used is now an other name wherever the sender puts it.

@@ -224,7 +224,8 @@ pub fn change_refusal(was: Status, next: Status, reason: Option<&str>) -> Option
     if was == Status::EnteredInError {
         return Some(Refusal::AfterError);
     }
-    if was != Status::Preliminary && next == Status::Preliminary {
+    // A changed final result says that it was changed: a second "final" would read as the first (AD-44).
+    if was != Status::Preliminary && matches!(next, Status::Preliminary | Status::Final) {
         return Some(Refusal::BackToPreliminary);
     }
     if reason.is_none_or(|r| r.trim().is_empty()) {
@@ -308,6 +309,22 @@ mod tests {
             change_refusal(Status::Final, Status::Preliminary, Some("x")),
             Some(Refusal::BackToPreliminary)
         );
+        for was in [Status::Final, Status::Amended, Status::Corrected] {
+            for next in [Status::Preliminary, Status::Final] {
+                assert_eq!(
+                    change_refusal(was, next, Some("x")),
+                    Some(Refusal::BackToPreliminary),
+                    "{was:?} to {next:?}"
+                );
+            }
+            for next in [Status::Amended, Status::Corrected, Status::EnteredInError] {
+                assert_eq!(
+                    change_refusal(was, next, Some("x")),
+                    None,
+                    "{was:?} to {next:?}"
+                );
+            }
+        }
         assert_eq!(
             change_refusal(Status::Final, Status::Corrected, None),
             Some(Refusal::ReasonRequired)
