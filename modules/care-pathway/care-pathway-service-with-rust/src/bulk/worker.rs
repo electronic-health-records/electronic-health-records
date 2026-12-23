@@ -72,7 +72,10 @@ pub async fn run_bulk_job(ctx: &AppContext, job_id: Uuid) -> Result<()> {
         tracing::info!(%job_id, status = %job.status, "job already terminal");
         return Ok(());
     }
-    let job = job.start(&ctx.db).await?;
+    let Some(job) = job.start(&ctx.db).await? else {
+        tracing::info!(%job_id, "job ended before it was taken");
+        return Ok(());
+    };
 
     let result = match crate::bulk::store::from_env().await {
         Ok(store) => match BulkKind::parse(&job.kind) {
@@ -141,7 +144,9 @@ async fn run_import(db: &PgPool, store: &dyn ArtifactStore, job: &bulk_jobs::Mod
         )
     };
 
-    bulk_jobs::Model::find_by_id(db, job.id)
+    // A cancelled import stays cancelled: its rows are in, and the audit row
+    // below says how many.
+    let _finished = bulk_jobs::Model::find_by_id(db, job.id)
         .await?
         .ok_or_else(|| Error::Message(format!("bulk job {} vanished mid-run", job.id)))?
         .finish_import(
@@ -218,11 +223,14 @@ async fn run_export(db: &PgPool, store: &dyn ArtifactStore, job: &bulk_jobs::Mod
         .await?;
 
     let rows_total_i64 = i64::try_from(rows_total).unwrap_or(i64::MAX);
-    bulk_jobs::Model::find_by_id(db, job.id)
+    let completed = bulk_jobs::Model::find_by_id(db, job.id)
         .await?
         .ok_or_else(|| Error::Message(format!("bulk job {} vanished mid-run", job.id)))?
         .complete(db, &result_url, rows_total_i64)
         .await?;
+    if completed.is_none() {
+        tracing::info!(job_id = %job.id, "export was cancelled; its output is not served");
+    }
     Ok(())
 }
 

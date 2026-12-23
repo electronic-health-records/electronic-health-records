@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE bulk_jobs\n             SET status = 'failed', error = $2, idempotency_key = NULL, updated_at = $3\n             WHERE id = $1 AND status = 'queued'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Varchar",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b71d780b9a5a2c061905d8469d453d27b902c4e5c47430aa68289a9dd4bad3b1"
+}

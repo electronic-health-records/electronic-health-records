@@ -1,5 +1,13 @@
 # Changelog — Care Pathway
 
+## 2026-12-23 — A cancelled export stays cancelled, and a failed import can be sent again (AD-48 c, f)
+
+- **Fixed (privacy):** an export that was cancelled while it was being made was marked completed when the work ended, and was then served. A finish, a failure and a cancel now lock the job and look at it again: a cancelled job stays cancelled, and one that has ended is not cancelled.
+- **Fixed:** when an import could not be stored or queued, its job kept the idempotency key, so a retry was answered 202 with a job that never ran. The job is now marked failed and gives up its key, so a retry starts a new one. The same holds for an export that could not be queued.
+- **Corrected:** a comment said that the file of a cancelled job is swept later. Nothing deletes stored files.
+- **Run here:** 24 job tests on PostgreSQL 19, two of them new, which fail on the old code. The rest is left to CI until 2026-12-25.
+- **Not done:** **the files of exports and imports are never deleted**, neither when a job is cancelled nor when it expires: an operator has to delete them. An import that is already running is not stopped by anything. If the process dies between saving a job and queueing it, the job keeps its key and is called lost after 15 minutes: send it with a new key.
+
 ## 2026-12-23 — A hold that meets a close does not reopen the enrolment (AD-48 e)
 
 - **Fixed (safety, H-008):** a hold sent at the moment somebody closed the enrolment put it back on the caseload, on hold, with a closing date. A new review date or a new tier could land on a closed enrolment in the same way. Each now locks the enrolment and checks it again, and is refused with 422.

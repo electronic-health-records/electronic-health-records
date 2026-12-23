@@ -32,7 +32,7 @@
 
 use chrono::{DateTime, FixedOffset, SubsecRound as _};
 use serde::{Deserialize, Serialize};
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use super::{ModelError, ModelResult, to_i64};
@@ -333,6 +333,7 @@ impl Model {
     /// Status is [`status::COMPLETED`] when nothing errored, else
     /// [`status::COMPLETED_WITH_ERRORS`] — one bad row never aborts the
     /// rest of the load, so the job still finishes rather than failing.
+    /// `None`, and nothing written, when the job was cancelled meanwhile.
     ///
     /// # Errors
     ///
@@ -347,7 +348,11 @@ impl Model {
         rows_to_review: u64,
         rows_errored: u64,
         error_report_url: Option<String>,
-    ) -> ModelResult<Self> {
+    ) -> ModelResult<Option<Self>> {
+        let mut txn = db.begin().await?;
+        if Self::lock(&mut txn, self.id).await?.status == status::CANCELLED {
+            return Ok(None);
+        }
         let final_status = if rows_errored > 0 {
             status::COMPLETED_WITH_ERRORS
         } else {
@@ -375,9 +380,11 @@ impl Model {
             error_report_url,
             now(),
         )
-        .fetch_optional(db)
+        .fetch_optional(&mut *txn)
         .await?;
-        gone(row)
+        let row = gone(row)?;
+        txn.commit().await?;
+        Ok(Some(row))
     }
 
     /// Fetch a job by id.
@@ -403,45 +410,113 @@ impl Model {
         Ok(row)
     }
 
-    /// Claim a queued job for a worker, moving it to `running`.
+    /// The job's row, locked until the transaction `conn` is in ends. A move
+    /// from one status to another reads it here first, so that a cancel that
+    /// meets the end of the work is not written over (AD-48).
     ///
     /// # Errors
     ///
-    /// When the update fails.
-    pub async fn start(self, db: &PgPool) -> ModelResult<Self> {
-        self.transition(db, status::RUNNING, None, None, None).await
+    /// When the query fails, including `RowNotFound` when the row is gone.
+    async fn lock(conn: &mut PgConnection, id: Uuid) -> ModelResult<Self> {
+        let row = sqlx::query_as!(
+            Self,
+            r#"SELECT created_at AS "created_at: _", updated_at AS "updated_at: _",
+                         expires_at AS "expires_at: _",
+                         id, kind, entity, format, status, params, rows_total, rows_processed,
+                         rows_created, rows_upserted, rows_to_review, rows_errored, actor,
+                         idempotency_key, input_url, result_url, error_report_url, error
+               FROM bulk_jobs
+               WHERE id = $1
+               FOR UPDATE"#,
+            id,
+        )
+        .fetch_optional(conn)
+        .await?;
+        gone(row)
     }
 
-    /// Mark a job completed with its output artifact and row count.
+    /// Take a job for a worker, moving it to `running`. `None` when it is
+    /// already finished, failed or cancelled. A `running` job may be taken
+    /// again: the queue hands a job over once more when its worker died.
     ///
     /// # Errors
     ///
     /// When the update fails.
-    pub async fn complete(self, db: &PgPool, result_url: &str, rows: i64) -> ModelResult<Self> {
-        self.transition(db, status::COMPLETED, Some(result_url), None, Some(rows))
+    pub async fn start(self, db: &PgPool) -> ModelResult<Option<Self>> {
+        self.transition(db, status::RUNNING, is_terminal, None, None, None)
             .await
     }
 
-    /// Mark a job failed, recording why.
+    /// End a job whose work was never handed to a worker (its input could not
+    /// be stored, or it could not be queued) and free its idempotency key, so
+    /// that a retry with the key starts a new job instead of being told about
+    /// this one (AD-48). A job that is no longer `queued` is left alone.
     ///
     /// # Errors
     ///
     /// When the update fails.
-    pub async fn fail(self, db: &PgPool, reason: &str) -> ModelResult<Self> {
-        self.transition(db, status::FAILED, None, Some(reason), None)
+    pub async fn abandon(db: &PgPool, id: Uuid, reason: &str) -> ModelResult<()> {
+        sqlx::query!(
+            "UPDATE bulk_jobs
+             SET status = 'failed', error = $2, idempotency_key = NULL, updated_at = $3
+             WHERE id = $1 AND status = 'queued'",
+            id,
+            reason,
+            now(),
+        )
+        .execute(db)
+        .await?;
+        Ok(())
+    }
+
+    /// Mark a job completed with its output artifact and row count. `None`,
+    /// and nothing written, when the job was cancelled meanwhile.
+    ///
+    /// # Errors
+    ///
+    /// When the update fails.
+    pub async fn complete(
+        self,
+        db: &PgPool,
+        result_url: &str,
+        rows: i64,
+    ) -> ModelResult<Option<Self>> {
+        self.transition(
+            db,
+            status::COMPLETED,
+            |s| s == status::CANCELLED,
+            Some(result_url),
+            None,
+            Some(rows),
+        )
+        .await
+    }
+
+    /// Mark a job failed, recording why. `None`, and nothing written, when it
+    /// has already ended.
+    ///
+    /// # Errors
+    ///
+    /// When the update fails.
+    pub async fn fail(self, db: &PgPool, reason: &str) -> ModelResult<Option<Self>> {
+        self.transition(db, status::FAILED, is_terminal, None, Some(reason), None)
             .await
     }
 
-    /// Cancel a job, clearing any output reference.
+    /// Cancel a job. `None`, and nothing written, when it has already ended.
     ///
-    /// The artifact itself is swept by retention; dropping the reference
-    /// is what makes it unreachable, so a cancelled export stops serving
-    /// clinical data immediately rather than at TTL.
+    /// A cancelled job has no output reference, so what an export wrote is
+    /// not served. Nothing deletes the stored file itself, here or when the
+    /// job expires.
     ///
     /// # Errors
     ///
     /// When the update fails.
-    pub async fn cancel(self, db: &PgPool) -> ModelResult<Self> {
+    pub async fn cancel(self, db: &PgPool) -> ModelResult<Option<Self>> {
+        let mut txn = db.begin().await?;
+        if is_terminal(&Self::lock(&mut txn, self.id).await?.status) {
+            return Ok(None);
+        }
         let row = sqlx::query_as!(
             Self,
             r#"UPDATE bulk_jobs SET status = $2, result_url = NULL, updated_at = $3
@@ -455,20 +530,28 @@ impl Model {
             status::CANCELLED,
             now(),
         )
-        .fetch_optional(db)
+        .fetch_optional(&mut *txn)
         .await?;
-        gone(row)
+        let row = gone(row)?;
+        txn.commit().await?;
+        Ok(Some(row))
     }
 
-    /// The shared status transition.
+    /// The shared status transition, made on the locked row unless `refuse`
+    /// says no to the status it has now (`None`).
     async fn transition(
         self,
         db: &PgPool,
         to: &str,
+        refuse: impl Fn(&str) -> bool,
         result_url: Option<&str>,
         error: Option<&str>,
         rows: Option<i64>,
-    ) -> ModelResult<Self> {
+    ) -> ModelResult<Option<Self>> {
+        let mut txn = db.begin().await?;
+        if refuse(&Self::lock(&mut txn, self.id).await?.status) {
+            return Ok(None);
+        }
         // An absent value keeps the column as it is: `COALESCE` writes
         // back the stored value.
         let row = sqlx::query_as!(
@@ -493,9 +576,11 @@ impl Model {
             rows,
             now(),
         )
-        .fetch_optional(db)
+        .fetch_optional(&mut *txn)
         .await?;
-        gone(row)
+        let row = gone(row)?;
+        txn.commit().await?;
+        Ok(Some(row))
     }
 
     /// Whether the job has outlived its retention window.

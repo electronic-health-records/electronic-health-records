@@ -812,7 +812,13 @@ async fn export_cancel(
         );
     }
     match job.cancel(&ctx.db).await {
-        Ok(_) => fhir_response(StatusCode::ACCEPTED, Vec::new(), None),
+        Ok(Some(_)) => fhir_response(StatusCode::ACCEPTED, Vec::new(), None),
+        // It finished between the look above and the cancel.
+        Ok(None) => fhir_error(
+            StatusCode::NOT_FOUND,
+            "not-found",
+            format!("export job {id} has already finished"),
+        ),
         Err(e) => fhir_error(
             StatusCode::INTERNAL_SERVER_ERROR,
             "exception",

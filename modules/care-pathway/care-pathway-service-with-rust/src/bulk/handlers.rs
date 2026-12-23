@@ -286,14 +286,19 @@ async fn import_pathways(
     if reused {
         refuse_anothers_key(&caller, &job)?;
     } else {
-        // Store the uploaded input under the job id, then record it.
-        let store = crate::bulk::store::from_env().await?;
-        let input_url = store
-            .put(&format!("jobs/{job_id}/input.{}", format.as_str()), &bytes)
-            .await?;
-        job.set_input_url(&ctx.db, input_url).await?;
-
-        BulkJobWorker::perform_later(&ctx, BulkJobArgs { job_id }).await?;
+        // Store the uploaded input under the job id, record it, then queue
+        // the job.
+        let sent = async {
+            let store = crate::bulk::store::from_env().await?;
+            let input_url = store
+                .put(&format!("jobs/{job_id}/input.{}", format.as_str()), &bytes)
+                .await?;
+            job.set_input_url(&ctx.db, input_url).await?;
+            BulkJobWorker::perform_later(&ctx, BulkJobArgs { job_id }).await?;
+            Ok(())
+        }
+        .await;
+        abandon_unsent(&ctx, job_id, sent).await?;
     }
     Ok(accepted(JobAccepted { job_id }))
 }
@@ -386,9 +391,24 @@ async fn export_pathways(
     if reused {
         refuse_anothers_key(&caller, &job)?;
     } else {
-        BulkJobWorker::perform_later(&ctx, BulkJobArgs { job_id: job.id }).await?;
+        let sent = BulkJobWorker::perform_later(&ctx, BulkJobArgs { job_id: job.id })
+            .await
+            .map(|_| ());
+        abandon_unsent(&ctx, job.id, sent).await?;
     }
     Ok(accepted(JobAccepted { job_id: job.id }))
+}
+
+/// Pass `sent` on, but first end a job that no worker will ever get, so that
+/// a retry with its idempotency key starts a new one (AD-48). When that fails
+/// too, the reconciler ends the job later, and it keeps its key.
+async fn abandon_unsent(ctx: &AppContext, job_id: Uuid, sent: Result<()>) -> Result<()> {
+    if let Err(ref e) = sent
+        && let Err(also) = bulk_jobs::Model::abandon(&ctx.db, job_id, &e.to_string()).await
+    {
+        tracing::error!(%job_id, "a job that was never sent could not be ended: {also}");
+    }
+    sent
 }
 
 /// `409` when an idempotency key found somebody else's job: the caller

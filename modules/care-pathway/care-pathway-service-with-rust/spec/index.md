@@ -2079,7 +2079,9 @@ the evidence bundle.
     store.** **Done (2026-07-26):** migration
     `m20260726_000009_bulk_jobs` creates the family `bulk_jobs` table
     (shared doc §3, matching person's so the two do not drift);
-    `src/models/bulk_jobs.rs` owns the queued→running→terminal lifecycle;
+    `src/models/bulk_jobs.rs` owns the queued→running→terminal lifecycle,
+    each move made on the locked row, so that a cancel is not written over
+    (AD-48);
     `src/workers/bulk_export.rs` materialises the NDJSON off the request
     path; `src/bulk/store.rs` is the `ArtifactStore` trait plus its
     local-filesystem dev backend, ported from person including its

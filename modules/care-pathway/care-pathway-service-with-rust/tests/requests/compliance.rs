@@ -1425,3 +1425,64 @@ async fn a_failed_audit_row_does_not_undo_the_update() {
     })
     .await;
 }
+
+/// AD-48 (f): a worker that finished after the cancel wrote `completed` over
+/// it, and the cancelled export was served. A cancel, in turn, does not undo
+/// what has ended, and a worker does not take a cancelled job.
+#[tokio::test]
+#[serial]
+#[ignore = "requires PostgreSQL (config/test.yaml); run with `cargo test -- --ignored`"]
+async fn a_cancelled_export_stays_cancelled_when_the_work_ends() {
+    use care_pathway_service::models::bulk_jobs::Model as Job;
+
+    super::isolate_search_index();
+    request::<App, _, _>(|request, ctx| async move {
+        let submit = || async {
+            Job::submit(
+                &ctx.db,
+                "care_pathway",
+                "export",
+                "ndjson",
+                serde_json::json!({}),
+                None,
+                None,
+            )
+            .await
+            .expect("submit")
+        };
+        let now = async |id| Job::find_by_id(&ctx.db, id).await.unwrap().unwrap();
+
+        // The worker has the job, as it read it, when the client cancels.
+        let held = submit().await;
+        let location = format!("/fhir/$export-status/{}", held.id);
+        let _ = held.clone().start(&ctx.db).await.unwrap();
+        assert_eq!(request.delete(&location).await.status_code(), 202);
+        let _ = held
+            .clone()
+            .complete(&ctx.db, "file:///x", 1)
+            .await
+            .unwrap();
+        assert_eq!(now(held.id).await.status, "cancelled");
+        assert_eq!(now(held.id).await.result_url, None);
+        let _ = held.clone().fail(&ctx.db, "late").await.unwrap();
+        let _ = held.clone().start(&ctx.db).await.unwrap();
+        let _ = held
+            .clone()
+            .finish_import(&ctx.db, 1, 1, 0, 0, 0, None)
+            .await
+            .unwrap();
+        assert_eq!(now(held.id).await.status, "cancelled");
+        assert_eq!(request.get(&location).await.status_code(), 404);
+
+        // The other way round: a finished job, cancelled by one who had read it before.
+        let held = submit().await;
+        let _ = held
+            .clone()
+            .complete(&ctx.db, "file:///x", 1)
+            .await
+            .unwrap();
+        let _ = held.clone().cancel(&ctx.db).await.unwrap();
+        assert_eq!(now(held.id).await.status, "completed");
+    })
+    .await;
+}

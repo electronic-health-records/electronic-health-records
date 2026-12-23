@@ -512,3 +512,64 @@ async fn an_import_over_the_default_body_limit_is_accepted() {
     })
     .await;
 }
+
+/// AD-48 (c): when an import could not be started, its job kept the
+/// idempotency key, and a retry was answered `202` with a job that never
+/// runs. The trigger stands in for a store or a database that fails.
+#[tokio::test]
+#[serial]
+#[ignore = "requires PostgreSQL (config/test.yaml); run with: cargo test -- --ignored"]
+async fn a_retry_after_an_import_that_never_started_starts_a_new_one() {
+    super::isolate_search_index();
+    request::<App, _, _>(|request, ctx| async move {
+        let bytes =
+            jsonl::encode(&[(None, None, CarePathway::new("Acme Retried Pathway"))]).unwrap();
+        let send = || async {
+            let form = MultipartForm::new().add_text("format", "jsonl").add_part(
+                "file",
+                Part::bytes(bytes.clone())
+                    .file_name("import.jsonl")
+                    .mime_type("application/octet-stream"),
+            );
+            request
+                .post("/api/care-pathways/import")
+                .add_header("Idempotency-Key", "retry-me")
+                .multipart(form)
+                .await
+        };
+        for statement in [
+            "CREATE FUNCTION refuse_input() RETURNS trigger LANGUAGE plpgsql AS \
+             $$ BEGIN RAISE EXCEPTION 'the store is down'; END $$",
+            "CREATE TRIGGER refuse_input BEFORE UPDATE OF input_url ON bulk_jobs \
+             FOR EACH ROW EXECUTE FUNCTION refuse_input()",
+        ] {
+            sqlx::query(statement).execute(&ctx.db).await.unwrap();
+        }
+        let refused = send().await;
+        for statement in [
+            "DROP TRIGGER refuse_input ON bulk_jobs",
+            "DROP FUNCTION refuse_input()",
+        ] {
+            sqlx::query(statement).execute(&ctx.db).await.unwrap();
+        }
+        assert_eq!(refused.status_code(), 500);
+
+        let again = send().await;
+        assert_eq!(again.status_code(), 202);
+        let body: serde_json::Value = again.json();
+        let job_id = body["job_id"].as_str().unwrap();
+        let status = import_status(&request, job_id).await;
+        assert_eq!(status["status"], "completed", "{status}");
+        assert_eq!(status["rows_created"], 1, "{status}");
+
+        // The first job says that it failed, and a third send is the second job.
+        let failed: i64 =
+            sqlx::query_scalar("SELECT count(*) FROM bulk_jobs WHERE status = 'failed'")
+                .fetch_one(&ctx.db)
+                .await
+                .unwrap();
+        assert_eq!(failed, 1);
+        assert_eq!(send().await.json::<serde_json::Value>()["job_id"], job_id);
+    })
+    .await;
+}

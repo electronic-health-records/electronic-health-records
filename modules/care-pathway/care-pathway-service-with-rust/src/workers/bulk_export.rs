@@ -77,7 +77,10 @@ impl BackgroundWorker<BulkExportArgs> for BulkExportWorker {
             tracing::info!(job_id = %args.job_id, status = %job.status, "job already terminal");
             return Ok(());
         }
-        let job = job.start(&self.ctx.db).await?;
+        let Some(job) = job.start(&self.ctx.db).await? else {
+            tracing::info!(job_id = %args.job_id, "job ended before it was taken");
+            return Ok(());
+        };
 
         // The export takes the record-level decision its caller would get
         // on each record (AD-7).
@@ -123,7 +126,14 @@ impl BackgroundWorker<BulkExportArgs> for BulkExportWorker {
         match store.put(&key, ndjson.as_bytes()).await {
             Ok(reference) => {
                 let rows_written = i64::try_from(count).unwrap_or(i64::MAX);
-                job.complete(&self.ctx.db, &reference, rows_written).await?;
+                let completed = job.complete(&self.ctx.db, &reference, rows_written).await?;
+                if completed.is_none() {
+                    tracing::info!(
+                        job_id = %args.job_id,
+                        "export was cancelled; its output is not served"
+                    );
+                    return Ok(());
+                }
                 tracing::info!(
                     job_id = %args.job_id,
                     rows = count,
