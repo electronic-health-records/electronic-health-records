@@ -725,109 +725,89 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: sh scripts/check-clinical-impact.sh "origin/$BASE_REF"
 
-  # Every pull request and push to main: only a reviewer on the base branch's allow-list may accept or close
-  # a hazard, change `reviewed_by`, or remove a row (CQ-21).
+  # Only a reviewer on the base's allow-list may accept or close a hazard, change `reviewed_by`, or remove a row (CQ-21).
+  # On every run, the nightly and manual ones too: `ci-ok` counts a skipped job as passed, and a release needs only that
+  # the newest `ci-ok` of its commit passed (AD-12).
   hazard-signoff:
     name: Hazard log sign-off
-    if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      # The base every step below compares with: where a pull request goes, or else the newest commit on main whose push
+      # passed (scripts/signoff-base.sh). If GitHub does not answer, the job fails.
       # Through the environment, not `${{ }}` in the script, so a branch name cannot inject shell.
       - env:
-          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
-          AUTHOR: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login || github.actor }}
-        run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          LOGIN: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login || github.actor }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = pull_request ]; then
+            base="origin/$BASE_REF"
+          else
+            base="$(gh run list --workflow ci.yml --branch main --event push --status success --limit 100 \
+              --json headSha -q '.[].headSha' | sh scripts/signoff-base.sh)"
+          fi
+          echo "Compared with $base, as $LOGIN"
+          printf 'BASE=%s\nAUTHOR=%s\n' "$base" "$LOGIN" >> "$GITHUB_ENV"
+      - run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
       # The clinical decision support module keeps a hazard log and a reviewer list of its own.
       - if: ${{ !cancelled() }}
         working-directory: modules/clinical-decision-support
-        env:
-          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
-          AUTHOR: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login || github.actor }}
         run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
       # The intensive care unit module keeps a hazard log and a reviewer list of its own.
       - if: ${{ !cancelled() }}
         working-directory: modules/intensive-care-unit
-        env:
-          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
-          AUTHOR: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login || github.actor }}
         run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
       # The laboratory module keeps a hazard log and a reviewer list of its own.
       - if: ${{ !cancelled() }}
         working-directory: modules/laboratory
-        env:
-          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
-          AUTHOR: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login || github.actor }}
         run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
       # The pharmacy module keeps a hazard log and a reviewer list of its own.
       - if: ${{ !cancelled() }}
         working-directory: modules/pharmacy
-        env:
-          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
-          AUTHOR: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login || github.actor }}
         run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
       # The emergency-department module keeps a hazard log and a reviewer list of its own.
       - if: ${{ !cancelled() }}
         working-directory: modules/emergency-department
-        env:
-          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
-          AUTHOR: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login || github.actor }}
         run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
       # The operating-theatre module keeps a hazard log and a reviewer list of its own.
       - if: ${{ !cancelled() }}
         working-directory: modules/operating-theatre
-        env:
-          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
-          AUTHOR: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login || github.actor }}
         run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
       # The maternity-neonatal module keeps a hazard log and a reviewer list of its own.
       - if: ${{ !cancelled() }}
         working-directory: modules/maternity-neonatal
-        env:
-          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
-          AUTHOR: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login || github.actor }}
         run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
       # The paediatrics module keeps a hazard log and a reviewer list of its own.
       - if: ${{ !cancelled() }}
         working-directory: modules/paediatrics
-        env:
-          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
-          AUTHOR: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login || github.actor }}
         run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
       # The task-management module keeps a hazard log and a reviewer list of its own.
       - if: ${{ !cancelled() }}
         working-directory: modules/task-management
-        env:
-          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
-          AUTHOR: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login || github.actor }}
         run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
       # The patient-flow module keeps a hazard log and a reviewer list of its own.
       - if: ${{ !cancelled() }}
         working-directory: modules/patient-flow
-        env:
-          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
-          AUTHOR: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login || github.actor }}
         run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
       # The care pathway module keeps a hazard log and a reviewer list of its own.
       - if: ${{ !cancelled() }}
         working-directory: modules/care-pathway
-        env:
-          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
-          AUTHOR: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login || github.actor }}
         run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
       # The patient administration module keeps a hazard log and a reviewer list of its own.
       - if: ${{ !cancelled() }}
         working-directory: modules/patient-administration-system
-        env:
-          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
-          AUTHOR: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login || github.actor }}
         run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
       # A hint in the job's summary, not a decision (PR-2).
       - if: ${{ !cancelled() }}
-        env:
-          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
         run: python3 scripts/check-hazard-log.py --touched "$BASE" >> "$GITHUB_STEP_SUMMARY"
 
   container:

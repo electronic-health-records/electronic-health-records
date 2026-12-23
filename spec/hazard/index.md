@@ -38,23 +38,27 @@ column is never empty, even for a closed hazard).
 
 | Part of the rule | Today |
 |---|---|
-| Only the CSO may set `accepted` or `closed` | **Enforced on pull requests**: `scripts/check-hazard-log.py --base` fails unless the author's login is in `reviewers.txt` on the base branch. The list is empty, so every such change fails |
+| Only the CSO may set `accepted` or `closed` | **Enforced on pull requests**: `scripts/check-hazard-log.py --base` fails unless the author's login is in `reviewers.txt` on the base branch. The list is empty, so every such change fails. A base that git cannot read fails, and a log that is new since the base is compared with an empty one (AD-12, 2026-12-23); both skipped the check before |
 | `closed` needs a named reviewer | Enforced (`reviewed_by` must be non-empty) |
 | No row is deleted | Enforced on pull requests (a removed row fails) |
 | `closed` needs evidence of removal | **Enforced** (AS-13, 2026-12-13): `closed` needs `closed_on` (a date), `closure_evidence` (at least one entry; every path, and every `path::test` named, must exist) and `closure_note`; changing a closed hazard's closure needs a listed reviewer. `scripts/test_check_hazard_log.py` |
 | A closed hazard's evidence does not rot | **Enforced** (AS-15, 2026-12-13): every run checks that a closed hazard's `evidence` and `closure_evidence` paths exist, so deleting one fails the docs job; and the sign-off job fails a change to any file a closed hazard names, or a file under a directory it names, unless the author is a listed reviewer (anyone else reopens the hazard in the same change). The watched paths are the evidence columns; there is no separate column. A signed tag per release is **not built** |
 | Reopening is recorded with a reason | **Not built** |
 | The CSO is who they say they are | **Enforced, with no key listed** (AS-14, 2026-12-13): a sign-off must also come in commits carrying an SSH signature by a key in `governance/clinical-safety/reviewer-keys` as it is on the base branch; an unsigned commit or an unlisted key fails. The file is empty (OQ-2). Tests in `scripts/test_check_hazard_log.py` (`Signatures`) |
-| The check runs on every change | **Yes, on pull requests and pushes to `main`**: the `hazard-signoff` job compares with the pull request's base or the push's previous commit (`.github/workflows/ci.yml`). Not seen failing on a real push, since that would need a closing commit on `main` |
+| The check runs on every change | **Yes, on every run of CI**, the nightly and manual ones too: the `hazard-signoff` job compares with the pull request's base, or else with the newest commit on `main` whose push passed (`scripts/signoff-base.sh`). Until 2026-12-23 it compared with the commit before the push, so a refused sign-off passed on the next push, and one whose run was cancelled was never judged (AD-12). Not seen failing on a real push, since that would need a closing commit on `main` |
+| A sign-off that slipped through is found later | **Enforced** (AD-12, 2026-12-23): with any base, each hazard that is `accepted` or `closed` now is traced to the last commit that signed it off, which must carry a signature by a key listed in `reviewer-keys` in its parent. No hazard is signed off today, so this has only run on scratch repositories |
 
 ## Weaknesses found, and advice
 
-1. **Direct pushes are checked after the fact.** The sign-off job now also runs on pushes to `main`, against the previous
-   commit, so a closing push by someone not on the list turns CI red. It cannot stop the push itself: that needs branch
+1. **Direct pushes are checked after the fact.** The sign-off job now also runs on pushes to `main`, against the newest
+   commit whose push passed, so a closing push by someone not on the list turns CI red and keeps it red until it is undone.
+   When a newer push cancels the run of a reviewer's own sign-off, CI also stays red: re-run the reviewer's run, which then
+   passes, and run the later one again. The job cannot stop the push itself: that needs branch
    protection requiring pull requests (a repository setting only the owner can change).
 2. **A login is not a signature.** Anyone who controls the CSO's account, or a bot with its token, can close a hazard.
    Now (AS-14) the commits that sign off must also carry an SSH signature by a key in `reviewer-keys`, so the account alone
-   is not enough; whoever holds the key still is.
+   is not enough; whoever holds the key still is. **Not closed:** the two lists are ordinary files. Someone who can push to
+   `main` can add themselves in one push and sign off in the next; only branch protection with a code owner's review stops that.
 3. **Closure evidence is now required** (AS-13): a closed hazard needs `closed_on`, `closure_evidence` (paths that exist) and
    `closure_note`, and the log's columns must include them. The checker cannot judge whether the evidence is good; the CSO
    does.

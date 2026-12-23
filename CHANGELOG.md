@@ -2,6 +2,16 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - A refused hazard sign-off stays refused (AD-12)
+
+- **Fixed:** the check that only a listed reviewer accepts or closes a hazard compared each push with the commit before it. After a refused sign-off, the next push of anything passed, and a release could follow. It now compares with the newest commit on `main` whose push passed, so CI stays red until the sign-off is undone or a reviewer makes it. This also covers a run cancelled by a newer push, which judged nothing.
+- **Fixed:** a base git cannot read, as after a forced push, now fails. It skipped the check before. A log that is new since the base is compared with an empty one, so it cannot arrive with hazards already accepted.
+- **Added:** every CI run traces each accepted or closed hazard to the commit that signed it off, which must be signed by a key listed before it. The job also runs at night and on manual runs, where it was skipped and counted as passed.
+- **Changed:** eleven modules carry a copy of the check; the copies are now identical to the repository's, and a test compares them. The patient administration module's own check is unchanged; it already failed on an unreadable base.
+- **A reviewer should know:** if a newer push cancels the run of a sign-off, re-run the sign-off's own run first, then the later one.
+- **Not done:** anyone who can push to `main` can add themselves to the reviewer list in one push and sign off in the next. That needs branch protection, a setting only the owner can change.
+- **Not verified:** no hazard is accepted or closed, so the signature checks have only run on scratch repositories. The new CI step has not yet run on GitHub.
+
 ## 2026-12-22 - What kept CI red: a security advisory, two lints and a test that raced
 
 - **Security:** `rusty_paseto` 0.10.1 to 0.10.2 in the five lock files that hold it (RUSTSEC-2026-0714: its token parser could skip an exact claim check). Nothing here uses that parser: the verifier takes the low-level module and checks the claims itself. The advisory stopped the `cargo deny` job from 2026-12-22.

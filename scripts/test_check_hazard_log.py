@@ -1,4 +1,8 @@
+import contextlib
+import csv
+import glob
 import importlib.util
+import io
 import os
 import shutil
 import subprocess
@@ -31,6 +35,17 @@ class HazardLog(unittest.TestCase):
 
     def test_the_real_log_passes(self):
         self.assertEqual(chk.main(["x", ROOT]), 0)
+
+    def test_every_modules_copy_is_this_one(self):
+        # The patient administration module keeps its log in another form, with a check of its own.
+        with open(os.path.join(HERE, "check-hazard-log.py"), encoding="utf-8") as f:
+            ours = f.read()
+        copies = [p for p in glob.glob(os.path.join(ROOT, "modules", "*", "scripts", "check-hazard-log.py"))
+                  if "patient-administration-system" not in p]
+        self.assertGreater(len(copies), 9)
+        for path in copies:
+            with open(path, encoding="utf-8") as f:
+                self.assertTrue(f.read() == ours, f"{path} is not a copy of scripts/check-hazard-log.py")
 
     def test_the_counts_are_of_status_and_named_tests(self):
         rows = [row(), row(id="H-002", status="controlled-unreviewed", evidence="a.rs::t"),
@@ -232,15 +247,98 @@ class Signatures(unittest.TestCase):
                                "-c", "commit.gpgsign=false", *args],
                               check=True, capture_output=True, text=True).stdout
 
-    def commit(self, text, key):
-        with open(os.path.join(self.repo, chk.LOG), "w", encoding="utf-8") as f:
+    def commit(self, text, key, path=chk.LOG):
+        with open(os.path.join(self.repo, path), "w", encoding="utf-8") as f:
             f.write(text)
-        self.git("add", chk.LOG)
+        self.git("add", path)
         sign = ["-c", "gpg.format=ssh", "-c", f"user.signingkey={self.keys[key][0]}"] if key else []
-        self.git(*sign, "commit", "-q", *(["-S"] if key else []), "-m", text)
+        self.git(*sign, "commit", "-q", *(["-S"] if key else []), "-m", "a change")
 
     def signers(self, *names):
         return "".join(f'{n} namespaces="git" {" ".join(self.keys[n][1].split()[:2])}\n' for n in names)
+
+    def log_commit(self, key, reviewers="", signers="", root=".", **over):
+        """Commit a log of one hazard, with the two lists beside it, below `root`."""
+        folder = os.path.join(self.repo, root)
+        for path, text in ((chk.REVIEWERS, reviewers), (chk.SIGNERS, signers)):
+            os.makedirs(os.path.dirname(os.path.join(folder, path)), exist_ok=True)
+            with open(os.path.join(folder, path), "w", encoding="utf-8") as f:
+                f.write(text)
+        with open(os.path.join(folder, "t.py"), "w", encoding="utf-8") as f:
+            f.write("def test_it():\n    pass\n")
+        out = io.StringIO()
+        writer = csv.DictWriter(out, chk.COLUMNS, lineterminator="\n")
+        writer.writeheader()
+        writer.writerow(row(**{"evidence": "t.py::test_it", **over}))
+        self.git("add", "-A")
+        self.commit(out.getvalue(), key, os.path.join(root, chk.LOG))
+        return self.git("rev-parse", "HEAD").strip()
+
+    def judge(self, base, author="agent", root="."):
+        """The exit code of the check, and what it said."""
+        said = io.StringIO()
+        with contextlib.redirect_stderr(said), contextlib.redirect_stdout(io.StringIO()):
+            code = chk.main(["x", "--base", base, "--author", author, os.path.join(self.repo, root)])
+        return code, said.getvalue()
+
+    ACCEPTED = dict(status="accepted", reviewed_by="A. Person")
+
+    def test_a_base_git_cannot_read_fails(self):
+        # AD-12: this passed, so a forced push skipped the check.
+        good = self.log_commit(None)
+        self.assertEqual(self.judge(good), (0, ""))
+        for gone in ("0" * 40, "1234567890" * 4, "no-such-branch", "", "--all"):
+            code, said = self.judge(gone)
+            self.assertEqual(code, 1, gone)
+            self.assertIn("sign-offs are unchecked", said)
+
+    def test_a_refused_sign_off_is_refused_on_the_next_push_too(self):
+        # AD-12: compared with itself or a later commit, an unauthorised sign-off passed.
+        good = self.log_commit(None)
+        bad = self.log_commit(None, **self.ACCEPTED)
+        later = self.log_commit(None, controls="more", **self.ACCEPTED)
+        for base in (good, bad, later):
+            code, said = self.judge(base)
+            self.assertEqual(code, 1, base)
+            self.assertIn(f"H-001 was signed off in commit {bad[:12]}", said)
+        self.log_commit(None)
+        self.assertEqual(self.judge(good), (0, ""), "undone, so it passes again")
+
+    def test_a_reviewers_signed_sign_off_passes_and_stays_good(self):
+        lists = dict(reviewers="cso-login\n", signers=self.signers("cso"))
+        listed = self.log_commit(None, **lists)
+        signed = self.log_commit("cso", **lists, **self.ACCEPTED)
+        self.assertEqual(self.judge(listed, "cso-login"), (0, ""))
+        self.assertEqual(self.judge(listed)[0], 1, "pushed by somebody else")
+        self.log_commit(None, controls="more", **lists, **self.ACCEPTED)
+        self.assertEqual(self.judge(signed), (0, ""), "a later edit that signs nothing off")
+
+    def test_a_key_listed_in_the_commit_that_uses_it_does_not_count(self):
+        self.log_commit(None)
+        own = self.log_commit("stranger", reviewers="agent\n", signers=self.signers("stranger"), **self.ACCEPTED)
+        self.assertIn("before it", self.judge(own)[1])
+
+    def test_a_log_that_is_new_since_the_base_cannot_arrive_signed_off(self):
+        before = self.log_commit(None)
+        self.log_commit(None, root="modules/new", **self.ACCEPTED)
+        code, said = self.judge(before, root="modules/new")
+        self.assertEqual(code, 1)
+        self.assertIn("H-001 set to accepted by agent", said)
+        self.assertEqual(self.judge(before), (0, ""), "the log of the repository is not the module's")
+
+    def signoff_base(self, *passed):
+        return subprocess.run(["sh", os.path.join(HERE, "signoff-base.sh")], cwd=self.repo, check=True, text=True,
+                              input="".join(f"{sha}\n" for sha in passed), capture_output=True).stdout.strip()
+
+    def test_the_base_of_a_push_is_the_newest_that_passed_below_it(self):
+        one, two = self.log_commit(None), self.log_commit(None, controls="two")
+        self.git("checkout", "-q", "-b", "elsewhere", one)
+        side = self.log_commit(None, controls="side")
+        self.git("checkout", "-q", "main")
+        self.assertEqual(self.signoff_base(side, one, self.base), one)
+        self.assertEqual(self.signoff_base(two, one), two)
+        self.assertEqual(self.signoff_base("0" * 40, side), self.base, "none below it: the first commit of all")
+        self.assertEqual(self.signoff_base(), self.base)
 
     def test_a_commit_signed_by_a_listed_key_passes(self):
         self.commit("closed", "cso")

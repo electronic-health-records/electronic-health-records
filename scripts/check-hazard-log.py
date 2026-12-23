@@ -24,15 +24,23 @@ that is a report, not a failure.
 `--counts` prints `<hazards> <open> <accepted or closed> <naming a test>` and nothing else, for the generated status
 block (scripts/generate-status.sh), so that no document keeps a count by hand (AG-9).
 
+Every module with a hazard log of this shape carries this file byte for byte (a test compares them): git is read relative to
+the directory given, so a module's copy, run from the module, judges the module's own log and not the repository's.
+
 With `--base` it also compares the log with that revision (CQ-21). A change that moves a hazard into
 `accepted` or `closed`, adds one in either status, changes `reviewed_by`, or changes the closure columns of a
 hazard that is `closed` fails unless `--author`
 is listed in the reviewer allow-list AS IT IS IN THE BASE revision (so a change cannot add its own
 author). No row may be removed. The list is empty until a Clinical Safety Officer is named.
+A base that git cannot read fails, and a base with no log yet is an empty log: neither skips the check (AD-12). In CI the
+base of a push is the newest commit whose push passed (scripts/signoff-base.sh), so a refused sign-off is refused again
+on every later push until it is undone or a reviewer makes it.
 
 A sign-off also needs a signature (AS-14): when the change does any of those, every commit since the base revision that
 touches the log must carry an SSH signature by a key in `reviewer-keys` (git's allowed-signers format) as it is in the
 base revision. An unsigned commit, or one signed by an unlisted key, fails. The file is empty, so every sign-off fails.
+Whatever the base is, `--base` also walks the log's history: for each hazard that is `accepted` or `closed` now, the last
+commit that signed it off must carry such a signature, by a key listed in that commit's parent (AD-12).
 
 `--touched` prints, as Markdown, each hazard whose evidence names a file this branch changed since it left that
 revision, reading the evidence at both ends so that a change cannot drop its own mention (PR-2). It is a hint for the
@@ -233,7 +241,8 @@ def sign_offs(base_rows, head_rows):
         before = base.get(r["id"])
         if ((r["status"] in SIGNED_OFF and (before or {}).get("status") != r["status"])
                 or (before and before["reviewed_by"] != r["reviewed_by"])
-                or (r["status"] == "closed" and before and any(before.get(c, "") != r[c] for c in CLOSURE))):
+                or (r["status"] == "closed" and before
+                    and any((before.get(c) or "") != (r.get(c) or "") for c in CLOSURE))):
             ids.append(r["id"])
     return ids
 
@@ -246,25 +255,56 @@ def unsigned_commits(root, base_ref, signers_text):
                              check=True, capture_output=True, text=True).stdout
     except subprocess.CalledProcessError:
         return [f"git cannot list the commits since {base_ref}, so sign-off signatures are unchecked"]
-    found = []
+    return [f"{LOG}: commit {sha[:12]} signs off a hazard without a signature by a key in {SIGNERS}"
+            for sha in out.split() if not signed_by(root, sha, signers_text)]
+
+
+def signed_by(root, sha, signers_text):
+    """Whether git verifies the commit's SSH signature against `signers_text` (allowed-signers format)."""
     with tempfile.NamedTemporaryFile("w", suffix=".signers", delete=False) as f:
         f.write(signers_text)
         signers = f.name
     try:
-        for sha in out.split():
-            ok = subprocess.run(["git", "-C", root, "-c", "gpg.format=ssh", "-c", f"gpg.ssh.allowedSignersFile={signers}",
-                                 "verify-commit", sha], capture_output=True, text=True).returncode == 0
-            if not ok:
-                found.append(f"{LOG}: commit {sha[:12]} signs off a hazard without a signature by a key in {SIGNERS}")
+        return subprocess.run(["git", "-C", root, "-c", "gpg.format=ssh", "-c", f"gpg.ssh.allowedSignersFile={signers}",
+                               "verify-commit", sha], capture_output=True, text=True).returncode == 0
     finally:
         os.unlink(signers)
-    return found
+
+
+def unproven_sign_offs(root, rows):
+    """AD-12: each hazard signed off now whose last sign-off, in the whole history of the log, is not a commit signed by a
+    key that was listed before it. It needs no base, so it finds a sign-off that an earlier check missed."""
+    waiting = {r["id"] for r in rows if r["status"] in SIGNED_OFF}
+    if not waiting:
+        return []
+    try:
+        shas = subprocess.run(["git", "-C", root, "log", "--format=%H", "HEAD", "--", LOG],
+                              check=True, capture_output=True, text=True).stdout.split()
+    except subprocess.CalledProcessError:
+        return [f"git cannot list the history of {LOG}, so its sign-offs are unproven"]
+    found = []
+    for sha in shas:
+        before, after = (read_rows(git_show(root, ref, LOG) or "")[1] for ref in (f"{sha}^", sha))
+        made_here = waiting & set(sign_offs(before, after))
+        waiting -= made_here
+        if made_here and not signed_by(root, sha, git_show(root, f"{sha}^", SIGNERS) or ""):
+            found += [f"{LOG}: {i} was signed off in commit {sha[:12]}, which has no signature by a key listed in "
+                      f"{SIGNERS} before it" for i in sorted(made_here)]
+        if not waiting:
+            break
+    return found + [f"{LOG}: no commit in the history signs {i} off" for i in sorted(waiting)]
+
+
+def is_commit(root, ref):
+    """Whether git has a commit called `ref`."""
+    return subprocess.run(["git", "-C", root, "rev-parse", "--verify", "--quiet", "--end-of-options", ref + "^{commit}"],
+                          capture_output=True, text=True).returncode == 0
 
 
 def git_show(root, ref, path):
-    """The file at `ref`, or None when it does not exist there."""
+    """The file at `ref`, relative to `root`, or None when it does not exist there."""
     try:
-        return subprocess.run(["git", "-C", root, "show", f"{ref}:{path}"], check=True,
+        return subprocess.run(["git", "-C", root, "show", f"{ref}:./{path}"], check=True,
                               capture_output=True, text=True).stdout
     except subprocess.CalledProcessError:
         return None
@@ -273,8 +313,8 @@ def git_show(root, ref, path):
 def changed_paths(root, ref):
     """What changed since this branch left `ref`, both names of a rename, or None when git cannot say."""
     try:
-        out = subprocess.run(["git", "-C", root, "diff", "--name-only", "--no-renames", "-z", f"{ref}...HEAD"],
-                             check=True, capture_output=True, text=True).stdout
+        out = subprocess.run(["git", "-C", root, "diff", "--name-only", "--relative", "--no-renames", "-z",
+                              f"{ref}...HEAD"], check=True, capture_output=True, text=True).stdout
     except subprocess.CalledProcessError:
         return None
     return {p for p in out.split("\0") if p}
@@ -345,19 +385,21 @@ def main(argv):
         print(touched_report(touched(read_rows(base_text)[1] if base_text else [], rows, changed)))
         return 0
     found = problems(rows, header, root)
+    if base_ref is not None and not is_commit(root, base_ref):
+        found.append(f"git has no commit {base_ref} to compare with, so sign-offs are unchecked")
+    elif base_ref is not None:
+        reviewers = parse_reviewers(git_show(root, base_ref, REVIEWERS) or "")
+        base_rows = read_rows(git_show(root, base_ref, LOG) or "")[1]
+        found += transitions(base_rows, rows, author, reviewers)
+        if sign_offs(base_rows, rows):
+            found += unsigned_commits(root, base_ref, git_show(root, base_ref, SIGNERS) or "")
+        changed = changed_paths(root, base_ref)
+        if changed is None:
+            found.append(f"git cannot compare with {base_ref}, so changes to closed hazards' evidence are unchecked")
+        else:
+            found += closed_evidence_changed(rows, changed, author, reviewers)
     if base_ref is not None:
-        base_text = git_show(root, base_ref, LOG)
-        if base_text is not None:
-            reviewers = parse_reviewers(git_show(root, base_ref, REVIEWERS) or "")
-            base_rows = read_rows(base_text)[1]
-            found += transitions(base_rows, rows, author, reviewers)
-            if sign_offs(base_rows, rows):
-                found += unsigned_commits(root, base_ref, git_show(root, base_ref, SIGNERS) or "")
-            changed = changed_paths(root, base_ref)
-            if changed is None:
-                found.append(f"git cannot compare with {base_ref}, so changes to closed hazards' evidence are unchecked")
-            else:
-                found += closed_evidence_changed(rows, changed, author, reviewers)
+        found += unproven_sign_offs(root, rows)
     for p in found:
         print(p, file=sys.stderr)
     if found:

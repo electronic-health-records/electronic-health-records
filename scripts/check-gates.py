@@ -44,6 +44,7 @@ NOT_GATES = {
     ("secrets", "curl -sSfL -o gitleaks.tgz"): "setup: installs gitleaks, pinned by checksum",
     ("secrets", "./gitleaks git"): "GitHub only: the secret scan of the full history",
     ("hazard-log", "sh scripts/check-clinical-impact.sh"): "GitHub only: reads the pull request's label",
+    ("hazard-signoff", "set -euo pipefail"): "GitHub only: asks GitHub for the newest commit whose push passed (AD-12)",
     ("hazard-signoff", "python3 scripts/check-hazard-log.py --base"): "GitHub only: reads the pull request's author",
     ("hazard-signoff", "python3 scripts/check-hazard-log.py --touched"): "not a gate: a hint in the job's summary, which "
                                                                         "fails nothing by what it lists (PR-2)",
