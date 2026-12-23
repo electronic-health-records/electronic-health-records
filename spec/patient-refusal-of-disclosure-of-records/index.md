@@ -174,6 +174,26 @@ An addition to today's consent provision, all optional, all closed lists:
 6. **For the privacy officer:** what stands, what was overridden, what was compelled, what is overdue.
 7. In each interface language by a speaker, at 400%, with a screen reader; words tested with people who were watched when they used a portal.
 
+## Adding what you may not read
+
+A refusal closes looking and not writing in a provider's own record (OQ-DR14, H-107), so staff add to a record that they may
+not see (H-108). Where the patient refuses their identity too, no search finds them. The writer has to be sure of the
+patient without being shown who it is, so the patient says it (DR-20):
+
+1. The writer types the family name, the given name, the birth date and one number, as the patient or their document gives
+   them. All four are needed.
+2. The service answers **match** or **no match**. A match needs all four to agree with exactly one record, and the writer to
+   have a care relationship with that patient now, without which no clinical entry could be written anyway.
+3. **No match says nothing more**: not which part differed, that a record exists, that two do, or that the writer is not on
+   the patient's team. It is not "this patient has no record".
+4. Case and accents do not count (`Zoë` and `Zoe` agree). Nothing else is forgiven: no likely match, no score.
+5. A match is in the patient's own access log. A no match is in the audit trail with no patient and nothing that was typed.
+6. The answer is the same whether or not the patient refuses, so it does not say that they do.
+
+**Not covered:** a patient who cannot speak and carries no document; one whose record holds no number; somebody who gives
+another person's details. Emergency access and the register's own duplicate check stand beside it. The time the answer takes
+is not made equal: a caller who could measure it finely might tell a number that is on no record from one that is.
+
 ## Candidate hazards
 
 For the Clinical Safety Officer and the data protection officer; none is added to the log, since nothing is built. H-006, H-007, H-024, H-072 and H-073 already stand.

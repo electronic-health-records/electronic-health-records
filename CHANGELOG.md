@@ -2,6 +2,13 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - Whoever treats a patient who refuses everything can be sure it is them (DR-20, H-107, H-108)
+
+- **Added (clinical):** staff can write in the provider's own record when a patient refuses disclosure, but no search finds a patient who refuses that their identity is shown. `POST /api/patients/confirm` takes the family name, given name, birth date and a number as the patient says them. It answers "match", with the record's id, only when all four agree with one record and the caller treats that patient now. Everything else is one "no match" that never says why.
+- **Clinical risk:** new hazard **H-108**, open: somebody who writes without seeing what is there may repeat it, contradict it, replace an address they cannot read, or write in the wrong record. Its ratings are the author's and unreviewed.
+- **Not done:** no screen uses it yet. Entries written blind are not marked. A patient who cannot speak, or whose record holds no number, cannot be confirmed. The time an answer takes is not made equal.
+- **Run:** a new database test of every answer, the audit rows and merged records, and the tests of refusals, audit refusals and request limits. **Not run here:** the full database suite; CI runs it.
+
 ## 2026-12-23 - Statements that were false about the code (AD-45)
 
 - **Corrected:** `SECURITY.md` and `RFC.md` said that no clinical record is built, and `SECURITY.md` that no sign-in lockout is; parts of a record are built, and the lockout exists and is **off** unless `LOCKOUT_CLIENT_ADDRESS_AFTER_COUNT` is set. The UI's specification listed patient search, registration, the banner and the summary as not built, and said that a skipped hour is moved; it is refused. Comments said that audit archiving is off by default (it is on, after 12 months), that emergency access does not exist, that nothing calls the referral table, and that the feed's TLS uses another library. The care pathway's image instructions named a file and a folder that do not exist.

@@ -22,8 +22,8 @@ no network, database or compilation; counts are source lines, not test runs):
 | Revenue cycle management version | 0.1.1 | `version` in the module's `Cargo.toml` |
 | Front-end version | 0.2.1 | `version` in the front-end `package.json` |
 | Migrations | 60 | files named `*.sql` in `migrations` |
-| Route registrations | 173 | `.add(` calls in `src/controllers/*.rs` |
-| Service tests | 1397, plus 383 `#[ignore]`d (database gated) | `#[test]` and `#[tokio::test]` lines; `#[ignore]` lines |
+| Route registrations | 174 | `.add(` calls in `src/controllers/*.rs` |
+| Service tests | 1400, plus 384 `#[ignore]`d (database gated) | `#[test]` and `#[tokio::test]` lines; `#[ignore]` lines |
 | Matcher tests | 159, plus 0 `#[ignore]`d | the same patterns in the matcher |
 | Revenue cycle management tests | 35 | `#[test]` lines in the module |
 | Revenue cycle management service tests | 8 | the same patterns in its service |
@@ -37,7 +37,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | Intensive care unit UI tests | 12 unit, 9 browser | `it(` / `test(` lines in its UI |
 | Front-end unit tests (vitest) | 689 | `it(` / `test(` lines in `tests/unit` |
 | Front-end end-to-end tests (Playwright) | 221 | `test(` lines in `tests/e2e` |
-| Hazards | 107, of which 83 open and 0 accepted or closed; 82 name a test | `scripts/check-hazard-log.py --counts` |
+| Hazards | 108, of which 84 open and 0 accepted or closed; 83 name a test | `scripts/check-hazard-log.py --counts` |
 | Locales | 52 | entries of `LOCALES` in `src/lib/locales.ts` |
 
 **Task boxes in [`tasks.md`](../tasks.md)** (ticked / open, by prefix):
@@ -105,7 +105,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | AG | 2 | 14 |
 | QI | 26 | 54 |
 | RF | 2 | 10 |
-| DR | 1 | 11 |
+| DR | 1 | 12 |
 | DM | 0 | 5 |
 | PQ | 2 | 1 |
 | HO | 11 | 1 |
@@ -117,6 +117,6 @@ no network, database or compilation; counts are source lines, not test runs):
 | ER | 4 | 9 |
 | FH | 1 | 11 |
 | EHDS | 1 | 11 |
-| **Total** | **295** | **612** |
+| **Total** | **295** | **613** |
 
 <!-- generated:end -->
