@@ -64,6 +64,24 @@ Cross-cutting UI rule for every `*-front-end-with-svelte` app:
 - On narrow viewports the top-bar navigation MUST collapse behind a **hamburger menu** toggle.
 - The main content area MUST be **full-width** — never inset by a persistent side-navigation column.
 
+### Locales
+
+- Each language has a `-001` table or an existing regional one: Arabic,
+  Bengali, Chinese (`zh-cn`; Taiwan wording in `zh-tw`), Danish, Dutch,
+  English, Estonian, Finnish, French, German, Hindi, Icelandic, Indonesian,
+  Italian, Japanese, Korean, Portuguese, Russian, Spanish, Swahili, Swedish,
+  Thai, Turkish, Urdu, Vietnamese and Welsh. `LOCALES` in
+  `src/lib/i18n.svelte.ts` lists the regional codes.
+- A regional locale reuses its language's table. `en-us`, `fr-ca` and
+  `pt-br` change some strings; `pt-001` and `pt-pt` are European Portuguese.
+- Every full table has exactly the keys of `en-001`, with the same
+  `{placeholders}`.
+- A bare or unknown region resolves to the language's `-001` locale, and
+  Chinese to `zh-cn`.
+- Arabic and Urdu are right-to-left.
+- Labels read "language - region", and a `-001` locale is the language alone.
+- All translations are machine-written and unreviewed (hazard H-009).
+
 ## 6. Functional requirements
 
 1. Registry (`/`, `GET /api/care-pathways`): pathways render in an SVAR
@@ -340,8 +358,9 @@ BFF model, §6.9); `care-pathways.test.ts` (25 — every
 unwired to any route, §6.1), `merge()` pinning `POST /merge` with the
 `{main_pid, duplicate_pid, reason?}` body plus its `404`/`422`
 `ApiError` propagation, `audit()`, and the insights/instances/caseload
-methods); `i18n.test.ts` (6 — the 13-locale catalog: exact locale list,
-full key coverage every locale, RTL flags, English fallback); `layout.test.ts`
+methods); `i18n.test.ts` (the locale catalogue: exact locale list, key and
+placeholder parity, regional wording, resolution, RTL flags, English
+fallback); `layout.test.ts`
 (1); and `care-pathway-form.test.ts` (5, via `@testing-library/svelte`
 mounted client-side by the `svelteTesting()` vite plugin: the
 required-name guard blocks `onsubmit` on a blank/whitespace name and

@@ -1,0 +1,7 @@
+{
+  "share.email": "Envoyer le lien par courriel",
+  "splash.trust.1.body": "Un lien magique envoyé par courriel : aucun mot de passe à divulguer ni à réutiliser.",
+  "splash.cta.body": "Connectez-vous avec un lien magique envoyé par courriel. Aucun mot de passe requis.",
+  "tour.start.step.1": "Choisissez Se connecter en haut à droite et saisissez votre adresse courriel.",
+  "tour.start.step.2": "Ouvrez le lien magique reçu par courriel. Il ne fonctionne qu'une fois et expire vite."
+}

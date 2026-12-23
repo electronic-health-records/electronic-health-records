@@ -4,17 +4,41 @@
 // surface is small and we keep the front-end dependency-light (drift
 // across the family front-ends is accepted, see AGENTS.md).
 //
-// Supported locales (family-wide set, sorted by code): Arabic (`ar-001`,
-// RTL), Welsh (`cy-001`, for the public-sector Welsh-language duty),
-// German (`de-de`), English (`en-001`, the source of truth), Spanish (`es-001`), French
-// (`fr-001`), Hindi (`hi-001`), and Simplified Chinese for China
-// (`zh-cn`). `-001` is the UN M.49 code for "world": a language with no
-// regional variant. An unknown key/locale falls back to `en-001`, then to
-// the key string itself. The chosen locale persists to localStorage and
-// drives the UI strings, `<html lang>`, and `<html dir>` (right-to-left
-// for `ar-001`).
+// Supported locales (`LOCALES`, sorted by code). Each language has a base
+// table: ar, bn, cy, de, en (the source of truth), es, fr, hi, and zh (China)
+// inline below; Danish, Dutch, Estonian, Finnish, Icelandic, Indonesian,
+// Italian, Japanese, Korean, Portuguese (European), Russian, Swahili, Swedish,
+// Thai, Turkish, Urdu, Vietnamese and Taiwan Chinese (`zh-tw`) in
+// `./locales/`. A regional locale reuses its base table, with its own words
+// in `./locales/` for `en-us`, `fr-ca` and `pt-br`. `-001` is the UN M.49
+// code for "world": a language with no regional variant. All translations are
+// machine-written and unreviewed. An unknown key/locale falls back to
+// `en-001`, then to the key string itself. The chosen locale persists to
+// localStorage and drives the UI strings, `<html lang>`, and `<html dir>`
+// (right-to-left for Arabic and Urdu).
 
 import { browser } from "$app/env";
+import da001 from "./locales/da-001.json";
+import et001 from "./locales/et-001.json";
+import fi001 from "./locales/fi-001.json";
+import id001 from "./locales/id-001.json";
+import is001 from "./locales/is-001.json";
+import it001 from "./locales/it-001.json";
+import ja001 from "./locales/ja-001.json";
+import ko001 from "./locales/ko-001.json";
+import nl001 from "./locales/nl-001.json";
+import pt001 from "./locales/pt-001.json";
+import ru001 from "./locales/ru-001.json";
+import sv001 from "./locales/sv-001.json";
+import sw001 from "./locales/sw-001.json";
+import th001 from "./locales/th-001.json";
+import tr001 from "./locales/tr-001.json";
+import ur001 from "./locales/ur-001.json";
+import vi001 from "./locales/vi-001.json";
+import zhTw from "./locales/zh-tw.json";
+import enUs from "./locales/en-us.json";
+import frCa from "./locales/fr-ca.json";
+import ptBr from "./locales/pt-br.json";
 
 /**
  * Locales for which the UI is translated, sorted alphabetically by code
@@ -23,13 +47,71 @@ import { browser } from "$app/env";
  */
 export const LOCALES = [
   "ar-001",
+  "ar-dz",
+  "ar-eg",
+  "bn-001",
+  "bn-bd",
+  "bn-in",
   "cy-001",
+  "cy-ar",
+  "cy-gb",
+  "da-001",
+  "da-dk",
+  "da-gl",
+  "de-001",
+  "de-at",
   "de-de",
   "en-001",
+  "en-gb",
+  "en-us",
   "es-001",
+  "es-es",
+  "es-mx",
+  "et-001",
+  "et-ee",
+  "fi-001",
+  "fi-fi",
   "fr-001",
+  "fr-ca",
+  "fr-fr",
   "hi-001",
+  "hi-in",
+  "hi-np",
+  "id-001",
+  "id-id",
+  "id-my",
+  "is-001",
+  "is-is",
+  "it-001",
+  "it-it",
+  "ja-001",
+  "ja-jp",
+  "ko-001",
+  "ko-kr",
+  "nl-001",
+  "nl-nl",
+  "pt-001",
+  "pt-br",
+  "pt-pt",
+  "ru-001",
+  "ru-by",
+  "ru-ru",
+  "sv-001",
+  "sv-se",
+  "sw-001",
+  "sw-tz",
+  "th-001",
+  "th-th",
+  "tr-001",
+  "tr-tr",
+  "ur-001",
+  "ur-in",
+  "ur-pk",
+  "vi-001",
+  "vi-vn",
+  "zh-001",
   "zh-cn",
+  "zh-tw",
 ] as const;
 
 /** A supported locale code (one of {@link LOCALES}). */
@@ -45,27 +127,92 @@ export const DEFAULT_LOCALE: Locale = "en-001";
  */
 export const LOCALE_LABELS: Record<Locale, string> = {
   "ar-001": "العربية",
+  "ar-dz": "العربية - الجزائر",
+  "ar-eg": "العربية - مصر",
+  "bn-001": "বাংলা",
+  "bn-bd": "বাংলা - বাংলাদেশ",
+  "bn-in": "বাংলা - ভারত",
   "cy-001": "Cymraeg",
+  "cy-ar": "Cymraeg - Yr Ariannin",
+  "cy-gb": "Cymraeg - Y Deyrnas Unedig",
+  "da-001": "Dansk",
+  "da-dk": "Dansk - Danmark",
+  "da-gl": "Dansk - Grønland",
+  "de-001": "Deutsch",
+  "de-at": "Deutsch - Österreich",
   "de-de": "Deutsch - Deutschland",
   "en-001": "English",
+  "en-gb": "English - United Kingdom",
+  "en-us": "English - United States",
   "es-001": "Español",
+  "es-es": "Español - España",
+  "es-mx": "Español - México",
+  "et-001": "Eesti",
+  "et-ee": "Eesti - Eesti",
+  "fi-001": "Suomi",
+  "fi-fi": "Suomi - Suomi",
   "fr-001": "Français",
+  "fr-ca": "Français - Canada",
+  "fr-fr": "Français - France",
   "hi-001": "हिन्दी",
+  "hi-in": "हिन्दी - भारत",
+  "hi-np": "हिन्दी - नेपाल",
+  "id-001": "Bahasa Indonesia",
+  "id-id": "Bahasa Indonesia - Indonesia",
+  "id-my": "Bahasa Indonesia - Malaysia",
+  "is-001": "Íslenska",
+  "is-is": "Íslenska - Ísland",
+  "it-001": "Italiano",
+  "it-it": "Italiano - Italia",
+  "ja-001": "日本語",
+  "ja-jp": "日本語 - 日本",
+  "ko-001": "한국어",
+  "ko-kr": "한국어 - 대한민국",
+  "nl-001": "Nederlands",
+  "nl-nl": "Nederlands - Nederland",
+  "pt-001": "Português",
+  "pt-br": "Português - Brasil",
+  "pt-pt": "Português - Portugal",
+  "ru-001": "Русский",
+  "ru-by": "Русский - Беларусь",
+  "ru-ru": "Русский - Россия",
+  "sv-001": "Svenska",
+  "sv-se": "Svenska - Sverige",
+  "sw-001": "Kiswahili",
+  "sw-tz": "Kiswahili - Tanzania",
+  "th-001": "ไทย",
+  "th-th": "ไทย - ไทย",
+  "tr-001": "Türkçe",
+  "tr-tr": "Türkçe - Türkiye",
+  "ur-001": "اردو",
+  "ur-in": "اردو - بھارت",
+  "ur-pk": "اردو - پاکستان",
+  "vi-001": "Tiếng Việt",
+  "vi-vn": "Tiếng Việt - Việt Nam",
+  "zh-001": "中文",
   "zh-cn": "中文 - 中国",
+  "zh-tw": "中文 - 台灣",
 };
 
 /**
  * Right-to-left locales. The layout mirrors `<html dir>` to `rtl` for
  * these (and `ltr` for everyone else) via {@link isRtl}.
  */
-export const RTL_LOCALES = ["ar-001"] as const satisfies readonly Locale[];
+export const RTL_LOCALES = [
+  "ar-001",
+  "ar-dz",
+  "ar-eg",
+  "ur-001",
+  "ur-in",
+  "ur-pk",
+] as const satisfies readonly Locale[];
 
 /**
  * Whether `locale` is written right-to-left. Used by the layout to set
  * `<html dir>`; tolerant of region subtags via {@link normaliseLocale}.
  *
  * @param locale - A locale code (region subtag like `ar-EG` accepted).
- * @returns `true` for `ar-001`, otherwise `false`.
+ * @returns `true` for Arabic and Urdu, otherwise `false`.
  */
 export function isRtl(locale: string): boolean {
   const resolved = normaliseLocale(locale);
@@ -82,10 +229,10 @@ export function isRtl(locale: string): boolean {
  */
 export const LOCALE_KEY = "mxi.care-pathway.locale";
 
-// Every translatable UI string, keyed by a stable dotted key. `en` is the
-// source of truth; every other locale must cover the same key set so a
-// missing translation is a type error (the `StringKey` union below).
-const STRINGS = {
+// Every translatable UI string, keyed by a stable dotted key. `en-001` is the
+// source of truth; every other table must cover the same key set, so a
+// missing translation is a type error (`Table` below).
+const INLINE = {
   "ar-001": {
     "nav.pathways": "المسارات",
     "nav.insights": "رؤى",
@@ -342,7 +489,7 @@ const STRINGS = {
       "REST مع OpenAPI، وHL7 FHIR حيثما تحتاجه الأنظمة الصحية.",
     "splash.trust.6.title": "يتحدث لغتك",
     "splash.trust.6.body":
-      "العربية والصينية والألمانية والإنجليزية والفرنسية والهندية والإسبانية والويلزية.",
+      "العربية والبنغالية والصينية والدانماركية والهولندية والإنجليزية والإستونية والفنلندية والفرنسية والألمانية والهندية والأيسلندية والإندونيسية والإيطالية واليابانية والكورية والبرتغالية والروسية والإسبانية والسواحيلية والسويدية والتايلاندية والتركية والأردية والفيتنامية والويلزية.",
     "splash.cta.title": "هل أنت مستعد للبدء؟",
     "splash.cta.body":
       "سجّل الدخول برابط سحري يصلك على بريدك الإلكتروني. لا حاجة لكلمة مرور.",
@@ -468,6 +615,391 @@ const STRINGS = {
     "tour.s6.step.4":
       "افتح «المراجعات» لقائمة مراجعة التكرارات: صفِّ حسب الحالة، ثم اختر «تأكيد التكرار» أو «رفض» لكل زوج (يظهر تنبيه إن كان شخص آخر قد حسم الزوج).",
     "signin.sso": "تسجيل الدخول عبر SSO",
+  },
+  "bn-001": {
+    "nav.pathways": "পাথওয়ে",
+    "nav.insights": "অন্তর্দৃষ্টি",
+    "nav.board": "বোর্ড",
+    "nav.gantt": "গ্যান্ট",
+    "nav.sequence": "অনুক্রম",
+    "nav.time": "সময়",
+    "nav.screening": "স্ক্রিনিং",
+    "screening.title": "স্ক্রিনিং ও রান চার্ট",
+    "screening.reachHeading": "স্ক্রিনিংয়ের আওতা ও পজিটিভের অনুপাত",
+    "screening.runChartHeading": "স্ক্রিনিং রান চার্ট (T-15d)",
+    "screening.designHeading": "অধ্যয়নের নকশা",
+    "screening.withheld": "গোপন রাখা হয়েছে (ন্যূনতম সেল সংখ্যার কম)",
+    "screening.attritionWarning":
+      "অ্যাট্রিশন বায়াস সতর্কতা: সাড়া দেওয়ার হার এবং পজিটিভের অনুপাত দুটোই কমেছে",
+    "screening.noThreshold":
+      "এই ইনস্ট্রুমেন্টের রান চার্টের জন্য কোনো অনুমোদিত screen_at সীমা নেই।",
+    "brand.name": "কেয়ার পাথওয়ে",
+    "brand.full": "Main X · কেয়ার পাথওয়ে",
+    "nav.toggle": "নেভিগেশন দেখান বা লুকান",
+    "nav.carePathways": "কেয়ার পাথওয়ে",
+    "nav.newCarePathway": "নতুন কেয়ার পাথওয়ে",
+    "chrome.theme": "থিম",
+    "chrome.language": "ভাষা",
+    "chrome.share": "শেয়ার",
+    "chrome.search": "অনুসন্ধান",
+    "chrome.searchInput": "অনুসন্ধানের শব্দ",
+    "chrome.searchSubmit": "অনুসন্ধান করুন",
+    "chrome.textSize": "লেখার আকার",
+    "share.copyLink": "লিঙ্ক কপি করুন",
+    "share.linkCopied": "লিঙ্ক কপি হয়েছে",
+    "share.copyFailed": "কপি করা যায়নি — ঠিকানা বার থেকে কপি করুন",
+    "session.title": "সেশন",
+    "session.signedIn": "সাইন ইন করা আছে",
+    "session.signOut": "সাইন আউট",
+    "session.signIn": "সাইন ইন",
+    "session.pasteToken": "একটি টোকেন পেস্ট করুন",
+    "session.pasteTokenPlaceholder": "অ্যাক্সেস টোকেন পেস্ট করুন",
+    "session.accessToken": "অ্যাক্সেস টোকেন",
+    "session.useToken": "টোকেন ব্যবহার করুন",
+    "session.hint":
+      "টোকেন আসে authentication-service থেকে (ম্যাজিক-লিঙ্ক সাইন-ইন)।",
+    "list.title": "কেয়ার পাথওয়ে",
+    "list.new": "নতুন কেয়ার পাথওয়ে",
+    "list.more": "আরও লোড করুন",
+    "list.searchPlaceholder": "নাম দিয়ে খুঁজুন…",
+    "list.searchLabel": "নাম দিয়ে কেয়ার পাথওয়ে খুঁজুন",
+    "list.search": "খুঁজুন",
+    "list.clear": "মুছুন",
+    "list.loading": "লোড হচ্ছে…",
+    "list.noMatch": "“{q}”-এর সাথে কোনো কেয়ার পাথওয়ে মেলেনি।",
+    "list.empty": "এখনও কোনো কেয়ার পাথওয়ে নেই।",
+    "list.createOne": "একটি তৈরি করুন",
+    "list.showActivity": "সাম্প্রতিক কার্যকলাপ দেখান",
+    "list.hideActivity": "সাম্প্রতিক কার্যকলাপ লুকান",
+    "list.recentActivity": "সাম্প্রতিক কার্যকলাপ",
+    "list.loadingActivity": "সাম্প্রতিক কার্যকলাপ লোড হচ্ছে…",
+    "list.noActivity": "সাম্প্রতিক কোনো কার্যকলাপ নেই।",
+    "detail.fallbackName": "কেয়ার পাথওয়ে",
+    "detail.loading": "লোড হচ্ছে…",
+    "detail.careSetting": "সেবার পরিবেশ:",
+    "detail.provider": "সেবাদাতা:",
+    "detail.pathwayCode": "পাথওয়ে কোড:",
+    "detail.conditionCodes": "রোগাবস্থার কোড:",
+    "detail.identifiers": "শনাক্তকারী:",
+    "detail.interventions": "হস্তক্ষেপ:",
+    "detail.keywords": "মূল শব্দ:",
+    "detail.languages": "ভাষা:",
+    "detail.id": "আইডি:",
+    "detail.edit": "সম্পাদনা",
+    "detail.checking": "যাচাই করা হচ্ছে…",
+    "detail.checkDuplicates": "ডুপ্লিকেট যাচাই করুন",
+    "detail.delete": "মুছে ফেলুন",
+    "detail.deleteFailed": "মুছে ফেলা যায়নি",
+    "detail.deleteEnrolled":
+      "এই পাথওয়েতে এখনও রোগী নথিভুক্ত আছেন। মুছে ফেলার আগে তাঁদের নথিভুক্তি বন্ধ করুন, অথবা এই পাথওয়েটিকে অন্য একটির সাথে একত্র করুন।",
+    "detail.instancesFailed": "এই পাথওয়েতে নথিভুক্ত রোগীদের তালিকা পড়া যায়নি।",
+    "detail.mergedInto": "{dup} এই রেকর্ডে একত্র করা হয়েছে।",
+    "detail.cannotMergeSelf": "কোনো রেকর্ডকে নিজের সাথে একত্র করা যায় না।",
+    "detail.potentialDuplicates": "সম্ভাব্য ডুপ্লিকেট",
+    "detail.noneAboveThreshold": "মিলের সীমার উপরে কিছু নেই।",
+    "detail.mergeIntoConfirm": "এই রেকর্ডে একত্র করবেন?",
+    "detail.merging": "একত্র করা হচ্ছে…",
+    "detail.confirmMerge": "একত্রীকরণ নিশ্চিত করুন",
+    "detail.cancel": "বাতিল",
+    "detail.mergeInto": "এই রেকর্ডে একত্র করুন",
+    "detail.showAudit": "অডিট ট্রেইল দেখান",
+    "detail.hideAudit": "অডিট ট্রেইল লুকান",
+    "detail.auditTrail": "অডিট ট্রেইল",
+    "detail.loadingAudit": "অডিট ট্রেইল লোড হচ্ছে…",
+    "detail.noAuditEntries": "কোনো অডিট এন্ট্রি নেই।",
+    "detail.notFound": "পাওয়া যায়নি",
+    "detail.checkFailed": "যাচাই ব্যর্থ হয়েছে",
+    "detail.mergeFailed": "একত্রীকরণ ব্যর্থ হয়েছে",
+    "detail.auditLoadFailed": "অডিট লোড করা যায়নি",
+    "new.title": "নতুন কেয়ার পাথওয়ে",
+    "new.create": "তৈরি করুন",
+    "edit.title": "কেয়ার পাথওয়ে সম্পাদনা",
+    "edit.fallbackName": "কেয়ার পাথওয়ে",
+    "edit.loading": "লোড হচ্ছে…",
+    "edit.saveChanges": "পরিবর্তন সংরক্ষণ করুন",
+    "form.name": "নাম",
+    "form.careSetting": "সেবার পরিবেশ",
+    "form.pathwayCode": "পাথওয়ে কোড",
+    "form.providerId": "সেবাদাতার আইডি",
+    "form.providerName": "সেবাদাতার নাম",
+    "form.alternateNames": "বিকল্প নাম",
+    "form.interventions": "হস্তক্ষেপ",
+    "form.keywords": "মূল শব্দ",
+    "form.sameAs": "একই-বিষয়ের URL",
+    "form.languages": "ভাষা",
+    "form.commaSeparated": "(কমা দিয়ে আলাদা)",
+    "form.bcp47CommaSeparated": "(BCP-47, কমা দিয়ে আলাদা)",
+    "form.targetConditionCodes": "লক্ষ্য রোগাবস্থার কোড",
+    "form.identifiers": "শনাক্তকারী",
+    "form.remove": "সরান",
+    "form.addConditionCode": "+ রোগাবস্থার কোড যোগ করুন",
+    "form.addIdentifier": "+ শনাক্তকারী যোগ করুন",
+    "form.saving": "সংরক্ষণ করা হচ্ছে…",
+    "form.save": "সংরক্ষণ করুন",
+    "form.nameRequired": "নাম আবশ্যক।",
+    "form.saveFailed": "সংরক্ষণ ব্যর্থ হয়েছে",
+    "time.contains": "অন্তর্ভুক্ত আছে",
+    "time.excludes": "অন্তর্ভুক্ত নেই",
+    "time.compareComplement": "পরিপূরক দলের সাথে তুলনা করুন",
+    "time.applyFilter": "ফিল্টার প্রয়োগ করুন",
+    "time.processMap": "প্রক্রিয়া মানচিত্র",
+    "time.variants": "যাত্রার ভিন্ন রূপ",
+    "time.sunburst": "সানবার্স্ট",
+    "time.sankey": "স্যাংকি",
+    "time.dottedChart": "ডটেড চার্ট",
+    "time.loadDottedChart": "ডটেড চার্ট লোড করুন",
+    "time.loading": "লোড হচ্ছে…",
+    "time.stalledJourneys": "থমকে থাকা যাত্রা",
+    "time.compare": "তুলনা করুন",
+    "time.matched": "মিলেছে",
+    "time.complement": "পরিপূরক",
+    "time.attritionHeading": "কোহর্টটি কীভাবে পাওয়া গেল",
+    "nav.bulk": "বাল্ক",
+    "bulk.head.title": "বাল্ক আমদানি/রপ্তানি — Main X",
+    "bulk.title": "বাল্ক আমদানি / রপ্তানি",
+    "bulk.intro":
+      "ব্যাকগ্রাউন্ড কাজ হিসেবে কেয়ার পাথওয়ের একটি ফাইল আপলোড করুন, অথবা ফিল্টার করা একটি সেট বের করুন।",
+    "bulk.job.title": "কাজ",
+    "bulk.job.id": "কাজের আইডি",
+    "bulk.job.submittedAt": "জমা দেওয়া হয়েছে",
+    "bulk.job.status": "অবস্থা",
+    "bulk.job.polling": "যাচাই করা হচ্ছে…",
+    "bulk.job.progress": "অগ্রগতি",
+    "bulk.job.unknownTotal": "গণনা করা হচ্ছে…",
+    "bulk.job.rowsCreated": "তৈরি হওয়া সারি",
+    "bulk.job.rowsUpserted": "আপসার্ট হওয়া সারি",
+    "bulk.job.rowsToReview": "পর্যালোচনার সারিতে রাখা সারি",
+    "bulk.job.rowsErrored": "ত্রুটিযুক্ত সারি",
+    "bulk.artifact.output": "আউটপুট ফাইল",
+    "bulk.artifact.errors": "ত্রুটি প্রতিবেদন",
+    "bulk.artifact.note": "অভ্যন্তরীণ স্টোরেজ রেফারেন্স — ডাউনলোডযোগ্য লিঙ্ক নয়।",
+    "bulk.import.title": "আমদানি",
+    "bulk.import.file": "ফাইল",
+    "bulk.import.fileHint": "JSONL, CSV, অথবা TSV।",
+    "bulk.import.fileRequired": "আমদানির জন্য একটি ফাইল বেছে নিন।",
+    "bulk.import.format": "ফরম্যাট",
+    "bulk.import.formatHint": "ফাইলের আসল ফরম্যাটের সাথে মিলতে হবে।",
+    "bulk.import.dryRun": "ড্রাই রান (শুধু প্রিভিউ, কিছুই সংরক্ষিত হয় না)",
+    "bulk.import.dryRunHint": "কিছু না লিখেই প্রতিটি সারি যাচাই ও শ্রেণিবদ্ধ করে।",
+    "bulk.import.dryRunNotice": "এটি ছিল ড্রাই রান — কিছুই সংরক্ষিত হয়নি।",
+    "bulk.import.submitting": "জমা দেওয়া হচ্ছে…",
+    "bulk.import.submit": "আমদানি শুরু করুন",
+    "bulk.export.title": "রপ্তানি",
+    "bulk.export.format": "ফরম্যাট",
+    "bulk.export.formatHint": "ডাউনলোড করা ফাইলের ফরম্যাট।",
+    "bulk.export.masking": "মাস্কিং",
+    "bulk.export.maskingHint": "সম্পূর্ণ তথ্যের জন্য উচ্চতর অনুমোদন প্রয়োজন।",
+    "bulk.export.query": "অনুসন্ধান কোয়েরি",
+    "bulk.export.queryHint":
+      "ঐচ্ছিক — ফিল্টার ছাড়া তালিকা রপ্তানি করতে খালি রাখুন।",
+    "bulk.export.limit": "সীমা",
+    "bulk.export.limitHint": "ঐচ্ছিক সারির সর্বোচ্চ সীমা।",
+    "bulk.export.submitting": "জমা দেওয়া হচ্ছে…",
+    "bulk.export.submit": "রপ্তানি শুরু করুন",
+    "bulk.format.jsonl": "JSONL",
+    "bulk.format.csv": "CSV",
+    "bulk.format.tsv": "TSV",
+    "bulk.masking.masked": "মাস্ক করা (ডিফল্ট)",
+    "bulk.masking.full": "সম্পূর্ণ (মাস্ক ছাড়া)",
+    "bulk.status.queued": "সারিতে আছে",
+    "bulk.status.running": "চলছে",
+    "bulk.status.completed": "সম্পন্ন",
+    "bulk.status.completedWithErrors": "ত্রুটিসহ সম্পন্ন",
+    "bulk.status.failed": "ব্যর্থ",
+    "bulk.kind.import": "আমদানি",
+    "bulk.kind.export": "রপ্তানি",
+    "bulk.error.expired": "এই কাজটির মেয়াদ শেষ হয়েছে অথবা এটি আর দৃশ্যমান নয়।",
+    "bulk.jobs.title": "সাম্প্রতিক কাজ",
+    "bulk.jobs.filterKind": "ধরন",
+    "bulk.jobs.filterStatus": "অবস্থা",
+    "bulk.jobs.all": "সব",
+    "bulk.jobs.refresh": "রিফ্রেশ",
+    "bulk.jobs.orderNote": "নতুনগুলো আগে।",
+    "bulk.jobs.loading": "লোড হচ্ছে…",
+    "bulk.jobs.empty": "এখনও কোনো বাল্ক কাজ নেই।",
+    "bulk.jobs.col.id": "আইডি",
+    "bulk.jobs.col.kind": "ধরন",
+    "bulk.jobs.col.format": "ফরম্যাট",
+    "bulk.jobs.col.status": "অবস্থা",
+    "bulk.jobs.col.rows": "সারি",
+    "nav.reviewQueue": "পর্যালোচনা",
+    "reviewQueue.head.title": "পর্যালোচনার সারি — Main X",
+    "reviewQueue.title": "ডুপ্লিকেট পর্যালোচনার সারি",
+    "reviewQueue.intro":
+      "সম্ভাব্য ডুপ্লিকেট জোড়া, যেগুলো বাল্ক আমদানি মানুষের সিদ্ধান্তের জন্য সারিতে রেখেছে।",
+    "reviewQueue.filterStatus": "অবস্থা",
+    "reviewQueue.status.pending": "অপেক্ষমাণ",
+    "reviewQueue.status.confirmed": "নিশ্চিত",
+    "reviewQueue.status.rejected": "প্রত্যাখ্যাত",
+    "reviewQueue.status.automerged": "স্বয়ংক্রিয়ভাবে একত্রিত",
+    "reviewQueue.empty": "এই ফিল্টারের সাথে কোনো সম্ভাব্য জোড়া মেলেনি।",
+    "reviewQueue.col.pair": "জোড়া",
+    "reviewQueue.col.score": "স্কোর",
+    "reviewQueue.col.detection": "শনাক্তকরণ",
+    "reviewQueue.col.provenance": "উৎস",
+    "reviewQueue.col.status": "অবস্থা",
+    "reviewQueue.col.queuedAt": "সারিতে রাখা হয়েছে",
+    "reviewQueue.col.actions": "কার্যক্রম",
+    "reviewQueue.confirm": "ডুপ্লিকেট নিশ্চিত করুন",
+    "reviewQueue.reject": "প্রত্যাখ্যান করুন",
+    "reviewQueue.error.alreadyDecided":
+      "এই জোড়ার বিষয়ে অন্য কেউ আগেই সিদ্ধান্ত নিয়েছেন।",
+    "reviewQueue.unknownReviewer": "—",
+    "auth.signin": "সাইন ইন",
+    "auth.signout": "সাইন আউট",
+    "share.email": "ইমেইলে লিঙ্ক পাঠান",
+    "share.linkedin": "LinkedIn-এ শেয়ার করুন",
+    "share.reddit": "Reddit-এ শেয়ার করুন",
+    "share.bluesky": "Bluesky-তে শেয়ার করুন",
+    "share.mastodon": "Mastodon-এ শেয়ার করুন",
+    "splash.hero.secondary": "ভেতরে কী আছে দেখুন",
+    "splash.benefits.title": "দলগুলো কেন এটি বেছে নেয়",
+    "splash.features.title": "আপনি যা করতে পারেন",
+    "splash.trust.title": "আস্থার জন্য তৈরি",
+    "splash.trust.1.title": "পাসওয়ার্ডবিহীন সাইন-ইন",
+    "splash.trust.1.body":
+      "আপনার ইমেইলে পাঠানো ম্যাজিক লিঙ্ক: ফাঁস বা পুনর্ব্যবহারের মতো কোনো পাসওয়ার্ড নেই।",
+    "splash.trust.2.title": "বৈশিষ্ট্যভিত্তিক অনুমতি",
+    "splash.trust.2.body":
+      "কে পড়তে, লিখতে, একত্র করতে বা মুছতে পারবেন, তা সূক্ষ্ম নিয়ম ঠিক করে।",
+    "splash.trust.3.title": "কারচুপি ধরা পড়ে এমন অডিট ট্রেইল",
+    "splash.trust.3.body":
+      "শুধু সংযোজনযোগ্য ইতিহাসে প্রতিটি পরিবর্তন ও কে করেছেন তা লেখা থাকে।",
+    "splash.trust.4.title": "গোপনীয়তা নিয়ন্ত্রণ",
+    "splash.trust.4.body": "দেখার অধিকার না থাকলে সংবেদনশীল তথ্য মাস্ক করা থাকে।",
+    "splash.trust.5.title": "উন্মুক্ত মানদণ্ড",
+    "splash.trust.5.body":
+      "OpenAPI-সহ REST, এবং স্বাস্থ্যব্যবস্থার যেখানে দরকার সেখানে HL7 FHIR।",
+    "splash.trust.6.title": "আপনার ভাষায় কথা বলে",
+    "splash.trust.6.body":
+      "আরবি, বাংলা, চীনা, ড্যানিশ, ডাচ, ইংরেজি, এস্তোনীয়, ফিনিশ, ফরাসি, জার্মান, হিন্দি, আইসল্যান্ডীয়, ইন্দোনেশীয়, ইতালীয়, জাপানি, কোরীয়, পর্তুগিজ, রুশ, স্প্যানিশ, সোয়াহিলি, সুইডিশ, থাই, তুর্কি, উর্দু, ভিয়েতনামি ও ওয়েলশ।",
+    "splash.cta.title": "শুরু করতে প্রস্তুত?",
+    "splash.cta.body":
+      "আপনার ইমেইলে পাঠানো ম্যাজিক লিঙ্ক দিয়ে সাইন ইন করুন। পাসওয়ার্ড লাগবে না।",
+    "splash.hero.title": "কেয়ার পাথওয়ে, স্পষ্ট ও সামঞ্জস্যপূর্ণ",
+    "splash.hero.subtitle":
+      "প্রতিটি ক্লিনিক্যাল পাথওয়ে একবারই লিখুন, ছড়িয়ে পড়ার আগেই ডুপ্লিকেট ধরুন, এবং অন্তর্নির্মিত পূর্ণ অডিট ট্রেইলসহ প্রতিটি পাথওয়েতে নথিভুক্ত মানুষদের অনুসরণ করুন।",
+    "splash.benefits.1.title": "কম ডুপ্লিকেট পাথওয়ে",
+    "splash.benefits.1.body":
+      "নতুন পাথওয়ে সংরক্ষণের আগে ডুপ্লিকেট যাচাই প্রায় একই রকম পাথওয়েগুলো চিহ্নিত করে।",
+    "splash.benefits.2.title": "কোন পাথওয়েতে কে আছেন দেখুন",
+    "splash.benefits.2.body":
+      "নথিভুক্তিতে অবস্থা ও জরুরিতা দেখানো হয়, তাই কেউ চোখের আড়ালে হারিয়ে যান না।",
+    "splash.benefits.3.title": "বিলম্ব আগে ধরুন",
+    "splash.benefits.3.body":
+      "সময় বিশ্লেষণ দেখায় রোগীরা কোথায় সবচেয়ে বেশি অপেক্ষা করেন এবং কোন যাত্রাগুলো থমকে আছে।",
+    "splash.benefits.4.title": "আরও পরিচ্ছন্ন নিবন্ধন",
+    "splash.benefits.4.body":
+      "পর্যালোচনার সারিতে সন্দেহজনক ডুপ্লিকেট নিশ্চিত বা প্রত্যাখ্যান করুন, তারপর নিরাপদে একত্র করুন।",
+    "splash.benefits.5.title": "সব পাথওয়ে জুড়ে অন্তর্দৃষ্টি",
+    "splash.benefits.5.body":
+      "শুধু-পঠনযোগ্য অন্তর্দৃষ্টি ভিউ রোগাবস্থা থেকে ভাষা পর্যন্ত পুরো নিবন্ধনের সারসংক্ষেপ দেয়।",
+    "splash.benefits.6.title": "একসাথে অনেক লোড করুন",
+    "splash.benefits.6.body":
+      "একসাথে অনেক পাথওয়ে আমদানি ও রপ্তানি করুন; কোনো সারি ব্যর্থ হলে তার প্রতিবেদন ডাউনলোড করা যায়।",
+    "splash.features.1.title": "গোছানো পাথওয়ে রেকর্ড",
+    "splash.features.1.body":
+      "নাম, কোড, সেবাদাতা, সেবার পরিবেশ, রোগাবস্থার কোড ও হস্তক্ষেপ এক ফর্মে।",
+    "splash.features.2.title": "ডুপ্লিকেট যাচাই ও একত্রীকরণ",
+    "splash.features.2.body":
+      "সংরক্ষিত মিলগুলো স্কোরসহ দেখানো হয়, এবং ডুপ্লিকেটকে মূল রেকর্ডে একত্র করা যায়।",
+    "splash.features.3.title": "ইনস্ট্যান্স বোর্ড",
+    "splash.features.3.body":
+      "কানবান বোর্ডে প্রতিটি নথিভুক্তিকে এক অবস্থার কলাম থেকে অন্যটিতে টেনে নিন।",
+    "splash.features.4.title": "গ্যান্ট সময়রেখা",
+    "splash.features.4.body":
+      "নথিভুক্তির সময়রেখা এবং পাথওয়ে বরাবর হস্তক্ষেপের অনুক্রম দেখুন।",
+    "splash.features.5.title": "সময়ভিত্তিক বিশ্লেষণ",
+    "splash.features.5.body":
+      "কোহর্ট ও যাত্রার ভিউ প্রতিটি পাথওয়েতে অতিবাহিত সময় মাপে।",
+    "splash.features.6.title": "প্রতি পাথওয়ের অডিট ট্রেইল",
+    "splash.features.6.body":
+      "যেকোনো পাথওয়ে খুলে তার পরিবর্তনের পূর্ণ ইতিহাস দেখুন।",
+    "nav.tour": "ট্যুর",
+    "splash.hero.tour": "ট্যুরটি দেখুন",
+    "tour.head": "ট্যুরটি দেখুন",
+    "tour.toc": "এই পৃষ্ঠায়",
+    "tour.open": "এই স্ক্রিন খুলুন",
+    "tour.top": "উপরে ফিরে যান",
+    "tour.start.title": "শুরু করার আগে",
+    "tour.start.summary":
+      "আসল তথ্য নিয়ে কাজ করতে আপনার একটি অ্যাকাউন্ট লাগবে। সাইন ইন করতে এক মিনিটেরও কম লাগে এবং পাসওয়ার্ড লাগে না।",
+    "tour.start.step.1":
+      "উপরের ডানদিকে সাইন ইন বেছে নিন এবং আপনার ইমেইল ঠিকানা লিখুন।",
+    "tour.start.step.2":
+      "আমরা যে ম্যাজিক লিঙ্ক ইমেইল করি সেটি খুলুন। এটি একবারই কাজ করে এবং দ্রুত মেয়াদোত্তীর্ণ হয়।",
+    "tour.start.step.3":
+      "আপনি সাইন ইন করা অবস্থায় অ্যাপে ফিরে আসবেন, কিছু মনে রাখতে বা রিসেট করতে হবে না।",
+    "tour.start.step.4":
+      "থিম, ভাষা ও লেখার আকার বদলাতে, অথবা পৃষ্ঠা শেয়ার করতে সাইন ইন-এর পাশের বোতামগুলো ব্যবহার করুন।",
+    "tour.intro":
+      "কেয়ার পাথওয়ে নিবন্ধনের একটি নির্দেশিত পরিচিতি: প্রতিটি স্ক্রিন কী করে এবং কীভাবে ব্যবহার করতে হয়, পাথওয়ে নিবন্ধন থেকে রোগীরা কতক্ষণ অপেক্ষা করেন তা মাপা পর্যন্ত। মেনুতে অন্তর্দৃষ্টি, গ্যান্ট ও অনুক্রম ভিউও আছে।",
+    "tour.s1.title": "একটি কেয়ার পাথওয়ে নিবন্ধন করুন",
+    "tour.s1.summary":
+      "সেবার পরিবেশ, সেবাদাতা, রোগাবস্থার কোড, হস্তক্ষেপ ও শনাক্তকারীসহ একটি পাথওয়ে রেকর্ড তৈরি করুন। নাম না থাকলে কিছু সংরক্ষণের আগেই তা ধরা পড়ে।",
+    "tour.s1.step.1": "মেনু থেকে নতুন কেয়ার পাথওয়ে খুলুন।",
+    "tour.s1.step.2":
+      "আবশ্যক নাম লিখুন, তারপর সেবার পরিবেশ, পাথওয়ে কোড, সেবাদাতার আইডি ও সেবাদাতার নাম পূরণ করুন।",
+    "tour.s1.step.3":
+      "যোগ করার বোতাম দিয়ে লক্ষ্য রোগাবস্থার কোড ও শনাক্তকারী যোগ করুন, এবং হস্তক্ষেপ, মূল শব্দ ও ভাষা কমা দিয়ে আলাদা করে লিখুন।",
+    "tour.s1.step.4":
+      "তৈরি করুন চাপুন। আপনার নতুন পাথওয়ে খুলবে, এবং সার্ভিস কিছু প্রত্যাখ্যান করলে ফর্ম আপনাকে জানাবে।",
+    "tour.s2.title": "পাথওয়ে খুঁজুন ও পড়ুন",
+    "tour.s2.summary":
+      "নাম দিয়ে নিবন্ধনে খুঁজুন, পূর্ণ রেকর্ড পড়তে যেকোনো পাথওয়ে খুলুন, এবং সম্প্রতি কী বদলেছে দেখুন।",
+    "tour.s2.step.1":
+      "সাইন ইন করে প্রথম পৃষ্ঠা পাথওয়ে খুলুন; সব নিবন্ধিত পাথওয়ে সেখানে তালিকাভুক্ত থাকে।",
+    "tour.s2.step.2":
+      "অনুসন্ধান বাক্সে নামের অংশ লিখে খুঁজুন চাপুন; পুরো তালিকায় ফিরতে মুছুন চাপুন।",
+    "tour.s2.step.3":
+      "সেবার পরিবেশ, সেবাদাতা, রোগাবস্থার কোড, হস্তক্ষেপ, মূল শব্দ, ভাষা ও শনাক্তকারী পড়তে একটি পাথওয়ে খুলুন।",
+    "tour.s2.step.4":
+      "নিবন্ধনের সর্বশেষ পরিবর্তন দেখতে তালিকায় সাম্প্রতিক কার্যকলাপ দেখান বেছে নিন, অথবা সংশোধন করতে পাথওয়েতে সম্পাদনা বেছে নিন।",
+    "tour.s3.title": "ডুপ্লিকেট যাচাই, একত্রীকরণ ও অডিট",
+    "tour.s3.summary":
+      "একই বিষয় বর্ণনা করে এমন পাথওয়ে খুঁজুন, একটিকে অন্যটিতে মিলিয়ে দিন, এবং প্রতিটি পরিবর্তনের পূর্ণ ইতিহাস রাখুন।",
+    "tour.s3.step.1":
+      "যে পাথওয়েটি রাখতে চান সেটি খুলে ডুপ্লিকেট যাচাই করুন বেছে নিন।",
+    "tour.s3.step.2":
+      "সম্ভাব্য ডুপ্লিকেট তালিকা পড়ুন, অথবা মিলের সীমার উপরে কিছু নেই এমন বার্তাটি দেখুন।",
+    "tour.s3.step.3":
+      "সত্যিকারের ডুপ্লিকেট হলে এই রেকর্ডে একত্র করুন, তারপর একত্রীকরণ নিশ্চিত করুন বেছে নিন; বাতিল চাপলে কিছু না বদলেই ফিরে আসবেন।",
+    "tour.s3.step.4":
+      "পরিবর্তনের পূর্ণ ইতিহাস দেখতে যেকোনো পাথওয়েতে অডিট ট্রেইল দেখান বেছে নিন।",
+    "tour.s4.title": "বোর্ডে নথিভুক্তি অনুসরণ করুন",
+    "tour.s4.summary":
+      "একটি পাথওয়েতে নথিভুক্ত মানুষদের অবস্থার কলামে কার্ড হিসেবে দেখুন, তাঁদের বিভিন্ন ধাপে সরান, এবং প্রতিটি যাত্রা হাতে লিপিবদ্ধ করুন।",
+    "tour.s4.step.1":
+      "বোর্ড খুলে নির্বাচক থেকে একটি পাথওয়ে বেছে নিন; নথিভুক্ত ইনস্ট্যান্সগুলো কার্ড হিসেবে দেখা যাবে।",
+    "tour.s4.step.2":
+      "কলামগুলো হলো সক্রিয় (Active), স্থগিত (On hold), সম্পন্ন (Completed) ও বন্ধ (Discontinued); অবস্থা বদলাতে কার্ড অন্য কলামে টেনে নিন।",
+    "tour.s4.step.3":
+      "সার্ভিস কোনো স্থানান্তর অনুমোদিত নয় বলে প্রত্যাখ্যান করলে একটি ত্রুটি দেখা যায় এবং বোর্ড সংরক্ষিত অবস্থা আবার লোড করে।",
+    "tour.s4.step.4":
+      "বোর্ডের নিচে Record a segment অংশে একটি ইনস্ট্যান্স বেছে নিন, তারপর Start clock ও Stop clock ব্যবহার করুন, অথবা যাত্রার একটি অংশ লিপিবদ্ধ করতে Stage, Category ও Started at পূরণ করুন (এই প্যানেলটি শুধু ইংরেজিতে আছে)।",
+    "tour.s5.title": "পাথওয়েতে সময় মাপুন",
+    "tour.s5.summary":
+      "জানুন, রোগীরা পাথওয়েতে যে ক্যালেন্ডার সময় কাটান তার কতটা আসলে সেবা, আর বাকিটা কোথায় যায়।",
+    "tour.s5.step.1":
+      "সময় খুলে একটি পাথওয়ে বেছে নিন, এবং ইচ্ছা হলে কোহর্ট মূল্যায়নের জন্য একটি Access মানদণ্ড বেছে নিন।",
+    "tour.s5.step.2":
+      "অন্তর্ভুক্ত আছে ও অন্তর্ভুক্ত নেই ফিল্টার দিয়ে কোহর্ট সীমিত করুন, চাইলে পরিপূরক দলের সাথে তুলনা করুন-এ টিক দিন, তারপর ফিল্টার প্রয়োগ করুন চাপুন।",
+    "tour.s5.step.3":
+      "কোহর্ট টাইল (মূল্য-সংযোজনকারী সময়, লিড টাইম, মানদণ্ড পালন), প্রক্রিয়া মানচিত্র, যাত্রার ভিন্ন রূপ ও থমকে থাকা যাত্রা পড়ুন।",
+    "tour.s5.step.4":
+      "One journey অংশে একটি নথিভুক্তি বেছে নিয়ে তার মূল্য-সংযোজনকারী অংশ, কভারেজ, লিড টাইম, হস্তান্তর ও মাপ অনুযায়ী আঁকা সময়রেখা দেখুন।",
+    "tour.s6.title": "বাল্ক আমদানি, রপ্তানি ও পর্যালোচনা",
+    "tour.s6.summary":
+      "ব্যাকগ্রাউন্ড কাজ হিসেবে পাথওয়ের ফাইল লোড করুন বা ফিল্টার করা সেট বের করুন, তারপর আমদানি যেসব সম্ভাব্য ডুপ্লিকেট সারিতে রেখেছে সেগুলোর নিষ্পত্তি করুন।",
+    "tour.s6.step.1":
+      "বাল্ক খুলে আমদানি অংশে একটি ফাইল (JSONL, CSV বা TSV) ও তার সাথে মিলে এমন ফরম্যাট বেছে নিন।",
+    "tour.s6.step.2":
+      "সংরক্ষণ না করে প্রিভিউ দেখতে ড্রাই রান-এ টিক দিন, তারপর আমদানি শুরু করুন চাপুন; কাজের প্যানেল অগ্রগতি এবং তৈরি, আপসার্ট, পর্যালোচনার সারিতে রাখা বা ত্রুটিযুক্ত সারি দেখায়।",
+    "tour.s6.step.3":
+      "রপ্তানি অংশে ফরম্যাট, মাস্কিং (ডিফল্টে মাস্ক করা; সম্পূর্ণ তথ্যের জন্য উচ্চতর অনুমোদন লাগে), ঐচ্ছিক অনুসন্ধান কোয়েরি ও সীমা বেছে রপ্তানি শুরু করুন চাপুন।",
+    "tour.s6.step.4":
+      "ডুপ্লিকেট পর্যালোচনার সারির জন্য পর্যালোচনা খুলুন: অবস্থা অনুযায়ী ফিল্টার করুন, তারপর প্রতিটি জোড়ায় ডুপ্লিকেট নিশ্চিত করুন বা প্রত্যাখ্যান করুন বেছে নিন (অন্য কেউ আগেই সিদ্ধান্ত নিলে একটি বার্তা দেখা যায়)।",
+    "signin.sso": "SSO দিয়ে সাইন ইন করুন",
   },
   "cy-001": {
     "nav.pathways": "Llwybrau",
@@ -732,7 +1264,7 @@ const STRINGS = {
       "REST gydag OpenAPI, a HL7 FHIR lle mae systemau iechyd ei angen.",
     "splash.trust.6.title": "Yn siarad eich iaith",
     "splash.trust.6.body":
-      "Arabeg, Tsieinëeg, Almaeneg, Saesneg, Ffrangeg, Hindi, Sbaeneg a Chymraeg.",
+      "Arabeg, Bengaleg, Tsieinëeg, Daneg, Iseldireg, Saesneg, Estoneg, Ffinneg, Ffrangeg, Almaeneg, Hindi, Islandeg, Indoneseg, Eidaleg, Japaneeg, Coreeg, Portiwgaleg, Rwsieg, Sbaeneg, Swahili, Swedeg, Thai, Tyrceg, Wrdw, Fietnameg a Chymraeg.",
     "splash.cta.title": "Barod i ddechrau?",
     "splash.cta.body":
       "Mewngofnodwch gyda dolen hud a anfonir i'ch e-bost. Dim angen cyfrinair.",
@@ -1126,7 +1658,7 @@ const STRINGS = {
       "REST mit OpenAPI und HL7 FHIR, wo Gesundheitssysteme es benötigen.",
     "splash.trust.6.title": "Spricht Ihre Sprache",
     "splash.trust.6.body":
-      "Arabisch, Chinesisch, Deutsch, Englisch, Französisch, Hindi, Spanisch und Walisisch.",
+      "Arabisch, Bengalisch, Chinesisch, Dänisch, Niederländisch, Englisch, Estnisch, Finnisch, Französisch, Deutsch, Hindi, Isländisch, Indonesisch, Italienisch, Japanisch, Koreanisch, Portugiesisch, Russisch, Spanisch, Suaheli, Schwedisch, Thai, Türkisch, Urdu, Vietnamesisch und Walisisch.",
     "splash.cta.title": "Bereit für den Einstieg?",
     "splash.cta.body":
       "Melden Sie sich mit einem Magic-Link an, der an Ihre E-Mail-Adresse gesendet wird. Kein Passwort nötig.",
@@ -1520,7 +2052,7 @@ const STRINGS = {
       "REST with OpenAPI, and HL7 FHIR where health systems need it.",
     "splash.trust.6.title": "Speaks your language",
     "splash.trust.6.body":
-      "Arabic, Chinese, English, French, German, Hindi, Spanish and Welsh.",
+      "Arabic, Bengali, Chinese, Danish, Dutch, English, Estonian, Finnish, French, German, Hindi, Icelandic, Indonesian, Italian, Japanese, Korean, Portuguese, Russian, Spanish, Swahili, Swedish, Thai, Turkish, Urdu, Vietnamese and Welsh.",
     "splash.cta.title": "Ready to get started?",
     "splash.cta.body":
       "Sign in with a magic link sent to your email. No password needed.",
@@ -1910,7 +2442,7 @@ const STRINGS = {
       "REST con OpenAPI y HL7 FHIR donde lo necesitan los sistemas de salud.",
     "splash.trust.6.title": "Habla tu idioma",
     "splash.trust.6.body":
-      "Alemán, árabe, chino, español, francés, galés, hindi e inglés.",
+      "Alemán, árabe, bengalí, chino, coreano, danés, español, estonio, finés, francés, galés, hindi, indonesio, inglés, islandés, italiano, japonés, neerlandés, portugués, ruso, suajili, sueco, tailandés, turco, urdu y vietnamita.",
     "splash.cta.title": "¿Listo para empezar?",
     "splash.cta.body":
       "Inicia sesión con un enlace mágico enviado a tu correo. No necesitas contraseña.",
@@ -2302,7 +2834,7 @@ const STRINGS = {
       "REST avec OpenAPI, et HL7 FHIR là où les systèmes de santé en ont besoin.",
     "splash.trust.6.title": "Parle votre langue",
     "splash.trust.6.body":
-      "Allemand, anglais, arabe, chinois, espagnol, français, gallois et hindi.",
+      "Allemand, anglais, arabe, bengali, chinois, coréen, danois, espagnol, estonien, finnois, français, gallois, hindi, indonésien, islandais, italien, japonais, néerlandais, portugais, russe, suédois, swahili, thaï, turc, ourdou et vietnamien.",
     "splash.cta.title": "Prêt à commencer ?",
     "splash.cta.body":
       "Connectez-vous avec un lien magique envoyé par e-mail. Aucun mot de passe requis.",
@@ -2688,7 +3220,8 @@ const STRINGS = {
     "splash.trust.5.body":
       "OpenAPI के साथ REST, और जहाँ स्वास्थ्य प्रणालियों को ज़रूरत हो वहाँ HL7 FHIR।",
     "splash.trust.6.title": "आपकी भाषा में",
-    "splash.trust.6.body": "अरबी, चीनी, जर्मन, अंग्रेज़ी, फ़्रेंच, हिन्दी, स्पेनिश और वेल्श।",
+    "splash.trust.6.body":
+      "अरबी, बंगाली, चीनी, डेनिश, डच, अंग्रेज़ी, एस्टोनियाई, फ़िनिश, फ़्रेंच, जर्मन, हिन्दी, आइसलैंडिक, इंडोनेशियाई, इतालवी, जापानी, कोरियाई, पुर्तगाली, रूसी, स्पेनिश, स्वाहिली, स्वीडिश, थाई, तुर्की, उर्दू, वियतनामी और वेल्श।",
     "splash.cta.title": "शुरू करने के लिए तैयार हैं?",
     "splash.cta.body":
       "अपने ईमेल पर भेजे गए मैजिक लिंक से साइन इन करें। पासवर्ड की ज़रूरत नहीं।",
@@ -3062,7 +3595,7 @@ const STRINGS = {
       "REST 搭配 OpenAPI，并在医疗系统需要时支持 HL7 FHIR。",
     "splash.trust.6.title": "支持你的语言",
     "splash.trust.6.body":
-      "阿拉伯语、中文、德语、英语、法语、印地语、西班牙语和威尔士语。",
+      "阿拉伯语、孟加拉语、中文、丹麦语、荷兰语、英语、爱沙尼亚语、芬兰语、法语、德语、印地语、冰岛语、印度尼西亚语、意大利语、日语、韩语、葡萄牙语、俄语、西班牙语、斯瓦希里语、瑞典语、泰语、土耳其语、乌尔都语、越南语和威尔士语。",
     "splash.cta.title": "准备好开始了吗？",
     "splash.cta.body": "通过发送到邮箱的魔法链接登录，无需密码。",
     "splash.hero.title": "清晰一致的护理路径",
@@ -3181,7 +3714,101 @@ const STRINGS = {
 } as const;
 
 /** The set of valid translation keys (derived from the English catalog). */
-export type StringKey = keyof (typeof STRINGS)["en-001"];
+export type StringKey = keyof (typeof INLINE)["en-001"];
+
+type Table = Record<StringKey, string>;
+
+// Base tables held in `./locales/`.
+const TRANSLATED = {
+  "da-001": da001,
+  "et-001": et001,
+  "fi-001": fi001,
+  "id-001": id001,
+  "is-001": is001,
+  "it-001": it001,
+  "ja-001": ja001,
+  "ko-001": ko001,
+  "nl-001": nl001,
+  "pt-001": pt001,
+  "ru-001": ru001,
+  "sv-001": sv001,
+  "sw-001": sw001,
+  "th-001": th001,
+  "tr-001": tr001,
+  "ur-001": ur001,
+  "vi-001": vi001,
+  "zh-tw": zhTw,
+} satisfies Record<string, Table>;
+
+// Every locale's table. A regional locale reuses its base language's table.
+const STRINGS: Record<Locale, Table> = {
+  "ar-001": INLINE["ar-001"],
+  "ar-dz": INLINE["ar-001"],
+  "ar-eg": INLINE["ar-001"],
+  "bn-001": INLINE["bn-001"],
+  "bn-bd": INLINE["bn-001"],
+  "bn-in": INLINE["bn-001"],
+  "cy-001": INLINE["cy-001"],
+  "cy-ar": INLINE["cy-001"],
+  "cy-gb": INLINE["cy-001"],
+  "da-001": TRANSLATED["da-001"],
+  "da-dk": TRANSLATED["da-001"],
+  "da-gl": TRANSLATED["da-001"],
+  "de-001": INLINE["de-de"],
+  "de-at": INLINE["de-de"],
+  "de-de": INLINE["de-de"],
+  "en-001": INLINE["en-001"],
+  "en-gb": INLINE["en-001"],
+  "en-us": { ...INLINE["en-001"], ...enUs },
+  "es-001": INLINE["es-001"],
+  "es-es": INLINE["es-001"],
+  "es-mx": INLINE["es-001"],
+  "et-001": TRANSLATED["et-001"],
+  "et-ee": TRANSLATED["et-001"],
+  "fi-001": TRANSLATED["fi-001"],
+  "fi-fi": TRANSLATED["fi-001"],
+  "fr-001": INLINE["fr-001"],
+  "fr-ca": { ...INLINE["fr-001"], ...frCa },
+  "fr-fr": INLINE["fr-001"],
+  "hi-001": INLINE["hi-001"],
+  "hi-in": INLINE["hi-001"],
+  "hi-np": INLINE["hi-001"],
+  "id-001": TRANSLATED["id-001"],
+  "id-id": TRANSLATED["id-001"],
+  "id-my": TRANSLATED["id-001"],
+  "is-001": TRANSLATED["is-001"],
+  "is-is": TRANSLATED["is-001"],
+  "it-001": TRANSLATED["it-001"],
+  "it-it": TRANSLATED["it-001"],
+  "ja-001": TRANSLATED["ja-001"],
+  "ja-jp": TRANSLATED["ja-001"],
+  "ko-001": TRANSLATED["ko-001"],
+  "ko-kr": TRANSLATED["ko-001"],
+  "nl-001": TRANSLATED["nl-001"],
+  "nl-nl": TRANSLATED["nl-001"],
+  "pt-001": TRANSLATED["pt-001"],
+  "pt-br": { ...TRANSLATED["pt-001"], ...ptBr },
+  "pt-pt": TRANSLATED["pt-001"],
+  "ru-001": TRANSLATED["ru-001"],
+  "ru-by": TRANSLATED["ru-001"],
+  "ru-ru": TRANSLATED["ru-001"],
+  "sv-001": TRANSLATED["sv-001"],
+  "sv-se": TRANSLATED["sv-001"],
+  "sw-001": TRANSLATED["sw-001"],
+  "sw-tz": TRANSLATED["sw-001"],
+  "th-001": TRANSLATED["th-001"],
+  "th-th": TRANSLATED["th-001"],
+  "tr-001": TRANSLATED["tr-001"],
+  "tr-tr": TRANSLATED["tr-001"],
+  "ur-001": TRANSLATED["ur-001"],
+  "ur-in": TRANSLATED["ur-001"],
+  "ur-pk": TRANSLATED["ur-001"],
+  "vi-001": TRANSLATED["vi-001"],
+  "vi-vn": TRANSLATED["vi-001"],
+  "zh-001": INLINE["zh-cn"],
+  "zh-cn": INLINE["zh-cn"],
+  "zh-tw": TRANSLATED["zh-tw"],
+};
 
 /**
  * Every translatable key (the English catalog's key set). Exported so a
@@ -3196,16 +3823,17 @@ export const STRINGS_BY_LOCALE: Record<
 > = STRINGS;
 
 // Normalise raw input to a supported locale, or null if unsupported.
-// Case-insensitive and hyphen/underscore-insensitive. A region or legacy
-// code resolves by primary language (`es-MX`, `en_US`, `zh`, `en` all map
-// to the one supported locale of that language).
+// Case-insensitive and hyphen/underscore-insensitive. An exact code wins;
+// otherwise the primary language picks its `-001` locale (`es-AR` and `es`
+// give `es-001`), except Chinese, which gives `zh-cn`.
 function normaliseLocale(raw: string | null | undefined): Locale | null {
   if (!raw) return null;
   const normalized = raw.trim().replace(/_/g, "-").toLowerCase();
   const exact = LOCALES.find((l) => l === normalized);
   if (exact) return exact;
   const primary = normalized.split("-")[0] ?? "";
-  return LOCALES.find((l) => l.split("-")[0] === primary) ?? null;
+  const fallback = primary === "zh" ? "zh-cn" : `${primary}-001`;
+  return LOCALES.find((l) => l === fallback) ?? null;
 }
 
 // Seed the reactive locale from localStorage (default off the browser).

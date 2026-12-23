@@ -1,5 +1,12 @@
 # Changelog — Care Pathway
 
+## Unreleased — The UI in more languages (H-009)
+
+- **Added:** more UI languages and regional locales; see the UI's changelog.
+- **Clinical risk:** a wrong translation could change what a reader understands. H-009 added, `open`. All translations are machine-written and unreviewed.
+- **Run here:** the i18n unit test, the type check and lint.
+- **Not done / not verified:** no browser, end-to-end or native-speaker check.
+
 ## 2026-12-23 — A pathway older than the newest thousand is found and counted (AD-47)
 
 - **Fixed:** `GET /fhir/PlanDefinition?_id=` looked among the newest 1,000 pathways, so an older one was not found by its own id. It is now looked up. A search with no text and no id read the same 1,000; it now goes on until its page is full.

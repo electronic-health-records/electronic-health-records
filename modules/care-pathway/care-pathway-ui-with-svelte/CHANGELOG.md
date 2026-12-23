@@ -9,6 +9,19 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Added — more languages and regional locales
+
+- Bengali, Danish, Dutch, Estonian, Finnish, Icelandic, Indonesian, Italian,
+  Japanese, Korean, Portuguese, Russian, Swahili, Swedish, Thai, Turkish,
+  Urdu, Vietnamese and Taiwan Chinese, and regional codes (spec "Locales").
+  Urdu and all Arabic codes are right-to-left.
+- A bare or unknown region now gives the `-001` locale (`de` gives
+  `de-001`); `en_US` and `es-MX` are now locales of their own.
+- **All translations are machine-written and unreviewed** (H-009).
+- **Not tested:** nothing was looked at in a browser (layout, right-to-left,
+  fonts, text length), the end-to-end tests were not run, and no speaker has
+  read any table.
+
 ### Fixed — the detail page and a pathway's patients (AD-6)
 
 - A refused or failed delete says why. The instances are read again after a

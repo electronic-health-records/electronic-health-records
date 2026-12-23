@@ -16,30 +16,64 @@ import {
 } from "../../src/lib/i18n.svelte";
 
 describe("i18n catalog", () => {
-  it("supports exactly the 7 family locales, sorted by code", () => {
-    expect([...LOCALES]).toEqual([
-      "ar-001",
-      "cy-001",
-      "de-de",
-      "en-001",
-      "es-001",
-      "fr-001",
-      "hi-001",
-      "zh-cn",
-    ]);
+  it("supports exactly the listed locales, sorted by code", () => {
+    expect([...LOCALES]).toEqual(
+      (
+        "ar-001 ar-dz ar-eg bn-001 bn-bd bn-in cy-001 cy-ar cy-gb da-001 da-dk da-gl " +
+        "de-001 de-at de-de en-001 en-gb en-us es-001 es-es es-mx et-001 et-ee fi-001 fi-fi " +
+        "fr-001 fr-ca fr-fr hi-001 hi-in hi-np id-001 id-id id-my is-001 is-is it-001 it-it " +
+        "ja-001 ja-jp ko-001 ko-kr nl-001 nl-nl pt-001 pt-br pt-pt ru-001 ru-by ru-ru " +
+        "sv-001 sv-se sw-001 sw-tz th-001 th-th tr-001 tr-tr ur-001 ur-in ur-pk " +
+        "vi-001 vi-vn zh-001 zh-cn zh-tw"
+      ).split(" "),
+    );
     expect(DEFAULT_LOCALE).toBe("en-001");
   });
 
-  it("has full coverage: every key in all 7 locales", () => {
+  it("has full coverage: every key in every locale, same placeholders", () => {
     expect(STRING_KEYS.length).toBeGreaterThan(0);
+    const slots = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort();
     for (const locale of LOCALES) {
       const table = STRINGS_BY_LOCALE[locale];
+      // No missing or extra keys against the English source of truth.
+      expect(Object.keys(table).sort(), locale).toEqual([...STRING_KEYS].sort());
       for (const key of STRING_KEYS) {
         expect(table[key], `${locale} missing ${key}`).toBeTruthy();
+        expect(slots(table[key]!), `${locale} ${key}`).toEqual(
+          slots(STRINGS_BY_LOCALE["en-001"][key]!),
+        );
       }
-      // No extra keys beyond the English source-of-truth set.
-      expect(Object.keys(table).sort()).toEqual([...STRING_KEYS].sort());
     }
+  });
+
+  it("keeps the files in locales/ in key parity", () => {
+    const files = import.meta.glob<Record<string, string>>(
+      "../../src/lib/locales/*.json",
+      { eager: true, import: "default" },
+    );
+    const partial = ["en-us", "fr-ca", "pt-br"];
+    expect(Object.keys(files).length).toBe(21);
+    for (const [path, table] of Object.entries(files)) {
+      const name = path.split("/").pop()!.replace(".json", "");
+      const keys = Object.keys(table);
+      for (const k of keys) expect(STRING_KEYS, `${name} ${k}`).toContain(k);
+      if (!partial.includes(name))
+        expect(keys.length, name).toBe(STRING_KEYS.length);
+    }
+  });
+
+  it("gives regional locales their own wording where it differs", () => {
+    expect(translate("splash.benefits.2.body", "en-us")).toContain(
+      "Enrollments",
+    );
+    expect(translate("splash.benefits.2.body", "en-gb")).toContain(
+      "Enrolments",
+    );
+    expect(translate("share.email", "fr-ca")).toContain("courriel");
+    expect(translate("share.email", "pt-br")).not.toBe("");
+    expect(translate("list.title", "zh-tw")).not.toBe(
+      translate("list.title", "zh-cn"),
+    );
   });
 
   it("has a human label for every locale", () => {
@@ -54,6 +88,7 @@ describe("i18n catalog", () => {
       if (code.endsWith("-001")) expect(label).not.toContain(" - ");
     }
     expect(LOCALE_LABELS["zh-cn"]).toBe("中文 - 中国");
+    expect(LOCALE_LABELS["zh-tw"]).toBe("中文 - 台灣");
   });
 
   it("spot-checks a non-Latin locale (zh-cn)", () => {
@@ -61,10 +96,12 @@ describe("i18n catalog", () => {
     expect(translate("form.save", "zh-cn")).toBe("保存");
   });
 
-  it("marks ar-001 as RTL, others LTR", () => {
+  it("marks Arabic and Urdu as RTL, others LTR", () => {
     expect(isRtl("ar-001")).toBe(true);
     expect(isRtl("ar-EG")).toBe(true); // region subtag tolerated
     expect(isRtl("ar")).toBe(true);
+    for (const l of ["ar-dz", "ar-eg", "ur-001", "ur-in", "ur-pk", "ur"])
+      expect(isRtl(l), l).toBe(true);
     expect(isRtl("en-001")).toBe(false);
     expect(isRtl("zh-cn")).toBe(false);
     expect(isRtl("fr-001")).toBe(false);
@@ -81,19 +118,26 @@ describe("i18n catalog", () => {
     expect(translate("share.copyLink", "en-001")).toBe("Copy Link");
   });
 
-  it("normalises legacy and regional codes to the supported locale of that language", () => {
-    i18n.set("en_US");
-    expect(i18n.locale).toBe("en-001");
-    i18n.set("es-MX");
-    expect(i18n.locale).toBe("es-001");
-    i18n.set("zh");
-    expect(i18n.locale).toBe("zh-cn");
-    i18n.set("ZH-CN");
-    expect(i18n.locale).toBe("zh-cn");
-    i18n.set("de-DE");
-    expect(i18n.locale).toBe("de-de");
-    i18n.set("ja");
-    expect(i18n.locale).toBe("en-001");
+  it("normalises to an exact locale, else the language's default", () => {
+    for (const [raw, expected] of [
+      ["en_US", "en-us"],
+      ["en-AU", "en-001"],
+      ["es-MX", "es-mx"],
+      ["es-AR", "es-001"],
+      ["de", "de-001"],
+      ["de-CH", "de-001"],
+      ["de-DE", "de-de"],
+      ["pt", "pt-001"],
+      ["zh", "zh-cn"],
+      ["zh-SG", "zh-cn"],
+      ["ZH-CN", "zh-cn"],
+      ["zh-TW", "zh-tw"],
+      ["ja", "ja-001"],
+      ["xx", "en-001"],
+    ] as const) {
+      i18n.set(raw);
+      expect(i18n.locale, raw).toBe(expected);
+    }
   });
 });
 
@@ -115,7 +159,7 @@ describe("tour catalog", () => {
       ...[1, 2, 3, 4].map((n) => `tour.${s}.step.${n}`),
     ]),
   ];
-  it("has every tour key non-empty in all 7 locales", () => {
+  it("has every tour key non-empty in every locale", () => {
     for (const locale of LOCALES) {
       for (const k of keys) {
         const v = (STRINGS_BY_LOCALE[locale] as Record<string, string>)[k];

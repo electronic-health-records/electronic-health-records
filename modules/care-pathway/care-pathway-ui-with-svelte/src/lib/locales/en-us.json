@@ -1,0 +1,11 @@
+{
+  "detail.deleteEnrolled": "Patients are still enrolled on this pathway. Close their enrollments, or merge this pathway into another, before deleting it.",
+  "bulk.export.maskingHint": "Full requires elevated authorization.",
+  "splash.benefits.2.body": "Enrollments show their status and urgency, so nobody drops out of sight.",
+  "splash.benefits.5.body": "Read-only insight views summarize the whole registry, from conditions to languages.",
+  "splash.features.3.body": "Drag each enrollment between status columns on a Kanban board.",
+  "splash.features.4.body": "See enrollment timelines and the sequence of interventions along a pathway.",
+  "tour.s4.title": "Track enrollments on the board",
+  "tour.s5.step.4": "Under One journey pick a single enrollment to see its value-adding share, coverage, lead time, handoffs and a timeline drawn to scale.",
+  "tour.s6.step.3": "Under Export choose a Format, Masking (Masked by default; Full needs elevated authorization), an optional search query and Limit, then press Start export."
+}
