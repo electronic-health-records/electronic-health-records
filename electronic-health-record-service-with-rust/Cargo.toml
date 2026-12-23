@@ -86,7 +86,6 @@ aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sy
 # Keyed integrity MACs for the audit hash chain; SHA-256 for the unkeyed fallback.
 integrity-mac = "0.2.0"
 sha2 = { workspace = true }
-toml = { workspace = true }
 url = "2"
 # The matcher's `Patient` is the API identity DTO, with no adapter layer. Published crate.
 electronic-health-record-matcher = { workspace = true }

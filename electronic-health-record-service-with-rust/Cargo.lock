@@ -1129,7 +1129,6 @@ dependencies = [
  "sqlx",
  "tokio",
  "tokio-rustls",
- "toml",
  "tower",
  "tracing",
  "tracing-subscriber",

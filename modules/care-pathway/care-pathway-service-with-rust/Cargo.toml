@@ -24,7 +24,6 @@ axum = { version = "0.8" }
 tracing = { version = "0.1" }
 getrandom = "0.4"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
-regex = { version = "1.13" }
 # Embedded full-text search index (see src/search/). Same version as the
 # rest of the family, so one index format.
 tantivy = { version = "0.27" }
@@ -51,9 +50,7 @@ reqwest = { version = "0.13", default-features = false, features = [
   "rustls-no-provider",
   "json",
 ] }
-validator = { version = "0.21" }
 uuid = { version = "1.29", features = ["v4", "serde"] }
-mimalloc = { version = "0.1.52" }
 # Prometheus metrics registry + text-exposition rendering for /metrics.prom.
 prometheus = { version = "0.14" }
 # SHA-256 for the tamper-evident audit hash chain (HIPAA §164.312(c)).
@@ -113,7 +110,6 @@ aws-sdk-s3 = { version = "1", optional = true, default-features = false, feature
 # The SDK's own `default-https-client` pulls in aws-lc-rs; instead the
 # client is built explicitly on rustls + aws-lc-rs (see `src/bulk/store.rs`).
 aws-smithy-http-client = { version = "1", optional = true, default-features = false, features = ["rustls-aws-lc"] }
-aws-credential-types = { version = "1", optional = true }
 
 # Durable event bus Phase 3 (BUS-3; agents/share/event-bus.md §5/§8):
 # the relay's real broker sink. Optional and behind the `fluvio` feature
@@ -133,6 +129,10 @@ name = "care-pathway-service"
 path = "src/bin/main.rs"
 required-features = []
 
+# The allocator of a musl build only (see `src/bin/main.rs`): no other build compiles its C.
+[target.'cfg(target_env = "musl")'.dependencies]
+mimalloc = { version = "0.1.52" }
+
 [features]
 # PASETO bearer verification (the family default): `Verifier`, the boot key
 # fetch and the rotation refresh. Turn it off (`--no-default-features`) for a
@@ -145,7 +145,7 @@ keycloak = ["authentication-verifier/keycloak"]
 # S3-compatible artifact storage. Off by default: the local-filesystem
 # backend covers dev and test, and the SDK is a large dependency tree no
 # deployment should pay for unless it uses it.
-s3 = ["dep:aws-config", "dep:aws-sdk-s3", "dep:aws-credential-types", "dep:aws-smithy-http-client"]
+s3 = ["dep:aws-config", "dep:aws-sdk-s3", "dep:aws-smithy-http-client"]
 # Off by default. The relay's `EventSink` seam (src/relay.rs) needs no
 # feature to build or test; only `FluvioSink` — the real-broker producer
 # — lives behind this.

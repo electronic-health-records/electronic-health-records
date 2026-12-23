@@ -970,7 +970,6 @@ dependencies = [
  "sqlx",
  "tokio",
  "tokio-rustls",
- "toml",
  "tracing",
  "url",
  "uuid",

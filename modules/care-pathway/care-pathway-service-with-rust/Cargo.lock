@@ -1236,7 +1236,6 @@ name = "care-pathway-matcher"
 version = "0.1.0"
 dependencies = [
  "serde",
- "serde_json",
  "strsim",
  "thiserror 2.0.21",
  "unicode-normalization",
@@ -1249,7 +1248,6 @@ dependencies = [
  "async-trait",
  "authentication-verifier",
  "aws-config",
- "aws-credential-types",
  "aws-sdk-s3",
  "aws-smithy-http-client",
  "axa",
@@ -1271,7 +1269,6 @@ dependencies = [
  "opentelemetry-proto",
  "prometheus",
  "rcgen",
- "regex",
  "reqwest 0.13.5",
  "rstest",
  "rustls",
@@ -1290,7 +1287,6 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "uuid",
- "validator",
 ]
 
 [[package]]

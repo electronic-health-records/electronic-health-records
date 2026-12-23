@@ -4,6 +4,14 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-23 - Dependencies that nothing used
+
+- **Removed:** `toml` from the record service's own crate (its domain crate uses it and keeps it); `regex`, `validator` and `aws-credential-types` from the care pathway service. No package left a lock file: all four still come in through other crates.
+- **Changed:** care pathway's `mimalloc` is a dependency of a musl build only, the one that uses it, and its matcher's `serde_json` is for tests only. The service asks for exact JSON numbers itself, so it does not depend on the matcher for them.
+- **Kept, though `cargo machete` names them:** `rustls-webpki` (used as `webpki`) and `keycloak-reqwest` (there to choose the TLS provider).
+- **No behaviour changed.**
+- **Not done / not verified:** no musl build was made here; `cargo tree` for that target lists `mimalloc`, and for this one does not.
+
 ## 2026-12-23 - Care pathway: a test that the jsonwebtoken advisory is not reachable
 
 - **Added:** the care pathway's copy of `authentication-verifier` has the test that the record's service has had since 2026-12-20: a token signed by the realm, whose `nbf` or `exp` is text, null or a fraction, is refused. `jsonwebtoken` 9 skips such a claim (GHSA-h395-gr6q-cpjc, four open Dependabot alerts); the strict policy of `axum-keycloak-auth` refuses it. With that library's legacy policy the test fails.
