@@ -2,6 +2,10 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - NEWS2 scores the newest oxygen saturation, also when it has components (AD-4)
+
+- **Fixed (clinical):** the standalone clinical decision support module skipped a pulse oximetry reading that also gave the flow of oxygen, and scored an older one. The record does not use this module. Detail, and what is not done, in [its changelog](modules/clinical-decision-support/CHANGELOG.md).
+
 ## 2026-12-23 - A failed background read no longer blanks the chart's allergies or a half-typed form (AD-3)
 
 - **Fixed (clinical):** an open chart reads the allergies, refusals of treatment, needs and report of a death again every minute. When one of those readings failed, the banner went from the named allergy to "could not be loaded", and a half-typed allergy or refusal was lost, while the page said it had just been read. The part now stays, with the typing, and the page says it may not be current and since when. `/my-record` does the same. H-016 says so; its status is unchanged.

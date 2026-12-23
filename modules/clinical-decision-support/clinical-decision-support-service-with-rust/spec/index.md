@@ -21,7 +21,9 @@ a placeholder until OQ-4 is answered.
 
 Selecting a reading:
 
-1. Only `final`, `amended` and `corrected` observations count.
+1. Only `final`, `amended` and `corrected` observations count. A reading is an observation with the code, or a component
+   with it. Components never hide the observation's own value: pulse oximetry carries its flow and concentration of oxygen
+   beside it, and those two are not read. When an observation's own value and its component differ, rule 4 applies.
 2. The newest is used. If it has no value, another unit, a comparator (`<`), or a time in the future (more than 5
    minutes), the parameter is not scored; an older reading does not replace it.
 3. If any reading of the parameter has no usable time, the newest cannot be told, so it is not scored.

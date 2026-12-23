@@ -262,6 +262,73 @@ async fn the_newest_reading_wins_whatever_the_order() {
     assert!(summary(&news2_card(&set).await).starts_with("NEWS2 is 3"));
 }
 
+/// As in the US Core pulse oximetry profile 9.0.0: the saturation is the observation's own value, and the components say
+/// how much oxygen.
+fn pulse_oximetry(spo2: Option<f64>, minutes: i64) -> Value {
+    let mut o = spo2.map_or_else(
+        || observation("http://loinc.org", "59408-5", minutes, ("note", json!([]))),
+        |n| vital("59408-5", n, "%", minutes),
+    );
+    let part = |code: &str, n: f64, unit: &str| {
+        json!({
+            "code": {"coding": [{"system": "http://loinc.org", "code": code}]},
+            "valueQuantity": {"value": n, "system": "http://unitsofmeasure.org", "code": unit}
+        })
+    };
+    o["component"] = json!([part("3151-8", 6.0, "L/min"), part("3150-0", 40.0, "%")]);
+    o
+}
+
+/// The row of one parameter in the card's table.
+fn row<'a>(card: &'a Value, parameter: &str) -> &'a str {
+    let detail = card["detail"].as_str().unwrap();
+    detail
+        .lines()
+        .find(|l| l.starts_with(&format!("| {parameter} |")))
+        .unwrap()
+}
+
+#[tokio::test]
+async fn a_reading_with_components_is_not_passed_over_for_an_older_one() {
+    // 86% now, with the oxygen it was measured on, and 97% forty minutes ago (AD-4).
+    let mut set = normal();
+    set[1] = vital("2708-6", 97.0, "%", 40);
+    set.push(pulse_oximetry(Some(86.0), 5));
+    let card = news2_card(&set).await;
+    assert!(row(&card, "oxygen saturation").contains("| 3 |"), "{card}");
+    assert!(summary(&card).starts_with("NEWS2 is 3:"), "{card}");
+
+    // The newest has no value: the older one does not take its place.
+    set.pop();
+    set.push(pulse_oximetry(None, 5));
+    let card = news2_card(&set).await;
+    assert!(
+        row(&card, "oxygen saturation").contains("the newest reading has no value"),
+        "{card}"
+    );
+    assert!(summary(&card).contains("incomplete"), "{card}");
+}
+
+#[tokio::test]
+async fn an_observation_that_says_two_things_is_not_believed() {
+    let mut set = normal();
+    let mut pressure = blood_pressure(120.0);
+    pressure["code"]["coding"][0]["code"] = json!("8480-6");
+    set[3] = pressure.clone();
+    // A systolic code with its only value in a component is that value.
+    let card = news2_card(&set).await;
+    assert!(summary(&card).starts_with("NEWS2 is 0:"), "{card}");
+    // Its own value and the component's differ.
+    pressure["valueQuantity"] =
+        json!({"value": 85.0, "system": "http://unitsofmeasure.org", "code": "mm[Hg]"});
+    set[3] = pressure;
+    let card = news2_card(&set).await;
+    assert!(
+        row(&card, "systolic blood pressure").contains("two different readings"),
+        "{card}"
+    );
+}
+
 #[tokio::test]
 async fn a_set_more_than_twelve_hours_old_is_not_scored() {
     let mut set = normal();

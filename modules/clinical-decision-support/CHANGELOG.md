@@ -2,6 +2,16 @@
 
 Each entry says what was not done or not verified.
 
+## 2026-12-23 - The newest oxygen saturation is scored, also when it has components (AD-4)
+
+- **Fixed (clinical):** an observation with components was skipped, with nothing said, when the reading was its own value. A
+  saturation of 86% that also gave the flow of oxygen lost its place to a 97% from 40 minutes before, so the score was too
+  low. It is now used. When an observation's own value and its component differ, neither is.
+- **Not done:** the flow and concentration of oxygen are not read, so "air or oxygen" still needs its own observation. A
+  reading under a code the service does not know is still skipped, and the card does not say so. H-007 is updated;
+  its status is unchanged and no clinician has reviewed this.
+- **Not verified:** the shape is that of the US Core profile 9.0.0, tried with made-up data, not a real record's.
+
 ## 2026-12-20 - NEWS2 is a crate of its own, and the repository runs these gates
 
 - **Added:** `clinical-decision-support-news2-with-rust`, split from the engine. It depends on serde alone; the engine re-exports

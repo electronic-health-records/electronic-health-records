@@ -45,6 +45,19 @@ pub struct Scored {
 
 type Reading<'a> = Result<(Timestamp, &'a Value), String>;
 
+/// What in an observation holds the reading: the components with a wanted code, and the observation when its own code is
+/// wanted. Pulse oximetry has its own code and value beside components for the flow and concentration of oxygen, so
+/// having components never hides the observation's own value. With a wanted code but no value of its own, it counts
+/// only when no component has the reading: it is then the newest, and unusable.
+fn holders(o: &Value, wanted: impl Fn(&Coding) -> bool) -> Vec<&Value> {
+    let has_code = |v: &Value| codings(v.get("code")).iter().any(&wanted);
+    let mut found: Vec<&Value> = list(o, "component").filter(|c| has_code(c)).collect();
+    if has_code(o) && (found.is_empty() || value_of(o).iter().any(Option::is_some)) {
+        found.push(o);
+    }
+    found
+}
+
 /// The newest reading with one of these codes.
 fn newest<'a>(
     observations: &[&'a Value],
@@ -60,24 +73,20 @@ fn newest<'a>(
         if !matches!(text(o, "status"), Some("final" | "amended" | "corrected")) {
             continue;
         }
-        let holder = if codings(o.get("code")).iter().any(wanted) && o.get("component").is_none() {
-            Some(*o)
-        } else {
-            list(o, "component").find(|c| codings(c.get("code")).iter().any(wanted))
-        };
-        let Some(holder) = holder else { continue };
-        let Some(at) = effective(o) else {
-            untimed = true;
-            continue;
-        };
-        match best {
-            Some((t, _)) if t > at => {}
-            Some((t, other)) if t == at => {
-                conflict = conflict || value_of(other) != value_of(holder)
-            }
-            _ => {
-                best = Some((at, holder));
-                conflict = false;
+        for holder in holders(o, wanted) {
+            let Some(at) = effective(o) else {
+                untimed = true;
+                continue;
+            };
+            match best {
+                Some((t, _)) if t > at => {}
+                Some((t, other)) if t == at => {
+                    conflict = conflict || value_of(other) != value_of(holder)
+                }
+                _ => {
+                    best = Some((at, holder));
+                    conflict = false;
+                }
             }
         }
     }
