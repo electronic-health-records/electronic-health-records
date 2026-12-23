@@ -602,10 +602,9 @@ row is invisible unless something downstream depends on it.
 writers claim the same predecessor and fork the chain — which surfaces as
 a `linkage` break that looks like tampering but is not. A Postgres
 advisory lock (`pg_advisory_xact_lock(0x6D78_695F_6175_6469)`) serialises the pair,
-held to the end of the enclosing transaction. On a pooled connection with
-no surrounding transaction each statement is its own transaction, so a
-fork remains possible in principle; verification reports it rather than
-hiding it.
+held to the end of the enclosing transaction. An append with no
+surrounding transaction opens one, so the lock covers it too (AD-37;
+before 2026-12-23 it did not, and a fork made then is still reported).
 
 **Redaction (GDPR Art. 17).** An erased row keeps its `hash` and
 `prev_hash` and loses its content, with `redacted_at` stamped.

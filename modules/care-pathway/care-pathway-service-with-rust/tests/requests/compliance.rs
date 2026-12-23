@@ -106,6 +106,49 @@ async fn chain_survives_a_jsonb_round_trip() {
     .await;
 }
 
+/// Audited reads that meet do not fork the chain (AD-37). A read has no
+/// transaction of its own, so the append has to open one: otherwise its
+/// lock is gone before it reads the head, two rows claim one predecessor,
+/// and verification reports tampering where there was none.
+#[tokio::test]
+#[serial]
+#[ignore = "requires PostgreSQL (config/test.yaml); run with `cargo test -- --ignored`"]
+async fn appends_that_meet_on_the_pool_keep_one_chain() {
+    use care_pathway_service::models::audit_logs::Model as Audit;
+    super::isolate_search_index();
+    request::<App, _, _>(|request, ctx| async move {
+        const READS: usize = 60;
+        let before = verify(&request).await["rows"].as_u64().unwrap_or(0);
+        // A pool of its own: the tests' has too few connections for two
+        // appends to be under way at once.
+        let pool = sqlx::postgres::PgPoolOptions::new()
+            .max_connections(8)
+            .connect_with(ctx.db.connect_options().as_ref().clone())
+            .await
+            .expect("a pool");
+        let mut reads = tokio::task::JoinSet::new();
+        for _ in 0..READS {
+            let db = pool.clone();
+            reads.spawn(async move {
+                Audit::record(&db, uuid::Uuid::new_v4(), "read", None, None).await
+            });
+        }
+        while let Some(read) = reads.join_next().await {
+            read.expect("the task ends").expect("the row is written");
+        }
+
+        let report = verify(&request).await;
+        assert_eq!(
+            report["rows"].as_u64(),
+            Some(before + READS as u64),
+            "each row is committed: {report}"
+        );
+        assert_eq!(report["breaks"], json!([]), "one chain: {report}");
+        assert_eq!(report["verified"], true, "{report}");
+    })
+    .await;
+}
+
 /// Editing an audit row behind the service's back breaks verification —
 /// the property the whole chain exists to provide (HIPAA §164.312(c)).
 #[tokio::test]

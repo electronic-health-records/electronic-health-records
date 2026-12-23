@@ -1,5 +1,12 @@
 # Changelog — Care Pathway
 
+## 2026-12-23 — Audited reads that meet no longer look like tampering (AD-37)
+
+- **Fixed (audit integrity):** two audit rows written at the same moment outside a transaction could both follow the same row, and verification then reported a break, as if the trail had been altered. This was so for every audited read (`CARE_PATHWAY_AUDIT_READS`) and, with the `memory` transport, for every write. Each append now runs in a transaction, so its lock holds until the row is saved.
+- **Corrected:** the documents said this happened only with the `memory` transport.
+- **Not done:** breaks already in a trail stay, and verification cannot tell them from tampering; its text says so. While old and new versions run side by side a fork is still possible. Audited reads now wait for each other for a little longer; nobody measured how much.
+- **Run here:** 26 database tests by name on PostgreSQL 19, one new, which fails on the old code; the unit tests. The rest is left to CI until 2026-12-25.
+
 ## 2026-12-23 — Two reports no longer give away what they withhold (AD-36)
 
 - **Fixed (confidentiality, H-003):** a stitched journey checked only the first enrolment, then followed and timed the others, so a reader saw the times of a pathway they are denied, and where the patient went next. Each local leg now takes the decision that opening it takes, and the walk stops at one the reader may not see. Only with sign-in on; without it every leg is still shown.

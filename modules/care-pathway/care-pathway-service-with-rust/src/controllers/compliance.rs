@@ -58,8 +58,8 @@ const INTERPRETATION_CLEAN: &str = "no break detected in the verified window; th
 /// What a break means, so an operator does not have to find the
 /// specification before acting on one.
 const INTERPRETATION_BROKEN: &str = "a break means rows were inserted, deleted, reordered, or edited since they were written \
-     — investigate the named ids; under CARE_PATHWAY_EVENT_TRANSPORT=memory a linkage break \
-     may instead mean two concurrent audit writes raced";
+     — investigate the named ids; between rows written by a version from before 2026-12-23 a \
+     linkage break may instead mean two concurrent audit writes raced";
 
 /// The chain-verification response.
 #[derive(Debug, Serialize)]
@@ -322,13 +322,13 @@ mod tests {
         assert!(INTERPRETATION_CLEAN.contains("care_pathways"));
     }
 
-    /// A break must name both plausible causes — tampering, and the
-    /// documented `memory`-transport append race — so an operator is not
-    /// sent chasing an intrusion that was a concurrency artefact.
+    /// A break must name both plausible causes — tampering, and the append
+    /// race of versions before AD-37 — so an operator is not sent chasing
+    /// an intrusion that was a concurrency artefact.
     #[test]
     fn break_interpretation_names_both_causes() {
         assert!(INTERPRETATION_BROKEN.contains("deleted"));
-        assert!(INTERPRETATION_BROKEN.contains("memory"));
+        assert!(INTERPRETATION_BROKEN.contains("before 2026-12-23"));
         assert!(INTERPRETATION_BROKEN.contains("raced"));
         assert_ne!(INTERPRETATION_CLEAN, INTERPRETATION_BROKEN);
     }

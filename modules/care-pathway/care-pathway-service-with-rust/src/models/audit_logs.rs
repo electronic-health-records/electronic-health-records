@@ -14,7 +14,7 @@
 use axa::postgres_sqlx::Db;
 use chrono::{DateTime, FixedOffset, SubsecRound as _};
 use serde::{Deserialize, Serialize};
-use sqlx::{PgConnection, PgPool};
+use sqlx::{Connection as _, PgConnection, PgPool};
 use uuid::Uuid;
 
 use super::{ModelResult, to_i64, updated};
@@ -25,17 +25,11 @@ use crate::compliance::audit_chain::{self, ChainInput, ChainReport};
 /// The chain head must be read and the successor inserted without another
 /// writer interleaving, or two rows would claim the same predecessor and
 /// verification would report a fork. `pg_advisory_xact_lock` is held to
-/// the end of the enclosing transaction, so under the **`outbox`**
-/// transport — where the audit row shares the entity mutation's
-/// transaction — appends are fully serialised.
-///
-/// Under the `memory` transport the audit write is a best-effort side
-/// channel on a pooled connection, where each statement is its own
-/// implicit transaction and the lock is released immediately. Concurrent
-/// writers can then fork the chain, which verification reports as a
-/// `linkage` break. **A compliance deployment should run
-/// `CARE_PATHWAY_EVENT_TRANSPORT=outbox`**; this is stated in the entity
-/// spec's honest limits rather than papered over.
+/// the end of the enclosing transaction, so an append needs one: a caller
+/// that has none (every read audit, and every write under the `memory`
+/// transport) gets one of its own from [`Model::record_with_context`].
+/// Without it each statement would be its own transaction and the lock
+/// would be gone before the head was read (AD-37).
 const CHAIN_LOCK_KEY: i64 = 0x6D78_695F_6175_6469; // "mxi_audi"
 
 /// One persisted audit row: one CRUD/read action on a care pathway (who /
@@ -119,12 +113,14 @@ impl Model {
     /// write is byte-identical to the value Postgres returns on read (see
     /// [`crate::compliance::audit_chain`]).
     ///
-    /// The advisory lock, the head read and the insert all run on one
-    /// connection, so under a transaction the lock covers both.
+    /// The advisory lock, the head read and the insert run in one
+    /// transaction: the caller's when `db` is in one, and otherwise one
+    /// opened here, so the lock always covers all three.
     ///
     /// # Errors
     ///
-    /// When taking the lock, reading the chain head or the insert fails.
+    /// When taking the lock, reading the chain head, the insert or the
+    /// commit fails.
     pub async fn record_with_context(
         db: impl Into<Db<'_>>,
         entity_pid: Uuid,
@@ -135,11 +131,35 @@ impl Model {
         disclosure: bool,
     ) -> ModelResult<Self> {
         let mut conn = db.into().acquire().await?;
-        // Serialise the read-head/append pair (see `CHAIN_LOCK_KEY`).
-        sqlx::query!("SELECT pg_advisory_xact_lock($1)", CHAIN_LOCK_KEY)
-            .execute(&mut *conn)
-            .await?;
-        let (prev_hash, prev_hash_sha3) = Self::heads(&mut conn).await?;
+        if conn.is_in_transaction() {
+            return Self::append(
+                &mut conn, entity_pid, action, actor, snapshot, context, disclosure,
+            )
+            .await;
+        }
+        let mut txn = conn.begin().await?;
+        let row = Self::append(
+            &mut txn, entity_pid, action, actor, snapshot, context, disclosure,
+        )
+        .await?;
+        txn.commit().await?;
+        Ok(row)
+    }
+
+    /// Append one row after the current head. `conn` must be in a
+    /// transaction (see `CHAIN_LOCK_KEY`).
+    async fn append(
+        conn: &mut PgConnection,
+        entity_pid: Uuid,
+        action: &str,
+        actor: Option<&str>,
+        snapshot: Option<serde_json::Value>,
+        context: Option<serde_json::Value>,
+        disclosure: bool,
+    ) -> ModelResult<Self> {
+        // Serialise the read-head/append pair.
+        Self::lock_chain(conn).await?;
+        let (prev_hash, prev_hash_sha3) = Self::heads(conn).await?;
         let created_at: DateTime<FixedOffset> = chrono::Utc::now().trunc_subsecs(6).into();
         // One field set, two digests. The inputs differ only in which
         // predecessor they bind, so the two chains are independent while
@@ -191,7 +211,7 @@ impl Model {
             context,
             disclosure,
         )
-        .fetch_one(&mut *conn)
+        .fetch_one(conn)
         .await?;
         Ok(row)
     }

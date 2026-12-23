@@ -1107,16 +1107,18 @@ and the crate-root [`compliance/`](../compliance/) artefacts.
   (`linkage` / `content`), and the chain **head** an operator can record
   externally to detect wholesale truncation.
 - **Append serialisation.** `Model::record_with_context` takes
-  `pg_advisory_xact_lock` before reading the head and inserting. Under
-  `CARE_PATHWAY_EVENT_TRANSPORT=outbox` the audit row shares the entity
-  mutation's transaction, so appends are fully serialised. Under
-  `memory` the audit write is a best-effort side channel on a pooled
-  connection, where the lock is released immediately and concurrent
-  writers can fork the chain — reported as a `linkage` break. **A
-  compliance deployment should run `outbox`**; the verification
-  response's `interpretation` field names this cause explicitly so an
-  operator is not sent chasing an intrusion that was a concurrency
-  artefact.
+  `pg_advisory_xact_lock` before reading the head and inserting, all in
+  one transaction: the entity mutation's under
+  `CARE_PATHWAY_EVENT_TRANSPORT=outbox`, and otherwise (a read audit, or
+  `memory`) one that the append MUST open itself. So appends are fully
+  serialised under both transports. Before 2026-12-23 an append on the
+  pool lost the lock at once, and concurrent writers, audited reads under
+  `outbox` included, could fork the chain (AD-37). Such a fork stays in
+  the trail as a `linkage` break; the verification response's
+  `interpretation` field names this cause so an operator is not sent
+  chasing an intrusion that was a concurrency artefact. **A compliance
+  deployment should still run `outbox`**: under `memory` a mutation can
+  be committed without its audit row.
 - **Read-auditing** ([`src/compliance/disclosure.rs`](../src/compliance/disclosure.rs)).
   `CARE_PATHWAY_AUDIT_READS` (**default off**, so adoption is
   behaviour-neutral) writes an audit row for `read` / `list` / `search` /

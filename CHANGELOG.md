@@ -2,6 +2,12 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - Care pathway: audited reads that meet no longer look like tampering (AD-37)
+
+- **Fixed (audit integrity):** two reads recorded at the same moment could split the module's audit chain, and verification then reported tampering where there was none. Each row is now added under a lock that holds until it is saved.
+- **Not done:** breaks already in a trail stay and cannot be told from tampering. The cost to busy audited reads was not measured.
+- **Run:** 26 of the module's database tests and its unit tests. **Not run here:** the rest (left to CI).
+
 ## 2026-12-23 - Two care pathway reports no longer give away what they withhold (AD-36)
 
 - **Fixed (confidentiality, H-003 of the module):** a stitched journey timed enrolments on pathways the reader is denied. Each one in this service is now checked, and the walk stops at one the reader may not see.
