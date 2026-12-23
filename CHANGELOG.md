@@ -2,6 +2,12 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - The duties and rights of patients and providers over a record, worldwide
+
+- **Added:** [`docs/duties-and-rights/`](docs/duties-and-rights/index.md), a main page and ten regional pages with sources, for 71 countries and territories, copied from the sibling Electronic Patient Record project at the maintainer's request, with a section on what it means here. It separates four acts: writing, sending to a shared record, looking, and removing. New open questions OQ-DR14 and OQ-DR15.
+- **Clinical risk:** none, no code changes. The page says that this append-only record cannot carry out a lawful destruction.
+- **Not done / not verified:** **not legal advice.** No lawyer, clinician, privacy officer or patient has read it. It was read in one day by automated readers; some places are thin, about twenty have no verdict, and sites that refuse automated reading were left alone. The translations are machine-made.
+
 ## 2026-12-23 - A disputed entry says so however the request named it (AD-22)
 
 - **Fixed (safety, H-035):** a request to correct a vital sign or an allergy that gave the entry's id in capitals, as Swift writes them, was accepted, but the entry showed no notice that it is disputed. The id is now kept in lower case, and requests already stored show their notice too. The web pages were never affected.
