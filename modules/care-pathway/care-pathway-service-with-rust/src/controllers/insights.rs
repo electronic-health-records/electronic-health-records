@@ -27,13 +27,14 @@ use crate::auth::{MaybeAuthUser, read_visibility};
 use crate::models::care_pathways::Model as PathwayModel;
 use crate::privacy::mask_pathway;
 
-/// Load the active pathways the caller may read, as `(pid, name, parsed
-/// DTO)` (cap 1000), each masked when the policy says so (AD-7).
+/// Load every active pathway the caller may read, as `(pid, name, parsed
+/// DTO)`, each masked when the policy says so (AD-7). All of them: a gap or
+/// a total worked out from some would be wrong (AD-47).
 async fn load(
     ctx: &AppContext,
     caller: &MaybeAuthUser,
 ) -> Result<Vec<(String, String, CarePathway)>> {
-    let rows = PathwayModel::list(&ctx.db, 1000).await?;
+    let rows = PathwayModel::list_every(&ctx.db).await?;
     let mut out = Vec::with_capacity(rows.len());
     for row in &rows {
         let mut pathway = row.to_pathway()?;

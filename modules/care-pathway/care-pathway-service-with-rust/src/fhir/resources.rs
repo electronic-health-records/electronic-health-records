@@ -215,8 +215,10 @@ pub struct FhirBundle {
     /// Always `"searchset"` here.
     #[serde(rename = "type")]
     pub bundle_type: String,
-    /// Total matching resources (of this page's query).
-    pub total: usize,
+    /// How many resources match, when all of them are here. Absent when more
+    /// match than the page holds, since they were not counted.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub total: Option<usize>,
     /// One entry per resource.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub entry: Vec<FhirBundleEntry>,
@@ -233,9 +235,10 @@ pub struct FhirBundleEntry {
 }
 
 impl FhirBundle {
-    /// Assemble a `searchset` Bundle from rendered resources.
+    /// Assemble a `searchset` Bundle from rendered resources; `whole` when
+    /// nothing else matches.
     #[must_use]
-    pub fn searchset(resources: Vec<FhirPlanDefinition>) -> Self {
+    pub fn searchset(resources: Vec<FhirPlanDefinition>, whole: bool) -> Self {
         let entry = resources
             .into_iter()
             .map(|r| FhirBundleEntry {
@@ -246,7 +249,7 @@ impl FhirBundle {
         Self {
             resource_type: "Bundle".to_string(),
             bundle_type: "searchset".to_string(),
-            total: entry.len(),
+            total: whole.then_some(entry.len()),
             entry,
         }
     }

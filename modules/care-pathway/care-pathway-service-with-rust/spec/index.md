@@ -1923,6 +1923,10 @@ the evidence bundle.
   `src/validation.rs`, the event/audit path, and the blanket auth + ABAC
   guard (§8; `/fhir/*` guarded, action from HTTP method). Supported search
   params: `_id`, `_lastUpdated`, `_count`, `identifier`, `name`, `status`.
+  `_lastUpdated` is accepted and not applied.
+  Since 2026-12-23 (AD-47) an `_id` is looked up, a query with neither an
+  `_id` nor text walks the whole registry until its page is full (at most
+  1,000), and `Bundle.total` is there only when every match is in the answer.
   Tests: DTO↔`PlanDefinition` round-trip, each interaction, search→Bundle,
   `OperationOutcome` on 404/400/422, `CapabilityStatement` matches routes.
 - [x] **Input-size caps (SEC-M1).** `src/validation.rs` rejects oversized
@@ -1946,8 +1950,8 @@ the evidence bundle.
 
 - [x] **2026-07-20 — Registry insight views.** Five read-only
   derived views (`controllers/insights.rs`, prefix
-  `/api/care-pathways/insights`) over the stored `CarePathway`
-  templates, for the provider / setting / coverage lenses:
+  `/api/care-pathways/insights`) over every stored `CarePathway`
+  template (until 2026-12-23 the newest 1,000 only, AD-47), for the provider / setting / coverage lenses:
   `GET /directory` (faceted by `care_setting` + the `specialty:<x>`
   keyword convention), `/coverage` (per condition code, which settings
   have a pathway + disclosed gap rules: no primary-care / no emergency
@@ -2288,7 +2292,8 @@ the evidence bundle.
   ahead of five newer distractors
   (`tests/requests/fhir.rs::fhir_search_by_name_resolves_through_the_index`);
   a second test pins the bare-`_id` fallback
-  (`fhir_search_by_id_alone_still_works`). The `CapabilityStatement`'s
+  (`fhir_search_by_id_alone_still_works`; replaced by a lookup on
+  2026-12-23, AD-47, whose test does write 1,002 rows, by SQL). The `CapabilityStatement`'s
   declared search params are unchanged (only retrieval changed, not
   the supported-param list). Verified: `cargo build --lib`, `cargo
   clippy --all-targets -- -D warnings`, `cargo test --lib` (318

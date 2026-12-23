@@ -677,7 +677,10 @@ async fn caseload(State(ctx): State<AppContext>, caller: MaybeAuthUser) -> Resul
         .into_iter()
         .map(|(i, _)| i)
         .collect();
-    let templates = PathwayModel::list(&ctx.db, 1000).await?;
+    let mut enrolled_on: Vec<Uuid> = instances.iter().map(|i| i.pathway_pid).collect();
+    enrolled_on.sort_unstable();
+    enrolled_on.dedup();
+    let templates = PathwayModel::find_by_pids(&ctx.db, &enrolled_on).await?;
     let mut setting_of: std::collections::BTreeMap<Uuid, String> =
         std::collections::BTreeMap::new();
     for template in &templates {

@@ -56,6 +56,9 @@ pub struct Model {
     pub content_mac: Option<String>,
 }
 
+/// How many rows a walk through the registry reads at a time.
+pub const SCAN_PAGE: u64 = 1000;
+
 impl Model {
     /// Deserialize the stored payload into a matcher `CarePathway`.
     ///
@@ -341,6 +344,25 @@ impl Model {
         .fetch_all(db)
         .await?;
         Ok(rows)
+    }
+
+    /// Every active care pathway, newest first, read a page at a time: for a
+    /// view whose answer would be wrong if it left any out (AD-47).
+    ///
+    /// # Errors
+    ///
+    /// When a query fails.
+    pub async fn list_every(db: &PgPool) -> ModelResult<Vec<Self>> {
+        let mut all = Vec::new();
+        let mut before = None;
+        loop {
+            let page = Self::list_before(db, before, SCAN_PAGE).await?;
+            let Some(last) = page.last() else {
+                return Ok(all);
+            };
+            before = Some(last.id);
+            all.extend(page);
+        }
     }
 
     /// The internal id of the row `pid`, soft-deleted or not, so that a

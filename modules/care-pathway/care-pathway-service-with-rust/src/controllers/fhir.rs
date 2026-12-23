@@ -35,15 +35,13 @@ use crate::fhir::{from_fhir_plan_definition, status_for, to_fhir_plan_definition
 use crate::metrics::Metrics;
 use crate::models::ModelError;
 use crate::models::bulk_jobs::{self, Model as JobModel};
-use crate::models::care_pathways::Model as PathwayModel;
+use crate::models::care_pathways::{Model as PathwayModel, SCAN_PAGE};
 use crate::streaming;
 use crate::workers::bulk_export::{BulkExportArgs, BulkExportWorker};
 
-/// Max active rows scanned per FHIR search (in-memory filter — unlike the
-/// native `check-duplicates` path, which now blocks on the search index
-/// instead of scanning, spec §13 T-6). Beyond this cap, candidates are
-/// silently missed.
-const FHIR_SEARCH_SCAN_CAP: u64 = 1000;
+/// The most hits taken from the text index for one search, and the most
+/// resources one answer holds.
+const FHIR_SEARCH_CAP: usize = 1000;
 
 /// Build a `application/fhir+json` response with the given status and
 /// (optionally) a `Location` header.
@@ -344,101 +342,57 @@ async fn remove(
 }
 
 /// `GET /fhir/PlanDefinition?<params>` — a `searchset` `Bundle` of matching
-/// care pathways. When the query carries a text-bearing parameter (`name` /
-/// `identifier`), candidates are resolved through the Tantivy index rather
-/// than a capped in-memory Postgres scan — the same retrieval the native
-/// `/api/care-pathways/search` endpoint already uses (CP-T4); a query with
-/// neither falls back to the original capped scan, since there is nothing
-/// to search on. Either way, [`FhirPlanSearchParams::matches`] stays the
-/// authoritative, field-precise filter — only retrieval changes. Supported
-/// params: see [`FhirPlanSearchParams`].
+/// care pathways. An `_id` is looked up. A text-bearing parameter (`name` /
+/// `identifier`) resolves its candidates through the Tantivy index, as
+/// `/api/care-pathways/search` does (CP-T4). A query with neither walks the
+/// registry, newest first, until the page is full. Whichever it is,
+/// [`FhirPlanSearchParams::matches`] stays the authoritative, field-precise
+/// filter. `total` is said only when every match is in the answer (AD-47).
+/// Supported params: see [`FhirPlanSearchParams`].
 async fn search(
     Query(params): Query<FhirPlanSearchParams>,
     State(ctx): State<AppContext>,
     caller: MaybeAuthUser,
     access: AccessContext,
 ) -> Response {
-    let query_text = params.name.as_deref().or(params.identifier.as_deref());
-    let rows = if let Some(q) = query_text {
-        let hits = match crate::search::engine() {
-            Some(engine) => {
-                match engine.search(
-                    q,
-                    usize::try_from(FHIR_SEARCH_SCAN_CAP).unwrap_or(usize::MAX),
-                ) {
-                    Ok(hits) => hits,
-                    Err(e) => {
-                        return fhir_error(
-                            StatusCode::INTERNAL_SERVER_ERROR,
-                            "exception",
-                            e.to_string(),
-                        );
-                    }
-                }
-            }
-            None => {
-                return fhir_error(
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    "exception",
-                    "the search index is unavailable",
-                );
-            }
-        };
-        match PathwayModel::find_by_pids(
-            &ctx.db,
-            &crate::controllers::care_pathways::parse_pids(&hits),
-        )
-        .await
-        {
-            Ok(rows) => rows,
-            Err(e) => {
-                return fhir_error(
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    "exception",
-                    e.to_string(),
-                );
-            }
-        }
-    } else {
-        match PathwayModel::list(&ctx.db, FHIR_SEARCH_SCAN_CAP).await {
-            Ok(rows) => rows,
-            Err(e) => {
-                return fhir_error(
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    "exception",
-                    e.to_string(),
-                );
-            }
-        }
+    let failed = |e: String| fhir_error(StatusCode::INTERNAL_SERVER_ERROR, "exception", e);
+    let limit = params.limit().min(FHIR_SEARCH_CAP);
+    let mut found = Found {
+        resources: Vec::new(),
+        more: false,
     };
-    if query_text.is_none() && rows.len() as u64 == FHIR_SEARCH_SCAN_CAP {
-        tracing::warn!(
-            cap = FHIR_SEARCH_SCAN_CAP,
-            "fhir search scan hit the row cap; results may be truncated"
-        );
-    }
-    let limit = params.limit();
-    let mut resources = Vec::new();
-    for model in &rows {
-        let Ok(pathway) = model.to_pathway() else {
-            continue;
+    let query_text = params.name.as_deref().or(params.identifier.as_deref());
+    if let Some(id) = &params.id {
+        let pids = uuid::Uuid::parse_str(id).map_or_else(|_| Vec::new(), |pid| vec![pid]);
+        match PathwayModel::find_by_pids(&ctx.db, &pids).await {
+            Ok(rows) => found.take(&rows, &params, &caller, limit),
+            Err(e) => return failed(e.to_string()),
+        }
+    } else if let Some(q) = query_text {
+        let Some(engine) = crate::search::engine() else {
+            return failed("the search index is unavailable".to_string());
         };
-        // CP-FH1: matched as shown, not as stored (see `as_shown`).
-        let Some(pathway) = as_shown(&caller, pathway) else {
-            continue;
+        let hits = match engine.search(q, FHIR_SEARCH_CAP) {
+            Ok(hits) => hits,
+            Err(e) => return failed(e.to_string()),
         };
-        let pid = model.pid.to_string();
-        let status = status_for(model.active);
-        if params.matches(&pathway, &pid, status) {
-            resources.push(to_fhir_plan_definition(
-                &pathway,
-                &pid,
-                model.active,
-                Some(model.updated_at.to_rfc3339()),
-            ));
-            if resources.len() >= limit {
-                break;
-            }
+        let pids = crate::controllers::care_pathways::parse_pids(&hits);
+        match PathwayModel::find_by_pids(&ctx.db, &pids).await {
+            Ok(rows) => found.take(&rows, &params, &caller, limit),
+            Err(e) => return failed(e.to_string()),
+        }
+        // The index may hold more hits than it was asked for.
+        found.more |= hits.len() >= FHIR_SEARCH_CAP;
+    } else {
+        let mut before = None;
+        while !found.more {
+            let page = match PathwayModel::list_before(&ctx.db, before, SCAN_PAGE).await {
+                Ok(page) => page,
+                Err(e) => return failed(e.to_string()),
+            };
+            let Some(last) = page.last() else { break };
+            before = Some(last.id);
+            found.take(&page, &params, &caller, limit);
         }
     }
     if disclosure::record_access(
@@ -453,7 +407,54 @@ async fn search(
     {
         return audit_unavailable();
     }
-    fhir_json(StatusCode::OK, &FhirBundle::searchset(resources))
+    fhir_json(
+        StatusCode::OK,
+        &FhirBundle::searchset(found.resources, !found.more),
+    )
+}
+
+/// What a search has found so far.
+struct Found {
+    /// At most a page of resources.
+    resources: Vec<crate::fhir::resources::FhirPlanDefinition>,
+    /// Whether something that matches is not among them.
+    more: bool,
+}
+
+impl Found {
+    /// Add those of `rows` that the caller may see and that match, until
+    /// there are `limit`; one more than that says that there is more.
+    fn take(
+        &mut self,
+        rows: &[PathwayModel],
+        params: &FhirPlanSearchParams,
+        caller: &MaybeAuthUser,
+        limit: usize,
+    ) {
+        for model in rows {
+            let Ok(pathway) = model.to_pathway() else {
+                continue;
+            };
+            // CP-FH1: matched as shown, not as stored (see `as_shown`).
+            let Some(pathway) = as_shown(caller, pathway) else {
+                continue;
+            };
+            let pid = model.pid.to_string();
+            if !params.matches(&pathway, &pid, status_for(model.active)) {
+                continue;
+            }
+            if self.resources.len() >= limit {
+                self.more = true;
+                return;
+            }
+            self.resources.push(to_fhir_plan_definition(
+                &pathway,
+                &pid,
+                model.active,
+                Some(model.updated_at.to_rfc3339()),
+            ));
+        }
+    }
 }
 
 /// `pathway` as `caller` may see it in a search: `None` when the

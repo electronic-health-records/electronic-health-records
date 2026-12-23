@@ -68,9 +68,7 @@ async fn fhir_search_by_name_resolves_through_the_index() {
     .await;
 }
 
-/// A request with no text-bearing param (bare `_id`) still falls back to
-/// the capped scan — unchanged from before CP-T4, and pinned here so a
-/// future change can't silently drop that path.
+/// A request with no text-bearing param (bare `_id`) is looked up by the id.
 #[tokio::test]
 #[serial]
 #[ignore = "requires PostgreSQL (config/test.yaml); run with: cargo test -- --ignored"]
@@ -91,7 +89,7 @@ async fn fhir_search_by_id_alone_still_works() {
         assert_eq!(
             entry_ids(&bundle),
             vec![pid.as_str()],
-            "bare _id search should still resolve via the fallback scan"
+            "a bare _id search finds the pathway"
         );
     })
     .await;
@@ -154,6 +152,56 @@ async fn fhir_plan_definition_crud_and_errors() {
         let r = request.put(&format!("/fhir/PlanDefinition/{missing}")).json(&plan("Nobody")).await;
         assert_eq!(r.status_code(), 404, "{}", r.text());
         assert_eq!(request.delete(&format!("/fhir/PlanDefinition/{missing}")).await.status_code(), 404);
+    })
+    .await;
+}
+
+/// AD-47: only the newest 1,000 pathways were looked at, so an older one was not found by its id, was counted as absent by
+/// the registry's own views, and `total` was the number in the answer.
+#[tokio::test]
+#[serial]
+#[ignore = "requires PostgreSQL (config/test.yaml); run with: cargo test -- --ignored"]
+async fn a_pathway_older_than_a_thousand_others_is_found_and_counted() {
+    super::isolate_search_index();
+    request::<App, _, _>(|request, ctx| async move {
+        let old: Value = request
+            .post("/api/care-pathways")
+            .json(&json!({ "name": "The oldest", "care_setting": "PrimaryCare",
+                "condition_codes": [{ "system": "Icd10", "code": "Z99" }] }))
+            .await
+            .json();
+        let pid = old["pid"].as_str().expect("pid").to_string();
+        sqlx::query(
+            "INSERT INTO care_pathways (pid, name, data)
+             SELECT gen_random_uuid(), 'Newer ' || n, jsonb_set(data, '{name}', to_jsonb('Newer ' || n))
+                    || '{\"care_setting\": \"Community\"}'
+             FROM care_pathways, generate_series(1, 1001) AS n WHERE pid = $1::uuid",
+        )
+        .bind(&pid)
+        .execute(&ctx.db)
+        .await
+        .unwrap();
+        let get = async |path: &str| -> Value { request.get(path).await.json() };
+
+        let by_id = get(&format!("/fhir/PlanDefinition?_id={pid}")).await;
+        assert_eq!(entry_ids(&by_id), vec![pid.as_str()]);
+        assert_eq!(by_id["total"], 1);
+        // More match than the page holds: no total is said, rather than a wrong one.
+        let page = get("/fhir/PlanDefinition?_count=2").await;
+        assert_eq!(entry_ids(&page).len(), 2);
+        assert_eq!(page.get("total"), None, "{page}");
+        // Nothing matches, and the whole registry was looked at.
+        let none = get("/fhir/PlanDefinition?status=retired").await;
+        assert_eq!(none["total"], 0);
+        assert_eq!(get("/fhir/PlanDefinition?_id=not-an-id").await["total"], 0);
+
+        let directory = get("/api/care-pathways/insights/directory").await;
+        assert_eq!(directory["total"], 1002);
+        let coverage = get("/api/care-pathways/insights/coverage").await;
+        assert!(
+            !coverage["gaps"].as_array().unwrap().iter().any(|g| g["rule"] == "no_primary_care_pathway"),
+            "the oldest pathway is in primary care: {}", coverage["gaps"]
+        );
     })
     .await;
 }

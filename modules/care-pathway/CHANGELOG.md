@@ -1,5 +1,15 @@
 # Changelog — Care Pathway
 
+## 2026-12-23 — A pathway older than the newest thousand is found and counted (AD-47)
+
+- **Fixed:** `GET /fhir/PlanDefinition?_id=` looked among the newest 1,000 pathways, so an older one was not found by its own id. It is now looked up. A search with no text and no id read the same 1,000; it now goes on until its page is full.
+- **Fixed:** `Bundle.total` was the number of resources in the answer. It is now there only when every match is in the answer, and left out when more match, as FHIR allows.
+- **Fixed:** the five insight views were worked out from the newest 1,000 and gave that as the total, so with more the coverage view could report a gap that an older pathway fills. They now read every pathway. The caseload view reads the pathways that people are enrolled on, so the care setting of an older one is no longer "unspecified".
+- **Before upgrading:** a client that needs `total` on every search must cope without it. `_count` over 1,000 gives 1,000.
+- **Clinical risk:** it lowers one that no hazard names: a reader told that a condition has no pathway when it has one.
+- **Run here:** the FHIR, insight, instance and record-level database tests on PostgreSQL 19, and clippy. The new test, with 1,002 pathways, fails on the old code. The rest is left to CI until 2026-12-25.
+- **Not done / not verified:** the cost was not measured: an insight view of a very large registry reads and holds all of it. A text search still takes at most 1,000 hits. The public flow metrics still cover the newest 1,000 pathways. The capability statement offers `_lastUpdated`, which the search accepts and ignores.
+
 ## 2026-12-23 — A masked provider sent back is not saved as asterisks (AD-48 d, g; H-004, H-007)
 
 - **Fixed (data loss):** somebody who is shown the masked view and may write changed a pathway and saved it, and the provider's name and id were replaced by asterisks. A value that is exactly the masked form of the stored one now leaves the stored one as it is, by REST, FHIR and bulk import. Any other value still replaces it.
