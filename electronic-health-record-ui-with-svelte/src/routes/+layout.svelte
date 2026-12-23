@@ -21,6 +21,7 @@
     parseStaffPurpose,
     readStoredPurpose,
     storePurpose,
+    tabStorage,
     type StaffPurpose,
   } from "#lib/purpose.js";
 
@@ -66,12 +67,14 @@
   // setting it here would leak one request's locale into another's.
   if (browser) setLocaleSource(() => page.data.locale);
 
-  // The declared purpose is kept for this tab only. It is read after load, so the server-rendered
-  // page and the first client render agree.
+  // The declared purpose is kept for this tab only. The calls get it here, before anything is drawn: a page's own effects
+  // run before the layout's, so its first requests would otherwise leave as "operations" (AD-17).
+  if (browser) setDefaultPurpose(readStoredPurpose(tabStorage()));
+  // The picker shows it only after load, so the server-rendered page and the first client render agree.
   // eslint-disable-next-line svelte/prefer-writable-derived -- read from storage only after hydration, on purpose
   let purpose = $state<StaffPurpose>("operations");
   $effect(() => {
-    purpose = readStoredPurpose(window.sessionStorage);
+    purpose = readStoredPurpose(tabStorage());
   });
   $effect(() => {
     setDefaultPurpose(purpose);
@@ -82,7 +85,7 @@
     );
     if (!next) return;
     purpose = next;
-    storePurpose(window.sessionStorage, next);
+    storePurpose(tabStorage(), next);
   }
   // The theme (TH-1): Lily's ThemePicker, as a native select. It applies a choice at once and follows the device while
   // "system" is chosen. Where the deployment turns it on (CQ-41), the choice is kept in the `ehr-theme` cookie (no

@@ -4,6 +4,14 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-23 - A page's first requests carry the purpose the clinician chose (AD-17, in part; H-006)
+
+- **Fixed (privacy, clinical):** a clinician who had chosen Treatment and then opened or reloaded a page sent its first requests with no purpose: the patient's record, their needs, their treatment refusals and the answer about a death among them. The API took these as Operations, so the access log, which the patient can read, said Operations, and a refusal limited to treatment did not apply to them.
+- **Fixed:** in a browser that blocks storage, reading the choice and keeping it each raised an error in the page. Neither does now, and the choice holds until the page is reloaded.
+- **Hazard:** H-006 has the control, and what is left.
+- **Run here:** the two new browser tests, of which the first fails on the old code, the other browser tests about purpose and emergency access, 1,010 unit tests, lint and type checks. The rest of the browser tests are left to CI.
+- **Not done / not verified:** earlier rows of the access log that say Operations are not corrected. Whether a clinical read must declare treatment, or a refusal for any purpose the role could claim should apply, is for the privacy lead: until then a refusal limited to treatment does not stop a clinician who leaves the purpose at Operations.
+
 ## 2026-12-23 - Every web app has a coverage floor, and the services are measured with their database tests at night (AD-43, in part)
 
 - **Added:** `@vitest/coverage-v8` (5.1.2, which two web apps had already) in the care pathway, decision support, intensive care and billing web apps, with a floor on the lines and branches of their `.ts` files: 90 and 83, 93 and 89, 96 and 94, 97 and 90.

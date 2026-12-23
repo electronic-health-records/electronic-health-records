@@ -12559,3 +12559,51 @@ test("an entry is added for a patient whom no search finds, and nothing of the r
   await expect(page.getByLabel("Family name")).toHaveValue("");
   await expect(page.locator("main form")).toHaveCount(1);
 });
+
+test("the purpose chosen before goes with a page's very first requests", async ({
+  page,
+}) => {
+  // A page's own requests leave before the layout's effects run, so a clinician who had chosen Treatment was recorded, and
+  // shown to the patient, as Operations (AD-17).
+  await page.addInitScript(() =>
+    window.sessionStorage.setItem("ehr.purpose", "treatment"),
+  );
+  const sent: [string, string | undefined][] = [];
+  page.on("request", (request) => {
+    const { pathname } = new URL(request.url());
+    if (pathname.startsWith("/api/proxy/"))
+      sent.push([pathname, request.headers()["x-purpose-of-use"]]);
+  });
+  await page.goto(`/en-001/patients/${ANN.id}`);
+  await expect(page.getByLabel("Purpose of use")).toHaveValue("treatment");
+  await page.waitForLoadState("networkidle");
+  expect(sent.length).toBeGreaterThan(5);
+  expect(sent.filter(([, purpose]) => purpose !== "treatment")).toEqual([]);
+});
+
+test("a browser that blocks storage still gets the page, and the choice of purpose holds until it is reloaded", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(window, "sessionStorage", {
+      get() {
+        throw new DOMException("blocked", "SecurityError");
+      },
+    }),
+  );
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  let sent: string | undefined;
+  await page.route("**/api/proxy/api/patients?**", (route) => {
+    sent = route.request().headers()["x-purpose-of-use"];
+    return json(route, 200, { results: [], limit: 50 });
+  });
+  await page.goto("/en-001/patients");
+  const purpose = page.getByLabel("Purpose of use");
+  await expect(purpose).toHaveValue("operations");
+  await purpose.selectOption("treatment");
+  await page.getByLabel("Family name").first().fill("Smith");
+  await page.getByRole("button", { name: "Search" }).click();
+  await expect.poll(() => sent).toBe("treatment");
+  expect(errors).toEqual([]);
+});

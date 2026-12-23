@@ -21,6 +21,15 @@ export function parseStaffPurpose(value: unknown): StaffPurpose | null {
     : null;
 }
 
+/** This tab's storage. Where the browser blocks it, only asking for it throws, which would stop the whole page. */
+export function tabStorage(): Storage | undefined {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return undefined;
+  }
+}
+
 /** The remembered choice for this browser tab, or the default. Storage may be blocked. */
 export function readStoredPurpose(
   storage: Pick<Storage, "getItem"> | undefined,
