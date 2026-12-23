@@ -8,6 +8,7 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 - **Run here:** the eight targets of the three pure crates, five seconds each: no crash. That shows that the script works, not that the code is safe.
 - **Not verified:** the two crates that contain a whole server were not built here. They are built without optimising, to fit a hosted runner's memory, and may still not fit; the first nightly run will tell.
 - **Not done:** inputs found one night are not kept for the next.
+- **Corrected the same day:** `fuzz.sh` reads two `EHR_FUZZ_*` names that the service did not know, so its census test failed in CI, and the service would have refused to start with either set. Both are listed now.
 
 ## 2026-12-23 - Tests that ran nowhere, part 2: the database tests of two modules (AD-40)
 

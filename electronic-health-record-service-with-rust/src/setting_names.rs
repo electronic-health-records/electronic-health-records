@@ -86,6 +86,8 @@ pub const ELSEWHERE: &[&str] = &[
     "EHR_DB_SHARDS",
     "EHR_DEV_PG_PORT",
     "EHR_ENVIRONMENT",
+    "EHR_FUZZ_BUILD",
+    "EHR_FUZZ_TOOLCHAIN",
     "EHR_PQ_TLS_PORT",
     "EHR_PUBLIC_URL",
     "EHR_REDIS_NAME",
