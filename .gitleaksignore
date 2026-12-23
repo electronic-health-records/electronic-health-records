@@ -44,3 +44,7 @@ faa5d2f97efcedc9398b322e47ea7acbae55dd64:electronic-patient-record-service-with-
 # 2026-12-23: a public download link of Rwanda's Ministry of Justice (its Official Gazette), cited as a source in the duties
 # and rights pages. The `token` in it is the site's own checksum of the link, given to every visitor. It opens nothing else.
 78ab019a979a0706bbde5a7f9d417de02121cd92:docs/duties-and-rights/middle-east-and-africa.md:generic-api-key:270
+
+# 2026-12-23: a citation in docs/duties-and-rights: the address of a law in Rwanda's Official Gazette, on the ministry's public
+# site. The `token` in it is part of that public link and opens that one published file. It keys nothing of ours.
+78ab019a979a0706bbde5a7f9d417de02121cd92:docs/duties-and-rights/middle-east-and-africa.md:generic-api-key:270
