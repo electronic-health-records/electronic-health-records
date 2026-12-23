@@ -159,6 +159,11 @@ const STRINGS = {
     "detail.checking": "جارٍ الفحص…",
     "detail.checkDuplicates": "فحص التكرارات",
     "detail.delete": "حذف",
+    "detail.deleteFailed": "فشل الحذف",
+    "detail.deleteEnrolled":
+      "لا يزال هناك مرضى مسجلون في هذا المسار. أغلق تسجيلاتهم، أو ادمج هذا المسار في مسار آخر، قبل حذفه.",
+    "detail.instancesFailed":
+      "تعذرت قراءة قائمة المرضى المسجلين في هذا المسار.",
     "detail.mergedInto": "تم دمج {dup} في هذا السجل.",
     "detail.cannotMergeSelf": "لا يمكن دمج سجل مع نفسه.",
     "detail.potentialDuplicates": "تكرارات محتملة",
@@ -537,6 +542,11 @@ const STRINGS = {
     "detail.checking": "Yn gwirio…",
     "detail.checkDuplicates": "Gwirio dyblygiadau",
     "detail.delete": "Dileu",
+    "detail.deleteFailed": "Methodd y dileu",
+    "detail.deleteEnrolled":
+      "Mae cleifion yn dal wedi'u cofrestru ar y llwybr hwn. Caewch eu cofrestriadau, neu unwch y llwybr hwn ag un arall, cyn ei ddileu.",
+    "detail.instancesFailed":
+      "Ni ellid darllen y rhestr o gleifion sydd wedi'u cofrestru ar y llwybr hwn.",
     "detail.mergedInto": "Unwyd {dup} i mewn i'r cofnod hwn.",
     "detail.cannotMergeSelf": "Ni ellir uno cofnod i mewn iddo'i hun.",
     "detail.potentialDuplicates": "Dyblygiadau posibl",
@@ -925,6 +935,11 @@ const STRINGS = {
     "detail.checking": "Wird geprüft…",
     "detail.checkDuplicates": "Duplikate prüfen",
     "detail.delete": "Löschen",
+    "detail.deleteFailed": "Löschen fehlgeschlagen",
+    "detail.deleteEnrolled":
+      "Auf diesem Pfad sind noch Patienten eingeschrieben. Schließen Sie deren Einschreibungen oder führen Sie diesen Pfad in einen anderen zusammen, bevor Sie ihn löschen.",
+    "detail.instancesFailed":
+      "Die Liste der auf diesem Pfad eingeschriebenen Patienten konnte nicht gelesen werden.",
     "detail.mergedInto": "{dup} in diesen Datensatz zusammengeführt.",
     "detail.cannotMergeSelf":
       "Ein Datensatz kann nicht mit sich selbst zusammengeführt werden.",
@@ -1316,6 +1331,11 @@ const STRINGS = {
     "detail.checking": "Checking…",
     "detail.checkDuplicates": "Check duplicates",
     "detail.delete": "Delete",
+    "detail.deleteFailed": "Delete failed",
+    "detail.deleteEnrolled":
+      "Patients are still enrolled on this pathway. Close their enrolments, or merge this pathway into another, before deleting it.",
+    "detail.instancesFailed":
+      "The list of patients enrolled on this pathway could not be read.",
     "detail.mergedInto": "Merged {dup} into this record.",
     "detail.cannotMergeSelf": "Cannot merge a record into itself.",
     "detail.potentialDuplicates": "Potential duplicates",
@@ -1703,6 +1723,11 @@ const STRINGS = {
     "detail.checking": "Comprobando…",
     "detail.checkDuplicates": "Comprobar duplicados",
     "detail.delete": "Eliminar",
+    "detail.deleteFailed": "La eliminación falló",
+    "detail.deleteEnrolled":
+      "Todavía hay pacientes inscritos en esta vía. Cierre sus inscripciones, o fusione esta vía con otra, antes de eliminarla.",
+    "detail.instancesFailed":
+      "No se pudo leer la lista de pacientes inscritos en esta vía.",
     "detail.mergedInto": "Se fusionó {dup} en este registro.",
     "detail.cannotMergeSelf": "No se puede fusionar un registro consigo mismo.",
     "detail.potentialDuplicates": "Posibles duplicados",
@@ -2088,6 +2113,11 @@ const STRINGS = {
     "detail.checking": "Vérification…",
     "detail.checkDuplicates": "Vérifier les doublons",
     "detail.delete": "Supprimer",
+    "detail.deleteFailed": "La suppression a échoué",
+    "detail.deleteEnrolled":
+      "Des patients sont encore inscrits à ce parcours. Clôturez leurs inscriptions, ou fusionnez ce parcours dans un autre, avant de le supprimer.",
+    "detail.instancesFailed":
+      "La liste des patients inscrits à ce parcours n’a pas pu être lue.",
     "detail.mergedInto": "{dup} fusionné dans cet enregistrement.",
     "detail.cannotMergeSelf":
       "Impossible de fusionner un enregistrement avec lui-même.",
@@ -2473,6 +2503,11 @@ const STRINGS = {
     "detail.checking": "जाँच हो रही है…",
     "detail.checkDuplicates": "डुप्लिकेट जाँचें",
     "detail.delete": "हटाएँ",
+    "detail.deleteFailed": "हटाना विफल",
+    "detail.deleteEnrolled":
+      "इस मार्ग पर अभी भी रोगी नामांकित हैं। इसे हटाने से पहले उनके नामांकन बंद करें, या इस मार्ग को किसी अन्य मार्ग में मर्ज करें।",
+    "detail.instancesFailed":
+      "इस मार्ग पर नामांकित रोगियों की सूची पढ़ी नहीं जा सकी।",
     "detail.mergedInto": "{dup} को इस रिकॉर्ड में मर्ज किया गया।",
     "detail.cannotMergeSelf": "किसी रिकॉर्ड को स्वयं में मर्ज नहीं किया जा सकता।",
     "detail.potentialDuplicates": "संभावित डुप्लिकेट",
@@ -2850,6 +2885,10 @@ const STRINGS = {
     "detail.checking": "检查中…",
     "detail.checkDuplicates": "检查重复项",
     "detail.delete": "删除",
+    "detail.deleteFailed": "删除失败",
+    "detail.deleteEnrolled":
+      "仍有患者登记在此路径上。删除之前，请先关闭其登记，或将此路径合并到另一条路径。",
+    "detail.instancesFailed": "无法读取登记在此路径上的患者列表。",
     "detail.mergedInto": "已将 {dup} 合并到此记录。",
     "detail.cannotMergeSelf": "无法将记录合并到自身。",
     "detail.potentialDuplicates": "潜在重复项",

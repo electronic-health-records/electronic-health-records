@@ -108,7 +108,7 @@ fn crud_paths() -> Value {
                     "summary": "Merge a confirmed duplicate into a surviving pathway",
                     "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MergeRequest" } } } },
                     "responses": {
-                        "200": { "description": "The survivor's merged payload + the merged pids" },
+                        "200": { "description": "The survivor's merged payload, the merged pids, and enrolments_moved: how many of the duplicate's enrolments now belong to the survivor" },
                         "404": { "description": "main_pid or duplicate_pid not found" },
                         "422": { "description": "main_pid and duplicate_pid are equal" }
                     }
@@ -147,7 +147,7 @@ fn aux_paths() -> Value {
                 "put": { "tags": ["care-pathways"], "summary": "Replace a care pathway's payload",
                     "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CarePathway" } } } },
                     "responses": { "200": { "description": "Updated", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PathwayRef" } } } }, "404": { "description": "Not found" }, "422": { "description": "Validation failure: blank name or malformed condition_codes" } } },
-                "delete": { "tags": ["care-pathways"], "summary": "Soft-delete a care pathway", "responses": { "200": { "description": "Deleted" } } }
+                "delete": { "tags": ["care-pathways"], "summary": "Soft-delete a care pathway", "responses": { "200": { "description": "Deleted" }, "404": { "description": "Not found" }, "409": { "description": "open_enrolments: patients are still enrolled on it. Close their enrolments, or merge the pathway into another" } } }
             },
             "/api/care-pathways/{pid}/audit": {
                 "parameters": [{ "name": "pid", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
@@ -227,7 +227,8 @@ fn compliance_paths() -> Value {
                     "responses": {
                         "200": { "description": "Erasure outcome (pid, rows redacted, irreversible: true)" },
                         "400": { "description": "pid is not a UUID" },
-                        "403": { "description": "Valid credential, but the policy denies a destructive action" }
+                        "403": { "description": "Valid credential, but the policy denies a destructive action" },
+                        "409": { "description": "open_enrolments: patients are still enrolled on it, as for DELETE" }
                     }
                 }
             }

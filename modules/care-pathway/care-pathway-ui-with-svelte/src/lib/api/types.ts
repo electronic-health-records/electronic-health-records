@@ -160,6 +160,8 @@ export interface MergeResult {
   duplicate_pid: string;
   /** The survivor's refreshed record after the merge. */
   main: CarePathway;
+  /** How many of the duplicate's enrolments moved to the survivor. */
+  enrolments_moved: number;
 }
 
 /**

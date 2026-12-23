@@ -39,6 +39,7 @@ use crate::models::audit_logs::Model as AuditModel;
 use crate::models::care_pathways::Model as PathwayModel;
 use crate::models::entity_links::{Model as EntityLinkModel, NewEdge};
 use crate::models::event_outbox::{Model as OutboxRow, OutboxInsert};
+use crate::models::pathway_instances::Model as InstanceModel;
 use crate::models::{ModelError, ModelResult};
 
 /// Current envelope schema version. Bumped only on a breaking change to
@@ -621,34 +622,57 @@ pub async fn update_and_emit(
     Ok(updated)
 }
 
+/// Lock an active pathway that the caller is about to retire (delete or
+/// erase), and refuse while patients are still on it (AD-6): an enrolment
+/// whose pathway is gone leaves the caseload, the overdue reviews and the
+/// stalled list. Enrolling takes the same lock, so nobody can be enrolled
+/// between this check and the caller's commit.
+///
+/// # Errors
+///
+/// [`ModelError::EntityNotFound`] when the row is no longer active once
+/// locked; [`ModelError::OpenEnrolments`] when any enrolment on it is
+/// open; otherwise when a query fails.
+pub async fn lock_to_retire(txn: &mut PgConnection, pid: Uuid) -> ModelResult<()> {
+    PathwayModel::lock_for_update(txn, pid).await?;
+    if !PathwayModel::is_active(txn, pid).await? {
+        return Err(ModelError::EntityNotFound);
+    }
+    match InstanceModel::count_open(txn, pid).await? {
+        0 => Ok(()),
+        open => Err(ModelError::OpenEnrolments(open)),
+    }
+}
+
 /// Soft-delete a care pathway and emit its `Deleted` event, atomically
 /// under the active transport. Returns the record's `(pid, name)` — captured
 /// before the delete — so the caller can audit and respond.
 ///
 /// # Errors
 ///
-/// When the soft-delete (or, for `outbox`, the transaction / outbox
-/// insert) fails.
+/// As [`lock_to_retire`], which refuses while an enrolment is open;
+/// otherwise when the soft-delete (or, for `outbox`, the outbox or audit
+/// insert) fails. Nothing is written on any error.
 pub async fn delete_and_emit(
     db: &PgPool,
     model: PathwayModel,
     actor: Option<&str>,
 ) -> ModelResult<(Uuid, String)> {
     let (pid, name) = (model.pid, model.name.clone());
-    match transport() {
-        EventTransport::Memory => {
-            model.soft_delete(db).await?;
-            publish_with_actor(EventKind::Deleted, &pid.to_string(), &name, actor);
-            audit_best_effort(db, pid, "deleted", actor, None).await;
-        }
-        EventTransport::Outbox => {
-            let mut txn = db.begin().await?;
-            model.soft_delete(&mut *txn).await?;
-            let env = envelope(EventKind::Deleted, &pid.to_string(), &name, actor);
-            OutboxPublisher.publish(&mut *txn, &env).await?;
-            AuditModel::record(&mut *txn, pid, "deleted", actor, None).await?;
-            txn.commit().await?;
-        }
+    let outbox = transport().is_outbox();
+    // On an early return the transaction drops and rolls back.
+    let mut txn = db.begin().await?;
+    lock_to_retire(&mut txn, pid).await?;
+    model.soft_delete(&mut *txn).await?;
+    if outbox {
+        let env = envelope(EventKind::Deleted, &pid.to_string(), &name, actor);
+        OutboxPublisher.publish(&mut *txn, &env).await?;
+        AuditModel::record(&mut *txn, pid, "deleted", actor, None).await?;
+    }
+    txn.commit().await?;
+    if !outbox {
+        publish_with_actor(EventKind::Deleted, &pid.to_string(), &name, actor);
+        audit_best_effort(db, pid, "deleted", actor, None).await;
     }
     // A soft-deleted row is invisible to lookups, so it must stop being
     // a search hit too.
@@ -781,13 +805,30 @@ pub async fn unlink_and_emit(
     Ok(())
 }
 
+/// What [`merge_and_emit`] did.
+#[derive(Debug, Clone)]
+pub struct Merged {
+    /// The survivor, with the merged payload.
+    pub survivor: PathwayModel,
+    /// The retired duplicate's public id.
+    pub duplicate_pid: Uuid,
+    /// How many of the duplicate's enrolments now belong to the survivor.
+    pub enrolments_moved: usize,
+}
+
 /// Fold a duplicate into a survivor and emit the pair of events (`Merged`
 /// on the survivor, `Deleted` on the duplicate), atomically under the
 /// active transport. Under `outbox`, both writes, both outbox rows and
 /// both audit rows share one transaction; under `memory`, the two writes
 /// share one and the events and audit follow the commit, best-effort.
-/// Returns `(merged_survivor, duplicate_pid, duplicate_name)` for the
-/// caller's merge-record follow-up.
+/// Returns the [`Merged`] outcome for the caller's merge-record
+/// follow-up.
+///
+/// AD-6: the duplicate's enrolments, closed ones included, move to the
+/// survivor in the same transaction, each with an audit row under its own
+/// pid (under either transport). A patient enrolled on both pathways then
+/// has two enrolments on the survivor: neither is closed here, because
+/// which one to keep is a clinical decision.
 ///
 /// SEC-B5 (CP-M1): `main` and `duplicate` were read, unlocked, by the
 /// handler before this runs, so a second merge could retire either in
@@ -812,7 +853,7 @@ pub async fn merge_and_emit(
     duplicate: PathwayModel,
     merged_pathway: &CarePathway,
     actor: Option<&str>,
-) -> ModelResult<(PathwayModel, Uuid, String)> {
+) -> ModelResult<Merged> {
     let (dup_pid, dup_name) = (duplicate.pid, duplicate.name.clone());
     let main_pid = main.pid;
     let outbox = transport().is_outbox();
@@ -830,6 +871,20 @@ pub async fn merge_and_emit(
     }
     let merged = main.update_data(&mut *txn, merged_pathway).await?;
     duplicate.soft_delete(&mut *txn).await?;
+    let moved = InstanceModel::move_to_pathway(&mut txn, dup_pid, main_pid).await?;
+    for instance_pid in &moved {
+        AuditModel::record(
+            &mut *txn,
+            *instance_pid,
+            "instance_pathway_merged",
+            actor,
+            Some(serde_json::json!({
+                "from_pathway_pid": dup_pid,
+                "to_pathway_pid": main_pid,
+            })),
+        )
+        .await?;
+    }
     if outbox {
         let merged_env = merge_envelope(&merged.pid.to_string(), &merged.name, actor, dup_pid);
         OutboxPublisher.publish(&mut *txn, &merged_env).await?;
@@ -864,7 +919,11 @@ pub async fn merge_and_emit(
     // let a merged pair keep matching as two records.
     index_best_effort(merged.pid, merged_pathway).await;
     deindex_best_effort(dup_pid).await;
-    Ok((merged, dup_pid, dup_name))
+    Ok(Merged {
+        survivor: merged,
+        duplicate_pid: dup_pid,
+        enrolments_moved: moved.len(),
+    })
 }
 
 /// Tests for the Phase-1 in-memory event path: publish/read-back,

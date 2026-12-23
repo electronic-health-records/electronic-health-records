@@ -518,7 +518,9 @@ async fn update(
 ///
 /// # Errors
 ///
-/// `404` when `pid` is unknown.
+/// `404` when `pid` is unknown; `409` (`open_enrolments`) while a
+/// patient is on it: close those enrolments, or merge the pathway into
+/// another.
 #[debug_handler]
 async fn remove(
     Path(pid): Path<String>,
@@ -739,12 +741,13 @@ async fn check_duplicates(
 
 /// Merge a confirmed-duplicate pathway into a surviving (main) pathway:
 /// union the duplicate's data into main, keep the duplicate's title as an
-/// alternate name, soft-delete the duplicate, record the merge history,
+/// alternate name, move the duplicate's enrolments to main, soft-delete the
+/// duplicate, record the merge history,
 /// and publish a `Merged` event (plus a `Deleted` for the duplicate).
 ///
 /// `POST /api/care-pathways/merge` — request body is a [`MergeRequest`];
-/// response is `{main_pid, duplicate_pid, main}` (the survivor's merged
-/// payload). The pure folding logic lives in [`merge_pathways`]; this
+/// response is `{main_pid, duplicate_pid, main, enrolments_moved}` (`main` is
+/// the survivor's merged payload). The pure folding logic lives in [`merge_pathways`]; this
 /// handler does the DB orchestration and side effects.
 ///
 /// # Errors
@@ -778,9 +781,13 @@ async fn merge(
 
     // Update the survivor + retire the duplicate, emitting `Merged` (main)
     // and `Deleted` (duplicate) — all atomic under the active transport.
-    let (merged, dup_pid, _dup_name) =
-        streaming::merge_and_emit(&ctx.db, main, duplicate, &outcome.merged, caller.actor())
-            .await?;
+    // The duplicate's enrolments move to the survivor with it (AD-6).
+    let streaming::Merged {
+        survivor: merged,
+        duplicate_pid: dup_pid,
+        enrolments_moved,
+    } = streaming::merge_and_emit(&ctx.db, main, duplicate, &outcome.merged, caller.actor())
+        .await?;
     Metrics::global().care_pathway_merged_total.inc();
 
     if let Err(err) = MergeRecordModel::record(
@@ -806,6 +813,7 @@ async fn merge(
         "main_pid": merged.pid.to_string(),
         "duplicate_pid": dup_pid.to_string(),
         "main": merged.to_pathway()?,
+        "enrolments_moved": enrolments_moved,
     }))
 }
 
@@ -911,7 +919,8 @@ async fn entity_disclosures(
 ///
 /// # Errors
 ///
-/// `400` when `pid` is not a valid UUID; otherwise DB errors.
+/// `400` when `pid` is not a valid UUID; `409` (`open_enrolments`) while
+/// a patient is on the pathway, as for `DELETE`; otherwise DB errors.
 #[debug_handler]
 async fn erase(
     Path(pid): Path<String>,
@@ -930,7 +939,11 @@ async fn erase(
     // inside it, so it commits only with the erasure it records.
     let mut txn = ctx.db.begin().await?;
     let outcome = match found {
-        Ok(model) => erasure::erase(&mut txn, model, caller.actor(), &access).await?,
+        Ok(model) => {
+            // Erasing retires the record too, so the same refusal applies.
+            streaming::lock_to_retire(&mut txn, model.pid).await?;
+            erasure::erase(&mut txn, model, caller.actor(), &access).await?
+        }
         // No live record: still sweep the audit content held about it.
         Err(_) => erasure::erase_audit_only(&mut txn, uuid, caller.actor(), &access).await?,
     };

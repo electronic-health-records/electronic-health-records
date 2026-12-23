@@ -12,10 +12,10 @@ Endpoint detail: [`agents/restful.md`](../agents/restful.md); source:
 | GET | `/api/care-pathways/search?q=` | Case-insensitive name search (Postgres `ILIKE`, cap 50); blank `q` → `400` | `[{pid, name}]` |
 | GET | `/api/care-pathways/{pid}` | Fetch the stored `CarePathway` | `CarePathway` |
 | PUT | `/api/care-pathways/{pid}` | Replace the payload | `{pid, name}` |
-| DELETE | `/api/care-pathways/{pid}` | Soft-delete | empty JSON |
+| DELETE | `/api/care-pathways/{pid}` | Soft-delete; `409` while an enrolment on it is open (§6 FR-5) | empty JSON |
 | POST | `/api/care-pathways/match` | Rank `{query, candidates}` (no persistence) | `[(index, MatchResult)]` |
 | POST | `/api/care-pathways/check-duplicates` | Match a query against stored pathways | `[{pid, name, score, confidence, is_match}]` sorted by score |
-| POST | `/api/care-pathways/merge` | Merge a duplicate into a survivor (`{main_pid, duplicate_pid, reason?}`); equal pids → `422`, unknown → `404` | `{main_pid, duplicate_pid, main: CarePathway}` |
+| POST | `/api/care-pathways/merge` | Merge a duplicate into a survivor (`{main_pid, duplicate_pid, reason?}`); the duplicate's enrolments move to the survivor; equal pids → `422`, unknown → `404` | `{main_pid, duplicate_pid, main: CarePathway, enrolments_moved}` |
 | GET | `/api/care-pathways/merges/recent` | Recent merge-history records, newest first | `[MergeRecord]` |
 | GET | `/api/care-pathways/whoami` | Echo verified bearer-token claims; `401` without a valid token | `Claims` |
 | GET | `/api/care-pathways/audit/recent` | Recent audit-log entries (all pathways), newest first, cap 100 | `[AuditLog]` |

@@ -10,7 +10,7 @@
 use axa::postgres_sqlx::Db;
 use chrono::{DateTime, FixedOffset, NaiveDate};
 use serde::{Deserialize, Serialize};
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use super::{ModelError, ModelResult, to_i64};
@@ -217,6 +217,50 @@ impl Model {
         .fetch_all(db)
         .await?;
         Ok(rows)
+    }
+
+    /// How many of a template's live instances are open (active or on
+    /// hold), read on the caller's transaction. Read it with the template
+    /// row locked ([`super::care_pathways::Model::lock_for_update`]):
+    /// enrolling takes the same lock, so the count cannot go stale before
+    /// the caller commits.
+    ///
+    /// # Errors
+    ///
+    /// When the query fails.
+    pub async fn count_open(conn: &mut PgConnection, pathway_pid: Uuid) -> ModelResult<u64> {
+        let n = sqlx::query_scalar!(
+            r#"SELECT count(*) AS "n!" FROM pathway_instances
+               WHERE pathway_pid = $1 AND deleted_at IS NULL
+                 AND status IN ('active', 'on_hold')"#,
+            pathway_pid,
+        )
+        .fetch_one(conn)
+        .await?;
+        Ok(u64::try_from(n).unwrap_or(0))
+    }
+
+    /// Move every instance on the template `from` to the template `to`,
+    /// closed and soft-deleted ones included, and return their pids in
+    /// enrolment order. For a merge, on its transaction.
+    ///
+    /// # Errors
+    ///
+    /// When the update fails.
+    pub async fn move_to_pathway(
+        conn: &mut PgConnection,
+        from: Uuid,
+        to: Uuid,
+    ) -> ModelResult<Vec<Uuid>> {
+        let mut rows = sqlx::query!(
+            "UPDATE pathway_instances SET pathway_pid = $2 WHERE pathway_pid = $1 RETURNING id, pid",
+            from,
+            to,
+        )
+        .fetch_all(conn)
+        .await?;
+        rows.sort_by_key(|row| row.id);
+        Ok(rows.into_iter().map(|row| row.pid).collect())
     }
 
     /// Every instance ever enrolled on a template, soft-deleted ones

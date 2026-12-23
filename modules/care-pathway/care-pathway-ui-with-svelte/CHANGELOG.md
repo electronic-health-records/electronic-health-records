@@ -9,6 +9,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed — the detail page and a pathway's patients (AD-6)
+
+- A refused or failed delete says why. The instances are read again after a
+  merge, and a list that cannot be read is no longer shown as empty.
+
 ### Changed — links use the Lily theme's link colours
 
 Links take `--lily-link` and its `-hover`, `-active` and `-visited` states

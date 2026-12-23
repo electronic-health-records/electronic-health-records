@@ -83,15 +83,18 @@ Cross-cutting UI rule for every `*-front-end-with-svelte` app:
 3. Detail: render the stored `CarePathway`; offer edit, delete, and
    check-duplicates.
 4. Edit (`PUT`), redirect back to detail.
-5. Delete (`DELETE`, soft), redirect to the list.
+5. Delete (`DELETE`, soft), redirect to the list. A `409` says that
+   patients are still enrolled, any other failure its reason, and the page
+   stays (AD-6).
 6. Check-duplicates posts the current record and lists matches (name,
    score, confidence), excluding the record itself.
 7. Merge: each duplicate row offers "Merge into this record" (the detail
    record is the survivor/main; the row's pid is the duplicate). A
    two-step inline confirm calls `POST /api/care-pathways/merge` with
    `{main_pid, duplicate_pid}`. On success it adopts the returned
-   survivor record, re-runs check-duplicates, and shows a success
-   message. Equal pids are guarded client-side (the service `422`s);
+   survivor record, reads the instances again (the duplicate's have moved
+   to it), re-runs check-duplicates, and shows a success message. A list
+   of instances that cannot be read says so; it is not shown as empty. Equal pids are guarded client-side (the service `422`s);
    `404`/other errors surface via the error banner.
 8. Audit trail: the detail page offers a "Show audit trail" toggle that
    lazy-loads `GET /api/care-pathways/{pid}/audit` on first open and

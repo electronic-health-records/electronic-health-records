@@ -1,5 +1,15 @@
 # Changelog — Care Pathway
 
+## 2026-12-23 — Merging or deleting a pathway no longer hides its patients (AD-6)
+
+- **Fixed (clinical):** a merge retired the duplicate and left its enrolments on it. With sign-in on, those patients left the caseload, the overdue reviews and the stalled list, and their pages answered 404. The enrolments, closed ones included, now move to the survivor in the merge's transaction, with an audit row each.
+- **Changed (behaviour):** deleting or erasing a pathway answers 409 while anyone is actively enrolled or on hold, on the native and the FHIR route. Close the enrolments or merge the pathway first. For erasure this delays a legal request until someone has dealt with the patients; that order is ours, and no data protection officer has reviewed it.
+- **Fixed:** someone could be enrolled on a pathway at the moment it was retired. Enrolling now waits for the retirement, then answers 404.
+- **UI:** a refused delete says why (it said nothing before); the list of patients is read again after a merge; a list that cannot be read is no longer shown as "No instances enrolled". The new texts are machine-translated and unreviewed.
+- **Hazard:** H-006 added, `controlled-unreviewed`.
+- **Run here:** 19 database tests by name on PostgreSQL 19, three of them new, and the page's 12 browser tests. The rest is left to CI until 2026-12-25.
+- **Not done:** enrolments hidden by an earlier merge or delete are not brought back. A patient on both merged pathways has two enrolments on the survivor, and nothing points that out. Closed enrolments of a deleted pathway are still unreachable with sign-in on.
+
 ## 2026-12-23 — The vendored libraries' tests run (AD-40)
 
 - **Fixed:** the tests of `authentication-verifier`, `integrity-mac` and `entity-ref` were built and never run. `cpw-rust-test` runs them, with every feature. All pass; no fault was hiding.

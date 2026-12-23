@@ -257,6 +257,90 @@ test("detail page renders the fetched pathway and its instances", async ({
   await expect(page.getByText(SUBJECT).first()).toBeVisible();
 });
 
+test("a refused delete says that patients are still enrolled, and stays on the page", async ({
+  page,
+}) => {
+  await page.route(`**/api/proxy/api/care-pathways/${PID}`, (route) =>
+    route.request().method() === "DELETE"
+      ? route.fulfill({
+          status: 409,
+          json: { title: "Conflict", detail: "enrolments still open: 1" },
+        })
+      : route.fallback(),
+  );
+  await page.goto(`/${PID}`, { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText(
+    "Patients are still enrolled on this pathway",
+  );
+  await expect(page.getByRole("heading", { name: PATHWAY.name })).toBeVisible();
+});
+
+test("after a merge the page lists the patients that moved to it", async ({
+  page,
+}) => {
+  const duplicate = "22222222-2222-4222-8222-222222222222";
+  const moved = "person:55555555-5555-4555-8555-555555555555";
+  let merged = false;
+  await page.route("**/api/proxy/api/care-pathways/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/check-duplicates")) {
+      return route.fulfill({
+        json: merged
+          ? []
+          : [
+              {
+                pid: duplicate,
+                name: "Stroke pathway",
+                score: 0.95,
+                confidence: "High",
+                is_match: true,
+              },
+            ],
+      });
+    }
+    if (path.endsWith("/merge")) {
+      merged = true;
+      return route.fulfill({
+        json: {
+          main_pid: PID,
+          duplicate_pid: duplicate,
+          main: PATHWAY,
+          enrolments_moved: 1,
+        },
+      });
+    }
+    if (path.endsWith("/instances") && merged) {
+      return route.fulfill({
+        json: [
+          INSTANCE,
+          { ...INSTANCE, pid: duplicate, subject_ref: moved },
+        ],
+      });
+    }
+    return route.fallback();
+  });
+  await page.goto(`/${PID}`, { waitUntil: "networkidle" });
+  await expect(page.getByText(SUBJECT).first()).toBeVisible();
+  await expect(page.getByText(moved)).toHaveCount(0);
+  await page.getByRole("button", { name: "Check duplicates" }).click();
+  await page.getByRole("button", { name: "Merge into this record" }).click();
+  await page.getByRole("button", { name: "Confirm merge" }).click();
+  await expect(page.getByText(moved)).toBeVisible();
+});
+
+test("a list of patients that cannot be read is not shown as nobody enrolled", async ({
+  page,
+}) => {
+  await page.route(`**/api/proxy/api/care-pathways/${PID}/instances`, (route) =>
+    route.fulfill({ status: 503, json: { title: "Unavailable" } }),
+  );
+  await page.goto(`/${PID}`, { waitUntil: "networkidle" });
+  const list = page.getByTestId("pathway-instances");
+  await expect(list.getByRole("alert")).toContainText("could not be read");
+  await expect(list).not.toContainText("No instances");
+});
+
 test("insights page renders the five lens tables", async ({ page }) => {
   await page.goto("/insights", { waitUntil: "networkidle" });
   await expect(page.getByRole("heading", { name: "Insights" })).toBeVisible();

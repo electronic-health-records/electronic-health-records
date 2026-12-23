@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"n!\" FROM pathway_instances\n               WHERE pathway_pid = $1 AND deleted_at IS NULL\n                 AND status IN ('active', 'on_hold')",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "n!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "abadaa587b94060ed6115e4f28951da8d4d3e811c6865f56c21c4a67a265655f"
+}

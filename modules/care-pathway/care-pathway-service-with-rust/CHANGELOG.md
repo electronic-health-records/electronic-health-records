@@ -9,6 +9,14 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed (breaking) — merge and delete keep patients in sight (AD-6)
+
+- `POST /merge` moves the duplicate's enrolments to the survivor and returns
+  `enrolments_moved`. `DELETE /{pid}`, `POST /{pid}/erase` and the FHIR
+  `DELETE` answer `409` while an enrolment on the pathway is open.
+  `streaming::merge_and_emit` returns `Merged`, and `ModelError` has
+  `OpenEnrolments`.
+
 ### Changed — `axa` 0.25.0
 
 - Upgraded to `axa` 0.25.0 and `axa-test` 0.16.0. TLS, database connections

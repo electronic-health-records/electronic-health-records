@@ -32,6 +32,7 @@ use crate::fhir::resources::{FhirBundle, FhirOperationOutcome, FhirPlanDefinitio
 use crate::fhir::search::FhirPlanSearchParams;
 use crate::fhir::{from_fhir_plan_definition, status_for, to_fhir_plan_definition};
 use crate::metrics::Metrics;
+use crate::models::ModelError;
 use crate::models::bulk_jobs::{self, Model as JobModel};
 use crate::models::care_pathways::Model as PathwayModel;
 use crate::streaming;
@@ -319,11 +320,13 @@ async fn remove(
     };
     // Soft-delete + `Deleted` event, atomic under the active transport.
     if let Err(e) = streaming::delete_and_emit(&ctx.db, model, caller.actor()).await {
-        return fhir_error(
-            StatusCode::INTERNAL_SERVER_ERROR,
-            "exception",
-            e.to_string(),
-        );
+        let (status, code) = match e {
+            ModelError::EntityNotFound => (StatusCode::NOT_FOUND, "not-found"),
+            // Patients are still enrolled on it (AD-6).
+            ModelError::OpenEnrolments(_) => (StatusCode::CONFLICT, "conflict"),
+            _ => (StatusCode::INTERNAL_SERVER_ERROR, "exception"),
+        };
+        return fhir_error(status, code, e.to_string());
     }
     Metrics::global().care_pathway_deleted_total.inc();
     // Audit is written inside `delete_and_emit` — see `streaming`.

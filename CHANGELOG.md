@@ -2,6 +2,10 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - Merging or deleting a care pathway no longer hides its patients (AD-6)
+
+- **Fixed (clinical):** in the standalone care pathway module, a merge now moves the duplicate's patients to the surviving pathway, and a pathway with open enrolments cannot be deleted or erased (409). The record does not use this module. Detail, and what is not done, in [its changelog](modules/care-pathway/CHANGELOG.md).
+
 ## 2026-12-23 - Tests that ran nowhere, part 3: the fuzz targets, nightly (AD-40)
 
 - **Added:** CI's nightly run gives each of the 14 fuzz targets a minute, with `scripts/fuzz.sh`. `check-gates.py` fails when a fuzz crate is not in that job.

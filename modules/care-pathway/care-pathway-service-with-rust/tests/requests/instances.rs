@@ -614,3 +614,204 @@ async fn screening_run_chart_flags_attrition_bias_suppresses_small_periods_and_l
     })
     .await;
 }
+
+/// Create a pathway through the API, returning its pid.
+async fn create_pathway(request: &TestServer, name: &str) -> String {
+    let created: Value = request
+        .post("/api/care-pathways")
+        .json(&json!({ "name": format!("{name} {}", uuid::Uuid::new_v4()) }))
+        .await
+        .json();
+    created["pid"].as_str().unwrap().to_string()
+}
+
+/// Enrol a new person on `pathway`, returning the instance's pid.
+async fn enrol(request: &TestServer, pathway: &str) -> String {
+    let instance: Value = request
+        .post(&format!("/api/care-pathways/{pathway}/instances"))
+        .json(&json!({ "subject_ref": format!("person:{}", uuid::Uuid::new_v4()) }))
+        .await
+        .json();
+    instance["pid"].as_str().unwrap().to_string()
+}
+
+/// Move an instance to `status`.
+async fn set_status(request: &TestServer, instance: &str, status: &str) {
+    let moved = request
+        .post(&format!("/api/instances/{instance}/status"))
+        .json(&json!({ "to": status }))
+        .await;
+    assert_eq!(moved.status_code(), 200, "{instance} to {status}");
+}
+
+/// The pids of a pathway's instances, sorted.
+async fn instances_of(request: &TestServer, pathway: &str) -> Vec<String> {
+    let rows: Value = request
+        .get(&format!("/api/care-pathways/{pathway}/instances"))
+        .await
+        .json();
+    let mut pids: Vec<String> = rows
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| row["pid"].as_str().unwrap().to_string())
+        .collect();
+    pids.sort();
+    pids
+}
+
+// AD-6: a merge retired the duplicate and left its patients behind, on a
+// pathway nobody could open. They belong to the survivor afterwards, open
+// and closed alike, and each one's audit trail says so.
+#[tokio::test]
+#[serial]
+#[ignore = "requires PostgreSQL (config/test.yaml); run with `cargo test -- --ignored`"]
+async fn merging_a_pathway_moves_its_patients_to_the_survivor() {
+    super::isolate_search_index();
+    request::<App, _, _>(|request, _ctx| async move {
+        let main = create_pathway(&request, "Merge Enrolments Survivor").await;
+        let duplicate = create_pathway(&request, "Merge Enrolments Duplicate").await;
+        let already_there = enrol(&request, &main).await;
+        let open = enrol(&request, &duplicate).await;
+        let closed = enrol(&request, &duplicate).await;
+        set_status(&request, &closed, "completed").await;
+
+        let merged = request
+            .post("/api/care-pathways/merge")
+            .json(&json!({ "main_pid": main, "duplicate_pid": duplicate }))
+            .await;
+        assert_eq!(merged.status_code(), 200);
+        assert_eq!(merged.json::<Value>()["enrolments_moved"], 2);
+
+        let mut expected = vec![already_there.clone(), open.clone(), closed.clone()];
+        expected.sort();
+        assert_eq!(instances_of(&request, &main).await, expected);
+
+        for (instance, moved) in [(&open, true), (&closed, true), (&already_there, false)] {
+            let detail: Value = request
+                .get(&format!("/api/instances/{instance}"))
+                .await
+                .json();
+            assert_eq!(detail["instance"]["pathway_pid"], main.as_str());
+            let audit: Value = request
+                .get(&format!("/api/care-pathways/{instance}/audit"))
+                .await
+                .json();
+            let row = audit
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|row| row["action"] == "instance_pathway_merged");
+            assert_eq!(row.is_some(), moved, "{audit}");
+            if let Some(row) = row {
+                assert_eq!(row["snapshot"]["from_pathway_pid"], duplicate.as_str());
+                assert_eq!(row["snapshot"]["to_pathway_pid"], main.as_str());
+            }
+        }
+    })
+    .await;
+}
+
+// AD-6: deleting or erasing a pathway hid the patients on it. Both are
+// refused, on the native and the FHIR route, until none is open.
+#[tokio::test]
+#[serial]
+#[ignore = "requires PostgreSQL (config/test.yaml); run with `cargo test -- --ignored`"]
+async fn a_pathway_with_an_open_enrolment_cannot_be_deleted_or_erased() {
+    super::isolate_search_index();
+    request::<App, _, _>(|request, _ctx| async move {
+        let pathway = create_pathway(&request, "Still In Use").await;
+        let native = format!("/api/care-pathways/{pathway}");
+        let instance = enrol(&request, &pathway).await;
+
+        for status in ["active", "on_hold"] {
+            if status == "on_hold" {
+                set_status(&request, &instance, status).await;
+            }
+            let deleted = request.delete(&native).await;
+            assert_eq!(deleted.status_code(), 409, "delete, {status}");
+            assert!(deleted.text().contains("still open on this pathway: 1"));
+            let erased = request.post(&format!("{native}/erase")).await;
+            assert_eq!(erased.status_code(), 409, "erase, {status}");
+            let fhir = request
+                .delete(&format!("/fhir/PlanDefinition/{pathway}"))
+                .await;
+            assert_eq!(fhir.status_code(), 409, "FHIR delete, {status}");
+            assert_eq!(fhir.json::<Value>()["issue"][0]["code"], "conflict");
+        }
+        // Nothing was half done.
+        let kept: Value = request.get(&native).await.json();
+        assert!(kept["name"].as_str().unwrap().starts_with("Still In Use"));
+        assert_eq!(
+            instances_of(&request, &pathway).await,
+            std::slice::from_ref(&instance)
+        );
+
+        set_status(&request, &instance, "discontinued").await;
+        assert_eq!(request.delete(&native).await.status_code(), 200);
+        assert_eq!(request.get(&native).await.status_code(), 404);
+    })
+    .await;
+}
+
+// AD-6, concurrently: the enrol handler reads the template unlocked, so a
+// delete or merge may retire it before the enrolment is written. The
+// enrolment must wait for that lock, then be refused.
+#[tokio::test]
+#[serial]
+#[ignore = "requires PostgreSQL (config/test.yaml); run with `cargo test -- --ignored`"]
+async fn enrolling_waits_for_a_concurrent_retirement_then_is_refused() {
+    use sqlx::Connection as _;
+
+    super::isolate_search_index();
+    request::<App, _, _>(|request, ctx| async move {
+        let pathway = create_pathway(&request, "Retired While Enrolling").await;
+        let pid = uuid::Uuid::parse_str(&pathway).unwrap();
+        let options = ctx.db.connect_options();
+        let mut holder = sqlx::PgConnection::connect_with(&options).await.unwrap();
+        let mut watcher = sqlx::PgConnection::connect_with(&options).await.unwrap();
+        let mut held = holder.begin().await.unwrap();
+        sqlx::query("UPDATE care_pathways SET active = false, deleted_at = now() WHERE pid = $1")
+            .bind(pid)
+            .execute(&mut *held)
+            .await
+            .unwrap();
+
+        let enrolling = async {
+            request
+                .post(&format!("/api/care-pathways/{pathway}/instances"))
+                .json(&json!({ "subject_ref": format!("person:{}", uuid::Uuid::new_v4()) }))
+                .await
+        };
+        let retiring = async {
+            // Until Postgres reports the enrolment blocked on the row lock,
+            // for 10 seconds; if it never blocks, the 404 below fails.
+            for _ in 0..500 {
+                let waiting: i64 = sqlx::query_scalar(
+                    "SELECT count(*) FROM pg_stat_activity \
+                     WHERE datname = current_database() AND wait_event_type = 'Lock' \
+                       AND query ILIKE '%care_pathways%'",
+                )
+                .fetch_one(&mut watcher)
+                .await
+                .unwrap();
+                if waiting > 0 {
+                    break;
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+            }
+            held.commit().await.unwrap();
+        };
+        let (refused, ()) = tokio::join!(enrolling, retiring);
+
+        assert_eq!(refused.status_code(), 404);
+        let left: i64 =
+            sqlx::query_scalar("SELECT count(*) FROM pathway_instances WHERE pathway_pid = $1")
+                .bind(pid)
+                .fetch_one(&ctx.db)
+                .await
+                .unwrap();
+        assert_eq!(left, 0, "nobody may be enrolled on a retired pathway");
+    })
+    .await;
+}

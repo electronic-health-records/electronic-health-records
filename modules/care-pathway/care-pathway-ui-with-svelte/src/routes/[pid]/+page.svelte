@@ -16,6 +16,7 @@
     import { goto } from "$app/navigation";
     import { page } from "$app/state";
     import { CarePathwayRepository } from "#lib/api/care-pathways.js";
+    import { ApiError } from "#lib/api/client.js";
     import type {
         AuditEntry,
         CarePathway,
@@ -46,8 +47,23 @@
     let auditError = $state<string | null>(null);
 
     // The pathway's enrolled instances (`GET /{pid}/instances`). Loaded
-    // alongside the record; a failure here is non-fatal to the detail view.
+    // alongside the record; a failure here is non-fatal to the detail view,
+    // and is said: it is not the same as nobody being enrolled.
     let instances = $state<PathwayInstance[] | null>(null);
+    let instancesFailed = $state(false);
+
+    // Why a delete was refused or failed, shown beside its button.
+    let deleteError = $state<string | null>(null);
+
+    async function loadInstances() {
+        instances = null;
+        instancesFailed = false;
+        try {
+            instances = await repo.listInstances(pid);
+        } catch {
+            instancesFailed = true;
+        }
+    }
 
     // Load the record on mount, then its instances (best-effort).
     onMount(async () => {
@@ -58,16 +74,23 @@
         } finally {
             loading = false;
         }
-        try {
-            instances = await repo.listInstances(pid);
-        } catch {
-            instances = [];
-        }
+        await loadInstances();
     });
 
-    // Soft-delete this record, then return to the list.
+    // Soft-delete this record, then return to the list. The service refuses
+    // (409) while patients are enrolled on it.
     async function handleDelete() {
-        await repo.remove(pid);
+        deleteError = null;
+        try {
+            await repo.remove(pid);
+        } catch (err) {
+            if (err instanceof ApiError && err.status === 409) {
+                deleteError = t("detail.deleteEnrolled");
+            } else {
+                deleteError = err instanceof Error ? err.message : t("detail.deleteFailed");
+            }
+            return;
+        }
         await goto("/");
     }
 
@@ -109,6 +132,8 @@
             pathway = result.main;
             mergeMessage = tf("detail.mergedInto", { dup: duplicatePid });
             confirming = null;
+            // The duplicate's patients are on this pathway now.
+            await loadInstances();
             // Refresh candidates against the post-merge survivor (the just-
             // merged duplicate should now be gone).
             const hits = await repo.checkDuplicates(result.main);
@@ -189,7 +214,9 @@
     <!-- Enrolled instances on this pathway template (people on the pathway). -->
     <section data-testid="pathway-instances" style="margin-top:1rem">
         <h2>Instances</h2>
-        {#if instances === null}
+        {#if instancesFailed}
+            <p class="banner" role="alert">{t("detail.instancesFailed")}</p>
+        {:else if instances === null}
             <p>{t("detail.loading")}</p>
         {:else if instances.length === 0}
             <p class="surface">No instances enrolled on this pathway.</p>
@@ -214,6 +241,9 @@
         </button>
         <button onclick={handleDelete}>{t("detail.delete")}</button>
     </div>
+    {#if deleteError}
+        <p class="banner" role="alert">{deleteError}</p>
+    {/if}
 
     {#if mergeMessage}
         <p class="banner" role="status">{mergeMessage}</p>

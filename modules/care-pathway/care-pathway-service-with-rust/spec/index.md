@@ -109,7 +109,12 @@ The API DTO is `care_pathway_matcher::CarePathway`: `name`,
 4. `PUT /api/care-pathways/{pid}` — replace the payload (`422` if
    `name` is blank, or any `condition_codes` / `identifiers` /
    `in_language` entry is malformed).
-5. `DELETE /api/care-pathways/{pid}` — soft-delete.
+5. `DELETE /api/care-pathways/{pid}` — soft-delete. `409`
+   (`open_enrolments`) while any enrolment on it is `active` or `on_hold`,
+   as for `POST /{pid}/erase` and the FHIR `DELETE` (AD-6): a retired
+   pathway's patients would leave the caseload, the overdue reviews and
+   the stalled list. Enrolling locks the pathway's row, as retiring does,
+   so neither can miss the other.
 6. `POST /api/care-pathways/match` — rank an explicit `{query,
    candidates}` set (no persistence). Each result carries the matcher's
    `evidence` (§6.21), with no value frequencies.
@@ -120,7 +125,11 @@ The API DTO is `care_pathway_matcher::CarePathway`: `name`,
    (union fields, former-title alias, soft-delete the duplicate,
    `merge_records` history, `Merged` event carrying `merged_from`, the
    duplicate's pid); `422` equal pids, `404`
-   unknown. `GET /api/care-pathways/merges/recent` — merge history.
+   unknown. The duplicate's enrolments, closed ones included, move to the
+   survivor in the same transaction, each with an
+   `instance_pathway_merged` audit row, and the answer counts them in
+   `enrolments_moved` (AD-6). A patient on both pathways keeps both
+   enrolments: which to close is a clinical decision. `GET /api/care-pathways/merges/recent` — merge history.
 9. `GET /api/care-pathways/audit/recent` + `/{pid}/audit` — audit-log
    query; `GET /api/care-pathways/events/recent` — in-memory event
    stream. Each create/update/delete/merge writes an `audit_logs` row

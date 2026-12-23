@@ -171,6 +171,12 @@ async fn enroll(
             |dt| chrono::DateTime::<chrono::Utc>::from_naive_utc_and_offset(dt, chrono::Utc).into(),
         );
     let mut txn = ctx.db.begin().await?;
+    // The template was read unlocked: a merge or a delete may have retired
+    // it since, and would not have seen this enrolment (AD-6).
+    PathwayModel::lock_for_update(&mut txn, template.pid).await?;
+    if !PathwayModel::is_active(&mut txn, template.pid).await? {
+        return Err(Error::NotFound);
+    }
     let instance = pathway_instances::Model::insert(
         &mut *txn,
         &NewInstance {

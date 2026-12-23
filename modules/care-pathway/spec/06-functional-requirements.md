@@ -23,7 +23,9 @@ are marked and tracked in §13 / §15.
   payload (and the denormalised `name`); reject a blank `name` or a
   malformed `condition_codes` entry (FR-1a) with `422`.
 - **FR-5** Soft delete: `DELETE /api/care-pathways/{pid}` sets
-  `deleted_at`; the record disappears from list/read/match.
+  `deleted_at`; the record disappears from list/read/match. `409` while
+  an enrolment on it is active or on hold, as for erasure (AD-6): a
+  retired pathway must not take its patients out of sight.
 
 ### 6.2 Matching — matcher (algorithm) + service (endpoints)
 
@@ -67,7 +69,8 @@ Algorithm reference:
   list fields, keep the duplicate's title as an `alternate_names`
   entry, soft-delete the duplicate, write a `merge_records` history row
   (with a snapshot of the transferred payload), and publish a `Merged`
-  event. Equal `main_pid`/`duplicate_pid` → `422`; unknown pid →
+  event. The duplicate's enrolments, closed ones included, move to the
+  survivor in the same transaction (AD-6). Equal `main_pid`/`duplicate_pid` → `422`; unknown pid →
   `404`. `GET /api/care-pathways/merges/recent` lists the history. Merge
   logic lives in [`crate::merge`](../care-pathway-service-with-rust/src/merge.rs).
 

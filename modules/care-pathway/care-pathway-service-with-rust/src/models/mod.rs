@@ -66,12 +66,14 @@ pub static MIGRATOR: sqlx::migrate::Migrator = sqlx::migrate!("./migrations");
 ///
 /// The variant names are stable, so a caller's match does not move, and each
 /// converts into an [`axa::Error`] with a fixed status: a missing row is
-/// `404`, a database error is axa's own mapping (a violated unique constraint
+/// `404`, open enrolments are `409`, a database error is axa's own mapping (a violated unique constraint
 /// is `409`, anything else `500`), and any other failure is `500`.
 #[derive(Debug)]
 pub enum ModelError {
     /// The row does not exist (or is soft-deleted).
     EntityNotFound,
+    /// The pathway cannot be retired: this many enrolments on it are open.
+    OpenEnrolments(u64),
     /// A database failure.
     Sqlx(sqlx::Error),
     /// Any other failure (a malformed pid, a payload that does not parse).
@@ -85,6 +87,11 @@ impl fmt::Display for ModelError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::EntityNotFound => f.write_str("Entity not found"),
+            Self::OpenEnrolments(n) => write!(
+                f,
+                "enrolments still open on this pathway: {n}. Close them, or merge \
+                 this pathway into another, which moves them"
+            ),
             Self::Sqlx(e) => e.fmt(f),
             Self::Any(e) => e.fmt(f),
         }
@@ -94,7 +101,7 @@ impl fmt::Display for ModelError {
 impl std::error::Error for ModelError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
-            Self::EntityNotFound => None,
+            Self::EntityNotFound | Self::OpenEnrolments(_) => None,
             Self::Sqlx(e) => Some(e),
             Self::Any(e) => Some(e.as_ref()),
         }
@@ -111,6 +118,10 @@ impl From<ModelError> for axa::Error {
     fn from(e: ModelError) -> Self {
         match e {
             ModelError::EntityNotFound => Self::NotFound,
+            ModelError::OpenEnrolments(_) => Self::CustomError(
+                axum::http::StatusCode::CONFLICT,
+                axa::error::ErrorDetail::new("open_enrolments", e.to_string()),
+            ),
             ModelError::Sqlx(e) => Self::Sqlx(e),
             ModelError::Any(e) => Self::Any(e),
         }

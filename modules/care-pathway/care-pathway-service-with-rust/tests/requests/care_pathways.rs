@@ -1025,7 +1025,7 @@ async fn merge_refuses_a_duplicate_retired_after_it_was_read() {
         assert!(
             matches!(outcome, Err(ModelError::EntityNotFound)),
             "a merge whose duplicate is gone must fail closed, got {:?}",
-            outcome.map(|(m, _, _)| m.pid)
+            outcome.map(|m| m.survivor.pid)
         );
         let survivor = PathwayModel::find_by_pid(&ctx.db, &main_pid.to_string())
             .await
@@ -1071,7 +1071,7 @@ async fn merge_waits_for_a_concurrent_lock_then_fails_closed() {
             async move {
                 streaming::merge_and_emit(&db, main, duplicate, &folded, None)
                     .await
-                    .map(|(m, _, _)| m.pid)
+                    .map(|m| m.survivor.pid)
             }
         });
 
