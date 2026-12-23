@@ -2,6 +2,13 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - A new vital sign is not stamped with the time the chart was opened (AD-19)
+
+- **Fixed (safety, H-087):** "Measured at" was filled in once, when the chart opened, so a blood pressure entered at 09:40 on a chart opened at 09:00 was stored as 09:00 unless someone noticed. It now follows the clock until someone edits it. A correction still keeps the time on record.
+- **Not done as the audit advised:** it asked for "Now" ticked by default. The maintainer decided on 2026-12-05 that "Now" is never ticked for the reader, so that stands. The pain form does tick it (PN-4), and the two rules still disagree.
+- **Check:** vital signs recorded through this form before today may carry the time the chart was opened. **Not done:** nothing looks for them.
+- **Run:** the UI unit tests. **Not run here:** the browser tests (left to CI).
+
 ## 2026-12-23 - A network fault on "Stay signed in" no longer wipes the page (AD-18)
 
 - **Fixed (safety, H-025):** pressing "Stay signed in" while the network or the session store was down removed the page and everything typed, though the session was still good. The page now stays, and the alert says that it is not known whether you are still signed in. Only a confirmed end of the session, or the time limit, hides it.

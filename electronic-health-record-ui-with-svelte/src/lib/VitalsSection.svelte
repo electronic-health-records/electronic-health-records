@@ -69,12 +69,31 @@
   let atNow = $state(false);
   // The zone the form's time is shown in. Not state: it only says what `measuredAt` was written for.
   let formZone: string | undefined;
+  // A new entry's time follows the clock until someone edits it, so a chart opened an hour ago does not stamp a value
+  // with the time it was opened (AD-19). Not after a sending whose outcome is not known: sent again, it is the same one.
+  let follows = false;
+  let timeField = $state<HTMLInputElement>();
+  function followClock() {
+    if (!follows || !entryZone) return;
+    const at = thisMinute();
+    if (kept?.at === at) return;
+    kept = keepInstant(at, entryZone);
+    measuredAt = kept.measuredAt;
+  }
+  $effect(() => {
+    // Not under the fingers of someone who is in the field, about to type.
+    const timer = setInterval(() => {
+      if (document.activeElement !== timeField) followClock();
+    }, 5_000);
+    return () => clearInterval(timer);
+  });
   /**
    * With no site zone a stored entry's instant is still kept, so it can be corrected; a new entry gets none, because
    * its time could not be seen: "Now" has to be chosen (CQ-48).
    */
   function startAt(at: string, onRecord = false) {
     const from = entryZone || onRecord ? keepInstant(at, entryZone) : null;
+    follows = !onRecord;
     formZone = entryZone;
     kept = from;
     measuredAt = from?.measuredAt ?? "";
@@ -254,6 +273,7 @@
 
   async function recordNow() {
     message = null;
+    followClock();
     const built = formToRequest({
       vital,
       value,
@@ -291,6 +311,7 @@
           observation: built.record,
           reason: why.trim() || undefined,
         });
+    if (res.status === 0 || res.status >= 500) follows = false;
     await handle(res, (m) => (message = m), {
       ok: {
         say: correcting ? TEXT.vitalCorrected : TEXT.vitalsSaved,
@@ -560,7 +581,9 @@
         <input
           id="vs-at"
           type="datetime-local"
+          bind:this={timeField}
           bind:value={measuredAt}
+          oninput={() => (follows = false)}
           disabled={atNow}
           required
         />
