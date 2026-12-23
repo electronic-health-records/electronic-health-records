@@ -268,6 +268,26 @@ jobs:
       - run: sh scripts/gates/cpw-rust-test.sh
       - run: sh scripts/gates/cpw-docs.sh
 
+  cpw-db:
+    name: Care pathway (Postgres 19 tests)
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+    steps:
+      - uses: actions/checkout@v7
+      # The action has no 1.100.1 branch; @master with an explicit toolchain.
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.100.1
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: modules/care-pathway/care-pathway-service-with-rust
+      # A PostgreSQL 19 of its own, in Podman, which is on the runner image.
+      - run: sh scripts/gates/cpw-database.sh
+
   cpw-ui:
     name: Care pathway UI (lint, check, unit tests, browser tests)
     needs: changes
@@ -379,6 +399,29 @@ jobs:
       - run: sh scripts/gates/pas-checked-arithmetic.sh
       - run: sh scripts/gates/pas-crypto.sh
       - run: sh scripts/gates/pas-rust-test.sh
+
+  pas-db:
+    name: Patient administration (Postgres 19 tests)
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+    steps:
+      - uses: actions/checkout@v7
+      # The action has no 1.100.1 branch; @master with an explicit toolchain.
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.100.1
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: modules/patient-administration-system
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-nextest
+      # A PostgreSQL 19 of its own, in Podman, which is on the runner image.
+      - run: sh scripts/gates/pas-database.sh
 
   pas-ui:
     name: Patient administration UI (lint, check, unit tests)
@@ -1007,7 +1050,7 @@ jobs:
     if: always()
     # A job the `changes` job left out is `skipped`, which passes; a failed `changes` fails this. Only `success` and
     # `skipped` pass, whatever else GitHub answers: a job no runner ever took is `abandoned`, and is untested.
-    needs: [changes, matcher, rcm, rcm-ui, cds, cds-ui, pas, pas-ui, icu, icu-ui, mods, cpw, cpw-ui, api, msrv, api-db, fhir-validator, deny, coverage, codeql, pnpm-audit, secrets, ui, mobile-swift, mobile-kotlin, docs, hazard-log, hazard-signoff, container, fresh-clone, performance, try-it]
+    needs: [changes, matcher, rcm, rcm-ui, cds, cds-ui, pas, pas-db, pas-ui, icu, icu-ui, mods, cpw, cpw-db, cpw-ui, api, msrv, api-db, fhir-validator, deny, coverage, codeql, pnpm-audit, secrets, ui, mobile-swift, mobile-kotlin, docs, hazard-log, hazard-signoff, container, fresh-clone, performance, try-it]
     runs-on: ubuntu-latest
     steps:
       - env:

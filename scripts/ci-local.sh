@@ -516,6 +516,15 @@ else
       skip service-pq-tls-db "podman is not answering, or no openssl"
     fi
 
+    # The two modules' database tests (AD-40), each on a throwaway PostgreSQL 19 of its own.
+    if [ "$list_only" = yes ] || podman info >/dev/null 2>&1; then
+      gate_script pas-database
+      gate_script cpw-database
+    else
+      skip pas-database "podman is not answering"
+      skip cpw-database "podman is not answering"
+    fi
+
     # Performance (spec/performance-testing.md): every load scenario briefly on a scratch database, and every
     # benchmark once. They check that it works and nothing fails; they measure nothing worth keeping.
     if [ "$list_only" = yes ] || find_postgres || command -v psql >/dev/null 2>&1; then

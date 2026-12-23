@@ -4,7 +4,8 @@
 
 - **Fixed:** the tests of `authentication-verifier`, `integrity-mac` and `entity-ref` were built and never run. `cpw-rust-test` runs them, with every feature. All pass; no fault was hiding.
 - **Not run:** `every_example_policy_parses` is marked `#[ignore]` with the reason: it reads `examples/policies`, which stayed in the original repository. Nothing here checks an example policy.
-- **Not done:** no CI job runs the service's database suites (CP-2).
+- **Added:** gate `cpw-database` and CI job `cpw-db` run the service's 134 database tests on PostgreSQL 19 (CP-2).
+- **Not verified:** one of them was run here this way. The rest, and PostgreSQL 19 for all of them, are left to the first CI run.
 
 ## 2026-12-22 — CP-7: browser tests and the container image
 

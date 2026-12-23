@@ -2,6 +2,12 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - Tests that ran nowhere, part 2: the database tests of two modules (AD-40)
+
+- **Added:** gates `pas-database` and `cpw-database`, with a CI job each, run the 732 database tests of patient administration and the 134 of care pathway. Each starts a PostgreSQL 19 of its own in Podman and removes it at the end. They run in CI and in `ci-local.sh --full`, not before a push.
+- **Not verified:** one test of each was run here through its gate. The first full run is CI's, since long local tests are deferred to 2026-12-25; a test that fails there is new information, not a new fault.
+- **Not done:** patient administration's Keycloak and real-API browser suites (AC-16), and the fuzz crates.
+
 ## 2026-12-23 - Tests that ran nowhere, part 1: three security libraries and the pre-push hook (AD-40)
 
 - **Fixed (tests):** the care pathway module's token verifier, integrity MAC and entity reference libraries had 123 tests that were built and never run. The gate and CI now run them, with every feature, and all pass. One stays out, marked with its reason: it reads example policies that were not copied here.

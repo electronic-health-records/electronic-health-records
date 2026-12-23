@@ -25,7 +25,7 @@ Rust 1.100.1 (pinned), Node 26, pnpm, Podman. **NOT FOR CLINICAL USE.**
 
 - **This was copied from another repository.** Its documents link to files of that repository (`agents/share/*`, the project-root `AGENTS.md`, other services such as `authentication-service` and `link-graph`) that are not here. Those links were turned into plain text; do not restore them. The service's docs still describe a federation of services (a stitched journey, a link graph, an event bus) of which only this one is present.
 - **The vendored libraries are copies**, with their `src`, `benches` and manifests only, not their integration tests or specs. Their unit and doc tests run in `cpw-rust-test`, all but one, which reads example policies that were not copied. Change them here only on purpose; the originals are in the `main-x-service` repository.
-- **The service's database suites (about 130 tests) are `#[ignore]`d** and need PostgreSQL; the gates run the database-free ones. They were run once, by hand, on 2026-12-22 (all passed; see `tasks.md` CP-2); no gate or CI job runs them yet.
+- **The service's database suites (about 130 tests) are `#[ignore]`d** and need PostgreSQL. Gate `cpw-database` runs them on a throwaway PostgreSQL 19, in `ci-local.sh --full` and in CI (AD-40): `sh scripts/gates/cpw-database.sh [test name]` from the repository root.
 - **The matcher's weights and thresholds are unreviewed.** Do not change one without a source and the hazard log (H-001, H-002).
 - Use Podman, not Docker. The container file is `Containerfile`.
 - API versioning is the `Accepts-version` header, never a path segment.
