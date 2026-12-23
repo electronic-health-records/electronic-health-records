@@ -2,6 +2,16 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - A refusal of disclosure no longer stops staff from writing (H-107)
+
+- **Decided by the maintainer (OQ-DR14, in part):** in a provider's own record, staff can write even when the patient has refused disclosure.
+- **Fixed:** with a refusal in force, a problem, a relative's history or a typing could not be corrected or marked in error (404), a label could not be added to one, and a task could not be closed (403). All now work. Reading stays refused.
+- **Fixed:** a create sent again after a lost answer was a plain 403, as if it had not been saved. The 403 now says `already_written: true` and gives nothing of what was written.
+- **Changed answers (check API clients):** closing such a task, which was a 403, answers its id, version and status only, so a client must not expect the whole task from `POST /api/tasks/{task_id}/close`. An entry changed without being readable is answered with no labels named; that does not mean it has none.
+- **Unchanged:** a write still needs the role and the care relationship it needed before. An entry that a security label hides from the writer's role is still not found, and a label cannot be lifted unseen.
+- **Not done:** **the clinician screens still show no form when the patient's identity is withheld**, so today this helps other clients of the API only. Nothing warns a writer that they may repeat what they cannot see. No setting says whether a deployment is a provider's own record or a shared one. Not reviewed by a Clinical Safety Officer.
+- **Run:** a new test that sends every write route with a refusal of everything in force (it fails without the fix), a policy test over every role, kind of record and relationship, and the service's checks that need no database. **Not run here:** most of the service's other database tests (left to CI).
+
 ## 2026-12-23 - A short outage no longer loses a reminder (AD-31, patient administration)
 
 - **Fixed (safety, H-29 of the module):** when the address lookup or a carrier was down during a scan, the reminder ladder counted the step as done, so every appointment due then lost that reminder. The step now stays due and is tried again, less and less often, until it is sent or the next step is due.

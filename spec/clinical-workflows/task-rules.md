@@ -98,7 +98,7 @@ with the reason and who: a person, or `event:<word>`. `task_current` is the late
 | Route | Who | What |
 |---|---|---|
 | `GET /api/tasks?team=<role>` | staff who hold the team's role | the team's open tasks, due first, up to 200, with `more` |
-| `POST /api/tasks/{task_id}/close` | staff who hold the task's team role | `{expected_version, status, reason}`: done or cancelled, with a reason, at the version read |
+| `POST /api/tasks/{task_id}/close` | staff who hold the task's team role | `{expected_version, status, reason}`: done or cancelled, with a reason, at the version read. A patient's refusal of disclosure does not stop it; the answer is then the id, version and status only |
 | `POST /api/tasks/dry-run` | a clinician, the on-duty clinician, the Clinical Safety Officer | `{event, facts, day?}`: what the service's rules would make, drafts marked `approved: false`, each with its rule's `source`; writes nothing |
 
 Policy resource `Tasks`, not clinical: a task is a pointer, and the record opens through the patient's routes. Every
