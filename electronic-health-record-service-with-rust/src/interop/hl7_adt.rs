@@ -39,8 +39,11 @@ pub struct Inbound {
     pub event: String,
     /// MSH-10, which the acknowledgement echoes.
     pub control_id: String,
-    /// The identity record.
+    /// The identity record. The first name is the one the patient goes by now, where the message gives it.
     pub patient: Patient,
+    /// Every name in the message is of a type that is not the one the patient goes by now (a maiden name, an alias), so none
+    /// of them corrects the name on record.
+    pub no_current_name: bool,
     /// A part of the first name was sent as `""`, HL7's explicit "this has no value", which is not the same as leaving it
     /// out: it may ask for a name on record to be taken away (AC-5). In `patient` the two look the same.
     pub name_part_cleared: bool,
@@ -267,6 +270,11 @@ fn holds_a_control_character(patient: &Patient) -> bool {
         .any(|v| v.chars().any(char::is_control))
 }
 
+/// The name types (PID-5.7, HL7 table 0200) that say a name is not the one the patient goes by now: an alias, a name at
+/// birth, a bad name, a maiden name, a nickname, one no longer used, a partner's name and a pseudonym. Any other type, and
+/// none, may be the name now; HL7 asks for the legal name first, and not every sender does so (AD-44).
+const FORMER_OR_OTHER_NAMES: &[&str] = &["A", "B", "BAD", "M", "N", "NOUSE", "P", "S"];
+
 /// Read the patient from an ADT message.
 ///
 /// # Errors
@@ -318,13 +326,26 @@ pub fn patient_from_adt(text: &str) -> Result<Inbound, Rejection> {
     }
 
     let named = repetitions(&message, "PID-5", &[".1", ".2"]);
-    // With no name at all, what the first repetition cleared.
-    let first_name = named.first().copied().unwrap_or(1);
-    let name_part_cleared = [".1", ".2", ".3"]
-        .iter()
-        .any(|c| is_cleared(&message, &format!("PID-5[{first_name}]{c}")));
-    let names = named
+    // The name now comes first, however the sender orders them; the rest keep the sender's order.
+    let (current, others): (Vec<usize>, Vec<usize>) = named.into_iter().partition(|n| {
+        let kind = get(&message, &format!("PID-5[{n}].7")).to_ascii_uppercase();
+        !FORMER_OR_OTHER_NAMES.contains(&kind.as_str())
+    });
+    let no_current_name = current.is_empty() && !others.is_empty();
+    if no_current_name {
+        warnings.push("PID-5 gives only names of a former or other type".to_string());
+    }
+    // Cleared in the name now, or in a repetition before it that holds nothing else.
+    let name_part_cleared = (1..=current.first().copied().unwrap_or(MAX_REPETITIONS))
+        .filter(|n| !others.contains(n))
+        .any(|n| {
+            [".1", ".2", ".3"]
+                .iter()
+                .any(|c| is_cleared(&message, &format!("PID-5[{n}]{c}")))
+        });
+    let names = current
         .into_iter()
+        .chain(others)
         .map(|n| HumanName {
             family: Some(get(&message, &format!("PID-5[{n}].1"))).filter(|f| !f.is_empty()),
             given: [".2", ".3"]
@@ -423,6 +444,7 @@ pub fn patient_from_adt(text: &str) -> Result<Inbound, Rejection> {
     let message_time =
         message_time(&get(&message, "EVN-2")).or_else(|| message_time(&get(&message, "MSH-7")));
     Ok(Inbound {
+        no_current_name,
         name_part_cleared,
         message_time,
         event,
@@ -880,6 +902,45 @@ mod tests {
         // A part cleared in the first name that was sent, wherever it stands.
         let text = ADT.replace("SMITH^ANN^MARIE", "~SMITH^ANN^\"\"");
         assert!(patient_from_adt(&text).unwrap().name_part_cleared);
+    }
+
+    #[test]
+    fn the_name_now_comes_first_whatever_order_the_sender_uses() {
+        let families = |pid5: &str| {
+            let read = patient_from_adt(&ADT.replace("SMITH^ANN^MARIE~JONES^ANN", pid5)).unwrap();
+            let names: Vec<String> = read
+                .patient
+                .names
+                .iter()
+                .filter_map(|n| n.family.clone())
+                .collect();
+            (names.join(" "), read.no_current_name)
+        };
+        for (pid5, names, none_now) in [
+            ("JONES^ANN^^^^^M~SMITH^ANN^^^^^L", "SMITH JONES", false),
+            ("JONES^ANN^^^^^m~SMITH^ANN", "SMITH JONES", false),
+            (
+                "JONES^ANN^^^^^A~OLD^ANN^^^^^B~SMITH^ANN^^^^^D",
+                "SMITH JONES OLD",
+                false,
+            ),
+            // Two that may both be the name now, or no types at all: the sender's order stands.
+            ("SMITH^ANN^^^^^L~JONES^ANN^^^^^D", "SMITH JONES", false),
+            ("SMITH^ANN~JONES^ANN", "SMITH JONES", false),
+            ("SMITH^ANN^^^^^ZZ~JONES^ANN^^^^^L", "SMITH JONES", false),
+            ("JONES^ANN^^^^^M", "JONES", true),
+        ] {
+            assert_eq!(families(pid5), (names.to_string(), none_now), "{pid5}");
+        }
+        for (pid5, cleared) in [
+            ("JONES^\"\"^^^^^M~SMITH^ANN^^^^^L", false),
+            ("JONES^ANN^^^^^M~SMITH^\"\"^^^^^L", true),
+            ("\"\"~JONES^ANN^^^^^M", true),
+            ("\"\"~SMITH^ANN", true),
+        ] {
+            let read = patient_from_adt(&ADT.replace("SMITH^ANN^MARIE~JONES^ANN", pid5)).unwrap();
+            assert_eq!(read.name_part_cleared, cleared, "{pid5}");
+        }
     }
 
     #[test]

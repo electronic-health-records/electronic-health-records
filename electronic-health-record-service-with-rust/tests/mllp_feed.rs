@@ -297,6 +297,58 @@ async fn a_name_with_a_part_left_out_keeps_what_is_held_or_waits_for_a_person() 
     assert_eq!(by_mrn(&db, &mrn).await[0].patient.names[0].given, [given]);
 }
 
+/// AD-44, H-021: a maiden name or an alias is kept beside the name the patient goes by now, wherever the sender puts it.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn a_maiden_name_or_an_alias_does_not_replace_the_name_on_record() {
+    let db = db().await;
+    let addr = start(&db, |_| {}).await;
+    let (mrn, family, maiden, alias, d) = (
+        tag("mrn"),
+        tag("Garnet"),
+        tag("Maiden"),
+        tag("Alias"),
+        dob(),
+    );
+    let given = given_of(&family);
+    let mut s = TcpStream::connect(addr).await.unwrap();
+    let name = |pid5: &str| {
+        adt("A31", &tag("C"), &mrn, &family, &d, "")
+            .replace(&format!("|{family}^{given}|"), &format!("|{pid5}|"))
+    };
+    // The PID-5 sent, the version it leaves and the family names on record, the one shown first.
+    for (pid5, version, held) in [
+        (format!("{family}^{given}^^^^^L"), 1, vec![&family]),
+        (
+            format!("{maiden}^{given}^^^^^M~{family}^{given}^^^^^L"),
+            2,
+            vec![&family, &maiden],
+        ),
+        (
+            format!("{alias}^{given}^^^^^A"),
+            3,
+            vec![&family, &maiden, &alias],
+        ),
+        (
+            format!("{maiden}^{given}^^^^^M"),
+            3,
+            vec![&family, &maiden, &alias],
+        ),
+    ] {
+        let ack = send(&mut s, &name(&pid5)).await.unwrap();
+        assert_eq!(code(&ack), "AA", "{pid5}: {ack}");
+        let now = by_mrn(&db, &mrn).await;
+        assert_eq!(now[0].version, version, "{pid5}");
+        let families: Vec<&String> = now[0]
+            .patient
+            .names
+            .iter()
+            .filter_map(|n| n.family.as_ref())
+            .collect();
+        assert_eq!(families, held, "{pid5}");
+    }
+}
+
 #[tokio::test]
 #[ignore = "needs Postgres: set DB_URL"]
 async fn conflicts_duplicates_unsupported_and_invalid_messages_are_refused_and_change_nothing() {

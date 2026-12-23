@@ -48,6 +48,10 @@ a renewed certificate needs a restart.
   left out is kept, so a family name alone keeps the given names; a changed family name with no given name, or the reverse, and
   HL7's explicit `""` for a part that is on record, are refused and kept for a person. Other names, telecom and
   addresses are added.
+- The name type (PID-5.7) says which name is the one now. An alias (`A`), a name at birth (`B`), a maiden name (`M`), a
+  nickname (`N`), a partner's name (`P`), a pseudonym (`S`) and a name marked `BAD` or `NOUSE` is an other name wherever
+  it stands: the first name of any other type, or of none, is the one that corrects the record (2026-12-23, AD-44). A
+  message with only such names corrects no name on record and adds them. The type itself is not kept.
 - A repeated field (PID-3, PID-5, PID-11, PID-13) may hold an empty repetition, the first included: it is passed over and
   those after it are read (2026-12-23, AD-44). The first 20 repetitions of a field are read; a message with more says so in
   its warnings.

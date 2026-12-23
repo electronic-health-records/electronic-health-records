@@ -653,12 +653,19 @@ async fn apply_message(
     // forever on a pool of one (the development default).
     let plan = match existing {
         Some(current) => {
+            let held = current.patient.names.first();
             if inbound.name_part_cleared
-                && holds_more_of_the_name(&current.patient, &inbound.patient)
+                && ((inbound.no_current_name && held.is_some())
+                    || holds_more_of_the_name(&current.patient, &inbound.patient))
             {
                 return Err(Refusal::Conflict(vec![NAME_CLEARED.into()]));
             }
-            match merge_update(&current.patient, &inbound.patient).map_err(Refusal::Conflict)? {
+            let mut sent = inbound.patient.clone();
+            // A maiden name or an alias on its own is added beside the name on record, and does not replace it (AD-44).
+            if let (true, Some(held)) = (inbound.no_current_name, held) {
+                sent.names.insert(0, held.clone());
+            }
+            match merge_update(&current.patient, &sent).map_err(Refusal::Conflict)? {
                 None => Plan::Nothing { id: current.id },
                 Some(next) => {
                     let problems = store::validate(&next);
