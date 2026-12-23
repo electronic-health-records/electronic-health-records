@@ -15,7 +15,9 @@
 //! back the whole transaction. Pair with `POST /api/appointment-
 //! series/preview` to dry-run the datetimes before commit.
 
-use jiff::{Timestamp, civil::Weekday};
+use jiff::civil::{Date, DateTime, Weekday};
+use jiff::tz::TimeZone;
+use jiff::{Span, Timestamp};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -154,20 +156,24 @@ impl AppointmentSeries {
     }
 }
 
-/// Generate the concrete occurrence datetimes for a recurrence rule.
+/// Generate the concrete occurrence datetimes for a recurrence rule, in the time zone the clinic keeps.
 ///
-/// `start` is the first occurrence; subsequent ones step forward per
-/// `rule.frequency` × `rule.interval` (with `by_weekday` filtering for
-/// `Weekly`). For `Monthly`, the day-of-month is preserved where
-/// possible; when the target month is shorter (e.g. Jan 31 → Feb 28),
-/// the date is clamped to the last day of that month — same as
-/// calendar-month arithmetic (jiff, as chrono before it).
+/// `start` is the first occurrence. The others step along the calendar of `tz`, per `rule.frequency` ×
+/// `rule.interval`, and keep the local time of day: a 09:00 appointment stays at 09:00 when the clocks
+/// change (FR-263). A local time the clocks skip that day is taken an hour later, so the appointment is
+/// not lost, and one they repeat is the earlier of the two. `Weekly` counts weeks from the Monday of the
+/// first one and fires on each of `by_weekday` in them. For `Monthly`, a day the month does not have is
+/// its last day (Jan 31 → Feb 28), and that day is kept from then on (→ Mar 28).
 ///
 /// Returns `Error::Validation` if the rule itself is malformed or if
 /// the expanded series would exceed [`MAX_OCCURRENCES`]. The `Until`
 /// variant terminates early once the next candidate would exceed
-/// `until`.
-pub fn compute_occurrences(rule: &RecurrenceRule, start: Timestamp) -> Result<Vec<Timestamp>> {
+/// `until`. The end of the calendar ends the series.
+pub fn compute_occurrences(
+    rule: &RecurrenceRule,
+    start: Timestamp,
+    tz: &TimeZone,
+) -> Result<Vec<Timestamp>> {
     rule.validate()?;
 
     // Cap-check `Count` up front so a 5000-count rule doesn't burn 5000
@@ -187,128 +193,72 @@ pub fn compute_occurrences(rule: &RecurrenceRule, start: Timestamp) -> Result<Ve
         ));
     }
 
-    let mut out: Vec<Timestamp> = Vec::new();
-    let mut cursor = start;
-    let interval = rule.interval;
-
-    // The weekday filter for Weekly: when omitted/empty, the rule fires
-    // only on the start weekday; when populated, fires on any matching
-    // weekday within each interval-grouped week.
-    let weekly_days: Vec<Weekday> = match (&rule.frequency, &rule.by_weekday) {
-        (Frequency::Weekly, Some(d)) if !d.is_empty() => d.clone(),
-        (Frequency::Weekly, _) => vec![crate::time::utc_date(start).weekday()],
-        _ => vec![],
+    let local = start.to_zoned_datetime(tz.clone());
+    let (first, time) = (local.date(), local.time());
+    let interval = i64::from(rule.interval);
+    // A step longer than a span can hold is past the end of the calendar: there is no next date.
+    let step = match rule.frequency {
+        Frequency::Daily => Span::new().try_days(interval),
+        Frequency::Weekly => Span::new().try_weeks(interval),
+        Frequency::Monthly => Span::new().try_months(interval),
+    }
+    .ok();
+    let every = |from: Date| {
+        std::iter::successors(Some(from), move |d| {
+            step.and_then(|by| d.checked_add(by).ok())
+        })
     };
-
-    let target = |n: usize| -> bool {
-        match &rule.end {
-            RecurrenceEnd::Count { count } => usize::try_from(*count).is_ok_and(|count| n < count),
-            RecurrenceEnd::Until { .. } => true,
-        }
-    };
-    let within_until = |dt: Timestamp| -> bool {
-        match &rule.end {
-            RecurrenceEnd::Until { until } => dt <= *until,
-            RecurrenceEnd::Count { .. } => true,
-        }
-    };
-
-    // More occurrences than MAX_OCCURRENCES is an error, however the count is held.
-    let too_many = |n: usize| !u32::try_from(n).is_ok_and(|n| n <= MAX_OCCURRENCES);
-
-    match rule.frequency {
-        Frequency::Daily => {
-            while target(out.len()) && within_until(cursor) {
-                out.push(cursor);
-                if too_many(out.len()) {
-                    return Err(Error::validation(format!(
-                        "expanded recurrence exceeds MAX_OCCURRENCES ({MAX_OCCURRENCES})"
-                    )));
-                }
-                // The calendar ends: a step past the last date a timestamp holds ends the series there.
-                match crate::time::try_days(i64::from(interval))
-                    .and_then(|by| crate::time::plus(cursor, by))
-                {
-                    Ok(next) => cursor = next,
-                    Err(_) => break,
-                }
-            }
-        }
+    let dates: Box<dyn Iterator<Item = Date>> = match rule.frequency {
+        Frequency::Daily | Frequency::Monthly => Box::new(every(first)),
         Frequency::Weekly => {
-            // Walk day-by-day; on each step, if the weekday is in
-            // `weekly_days` AND (days_since_start / 7) is a multiple of
-            // interval, emit. This is the simplest correct
-            // implementation; perf is fine at MAX_OCCURRENCES bound.
-            let mut day_cursor = start;
-            let start_week_offset: i64 = week_index(start); // monotonic week index proxy
-            while target(out.len()) && within_until(day_cursor) {
-                let this_week_offset: i64 = week_index(day_cursor);
-                // Week indexes are about 53 times a year, so their difference cannot overflow; if it ever did the
-                // series would stop here.
-                let Some(weeks_since_start) = this_week_offset.checked_sub(start_week_offset)
-                else {
-                    break;
-                };
-                if weeks_since_start >= 0
-                    && weeks_since_start.checked_rem(i64::from(interval)) == Some(0)
-                    && weekly_days.contains(&crate::time::utc_date(day_cursor).weekday())
-                    && day_cursor >= start
-                {
-                    out.push(day_cursor);
-                    if too_many(out.len()) {
-                        return Err(Error::validation(format!(
-                            "expanded recurrence exceeds MAX_OCCURRENCES ({MAX_OCCURRENCES})"
-                        )));
-                    }
-                }
-                match crate::time::plus(day_cursor, crate::time::days(1)) {
-                    Ok(next) => day_cursor = next,
-                    Err(_) => break, // the calendar ends
-                }
-                // Safety brake — bounded by MAX_OCCURRENCES * 7 *
-                // interval at worst. For interval=1, daily-by-week, this
-                // is 1400 iterations; tiny. A bound too large for an i64 is no bound.
-                let brake = i64::from(MAX_OCCURRENCES)
-                    .checked_mul(7)
-                    .and_then(|n| n.checked_mul(i64::from(interval)))
-                    .unwrap_or(i64::MAX);
-                if crate::time::whole_days(day_cursor.duration_since(start)) > brake {
-                    break;
-                }
-            }
+            let weekdays = match &rule.by_weekday {
+                Some(days) if !days.is_empty() => days.clone(),
+                _ => vec![first.weekday()],
+            };
+            let monday = first
+                .checked_sub(Span::new().days(first.weekday().to_monday_zero_offset()))
+                .map_err(|_| Error::validation("the date is out of range"))?;
+            Box::new(
+                every(monday)
+                    .flat_map(|monday| {
+                        (0..7).filter_map(move |n| monday.checked_add(Span::new().days(n)).ok())
+                    })
+                    .filter(move |d| *d >= first && weekdays.contains(&d.weekday())),
+            )
         }
-        Frequency::Monthly => {
-            while target(out.len()) && within_until(cursor) {
-                out.push(cursor);
-                if too_many(out.len()) {
-                    return Err(Error::validation(format!(
-                        "expanded recurrence exceeds MAX_OCCURRENCES ({MAX_OCCURRENCES})"
-                    )));
-                }
-                // calendar-month arithmetic (jiff, as chrono before it) clamps to month-end when
-                // the target month is shorter (Jan 31 + 1 month → Feb
-                // 28/29) — exactly the semantics we want.
-                cursor = match crate::time::add_months_utc(cursor, interval) {
-                    Some(next) => next,
-                    None => break,
-                };
+    };
+
+    let mut out: Vec<Timestamp> = Vec::new();
+    for date in dates {
+        if let RecurrenceEnd::Count { count } = &rule.end
+            && !usize::try_from(*count).is_ok_and(|count| out.len() < count)
+        {
+            break;
+        }
+        let at = if date == first {
+            // As given: it may be the later of two equal local times.
+            start
+        } else {
+            let local = tz.to_ambiguous_timestamp(DateTime::from_parts(date, time));
+            match local.compatible() {
+                Ok(at) => at,
+                Err(_) => break,
             }
+        };
+        if let RecurrenceEnd::Until { until } = &rule.end
+            && at > *until
+        {
+            break;
+        }
+        out.push(at);
+        // More occurrences than MAX_OCCURRENCES is an error, however the count is held.
+        if !u32::try_from(out.len()).is_ok_and(|n| n <= MAX_OCCURRENCES) {
+            return Err(Error::validation(format!(
+                "expanded recurrence exceeds MAX_OCCURRENCES ({MAX_OCCURRENCES})"
+            )));
         }
     }
-
     Ok(out)
-}
-
-/// The ISO week number plus 53 times the calendar year, in UTC: increases week by week (the index the weekly
-/// rule has always used).
-fn week_index(at: Timestamp) -> i64 {
-    let d = crate::time::utc_date(at);
-    // A week number is at most 53 and a year at most 9999, so this is at most about 530,000 and the checked
-    // steps never fail; the fallback only keeps the index monotonic if they somehow did.
-    i64::from(d.year())
-        .checked_mul(53)
-        .and_then(|years| years.checked_add(i64::from(d.iso_week_date().week())))
-        .unwrap_or(i64::MAX)
 }
 
 #[cfg(test)]
@@ -319,6 +269,136 @@ mod tests {
         crate::time::utc(y, m, d, h, 0, 0)
     }
 
+    fn london() -> TimeZone {
+        crate::time::zone(crate::config::env::EXAMPLE_TIME_ZONE).unwrap()
+    }
+
+    fn expand(rule: &RecurrenceRule, start: Timestamp) -> Result<Vec<Timestamp>> {
+        compute_occurrences(rule, start, &london())
+    }
+
+    fn rule(frequency: Frequency, interval: u32, count: u32) -> RecurrenceRule {
+        RecurrenceRule {
+            frequency,
+            interval,
+            by_weekday: None,
+            end: RecurrenceEnd::Count { count },
+        }
+    }
+
+    /// The London dates and times of a series, as `2026-10-26 09:00`.
+    fn local(out: &[Timestamp]) -> Vec<String> {
+        out.iter()
+            .map(|t| {
+                let z = t.to_zoned_datetime(london());
+                let (d, t) = (z.date(), z.time());
+                format!("{d} {:02}:{:02}", t.hour(), t.minute())
+            })
+            .collect()
+    }
+
+    /// AD-10: the clocks go back on 25 October 2026 and forward on 28 March 2027.
+    #[test]
+    fn an_appointment_keeps_its_local_time_when_the_clocks_change() {
+        // 09:00 in London in summer is 08:00 UTC.
+        let weekly = expand(&rule(Frequency::Weekly, 1, 3), dt(2026, 10, 12, 8)).unwrap();
+        assert_eq!(
+            weekly,
+            [
+                dt(2026, 10, 12, 8),
+                dt(2026, 10, 19, 8),
+                dt(2026, 10, 26, 9)
+            ]
+        );
+        let daily = expand(&rule(Frequency::Daily, 1, 3), dt(2026, 10, 24, 8)).unwrap();
+        assert_eq!(
+            local(&daily),
+            ["2026-10-24 09:00", "2026-10-25 09:00", "2026-10-26 09:00"]
+        );
+        let monthly = expand(&rule(Frequency::Monthly, 1, 8), dt(2026, 9, 1, 8)).unwrap();
+        assert!(
+            local(&monthly).iter().all(|t| t.ends_with(" 09:00")),
+            "{monthly:?}"
+        );
+        assert_eq!(monthly.last(), Some(&dt(2027, 4, 1, 8)));
+    }
+
+    /// AD-10: a week was numbered 53 times the year plus its ISO number, which jumps at new year.
+    #[test]
+    fn no_week_is_skipped_at_new_year() {
+        let weekly = expand(&rule(Frequency::Weekly, 1, 5), dt(2025, 12, 10, 9)).unwrap();
+        assert_eq!(
+            weekly,
+            [
+                dt(2025, 12, 10, 9),
+                dt(2025, 12, 17, 9),
+                dt(2025, 12, 24, 9),
+                dt(2025, 12, 31, 9),
+                dt(2026, 1, 7, 9)
+            ]
+        );
+        let fortnightly = expand(&rule(Frequency::Weekly, 2, 3), dt(2026, 12, 18, 9)).unwrap();
+        assert_eq!(
+            fortnightly,
+            [dt(2026, 12, 18, 9), dt(2027, 1, 1, 9), dt(2027, 1, 15, 9)]
+        );
+        // Whatever the year and the interval, two occurrences are always the same number of days apart.
+        for year in 2024..2036 {
+            for interval in 1..=6_u32 {
+                let out =
+                    expand(&rule(Frequency::Weekly, interval, 6), dt(year, 11, 27, 9)).unwrap();
+                assert_eq!(out.len(), 6);
+                for pair in out.windows(2) {
+                    let day = |t| crate::time::date_in(t, &london());
+                    assert_eq!(
+                        crate::time::day_count(day(pair[0]), day(pair[1])),
+                        i64::from(interval) * 7,
+                        "{year}, every {interval} weeks"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_week_starts_on_monday_and_a_day_at_midnight_where_the_clinic_is() {
+        // 00:30 on Monday 1 June in London is still Sunday in UTC.
+        let sunday_night = crate::time::utc(2026, 5, 31, 23, 30, 0);
+        let out = expand(&rule(Frequency::Weekly, 1, 2), sunday_night).unwrap();
+        assert_eq!(local(&out), ["2026-06-01 00:30", "2026-06-08 00:30"]);
+        // Every second week from a Wednesday, on Mondays and Wednesdays: the Monday before is not in it.
+        let mut every_second = rule(Frequency::Weekly, 2, 4);
+        every_second.by_weekday = Some(vec![Weekday::Wednesday, Weekday::Monday]);
+        let out = expand(&every_second, dt(2026, 12, 16, 9)).unwrap();
+        assert_eq!(
+            out,
+            [
+                dt(2026, 12, 16, 9),
+                dt(2026, 12, 28, 9),
+                dt(2026, 12, 30, 9),
+                dt(2027, 1, 11, 9)
+            ]
+        );
+    }
+
+    #[test]
+    fn a_time_the_clocks_skip_moves_an_hour_and_a_repeated_one_is_the_earlier() {
+        let night = |d, h| crate::time::utc(2027, 3, d, h, 30, 0);
+        // 01:30 does not exist on 28 March 2027.
+        let out = expand(&rule(Frequency::Daily, 1, 3), night(27, 1)).unwrap();
+        assert_eq!(
+            local(&out),
+            ["2027-03-27 01:30", "2027-03-28 02:30", "2027-03-29 01:30"]
+        );
+        // 01:30 happens twice on 25 October 2026, first at 00:30 UTC.
+        let utc = |d, h| crate::time::utc(2026, 10, d, h, 30, 0);
+        let out = expand(&rule(Frequency::Daily, 1, 2), utc(24, 0)).unwrap();
+        assert_eq!(out, [utc(24, 0), utc(25, 0)]);
+        // The first occurrence is the instant that was asked for, though it is the later of the two.
+        let out = expand(&rule(Frequency::Daily, 1, 2), utc(25, 1)).unwrap();
+        assert_eq!(out, [utc(25, 1), utc(26, 1)]);
+    }
+
     #[test]
     fn test_compute_occurrences_daily_count_5() {
         let rule = RecurrenceRule {
@@ -327,7 +407,7 @@ mod tests {
             by_weekday: None,
             end: RecurrenceEnd::Count { count: 5 },
         };
-        let out = compute_occurrences(&rule, dt(2026, 6, 1, 9)).unwrap();
+        let out = expand(&rule, dt(2026, 6, 1, 9)).unwrap();
         assert_eq!(out.len(), 5);
         assert_eq!(out[0], dt(2026, 6, 1, 9));
         assert_eq!(out[4], dt(2026, 6, 5, 9));
@@ -341,7 +421,7 @@ mod tests {
             by_weekday: None,
             end: RecurrenceEnd::Count { count: 3 },
         };
-        let out = compute_occurrences(&rule, dt(2026, 6, 1, 9)).unwrap();
+        let out = expand(&rule, dt(2026, 6, 1, 9)).unwrap();
         assert_eq!(
             out,
             vec![dt(2026, 6, 1, 9), dt(2026, 6, 4, 9), dt(2026, 6, 7, 9)]
@@ -358,7 +438,7 @@ mod tests {
             by_weekday: None,
             end: RecurrenceEnd::Count { count: 4 },
         };
-        let out = compute_occurrences(&rule, dt(2026, 6, 1, 9)).unwrap();
+        let out = expand(&rule, dt(2026, 6, 1, 9)).unwrap();
         assert_eq!(out.len(), 4);
         for d in &out {
             assert_eq!(crate::time::utc_date(*d).weekday(), Weekday::Monday);
@@ -376,7 +456,7 @@ mod tests {
             by_weekday: Some(vec![Weekday::Monday, Weekday::Wednesday, Weekday::Friday]),
             end: RecurrenceEnd::Count { count: 6 },
         };
-        let out = compute_occurrences(&rule, dt(2026, 6, 1, 9)).unwrap();
+        let out = expand(&rule, dt(2026, 6, 1, 9)).unwrap();
         assert_eq!(out.len(), 6);
         assert_eq!(
             out,
@@ -401,7 +481,7 @@ mod tests {
                 until: dt(2026, 6, 14, 9),
             },
         };
-        let out = compute_occurrences(&rule, dt(2026, 6, 1, 9)).unwrap();
+        let out = expand(&rule, dt(2026, 6, 1, 9)).unwrap();
         // Mondays 6/1, 6/8 (6/15 is past until).
         assert_eq!(out, vec![dt(2026, 6, 1, 9), dt(2026, 6, 8, 9)]);
     }
@@ -416,7 +496,7 @@ mod tests {
             by_weekday: None,
             end: RecurrenceEnd::Count { count: 3 },
         };
-        let out = compute_occurrences(&rule, dt(2026, 1, 31, 9)).unwrap();
+        let out = expand(&rule, dt(2026, 1, 31, 9)).unwrap();
         assert_eq!(out[0], dt(2026, 1, 31, 9));
         assert_eq!(out[1], dt(2026, 2, 28, 9));
         // month arithmetic preserves the *clamped* day,
@@ -433,7 +513,7 @@ mod tests {
             end: RecurrenceEnd::Count { count: 5 },
         };
         assert!(matches!(
-            compute_occurrences(&rule, dt(2026, 6, 1, 9)),
+            expand(&rule, dt(2026, 6, 1, 9)),
             Err(Error::Validation(_))
         ));
     }
@@ -447,7 +527,7 @@ mod tests {
             end: RecurrenceEnd::Count { count: 0 },
         };
         assert!(matches!(
-            compute_occurrences(&rule, dt(2026, 6, 1, 9)),
+            expand(&rule, dt(2026, 6, 1, 9)),
             Err(Error::Validation(_))
         ));
     }
@@ -463,7 +543,7 @@ mod tests {
             },
         };
         assert!(matches!(
-            compute_occurrences(&rule, dt(2026, 6, 1, 9)),
+            expand(&rule, dt(2026, 6, 1, 9)),
             Err(Error::Validation(_))
         ));
     }
@@ -479,7 +559,7 @@ mod tests {
             },
         };
         assert!(matches!(
-            compute_occurrences(&rule, dt(2026, 6, 1, 9)),
+            expand(&rule, dt(2026, 6, 1, 9)),
             Err(Error::Validation(_))
         ));
     }
@@ -493,7 +573,7 @@ mod tests {
             end: RecurrenceEnd::Count { count: 3 },
         };
         assert!(matches!(
-            compute_occurrences(&rule, dt(2026, 6, 1, 9)),
+            expand(&rule, dt(2026, 6, 1, 9)),
             Err(Error::Validation(_))
         ));
     }
@@ -527,7 +607,7 @@ mod tests {
                 by_weekday: None,
                 end: RecurrenceEnd::Count { count: 5 },
             };
-            let out = compute_occurrences(&rule, last).expect("expands");
+            let out = expand(&rule, last).expect("expands");
             assert_eq!(out.first().copied(), Some(last));
             assert!(
                 out.len() < 5,
@@ -550,10 +630,7 @@ mod tests {
                 end: RecurrenceEnd::Until { until },
             };
             assert!(
-                matches!(
-                    compute_occurrences(&rule, dt(2026, 6, 1, 9)),
-                    Err(Error::Validation(_))
-                ),
+                matches!(expand(&rule, dt(2026, 6, 1, 9)), Err(Error::Validation(_))),
                 "{frequency:?}"
             );
         }

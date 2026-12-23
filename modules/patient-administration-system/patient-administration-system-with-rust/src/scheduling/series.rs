@@ -85,13 +85,14 @@ impl SeriesService {
         Self { db, publisher }
     }
 
-    /// Pure dry-run: compute the recurrence's concrete datetimes and
-    /// hand them back. No DB hit. No overlap check — the UI is welcome
+    /// Pure dry-run: compute the recurrence's concrete datetimes, in the
+    /// service's time zone (`PAS_TIMEZONE`), and hand them back. No DB hit. No overlap check — the UI is welcome
     /// to call `find_overlapping_for_patient` separately if it wants
     /// to surface conflicts in the preview, but the *contract* of
     /// preview is "this is what `create` would attempt to insert".
     pub fn preview(&self, input: &CreateSeriesInput) -> Result<PreviewResult> {
-        let occurrences = compute_occurrences(&input.rule, input.start_datetime)?;
+        let tz = crate::inbound::messages::timezone()?;
+        let occurrences = compute_occurrences(&input.rule, input.start_datetime, &tz)?;
         let total = occurrences.len();
         Ok(PreviewResult { occurrences, total })
     }
@@ -111,7 +112,8 @@ impl SeriesService {
         // the transaction. compute_occurrences re-validates internally,
         // but doing it twice is cheap and gives a cleaner error.
         input.rule.validate()?;
-        let occurrences_at = compute_occurrences(&input.rule, input.start_datetime)?;
+        let tz = crate::inbound::messages::timezone()?;
+        let occurrences_at = compute_occurrences(&input.rule, input.start_datetime, &tz)?;
         if occurrences_at.is_empty() {
             return Err(Error::validation(
                 "recurrence rule produced zero occurrences (until-before-start?)",

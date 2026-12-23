@@ -2,6 +2,10 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - Recurring appointments keep their time and miss no week (AD-10)
+
+- **Fixed (safety):** in the standalone patient administration module, a recurring series moved an hour when the clocks changed and could skip a week at new year. **Series already made are not corrected:** check those that cross either. The record does not use this module. Detail in [its changelog](modules/patient-administration-system/CHANGELOG.md).
+
 ## 2026-12-23 - A patient can give up a place in a group session (AD-9)
 
 - **Fixed (safety):** in the standalone patient administration module, cancelling, rebooking or recording a missed appointment failed in a group session that was not full. The record does not use this module. Detail in [its changelog](modules/patient-administration-system/CHANGELOG.md).
