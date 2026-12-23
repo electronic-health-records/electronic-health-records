@@ -407,3 +407,101 @@ async fn a_refusal_closes_every_route_of_the_patient_and_takes_them_out_of_every
     })
     .await;
 }
+
+/// A patient may refuse only the answer about a death (H-006). FHIR then says nothing of it, as `GET …/death` does not, and
+/// still gives the patient. A withdrawn refusal gives it back.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn a_refusal_of_the_death_answer_holds_in_fhir_too() {
+    let idp = TestIdp::start().await;
+    let map: Value = ["clinical-admin", "clinician", "nurse"]
+        .iter()
+        .map(|r| ((*r).to_string(), json!({ "role": [r] })))
+        .collect();
+    let (db_url, role_map) = (
+        std::env::var("DB_URL").expect("DB_URL must be set for --ignored tests"),
+        map.to_string(),
+    );
+    let settings: Vec<(&str, &str)> = vec![
+        ("DB_URL", &db_url),
+        ("EHR_REQUIRE_AUTH", "true"),
+        ("EHR_KEYCLOAK_URL", &idp.base_url),
+        ("EHR_KEYCLOAK_REALM", REALM),
+        ("EHR_KEYCLOAK_AUDIENCES", AUDIENCE),
+        ("EHR_KEYCLOAK_ROLE_MAP", &role_map),
+    ];
+    let token = |role: &str, sub: &str| {
+        let t = idp.token(|c| {
+            c["realm_access"] = json!({ "roles": [role] });
+            c["sub"] = json!(sub);
+        });
+        HeaderValue::from_str(&format!("Bearer {t}")).unwrap()
+    };
+    let admin = token("clinical-admin", "0c4f1e2a-0000-4000-8000-0000000006a1");
+    let clinician = token("clinician", CLINICIAN);
+
+    request_with::<App, _, _>(&settings, |server, _ctx| async move {
+        let call = async |who: &HeaderValue, method: &str, path: &str, body: Option<Value>| {
+            let mut r = server
+                .method(Method::from_bytes(method.as_bytes()).unwrap(), path)
+                .add_header(HeaderName::from_static("authorization"), who.clone());
+            if method == "PUT" && path.starts_with("/fhir/") {
+                r = r.add_header(HeaderName::from_static("if-match"), HeaderValue::from_static("W/\"1\""));
+            }
+            if let Some(b) = body {
+                r = r.json(&b);
+            }
+            let answer = r.await;
+            (answer.status_code(), answer.text())
+        };
+        let make = async |who: &HeaderValue, path: &str, body: Value| -> String {
+            let (status, text) = call(who, "POST", path, Some(body)).await;
+            assert_eq!(status, StatusCode::CREATED, "{path}: {text}");
+            serde_json::from_str::<Value>(&text).unwrap()["id"].as_str().expect("an id").to_string()
+        };
+        let family: String = uuid::Uuid::new_v4().simple().to_string().chars().map(|c| if c.is_ascii_digit() { (c as u8 - b'0' + b'g') as char } else { c }).collect();
+        let born = dob();
+        let id = make(&admin, "/api/patients", json!({ "patient": { "names": [{ "family": family, "given": ["Vee"] }], "birth_date": born }, "override_reason": "refusal test" })).await;
+        let p = format!("/api/patients/{id}");
+        make(&admin, &format!("{p}/relationships"), json!({ "relationship": { "subject": CLINICIAN, "kind": "care-team", "status": "active" }, "reason": "seen" })).await;
+        let report = make(&clinician, &format!("{p}/death/assertions"), json!({ "source": "hospital", "occurred": { "kind": "known", "at": "2026-11-01" }, "reason": "seen" })).await;
+        let (status, text) = call(&clinician, "PUT", &format!("{p}/death/assertions/{report}"), Some(json!({ "expected_version": 1, "to": "verified", "reason": "seen" }))).await;
+        assert_eq!(status, StatusCode::OK, "{text}");
+
+        let reads = [
+            ("GET", format!("/fhir/R4/Patient/{id}"), None),
+            ("GET", format!("/fhir/R4/Patient?family={family}"), None),
+            ("GET", format!("/fhir/R5/Patient/{id}"), None),
+            ("GET", format!("/fhir/R5/Patient?family={family}"), None),
+            ("POST", "/fhir/R4/Patient/$match".to_string(), Some(json!({ "resourceType": "Parameters", "parameter": [{ "name": "resource",
+                "resource": { "resourceType": "Patient", "name": [{ "family": family, "given": ["Vee"] }], "birthDate": born } }] }))),
+        ];
+        // Every read still gives the patient; `told` says whether it may speak of the death.
+        let walk = async |told: bool, when: &str| {
+            for (method, path, body) in &reads {
+                let (status, text) = call(&clinician, method, path, body.clone()).await;
+                assert!(status.is_success() && text.contains(&id), "{when}: {method} {path}: {status} {text}");
+                assert_eq!(text.contains("deceased"), told, "{when}: {method} {path}: {text}");
+                assert!(!text.contains("death-reported"), "{when}: {method} {path}: {text}");
+            }
+            let (status, text) = call(&clinician, "GET", &format!("{p}/death"), None).await;
+            assert_eq!(status, if told { StatusCode::OK } else { StatusCode::FORBIDDEN }, "{when}: {text}");
+        };
+        walk(true, "before").await;
+        let (_, before) = call(&clinician, "GET", &format!("/fhir/R4/Patient/{id}"), None).await;
+
+        let refusal = json!({ "kind": "general", "status": "active", "provisions": [{ "effect": "deny", "resources": ["DeathAssertion"] }] });
+        let consent = make(&admin, &format!("{p}/consents"), json!({ "consent": refusal })).await;
+        walk(false, "refused").await;
+        // A write that sends the death back would say whether it is right, so it is refused as for any caller who is not told.
+        let (status, text) = call(&clinician, "PUT", &format!("/fhir/R4/Patient/{id}"), Some(serde_json::from_str(&before).unwrap())).await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{text}");
+
+        let mut withdrawn = refusal.clone();
+        withdrawn["status"] = json!("inactive");
+        let (status, text) = call(&admin, "PUT", &format!("{p}/consents/{consent}"), Some(json!({ "expected_version": 1, "consent": withdrawn, "reason": "changed their mind" }))).await;
+        assert_eq!(status, StatusCode::OK, "{text}");
+        walk(true, "withdrawn").await;
+    })
+    .await;
+}

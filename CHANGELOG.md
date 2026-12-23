@@ -2,6 +2,12 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - FHIR no longer gives a death answer that the patient refused (AD-44 (a), H-006)
+
+- **Fixed (privacy, clinical):** a refusal of disclosure that covers the answer about a death closed `GET /api/patients/{id}/death` and not FHIR: a Patient read, search and `$match`, in R4 and R5, still gave the date or the "death reported" tag. FHIR now leaves it out. A failed look at the refusal is an error, never an answer.
+- **Clinical risk:** H-006 names the new test. A system that reads only FHIR is not told that something was left out, so it can take a person who has died as living; the same holds for a patient's own login and a proxy. The absence says nothing either way (`spec/bereavement/death-assertion.md`).
+- **Run:** the new test (it fails on the old code) and the tests of refusals, deaths, `$match` and a lost database. **Not run here:** the full database suite; CI runs it.
+
 ## 2026-12-23 - A release image gets its tags only after the FHIR check (AD-42)
 
 - **Fixed:** the job that gives a release image its public tags did not wait for the FHIR conformance check, so an image that failed it could be tagged with no release made. It now waits, and the release test holds it to that.

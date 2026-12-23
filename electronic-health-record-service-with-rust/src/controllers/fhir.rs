@@ -16,7 +16,7 @@
 //! report has an author and a reason (`spec/bereavement/death-assertion.md`).
 
 use super::audit::search_audited;
-use super::common::authorize;
+use super::common::{authorize, consent_verdicts, purpose_of};
 use super::patients::{self, CreateRequest, UpdateRequest};
 use crate::allergies::{StoredAllergy, Summary};
 use crate::api_error::ApiError;
@@ -208,18 +208,35 @@ fn with_links(
     Ok(json)
 }
 
-/// A patient's death answer, if this subject may be told it. A patient and a proxy may not (OQ-BV2). A
-/// failed look is an error, never an absent answer: that would read as nothing reported.
-async fn death_of(ctx: &AppContext, subject: &Subject, id: &str) -> Result<Option<Answer>, String> {
+/// The death answers this subject may be told, by patient id. A patient and a proxy may be told none (OQ-BV2), and nobody
+/// is told the answer of a patient whose refusal closes it, as on `/api/patients/{id}/death` (H-006). A failed look is
+/// an error, never an absent answer: that would read as nothing reported.
+async fn deaths_of(
+    ctx: &AppContext,
+    subject: &Subject,
+    headers: &HeaderMap,
+    ids: &[String],
+) -> Result<HashMap<String, Answer>, ApiError> {
     let may_see = !auth::authentication_enforced()
         || policy::gate(subject, Resource::DeathAssertion, policy::Action::Read);
-    if !may_see {
-        return Ok(None);
+    if !may_see || ids.is_empty() {
+        return Ok(HashMap::new());
     }
-    death_store::answer(&ctx.pool(), id)
+    let purpose = purpose_of(headers)?;
+    let refusals =
+        consent_verdicts(&ctx.pool(), subject, purpose, Resource::DeathAssertion, ids).await?;
+    let told: Vec<String> = ids
+        .iter()
+        .filter(|id| {
+            refusals
+                .get(&id.to_lowercase())
+                .is_none_or(|v| v.consent != policy::Consent::Deny)
+        })
+        .cloned()
+        .collect();
+    death_store::answers_for_many(&ctx.pool(), &told)
         .await
-        .map(Some)
-        .map_err(|e| e.to_string())
+        .map_err(|e| ApiError::from(&e))
 }
 
 /// A refusal from the service as an `OperationOutcome`.
@@ -232,6 +249,7 @@ fn refusal(e: &ApiError, update: bool) -> Response {
 async fn one(
     ctx: &AppContext,
     subject: &Subject,
+    headers: &HeaderMap,
     result: Result<(Stored, Option<String>, Vec<String>), ApiError>,
     success: StatusCode,
     update: bool,
@@ -240,13 +258,13 @@ async fn one(
         Ok(v) => v,
         Err(e) => return refusal(&e, update),
     };
-    let death = match death_of(ctx, subject, &stored.id).await {
+    let deaths = match deaths_of(ctx, subject, headers, std::slice::from_ref(&stored.id)).await {
         Ok(d) => d,
-        Err(e) => return internal(&e),
+        Err(e) => return refusal(&e, update),
     };
     let json = patient_json(&stored)
         .and_then(|j| with_links(j, replaced_by.as_deref(), &replaces))
-        .and_then(|j| death.iter().try_fold(j, with_death));
+        .and_then(|j| deaths.values().try_fold(j, with_death));
     match json {
         Ok(json) => {
             let mut response = fhir(success, &json, Some(stored.version));
@@ -487,7 +505,7 @@ pub(super) async fn read_patient(
     let r = patients::read_service(&ctx, &agent, &subject, &headers, &id)
         .await
         .map(|v| (v.stored, v.replaced_by, v.replaces));
-    one(&ctx, &subject, r, StatusCode::OK, false).await
+    one(&ctx, &subject, &headers, r, StatusCode::OK, false).await
 }
 
 /// `GET /fhir/R4/Patient`: a search by `family`, `birthdate` or `identifier` through [`patients::search_service`], as a
@@ -514,16 +532,10 @@ pub(super) async fn search_patients(
             Ok((found, next, _)) => (found, next.as_ref().and_then(next_url)),
             Err(e) => return refusal(&e, false),
         };
-    let may_see_death = !auth::authentication_enforced()
-        || policy::gate(&subject, Resource::DeathAssertion, policy::Action::Read);
-    let deaths = if may_see_death {
-        let ids: Vec<String> = found.iter().map(|s| s.id.clone()).collect();
-        match death_store::answers_for_many(&ctx.pool(), &ids).await {
-            Ok(map) => map,
-            Err(e) => return internal(&e.to_string()),
-        }
-    } else {
-        HashMap::new()
+    let ids: Vec<String> = found.iter().map(|s| s.id.clone()).collect();
+    let deaths = match deaths_of(&ctx, &subject, &headers, &ids).await {
+        Ok(map) => map,
+        Err(e) => return refusal(&e, false),
     };
     match bundle(
         &found,
@@ -559,7 +571,7 @@ async fn create_patient(
     let r = patients::create_service(&ctx, &agent, &subject, &headers, &request)
         .await
         .map(|s| (s, None, Vec::new()));
-    one(&ctx, &subject, r, StatusCode::CREATED, false).await
+    one(&ctx, &subject, &headers, r, StatusCode::CREATED, false).await
 }
 
 /// The `$match` input parameters (ID-6): the `Patient` to compare, `onlyCertainMatches` and `count`. Any other
@@ -684,16 +696,10 @@ async fn match_patient(
         Ok((found, _)) => found,
         Err(e) => return refusal(&e, false),
     };
-    let may_see_death = !auth::authentication_enforced()
-        || policy::gate(&subject, Resource::DeathAssertion, policy::Action::Read);
-    let deaths = if may_see_death {
-        let ids: Vec<String> = found.iter().map(|c| c.existing.id.clone()).collect();
-        match death_store::answers_for_many(&ctx.pool(), &ids).await {
-            Ok(map) => map,
-            Err(e) => return internal(&e.to_string()),
-        }
-    } else {
-        HashMap::new()
+    let ids: Vec<String> = found.iter().map(|c| c.existing.id.clone()).collect();
+    let deaths = match deaths_of(&ctx, &subject, &headers, &ids).await {
+        Ok(map) => map,
+        Err(e) => return refusal(&e, false),
     };
     match match_bundle(&found, &deaths) {
         Ok(b) => fhir(StatusCode::OK, &b, None),
@@ -718,7 +724,7 @@ async fn update_patient(
     // Authorise before reading death status so unauthorised callers cannot probe deceased state (unaudited oracle).
     let purpose = match super::common::purpose_of(&headers) {
         Ok(p) => p,
-        Err(r) => return one(&ctx, &subject, Err(r), StatusCode::OK, true).await,
+        Err(r) => return one(&ctx, &subject, &headers, Err(r), StatusCode::OK, true).await,
     };
     if let Err(r) = super::common::authorize(
         &ctx.pool(),
@@ -731,14 +737,13 @@ async fn update_patient(
     )
     .await
     {
-        return one(&ctx, &subject, Err(r), StatusCode::OK, true).await;
+        return one(&ctx, &subject, &headers, Err(r), StatusCode::OK, true).await;
     }
     // Only what this subject could read back is let through. A failed look refuses it, which is safe.
-    let deceased = death_of(&ctx, &subject, &id)
+    let deceased = deaths_of(&ctx, &subject, &headers, std::slice::from_ref(&id))
         .await
         .ok()
-        .flatten()
-        .and_then(|a| deceased_element(&a));
+        .and_then(|all| all.values().find_map(deceased_element));
     let patient = match patient_from(&body, Some(&id), deceased.as_ref()) {
         Ok(p) => p,
         Err(r) => return *r,
@@ -751,7 +756,7 @@ async fn update_patient(
     let r = patients::update_service(&ctx, &agent, &subject, &headers, &id, &request)
         .await
         .map(|s| (s, None, Vec::new()));
-    one(&ctx, &subject, r, StatusCode::OK, true).await
+    one(&ctx, &subject, &headers, r, StatusCode::OK, true).await
 }
 
 /// AuditEvent search parameters as audit criteria. `date` may repeat with the `ge`, `gt`, `le` and
