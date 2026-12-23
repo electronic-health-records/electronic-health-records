@@ -25,3 +25,18 @@ path = "tests/main/main.rs"
 
 [profile.release]
 overflow-checks = true
+
+# Faster dev/test builds: keep line tables for backtraces, drop the rest of the debug info.
+[profile.dev]
+debug = "line-tables-only"
+split-debuginfo = "unpacked"
+
+[profile.dev.package."*"]
+debug = false
+
+# cargo-mutants builds every mutant once in a throwaway copy of the tree: no debug information and no
+# incremental state make each build quicker and smaller. Select it with `--profile mutants`.
+[profile.mutants]
+inherits = "test"
+debug = "none"
+incremental = false
