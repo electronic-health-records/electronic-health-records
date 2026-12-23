@@ -341,7 +341,7 @@ installs it with the pre-commit hook). A deleted branch, or a push with no new c
 commit is not in the clone (fetch first), every project is checked. `git push --no-verify` or `EHR_PRE_PUSH_MODE=off`
 skips it once.
 
-**Mirror deduplication (LC-23).** Each of the four mirrors configured on `origin` invokes the hook separately.
+**Mirror deduplication (LC-23).** Each of the three mirrors configured on `origin` invokes the hook separately.
 The first successful run saves a SHA-256 fingerprint and the projects that passed in `target/ci-local/pre-push.stamp`.
 For the same fingerprint, later mirrors run only projects missing from the stamp. If a mirror needs no extra
 projects, the hook skips the duplicate run. A failed gate clears the whole stamp, even if only one extra project ran.

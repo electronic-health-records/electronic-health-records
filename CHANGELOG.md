@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-23 - Codefloe replaces Codeberg
+
+- **Changed (maintainer):** Codeberg is no longer a mirror. `main` goes to GitHub, GitLab and Codefloe, which already had every push. `AGENTS.md`, the release and incident runbooks, the pre-push documents and the hook's tests say three mirrors, and HO-10 is closed.
+- **Kept:** earlier entries here and in the task lists that record what happened with Codeberg, and links to other projects that are there.
+- **Not done / not verified:** the push address is a setting of each clone, so another clone must drop it itself: `git config --fixed-value --unset remote.origin.pushurl <the Codeberg address>`. Nothing was looked for or deleted on Codeberg.
+
 ## 2026-12-23 - Care pathway: three saved queries that nothing used are gone
 
 - **Removed:** three files in the service's `.sqlx` folder, left behind when their statements changed (AD-38 left two of them). The maintainer approved the deletion.
