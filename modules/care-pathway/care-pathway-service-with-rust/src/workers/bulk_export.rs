@@ -127,7 +127,7 @@ impl BackgroundWorker<BulkExportArgs> for BulkExportWorker {
                 tracing::info!(
                     job_id = %args.job_id,
                     rows = count,
-                    withheld = rows.len().saturating_sub(resources.len()),
+                    active = rows.len(),
                     truncated,
                     "bulk export completed"
                 );

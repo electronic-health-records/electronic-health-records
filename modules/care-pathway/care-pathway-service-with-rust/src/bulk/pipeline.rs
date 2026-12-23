@@ -681,11 +681,12 @@ pub async fn process_export_job(
             PathwayModel::list_paged(db, clamp_export_limit(params.limit), params.offset).await?
         };
 
-    let found = models.len();
-    let mut rows = Vec::with_capacity(found);
+    let mut rows = Vec::with_capacity(models.len());
+    let mut denied = Vec::new();
     for model in models {
         let mut pathway = model.to_pathway()?;
         let Some(obligations) = read_visibility(caller, &pathway) else {
+            denied.push(model.pid);
             continue;
         };
         if obligations.iter().any(|o| o == "mask") {
@@ -693,7 +694,6 @@ pub async fn process_export_job(
         }
         rows.push((model.pid, model.active, pathway));
     }
-    let withheld = found.saturating_sub(rows.len());
     let rows = apply_masking(rows, params.masking_profile);
     let count = u64::try_from(rows.len()).unwrap_or(u64::MAX);
 
@@ -710,7 +710,7 @@ pub async fn process_export_job(
     Ok(ExportOutcome {
         bytes,
         rows: count,
-        withheld,
+        withheld: denied.len(),
     })
 }
 
