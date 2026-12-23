@@ -1111,6 +1111,13 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
+          # Without it every run fetched every library again, and Maven Central refused one with a 429 on 2026-12-23.
+          cache: gradle
+          cache-dependency-path: |
+            electronic-health-record-mobile-app-with-kotlin/**/*.gradle.kts
+            electronic-health-record-mobile-app-with-kotlin/gradle/libs.versions.toml
+            electronic-health-record-mobile-app-with-kotlin/gradle/wrapper/gradle-wrapper.properties
+            scripts/fetch-lily.sh
       - run: sh scripts/gates/mobile-kotlin-test.sh
       - run: sh scripts/gates/mobile-kotlin-build.sh
 

@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-23 - CI keeps the Android job's downloads between runs
+
+- **Changed:** the Android job caches Gradle's downloads, as every other job caches its own. It fetched them all again on each run, and Maven Central refused one with "Too Many Requests", which failed the run of `58afe579f`.
+- **Not done / not verified:** a cache is filled only by a run that passes, so the next run still fetches everything. The Android system image that Robolectric fetches for itself is not in this cache.
+
 ## 2026-12-23 - The mobile apps' tests have a coverage floor (AD-43, in part; H-061)
 
 - **Added:** both mobile test gates fail when the tests run too few lines: iOS 98 percent (measured 99.8), Android 97 for its rules (98.7) and 98 for its screens (100). `scripts/check-mobile-coverage.py` reads the reports of `swift test` and JaCoCo.
