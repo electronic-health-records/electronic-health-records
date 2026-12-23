@@ -716,6 +716,14 @@ export const ZH: Strings = {
   auReadable: "您可以查看此病历。",
   auAnother: "另一位患者",
   writtenUnseen: "由无法查看记录的人填写。内容可能与此处已有的重复或矛盾。",
+  consentTell:
+    "请告诉患者：这会阻止他人查看。为其治疗的工作人员仍可在记录中填写，所填写的内容对同样的人保持关闭。",
+  consentToldAsk: "是否已告诉患者？",
+  consentNotTold: "没有记录表明已告诉患者工作人员仍可填写。",
+  consentToldNow: "记录已告知患者",
+  ownRefusalTitle: "您已拒绝让某些人查看您的记录",
+  ownRefusal:
+    "这会阻止这些人查看。为您治疗的工作人员仍可在您的记录中填写，所填写的内容对同样的人保持关闭。",
   writeUnseen:
     "患者已拒绝向您显示此内容。您仍可以记录。可能已有您看不到的记录。",
   vitalsNotShown: "生命体征不向您的角色显示。这并不表示没有记录。",

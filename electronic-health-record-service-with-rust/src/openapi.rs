@@ -1486,7 +1486,8 @@ fn consent_schemas() -> Value {
                     "period": {"type": ["object", "null"], "properties": {"start": {"type": ["string", "null"]}, "end": {"type": ["string", "null"]}}, "description": "YYYY-MM-DD (UTC), both ends optional and inclusive."}}, "description": "An empty list means any."}},
                 "period": {"type": ["object", "null"], "properties": {"start": {"type": ["string", "null"]}, "end": {"type": ["string", "null"]}}, "description": "YYYY-MM-DD (UTC), both ends optional and inclusive."},
                 "in_emergency": {"enum": ["holds", "does-not-hold", "not-said"], "description": "For a refusal: whether the patient said it holds in an emergency (DR-2). Optional; not-said when absent, as for every record from before. Decides nothing yet: break-the-glass never lifts a refusal (OQ-PI8)."},
-                "in_private": {"enum": ["yes", "no", "not-said"], "description": "For a refusal: whether it was made in private (DR-2). Optional; not-said when absent. Decides nothing."}
+                "in_private": {"enum": ["yes", "no", "not-said"], "description": "For a refusal: whether it was made in private (DR-2). Optional; not-said when absent. Decides nothing."},
+                "writing_explained": {"enum": ["yes", "no", "not-said"], "description": "For a refusal: whether the patient was told that it closes looking, and that staff who treat them can still write (DR-13). Optional; not-said when absent. Decides nothing."}
             }
         },
         "StoredConsent": {
@@ -5672,6 +5673,7 @@ mod tests {
             period: Some(period),
             in_emergency: crate::consent::InEmergency::Holds,
             in_private: crate::consent::InPrivate::NotSaid,
+            writing_explained: crate::consent::WritingExplained::Yes,
         };
         let value = serde_json::to_value(&record).unwrap();
         assert_eq!(keys(&value), properties("ConsentRecord"));
@@ -5688,6 +5690,15 @@ mod tests {
         assert_eq!(
             enum_words(&props["in_private"]),
             said(&[InPrivate::Yes, InPrivate::No, InPrivate::NotSaid])
+        );
+        use crate::consent::WritingExplained;
+        assert_eq!(
+            enum_words(&props["writing_explained"]),
+            said(&[
+                WritingExplained::Yes,
+                WritingExplained::No,
+                WritingExplained::NotSaid
+            ])
         );
         let provision = &schema["ConsentRecord"]["properties"]["provisions"]["items"];
         let provision_keys: std::collections::BTreeSet<String> = provision["properties"]

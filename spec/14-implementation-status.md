@@ -35,7 +35,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | Eight pure-rule module tests (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal, paediatrics, task management, patient flow) | 137 | `#[test]` lines in the eight modules |
 | Care pathway tests (matcher, service and three vendored libraries) | 933, plus 150 `#[ignore]`d in the service (database gated) | `#[test]` and `#[tokio::test]` lines; `#[ignore]` lines |
 | Intensive care unit UI tests | 12 unit, 9 browser | `it(` / `test(` lines in its UI |
-| Front-end unit tests (vitest) | 700 | `it(` / `test(` lines in `tests/unit` |
+| Front-end unit tests (vitest) | 705 | `it(` / `test(` lines in `tests/unit` |
 | Front-end end-to-end tests (Playwright) | 222 | `test(` lines in `tests/e2e` |
 | Hazards | 108, of which 84 open and 0 accepted or closed; 83 name a test | `scripts/check-hazard-log.py --counts` |
 | Locales | 52 | entries of `LOCALES` in `src/lib/locales.ts` |
@@ -105,7 +105,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | AG | 2 | 14 |
 | QI | 26 | 54 |
 | RF | 2 | 10 |
-| DR | 2 | 12 |
+| DR | 2 | 13 |
 | DM | 0 | 5 |
 | PQ | 2 | 1 |
 | HO | 11 | 1 |
@@ -117,6 +117,6 @@ no network, database or compilation; counts are source lines, not test runs):
 | ER | 4 | 9 |
 | FH | 1 | 11 |
 | EHDS | 1 | 11 |
-| **Total** | **296** | **613** |
+| **Total** | **296** | **614** |
 
 <!-- generated:end -->

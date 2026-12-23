@@ -131,6 +131,10 @@ cut in the same way. It is one layer over every route (`src/write_answers.rs`), 
 write. **Not covered:** a change that is turned down can still hint at what is there, such as the version number of a
 statement.
 
+**Telling the patient (DR-13).** A consent that refuses something may say `writing_explained`: `yes`, `no` or `not-said` (when absent, as
+for every record from before): whether the patient was told that it closes looking, and that staff who treat them can still write. It
+decides nothing. On a consent that refuses nothing it is a 422.
+
 **Written unseen (H-108).** A version written while the refusal kept its writer from reading that kind is marked by the service, in the
 transaction of its audit row, in the append-only table `unseen_writes`; the writer neither asks for the mark nor can stop it. A read of
 one patient's record then has `written_unseen: true` on that entry, and on the statement that there are no allergies; under `/fhir/R4` and

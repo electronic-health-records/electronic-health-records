@@ -190,6 +190,12 @@ patient without being shown who it is, so the patient says it (DR-20):
 5. A match is in the patient's own access log. A no match is in the audit trail with no patient and nothing that was typed.
 6. The answer is the same whether or not the patient refuses, so it does not say that they do.
 
+**The patient is told (DR-13).** Whoever records a refusal reads what to say to the patient: it stops people from looking, staff
+who treat them can still write, and what they write is closed to the same people. The form then asks whether the patient was
+told, with nothing chosen beforehand, and the refusal keeps the answer (`writing_explained`), which decides nothing. A refusal
+where they were not told, or where it was not said, is shown so, with a button to record that they now were. The patient reads
+the same words on My record, above their own refusals in force. The words are unreviewed.
+
 **Whoever reads it later is told.** The service marks each version written this way, and the patient page, the API and FHIR say
 that its writer could not see the record and that it may repeat or contradict what is there. The next version by somebody who
 can see has no mark ([the rule](../09-api-surface.md)).

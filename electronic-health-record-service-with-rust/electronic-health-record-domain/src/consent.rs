@@ -120,6 +120,20 @@ pub enum InPrivate {
     NotSaid,
 }
 
+/// Whether the patient was told, when they refused, that the refusal closes looking and that staff who treat them can still
+/// write (DR-13, OQ-DR14). Decides nothing. A record from before it was asked reads as [`WritingExplained::NotSaid`].
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum WritingExplained {
+    /// They were told.
+    Yes,
+    /// They were not, and so have still to be.
+    No,
+    /// It was not said.
+    #[default]
+    NotSaid,
+}
+
 /// A date range, both ends optional and inclusive, as `YYYY-MM-DD` (UTC).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Period {
@@ -173,6 +187,9 @@ pub struct ConsentRecord {
     /// For a refusal: whether it was made in private (DR-2). Decides nothing.
     #[serde(default)]
     pub in_private: InPrivate,
+    /// For a refusal: whether the patient was told that staff can still write (DR-13). Decides nothing.
+    #[serde(default)]
+    pub writing_explained: WritingExplained,
 }
 
 /// Unix seconds at 00:00 UTC on a real `YYYY-MM-DD` date, else `None`.
@@ -235,6 +252,9 @@ pub fn validate(record: &ConsentRecord) -> Vec<String> {
         problems.push(
             "in_emergency and in_private are for a consent that refuses something".to_string(),
         );
+    }
+    if record.writing_explained != WritingExplained::NotSaid && refusals(record).is_none() {
+        problems.push("writing_explained is for a consent that refuses something".to_string());
     }
     if record.provisions.len() > MAX_PROVISIONS {
         problems.push(format!("at most {MAX_PROVISIONS} provisions"));
@@ -495,6 +515,7 @@ mod tests {
             period: None,
             in_emergency: InEmergency::NotSaid,
             in_private: InPrivate::NotSaid,
+            writing_explained: WritingExplained::NotSaid,
         }
     }
 
@@ -522,6 +543,7 @@ mod tests {
         let refusal = ConsentRecord {
             in_emergency: InEmergency::Holds,
             in_private: InPrivate::Yes,
+            writing_explained: WritingExplained::NotSaid,
             ..record(vec![deny.clone()])
         };
         assert!(validate(&refusal).is_empty());
@@ -838,6 +860,7 @@ mod tests {
             period: None,
             in_emergency: InEmergency::NotSaid,
             in_private: InPrivate::NotSaid,
+            writing_explained: WritingExplained::NotSaid,
         };
         let mut research = ctx();
         research.purpose = Purpose::Research;
