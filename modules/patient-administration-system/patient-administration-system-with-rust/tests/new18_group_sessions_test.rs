@@ -208,3 +208,74 @@ async fn the_capacity_is_declared_by_a_named_person_and_never_below_those_booked
         .unwrap();
     assert_eq!(audit.col::<i64>("n").unwrap(), 3);
 }
+
+/// AD-9: a group session is free until it is full, so giving up a place in one with places left changes
+/// nothing about the slot. Each of these was refused, and the patient stayed booked.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL); run with `cargo test -- --ignored`"]
+async fn a_place_can_be_given_up_in_every_way_however_full_the_session_is() {
+    let s = common::build_state(&common::database_url().unwrap()).await;
+    let groups = GroupSessionService::new(s.db.clone());
+    let schedule = common::new_schedule(&s.db).await.id;
+    let slot = common::free_slot(&s.db, schedule, 434).await;
+    let elsewhere = common::free_slot(&s.db, schedule, 436).await;
+    groups
+        .set_capacity(slot.id, 4, "Clinic coordinator", &sys())
+        .await
+        .unwrap();
+    let mut a = Vec::new();
+    for _ in 0..4 {
+        let booked = s
+            .scheduling
+            .book_slot(slot.id, Uuid::new_v4(), &sys())
+            .await
+            .unwrap();
+        a.push(booked.id);
+    }
+    // The first leaves a full session, the others one with places left.
+    for id in &a[..2] {
+        s.scheduling
+            .cancel(*id, CancellationReason::PatientRequest, &sys())
+            .await
+            .unwrap();
+    }
+    s.scheduling
+        .rebook(a[2], elsewhere.id, &sys())
+        .await
+        .unwrap();
+    s.scheduling.mark_no_show(a[3], &sys()).await.unwrap();
+    assert_eq!(live(&s.db, slot.id).await, 0);
+
+    // Four places are open again, and no more.
+    for n in 0..5 {
+        let booked = s
+            .scheduling
+            .book_slot(slot.id, Uuid::new_v4(), &sys())
+            .await;
+        assert_eq!(booked.is_ok(), n < 4, "booking {n}");
+    }
+
+    // A slot someone blocked is not opened by a cancellation.
+    let blocked = common::free_slot(&s.db, schedule, 438).await;
+    let booked = s
+        .scheduling
+        .book_slot(blocked.id, Uuid::new_v4(), &sys())
+        .await
+        .unwrap();
+    s.db.run(Stmt::new(
+        "UPDATE slots SET status = 'blocked_out' WHERE id = $1",
+        [blocked.id.into()],
+    ))
+    .await
+    .unwrap();
+    s.scheduling
+        .cancel(booked.id, CancellationReason::PatientRequest, &sys())
+        .await
+        .unwrap();
+    assert!(
+        s.scheduling
+            .book_slot(blocked.id, Uuid::new_v4(), &sys())
+            .await
+            .is_err()
+    );
+}

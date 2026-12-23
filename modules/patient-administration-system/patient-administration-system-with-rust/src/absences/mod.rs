@@ -152,12 +152,21 @@ pub(crate) async fn block_covered(txn: &Txn, slots: &[Uuid]) -> Result<Vec<Uuid>
     Ok(blocked)
 }
 
-/// Give up a booked slot: free it, or block it while an active absence covers it. Says whether it is free,
-/// and so may be offered to someone else.
+/// Give up a place in a slot: free the slot if that place made it full, or block it while an active
+/// absence covers it. A group session with places left is free already, and a slot someone blocked stays
+/// blocked (AD-9). Says whether the slot is free, and so may be offered to someone else.
 pub(crate) async fn release_slot(txn: &Txn, slot: Uuid) -> Result<bool> {
     lock_owners_of_slots(txn, &[slot]).await?;
-    SlotRepository::update_status(txn, slot, SlotStatus::Free).await?;
-    Ok(block_covered(txn, &[slot]).await?.is_empty())
+    let mut status = SlotRepository::select_for_update(txn, slot)
+        .await?
+        .ok_or_else(|| Error::not_found(format!("slot {slot}")))?
+        .status;
+    if status == SlotStatus::Busy {
+        status = SlotRepository::update_status(txn, slot, SlotStatus::Free)
+            .await?
+            .status;
+    }
+    Ok(status == SlotStatus::Free && block_covered(txn, &[slot]).await?.is_empty())
 }
 
 /// Refuse a slot that an active absence covers, whatever its status says. Hold the owner's lock.
