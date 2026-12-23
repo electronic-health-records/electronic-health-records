@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-23 - Two faults that only the nightly CI run would have shown
+
+- **Fixed (a test):** the test that patient search reaches an index failed in a run of all jobs by hand. On a table of a few dozen rows with fresh statistics PostgreSQL prefers the primary key, which the test had not ruled out. It does now, and still fails when the identifier index is dropped. Patient search itself was not at fault and did not change.
+- **Fixed (a document):** tutorial 5 quoted the end of the answer of `GET /api/me/patients` as it was before a replaced record is named there (AD-23, earlier today).
+- **Not done / not verified:** the tutorial was not run again here; the nightly run does that.
+
 ## 2026-12-23 - The fuzz programs compile on every push
 
 - **Fixed:** care pathway's fuzz program for merges had not compiled since the merge took the two records' ids (AD-48, earlier today), so the nightly fuzz job for that service would have failed before it fuzzed anything. A run of all jobs by hand found it.

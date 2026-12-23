@@ -95,7 +95,7 @@ curl -s -H "authorization: Bearer $PATIENT" "$API/api/me/patients" | tr ',' '\n'
 
 ```text
 "names":[{"family":"SandboxAlder"
-"relationship":"self"}]}
+"relationship":"self"
 ```
 
 To read a part of the record, the patient says why they ask: the purpose is `patient-access`. Without it the request

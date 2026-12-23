@@ -154,9 +154,11 @@ async fn a_filter_on_the_patient_seeks_an_index() {
     }
 }
 
+/// The plan when the table may not be read whole. Plain index scans are off too: on a table of a few dozen rows, reading
+/// all of it through the primary key costs less than the index asked about, which a bitmap scan still reaches.
 async fn plan(db: &PgPool, sql: &str) -> Vec<String> {
     let mut tx = db.begin().await.unwrap();
-    sqlx::raw_sql("SET LOCAL enable_seqscan = off")
+    sqlx::raw_sql("SET LOCAL enable_seqscan = off; SET LOCAL enable_indexscan = off")
         .execute(&mut *tx)
         .await
         .unwrap();
