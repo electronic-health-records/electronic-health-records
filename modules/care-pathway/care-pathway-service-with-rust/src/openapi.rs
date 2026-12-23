@@ -115,7 +115,7 @@ fn crud_paths() -> Value {
                 }
             },
             "/api/care-pathways/merges/recent": {
-                "get": { "tags": ["matching"], "summary": "Recent merge-history records", "responses": { "200": { "description": "Merge records" } } }
+                "get": { "tags": ["matching"], "summary": "Recent merge-history records", "description": "Under enforcement: only merges of which the caller may read both pathways, the transferred payload masked if the policy says so.", "responses": { "200": { "description": "Merge records" } } }
             }
     })
 }
@@ -135,10 +135,10 @@ fn aux_paths() -> Value {
                 }
             },
             "/api/care-pathways/audit/recent": {
-                "get": { "tags": ["audit"], "summary": "Recent audit-log entries across all pathways", "responses": { "200": { "description": "Audit entries" } } }
+                "get": { "tags": ["audit"], "summary": "Recent audit-log entries across all pathways", "description": "The newest 100, of which, under enforcement, those about records the caller may read; a snapshot is masked or null as the policy requires. So the answer can be short of 100.", "responses": { "200": { "description": "Audit entries" } } }
             },
             "/api/care-pathways/events/recent": {
-                "get": { "tags": ["audit"], "summary": "Recent events from the in-memory stream", "responses": { "200": { "description": "Events" } } }
+                "get": { "tags": ["audit"], "summary": "Recent events from the in-memory stream", "description": "Under enforcement: only events about records the caller may read.", "responses": { "200": { "description": "Events" } } }
             },
             "/api/care-pathways/{pid}": {
                 "parameters": [{ "name": "pid", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
@@ -151,7 +151,7 @@ fn aux_paths() -> Value {
             },
             "/api/care-pathways/{pid}/audit": {
                 "parameters": [{ "name": "pid", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
-                "get": { "tags": ["audit"], "summary": "Audit trail for one care pathway", "responses": { "200": { "description": "Audit entries" } } }
+                "get": { "tags": ["audit"], "summary": "Audit trail for one care pathway", "responses": { "200": { "description": "Audit entries" }, "404": { "description": "Under enforcement: unknown, or the caller may not read it" } } }
             },
             "/metrics.prom": {
                 "get": {
@@ -249,7 +249,7 @@ fn bulk_paths() -> Value {
                     "summary": "Submit an async bulk import job",
                     "description": "multipart/form-data: a 'file' field (JSONL/CSV/TSV, selected by the 'format' field, default jsonl), an optional 'dry_run' field. Stable-keyed upsert (deterministic identifier -> provider-scoped pathway code -> pid); a keyless row runs duplicate detection and queues a likely duplicate on the review queue rather than dropping it. Destructive under ABAC.",
                     "security": [{ "bearer": [] }],
-                    "responses": { "202": { "description": "Job accepted" }, "413": { "description": "Upload exceeds the byte cap" } }
+                    "responses": { "202": { "description": "Job accepted" }, "409": { "description": "idempotency_key_taken: the Idempotency-Key belongs to another caller's job" }, "413": { "description": "Upload exceeds the byte cap" } }
                 }
             },
             "/api/care-pathways/import/{id}": {
@@ -257,16 +257,16 @@ fn bulk_paths() -> Value {
                 "get": {
                     "tags": ["bulk"],
                     "summary": "Import job status: counts + errors_url",
-                    "responses": { "200": { "description": "Job status" }, "404": { "description": "Unknown, foreign-kind, or expired job id" } }
+                    "responses": { "200": { "description": "Job status" }, "404": { "description": "Unknown, foreign-kind, or expired job id, or another caller's job" } }
                 }
             },
             "/api/care-pathways/export": {
                 "post": {
                     "tags": ["bulk"],
                     "summary": "Submit an async bulk export job",
-                    "description": "Body: {format, q, limit, offset, masking_profile, include_soft_deleted}. Defaults to the masked view (jsonl); the unmasked 'full' masking_profile is privileged (destructive under ABAC). include_soft_deleted is not yet supported.",
+                    "description": "Body: {format, q, limit, offset, masking_profile, include_soft_deleted}. Defaults to the masked view (jsonl); the unmasked 'full' masking_profile is privileged (destructive under ABAC). include_soft_deleted is not yet supported. Under enforcement a pathway the caller may not read is left out, under either profile.",
                     "requestBody": { "required": false, "content": { "application/json": { "schema": { "type": "object" } } } },
-                    "responses": { "202": { "description": "Job accepted" }, "403": { "description": "full/soft-deleted requested without elevated authorisation" } }
+                    "responses": { "202": { "description": "Job accepted" }, "403": { "description": "full/soft-deleted requested without elevated authorisation" }, "409": { "description": "idempotency_key_taken: the Idempotency-Key belongs to another caller's job" } }
                 }
             },
             "/api/care-pathways/export/{id}": {
@@ -274,14 +274,14 @@ fn bulk_paths() -> Value {
                 "get": {
                     "tags": ["bulk"],
                     "summary": "Export job status: download_url once complete",
-                    "responses": { "200": { "description": "Job status" }, "404": { "description": "Unknown, foreign-kind, or expired job id" } }
+                    "responses": { "200": { "description": "Job status" }, "404": { "description": "Unknown, foreign-kind, or expired job id, or another caller's job" } }
                 }
             },
             "/api/care-pathways/bulk-jobs": {
                 "get": {
                     "tags": ["bulk"],
                     "summary": "List recent bulk jobs (newest first)",
-                    "description": "Lists both native-bulk and FHIR Bulk Data $export jobs (they share one bulk_jobs table); filter with ?kind= and/or ?status=.",
+                    "description": "Lists both native-bulk and FHIR Bulk Data $export jobs (they share one bulk_jobs table); filter with ?kind= and/or ?status=. Under enforcement: only the caller's own jobs.",
                     "parameters": [
                         { "name": "kind", "in": "query", "required": false, "schema": { "type": "string", "enum": ["import", "export"] } },
                         { "name": "status", "in": "query", "required": false, "schema": { "type": "string" } },

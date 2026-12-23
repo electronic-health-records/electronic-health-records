@@ -9,6 +9,21 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed (breaking) — every payload read takes the record decision (AD-7)
+
+With `CARE_PATHWAY_REQUIRE_AUTH` on (nothing changes with it off):
+
+- The insights, `/merges/recent`, `/audit/recent`, `/{pid}/audit`,
+  `/{pid}/audit/disclosures` and `/events/recent` leave out denied pathways
+  and mask where the policy says so. `/{pid}/masked` answers `403` to a
+  denied caller, and is audited as a read, enforced or not.
+- `GET /fhir/$export` needs a `destructive` allow. Exports leave out what
+  their caller may not read. A job is found only by who submitted it, and a
+  native job no longer under `/fhir/$export-status`, enforced or not.
+- `process_export_job` takes the caller and returns `ExportOutcome`;
+  `bulk_jobs::Model::recent` takes an `actor`; the export audit row has
+  `rows_withheld`.
+
 ### Fixed (breaking) — merge and delete keep patients in sight (AD-6)
 
 - `POST /merge` moves the duplicate's enrolments to the survivor and returns

@@ -52,7 +52,7 @@ API URLs are version-free; select the version with the `Accepts-version` header 
 | GET | `/api/care-pathways/import/{id}` | Import job status + counts + `errors_url` |
 | POST | `/api/care-pathways/export` | **Native bulk export**: `{format, q, limit, offset, masking_profile, include_soft_deleted}` → `202 {job_id}`; the unmasked `full` profile is destructive under ABAC |
 | GET | `/api/care-pathways/export/{id}` | Export job status + `download_url` |
-| GET | `/api/care-pathways/bulk-jobs` | Recent bulk jobs (native + FHIR Bulk Data — one shared table), newest first; `?kind=&status=` |
+| GET | `/api/care-pathways/bulk-jobs` | The caller's recent bulk jobs (native + FHIR Bulk Data — one shared table), newest first; `?kind=&status=` |
 | GET | `/api/care-pathways/review-queue` | Stored duplicate-review queue: pairs a keyless bulk-import row queues (`provenance=import`) |
 | POST | `/api/care-pathways/review-queue/{id}/decision` | Decide a pending review item (`confirmed`/`rejected`; first-writer-wins) |
 | GET | `/api/care-pathways/audit/recent` · `/{pid}/audit` | Audit-log query |

@@ -16,11 +16,11 @@ Endpoint detail: [`agents/restful.md`](../agents/restful.md); source:
 | POST | `/api/care-pathways/match` | Rank `{query, candidates}` (no persistence) | `[(index, MatchResult)]` |
 | POST | `/api/care-pathways/check-duplicates` | Match a query against stored pathways | `[{pid, name, score, confidence, is_match}]` sorted by score |
 | POST | `/api/care-pathways/merge` | Merge a duplicate into a survivor (`{main_pid, duplicate_pid, reason?}`); the duplicate's enrolments move to the survivor; equal pids → `422`, unknown → `404` | `{main_pid, duplicate_pid, main: CarePathway, enrolments_moved}` |
-| GET | `/api/care-pathways/merges/recent` | Recent merge-history records, newest first | `[MergeRecord]` |
+| GET | `/api/care-pathways/merges/recent` | Recent merge-history records, newest first; only of pathways the caller may read | `[MergeRecord]` |
 | GET | `/api/care-pathways/whoami` | Echo verified bearer-token claims; `401` without a valid token | `Claims` |
-| GET | `/api/care-pathways/audit/recent` | Recent audit-log entries (all pathways), newest first, cap 100 | `[AuditLog]` |
-| GET | `/api/care-pathways/{pid}/audit` | Audit trail for one pathway, newest first | `[AuditLog]` |
-| GET | `/api/care-pathways/events/recent` | Recent CRUD events from the in-memory stream | `[PathwayEvent]` |
+| GET | `/api/care-pathways/audit/recent` | Recent audit-log entries, newest first, cap 100; only about records the caller may read, snapshots masked if the policy says so | `[AuditLog]` |
+| GET | `/api/care-pathways/{pid}/audit` | Audit trail for one pathway, newest first; `404` if the caller may not read it | `[AuditLog]` |
+| GET | `/api/care-pathways/events/recent` | Recent CRUD events from the in-memory stream; only about records the caller may read | `[PathwayEvent]` |
 | GET | `/api-docs/openapi.json` | OpenAPI 3 document for the API | `OpenAPI` JSON |
 | GET | `/swagger-ui` | Swagger UI rendering the spec (CDN assets) | HTML |
 
@@ -90,7 +90,7 @@ The five endpoints (shared doc §4) mount under the care-pathway resource:
 | `GET` | `/api/care-pathways/import/{id}` | Job status + counts + `errors_url` + `review_url` |
 | `POST` | `/api/care-pathways/export` | `202 {job_id}` — body: `format`, `filter`, `fields`, `include_soft_deleted`, `masking_profile` |
 | `GET` | `/api/care-pathways/export/{id}` | Job status + `download_url` |
-| `GET` | `/api/care-pathways/bulk-jobs` | List (filter by `kind`/`status`); `GET .../{id}` for one |
+| `GET` | `/api/care-pathways/bulk-jobs` | List the caller's own jobs (filter by `kind`/`status`); `GET .../{id}` for one |
 
 **Stable key(s) for upsert** (shared doc §6, §10). A row upserts in place
 when it carries either:
@@ -129,7 +129,9 @@ reference data** (medium sensitivity — clinical guidance, but pathway
 templates carry **no patient-level data**, §12 / §5.5): export defaults to
 **masked** per the shared contract; full / unmasked output requires a
 `masking_profile` selecting elevated authorisation and must never reveal
-more than the caller could read one record at a time. `include_soft_deleted`
+more than the caller could read one record at a time: the worker takes the
+record-level decision on each pathway, for the FHIR `$export` too, which needs
+the same authorisation as `full` (AD-7). `include_soft_deleted`
 defaults `false` and is gated. **Every export is audited** (actor, filter,
 format, row count, masking profile, timestamp — written even for a zero-row
 export).

@@ -26,10 +26,12 @@ use axa::prelude::*;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use crate::auth::{MaybeAuthUser, read_visibility};
 use crate::compliance::bulk;
 use crate::fhir::to_fhir_plan_definition;
 use crate::models::bulk_jobs::Model as JobModel;
 use crate::models::care_pathways::Model as PathwayModel;
+use crate::privacy::mask_pathway;
 
 /// Background worker that materialises a queued `$export` job.
 pub struct BulkExportWorker {
@@ -77,11 +79,24 @@ impl BackgroundWorker<BulkExportArgs> for BulkExportWorker {
         }
         let job = job.start(&self.ctx.db).await?;
 
+        // The export takes the record-level decision its caller would get
+        // on each record (AD-7).
+        let caller = match MaybeAuthUser::from_job(&job.params) {
+            Ok(caller) => caller,
+            Err(reason) => {
+                job.fail(&self.ctx.db, &reason).await?;
+                return Ok(());
+            }
+        };
         let rows = PathwayModel::list(&self.ctx.db, bulk::MAX_RESOURCES as u64).await?;
         let resources: Vec<_> = rows
             .iter()
             .filter_map(|model| {
-                let pathway = model.to_pathway().ok()?;
+                let mut pathway = model.to_pathway().ok()?;
+                let obligations = read_visibility(&caller, &pathway)?;
+                if obligations.iter().any(|o| o == "mask") {
+                    pathway = mask_pathway(&pathway);
+                }
                 Some(to_fhir_plan_definition(
                     &pathway,
                     &model.pid.to_string(),
@@ -112,6 +127,7 @@ impl BackgroundWorker<BulkExportArgs> for BulkExportWorker {
                 tracing::info!(
                     job_id = %args.job_id,
                     rows = count,
+                    withheld = rows.len().saturating_sub(resources.len()),
                     truncated,
                     "bulk export completed"
                 );

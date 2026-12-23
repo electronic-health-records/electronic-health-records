@@ -17,6 +17,7 @@ use serde::{Deserialize, Serialize};
 use crate::auth::{AuthUser, MaybeAuthUser};
 use crate::compliance::disclosure::{self, AccessContext};
 use crate::compliance::erasure;
+use crate::controllers::access;
 use crate::merge::merge_pathways;
 use crate::metrics::Metrics;
 use crate::models::audit_logs::Model as AuditModel;
@@ -414,19 +415,41 @@ async fn get_one(
 ///
 /// `GET /api/care-pathways/{pid}/masked`. Returns `200` with the record
 /// redacted per [`crate::privacy::mask_pathway`] — provider name and
-/// provider id — regardless of the caller's policy. `404` for an unknown
-/// pid.
+/// provider id — whether or not the caller's policy asks for it. `404` for
+/// an unknown pid, `403` when the policy denies reading the record, and
+/// audited as a read, both as `GET /{pid}` (AD-7).
 ///
 /// Distinct from the `mask` obligation on `GET /{pid}`: that one is the
 /// deployment deciding what a caller may see, while this endpoint is a
 /// caller *asking* for the redacted form (a screen share, a support
 /// call, an export preview).
 #[debug_handler]
-async fn get_masked(Path(pid): Path<String>, State(ctx): State<AppContext>) -> Result<Response> {
+async fn get_masked(
+    Path(pid): Path<String>,
+    State(ctx): State<AppContext>,
+    caller: MaybeAuthUser,
+    access: AccessContext,
+) -> Result<Response> {
     let model = PathwayModel::find_by_pid(&ctx.db, &pid)
         .await
         .map_err(super::model_not_found)?;
-    format::json(crate::privacy::mask_pathway(&model.to_pathway()?))
+    let pathway = model.to_pathway()?;
+    crate::auth::authorize_record(
+        &caller,
+        authentication_verifier::Action::Read,
+        &crate::auth::care_pathway_resource_attrs(&pathway),
+    )
+    .map_err(record_rejection)?;
+    disclosure::record_access(
+        &ctx.db,
+        model.pid,
+        disclosure::action::READ,
+        caller.actor(),
+        &access,
+    )
+    .await
+    .map_err(audit_unavailable)?;
+    format::json(crate::privacy::mask_pathway(&pathway))
 }
 
 /// GDPR right-of-access export for one care pathway.
@@ -825,9 +848,9 @@ async fn merge(
 ///
 /// Propagates DB query errors.
 #[debug_handler]
-async fn recent_merges(State(ctx): State<AppContext>) -> Result<Response> {
+async fn recent_merges(State(ctx): State<AppContext>, caller: MaybeAuthUser) -> Result<Response> {
     let rows = MergeRecordModel::recent(&ctx.db, 100).await?;
-    format::json(rows)
+    format::json(access::merge_rows(&ctx, &caller, rows).await?)
 }
 
 /// Recent audit-log entries across all care pathways.
@@ -839,9 +862,9 @@ async fn recent_merges(State(ctx): State<AppContext>) -> Result<Response> {
 ///
 /// Propagates DB query errors.
 #[debug_handler]
-async fn recent_audit(State(ctx): State<AppContext>) -> Result<Response> {
+async fn recent_audit(State(ctx): State<AppContext>, caller: MaybeAuthUser) -> Result<Response> {
     let rows = AuditModel::recent(&ctx.db, 100).await?;
-    format::json(rows)
+    format::json(access::audit_rows(&ctx, &caller, rows).await?)
 }
 
 /// Audit trail for a single care pathway.
@@ -853,14 +876,19 @@ async fn recent_audit(State(ctx): State<AppContext>) -> Result<Response> {
 ///
 /// `400` when `pid` is not a valid UUID; otherwise DB query errors.
 #[debug_handler]
-async fn entity_audit(Path(pid): Path<String>, State(ctx): State<AppContext>) -> Result<Response> {
+async fn entity_audit(
+    Path(pid): Path<String>,
+    State(ctx): State<AppContext>,
+    caller: MaybeAuthUser,
+) -> Result<Response> {
     // Audit rows key on the UUID `entity_pid`, so a non-UUID path segment
     // can never match — reject it as a `400` rather than scanning.
     let Ok(uuid) = uuid::Uuid::parse_str(&pid) else {
         return bad_request("invalid pid");
     };
+    access::trail_access(&ctx, &caller, uuid).await?;
     let rows = AuditModel::for_entity(&ctx.db, uuid).await?;
-    format::json(rows)
+    format::json(access::audit_rows(&ctx, &caller, rows).await?)
 }
 
 /// Accounting of disclosures for one care pathway (HIPAA §164.528).
@@ -881,11 +909,14 @@ async fn entity_audit(Path(pid): Path<String>, State(ctx): State<AppContext>) ->
 async fn entity_disclosures(
     Path(pid): Path<String>,
     State(ctx): State<AppContext>,
+    caller: MaybeAuthUser,
 ) -> Result<Response> {
     let Ok(uuid) = uuid::Uuid::parse_str(&pid) else {
         return bad_request("invalid pid");
     };
+    access::trail_access(&ctx, &caller, uuid).await?;
     let rows = AuditModel::disclosures_for_entity(&ctx.db, uuid).await?;
+    let rows = access::audit_rows(&ctx, &caller, rows).await?;
     format::json(serde_json::json!({
         "pid": pid,
         "read_auditing_enabled": crate::compliance::audit_reads(),
@@ -970,8 +1001,9 @@ async fn erase(
 /// Propagates the outbox query error under the `outbox` transport
 /// (`memory` never errors).
 #[debug_handler]
-async fn recent_events(State(ctx): State<AppContext>) -> Result<Response> {
-    format::json(streaming::recent_events(&ctx.db, 100).await?)
+async fn recent_events(State(ctx): State<AppContext>, caller: MaybeAuthUser) -> Result<Response> {
+    let events = streaming::recent_events(&ctx.db, 100).await?;
+    format::json(access::events(&ctx, &caller, events).await?)
 }
 
 /// Echo the verified claims of the bearer token — `401` when the token is

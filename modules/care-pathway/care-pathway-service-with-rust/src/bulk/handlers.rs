@@ -19,7 +19,6 @@
 //! ahead of the `/{pid}` capture.
 
 use axa::extract::{Json, Path, Query};
-use std::collections::BTreeMap;
 
 use axa::error::ErrorDetail;
 use axa::prelude::*;
@@ -29,12 +28,11 @@ use axum::response::IntoResponse;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use authentication_verifier::Action;
-
-use crate::auth::{MaybeAuthUser, authorize_record};
+use crate::auth::{MaybeAuthUser, require_auth};
 use crate::bulk::pipeline::export_requires_elevation;
 use crate::bulk::worker::{BulkJobArgs, BulkJobWorker};
 use crate::bulk::{BulkFormat, MAX_IMPORT_BYTES, MaskingProfile};
+use crate::controllers::access;
 use crate::models::bulk_jobs;
 
 /// `202 Accepted` body for a submitted bulk job.
@@ -285,7 +283,9 @@ async fn import_pathways(
     .await?;
     let job_id = job.id;
 
-    if !reused {
+    if reused {
+        refuse_anothers_key(&caller, &job)?;
+    } else {
         // Store the uploaded input under the job id, then record it.
         let store = crate::bulk::store::from_env().await?;
         let input_url = store
@@ -337,16 +337,16 @@ async fn export_pathways(
     }
 
     // Gate the privileged path — the unmasked `full` profile (§8) —
-    // behind elevated authorisation, reusing the record-level guard
-    // (`authorize_record`): a no-op when `CARE_PATHWAY_REQUIRE_AUTH` is
+    // behind elevated authorisation, by the rule the FHIR `$export` shares
+    // (`access::authorize_unmasked_export`): a no-op when `CARE_PATHWAY_REQUIRE_AUTH` is
     // off; otherwise the ABAC policy must allow a `destructive` action
     // (`access=admin` / `svc=true` under the default policy). The
     // default (masked) export skips this and stays open to any
     // authorised caller.
     if export_requires_elevation(masking_profile, include_soft_deleted) {
-        authorize_record(&caller, Action::Destructive, &BTreeMap::new()).map_err(
-            |(status, message)| Error::CustomError(status, ErrorDetail::new("forbidden", &message)),
-        )?;
+        access::authorize_unmasked_export(&caller).map_err(|(status, message)| {
+            Error::CustomError(status, ErrorDetail::new("forbidden", &message))
+        })?;
     }
 
     let mut params = serde_json::Map::new();
@@ -367,6 +367,8 @@ async fn export_pathways(
         "include_soft_deleted".to_string(),
         serde_json::json!(include_soft_deleted),
     );
+    // The worker leaves out what this caller may not read (AD-7).
+    params.insert("caller".to_string(), caller.for_job());
 
     let actor = caller.actor();
     let (job, reused) = bulk_jobs::Model::submit_with_ttl(
@@ -381,17 +383,40 @@ async fn export_pathways(
     )
     .await?;
 
-    if !reused {
+    if reused {
+        refuse_anothers_key(&caller, &job)?;
+    } else {
         BulkJobWorker::perform_later(&ctx, BulkJobArgs { job_id: job.id }).await?;
     }
     Ok(accepted(JobAccepted { job_id: job.id }))
 }
 
+/// `409` when an idempotency key found somebody else's job: the caller
+/// could not follow it, and their own work would not have been done.
+fn refuse_anothers_key(caller: &MaybeAuthUser, job: &bulk_jobs::Model) -> Result<()> {
+    if access::may_use_job(caller, job) {
+        return Ok(());
+    }
+    Err(Error::CustomError(
+        StatusCode::CONFLICT,
+        ErrorDetail::new(
+            "idempotency_key_taken",
+            "this Idempotency-Key belongs to another job; send a new one",
+        ),
+    ))
+}
+
 /// Shared status lookup: load the job, confirming it is of `expect`
 /// kind, is a native-bulk job (not an FHIR Bulk Data one sharing the
-/// table), and has not expired (SEC-B4 TTL). An unknown id, an FHIR job,
-/// or an expired one all return `404`.
-async fn job_status(ctx: &AppContext, id: Uuid, expect: &str) -> Result<Response> {
+/// table), is the caller's own ([`access::may_use_job`]), and has not
+/// expired (SEC-B4 TTL). An unknown id, an FHIR job, somebody else's, or
+/// an expired one all return `404`.
+async fn job_status(
+    ctx: &AppContext,
+    caller: &MaybeAuthUser,
+    id: Uuid,
+    expect: &str,
+) -> Result<Response> {
     let not_found = || {
         Error::CustomError(
             StatusCode::NOT_FOUND,
@@ -403,7 +428,8 @@ async fn job_status(ctx: &AppContext, id: Uuid, expect: &str) -> Result<Response
         Some(job)
             if job.kind == expect
                 && job.entity == crate::streaming::ENTITY
-                && crate::bulk::BulkFormat::parse(&job.format).is_some() =>
+                && crate::bulk::BulkFormat::parse(&job.format).is_some()
+                && access::may_use_job(caller, &job) =>
         {
             if job.is_expired(chrono::Utc::now()) {
                 return Err(not_found());
@@ -415,14 +441,22 @@ async fn job_status(ctx: &AppContext, id: Uuid, expect: &str) -> Result<Response
 }
 
 /// `GET /api/care-pathways/import/{id}` — import job status + counts.
-async fn get_import_job(State(ctx): State<AppContext>, Path(id): Path<Uuid>) -> Result<Response> {
-    job_status(&ctx, id, bulk_jobs::kind::IMPORT).await
+async fn get_import_job(
+    State(ctx): State<AppContext>,
+    caller: MaybeAuthUser,
+    Path(id): Path<Uuid>,
+) -> Result<Response> {
+    job_status(&ctx, &caller, id, bulk_jobs::kind::IMPORT).await
 }
 
 /// `GET /api/care-pathways/export/{id}` — export job status +
 /// `download_url`.
-async fn get_export_job(State(ctx): State<AppContext>, Path(id): Path<Uuid>) -> Result<Response> {
-    job_status(&ctx, id, bulk_jobs::kind::EXPORT).await
+async fn get_export_job(
+    State(ctx): State<AppContext>,
+    caller: MaybeAuthUser,
+    Path(id): Path<Uuid>,
+) -> Result<Response> {
+    job_status(&ctx, &caller, id, bulk_jobs::kind::EXPORT).await
 }
 
 /// Query params for the bulk-jobs list.
@@ -442,9 +476,11 @@ pub struct ListQuery {
 /// `GET /api/care-pathways/bulk-jobs` — list recent bulk jobs, newest
 /// first. Lists **both** native-bulk and FHIR Bulk Data jobs (they share
 /// the `bulk_jobs` table); a caller wanting native-bulk jobs only can
-/// filter `?kind=import` or `?kind=export` and inspect `format`.
+/// filter `?kind=import` or `?kind=export` and inspect `format`. With
+/// `CARE_PATHWAY_REQUIRE_AUTH` on, only the caller's own jobs.
 async fn list_bulk_jobs(
     State(ctx): State<AppContext>,
+    caller: MaybeAuthUser,
     Query(q): Query<ListQuery>,
 ) -> Result<Response> {
     let limit = q.limit.unwrap_or(50).min(500);
@@ -453,10 +489,16 @@ async fn list_bulk_jobs(
         crate::streaming::ENTITY,
         q.kind.as_deref(),
         q.status.as_deref(),
+        // Nobody holds the empty id, so a missing caller sees no job.
+        require_auth().then(|| caller.actor().unwrap_or_default()),
         limit,
     )
     .await?;
-    let views: Vec<BulkJobView> = jobs.into_iter().map(BulkJobView::from).collect();
+    let views: Vec<BulkJobView> = jobs
+        .into_iter()
+        .filter(|job| access::may_use_job(&caller, job))
+        .map(BulkJobView::from)
+        .collect();
     format::json(views)
 }
 

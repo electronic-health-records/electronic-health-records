@@ -1,5 +1,18 @@
 # Changelog — Care Pathway
 
+## 2026-12-23 — Every read of a pathway takes the reader's permission (AD-7)
+
+With sign-in on; with it off, only the masked view (now audited) and a native job's id on the FHIR status route (now 404) change.
+
+- **Fixed (confidentiality):** the insights pages, merge history, audit trail, event stream and masked view showed pathways the reader is denied, and provider fields that should be masked. Each now takes the decision that opening the record takes.
+- **Fixed:** anyone who could read could take every pathway, unmasked, by FHIR `$export`. It now needs the permission of the native unmasked export.
+- **Fixed:** native and FHIR exports leave out what the person asking may not read. An export can be followed, downloaded and cancelled only by that person.
+- **Changed (behaviour):** an administrator no longer sees other people's bulk jobs. Jobs queued before this change fail and must be submitted again. A coverage gap can now be a pathway the reader may not see; the view's note says so.
+- **Privacy:** an export job now stores the caller's id, e-mail address and attributes with it, because a policy may decide on them.
+- **Hazard:** H-003 and H-004 have new controls and evidence; their status is unchanged.
+- **Run here:** two new database tests and 48 existing ones on PostgreSQL 19, by name; the unit tests. The new tests were not run against the old code. The rest is left to CI until 2026-12-25.
+- **Not done:** the review queue still lists pairs of pathway ids and scores, without names, to every reader. A permission withdrawn between asking for an export and its run is not noticed. Two providers whose masked ids look alike are counted as one in the provider and variant views of a reader who sees masked data. One query file under `.sqlx` that nothing uses any more is still there.
+
 ## 2026-12-23 — Merging or deleting a pathway no longer hides its patients (AD-6)
 
 - **Fixed (clinical):** a merge retired the duplicate and left its enrolments on it. With sign-in on, those patients left the caseload, the overdue reviews and the stalled list, and their pages answered 404. The enrolments, closed ones included, now move to the survivor in the merge's transaction, with an audit row each.

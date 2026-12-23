@@ -137,6 +137,29 @@ impl Model {
         row.ok_or(ModelError::EntityNotFound)
     }
 
+    /// Find a care pathway by its public id, retired ones included: for the
+    /// audit trail, which outlives the record.
+    ///
+    /// # Errors
+    ///
+    /// When the query fails.
+    pub async fn find_any(db: &PgPool, pid: Uuid) -> ModelResult<Option<Self>> {
+        let row = sqlx::query_as!(
+            Self,
+            r#"SELECT created_at AS "created_at: _", updated_at AS "updated_at: _",
+                      id, pid, name, data, active,
+                      deleted_at AS "deleted_at: _",
+                      content_hash, content_hash_sha3, content_mac
+               FROM care_pathways
+               WHERE pid = $1
+               LIMIT 1"#,
+            pid,
+        )
+        .fetch_optional(db)
+        .await?;
+        Ok(row)
+    }
+
     /// `pid`s of rows not deleted whose name is `name`, ignoring case;
     /// `limit` at most.
     ///

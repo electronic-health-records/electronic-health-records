@@ -134,6 +134,19 @@ The API DTO is `care_pathway_matcher::CarePathway`: `name`,
    query; `GET /api/care-pathways/events/recent` — in-memory event
    stream. Each create/update/delete/merge writes an `audit_logs` row
    and publishes a `created`/`updated`/`deleted`/`merged` event.
+   **Who sees what** (AD-7). With `CARE_PATHWAY_REQUIRE_AUTH` on, these
+   three, `/{pid}/audit/disclosures` and `/merges/recent` take the
+   record-level decision of `GET /{pid}` for each row
+   ([`controllers::access`](../src/controllers/access.rs)). A row about a
+   denied record is left out, an enrolment being seen through its pathway
+   and a retired pathway deciding as it last stood. A snapshot is decided
+   by its own content too, since it may be more sensitive than the record
+   is today: masked, or `null` where it cannot be. A merge needs both its
+   pathways to be readable. The trail of one denied or unknown id is a
+   `404`. The caps count rows before the filter, so an answer can be short.
+   Rows about no single record (a collection read, a bulk job, a review
+   decision) are shown to every reader. **Not filtered:** the review queue,
+   which lists pairs of pathway ids and scores, no names or payloads.
 10. `GET /api/care-pathways/whoami` — echo verified bearer-token claims
    (`401` without a valid token); proves offline PASETO v4 public verification.
 11. `GET /api-docs/openapi.json` + `GET /swagger-ui` — OpenAPI 3
@@ -176,6 +189,12 @@ The API DTO is `care_pathway_matcher::CarePathway`: `name`,
    `DELETE /fhir/$export-status/{id}` to cancel. `/fhir/metadata` and
    `/fhir/.well-known/smart-configuration` are **public** under blanket
    enforcement (discovery must precede the credential).
+   **`$export` is privileged** (AD-7): it writes unmasked resources, so with
+   `CARE_PATHWAY_REQUIRE_AUTH` on it needs what the native `full` export
+   needs (a `destructive` allow, `access=admin` by default), else a `403`
+   `OperationOutcome`. Its status, file and cancel routes answer `404` to
+   anyone but the caller who asked for it, and to them once they lose that
+   permission. A native job's id is not found here.
 15. Bulk import/export (§13 T-10) — **Done**, 2026-09-12 — async,
    job-based, on the axa `worker` queue: `POST`/`GET
    /api/care-pathways/import`, `POST`/`GET /api/care-pathways/export`,
@@ -195,13 +214,23 @@ The API DTO is `care_pathway_matcher::CarePathway`: `name`,
    [§10.4](../../spec/10-persistence.md), and implemented in `src/bulk/`
    (§13 T-10 has the full landing detail, including three disclosed
    scope decisions).
+   **An export holds what its caller may read** (AD-7), native or FHIR:
+   the job keeps the caller's claims (id, e-mail address and attributes,
+   not name or session) in `bulk_jobs.params`, and the worker takes the
+   record-level decision on each pathway: denied ones are left out,
+   masked ones masked even under the `full` profile. The native job's audit
+   row counts what was left out (`rows_withheld`); the caller is not told.
+   A job without a caller, queued before this rule, fails under enforcement.
+   A job is shown and listed only to who submitted it; no administrator
+   sees another's. An `Idempotency-Key` of another's job is a `409`.
 16. `GET /api/care-pathways/{pid}/masked` — the **masked view**:
    `provider_name` and `provider_id` masked to their tail; every clinical
    field (`name`, `condition_codes`, `interventions`, `keywords`,
    `identifiers`) untouched — redacting those would defeat the registry
    for no privacy gain, since a pathway *template* names no patient
    (§12.2; see §16 for the patient-identifying linkage this does **not**
-   cover). `404` for an unknown `pid`.
+   cover). `404` for an unknown `pid`; `403` when the policy denies reading
+   the record, and audited as a read, both as `GET /{pid}` (AD-7).
 17. `GET /api/care-pathways/{pid}/export` — **GDPR right-of-access**
    export: an envelope of `{entity, pid, exported_at, masked, record,
    note}`. **Every export is audited** as a disclosure
@@ -1900,7 +1929,11 @@ the evidence bundle.
   signal), `/providers` (pathways per issuing provider by setting),
   `/languages` (per-language counts + the single-language-condition
   equity lens). No migration, no matcher change: facets come from
-  existing DTO fields plus two disclosed keyword conventions.
+  existing DTO fields plus two disclosed keyword conventions. **Since
+  AD-7 (2026-12-23)** each view is over the pathways the caller may read,
+  masked if the policy says so (`auth::read_visibility`): a coverage gap
+  can be a pathway they may not see, which the view's note says, and two
+  providers whose masked ids look alike count as one.
   **Acceptance:** the seeded five-view request round-trip green first
   run — full `--ignored` suite 23/23 vs Postgres 18; clippy pedantic
   clean.

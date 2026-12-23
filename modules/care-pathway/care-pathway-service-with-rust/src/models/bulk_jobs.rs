@@ -106,6 +106,9 @@ pub mod kind {
     pub const IMPORT: &str = "import";
 }
 
+/// The `format` of a FHIR Bulk Data job, which no native job has.
+pub const FHIR_FORMAT: &str = "ndjson";
+
 /// Job statuses.
 pub mod status {
     /// Submitted, not yet picked up by a worker.
@@ -503,7 +506,8 @@ impl Model {
 
     /// Recent jobs for this entity, newest first, optionally filtered by
     /// `kind` (`import`/`export`) and/or `status` (shared doc §4: `GET
-    /// /api/care-pathways/bulk-jobs` "list (filter by `kind`/`status`)").
+    /// /api/care-pathways/bulk-jobs` "list (filter by `kind`/`status`)"),
+    /// and only those `actor` submitted, when given.
     ///
     /// # Errors
     ///
@@ -513,6 +517,7 @@ impl Model {
         entity: &str,
         kind: Option<&str>,
         status: Option<&str>,
+        actor: Option<&str>,
         limit: u64,
     ) -> ModelResult<Vec<Self>> {
         let rows = sqlx::query_as!(
@@ -526,11 +531,13 @@ impl Model {
                WHERE entity = $1
                  AND ($2::text IS NULL OR kind = $2)
                  AND ($3::text IS NULL OR status = $3)
+                 AND ($4::text IS NULL OR actor = $4)
                ORDER BY created_at DESC
-               LIMIT $4"#,
+               LIMIT $5"#,
             entity,
             kind,
             status,
+            actor,
             to_i64(limit),
         )
         .fetch_all(db)

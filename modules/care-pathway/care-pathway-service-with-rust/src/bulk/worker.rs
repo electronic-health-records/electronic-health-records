@@ -19,8 +19,10 @@ use serde_json::Value;
 use sqlx::PgPool;
 use uuid::Uuid;
 
+use crate::auth::MaybeAuthUser;
 use crate::bulk::pipeline::{
-    ExportParams, ImportOutcome, ImportParams, process_export_job, process_import_job,
+    ExportOutcome, ExportParams, ImportOutcome, ImportParams, process_export_job,
+    process_import_job,
 };
 use crate::bulk::store::ArtifactStore;
 use crate::bulk::{BulkFormat, BulkKind, MaskingProfile, error_report};
@@ -179,7 +181,12 @@ async fn run_import(db: &PgPool, store: &dyn ArtifactStore, job: &bulk_jobs::Mod
 /// audit row (§8).
 async fn run_export(db: &PgPool, store: &dyn ArtifactStore, job: &bulk_jobs::Model) -> Result<()> {
     let params = export_params_from_json(&job.params, &job.format);
-    let (bytes, rows_total) = process_export_job(db, &params).await?;
+    let caller = MaybeAuthUser::from_job(&job.params).map_err(Error::Message)?;
+    let ExportOutcome {
+        bytes,
+        rows: rows_total,
+        withheld,
+    } = process_export_job(db, &params, &caller).await?;
 
     // SEC-B8: a bulk extract is a compliance event (§8) and the audit
     // **gates delivery** — it is written (even for a zero-row export)
@@ -187,7 +194,13 @@ async fn run_export(db: &PgPool, store: &dyn ArtifactStore, job: &bulk_jobs::Mod
     // failure to audit propagates so the job goes `failed` and no
     // `result_url` is ever surfaced. A bulk export must never be
     // retrievable without its audit trail.
-    let summary = export_audit_summary(&job.format, job.actor.as_deref(), &params, rows_total);
+    let summary = export_audit_summary(
+        &job.format,
+        job.actor.as_deref(),
+        &params,
+        rows_total,
+        withheld,
+    );
     AuditModel::record(
         db,
         job.id,
@@ -275,13 +288,15 @@ fn import_audit_summary(
 
 /// Build the job-level **export** audit summary (§8): actor, the filter
 /// (query/limit/offset), format, masking profile,
-/// `include_soft_deleted`, and the row count. Takes primitives so it is
+/// `include_soft_deleted`, the row count, and how many matching records the
+/// caller may not read and so did not get. Takes primitives so it is
 /// unit-testable without constructing a job row.
 fn export_audit_summary(
     format: &str,
     actor: Option<&str>,
     params: &ExportParams,
     rows_total: u64,
+    withheld: usize,
 ) -> Value {
     serde_json::json!({
         "kind": "export",
@@ -295,6 +310,7 @@ fn export_audit_summary(
         "masking_profile": params.masking_profile.as_str(),
         "include_soft_deleted": params.include_soft_deleted,
         "rows_total": rows_total,
+        "rows_withheld": withheld,
     })
 }
 
@@ -347,7 +363,7 @@ mod tests {
             offset: 5,
             ..ExportParams::default()
         };
-        let s = export_audit_summary("jsonl", Some("actor-7"), &params, 42);
+        let s = export_audit_summary("jsonl", Some("actor-7"), &params, 42, 3);
         assert_eq!(s["kind"], "export");
         assert_eq!(s["actor"], "actor-7");
         assert_eq!(s["filter"]["q"], "stroke");
@@ -356,6 +372,7 @@ mod tests {
         assert_eq!(s["masking_profile"], "masked");
         assert_eq!(s["include_soft_deleted"], false);
         assert_eq!(s["rows_total"], 42);
+        assert_eq!(s["rows_withheld"], 3);
     }
 
     /// An unrecognised `masking_profile`/`format` token in a job's stored

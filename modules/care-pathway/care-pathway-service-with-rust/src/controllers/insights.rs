@@ -15,18 +15,35 @@
 //! Facets are derived from existing DTO fields plus two disclosed
 //! keyword conventions (`specialty:<x>`, `jurisdiction:<x>`); no new
 //! storage, and nothing here feeds the matcher.
+//!
+//! With `CARE_PATHWAY_REQUIRE_AUTH` on, every view is over the pathways the
+//! caller may read, so a coverage gap can be a pathway they may not see;
+//! the coverage note says so.
 
 use axa::prelude::*;
 use care_pathway_matcher::{CarePathway, CareSetting};
 
+use crate::auth::{MaybeAuthUser, read_visibility};
 use crate::models::care_pathways::Model as PathwayModel;
+use crate::privacy::mask_pathway;
 
-/// Load all active pathways as `(pid, name, parsed DTO)` (cap 1000).
-async fn load(ctx: &AppContext) -> Result<Vec<(String, String, CarePathway)>> {
+/// Load the active pathways the caller may read, as `(pid, name, parsed
+/// DTO)` (cap 1000), each masked when the policy says so (AD-7).
+async fn load(
+    ctx: &AppContext,
+    caller: &MaybeAuthUser,
+) -> Result<Vec<(String, String, CarePathway)>> {
     let rows = PathwayModel::list(&ctx.db, 1000).await?;
     let mut out = Vec::with_capacity(rows.len());
     for row in &rows {
-        out.push((row.pid.to_string(), row.name.clone(), row.to_pathway()?));
+        let mut pathway = row.to_pathway()?;
+        let Some(obligations) = read_visibility(caller, &pathway) else {
+            continue;
+        };
+        if obligations.iter().any(|o| o == "mask") {
+            pathway = mask_pathway(&pathway);
+        }
+        out.push((row.pid.to_string(), row.name.clone(), pathway));
     }
     Ok(out)
 }
@@ -78,8 +95,8 @@ fn pathway_ref(pid: &str, name: &str) -> serde_json::Value {
 /// `GET /api/care-pathways/insights/directory` — pathways faceted by
 /// care setting, each with its `specialty:<x>` facet counts.
 #[debug_handler]
-async fn directory(State(ctx): State<AppContext>) -> Result<Response> {
-    let pathways = load(&ctx).await?;
+async fn directory(State(ctx): State<AppContext>, caller: MaybeAuthUser) -> Result<Response> {
+    let pathways = load(&ctx, &caller).await?;
     let mut by_setting: std::collections::BTreeMap<String, Vec<serde_json::Value>> =
         std::collections::BTreeMap::new();
     let mut by_specialty: std::collections::BTreeMap<String, usize> =
@@ -116,8 +133,8 @@ async fn directory(State(ctx): State<AppContext>) -> Result<Response> {
 /// a condition with a pathway somewhere but none in primary care, and
 /// one with none in the emergency department.
 #[debug_handler]
-async fn coverage(State(ctx): State<AppContext>) -> Result<Response> {
-    let pathways = load(&ctx).await?;
+async fn coverage(State(ctx): State<AppContext>, caller: MaybeAuthUser) -> Result<Response> {
+    let pathways = load(&ctx, &caller).await?;
     // condition → set of setting keys
     let mut per_condition: std::collections::BTreeMap<String, std::collections::BTreeSet<String>> =
         std::collections::BTreeMap::new();
@@ -155,8 +172,8 @@ async fn coverage(State(ctx): State<AppContext>) -> Result<Response> {
         .collect();
     format::json(serde_json::json!({
         "as_of": chrono::Utc::now(),
-        "note": "coverage over condition_codes × care_setting; gaps are disclosed \
-                 rules, not a readiness score",
+        "note": "coverage over condition_codes × care_setting, of the pathways you may \
+                 read; gaps are disclosed rules, not a readiness score",
         "conditions": coverage,
         "gaps": gaps,
     }))
@@ -166,8 +183,8 @@ async fn coverage(State(ctx): State<AppContext>) -> Result<Response> {
 /// **more than one provider**, each listing the provider pathways with
 /// their jurisdiction facet (a cross-provider comparison directory).
 #[debug_handler]
-async fn variants(State(ctx): State<AppContext>) -> Result<Response> {
-    let pathways = load(&ctx).await?;
+async fn variants(State(ctx): State<AppContext>, caller: MaybeAuthUser) -> Result<Response> {
+    let pathways = load(&ctx, &caller).await?;
     // condition → provider → [pathway with jurisdiction]
     let mut per_condition: std::collections::BTreeMap<
         String,
@@ -215,8 +232,8 @@ async fn variants(State(ctx): State<AppContext>) -> Result<Response> {
 /// `GET /api/care-pathways/insights/providers` — pathways per issuing
 /// provider, counted by setting.
 #[debug_handler]
-async fn providers(State(ctx): State<AppContext>) -> Result<Response> {
-    let pathways = load(&ctx).await?;
+async fn providers(State(ctx): State<AppContext>, caller: MaybeAuthUser) -> Result<Response> {
+    let pathways = load(&ctx, &caller).await?;
     let mut per_provider: std::collections::BTreeMap<
         String,
         (usize, std::collections::BTreeMap<String, usize>),
@@ -246,8 +263,8 @@ async fn providers(State(ctx): State<AppContext>) -> Result<Response> {
 /// language, plus the equity lens: conditions whose pathways are all in
 /// a single language.
 #[debug_handler]
-async fn languages(State(ctx): State<AppContext>) -> Result<Response> {
-    let pathways = load(&ctx).await?;
+async fn languages(State(ctx): State<AppContext>, caller: MaybeAuthUser) -> Result<Response> {
+    let pathways = load(&ctx, &caller).await?;
     let mut per_language: std::collections::BTreeMap<String, usize> =
         std::collections::BTreeMap::new();
     // condition → set of languages across its pathways

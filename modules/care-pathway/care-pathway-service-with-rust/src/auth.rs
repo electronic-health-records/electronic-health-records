@@ -831,6 +831,36 @@ impl MaybeAuthUser {
     pub fn actor(&self) -> Option<&str> {
         self.0.as_ref().map(|c| c.sub.as_str())
     }
+
+    /// The caller as a background job keeps them, so that the worker can
+    /// take the record-level decision they would get: the claims a policy
+    /// reads, without the name and the session. `null` for nobody.
+    #[must_use]
+    pub fn for_job(&self) -> serde_json::Value {
+        self.0
+            .clone()
+            .map(|claims| Claims {
+                name: String::new(),
+                sid: String::new(),
+                ..claims
+            })
+            .and_then(|claims| serde_json::to_value(claims).ok())
+            .unwrap_or(serde_json::Value::Null)
+    }
+
+    /// The caller a job was submitted by, from [`Self::for_job`].
+    ///
+    /// # Errors
+    ///
+    /// With `CARE_PATHWAY_REQUIRE_AUTH` on, when the job names nobody: what
+    /// they may read is then unknown, and the job must not guess.
+    pub fn from_job(params: &serde_json::Value) -> Result<Self, String> {
+        let caller = Self(serde_json::from_value(params["caller"].clone()).ok());
+        if require_auth() && caller.0.is_none() {
+            return Err("the job does not say who asked for it; submit it again".to_string());
+        }
+        Ok(caller)
+    }
 }
 
 /// Extracting a [`MaybeAuthUser`] never rejects: a valid token yields

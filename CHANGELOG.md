@@ -2,6 +2,10 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - Every read of a care pathway takes the reader's permission (AD-7)
+
+- **Fixed (confidentiality):** in the standalone care pathway module, with sign-in on, the insights, audit, merge, event and masked views no longer show pathways the reader is denied; exports leave them out, belong to the person who asked, and the FHIR one needs the permission of the unmasked export. The record does not use this module. Detail, and what is not done, in [its changelog](modules/care-pathway/CHANGELOG.md).
+
 ## 2026-12-23 - Merging or deleting a care pathway no longer hides its patients (AD-6)
 
 - **Fixed (clinical):** in the standalone care pathway module, a merge now moves the duplicate's patients to the surviving pathway, and a pathway with open enrolments cannot be deleted or erased (409). The record does not use this module. Detail, and what is not done, in [its changelog](modules/care-pathway/CHANGELOG.md).

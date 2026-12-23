@@ -56,6 +56,7 @@ use uuid::Uuid;
 use axa::Error;
 use care_pathway_matcher::{CarePathway, Confidence, MatchConfig, MatchResult, MatchingEngine};
 
+use crate::auth::{MaybeAuthUser, read_visibility};
 use crate::controllers::care_pathways::candidate_pids;
 use crate::models::care_pathways::Model as PathwayModel;
 use crate::models::review_queue::{self, NewReviewItem};
@@ -609,9 +610,26 @@ pub async fn process_import_job(
     Ok(outcome)
 }
 
-/// Run an export, returning the encoded byte buffer of matching records
-/// **and** the number of records exported (for the audit row, §8). The
-/// encoding is [`jsonl`] or [`csv`]/[`csv`] (TSV) per `params.format`.
+/// What an export run made.
+#[derive(Debug)]
+pub struct ExportOutcome {
+    /// The encoded records.
+    pub bytes: Vec<u8>,
+    /// How many records they are.
+    pub rows: u64,
+    /// How many matching records were left out because `caller` may not
+    /// read them. For the audit row only: to the caller it would say that
+    /// they exist.
+    pub withheld: usize,
+}
+
+/// Run an export for `caller`: the encoded byte buffer of the matching
+/// records and their number (for the audit row, §8). The encoding is
+/// [`jsonl`] or [`csv`]/[`csv`] (TSV) per `params.format`.
+///
+/// Each record takes the record-level decision that a read of it would
+/// ([`crate::auth::read_visibility`], AD-7), under either profile: a denied
+/// one is left out, and one the policy masks is masked.
 ///
 /// Uses the Tantivy index (exact mode) when `params.query` is set, else
 /// pages active records via `PathwayModel::list_paged`. Every record is
@@ -629,7 +647,11 @@ pub async fn process_import_job(
 /// check for a direct pipeline caller or a hand-edited job row). Also
 /// returns an error if the underlying query, search, or format encode
 /// fails.
-pub async fn process_export_job(db: &PgPool, params: &ExportParams) -> axa::Result<(Vec<u8>, u64)> {
+pub async fn process_export_job(
+    db: &PgPool,
+    params: &ExportParams,
+    caller: &MaybeAuthUser,
+) -> axa::Result<ExportOutcome> {
     if params.include_soft_deleted {
         return Err(Error::Message(
             "include_soft_deleted=true is not yet supported for export".to_string(),
@@ -659,11 +681,19 @@ pub async fn process_export_job(db: &PgPool, params: &ExportParams) -> axa::Resu
             PathwayModel::list_paged(db, clamp_export_limit(params.limit), params.offset).await?
         };
 
-    let mut rows = Vec::with_capacity(models.len());
+    let found = models.len();
+    let mut rows = Vec::with_capacity(found);
     for model in models {
-        let pathway = model.to_pathway()?;
+        let mut pathway = model.to_pathway()?;
+        let Some(obligations) = read_visibility(caller, &pathway) else {
+            continue;
+        };
+        if obligations.iter().any(|o| o == "mask") {
+            pathway = mask_pathway(&pathway);
+        }
         rows.push((model.pid, model.active, pathway));
     }
+    let withheld = found.saturating_sub(rows.len());
     let rows = apply_masking(rows, params.masking_profile);
     let count = u64::try_from(rows.len()).unwrap_or(u64::MAX);
 
@@ -677,7 +707,11 @@ pub async fn process_export_job(db: &PgPool, params: &ExportParams) -> axa::Resu
             csv::encode(&export_rows, params.format.delimiter().unwrap_or(b','))?
         }
     };
-    Ok((bytes, count))
+    Ok(ExportOutcome {
+        bytes,
+        rows: count,
+        withheld,
+    })
 }
 
 /// DB-free unit tests for the pure helpers.
