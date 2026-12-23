@@ -785,6 +785,8 @@ export const ES: Strings = {
   auTyped: "Usted ha escrito",
   auReadable: "Usted puede ver esta historia.",
   auAnother: "Otro paciente",
+  writtenUnseen:
+    "Escrito por alguien que no podía ver la historia. Puede repetir o contradecir lo que hay aquí.",
   writeUnseen:
     "El paciente ha rechazado que se le muestre esto a usted. Aun así, puede registrar. Es posible que ya haya algo registrado que usted no puede ver.",
   vitalsNotShown:

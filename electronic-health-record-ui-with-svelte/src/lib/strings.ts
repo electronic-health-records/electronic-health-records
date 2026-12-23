@@ -749,6 +749,8 @@ export const STRINGS = {
   auTyped: "You typed",
   auReadable: "You may see this record.",
   auAnother: "Another patient",
+  writtenUnseen:
+    "Written by somebody who could not see the record. It may repeat or contradict what is here.",
   writeUnseen:
     "The patient has refused that this is shown to you. You can still record. Something you cannot see may already be recorded.",
   vitalsNotShown:

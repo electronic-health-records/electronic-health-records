@@ -770,6 +770,8 @@ export const JA: Strings = {
   auTyped: "入力した内容",
   auReadable: "この記録を見ることができます。",
   auAnother: "別の患者",
+  writtenUnseen:
+    "記録を見ることができない人が書いたものです。ここにある内容と重複したり、矛盾したりする可能性があります。",
   writeUnseen:
     "患者は、これがあなたに表示されることを拒否しています。記録することはできます。あなたには見えない内容が、すでに記録されている可能性があります。",
   vitalsNotShown:

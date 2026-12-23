@@ -36,6 +36,7 @@
   import { siteWhenText } from "./access-log.js";
   import { TEXT } from "./i18n.js";
   import Said from "./Said.svelte";
+  import WrittenUnseen from "./WrittenUnseen.svelte";
   import WriteUnseen from "./WriteUnseen.svelte";
 
   const busy = new Busy();
@@ -334,6 +335,7 @@
 </script>
 
 {#snippet noticeList(o: StoredObservation)}
+  <WrittenUnseen of={o} />
   {#each notices[o.id] ?? [] as n, i (i)}
     <p role="note">{noticeText(n)}</p>
   {/each}

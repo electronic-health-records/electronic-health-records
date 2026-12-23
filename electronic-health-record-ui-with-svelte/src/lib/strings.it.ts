@@ -787,6 +787,8 @@ export const IT: Strings = {
   auTyped: "Ha scritto",
   auReadable: "Lei può vedere questa cartella.",
   auAnother: "Un altro paziente",
+  writtenUnseen:
+    "Scritto da una persona che non poteva vedere la cartella. Può ripetere o contraddire ciò che è presente qui.",
   writeUnseen:
     "Il paziente ha rifiutato che questo le sia mostrato. Può comunque registrare. Potrebbe essere già registrato qualcosa che lei non può vedere.",
   vitalsNotShown:

@@ -782,6 +782,8 @@ export const PT: Strings = {
   auTyped: "Escreveu",
   auReadable: "Pode ver este registo.",
   auAnother: "Outro paciente",
+  writtenUnseen:
+    "Escrito por alguém que não podia ver o prontuário. Pode repetir ou contradizer o que está aqui.",
   writeUnseen:
     "O paciente recusou que isto lhe seja mostrado. Ainda assim, pode registar. Pode já estar registado algo que não consegue ver.",
   vitalsNotShown:

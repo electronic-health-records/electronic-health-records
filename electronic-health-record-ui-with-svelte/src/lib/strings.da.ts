@@ -767,6 +767,8 @@ export const DA: Strings = {
   auTyped: "Du skrev",
   auReadable: "Du må se denne journal.",
   auAnother: "En anden patient",
+  writtenUnseen:
+    "Skrevet af en person, der ikke kunne se journalen. Det kan gentage eller modsige det, der står her.",
   writeUnseen:
     "Patienten har afvist, at dette vises for dig. Du kan stadig registrere. Der kan allerede være registreret noget, som du ikke kan se.",
   vitalsNotShown:

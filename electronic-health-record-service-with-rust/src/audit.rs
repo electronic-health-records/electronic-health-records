@@ -662,6 +662,17 @@ async fn append_rows(
                    (recorded_at, action, outcome, agent, patient_ref, resource_ref, purpose_of_use,
                     break_glass, network_address, detail, prev_digest, digest) ",
     );
+    // What was written by somebody who may not see it is marked for whoever may (H-108), with the write or not at all.
+    let unseen: Vec<Event> = rows
+        .iter()
+        .map(|(event, _, _)| event)
+        .filter(|e| {
+            e.outcome == 0
+                && matches!(e.action, Action::Create | Action::Update)
+                && crate::written_unseen::noted()
+        })
+        .cloned()
+        .collect();
     // A multi-row `VALUES` is inserted in the order written, so the ids follow the chain.
     insert.push_values(rows, |mut row, (event, before, digest)| {
         row.push("to_timestamp(")
@@ -692,6 +703,11 @@ async fn append_rows(
         .collect::<Result<Vec<_>, _>>()?;
     if ids.len() != events.len() {
         return Err(AuditError("insert returned too few rows".into(), false));
+    }
+    for event in &unseen {
+        crate::written_unseen::record(&mut tx, event)
+            .await
+            .map_err(err)?;
     }
     tx.commit().await.map_err(err)?;
     Ok(ids)

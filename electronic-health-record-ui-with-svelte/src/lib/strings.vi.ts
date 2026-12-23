@@ -767,6 +767,8 @@ export const VI: Strings = {
   auTyped: "Quý vị đã nhập",
   auReadable: "Quý vị được phép xem hồ sơ này.",
   auAnother: "Bệnh nhân khác",
+  writtenUnseen:
+    "Do người không xem được hồ sơ viết. Nội dung có thể lặp lại hoặc mâu thuẫn với những gì có ở đây.",
   writeUnseen:
     "Bệnh nhân đã từ chối cho quý vị xem nội dung này. Quý vị vẫn có thể ghi nhận. Có thể đã có nội dung được ghi nhận mà quý vị không thấy được.",
   vitalsNotShown:

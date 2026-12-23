@@ -771,6 +771,8 @@ export const SW: Strings = {
   auTyped: "Uliandika",
   auReadable: "Unaruhusiwa kuiona rekodi hii.",
   auAnother: "Mgonjwa mwingine",
+  writtenUnseen:
+    "Imeandikwa na mtu ambaye hakuweza kuona rekodi. Inaweza kurudia au kupingana na yaliyo hapa.",
   writeUnseen:
     "Mgonjwa amekataa hili lionyeshwe kwako. Bado unaweza kurekodi. Huenda tayari kuna jambo lililorekodiwa ambalo huwezi kuliona.",
   vitalsNotShown:

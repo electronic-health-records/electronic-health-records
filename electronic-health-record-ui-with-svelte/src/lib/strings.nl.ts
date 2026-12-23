@@ -778,6 +778,8 @@ export const NL: Strings = {
   auTyped: "U hebt ingevuld",
   auReadable: "U mag dit dossier zien.",
   auAnother: "Een andere patiënt",
+  writtenUnseen:
+    "Geschreven door iemand die het dossier niet kon zien. Het kan herhalen of tegenspreken wat hier staat.",
   writeUnseen:
     "De patiënt heeft geweigerd dat dit aan u wordt getoond. U kunt nog steeds vastleggen. Er kan al iets zijn vastgelegd dat u niet kunt zien.",
   vitalsNotShown:

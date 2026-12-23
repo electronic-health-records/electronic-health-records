@@ -794,6 +794,8 @@ export const CY: Strings = {
   auTyped: "Fe deipioch chi",
   auReadable: "Cewch weld y cofnod hwn.",
   auAnother: "Claf arall",
+  writtenUnseen:
+    "Ysgrifennwyd gan rywun na allai weld y cofnod. Gall ailadrodd neu wrth-ddweud yr hyn sydd yma.",
   writeUnseen:
     "Mae'r claf wedi gwrthod i hyn gael ei ddangos i chi. Gallwch gofnodi o hyd. Efallai fod rhywbeth na allwch ei weld eisoes wedi'i gofnodi.",
   vitalsNotShown:

@@ -715,6 +715,7 @@ export const ZH: Strings = {
   auTyped: "您输入的内容",
   auReadable: "您可以查看此病历。",
   auAnother: "另一位患者",
+  writtenUnseen: "由无法查看记录的人填写。内容可能与此处已有的重复或矛盾。",
   writeUnseen:
     "患者已拒绝向您显示此内容。您仍可以记录。可能已有您看不到的记录。",
   vitalsNotShown: "生命体征不向您的角色显示。这并不表示没有记录。",

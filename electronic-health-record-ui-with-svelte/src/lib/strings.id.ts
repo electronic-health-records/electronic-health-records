@@ -780,6 +780,8 @@ export const ID: Strings = {
   auTyped: "Anda mengetik",
   auReadable: "Anda boleh melihat rekam medis ini.",
   auAnother: "Pasien lain",
+  writtenUnseen:
+    "Ditulis oleh orang yang tidak dapat melihat rekam medis. Isinya mungkin mengulang atau bertentangan dengan yang ada di sini.",
   writeUnseen:
     "Pasien menolak hal ini ditampilkan kepada Anda. Anda tetap dapat mencatat. Mungkin sudah ada catatan yang tidak dapat Anda lihat.",
   vitalsNotShown:

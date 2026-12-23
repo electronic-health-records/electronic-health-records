@@ -128,8 +128,17 @@ record. If the refusal closes it, the answer under `/api` has only `id`, `patien
 `recorded_at`, those it had, and `"withheld": "refusal-of-disclosure"`. Under `/fhir` it has no body, and the `ETag` says the
 version. The status is the same, so a client knows that the write was made. When the decision cannot be made, the answer is
 cut in the same way. It is one layer over every route (`src/write_answers.rs`), and `tests/refusal_writes.rs` drives every
-write. **Not covered:** a rule that turns a change down can still hint at what is there, such as that an active allergy is
-recorded when somebody states that there are none.
+write. **Not covered:** a change that is turned down can still hint at what is there, such as the version number of a
+statement.
+
+**Written unseen (H-108).** A version written while the refusal kept its writer from reading that kind is marked by the service, in the
+transaction of its audit row, in the append-only table `unseen_writes`; the writer neither asks for the mark nor can stop it. A read of
+one patient's record then has `written_unseen: true` on that entry, and on the statement that there are no allergies; under `/fhir/R4` and
+`/fhir/R5` the resource has the `meta.tag` `written-unseen` (`urn:ehr:record-kind`). The mark is on that version only: a later change by
+somebody who can read clears it. `ehr_unseen_writes_total{kind}` counts them. Messages from a feed are not marked, nor are labels,
+photos, sign-offs and suspicions. **Not said yet:** in lists across patients, exports, events and HL7 messages.
+Whoever may not read the allergies and states that there are none is not told how many there are: the statement is kept, and the summary
+puts an active allergy above it.
 
 `GET /api/openapi.json` (authenticated, the same policy row as `/fhir/R4/metadata`) and the committed copy
 [`openapi.json`](../electronic-health-record-service-with-rust/openapi.json) list every served path and method with its

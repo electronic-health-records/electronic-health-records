@@ -770,6 +770,8 @@ export const SV: Strings = {
   auTyped: "Du skrev",
   auReadable: "Du får se den här journalen.",
   auAnother: "En annan patient",
+  writtenUnseen:
+    "Skrivet av någon som inte kunde se journalen. Det kan upprepa eller motsäga det som finns här.",
   writeUnseen:
     "Patienten har motsatt sig att detta visas för dig. Du kan ändå dokumentera. Något som du inte kan se kan redan vara dokumenterat.",
   vitalsNotShown:

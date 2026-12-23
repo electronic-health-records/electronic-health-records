@@ -21,9 +21,9 @@ no network, database or compilation; counts are source lines, not test runs):
 | Matcher version | 0.10.1 | `version` in the matcher `Cargo.toml` |
 | Revenue cycle management version | 0.1.1 | `version` in the module's `Cargo.toml` |
 | Front-end version | 0.2.1 | `version` in the front-end `package.json` |
-| Migrations | 60 | files named `*.sql` in `migrations` |
+| Migrations | 61 | files named `*.sql` in `migrations` |
 | Route registrations | 174 | `.add(` calls in `src/controllers/*.rs` |
-| Service tests | 1402, plus 384 `#[ignore]`d (database gated) | `#[test]` and `#[tokio::test]` lines; `#[ignore]` lines |
+| Service tests | 1405, plus 384 `#[ignore]`d (database gated) | `#[test]` and `#[tokio::test]` lines; `#[ignore]` lines |
 | Matcher tests | 159, plus 0 `#[ignore]`d | the same patterns in the matcher |
 | Revenue cycle management tests | 35 | `#[test]` lines in the module |
 | Revenue cycle management service tests | 8 | the same patterns in its service |
@@ -35,7 +35,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | Eight pure-rule module tests (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal, paediatrics, task management, patient flow) | 137 | `#[test]` lines in the eight modules |
 | Care pathway tests (matcher, service and three vendored libraries) | 933, plus 150 `#[ignore]`d in the service (database gated) | `#[test]` and `#[tokio::test]` lines; `#[ignore]` lines |
 | Intensive care unit UI tests | 12 unit, 9 browser | `it(` / `test(` lines in its UI |
-| Front-end unit tests (vitest) | 697 | `it(` / `test(` lines in `tests/unit` |
+| Front-end unit tests (vitest) | 700 | `it(` / `test(` lines in `tests/unit` |
 | Front-end end-to-end tests (Playwright) | 222 | `test(` lines in `tests/e2e` |
 | Hazards | 108, of which 84 open and 0 accepted or closed; 83 name a test | `scripts/check-hazard-log.py --counts` |
 | Locales | 52 | entries of `LOCALES` in `src/lib/locales.ts` |
@@ -105,7 +105,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | AG | 2 | 14 |
 | QI | 26 | 54 |
 | RF | 2 | 10 |
-| DR | 1 | 12 |
+| DR | 2 | 12 |
 | DM | 0 | 5 |
 | PQ | 2 | 1 |
 | HO | 11 | 1 |
@@ -117,6 +117,6 @@ no network, database or compilation; counts are source lines, not test runs):
 | ER | 4 | 9 |
 | FH | 1 | 11 |
 | EHDS | 1 | 11 |
-| **Total** | **295** | **613** |
+| **Total** | **296** | **613** |
 
 <!-- generated:end -->

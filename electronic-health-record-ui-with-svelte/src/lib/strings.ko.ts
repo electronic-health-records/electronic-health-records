@@ -765,6 +765,8 @@ export const KO: Strings = {
   auTyped: "입력한 내용",
   auReadable: "이 기록을 볼 수 있습니다.",
   auAnother: "다른 환자",
+  writtenUnseen:
+    "기록을 볼 수 없는 사람이 작성했습니다. 여기 있는 내용과 중복되거나 모순될 수 있습니다.",
   writeUnseen:
     "환자가 이 내용을 귀하에게 표시하는 것을 거부했습니다. 그래도 기록할 수 있습니다. 귀하가 볼 수 없는 내용이 이미 기록되어 있을 수 있습니다.",
   vitalsNotShown:

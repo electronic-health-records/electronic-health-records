@@ -9,7 +9,8 @@
 //! - **None active**: allergy records exist but none is active, and nobody has said "none known".
 //! - **Not recorded**: nothing at all. This is *unknown*, and the banner says it does not mean none.
 //!
-//! A statement of "no known allergies" cannot be made while an active allergy is recorded, and an
+//! A statement of "no known allergies" cannot be made while an active allergy is recorded, except by
+//! somebody who may not read the list (H-108: it is kept, marked, and below the allergy), and an
 //! allergy recorded after the statement voids it (the summary falls back to what the records show).
 //! Nothing is ever deleted: ending an allergy or marking it entered-in-error is a new version, and
 //! entered-in-error is final.
@@ -590,6 +591,9 @@ pub async fn statement(
 /// the statement version the caller last saw (0 for none). Refused while an active allergy is
 /// recorded: it would contradict the record.
 ///
+/// `sees` is whether the caller may read the allergies. One who may not is not told how many there are: the statement is
+/// kept, marked as written unseen (H-108), and [`summarise`] puts an active allergy above it.
+///
 /// # Errors
 ///
 /// [`StoreError::NotFound`], [`StoreError::Conflict`], [`StoreError::BadQuery`].
@@ -600,6 +604,7 @@ pub async fn assert_none_known(
     author: &str,
     reason: Option<&str>,
     none_known: bool,
+    sees: bool,
 ) -> Result<Assertion, StoreError> {
     let mut conn = db.into().acquire().await.map_err(db_err)?;
     let db = &mut *conn;
@@ -614,8 +619,7 @@ pub async fn assert_none_known(
             current: current_version,
         });
     }
-    if none_known {
-        // Said with no number: whoever states it may be somebody the list is closed to (H-108).
+    if none_known && sees {
         if list(&mut *db, patient_id)
             .await?
             .iter()
@@ -626,7 +630,7 @@ pub async fn assert_none_known(
                     .into(),
             ));
         }
-    } else if !have.as_ref().is_some_and(|a| a.no_known_allergies) {
+    } else if !none_known && !have.as_ref().is_some_and(|a| a.no_known_allergies) {
         return Err(StoreError::BadQuery(
             "there is no statement to withdraw".into(),
         ));

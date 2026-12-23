@@ -2,6 +2,17 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - An entry written by somebody who could not see the record says so (H-108, DR-14)
+
+- **Added:** when staff write while the patient's refusal keeps them from reading that kind of record, the service marks that version. Whoever reads it later is told that its writer could not see the record and that it may repeat or contradict what is there: `written_unseen: true` in the API, a `meta.tag` in FHIR, and a line on the patient page and in its banner. The writer is not asked and cannot leave it out. The next version written by somebody who can see the record has no mark.
+- **Added:** `ehr_unseen_writes_total` counts these versions by kind, never by patient, and measure M-19 is about them.
+- **Changed:** somebody who may not read a patient's allergies and states that none are known was refused when an active allergy was recorded, which told them that there is one. The statement is now kept and marked, and the summary still puts an active allergy above it.
+- **Before upgrading:** migration `20261223000062_unseen_writes.sql` adds a table and cannot be undone by rolling back.
+- **Clinical risk:** **Yes (H-108, H-006).** A reader is warned about an entry that may be a repeat, a contradiction, or an old address. A "none known" stated unseen can now stand beside an active allergy, as a marked statement that the summary overrules.
+- **From** the sibling project's commit `4a0489f54`, fitted to this one: here several audit rows are written at once, and a mark is made only for a write that is allowed.
+- **Run here:** the 77 database tests about refusals, allergies, entries, races, metrics and the audit trail; the service's lint, documentation, unit and route checks; the interface's lint, type checks and 1,002 unit tests. One check of 2026-12-23 that expected the refusal described above now expects the kept statement. The full database, browser and load suites were left to CI.
+- **Not done / not verified:** the mark is not in lists across patients, exports, events or HL7 messages, nor on older versions in an entry's history. Labels, photos, sign-offs, suspicions and messages from a feed have none, and nothing written before today has one. The writer is still not told that the same thing is already recorded, and nobody is asked to check a marked entry. The words are machine-translated and unreviewed. H-108 stays open: no Clinical Safety Officer has reviewed it.
+
 ## 2026-12-23 - Every action in the workflows is pinned to a commit (AD-46)
 
 - **Changed:** the 138 uses of 13 actions in `ci.yml` and `release.yml` named a tag, or for `dtolnay/rust-toolchain` a branch, which its owner, or whoever takes over the account, can move to other code. Each now names the commit the tag pointed to today, with the version beside it.

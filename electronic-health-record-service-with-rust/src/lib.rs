@@ -156,3 +156,4 @@ pub use electronic_health_record_domain::typing;
 pub use electronic_health_record_domain::watch_list;
 pub mod watch_list_store;
 pub mod write_answers;
+pub mod written_unseen;
