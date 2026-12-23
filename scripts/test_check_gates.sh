@@ -24,6 +24,11 @@ grep -qx '      - run: cargo test --release' "$work/inline.yml" || { echo "FAIL:
 expect "an inline gate fails" 1 "$work/inline.yml"
 sed 's|scripts/gates/matcher-fmt.sh|scripts/gates/no-such-gate.sh|' "$wf" >"$work/missing.yml"
 expect "a call to a missing gate script fails" 1 "$work/missing.yml"
+# AD-46: a tag or a branch in place of a commit, or a commit with no version beside it.
+sed 's|actions/checkout@[0-9a-f]*|actions/checkout@v7|' "$wf" >"$work/tag.yml"
+expect "an action pinned to a tag fails" 1 "$work/tag.yml"
+sed 's|\(actions/checkout@[0-9a-f]*\).*|\1|' "$wf" >"$work/bare.yml"
+expect "a commit with no version beside it fails" 1 "$work/bare.yml"
 grep -v 'pipx install podman-compose' "$wf" >"$work/stale.yml"
 expect "a listed step that is gone fails (the list stays true)" 1 "$work/stale.yml"
 

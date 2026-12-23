@@ -2,6 +2,13 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - Every action in the workflows is pinned to a commit (AD-46)
+
+- **Changed:** the 138 uses of 13 actions in `ci.yml` and `release.yml` named a tag, or for `dtolnay/rust-toolchain` a branch, which its owner, or whoever takes over the account, can move to other code. Each now names the commit the tag pointed to today, with the version beside it.
+- **Added:** `scripts/check-gates.py` fails on a tag, a branch, or a commit with no version beside it, in any workflow at the root.
+- **For Dependabot:** it moves the commit and the comment together. It does not touch `dtolnay/rust-toolchain`, as before, so somebody has to move that one by hand.
+- **Not done:** nobody read the code of the 13 actions; the pin keeps what was used until now.
+
 ## 2026-12-23 - A push no longer waits half an hour for one check (AD-46)
 
 - **Changed:** CodeQL for Rust took 30.6 of a run's 31 minutes. It now runs every night, by hand, and in the release workflow before the image gets its tag, not on each push. `cargo deny` is one job (`scripts/cargo-deny.sh`) for all 23 crates and workspaces, not 23 jobs, and it names each one that fails. A new crate is found by its `deny.toml`.

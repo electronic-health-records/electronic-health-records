@@ -146,6 +146,19 @@ def main():
         if f"- crate: {crate}\n" not in workflow:
             problems.append(f"{manifest}: the `fuzz` job in ci.yml does not run it")
 
+    # Every action is pinned to a commit, with its version in a comment (AD-46): a tag or a branch can be moved to other
+    # code, and the release workflow can write packages.
+    texts = [("the workflow", workflow)]
+    texts += [(f, open(os.path.join(ROOT, ".github", "workflows", f), encoding="utf-8").read())
+              for f in sorted(os.listdir(os.path.join(ROOT, ".github", "workflows"))) if f != "ci.yml"]
+    for where, text in texts:
+        for line in text.splitlines():
+            m = re.match(r"^\s*(?:- )?uses:\s*(\S+)(.*)$", line)
+            if m and not m.group(1).startswith("./") and not (
+                re.fullmatch(r"[\w./-]+@[0-9a-f]{40}", m.group(1)) and re.fullmatch(r"\s+# \S.*", m.group(2))
+            ):
+                problems.append(f"{where}: `{m.group(1)}` is not pinned to a commit with its version in a comment")
+
     for name in scripts:
         if f"scripts/gates/{name}.sh" not in local and f"gate_script {name}" not in local:
             problems.append(f"scripts/gates/{name}.sh is not run by scripts/ci-local.sh, so it has no local twin")
