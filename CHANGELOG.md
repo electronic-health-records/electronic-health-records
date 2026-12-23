@@ -2,6 +2,12 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - Tests that ran nowhere, part 1: three security libraries and the pre-push hook (AD-40)
+
+- **Fixed (tests):** the care pathway module's token verifier, integrity MAC and entity reference libraries had 123 tests that were built and never run. The gate and CI now run them, with every feature, and all pass. One stays out, marked with its reason: it reads example policies that were not copied here.
+- **Fixed:** the pre-push hook kept its own list of projects, which left out care pathway and the eight small modules. It now takes the answer of the script it asks. A push that touches them takes longer.
+- **Not done:** the 866 database tests of patient administration and care pathway, and the five fuzz crates, still run in no CI job.
+
 ## 2026-12-23 - NEWS2 still finds an SpO2 scale or pregnancy recorded long ago (AD-5)
 
 - **Fixed (clinical):** the standalone clinical decision support module lost a scale 2 or a pregnancy once 100 newer observations were recorded, and gave a total without it. They now have a search of their own, and part of that list gives no total. Clients must send the new `standing` prefetch. The record does not use this module. Detail in [its changelog](modules/clinical-decision-support/CHANGELOG.md).

@@ -1,5 +1,11 @@
 # Changelog — Care Pathway
 
+## 2026-12-23 — The vendored libraries' tests run (AD-40)
+
+- **Fixed:** the tests of `authentication-verifier`, `integrity-mac` and `entity-ref` were built and never run. `cpw-rust-test` runs them, with every feature. All pass; no fault was hiding.
+- **Not run:** `every_example_policy_parses` is marked `#[ignore]` with the reason: it reads `examples/policies`, which stayed in the original repository. Nothing here checks an example policy.
+- **Not done:** no CI job runs the service's database suites (CP-2).
+
 ## 2026-12-22 — CP-7: browser tests and the container image
 
 - **Verified:** the UI's 27 Playwright tests pass; the service image builds from `modules/care-pathway` (205 MB) and its CLI runs.
