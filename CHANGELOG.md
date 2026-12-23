@@ -2,6 +2,15 @@
 
 Each entry says what was not done or not verified. Per-crate changelogs hold the detail.
 
+## 2026-12-23 - The answer to a write gives out nothing that a refusal closes (OQ-DR14, H-006, H-108)
+
+- **Fixed (privacy):** when a patient refused disclosure, staff could write in the record, and most writes answered with the whole stored record: what others had written in the entry, and through `PUT /fhir/R4/Patient/{id}` the whole patient. Such an answer now has only the id, the version, the state, the author and the time, and `"withheld": "refusal-of-disclosure"`. Under `/fhir` it has no body, and the `ETag` gives the version.
+- **Fixed (privacy):** stating "no known allergies" was refused with the number of active allergies. The refusal no longer has the number, for anybody.
+- **Changed for clients:** a client that reads the stored record from the answer to a write must do without it when `withheld` is there. Nothing changes for a patient who has refused nothing.
+- **Not covered:** a rule that turns a change down can still hint at what is there. H-108 says so.
+- **Brought** from the sibling Electronic Patient Record project (`write_answers.rs`).
+- **Run:** the database walk of every write under a refusal, which fails without the new layer, and 20 database tests of refusals, roles, retries and versions. **Not run here:** the full database suite; CI runs it.
+
 ## 2026-12-23 - Whoever treats a patient who refuses everything can be sure it is them (DR-20, H-107, H-108)
 
 - **Added (clinical):** staff can write in the provider's own record when a patient refuses disclosure, but no search finds a patient who refuses that their identity is shown. `POST /api/patients/confirm` takes the family name, given name, birth date and a number as the patient says them. It answers "match", with the record's id, only when all four agree with one record and the caller treats that patient now. Everything else is one "no match" that never says why.

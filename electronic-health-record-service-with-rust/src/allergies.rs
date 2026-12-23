@@ -615,15 +615,16 @@ pub async fn assert_none_known(
         });
     }
     if none_known {
-        let active = list(&mut *db, patient_id)
+        // Said with no number: whoever states it may be somebody the list is closed to (H-108).
+        if list(&mut *db, patient_id)
             .await?
             .iter()
-            .filter(|a| a.allergy.status == Status::Active)
-            .count();
-        if active > 0 {
-            return Err(StoreError::BadQuery(format!(
-                "{active} active allergy record(s) exist: end them first, or do not state that there are none"
-            )));
+            .any(|a| a.allergy.status == Status::Active)
+        {
+            return Err(StoreError::BadQuery(
+                "an active allergy is recorded: end it first, or do not state that there are none"
+                    .into(),
+            ));
         }
     } else if !have.as_ref().is_some_and(|a| a.no_known_allergies) {
         return Err(StoreError::BadQuery(

@@ -122,6 +122,15 @@ same path, chosen by the header.
 
 ### OpenAPI document (OS-7)
 
+**What a write answers under a refusal (OQ-DR14, H-108).** A patient's refusal of disclosure closes a kind of record to reading
+and does not stop a write. After a write that succeeded, the service decides whether the caller could **read** that kind of
+record. If the refusal closes it, the answer under `/api` has only `id`, `patient_id`, `version`, `state`, `status`, `author` and
+`recorded_at`, those it had, and `"withheld": "refusal-of-disclosure"`. Under `/fhir` it has no body, and the `ETag` says the
+version. The status is the same, so a client knows that the write was made. When the decision cannot be made, the answer is
+cut in the same way. It is one layer over every route (`src/write_answers.rs`), and `tests/refusal_writes.rs` drives every
+write. **Not covered:** a rule that turns a change down can still hint at what is there, such as that an active allergy is
+recorded when somebody states that there are none.
+
 `GET /api/openapi.json` (authenticated, the same policy row as `/fhir/R4/metadata`) and the committed copy
 [`openapi.json`](../electronic-health-record-service-with-rust/openapi.json) list every served path and method with its
 authentication requirement and, for protected routes, the policy resource and action (`x-ehr-resource`,

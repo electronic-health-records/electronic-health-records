@@ -596,6 +596,14 @@ async fn staff_write_every_kind_of_entry_for_a_patient_who_refuses_disclosure() 
             jiff::civil::date(2026, 11, 18), &BTreeSet::new()).await.unwrap().remove(0);
         drop(conn);
 
+        // Words that only this record holds, written before the refusal.
+        let secret = format!("secret{}", uuid::Uuid::new_v4().simple());
+        let (status, text) = call(&clinician, "POST", &format!("{p}/adjustments"),
+            Some(json!({ "code": "large-print", "note": secret, "reason": "they asked" })), None).await;
+        assert_eq!(status, StatusCode::CREATED, "{text}");
+        let need = serde_json::from_str::<Value>(&text).unwrap()["id"].as_str().unwrap().to_string();
+        assert!(text.contains(&secret), "the answer is whole while nothing is refused: {text}");
+
         // The patient refuses everything, to everyone, and looking is closed.
         let (status, text) = call(&admin, "POST", &format!("{p}/consents"),
             Some(json!({ "consent": { "kind": "general", "status": "active", "provisions": [{ "effect": "deny" }] } })), None).await;
@@ -609,7 +617,14 @@ async fn staff_write_every_kind_of_entry_for_a_patient_who_refuses_disclosure() 
         };
         closed().await;
 
-        let mut wrong = Vec::new();
+        // An entry made before the refusal is changed under it: the answer names the version, and nothing it holds.
+        let path = format!("{p}/adjustments/{need}");
+        let (status, text) = call(&clinician, "PUT", &path, Some(json!({ "expected_version": 1, "action": "review", "reason": "still needed" })), None).await;
+        assert_eq!(status, StatusCode::OK, "{text}");
+        assert!(text.contains(r#""version":2"#) && text.contains(r#""withheld":"refusal-of-disclosure""#), "{text}");
+        assert!(!text.contains(&secret), "{text}");
+
+        let (mut wrong, mut cut) = (Vec::new(), 0_u32);
         let mut ids: BTreeMap<&str, String> = BTreeMap::from([("id", id.clone())]);
         let fill = |text: &str, ids: &BTreeMap<&str, String>| ids.iter().fold(text.to_string(), |t, (name, value)| t.replace(&format!("{{{name}}}"), value));
         for (who, method, route, gives, body) in writes() {
@@ -631,6 +646,8 @@ async fn staff_write_every_kind_of_entry_for_a_patient_who_refuses_disclosure() 
                     changed["telecom"] = json!([{ "system": "phone", "value": "01632 960002" }]);
                     let r = server.put(&path).add_header(auth.0, auth.1)
                         .add_header(HeaderName::from_static("if-match"), HeaderValue::from_static("W/\"2\"")).json(&changed).await;
+                    let made = r.headers().get("etag").cloned();
+                    assert_eq!(made, Some(HeaderValue::from_static("W/\"3\"")), "the version that the update made is not said");
                     (r.status_code(), r.text())
                 }
                 _ => {
@@ -646,11 +663,27 @@ async fn staff_write_every_kind_of_entry_for_a_patient_who_refuses_disclosure() 
             if !status.is_success() {
                 wrong.push(format!("{status} {method} {route}: {text}"));
             }
+            // Its answer gives out nothing that a read would not (H-108).
+            if text.contains(&family) || text.contains(&secret) {
+                wrong.push(format!("{method} {route} gives out what the refusal closes: {text}"));
+            }
+            cut += u32::from(text.is_empty() || text.contains(r#""withheld":"refusal-of-disclosure""#));
             if !gives.is_empty() {
                 let made = serde_json::from_str::<Value>(&text).ok().and_then(|v| v["id"].as_str().map(str::to_string));
                 ids.insert(gives, made.unwrap_or_else(|| uuid::Uuid::new_v4().to_string()));
             }
         }
+
+        assert!(cut > 20, "only {cut} answers were cut, so little was shown about them");
+
+        // Nor is a number of allergies told to somebody who states that there are none.
+        let latex = json!({ "allergy": { "substance": "latex", "status": "active" } });
+        let (status, text) = call(&clinician, "POST", &format!("{p}/allergies"), Some(latex), None).await;
+        assert_eq!(status, StatusCode::CREATED, "{text}");
+        let none = json!({ "none_known": true, "expected_version": 1 });
+        let (status, text) = call(&clinician, "PUT", &format!("{p}/allergy-statement"), Some(none), None).await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{text}");
+        assert!(text.contains("an active allergy is recorded") && !text.contains("1 active"), "{text}");
 
         // A task can be closed by someone who holds its id. The answer says only that it is closed.
         let (status, text) = call(&clinician, "POST", &format!("/api/tasks/{}/close", task.id),
