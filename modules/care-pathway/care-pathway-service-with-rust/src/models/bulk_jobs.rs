@@ -30,7 +30,7 @@
 //! two, per the family contract; the `format` column is what
 //! distinguishes an FHIR job from a native one when listing.
 
-use chrono::{DateTime, FixedOffset, SubsecRound as _};
+use crate::time::Stamp;
 use serde::{Deserialize, Serialize};
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
@@ -39,8 +39,8 @@ use super::{ModelError, ModelResult, to_i64};
 
 /// One bulk job row.
 ///
-/// Timestamps are `DateTime<FixedOffset>`, so anything that serializes a row
-/// writes the offset too, a fixed wire form.
+/// Timestamps are [`Stamp`], which serializes in UTC with `Z`, a fixed
+/// wire form.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Model {
     /// Job id (application-assigned).
@@ -80,16 +80,16 @@ pub struct Model {
     /// Why the job failed.
     pub error: Option<String>,
     /// Submission time.
-    pub created_at: DateTime<FixedOffset>,
+    pub created_at: Stamp,
     /// Last transition time.
-    pub updated_at: DateTime<FixedOffset>,
+    pub updated_at: Stamp,
     /// When the job and its artifacts may be swept.
-    pub expires_at: Option<DateTime<FixedOffset>>,
+    pub expires_at: Option<Stamp>,
 }
 
 /// The current time, truncated to microseconds (what Postgres stores).
-fn now() -> DateTime<FixedOffset> {
-    chrono::Utc::now().trunc_subsecs(6).into()
+fn now() -> Stamp {
+    crate::time::Stamp::now_micros()
 }
 
 /// A whole-row `RETURNING` that matched no row: `RowNotFound`, a database error
@@ -249,8 +249,8 @@ impl Model {
             params,
             actor,
             idempotency_key,
-            now,
-            now + chrono::Duration::seconds(ttl_secs),
+            now as _,
+            (now + jiff::SignedDuration::from_secs(ttl_secs)) as _,
         )
         .fetch_one(db)
         .await;
@@ -319,7 +319,7 @@ impl Model {
                          idempotency_key, input_url, result_url, error_report_url, error"#,
             self.id,
             input_url,
-            now(),
+            now() as _,
         )
         .fetch_optional(db)
         .await?;
@@ -378,7 +378,7 @@ impl Model {
             i64_of(rows_to_review),
             i64_of(rows_errored),
             error_report_url,
-            now(),
+            now() as _,
         )
         .fetch_optional(&mut *txn)
         .await?;
@@ -462,7 +462,7 @@ impl Model {
              WHERE id = $1 AND status = 'queued'",
             id,
             reason,
-            now(),
+            now() as _,
         )
         .execute(db)
         .await?;
@@ -528,7 +528,7 @@ impl Model {
                          idempotency_key, input_url, result_url, error_report_url, error"#,
             self.id,
             status::CANCELLED,
-            now(),
+            now() as _,
         )
         .fetch_optional(&mut *txn)
         .await?;
@@ -574,7 +574,7 @@ impl Model {
             result_url,
             error,
             rows,
-            now(),
+            now() as _,
         )
         .fetch_optional(&mut *txn)
         .await?;
@@ -585,8 +585,8 @@ impl Model {
 
     /// Whether the job has outlived its retention window.
     #[must_use]
-    pub fn is_expired(&self, now: chrono::DateTime<chrono::Utc>) -> bool {
-        self.expires_at.is_some_and(|e| e.to_utc() < now)
+    pub fn is_expired(&self, now: crate::time::Stamp) -> bool {
+        self.expires_at.is_some_and(|e| e < now)
     }
 
     /// Recent jobs for this entity, newest first, optionally filtered by
@@ -670,7 +670,7 @@ pub async fn mark_lost(
         export_worker,
         // `updated_at` is stamped by this process, so the grace is measured
         // on its clock too: Postgres `now()` would move it by the drift.
-        chrono::Utc::now() - chrono::Duration::minutes(i64::from(grace_minutes)),
+        (Stamp::now() - jiff::SignedDuration::from_mins(i64::from(grace_minutes))) as _,
     )
     .fetch_all(db)
     .await

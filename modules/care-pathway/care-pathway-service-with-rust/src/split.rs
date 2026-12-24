@@ -25,9 +25,8 @@
 //! contract onto them needs its own design pass, so it stays a
 //! documented follow-up rather than a rushed fit.
 
+use crate::time::Day;
 use std::collections::BTreeSet;
-
-use chrono::NaiveDate;
 
 use crate::analytics::{CaseContext, EventInput, SegmentInput, StepInput};
 use crate::instances::{EVENT_KINDS, OUTCOMES, URGENCY_LEVELS};
@@ -61,9 +60,9 @@ pub enum Predicate {
     /// `urgency:<u>` — the instance's [`URGENCY_LEVELS`] urgency.
     Urgency(String),
     /// `enrolled_before:YYYY-MM-DD` — instance enrolled strictly before date (spec T-15d).
-    EnrolledBefore(NaiveDate),
+    EnrolledBefore(Day),
     /// `enrolled_from:YYYY-MM-DD` — instance enrolled on or after date (spec T-15d).
-    EnrolledFrom(NaiveDate),
+    EnrolledFrom(Day),
 }
 
 /// Check `value` against a closed vocabulary, naming both the
@@ -105,10 +104,12 @@ impl Predicate {
             "event" => in_vocabulary("event", &value, EVENT_KINDS).map(|()| Self::Event(value)),
             "step" => Ok(Self::Step(value)),
             "setting" => Ok(Self::Setting(value)),
-            "enrolled_before" => NaiveDate::parse_from_str(&value, "%Y-%m-%d")
+            "enrolled_before" => value
+                .parse::<Day>()
                 .map(Self::EnrolledBefore)
                 .map_err(|e| format!("`{token}` invalid YYYY-MM-DD date: {e}")),
-            "enrolled_from" => NaiveDate::parse_from_str(&value, "%Y-%m-%d")
+            "enrolled_from" => value
+                .parse::<Day>()
                 .map(Self::EnrolledFrom)
                 .map_err(|e| format!("`{token}` invalid YYYY-MM-DD date: {e}")),
             other => Err(format!(
@@ -156,14 +157,14 @@ pub struct Features {
     /// The instance's urgency.
     pub urgency: String,
     /// Enrolment date when available (for `enrolled_before` / `enrolled_from`).
-    pub enrolled_on: Option<NaiveDate>,
+    pub enrolled_on: Option<Day>,
 }
 
 impl Features {
     /// Attach the instance's `enrolled_on` date for enrolment-date splits
     /// (spec T-15d).
     #[must_use]
-    pub const fn with_enrolled_on(mut self, enrolled_on: NaiveDate) -> Self {
+    pub const fn with_enrolled_on(mut self, enrolled_on: Day) -> Self {
         self.enrolled_on = Some(enrolled_on);
         self
     }
@@ -475,8 +476,8 @@ mod tests {
 
     #[test]
     fn enrolled_date_predicates_partition_before_and_from_cutoff() {
-        let cutoff = NaiveDate::from_ymd_opt(2026, 6, 1).unwrap();
-        let before = NaiveDate::from_ymd_opt(2026, 5, 31).unwrap();
+        let cutoff = Day::from_ymd_opt(2026, 6, 1).unwrap();
+        let before = Day::from_ymd_opt(2026, 5, 31).unwrap();
         let on_cutoff = cutoff;
         assert!(Predicate::parse("enrolled_before:not-a-date").is_err());
         let rule = Rule::parse(Some("enrolled_from:2026-06-01"), None).unwrap();

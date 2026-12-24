@@ -129,7 +129,7 @@ pub fn min_cohort_from_env() -> Result<usize, EnvError> {
 /// tick rather than aborting the loop — a metrics refresh must never be
 /// able to take the service down.
 pub async fn refresh_once(ctx: &AppContext) -> Result<tba::FlowMetricSet> {
-    let as_of = chrono::Utc::now();
+    let as_of = crate::time::Stamp::now();
     let as_of_ms = as_of.timestamp_millis();
 
     // The same cap the insight views use, so a large registry cannot

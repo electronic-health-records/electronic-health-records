@@ -206,7 +206,7 @@ async fn verify_records(
 /// Propagates the query error.
 #[debug_handler]
 async fn take_checkpoint(State(ctx): State<AppContext>) -> Result<Response> {
-    let now = chrono::Utc::now().timestamp_micros();
+    let now = crate::time::Stamp::now().timestamp_micros();
     let Some(checkpoint) = Checkpoint::take(&ctx.db, now).await? else {
         return Ok((StatusCode::NO_CONTENT, ()).into_response());
     };

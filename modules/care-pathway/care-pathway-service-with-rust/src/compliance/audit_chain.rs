@@ -477,14 +477,11 @@ mod tests {
     }
 
     use super::*;
-    use chrono::{DateTime, FixedOffset, TimeZone as _, Utc};
+    use crate::time::Stamp;
 
     /// A fixed instant so digests in these tests are stable.
-    fn at(micros: i64) -> DateTime<FixedOffset> {
-        Utc.timestamp_micros(micros)
-            .single()
-            .expect("valid instant")
-            .into()
+    fn at(micros: i64) -> Stamp {
+        Stamp::from_timestamp_micros(micros).expect("valid instant")
     }
 
     /// Build a chained row the way the writer does, binding an explicit

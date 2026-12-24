@@ -33,12 +33,13 @@ tantivy = { version = "0.27" }
 # `query_as!` / `query_scalar!` literal in `src/models/`, checked at
 # compile time against the committed `.sqlx/` data (spec/tech-stack §5).
 # The same driver axa's `sqlx` feature already pulls in, so this adds no
-# new database stack. Timestamps map to `chrono`: with sqlx's `time`
-# feature on as well, sqlx 0.9.0's macros warn on every timestamp column.
-sqlx = { version = "0.9", default-features = false, features = ["postgres", "runtime-tokio", "tls-rustls-aws-lc-rs", "macros", "migrate", "uuid", "chrono", "json"] }
-# `serde` for the timestamps the rows serialize (audit, merge, links,
-# instances, segments).
-chrono = { version = "0.4", features = ["serde"] }
+# new database stack. Timestamps and dates map to `jiff` through
+# `jiff-sqlx` (see src/time.rs), so sqlx has no date-time feature on.
+sqlx = { version = "0.9", default-features = false, features = ["postgres", "runtime-tokio", "tls-rustls-aws-lc-rs", "macros", "migrate", "uuid", "json"] }
+# Time: instants and dates, wrapped in src/time.rs, which fixes their wire
+# text. UTC only, so no time-zone database.
+jiff = { version = "1", default-features = false, features = ["std"] }
+jiff-sqlx = { version = "1", default-features = false, features = ["postgres"] }
 # The cross-service-linking contract: the `EntityRef` URN value type and
 # the closed v1 `EdgeKind` registry. A path dependency like every other
 # consumer — see agents/share/cross-service-linking.md §12.
@@ -131,9 +132,12 @@ name = "care-pathway-service"
 path = "src/bin/main.rs"
 required-features = []
 
-# The allocator of a musl build only (see `src/bin/main.rs`): no other build compiles its C.
-[target.'cfg(target_env = "musl")'.dependencies]
-mimalloc = { version = "0.1.52" }
+# jemalloc is the binary's global allocator (see `src/bin/main.rs`); `-ctl` reads its
+# statistics. It does not build with MSVC, which keeps the system allocator. Building
+# it needs `make` and a C compiler.
+[target.'cfg(not(target_env = "msvc"))'.dependencies]
+tikv-jemallocator = "0.8"
+tikv-jemalloc-ctl = { version = "0.8", features = ["stats"] }
 
 [features]
 # PASETO bearer verification (the family default): `Verifier`, the boot key

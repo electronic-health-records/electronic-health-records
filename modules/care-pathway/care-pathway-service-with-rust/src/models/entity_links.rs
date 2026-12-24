@@ -11,8 +11,8 @@
 //! One persisted row is one **outbound** edge this service originates
 //! from a **pathway instance** (v1: `continues_as`).
 
+use crate::time::{Day, Stamp};
 use axa::postgres_sqlx::Db;
-use chrono::{DateTime, FixedOffset, NaiveDate};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -25,10 +25,10 @@ use super::{ModelError, ModelResult};
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Model {
     /// Row creation timestamp.
-    pub created_at: DateTime<FixedOffset>,
+    pub created_at: Stamp,
     /// Row last-update timestamp: the column default, never bumped by a
     /// statement here.
-    pub updated_at: DateTime<FixedOffset>,
+    pub updated_at: Stamp,
     /// The edge id (also the `linked`/`unlinked` event's `edge_id`).
     pub id: Uuid,
     /// The originating pathway instance (`pid`).
@@ -44,11 +44,11 @@ pub struct Model {
     /// How the edge arose: `operator` | `import` | `matcher_suggested`.
     pub provenance: String,
     /// When the continuation began.
-    pub valid_from: Option<NaiveDate>,
+    pub valid_from: Option<Day>,
     /// When it ended.
-    pub valid_to: Option<NaiveDate>,
+    pub valid_to: Option<Day>,
     /// Soft-delete timestamp (a withdrawn edge); `None` while live.
-    pub deleted_at: Option<DateTime<FixedOffset>>,
+    pub deleted_at: Option<Stamp>,
 }
 
 /// The column values for a new (or re-asserted) outbound edge — the
@@ -70,9 +70,9 @@ pub struct NewEdge {
     /// Provenance (`operator` by default).
     pub provenance: String,
     /// Optional validity start.
-    pub valid_from: Option<NaiveDate>,
+    pub valid_from: Option<Day>,
     /// Optional validity end.
-    pub valid_to: Option<NaiveDate>,
+    pub valid_to: Option<Day>,
 }
 
 impl Model {
@@ -106,7 +106,7 @@ impl Model {
                    deleted_at = EXCLUDED.deleted_at
                RETURNING created_at AS "created_at: _", updated_at AS "updated_at: _",
                          id, from_pid, kind, to_ref, role, confidence, provenance,
-                         valid_from, valid_to, deleted_at AS "deleted_at: _""#,
+                         valid_from AS "valid_from: _", valid_to AS "valid_to: _", deleted_at AS "deleted_at: _""#,
             Uuid::new_v4(),
             edge.from_pid,
             edge.kind,
@@ -114,8 +114,8 @@ impl Model {
             edge.role,
             edge.confidence,
             edge.provenance,
-            edge.valid_from,
-            edge.valid_to,
+            edge.valid_from as _,
+            edge.valid_to as _,
         )
         .fetch_one(&mut *conn)
         .await?;
@@ -132,7 +132,7 @@ impl Model {
             Self,
             r#"SELECT created_at AS "created_at: _", updated_at AS "updated_at: _",
                       id, from_pid, kind, to_ref, role, confidence, provenance,
-                      valid_from, valid_to, deleted_at AS "deleted_at: _"
+                      valid_from AS "valid_from: _", valid_to AS "valid_to: _", deleted_at AS "deleted_at: _"
                FROM entity_links
                WHERE from_pid = $1 AND deleted_at IS NULL
                ORDER BY created_at DESC"#,
@@ -155,7 +155,7 @@ impl Model {
             Self,
             r#"SELECT created_at AS "created_at: _", updated_at AS "updated_at: _",
                       id, from_pid, kind, to_ref, role, confidence, provenance,
-                      valid_from, valid_to, deleted_at AS "deleted_at: _"
+                      valid_from AS "valid_from: _", valid_to AS "valid_to: _", deleted_at AS "deleted_at: _"
                FROM entity_links
                WHERE id = $1 AND from_pid = $2 AND deleted_at IS NULL
                LIMIT 1"#,
@@ -176,7 +176,7 @@ impl Model {
     /// When the query fails.
     pub async fn all_active(
         db: &PgPool,
-        since: Option<DateTime<FixedOffset>>,
+        since: Option<Stamp>,
         limit: u64,
     ) -> ModelResult<Vec<Self>> {
         // One static statement: an absent bound is a NULL `$1`, which
@@ -185,13 +185,13 @@ impl Model {
             Self,
             r#"SELECT created_at AS "created_at: _", updated_at AS "updated_at: _",
                       id, from_pid, kind, to_ref, role, confidence, provenance,
-                      valid_from, valid_to, deleted_at AS "deleted_at: _"
+                      valid_from AS "valid_from: _", valid_to AS "valid_to: _", deleted_at AS "deleted_at: _"
                FROM entity_links
                WHERE deleted_at IS NULL
                  AND ($1::timestamptz IS NULL OR created_at >= $1)
                ORDER BY created_at ASC
                LIMIT $2"#,
-            since,
+            since as _,
             i64::try_from(limit).unwrap_or(i64::MAX),
         )
         .fetch_all(db)
@@ -207,12 +207,12 @@ impl Model {
     /// When the update fails, including when the row is gone
     /// (`RowNotFound`).
     pub async fn soft_delete(self, db: impl Into<Db<'_>>) -> ModelResult<()> {
-        let stamp: DateTime<FixedOffset> = chrono::Utc::now().into();
+        let stamp: Stamp = crate::time::Stamp::now();
         let mut conn = db.into().acquire().await?;
         let done = sqlx::query!(
             "UPDATE entity_links SET deleted_at = $2 WHERE id = $1",
             self.id,
-            stamp,
+            stamp as _,
         )
         .execute(&mut *conn)
         .await?;

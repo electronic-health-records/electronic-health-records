@@ -451,7 +451,7 @@ async fn job_status(
                 && crate::bulk::BulkFormat::parse(&job.format).is_some()
                 && access::may_use_job(caller, &job) =>
         {
-            if job.is_expired(chrono::Utc::now()) {
+            if job.is_expired(crate::time::Stamp::now()) {
                 return Err(not_found());
             }
             format::json(BulkJobView::from(job))

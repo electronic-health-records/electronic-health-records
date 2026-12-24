@@ -11,13 +11,13 @@
 // `assert!(x.is_empty())` reads better than `assert_eq!(x, [] as [T; 0])`.
 #![allow(clippy::assert_is_empty)]
 
-// On MUSL static builds, swap the default allocator for mimalloc, which
+// On MUSL static builds, swap the default allocator for jemalloc, which
 // is markedly faster than the musl libc allocator. Gated to `musl` so
 // glibc/macOS builds keep the system allocator. Demo-only; the library
 // itself sets no global allocator.
 #[cfg(target_env = "musl")]
 #[global_allocator]
-static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
+static GLOBAL: tikv_jemallocator::Jemalloc = tikv_jemallocator::Jemalloc;
 
 use care_pathway_matcher::{
     CarePathway, CareSetting, CodeSystem, ConditionCode, IdentifierScheme, MatchConfig,

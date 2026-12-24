@@ -1,7 +1,7 @@
 //! `instance_measures` model — one instance's recorded outcome measures
 //! (a named numeric or text value on a date).
 
-use chrono::{DateTime, FixedOffset, NaiveDate};
+use crate::time::{Day, Stamp};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -13,9 +13,9 @@ use super::ModelResult;
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Model {
     /// Row creation timestamp (column default).
-    pub created_at: DateTime<FixedOffset>,
+    pub created_at: Stamp,
     /// Row update timestamp: the column default, never bumped.
-    pub updated_at: DateTime<FixedOffset>,
+    pub updated_at: Stamp,
     /// Internal auto-increment primary key.
     pub id: i32,
     /// Public identifier.
@@ -31,7 +31,7 @@ pub struct Model {
     /// The value's unit.
     pub unit: Option<String>,
     /// The day it was recorded.
-    pub recorded_on: NaiveDate,
+    pub recorded_on: Day,
     /// The catalogued instrument this is a score on
     /// ([`crate::instruments`]), if any.
     pub instrument: Option<String>,
@@ -51,7 +51,7 @@ pub struct NewMeasure<'a> {
     /// The value's unit.
     pub unit: Option<&'a str>,
     /// The day it was recorded.
-    pub recorded_on: NaiveDate,
+    pub recorded_on: Day,
     /// The catalogued instrument this is a score on, if any.
     pub instrument: Option<&'a str>,
 }
@@ -71,14 +71,14 @@ impl Model {
                VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
                RETURNING created_at AS "created_at: _", updated_at AS "updated_at: _",
                          id, pid, instance_pid, name, value_numeric, value_text, unit,
-                         recorded_on, instrument"#,
+                         recorded_on AS "recorded_on: _", instrument"#,
             Uuid::new_v4(),
             new.instance_pid,
             new.name,
             new.value_numeric,
             new.value_text,
             new.unit,
-            new.recorded_on,
+            new.recorded_on as _,
             new.instrument,
         )
         .fetch_one(db)
@@ -99,7 +99,7 @@ impl Model {
             Self,
             r#"SELECT created_at AS "created_at: _", updated_at AS "updated_at: _",
                       id, pid, instance_pid, name, value_numeric, value_text, unit,
-                      recorded_on, instrument
+                      recorded_on AS "recorded_on: _", instrument
                FROM instance_measures
                WHERE instance_pid = $1
                ORDER BY recorded_on DESC"#,
@@ -120,7 +120,7 @@ impl Model {
             Self,
             r#"SELECT created_at AS "created_at: _", updated_at AS "updated_at: _",
                       id, pid, instance_pid, name, value_numeric, value_text, unit,
-                      recorded_on, instrument
+                      recorded_on AS "recorded_on: _", instrument
                FROM instance_measures
                WHERE instance_pid = ANY($1)"#,
             instance_pids,

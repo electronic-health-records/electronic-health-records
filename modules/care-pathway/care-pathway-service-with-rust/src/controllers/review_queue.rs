@@ -104,9 +104,9 @@ struct ReviewQueueItem {
     /// Reviewer identity recorded by the decision endpoint, if decided.
     reviewed_by: Option<String>,
     /// When the pair was first queued.
-    created_at: chrono::DateTime<chrono::Utc>,
+    created_at: crate::time::Stamp,
     /// When the decision was recorded, if decided.
-    reviewed_at: Option<chrono::DateTime<chrono::Utc>>,
+    reviewed_at: Option<crate::time::Stamp>,
 }
 
 /// Map a stored review-queue row onto the wire item shape.
@@ -518,6 +518,35 @@ pub fn routes() -> Routes {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Golden: the review queue's wire timestamps (`UTC`, written `Z`), pinned before the move to `jiff`.
+    #[test]
+    fn review_queue_timestamp_text_is_unchanged() {
+        for (given, written) in [
+            ("2026-01-02T03:04:05+00:00", "2026-01-02T03:04:05Z"),
+            ("2026-01-02T03:04:05.006Z", "2026-01-02T03:04:05.006Z"),
+            ("2026-01-02T03:04:05.000007Z", "2026-01-02T03:04:05.000007Z"),
+        ] {
+            let item = review_row_to_item(&crate::models::review_queue::ReviewQueueRow {
+                id: uuid::Uuid::nil(),
+                record_id_a: uuid::Uuid::nil(),
+                record_id_b: uuid::Uuid::nil(),
+                match_score: 1.0,
+                match_quality: String::new(),
+                detection_method: String::new(),
+                score_breakdown: None,
+                status: "pending".to_string(),
+                provenance: String::new(),
+                evidence: None,
+                reviewed_by: None,
+                created_at: given.parse().expect("instant"),
+                reviewed_at: Some(given.parse().expect("instant")),
+            });
+            let out = serde_json::to_value(&item).expect("json");
+            assert_eq!(out["created_at"], written);
+            assert_eq!(out["reviewed_at"], written);
+        }
+    }
 
     fn evidence(strength: MatchStrength) -> Evidence {
         Evidence {

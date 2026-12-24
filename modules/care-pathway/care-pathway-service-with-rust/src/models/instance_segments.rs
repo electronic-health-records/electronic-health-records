@@ -1,8 +1,8 @@
 //! `instance_segments` model — one instance's recorded journey segments,
 //! the time-based-analysis primitive (`spec/time-based-analysis.md` §5).
 
+use crate::time::Stamp;
 use axa::postgres_sqlx::Db;
-use chrono::{DateTime, FixedOffset};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -14,9 +14,9 @@ use super::{ModelError, ModelResult, to_i64};
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Model {
     /// Row creation timestamp (column default).
-    pub created_at: DateTime<FixedOffset>,
+    pub created_at: Stamp,
     /// Row update timestamp: the column default, never bumped.
-    pub updated_at: DateTime<FixedOffset>,
+    pub updated_at: Stamp,
     /// Internal auto-increment primary key.
     pub id: i32,
     /// Public identifier.
@@ -32,9 +32,9 @@ pub struct Model {
     /// The waste type, for a non-value-adding segment.
     pub waste: Option<String>,
     /// When it started.
-    pub started_at: DateTime<FixedOffset>,
+    pub started_at: Stamp,
     /// When it ended; `None` while running.
-    pub ended_at: Option<DateTime<FixedOffset>>,
+    pub ended_at: Option<Stamp>,
     /// Who did the work (a URN).
     pub actor_ref: Option<String>,
     /// Where (a URN).
@@ -59,9 +59,9 @@ pub struct NewSegment<'a> {
     /// The waste type.
     pub waste: Option<&'a str>,
     /// When it started.
-    pub started_at: DateTime<FixedOffset>,
+    pub started_at: Stamp,
     /// When it ended.
-    pub ended_at: Option<DateTime<FixedOffset>>,
+    pub ended_at: Option<Stamp>,
     /// Who did the work.
     pub actor_ref: Option<&'a str>,
     /// Where.
@@ -97,8 +97,8 @@ impl Model {
             new.stage,
             new.category,
             new.waste,
-            new.started_at,
-            new.ended_at,
+            new.started_at as _,
+            new.ended_at as _,
             new.actor_ref,
             new.location_ref,
             new.note,
@@ -218,7 +218,7 @@ impl Model {
     ///
     /// When the update fails, including `RowNotFound` when the row is
     /// gone.
-    pub async fn close(self, db: &PgPool, ended_at: DateTime<FixedOffset>) -> ModelResult<Self> {
+    pub async fn close(self, db: &PgPool, ended_at: Stamp) -> ModelResult<Self> {
         let row = sqlx::query_as!(
             Self,
             r#"UPDATE instance_segments SET ended_at = $2 WHERE id = $1
@@ -227,7 +227,7 @@ impl Model {
                          started_at AS "started_at: _", ended_at AS "ended_at: _",
                          actor_ref, location_ref, note, position"#,
             self.id,
-            ended_at,
+            ended_at as _,
         )
         .fetch_optional(db)
         .await?;

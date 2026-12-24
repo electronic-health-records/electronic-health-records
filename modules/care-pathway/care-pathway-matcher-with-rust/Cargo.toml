@@ -28,6 +28,10 @@ strsim = "0.11"
 unicode-normalization = "0.1"
 thiserror = "2.0"
 
+# The demo binary's allocator on musl static builds (see `src/main.rs`); the library sets none.
+[target.'cfg(target_env = "musl")'.dependencies]
+tikv-jemallocator = "0.8"
+
 [dev-dependencies]
 criterion = { version = "0.8", features = ["html_reports"] }
 proptest = "1.12"

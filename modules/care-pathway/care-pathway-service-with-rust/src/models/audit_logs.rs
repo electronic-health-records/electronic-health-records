@@ -11,8 +11,8 @@
 //! verification still succeeds, and `Model::set_mac`, the
 //! `integrity_resign` task's re-MAC of a row whose MAC verified.
 
+use crate::time::Stamp;
 use axa::postgres_sqlx::Db;
-use chrono::{DateTime, FixedOffset, SubsecRound as _};
 use serde::{Deserialize, Serialize};
 use sqlx::{Connection as _, PgConnection, PgPool};
 use uuid::Uuid;
@@ -35,16 +35,16 @@ const CHAIN_LOCK_KEY: i64 = 0x6D78_695F_6175_6469; // "mxi_audi"
 /// One persisted audit row: one CRUD/read action on a care pathway (who /
 /// what / when + a snapshot), chained onto its predecessor.
 ///
-/// Timestamps are `DateTime<FixedOffset>`, so the audit
-/// endpoints serialize them with an explicit offset, a fixed wire form.
+/// Timestamps are [`Stamp`], so the audit
+/// endpoints serialize them in UTC with `Z`, a fixed wire form.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Model {
     /// Row creation timestamp: stamped by the writer, truncated to
     /// microseconds, and bound into the chain digest.
-    pub created_at: DateTime<FixedOffset>,
+    pub created_at: Stamp,
     /// Equal to `created_at`; rows are never updated except by redaction
     /// and re-MACing, which leave it alone.
-    pub updated_at: DateTime<FixedOffset>,
+    pub updated_at: Stamp,
     /// Internal auto-increment primary key; the chain order.
     pub id: i64,
     /// The care-pathway pid the entry concerns (`Uuid::nil` for a collection
@@ -74,7 +74,7 @@ pub struct Model {
     /// internal access — the HIPAA §164.528 accounting distinction.
     pub disclosure: bool,
     /// When the row's content was destroyed under GDPR Art. 17.
-    pub redacted_at: Option<DateTime<FixedOffset>>,
+    pub redacted_at: Option<Stamp>,
 }
 
 impl Model {
@@ -160,7 +160,7 @@ impl Model {
         // Serialise the read-head/append pair.
         Self::lock_chain(conn).await?;
         let (prev_hash, prev_hash_sha3) = Self::heads(conn).await?;
-        let created_at: DateTime<FixedOffset> = chrono::Utc::now().trunc_subsecs(6).into();
+        let created_at: Stamp = crate::time::Stamp::now_micros();
         // One field set, two digests. The inputs differ only in which
         // predecessor they bind, so the two chains are independent while
         // covering byte-identical content (`audit_chain::preimage`).
@@ -198,7 +198,7 @@ impl Model {
                          id, entity_pid, action, actor, snapshot,
                          prev_hash, prev_hash_sha3, hash, hash_sha3, mac,
                          context, disclosure, redacted_at AS "redacted_at: _""#,
-            created_at,
+            created_at as _,
             entity_pid,
             action,
             actor,
@@ -486,13 +486,13 @@ impl Model {
     ///
     /// When the update fails.
     pub async fn redact_for_entity(db: impl Into<Db<'_>>, entity_pid: Uuid) -> ModelResult<u64> {
-        let now: DateTime<FixedOffset> = chrono::Utc::now().trunc_subsecs(6).into();
+        let now: Stamp = crate::time::Stamp::now_micros();
         let mut conn = db.into().acquire().await?;
         let done = sqlx::query!(
             "UPDATE audit_logs SET snapshot = NULL, redacted_at = $2
              WHERE entity_pid = $1 AND redacted_at IS NULL",
             entity_pid,
-            now,
+            now as _,
         )
         .execute(&mut *conn)
         .await?;

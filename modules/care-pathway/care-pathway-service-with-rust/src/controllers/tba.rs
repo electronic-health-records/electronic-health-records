@@ -62,16 +62,15 @@ async fn find_instance(ctx: &AppContext, raw: &str) -> Result<pathway_instances:
 
 /// Epoch milliseconds of a stored timestamp. `pub(crate)`, reused by
 /// [`crate::controllers::data_quality`].
-pub(crate) fn ms(at: chrono::DateTime<chrono::FixedOffset>) -> i64 {
+pub(crate) fn ms(at: crate::time::Stamp) -> i64 {
     at.timestamp_millis()
 }
 
 /// A date at midnight UTC, in epoch milliseconds — the day-resolution
 /// fallback for an instance predating the clock columns (spec §5.2).
 /// `pub(crate)`, reused by [`crate::controllers::data_quality`].
-pub(crate) fn date_ms(date: chrono::NaiveDate) -> i64 {
-    date.and_hms_opt(0, 0, 0)
-        .map_or(0, |dt| dt.and_utc().timestamp_millis())
+pub(crate) fn date_ms(date: crate::time::Day) -> i64 {
+    date.midnight_millis()
 }
 
 /// Resolve an instance's clock (spec §5.2), declaring which source each
@@ -231,10 +230,10 @@ struct SegmentPayload {
     category: String,
     #[serde(default)]
     waste: Option<String>,
-    started_at: chrono::DateTime<chrono::Utc>,
+    started_at: crate::time::Stamp,
     /// Omitted opens a running segment.
     #[serde(default)]
-    ended_at: Option<chrono::DateTime<chrono::Utc>>,
+    ended_at: Option<crate::time::Stamp>,
     #[serde(default)]
     actor_ref: Option<String>,
     #[serde(default)]
@@ -259,7 +258,7 @@ async fn record_segment(
         .map_err(|reason| refuse(&reason))?;
     tba::validate_interval(
         payload.started_at.timestamp_millis(),
-        payload.ended_at.map(|e| e.timestamp_millis()),
+        payload.ended_at.map(crate::time::Stamp::timestamp_millis),
     )
     .map_err(|reason| refuse(&reason))?;
 
@@ -291,8 +290,8 @@ async fn record_segment(
             stage: &payload.stage,
             category: &payload.category,
             waste: payload.waste.as_deref(),
-            started_at: payload.started_at.into(),
-            ended_at: payload.ended_at.map(Into::into),
+            started_at: payload.started_at,
+            ended_at: payload.ended_at,
             actor_ref: payload.actor_ref.as_deref(),
             location_ref: payload.location_ref.as_deref(),
             note: payload.note.as_deref(),
@@ -332,7 +331,7 @@ async fn list_segments(
 struct CloseSegmentPayload {
     /// Defaults to now.
     #[serde(default)]
-    ended_at: Option<chrono::DateTime<chrono::Utc>>,
+    ended_at: Option<crate::time::Stamp>,
 }
 
 /// `POST /api/instances/{pid}/segments/{seg}/close` — close a running
@@ -351,11 +350,11 @@ async fn close_segment(
     if row.ended_at.is_some() {
         return Err(refuse("segment is already closed"));
     }
-    let ended_at = payload.ended_at.unwrap_or_else(chrono::Utc::now);
+    let ended_at = payload.ended_at.unwrap_or_else(crate::time::Stamp::now);
     tba::validate_interval(ms(row.started_at), Some(ended_at.timestamp_millis()))
         .map_err(|reason| refuse(&reason))?;
     let instance_pid = instance.pid;
-    let updated = row.close(&ctx.db, ended_at.into()).await?;
+    let updated = row.close(&ctx.db, ended_at).await?;
     Audit::record(
         &ctx.db,
         instance_pid,
@@ -374,7 +373,7 @@ struct ClockPayload {
     event: String,
     /// Defaults to now.
     #[serde(default)]
-    at: Option<chrono::DateTime<chrono::Utc>>,
+    at: Option<crate::time::Stamp>,
 }
 
 /// `POST /api/instances/{pid}/clock` — set the clock start or stop
@@ -392,19 +391,19 @@ async fn set_clock(
     Path(raw): Path<String>,
     Json(payload): Json<ClockPayload>,
 ) -> Result<Response> {
-    let at = payload.at.unwrap_or_else(chrono::Utc::now);
+    let at = payload.at.unwrap_or_else(crate::time::Stamp::now);
     let instance = authorized_instance(&ctx, &caller, Action::Write, &raw).await?;
     let instance_pid = instance.pid;
     let existing_start = instance
         .clock_start_at
         .map_or_else(|| date_ms(instance.enrolled_on), ms);
     let updated = match payload.event.as_str() {
-        "start" => instance.set_clock_start(&ctx.db, at.into()).await?,
+        "start" => instance.set_clock_start(&ctx.db, at).await?,
         "stop" => {
             if at.timestamp_millis() <= existing_start {
                 return Err(refuse("clock stop must be strictly after clock start"));
             }
-            instance.set_clock_stop(&ctx.db, at.into()).await?
+            instance.set_clock_stop(&ctx.db, at).await?
         }
         other => {
             return Err(refuse(&format!(
@@ -451,7 +450,7 @@ async fn instance_time_analysis(
     caller: MaybeAuthUser,
     Path(raw): Path<String>,
 ) -> Result<Response> {
-    let now = chrono::Utc::now();
+    let now = crate::time::Stamp::now();
     let instance = authorized_instance(&ctx, &caller, Action::Read, &raw).await?;
     let analysis = analyze_instance(&ctx, &instance, now.timestamp_millis()).await?;
 
@@ -491,7 +490,7 @@ async fn instance_timeline(
     caller: MaybeAuthUser,
     Path(raw): Path<String>,
 ) -> Result<Response> {
-    let now = chrono::Utc::now();
+    let now = crate::time::Stamp::now();
     let as_of_ms = now.timestamp_millis();
     let instance = authorized_instance(&ctx, &caller, Action::Read, &raw).await?;
     let clock = resolve_clock(&instance, as_of_ms);
@@ -1329,7 +1328,7 @@ async fn cohort_time_analysis(
     Path(pathway): Path<String>,
     Query(query): Query<CohortQuery>,
 ) -> Result<Response> {
-    let now = chrono::Utc::now();
+    let now = crate::time::Stamp::now();
     let as_of_ms = now.timestamp_millis();
     let template = authorized_template(&ctx, &caller, &pathway).await?;
     let instances = load_cohort(&ctx, template.pid, query.status.as_deref()).await?;
@@ -1452,7 +1451,7 @@ async fn cohort_constraints(
     Path(pathway): Path<String>,
     Query(query): Query<CohortQuery>,
 ) -> Result<Response> {
-    let now = chrono::Utc::now();
+    let now = crate::time::Stamp::now();
     let as_of_ms = now.timestamp_millis();
     let template = authorized_template(&ctx, &caller, &pathway).await?;
     let instances = load_cohort(&ctx, template.pid, query.status.as_deref()).await?;
@@ -1669,7 +1668,7 @@ async fn process_map(
     };
     let template = authorized_template(&ctx, &caller, &pathway).await?;
     let instances = load_cohort(&ctx, template.pid, query.status.as_deref()).await?;
-    let as_of_ms = chrono::Utc::now().timestamp_millis();
+    let as_of_ms = crate::time::Stamp::now().timestamp_millis();
     let sequences = cohort_sequences(&ctx, &instances, level, as_of_ms).await?;
     let map = analytics::build_process_map(&sequences);
 
@@ -1774,7 +1773,7 @@ async fn variants_endpoint(
     let params = variant_params_from_query(&query)?;
     let template = authorized_template(&ctx, &caller, &pathway).await?;
     let instances = load_cohort(&ctx, template.pid, query.status.as_deref()).await?;
-    let as_of_ms = chrono::Utc::now().timestamp_millis();
+    let as_of_ms = crate::time::Stamp::now().timestamp_millis();
     let pids: Vec<Uuid> = instances.iter().map(|i| i.pid).collect();
     let mut segments_by_instance = load_segment_inputs(&ctx, &pids).await?;
 
@@ -1846,12 +1845,12 @@ async fn flow(
     caller: MaybeAuthUser,
     Query(query): Query<FlowQuery>,
 ) -> Result<Response> {
-    let now = chrono::Utc::now();
+    let now = crate::time::Stamp::now();
     let window_days = query.window_days.unwrap_or(DEFAULT_WINDOW_DAYS);
     if window_days <= 0 || window_days > 3650 {
         return Err(refuse("window_days must be between 1 and 3650"));
     }
-    let since = now.date_naive() - chrono::Duration::days(window_days);
+    let since = now.date_naive() - crate::time::days(window_days);
 
     let mut pathway_pid = None;
     if let Some(raw) = query.pathway.as_deref() {

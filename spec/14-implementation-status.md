@@ -33,7 +33,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | Patient administration UI tests | 247 unit, 130 browser | `it(` / `test(` lines in its UI |
 | Intensive care unit tests | 58 | `#[test]` and `#[tokio::test]` lines in the module |
 | Eight pure-rule module tests (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal, paediatrics, task management, patient flow) | 140 | `#[test]` lines in the eight modules |
-| Care pathway tests (matcher, service and three vendored libraries) | 936, plus 151 `#[ignore]`d in the service (database gated) | `#[test]` and `#[tokio::test]` lines; `#[ignore]` lines |
+| Care pathway tests (matcher, service and three vendored libraries) | 942, plus 151 `#[ignore]`d in the service (database gated) | `#[test]` and `#[tokio::test]` lines; `#[ignore]` lines |
 | Intensive care unit UI tests | 17 unit, 9 browser | `it(` / `test(` lines in its UI |
 | Front-end unit tests (vitest) | 705 | `it(` / `test(` lines in `tests/unit` |
 | Front-end end-to-end tests (Playwright) | 224 | `test(` lines in `tests/e2e` |

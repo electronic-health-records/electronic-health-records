@@ -11,9 +11,10 @@ ignore = [
     # 2026-12-21: curve25519-dalek has a scalar-multiplication bug in its AVX-512 backend, with no patched release. The backend is
     # opt-in (a cfg or target feature) and nothing in this module sets it. Delete this when a fixed release is in the lock. expires 2027-02-17
     { id = "RUSTSEC-2026-0620", reason = "curve25519-dalek AVX-512 backend bug, no patch; the backend is opt-in and no build here sets it" },
-    # 2026-12-21: chrono is unmaintained (no vulnerability, no fixed version). It is in the tests only, through axa-test's axum-test and
-    # its expect-json, as in the main service. Delete this when they drop it. expires 2027-02-17
-    { id = "RUSTSEC-2026-0543", reason = "chrono unmaintained; only in dev-dependencies (axum-test's expect-json)" },
+    # 2026-12-21: chrono is unmaintained (no vulnerability, no fixed version). No code here uses it. It comes in through the tests
+    # (axa-test's axum-test and its expect-json, as in the main service) and through fluvio, which is behind the off-by-default
+    # `fluvio` feature. Delete this when they drop it. expires 2027-02-17
+    { id = "RUSTSEC-2026-0543", reason = "chrono unmaintained; only through dev-dependencies (expect-json) and the fluvio feature" },
 ]
 
 [licenses]

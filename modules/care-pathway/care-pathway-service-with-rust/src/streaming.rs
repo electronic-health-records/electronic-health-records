@@ -368,7 +368,7 @@ impl OutboxPublisher {
     ///
     /// When the envelope pid is not a UUID, or the insert fails.
     pub async fn publish(self, conn: impl Into<Db<'_>>, env: &Envelope) -> ModelResult<()> {
-        let insert = OutboxInsert::from_envelope(env, chrono::Utc::now().into())?;
+        let insert = OutboxInsert::from_envelope(env, crate::time::Stamp::now())?;
         insert.insert_on(conn).await?;
         Ok(())
     }
@@ -1049,7 +1049,9 @@ mod tests {
     /// The wire shapes the link-graph aggregator consumes (AUD-G11).
     #[test]
     fn link_graph_contract_fixtures() {
-        let at = chrono::DateTime::parse_from_rfc3339("2026-01-01T00:00:00Z").expect("time");
+        let at = "2026-01-01T00:00:00Z"
+            .parse::<crate::time::Stamp>()
+            .expect("time");
         let link = EntityLinkModel {
             created_at: at,
             updated_at: at,
@@ -1060,7 +1062,7 @@ mod tests {
             role: None,
             confidence: Some(1.0),
             provenance: "operator".to_string(),
-            valid_from: chrono::NaiveDate::from_ymd_opt(2026, 1, 1),
+            valid_from: crate::time::Day::from_ymd_opt(2026, 1, 1),
             valid_to: None,
             deleted_at: None,
         };

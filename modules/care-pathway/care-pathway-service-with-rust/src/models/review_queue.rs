@@ -7,7 +7,7 @@
 //! withholding it or blindly creating an unreviewed duplicate. Mirrors
 //! the raw-SQL `review_queue` module the person/worker/place/thing/
 //! organization registries share (and case's own BLK-5 port), adapted to
-//! this crate's axa error type and `chrono` timestamps —
+//! this crate's axa error type and [`Stamp`] timestamps —
 //! care-pathway has no pre-existing batch deduplication scan, so
 //! `provenance` is part of the table from the start rather than a
 //! follow-up migration (see the migration's module docs).
@@ -19,9 +19,9 @@
 //! conflict). Statuses are stored as the family's lowercase wire tokens
 //! (`pending` / `confirmed` / `rejected` / `automerged`).
 
+use crate::time::Stamp;
 use axa::postgres_sqlx::Db;
 use axa::prelude::*;
-use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 /// One stored review-queue row. `status` is the lowercase wire token.
@@ -56,9 +56,9 @@ pub struct ReviewQueueRow {
     /// Reviewer identity recorded by the decision endpoint.
     pub reviewed_by: Option<String>,
     /// When the pair was first queued.
-    pub created_at: DateTime<Utc>,
+    pub created_at: Stamp,
     /// When the decision was recorded, if decided.
-    pub reviewed_at: Option<DateTime<Utc>>,
+    pub reviewed_at: Option<Stamp>,
 }
 
 /// A candidate pair from a scan, to insert-or-refresh.
@@ -136,7 +136,7 @@ pub async fn upsert(db: impl Into<Db<'_>>, items: &[NewReviewItem]) -> Result<Ve
                  evidence = EXCLUDED.evidence
              RETURNING id, record_id_a, record_id_b, match_score, match_quality,
                        detection_method, score_breakdown, status, provenance,
-                       evidence, reviewed_by, created_at, reviewed_at",
+                       evidence, reviewed_by, created_at AS \"created_at: _\", reviewed_at AS \"reviewed_at: _\"",
             Uuid::new_v4(),
             a,
             b,
@@ -179,7 +179,7 @@ pub async fn list(
         ReviewQueueRow,
         "SELECT id, record_id_a, record_id_b, match_score, match_quality,
                 detection_method, score_breakdown, status, provenance,
-                evidence, reviewed_by, created_at, reviewed_at
+                evidence, reviewed_by, created_at AS \"created_at: _\", reviewed_at AS \"reviewed_at: _\"
          FROM review_queue
          WHERE ($1::text IS NULL OR status = $1)
          ORDER BY created_at DESC, id
@@ -216,7 +216,7 @@ pub async fn decide(
          WHERE id = $1 AND status = 'pending'
          RETURNING id, record_id_a, record_id_b, match_score, match_quality,
                    detection_method, score_breakdown, status, provenance,
-                   evidence, reviewed_by, created_at, reviewed_at",
+                   evidence, reviewed_by, created_at AS \"created_at: _\", reviewed_at AS \"reviewed_at: _\"",
         id,
         status,
         reviewed_by,

@@ -13,9 +13,9 @@
 //! "reach": a repeat score is a trajectory, which is T-15d's question.
 //! **Not an assessment of anyone**: nothing here is per person.
 
+use crate::time::Day;
 use std::collections::BTreeMap;
 
-use chrono::{Datelike, NaiveDate};
 use serde::Serialize;
 
 use crate::instruments::Instrument;
@@ -26,9 +26,9 @@ use crate::suppression;
 pub struct Input {
     /// The day the clock started: the anchor the time to screen is
     /// measured from.
-    pub anchor: NaiveDate,
+    pub anchor: Day,
     /// The day and score of its earliest screen on the instrument, if any.
-    pub first_screen: Option<(NaiveDate, f64)>,
+    pub first_screen: Option<(Day, f64)>,
 }
 
 /// The counts, before suppression is decided.
@@ -63,7 +63,7 @@ pub fn count(inputs: &[Input], instrument: &Instrument, within_days: Option<i64>
         };
         // A score dated before the clock started is treated as day zero:
         // it was taken, and a negative wait would only be noise.
-        let waited = (on - input.anchor).num_days().max(0);
+        let waited = on.days_since(input.anchor).max(0);
         if within_days.is_some_and(|limit| waited > limit) {
             continue;
         }
@@ -167,7 +167,7 @@ impl PeriodGranularity {
 
     /// Period key for `date`.
     #[must_use]
-    pub fn bucket(self, date: NaiveDate) -> String {
+    pub fn bucket(self, date: Day) -> String {
         match self {
             Self::Month => format!("{:04}-{:02}", date.year(), date.month()),
             Self::Quarter => {
@@ -182,7 +182,7 @@ impl PeriodGranularity {
 #[derive(Debug, Clone, Copy)]
 pub struct RunChartInput {
     /// Enrolment date determining which period cohort this instance joins.
-    pub enrolled_on: NaiveDate,
+    pub enrolled_on: Day,
     /// Follow-up numeric score on the instrument, or `None` when missing.
     pub score: Option<f64>,
 }
@@ -489,8 +489,8 @@ mod tests {
     use super::*;
     use crate::instruments;
 
-    fn day(d: u32) -> NaiveDate {
-        NaiveDate::from_ymd_opt(2026, 1, d).unwrap()
+    fn day(d: u32) -> Day {
+        Day::from_ymd_opt(2026, 1, d).unwrap()
     }
 
     fn input(anchor: u32, screen: Option<(u32, f64)>) -> Input {
@@ -587,7 +587,7 @@ mod tests {
 
     fn rc(year: i32, month: u32, score: Option<f64>) -> RunChartInput {
         RunChartInput {
-            enrolled_on: NaiveDate::from_ymd_opt(year, month, 10).unwrap(),
+            enrolled_on: Day::from_ymd_opt(year, month, 10).unwrap(),
             score,
         }
     }

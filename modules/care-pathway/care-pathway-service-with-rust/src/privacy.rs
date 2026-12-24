@@ -134,7 +134,7 @@ pub fn export_pathway(pathway: &CarePathway, pid: &str, masked: bool) -> serde_j
     serde_json::json!({
         "entity": "care_pathway",
         "pid": pid,
-        "exported_at": chrono::Utc::now().to_rfc3339(),
+        "exported_at": crate::time::Stamp::now().to_rfc3339(),
         "masked": masked,
         "record": serde_json::to_value(&record).unwrap_or(serde_json::Value::Null),
         "note": if masked {

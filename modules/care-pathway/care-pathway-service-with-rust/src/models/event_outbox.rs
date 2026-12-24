@@ -11,8 +11,8 @@
 //! `Model::purge_published` are the Phase-3 relay worker's poll, ack and
 //! retention sweep.
 
+use crate::time::Stamp;
 use axa::postgres_sqlx::Db;
-use chrono::{DateTime, FixedOffset, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
@@ -25,9 +25,9 @@ use crate::streaming::{Envelope, EventKind, EventView};
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Model {
     /// Row creation timestamp.
-    pub created_at: DateTime<FixedOffset>,
+    pub created_at: Stamp,
     /// Row creation timestamp too: the column default, never bumped.
-    pub updated_at: DateTime<FixedOffset>,
+    pub updated_at: Stamp,
     /// Auto-increment pk; also the global relay order.
     pub id: i32,
     /// Envelope id — the consumer dedup key.
@@ -39,7 +39,7 @@ pub struct Model {
     /// The change kind: `created` / `updated` / `deleted` / `merged`.
     pub kind: String,
     /// When the change occurred (stamped at enqueue).
-    pub occurred_at: DateTime<FixedOffset>,
+    pub occurred_at: Stamp,
     /// The acting user's pid, or `None` when unauthenticated.
     pub actor: Option<String>,
     /// The envelope schema version.
@@ -47,7 +47,7 @@ pub struct Model {
     /// The full canonical envelope as JSONB.
     pub payload: serde_json::Value,
     /// `None` until the relay ships the row to the bus.
-    pub published_at: Option<DateTime<FixedOffset>>,
+    pub published_at: Option<Stamp>,
 }
 
 /// A `LIMIT` bound: Postgres takes `BIGINT`, the callers count in `u64`.
@@ -84,7 +84,7 @@ pub struct OutboxInsert {
     /// Change kind token.
     pub kind: String,
     /// When the change occurred.
-    pub occurred_at: DateTime<FixedOffset>,
+    pub occurred_at: Stamp,
     /// Actor pid, if any.
     pub actor: Option<String>,
     /// Envelope schema version.
@@ -105,7 +105,7 @@ impl OutboxInsert {
     /// # Errors
     ///
     /// When `env.pid` is not a UUID, or the envelope fails to serialize.
-    pub fn from_envelope(env: &Envelope, occurred_at: DateTime<FixedOffset>) -> ModelResult<Self> {
+    pub fn from_envelope(env: &Envelope, occurred_at: Stamp) -> ModelResult<Self> {
         let entity_pid = Uuid::parse_str(&env.pid).map_err(|e| ModelError::Any(Box::new(e)))?;
         let payload = serde_json::to_value(env).map_err(|e| ModelError::Any(Box::new(e)))?;
         Ok(Self {
@@ -144,7 +144,7 @@ impl OutboxInsert {
             self.entity,
             self.entity_pid,
             self.kind,
-            self.occurred_at,
+            self.occurred_at as _,
             self.actor,
             self.schema_version,
             self.payload,
@@ -227,7 +227,7 @@ impl Model {
             ids,
             // This process's clock, because `purge_published` measures its
             // cutoff on it: Postgres time would move retention by the drift.
-            chrono::Utc::now(),
+            crate::time::Stamp::now() as _,
         )
         .execute(conn)
         .await?;
@@ -241,10 +241,10 @@ impl Model {
     /// # Errors
     ///
     /// When the delete fails.
-    pub async fn purge_published(db: &PgPool, cutoff: DateTime<Utc>) -> ModelResult<u64> {
+    pub async fn purge_published(db: &PgPool, cutoff: Stamp) -> ModelResult<u64> {
         let done = sqlx::query!(
             "DELETE FROM event_outbox WHERE published_at IS NOT NULL AND published_at < $1",
-            cutoff.fixed_offset(),
+            cutoff as _,
         )
         .execute(db)
         .await?;
@@ -348,7 +348,6 @@ pub async fn backlog(db: &sqlx::PgPool) -> ModelResult<(i64, f64)> {
 mod tests {
     use super::{OutboxInsert, kind_token};
     use crate::streaming::{ENTITY, Envelope, EventKind, SCHEMA_VERSION};
-    use chrono::{FixedOffset, TimeZone};
     use uuid::Uuid;
 
     fn an_envelope(kind: EventKind, pid: &str) -> Envelope {
@@ -366,11 +365,8 @@ mod tests {
         }
     }
 
-    fn an_instant() -> chrono::DateTime<FixedOffset> {
-        FixedOffset::east_opt(0)
-            .unwrap()
-            .with_ymd_and_hms(2026, 7, 6, 9, 0, 0)
-            .unwrap()
+    fn an_instant() -> crate::time::Stamp {
+        "2026-07-06T09:00:00Z".parse().unwrap()
     }
 
     #[test]
@@ -466,7 +462,7 @@ mod relay_poll {
             data: None,
             merged_from: None,
         };
-        let inserted = OutboxInsert::from_envelope(&env, chrono::Utc::now().into())
+        let inserted = OutboxInsert::from_envelope(&env, crate::time::Stamp::now())
             .unwrap()
             .insert_on(&pool)
             .await

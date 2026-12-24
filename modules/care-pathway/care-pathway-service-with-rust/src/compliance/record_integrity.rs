@@ -131,7 +131,7 @@ pub fn input_for(row: &care_pathways::Model) -> RecordInput<'_> {
         name: row.name.as_str(),
         data: &row.data,
         active: row.active,
-        deleted_at_micros: row.deleted_at.map(|d| d.timestamp_micros()),
+        deleted_at_micros: row.deleted_at.map(crate::time::Stamp::timestamp_micros),
     }
 }
 
@@ -306,13 +306,10 @@ mod tests {
     }
 
     use super::*;
-    use chrono::{DateTime, FixedOffset, TimeZone as _, Utc};
+    use crate::time::Stamp;
 
-    fn at(micros: i64) -> DateTime<FixedOffset> {
-        Utc.timestamp_micros(micros)
-            .single()
-            .expect("valid instant")
-            .into()
+    fn at(micros: i64) -> Stamp {
+        Stamp::from_timestamp_micros(micros).expect("valid instant")
     }
 
     /// A stored row with a correct hash.

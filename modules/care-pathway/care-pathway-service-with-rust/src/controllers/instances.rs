@@ -37,14 +37,13 @@ fn refuse(reason: &str) -> Error {
 /// Epoch milliseconds of a stored timestamp (spec T-14j; the same
 /// small local helper `controllers::exports`/`controllers::tba` each
 /// keep their own copy of rather than sharing one across modules).
-fn ms(at: chrono::DateTime<chrono::FixedOffset>) -> i64 {
+fn ms(at: crate::time::Stamp) -> i64 {
     at.timestamp_millis()
 }
 
 /// A date at midnight UTC, in epoch milliseconds.
-fn date_ms(date: chrono::NaiveDate) -> i64 {
-    date.and_hms_opt(0, 0, 0)
-        .map_or(0, |dt| dt.and_utc().timestamp_millis())
+fn date_ms(date: crate::time::Day) -> i64 {
+    date.midnight_millis()
 }
 
 /// Parse a pid or 404.
@@ -142,9 +141,9 @@ struct EnrollPayload {
     #[serde(default)]
     tier: Option<String>,
     #[serde(default)]
-    enrolled_on: Option<chrono::NaiveDate>,
+    enrolled_on: Option<crate::time::Day>,
     #[serde(default)]
-    next_review_on: Option<chrono::NaiveDate>,
+    next_review_on: Option<crate::time::Day>,
     /// Optional initial steps (ordered).
     #[serde(default)]
     steps: Vec<String>,
@@ -193,14 +192,13 @@ async fn enroll(
     }
     let enrolled_on = payload
         .enrolled_on
-        .unwrap_or_else(|| chrono::Utc::now().date_naive());
-    let clock_start_at = payload
-        .enrolled_on
-        .and_then(|d| d.and_hms_opt(0, 0, 0))
-        .map_or_else(
-            || chrono::Utc::now().into(),
-            |dt| chrono::DateTime::<chrono::Utc>::from_naive_utc_and_offset(dt, chrono::Utc).into(),
-        );
+        .unwrap_or_else(|| crate::time::Stamp::now().date_naive());
+    let clock_start_at = match payload.enrolled_on {
+        Some(date) => date
+            .midnight_utc()
+            .ok_or_else(|| refuse("`enrolled_on` is outside the supported range"))?,
+        None => crate::time::Stamp::now(),
+    };
     let mut txn = ctx.db.begin().await?;
     // The template was read unlocked: a merge or a delete may have retired
     // it since, and would not have seen this enrolment (AD-6).
@@ -341,7 +339,7 @@ async fn set_status(
     }
     let from = instance.status.clone();
     let instance_pid = instance.pid;
-    let today = chrono::Utc::now().date_naive();
+    let today = crate::time::Stamp::now().date_naive();
     let updated = if rules::is_terminal(&payload.to) {
         // Closing the instance stops its time-based-analysis clock. The
         // clock stops on a recorded lifecycle transition with its own
@@ -352,7 +350,7 @@ async fn set_status(
                 &mut txn,
                 &payload.to,
                 today,
-                chrono::Utc::now().into(),
+                crate::time::Stamp::now(),
                 payload.reason.as_deref(),
                 payload.outcome.as_deref(),
             )
@@ -378,7 +376,7 @@ struct ReviewPayload {
     #[serde(default)]
     note: Option<String>,
     /// The next review date to schedule (chronic cadence).
-    next_review_on: chrono::NaiveDate,
+    next_review_on: crate::time::Day,
 }
 
 /// `POST /api/instances/{pid}/review` — record a review event and
@@ -402,7 +400,7 @@ async fn record_review(
         &mut *txn,
         instance_pid,
         "review",
-        chrono::Utc::now().into(),
+        crate::time::Stamp::now(),
         payload.note.as_deref(),
         caller.actor(),
     )
@@ -459,7 +457,7 @@ async fn set_urgency(
         &mut *txn,
         instance_pid,
         kind,
-        chrono::Utc::now().into(),
+        crate::time::Stamp::now(),
         payload.note.as_deref(),
         caller.actor(),
     )
@@ -504,7 +502,7 @@ async fn set_tier(
         &mut *txn,
         instance_pid,
         kind,
-        chrono::Utc::now().into(),
+        crate::time::Stamp::now(),
         payload.note.as_deref(),
         caller.actor(),
     )
@@ -545,7 +543,7 @@ async fn complete_step(
     }
     let step_pid = step.pid;
     let updated = step
-        .complete(&ctx.db, chrono::Utc::now().date_naive())
+        .complete(&ctx.db, crate::time::Stamp::now().date_naive())
         .await?;
     Audit::record(
         &ctx.db,
@@ -640,7 +638,7 @@ async fn add_event(
         &ctx.db,
         instance.pid,
         &payload.kind,
-        chrono::Utc::now().into(),
+        crate::time::Stamp::now(),
         payload.note.as_deref(),
         caller.actor(),
     )
@@ -717,7 +715,7 @@ async fn caseload(State(ctx): State<AppContext>, caller: MaybeAuthUser) -> Resul
         .filter(|i| matches!(i.urgency.as_str(), "urgent" | "emergency"))
         .count();
     format::json(serde_json::json!({
-        "as_of": chrono::Utc::now(),
+        "as_of": crate::time::Stamp::now(),
         "note": "open instances (active + on_hold); setting from each instance's pathway template",
         "open": instances.len(),
         "by_setting": by_setting,
@@ -732,14 +730,14 @@ async fn caseload(State(ctx): State<AppContext>, caller: MaybeAuthUser) -> Resul
 /// chronic-management review register.
 #[debug_handler]
 async fn overdue_reviews(State(ctx): State<AppContext>, caller: MaybeAuthUser) -> Result<Response> {
-    let today = chrono::Utc::now().date_naive();
+    let today = crate::time::Stamp::now().date_naive();
     let instances = visible_open(&ctx, &caller).await?;
     let mut rows: Vec<(i64, serde_json::Value)> = instances
         .iter()
         .filter_map(|(instance, granted)| {
             let overdue_days = instance
                 .next_review_on
-                .map_or(i64::MAX, |due| (today - due).num_days());
+                .map_or(i64::MAX, |due| today.days_since(due));
             (overdue_days > 0).then(|| {
                 (
                     overdue_days,
@@ -867,7 +865,7 @@ async fn stalled(
         .idle_days
         .filter(|&d| d > 0)
         .unwrap_or(DEFAULT_IDLE_DAYS);
-    let as_of = chrono::Utc::now();
+    let as_of = crate::time::Stamp::now();
     let as_of_ms = as_of.timestamp_millis();
 
     let instances = visible_open(&ctx, &caller).await?;
@@ -949,7 +947,7 @@ async fn cohort(
         steps_done = steps.iter().filter(|s| s.done).count();
     }
     format::json(serde_json::json!({
-        "as_of": chrono::Utc::now(),
+        "as_of": crate::time::Stamp::now(),
         "pathway": { "pid": template.pid, "name": template.name },
         "instances": instances.len(),
         "by_status": by_status,
@@ -997,7 +995,7 @@ async fn care_team_load(State(ctx): State<AppContext>, caller: MaybeAuthUser) ->
         .collect();
     members.sort_by_key(|m| std::cmp::Reverse(m["open_instances"].as_u64().unwrap_or(0)));
     format::json(serde_json::json!({
-        "as_of": chrono::Utc::now(),
+        "as_of": crate::time::Stamp::now(),
         "note": "open-instance load per care-team member (active + on_hold)",
         "members": members,
     }))
@@ -1016,7 +1014,7 @@ struct MeasurePayload {
     #[serde(default)]
     unit: Option<String>,
     #[serde(default)]
-    recorded_on: Option<chrono::NaiveDate>,
+    recorded_on: Option<crate::time::Day>,
     /// A catalogued instrument ([`instruments`]). When set, the measure
     /// is that instrument's total score: `value_numeric` is required and
     /// range-checked, and `name` defaults to the instrument's name.
@@ -1084,7 +1082,7 @@ async fn record_measure(
             unit: payload.unit.as_deref(),
             recorded_on: payload
                 .recorded_on
-                .unwrap_or_else(|| chrono::Utc::now().date_naive()),
+                .unwrap_or_else(|| crate::time::Stamp::now().date_naive()),
             instrument: instrument.map(|i| i.id),
         },
     )
@@ -1154,7 +1152,7 @@ async fn outcomes(
         // (name) → per-instance latest (recorded_on, value)
         let mut latest: std::collections::BTreeMap<
             (String, Uuid),
-            (chrono::NaiveDate, Option<f64>),
+            (crate::time::Day, Option<f64>),
         > = std::collections::BTreeMap::new();
         let mut names: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
         for measure in &measures {
@@ -1187,7 +1185,7 @@ async fn outcomes(
         }
     }
     format::json(serde_json::json!({
-        "as_of": chrono::Utc::now(),
+        "as_of": crate::time::Stamp::now(),
         "pathway": { "pid": template.pid, "name": template.name },
         "note": "outcome distribution over closed instances (declared outcomes only; \
                  unrecorded counted separately); measure averages use each instance's \

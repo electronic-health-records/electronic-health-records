@@ -1,7 +1,7 @@
 //! `instance_steps` model — one instance's step-completion checklist.
 
+use crate::time::{Day, Stamp};
 use axa::postgres_sqlx::Db;
-use chrono::{DateTime, FixedOffset, NaiveDate};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -13,9 +13,9 @@ use super::{ModelError, ModelResult};
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Model {
     /// Row creation timestamp (column default).
-    pub created_at: DateTime<FixedOffset>,
+    pub created_at: Stamp,
     /// Row update timestamp: the column default, never bumped.
-    pub updated_at: DateTime<FixedOffset>,
+    pub updated_at: Stamp,
     /// Internal auto-increment primary key.
     pub id: i32,
     /// Public identifier.
@@ -27,7 +27,7 @@ pub struct Model {
     /// Whether the step is done.
     pub done: bool,
     /// The day it was done.
-    pub done_on: Option<NaiveDate>,
+    pub done_on: Option<Day>,
     /// Declared order within the instance.
     pub position: i32,
 }
@@ -43,7 +43,7 @@ impl Model {
         instance_pid: Uuid,
         label: &str,
         done: bool,
-        done_on: Option<NaiveDate>,
+        done_on: Option<Day>,
         position: i32,
     ) -> ModelResult<Self> {
         let mut conn = db.into().acquire().await?;
@@ -52,12 +52,12 @@ impl Model {
             r#"INSERT INTO instance_steps (pid, instance_pid, label, done, done_on, position)
                VALUES ($1, $2, $3, $4, $5, $6)
                RETURNING created_at AS "created_at: _", updated_at AS "updated_at: _",
-                         id, pid, instance_pid, label, done, done_on, position"#,
+                         id, pid, instance_pid, label, done, done_on AS "done_on: _", position"#,
             Uuid::new_v4(),
             instance_pid,
             label,
             done,
-            done_on,
+            done_on as _,
             position,
         )
         .fetch_one(&mut *conn)
@@ -74,7 +74,7 @@ impl Model {
         let row = sqlx::query_as!(
             Self,
             r#"SELECT created_at AS "created_at: _", updated_at AS "updated_at: _",
-                      id, pid, instance_pid, label, done, done_on, position
+                      id, pid, instance_pid, label, done, done_on AS "done_on: _", position
                FROM instance_steps
                WHERE pid = $1
                LIMIT 1"#,
@@ -94,7 +94,7 @@ impl Model {
         let rows = sqlx::query_as!(
             Self,
             r#"SELECT created_at AS "created_at: _", updated_at AS "updated_at: _",
-                      id, pid, instance_pid, label, done, done_on, position
+                      id, pid, instance_pid, label, done, done_on AS "done_on: _", position
                FROM instance_steps
                WHERE instance_pid = $1"#,
             instance_pid,
@@ -116,7 +116,7 @@ impl Model {
         let rows = sqlx::query_as!(
             Self,
             r#"SELECT created_at AS "created_at: _", updated_at AS "updated_at: _",
-                      id, pid, instance_pid, label, done, done_on, position
+                      id, pid, instance_pid, label, done, done_on AS "done_on: _", position
                FROM instance_steps
                WHERE instance_pid = $1
                ORDER BY position ASC"#,
@@ -136,7 +136,7 @@ impl Model {
         let rows = sqlx::query_as!(
             Self,
             r#"SELECT created_at AS "created_at: _", updated_at AS "updated_at: _",
-                      id, pid, instance_pid, label, done, done_on, position
+                      id, pid, instance_pid, label, done, done_on AS "done_on: _", position
                FROM instance_steps
                WHERE instance_pid = ANY($1)"#,
             instance_pids,
@@ -158,7 +158,7 @@ impl Model {
         let rows = sqlx::query_as!(
             Self,
             r#"SELECT created_at AS "created_at: _", updated_at AS "updated_at: _",
-                      id, pid, instance_pid, label, done, done_on, position
+                      id, pid, instance_pid, label, done, done_on AS "done_on: _", position
                FROM instance_steps
                WHERE instance_pid = ANY($1)
                ORDER BY position ASC"#,
@@ -175,14 +175,14 @@ impl Model {
     ///
     /// When the update fails, including `RowNotFound` when the row is
     /// gone.
-    pub async fn complete(self, db: &PgPool, done_on: NaiveDate) -> ModelResult<Self> {
+    pub async fn complete(self, db: &PgPool, done_on: Day) -> ModelResult<Self> {
         let row = sqlx::query_as!(
             Self,
             r#"UPDATE instance_steps SET done = true, done_on = $2 WHERE id = $1
                RETURNING created_at AS "created_at: _", updated_at AS "updated_at: _",
-                         id, pid, instance_pid, label, done, done_on, position"#,
+                         id, pid, instance_pid, label, done, done_on AS "done_on: _", position"#,
             self.id,
-            done_on,
+            done_on as _,
         )
         .fetch_optional(db)
         .await?;

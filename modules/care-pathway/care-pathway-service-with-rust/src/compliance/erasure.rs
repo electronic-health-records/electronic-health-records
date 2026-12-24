@@ -33,7 +33,6 @@
 //! files, until they expire; and backups.
 
 use care_pathway_matcher::CarePathway;
-use chrono::SubsecRound as _;
 use serde::Serialize;
 use sqlx::PgConnection;
 use uuid::Uuid;
@@ -131,9 +130,9 @@ pub async fn erase(
     //    reason for the row to look tampered with.
     let payload = serde_json::to_value(tombstone()).map_err(|e| ModelError::Any(e.into()))?;
     // A record retired earlier keeps the time it was retired.
-    let deleted_at: chrono::DateTime<chrono::FixedOffset> = model
+    let deleted_at: crate::time::Stamp = model
         .deleted_at
-        .unwrap_or_else(|| chrono::Utc::now().trunc_subsecs(6).into());
+        .unwrap_or_else(crate::time::Stamp::now_micros);
     let d = super::record_integrity::digests(&super::record_integrity::RecordInput {
         pid,
         name: TOMBSTONE_NAME,

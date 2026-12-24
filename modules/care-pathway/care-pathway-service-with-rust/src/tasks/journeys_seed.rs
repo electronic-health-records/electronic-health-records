@@ -86,8 +86,8 @@ async fn insert_instance(
             closed_on: generated.closed_on,
             closure_reason: None,
             outcome: generated.outcome.as_deref(),
-            clock_start_at: generated.clock_start_at.map(Into::into),
-            clock_stop_at: generated.clock_stop_at.map(Into::into),
+            clock_start_at: generated.clock_start_at,
+            clock_stop_at: generated.clock_stop_at,
         },
     )
     .await?;
@@ -105,8 +105,8 @@ async fn insert_instance(
                 stage: &segment.stage,
                 category: &segment.category,
                 waste: segment.waste.as_deref(),
-                started_at: segment.started_at.into(),
-                ended_at: segment.ended_at.map(Into::into),
+                started_at: segment.started_at,
+                ended_at: segment.ended_at,
                 actor_ref: segment.actor_ref.as_deref(),
                 location_ref: segment.location_ref.as_deref(),
                 note: None,
@@ -131,7 +131,7 @@ async fn insert_instance(
             &mut *db,
             instance.pid,
             &event.kind,
-            event.occurred_at.into(),
+            event.occurred_at,
             None,
             Some("journeys:seed"),
         )

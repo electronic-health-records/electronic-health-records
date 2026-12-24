@@ -120,7 +120,7 @@ async fn directory(State(ctx): State<AppContext>, caller: MaybeAuthUser) -> Resu
         }
     }
     format::json(serde_json::json!({
-        "as_of": chrono::Utc::now(),
+        "as_of": crate::time::Stamp::now(),
         "note": "settings from the DTO's care_setting; specialty from the \
                  `specialty:<x>` keyword convention",
         "total": pathways.len(),
@@ -172,7 +172,7 @@ async fn coverage(State(ctx): State<AppContext>, caller: MaybeAuthUser) -> Resul
         })
         .collect();
     format::json(serde_json::json!({
-        "as_of": chrono::Utc::now(),
+        "as_of": crate::time::Stamp::now(),
         "note": "coverage over condition_codes × care_setting, of the pathways you may \
                  read; gaps are disclosed rules, not a readiness score",
         "conditions": coverage,
@@ -222,7 +222,7 @@ async fn variants(State(ctx): State<AppContext>, caller: MaybeAuthUser) -> Resul
         })
         .collect();
     format::json(serde_json::json!({
-        "as_of": chrono::Utc::now(),
+        "as_of": crate::time::Stamp::now(),
         "note": "conditions with pathways from ≥2 providers; jurisdiction from the \
                  `jurisdiction:<x>` keyword convention. A comparison directory — \
                  never a match signal (cross-provider variants are not deduplicated here)",
@@ -254,7 +254,7 @@ async fn providers(State(ctx): State<AppContext>, caller: MaybeAuthUser) -> Resu
         })
         .collect();
     format::json(serde_json::json!({
-        "as_of": chrono::Utc::now(),
+        "as_of": crate::time::Stamp::now(),
         "note": "provider = provider_id, else provider_name, else unattributed",
         "providers": rows,
     }))
@@ -292,7 +292,7 @@ async fn languages(State(ctx): State<AppContext>, caller: MaybeAuthUser) -> Resu
         })
         .collect();
     format::json(serde_json::json!({
-        "as_of": chrono::Utc::now(),
+        "as_of": crate::time::Stamp::now(),
         "note": "per-language counts over in_language; single_language_conditions is an \
                  equity lens (conditions covered in one language only)",
         "by_language": per_language,

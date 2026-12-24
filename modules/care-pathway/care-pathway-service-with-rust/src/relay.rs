@@ -183,8 +183,7 @@ pub async fn drain_once<S: EventSink + ?Sized>(
 ///
 /// When the delete query fails.
 pub async fn purge_published(db: &PgPool, retention_days: i64) -> ModelResult<u64> {
-    let cutoff =
-        chrono::Utc::now() - chrono::Duration::try_days(retention_days.max(0)).unwrap_or_default();
+    let cutoff = crate::time::Stamp::now() - crate::time::days(retention_days.clamp(0, 1_000_000));
     OutboxRow::purge_published(db, cutoff).await
 }
 

@@ -7,8 +7,8 @@
 //! by a `person:` URN. Every update writes only the columns it changes,
 //! keyed on `id`, and a row that has gone is `RowNotFound` (`500`).
 
+use crate::time::{Day, Stamp};
 use axa::postgres_sqlx::Db;
-use chrono::{DateTime, FixedOffset, NaiveDate};
 use serde::{Deserialize, Serialize};
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
@@ -16,14 +16,14 @@ use uuid::Uuid;
 use super::{ModelError, ModelResult, to_i64};
 
 /// One enrolment row. Serialized as-is by the instance endpoints, so the
-/// field order and the `DateTime<FixedOffset>` timestamps are a fixed wire
+/// field order and the `Stamp` timestamps are a fixed wire
 /// shape.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Model {
     /// Row creation timestamp (column default).
-    pub created_at: DateTime<FixedOffset>,
+    pub created_at: Stamp,
     /// Row update timestamp: the column default, never bumped.
-    pub updated_at: DateTime<FixedOffset>,
+    pub updated_at: Stamp,
     /// Internal auto-increment primary key.
     pub id: i32,
     /// Public identifier.
@@ -39,21 +39,21 @@ pub struct Model {
     /// Stepped-care tier (`universal`, `targeted`, `specialist`), if set.
     pub tier: Option<String>,
     /// The enrolment date.
-    pub enrolled_on: NaiveDate,
+    pub enrolled_on: Day,
     /// The next scheduled review, if any.
-    pub next_review_on: Option<NaiveDate>,
+    pub next_review_on: Option<Day>,
     /// The closure date, once closed.
-    pub closed_on: Option<NaiveDate>,
+    pub closed_on: Option<Day>,
     /// Why the instance closed.
     pub closure_reason: Option<String>,
     /// The declared outcome, recorded at close.
     pub outcome: Option<String>,
     /// The time-based-analysis clock start.
-    pub clock_start_at: Option<DateTime<FixedOffset>>,
+    pub clock_start_at: Option<Stamp>,
     /// The time-based-analysis clock stop.
-    pub clock_stop_at: Option<DateTime<FixedOffset>>,
+    pub clock_stop_at: Option<Stamp>,
     /// Soft-delete timestamp; `None` while live.
-    pub deleted_at: Option<DateTime<FixedOffset>>,
+    pub deleted_at: Option<Stamp>,
 }
 
 /// The columns a new enrolment is written with. `id`, `created_at` and
@@ -71,19 +71,19 @@ pub struct NewInstance<'a> {
     /// Initial stepped-care tier, if set.
     pub tier: Option<&'a str>,
     /// Enrolment date.
-    pub enrolled_on: NaiveDate,
+    pub enrolled_on: Day,
     /// First scheduled review.
-    pub next_review_on: Option<NaiveDate>,
+    pub next_review_on: Option<Day>,
     /// Closure date (a seeded closed journey).
-    pub closed_on: Option<NaiveDate>,
+    pub closed_on: Option<Day>,
     /// Closure reason.
     pub closure_reason: Option<&'a str>,
     /// Declared outcome.
     pub outcome: Option<&'a str>,
     /// Clock start.
-    pub clock_start_at: Option<DateTime<FixedOffset>>,
+    pub clock_start_at: Option<Stamp>,
     /// Clock stop.
-    pub clock_stop_at: Option<DateTime<FixedOffset>>,
+    pub clock_stop_at: Option<Stamp>,
 }
 
 /// The `status = ANY(...)` set for a cohort's status lens: `open` is
@@ -119,8 +119,8 @@ impl Model {
                     clock_start_at, clock_stop_at, deleted_at)
                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, NULL)
                RETURNING created_at AS "created_at: _", updated_at AS "updated_at: _",
-                         id, pid, pathway_pid, subject_ref, status, urgency, tier, enrolled_on,
-                         next_review_on, closed_on, closure_reason, outcome,
+                         id, pid, pathway_pid, subject_ref, status, urgency, tier, enrolled_on AS "enrolled_on: _",
+                         next_review_on AS "next_review_on: _", closed_on AS "closed_on: _", closure_reason, outcome,
                          clock_start_at AS "clock_start_at: _",
                          clock_stop_at AS "clock_stop_at: _",
                          deleted_at AS "deleted_at: _""#,
@@ -130,13 +130,13 @@ impl Model {
             new.status,
             new.urgency,
             new.tier,
-            new.enrolled_on,
-            new.next_review_on,
-            new.closed_on,
+            new.enrolled_on as _,
+            new.next_review_on as _,
+            new.closed_on as _,
             new.closure_reason,
             new.outcome,
-            new.clock_start_at,
-            new.clock_stop_at,
+            new.clock_start_at as _,
+            new.clock_stop_at as _,
         )
         .fetch_one(&mut *conn)
         .await?;
@@ -152,8 +152,8 @@ impl Model {
         let row = sqlx::query_as!(
             Self,
             r#"SELECT created_at AS "created_at: _", updated_at AS "updated_at: _",
-                      id, pid, pathway_pid, subject_ref, status, urgency, tier, enrolled_on,
-                      next_review_on, closed_on, closure_reason, outcome,
+                      id, pid, pathway_pid, subject_ref, status, urgency, tier, enrolled_on AS "enrolled_on: _",
+                      next_review_on AS "next_review_on: _", closed_on AS "closed_on: _", closure_reason, outcome,
                       clock_start_at AS "clock_start_at: _",
                       clock_stop_at AS "clock_stop_at: _",
                       deleted_at AS "deleted_at: _"
@@ -177,8 +177,8 @@ impl Model {
         let row = sqlx::query_as!(
             Self,
             r#"SELECT created_at AS "created_at: _", updated_at AS "updated_at: _",
-                      id, pid, pathway_pid, subject_ref, status, urgency, tier, enrolled_on,
-                      next_review_on, closed_on, closure_reason, outcome,
+                      id, pid, pathway_pid, subject_ref, status, urgency, tier, enrolled_on AS "enrolled_on: _",
+                      next_review_on AS "next_review_on: _", closed_on AS "closed_on: _", closure_reason, outcome,
                       clock_start_at AS "clock_start_at: _",
                       clock_stop_at AS "clock_stop_at: _",
                       deleted_at AS "deleted_at: _"
@@ -204,8 +204,8 @@ impl Model {
         let rows = sqlx::query_as!(
             Self,
             r#"SELECT created_at AS "created_at: _", updated_at AS "updated_at: _",
-                      id, pid, pathway_pid, subject_ref, status, urgency, tier, enrolled_on,
-                      next_review_on, closed_on, closure_reason, outcome,
+                      id, pid, pathway_pid, subject_ref, status, urgency, tier, enrolled_on AS "enrolled_on: _",
+                      next_review_on AS "next_review_on: _", closed_on AS "closed_on: _", closure_reason, outcome,
                       clock_start_at AS "clock_start_at: _",
                       clock_stop_at AS "clock_stop_at: _",
                       deleted_at AS "deleted_at: _"
@@ -273,8 +273,8 @@ impl Model {
         let rows = sqlx::query_as!(
             Self,
             r#"SELECT created_at AS "created_at: _", updated_at AS "updated_at: _",
-                      id, pid, pathway_pid, subject_ref, status, urgency, tier, enrolled_on,
-                      next_review_on, closed_on, closure_reason, outcome,
+                      id, pid, pathway_pid, subject_ref, status, urgency, tier, enrolled_on AS "enrolled_on: _",
+                      next_review_on AS "next_review_on: _", closed_on AS "closed_on: _", closure_reason, outcome,
                       clock_start_at AS "clock_start_at: _",
                       clock_stop_at AS "clock_stop_at: _",
                       deleted_at AS "deleted_at: _"
@@ -296,8 +296,8 @@ impl Model {
         let rows = sqlx::query_as!(
             Self,
             r#"SELECT created_at AS "created_at: _", updated_at AS "updated_at: _",
-                      id, pid, pathway_pid, subject_ref, status, urgency, tier, enrolled_on,
-                      next_review_on, closed_on, closure_reason, outcome,
+                      id, pid, pathway_pid, subject_ref, status, urgency, tier, enrolled_on AS "enrolled_on: _",
+                      next_review_on AS "next_review_on: _", closed_on AS "closed_on: _", closure_reason, outcome,
                       clock_start_at AS "clock_start_at: _",
                       clock_stop_at AS "clock_stop_at: _",
                       deleted_at AS "deleted_at: _"
@@ -326,8 +326,8 @@ impl Model {
         let rows = sqlx::query_as!(
             Self,
             r#"SELECT created_at AS "created_at: _", updated_at AS "updated_at: _",
-                      id, pid, pathway_pid, subject_ref, status, urgency, tier, enrolled_on,
-                      next_review_on, closed_on, closure_reason, outcome,
+                      id, pid, pathway_pid, subject_ref, status, urgency, tier, enrolled_on AS "enrolled_on: _",
+                      next_review_on AS "next_review_on: _", closed_on AS "closed_on: _", closure_reason, outcome,
                       clock_start_at AS "clock_start_at: _",
                       clock_stop_at AS "clock_stop_at: _",
                       deleted_at AS "deleted_at: _"
@@ -383,8 +383,8 @@ impl Model {
         let rows = sqlx::query_as!(
             Self,
             r#"SELECT created_at AS "created_at: _", updated_at AS "updated_at: _",
-                      id, pid, pathway_pid, subject_ref, status, urgency, tier, enrolled_on,
-                      next_review_on, closed_on, closure_reason, outcome,
+                      id, pid, pathway_pid, subject_ref, status, urgency, tier, enrolled_on AS "enrolled_on: _",
+                      next_review_on AS "next_review_on: _", closed_on AS "closed_on: _", closure_reason, outcome,
                       clock_start_at AS "clock_start_at: _",
                       clock_stop_at AS "clock_stop_at: _",
                       deleted_at AS "deleted_at: _"
@@ -412,8 +412,8 @@ impl Model {
         let row = sqlx::query_as!(
             Self,
             r#"SELECT created_at AS "created_at: _", updated_at AS "updated_at: _",
-                      id, pid, pathway_pid, subject_ref, status, urgency, tier, enrolled_on,
-                      next_review_on, closed_on, closure_reason, outcome,
+                      id, pid, pathway_pid, subject_ref, status, urgency, tier, enrolled_on AS "enrolled_on: _",
+                      next_review_on AS "next_review_on: _", closed_on AS "closed_on: _", closure_reason, outcome,
                       clock_start_at AS "clock_start_at: _",
                       clock_stop_at AS "clock_stop_at: _",
                       deleted_at AS "deleted_at: _"
@@ -437,8 +437,8 @@ impl Model {
             Self,
             r#"UPDATE pathway_instances SET status = $2 WHERE id = $1
                RETURNING created_at AS "created_at: _", updated_at AS "updated_at: _",
-                         id, pid, pathway_pid, subject_ref, status, urgency, tier, enrolled_on,
-                         next_review_on, closed_on, closure_reason, outcome,
+                         id, pid, pathway_pid, subject_ref, status, urgency, tier, enrolled_on AS "enrolled_on: _",
+                         next_review_on AS "next_review_on: _", closed_on AS "closed_on: _", closure_reason, outcome,
                          clock_start_at AS "clock_start_at: _",
                          clock_stop_at AS "clock_stop_at: _",
                          deleted_at AS "deleted_at: _""#,
@@ -460,8 +460,8 @@ impl Model {
         self,
         conn: &mut PgConnection,
         status: &str,
-        closed_on: NaiveDate,
-        clock_stop_at: DateTime<FixedOffset>,
+        closed_on: Day,
+        clock_stop_at: Stamp,
         closure_reason: Option<&str>,
         outcome: Option<&str>,
     ) -> ModelResult<Self> {
@@ -472,15 +472,15 @@ impl Model {
                    closure_reason = $5, outcome = $6, next_review_on = NULL
                WHERE id = $1
                RETURNING created_at AS "created_at: _", updated_at AS "updated_at: _",
-                         id, pid, pathway_pid, subject_ref, status, urgency, tier, enrolled_on,
-                         next_review_on, closed_on, closure_reason, outcome,
+                         id, pid, pathway_pid, subject_ref, status, urgency, tier, enrolled_on AS "enrolled_on: _",
+                         next_review_on AS "next_review_on: _", closed_on AS "closed_on: _", closure_reason, outcome,
                          clock_start_at AS "clock_start_at: _",
                          clock_stop_at AS "clock_stop_at: _",
                          deleted_at AS "deleted_at: _""#,
             self.id,
             status,
-            closed_on,
-            clock_stop_at,
+            closed_on as _,
+            clock_stop_at as _,
             closure_reason,
             outcome,
         )
@@ -497,19 +497,19 @@ impl Model {
     pub async fn set_next_review(
         self,
         conn: &mut PgConnection,
-        next_review_on: NaiveDate,
+        next_review_on: Day,
     ) -> ModelResult<Self> {
         let row = sqlx::query_as!(
             Self,
             r#"UPDATE pathway_instances SET next_review_on = $2 WHERE id = $1
                RETURNING created_at AS "created_at: _", updated_at AS "updated_at: _",
-                         id, pid, pathway_pid, subject_ref, status, urgency, tier, enrolled_on,
-                         next_review_on, closed_on, closure_reason, outcome,
+                         id, pid, pathway_pid, subject_ref, status, urgency, tier, enrolled_on AS "enrolled_on: _",
+                         next_review_on AS "next_review_on: _", closed_on AS "closed_on: _", closure_reason, outcome,
                          clock_start_at AS "clock_start_at: _",
                          clock_stop_at AS "clock_stop_at: _",
                          deleted_at AS "deleted_at: _""#,
             self.id,
-            next_review_on,
+            next_review_on as _,
         )
         .fetch_optional(conn)
         .await?;
@@ -526,8 +526,8 @@ impl Model {
             Self,
             r#"UPDATE pathway_instances SET urgency = $2 WHERE id = $1
                RETURNING created_at AS "created_at: _", updated_at AS "updated_at: _",
-                         id, pid, pathway_pid, subject_ref, status, urgency, tier, enrolled_on,
-                         next_review_on, closed_on, closure_reason, outcome,
+                         id, pid, pathway_pid, subject_ref, status, urgency, tier, enrolled_on AS "enrolled_on: _",
+                         next_review_on AS "next_review_on: _", closed_on AS "closed_on: _", closure_reason, outcome,
                          clock_start_at AS "clock_start_at: _",
                          clock_stop_at AS "clock_stop_at: _",
                          deleted_at AS "deleted_at: _""#,
@@ -549,8 +549,8 @@ impl Model {
             Self,
             r#"UPDATE pathway_instances SET tier = $2 WHERE id = $1
                RETURNING created_at AS "created_at: _", updated_at AS "updated_at: _",
-                         id, pid, pathway_pid, subject_ref, status, urgency, tier, enrolled_on,
-                         next_review_on, closed_on, closure_reason, outcome,
+                         id, pid, pathway_pid, subject_ref, status, urgency, tier, enrolled_on AS "enrolled_on: _",
+                         next_review_on AS "next_review_on: _", closed_on AS "closed_on: _", closure_reason, outcome,
                          clock_start_at AS "clock_start_at: _",
                          clock_stop_at AS "clock_stop_at: _",
                          deleted_at AS "deleted_at: _""#,
@@ -567,22 +567,18 @@ impl Model {
     /// # Errors
     ///
     /// When the update fails, including `RowNotFound` when the row is gone.
-    pub async fn set_clock_start(
-        self,
-        db: &PgPool,
-        at: DateTime<FixedOffset>,
-    ) -> ModelResult<Self> {
+    pub async fn set_clock_start(self, db: &PgPool, at: Stamp) -> ModelResult<Self> {
         let row = sqlx::query_as!(
             Self,
             r#"UPDATE pathway_instances SET clock_start_at = $2 WHERE id = $1
                RETURNING created_at AS "created_at: _", updated_at AS "updated_at: _",
-                         id, pid, pathway_pid, subject_ref, status, urgency, tier, enrolled_on,
-                         next_review_on, closed_on, closure_reason, outcome,
+                         id, pid, pathway_pid, subject_ref, status, urgency, tier, enrolled_on AS "enrolled_on: _",
+                         next_review_on AS "next_review_on: _", closed_on AS "closed_on: _", closure_reason, outcome,
                          clock_start_at AS "clock_start_at: _",
                          clock_stop_at AS "clock_stop_at: _",
                          deleted_at AS "deleted_at: _""#,
             self.id,
-            at,
+            at as _,
         )
         .fetch_optional(db)
         .await?;
@@ -594,18 +590,18 @@ impl Model {
     /// # Errors
     ///
     /// When the update fails, including `RowNotFound` when the row is gone.
-    pub async fn set_clock_stop(self, db: &PgPool, at: DateTime<FixedOffset>) -> ModelResult<Self> {
+    pub async fn set_clock_stop(self, db: &PgPool, at: Stamp) -> ModelResult<Self> {
         let row = sqlx::query_as!(
             Self,
             r#"UPDATE pathway_instances SET clock_stop_at = $2 WHERE id = $1
                RETURNING created_at AS "created_at: _", updated_at AS "updated_at: _",
-                         id, pid, pathway_pid, subject_ref, status, urgency, tier, enrolled_on,
-                         next_review_on, closed_on, closure_reason, outcome,
+                         id, pid, pathway_pid, subject_ref, status, urgency, tier, enrolled_on AS "enrolled_on: _",
+                         next_review_on AS "next_review_on: _", closed_on AS "closed_on: _", closure_reason, outcome,
                          clock_start_at AS "clock_start_at: _",
                          clock_stop_at AS "clock_stop_at: _",
                          deleted_at AS "deleted_at: _""#,
             self.id,
-            at,
+            at as _,
         )
         .fetch_optional(db)
         .await?;

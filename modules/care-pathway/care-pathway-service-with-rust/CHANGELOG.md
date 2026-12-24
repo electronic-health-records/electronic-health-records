@@ -9,6 +9,21 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Changed — `jiff` replaces `chrono`, and jemalloc replaces mimalloc
+
+- Times and dates are `jiff` values (`src/time.rs`), mapped to Postgres by `jiff-sqlx`; sqlx's `chrono` feature is
+  off. Golden tests written against `chrono` first pin the JSON, RFC 3339, export and digest forms; all pass
+  unchanged. `.sqlx/` was regenerated (33 queries now name their timestamp or date column type).
+- `chrono` is still in the lock: through `axa-test` → `axum-test` → `expect-json` (tests) and `fluvio` (the
+  off-by-default `fluvio` feature).
+- Behaviour that differs: years outside -9999 to 9999, and instants after 9999-12-30, are refused (enrolling with
+  `enrolled_on` 9999-12-31 is now a `422`); `?since=` and request timestamps accept the slightly wider set of forms
+  `jiff` parses; a leap second (`:60`) reads as `:59`; an outbox retention of over 1000000 days counts as 1000000.
+- The global allocator is `tikv-jemallocator` on every target but MSVC (before: mimalloc on musl only), so a
+  build needs `make` and a C compiler.
+- Not verified: the database tests (`--ignored`) were not run; no container image, musl or Windows build was made;
+  nothing was measured for speed or memory.
+
 ### Changed — integration tests build as fewer programs
 
 - `tests/main.rs` and `tests/outbox.rs` (the `outbox` transport) replace one program per file; files that need a

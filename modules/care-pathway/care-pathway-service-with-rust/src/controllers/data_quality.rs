@@ -84,7 +84,7 @@ async fn data_quality(
     Path(pathway): Path<String>,
     Query(query): Query<DataQualityQuery>,
 ) -> Result<Response> {
-    let now = chrono::Utc::now();
+    let now = crate::time::Stamp::now();
     let as_of_ms = now.timestamp_millis();
     let template = PathwayModel::find_by_pid(&ctx.db, &pathway)
         .await

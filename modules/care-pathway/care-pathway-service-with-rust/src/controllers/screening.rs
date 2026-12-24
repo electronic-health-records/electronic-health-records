@@ -2,11 +2,11 @@
 //! timing (spec §13 T-15c). See [`crate::screening`] for the counting and
 //! the suppression rule; this module loads rows and renders.
 
+use crate::time::Day;
 use authentication_verifier::Action;
 use axa::error::ErrorDetail;
 use axa::extract::{Path, Query};
 use axa::prelude::*;
-use chrono::NaiveDate;
 use uuid::Uuid;
 
 use crate::auth::MaybeAuthUser;
@@ -69,7 +69,7 @@ async fn screening_reach(
         return Err(Error::NotFound);
     }
 
-    let as_of_ms = chrono::Utc::now().timestamp_millis();
+    let as_of_ms = crate::time::Stamp::now().timestamp_millis();
     let instances = load_cohort(&ctx, template.pid, query.status.as_deref()).await?;
     let pids: Vec<Uuid> = instances.iter().map(|i| i.pid).collect();
     let measures = if pids.is_empty() {
@@ -89,7 +89,7 @@ async fn screening_reach(
             screening::Input {
                 anchor: instance
                     .clock_start_at
-                    .map_or(instance.enrolled_on, |at| at.date_naive()),
+                    .map_or(instance.enrolled_on, crate::time::Stamp::date_naive),
                 first_screen: first,
             }
         })
@@ -135,7 +135,7 @@ async fn screening_reach(
         })
     };
     format::json(serde_json::json!({
-        "as_of": chrono::Utc::now(),
+        "as_of": crate::time::Stamp::now(),
         "pathway": { "pid": template.pid, "name": template.name },
         "instrument": body_instrument,
         "anchor": "clock_start",
@@ -169,7 +169,7 @@ struct RunChartQuery {
     /// Enrolment-date before/after cutoff (`YYYY-MM-DD`); mutually exclusive
     /// with `contains`/`excludes`.
     #[serde(default)]
-    split_on: Option<NaiveDate>,
+    split_on: Option<Day>,
     /// T-14f cohort split inclusion predicates.
     #[serde(default)]
     contains: Option<String>,
@@ -275,7 +275,7 @@ async fn screening_run_chart(
         return Err(Error::NotFound);
     }
 
-    let as_of_ms = chrono::Utc::now().timestamp_millis();
+    let as_of_ms = crate::time::Stamp::now().timestamp_millis();
     let instances = load_cohort(&ctx, template.pid, query.status.as_deref()).await?;
     let pids: Vec<Uuid> = instances.iter().map(|i| i.pid).collect();
     let measures = if pids.is_empty() {
@@ -318,7 +318,7 @@ async fn screening_run_chart(
     .await?;
 
     format::json(serde_json::json!({
-        "as_of": chrono::Utc::now(),
+        "as_of": crate::time::Stamp::now(),
         "design": screening::RUN_CHART_DESIGN,
         "pathway": { "pid": template.pid, "name": template.name },
         "instrument": {

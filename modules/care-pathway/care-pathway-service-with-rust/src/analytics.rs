@@ -249,8 +249,8 @@ pub const CSV_CONTENT_TYPE: &str = "text/csv";
 /// but never trusted either) renders as the empty string rather than
 /// panicking.
 fn rfc3339_ms(ms: i64) -> String {
-    chrono::DateTime::<chrono::Utc>::from_timestamp_millis(ms)
-        .map_or_default(|dt| dt.to_rfc3339_opts(chrono::SecondsFormat::Millis, true))
+    crate::time::Stamp::from_timestamp_millis(ms)
+        .map_or_default(crate::time::Stamp::to_rfc3339_millis_z)
 }
 
 /// Build the `event_log` rows for one instance (spec T-14a): one row per
@@ -844,6 +844,20 @@ pub fn build_process_map(sequences: &[Vec<ActivityStep>]) -> ProcessMap {
 
 #[cfg(test)]
 mod tests {
+    /// Golden: the event log's millisecond `Z` timestamps, pinned before the move to `jiff`.
+    #[test]
+    fn event_log_timestamp_text_is_unchanged() {
+        for (ms, text) in [
+            (0, "1970-01-01T00:00:00.000Z"),
+            (1_767_323_045_000, "2026-01-02T03:04:05.000Z"),
+            (1_767_323_045_006, "2026-01-02T03:04:05.006Z"),
+            (-1, "1969-12-31T23:59:59.999Z"),
+            (i64::MAX, ""),
+        ] {
+            assert_eq!(super::rfc3339_ms(ms), text);
+        }
+    }
+
     use super::*;
 
     fn ctx() -> CaseContext {

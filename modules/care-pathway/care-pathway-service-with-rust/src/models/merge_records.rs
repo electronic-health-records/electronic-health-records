@@ -1,6 +1,6 @@
 //! `merge_records` model — record and query the record-merge history.
 
-use chrono::{DateTime, FixedOffset};
+use crate::time::Stamp;
 use serde::{Deserialize, Serialize};
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
@@ -12,14 +12,14 @@ use super::ModelResult;
 /// successful merge for auditability.
 ///
 /// Serialized as-is by the merges endpoint, so the
-/// field order and the `DateTime<FixedOffset>` timestamps are a fixed wire
+/// field order and the `Stamp` timestamps are a fixed wire
 /// shape.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Model {
     /// Row insert time (UTC) — when the merge happened.
-    pub created_at: DateTime<FixedOffset>,
+    pub created_at: Stamp,
     /// Row last-modification time (UTC); merge rows are append-only.
-    pub updated_at: DateTime<FixedOffset>,
+    pub updated_at: Stamp,
     /// Auto-increment surrogate primary key; also the recency order key.
     pub id: i64,
     /// The surviving (main) pathway's `pid` — the record kept.

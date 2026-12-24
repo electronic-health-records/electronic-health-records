@@ -53,7 +53,7 @@ async fn outbox_create_writes_pathway_and_one_event_atomically() {
             .await
             .expect("create pathway");
         let env = created_envelope(&model);
-        OutboxInsert::from_envelope(&env, chrono::Utc::now().into())
+        OutboxInsert::from_envelope(&env, care_pathway_service::time::Stamp::now())
             .expect("map envelope")
             .insert_on(&mut *txn)
             .await
@@ -103,7 +103,7 @@ async fn outbox_failure_rolls_back_both_writes() {
             .await
             .expect("create pathway");
         let env = created_envelope(&model);
-        OutboxInsert::from_envelope(&env, chrono::Utc::now().into())
+        OutboxInsert::from_envelope(&env, care_pathway_service::time::Stamp::now())
             .expect("map envelope")
             .insert_on(&mut *txn)
             .await

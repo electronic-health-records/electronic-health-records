@@ -15,8 +15,8 @@ const DAY0: &str = "2026-01-01T00:00:00Z";
 
 /// `DAY0` plus `days`, as an RFC 3339 instant.
 fn day(days: i64) -> String {
-    let base: chrono::DateTime<chrono::Utc> = DAY0.parse().expect("parse DAY0");
-    (base + chrono::Duration::days(days)).to_rfc3339()
+    let base: care_pathway_service::time::Stamp = DAY0.parse().expect("parse DAY0");
+    (base + care_pathway_service::time::days(days)).to_rfc3339()
 }
 
 /// Enrol one instance with an explicit, fully-closed clock (so its

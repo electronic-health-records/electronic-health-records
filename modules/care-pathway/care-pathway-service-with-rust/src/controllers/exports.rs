@@ -73,14 +73,13 @@ fn audit_unavailable(_: disclosure::AuditWriteRefused) -> Error {
 }
 
 /// Epoch milliseconds of a stored timestamp.
-fn ms(at: chrono::DateTime<chrono::FixedOffset>) -> i64 {
+fn ms(at: crate::time::Stamp) -> i64 {
     at.timestamp_millis()
 }
 
 /// Midnight UTC of a stored date, in epoch milliseconds.
-fn date_ms(date: chrono::NaiveDate) -> i64 {
-    date.and_hms_opt(0, 0, 0)
-        .map_or(0, |dt| dt.and_utc().timestamp_millis())
+fn date_ms(date: crate::time::Day) -> i64 {
+    date.midnight_millis()
 }
 
 /// `?format=csv|jsonl` (default `jsonl`) + `?status=open|closed|all`
@@ -294,7 +293,7 @@ async fn export_journey_features(
     let pathway_dto = template.to_pathway()?;
     authorize_and_audit_export(&ctx, &template, &pathway_dto, &caller, &access).await?;
 
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::time::Stamp::now().timestamp_millis();
     let instances = load_cohort(&ctx, template.pid, query.status.as_deref()).await?;
     let analyses = analyze_cohort(&ctx, &instances, now).await?;
     let care_setting = care_setting_string(&pathway_dto);

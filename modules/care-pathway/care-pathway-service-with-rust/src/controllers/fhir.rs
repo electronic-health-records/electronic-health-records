@@ -905,7 +905,7 @@ async fn lookup_job(ctx: &AppContext, caller: &MaybeAuthUser, id: &str) -> Optio
     let job = JobModel::find_by_id(&ctx.db, uuid).await.ok()??;
     let live = job.kind == bulk_jobs::kind::EXPORT
         && job.format == bulk_jobs::FHIR_FORMAT
-        && !job.is_expired(chrono::Utc::now());
+        && !job.is_expired(crate::time::Stamp::now());
     (live && access::may_use_job(caller, &job)).then_some(job)
 }
 

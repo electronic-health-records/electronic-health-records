@@ -6,9 +6,9 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
-#[cfg(target_env = "musl")]
+#[cfg(not(target_env = "msvc"))]
 #[global_allocator]
-static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
+static GLOBAL: tikv_jemallocator::Jemalloc = tikv_jemallocator::Jemalloc;
 
 use axa::cli;
 use care_pathway_service::app::App;
@@ -30,4 +30,20 @@ async fn main() -> axa::Result<()> {
         env!("CARGO_PKG_DESCRIPTION"),
     ))
     .await
+}
+
+#[cfg(all(test, not(target_env = "msvc")))]
+mod tests {
+    /// The global allocator of this binary is jemalloc: its own count of allocated bytes sees an allocation.
+    #[test]
+    fn jemalloc_is_the_global_allocator() {
+        use tikv_jemalloc_ctl::{epoch, stats};
+        let allocated = || {
+            epoch::advance().expect("advance the statistics epoch");
+            stats::allocated::read().expect("read stats.allocated")
+        };
+        let before = allocated();
+        let held = std::hint::black_box(vec![1_u8; 64 << 20]);
+        assert!(allocated() >= before + held.len());
+    }
 }

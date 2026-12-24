@@ -31,10 +31,10 @@
 //! T-14h's data-quality report (`src/data_quality.rs`,
 //! `tests/requests/data_quality.rs`).
 
-use chrono::{DateTime, Duration, NaiveDate, Utc};
-
 use crate::instances as rules;
 use crate::tba;
+use crate::time::{Day, Stamp, days};
+use jiff::SignedDuration;
 
 /// First four bytes of every synthetic `subject_ref` UUID this
 /// generator mints — chosen to read as "facade" in hex, not to look
@@ -79,8 +79,8 @@ pub const DEFECT_CODES: &[&str] = &[
 ///
 /// Never in practice: `2026-01-01` is a valid calendar date.
 #[must_use]
-pub fn default_base_date() -> NaiveDate {
-    NaiveDate::from_ymd_opt(2026, 1, 1).expect("2026-01-01 is a valid date")
+pub fn default_base_date() -> Day {
+    Day::from_ymd_opt(2026, 1, 1).expect("2026-01-01 is a valid date")
 }
 
 /// What to generate.
@@ -100,7 +100,7 @@ pub struct SeedParams {
     pub defects: Vec<String>,
     /// The fixed date every instance's `enrolled_on` is offset from.
     /// [`default_base_date`] unless a test needs a different anchor.
-    pub base_date: NaiveDate,
+    pub base_date: Day,
 }
 
 impl Default for SeedParams {
@@ -128,9 +128,9 @@ pub struct GeneratedSegment {
     /// One of [`tba::WASTES`], set only on an unnecessary segment.
     pub waste: Option<String>,
     /// Interval start.
-    pub started_at: DateTime<Utc>,
+    pub started_at: Stamp,
     /// Interval end; `None` while still running.
-    pub ended_at: Option<DateTime<Utc>>,
+    pub ended_at: Option<Stamp>,
     /// A `worker:`/`organization:` URN, drawn from the instance's own
     /// generated care team.
     pub actor_ref: Option<String>,
@@ -146,7 +146,7 @@ pub struct GeneratedStep {
     /// Whether it is marked done.
     pub done: bool,
     /// Completion date, when done.
-    pub done_on: Option<NaiveDate>,
+    pub done_on: Option<Day>,
 }
 
 /// One generated instance event.
@@ -155,7 +155,7 @@ pub struct GeneratedEvent {
     /// One of [`rules::EVENT_KINDS`].
     pub kind: String,
     /// When it occurred.
-    pub occurred_at: DateTime<Utc>,
+    pub occurred_at: Stamp,
 }
 
 /// One generated care-team membership.
@@ -177,15 +177,15 @@ pub struct GeneratedInstance {
     /// One of [`rules::INSTANCE_STATUSES`].
     pub status: String,
     /// Enrolment date.
-    pub enrolled_on: NaiveDate,
+    pub enrolled_on: Day,
     /// Closure date, once closed.
-    pub closed_on: Option<NaiveDate>,
+    pub closed_on: Option<Day>,
     /// Recorded outcome, once closed.
     pub outcome: Option<String>,
     /// Time-based-analysis clock start.
-    pub clock_start_at: Option<DateTime<Utc>>,
+    pub clock_start_at: Option<Stamp>,
     /// Time-based-analysis clock stop; `None` while the clock runs.
-    pub clock_stop_at: Option<DateTime<Utc>>,
+    pub clock_stop_at: Option<Stamp>,
     /// The instance's journey segments, in position order.
     pub segments: Vec<GeneratedSegment>,
     /// The instance's checklist steps, in position order.
@@ -282,13 +282,13 @@ fn pick_category(rng: &mut Rng) -> &'static str {
     }
 }
 
-fn duration_for(rng: &mut Rng, category: &str) -> Duration {
+fn duration_for(rng: &mut Rng, category: &str) -> SignedDuration {
     if category == tba::CATEGORY_VALUE_ADDING {
-        Duration::minutes(rng.range_i64(30, 240))
+        SignedDuration::from_mins(rng.range_i64(30, 240))
     } else if category == tba::CATEGORY_NECESSARY {
-        Duration::minutes(rng.range_i64(15, 120))
+        SignedDuration::from_mins(rng.range_i64(15, 120))
     } else {
-        Duration::hours(rng.range_i64(2, 72))
+        SignedDuration::from_hours(rng.range_i64(2, 72))
     }
 }
 
@@ -303,13 +303,11 @@ fn stage_inclusion_chance(stage: &str) -> f64 {
     }
 }
 
-/// Midnight UTC of a `NaiveDate`, matching
+/// Midnight UTC of a `Day`, matching
 /// `src/controllers/tba.rs`'s `date_ms`/`resolve_clock` day-resolution
 /// convention.
-fn midnight(date: NaiveDate) -> DateTime<Utc> {
-    date.and_hms_opt(0, 0, 0)
-        .expect("00:00:00 is always a valid time")
-        .and_utc()
+fn midnight(date: Day) -> Stamp {
+    date.midnight_utc().unwrap_or(Stamp::MAX)
 }
 
 /// Generate one clean instance — satisfies every §5.1 invariant by
@@ -343,10 +341,10 @@ fn generate_locations(rng: &mut Rng) -> Vec<String> {
 /// natural close-out point unless the instance stays open.
 fn generate_segments(
     rng: &mut Rng,
-    enrolled_at: DateTime<Utc>,
+    enrolled_at: Stamp,
     team: &[GeneratedTeamMember],
     locations: &[String],
-) -> (Vec<GeneratedSegment>, DateTime<Utc>) {
+) -> (Vec<GeneratedSegment>, Stamp) {
     let mut included_stages: Vec<&'static str> = tba::STAGES
         .iter()
         .copied()
@@ -379,7 +377,7 @@ fn generate_segments(
                 actor_ref,
                 location_ref,
             });
-            cursor = ended_at + Duration::hours(rng.range_i64(0, 24));
+            cursor = ended_at + SignedDuration::from_hours(rng.range_i64(0, 24));
         }
     }
     (segments, cursor)
@@ -391,14 +389,9 @@ fn generate_segments(
 fn resolve_closure(
     rng: &mut Rng,
     open_share: f64,
-    cursor: DateTime<Utc>,
+    cursor: Stamp,
     segments: &mut [GeneratedSegment],
-) -> (
-    String,
-    Option<NaiveDate>,
-    Option<DateTime<Utc>>,
-    Option<String>,
-) {
+) -> (String, Option<Day>, Option<Stamp>, Option<String>) {
     if rng.chance(open_share.clamp(0.0, 1.0)) {
         if rng.chance(0.5)
             && let Some(last) = segments.last_mut()
@@ -427,13 +420,13 @@ fn resolve_closure(
     }
 }
 
-fn generate_steps(rng: &mut Rng, enrolled_on: NaiveDate, is_closed: bool) -> Vec<GeneratedStep> {
+fn generate_steps(rng: &mut Rng, enrolled_on: Day, is_closed: bool) -> Vec<GeneratedStep> {
     let mut step_cursor = enrolled_on;
     (0..rng.range_i64(0, 3))
         .map(|i| {
             let done = is_closed || rng.chance(0.5);
             let done_on = done.then(|| {
-                step_cursor += Duration::days(rng.range_i64(1, 5));
+                step_cursor += days(rng.range_i64(1, 5));
                 step_cursor
             });
             GeneratedStep {
@@ -445,11 +438,11 @@ fn generate_steps(rng: &mut Rng, enrolled_on: NaiveDate, is_closed: bool) -> Vec
         .collect()
 }
 
-fn generate_events(rng: &mut Rng, enrolled_at: DateTime<Utc>) -> Vec<GeneratedEvent> {
+fn generate_events(rng: &mut Rng, enrolled_at: Stamp) -> Vec<GeneratedEvent> {
     (0..rng.range_i64(0, 2))
         .map(|_| GeneratedEvent {
             kind: (*rng.pick(rules::EVENT_KINDS)).to_string(),
-            occurred_at: enrolled_at + Duration::days(rng.range_i64(0, 10)),
+            occurred_at: enrolled_at + days(rng.range_i64(0, 10)),
         })
         .collect()
 }
@@ -457,8 +450,8 @@ fn generate_events(rng: &mut Rng, enrolled_at: DateTime<Utc>) -> Vec<GeneratedEv
 fn generate_clean_instance(rng: &mut Rng, params: &SeedParams) -> GeneratedInstance {
     let subject_ref = synthetic_urn(rng, SUBJECT_PREFIX, "person");
     let urgency = (*rng.pick(rules::URGENCY_LEVELS)).to_string();
-    let enrolled_on = params.base_date + Duration::days(rng.range_i64(0, 60));
-    let enrolled_at = midnight(enrolled_on) + Duration::hours(9);
+    let enrolled_on = params.base_date + days(rng.range_i64(0, 60));
+    let enrolled_at = midnight(enrolled_on) + SignedDuration::from_hours(9);
 
     let team = generate_team(rng);
     let locations = generate_locations(rng);
@@ -497,7 +490,7 @@ fn placeholder_segment(instance: &GeneratedInstance) -> GeneratedSegment {
         category: tba::CATEGORY_VALUE_ADDING.to_string(),
         waste: None,
         started_at: start,
-        ended_at: Some(start + Duration::hours(1)),
+        ended_at: Some(start + SignedDuration::from_hours(1)),
         actor_ref: None,
         location_ref: None,
     }
@@ -518,7 +511,7 @@ fn placeholder_segment(instance: &GeneratedInstance) -> GeneratedSegment {
 /// floor, so the failure is not rare (found via a seeded run, not
 /// inspection: `segment_clipped_by_clock` fired on two instances
 /// instead of one).
-fn widen_clock_stop_past(instance: &mut GeneratedInstance, floor: DateTime<Utc>) {
+fn widen_clock_stop_past(instance: &mut GeneratedInstance, floor: Stamp) {
     if instance.closed_on.is_some() {
         instance.clock_stop_at = Some(instance.clock_stop_at.map_or(floor, |s| s.max(floor)));
     }
@@ -538,7 +531,7 @@ fn apply_defect(instance: &mut GeneratedInstance, code: &str) {
                 .clock_stop_at
                 .or(instance.clock_start_at)
                 .unwrap_or_else(|| midnight(instance.enrolled_on))
-                + Duration::days(30);
+                + days(30);
             instance.status = "completed".to_string();
             instance.closed_on = Some(stop.date_naive());
             instance.clock_stop_at = Some(stop);
@@ -579,7 +572,7 @@ fn apply_defect(instance: &mut GeneratedInstance, code: &str) {
                 );
             instance.status = "completed".to_string();
             instance.outcome = Some((*rules::OUTCOMES.first().unwrap_or(&"other")).to_string());
-            instance.closed_on = Some(natural_close.date_naive() + Duration::days(1));
+            instance.closed_on = Some(natural_close.date_naive() + days(1));
             instance.clock_stop_at = None;
         }
         "step_done_before_enrolled" => {
@@ -591,7 +584,7 @@ fn apply_defect(instance: &mut GeneratedInstance, code: &str) {
                 });
             }
             instance.steps[0].done = true;
-            instance.steps[0].done_on = Some(instance.enrolled_on - Duration::days(1));
+            instance.steps[0].done_on = Some(instance.enrolled_on - days(1));
         }
         "steps_out_of_order" => {
             while instance.steps.len() < 2 {
@@ -605,9 +598,9 @@ fn apply_defect(instance: &mut GeneratedInstance, code: &str) {
             // Position 1's declared pair is position 0; complete the
             // later-declared step first.
             instance.steps[0].done = true;
-            instance.steps[0].done_on = Some(instance.enrolled_on + Duration::days(5));
+            instance.steps[0].done_on = Some(instance.enrolled_on + days(5));
             instance.steps[1].done = true;
-            instance.steps[1].done_on = Some(instance.enrolled_on + Duration::days(1));
+            instance.steps[1].done_on = Some(instance.enrolled_on + days(1));
         }
         "segment_clipped_by_clock" => {
             if instance.segments.is_empty() {
@@ -616,8 +609,8 @@ fn apply_defect(instance: &mut GeneratedInstance, code: &str) {
             let clock_start = instance
                 .clock_start_at
                 .unwrap_or_else(|| midnight(instance.enrolled_on));
-            instance.segments[0].started_at = clock_start - Duration::days(2);
-            instance.segments[0].ended_at = Some(clock_start - Duration::hours(1));
+            instance.segments[0].started_at = clock_start - days(2);
+            instance.segments[0].ended_at = Some(clock_start - SignedDuration::from_hours(1));
         }
         "coverage_below_floor" => {
             let start = instance
@@ -629,11 +622,11 @@ fn apply_defect(instance: &mut GeneratedInstance, code: &str) {
                 category: tba::CATEGORY_VALUE_ADDING.to_string(),
                 waste: None,
                 started_at: start,
-                ended_at: Some(start + Duration::hours(1)),
+                ended_at: Some(start + SignedDuration::from_hours(1)),
                 actor_ref: None,
                 location_ref: None,
             }];
-            widen_clock_stop_past(instance, start + Duration::hours(2));
+            widen_clock_stop_past(instance, start + SignedDuration::from_hours(2));
         }
         "anchors_unreached" => {
             let start = instance
@@ -645,11 +638,11 @@ fn apply_defect(instance: &mut GeneratedInstance, code: &str) {
                 category: tba::CATEGORY_VALUE_ADDING.to_string(),
                 waste: None,
                 started_at: start,
-                ended_at: Some(start + Duration::hours(1)),
+                ended_at: Some(start + SignedDuration::from_hours(1)),
                 actor_ref: None,
                 location_ref: None,
             }];
-            widen_clock_stop_past(instance, start + Duration::hours(2));
+            widen_clock_stop_past(instance, start + SignedDuration::from_hours(2));
         }
         other => {
             unreachable!("generate_cohort validates codes before calling apply_defect: {other}")
@@ -846,7 +839,7 @@ mod tests {
                     assert_eq!(instance.segments.len(), 1);
                     let segment = &instance.segments[0];
                     let span = segment.ended_at.expect("closed") - segment.started_at;
-                    assert!(span <= Duration::hours(1));
+                    assert!(span <= SignedDuration::from_hours(1));
                 }
                 "anchors_unreached" => {
                     assert_eq!(instance.segments.len(), 1);

@@ -1,8 +1,8 @@
 //! `instance_events` model — one instance's recorded events (reviews,
 //! escalations, notes, referrals, …).
 
+use crate::time::Stamp;
 use axa::postgres_sqlx::Db;
-use chrono::{DateTime, FixedOffset};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -14,9 +14,9 @@ use super::ModelResult;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Model {
     /// Row creation timestamp (column default).
-    pub created_at: DateTime<FixedOffset>,
+    pub created_at: Stamp,
     /// Row update timestamp: the column default, never bumped.
-    pub updated_at: DateTime<FixedOffset>,
+    pub updated_at: Stamp,
     /// Internal auto-increment primary key.
     pub id: i32,
     /// Public identifier.
@@ -26,7 +26,7 @@ pub struct Model {
     /// The event kind.
     pub kind: String,
     /// When it happened.
-    pub occurred_at: DateTime<FixedOffset>,
+    pub occurred_at: Stamp,
     /// Free-text note.
     pub note: Option<String>,
     /// Who recorded it.
@@ -43,7 +43,7 @@ impl Model {
         db: impl Into<Db<'_>>,
         instance_pid: Uuid,
         kind: &str,
-        occurred_at: DateTime<FixedOffset>,
+        occurred_at: Stamp,
         note: Option<&str>,
         actor: Option<&str>,
     ) -> ModelResult<Self> {
@@ -58,7 +58,7 @@ impl Model {
             Uuid::new_v4(),
             instance_pid,
             kind,
-            occurred_at,
+            occurred_at as _,
             note,
             actor,
         )

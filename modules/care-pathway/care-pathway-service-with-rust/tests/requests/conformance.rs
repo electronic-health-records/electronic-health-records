@@ -77,11 +77,15 @@ async fn enroll_with_steps(
 
 /// Directly stamp one step's completion date, bypassing the
 /// always-`now` HTTP endpoint (see this file's own module doc).
-async fn stamp_step_done(ctx: &AppContext, step_pid: &str, done_on: chrono::NaiveDate) {
+async fn stamp_step_done(
+    ctx: &AppContext,
+    step_pid: &str,
+    done_on: care_pathway_service::time::Day,
+) {
     let done = sqlx::query!(
         "UPDATE instance_steps SET done = true, done_on = $2 WHERE pid = $1",
         Uuid::parse_str(step_pid).expect("step pid"),
-        done_on,
+        done_on as _,
     )
     .execute(&ctx.db)
     .await
@@ -91,11 +95,15 @@ async fn stamp_step_done(ctx: &AppContext, step_pid: &str, done_on: chrono::Naiv
 
 /// Directly stamp an instance's `closed_on`, bypassing the
 /// always-`today` HTTP status transition.
-async fn stamp_closed_on(ctx: &AppContext, instance_pid: &str, closed_on: chrono::NaiveDate) {
+async fn stamp_closed_on(
+    ctx: &AppContext,
+    instance_pid: &str,
+    closed_on: care_pathway_service::time::Day,
+) {
     let done = sqlx::query!(
         "UPDATE pathway_instances SET status = 'completed', closed_on = $2 WHERE pid = $1",
         Uuid::parse_str(instance_pid).expect("instance pid"),
-        closed_on,
+        closed_on as _,
     )
     .execute(&ctx.db)
     .await
@@ -103,11 +111,9 @@ async fn stamp_closed_on(ctx: &AppContext, instance_pid: &str, closed_on: chrono
     assert_eq!(done.rows_affected(), 1, "instance exists");
 }
 
-fn day(offset: i64) -> chrono::NaiveDate {
-    chrono::NaiveDate::from_ymd_opt(2026, 1, 1)
-        .expect("valid date")
-        .checked_add_signed(chrono::Duration::days(offset))
-        .expect("valid date")
+fn day(offset: i64) -> care_pathway_service::time::Day {
+    care_pathway_service::time::Day::from_ymd_opt(2026, 1, 1).expect("valid date")
+        + care_pathway_service::time::days(offset)
 }
 
 #[tokio::test]

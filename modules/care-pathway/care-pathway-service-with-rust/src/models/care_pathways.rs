@@ -7,10 +7,10 @@
 //! erasure, bulk stable-key and MAC re-signing statements the compliance
 //! modules, the bulk pipeline and the tasks drive.
 
+use crate::time::Stamp;
 use axa::cursor_pagination::escape_like;
 use axa::postgres_sqlx::Db;
 use care_pathway_matcher::CarePathway as MatchPathway;
-use chrono::{DateTime, FixedOffset, SubsecRound as _};
 use serde::{Deserialize, Serialize};
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
@@ -22,16 +22,15 @@ use crate::compliance::record_integrity;
 /// canonical payload lives in `data` while `pid`/`name` are denormalised
 /// for lookup.
 ///
-/// Timestamps are `DateTime<FixedOffset>` (always `+00:00` from
-/// Postgres), so anything that serializes a row
-/// writes the offset too, a fixed wire form.
+/// Timestamps are [`Stamp`], which serializes in UTC with `Z`, a fixed
+/// wire form.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Model {
     /// Row creation timestamp.
-    pub created_at: DateTime<FixedOffset>,
+    pub created_at: Stamp,
     /// Row last-update timestamp: the column default, never bumped by a
     /// statement here.
-    pub updated_at: DateTime<FixedOffset>,
+    pub updated_at: Stamp,
     /// Internal auto-increment primary key.
     pub id: i64,
     /// Public, externally exposed identifier (UUID v4).
@@ -43,7 +42,7 @@ pub struct Model {
     /// Whether the row is active (cleared on soft-delete).
     pub active: bool,
     /// Soft-delete timestamp; `None` while active.
-    pub deleted_at: Option<DateTime<FixedOffset>>,
+    pub deleted_at: Option<Stamp>,
     /// SHA-256 over the record's content and lifecycle state, for
     /// out-of-band tamper detection (`crate::compliance::record_integrity`).
     /// `None` on rows written before the column existed; never
@@ -641,7 +640,7 @@ impl Model {
             name: &pathway.name,
             data: &data,
             active: self.active,
-            deleted_at_micros: self.deleted_at.map(|d| d.timestamp_micros()),
+            deleted_at_micros: self.deleted_at.map(crate::time::Stamp::timestamp_micros),
         });
         let mut conn = db.into().acquire().await?;
         let row = sqlx::query_as!(
@@ -679,7 +678,7 @@ impl Model {
     pub async fn soft_delete(self, db: impl Into<Db<'_>>) -> ModelResult<Self> {
         // Truncated to microseconds so the value hashed here is the value
         // Postgres returns (see `compliance::record_integrity`).
-        let deleted_at: DateTime<FixedOffset> = chrono::Utc::now().trunc_subsecs(6).into();
+        let deleted_at: Stamp = crate::time::Stamp::now_micros();
         let d = record_integrity::digests(&record_integrity::RecordInput {
             pid: self.pid,
             name: &self.name,
@@ -699,7 +698,7 @@ impl Model {
                          deleted_at AS "deleted_at: _",
                          content_hash, content_hash_sha3, content_mac"#,
             self.id,
-            deleted_at,
+            deleted_at as _,
             d.sha256,
             d.sha3,
             d.mac,
@@ -731,7 +730,7 @@ impl Model {
             self.id,
             tombstone.name,
             tombstone.data,
-            tombstone.deleted_at,
+            tombstone.deleted_at as _,
             tombstone.digests.sha256,
             tombstone.digests.sha3,
             tombstone.digests.mac,
@@ -751,7 +750,7 @@ pub struct Tombstone<'a> {
     /// The tombstone payload.
     pub data: &'a serde_json::Value,
     /// The soft-delete stamp, truncated to microseconds.
-    pub deleted_at: DateTime<FixedOffset>,
+    pub deleted_at: Stamp,
     /// The digests over the tombstoned record.
     pub digests: &'a record_integrity::Digests,
 }

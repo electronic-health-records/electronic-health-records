@@ -17,6 +17,7 @@ mod requests;
 mod same_name_duplicates;
 mod search_sync_db;
 mod traceability;
+mod wire_time;
 
 /// With `autotests = false`, a file nobody declares is never built or run.
 #[test]

@@ -28,8 +28,8 @@ use uuid::Uuid;
 /// `tests/requests/tba.rs`'s own `day()` helper): this test's
 /// assertions are about staleness *as of now*, so the fixture must
 /// move with it.
-fn days_ago(now: chrono::DateTime<chrono::Utc>, days_ago: i64) -> String {
-    (now - chrono::Duration::days(days_ago)).to_rfc3339()
+fn days_ago(now: care_pathway_service::time::Stamp, days_ago: i64) -> String {
+    (now - care_pathway_service::time::days(days_ago)).to_rfc3339()
 }
 
 async fn seed_pathway(request: &TestServer) -> String {
@@ -61,18 +61,15 @@ async fn enroll(request: &TestServer, pathway: &str) -> String {
 async fn backdate_enrolled_on(
     ctx: &AppContext,
     instance_pid: &str,
-    enrolled_on: chrono::NaiveDate,
+    enrolled_on: care_pathway_service::time::Day,
 ) {
-    let clock_start_at: chrono::DateTime<chrono::FixedOffset> = enrolled_on
-        .and_hms_opt(0, 0, 0)
-        .expect("valid time")
-        .and_utc()
-        .into();
+    let clock_start_at: care_pathway_service::time::Stamp =
+        enrolled_on.midnight_utc().expect("in range");
     let done = sqlx::query!(
         "UPDATE pathway_instances SET enrolled_on = $2, clock_start_at = $3 WHERE pid = $1",
         Uuid::parse_str(instance_pid).expect("pid"),
-        enrolled_on,
-        clock_start_at,
+        enrolled_on as _,
+        clock_start_at as _,
     )
     .execute(&ctx.db)
     .await
@@ -87,14 +84,14 @@ async fn stalled_round_trip() {
     super::isolate_search_index();
     request::<App, _, _>(|request, ctx| async move {
         let pathway = seed_pathway(&request).await;
-        let now = chrono::Utc::now();
+        let now = care_pathway_service::time::Stamp::now();
 
         // A: last activity (a closed segment) 61 days ago.
         let a_pid = enroll(&request, &pathway).await;
         backdate_enrolled_on(
             &ctx,
             &a_pid,
-            (now - chrono::Duration::days(70)).date_naive(),
+            (now - care_pathway_service::time::days(70)).date_naive(),
         )
         .await;
         request
@@ -111,7 +108,7 @@ async fn stalled_round_trip() {
         backdate_enrolled_on(
             &ctx,
             &b_pid,
-            (now - chrono::Duration::days(10)).date_naive(),
+            (now - care_pathway_service::time::days(10)).date_naive(),
         )
         .await;
         request
@@ -128,7 +125,7 @@ async fn stalled_round_trip() {
         backdate_enrolled_on(
             &ctx,
             &c_pid,
-            (now - chrono::Duration::days(70)).date_naive(),
+            (now - care_pathway_service::time::days(70)).date_naive(),
         )
         .await;
         request

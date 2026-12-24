@@ -968,7 +968,11 @@ built-in default rather than leaving the service unprotected.
 PostgreSQL via **sqlx**, no ORM (`spec/tech-stack/index.md` §5). Every
 statement is a compile-time-checked `query!` / `query_as!` /
 `query_scalar!` literal in `src/models/`, verified against the
-committed `.sqlx/` data (`SQLX_OFFLINE=true` builds); there is no
+committed `.sqlx/` data (`SQLX_OFFLINE=true` builds). Instants and dates
+are `jiff` values wrapped by `src/time.rs`, mapped through `jiff-sqlx`: JSON
+writes an instant in UTC with `Z`, `to_rfc3339` text (FHIR, exports) writes
+`+00:00`, both with 0, 3, 6 or 9 fraction digits (`tests/wire_time.rs`). The
+binary's global allocator is jemalloc, except with MSVC; there is no
 `QueryBuilder` and no text-built SQL. The schema is plain SQL under
 `migrations/`, one reversible `.up.sql` / `.down.sql` pair per
 migration, run by `sqlx::migrate!` (`db migrate | down | reset |

@@ -97,10 +97,10 @@ struct LinkRequest {
     provenance: Option<String>,
     /// When the continuation began (`YYYY-MM-DD`).
     #[serde(default)]
-    valid_from: Option<chrono::NaiveDate>,
+    valid_from: Option<crate::time::Day>,
     /// When it ended.
     #[serde(default)]
-    valid_to: Option<chrono::NaiveDate>,
+    valid_to: Option<crate::time::Day>,
 }
 
 /// A stored edge as returned to an operator.
@@ -358,7 +358,7 @@ async fn bulk_links(
     let since = match params.since.as_deref() {
         None => None,
         Some(s) => Some(
-            chrono::DateTime::parse_from_rfc3339(s)
+            s.parse::<crate::time::Stamp>()
                 .map_err(|e| unprocessable(&format!("invalid `since` (want RFC3339): {e}")))?,
         ),
     };
@@ -516,7 +516,7 @@ async fn journey_view(
     headers: axum::http::HeaderMap,
     caller: MaybeAuthUser,
 ) -> Result<Response> {
-    let now = chrono::Utc::now();
+    let now = crate::time::Stamp::now();
     let as_of_ms = now.timestamp_millis();
     let instance = find_instance(&ctx, &pid).await?;
     authorize_journey(&ctx, &caller, Action::Read, &instance).await?;
