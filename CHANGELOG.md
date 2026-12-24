@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-24 - The rules of a fluid balance (EM-4 and NF-6, in part)
+
+- **Added:** pure rules for what went in and what came out of a person: an amount or why nobody measured it, and what the entries of a period amount to. A gap is never zero, a side with no amount has no total, and no period is called complete.
+- **Clinical:** new hazard H-111, open.
+- **Not done / not verified:** nothing stores or shows a balance: no table, route or screen. No clinician has reviewed the rules. The two limits that catch mistyping are ours. No target, no restriction, no day that starts at a set hour, and nothing from pumps.
+
 ## 2026-12-24 - Two crates published, and dependency updates
 
 - **Published:** `vaccination-safety` 0.1.0 and `nutrition-safety` 0.1.0 on crates.io, because the service and its domain crate depend on them. Each page says that no clinician has reviewed it, and names its sources and their licences.

@@ -52,6 +52,7 @@ pub mod derived_average;
 pub mod disclosure;
 pub mod disclosure_rules;
 pub mod emergency;
+pub mod fluid;
 pub mod gate;
 pub mod hazard;
 pub mod ids;
