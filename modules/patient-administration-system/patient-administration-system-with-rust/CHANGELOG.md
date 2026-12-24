@@ -5,6 +5,17 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.56.0] - 2026-12-24
+
+### Upgrade notes
+- No new migration. The times that ADT messages give are used now, so check that a system which sends them with no offset uses the time zone in `PAS_TIMEZONE`. Stays already recorded are not changed.
+
+### Added
+- `AdtService::admit_at`, `transfer_at` and `discharge_at`, for a stay told late (FR-281).
+
+### Fixed
+- An inbound `ADT^A01`, `A02`, `A03` or `A04` is recorded at the time it gives (PV1-44, PV1-45, EVN-6), not when the message arrived (FND-130, FR-281).
+
 ## [0.55.0] - 2026-12-24
 
 ### Upgrade notes

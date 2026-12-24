@@ -4,6 +4,15 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-24 - Patient administration module at 0.56.0, and a test for two merges at once (AD-8, QA-2)
+
+- **Changed:** `modules/patient-administration-system` takes in its project's release 0.56.0 (`0ca0789c`). A stay told late by HL7 v2 is recorded at the time it happened (PV1-44, PV1-45, EVN-6), not when the message arrived; a time that cannot be right is not used, and the acknowledgement says so. The project numbered that rule FR-281, so this copy's rule for a dashboard panel that could not be read is FR-282 now.
+- **Added, from the sibling Electronic Patient Record project:** tests that two records cannot be merged into each other at one moment (H-020), that a wrong `EHR_BREAK_GLASS_REVIEW_HOURS` stops the service at start, and that an HL7 time with an odd time zone is no time. The code did all three already.
+- **Fixed:** a browser test taken from the sibling did not say who the patient is, and the access page here changes nothing until it knows; and it pressed a second "Withdraw", where the page here asks to confirm.
+- **Before upgrading the module:** check that systems which send ADT messages with no offset use the time zone in `PAS_TIMEZONE`: their times are used now.
+- **Clinical:** H-020 has a further test as evidence. The record does not call the module, so nothing else of the record changes.
+- **Not done / not verified:** stays already recorded with the wrong time are not changed. The sibling's test of its audit check was not taken: the check here is written another way and has its own.
+
 ## 2026-12-24 - What the sibling Electronic Patient Record project did since 21 December (EAD, ERV, SM-4, DX-5, AC-12)
 
 Its 69 commits from `491d4dceb` to `186ecb6ca` were merged three ways with what was done here. Its task numbers `AD-` and `RV-` mean other tasks here, so they have an E in front ([list](tasks.md)). Where both had fixed one fault, one fix was kept.

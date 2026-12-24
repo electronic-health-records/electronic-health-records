@@ -2871,6 +2871,9 @@ test("a refusal on a record merged with this one is shown, and withdrawn on that
 }) => {
   const other = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
   const sent: string[] = [];
+  await page.route(`**/api/proxy/api/patients/${ANN.id}`, (route) =>
+    json(route, 200, ANN),
+  );
   await page.route("**/api/proxy/api/patients/*/relationships", (route) =>
     json(route, 200, { relationships: [] }),
   );
@@ -2909,10 +2912,7 @@ test("a refusal on a record merged with this one is shown, and withdrawn on that
   await expect(one).toContainText("on a merged record");
   await axe(page);
   await one.getByRole("button", { name: "Withdraw" }).click();
-  await page
-    .getByRole("form", { name: "Withdraw" })
-    .getByRole("button", { name: "Withdraw" })
-    .click();
+  await page.getByRole("button", { name: "Confirm" }).click();
   await expect.poll(() => sent).toHaveLength(1);
   expect(sent[0]).toContain(`/api/patients/${other}/consents/`);
 });

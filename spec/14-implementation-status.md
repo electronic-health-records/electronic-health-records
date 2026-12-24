@@ -23,13 +23,13 @@ no network, database or compilation; counts are source lines, not test runs):
 | Front-end version | 0.3.0 | `version` in the front-end `package.json` |
 | Migrations | 65 | files named `*.sql` in `migrations` |
 | Route registrations | 199 | `.add(` calls in `src/controllers/*.rs` |
-| Service tests | 1519, plus 408 `#[ignore]`d (database gated) | `#[test]` and `#[tokio::test]` lines; `#[ignore]` lines |
+| Service tests | 1521, plus 409 `#[ignore]`d (database gated) | `#[test]` and `#[tokio::test]` lines; `#[ignore]` lines |
 | Matcher tests | 160, plus 0 `#[ignore]`d | the same patterns in the matcher |
 | Revenue cycle management tests | 37 | `#[test]` lines in the module |
 | Revenue cycle management service tests | 8 | the same patterns in its service |
 | Revenue cycle management UI tests | 14 unit, 7 browser | `it(` / `test(` lines in its UI |
 | Clinical decision support tests | 64 | `#[test]` and `#[tokio::test]` lines in the module |
-| Patient administration tests | 2159, plus 890 `#[ignore]`d (database gated) | the same patterns in the module |
+| Patient administration tests | 2167, plus 893 `#[ignore]`d (database gated) | the same patterns in the module |
 | Patient administration UI tests | 271 unit, 139 browser | `it(` / `test(` lines in its UI |
 | Intensive care unit tests | 58 | `#[test]` and `#[tokio::test]` lines in the module |
 | Ten pure-rule module tests (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal, paediatrics, task management, patient flow, vaccinations, nutrition) | 233 | `#[test]` lines in the ten modules |

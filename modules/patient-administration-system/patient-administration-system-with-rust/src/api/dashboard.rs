@@ -61,7 +61,7 @@ struct BreachRow {
 }
 
 /// The rows of a panel. `incomplete` when at least one could not be read or worked out, so that the panel says so and
-/// never "none" (FR-281). A panel that could not be read at all is `None`.
+/// never "none" (FR-282). A panel that could not be read at all is `None`.
 struct Rows<T> {
     rows: Vec<T>,
     incomplete: bool,
@@ -140,7 +140,7 @@ pub async fn dashboard_audit(State(state): State<AppState>) -> Html<String> {
 // Data collection
 // ---------------------------------------------------------------------------
 
-/// `None`, and an error in the log, when a panel could not be read (FR-281).
+/// `None`, and an error in the log, when a panel could not be read (FR-282).
 fn read<T>(panel: &str, result: crate::Result<T>) -> Option<T> {
     result
         .inspect_err(|e| tracing::error!(target: "pas::dashboard", panel, error = %e, "a dashboard panel could not be read"))
@@ -355,7 +355,7 @@ mod tests {
         }
     }
 
-    /// FR-281 (AD-34): a ward or a pathway that could not be read is said to be missing, with or without other rows.
+    /// FR-282 (AD-34): a ward or a pathway that could not be read is said to be missing, with or without other rows.
     #[test]
     fn a_list_with_a_row_that_could_not_be_read_says_so_and_never_none() {
         let none = |incomplete| Rows::<WardRow> {
