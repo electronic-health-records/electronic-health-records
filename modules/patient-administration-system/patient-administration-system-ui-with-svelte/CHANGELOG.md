@@ -7,6 +7,7 @@
 - Schema.org `SoftwareApplication` JSON-LD in `<head>` of every HTML page matching the page locale and all eight SPDX licence URLs (`FR-261`, `src/lib/server/schema-org.ts`).
 
 ### Changed
+- Dependencies updated (Dependabot #15): the Lily calendar 0.8.0, Gantt chart 0.9.0, kanban board 0.9.0 and theme picker 0.7.0, and `vite` 8.4.5. The calendar's `labels` property is now `messages`; the words are the same. Not verified: nothing was looked at in a browser, and Playwright was not run.
 - DevDependencies updated (Dependabot #56 / DEP-10): `@sveltejs/kit` 3.5.3, `eslint` 10.17.0, `jsdom` 31.3.0, `prettier` 3.10.3, `svelte` 5.61.1, `svelte-check` 4.8.1, `typescript-eslint` 8.76.0, `vite` 8.4.4.
 
 ### Added
