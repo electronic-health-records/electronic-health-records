@@ -16,6 +16,24 @@ pub enum ColdChain {
     Broken,
 }
 
+/// Whether the temperatures recorded for a vial stayed inside the range it needs. Pure.
+///
+/// `recorded` is the coldest and the warmest since the vial left its maker, in degrees Celsius, or `None` when nobody recorded
+/// them. A value that is not a number, or a coldest above the warmest, is not a record. A range that makes no sense says nothing.
+#[must_use]
+pub fn cold_chain(recorded: Option<(f64, f64)>, from: f64, to: f64) -> ColdChain {
+    match recorded {
+        Some((coldest, warmest)) if coldest <= warmest && from <= to => {
+            if coldest >= from && warmest <= to {
+                ColdChain::Kept
+            } else {
+                ColdChain::Broken
+            }
+        }
+        _ => ColdChain::NotRecorded,
+    }
+}
+
 /// Was the vial opened?
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Opened {

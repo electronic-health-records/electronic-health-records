@@ -1,4 +1,4 @@
-use vaccination_safety::vial::{ColdChain, Opened, Use, Vial, check};
+use vaccination_safety::vial::{ColdChain, Opened, Use, Vial, check, cold_chain};
 
 const NOW: i64 = 1_000_000;
 
@@ -85,4 +85,19 @@ fn a_reason_to_refuse_shows_whatever_is_missing() {
         v.expires_unix = None;
     });
     assert!(refused(&u));
+}
+
+#[test]
+fn temperatures_inside_the_range_keep_the_cold_chain_and_none_recorded_is_not_kept() {
+    let at = |r| cold_chain(r, 10.0, 20.0);
+    assert_eq!(at(Some((10.0, 20.0))), ColdChain::Kept);
+    assert_eq!(at(Some((9.9, 15.0))), ColdChain::Broken);
+    assert_eq!(at(Some((15.0, 20.1))), ColdChain::Broken);
+    assert_eq!(at(None), ColdChain::NotRecorded);
+    assert_eq!(at(Some((f64::NAN, 15.0))), ColdChain::NotRecorded);
+    assert_eq!(at(Some((16.0, 15.0))), ColdChain::NotRecorded);
+    assert_eq!(
+        cold_chain(Some((15.0, 15.0)), 20.0, 10.0),
+        ColdChain::NotRecorded
+    );
 }

@@ -10,17 +10,24 @@ Poor nutrition is easy to miss, because what is missing looks like nothing wrong
 
 ## Scope
 
-**Built:** the safety crate: `screening` (a score by a tool, and when the next is due), `weight` (change between two weights), `diet` (may this food be served), `intake` (what was eaten against a target) and `tube` (was a feeding tube checked).
+**Built:** the safety crate: `screening` (a score by a tool, and when the next is due), `weight` (change between two weights), `diet` (may this food be served), `intake` (what was eaten against a target) `tube` (was a feeding tube checked), `criteria` (criteria for malnutrition held against what was recorded) and `content` (the GLIM criteria of 2019; unreviewed).
 
-**Not built:** any screening tool, band, target, texture scale or accepted method (the caller supplies each with its source), body mass index, energy or fluid needs, refeeding risk, feed rates and prescriptions, parenteral nutrition, fluid balance, menus, a dietitian's assessment or care plan, a service, a UI. The record itself has no nutrition assessment (EM-3 in the root backlog).
+**Not built:** any screening tool, band, target, texture scale or accepted method (the caller supplies each with its source), criteria for children, energy or fluid needs, refeeding risk, feed rates and prescriptions, parenteral nutrition, fluid balance, menus, a dietitian's assessment or care plan, a service, a UI. The record itself has no nutrition assessment (EM-3 in the root backlog).
 
 **Standalone.** The record does not call this module and it does not call the record.
 
-**No clinical content is built in.** Each range, threshold, table or rule is data the caller supplies with its source. The crate's tests use invented numbers.
+**The rules hold no clinical figure.** Each range, threshold or table is data: the caller supplies it with its source, or `content` holds it. The tests of the rules, but for those of the criteria, use invented numbers.
 
 ## Sources, and what was not read
 
-**None.** No screening tool, threshold, texture scale or method of checking a tube is built in or was read. Named tools and scales may need a licence (NU-OQ-1; OQ-M2 at the root). The tests use invented questions, numbers and foods.
+**Read on 2026-12-24, and used:** [GLIM criteria for the diagnosis of malnutrition](https://pmc.ncbi.nlm.nih.gov/articles/PMC6438340/) (Cederholm, Jensen, Correia and others, J Cachexia Sarcopenia Muscle 2019;10:207-217), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): tables 3 and 4 and their notes. Four readings are ours: adults from 18 years; six months as 183 days; the older figures from 70, where table 3 says over 70 and table 4 says 70 or over; and that a low index by the figures for Asia has no severe grade, because the report gives none. A review in 2025 is said, in a search summary only, to change none of these; it was not read.
+
+**Looked at, and not built in:**
+
+- **MUST.** Its owner, BAPEN, asks for an application and may ask for a fee (a search summary of its pages). A record may still say which tool a site used and what it said.
+- **MST** and the other screening tools. No licence that allows them here was found.
+- **The IDDSI texture scale.** Its page gives CC BY-SA 4.0 and says that derivative works other than translations are not permitted.
+- **How a feeding tube is checked.** The NHS alert of 2016 was read in part, and holds neither a pH figure nor how long a check holds.
 
 ## Requirements
 
@@ -32,17 +39,18 @@ Poor nutrition is easy to miss, because what is missing looks like nothing wrong
 | NU-4 | Food is never "may serve" without a diet order, an answer about allergies, a texture, and, when anything is to be left out, its ingredients. Anything that rules it out shows whatever else is missing. |
 | NU-5 | A meal nobody recorded is unrecorded, never nothing eaten. A target is missed only when every meal is recorded. |
 | NU-6 | A feeding tube is confirmed only by a named person's check, by an accepted method, after it was placed and after it may last have moved, for as long as the rule says. Everything else is not confirmed. |
-| NU-7 | No clinical knowledge is built in. |
+| NU-7 | The rules hold no clinical figure. `content` holds what was copied from a published document, which it names with the day it was read, and which no clinician has reviewed. |
+| NU-8 | The criteria for malnutrition are met only by one of each kind (seen, and cause). They are "not met" only when every criterion of a kind was looked at; anything else missing is Unknown, and named. A stage that could be worse says "at least". Somebody under 18, or of unknown age, has no answer. It is never called a diagnosis. |
 
 ## Open questions
 
 | Id | Question | Who |
 |---|---|---|
-| NU-OQ-1 | Which screening tool and which texture scale does a site use, under what licence, and who reviews them? | maintainer, dietitian |
+| NU-OQ-1 | GLIM asks for a screening by a validated tool first. Which screening tool and which texture scale does a site use, under what licence, and who reviews them? | maintainer, dietitian |
 | NU-OQ-2 | Which checks of a tube's position count, how long does one hold, and what may have moved a tube? | clinical safety officer |
 | NU-OQ-3 | Which names or codes are used for allergens and ingredients, so that a difference in spelling does not hide one? | clinical safety officer, dietitian |
 | NU-OQ-4 | May a feed that is already running go on when a check ends? | clinician |
 
 ## Hazards
 
-[`governance/clinical-safety/hazard-log.csv`](../governance/clinical-safety/hazard-log.csv): six hazards, none accepted or closed. Only a Clinical Safety Officer may do that.
+[`governance/clinical-safety/hazard-log.csv`](../governance/clinical-safety/hazard-log.csv): seven hazards, none accepted or closed. Only a Clinical Safety Officer may do that.

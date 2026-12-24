@@ -8,9 +8,12 @@ const BORN: i64 = 1000;
 fn step(earliest: i64, overdue: i64, latest: Option<i64>, interval: i64) -> Step {
     Step {
         earliest_age_days: earliest,
-        overdue_age_days: overdue,
+        offered_age_days: earliest,
+        overdue_age_days: Some(overdue),
         latest_age_days: latest,
+        skip_if_late: false,
         min_interval_days: interval,
+        offered_interval_days: interval,
     }
 }
 
@@ -221,6 +224,24 @@ fn a_schedule_that_makes_no_sense_is_unknown_never_complete() {
         step(100, 99, None, 0),
         step(100, 150, Some(99), 0),
         step(100, 150, None, -1),
+        // Offered before it counts, spaced closer than it counts, and left out with no age to leave it out at.
+        Step {
+            offered_age_days: 99,
+            ..step(100, 150, None, 0)
+        },
+        Step {
+            offered_interval_days: 1,
+            ..step(100, 150, None, 2)
+        },
+        Step {
+            skip_if_late: true,
+            ..step(100, 150, None, 0)
+        },
+        // The last dose of a course may not be left out: the course would be complete without it.
+        Step {
+            skip_if_late: true,
+            ..step(100, 150, Some(200), 0)
+        },
     ] {
         assert!(unknown(&with(&|s| s.steps = vec![bad.clone()])));
     }
@@ -254,4 +275,68 @@ fn days_too_large_to_add_are_unknown() {
         &doses(&[i64::MIN, max]),
         max
     )));
+}
+
+/// Counts from day 60 of life, offered from day 80; the second counts after 21 days and is offered after 28.
+fn offered_later() -> Schedule {
+    let first = Step {
+        earliest_age_days: 60,
+        offered_age_days: 80,
+        overdue_age_days: None,
+        latest_age_days: None,
+        skip_if_late: false,
+        min_interval_days: 0,
+        offered_interval_days: 0,
+    };
+    let second = Step {
+        min_interval_days: 21,
+        offered_interval_days: 28,
+        ..first.clone()
+    };
+    Schedule {
+        steps: vec![first, second],
+        ..two_doses()
+    }
+}
+
+#[test]
+fn a_dose_counts_before_the_age_and_the_interval_at_which_it_is_offered() {
+    let at = |days: &[i64], today| standing(Some(BORN), &doses(days), &offered_later(), today);
+    assert_eq!(whys(&at(&[1059], 1070)), vec![Why::TooYoung]);
+    let early = at(&[1060], 1070);
+    assert_eq!(early.counted, vec![1060]);
+    assert_eq!(early.next, Next::NotYet { from_day: 1088 });
+    assert_eq!(whys(&at(&[1060, 1080], 1081)), vec![Why::TooSoon]);
+    assert_eq!(at(&[1060, 1081], 1081).next, Next::Complete);
+}
+
+#[test]
+fn a_dose_with_no_overdue_age_is_due_and_never_overdue() {
+    let s = standing(Some(BORN), &History::NoneGiven, &offered_later(), 99_999);
+    assert_eq!(s.next, Next::Due { since_day: 1080 });
+}
+
+#[test]
+fn a_dose_that_may_be_left_out_is_only_past_its_age() {
+    let mut schedule = two_doses();
+    schedule.steps[0].latest_age_days = Some(180);
+    schedule.steps[0].skip_if_late = true;
+    let at = |h: &History, today| standing(Some(BORN), h, &schedule, today);
+    // On the last day of the first dose it is still the first that is due; the day after, the second is next.
+    assert_eq!(
+        at(&History::NoneGiven, 1180).next,
+        Next::Overdue { since_day: 1150 }
+    );
+    assert_eq!(
+        at(&History::NoneGiven, 1181).next,
+        Next::NotYet { from_day: 1200 }
+    );
+    // A dose given after that age is the second, and the course is complete.
+    let one = at(&doses(&[1200]), 1210);
+    assert_eq!((one.counted, one.next), (vec![1200], Next::Complete));
+    // A first dose in time leaves both to give.
+    assert_eq!(
+        at(&doses(&[1100]), 1210).next,
+        Next::Due { since_day: 1200 }
+    );
 }

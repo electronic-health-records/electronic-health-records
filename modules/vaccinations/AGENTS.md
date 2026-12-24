@@ -10,7 +10,7 @@ Rust 1.100.1 (pinned). **NOT FOR CLINICAL USE.** Milestone M0.
 2. **One item, one commit.** Stage named files, never `git add -A`.
 3. **Say plainly what is not built or not tested**, in every `CHANGELOG.md` entry. Never weaken a test to get green.
 4. **Clinical risk.** Almost everything here changes what a clinician sees. Update `governance/clinical-safety/hazard-log.csv` in the same commit. Never set a hazard to `accepted` or `closed`: only a Clinical Safety Officer does.
-5. **No clinical content from memory.** Nothing clinical is built in: every range, threshold, rule, table and chart is data the caller supplies with its source. Do not add one unless you read its source; cite the document, test both edges, and say what you did not read.
+5. **No clinical content from memory.** Clinical figures live in `src/content` only (the UK routine childhood schedule, the questions before a dose and the storage range), each copied from a published document that it names; the rules take them, or the caller's, as data. Do not add or change one unless you read its source and its licence; cite the document and its edition, test both edges, and say what you did not read. `reviewed_by` is a clinician's to set.
 6. **Run the gates**: from the repository root, `sh scripts/ci-local.sh --changed` (project `mods`), or by hand in the crate directory.
 
 ## Things that are easy to get wrong

@@ -1,3 +1,4 @@
+mod criteria;
 mod diet;
 mod intake;
 mod screening;

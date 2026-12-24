@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-24 - Published content in the vaccinations and nutrition modules
+
+- **Added:** in `modules/vaccinations`, the UK's routine childhood schedule (14 diseases, for children born from 2025, and two single doses in adolescence), ten questions before a dose and the storage range, copied from the UK Health Security Agency's schedule and Green Book (Open Government Licence v3.0). In `modules/nutrition`, the GLIM criteria for malnutrition in adults (CC BY 4.0) and the rule that applies them. Every figure names its document, edition and the day it was read.
+- **Changed:** a dose of a schedule has an age and an interval at which it counts and another at which it is offered, as the source has. Before, one number did both, and would have turned down doses that count.
+- **Not done / not verified:** no clinician has checked a figure. MUST is not built in (its owner's permission is needed), nor the IDDSI texture scale (it allows no derivative work), nor how a feeding tube is checked (the alert read holds no figure). Nothing looks for a newer edition. One more hazard in each module's log, neither accepted.
+
 ## 2026-12-24 - Two more modules of pure rules: vaccinations, nutrition
 
 - **Added:** `modules/vaccinations` (`vaccination-safety`: the next dose of a course, the questions before a dose, whether a vial may be used, and tracing a withdrawn batch) and `modules/nutrition` (`nutrition-safety`: a screening score, weight change, food against a diet order, intake against a target, and the check of a feeding tube). Each is one pure Rust library with its own spec, hazard log (seven and six hazards, none accepted or closed) and backlog, in the `mods` gates, CI, Dependabot, the hooks and the censuses, which now cover ten modules. What is not recorded is Unknown, never fine: a dose with no date, a question nobody asked, a meal nobody wrote down, a feeding tube nobody checked.

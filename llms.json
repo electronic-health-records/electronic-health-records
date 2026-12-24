@@ -386,13 +386,13 @@
           "title": "Vaccinations spec",
           "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/vaccinations/spec/index.md",
           "path": "modules/vaccinations/spec/index.md",
-          "description": "A standalone module of pure rules with no clinical content built in; the record does not use it."
+          "description": "Pure rules, and the UK's published childhood schedule, unreviewed."
         },
         {
           "title": "Nutrition spec",
           "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/nutrition/spec/index.md",
           "path": "modules/nutrition/spec/index.md",
-          "description": "A standalone module of pure rules with no clinical content built in; the record does not use it."
+          "description": "Pure rules, and the published GLIM criteria for malnutrition, unreviewed."
         },
         {
           "title": "Intensive care unit spec",

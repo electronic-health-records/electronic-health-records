@@ -1,7 +1,8 @@
-//! Vaccination safety: the next dose of a course, the questions before a dose, whether a vial may be used, and who had a withdrawn batch, over rules the caller supplies.
+//! Vaccination safety: the next dose of a course, the questions before a dose, whether a vial may be used, and who had a withdrawn batch.
 //!
-//! Not for clinical use. No IO, no clock, no randomness: a rule that needs the time takes it as an argument. **No clinical
-//! content is built in**: every threshold, range, rule and table is data the caller supplies, with its source.
+//! Not for clinical use. No IO, no clock, no randomness: a rule that needs the time takes it as an argument. **The rules
+//! hold no clinical figure**: each threshold, range and table is data that the caller supplies with its source, or that
+//! [`content`] holds, copied from published documents that it names. No clinician has reviewed either.
 
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
@@ -31,6 +32,7 @@
     )
 )]
 
+pub mod content;
 pub mod schedule;
 pub mod screen;
 pub mod trace;

@@ -6,6 +6,10 @@
 //!
 //! Days are whole days counted from any one fixed day, the same for every argument. The interval of a step runs from the last
 //! dose given, whether or not that dose counted.
+//!
+//! When a dose **counts** and when it is **offered** are two things. A programme may offer a dose at eight weeks and still count
+//! one given at six, or ask for four weeks between two and still count three. A dose that was given is judged by the first; the
+//! next one is due by the second.
 
 use serde::{Deserialize, Serialize};
 
@@ -61,12 +65,18 @@ pub enum History {
 pub struct Step {
     /// The youngest age, in days, at which it counts.
     pub earliest_age_days: i64,
-    /// The age, in days, after which it is overdue.
-    pub overdue_age_days: i64,
+    /// The age, in days, from which it is offered.
+    pub offered_age_days: i64,
+    /// The age, in days, after which it is overdue, if the source gives one. Without one it is never called overdue, only due.
+    pub overdue_age_days: Option<i64>,
     /// The oldest age, in days, at which it may be given, if there is one.
     pub latest_age_days: Option<i64>,
-    /// The fewest days since any earlier dose of the course.
+    /// Past the latest age, is this dose left out and the course carried on with the next? Otherwise the course stops there.
+    pub skip_if_late: bool,
+    /// The fewest days since any earlier dose of the course at which it counts.
     pub min_interval_days: i64,
+    /// The days since any earlier dose of the course at which it is offered.
+    pub offered_interval_days: i64,
 }
 
 /// A schedule for one course.
@@ -160,11 +170,16 @@ fn check_schedule(schedule: &Schedule) -> Result<(), &'static str> {
     }
     let usable = |s: &Step| {
         s.earliest_age_days >= 0
-            && s.overdue_age_days >= s.earliest_age_days
-            && s.latest_age_days.is_none_or(|l| l >= s.earliest_age_days)
+            && s.offered_age_days >= s.earliest_age_days
+            && s.overdue_age_days.is_none_or(|o| o >= s.offered_age_days)
+            && s.latest_age_days.is_none_or(|l| l >= s.offered_age_days)
             && s.min_interval_days >= 0
+            && s.offered_interval_days >= s.min_interval_days
+            && (!s.skip_if_late || s.latest_age_days.is_some())
     };
-    if schedule.steps.is_empty() || !schedule.steps.iter().all(usable) {
+    // A course that ends in a dose that may be left out would call itself complete with that dose missing.
+    let open_ended = schedule.steps.last().is_none_or(|s| s.skip_if_late);
+    if open_ended || !schedule.steps.iter().all(usable) {
         return Err("the schedule has no doses, or a dose whose days make no sense");
     }
     Ok(())
@@ -203,6 +218,11 @@ fn given(
     Ok(doses)
 }
 
+/// Is this dose left out at this age, so that the course goes on with the next?
+fn left_out(step: &Step, age: i64) -> bool {
+    step.skip_if_late && step.latest_age_days.is_some_and(|latest| age > latest)
+}
+
 type Worked = (Vec<i64>, Vec<NotCounted>, Next);
 
 fn work_out(
@@ -226,6 +246,7 @@ fn work_out(
             Some(l) => Some(day.checked_sub(l).ok_or(TOO_LARGE)?),
             None => None,
         };
+        while steps.next_if(|s| left_out(s, age)).is_some() {}
         let why = match steps.peek() {
             _ if gap == Some(0) => Some(Why::SameDay),
             _ if evidence == Evidence::Reported && !schedule.count_reported => Some(Why::Reported),
@@ -244,6 +265,8 @@ fn work_out(
         }
         last = Some(day);
     }
+    let age = today.checked_sub(birth).ok_or(TOO_LARGE)?;
+    while steps.next_if(|s| left_out(s, age)).is_some() {}
     let next = match steps.peek() {
         Some(step) => next_dose(step, birth, last, today)?,
         None => Next::Complete,
@@ -253,9 +276,9 @@ fn work_out(
 
 fn next_dose(step: &Step, birth: i64, last: Option<i64>, today: i64) -> Result<Next, &'static str> {
     let at_age = |days: i64| birth.checked_add(days).ok_or(TOO_LARGE);
-    let mut from = at_age(step.earliest_age_days)?;
+    let mut from = at_age(step.offered_age_days)?;
     if let Some(last) = last {
-        let spaced = last.checked_add(step.min_interval_days);
+        let spaced = last.checked_add(step.offered_interval_days);
         from = from.max(spaced.ok_or(TOO_LARGE)?);
     }
     if let Some(latest) = step.latest_age_days {
@@ -264,15 +287,17 @@ fn next_dose(step: &Step, birth: i64, last: Option<i64>, today: i64) -> Result<N
             return Ok(Next::PastLatestAge);
         }
     }
-    // A dose that could not be given until after the overdue age is not overdue on the first day it can be.
-    let overdue = at_age(step.overdue_age_days)?.max(from);
-    Ok(if today < from {
-        Next::NotYet { from_day: from }
-    } else if today > overdue {
-        Next::Overdue { since_day: overdue }
-    } else {
-        Next::Due { since_day: from }
-    })
+    if today < from {
+        return Ok(Next::NotYet { from_day: from });
+    }
+    if let Some(overdue) = step.overdue_age_days {
+        // A dose that could not be given until after the overdue age is not overdue on the first day it can be.
+        let overdue = at_age(overdue)?.max(from);
+        if today > overdue {
+            return Ok(Next::Overdue { since_day: overdue });
+        }
+    }
+    Ok(Next::Due { since_day: from })
 }
 
 /// Work out where a person stands in a course. Pure.

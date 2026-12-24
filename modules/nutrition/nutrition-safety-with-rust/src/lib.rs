@@ -1,7 +1,8 @@
-//! Nutrition safety: a screening score, weight change, a check of food against a diet order, intake against a target, and whether a feeding tube was checked, over rules the caller supplies.
+//! Nutrition safety: a screening score, weight change, a check of food against a diet order, intake against a target, and whether a feeding tube was checked, and published criteria for malnutrition.
 //!
-//! Not for clinical use. No IO, no clock, no randomness: a rule that needs the time takes it as an argument. **No clinical
-//! content is built in**: every threshold, range, rule and table is data the caller supplies, with its source.
+//! Not for clinical use. No IO, no clock, no randomness: a rule that needs the time takes it as an argument. **The rules
+//! hold no clinical figure**: each threshold, range and table is data that the caller supplies with its source, or that
+//! [`content`] holds, copied from a published document that it names. No clinician has reviewed either.
 
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
@@ -31,6 +32,8 @@
     )
 )]
 
+pub mod content;
+pub mod criteria;
 pub mod diet;
 pub mod intake;
 pub mod screening;
