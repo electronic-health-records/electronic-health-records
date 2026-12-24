@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-24 - Fluid balance on the patient page (EM-4)
+
+- **Added:** a section on the patient page, and on the page that adds to a record you may not see, to record what went in or came out, change it with a reason, or mark it entered in error. A period is added up when asked, for the times the reader gives: how far the numbers can be read comes first, then the numbers. An empty list says that this does not mean nothing went in or came out.
+- **Clinical:** H-111 updated, still open. A nurse can now record and see entries.
+- **Not done / not verified:** no clinician or nurse has tried it, and the 26 translations are machine-written. Only the newest ten entries are shown until the rest are asked for; the button says how many there are. No chart by the hour, no target or restriction, no day that starts at a set hour, no view for the patient or a proxy, no past-time page, and nothing from pumps.
+
 ## 2026-12-24 - The record keeps fluid entries, and adds up a period (EM-4)
 
 - **Added:** what went in and what came out, on the shared versioned store: `/api/patients/{id}/fluid-entries`, with versions, security labels and reads as at a time, and `…/balance?from=&to=`, which adds up a period on each read by the rules below. A clinician, nurse or allied health professional records; a pharmacist reads.

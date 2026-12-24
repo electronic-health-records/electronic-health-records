@@ -1,6 +1,6 @@
 # Nursing flowsheets: vital signs, NEWS2, fluid balance, assessments and care rounds
 
-Public-source research read 2026-11-14 plus this repository's own files. A proposal and a reading, not clinical advice: of this page only the fluid balance is built, without a screen ([below](#fluid-balance-what-is-built)), and no clinician has reviewed any of it.
+Public-source research read 2026-11-14 plus this repository's own files. A proposal and a reading, not clinical advice: of this page only the fluid balance is built ([below](#fluid-balance-what-is-built)), and no clinician has reviewed any of it.
 
 Method: web searches and fetches (the Royal College of Physicians NEWS2 page and its 2020 implementation guidance, the FHIR R4 vital-signs profile, read in full; the rest mostly abstracts and search snippets, marked "snippet") and the project's own files: [domain model 5.2.1](../05-domain-model.md), [device readings](../device-readings/index.md), [virtual ward](../virtual-ward/index.md) (for shape), [implementation status](../14-implementation-status.md), the [service spec](../../electronic-health-record-service-with-rust/spec/index.md), `electronic-health-record-domain/src/observations.rs` and `electronic-health-record-domain/src/assessment_forms.toml`, and tasks DO-5, RC-6, RC-11, EM-3, EM-4, EM-11, EM-13, WL-3 and WL-10 in [tasks.md](../../tasks.md). The companion page is [medication administration](../medication-administration/index.md); both draw on the same grid and the same "absent is not zero" rule.
 
@@ -106,7 +106,7 @@ Each is a sentence a test can check.
 
 ## Fluid balance: what is built
 
-NF-6 and EM-4, in part, 2026-12-24: `electronic-health-record-domain/src/fluid.rs`, pure functions with no clock and no database. The service keeps the entries on the shared versioned store (`/api/patients/{id}/fluid-entries`, table `fluid_versions`) and adds up a period on each read (`…/fluid-entries/balance?from=&to=`). **No screen shows them yet.** Nothing holds a clinical figure: no target, no threshold and no opinion on a balance.
+NF-6 and EM-4, in part, 2026-12-24: `electronic-health-record-domain/src/fluid.rs`, pure functions with no clock and no database. The service keeps the entries on the shared versioned store (`/api/patients/{id}/fluid-entries`, table `fluid_versions`) and adds up a period on each read (`…/fluid-entries/balance?from=&to=`). The patient page has a section that records them and adds up a period (`FluidSection.svelte`). Nothing holds a clinical figure: no target, no threshold and no opinion on a balance.
 
 1. An entry is one amount in or out: the way in or out, the time, millilitres to one decimal and whether they were measured or estimated, or why nobody measured. The way says which side of the chart it is on. An amount gathered over time also says when that time began.
 2. Zero is a finding (none came) and counts. It is never written for an amount that nobody knows.
@@ -151,7 +151,7 @@ For the Clinical Safety Officer; not added to the hazard log now. Each goes to `
 | NEWS2 | None | Score, scale decision, bands, escalation |
 | Device readings, validated | Designed (WL-10) | Source, device, validated state on `Observation` (EM-11, RC-11) |
 | Assessments under versioned forms | Built for one example form (WL-3) | Licensed tools (OQ-M2, OQ-WL2), scoring, due times |
-| Fluid balance | The rules (`fluid.rs`), the entries and the balance of a period (EM-4) | A screen, a target, the day of a chart |
+| Fluid balance | The rules (`fluid.rs`), the entries, the balance of a period and a section on the patient page (EM-4) | A chart by the hour, a target, the day of a chart |
 | Care rounds | None | Needs care plans and tasks (CA-2) |
 | Escalation | None | Record, responder, open-until-answered |
 | Ward list, handover | None | EM-13 |

@@ -1135,7 +1135,7 @@ adds the hazard rows before any module code is written.
   overdue list. A high score can add a care-plan prompt (CA-2), never an automatic order. Depends on OQ-M2 for licence.
   **Acceptance:** each tool has reference-case tests for its score bands, an overdue assessment shows on the ward list,
   and a missing item is "not assessed", never scored as zero.
-- [ ] **EM-4 (M) — Fluid balance.** **The rules landed 2026-12-24, unreviewed (H-111; NF-6):** `fluid.rs` in the domain crate, the entries and the balance of a period in the service. Next: a section on the patient page; then a target, and the hour at which a chart's day begins. Intake and output charting per patient with running totals by period and a
+- [ ] **EM-4 (M) — Fluid balance.** **The rules landed 2026-12-24, unreviewed (H-111; NF-6):** `fluid.rs` in the domain crate, the entries and the balance of a period in the service, a section on the patient page. Next: a target, and the hour at which a chart's day begins. Intake and output charting per patient with running totals by period and a
   `dataAbsentReason` when not measured.
   **Acceptance:** totals match a seeded chart, a gap is a gap and not zero, and an entry is append-only with a
   correction trail.
@@ -2169,7 +2169,7 @@ Spec: [`spec/nursing-flowsheets/`](spec/nursing-flowsheets/index.md), [`spec/med
 - [ ] **NF-3 (M, clinical) — Monitoring plan and Scale 2 decision.** Append-only plan with frequency, the Scale 2 decision (author, reason, confirmed hypercapnia) and individual thresholds with a review date. Refines DO-5. **Acceptance:** Scale 2 is never used without a recorded decision; a plan past its review date is listed.
 - [ ] **NF-4 (M, clinical) — Escalation record.** Who raised it, the responder role, the time and the response; open until answered; may be raised on concern with no score. Refines DO-5 and EM-13. **Acceptance:** an unanswered escalation stays on the ward list (fake clock); a concern-only escalation is accepted.
 - [ ] **NF-5 (M, clinical) — Flowsheet grid, read-only.** 24 hours of observations with the score row, "incomplete" in words and the scale named. Refines DO-5. **Acceptance:** stubbed Playwright with axe; a missing cell shows its reason.
-- [ ] **NF-6 (M, clinical) — Fluid balance.** As EM-4; the rules and the service are built, the screen is not. **Acceptance:** a gap is "not recorded"; a total over a gap is labelled partial; totals match a seeded chart.
+- [ ] **NF-6 (M, clinical) — Fluid balance.** As EM-4; the rules, the service and a section on the patient page are built, a chart by the hour is not. **Acceptance:** a gap is "not recorded"; a total over a gap is labelled partial; totals match a seeded chart.
 - [ ] **NF-7 (M, clinical) — Assessment scoring and due times.** Scores for licensed tools once OQ-M2 and OQ-WL2 are answered; admission due time; repeat on interval or trigger. Refines EM-3 and WL-3. **Acceptance:** a blank item is "not assessed" and the total is labelled incomplete; an overdue assessment shows on the ward list.
 - [ ] **NF-8 (M, clinical) — Ward list.** Latest NEWS2, trend, incomplete marker, observations overdue, open escalations. Refines EM-13. **Acceptance:** a patient with an open escalation or an overdue set cannot drop off the list.
 - [ ] **NF-9 (S, clinical) — Device readings excluded from the score.** Implements WL-10 in the score. Refines EM-11. **Acceptance:** an unvalidated reading never changes NEWS2.

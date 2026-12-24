@@ -12906,3 +12906,104 @@ test("nutrition: the section says none recorded and never none, records an asses
   await expect(section).toContainText("No clinician has reviewed the figures.");
   await axe(page);
 });
+
+test("fluid balance: an entry is recorded, a gap is no zero, and a period is added up only for the times given (EM-4, H-111)", async ({
+  page,
+}) => {
+  await page.route(`**/api/proxy/api/patients/${ANN.id}`, (route) =>
+    json(route, 200, ANN),
+  );
+  let entries: Record<string, unknown>[] = [];
+  const sent: Json[] = [];
+  await page.route("**/api/proxy/api/patients/*/fluid-entries", (route) => {
+    if (route.request().method() === "GET")
+      return json(route, 200, {
+        entries,
+        completeness: "whole",
+        summary: {
+          state: entries.length ? "recorded" : "not-recorded",
+          entries: entries.length,
+        },
+      });
+    const body = route.request().postDataJSON() as Json;
+    sent.push(body);
+    entries = [
+      {
+        id: "f1",
+        patient_id: ANN.id,
+        version: 1,
+        author: "nurse",
+        record: (body as { record: unknown }).record,
+      },
+    ];
+    return json(route, 201, entries[0]);
+  });
+  const asked: string[] = [];
+  await page.route(
+    "**/api/proxy/api/patients/*/fluid-entries/balance?*",
+    (route) => {
+      const query = new URL(route.request().url()).searchParams;
+      asked.push(`${query.get("from")} ${query.get("to")}`);
+      return json(route, 200, {
+        basis: "amounts-as-recorded-by-the-time-they-ended",
+        from: query.get("from"),
+        to: query.get("to"),
+        state: "partial",
+        intake: { amounts: 0, estimated: 0, not_measured: 0, total_ml: null },
+        output: { amounts: 0, estimated: 0, not_measured: 1, total_ml: null },
+        balance_ml: null,
+        across_an_end: 0,
+        not_readable: 0,
+        completeness: "whole",
+      });
+    },
+  );
+  await page.goto(`/en-001/patients/${ANN.id}`);
+  const section = page.getByRole("region", { name: "Fluid balance" });
+  await expect(section).toContainText(
+    "This does not mean that nothing went in or came out.",
+  );
+
+  // Nothing is guessed: each unanswered question is named, and nothing is sent.
+  const save = section.getByRole("button", { name: "Record an amount" });
+  await save.click();
+  const said = section.getByRole("status");
+  await expect(said).toContainText("Way in or out, Amount (mL)");
+  expect(sent).toHaveLength(0);
+
+  await section
+    .getByLabel("Way in or out", { exact: true })
+    .selectOption("urine");
+  await section.getByLabel("Now (the time you send this)").last().check();
+  await section.getByLabel("The amount is known").uncheck();
+  await section
+    .getByLabel("Why the amount is not known")
+    .fill("it went on the sheets");
+  await axe(page);
+  await save.click();
+  await expect(said.filter({ hasText: "Recorded." })).toBeVisible();
+  expect(sent[0]).toEqual({
+    record: {
+      at: expect.stringMatching(/^\d{4}-\d\d-\d\dT\d\d:\d\d:00Z$/),
+      route: "urine",
+      not_measured_because: "it went on the sheets",
+      status: "recorded",
+    },
+  });
+  await expect(section.getByRole("listitem").first()).toContainText(
+    "Out: Urine · no amount: it went on the sheets",
+  );
+
+  // The period has no default, and the answer says what is missing before any number.
+  const add = section.getByRole("button", { name: "Add up a period" });
+  await add.click();
+  expect(asked).toHaveLength(0);
+  await section.getByLabel(/^Start of the period/).fill("2026-06-01T08:00");
+  await section.getByLabel(/^End of the period/).fill("2026-06-02T08:00");
+  await add.press("Enter");
+  await expect(section).toContainText("These numbers are partial");
+  await expect(section).toContainText("Out: no amount (not measured: 1)");
+  await expect(section).not.toContainText("In less out");
+  expect(asked).toHaveLength(1);
+  await axe(page);
+});

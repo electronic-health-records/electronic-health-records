@@ -72,7 +72,12 @@ const SAME_IN_LANGUAGE: Record<string, Set<string>> = {
     "roleNames.integrator",
     "version",
   ]),
-  "id-001": new Set(["endDiagnosis", "adjustmentCodes.braille"]),
+  "id-001": new Set([
+    "fbRoutes.urine",
+    "fbRoutes.drain",
+    "endDiagnosis",
+    "adjustmentCodes.braille",
+  ]),
   "it-001": new Set([
     "navHome",
     "tkTeam",
@@ -94,6 +99,8 @@ const SAME_IN_LANGUAGE: Record<string, Set<string>> = {
     "roleNames.auditor",
   ]),
   "fr-001": new Set([
+    "fbRoutes.urine",
+    "fbRoutes.drain",
     "vxTitle",
     "summaryElsewhereItems.vaccinations",
     "summaryImplants",
@@ -124,6 +131,9 @@ const SAME_IN_LANGUAGE: Record<string, Set<string>> = {
   "pt-001": new Set(["privacyPlaces.cookie"]),
   "vi-001": new Set(["privacyPlaces.cookie"]),
   "nl-001": new Set([
+    "fbIn",
+    "fbRoutes.urine",
+    "fbRoutes.drain",
     "tkTeam",
     "tkCount",
     "navPrivacy",
@@ -141,6 +151,7 @@ const SAME_IN_LANGUAGE: Record<string, Set<string>> = {
     "roleNames.integrator",
   ]),
   "sv-001": new Set([
+    "fbIn",
     "vxOutcomes.given",
     "tkTeam",
     "privacyPlaces.cookie",

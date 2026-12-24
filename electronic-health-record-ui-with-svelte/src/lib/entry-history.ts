@@ -13,7 +13,11 @@ export interface EntryVersion<R> {
 
 /** The lists whose entries have versions, as the service spells them. */
 export type EntryKind =
-  "problems" | "relative-history" | "vaccinations" | "nutrition-assessments";
+  | "problems"
+  | "relative-history"
+  | "vaccinations"
+  | "nutrition-assessments"
+  | "fluid-entries";
 
 /** Oldest first. `record` is what a record of this kind must be: a version that is not one is not shown (CQ-32). */
 export const loadEntryVersions = <R>(

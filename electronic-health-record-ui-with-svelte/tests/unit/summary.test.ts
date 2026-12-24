@@ -84,6 +84,7 @@ describe("what the summary says it does not show (AG-5)", () => {
     typing: "compatibility-typing",
     vaccinations: "vaccinations",
     nutrition: "nutrition-assessments",
+    fluids: "fluid-entries",
   } as const;
   const NOT_KEPT = {
     medications: ["medications", "prescriptions", "medication-requests"],

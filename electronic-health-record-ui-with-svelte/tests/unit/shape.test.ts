@@ -38,6 +38,7 @@ import {
 import { loadReferrals } from "../../src/lib/referrals";
 import { loadProblems } from "../../src/lib/problem-list";
 import { RELATIVES } from "../../src/lib/relative-history";
+import { loadBalance, loadFluids } from "../../src/lib/fluid";
 import { loadCriteria, loadNutrition } from "../../src/lib/nutrition";
 import { loadSchedule, loadVaccinations } from "../../src/lib/vaccinations";
 import { list, maybe, object, text } from "../../src/lib/shape";
@@ -287,6 +288,11 @@ const READS: Record<string, (id: string) => Promise<unknown>> = {
   "nutrition-assessments": async (id) => (await loadNutrition(id)).data,
   "nutrition-assessments/criteria": async (id) =>
     okBody(await loadCriteria(id)),
+  "fluid-entries": async (id) => (await loadFluids(id)).data,
+  "fluid-entries/balance": async (id) =>
+    okBody(
+      await loadBalance(id, "2026-12-23T08:00:00Z", "2026-12-24T08:00:00Z"),
+    ),
   "relative-history": async (id) => {
     const res = await call(
       "GET",
@@ -306,6 +312,17 @@ const answer = (body: unknown, status = 200) =>
   );
 
 afterEach(() => vi.unstubAllGlobals());
+
+/** The answers that hold no list, and what makes each of them a garbled one. */
+const NO_LIST: Record<string, object[]> = {
+  death: [{ answer: "a new word" }],
+  "fluid-entries/balance": [
+    { state: "a new word" },
+    { intake: null },
+    { output: {} },
+    { balance_ml: "0" },
+  ],
+};
 
 describe("what a clinical read must be (CQ-32)", () => {
   for (const [route, read] of Object.entries(READS)) {
@@ -327,7 +344,7 @@ describe("what a clinical read must be (CQ-32)", () => {
         (b) =>
           Object.values(b as object).some(
             (v) => Array.isArray(v) && v.length > 0,
-          ) || route === "death",
+          ) || route in NO_LIST,
       ) as Record<string, unknown>;
       const rows = Object.entries(first).find(([, v]) => Array.isArray(v));
       const bad: unknown[] = [
@@ -343,10 +360,10 @@ describe("what a clinical read must be (CQ-32)", () => {
               { ...first, [rows[0]]: [{}] },
               { ...first, [rows[0]]: [...(rows[1] as unknown[]), null] },
             ]
-          : [
-              { ...first, answer: "a new word" },
-              { answer: "asserted", holds_contact: true },
-            ]),
+          : (NO_LIST[route] ?? []).map((over) => ({ ...first, ...over }))),
+        ...(route === "death"
+          ? [{ answer: "asserted", holds_contact: true }]
+          : []),
       ];
       for (const body of bad) {
         answer(body);
