@@ -61,7 +61,7 @@ axa = { version = "0.27.0", features = ["api-tokens", "cursor-pagination", "idem
 axa = { workspace = true }
 # The domain rules: no database, no web (electronic-health-record-domain/).
 electronic-health-record-domain = { version = "0.4.0", path = "electronic-health-record-domain" }
-# The published vaccination schedule, whose documents the API names (RC-5). Not on crates.io yet.
+# The published vaccination schedule, whose documents the API names (RC-5). On crates.io since 2026-12-24.
 vaccination-safety = { workspace = true }
 serde = { workspace = true }
 serde_urlencoded = "0.7"

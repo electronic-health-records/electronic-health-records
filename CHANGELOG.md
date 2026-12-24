@@ -4,6 +4,13 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-24 - Two crates published, and dependency updates
+
+- **Published:** `vaccination-safety` 0.1.0 and `nutrition-safety` 0.1.0 on crates.io, because the service and its domain crate depend on them. Each page says that no clinician has reviewed it, and names its sources and their licences.
+- **Changed:** the Lily pickers, calendar, Gantt chart and kanban board, and `vite` 8.4.5 (Dependabot #13, #14, #15). A property was renamed; no words changed. The clinician UI's unit test gate measures coverage wherever it runs, not in CI only.
+- **Fixed:** a test of refused writes no longer counts the export worker's own audit row, seen once on a machine under heavy load.
+- **Not done / not verified:** the service and the domain crate were not published: what they gained since 0.3.0 waits for the next release. The browser suites of the updated UIs were not run here.
+
 ## 2026-12-24 - The record keeps nutrition assessments (EM-3, in part)
 
 - **Added:** what was weighed, measured, seen and judged about a person's nutrition on one day, on the shared versioned store: `/api/patients/{id}/nutrition-assessments`, with versions, security labels and reads as at a time. A weight or a height that is not there says why, and what nobody looked at is "not assessed", never "no". A clinician, nurse or allied health professional records; a pharmacist reads. A section on the patient page.
