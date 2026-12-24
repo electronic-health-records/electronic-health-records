@@ -146,6 +146,7 @@ pub fn when_it_happened(r: crate::policy::Resource) -> WhenItHappened {
         R::CompatibilityTyping => OwnField("collected_at"),
         R::Implant => OwnField("implanted_on, removed_on"),
         R::Nutrition => OwnField("assessed_on"),
+        R::Fluid => OwnField("at, since"),
         R::Vaccination => OwnField("on"),
         R::DeathAssertion => OwnField("occurred"),
         R::DeclinedRefusal => OwnField("told_at"),

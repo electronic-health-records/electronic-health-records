@@ -108,6 +108,7 @@ async fn a_labelled_entry_does_not_appear_and_who_may_label_and_what_break_the_g
                 "condition": "QUOKKA", "presence": "present", "source": "patient", "status": "recorded" })),
             ("vaccinations", "nothing", json!({ "outcome": "given", "vaccine": "QUOKKA", "against": ["polio"], "on": "2026-02-01", "evidence": "seen-in-a-record", "status": "recorded" })),
             ("nutrition-assessments", "nothing", json!({ "assessed_on": "2026-02-01", "weight_kg": 60.5, "weight_how": "measured", "height_not_known_because": "in bed", "muscle": "not-assessed", "reduced_intake": "yes", "inflammation": "not-assessed", "note": "QUOKKA", "status": "recorded" })),
+            ("fluid-entries", "nothing", json!({ "at": "2026-02-01T08:00:00Z", "since": "2026-02-01T02:00:00Z", "route": "urine", "volume_ml": 250.5, "how": "estimated", "note": "QUOKKA", "status": "recorded" })),
             ("compatibility-typing", "abo", json!({ "finding": { "kind": "abo", "group": "o" }, "laboratory": "QUOKKA",
                 "sample": "S1", "collected_at": "2026-11-20T09:00:00Z", "status": "reported" })),
         ];
@@ -161,6 +162,16 @@ async fn a_labelled_entry_does_not_appear_and_who_may_label_and_what_break_the_g
                     assert_eq!(body["summary"]["abo"], "not-stated");
                 }
             }
+            // A total without it says that it is partial, to whoever it is withheld from (H-111).
+            if path == "fluid-entries" {
+                let at = format!("{url}/balance?from=2026-02-01T00:00:00Z&to=2026-02-01T12:00:00Z");
+                for (token, completeness, amounts) in [(&nurse, "partial", 0), (&doctor, "whole", 1)] {
+                    let (status, text) = get(token, at.clone()).await;
+                    assert_eq!(status, StatusCode::OK, "{text}");
+                    let body: Value = serde_json::from_str(&text).unwrap();
+                    assert_eq!((&body["state"], &body["completeness"], &body["output"]["amounts"]), (&json!("partial"), &json!(completeness), &json!(amounts)), "{text}");
+                }
+            }
             for at in [format!("{one}/versions"), labels.clone()] {
                 assert_eq!(get(&nurse, at).await.0, StatusCode::NOT_FOUND);
             }
@@ -211,7 +222,7 @@ async fn a_labelled_entry_does_not_appear_and_who_may_label_and_what_break_the_g
                     "SELECT count(*) AS n FROM audit_events WHERE agent = $1 AND patient_ref = $2 AND action = 'R'
                      AND outcome = 0 AND break_glass AND resource_ref LIKE $3")
                     .bind(sub(n)).bind(format!("Patient/{pid}")).bind(match path {
-                        "problems" => "Condition%", "relative-history" => "%elative%", "vaccinations" => "Vaccination%", "nutrition-assessments" => "Nutrition%", _ => "%yping%" })
+                        "problems" => "Condition%", "relative-history" => "%elative%", "vaccinations" => "Vaccination%", "nutrition-assessments" => "Nutrition%", "fluid-entries" => "Fluid%", _ => "%yping%" })
                     .fetch_one(&ctx.pool()).await.unwrap().get("n");
                 assert_eq!(flagged, 4, "{n} {path}: every read that showed it");
             }

@@ -8,6 +8,7 @@ use super::common::{
 use crate::api_error::ApiError;
 use crate::audit::{self, Action, AuditError, Chain, Event};
 use crate::auth::Agent;
+use crate::fluid::FluidRecord;
 use crate::links;
 use crate::nutrition::NutritionRecord;
 use crate::patients_store::{self as store, Search, StoreError};
@@ -974,6 +975,35 @@ pub fn routes() -> Routes {
         .add(
             "/{id}/nutrition-assessments/{nutrition_id}/labels",
             post(super::entries::relabel::<NutritionRecord>),
+        )
+        .add(
+            "/{id}/fluid-entries",
+            get(super::entries::list::<FluidRecord>),
+        )
+        .add(
+            "/{id}/fluid-entries",
+            post(super::entries::create::<FluidRecord>),
+        )
+        .add(
+            "/{id}/fluid-entries/as-at",
+            get(super::entries::as_at::<FluidRecord>),
+        )
+        .add("/{id}/fluid-entries/balance", get(super::fluid::balance))
+        .add(
+            "/{id}/fluid-entries/{fluid_id}",
+            put(super::entries::update::<FluidRecord>),
+        )
+        .add(
+            "/{id}/fluid-entries/{fluid_id}/versions",
+            get(super::entries::versions::<FluidRecord>),
+        )
+        .add(
+            "/{id}/fluid-entries/{fluid_id}/labels",
+            get(super::entries::labels::<FluidRecord>),
+        )
+        .add(
+            "/{id}/fluid-entries/{fluid_id}/labels",
+            post(super::entries::relabel::<FluidRecord>),
         )
         .add("/{id}/referrals", get(super::referrals::list))
         .add("/{id}/referrals/as-at", get(super::referrals::as_at))

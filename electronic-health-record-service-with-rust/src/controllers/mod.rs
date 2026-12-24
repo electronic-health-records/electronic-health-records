@@ -21,6 +21,7 @@ pub mod entries;
 pub mod feed;
 pub mod fhir;
 pub mod fhir_r5;
+pub mod fluid;
 pub mod hazards;
 pub mod implants;
 pub mod links;

@@ -171,6 +171,7 @@ async fn a_successful_read_of_a_patient_record_leaves_an_audit_row() {
             ),
             ("vaccinations", serde_json::json!({ "outcome": "given", "vaccine": "a polio vaccine", "against": ["polio"], "on": "2026-02-01", "evidence": "seen-in-a-record", "status": "recorded" })),
             ("nutrition-assessments", serde_json::json!({ "assessed_on": "2026-02-01", "weight_kg": 60.5, "weight_how": "measured", "height_not_known_because": "in bed", "muscle": "not-assessed", "reduced_intake": "yes", "inflammation": "not-assessed", "note": "asked a dietitian", "status": "recorded" })),
+            ("fluid-entries", serde_json::json!({ "at": "2026-02-01T08:00:00Z", "since": "2026-02-01T02:00:00Z", "route": "urine", "volume_ml": 250.5, "how": "estimated", "note": "asked a dietitian", "status": "recorded" })),
             (
                 "compatibility-typing",
                 serde_json::json!({ "finding": { "kind": "abo", "group": "o" }, "laboratory": "Lab", "sample": "S1",
@@ -222,13 +223,16 @@ async fn a_successful_read_of_a_patient_record_leaves_an_audit_row() {
                     .replace("{entry_id}", &entries[1])
                     .replace("{vaccination_id}", &entries[2])
                     .replace("{nutrition_id}", &entries[3])
-                    .replace("{typing_id}", &entries[4])
+                    .replace("{fluid_id}", &entries[4])
+                    .replace("{typing_id}", &entries[5])
                     .replace("{referral_id}", &referral_id)
             } else {
                 format!("{template}?patient={id}")
             };
             let path = if template.ends_with("/as-at") {
                 format!("{path}?time={time}")
+            } else if template.ends_with("/fluid-entries/balance") {
+                format!("{path}?from=2026-02-01T00:00:00Z&to=2026-02-01T12:00:00Z")
             } else if template.ends_with("/observations/average") {
                 format!("{path}?rule=nice-ng136-home-blood-pressure&readings={pressure_id}")
             } else {

@@ -61,6 +61,7 @@ fn writes() -> Vec<Write> {
     doubted["doubt"] = json!("said while in pain");
     let vaccination_record = json!({ "outcome": "given", "vaccine": "a polio vaccine", "against": ["polio"], "on": "2026-02-01", "evidence": "seen-in-a-record", "status": "recorded" });
     let nutrition_record = json!({ "assessed_on": "2026-02-01", "weight_kg": 60.5, "weight_how": "measured", "height_not_known_because": "in bed", "muscle": "not-assessed", "reduced_intake": "yes", "inflammation": "not-assessed", "note": "asked a dietitian", "status": "recorded" });
+    let fluid_record = json!({ "at": "2026-02-01T08:00:00Z", "since": "2026-02-01T02:00:00Z", "route": "urine", "volume_ml": 250.5, "how": "estimated", "note": "asked a dietitian", "status": "recorded" });
     let implant = json!({ "device": "hip prosthesis", "site": "left hip", "implanted_on": "2020-05-01", "mri": "safe",
         "source": "operation note" });
     let speaker = json!({ "role": "relative", "name": "their sister", "views": [] });
@@ -207,6 +208,27 @@ fn writes() -> Vec<Write> {
             Clinician,
             "POST",
             "/api/patients/{id}/nutrition-assessments/{nutrition_id}/labels",
+            "",
+            label.clone(),
+        ),
+        (
+            Clinician,
+            "POST",
+            "/api/patients/{id}/fluid-entries",
+            "fluid_id",
+            json!({ "record": fluid_record }),
+        ),
+        (
+            Clinician,
+            "PUT",
+            "/api/patients/{id}/fluid-entries/{fluid_id}",
+            "",
+            json!({ "record": fluid_record, "expected_version": 1, "reason": "r" }),
+        ),
+        (
+            Clinician,
+            "POST",
+            "/api/patients/{id}/fluid-entries/{fluid_id}/labels",
             "",
             label.clone(),
         ),
@@ -544,6 +566,10 @@ const NOT_MARKED: &[(&str, &str)] = &[
     ),
     (
         "POST /api/patients/{id}/nutrition-assessments/{nutrition_id}/labels",
+        "a label is a mark on an entry and writes no version of it",
+    ),
+    (
+        "POST /api/patients/{id}/fluid-entries/{fluid_id}/labels",
         "a label is a mark on an entry and writes no version of it",
     ),
     (

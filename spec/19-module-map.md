@@ -31,7 +31,7 @@ so every module in 1.0 or M7 gets hazard rows (EM-16) before its code.
 | eMAR (closed-loop administration) | M7 | EM-2 | OQ-M3 (build or integrate scanning) |
 | Nursing assessments and risk tools | M7 | EM-3 | OQ-M2 (licences) |
 | Discharge summary and clinic letters | M7 | EM-8 | PRSB standard uncertain |
-| Fluid balance | post-1.0 | EM-4 | simple, but not required for the claim |
+| Fluid balance | post-1.0; entries and the balance of a period built 2026-12-24, no screen | EM-4 | simple, but not required for the claim |
 | Bed flow | post-1.0 | EM-5 | CA-1 keeps a minimal board |
 | Handover list | post-1.0 | EM-13 | |
 | Specimen collection and labelling | post-1.0 | EM-6 | wrong blood in tube is a never event; revisit first |

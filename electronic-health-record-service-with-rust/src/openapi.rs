@@ -692,6 +692,57 @@ fn vaccination_schemas() -> Value {
     out
 }
 
+/// The schemas for fluid entries (EM-4): one amount in or out, and what the entries of a period amount to.
+fn fluid_schemas() -> Value {
+    use crate::fluid as f;
+    let mut out = entry_schemas("FluidRecord", "StoredFluid", "Fluid");
+    let words = || json!({"type": ["string", "null"], "maxLength": f::TEXT_LIMIT});
+    crate::json::set(
+        &mut out,
+        "FluidRecord",
+        json!({
+            "type": "object", "additionalProperties": false, "required": ["at", "route", "status"],
+            "description": "One amount in or out. It has volume_ml with how, or not_measured_because; 422 otherwise. The route says which side of the chart it is on.",
+            "properties": {
+                "at": {"type": "string", "description": "RFC 3339, not in the future; kept in UTC. When it went in or came out, or when the time that it covers ended."},
+                "since": {"type": ["string", "null"], "description": format!("RFC 3339, before at, by at most {} hours. When the time that it covers began, for an amount gathered over time.", f::LONGEST_HOURS)},
+                "route": {"enum": f::Route::ALL, "description": "In: mouth, feeding-tube, vein, other-in. Out: the others. other-in and other-out need a note that names the route."},
+                "volume_ml": {"type": ["number", "null"], "minimum": 0_u32, "maximum": f::LARGEST_ML, "description": "Millilitres, to one decimal. Zero is a finding (none came), and is never sent for an amount that nobody knows."},
+                "how": {"enum": [f::How::ALL[0], f::How::ALL[1], null], "description": "Required with an amount."},
+                "not_measured_because": words(),
+                "note": words(),
+                "status": {"enum": f::Status::ALL}
+            }
+        }),
+    );
+    let side = json!({"type": "object", "required": ["amounts", "estimated", "not_measured", "total_ml"], "properties": {
+        "amounts": {"type": "integer"}, "estimated": {"type": "integer", "description": "Of the amounts, those not measured but judged."},
+        "not_measured": {"type": "integer", "description": "Entries that say that nobody measured."},
+        "total_ml": {"type": ["number", "null"], "description": "null when there is no amount: it is not zero."}}});
+    crate::json::set(
+        &mut out,
+        "FluidBalance",
+        json!({
+            "type": "object",
+            "required": ["basis", "from", "to", "state", "intake", "output", "balance_ml", "across_an_end", "not_readable", "completeness"],
+            "description": "What the entries of a period amount to, by the times they carry. It holds no target and no opinion.",
+            "properties": {
+            "basis": {"const": crate::controllers::fluid::BASIS},
+            "from": {"type": "string", "description": "UTC. This moment itself is outside."},
+            "to": {"type": "string", "description": "UTC. This moment itself is inside."},
+            "state": {"enum": ["not-recorded", "partial", "as-recorded"], "description": "partial: something is known to be missing, or may be withheld from this reader. as-recorded: nothing is known to be missing. It is never called complete, because nothing can tell that everything was written down."},
+            "intake": side.clone(), "output": side,
+            "balance_ml": {"type": ["number", "null"], "description": "In less out. null unless both sides have an amount."},
+            "across_an_end": {"type": "integer", "description": "Entries gathered across an end of the period. Each is counted whole in the period in which it ended."},
+            "not_readable": {"type": "integer"},
+            "completeness": {"enum": ["whole", "partial", "unstated"]},
+            "withheld": {"type": "integer", "minimum": 1_u32}
+            }
+        }),
+    );
+    out
+}
+
 /// The schemas for nutrition assessments (EM-3): the entry, and what the published criteria say of each.
 fn nutrition_schemas() -> Value {
     use crate::nutrition as n;
@@ -3012,6 +3063,7 @@ fn patient_schemas() -> Value {
         relative_history_schemas(),
         typing_schemas(),
         nutrition_schemas(),
+        fluid_schemas(),
         vaccination_schemas(),
         referral_schemas(),
         observation_schemas(),
@@ -3243,6 +3295,30 @@ const BODIES: &[(&str, &str, &str, &str, &str, &str)] = &[
     (
         "POST",
         "/api/patients/{id}/nutrition-assessments/{nutrition_id}/labels",
+        "LabelChange",
+        "200",
+        "LabelChange",
+        "Error",
+    ),
+    (
+        "POST",
+        "/api/patients/{id}/fluid-entries",
+        "CreateFluidRecord",
+        "201",
+        "StoredFluid",
+        "",
+    ),
+    (
+        "PUT",
+        "/api/patients/{id}/fluid-entries/{fluid_id}",
+        "UpdateFluidRecord",
+        "200",
+        "StoredFluid",
+        "VersionConflict",
+    ),
+    (
+        "POST",
+        "/api/patients/{id}/fluid-entries/{fluid_id}/labels",
         "LabelChange",
         "200",
         "LabelChange",
@@ -3840,6 +3916,31 @@ const READS: &[(&str, &str, &str, &[&str])] = &[
     (
         "GET",
         "/api/patients/{id}/nutrition-assessments/{nutrition_id}/labels",
+        "LabelActs",
+        &[],
+    ),
+    ("GET", "/api/patients/{id}/fluid-entries", "FluidList", &[]),
+    (
+        "GET",
+        "/api/patients/{id}/fluid-entries/as-at",
+        "FluidAsAt",
+        &["time"],
+    ),
+    (
+        "GET",
+        "/api/patients/{id}/fluid-entries/balance",
+        "FluidBalance",
+        &["from", "to"],
+    ),
+    (
+        "GET",
+        "/api/patients/{id}/fluid-entries/{fluid_id}/versions",
+        "FluidVersions",
+        &[],
+    ),
+    (
+        "GET",
+        "/api/patients/{id}/fluid-entries/{fluid_id}/labels",
         "LabelActs",
         &[],
     ),
@@ -5265,6 +5366,21 @@ mod tests {
             "Vaccination",
         );
         check(
+            crate::fluid::FluidRecord {
+                at: "2026-02-01T08:00:00Z".into(),
+                since: Some("2026-02-01T02:00:00Z".into()),
+                route: crate::fluid::Route::Urine,
+                volume_ml: Some(1.5),
+                how: Some(crate::fluid::How::Measured),
+                not_measured_because: Some("w".into()),
+                note: Some("n".into()),
+                status: crate::fluid::Status::Recorded,
+            },
+            "FluidRecord",
+            "StoredFluid",
+            "Fluid",
+        );
+        check(
             crate::nutrition::NutritionRecord {
                 assessed_on: "2026-02-01".into(),
                 weight_kg: Some(60.0),
@@ -5349,6 +5465,7 @@ mod tests {
             "/api/patients/{id}/relative-history/as-at",
             "/api/patients/{id}/compatibility-typing/as-at",
             "/api/patients/{id}/nutrition-assessments/as-at",
+            "/api/patients/{id}/fluid-entries/as-at",
             "/api/patients/{id}/vaccinations/as-at",
             "/api/patients/{id}/treatment-refusals/as-at",
             "/api/patients/{id}/implants/as-at",

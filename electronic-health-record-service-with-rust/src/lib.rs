@@ -75,6 +75,7 @@ pub mod declined_refusals_store;
 pub use electronic_health_record_domain::disclosure;
 pub mod aggregates_store;
 pub mod disclosures_store;
+pub use electronic_health_record_domain::fluid;
 pub use electronic_health_record_domain::implant;
 pub use electronic_health_record_domain::nutrition;
 pub use electronic_health_record_domain::vaccination;

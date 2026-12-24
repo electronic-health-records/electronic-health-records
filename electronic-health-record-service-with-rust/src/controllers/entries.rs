@@ -83,7 +83,26 @@ pub struct EntryList<R> {
     pub summary: serde_json::Value,
 }
 
+/// Something worked out from a list, which says whether the whole list was there to work it out from.
+#[derive(Debug, Serialize)]
+pub struct FromList<T> {
+    /// What was worked out.
+    #[serde(flatten)]
+    pub worked_out: T,
+    /// Whether every entry was there.
+    #[serde(flatten)]
+    pub completeness: Completeness,
+}
+
 impl<R> EntryList<R> {
+    /// `worked_out`, with whether this list is the whole one.
+    pub(super) fn say_whether_whole<T>(&self, worked_out: T) -> FromList<T> {
+        FromList {
+            worked_out,
+            completeness: self.completeness,
+        }
+    }
+
     /// What a reader who cannot see the completeness is told when this may not be the whole list; `None` when it is.
     pub(super) fn incomplete(&self) -> Option<String> {
         match self.completeness {

@@ -96,6 +96,11 @@ pub enum How {
     Estimated,
 }
 
+impl How {
+    /// Every word.
+    pub const ALL: [How; 2] = [How::Measured, How::Estimated];
+}
+
 /// Whether the entry stands.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -104,6 +109,26 @@ pub enum Status {
     Recorded,
     /// It was a mistake. It stays, and counts for nothing.
     EnteredInError,
+}
+
+impl Status {
+    /// Every status.
+    pub const ALL: [Status; 2] = [Status::Recorded, Status::EnteredInError];
+
+    /// The word, as stored.
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Status::Recorded => "recorded",
+            Status::EnteredInError => "entered-in-error",
+        }
+    }
+
+    /// The status with this word.
+    #[must_use]
+    pub fn parse(word: &str) -> Option<Status> {
+        Status::ALL.into_iter().find(|s| s.as_str() == word)
+    }
 }
 
 /// One amount, in or out.
@@ -208,6 +233,29 @@ pub fn validate(r: &FluidRecord, latest: Timestamp) -> Vec<String> {
         out.push("note must name the route when it is another one".into());
     }
     out
+}
+
+/// What a list amounts to.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Summary {
+    /// `not-recorded` when nothing stands. It is never a balance of zero.
+    pub state: &'static str,
+    /// Entries that stand.
+    pub entries: usize,
+}
+
+/// What the entries that stand amount to. It adds nothing up: a total is only ever of a period, by [`balance`].
+#[must_use]
+pub fn summarise<'a>(all: impl Iterator<Item = &'a FluidRecord>) -> Summary {
+    let entries = all.filter(|r| r.status == Status::Recorded).count();
+    Summary {
+        state: if entries == 0 {
+            "not-recorded"
+        } else {
+            "recorded"
+        },
+        entries,
+    }
 }
 
 /// One side of the chart over a period.
@@ -505,6 +553,23 @@ mod tests {
         let mut unsaid = entry(10, Route::Mouth, 100.0);
         unsaid.how = None;
         assert_eq!(day(&[guess, unsaid]).intake.estimated, 2);
+    }
+
+    #[test]
+    fn a_list_with_nothing_that_stands_is_not_recorded_and_the_status_words_are_the_serde_words() {
+        let good = entry(9, Route::Mouth, 100.0);
+        let wrong = FluidRecord {
+            status: Status::EnteredInError,
+            ..good.clone()
+        };
+        assert_eq!(summarise([wrong.clone()].iter()).state, "not-recorded");
+        let some = summarise([wrong, good].iter());
+        assert_eq!((some.state, some.entries), ("recorded", 1));
+        for s in Status::ALL {
+            assert_eq!(serde_json::json!(s), s.as_str());
+            assert_eq!(Status::parse(s.as_str()), Some(s));
+        }
+        assert_eq!(Status::parse("complete"), None);
     }
 
     #[test]

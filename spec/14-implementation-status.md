@@ -21,9 +21,9 @@ no network, database or compilation; counts are source lines, not test runs):
 | Matcher version | 0.10.2 | `version` in the matcher `Cargo.toml` |
 | Revenue cycle management version | 0.2.0 | `version` in the module's `Cargo.toml` |
 | Front-end version | 0.3.0 | `version` in the front-end `package.json` |
-| Migrations | 63 | files named `*.sql` in `migrations` |
-| Route registrations | 191 | `.add(` calls in `src/controllers/*.rs` |
-| Service tests | 1457, plus 391 `#[ignore]`d (database gated) | `#[test]` and `#[tokio::test]` lines; `#[ignore]` lines |
+| Migrations | 64 | files named `*.sql` in `migrations` |
+| Route registrations | 199 | `.add(` calls in `src/controllers/*.rs` |
+| Service tests | 1459, plus 392 `#[ignore]`d (database gated) | `#[test]` and `#[tokio::test]` lines; `#[ignore]` lines |
 | Matcher tests | 159, plus 0 `#[ignore]`d | the same patterns in the matcher |
 | Revenue cycle management tests | 37 | `#[test]` lines in the module |
 | Revenue cycle management service tests | 8 | the same patterns in its service |

@@ -21,6 +21,7 @@
 )]
 
 use crate::entry_labels::{self, StoredAct};
+use crate::fluid::{self, FluidRecord};
 use crate::ids;
 use crate::interop::terminology;
 use crate::labelling::{self, Actor, Basis};
@@ -315,6 +316,56 @@ impl Entry for NutritionRecord {
 
     fn summary(all: &[&Stored<Self>]) -> serde_json::Value {
         serde_json::json!(nutrition::summarise(all.iter().map(|s| &s.record)))
+    }
+}
+
+impl Entry for FluidRecord {
+    const STORE: &'static str = "fluid entries";
+    const TABLE: &'static str = "fluid_versions";
+    const VIEW: &'static str = "fluid_current";
+    const ID: &'static str = "fluid_id";
+    const RESOURCE: Resource = Resource::Fluid;
+    const KIND: &'static str = "fluid-entry";
+
+    fn status(&self) -> &'static str {
+        self.status.as_str()
+    }
+
+    fn set_status(&mut self, word: &str) -> bool {
+        let parsed = fluid::Status::parse(word);
+        if let Some(s) = parsed {
+            self.status = s;
+        }
+        parsed.is_some()
+    }
+
+    fn in_error(&self) -> bool {
+        self.status == fluid::Status::EnteredInError
+    }
+
+    fn faults(&self) -> Vec<String> {
+        // Clocks differ by a little, as for the vital signs.
+        let now = jiff::Timestamp::now();
+        let latest = now
+            .checked_add(jiff::SignedDuration::from_mins(
+                crate::observations_store::FUTURE_SKEW_MINUTES,
+            ))
+            .unwrap_or(now);
+        fluid::validate(self, latest)
+    }
+
+    /// Both times in UTC. One that cannot be read is left for [`Entry::faults`] to name.
+    fn prepared(mut self, _now: jiff::Timestamp) -> Result<Self, String> {
+        for time in std::iter::once(&mut self.at).chain(self.since.as_mut()) {
+            if let Some(read) = crate::clock::parse_rfc3339(time) {
+                *time = crate::clock::rfc3339_z(read);
+            }
+        }
+        Ok(self)
+    }
+
+    fn summary(all: &[&Stored<Self>]) -> serde_json::Value {
+        serde_json::json!(fluid::summarise(all.iter().map(|s| &s.record)))
     }
 }
 

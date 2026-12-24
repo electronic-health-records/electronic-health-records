@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-24 - The record keeps fluid entries, and adds up a period (EM-4)
+
+- **Added:** what went in and what came out, on the shared versioned store: `/api/patients/{id}/fluid-entries`, with versions, security labels and reads as at a time, and `…/balance?from=&to=`, which adds up a period on each read by the rules below. A clinician, nurse or allied health professional records; a pharmacist reads.
+- **Clinical:** H-111 updated, still open. When an entry is or may be withheld from the reader, the numbers say that they are partial. Migration 65 adds a table.
+- **Not done / not verified:** no screen: nobody can record or see an entry in the clinician UI yet. No clinician has reviewed it. The patient and a proxy cannot read the entries. No target or restriction, no FHIR, and nothing from pumps. The same amount recorded twice counts twice.
+
 ## 2026-12-24 - The rules of a fluid balance (EM-4 and NF-6, in part)
 
 - **Added:** pure rules for what went in and what came out of a person: an amount or why nobody measured it, and what the entries of a period amount to. A gap is never zero, a side with no amount has no total, and no period is called complete.

@@ -781,3 +781,19 @@ nutrition_current,author,staff-identifier,Who wrote the version,record,exclude
 nutrition_current,reason,free-text,Why the version was written as typed,record,exclude
 nutrition_current,status,none,State of the record,record,release
 nutrition_current,body,health,A nutrition assessment with weight and height and what was seen and judged and a screening result and notes as typed,record,exclude
+fluid_versions,fluid_id,none,Random record id,record,pseudonymise
+fluid_versions,version,none,Version counter,record,release
+fluid_versions,patient_id,identifier,Links a record to the patient,record,pseudonymise
+fluid_versions,recorded_at,none,When the version was written,record,date-shift
+fluid_versions,author,staff-identifier,Who wrote the version,record,exclude
+fluid_versions,reason,free-text,Why the version was written as typed,record,exclude
+fluid_versions,status,none,State of the record,record,release
+fluid_versions,body,health,One amount of fluid in or out with its time and how it was got or why nobody measured it and notes as typed,record,exclude
+fluid_current,fluid_id,none,Random record id,record,pseudonymise
+fluid_current,version,none,Version counter,record,release
+fluid_current,patient_id,identifier,Links a record to the patient,record,pseudonymise
+fluid_current,recorded_at,none,When the version was written,record,date-shift
+fluid_current,author,staff-identifier,Who wrote the version,record,exclude
+fluid_current,reason,free-text,Why the version was written as typed,record,exclude
+fluid_current,status,none,State of the record,record,release
+fluid_current,body,health,One amount of fluid in or out with its time and how it was got or why nobody measured it and notes as typed,record,exclude

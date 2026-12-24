@@ -157,6 +157,8 @@ mod http_entry_labels;
 mod http_exports;
 #[path = "http_feed_health.rs"]
 mod http_feed_health;
+#[path = "http_fluid.rs"]
+mod http_fluid;
 #[path = "http_hazards.rs"]
 mod http_hazards;
 #[path = "http_idempotency.rs"]

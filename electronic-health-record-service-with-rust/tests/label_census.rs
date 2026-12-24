@@ -1,6 +1,6 @@
 //! Label census (PI-7): every route that gives something out states what it does with a security label.
-//! A new output route fails here until it is listed. **Five lists apply labels** (problems, relative history, typing,
-//! vaccinations and nutrition assessments, EH-8), and only their entries can carry one; `http_entry_labels.rs` shows on each of their routes that a labelled entry
+//! A new output route fails here until it is listed. **Six lists apply labels** (problems, relative history, typing,
+//! vaccinations, nutrition assessments and fluid entries, EH-8), and only their entries can carry one; `http_entry_labels.rs` shows on each of their routes that a labelled entry
 //! does not appear. Every other route with patient data is [`Label::NotApplied`], which is a gap: before anything else
 //! can carry a label, its routes have to be looked at again. The tests at the end fail when masking reaches another file.
 
@@ -121,6 +121,19 @@ const OUTPUT: &[(&str, &str, Label)] = &[
     (
         "GET",
         "/api/patients/{id}/nutrition-assessments/{nutrition_id}/labels",
+        Withheld,
+    ),
+    ("GET", "/api/patients/{id}/fluid-entries", Withheld),
+    ("GET", "/api/patients/{id}/fluid-entries/as-at", Withheld),
+    ("GET", "/api/patients/{id}/fluid-entries/balance", Withheld),
+    (
+        "GET",
+        "/api/patients/{id}/fluid-entries/{fluid_id}/versions",
+        Withheld,
+    ),
+    (
+        "GET",
+        "/api/patients/{id}/fluid-entries/{fluid_id}/labels",
         Withheld,
     ),
     ("GET", "/api/patients/{id}/observations", NotApplied),

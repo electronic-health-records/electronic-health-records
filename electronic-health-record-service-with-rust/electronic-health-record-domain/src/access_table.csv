@@ -20,6 +20,7 @@ clinician,clinical,AskingNow,create entered-in-error read search
 clinician,resource,DeclinedRefusal,read search
 clinician,resource,Disclosure,create read search
 clinician,clinical,Implant,create entered-in-error read search update
+clinician,clinical,Fluid,create entered-in-error read search update
 clinician,clinical,Nutrition,create entered-in-error read search update
 clinician,clinical,Vaccination,create entered-in-error read search update
 clinician,clinical,Speakers,create entered-in-error read search update
@@ -58,6 +59,7 @@ nurse,clinical,TreatmentRefusal,create read search update
 nurse,clinical,DecisionAbility,create read search
 nurse,clinical,AskingNow,create read search
 nurse,clinical,Implant,create read search update
+nurse,clinical,Fluid,create read search update
 nurse,clinical,Nutrition,create read search update
 nurse,clinical,Vaccination,create read search update
 nurse,clinical,Speakers,create read search update
@@ -89,6 +91,7 @@ pharmacist,clinical,TreatmentRefusal,read search
 pharmacist,clinical,DecisionAbility,read search
 pharmacist,clinical,AskingNow,read search
 pharmacist,clinical,Implant,read search
+pharmacist,clinical,Fluid,read search
 pharmacist,clinical,Nutrition,read search
 pharmacist,clinical,Vaccination,create read search update
 pharmacist,clinical,Speakers,read search
@@ -115,6 +118,7 @@ allied-health,clinical,TreatmentRefusal,create read search update
 allied-health,clinical,DecisionAbility,create read search
 allied-health,clinical,AskingNow,create read search
 allied-health,clinical,Implant,create read search update
+allied-health,clinical,Fluid,create read search update
 allied-health,clinical,Nutrition,create read search update
 allied-health,clinical,Vaccination,read search
 allied-health,clinical,Speakers,create read search update
