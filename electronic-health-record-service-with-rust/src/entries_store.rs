@@ -26,6 +26,7 @@ use crate::interop::terminology;
 use crate::labelling::{self, Actor, Basis};
 use crate::links;
 use crate::masking::{self, Completeness, Labels};
+use crate::nutrition::{self, NutritionRecord};
 use crate::patients_store::{self, StoreError};
 use crate::pg_time::PgTimestamp;
 use crate::policy::{Decision, Label, Resource};
@@ -281,6 +282,39 @@ impl Entry for VaccinationRecord {
 
     fn summary(all: &[&Stored<Self>]) -> serde_json::Value {
         serde_json::json!(vaccination::summarise(all.iter().map(|s| &s.record)))
+    }
+}
+
+impl Entry for NutritionRecord {
+    const STORE: &'static str = "nutrition assessments";
+    const TABLE: &'static str = "nutrition_versions";
+    const VIEW: &'static str = "nutrition_current";
+    const ID: &'static str = "nutrition_id";
+    const RESOURCE: Resource = Resource::Nutrition;
+    const KIND: &'static str = "nutrition-assessment";
+
+    fn status(&self) -> &'static str {
+        self.status.as_str()
+    }
+
+    fn set_status(&mut self, word: &str) -> bool {
+        let parsed = nutrition::Status::parse(word);
+        if let Some(s) = parsed {
+            self.status = s;
+        }
+        parsed.is_some()
+    }
+
+    fn in_error(&self) -> bool {
+        self.status == nutrition::Status::EnteredInError
+    }
+
+    fn faults(&self) -> Vec<String> {
+        nutrition::validate(self, crate::site::today())
+    }
+
+    fn summary(all: &[&Stored<Self>]) -> serde_json::Value {
+        serde_json::json!(nutrition::summarise(all.iter().map(|s| &s.record)))
     }
 }
 

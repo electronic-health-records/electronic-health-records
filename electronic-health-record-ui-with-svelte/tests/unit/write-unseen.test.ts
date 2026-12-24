@@ -17,6 +17,7 @@ import ReferralsSection from "../../src/lib/ReferralsSection.svelte";
 import RefusalSection from "../../src/lib/RefusalSection.svelte";
 import RelativeHistorySection from "../../src/lib/RelativeHistorySection.svelte";
 import SpeakersSection from "../../src/lib/SpeakersSection.svelte";
+import NutritionSection from "../../src/lib/NutritionSection.svelte";
 import VaccinationsSection from "../../src/lib/VaccinationsSection.svelte";
 import VitalsSection from "../../src/lib/VitalsSection.svelte";
 import WatchListSection from "../../src/lib/WatchListSection.svelte";
@@ -68,6 +69,7 @@ const SECTIONS: [string, () => Promise<unknown>, string?][] = [
     "vaccinations",
     async () => render(VaccinationsSection, { patientId: "p1" }),
   ],
+  ["nutrition", async () => render(NutritionSection, { patientId: "p1" })],
   ["speakers", async () => render(SpeakersSection, { patientId: "p1" })],
   ["asking now", async () => render(AskingNowSection, { patientId: "p1" })],
   [

@@ -199,6 +199,8 @@ pub enum Resource {
     Implant,
     /// Vaccinations given, not given, and what was found out about the ones before (RC-5, `vaccination.rs`). Clinical.
     Vaccination,
+    /// Nutrition assessments: weight, height, what was seen and judged, and a screening result (EM-3, `nutrition.rs`). Clinical.
+    Nutrition,
     /// Who speaks for a person who cannot, for a decision (RF-9, `speakers_store.rs`). Clinical: whose word counts in care.
     Speakers,
     /// FHIR `Observation`.
@@ -276,7 +278,7 @@ pub enum Resource {
 
 impl Resource {
     /// Every resource kind, in a fixed order.
-    pub const ALL: [Resource; 40] = [
+    pub const ALL: [Resource; 41] = [
         Resource::PatientIdentity,
         Resource::Encounter,
         Resource::Condition,
@@ -289,6 +291,7 @@ impl Resource {
         Resource::Disclosure,
         Resource::DisclosureReviews,
         Resource::Implant,
+        Resource::Nutrition,
         Resource::Vaccination,
         Resource::Speakers,
         Resource::Observation,
@@ -335,6 +338,7 @@ impl Resource {
             Resource::Disclosure => "Disclosure",
             Resource::DisclosureReviews => "DisclosureReviews",
             Resource::Implant => "Implant",
+            Resource::Nutrition => "Nutrition",
             Resource::Vaccination => "Vaccination",
             Resource::Speakers => "Speakers",
             Resource::Observation => "Observation",
@@ -749,7 +753,7 @@ fn permitted(role: Role, resource: Resource) -> &'static [Action] {
         DeathReports as Deaths, DecisionAbility as Ability, DeclinedRefusal as Declined,
         DiagnosticReport as Results, Disclosure as Disclosed, DisclosureReviews as DisclosedDue,
         Document, Encounter, FeedQueue as Queue, Hazard, Implant as Implants,
-        MedicationRequest as Meds, Observation, OverdueReviews as Overdue,
+        MedicationRequest as Meds, Nutrition as Diet, Observation, OverdueReviews as Overdue,
         OwnWatchList as OwnWatch, PatientIdentity as Identity, PatientLink as Link,
         QuestionnaireResponse as Assess, Referral, ReferralQueue as RefQueue,
         ReferralWorklist as Worklist, RelativeHistory as Relatives, Speakers, Tasks,
@@ -813,6 +817,11 @@ fn permitted(role: Role, resource: Resource) -> &'static [Action] {
         (Role::Clinician, Vaccines) => &[Read, Search, Create, Update, Eie],
         (Role::Nurse | Role::Pharmacist, Vaccines) => &[Read, Search, Create, Update],
         (Role::AlliedHealth, Vaccines) => &[Read, Search],
+        // Nutrition assessments (EM-3, unreviewed): those who assess record them; only a clinician marks one entered in error;
+        // a pharmacist reads. A patient and a proxy read none until their view is built.
+        (Role::Clinician, Diet) => &[Read, Search, Create, Update, Eie],
+        (Role::Nurse | Role::AlliedHealth, Diet) => &[Read, Search, Create, Update],
+        (Role::Pharmacist, Diet) => &[Read, Search],
         (Role::Clinician, Speakers) => &[Read, Search, Create, Update, Eie],
         (Role::Nurse | Role::AlliedHealth, Speakers) => &[Read, Search, Create, Update],
         (Role::Pharmacist, Speakers) => &[Read, Search],
@@ -1948,8 +1957,8 @@ mod tests {
             }
         }
         // 18 roles × 40 resources × 6 actions × 8 × 5 × 3 × 8 purposes × 2: guard against the loops silently shrinking.
-        assert_eq!(cells, 18 * 40 * 6 * 8 * 5 * 3 * 8 * 2);
-        assert_eq!(allows, 156_112);
+        assert_eq!(cells, 18 * 41 * 6 * 8 * 5 * 3 * 8 * 2);
+        assert_eq!(allows, 160_816);
     }
 
     #[test]

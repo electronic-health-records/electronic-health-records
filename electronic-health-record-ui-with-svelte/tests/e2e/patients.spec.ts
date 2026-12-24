@@ -8986,7 +8986,10 @@ test("an assessment asks every question with nothing chosen, and one recorded by
     },
   );
   await page.goto(`/en-001/patients/${ANN.id}`);
-  const section = page.getByRole("region", { name: "Assessments" });
+  const section = page.getByRole("region", {
+    name: "Assessments",
+    exact: true,
+  });
   await expect(section).toContainText(
     "That does not mean nobody has assessed them.",
   );
@@ -9110,7 +9113,10 @@ test("an assessment is shown with the form version it was made on, and a look th
     ),
   );
   await page.goto(`/en-001/patients/${ANN.id}`);
-  const section = page.getByRole("region", { name: "Assessments" });
+  const section = page.getByRole("region", {
+    name: "Assessments",
+    exact: true,
+  });
   const item = section.getByRole("listitem");
   for (const words of [
     "form version 1",
@@ -9902,7 +9908,10 @@ test("a list that is never answered stops loading and says it failed, and a writ
       : undefined,
   );
   await page.goto(`/en-001/patients/${ANN.id}`);
-  const section = page.getByRole("region", { name: "Assessments" });
+  const section = page.getByRole("region", {
+    name: "Assessments",
+    exact: true,
+  });
   await expect(section).toContainText("Loading");
   await page.clock.runFor(46_000);
   await expect(section).toContainText("Assessments could not be loaded.");
@@ -12758,4 +12767,142 @@ test("a browser that blocks storage still gets the page, and the choice of purpo
   await page.getByRole("button", { name: "Search" }).click();
   await expect.poll(() => sent).toBe("treatment");
   expect(errors).toEqual([]);
+});
+
+test("nutrition: the section says none recorded and never none, records an assessment, and shows what the criteria say with their source (EM-3, H-110)", async ({
+  page,
+}) => {
+  await page.route(`**/api/proxy/api/patients/${ANN.id}`, (route) =>
+    json(route, 200, ANN),
+  );
+  let entries: Record<string, unknown>[] = [];
+  const sent: { method: string; body: Json }[] = [];
+  await page.route(
+    "**/api/proxy/api/patients/*/nutrition-assessments",
+    (route) => {
+      const method = route.request().method();
+      if (method === "GET")
+        return json(route, 200, {
+          entries,
+          completeness: "whole",
+          summary: { state: entries.length ? "recorded" : "not-recorded" },
+        });
+      const body = route.request().postDataJSON() as Json;
+      sent.push({ method, body });
+      entries = [
+        {
+          id: "n1",
+          patient_id: ANN.id,
+          version: 1,
+          author: "dr",
+          record: (body as { record: unknown }).record,
+        },
+      ];
+      return json(route, 201, entries[0]);
+    },
+  );
+  await page.route(
+    "**/api/proxy/api/patients/*/nutrition-assessments/criteria",
+    (route) =>
+      json(route, 200, {
+        basis: "each-assessment-as-recorded",
+        source: {
+          title: "Criteria for malnutrition",
+          url: "https://example.org/criteria",
+          read_on: "2026-12-24",
+          licence: "An open licence.",
+          reviewed_by: null,
+          from_age_years: 18,
+        },
+        assessments: [
+          {
+            id: "n1",
+            version: 1,
+            assessed_on: "2026-12-23",
+            age_years: 46,
+            bmi: null,
+            weight_change: {
+              state: "unknown",
+              percent: null,
+              days: null,
+              estimated: null,
+            },
+            weight_loss: "unknown",
+            low_bmi: "unknown",
+            reduced_muscle: "unknown",
+            reduced_intake: "yes",
+            inflammation: "no",
+            outcome: "unknown",
+            stage: null,
+            missing: ["weight-loss", "low-bmi", "reduced-muscle"],
+          },
+        ],
+      }),
+  );
+  await page.goto(`/en-001/patients/${ANN.id}`);
+  const section = page.getByRole("region", { name: "Nutrition assessments" });
+  await expect(section).toContainText(
+    "This does not mean the patient has had none.",
+  );
+
+  // Nothing is guessed: each unanswered question is named, and nothing is sent.
+  const save = section.getByRole("button", {
+    name: "Record a nutrition assessment",
+  });
+  await save.click();
+  const said = section.getByRole("status");
+  await expect(said).toContainText("Weight (kg)");
+  await expect(said).toContainText("Eating or absorbing less");
+  expect(sent).toHaveLength(0);
+
+  await section.getByLabel("Day of the assessment").fill("2026-12-23");
+  await section.getByLabel("Weight (kg)", { exact: true }).fill("61,4");
+  await section
+    .getByLabel("How the weight was found")
+    .selectOption("estimated");
+  await section.getByLabel("The height is known").uncheck();
+  await section
+    .getByLabel("Why the height is not known")
+    .fill("she cannot stand");
+  await section
+    .getByLabel("Muscle", { exact: true })
+    .selectOption("not-assessed");
+  const intake = section.getByLabel("Eating or absorbing less");
+  await expect(intake).toHaveAccessibleDescription(
+    /any reduction for >2 weeks/,
+  );
+  await intake.selectOption("yes");
+  await section.getByLabel("Inflammation", { exact: true }).selectOption("no");
+  await axe(page);
+  await save.click();
+  await expect(said).toHaveText("Recorded.");
+  expect(sent[0]).toEqual({
+    method: "POST",
+    body: {
+      record: {
+        assessed_on: "2026-12-23",
+        weight_kg: 61.4,
+        weight_how: "estimated",
+        height_not_known_because: "she cannot stand",
+        muscle: "not-assessed",
+        reduced_intake: "yes",
+        inflammation: "no",
+        status: "recorded",
+      },
+    },
+  });
+  await expect(section.getByRole("listitem").first()).toContainText(
+    "Muscle: Not assessed",
+  );
+  const says = section.getByRole("button", {
+    name: "What the published criteria say",
+  });
+  await says.press("Enter");
+  await expect(says).toHaveAttribute("aria-expanded", "true");
+  await expect(section).toContainText(
+    "The criteria cannot be judged · cannot be told: Weight loss, Low body mass index, Muscle",
+  );
+  await expect(section).toContainText("It is not a diagnosis.");
+  await expect(section).toContainText("No clinician has reviewed the figures.");
+  await axe(page);
 });

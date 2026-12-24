@@ -692,6 +692,75 @@ fn vaccination_schemas() -> Value {
     out
 }
 
+/// The schemas for nutrition assessments (EM-3): the entry, and what the published criteria say of each.
+fn nutrition_schemas() -> Value {
+    use crate::nutrition as n;
+    let mut out = entry_schemas("NutritionRecord", "StoredNutrition", "Nutrition");
+    let words = || json!({"type": ["string", "null"], "maxLength": n::TEXT_LIMIT});
+    let number = |what: &str| json!({"type": ["number", "null"], "description": what});
+    let met = json!({"enum": ["unknown", "no", "yes", "severe"], "description": "unknown: nobody could tell. It is never read as no."});
+    crate::json::set(
+        &mut out,
+        "NutritionRecord",
+        json!({
+            "type": "object", "additionalProperties": false,
+            "required": ["assessed_on", "muscle", "reduced_intake", "inflammation", "status"],
+            "description": "One assessment on one day. It has weight_kg with weight_how, or weight_not_known_because; and height_cm, or height_not_known_because. 422 otherwise, and for a weight or a height outside the range that the vital signs take.",
+            "properties": {
+                "assessed_on": {"type": "string", "description": "YYYY-MM-DD, not in the future."},
+                "weight_kg": number("Kilograms."),
+                "weight_how": {"enum": [n::How::ALL[0], n::How::ALL[1], n::How::ALL[2], null]},
+                "weight_not_known_because": words(),
+                "height_cm": number("Centimetres."),
+                "height_not_known_because": words(),
+                "earlier": {"type": ["object", "null"], "additionalProperties": false, "required": ["kg", "on", "how"],
+                    "description": "A weight from before. Without one, a loss of weight cannot be told.",
+                    "properties": {"kg": {"type": "number"}, "on": {"type": "string", "description": "YYYY-MM-DD, before assessed_on."}, "how": {"enum": n::How::ALL}}},
+                "reference": {"enum": [n::Reference::ALL[0], n::Reference::ALL[1], null],
+                    "description": "Which body mass index figures of the report apply. Whoever assesses says; it is never guessed."},
+                "muscle": {"enum": n::Muscle::ALL, "description": n::GLIM_MUSCLE},
+                "reduced_intake": {"enum": n::Seen::ALL, "description": n::GLIM_REDUCED_INTAKE},
+                "inflammation": {"enum": n::Seen::ALL, "description": n::GLIM_INFLAMMATION},
+                "screening": {"type": ["object", "null"], "additionalProperties": false, "required": ["tool", "result", "found"],
+                    "description": "A screening tool that somebody used elsewhere, in their words. No tool is built in.",
+                    "properties": {"tool": {"type": "string", "maxLength": n::TEXT_LIMIT}, "result": {"type": "string", "maxLength": n::TEXT_LIMIT}, "found": {"enum": n::Found::ALL}}},
+                "note": words(),
+                "status": {"enum": n::Status::ALL}
+            }
+        }),
+    );
+    crate::json::set(
+        &mut out,
+        "NutritionCriteria",
+        json!({
+            "type": "object", "required": ["basis", "source", "assessments"],
+            "description": "What the published GLIM criteria say of each assessment, one at a time, as it was recorded. It is not a diagnosis. No clinician has reviewed the figures while source.reviewed_by is null.",
+            "properties": {
+                "basis": {"const": crate::controllers::nutrition::BASIS},
+                "source": {"type": "object", "required": ["title", "url", "read_on", "licence", "reviewed_by", "from_age_years"],
+                    "properties": {
+                        "title": {"type": "string"}, "url": {"type": "string"}, "read_on": {"type": "string"}, "licence": {"type": "string"},
+                        "reviewed_by": {"type": ["string", "null"]}, "from_age_years": {"type": "integer"}}},
+                "assessments": {"type": "array", "items": {"type": "object",
+                    "required": ["id", "version", "assessed_on", "age_years", "bmi", "weight_change", "weight_loss", "low_bmi", "reduced_muscle", "reduced_intake", "inflammation", "outcome", "stage", "missing"],
+                    "properties": {
+                        "id": {"type": "string"}, "version": {"type": "integer"}, "assessed_on": {"type": "string"},
+                        "age_years": {"type": ["integer", "null"], "description": "On the day of the assessment. null: the birth date is not known to the day."},
+                        "bmi": number("kg/m2, to two decimals."),
+                        "weight_change": {"type": "object", "required": ["state", "percent", "days", "estimated"], "properties": {
+                            "state": {"enum": ["unknown", "check", "changed"], "description": "check: the numbers are not plausible, so weigh again."},
+                            "percent": number("Of the earlier weight. Below zero is a loss."),
+                            "days": {"type": ["integer", "null"]}, "estimated": {"type": ["boolean", "null"]}}},
+                        "weight_loss": met.clone(), "low_bmi": met.clone(), "reduced_muscle": met.clone(), "reduced_intake": met.clone(), "inflammation": met,
+                        "outcome": {"enum": ["unknown", "not-covered", "not-met", "met"], "description": "not-covered: the criteria are for adults."},
+                        "stage": {"enum": ["moderate", "at-least-moderate", "severe", null]},
+                        "missing": {"type": "array", "items": {"type": "string"}, "description": "When unknown: what nobody could tell."}}}}
+            }
+        }),
+    );
+    out
+}
+
 /// The schemas for referrals: the record, a stored version (with its `next` events), the send and step bodies, and the
 /// list and history. The state and event words are checked against `State::ALL` and `Event::ALL` by a unit test.
 fn referral_schemas() -> Value {
@@ -2942,6 +3011,7 @@ fn patient_schemas() -> Value {
         problem_schemas(),
         relative_history_schemas(),
         typing_schemas(),
+        nutrition_schemas(),
         vaccination_schemas(),
         referral_schemas(),
         observation_schemas(),
@@ -3149,6 +3219,30 @@ const BODIES: &[(&str, &str, &str, &str, &str, &str)] = &[
     (
         "POST",
         "/api/patients/{id}/vaccinations/{vaccination_id}/labels",
+        "LabelChange",
+        "200",
+        "LabelChange",
+        "Error",
+    ),
+    (
+        "POST",
+        "/api/patients/{id}/nutrition-assessments",
+        "CreateNutritionRecord",
+        "201",
+        "StoredNutrition",
+        "",
+    ),
+    (
+        "PUT",
+        "/api/patients/{id}/nutrition-assessments/{nutrition_id}",
+        "UpdateNutritionRecord",
+        "200",
+        "StoredNutrition",
+        "VersionConflict",
+    ),
+    (
+        "POST",
+        "/api/patients/{id}/nutrition-assessments/{nutrition_id}/labels",
         "LabelChange",
         "200",
         "LabelChange",
@@ -3716,6 +3810,36 @@ const READS: &[(&str, &str, &str, &[&str])] = &[
     (
         "GET",
         "/api/patients/{id}/vaccinations/{vaccination_id}/labels",
+        "LabelActs",
+        &[],
+    ),
+    (
+        "GET",
+        "/api/patients/{id}/nutrition-assessments",
+        "NutritionList",
+        &[],
+    ),
+    (
+        "GET",
+        "/api/patients/{id}/nutrition-assessments/as-at",
+        "NutritionAsAt",
+        &["time"],
+    ),
+    (
+        "GET",
+        "/api/patients/{id}/nutrition-assessments/criteria",
+        "NutritionCriteria",
+        &[],
+    ),
+    (
+        "GET",
+        "/api/patients/{id}/nutrition-assessments/{nutrition_id}/versions",
+        "NutritionVersions",
+        &[],
+    ),
+    (
+        "GET",
+        "/api/patients/{id}/nutrition-assessments/{nutrition_id}/labels",
         "LabelActs",
         &[],
     ),
@@ -5140,6 +5264,35 @@ mod tests {
             "StoredVaccination",
             "Vaccination",
         );
+        check(
+            crate::nutrition::NutritionRecord {
+                assessed_on: "2026-02-01".into(),
+                weight_kg: Some(60.0),
+                weight_how: Some(crate::nutrition::How::Measured),
+                weight_not_known_because: Some("w".into()),
+                height_cm: Some(170.0),
+                height_not_known_because: Some("w".into()),
+                earlier: Some(crate::nutrition::Earlier {
+                    kg: 61.0,
+                    on: "2026-01-01".into(),
+                    how: crate::nutrition::How::Estimated,
+                }),
+                reference: Some(crate::nutrition::Reference::General),
+                muscle: crate::nutrition::Muscle::NotAssessed,
+                reduced_intake: crate::nutrition::Seen::Yes,
+                inflammation: crate::nutrition::Seen::No,
+                screening: Some(crate::nutrition::Screening {
+                    tool: "t".into(),
+                    result: "r".into(),
+                    found: crate::nutrition::Found::NotKnown,
+                }),
+                note: Some("n".into()),
+                status: crate::nutrition::Status::Recorded,
+            },
+            "NutritionRecord",
+            "StoredNutrition",
+            "Nutrition",
+        );
         assert_eq!(
             patient_schemas()["TypingRecord"]["properties"]["laboratory"]["maxLength"],
             crate::typing::TEXT_LIMIT
@@ -5195,6 +5348,7 @@ mod tests {
             "/api/patients/{id}/problems/as-at",
             "/api/patients/{id}/relative-history/as-at",
             "/api/patients/{id}/compatibility-typing/as-at",
+            "/api/patients/{id}/nutrition-assessments/as-at",
             "/api/patients/{id}/vaccinations/as-at",
             "/api/patients/{id}/treatment-refusals/as-at",
             "/api/patients/{id}/implants/as-at",

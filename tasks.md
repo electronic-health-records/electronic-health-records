@@ -1130,7 +1130,7 @@ adds the hazard rows before any module code is written.
   OQ-M3.
   **Acceptance:** a scan of the wrong patient or the wrong drug blocks the dose in a test, an override needs a reason
   and is audited, and an omitted dose is shown as omitted, never as given.
-- [ ] **EM-3 (M) — Nursing assessments and risk tools.** Falls, pressure ulcer (Waterlow or Braden), nutrition (MUST),
+- [ ] **EM-3 (M) — Nursing assessments and risk tools.** **Nutrition assessments landed in part 2026-12-24, unreviewed (H-110):** weight, height, muscle, eating less, inflammation and the result of a screening tool used elsewhere, versioned; what the GLIM criteria (CC BY 4.0) say of each; a section on the patient page. MUST is not built in: its owner asks for an application (NU-OQ-1). Not built: when one is due, a repeat schedule, the overdue list, any other tool. Original: Falls, pressure ulcer (Waterlow or Braden), nutrition (MUST),
   VTE and sepsis screen as questionnaires (DO-7) with scoring in code, an admission due time, a repeat schedule and an
   overdue list. A high score can add a care-plan prompt (CA-2), never an automatic order. Depends on OQ-M2 for licence.
   **Acceptance:** each tool has reference-case tests for its score bands, an overdue assessment shows on the ward list,

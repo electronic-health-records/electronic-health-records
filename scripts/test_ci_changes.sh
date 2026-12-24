@@ -100,7 +100,8 @@ check_local "laboratory code and lockfile" "mods" modules/laboratory/laboratory-
 check_local "paediatrics doc" "mods docs" modules/paediatrics/README.md
 check "the vaccinations module runs the service jobs, because the service uses it" "rust=true service=true ui=false swift=false kotlin=false" modules/vaccinations/vaccination-safety-with-rust/src/schedule.rs
 check_local "vaccinations code" "mods service" modules/vaccinations/vaccination-safety-with-rust/src/schedule.rs
-check_local "nutrition code and doc" "mods docs" modules/nutrition/nutrition-safety-with-rust/src/diet.rs modules/nutrition/spec/index.md
+check "the nutrition module runs the service jobs, because the service uses it" "rust=true service=true ui=false swift=false kotlin=false" modules/nutrition/nutrition-safety-with-rust/src/criteria.rs
+check_local "nutrition code and doc" "mods service docs" modules/nutrition/nutrition-safety-with-rust/src/diet.rs modules/nutrition/spec/index.md
 check_local "care pathway code and lockfile" "cpw" modules/care-pathway/care-pathway-matcher-with-rust/Cargo.lock modules/care-pathway/care-pathway-service-with-rust/src/auth.rs
 check_local "care pathway doc" "cpw docs" modules/care-pathway/README.md
 check_local "matcher doc" "matcher docs" electronic-health-record-matcher-with-rust/README.md

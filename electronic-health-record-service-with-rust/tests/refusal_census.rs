@@ -321,6 +321,7 @@ async fn a_refusal_closes_every_route_of_the_patient_and_takes_them_out_of_every
         let typing = make(&clinician, &format!("{p}/compatibility-typing"), json!({ "record": { "finding": { "kind": "abo", "group": "o" },
             "laboratory": "Lab", "sample": "S1", "collected_at": "2026-11-20T09:00:00Z", "status": "reported" } })).await;
         let vaccination_id = make(&clinician, &format!("{p}/vaccinations"), json!({ "record": { "outcome": "given", "vaccine": "a polio vaccine", "against": ["polio"], "on": "2026-02-01", "evidence": "seen-in-a-record", "status": "recorded" } })).await;
+        let nutrition_id = make(&clinician, &format!("{p}/nutrition-assessments"), json!({ "record": { "assessed_on": "2026-02-01", "weight_kg": 60.5, "weight_how": "measured", "height_not_known_because": "in bed", "muscle": "not-assessed", "reduced_intake": "yes", "inflammation": "not-assessed", "note": "asked a dietitian", "status": "recorded" } })).await;
         let implant = make(&clinician, &format!("{p}/implants"), json!({ "implant": { "device": "a pacemaker", "site": "left chest",
             "implanted_on": "2024-03-14", "mri": "not-known", "source": "implant card" } })).await;
         let referral = make(&clinician, &format!("{p}/referrals"), json!({ "referral": { "recipient": "Cardiology outpatients",
@@ -338,6 +339,7 @@ async fn a_refusal_closes_every_route_of_the_patient_and_takes_them_out_of_every
                 .replace("{entry_id}", &relative)
                 .replace("{typing_id}", &typing)
                 .replace("{vaccination_id}", &vaccination_id)
+                .replace("{nutrition_id}", &nutrition_id)
                 .replace("{referral_id}", &referral);
             assert!(!path.contains('{'), "{template}: a parameter this test cannot fill");
             match template {

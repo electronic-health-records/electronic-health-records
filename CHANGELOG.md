@@ -4,6 +4,14 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-24 - The record keeps nutrition assessments (EM-3, in part)
+
+- **Added:** what was weighed, measured, seen and judged about a person's nutrition on one day, on the shared versioned store: `/api/patients/{id}/nutrition-assessments`, with versions, security labels and reads as at a time. A weight or a height that is not there says why, and what nobody looked at is "not assessed", never "no". A clinician, nurse or allied health professional records; a pharmacist reads. A section on the patient page.
+- **Added:** what the published GLIM criteria for malnutrition in adults say of each assessment, worked out by `modules/nutrition` on each read: met with how severe, not met, not covered (under 18), or unknown with what is missing. It names its source, and says that no clinician has reviewed it and that it is not a diagnosis. The report's definitions are shown beside the questions, word for word.
+- **Fixed:** the coverage gate for the vaccinations module, and the FHIR validator test, which converted to R5 a resource that is served in R4 only.
+- **Clinical:** new hazard H-110, open. Migration 64 adds a table.
+- **Not done / not verified:** no clinician has reviewed the rules, the figures or the words, and the 26 translations are machine-written; the report's definitions stay in English on purpose. The warning on a change in weight above 60% is ours and from no document. No screening tool is built in (MUST needs its owner's permission), nor when an assessment is due, a comparison with the weights in the vital signs, criteria for children, diet orders, intake, feeding tubes, FHIR, a view for the patient or a proxy, or the past-time page. No container image was built here. The service now depends on two crates that are not on crates.io, so those must be published before its next release.
+
 ## 2026-12-24 - The record keeps vaccinations (RC-5)
 
 - **Added:** doses given, doses not given with the reason, and that somebody established that there was none before, on the shared versioned store: `/api/patients/{id}/vaccinations`, with versions, security labels and reads as at a time. A clinician, nurse or pharmacist records; allied health professionals and the vaccinator view read. A section on the patient page. FHIR R4 `Immunization`, search only.

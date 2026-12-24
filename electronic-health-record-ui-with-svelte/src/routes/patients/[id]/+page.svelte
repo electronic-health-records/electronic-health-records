@@ -14,6 +14,7 @@
   import SpeakersSection from "#lib/SpeakersSection.svelte";
   import ImplantsSection from "#lib/ImplantsSection.svelte";
   import VaccinationsSection from "#lib/VaccinationsSection.svelte";
+  import NutritionSection from "#lib/NutritionSection.svelte";
   import ResultsSection from "#lib/ResultsSection.svelte";
   import RelativeHistorySection from "#lib/RelativeHistorySection.svelte";
   import DisclosuresSection from "#lib/DisclosuresSection.svelte";
@@ -594,6 +595,11 @@
     />
     <ImplantsSection patientId={storedId} refresh={glassUntil} />
     <VaccinationsSection
+      patientId={storedId}
+      refresh={glassUntil}
+      siteZone={stored.site_time_zone ?? "UTC"}
+    />
+    <NutritionSection
       patientId={storedId}
       refresh={glassUntil}
       siteZone={stored.site_time_zone ?? "UTC"}

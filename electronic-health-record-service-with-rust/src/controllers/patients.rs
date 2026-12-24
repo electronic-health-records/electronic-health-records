@@ -9,6 +9,7 @@ use crate::api_error::ApiError;
 use crate::audit::{self, Action, AuditError, Chain, Event};
 use crate::auth::Agent;
 use crate::links;
+use crate::nutrition::NutritionRecord;
 use crate::patients_store::{self as store, Search, StoreError};
 use crate::policy::{self, Consent, Purpose, Resource, Subject};
 use crate::pool::Db;
@@ -941,6 +942,38 @@ pub fn routes() -> Routes {
         .add(
             "/{id}/vaccinations/{vaccination_id}/labels",
             post(super::entries::relabel::<VaccinationRecord>),
+        )
+        .add(
+            "/{id}/nutrition-assessments",
+            get(super::entries::list::<NutritionRecord>),
+        )
+        .add(
+            "/{id}/nutrition-assessments",
+            post(super::entries::create::<NutritionRecord>),
+        )
+        .add(
+            "/{id}/nutrition-assessments/as-at",
+            get(super::entries::as_at::<NutritionRecord>),
+        )
+        .add(
+            "/{id}/nutrition-assessments/criteria",
+            get(super::nutrition::criteria),
+        )
+        .add(
+            "/{id}/nutrition-assessments/{nutrition_id}",
+            put(super::entries::update::<NutritionRecord>),
+        )
+        .add(
+            "/{id}/nutrition-assessments/{nutrition_id}/versions",
+            get(super::entries::versions::<NutritionRecord>),
+        )
+        .add(
+            "/{id}/nutrition-assessments/{nutrition_id}/labels",
+            get(super::entries::labels::<NutritionRecord>),
+        )
+        .add(
+            "/{id}/nutrition-assessments/{nutrition_id}/labels",
+            post(super::entries::relabel::<NutritionRecord>),
         )
         .add("/{id}/referrals", get(super::referrals::list))
         .add("/{id}/referrals/as-at", get(super::referrals::as_at))

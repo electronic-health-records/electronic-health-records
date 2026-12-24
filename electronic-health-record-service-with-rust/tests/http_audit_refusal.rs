@@ -234,6 +234,7 @@ async fn a_write_whose_audit_row_cannot_be_written_is_refused_on_every_covered_r
                         "source": "patient", "status": "recorded" }),
             ),
             ("vaccinations", "vaccination_id", json!({ "outcome": "given", "vaccine": "a polio vaccine", "against": ["polio"], "on": "2026-02-01", "evidence": "seen-in-a-record", "status": "recorded" })),
+            ("nutrition-assessments", "nutrition_id", json!({ "assessed_on": "2026-02-01", "weight_kg": 60.5, "weight_how": "measured", "height_not_known_because": "in bed", "muscle": "not-assessed", "reduced_intake": "yes", "inflammation": "not-assessed", "note": "asked a dietitian", "status": "recorded" })),
             (
                 "compatibility-typing",
                 "typing_id",

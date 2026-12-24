@@ -26,6 +26,7 @@ pub mod implants;
 pub mod links;
 pub mod me;
 pub mod metrics;
+pub mod nutrition;
 pub mod observations;
 pub mod patients;
 pub mod photos;

@@ -35,6 +35,7 @@ A kind marked "no" under Served has rules and no address yet: nothing can be rea
 | `Disclosure` | yes | no | clinician, clinical-admin, patient, proxy | clinician, clinical-admin, patient, proxy | - | clinician, clinical-admin |
 | `DisclosureReviews` | yes | no | - | clinical-admin | - | - |
 | `Implant` | yes | yes | clinician, nurse, pharmacist, allied-health, patient, proxy | clinician, nurse, pharmacist, allied-health, patient, proxy | - | clinician, nurse, allied-health |
+| `Nutrition` | yes | yes | clinician, nurse, pharmacist, allied-health | clinician, nurse, pharmacist, allied-health | - | clinician, nurse, allied-health |
 | `Vaccination` | yes | yes | clinician, nurse, pharmacist, allied-health, vaccinator | clinician, nurse, pharmacist, allied-health, vaccinator | - | clinician, nurse, pharmacist |
 | `Speakers` | yes | yes | clinician, nurse, pharmacist, allied-health | clinician, nurse, pharmacist, allied-health | - | clinician, nurse, allied-health |
 | `Observation` | yes | yes | clinician, nurse, pharmacist, allied-health, patient, proxy | clinician, nurse, pharmacist, allied-health, patient, proxy | - | clinician, nurse, allied-health |

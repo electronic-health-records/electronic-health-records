@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - **Added (clinical, H-109):** vaccinations, where a person stands in a published schedule, and FHIR R4 `Immunization` (RC-5). Migration `20261224000063_vaccinations.sql`. The domain crate depends on `vaccination-safety`, which is not on crates.io yet.
+- **Added (clinical, H-110):** nutrition assessments and what published criteria for malnutrition say of each (EM-3, in part). Migration `20261224000064_nutrition.sql`. The domain crate depends on `nutrition-safety`, which is not on crates.io yet either.
 
 ## [0.3.0] - 2026-12-23
 

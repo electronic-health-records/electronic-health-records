@@ -1,6 +1,6 @@
 # AGENTS.md — Nutrition
 
-Entry point for AI coding agents in `modules/nutrition`, which stands alone inside the electronic-health-records repository. One project lives here: [nutrition-safety-with-rust](nutrition-safety-with-rust/AGENTS.md).
+Entry point for AI coding agents in `modules/nutrition`, which the record's service uses as a library (EM-3): a change here can change what the record shows. One project lives here: [nutrition-safety-with-rust](nutrition-safety-with-rust/AGENTS.md).
 
 Rust 1.100.1 (pinned). **NOT FOR CLINICAL USE.** Milestone M0.
 

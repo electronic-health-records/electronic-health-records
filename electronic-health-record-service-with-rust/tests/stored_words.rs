@@ -369,6 +369,10 @@ fn columns() -> Vec<(&'static str, Words)> {
             Code(words!(ehr::vaccination::Status: Recorded, EnteredInError)),
         ),
         (
+            "nutrition_versions.status",
+            Code(words!(ehr::nutrition::Status: Recorded, EnteredInError)),
+        ),
+        (
             "typing_versions.status",
             Code(words!(typing::Status: Reported, EnteredInError)),
         ),

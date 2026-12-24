@@ -30,6 +30,8 @@ COPY electronic-health-record-service-with-rust/src electronic-health-record-ser
 COPY electronic-health-record-service-with-rust/electronic-health-record-domain electronic-health-record-service-with-rust/electronic-health-record-domain
 # The vaccination rules and the published schedule, which the domain rules use by path (RC-5).
 COPY modules/vaccinations/vaccination-safety-with-rust modules/vaccinations/vaccination-safety-with-rust
+# The nutrition rules and the published criteria, the same way (EM-3).
+COPY modules/nutrition/nutrition-safety-with-rust modules/nutrition/nutrition-safety-with-rust
 # Cargo.toml names benches/service.rs ([[bench]]), so the manifest does not parse without it; it is not built here.
 COPY electronic-health-record-service-with-rust/benches electronic-health-record-service-with-rust/benches
 

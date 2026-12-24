@@ -2469,6 +2469,25 @@
         ],
         "type": "object"
       },
+      "CreateNutritionRecord": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "maxLength": 500,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "record": {
+            "$ref": "#/components/schemas/NutritionRecord"
+          }
+        },
+        "required": [
+          "record"
+        ],
+        "type": "object"
+      },
       "CreateObservation": {
         "properties": {
           "observation": {
@@ -4589,6 +4608,509 @@
         },
         "required": [
           "reason"
+        ],
+        "type": "object"
+      },
+      "NutritionAsAt": {
+        "description": "The list as it stood at `as_at`. It is not the record as it stands now.",
+        "properties": {
+          "as_at": {
+            "description": "UTC.",
+            "type": "string"
+          },
+          "basis": {
+            "const": "reconstruction-of-stored-versions",
+            "description": "Rebuilt from the versions that were stored. Not what anyone was shown: never use it to say what a clinician saw."
+          },
+          "completeness": {
+            "description": "`partial`: entries with a security label are withheld from this reader, `withheld` of them. `unstated`: this reader is not told whether any are. Only `whole` is all there is.",
+            "enum": [
+              "whole",
+              "partial",
+              "unstated"
+            ]
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/StoredNutritionAsAt"
+            },
+            "maxItems": 1000,
+            "type": "array"
+          },
+          "left_out": {
+            "description": "What could have changed what was seen, and is not here.",
+            "items": {
+              "enum": [
+                "amendment-notices",
+                "access-rules-at-the-time",
+                "patient-identity-at-the-time",
+                "what-a-screen-showed",
+                "whether-a-write-in-progress-had-finished"
+              ]
+            },
+            "maxItems": 1000,
+            "type": "array"
+          },
+          "read_at": {
+            "description": "UTC.",
+            "type": "string"
+          },
+          "summary": {
+            "additionalProperties": true,
+            "description": "`not-recorded` is unknown, never none. With `partial`, entries may be withheld from this reader, and what one of them could change is `not-stated`.",
+            "properties": {
+              "partial": {
+                "const": true
+              },
+              "state": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "state"
+            ],
+            "type": "object"
+          },
+          "withheld": {
+            "description": "With `partial`: how many. Never which.",
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "basis",
+          "left_out",
+          "as_at",
+          "read_at",
+          "entries",
+          "completeness",
+          "summary"
+        ],
+        "type": "object"
+      },
+      "NutritionCriteria": {
+        "description": "What the published GLIM criteria say of each assessment, one at a time, as it was recorded. It is not a diagnosis. No clinician has reviewed the figures while source.reviewed_by is null.",
+        "properties": {
+          "assessments": {
+            "items": {
+              "properties": {
+                "age_years": {
+                  "description": "On the day of the assessment. null: the birth date is not known to the day.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "assessed_on": {
+                  "type": "string"
+                },
+                "bmi": {
+                  "description": "kg/m2, to two decimals.",
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "id": {
+                  "type": "string"
+                },
+                "inflammation": {
+                  "description": "unknown: nobody could tell. It is never read as no.",
+                  "enum": [
+                    "unknown",
+                    "no",
+                    "yes",
+                    "severe"
+                  ]
+                },
+                "low_bmi": {
+                  "description": "unknown: nobody could tell. It is never read as no.",
+                  "enum": [
+                    "unknown",
+                    "no",
+                    "yes",
+                    "severe"
+                  ]
+                },
+                "missing": {
+                  "description": "When unknown: what nobody could tell.",
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 1000,
+                  "type": "array"
+                },
+                "outcome": {
+                  "description": "not-covered: the criteria are for adults.",
+                  "enum": [
+                    "unknown",
+                    "not-covered",
+                    "not-met",
+                    "met"
+                  ]
+                },
+                "reduced_intake": {
+                  "description": "unknown: nobody could tell. It is never read as no.",
+                  "enum": [
+                    "unknown",
+                    "no",
+                    "yes",
+                    "severe"
+                  ]
+                },
+                "reduced_muscle": {
+                  "description": "unknown: nobody could tell. It is never read as no.",
+                  "enum": [
+                    "unknown",
+                    "no",
+                    "yes",
+                    "severe"
+                  ]
+                },
+                "stage": {
+                  "enum": [
+                    "moderate",
+                    "at-least-moderate",
+                    "severe",
+                    null
+                  ]
+                },
+                "version": {
+                  "type": "integer"
+                },
+                "weight_change": {
+                  "properties": {
+                    "days": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "estimated": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
+                    },
+                    "percent": {
+                      "description": "Of the earlier weight. Below zero is a loss.",
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "state": {
+                      "description": "check: the numbers are not plausible, so weigh again.",
+                      "enum": [
+                        "unknown",
+                        "check",
+                        "changed"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "percent",
+                    "days",
+                    "estimated"
+                  ],
+                  "type": "object"
+                },
+                "weight_loss": {
+                  "description": "unknown: nobody could tell. It is never read as no.",
+                  "enum": [
+                    "unknown",
+                    "no",
+                    "yes",
+                    "severe"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "version",
+                "assessed_on",
+                "age_years",
+                "bmi",
+                "weight_change",
+                "weight_loss",
+                "low_bmi",
+                "reduced_muscle",
+                "reduced_intake",
+                "inflammation",
+                "outcome",
+                "stage",
+                "missing"
+              ],
+              "type": "object"
+            },
+            "maxItems": 1000,
+            "type": "array"
+          },
+          "basis": {
+            "const": "each-assessment-as-recorded"
+          },
+          "source": {
+            "properties": {
+              "from_age_years": {
+                "type": "integer"
+              },
+              "licence": {
+                "type": "string"
+              },
+              "read_on": {
+                "type": "string"
+              },
+              "reviewed_by": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "title",
+              "url",
+              "read_on",
+              "licence",
+              "reviewed_by",
+              "from_age_years"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "basis",
+          "source",
+          "assessments"
+        ],
+        "type": "object"
+      },
+      "NutritionList": {
+        "description": "Every entry in every status that this reader may see, oldest first.",
+        "properties": {
+          "completeness": {
+            "description": "`partial`: entries with a security label are withheld from this reader, `withheld` of them. `unstated`: this reader is not told whether any are. Only `whole` is all there is.",
+            "enum": [
+              "whole",
+              "partial",
+              "unstated"
+            ]
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/StoredNutrition"
+            },
+            "maxItems": 1000,
+            "type": "array"
+          },
+          "summary": {
+            "additionalProperties": true,
+            "description": "`not-recorded` is unknown, never none. With `partial`, entries may be withheld from this reader, and what one of them could change is `not-stated`.",
+            "properties": {
+              "partial": {
+                "const": true
+              },
+              "state": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "state"
+            ],
+            "type": "object"
+          },
+          "withheld": {
+            "description": "With `partial`: how many. Never which.",
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "entries",
+          "completeness",
+          "summary"
+        ],
+        "type": "object"
+      },
+      "NutritionRecord": {
+        "additionalProperties": false,
+        "description": "One assessment on one day. It has weight_kg with weight_how, or weight_not_known_because; and height_cm, or height_not_known_because. 422 otherwise, and for a weight or a height outside the range that the vital signs take.",
+        "properties": {
+          "assessed_on": {
+            "description": "YYYY-MM-DD, not in the future.",
+            "type": "string"
+          },
+          "earlier": {
+            "additionalProperties": false,
+            "description": "A weight from before. Without one, a loss of weight cannot be told.",
+            "properties": {
+              "how": {
+                "enum": [
+                  "measured",
+                  "estimated",
+                  "not-recorded"
+                ]
+              },
+              "kg": {
+                "type": "number"
+              },
+              "on": {
+                "description": "YYYY-MM-DD, before assessed_on.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kg",
+              "on",
+              "how"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "height_cm": {
+            "description": "Centimetres.",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "height_not_known_because": {
+            "maxLength": 500,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "inflammation": {
+            "description": "Acute disease/injury, or chronic disease-related. Note that transient inflammation of a mild degree does not meet the threshold for this etiologic criterion.",
+            "enum": [
+              "not-assessed",
+              "no",
+              "yes"
+            ]
+          },
+          "muscle": {
+            "description": "Reduced by validated body composition measuring techniques. When not available or by regional preference, physical examination or standard anthropometric measures like mid-arm muscle or calf circumferences may be used.",
+            "enum": [
+              "not-assessed",
+              "not-reduced",
+              "mild-to-moderate",
+              "severe"
+            ]
+          },
+          "note": {
+            "maxLength": 500,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reduced_intake": {
+            "description": "≤50% of ER >1 week, or any reduction for >2 weeks, or any chronic GI condition that adversely impacts food assimilation or absorption. (GI = gastro-intestinal, ER = energy requirements)",
+            "enum": [
+              "not-assessed",
+              "no",
+              "yes"
+            ]
+          },
+          "reference": {
+            "description": "Which body mass index figures of the report apply. Whoever assesses says; it is never guessed.",
+            "enum": [
+              "general",
+              "asia",
+              null
+            ]
+          },
+          "screening": {
+            "additionalProperties": false,
+            "description": "A screening tool that somebody used elsewhere, in their words. No tool is built in.",
+            "properties": {
+              "found": {
+                "enum": [
+                  "at-risk",
+                  "not-at-risk",
+                  "not-known"
+                ]
+              },
+              "result": {
+                "maxLength": 500,
+                "type": "string"
+              },
+              "tool": {
+                "maxLength": 500,
+                "type": "string"
+              }
+            },
+            "required": [
+              "tool",
+              "result",
+              "found"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "status": {
+            "enum": [
+              "recorded",
+              "entered-in-error"
+            ]
+          },
+          "weight_how": {
+            "enum": [
+              "measured",
+              "estimated",
+              "not-recorded",
+              null
+            ]
+          },
+          "weight_kg": {
+            "description": "Kilograms.",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "weight_not_known_because": {
+            "maxLength": 500,
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "assessed_on",
+          "muscle",
+          "reduced_intake",
+          "inflammation",
+          "status"
+        ],
+        "type": "object"
+      },
+      "NutritionVersions": {
+        "properties": {
+          "versions": {
+            "description": "Oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/StoredNutrition"
+            },
+            "maxItems": 1000,
+            "type": "array"
+          }
+        },
+        "required": [
+          "versions"
         ],
         "type": "object"
       },
@@ -8133,6 +8655,116 @@
         ],
         "type": "object"
       },
+      "StoredNutrition": {
+        "properties": {
+          "author": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "labels": {
+            "description": "The entry's security labels now, by code, whichever version this is.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 1000,
+            "type": "array"
+          },
+          "patient_id": {
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why this version was written; always there from version 2.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "record": {
+            "$ref": "#/components/schemas/NutritionRecord"
+          },
+          "recorded_at": {
+            "description": "UTC.",
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "written_unseen": {
+            "const": true,
+            "description": "In a read: this version was written by somebody whose reading the patient's refusal of disclosure closed, so it may repeat or contradict what is there. Absent otherwise."
+          }
+        },
+        "required": [
+          "id",
+          "patient_id",
+          "version",
+          "author",
+          "recorded_at",
+          "reason",
+          "labels",
+          "record"
+        ],
+        "type": "object"
+      },
+      "StoredNutritionAsAt": {
+        "properties": {
+          "author": {
+            "type": "string"
+          },
+          "changed_since": {
+            "description": "A later version exists: this is no longer what the record says.",
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "labels": {
+            "description": "The entry's security labels now, by code, whichever version this is.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 1000,
+            "type": "array"
+          },
+          "patient_id": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "record": {
+            "$ref": "#/components/schemas/NutritionRecord"
+          },
+          "recorded_at": {
+            "description": "UTC.",
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "written_unseen": {
+            "const": true,
+            "description": "In a read: this version was written by somebody whose reading the patient's refusal of disclosure closed, so it may repeat or contradict what is there. Absent otherwise."
+          }
+        },
+        "required": [
+          "id",
+          "patient_id",
+          "version",
+          "author",
+          "recorded_at",
+          "reason",
+          "labels",
+          "record",
+          "changed_since"
+        ],
+        "type": "object"
+      },
       "StoredObservation": {
         "description": "The ObservationRecord fields sit beside these, not under a key.",
         "properties": {
@@ -11129,6 +11761,28 @@
         "required": [
           "implant",
           "expected_version"
+        ],
+        "type": "object"
+      },
+      "UpdateNutritionRecord": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_version": {
+            "type": "integer"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          },
+          "record": {
+            "$ref": "#/components/schemas/NutritionRecord"
+          }
+        },
+        "required": [
+          "record",
+          "expected_version",
+          "reason"
         ],
         "type": "object"
       },
@@ -19124,6 +19778,662 @@
         ],
         "x-ehr-action": "Create",
         "x-ehr-resource": "PatientLink"
+      }
+    },
+    "/api/patients/{id}/nutrition-assessments": {
+      "get": {
+        "operationId": "getApiPatientsIdNutrition-assessments",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NutritionList"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No valid token."
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The policy engine refused the request; the refusal is audited."
+          },
+          "default": {
+            "description": "Bodies are not described in this document; see spec/09-api-surface.md."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/patients/{id}/nutrition-assessments",
+        "tags": [
+          "patients"
+        ],
+        "x-ehr-action": "Read",
+        "x-ehr-resource": "Nutrition"
+      },
+      "post": {
+        "operationId": "postApiPatientsIdNutrition-assessments",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "1 to 128 letters, digits or . _ : -. A retry with the same key and the same request returns the first answer (header `Idempotent-Replayed: true`) and writes nothing; the same key for a different request is a 422; a key whose first request is unfinished is a 409. Only a success is kept; keys expire after 24 hours.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9._:-]+$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateNutritionRecord"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoredNutrition"
+                }
+              }
+            },
+            "description": "The stored record."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No valid token."
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The policy engine refused the request; the refusal is audited."
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorList"
+                }
+              }
+            },
+            "description": "The record was refused, one line per reason."
+          },
+          "default": {
+            "description": "Bodies are not described in this document; see spec/09-api-surface.md."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/patients/{id}/nutrition-assessments",
+        "tags": [
+          "patients"
+        ],
+        "x-ehr-action": "Create",
+        "x-ehr-resource": "Nutrition"
+      }
+    },
+    "/api/patients/{id}/nutrition-assessments/as-at": {
+      "get": {
+        "operationId": "getApiPatientsIdNutrition-assessmentsAs-at",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "time",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NutritionAsAt"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "time is missing, is not an RFC 3339 time with an offset or Z, or is in the future."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No valid token."
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The policy engine refused the request; the refusal is audited."
+          },
+          "default": {
+            "description": "Bodies are not described in this document; see spec/09-api-surface.md."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/patients/{id}/nutrition-assessments/as-at",
+        "tags": [
+          "patients"
+        ],
+        "x-ehr-action": "Read",
+        "x-ehr-resource": "Nutrition"
+      }
+    },
+    "/api/patients/{id}/nutrition-assessments/criteria": {
+      "get": {
+        "operationId": "getApiPatientsIdNutrition-assessmentsCriteria",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NutritionCriteria"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No valid token."
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The policy engine refused the request; the refusal is audited."
+          },
+          "default": {
+            "description": "Bodies are not described in this document; see spec/09-api-surface.md."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/patients/{id}/nutrition-assessments/criteria",
+        "tags": [
+          "patients"
+        ],
+        "x-ehr-action": "Read",
+        "x-ehr-resource": "Nutrition"
+      }
+    },
+    "/api/patients/{id}/nutrition-assessments/{nutrition_id}": {
+      "put": {
+        "operationId": "putApiPatientsIdNutrition-assessmentsNutrition_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "nutrition_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "W/\"<version>\" or \"<version>\" (or a read's W/\"<version>-<digest>\", whose version alone counts): the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "maxLength": 32,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateNutritionRecord"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoredNutrition"
+                }
+              }
+            },
+            "description": "The stored record.",
+            "headers": {
+              "ETag": {
+                "description": "The record's version as a weak tag, W/\"<version>\" (PR-6).",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No valid token."
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The policy engine refused the request; the refusal is audited."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionConflict"
+                }
+              }
+            },
+            "description": "A likely duplicate or a stale expected_version."
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorList"
+                }
+              }
+            },
+            "description": "The record was refused, one line per reason."
+          },
+          "default": {
+            "description": "Bodies are not described in this document; see spec/09-api-surface.md."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "PUT /api/patients/{id}/nutrition-assessments/{nutrition_id}",
+        "tags": [
+          "patients"
+        ],
+        "x-ehr-action": "Update",
+        "x-ehr-resource": "Nutrition"
+      }
+    },
+    "/api/patients/{id}/nutrition-assessments/{nutrition_id}/labels": {
+      "get": {
+        "operationId": "getApiPatientsIdNutrition-assessmentsNutrition_idLabels",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "nutrition_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabelActs"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No valid token."
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The policy engine refused the request; the refusal is audited."
+          },
+          "default": {
+            "description": "Bodies are not described in this document; see spec/09-api-surface.md."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/patients/{id}/nutrition-assessments/{nutrition_id}/labels",
+        "tags": [
+          "patients"
+        ],
+        "x-ehr-action": "Read",
+        "x-ehr-resource": "Nutrition"
+      },
+      "post": {
+        "operationId": "postApiPatientsIdNutrition-assessmentsNutrition_idLabels",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "nutrition_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "1 to 128 letters, digits or . _ : -. A retry with the same key and the same request returns the first answer (header `Idempotent-Replayed: true`) and writes nothing; the same key for a different request is a 422; a key whose first request is unfinished is a 409. Only a success is kept; keys expire after 24 hours.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9._:-]+$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LabelChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabelChange"
+                }
+              }
+            },
+            "description": "The stored record."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No valid token."
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The policy engine refused the request; the refusal is audited."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A likely duplicate or a stale expected_version."
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorList"
+                }
+              }
+            },
+            "description": "The record was refused, one line per reason."
+          },
+          "default": {
+            "description": "Bodies are not described in this document; see spec/09-api-surface.md."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/patients/{id}/nutrition-assessments/{nutrition_id}/labels",
+        "tags": [
+          "patients"
+        ],
+        "x-ehr-action": "Update",
+        "x-ehr-resource": "Nutrition"
+      }
+    },
+    "/api/patients/{id}/nutrition-assessments/{nutrition_id}/versions": {
+      "get": {
+        "operationId": "getApiPatientsIdNutrition-assessmentsNutrition_idVersions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "nutrition_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NutritionVersions"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No valid token."
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The policy engine refused the request; the refusal is audited."
+          },
+          "default": {
+            "description": "Bodies are not described in this document; see spec/09-api-surface.md."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/patients/{id}/nutrition-assessments/{nutrition_id}/versions",
+        "tags": [
+          "patients"
+        ],
+        "x-ehr-action": "Read",
+        "x-ehr-resource": "Nutrition"
       }
     },
     "/api/patients/{id}/observations": {

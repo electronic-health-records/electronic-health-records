@@ -18,6 +18,15 @@ pub const GLIM_READ_ON: &str = "2026-12-24";
 /// The acknowledgement that its licence asks for.
 pub const GLIM_LICENCE: &str = "Cederholm T, Jensen GL, Correia MITD and others, for the GLIM Core Leadership Committee and Working Group. J Cachexia Sarcopenia Muscle 2019;10:207-217. Licensed under CC BY 4.0: https://creativecommons.org/licenses/by/4.0/. The figures are copied; the program that applies them is ours.";
 
+/// What the report means by eating or absorbing less: table 3, word for word, with the two short forms that its notes explain.
+pub const GLIM_REDUCED_INTAKE: &str = "≤50% of ER >1 week, or any reduction for >2 weeks, or any chronic GI condition that adversely impacts food assimilation or absorption. (GI = gastro-intestinal, ER = energy requirements)";
+
+/// What it means by inflammation: table 3 and the last sentence of its note e, word for word.
+pub const GLIM_INFLAMMATION: &str = "Acute disease/injury, or chronic disease-related. Note that transient inflammation of a mild degree does not meet the threshold for this etiologic criterion.";
+
+/// What it means by reduced muscle mass: table 3 and part of its note a, word for word.
+pub const GLIM_MUSCLE: &str = "Reduced by validated body composition measuring techniques. When not available or by regional preference, physical examination or standard anthropometric measures like mid-arm muscle or calf circumferences may be used.";
+
 /// The GLIM criteria: tables 3 and 4 of the report.
 ///
 /// Four readings of the text are ours. "Adults" is from 18 years. "Within past 6 months" is up to 183 days. Table 3 gives the

@@ -1,5 +1,11 @@
 # Changelog — Nutrition
 
+## 2026-12-24 — The record uses this module
+
+- **Added:** in `content`, what the GLIM report means by reduced muscle mass, reduced intake and inflammation, word for word from table 3 and its notes a and e (CC BY 4.0), for whoever has to answer.
+- **Changed:** the record's service takes the crate as a library (EM-3): it stores nutrition assessments and asks `criteria` and `weight` about each. No rule and no figure changed.
+- **Not done or not verified:** no clinician has reviewed it. The record does not use `screening`, `diet`, `intake` or `tube`.
+
 ## 2026-12-24 — Criteria for malnutrition
 
 - **Added:** `criteria`, which holds what was recorded about an adult against published criteria for malnutrition, and `content` with the GLIM criteria of 2019, copied from tables 3 and 4 of the report (CC BY 4.0). One more hazard (H-007).

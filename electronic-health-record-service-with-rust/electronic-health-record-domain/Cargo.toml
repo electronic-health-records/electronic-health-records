@@ -27,6 +27,8 @@ tracing = { workspace = true }
 electronic-health-record-matcher = { workspace = true }
 # The vaccination rules and the published schedule (RC-5). Not on crates.io yet: it is published before this crate is.
 vaccination-safety = { workspace = true }
+# The nutrition rules and the published criteria (EM-3). Not on crates.io yet either.
+nutrition-safety = { workspace = true }
 
 [dev-dependencies]
 criterion = { workspace = true }

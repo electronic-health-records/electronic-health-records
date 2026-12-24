@@ -12,15 +12,15 @@ Poor nutrition is easy to miss, because what is missing looks like nothing wrong
 
 **Built:** the safety crate: `screening` (a score by a tool, and when the next is due), `weight` (change between two weights), `diet` (may this food be served), `intake` (what was eaten against a target) `tube` (was a feeding tube checked), `criteria` (criteria for malnutrition held against what was recorded) and `content` (the GLIM criteria of 2019; unreviewed).
 
-**Not built:** any screening tool, band, target, texture scale or accepted method (the caller supplies each with its source), criteria for children, energy or fluid needs, refeeding risk, feed rates and prescriptions, parenteral nutrition, fluid balance, menus, a dietitian's assessment or care plan, a service, a UI. The record itself has no nutrition assessment (EM-3 in the root backlog).
+**Not built:** any screening tool, band, target, texture scale or accepted method (the caller supplies each with its source), criteria for children, energy or fluid needs, refeeding risk, feed rates and prescriptions, parenteral nutrition, fluid balance, menus, a dietitian's assessment or care plan, a service or a UI of its own.
 
-**Standalone.** The record does not call this module and it does not call the record.
+**Used by the record, in part.** The record's service uses `criteria`, `weight` and `content` as a library, by path (EM-3, H-110 of the record's log): it stores the assessments, and asks these rules what the criteria say. It does not use `screening`, `diet`, `intake` or `tube`. This module knows nothing of the record, holds no patient data, and can be used without it.
 
 **The rules hold no clinical figure.** Each range, threshold or table is data: the caller supplies it with its source, or `content` holds it. The tests of the rules, but for those of the criteria, use invented numbers.
 
 ## Sources, and what was not read
 
-**Read on 2026-12-24, and used:** [GLIM criteria for the diagnosis of malnutrition](https://pmc.ncbi.nlm.nih.gov/articles/PMC6438340/) (Cederholm, Jensen, Correia and others, J Cachexia Sarcopenia Muscle 2019;10:207-217), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): tables 3 and 4 and their notes. Four readings are ours: adults from 18 years; six months as 183 days; the older figures from 70, where table 3 says over 70 and table 4 says 70 or over; and that a low index by the figures for Asia has no severe grade, because the report gives none. A review in 2025 is said, in a search summary only, to change none of these; it was not read.
+**Read on 2026-12-24, and used:** [GLIM criteria for the diagnosis of malnutrition](https://pmc.ncbi.nlm.nih.gov/articles/PMC6438340/) (Cederholm, Jensen, Correia and others, J Cachexia Sarcopenia Muscle 2019;10:207-217), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): tables 3 and 4 and their notes, and the definitions of reduced muscle mass, reduced intake and inflammation in table 3, word for word. Four readings are ours: adults from 18 years; six months as 183 days; the older figures from 70, where table 3 says over 70 and table 4 says 70 or over; and that a low index by the figures for Asia has no severe grade, because the report gives none. A review in 2025 is said, in a search summary only, to change none of these; it was not read.
 
 **Looked at, and not built in:**
 

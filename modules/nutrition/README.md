@@ -2,7 +2,7 @@
 
 A module of the electronic-health-records repository: the parts that are pure rules, first, before any screen or storage exists.
 
-**NOT FOR CLINICAL USE. No clinician has reviewed any rule or figure here.** It holds the GLIM criteria for malnutrition, copied from published documents that [the specification](spec/index.md) names with their licences. Milestone M0. Standalone: the record does not call it.
+**NOT FOR CLINICAL USE. No clinician has reviewed any rule or figure here.** It holds the GLIM criteria for malnutrition, copied from published documents that [the specification](spec/index.md) names with their licences. Milestone M0. The record uses the criteria and the weight rule (EM-3), as a library, and none of the rest.
 
 | What | Where |
 | --- | --- |

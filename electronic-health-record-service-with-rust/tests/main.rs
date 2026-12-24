@@ -171,6 +171,8 @@ mod http_lockout;
 mod http_merged_entries;
 #[path = "http_merged_writes.rs"]
 mod http_merged_writes;
+#[path = "http_nutrition.rs"]
+mod http_nutrition;
 #[path = "http_observations.rs"]
 mod http_observations;
 #[path = "http_overdue_reviews.rs"]

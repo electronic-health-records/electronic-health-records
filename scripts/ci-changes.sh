@@ -186,7 +186,7 @@ while IFS= read -r path; do
       l_icu=true ;;
     # Ten small modules of pure rules (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal,
     # paediatrics, task management, patient flow, vaccinations, nutrition), of which the record uses only the ones named below. As for the intensive care unit: documents to the docs job, the rest to `rust`.
-    # The record's service uses the vaccinations crate by path (RC-5), so its code runs the service's jobs as well.
+    # The record's service uses the vaccinations and nutrition crates by path (RC-5, EM-3), so their code runs the service's jobs as well.
     modules/laboratory/*.md | \
     modules/pharmacy/*.md | \
     modules/emergency-department/*.md | \
@@ -199,7 +199,8 @@ while IFS= read -r path; do
     modules/nutrition/*.md)
       l_mods=true
       l_docs=true ;;
-    modules/vaccinations/*)
+    modules/vaccinations/* | \
+    modules/nutrition/*)
       rust=true
       service=true
       l_service=true
@@ -211,8 +212,7 @@ while IFS= read -r path; do
     modules/maternity-neonatal/* | \
     modules/paediatrics/* | \
     modules/task-management/* | \
-    modules/patient-flow/* | \
-    modules/nutrition/*)
+    modules/patient-flow/*)
       rust=true
       l_mods=true ;;
     # Care pathway: a registry of clinical pathways, with its own matcher, service, UI and three vendored libraries, which the record does

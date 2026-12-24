@@ -62,6 +62,7 @@ pub mod link_token;
 pub mod masking;
 pub mod metric_registry;
 pub mod missed;
+pub mod nutrition;
 pub mod observations;
 pub mod order;
 pub mod packs;
