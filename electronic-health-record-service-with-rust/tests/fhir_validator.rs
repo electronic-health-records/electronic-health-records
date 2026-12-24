@@ -686,10 +686,18 @@ fn fhir_validator_accepts_every_resource_the_r5_facade_serves() {
     let jar = jar();
     let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("fhir-validator-r5");
     std::fs::create_dir_all(&dir).unwrap();
+    // What is left out below stays left out only while no R5 route serves it.
+    assert!(
+        electronic_health_record::routes::TABLE
+            .iter()
+            .all(|(_, path, ..)| !path.starts_with("/fhir/R5/Immunization"))
+    );
     let mut files = Vec::new();
     for (name, v) in resources() {
-        // `AuditEvent` is not served in R5, by design; the R4 `Device` is not converted, implants are written below.
-        if name == "audit-event" || name.starts_with("device-") {
+        // `AuditEvent` is not served in R5, by design; the R4 `Device` is not converted, implants are written below; and
+        // `Immunization` is served in R4 only (RC-5): R5 has no `recorded` in it, so the converter would refuse it.
+        if name == "audit-event" || name.starts_with("device-") || name.starts_with("immunization-")
+        {
             continue;
         }
         let converted = electronic_health_record::controllers::fhir_r5::to_r5(
