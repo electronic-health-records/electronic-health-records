@@ -886,6 +886,36 @@ test("a search with no match says so; a refusal is announced", async ({
   );
 });
 
+test("a birth date the service cannot read is said, and never that nobody matches (ERV-20)", async ({
+  page,
+}) => {
+  const english =
+    "birth_date is not a real date written YYYY, YYYY-MM or YYYY-MM-DD, from the year 1800";
+  await page.route("**/api/proxy/api/patients?**", (route) =>
+    json(route, 400, {
+      detail: english,
+      errors: [english],
+      error_codes: ["birth_date_invalid"],
+    }),
+  );
+  for (const [locale, name, search, words] of [
+    ["en-001", /^Birth date/, "Search", english],
+    ["de-de", /^Geburtsdatum/, "Suchen", "ein echtes Datum sein"],
+  ] as const) {
+    await page.goto(`/${locale}/patients`);
+    await page.getByLabel(name).fill("14/03/1980");
+    await page.getByRole("button", { name: search, exact: true }).click();
+    const said = page.getByRole("alert");
+    await expect(said).toContainText(words);
+    if (locale === "en-001") {
+      await expect(said).toContainText(
+        "This does not mean that the person has no record here.",
+      );
+      await expect(page.getByText("No patient matches.")).toHaveCount(0);
+    }
+  }
+});
+
 test("registering shows the server's validation problems", async ({ page }) => {
   await page.route("**/api/proxy/api/patients", (route) =>
     json(route, 422, {
@@ -1565,6 +1595,17 @@ test("a clinician can declare treatment; it is sent, remembered for the tab, and
   await expect(page.getByLabel("Purpose of use")).toHaveValue("treatment");
   await search();
   expect(seen).toEqual(["operations", "treatment", "treatment"]);
+
+  // A page that reads as it opens declares it too, from its first request (EAD-23).
+  const opened: (string | null)[] = [];
+  await page.route(`**/api/proxy/api/patients/${ANN.id}**`, (route) => {
+    opened.push(route.request().headers()["x-purpose-of-use"] ?? null);
+    return json(route, 200, ANN);
+  });
+  await page.goto(`/en-001/patients/${ANN.id}`);
+  await expect(page.getByRole("heading", { name: "SMITH, Ann" })).toBeVisible();
+  expect(opened.length).toBeGreaterThan(0);
+  expect(new Set(opened)).toEqual(new Set(["treatment"]));
 
   // "My record" declares patient access whatever the staff choice, and shows no picker.
   await page.goto("/en-001/my-record");
@@ -2690,6 +2731,7 @@ test("an administrator records and ends a care relationship, and records and wit
     patient_id: ANN.id,
     version,
     author: "admin",
+    from_merged_record: false,
     consent: {
       kind: "general",
       status,
@@ -2754,17 +2796,36 @@ test("an administrator records and ends a care relationship, and records and wit
     status: "active",
     period: null,
   });
+  // Ending it asks for its own reason. What is typed for the next entry is not sent with it (EAD-24).
+  await page
+    .getByLabel(/^Reason \(for the patient or a proxy/)
+    .fill("next one");
   await page.getByRole("button", { name: "End relationship" }).click();
+  expect(sent).toHaveLength(1);
+  const why = page.getByLabel("Reason for this change (optional)");
+  await expect(why).toBeFocused();
   await axe(page);
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(why).toHaveCount(0);
+  await page.getByRole("button", { name: "End relationship" }).click();
+  await why.fill("moved ward");
   await page.getByRole("button", { name: "Confirm" }).click();
   await expect(page.locator("li", { hasText: "Ended" })).toBeVisible();
+  expect(sent[1].body.reason).toBe("moved ward");
+  await expect(
+    page.getByLabel(/^Reason \(for the patient or a proxy/),
+  ).toHaveValue("next one");
   expect(sent[1].body.expected_version).toBe(1);
   expect(sent[1].body.relationship.status).toBe("ended");
 
   await page.getByLabel("receptionist").check();
+  // Whose day it is is the person's to say: nothing is chosen for them, and without it nothing is sent (EAD-9).
   const consentForm = page.locator("form", {
     has: page.getByRole("button", { name: "Record consent" }),
   });
+  const zone = consentForm.getByLabel(/^Time zone of these days/);
+  await expect(zone).toHaveValue("");
+  await consentForm.getByLabel(/^From/).fill("2026-12-23");
   // Whether the patient was told that staff can still write is asked, and not chosen beforehand (DR-13).
   const told = consentForm.getByLabel("Was the patient told this?");
   await expect(told).toHaveValue("");
@@ -2772,6 +2833,12 @@ test("an administrator records and ends a care relationship, and records and wit
   await expect(told).toBeFocused();
   expect(sent).toHaveLength(2);
   await told.selectOption("no");
+  await page.getByRole("button", { name: "Record consent" }).click();
+  await expect(
+    page.getByText("Choose the time zone of the days you gave."),
+  ).toBeVisible();
+  expect(sent).toHaveLength(2);
+  await zone.selectOption("Pacific/Auckland");
   await page.getByRole("button", { name: "Record consent" }).click();
   await expect(
     page.getByText(
@@ -2783,12 +2850,104 @@ test("an administrator records and ends a care relationship, and records and wit
     page.getByRole("button", { name: "Record that they were told" }),
   ).toBeVisible();
   expect(sent[2].body.consent.provisions[0].actors).toEqual(["receptionist"]);
+  expect(sent[2].body.consent.provisions[0].period).toEqual({
+    start: "2026-12-23",
+    time_zone: "Pacific/Auckland",
+  });
+  await expect(zone).toHaveValue("");
   await axe(page);
+  await page.getByLabel("Reason (optional)").fill("for another consent");
   await page.getByRole("button", { name: "Withdraw" }).click();
+  expect(sent).toHaveLength(3);
   await page.getByRole("button", { name: "Confirm" }).click();
   await expect(page.getByText("Withdrawn", { exact: true })).toBeVisible();
   expect(sent[3].body.expected_version).toBe(1);
   expect(sent[3].body.consent.status).toBe("inactive");
+  expect(sent[3].body.reason).toBeUndefined();
+});
+
+test("a refusal on a record merged with this one is shown, and withdrawn on that record (EAD-17)", async ({
+  page,
+}) => {
+  const other = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+  const sent: string[] = [];
+  await page.route("**/api/proxy/api/patients/*/relationships", (route) =>
+    json(route, 200, { relationships: [] }),
+  );
+  await page.route("**/api/proxy/api/patients/*/consents", (route) =>
+    json(route, 200, {
+      consents: [
+        {
+          id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+          patient_id: other,
+          version: 1,
+          author: "admin",
+          from_merged_record: true,
+          consent: {
+            kind: "general",
+            status: "active",
+            provisions: [
+              {
+                effect: "deny",
+                actors: [],
+                purposes: [],
+                resources: [],
+                labels: [],
+              },
+            ],
+          },
+        },
+      ],
+    }),
+  );
+  await page.route("**/api/proxy/api/patients/*/consents/*", (route) => {
+    sent.push(new URL(route.request().url()).pathname);
+    return json(route, 200, {});
+  });
+  await page.goto(`/en-001/patients/${ANN.id}/access`);
+  const one = page.locator("li", { hasText: "Deny" });
+  await expect(one).toContainText("on a merged record");
+  await axe(page);
+  await one.getByRole("button", { name: "Withdraw" }).click();
+  await page
+    .getByRole("form", { name: "Withdraw" })
+    .getByRole("button", { name: "Withdraw" })
+    .click();
+  await expect.poll(() => sent).toHaveLength(1);
+  expect(sent[0]).toContain(`/api/patients/${other}/consents/`);
+});
+
+test("the access page's banner says what the chart's banner says (EAD-22)", async ({
+  page,
+}) => {
+  await stubAllergies(page, {
+    allergies: [],
+    statement: null,
+    summary: {
+      state: "active",
+      items: [{ substance: "Penicillin", criticality: "high" }],
+    },
+  });
+  await page.route(`**/api/proxy/api/patients/${ANN.id}`, (route) =>
+    json(route, 200, ANN),
+  );
+  await page.route("**/api/proxy/api/patients/*/treatment-refusals", (route) =>
+    json(route, 403, {}),
+  );
+  const banner = page.getByRole("region", { name: "Patient banner" });
+  const said: string[] = [];
+  for (const at of ["", "/access"]) {
+    await page.goto(`/en-001/patients/${ANN.id}${at}`);
+    await expect(banner).toContainText("Penicillin");
+    await expect(banner).not.toContainText("Checking");
+    // A check for a death that got no answer is said here too: before, this page did not ask.
+    await expect(banner).toContainText(
+      "Could not check whether this person has been reported as having died.",
+    );
+    await expect(banner).toContainText("Needs could not be loaded.");
+    said.push(await banner.innerText());
+  }
+  expect(said[1]).toBe(said[0]);
 });
 
 test("a role that may not manage access is told so instead of seeing forms", async ({
@@ -5215,6 +5374,8 @@ test("emergency access is offered only when the API offers it, needs a reason an
   await page.route(`**/api/proxy/api/patients/${ANN.id}`, (route) =>
     json(route, 200, ANN),
   );
+  // Before the end of the access that is opened below, which the page watches (EAD-21).
+  await page.clock.setFixedTime(new Date("2026-10-21T09:00:00Z"));
   let granted = false;
   await page.route("**/api/proxy/api/patients/*/allergies", (route) =>
     granted
@@ -5293,6 +5454,90 @@ test("emergency access is offered only when the API offers it, needs a reason an
   ).toContainText("Penicillin");
 });
 
+test("when emergency access ends, the open chart stops showing what it opened and says so no longer (EAD-21)", async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date("2026-10-21T09:00:00Z") });
+  let open = false;
+  const refused = (route: Route) =>
+    json(route, 403, { detail: "forbidden", break_glass_offer: true });
+  // The identity is not clinical content: it stays readable, so no look clears the chart by itself.
+  await page.route(`**/api/proxy/api/patients/${ANN.id}`, (route) =>
+    json(route, 200, ANN),
+  );
+  await page.route("**/api/proxy/api/patients/*/allergies", (route) =>
+    open
+      ? json(route, 200, {
+          allergies: [],
+          statement: null,
+          summary: {
+            state: "active",
+            items: [{ substance: "Penicillin", criticality: "high" }],
+          },
+        })
+      : refused(route),
+  );
+  await page.route("**/api/proxy/api/patients/*/problems", (route) =>
+    open
+      ? json(route, 200, {
+          entries: [
+            {
+              id: "p1",
+              patient_id: ANN.id,
+              version: 1,
+              record: {
+                title: "asthma",
+                certainty: "confirmed",
+                status: "active",
+              },
+            },
+          ],
+          completeness: "whole",
+          summary: { state: "active" },
+        })
+      : refused(route),
+  );
+  await page.route("**/api/proxy/api/patients/*/break-glass", (route) => {
+    open = true;
+    return json(route, 201, {
+      id: "g1",
+      patient_id: ANN.id,
+      expires_at: "2026-10-21T13:00:00.000000Z",
+    });
+  });
+  await page.goto(`/en-001/patients/${ANN.id}`);
+  await page.getByLabel(/^Reason for emergency access/).fill("collapsed");
+  await page.getByLabel("I understand this is recorded and reviewed").check();
+  const asked = (legend: RegExp) => page.getByRole("group", { name: legend });
+  await asked(/What is at risk/)
+    .getByLabel("A life")
+    .check();
+  await asked(/How soon/)
+    .getByLabel("Within minutes")
+    .check();
+  await asked(/Can the patient be asked/)
+    .getByLabel("No", { exact: true })
+    .check();
+  await page.getByRole("button", { name: /Open emergency access/ }).click();
+  const notice = page.getByText(/^Emergency access is open until/);
+  const banner = page.getByRole("region", { name: "Patient banner" });
+  const problems = page.getByRole("region", { name: "Problems and diagnoses" });
+  await expect(notice).toBeVisible();
+  await expect(banner).toContainText("Penicillin");
+  await expect(problems).toContainText("asthma");
+
+  // The access ends; nobody touches the page.
+  open = false;
+  await page.clock.fastForward("04:00:01");
+  await expect(notice).toHaveCount(0);
+  await expect(banner).not.toContainText("Penicillin");
+  await expect(problems).not.toContainText("asthma");
+  // And it can be asked for again.
+  await expect(
+    page.getByRole("heading", { name: "Emergency access" }),
+  ).toBeVisible();
+});
+
 test("a refusal that break-the-glass cannot lift shows no emergency form", async ({
   page,
 }) => {
@@ -5338,6 +5583,10 @@ test("the auditor sees the emergency access nobody has reviewed and records a ve
   // Nothing is chosen for the reviewer, and a review with a question left out is not sent (EC-11).
   await expect(page.getByLabel("Verdict")).toHaveValue("");
   await expect(page.getByRole("radio", { checked: true })).toHaveCount(0);
+  // The reviewer is told what the verdict does before choosing it: one of the two ends the access.
+  await expect(page.getByLabel("Verdict")).toHaveAccessibleDescription(
+    /“Not appropriate” ends this emergency access at once/,
+  );
   // It is said in the form, beside the button: at the top of a long list nobody would see it.
   const needed = page
     .locator("form")
@@ -5992,6 +6241,141 @@ test("a look in flight while the photo changes does not bring the old photo stat
   await expect(remove).toBeVisible();
 });
 
+test("a look that gets no answer for the allergies or the refusals keeps them, the form being typed into, and says it may be old (EAD-1)", async ({
+  page,
+}) => {
+  const PENICILLIN = {
+    allergies: [],
+    statement: null,
+    summary: {
+      state: "active",
+      items: [{ substance: "Penicillin", criticality: "high" }],
+    },
+  };
+  let up = true;
+  let reads = 0;
+  await page.route(`**/api/proxy/api/patients/${ANN.id}`, (route) =>
+    json(route, 200, ANN),
+  );
+  await page.route("**/api/proxy/api/patients/*/allergies", (route) => {
+    reads++;
+    return up ? json(route, 200, PENICILLIN) : json(route, 503, {});
+  });
+  await page.goto(`/en-001/patients/${ANN.id}`);
+  const banner = page.getByRole("region", { name: "Patient banner" });
+  const old = page.getByRole("alert").filter({ hasText: "may not be current" });
+  await expect(banner).toContainText("Penicillin");
+  const typed = page.getByLabel("Substance", { exact: false }).first();
+  await typed.fill("latex");
+
+  up = false;
+  await lookAgain(page);
+  await expect.poll(() => reads).toBe(2);
+  await expect(old).toBeVisible();
+  await expect(banner).toContainText("Penicillin");
+  await expect(typed).toHaveValue("latex");
+  await axe(page);
+
+  up = true;
+  await lookAgain(page);
+  await expect(old).toHaveCount(0);
+  await expect(typed).toHaveValue("latex");
+});
+
+test.describe("the warning before an idle sign-out", () => {
+  // The preview server has no sign-in, so the page's own data is changed to say that there is one with a short limit.
+  test.use({ bypassCSP: true });
+  async function warned(page: Page) {
+    await stubAllergies(page);
+    await page.route(`**/api/proxy/api/patients/${ANN.id}`, (route) =>
+      json(route, 200, ANN),
+    );
+    await page.route(`**/en-001/patients/${ANN.id}`, async (route) => {
+      const res = await route.fetch();
+      const body = await res.text();
+      expect(body).toContain("idleSeconds:null");
+      await route.fulfill({
+        response: res,
+        body: body.replace("idleSeconds:null", "idleSeconds:100"),
+      });
+    });
+    await page.goto(`/en-001/patients/${ANN.id}`);
+    await page.getByLabel(/^Substance/).fill("latex");
+    await expect(page.getByText(/^You will be signed out/)).toBeVisible();
+    return page.getByRole("button", { name: "Stay signed in" });
+  }
+
+  test("a failed press keeps the page and what was typed, says so, and can be tried again (EAD-20)", async ({
+    page,
+  }) => {
+    let answer: (route: Route) => Promise<void> = (route) => route.abort();
+    await page.route("**/auth/keepalive", (route) => answer(route));
+    const stay = await warned(page);
+    const failed = page.getByText(/^That did not reach the server/);
+    const typed = page.getByLabel(/^Substance/);
+    await stay.click();
+    await expect(failed).toBeVisible();
+    await expect(typed).toHaveValue("latex");
+    await axe(page);
+    // The session store is down: also not an answer about the session.
+    answer = (route) => route.fulfill({ status: 503 });
+    await stay.click();
+    await expect(failed).toBeVisible();
+    await expect(typed).toHaveValue("latex");
+    answer = (route) => route.fulfill({ status: 204 });
+    await stay.click();
+    await expect(stay).toHaveCount(0);
+    await expect(typed).toHaveValue("latex");
+  });
+
+  test("a session that is over takes the record off the screen, and it stays off (EAD-20)", async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await page.route("**/auth/keepalive", (route) =>
+      route.fulfill({ status: 401 }),
+    );
+    const stay = await warned(page);
+    await stay.click();
+    const name = page.getByRole("heading", { name: "SMITH, Ann" });
+    await expect(page.getByText(/^You may have been signed out/)).toBeVisible();
+    await expect(name).toHaveCount(0);
+    await page.clock.runFor(20_000);
+    await expect(name).toHaveCount(0);
+    await expect(stay).toHaveCount(0);
+  });
+});
+
+test("my record keeps an allergy that a look could not read, and says it may be old (EAD-1)", async ({
+  page,
+}) => {
+  let up = true;
+  await page.route("**/api/proxy/api/patients/*/allergies", (route) =>
+    up
+      ? json(route, 200, {
+          allergies: [],
+          statement: null,
+          summary: {
+            state: "active",
+            items: [{ substance: "Penicillin", criticality: "high" }],
+          },
+        })
+      : json(route, 503, {}),
+  );
+  await page.route("**/api/proxy/api/me/patients", (route) =>
+    json(route, 200, { records: [{ relationship: "self", patient: ANN }] }),
+  );
+  const banner = page.getByRole("region", { name: "Patient banner" });
+  await page.goto("/en-001/my-record");
+  await expect(banner).toContainText("Penicillin");
+  up = false;
+  await lookAgain(page);
+  await expect(
+    page.getByRole("alert").filter({ hasText: "may not be current" }),
+  ).toBeVisible();
+  await expect(banner).toContainText("Penicillin");
+});
+
 test("my record shows when it was read and warns when a later look fails", async ({
   page,
 }) => {
@@ -6104,9 +6488,21 @@ test("recording a proxy sends its basis, scopes and last day, and the list shows
   await page.getByRole("button", { name: "Record relationship" }).click();
   expect(sent).toHaveLength(0);
   await why.fill("Birth certificate and photo identity seen");
+  // The last day is a day somewhere: nothing is sent until the person says where (EAD-9).
   await page.getByRole("button", { name: "Record relationship" }).click();
   await expect(
-    page.getByText("Allergies · until the end of 2026-12-31"),
+    page.getByText("Choose the time zone of the days you gave."),
+  ).toBeVisible();
+  expect(sent).toHaveLength(0);
+  await page
+    .getByLabel(/^Time zone of these days/)
+    .first()
+    .selectOption("Pacific/Auckland");
+  await page.getByRole("button", { name: "Record relationship" }).click();
+  await expect(
+    page.getByText(
+      "Allergies · until the end of 2026-12-31 (Pacific/Auckland)",
+    ),
   ).toBeVisible();
   expect(sent).toHaveLength(1);
   expect(sent[0].reason).toBe("Birth certificate and photo identity seen");
@@ -6117,7 +6513,11 @@ test("recording a proxy sends its basis, scopes and last day, and the list shows
   expect(sent[0].relationship.proxy).toEqual({
     basis: "parental-responsibility",
     scopes: ["allergies"],
-    expires_at: Date.UTC(2027, 0, 1) / 1000,
+    // The end of that day in Auckland, 13 hours before the end of it in UTC.
+    expires_at: Date.UTC(2026, 11, 31, 11) / 1000,
+  });
+  expect(sent[0].relationship.period).toEqual({
+    time_zone: "Pacific/Auckland",
   });
   await expect(page.getByText(/this proxy sees nothing/)).toBeVisible();
 });
@@ -12628,7 +13028,14 @@ test("a problem list that is empty, refused or unreadable never says that there 
     "An empty list does not mean that there are no problems.",
   );
   for (const [next, words] of [
-    [[403, {}], "Your role does not allow this."],
+    [
+      [403, {}],
+      "This list is not shown to you for this patient. That does not mean there is nothing in it.",
+    ],
+    [
+      [403, { break_glass_offer: true }],
+      "Emergency access, offered on this page, can show it.",
+    ],
     [[500, {}], "This does not mean there are none."],
     // A certainty that the page does not know is not guessed at.
     [
@@ -12656,7 +13063,10 @@ test("a problem list that is empty, refused or unreadable never says that there 
   ] as [[number, unknown], string][]) {
     reply = next;
     await page.reload();
-    await expect(section.getByRole("status")).toContainText(words);
+    await expect(section).toContainText(words);
+    // It was there when the page opened: a live region is for what an action did (EAD-3).
+    await expect(section.getByRole("status")).toHaveCount(0);
+    await expect(section.getByRole("alert")).toHaveCount(0);
     await expect(section).not.toContainText("None recorded here.");
     await expect(section).not.toContainText("asthma");
     await expect(section.getByRole("combobox")).toHaveCount(0);

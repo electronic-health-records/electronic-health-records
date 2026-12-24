@@ -95,11 +95,13 @@ pub const ELSEWHERE: &[&str] = &[
     "EHR_REDIS_PORT",
     "EHR_REDIS_URL",
     "EHR_SMOKE_SCRIPT_TESTS",
+    "EHR_STAGING",
     "EHR_TEST_REDIS_URL",
     "EHR_THEME_COOKIE",
     "EHR_TLS_CERT",
     "EHR_TLS_KEY",
     "EHR_TRUST_FORWARDED_PROTO",
+    "EHR_UNSAFE_CASES_BINARY",
 ];
 
 /// Families of names that something else in this project reads. No setting of the service begins with one.

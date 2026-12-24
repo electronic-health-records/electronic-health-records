@@ -61,8 +61,8 @@ while IFS= read -r path; do
     scripts/generate-*.sh | scripts/generate-*.py | scripts/*split[-_]changelog.py | scripts/gates/docs-*)
       l_docs=true
       l_script_docs=true ;;
-    # Load harness (spec/performance-testing.md): service jobs in CI, no mobile runners (HO-1 / tasks.md).
-    scripts/load/*)
+    # Load harness (spec/performance-testing.md) and unsafe case pack (SM-4): service jobs in CI, no mobile runners (HO-1 / tasks.md).
+    scripts/load/* | scripts/unsafe-cases/*)
       rust=true
       service=true
       l_service=true
@@ -94,6 +94,11 @@ while IFS= read -r path; do
     spec/interoperability/index.md)
       rust=true
       service=true
+      l_service=true
+      l_docs=true ;;
+    # Read by the service's census of the data rules (tests/data_rules_census.rs, DX-4).
+    spec/data-quality/rules.csv)
+      rust=true
       l_service=true
       l_docs=true ;;
     # Read by the service's alert census (tests/alert_rules.rs: every alert has a runbook section) and docs-alert-rules.

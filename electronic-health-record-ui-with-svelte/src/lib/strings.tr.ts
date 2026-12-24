@@ -933,6 +933,8 @@ export const TR: Strings = {
     appropriate: "Uygun",
     inappropriate: "Uygun değil",
   },
+  glassOutcomeHint:
+    "“Uygun değil” bu acil durum erişimini hemen sona erdirir. Klinisyen yeni bir gerekçeyle yeniden açabilir; bu da incelenir.",
   glassNote: "Not (zorunlu)",
   glassReview: "İncele",
   glassRecord: "İncelemeyi kaydet",
@@ -1069,7 +1071,11 @@ export const TR: Strings = {
   relAdd: "İlişkiyi kaydet",
   relEnd_: "İlişkiyi sonlandır",
   relEnded: "Sona erdi",
-  relActive: "Yürürlükte",
+  standings: {
+    before: "Henüz yürürlükte değil",
+    in: "Yürürlükte",
+    over: "Süresi doldu: bitiş günü geçti",
+  },
   consentTitle: "Rıza",
   consentNone: "Kayıtlı rıza yok: varsayılan kurallar geçerlidir.",
   consentEffect: "Tercih",
@@ -1083,6 +1089,9 @@ export const TR: Strings = {
     "Hassas etiketler (hiçbiri işaretli değilse tümü; bir izin, kayıttaki her etiketi belirtmelidir)",
   consentFrom: "Başlangıç (YYYY-AA-GG, isteğe bağlı)",
   consentUntil: "Bitiş (YYYY-AA-GG, isteğe bağlı)",
+  periodZone: "Bu günlerin saat dilimi (tarih verildiğinde zorunlu)",
+  periodZoneNeeded:
+    "Verdiğiniz günlerin saat dilimini seçin. Hiçbir şey kaydedilmedi.",
   consentOptOutBox:
     "Ulusal veri paylaşımından çıkma (ikincil kullanım reddedilir; yalnızca bu hizmette tutulur)",
   consentOptOut:
@@ -1323,6 +1332,9 @@ export const TR: Strings = {
   wsSave: "Kimin konuştuğunu kaydet",
   plIntro:
     "Klinisyenlerin kaydettikleri ve ne kadar emin oldukları. Boş bir liste, sorun olmadığı anlamına gelmez. İncelenmemiş metin.",
+  notShownToYou:
+    "Bu hasta için bu liste size gösterilmiyor. Bu, listede hiçbir şey olmadığı anlamına gelmez.",
+  glassWouldShow: "Bu sayfada sunulan acil durum erişimi listeyi gösterebilir.",
   plCertainty: "Kesinlik derecesi",
   plCertaintyWords: {
     unconfirmed: "Doğrulanmamış",

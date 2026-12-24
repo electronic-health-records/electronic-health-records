@@ -383,7 +383,9 @@ pub fn validate(r: &RefusalRecord, now: jiff::Timestamp, today: jiff::civil::Dat
         words(&mut out, "withdrawal.noticed_by", &w.noticed_by);
         match crate::clock::parse_rfc3339(&w.at) {
             None => out.push("withdrawal.at must be an RFC 3339 time".into()),
-            Some(at) if at > now => out.push("withdrawal.at must not be in the future".into()),
+            Some(at) if crate::clock::in_future(at, now) => {
+                out.push("withdrawal.at must not be in the future".into())
+            }
             Some(_) => {}
         }
     }
@@ -727,7 +729,7 @@ mod tests {
             &with(&|r| r.withdrawal = Some(heard(How::Spoken))),
             "doubted or withdrawn",
         );
-        for (at, what) in [("soon", "RFC 3339"), ("2026-11-25T12:00:01Z", "future")] {
+        for (at, what) in [("soon", "RFC 3339"), ("2026-11-25T12:05:01Z", "future")] {
             says(
                 &with(&|r| {
                     r.state = State::Withdrawn;
@@ -961,5 +963,55 @@ mod tests {
         let (ev, facts) = task_event(Some(&doubted), &standing).unwrap();
         assert_eq!(ev, crate::task_rules::Event::TreatmentRefusalResolved);
         assert_eq!(facts.get("state").map(String::as_str), Some("stands"));
+    }
+
+    #[test]
+    fn a_withdrawal_already_heard_is_taken_and_one_yet_to_come_is_not() {
+        let mut r = RefusalRecord {
+            state: State::Withdrawn,
+            withdrawal: Some(heard(How::Spoken)),
+            ..advance()
+        };
+        fine(&r);
+        r.withdrawal.as_mut().unwrap().at = "2026-11-26T11:00:00Z".into();
+        says(&r, "withdrawal.at must not be in the future");
+    }
+
+    #[test]
+    fn one_that_stands_alone_or_is_doubted_alone_is_recorded() {
+        let of = |state, identity| RefusalRecord {
+            state,
+            identity,
+            ..advance()
+        };
+        assert_eq!(
+            summarise(&[of(State::Stands, IdentityOf::Certain)]),
+            Summary::Recorded {
+                stands: 1,
+                doubted: 0,
+                identity_uncertain: 0
+            }
+        );
+        assert_eq!(
+            summarise(&[of(State::Doubted, IdentityOf::Certain)]),
+            Summary::Recorded {
+                stands: 0,
+                doubted: 1,
+                identity_uncertain: 0
+            }
+        );
+        assert_eq!(
+            summarise(&[
+                of(State::Stands, IdentityOf::Certain),
+                of(State::Stands, IdentityOf::Uncertain),
+                of(State::Doubted, IdentityOf::Uncertain),
+                of(State::Withdrawn, IdentityOf::Uncertain),
+            ]),
+            Summary::Recorded {
+                stands: 2,
+                doubted: 1,
+                identity_uncertain: 2
+            }
+        );
     }
 }

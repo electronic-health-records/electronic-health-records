@@ -155,29 +155,18 @@ fn named(actor: &Actor) -> bool {
     }
 }
 
-/// The date is not later than `now`. A day is compared with the day it is where the site is, so that a death today is not
-/// refused in the first hours after a midnight that comes before the one in UTC (AD-44); a partial date is compared at
-/// its first day, so a death earlier this year or this month is accepted. An instant is compared with the instant.
+/// The date is not after today where the site is, and a time is not after `now` (EAD-8). A year or a month that today is in
+/// is accepted: the death may have been earlier in it.
 fn check_date(at: &str, now: jiff::Timestamp, today: jiff::civil::Date) -> Result<(), Refusal> {
-    let later = if crate::dates::valid_birth_date(at) {
-        let mut parts = at.splitn(3, '-');
-        let year: i32 = parts
-            .next()
-            .and_then(|y| y.parse().ok())
-            .ok_or(Refusal::DateInvalid)?;
-        let month: u32 = parts
-            .next()
-            .map_or(Some(1), |m| m.parse().ok())
-            .ok_or(Refusal::DateInvalid)?;
-        let day: u32 = parts
-            .next()
-            .map_or(Some(1), |d| d.parse().ok())
-            .ok_or(Refusal::DateInvalid)?;
-        crate::clock::ymd(year, month, day).ok_or(Refusal::DateInvalid)? > today
+    let future = if crate::dates::valid_birth_date(at) {
+        crate::dates::partial_order(at, &today.to_string()) == Some(std::cmp::Ordering::Greater)
     } else {
-        crate::clock::parse_rfc3339(at).ok_or(Refusal::DateInvalid)? > now
+        crate::clock::in_future(
+            crate::clock::parse_rfc3339(at).ok_or(Refusal::DateInvalid)?,
+            now,
+        )
     };
-    if later {
+    if future {
         Err(Refusal::DateInFuture)
     } else {
         Ok(())
@@ -185,7 +174,7 @@ fn check_date(at: &str, now: jiff::Timestamp, today: jiff::civil::Date) -> Resul
 }
 
 /// A new assertion. It starts as [`Status::Reported`], whoever made it, and from that moment holds
-/// outbound contact. `today` is the day it is at the site at `now`.
+/// outbound contact. `today` is the day at the site, which is not always the day in UTC.
 ///
 /// # Errors
 ///
@@ -301,7 +290,7 @@ pub fn match_date(answer: &Answer) -> Option<String> {
             occurred: Some(at),
             dates_differ: false,
             ..
-        } => Some(at.split('T').next().unwrap_or(at).to_string()),
+        } => Some(at.get(..10).unwrap_or(at).to_string()),
         _ => None,
     }
 }
@@ -343,7 +332,7 @@ mod tests {
     }
 
     fn today() -> jiff::civil::Date {
-        jiff::civil::date(2026, 11, 5)
+        crate::clock::parse_day("2026-11-05").unwrap()
     }
 
     fn nurse() -> Actor {
@@ -374,6 +363,11 @@ mod tests {
         assert_eq!(match_date(&one).as_deref(), Some("2026-10-12"));
         let instant = answer(&[at(Verified, known("2026-10-27T04:10:00Z"))]);
         assert_eq!(match_date(&instant).as_deref(), Some("2026-10-27"));
+        // Every way `parse_rfc3339` takes a time (EAD-34).
+        for written in ["2026-10-27t04:10:00Z", "2026-10-27 04:10:00+01:00"] {
+            let one = answer(&[at(Verified, known(written))]);
+            assert_eq!(match_date(&one).as_deref(), Some("2026-10-27"), "{written}");
+        }
         let partial = answer(&[at(Reported, known("2026-10"))]);
         assert_eq!(match_date(&partial).as_deref(), Some("2026-10"));
         let differ = answer(&[
@@ -522,43 +516,42 @@ mod tests {
         assert_eq!(try_at("2026-11-06"), Err(Refusal::DateInFuture));
         assert_eq!(try_at("2026-12"), Err(Refusal::DateInFuture));
         assert_eq!(try_at("2027"), Err(Refusal::DateInFuture));
-        assert_eq!(try_at("2026-11-05T13:00:00Z"), Err(Refusal::DateInFuture));
+        // A workstation's clock may run up to five minutes fast (EAD-28).
+        assert_eq!(try_at("2026-11-05T12:05:00Z"), Ok(()));
+        assert_eq!(try_at("2026-11-05T12:05:01Z"), Err(Refusal::DateInFuture));
         assert_eq!(try_at("last week"), Err(Refusal::DateInvalid));
     }
 
     #[test]
-    fn a_death_today_is_today_where_the_site_is() {
-        let told = |d: &str, now: &str, today: jiff::civil::Date| {
-            let now = now.parse::<jiff::Timestamp>().unwrap();
-            report(Source::Hospital, nurse(), known(d), "r", now, today).map(|_| ())
+    fn a_day_is_judged_by_the_day_at_the_site_not_in_utc() {
+        // 00:30 on 2 July in London is 23:30 on 1 July in UTC; 20:00 on 30 June in New York is 1 July in UTC (EAD-8).
+        let day = |d: &str| crate::clock::parse_day(d).unwrap();
+        let try_at = |d: &str, now: &str, today: &str| {
+            report(
+                Source::Hospital,
+                nurse(),
+                known(d),
+                "r",
+                now.parse().unwrap(),
+                day(today),
+            )
+            .map(|_| ())
         };
-        // Half past midnight on 2 July in the United Kingdom, still 1 July in UTC.
-        let (summer, second) = ("2026-07-01T23:30:00Z", jiff::civil::date(2026, 7, 2));
-        assert_eq!(told("2026-07-02", summer, second), Ok(()));
+        let (late, early) = ("2026-07-01T23:30:00Z", "2026-07-01T00:00:00Z");
+        assert_eq!(try_at("2026-07-02", late, "2026-07-02"), Ok(()));
         assert_eq!(
-            told("2026-07-03", summer, second),
+            try_at("2026-07-03", late, "2026-07-02"),
             Err(Refusal::DateInFuture)
         );
-        // The first minutes of a month and of a year.
-        for d in ["2027", "2027-01", "2027-01-01"] {
-            let new_year = jiff::civil::date(2027, 1, 1);
-            assert_eq!(told(d, "2026-12-31T23:30:00Z", new_year), Ok(()), "{d}");
-        }
-        // Eight in the evening of 1 July west of there, when it is 2 July in UTC: tomorrow is still to come.
-        let (evening, first) = ("2026-07-02T00:00:00Z", jiff::civil::date(2026, 7, 1));
-        assert_eq!(told("2026-07-01", evening, first), Ok(()));
+        assert_eq!(try_at("2026-06-30", early, "2026-06-30"), Ok(()));
         assert_eq!(
-            told("2026-07-02", evening, first),
+            try_at("2026-07-01", early, "2026-06-30"),
             Err(Refusal::DateInFuture)
         );
-        // An instant is the same moment everywhere.
-        for today in [first, second] {
-            assert_eq!(told(summer, summer, today), Ok(()));
-            assert_eq!(
-                told("2026-07-01T23:31:00Z", summer, today),
-                Err(Refusal::DateInFuture)
-            );
-        }
+        assert_eq!(
+            try_at("2026-07", early, "2026-06-30"),
+            Err(Refusal::DateInFuture)
+        );
     }
 
     #[test]

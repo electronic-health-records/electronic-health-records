@@ -16,7 +16,7 @@
 //! report has an author and a reason (`spec/bereavement/death-assertion.md`).
 
 use super::audit::search_audited;
-use super::common::{authorize, consent_verdicts, purpose_of};
+use super::common::authorize;
 use super::patients::{self, CreateRequest, UpdateRequest};
 use crate::allergies::{StoredAllergy, Summary};
 use crate::api_error::ApiError;
@@ -208,35 +208,47 @@ fn with_links(
     Ok(json)
 }
 
-/// The death answers this subject may be told, by patient id. A patient and a proxy may be told none (OQ-BV2), and nobody
-/// is told the answer of a patient whose refusal closes it, as on `/api/patients/{id}/death` (H-006). A failed look is
-/// an error, never an absent answer: that would read as nothing reported.
+/// What is known of the deaths of `ids`, for those whose answer this caller may be told: a patient and a proxy may not
+/// (OQ-BV2), nor may anybody to whom the patient's refusal of disclosure closes it (ERV-7), as `GET …/death` would say. A
+/// failed look is an error, never an absent answer: that would read as nothing reported.
 async fn deaths_of(
     ctx: &AppContext,
+    agent: &Agent,
     subject: &Subject,
     headers: &HeaderMap,
-    ids: &[String],
-) -> Result<HashMap<String, Answer>, ApiError> {
+    ids: Vec<String>,
+) -> Result<HashMap<String, Answer>, String> {
     let may_see = !auth::authentication_enforced()
         || policy::gate(subject, Resource::DeathAssertion, policy::Action::Read);
-    if !may_see || ids.is_empty() {
+    if !may_see {
         return Ok(HashMap::new());
     }
-    let purpose = purpose_of(headers)?;
-    let refusals =
-        consent_verdicts(&ctx.pool(), subject, purpose, Resource::DeathAssertion, ids).await?;
-    let told: Vec<String> = ids
-        .iter()
-        .filter(|id| {
-            refusals
-                .get(&id.to_lowercase())
-                .is_none_or(|v| v.consent != policy::Consent::Deny)
-        })
-        .cloned()
-        .collect();
-    death_store::answers_for_many(&ctx.pool(), &told)
+    let pool = ctx.pool();
+    let open = super::common::not_withheld(
+        &pool,
+        headers,
+        agent,
+        subject,
+        Resource::DeathAssertion,
+        ids,
+    )
+    .await
+    .map_err(|e| format!("{:?}", e.problem()))?;
+    death_store::answers_for_many(&pool, &open)
         .await
-        .map_err(|e| ApiError::from(&e))
+        .map_err(|e| e.to_string())
+}
+
+/// [`deaths_of`] one patient.
+async fn death_of(
+    ctx: &AppContext,
+    agent: &Agent,
+    subject: &Subject,
+    headers: &HeaderMap,
+    id: &str,
+) -> Result<Option<Answer>, String> {
+    let mut found = deaths_of(ctx, agent, subject, headers, vec![id.to_string()]).await?;
+    Ok(found.drain().map(|(_, answer)| answer).next())
 }
 
 /// A refusal from the service as an `OperationOutcome`.
@@ -248,6 +260,7 @@ fn refusal(e: &ApiError, update: bool) -> Response {
 /// this subject may be told about a death.
 async fn one(
     ctx: &AppContext,
+    agent: &Agent,
     subject: &Subject,
     headers: &HeaderMap,
     result: Result<(Stored, Option<String>, Vec<String>), ApiError>,
@@ -258,13 +271,13 @@ async fn one(
         Ok(v) => v,
         Err(e) => return refusal(&e, update),
     };
-    let deaths = match deaths_of(ctx, subject, headers, std::slice::from_ref(&stored.id)).await {
+    let death = match death_of(ctx, agent, subject, headers, &stored.id).await {
         Ok(d) => d,
-        Err(e) => return refusal(&e, update),
+        Err(e) => return internal(&e),
     };
     let json = patient_json(&stored)
         .and_then(|j| with_links(j, replaced_by.as_deref(), &replaces))
-        .and_then(|j| deaths.values().try_fold(j, with_death));
+        .and_then(|j| death.iter().try_fold(j, with_death));
     match json {
         Ok(json) => {
             let mut response = fhir(success, &json, Some(stored.version));
@@ -320,6 +333,8 @@ fn search_from(params: &HashMap<String, String>) -> Result<Search, String> {
         identifier: params.get("identifier").cloned(),
         // The FHIR facade shows real patients only (EC-10).
         drill: false,
+        // FHIR: the date asked for has to hold the whole of the record's own, so a day does not find a year.
+        only_as_exact: true,
     })
 }
 
@@ -505,7 +520,7 @@ pub(super) async fn read_patient(
     let r = patients::read_service(&ctx, &agent, &subject, &headers, &id)
         .await
         .map(|v| (v.stored, v.replaced_by, v.replaces));
-    one(&ctx, &subject, &headers, r, StatusCode::OK, false).await
+    one(&ctx, &agent, &subject, &headers, r, StatusCode::OK, false).await
 }
 
 /// `GET /fhir/R4/Patient`: a search by `family`, `birthdate` or `identifier` through [`patients::search_service`], as a
@@ -532,10 +547,10 @@ pub(super) async fn search_patients(
             Ok((found, next, _)) => (found, next.as_ref().and_then(next_url)),
             Err(e) => return refusal(&e, false),
         };
-    let ids: Vec<String> = found.iter().map(|s| s.id.clone()).collect();
-    let deaths = match deaths_of(&ctx, &subject, &headers, &ids).await {
+    let ids = found.iter().map(|s| s.id.clone()).collect();
+    let deaths = match deaths_of(&ctx, &agent, &subject, &headers, ids).await {
         Ok(map) => map,
-        Err(e) => return refusal(&e, false),
+        Err(e) => return internal(&e),
     };
     match bundle(
         &found,
@@ -571,7 +586,16 @@ async fn create_patient(
     let r = patients::create_service(&ctx, &agent, &subject, &headers, &request)
         .await
         .map(|s| (s, None, Vec::new()));
-    one(&ctx, &subject, &headers, r, StatusCode::CREATED, false).await
+    one(
+        &ctx,
+        &agent,
+        &subject,
+        &headers,
+        r,
+        StatusCode::CREATED,
+        false,
+    )
+    .await
 }
 
 /// The `$match` input parameters (ID-6): the `Patient` to compare, `onlyCertainMatches` and `count`. Any other
@@ -696,10 +720,10 @@ async fn match_patient(
         Ok((found, _)) => found,
         Err(e) => return refusal(&e, false),
     };
-    let ids: Vec<String> = found.iter().map(|c| c.existing.id.clone()).collect();
-    let deaths = match deaths_of(&ctx, &subject, &headers, &ids).await {
+    let ids = found.iter().map(|c| c.existing.id.clone()).collect();
+    let deaths = match deaths_of(&ctx, &agent, &subject, &headers, ids).await {
         Ok(map) => map,
-        Err(e) => return refusal(&e, false),
+        Err(e) => return internal(&e),
     };
     match match_bundle(&found, &deaths) {
         Ok(b) => fhir(StatusCode::OK, &b, None),
@@ -724,7 +748,18 @@ async fn update_patient(
     // Authorise before reading death status so unauthorised callers cannot probe deceased state (unaudited oracle).
     let purpose = match super::common::purpose_of(&headers) {
         Ok(p) => p,
-        Err(r) => return one(&ctx, &subject, &headers, Err(r), StatusCode::OK, true).await,
+        Err(r) => {
+            return one(
+                &ctx,
+                &agent,
+                &subject,
+                &headers,
+                Err(r),
+                StatusCode::OK,
+                true,
+            )
+            .await;
+        }
     };
     if let Err(r) = super::common::authorize(
         &ctx.pool(),
@@ -737,13 +772,25 @@ async fn update_patient(
     )
     .await
     {
-        return one(&ctx, &subject, &headers, Err(r), StatusCode::OK, true).await;
+        return one(
+            &ctx,
+            &agent,
+            &subject,
+            &headers,
+            Err(r),
+            StatusCode::OK,
+            true,
+        )
+        .await;
     }
     // Only what this subject could read back is let through. A failed look refuses it, which is safe.
-    let deceased = deaths_of(&ctx, &subject, &headers, std::slice::from_ref(&id))
+    // So does a refusal of disclosure that closes the answer about a death: a write is not stopped by it, and whether
+    // `deceased` is accepted would say what the writer may not read.
+    let deceased = death_of(&ctx, &agent, &subject, &headers, &id)
         .await
         .ok()
-        .and_then(|all| all.values().find_map(deceased_element));
+        .flatten()
+        .and_then(|a| deceased_element(&a));
     let patient = match patient_from(&body, Some(&id), deceased.as_ref()) {
         Ok(p) => p,
         Err(r) => return *r,
@@ -756,7 +803,7 @@ async fn update_patient(
     let r = patients::update_service(&ctx, &agent, &subject, &headers, &id, &request)
         .await
         .map(|s| (s, None, Vec::new()));
-    one(&ctx, &subject, &headers, r, StatusCode::OK, true).await
+    one(&ctx, &agent, &subject, &headers, r, StatusCode::OK, true).await
 }
 
 /// AuditEvent search parameters as audit criteria. `date` may repeat with the `ge`, `gt`, `le` and
@@ -1040,7 +1087,12 @@ fn allergy_bundle(patient: &str, body: &serde_json::Value) -> Result<serde_json:
     }
     match &summary {
         Summary::NoKnown { asserted_at, .. } => {
-            let r = fhir_allergy::no_known_allergies(patient, asserted_at)?;
+            let version = body
+                .pointer("/statement/version")
+                .and_then(serde_json::Value::as_i64)
+                .and_then(|v| i32::try_from(v).ok())
+                .ok_or("a statement of no known allergies has no version")?;
+            let r = fhir_allergy::no_known_allergies(patient, asserted_at, version)?;
             entries.push(serde_json::json!({
                 "resource": r,
                 "search": { "mode": "match" },
@@ -1269,6 +1321,29 @@ pub(super) async fn search_conditions(
     }
 }
 
+/// Audit a read by an id that is on no record (EAD-18).
+///
+/// # Errors
+///
+/// An unknown purpose of use, or a row that could not be written.
+async fn audit_miss(
+    ctx: &AppContext,
+    agent: &Agent,
+    headers: &HeaderMap,
+    resource: &str,
+) -> Result<(), ApiError> {
+    super::common::audit_refused(
+        &ctx.pool(),
+        agent,
+        super::common::purpose_of(headers)?,
+        crate::audit::Action::Read,
+        resource,
+        None,
+        &crate::patients_store::StoreError::NotFound,
+    )
+    .await
+}
+
 /// `GET /fhir/R4/Condition/{id}` (EH-15): one problem. The surviving record it is on is looked up by its id, then the list
 /// service function decides, withholds and audits as for the search. One entered in error says only that it is withdrawn:
 /// a receiver that holds the reference is told so. An id on no record, and one withheld from this reader, are the same 404.
@@ -1283,7 +1358,12 @@ pub(super) async fn read_condition(
     let not_found = || outcome(StatusCode::NOT_FOUND, "not-found", "no such Condition");
     let patient = match crate::entries_store::record_of::<ProblemRecord>(&ctx.pool(), &id).await {
         Ok(Some(p)) => p,
-        Ok(None) => return not_found(),
+        Ok(None) => {
+            return match audit_miss(&ctx, &agent, &headers, Resource::Condition.name()).await {
+                Ok(()) => not_found(),
+                Err(e) => refusal(&e, false),
+            };
+        }
         Err(e) => return refusal(&ApiError::from(&e), false),
     };
     let list: Problems =
@@ -1443,7 +1523,12 @@ async fn implant_as(
     let not_found = || outcome(StatusCode::NOT_FOUND, "not-found", "no such Device");
     let patient = match crate::implants_store::patient_of(&ctx.pool(), id).await {
         Ok(Some(p)) => p,
-        Ok(None) => return not_found(),
+        Ok(None) => {
+            return match audit_miss(ctx, agent, headers, "Implant").await {
+                Ok(()) => not_found(),
+                Err(e) => refusal(&e, false),
+            };
+        }
         Err(e) => return refusal(&ApiError::from(&e), false),
     };
     let found = match super::implants::list_service(ctx, agent, subject, headers, &patient).await {
@@ -1455,7 +1540,11 @@ async fn implant_as(
             return refusal(&e, false);
         }
     };
-    let Some(one) = found.implants.iter().find(|i| i.id == id) else {
+    let Some(one) = found
+        .implants
+        .iter()
+        .find(|i| i.id.eq_ignore_ascii_case(id))
+    else {
         return not_found();
     };
     match build(&found.known_id, one) {
@@ -1768,7 +1857,7 @@ fn resource_notes(kind: &str) -> serde_json::Value {
             "conditionalRead": "not-supported",
             "searchParam": [
                 { "name": "family", "type": "string" },
-                { "name": "birthdate", "type": "date", "documentation": "exact date only" },
+                { "name": "birthdate", "type": "date", "documentation": "YYYY, YYYY-MM or YYYY-MM-DD, with no prefix but eq: finds the birth dates within it. A patient whose record holds only a year or a month is not found by a day in it: ask for the year too" },
                 { "name": "identifier", "type": "token" },
             ],
         }),
@@ -2189,10 +2278,12 @@ mod tests {
         let body = serde_json::json!({
             "allergies": [],
             "summary": { "state": "no-known", "asserted_at": "2026-10-21T09:30:00Z", "asserted_by": "x" },
+            "statement": { "version": 2 },
         });
         let b = allergy_bundle("P1", &body).unwrap();
         let e = &b["entry"][0]["resource"];
         assert_eq!(e["code"]["coding"][0]["code"], "716186003");
+        assert_eq!(e["meta"]["versionId"], "2");
         assert_eq!(kinds(&b).len(), 1);
     }
 
@@ -2541,7 +2632,7 @@ mod tests {
         let c = capability();
         assert_eq!(
             (c["date"].as_str().unwrap(), statement_digest(&c).as_str()),
-            ("2026-12-24", "65e3a045297fc33e"),
+            ("2026-12-24", "805a22cd74cab000"),
             "the statement changed: set STATEMENT_DATE to today, and both values here"
         );
         let mut other = c.clone();
@@ -2829,6 +2920,7 @@ mod tests {
         let none = serde_json::json!({
             "allergies": [],
             "summary": { "state": "no-known", "asserted_at": "2026-10-21T09:30:00Z", "asserted_by": "x" },
+            "statement": { "version": 2 },
         });
         let b = r5_of(&allergy_bundle("P1", &none).unwrap());
         assert_eq!(

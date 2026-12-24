@@ -937,6 +937,8 @@ export const ET: Strings = {
     appropriate: "Põhjendatud",
     inappropriate: "Ei olnud põhjendatud",
   },
+  glassOutcomeHint:
+    "„Ei olnud põhjendatud“ lõpetab selle erakorralise juurdepääsu kohe. Kliinitsist saab selle uue põhjusega uuesti avada ja ka see vaadatakse üle.",
   glassNote: "Märkus (kohustuslik)",
   glassReview: "Vaata üle",
   glassRecord: "Pane ülevaatus kirja",
@@ -1072,7 +1074,11 @@ export const ET: Strings = {
   relAdd: "Pane ravisuhe kirja",
   relEnd_: "Lõpeta ravisuhe",
   relEnded: "Lõpetatud",
-  relActive: "Kehtiv",
+  standings: {
+    before: "Veel ei kehti",
+    in: "Kehtiv",
+    over: "Aegunud: lõpupäev on möödas",
+  },
   consentTitle: "Nõusolek",
   consentNone: "Nõusolekut pole kirja pandud: kehtivad vaikereeglid.",
   consentEffect: "Valik",
@@ -1086,6 +1092,9 @@ export const ET: Strings = {
     "Tundlikkuse sildid (ühtegi märkimata = kõik; luba peab nimetama kirje iga sildi)",
   consentFrom: "Alates (AAAA-KK-PP, valikuline)",
   consentUntil: "Kuni (AAAA-KK-PP, valikuline)",
+  periodZone: "Nende päevade ajavöönd (kuupäeva korral kohustuslik)",
+  periodZoneNeeded:
+    "Valige sisestatud päevade ajavöönd. Midagi ei salvestatud.",
   consentOptOutBox:
     "Riiklik andmete teisese kasutamise keeld (teisene kasutus keelatud; hoiab ainult see teenus)",
   consentOptOut:
@@ -1326,6 +1335,10 @@ export const ET: Strings = {
   wsSave: "Pane kirja, kes räägib",
   plIntro:
     "Mida kliinitsistid kirja panid ja kui kindlad nad olid. Tühi loend ei tähenda, et probleeme ei ole. Sõnastus on üle vaatamata.",
+  notShownToYou:
+    "Seda loendit teile selle patsiendi kohta ei näidata. See ei tähenda, et selles midagi ei ole.",
+  glassWouldShow:
+    "Sellel lehel pakutav erakorraline juurdepääs võib seda näidata.",
   plCertainty: "Kui kindel",
   plCertaintyWords: {
     unconfirmed: "Kinnitamata",

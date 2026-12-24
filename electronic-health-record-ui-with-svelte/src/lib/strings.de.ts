@@ -973,6 +973,8 @@ export const DE: Strings = {
     appropriate: "Angemessen",
     inappropriate: "Nicht angemessen",
   },
+  glassOutcomeHint:
+    "„Nicht angemessen“ beendet diesen Notfallzugriff sofort. Die Klinikerin oder der Kliniker kann ihn mit einem neuen Grund wieder öffnen; auch das wird geprüft.",
   glassNote: "Notiz (erforderlich)",
   glassReview: "Prüfen",
   glassRecord: "Die Prüfung erfassen",
@@ -1117,7 +1119,11 @@ export const DE: Strings = {
   relAdd: "Beziehung erfassen",
   relEnd_: "Beziehung beenden",
   relEnded: "Beendet",
-  relActive: "In Kraft",
+  standings: {
+    before: "Noch nicht in Kraft",
+    in: "In Kraft",
+    over: "Abgelaufen: Der letzte Tag ist verstrichen",
+  },
   consentTitle: "Einwilligung",
   consentNone: "Keine Einwilligung erfasst: Es gelten die Standardregeln.",
   consentEffect: "Entscheidung",
@@ -1131,6 +1137,9 @@ export const DE: Strings = {
     "Sensible Kennzeichnungen (keine angekreuzt = jede; eine Erlaubnis muss jede Kennzeichnung eines Eintrags nennen)",
   consentFrom: "Von (JJJJ-MM-TT, optional)",
   consentUntil: "Bis (JJJJ-MM-TT, optional)",
+  periodZone: "Zeitzone dieser Tage (erforderlich bei einem Datum)",
+  periodZoneNeeded:
+    "Wählen Sie die Zeitzone der angegebenen Tage. Es wurde nichts gespeichert.",
   consentOptOutBox:
     "Nationaler Widerspruch gegen die Datennutzung (Sekundärnutzung wird abgelehnt; nur von diesem Dienst geführt)",
   consentOptOut:
@@ -1379,6 +1388,10 @@ export const DE: Strings = {
   wsSave: "Erfassen, wer spricht",
   plIntro:
     "Was Klinikerinnen und Kliniker eingetragen haben und wie sicher sie waren. Eine leere Liste bedeutet nicht, dass es keine Probleme gibt. Ungeprüfter Wortlaut.",
+  notShownToYou:
+    "Diese Liste wird Ihnen für diese Patientin oder diesen Patienten nicht gezeigt. Das heißt nicht, dass sie leer ist.",
+  glassWouldShow:
+    "Der Notfallzugriff, der auf dieser Seite angeboten wird, kann sie zeigen.",
   plCertainty: "Wie sicher",
   plCertaintyWords: {
     unconfirmed: "Unbestätigt",

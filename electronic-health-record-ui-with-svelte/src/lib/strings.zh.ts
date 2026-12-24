@@ -872,6 +872,8 @@ export const ZH: Strings = {
     appropriate: "恰当",
     inappropriate: "不恰当",
   },
+  glassOutcomeHint:
+    "选择“不恰当”会立即终止此次紧急访问。临床医生可以用新的理由再次打开，该次访问也会被审查。",
   glassNote: "备注（必填）",
   glassReview: "审查",
   glassRecord: "记录审查",
@@ -1004,7 +1006,11 @@ export const ZH: Strings = {
   relAdd: "记录关系",
   relEnd_: "结束关系",
   relEnded: "已结束",
-  relActive: "有效",
+  standings: {
+    before: "尚未生效",
+    in: "有效",
+    over: "已失效：其结束日已过",
+  },
   consentTitle: "同意",
   consentNone: "没有记录同意：适用默认规则。",
   consentEffect: "选择",
@@ -1018,6 +1024,8 @@ export const ZH: Strings = {
     "敏感标签（都不勾选 = 任何标签；允许必须列出记录上的每个标签）",
   consentFrom: "自（YYYY-MM-DD，可选）",
   consentUntil: "至（YYYY-MM-DD，可选）",
+  periodZone: "这些日期的时区（填写日期时必填）",
+  periodZoneNeeded: "请选择您填写的日期所在的时区。未保存任何内容。",
   consentOptOutBox: "国家数据退出（拒绝二次使用；仅由此服务保存）",
   consentOptOut: "国家数据退出（仅由此服务保存）",
   consentNoProvisions: "没有条款",
@@ -1242,6 +1250,8 @@ export const ZH: Strings = {
   wsSave: "记录谁在发言",
   plIntro:
     "临床人员记录的内容及其确定程度。列表为空并不表示没有问题。措辞未经审阅。",
+  notShownToYou: "不向您显示该患者的此列表。这并不表示列表为空。",
+  glassWouldShow: "本页提供的紧急访问可以显示它。",
   plCertainty: "确定程度",
   plCertaintyWords: {
     unconfirmed: "未确认",

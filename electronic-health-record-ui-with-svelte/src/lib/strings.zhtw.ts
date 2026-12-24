@@ -858,6 +858,8 @@ export const ZH_TW: Strings = {
     appropriate: "恰當",
     inappropriate: "不恰當",
   },
+  glassOutcomeHint:
+    "選擇「不恰當」會立即終止此次緊急訪問。臨床醫生可以用新的理由再次開啟，該次訪問也會被審查。",
   glassNote: "備註（必填）",
   glassReview: "審查",
   glassRecord: "記錄審查",
@@ -990,7 +992,11 @@ export const ZH_TW: Strings = {
   relAdd: "記錄關係",
   relEnd_: "結束關係",
   relEnded: "已結束",
-  relActive: "有效",
+  standings: {
+    before: "尚未生效",
+    in: "有效",
+    over: "已失效：其結束日已過",
+  },
   consentTitle: "同意",
   consentNone: "沒有記錄同意：適用預設規則。",
   consentEffect: "選擇",
@@ -1004,6 +1010,8 @@ export const ZH_TW: Strings = {
     "敏感標籤（都不勾選 = 任何標籤；允許必須列出記錄上的每個標籤）",
   consentFrom: "自（YYYY-MM-DD，可選）",
   consentUntil: "至（YYYY-MM-DD，可選）",
+  periodZone: "這些日期的時區（填寫日期時必填）",
+  periodZoneNeeded: "請選擇您填寫的日期所在的時區。未儲存任何內容。",
   consentOptOutBox: "國家資料退出（拒絕二次使用；僅由此服務儲存）",
   consentOptOut: "國家資料退出（僅由此服務儲存）",
   consentNoProvisions: "沒有條款",
@@ -1228,6 +1236,8 @@ export const ZH_TW: Strings = {
   wsSave: "記錄誰在發言",
   plIntro:
     "臨床人員記錄的內容及其確定程度。清單為空並不表示沒有問題。措辭未經審閱。",
+  notShownToYou: "不向您顯示該病人的此清單。這並不表示清單是空的。",
+  glassWouldShow: "本頁提供的緊急存取可以顯示它。",
   plCertainty: "確定程度",
   plCertaintyWords: {
     unconfirmed: "未確認",

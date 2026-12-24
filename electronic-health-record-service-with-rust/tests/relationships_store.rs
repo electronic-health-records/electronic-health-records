@@ -8,7 +8,7 @@
 //! ```
 
 use electronic_health_record::patients_store::{self, StoreError};
-use electronic_health_record::policy::Relationship;
+use electronic_health_record::policy::{Purpose, Relationship};
 use electronic_health_record::proxy::{Basis, Scope, Terms};
 use electronic_health_record::relationships::{self as store, Kind, RelationshipRecord, Status};
 use electronic_health_record_matcher::{HumanName, Patient};
@@ -89,40 +89,96 @@ async fn lookup_is_per_subject_and_per_patient_and_takes_the_strongest() {
     .unwrap();
 
     assert_eq!(
-        store::lookup(&db, &a, "alice", NOW, Some(Scope::Identity))
-            .await
-            .unwrap(),
+        store::lookup(
+            &db,
+            &a,
+            "alice",
+            NOW,
+            Some(Scope::Identity),
+            Purpose::PatientAccess
+        )
+        .await
+        .unwrap(),
         Relationship::Proxy
     );
+    // Alice is on the care team too, and reads as staff when they treat (ERV-22).
     assert_eq!(
-        store::lookup(&db, &a, "bob", NOW, Some(Scope::Identity))
-            .await
-            .unwrap(),
+        store::lookup(
+            &db,
+            &a,
+            "alice",
+            NOW,
+            Some(Scope::Identity),
+            Purpose::Treatment
+        )
+        .await
+        .unwrap(),
+        Relationship::CareTeam
+    );
+    assert_eq!(
+        store::lookup(
+            &db,
+            &a,
+            "bob",
+            NOW,
+            Some(Scope::Identity),
+            Purpose::PatientAccess
+        )
+        .await
+        .unwrap(),
         Relationship::SelfPatient
     );
     assert_eq!(
-        store::lookup(&db, &a, "carol", NOW, Some(Scope::Identity))
-            .await
-            .unwrap(),
+        store::lookup(
+            &db,
+            &a,
+            "carol",
+            NOW,
+            Some(Scope::Identity),
+            Purpose::PatientAccess
+        )
+        .await
+        .unwrap(),
         Relationship::None
     );
     // The same subject has nothing to the other patient.
     assert_eq!(
-        store::lookup(&db, &b, "alice", NOW, Some(Scope::Identity))
-            .await
-            .unwrap(),
+        store::lookup(
+            &db,
+            &b,
+            "alice",
+            NOW,
+            Some(Scope::Identity),
+            Purpose::PatientAccess
+        )
+        .await
+        .unwrap(),
         Relationship::None
     );
     assert_eq!(
-        store::lookup(&db, &a.to_uppercase(), "bob", NOW, Some(Scope::Identity))
-            .await
-            .unwrap(),
+        store::lookup(
+            &db,
+            &a.to_uppercase(),
+            "bob",
+            NOW,
+            Some(Scope::Identity),
+            Purpose::PatientAccess
+        )
+        .await
+        .unwrap(),
         Relationship::SelfPatient
     );
     assert_eq!(
-        store::lookup(&db, "nonsense", "bob", NOW, Some(Scope::Identity))
-            .await
-            .unwrap(),
+        store::lookup(
+            &db,
+            "nonsense",
+            "bob",
+            NOW,
+            Some(Scope::Identity),
+            Purpose::PatientAccess
+        )
+        .await
+        .unwrap(),
         Relationship::None
     );
 }
@@ -142,9 +198,16 @@ async fn ending_a_relationship_withdraws_access_and_keeps_the_history() {
     .await
     .unwrap();
     assert_eq!(
-        store::lookup(&db, &p, "dana", NOW, Some(Scope::Identity))
-            .await
-            .unwrap(),
+        store::lookup(
+            &db,
+            &p,
+            "dana",
+            NOW,
+            Some(Scope::Identity),
+            Purpose::PatientAccess
+        )
+        .await
+        .unwrap(),
         Relationship::SelfPatient
     );
 
@@ -189,9 +252,16 @@ async fn ending_a_relationship_withdraws_access_and_keeps_the_history() {
     .unwrap();
     assert_eq!(v2.version, 2);
     assert_eq!(
-        store::lookup(&db, &p, "dana", NOW, Some(Scope::Identity))
-            .await
-            .unwrap(),
+        store::lookup(
+            &db,
+            &p,
+            "dana",
+            NOW,
+            Some(Scope::Identity),
+            Purpose::PatientAccess
+        )
+        .await
+        .unwrap(),
         Relationship::None
     );
     assert_eq!(store::list(&db, &p).await.unwrap().len(), 1);
@@ -353,9 +423,16 @@ async fn one_relationship_at_a_time_so_that_ending_it_ends_it() {
         .await
         .unwrap();
     assert_eq!(
-        store::lookup(&db, &p, "erin", now, Some(Scope::Identity))
-            .await
-            .unwrap(),
+        store::lookup(
+            &db,
+            &p,
+            "erin",
+            now,
+            Some(Scope::Identity),
+            Purpose::PatientAccess
+        )
+        .await
+        .unwrap(),
         Relationship::CareTeam
     );
     let second = store::create(&db, &p, "admin", None, &proxy(now + year / 2))
@@ -400,6 +477,7 @@ async fn one_that_is_over_or_does_not_overlap_is_not_in_the_way() {
         period: Some(Period {
             start: start.map(String::from),
             end: end.map(String::from),
+            time_zone: None,
         }),
         ..rec("gina", Kind::ActiveEncounter, Status::Active)
     };
@@ -436,6 +514,25 @@ async fn one_that_is_over_or_does_not_overlap_is_not_in_the_way() {
     };
     make(proxy(now - 60)).await.unwrap();
     make(proxy(now + 86_400)).await.unwrap();
+    // The next one can be recorded before this one ends, if it starts after it (ERV-16).
+    let ahead = |days: i64| RelationshipRecord {
+        period: Some(Period {
+            start: Some(
+                jiff::Timestamp::from_second(now + days * 86_400)
+                    .unwrap()
+                    .strftime("%Y-%m-%d")
+                    .to_string(),
+            ),
+            end: None,
+            time_zone: Some("UTC".into()),
+        }),
+        ..proxy(now + 60 * 86_400)
+    };
+    match make(ahead(0)).await {
+        Err(StoreError::BadQuery(m)) => assert!(m.contains("already has"), "{m}"),
+        other => panic!("{other:?}"),
+    }
+    make(ahead(3)).await.unwrap();
 }
 
 /// Two administrators at one moment.

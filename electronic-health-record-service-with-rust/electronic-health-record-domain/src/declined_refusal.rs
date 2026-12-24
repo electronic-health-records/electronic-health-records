@@ -98,7 +98,9 @@ pub fn validate(d: &Declined, pack: Option<&Pack>, now: jiff::Timestamp) -> Vec<
     words(&mut out, "complain_to", &d.complain_to);
     match crate::clock::parse_rfc3339(&d.told_at) {
         None => out.push("told_at must be an RFC 3339 time".into()),
-        Some(at) if at > now => out.push("told_at must not be in the future".into()),
+        Some(at) if crate::clock::in_future(at, now) => {
+            out.push("told_at must not be in the future".into())
+        }
         Some(_) => {}
     }
     out
@@ -180,5 +182,23 @@ mod tests {
         };
         let ps = validate(&too_long, Some(&p), now());
         assert!(ps.iter().any(|m| m.contains("up to")), "{ps:?}");
+    }
+
+    #[test]
+    fn words_of_exactly_the_limit_are_taken_and_a_telling_yet_to_come_is_not() {
+        let p = pack(Some("considered"));
+        let longest = Declined {
+            because: "é".repeat(WORDS_LIMIT),
+            ..declined()
+        };
+        assert!(validate(&longest, Some(&p), now()).is_empty());
+        let ahead = Declined {
+            told_at: "2026-11-27T10:00:00Z".into(),
+            ..declined()
+        };
+        assert_eq!(
+            validate(&ahead, Some(&p), now()),
+            vec!["told_at must not be in the future"]
+        );
     }
 }

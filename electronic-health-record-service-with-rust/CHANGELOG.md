@@ -6,6 +6,9 @@
 - **Added (clinical, H-110):** nutrition assessments and what published criteria for malnutrition say of each (EM-3, in part). Migration `20261224000064_nutrition.sql`. The domain crate depends on `nutrition-safety` in the same way.
 - **Added (clinical, H-111):** in the domain crate, the rules of a fluid balance (`fluid.rs`; EM-4, NF-6), and in the service the entries (`/api/patients/{id}/fluid-entries`) and the balance of a period. Migration `20261224000065_fluid.sql`. No screen yet.
 
+- **Breaking, for a program that calls the API** (from the sibling Electronic Patient Record project, numbers with an E in front): days of a consent or care relationship need `time_zone` (`EAD-9`); a second final result is refused (`EAD-25`); a birth date that cannot be read is a 400 in a search (`ERV-20`); emergency access takes no `Idempotency-Key` (`ERV-18`).
+- **Fixed and changed (clinical):** the HL7 feed, dates judged by the day at the site, what a refusal of disclosure gives out, and the duplicate check. The [repository changelog](../CHANGELOG.md) of 2026-12-24 lists them. Migration `20261223000061_current_views_seek_more.sql` is irreversible.
+
 ## [0.3.0] - 2026-12-23
 
 With `electronic-health-record-domain` 0.4.0 and `electronic-health-record-matcher` 0.10.1. Not for clinical use. Each item's detail, and what was not done or run, is in the [repository changelog](../CHANGELOG.md). This part is what is new since 0.2.1; the part after it was absorbed from the sibling electronic-patient-record repository's notes for its own 0.3.0, and some of what it lists was in 0.2.1 already.

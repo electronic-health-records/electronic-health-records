@@ -72,7 +72,7 @@ An HL7 ADT message with PID-29, or PID-30 of `Y`, stores a report from that feed
 | Case | What happens |
 |---|---|
 | A patient matches and this is new | A report is stored, with the rest of the message, in one transaction |
-| The date cannot be read, or is in the future | A report with no date, saying why, because a report still holds contact |
+| The date cannot be read, or is after today at the site | A report with no date, saying which of the two it was, because a report still holds contact |
 | This feed already said this, and it stands | Nothing new: a source sends PID-29 on every later message |
 | A person withdrew this same report as an error | `AE`, and it waits in the feed queue. It does not come back by itself, and it is not dropped either |
 | The same feed gives a different date | A new report |
@@ -111,7 +111,7 @@ Decided as OQ-BV3: the matcher's `Patient` has `death_date` as weak evidence (ma
 | Confirmed, with one date | `deceasedDateTime`, as precise as it was given |
 | Confirmed, with no date or dates that disagree | `deceasedBoolean: true` |
 
-An unconfirmed report is not `deceased[x]` because any other system takes that as a fact, and a wrong report would spread to it. A patient and a proxy are not told, on any route. Nor is anybody told of a patient whose refusal of disclosure closes the answer: a read, a search, `$match` and the answer to a write leave it out, as `GET …/death` refuses it (2026-12-23, AD-44; until then FHIR gave it). Leaving it out says nothing either way, so another system that sends to patients cannot take it as leave to send. A failed look is an error (500, or 503 while the database is away) rather than leaving the element out, which would read as nothing reported.
+An unconfirmed report is not `deceased[x]` because any other system takes that as a fact, and a wrong report would spread to it. A patient and a proxy are not told, on any route. Nor is anybody told of a patient whose refusal of disclosure closes the answer: a read, a search, `$match` and the answer to a write leave it out, as `GET …/death` refuses it (2026-12-23, AD-44; until then FHIR gave it). Leaving it out says nothing either way, so another system that sends to patients cannot take it as leave to send. A failed look is an error (500, or 503 while the database is away) rather than leaving the element out, which would read as nothing reported. **When the patient's refusal closes the answer about a death to the caller, the resource has neither the element nor the tag (ERV-7, 2026-12-24)**: on read, search, `$match` and the answer to an update, in R4 and R5, as `GET …/death` is a 403. FHIR has no word here for "withheld", so such a reader cannot tell it from nothing reported; whether the resource should say that something is kept back is for the Clinical Safety Officer (H-046).
 
 A `Patient` write cannot report, change or retract a death, because a report has an author and a reason. A write with `deceased[x]` gets a 422 that names the report route. The exception is an update that sends back exactly what a read gave, which changes nothing about the death, so that a client that reads, edits and writes keeps working. Leaving the element out of an update changes nothing either.
 

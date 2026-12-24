@@ -314,14 +314,14 @@
     {#if loadProblem}
       <p role="status"><strong>{loadProblem}</strong></p>
     {:else if loaded}
-      {@const hidden = withheldText(loaded)}
+      {const hidden = $derived(withheldText(loaded))}
       {#if hidden}<p><strong>{hidden}</strong></p>{/if}
       {#if loaded.entries.length === 0}
         {#if !hidden}<p>{TEXT.nuNone}</p>{/if}
       {:else}
         <ul>
           {#each loaded.entries as s (s.id)}
-            {@const applied = said(s)}
+            {const applied = $derived(said(s))}
             <li>
               {nutritionLine(s.record)}
               {#if applied}

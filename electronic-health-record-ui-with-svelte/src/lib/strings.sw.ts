@@ -941,6 +941,8 @@ export const SW: Strings = {
     appropriate: "Ilifaa",
     inappropriate: "Haikufaa",
   },
+  glassOutcomeHint:
+    "“Haikufaa” inakomesha ufikiaji huu wa dharura mara moja. Tabibu anaweza kuufungua tena kwa sababu mpya, na huo pia hukaguliwa.",
   glassNote: "Maelezo (inahitajika)",
   glassReview: "Kagua",
   glassRecord: "Rekodi ukaguzi",
@@ -1080,7 +1082,11 @@ export const SW: Strings = {
   relAdd: "Rekodi uhusiano",
   relEnd_: "Maliza uhusiano",
   relEnded: "Umeisha",
-  relActive: "Unatumika",
+  standings: {
+    before: "Bado haijaanza kutumika",
+    in: "Inatumika",
+    over: "Imekwisha muda: siku yake ya mwisho imepita",
+  },
   consentTitle: "Idhini",
   consentNone: "Hakuna idhini iliyorekodiwa: kanuni za msingi zinatumika.",
   consentEffect: "Chaguo",
@@ -1094,6 +1100,9 @@ export const SW: Strings = {
     "Lebo nyeti (hakuna iliyotiwa alama = yoyote; ruhusa lazima itaje kila lebo kwenye rekodi)",
   consentFrom: "Kuanzia (YYYY-MM-DD, si lazima)",
   consentUntil: "Hadi (YYYY-MM-DD, si lazima)",
+  periodZone: "Saa za eneo za siku hizi (inahitajika ukiweka tarehe)",
+  periodZoneNeeded:
+    "Chagua saa za eneo za siku ulizoweka. Hakuna kilichohifadhiwa.",
   consentOptOutBox:
     "Kujiondoa kwenye data ya taifa (matumizi ya pili yanakataliwa; inashikiliwa na huduma hii pekee)",
   consentOptOut:
@@ -1335,6 +1344,10 @@ export const SW: Strings = {
   wsSave: "Rekodi anayezungumza",
   plIntro:
     "Kile ambacho wahudumu wa afya walirekodi, na walivyokuwa na uhakika. Orodha tupu haimaanishi kwamba hakuna matatizo. Maneno hayajakaguliwa.",
+  notShownToYou:
+    "Orodha hii haionyeshwi kwako kwa mgonjwa huyu. Hiyo haimaanishi kwamba ni tupu.",
+  glassWouldShow:
+    "Ufikiaji wa dharura, unaotolewa kwenye ukurasa huu, unaweza kuionyesha.",
   plCertainty: "Uhakika kiasi gani",
   plCertaintyWords: {
     unconfirmed: "Haijathibitishwa",

@@ -948,6 +948,8 @@ export const NL: Strings = {
     appropriate: "Gepast",
     inappropriate: "Niet gepast",
   },
+  glassOutcomeHint:
+    "“Niet gepast” beëindigt deze noodtoegang meteen. De behandelaar kan de toegang opnieuw openen met een nieuwe reden, en ook dat wordt beoordeeld.",
   glassNote: "Notitie (verplicht)",
   glassReview: "Beoordelen",
   glassRecord: "Leg de beoordeling vast",
@@ -1087,7 +1089,11 @@ export const NL: Strings = {
   relAdd: "Relatie vastleggen",
   relEnd_: "Relatie beëindigen",
   relEnded: "Beëindigd",
-  relActive: "Van kracht",
+  standings: {
+    before: "Nog niet van kracht",
+    in: "Van kracht",
+    over: "Verlopen: de einddag is verstreken",
+  },
   consentTitle: "Toestemming",
   consentNone: "Geen toestemming vastgelegd: de standaardregels gelden.",
   consentEffect: "Keuze",
@@ -1101,6 +1107,9 @@ export const NL: Strings = {
     "Gevoelige labels (geen aangevinkt = elk; een toestemming moet elk label van een dossieronderdeel noemen)",
   consentFrom: "Vanaf (JJJJ-MM-DD, optioneel)",
   consentUntil: "Tot (JJJJ-MM-DD, optioneel)",
+  periodZone: "Tijdzone van deze dagen (verplicht bij een datum)",
+  periodZoneNeeded:
+    "Kies de tijdzone van de dagen die u hebt opgegeven. Er is niets opgeslagen.",
   consentOptOutBox:
     "Nationale opt-out voor gegevens (secundair gebruik wordt geweigerd; alleen door deze dienst bijgehouden)",
   consentOptOut:
@@ -1346,6 +1355,9 @@ export const NL: Strings = {
   wsSave: "Leg vast wie spreekt",
   plIntro:
     "Wat zorgverleners hebben vastgelegd en hoe zeker zij waren. Een lege lijst betekent niet dat er geen problemen zijn. Niet-beoordeelde tekst.",
+  notShownToYou:
+    "Deze lijst wordt u voor deze patiënt niet getoond. Dat betekent niet dat hij leeg is.",
+  glassWouldShow: "Noodtoegang, aangeboden op deze pagina, kan hem tonen.",
   plCertainty: "Hoe zeker",
   plCertaintyWords: {
     unconfirmed: "Niet bevestigd",

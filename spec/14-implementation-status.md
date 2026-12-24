@@ -18,13 +18,13 @@ no network, database or compilation; counts are source lines, not test runs):
 | Fact | Value | Method |
 |---|---|---|
 | Service version | 0.3.0 | `version` in the service `Cargo.toml` |
-| Matcher version | 0.10.2 | `version` in the matcher `Cargo.toml` |
+| Matcher version | 0.11.0 | `version` in the matcher `Cargo.toml` |
 | Revenue cycle management version | 0.2.0 | `version` in the module's `Cargo.toml` |
 | Front-end version | 0.3.0 | `version` in the front-end `package.json` |
-| Migrations | 64 | files named `*.sql` in `migrations` |
+| Migrations | 65 | files named `*.sql` in `migrations` |
 | Route registrations | 199 | `.add(` calls in `src/controllers/*.rs` |
-| Service tests | 1459, plus 392 `#[ignore]`d (database gated) | `#[test]` and `#[tokio::test]` lines; `#[ignore]` lines |
-| Matcher tests | 159, plus 0 `#[ignore]`d | the same patterns in the matcher |
+| Service tests | 1519, plus 408 `#[ignore]`d (database gated) | `#[test]` and `#[tokio::test]` lines; `#[ignore]` lines |
+| Matcher tests | 160, plus 0 `#[ignore]`d | the same patterns in the matcher |
 | Revenue cycle management tests | 37 | `#[test]` lines in the module |
 | Revenue cycle management service tests | 8 | the same patterns in its service |
 | Revenue cycle management UI tests | 14 unit, 7 browser | `it(` / `test(` lines in its UI |
@@ -35,8 +35,8 @@ no network, database or compilation; counts are source lines, not test runs):
 | Ten pure-rule module tests (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal, paediatrics, task management, patient flow, vaccinations, nutrition) | 233 | `#[test]` lines in the ten modules |
 | Care pathway tests (matcher, service and three vendored libraries) | 944, plus 151 `#[ignore]`d in the service (database gated) | `#[test]` and `#[tokio::test]` lines; `#[ignore]` lines |
 | Intensive care unit UI tests | 17 unit, 9 browser | `it(` / `test(` lines in its UI |
-| Front-end unit tests (vitest) | 766 | `it(` / `test(` lines in `tests/unit` |
-| Front-end end-to-end tests (Playwright) | 227 | `test(` lines in `tests/e2e` |
+| Front-end unit tests (vitest) | 791 | `it(` / `test(` lines in `tests/unit` |
+| Front-end end-to-end tests (Playwright) | 235 | `test(` lines in `tests/e2e` |
 | Hazards | 111, of which 87 open and 0 accepted or closed; 86 name a test | `scripts/check-hazard-log.py --counts` |
 | Locales | 66 | entries of `LOCALES` in `src/lib/locales.ts` |
 
@@ -67,9 +67,9 @@ no network, database or compilation; counts are source lines, not test runs):
 | LC | 20 | 7 |
 | XP | 8 | 10 |
 | VC | 0 | 12 |
-| SM | 3 | 2 |
+| SM | 4 | 1 |
 | MT | 0 | 4 |
-| DX | 0 | 10 |
+| DX | 1 | 9 |
 | PM | 0 | 5 |
 | TO | 0 | 9 |
 | QA | 9 | 8 |
@@ -105,20 +105,22 @@ no network, database or compilation; counts are source lines, not test runs):
 | AG | 2 | 14 |
 | QI | 26 | 54 |
 | RF | 2 | 10 |
-| DR | 2 | 13 |
+| DR | 2 | 18 |
 | DM | 0 | 5 |
 | PQ | 2 | 1 |
 | HO | 12 | 0 |
 | OM | 1 | 15 |
 | AR | 1 | 1 |
 | NA | 16 | 6 |
-| AC | 13 | 3 |
+| AC | 14 | 2 |
 | RV | 3 | 4 |
 | ER | 4 | 9 |
 | FH | 1 | 11 |
 | EHDS | 1 | 11 |
 | AD | 42 | 13 |
+| EAD | 0 | 0 |
+| ERV | 23 | 0 |
 | NV | 0 | 5 |
-| **Total** | **339** | **631** |
+| **Total** | **365** | **633** |
 
 <!-- generated:end -->

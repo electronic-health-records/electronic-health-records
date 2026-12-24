@@ -558,6 +558,7 @@
         "description": "One allergy as recorded. An absent optional field means not stated; criticality is never defaulted to low.",
         "properties": {
           "category": {
+            "description": "The kind of substance.",
             "enum": [
               "food",
               "medication",
@@ -566,13 +567,15 @@
             ]
           },
           "coding": {
+            "description": "The same substance, coded.",
             "properties": {
               "code": {
+                "description": "The code in that system.",
                 "maxLength": 64,
                 "type": "string"
               },
               "system": {
-                "description": "A URI; a SNOMED CT code is checked.",
+                "description": "The code system. A URI; a SNOMED CT code is checked.",
                 "type": "string"
               }
             },
@@ -583,6 +586,7 @@
             "type": "object"
           },
           "criticality": {
+            "description": "How serious a reaction could be.",
             "enum": [
               "low",
               "high",
@@ -593,14 +597,16 @@
             "$ref": "#/components/schemas/LateEntry"
           },
           "onset": {
-            "description": "YYYY, YYYY-MM or YYYY-MM-DD.",
+            "description": "When it started. YYYY, YYYY-MM or YYYY-MM-DD.",
             "type": "string"
           },
           "reaction": {
+            "description": "The reaction, in words.",
             "maxLength": 500,
             "type": "string"
           },
           "status": {
+            "description": "Whether the allergy is current. `entered-in-error` is final.",
             "enum": [
               "active",
               "inactive",
@@ -608,7 +614,7 @@
             ]
           },
           "substance": {
-            "description": "In words; required.",
+            "description": "What the patient reacts to. In words; required.",
             "maxLength": 200,
             "type": "string"
           }
@@ -919,6 +925,7 @@
         "description": "One time of asking a person now, or of their leaving against advice: what was offered and explained, how, what they refused and accepted. Never changed; not known is a value and never counts as done. Nothing here decides whether a refusal stands.",
         "properties": {
           "accepted": {
+            "description": "What they accepted, instead or of what was offered.",
             "maxLength": 500,
             "type": [
               "string",
@@ -926,7 +933,7 @@
             ]
           },
           "at": {
-            "description": "RFC 3339, not in the future.",
+            "description": "When they were asked. RFC 3339, not in the future.",
             "type": "string"
           },
           "by": {
@@ -935,8 +942,10 @@
             "type": "string"
           },
           "explained": {
+            "description": "What was explained.",
             "properties": {
               "alternatives": {
+                "description": "Whether the other choices were explained.",
                 "enum": [
                   "yes",
                   "no",
@@ -944,6 +953,7 @@
                 ]
               },
               "benefits": {
+                "description": "Whether the benefits of what was offered were explained.",
                 "enum": [
                   "yes",
                   "no",
@@ -959,6 +969,7 @@
                 ]
               },
               "language": {
+                "description": "The language it was explained in, when it is not the record's usual one.",
                 "maxLength": 500,
                 "type": [
                   "string",
@@ -966,6 +977,7 @@
                 ]
               },
               "risks": {
+                "description": "Whether the risks of refusing were explained.",
                 "enum": [
                   "yes",
                   "no",
@@ -981,6 +993,7 @@
             "type": "object"
           },
           "in_private": {
+            "description": "Whether it was in private.",
             "enum": [
               "yes",
               "no",
@@ -992,6 +1005,7 @@
             "type": "boolean"
           },
           "offered": {
+            "description": "What was offered, in words.",
             "maxLength": 500,
             "type": "string"
           },
@@ -1004,6 +1018,7 @@
             ]
           },
           "signed": {
+            "description": "Whether they signed that writing.",
             "enum": [
               "yes",
               "no",
@@ -1011,6 +1026,7 @@
             ]
           },
           "told_may_change_mind": {
+            "description": "Whether they were told that they may change their mind and come back.",
             "enum": [
               "yes",
               "no",
@@ -1026,6 +1042,7 @@
             ]
           },
           "witnessed": {
+            "description": "Whether it was witnessed.",
             "enum": [
               "yes",
               "no",
@@ -1033,6 +1050,7 @@
             ]
           },
           "written": {
+            "description": "Whether the refusal was put in writing.",
             "enum": [
               "yes",
               "no",
@@ -1230,11 +1248,13 @@
         "additionalProperties": false,
         "properties": {
           "answers": {
+            "description": "One answer for each question, in any order.",
             "items": {
               "additionalProperties": false,
               "description": "Every question once: a value (a boolean for yes-no, a listed string for a choice), or null with absent_reason.",
               "properties": {
                 "absent_reason": {
+                  "description": "Why there is no answer. Required when `value` is null.",
                   "maxLength": 200,
                   "type": [
                     "string",
@@ -1242,9 +1262,12 @@
                   ]
                 },
                 "question": {
+                  "description": "The id of the question.",
                   "type": "string"
                 },
-                "value": {}
+                "value": {
+                  "description": "The answer: true or false for a yes-no question, one of its choices for a choice."
+                }
               },
               "required": [
                 "question"
@@ -1255,9 +1278,11 @@
             "type": "array"
           },
           "form": {
+            "description": "The id of the form.",
             "type": "string"
           },
           "form_version": {
+            "description": "The version of the form that was answered.",
             "type": "integer"
           },
           "late_entry": {
@@ -1816,7 +1841,7 @@
             ]
           },
           "expires_at": {
-            "description": "UTC.",
+            "description": "UTC. A review that found the grant inappropriate ended it sooner.",
             "type": "string"
           },
           "granted_at": {
@@ -1905,7 +1930,7 @@
             ]
           },
           "expires_at": {
-            "description": "UTC.",
+            "description": "UTC. A review that found the grant inappropriate ended it sooner.",
             "type": "string"
           },
           "granted_at": {
@@ -2143,7 +2168,7 @@
         "properties": {
           "consents": {
             "items": {
-              "$ref": "#/components/schemas/StoredConsent"
+              "$ref": "#/components/schemas/ListedConsent"
             },
             "maxItems": 1000,
             "type": "array"
@@ -2174,21 +2199,31 @@
             ]
           },
           "kind": {
+            "description": "A general consent, or the national data opt-out.",
             "enum": [
               "general",
               "national-data-opt-out"
             ]
           },
           "period": {
-            "description": "YYYY-MM-DD (UTC), both ends optional and inclusive.",
+            "description": "When it applies. YYYY-MM-DD, both ends optional and inclusive, as days in time_zone.",
             "properties": {
               "end": {
+                "description": "The last day covered.",
                 "type": [
                   "string",
                   "null"
                 ]
               },
               "start": {
+                "description": "The first day covered.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "time_zone": {
+                "description": "The IANA name of the zone whose days they are, such as Pacific/Auckland, as the person recording them gave it. Required with a start or an end in a record that is in force; never filled in. Null with dates: recorded before it was asked, and the days are UTC's.",
                 "type": [
                   "string",
                   "null"
@@ -2201,10 +2236,12 @@
             ]
           },
           "provisions": {
+            "description": "What it permits and denies. Required for a general consent; none for an opt-out.",
             "items": {
               "description": "An empty list means any.",
               "properties": {
                 "actors": {
+                  "description": "The roles it applies to. Empty means any.",
                   "items": {
                     "type": "string"
                   },
@@ -2212,12 +2249,14 @@
                   "type": "array"
                 },
                 "effect": {
+                  "description": "Permit or deny. A deny wins.",
                   "enum": [
                     "permit",
                     "deny"
                   ]
                 },
                 "labels": {
+                  "description": "The security labels it applies to. Empty means any.",
                   "items": {
                     "type": "string"
                   },
@@ -2225,15 +2264,24 @@
                   "type": "array"
                 },
                 "period": {
-                  "description": "YYYY-MM-DD (UTC), both ends optional and inclusive.",
+                  "description": "When this provision applies. YYYY-MM-DD, both ends optional and inclusive, as days in time_zone.",
                   "properties": {
                     "end": {
+                      "description": "The last day covered.",
                       "type": [
                         "string",
                         "null"
                       ]
                     },
                     "start": {
+                      "description": "The first day covered.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "time_zone": {
+                      "description": "The IANA name of the zone whose days they are, such as Pacific/Auckland, as the person recording them gave it. Required with a start or an end in a record that is in force; never filled in. Null with dates: recorded before it was asked, and the days are UTC's.",
                       "type": [
                         "string",
                         "null"
@@ -2246,6 +2294,7 @@
                   ]
                 },
                 "purposes": {
+                  "description": "The purposes of use it applies to. Empty means any.",
                   "items": {
                     "type": "string"
                   },
@@ -2253,6 +2302,7 @@
                   "type": "array"
                 },
                 "resources": {
+                  "description": "The kinds of record it applies to. Empty means any.",
                   "items": {
                     "type": "string"
                   },
@@ -2269,6 +2319,7 @@
             "type": "array"
           },
           "status": {
+            "description": "Whether it is in force, withdrawn, or entered in error.",
             "enum": [
               "active",
               "inactive",
@@ -2840,16 +2891,18 @@
         "description": "When the person died (`known`, with `at`), or why that is not known (`not-known`, with `reason`).",
         "properties": {
           "at": {
-            "description": "`YYYY`, `YYYY-MM`, `YYYY-MM-DD` or an RFC 3339 instant.",
+            "description": "When the person died. `YYYY`, `YYYY-MM`, `YYYY-MM-DD` or an RFC 3339 instant.",
             "type": "string"
           },
           "kind": {
+            "description": "Whether the time of death is known.",
             "enum": [
               "known",
               "not-known"
             ]
           },
           "reason": {
+            "description": "Why the time of death is not known.",
             "type": "string"
           }
         },
@@ -2971,6 +3024,7 @@
             "type": "string"
           },
           "ground": {
+            "description": "What allowed the refusal to be declined.",
             "enum": [
               "law",
               "risk-to-another",
@@ -2982,6 +3036,7 @@
             "type": "string"
           },
           "told_how": {
+            "description": "How they were told: in person, by letter, by telephone, in words.",
             "maxLength": 500,
             "type": "string"
           }
@@ -3046,6 +3101,7 @@
         "description": "What went to a body outside the organisation. told_at is given exactly when told is yes; not_told_because and review_on exactly when it is no or not-yet (422 otherwise).",
         "properties": {
           "basis": {
+            "description": "What allowed it.",
             "enum": [
               "consent",
               "law",
@@ -3059,14 +3115,16 @@
             "type": "boolean"
           },
           "decided_by": {
+            "description": "Who decided to disclose, by name and role.",
             "maxLength": 500,
             "type": "string"
           },
           "disclosed_at": {
-            "description": "RFC 3339, not in the future.",
+            "description": "When it was disclosed. RFC 3339, not in the future.",
             "type": "string"
           },
           "not_told_because": {
+            "description": "Why the patient was not told. Given exactly when `told` is `no` or `not-yet`.",
             "maxLength": 500,
             "type": [
               "string",
@@ -3081,10 +3139,12 @@
             ]
           },
           "to": {
+            "description": "The body outside the organisation that received it.",
             "maxLength": 500,
             "type": "string"
           },
           "told": {
+            "description": "Whether the patient was told.",
             "enum": [
               "yes",
               "no",
@@ -3092,17 +3152,19 @@
             ]
           },
           "told_at": {
-            "description": "RFC 3339, not in the future.",
+            "description": "When the patient was told. RFC 3339, not in the future.",
             "type": [
               "string",
               "null"
             ]
           },
           "what": {
+            "description": "What was disclosed, in words.",
             "maxLength": 500,
             "type": "string"
           },
           "why": {
+            "description": "Why, in words.",
             "maxLength": 500,
             "type": "string"
           }
@@ -3921,7 +3983,7 @@
             "type": "string"
           },
           "how": {
-            "description": "Required with an amount.",
+            "description": "How the amount was got. Required with an amount.",
             "enum": [
               "measured",
               "estimated",
@@ -3929,6 +3991,7 @@
             ]
           },
           "not_measured_because": {
+            "description": "Why there is no amount.",
             "maxLength": 500,
             "type": [
               "string",
@@ -3936,6 +3999,7 @@
             ]
           },
           "note": {
+            "description": "Anything else.",
             "maxLength": 500,
             "type": [
               "string",
@@ -3943,7 +4007,7 @@
             ]
           },
           "route": {
-            "description": "In: mouth, feeding-tube, vein, other-in. Out: the others. other-in and other-out need a note that names the route.",
+            "description": "The way in or out. In: mouth, feeding-tube, vein, other-in. Out: the others. other-in and other-out need a note that names the route.",
             "enum": [
               "mouth",
               "feeding-tube",
@@ -3965,13 +4029,14 @@
             ]
           },
           "status": {
+            "description": "Whether the entry stands. `entered-in-error` is final.",
             "enum": [
               "recorded",
               "entered-in-error"
             ]
           },
           "volume_ml": {
-            "description": "Millilitres, to one decimal. Zero is a finding (none came), and is never sent for an amount that nobody knows.",
+            "description": "How much. Millilitres, to one decimal. Zero is a finding (none came), and is never sent for an amount that nobody knows.",
             "maximum": 20000.0,
             "minimum": 0,
             "type": [
@@ -4134,16 +4199,19 @@
         "description": "An implantable device. implanted_on or implanted_on_not_known_because, exactly one; mri_conditions exactly when mri is conditional (422 otherwise). Days are YYYY-MM-DD, not in the future; removed_on not before implanted_on.",
         "properties": {
           "device": {
+            "description": "What it is, in words: kind, maker, model.",
             "maxLength": 500,
             "type": "string"
           },
           "implanted_on": {
+            "description": "The day it went in, YYYY-MM-DD.",
             "type": [
               "string",
               "null"
             ]
           },
           "implanted_on_not_known_because": {
+            "description": "Why the day it went in is not known. Given exactly when `implanted_on` is not.",
             "maxLength": 500,
             "type": [
               "string",
@@ -4151,7 +4219,7 @@
             ]
           },
           "mri": {
-            "description": "As recorded (ASTM F2503 terms); never inferred.",
+            "description": "Whether a scan by MRI is safe. As recorded (ASTM F2503 terms); never inferred.",
             "enum": [
               "safe",
               "conditional",
@@ -4160,6 +4228,7 @@
             ]
           },
           "mri_conditions": {
+            "description": "The conditions for a scan. Given exactly when `mri` is `conditional`.",
             "maxLength": 500,
             "type": [
               "string",
@@ -4167,12 +4236,14 @@
             ]
           },
           "removed_on": {
+            "description": "The day it came out, YYYY-MM-DD.",
             "type": [
               "string",
               "null"
             ]
           },
           "site": {
+            "description": "Where it is in the body.",
             "maxLength": 500,
             "type": "string"
           },
@@ -4182,6 +4253,7 @@
             "type": "string"
           },
           "udi": {
+            "description": "The unique device identifier, as printed.",
             "maxLength": 200,
             "type": [
               "string",
@@ -4542,6 +4614,7 @@
             "type": "string"
           },
           "because": {
+            "description": "Why, in the judge's words.",
             "maxLength": 500,
             "type": "string"
           },
@@ -4551,7 +4624,7 @@
             "type": "string"
           },
           "communicates": {
-            "description": "other-means (writing, a board, blinking) is not no.",
+            "description": "How they communicated. other-means (writing, a board, blinking) is not no.",
             "enum": [
               "speaks",
               "other-means",
@@ -4560,6 +4633,7 @@
             ]
           },
           "conscious": {
+            "description": "Whether they were conscious.",
             "enum": [
               "yes",
               "no",
@@ -4591,7 +4665,7 @@
             "type": "array"
           },
           "help_words": {
-            "description": "Required when help_given holds other.",
+            "description": "The help, in words. Required when help_given holds other.",
             "maxLength": 500,
             "type": [
               "string",
@@ -4841,6 +4915,42 @@
         "required": [
           "source",
           "reason"
+        ],
+        "type": "object"
+      },
+      "ListedConsent": {
+        "properties": {
+          "author": {
+            "type": "string"
+          },
+          "consent": {
+            "$ref": "#/components/schemas/ConsentRecord"
+          },
+          "from_merged_record": {
+            "description": "On another record of the same person, joined to this one by a merge. A change is sent to that record.",
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "patient_id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "written_unseen": {
+            "const": true,
+            "description": "In a read: this version was written by somebody whose reading the patient's refusal of disclosure closed, so it may repeat or contradict what is there. Absent otherwise."
+          }
+        },
+        "required": [
+          "id",
+          "patient_id",
+          "version",
+          "author",
+          "consent",
+          "from_merged_record"
         ],
         "type": "object"
       },
@@ -5298,7 +5408,7 @@
         "description": "One assessment on one day. It has weight_kg with weight_how, or weight_not_known_because; and height_cm, or height_not_known_because. 422 otherwise, and for a weight or a height outside the range that the vital signs take.",
         "properties": {
           "assessed_on": {
-            "description": "YYYY-MM-DD, not in the future.",
+            "description": "The day of the assessment. YYYY-MM-DD, not in the future.",
             "type": "string"
           },
           "earlier": {
@@ -5306,6 +5416,7 @@
             "description": "A weight from before. Without one, a loss of weight cannot be told.",
             "properties": {
               "how": {
+                "description": "How the earlier weight was got.",
                 "enum": [
                   "measured",
                   "estimated",
@@ -5313,10 +5424,11 @@
                 ]
               },
               "kg": {
+                "description": "The earlier weight, in kilograms.",
                 "type": "number"
               },
               "on": {
-                "description": "YYYY-MM-DD, before assessed_on.",
+                "description": "The day of the earlier weight. YYYY-MM-DD, before assessed_on.",
                 "type": "string"
               }
             },
@@ -5331,13 +5443,14 @@
             ]
           },
           "height_cm": {
-            "description": "Centimetres.",
+            "description": "The height. Centimetres.",
             "type": [
               "number",
               "null"
             ]
           },
           "height_not_known_because": {
+            "description": "Why there is no height.",
             "maxLength": 500,
             "type": [
               "string",
@@ -5345,7 +5458,7 @@
             ]
           },
           "inflammation": {
-            "description": "Acute disease/injury, or chronic disease-related. Note that transient inflammation of a mild degree does not meet the threshold for this etiologic criterion.",
+            "description": "Whether there is inflammation or disease; `not-assessed` when nobody looked. Acute disease/injury, or chronic disease-related. Note that transient inflammation of a mild degree does not meet the threshold for this etiologic criterion.",
             "enum": [
               "not-assessed",
               "no",
@@ -5353,7 +5466,7 @@
             ]
           },
           "muscle": {
-            "description": "Reduced by validated body composition measuring techniques. When not available or by regional preference, physical examination or standard anthropometric measures like mid-arm muscle or calf circumferences may be used.",
+            "description": "Whether there is little muscle; `not-assessed` when nobody looked. Reduced by validated body composition measuring techniques. When not available or by regional preference, physical examination or standard anthropometric measures like mid-arm muscle or calf circumferences may be used.",
             "enum": [
               "not-assessed",
               "not-reduced",
@@ -5362,6 +5475,7 @@
             ]
           },
           "note": {
+            "description": "Anything else.",
             "maxLength": 500,
             "type": [
               "string",
@@ -5369,7 +5483,7 @@
             ]
           },
           "reduced_intake": {
-            "description": "≤50% of ER >1 week, or any reduction for >2 weeks, or any chronic GI condition that adversely impacts food assimilation or absorption. (GI = gastro-intestinal, ER = energy requirements)",
+            "description": "Whether they eat or absorb less; `not-assessed` when nobody looked. ≤50% of ER >1 week, or any reduction for >2 weeks, or any chronic GI condition that adversely impacts food assimilation or absorption. (GI = gastro-intestinal, ER = energy requirements)",
             "enum": [
               "not-assessed",
               "no",
@@ -5389,6 +5503,7 @@
             "description": "A screening tool that somebody used elsewhere, in their words. No tool is built in.",
             "properties": {
               "found": {
+                "description": "What the tool found, as whoever used it says.",
                 "enum": [
                   "at-risk",
                   "not-at-risk",
@@ -5396,10 +5511,12 @@
                 ]
               },
               "result": {
+                "description": "What it gave, in words.",
                 "maxLength": 500,
                 "type": "string"
               },
               "tool": {
+                "description": "The tool, in words.",
                 "maxLength": 500,
                 "type": "string"
               }
@@ -5415,12 +5532,14 @@
             ]
           },
           "status": {
+            "description": "Whether the assessment stands. `entered-in-error` is final.",
             "enum": [
               "recorded",
               "entered-in-error"
             ]
           },
           "weight_how": {
+            "description": "How the weight was got.",
             "enum": [
               "measured",
               "estimated",
@@ -5429,13 +5548,14 @@
             ]
           },
           "weight_kg": {
-            "description": "Kilograms.",
+            "description": "The weight. Kilograms.",
             "type": [
               "number",
               "null"
             ]
           },
           "weight_not_known_because": {
+            "description": "Why there is no weight.",
             "maxLength": 500,
             "type": [
               "string",
@@ -5623,7 +5743,7 @@
         "description": "A vital sign, or a pain score (LOINC 72514-3, a whole number from 0 to 10, unit {score}, with no range). A value needs a unit; no value needs an absent_reason; absence is never zero.",
         "properties": {
           "absent_reason": {
-            "description": "The last three are for a pain score only; not-done, failed and unknown are not for one.",
+            "description": "Why there is no value. The last three are for a pain score only; not-done, failed and unknown are not for one.",
             "enum": [
               "not-done",
               "declined",
@@ -5635,32 +5755,36 @@
             ]
           },
           "code": {
-            "description": "LOINC.",
+            "description": "What was measured. LOINC.",
             "type": "string"
           },
           "critical": {
-            "description": "Either end may be absent (unbounded); inclusive.",
+            "description": "The critical range that the sender gave: a value outside it is critical. Either end may be absent (unbounded); inclusive.",
             "properties": {
               "high": {
+                "description": "The upper end: a value above it is critical.",
                 "type": "number"
               },
               "low": {
+                "description": "The lower end: a value below it is critical.",
                 "type": "number"
               }
             },
             "type": "object"
           },
           "effective_at": {
-            "description": "RFC 3339; stored and returned in UTC.",
+            "description": "When it was measured. RFC 3339; stored and returned in UTC.",
             "type": "string"
           },
           "range": {
-            "description": "Either end may be absent (unbounded); inclusive.",
+            "description": "The reference range that the sender gave. Either end may be absent (unbounded); inclusive.",
             "properties": {
               "high": {
+                "description": "The upper end.",
                 "type": "number"
               },
               "low": {
+                "description": "The lower end.",
                 "type": "number"
               }
             },
@@ -5670,9 +5794,11 @@
             "description": "For a pain score taken after an intervention: the score before it (same scale, this patient, not entered in error) and when the intervention was (RFC 3339, between the two scores; stored and returned in UTC). The earlier score is not changed.",
             "properties": {
               "intervention_at": {
+                "description": "When the intervention was.",
                 "type": "string"
               },
               "observation_id": {
+                "description": "The id of the earlier score.",
                 "type": "string"
               }
             },
@@ -5683,16 +5809,18 @@
             "type": "object"
           },
           "status": {
+            "description": "Whether the reading stands. `entered-in-error` is final.",
             "enum": [
               "final",
               "entered-in-error"
             ]
           },
           "unit": {
-            "description": "UCUM; required with a value.",
+            "description": "The unit of the value. UCUM; required with a value.",
             "type": "string"
           },
           "value": {
+            "description": "The measured value. Never zero for a value that was not taken.",
             "type": "number"
           }
         },
@@ -6149,9 +6277,11 @@
         "description": "The thin identity record (the matcher's Patient). Absent evidence is null or empty, never zero.",
         "properties": {
           "addresses": {
+            "description": "The person's addresses. Only the postcode is kept.",
             "items": {
               "properties": {
                 "postal_code": {
+                  "description": "The postcode.",
                   "type": [
                     "string",
                     "null"
@@ -6164,25 +6294,29 @@
             "type": "array"
           },
           "birth_date": {
-            "description": "ISO 8601; may be partial (YYYY, YYYY-MM, YYYY-MM-DD).",
+            "description": "The birth date. ISO 8601; may be partial (YYYY, YYYY-MM, YYYY-MM-DD).",
             "type": [
               "string",
               "null"
             ]
           },
           "id": {
+            "description": "The service's own id for the record. The service sets it and ignores one that is sent.",
             "type": [
               "string",
               "null"
             ]
           },
           "identifiers": {
+            "description": "Numbers that name the person, such as a national health number or a hospital number.",
             "items": {
               "properties": {
                 "system": {
+                  "description": "Who issued the number, named by a URI where there is one.",
                   "type": "string"
                 },
                 "value": {
+                  "description": "The number, as issued.",
                   "type": "string"
                 }
               },
@@ -6196,15 +6330,18 @@
             "type": "array"
           },
           "names": {
+            "description": "The person's names; one record may carry several.",
             "items": {
               "properties": {
                 "family": {
+                  "description": "The family name.",
                   "type": [
                     "string",
                     "null"
                   ]
                 },
                 "given": {
+                  "description": "The given names, in order.",
                   "items": {
                     "type": "string"
                   },
@@ -6218,6 +6355,7 @@
             "type": "array"
           },
           "sex": {
+            "description": "The administrative sex. `unknown` was recorded as not known; null was not recorded.",
             "enum": [
               "male",
               "female",
@@ -6227,12 +6365,15 @@
             ]
           },
           "telecom": {
+            "description": "Telephone numbers and email addresses.",
             "items": {
               "properties": {
                 "system": {
+                  "description": "What it is, such as phone or email.",
                   "type": "string"
                 },
                 "value": {
+                  "description": "The number or address.",
                   "type": "string"
                 }
               },
@@ -6809,10 +6950,11 @@
         "description": "One problem as recorded. It belongs to the patient, not to a visit. An absent optional field means not stated.",
         "properties": {
           "abated": {
-            "description": "The same. Not for an active problem.",
+            "description": "When it ended or went into remission. The same. Not for an active problem.",
             "type": "string"
           },
           "body_site": {
+            "description": "Where in the body, in words.",
             "maxLength": 200,
             "minLength": 1,
             "type": "string"
@@ -6829,13 +6971,15 @@
           },
           "coding": {
             "additionalProperties": false,
+            "description": "The same problem, coded.",
             "properties": {
               "code": {
+                "description": "The code in that system.",
                 "maxLength": 64,
                 "type": "string"
               },
               "system": {
-                "description": "A URI; a SNOMED CT code is checked.",
+                "description": "The code system. A URI; a SNOMED CT code is checked.",
                 "maxLength": 200,
                 "type": "string"
               }
@@ -6851,10 +6995,11 @@
             "type": "string"
           },
           "onset": {
-            "description": "YYYY, YYYY-MM or YYYY-MM-DD; not in the future.",
+            "description": "When it started. YYYY, YYYY-MM or YYYY-MM-DD; not in the future.",
             "type": "string"
           },
           "severity": {
+            "description": "How severe it is.",
             "enum": [
               "mild",
               "moderate",
@@ -6862,6 +7007,7 @@
             ]
           },
           "status": {
+            "description": "Whether the problem is current. `entered-in-error` is final.",
             "enum": [
               "active",
               "remission",
@@ -6871,7 +7017,7 @@
             ]
           },
           "title": {
-            "description": "In words; required.",
+            "description": "The problem. In words; required.",
             "maxLength": 200,
             "minLength": 1,
             "type": "string"
@@ -6931,10 +7077,11 @@
             ]
           },
           "reason": {
+            "description": "Why this is recorded.",
             "type": "string"
           },
           "review_by": {
-            "description": "`YYYY-MM-DD`, today or later.",
+            "description": "The day by which to check it with the person again. `YYYY-MM-DD`, today or later.",
             "type": [
               "string",
               "null"
@@ -7330,12 +7477,15 @@
         "description": "The request. It does not change after it is made; the steps are in the versions.",
         "properties": {
           "external_ids": {
+            "description": "Numbers other systems use for this referral.",
             "items": {
               "properties": {
                 "system": {
+                  "description": "Who issued the number, named by a URI where there is one.",
                   "type": "string"
                 },
                 "value": {
+                  "description": "The number, as issued.",
                   "type": "string"
                 }
               },
@@ -7352,6 +7502,7 @@
             "$ref": "#/components/schemas/LateEntry"
           },
           "priority": {
+            "description": "How soon it is needed.",
             "enum": [
               "routine",
               "urgent",
@@ -7360,9 +7511,11 @@
             ]
           },
           "question": {
+            "description": "What the referrer asks the recipient.",
             "type": "string"
           },
           "reason": {
+            "description": "Why the patient is referred.",
             "type": "string"
           },
           "recipient": {
@@ -7574,6 +7727,7 @@
         "description": "Who may treat or act for a patient. proxy is required for kind proxy and refused for every other kind.",
         "properties": {
           "kind": {
+            "description": "What the person is to the patient.",
             "enum": [
               "care-team",
               "active-encounter",
@@ -7582,15 +7736,24 @@
             ]
           },
           "period": {
-            "description": "YYYY-MM-DD (UTC), both ends optional and inclusive.",
+            "description": "When it holds. YYYY-MM-DD, both ends optional and inclusive, as days in time_zone.",
             "properties": {
               "end": {
+                "description": "The last day covered.",
                 "type": [
                   "string",
                   "null"
                 ]
               },
               "start": {
+                "description": "The first day covered.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "time_zone": {
+                "description": "The IANA name of the zone whose days they are, such as Pacific/Auckland, as the person recording them gave it. Required with a start or an end in a record that is in force; never filled in. Null with dates: recorded before it was asked, and the days are UTC's.",
                 "type": [
                   "string",
                   "null"
@@ -7603,8 +7766,10 @@
             ]
           },
           "proxy": {
+            "description": "The terms of a proxy.",
             "properties": {
               "basis": {
+                "description": "What the administrator relied on.",
                 "enum": [
                   "parental-responsibility",
                   "power-of-attorney",
@@ -7613,10 +7778,11 @@
                 ]
               },
               "expires_at": {
-                "description": "Unix seconds.",
+                "description": "When it ends. Unix seconds.",
                 "type": "integer"
               },
               "scopes": {
+                "description": "What the proxy may use.",
                 "items": {
                   "enum": [
                     "identity",
@@ -7641,6 +7807,7 @@
             ]
           },
           "status": {
+            "description": "Whether it is in force.",
             "enum": [
               "active",
               "ended"
@@ -7788,13 +7955,15 @@
         "properties": {
           "coding": {
             "additionalProperties": false,
+            "description": "The same condition, coded.",
             "properties": {
               "code": {
+                "description": "The code in that system.",
                 "maxLength": 64,
                 "type": "string"
               },
               "system": {
-                "description": "A URI; a SNOMED CT code is checked.",
+                "description": "The code system. A URI; a SNOMED CT code is checked.",
                 "maxLength": 200,
                 "type": "string"
               }
@@ -7806,6 +7975,7 @@
             "type": "object"
           },
           "condition": {
+            "description": "The condition, in words.",
             "maxLength": 120,
             "minLength": 1,
             "type": "string"
@@ -7862,7 +8032,7 @@
             "type": "integer"
           },
           "onset_age": {
-            "description": "Whole years. Only when they had it.",
+            "description": "How old they were when it started. Whole years. Only when they had it.",
             "maximum": 130,
             "minimum": 0,
             "type": "integer"
@@ -7883,6 +8053,7 @@
             ]
           },
           "source": {
+            "description": "Who said so.",
             "enum": [
               "patient",
               "acting-for-patient",
@@ -7891,6 +8062,7 @@
             ]
           },
           "status": {
+            "description": "Whether the entry stands.",
             "enum": [
               "recorded",
               "entered-in-error"
@@ -7930,9 +8102,11 @@
             "$ref": "#/components/schemas/DeathOccurred"
           },
           "reason": {
+            "description": "Why this is recorded.",
             "type": "string"
           },
           "source": {
+            "description": "Where the report came from.",
             "enum": [
               "registrar",
               "national-demographics",
@@ -8069,7 +8243,7 @@
         "description": "One version of a result, as the reporting service sent it. Text fields at most 500 characters.",
         "properties": {
           "interpretation": {
-            "description": "Absent means the service said nothing, never normal.",
+            "description": "The reporting service's flag. Absent means the service said nothing, never normal.",
             "enum": [
               "normal",
               "abnormal",
@@ -8078,22 +8252,25 @@
             ]
           },
           "issued": {
-            "description": "RFC 3339.",
+            "description": "When the reporting service issued this version. RFC 3339.",
             "type": "string"
           },
           "performer": {
+            "description": "The laboratory or person that reported it, as reported.",
             "type": [
               "string",
               "null"
             ]
           },
           "reference_range": {
+            "description": "The reference range, as reported.",
             "type": [
               "string",
               "null"
             ]
           },
           "status": {
+            "description": "Where this version of the result stands.",
             "enum": [
               "preliminary",
               "final",
@@ -8103,16 +8280,18 @@
             ]
           },
           "test": {
+            "description": "The test, in the reporting service's words.",
             "type": "string"
           },
           "unit": {
+            "description": "The unit, as reported.",
             "type": [
               "string",
               "null"
             ]
           },
           "value": {
-            "description": "As reported, text, so that \"<0.5\" survives.",
+            "description": "The value. As reported, text, so that \"<0.5\" survives.",
             "type": [
               "string",
               "null"
@@ -8310,7 +8489,7 @@
             "$ref": "#/components/schemas/LateEntry"
           },
           "name": {
-            "description": "Required, except for nobody, who has none.",
+            "description": "Their name, or for a court the court and the order. Required, except for nobody, who has none.",
             "maxLength": 500,
             "type": [
               "string",
@@ -8318,7 +8497,7 @@
             ]
           },
           "paper": {
-            "description": "Required for a role that can hold a power (not-seen is an answer), and refused otherwise.",
+            "description": "What was seen of the paper that gives the power. Required for a role that can hold a power (not-seen is an answer), and refused otherwise.",
             "enum": [
               "original",
               "copy",
@@ -8328,7 +8507,7 @@
             ]
           },
           "role": {
-            "description": "Each parent is an entry; a relative has no power.",
+            "description": "Who they are to the person. Each parent is an entry; a relative has no power.",
             "enum": [
               "attorney",
               "guardian",
@@ -8351,10 +8530,12 @@
             "items": {
               "properties": {
                 "about": {
+                  "description": "The decision, in words.",
                   "maxLength": 500,
                   "type": "string"
                 },
                 "says": {
+                  "description": "What they say about it.",
                   "enum": [
                     "agrees",
                     "refuses",
@@ -10141,27 +10322,32 @@
         "description": "What the referrer suspects, under a pathway version from the pathway catalogue (`suspicion_pathways.toml`). The whole suspicion is sent every time.",
         "properties": {
           "agreed": {
-            "description": "Required by a pathway that needs the person's agreement, refused by one that does not.",
+            "description": "Whether the person agrees to the referral. Required by a pathway that needs the person's agreement, refused by one that does not.",
             "type": "boolean"
           },
           "band": {
-            "description": "Required by a pathway with bands, refused by one without.",
+            "description": "The band chosen. Required by a pathway with bands, refused by one without.",
             "type": "string"
           },
           "by": {
+            "description": "The clinician, programme or test, named.",
             "maxLength": 200,
             "type": "string"
           },
           "code": {
             "additionalProperties": false,
+            "description": "A code for the suspected condition.",
             "properties": {
               "code": {
+                "description": "The code in that system.",
                 "type": "string"
               },
               "display": {
+                "description": "The code's own words.",
                 "type": "string"
               },
               "system": {
+                "description": "The code system.",
                 "type": "string"
               }
             },
@@ -10186,12 +10372,15 @@
           },
           "grounds": {
             "additionalProperties": false,
+            "description": "What the suspicion rests on.",
             "properties": {
               "detail": {
+                "description": "The criterion named, the result as the referrer reads it, or the judgement in words.",
                 "maxLength": 500,
                 "type": "string"
               },
               "kind": {
+                "description": "Which kind of ground.",
                 "enum": [
                   "criterion",
                   "result",
@@ -10210,26 +10399,31 @@
             "type": "object"
           },
           "instruction": {
+            "description": "Anything the receiving team must see.",
             "maxLength": 500,
             "type": "string"
           },
           "pathway": {
+            "description": "The id of the pathway it is made under.",
             "type": "string"
           },
           "pathway_version": {
+            "description": "The version of that pathway.",
             "type": "integer"
           },
           "patient_told": {
+            "description": "Whether the patient has been told of the suspicion.",
             "enum": [
               "told",
               "not-told"
             ]
           },
           "point_of_suspicion": {
-            "description": "RFC 3339; not in the future (5 minutes' skew).",
+            "description": "When the suspicion arose. RFC 3339; not in the future (5 minutes' skew).",
             "type": "string"
           },
           "source": {
+            "description": "Who or what raised it.",
             "enum": [
               "clinician",
               "screening-programme",
@@ -10238,12 +10432,14 @@
           },
           "subtype": {
             "additionalProperties": false,
-            "description": "From the pathway version's subtype list (a primary cancer site, a type of dementia): required where the list is, refused where there is none.",
+            "description": "The subtype. From the pathway version's subtype list (a primary cancer site, a type of dementia): required where the list is, refused where there is none.",
             "properties": {
               "code": {
+                "description": "A code from that list.",
                 "type": "string"
               },
               "scheme": {
+                "description": "The list, as the pathway names it.",
                 "type": "string"
               }
             },
@@ -10343,19 +10539,24 @@
         "description": "How a suspicion ends. confirmed needs diagnosis; ruled-out needs by; only confirmed carries a diagnosis or code.",
         "properties": {
           "by": {
+            "description": "For `ruled-out`: who ruled it out.",
             "maxLength": 200,
             "type": "string"
           },
           "code": {
             "additionalProperties": false,
+            "description": "For `confirmed`: a code for the diagnosis. It is not looked up.",
             "properties": {
               "code": {
+                "description": "The code in that system.",
                 "type": "string"
               },
               "display": {
+                "description": "The code's own words.",
                 "type": "string"
               },
               "system": {
+                "description": "The code system.",
                 "type": "string"
               }
             },
@@ -10371,10 +10572,12 @@
             "type": "string"
           },
           "diagnosis": {
+            "description": "For `confirmed`: the diagnosis, in words.",
             "maxLength": 200,
             "type": "string"
           },
           "kind": {
+            "description": "What became of the suspicion.",
             "enum": [
               "confirmed",
               "ruled-out",
@@ -11462,6 +11665,7 @@
         "description": "A refusal of treatment, as recorded. Not a refusal of disclosure, which is a ConsentRecord with a deny provision. Nothing here says whether a person may be treated or whether a refusal is valid; not known is always a value and never decides. Who said it is kept apart from whom it is about. A withdrawal that was heard is kept as heard and ends a refusal only where a rule in force says so: no rule is loaded, so it is recorded as doubted.",
         "properties": {
           "accepts": {
+            "description": "What they would accept instead.",
             "maxLength": 500,
             "type": [
               "string",
@@ -11469,6 +11673,7 @@
             ]
           },
           "circumstances": {
+            "description": "When it is meant to apply.",
             "maxLength": 500,
             "type": [
               "string",
@@ -11483,13 +11688,14 @@
             ]
           },
           "confirmed_on": {
+            "description": "When the person last confirmed it.",
             "type": [
               "string",
               "null"
             ]
           },
           "doubt": {
-            "description": "Required when doubted.",
+            "description": "Why it is doubted. Required when doubted.",
             "maxLength": 500,
             "type": [
               "string",
@@ -11497,8 +11703,10 @@
             ]
           },
           "form": {
+            "description": "The facts of its form.",
             "properties": {
               "kept": {
+                "description": "Where the paper is.",
                 "maxLength": 500,
                 "type": [
                   "string",
@@ -11506,6 +11714,7 @@
                 ]
               },
               "seen": {
+                "description": "What was seen of the paper.",
                 "enum": [
                   "original",
                   "copy",
@@ -11513,6 +11722,7 @@
                 ]
               },
               "signed": {
+                "description": "Whether it is signed.",
                 "enum": [
                   "yes",
                   "no",
@@ -11520,6 +11730,7 @@
                 ]
               },
               "witnessed": {
+                "description": "Whether it was witnessed.",
                 "enum": [
                   "yes",
                   "no",
@@ -11527,6 +11738,7 @@
                 ]
               },
               "witnesses": {
+                "description": "How many witnesses there were.",
                 "minimum": 1,
                 "type": [
                   "integer",
@@ -11534,6 +11746,7 @@
                 ]
               },
               "written": {
+                "description": "Whether it is in writing.",
                 "enum": [
                   "yes",
                   "no",
@@ -11557,6 +11770,7 @@
             ]
           },
           "if_life_at_risk": {
+            "description": "Whether it says that it applies though life is at risk.",
             "enum": [
               "yes",
               "no",
@@ -11564,6 +11778,7 @@
             ]
           },
           "kind": {
+            "description": "What kind of refusal it is.",
             "enum": [
               "spoken-now",
               "advance",
@@ -11578,14 +11793,14 @@
             "$ref": "#/components/schemas/LateEntry"
           },
           "made_on": {
-            "description": "YYYY, YYYY-MM or YYYY-MM-DD. Absent is not known.",
+            "description": "When it was made. YYYY, YYYY-MM or YYYY-MM-DD. Absent is not known.",
             "type": [
               "string",
               "null"
             ]
           },
           "power_seen": {
-            "description": "Required for a representative or a parent, and refused otherwise.",
+            "description": "Whether an attorney's, guardian's or parent's power was seen. Required for a representative or a parent, and refused otherwise.",
             "enum": [
               "yes",
               "no",
@@ -11594,6 +11809,7 @@
             ]
           },
           "said_by": {
+            "description": "Who said it.",
             "enum": [
               "patient",
               "attorney",
@@ -11605,6 +11821,7 @@
             ]
           },
           "state": {
+            "description": "Where it stands. `entered-in-error` is final.",
             "enum": [
               "stands",
               "doubted",
@@ -11618,12 +11835,14 @@
             "type": "string"
           },
           "withdrawal": {
+            "description": "A withdrawal that someone noticed.",
             "properties": {
               "at": {
-                "description": "RFC 3339.",
+                "description": "When it was withdrawn. RFC 3339.",
                 "type": "string"
               },
               "how": {
+                "description": "How it was withdrawn.",
                 "enum": [
                   "spoken",
                   "written",
@@ -11631,6 +11850,7 @@
                 ]
               },
               "noticed_by": {
+                "description": "Who heard it, read it or saw it, in words.",
                 "type": "string"
               }
             },
@@ -11863,6 +12083,7 @@
             "type": "string"
           },
           "finding": {
+            "description": "What was reported: an ABO group, an RhD type, or HLA alleles at one locus.",
             "oneOf": [
               {
                 "additionalProperties": false,
@@ -12033,6 +12254,7 @@
             ]
           },
           "laboratory": {
+            "description": "The laboratory that reported it.",
             "maxLength": 80,
             "minLength": 1,
             "type": "string"
@@ -12044,6 +12266,7 @@
             "type": "string"
           },
           "status": {
+            "description": "Whether the report stands.",
             "enum": [
               "reported",
               "entered-in-error"
@@ -12623,7 +12846,7 @@
         "description": "A dose given, a dose not given, or that somebody established that there was none before. given and not-given need vaccine and against; not-given and none-before need on and because. A dose given has on or on_not_known_because, and one given here has batch or batch_not_recorded_because. 422 otherwise.",
         "properties": {
           "against": {
-            "description": "not-known stands alone, and nothing is worked out beside it.",
+            "description": "What it is against. not-known stands alone, and nothing is worked out beside it.",
             "items": {
               "enum": [
                 "cholera",
@@ -12673,12 +12896,15 @@
                     "not-sure"
                   ]
                 },
+                "description": "The answers, by the question's name. A question that is not here was not asked.",
                 "type": "object"
               },
               "live": {
+                "description": "Whether the vaccine is a live one, which has more questions.",
                 "type": "boolean"
               },
               "set": {
+                "description": "The published set that the questions are from.",
                 "type": "string"
               }
             },
@@ -12693,6 +12919,7 @@
             ]
           },
           "batch": {
+            "description": "The batch on the label.",
             "maxLength": 80,
             "type": [
               "string",
@@ -12700,6 +12927,7 @@
             ]
           },
           "batch_not_recorded_because": {
+            "description": "Why the batch is not recorded.",
             "maxLength": 500,
             "type": [
               "string",
@@ -12707,6 +12935,7 @@
             ]
           },
           "because": {
+            "description": "Why a dose was not given, or how it was established that none was before.",
             "maxLength": 500,
             "type": [
               "string",
@@ -12714,6 +12943,7 @@
             ]
           },
           "dose": {
+            "description": "How much, in words.",
             "maxLength": 500,
             "type": [
               "string",
@@ -12721,7 +12951,7 @@
             ]
           },
           "evidence": {
-            "description": "reported: somebody said so and no record was seen. It does not count in a schedule.",
+            "description": "How it is known. reported: somebody said so and no record was seen. It does not count in a schedule.",
             "enum": [
               "given-here",
               "seen-in-a-record",
@@ -12729,20 +12959,21 @@
             ]
           },
           "expires": {
-            "description": "As printed: YYYY-MM-DD, or YYYY-MM for the end of that month. A dose from an expired vial is recorded, and counted in summary.expired_when_given.",
+            "description": "When the vial expires. As printed: YYYY-MM-DD, or YYYY-MM for the end of that month. A dose from an expired vial is recorded, and counted in summary.expired_when_given.",
             "type": [
               "string",
               "null"
             ]
           },
           "on": {
-            "description": "YYYY-MM-DD.",
+            "description": "The day. YYYY-MM-DD.",
             "type": [
               "string",
               "null"
             ]
           },
           "on_not_known_because": {
+            "description": "Why the day is not known.",
             "maxLength": 500,
             "type": [
               "string",
@@ -12750,6 +12981,7 @@
             ]
           },
           "outcome": {
+            "description": "Whether a dose was given, was not given, or it was established that none was given before.",
             "enum": [
               "given",
               "not-given",
@@ -12757,6 +12989,7 @@
             ]
           },
           "route": {
+            "description": "By which route, in words.",
             "maxLength": 500,
             "type": [
               "string",
@@ -12764,6 +12997,7 @@
             ]
           },
           "site": {
+            "description": "Where in the body, in words.",
             "maxLength": 500,
             "type": [
               "string",
@@ -12771,12 +13005,14 @@
             ]
           },
           "status": {
+            "description": "Whether the entry stands. `entered-in-error` is final.",
             "enum": [
               "recorded",
               "entered-in-error"
             ]
           },
           "vaccine": {
+            "description": "The vaccine, in words, as on the label or as told.",
             "maxLength": 500,
             "type": [
               "string",
@@ -17504,18 +17740,6 @@
             "name": "id",
             "required": true,
             "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "1 to 128 letters, digits or . _ : -. A retry with the same key and the same request returns the first answer (header `Idempotent-Replayed: true`) and writes nothing; the same key for a different request is a 422; a key whose first request is unfinished is a 409. Only a success is kept; keys expire after 24 hours.",
-            "in": "header",
-            "name": "Idempotency-Key",
-            "required": false,
-            "schema": {
-              "maxLength": 128,
-              "minLength": 1,
-              "pattern": "^[A-Za-z0-9._:-]+$",
               "type": "string"
             }
           }

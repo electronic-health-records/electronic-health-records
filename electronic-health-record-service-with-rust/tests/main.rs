@@ -77,6 +77,8 @@ mod current_views;
 mod data_check_identity_defects;
 #[path = "data_check_lost_national_numbers.rs"]
 mod data_check_lost_national_numbers;
+#[path = "data_dictionary_census.rs"]
+mod data_dictionary_census;
 #[path = "data_rules_census.rs"]
 mod data_rules_census;
 #[path = "database_down_sweep.rs"]
@@ -295,6 +297,8 @@ mod risk_field_census;
 mod route_census;
 #[path = "runtime_boot.rs"]
 mod runtime_boot;
+#[path = "sent_twice.rs"]
+mod sent_twice;
 #[path = "shared_place.rs"]
 mod shared_place;
 #[path = "sql_census.rs"]
@@ -309,5 +313,9 @@ mod support_only;
 mod tasks_store;
 #[path = "test_targets.rs"]
 mod test_targets;
+#[path = "today_census.rs"]
+mod today_census;
+#[path = "unkeyed_writes.rs"]
+mod unkeyed_writes;
 #[path = "who_may_read_census.rs"]
 mod who_may_read_census;

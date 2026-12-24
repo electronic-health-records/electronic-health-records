@@ -89,6 +89,17 @@
   let refusalsTicket = 0;
   // When emergency access opened on this page ends, kept after the form has gone.
   let glassUntil = $state<string | null>(null);
+  // How often a look was refused what an earlier one was given. Emergency access opened before this page was loaded, or in
+  // another tab, ends without `glassUntil` (ERV-3).
+  let closings = $state(0);
+  // The sections read again when this changes.
+  const refresh = $derived(
+    closings ? `${glassUntil ?? ""}#${closings}` : glassUntil,
+  );
+  const closes = (
+    shown: { data: unknown } | null,
+    res: { status: number },
+  ): boolean => !!shown?.data && res.status === 403;
 
   // Wrong-patient guard (CQ-6, hazard H-016): the page is reused when the address moves to another
   // patient, so every answer is checked against the patient now on screen before it is used, and the
@@ -105,10 +116,11 @@
     const forId = id;
     const ticket = ++allergyTicket;
     const res = await loadAllergies(forId ?? "", undefined, { background });
-    if (current(forId) && ticket === allergyTicket)
-      allergies = background
-        ? parts.again("allergies", allergies, res)
-        : parts.first("allergies", res);
+    if (!current(forId) || ticket !== allergyTicket) return;
+    if (closes(allergies, res)) closings++;
+    allergies = background
+      ? parts.again("allergies", allergies, res)
+      : parts.first("allergies", res);
   }
 
   async function reloadDeath(background = false) {
@@ -135,10 +147,11 @@
     const forId = id;
     const ticket = ++refusalsTicket;
     const res = await loadRefusals(forId ?? "", undefined, { background });
-    if (current(forId) && ticket === refusalsTicket)
-      refusals = background
-        ? parts.again("refusals", refusals, res)
-        : parts.first("refusals", res);
+    if (!current(forId) || ticket !== refusalsTicket) return;
+    if (closes(refusals, res)) closings++;
+    refusals = background
+      ? parts.again("refusals", refusals, res)
+      : parts.first("refusals", res);
   }
 
   async function load() {
@@ -303,7 +316,9 @@
 
   $effect(() => {
     const onVisible = () => {
-      if (!document.hidden) void look();
+      if (document.hidden) return;
+      now = new Date();
+      void look();
     };
     document.addEventListener("visibilitychange", onVisible);
     const timer = setInterval(() => void look(), 60_000);
@@ -313,6 +328,20 @@
       clearInterval(timer);
       clearInterval(tick);
     };
+  });
+
+  // Emergency access ends at a time, whatever the looks say (EAD-21): `now` moves every 15 s and when the tab comes back.
+  // The sections read again as `glassUntil` goes, and each shows what the service now allows.
+  $effect(() => {
+    if (!glassUntil || now.getTime() < Date.parse(glassUntil)) return;
+    untrack(() => {
+      glassUntil = null;
+      // Read under access that has ended, so not kept if the next read gets no answer.
+      allergies = null;
+      refusals = null;
+      void reloadAllergies(true);
+      void reloadRefusals(true);
+    });
   });
 
   // One write at a time: a second click while the first is in flight is ignored, not sent.
@@ -516,15 +545,11 @@
     <AskingNowSection
       {entryZone}
       patientId={storedId}
-      refresh={glassUntil}
+      {refresh}
       siteZone={stored.site_time_zone}
     />
-    <DecisionAbilitySection
-      {entryZone}
-      patientId={storedId}
-      refresh={glassUntil}
-    />
-    <SpeakersSection {entryZone} patientId={storedId} refresh={glassUntil} />
+    <DecisionAbilitySection {entryZone} patientId={storedId} {refresh} />
+    <SpeakersSection {entryZone} patientId={storedId} {refresh} />
     {#if allergies && (allergies.data || allergies.may_write)}
       <AllergySection
         {entryZone}
@@ -538,24 +563,24 @@
       {entryZone}
       patientId={storedId}
       siteZone={stored.site_time_zone ?? "UTC"}
-      refresh={glassUntil}
+      {refresh}
     />
     <ReferralsSection
       {entryZone}
       patientId={storedId}
       siteZone={stored.site_time_zone ?? "UTC"}
-      refresh={glassUntil}
+      {refresh}
     />
     <WatchListSection
       {entryZone}
       patientId={storedId}
       siteZone={stored.site_time_zone ?? "UTC"}
-      refresh={glassUntil}
+      {refresh}
     />
     <AmendmentsSection
       patientId={storedId}
       siteZone={stored.site_time_zone ?? "UTC"}
-      refresh={glassUntil}
+      {refresh}
     />
     {#if !stored.replaced_by}
       <MergeSection
@@ -586,47 +611,47 @@
     <!-- Last on the page: each loads on its own, and a late one pushes nothing below it. -->
     <ProblemListSection
       patientId={storedId}
-      refresh={glassUntil}
+      {refresh}
       siteZone={stored.site_time_zone ?? "UTC"}
     />
     <ResultsSection
       patientId={storedId}
-      refresh={glassUntil}
+      {refresh}
       siteZone={stored.site_time_zone ?? "UTC"}
     />
-    <ImplantsSection patientId={storedId} refresh={glassUntil} />
+    <ImplantsSection patientId={storedId} {refresh} />
     <VaccinationsSection
       patientId={storedId}
-      refresh={glassUntil}
+      {refresh}
       siteZone={stored.site_time_zone ?? "UTC"}
     />
     <NutritionSection
       patientId={storedId}
-      refresh={glassUntil}
+      {refresh}
       siteZone={stored.site_time_zone ?? "UTC"}
     />
     <FluidSection
       {entryZone}
       patientId={storedId}
-      refresh={glassUntil}
+      {refresh}
       siteZone={stored.site_time_zone ?? "UTC"}
     />
     <AssessmentsSection
       {entryZone}
       siteZone={stored.site_time_zone ?? "UTC"}
       patientId={storedId}
-      refresh={glassUntil}
+      {refresh}
     />
     <RelativeHistorySection
       {entryZone}
       siteZone={stored.site_time_zone ?? "UTC"}
       patientId={storedId}
-      refresh={glassUntil}
+      {refresh}
     />
     <DisclosuresSection
       {entryZone}
       patientId={storedId}
-      refresh={glassUntil}
+      {refresh}
       siteZone={stored.site_time_zone}
     />
   {/if}

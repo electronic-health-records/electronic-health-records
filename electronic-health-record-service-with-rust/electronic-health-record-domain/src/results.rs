@@ -104,8 +104,10 @@ pub enum Refusal {
     IssuedInvalid,
     /// A first version must be preliminary, final or entered in error.
     FirstStatus,
-    /// After a final version only amended, corrected or entered in error may follow.
+    /// A version that was final cannot be preliminary again.
     BackToPreliminary,
+    /// A version that was final cannot be followed by another marked final, as if nothing had changed (EAD-25).
+    FinalAgain,
     /// Nothing follows entered in error.
     AfterError,
     /// A change needs a reason.
@@ -124,6 +126,7 @@ impl Refusal {
             Refusal::IssuedInvalid => "issued_invalid",
             Refusal::FirstStatus => "first_status",
             Refusal::BackToPreliminary => "back_to_preliminary",
+            Refusal::FinalAgain => "final_again",
             Refusal::AfterError => "after_error",
             Refusal::ReasonRequired => "reason_required",
             Refusal::NothingToSign => "nothing_to_sign",
@@ -140,7 +143,7 @@ impl Refusal {
                 "issued must be a date and time with its offset (RFC 3339)".into()
             }
             Refusal::FirstStatus => "a new result is preliminary, final or entered in error".into(),
-            Refusal::BackToPreliminary => {
+            Refusal::BackToPreliminary | Refusal::FinalAgain => {
                 "a final result can only be amended, corrected or entered in error".into()
             }
             Refusal::AfterError => "a result entered in error is final: record a new one".into(),
@@ -218,15 +221,19 @@ pub fn first_refusal(status: Status) -> Option<Refusal> {
     }
 }
 
-/// Whether `next` may follow `was`, with `reason` given for the change.
+/// Whether `next` may follow `was`, with `reason` given for the change. After a version that was final only amended,
+/// corrected or entered in error may follow, so that a changed value always says that it changed.
 #[must_use]
 pub fn change_refusal(was: Status, next: Status, reason: Option<&str>) -> Option<Refusal> {
     if was == Status::EnteredInError {
         return Some(Refusal::AfterError);
     }
-    // A changed final result says that it was changed: a second "final" would read as the first (AD-44).
-    if was != Status::Preliminary && matches!(next, Status::Preliminary | Status::Final) {
+    if was != Status::Preliminary && next == Status::Preliminary {
         return Some(Refusal::BackToPreliminary);
+    }
+    // A changed final result says that it was changed: a second "final" would read as the first (EAD-25).
+    if was != Status::Preliminary && next == Status::Final {
+        return Some(Refusal::FinalAgain);
     }
     if reason.is_none_or(|r| r.trim().is_empty()) {
         return Some(Refusal::ReasonRequired);
@@ -310,18 +317,16 @@ mod tests {
             Some(Refusal::BackToPreliminary)
         );
         for was in [Status::Final, Status::Amended, Status::Corrected] {
-            for next in [Status::Preliminary, Status::Final] {
-                assert_eq!(
-                    change_refusal(was, next, Some("x")),
-                    Some(Refusal::BackToPreliminary),
-                    "{was:?} to {next:?}"
-                );
-            }
+            assert_eq!(
+                change_refusal(was, Status::Final, Some("x")),
+                Some(Refusal::FinalAgain),
+                "{was:?}"
+            );
             for next in [Status::Amended, Status::Corrected, Status::EnteredInError] {
                 assert_eq!(
                     change_refusal(was, next, Some("x")),
                     None,
-                    "{was:?} to {next:?}"
+                    "{was:?} {next:?}"
                 );
             }
         }
@@ -438,6 +443,7 @@ mod tests {
             Refusal::IssuedInvalid,
             Refusal::FirstStatus,
             Refusal::BackToPreliminary,
+            Refusal::FinalAgain,
             Refusal::AfterError,
             Refusal::ReasonRequired,
             Refusal::NothingToSign,

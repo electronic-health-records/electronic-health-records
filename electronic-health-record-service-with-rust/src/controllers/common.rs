@@ -161,10 +161,16 @@ impl Decider {
             return Ok(decider);
         }
         let failed = |e: StoreError| ApiError::from(&e);
-        decider.relationship =
-            relationships::lookup(db, patient, &agent.0, decider.now, scope_of(resource))
-                .await
-                .map_err(failed)?;
+        decider.relationship = relationships::lookup(
+            db,
+            patient,
+            &agent.0,
+            decider.now,
+            scope_of(resource),
+            purpose,
+        )
+        .await
+        .map_err(failed)?;
         decider.consents = consents_store::active_with_merged(db, &[patient.to_string()])
             .await
             .map_err(failed)?
@@ -284,6 +290,30 @@ fn refusal_closes(resource: Resource) -> bool {
         )
 }
 
+/// A record merged into another is read-only: changes go to the surviving record. (Consent and relationship changes are
+/// allowed, so a refusal on the old record can still be withdrawn.) It is a rule about the record and not about who asks,
+/// so it holds with login off too.
+async fn refuse_merged_away(
+    db: &PgPool,
+    resource: Resource,
+    action: policy::Action,
+    patient_id: Option<&str>,
+) -> Result<(), ApiError> {
+    if !action.reads()
+        && (resource == Resource::PatientIdentity || resource.clinical())
+        && let Some(id) = patient_id
+        && let Some(into) = links::merged_into(db, id)
+            .await
+            .map_err(|e| ApiError::from(&e))?
+    {
+        return Err(
+            ApiError::conflict("this record was merged into another: change that one")
+                .with("replaced_by", into),
+        );
+    }
+    Ok(())
+}
+
 /// [`authorize`], for a route that is a narrower part of a resource than the resource itself (the photo
 /// and the access log are identity data to the policy, and their own scope to a proxy).
 #[expect(
@@ -301,7 +331,7 @@ pub(super) async fn authorize_scoped(
     scope: Option<Scope>,
 ) -> Result<(), ApiError> {
     if !auth::authentication_enforced() {
-        return Ok(());
+        return refuse_merged_away(db, resource, action, patient_id).await;
     }
     // Permission at the point of care (WL-4): where the setting requires it, a staff read of one patient's
     // clinical content needs a basis. The patient and a proxy act on their own behalf and need none.
@@ -336,14 +366,13 @@ pub(super) async fn authorize_scoped(
         decided_by: Vec::new(),
         from_merged: Vec::new(),
     };
-    // The patient's consent is looked up for every read that a refusal closes.
+    // The patient's consent is looked up for every read that a refusal closes. A write is not stopped by it.
     if let (true, true, Some(id)) = (action.reads(), refusal_closes(resource), patient_id) {
         let mut all = consent_verdicts(db, subject, purpose, resource, &[id.to_string()]).await?;
         if let Some(v) = all.remove(&id.to_lowercase()) {
             verdict = v;
         }
     }
-
     // The subject's relationship to this patient, from the recorded relationships. A failed lookup
     // fails the request: assuming "none" would be safe, but would hide an outage as a refusal.
     let relationship = match patient_id {
@@ -353,6 +382,7 @@ pub(super) async fn authorize_scoped(
             &agent.0,
             time_now(),
             scope.or_else(|| scope_of(resource)),
+            purpose,
         )
         .await
         .map_err(|e| ApiError::from(&e))?,
@@ -410,21 +440,8 @@ pub(super) async fn authorize_scoped(
         }
     );
     if decision.allowed() {
-        // A record merged into another is read-only: changes go to the surviving record. (Consent and relationship
-        // changes are allowed, so a refusal on the old record can still be withdrawn.) Said only to a caller who may
-        // make the change: the answer names the surviving record (AD-44).
-        if !action.reads()
-            && (resource == Resource::PatientIdentity || resource.clinical())
-            && let Some(id) = patient_id
-            && let Some(into) = links::merged_into(db, id)
-                .await
-                .map_err(|e| ApiError::from(&e))?
-        {
-            return Err(
-                ApiError::conflict("this record was merged into another: change that one")
-                    .with("replaced_by", into),
-            );
-        }
+        // Said only to a caller who may make the change: the answer names the surviving record (AD-44).
+        refuse_merged_away(db, resource, action, patient_id).await?;
         // Whoever writes what the patient's refusal closes to them writes unseen, and the entry says so (H-108). An
         // integration is no person who might have looked.
         if !action.reads()
@@ -462,10 +479,10 @@ pub(super) async fn authorize_scoped(
         ApiError::forbidden().with("break_glass_offer", true)
     } else if refused_only
         && policy::evaluate(&policy::Request {
-            // Whose record it is closes the whole page. Who may write on it is whoever may record care there, as for
-            // `POST /api/patients/confirm`, and not only whoever may change an identity.
-            resource: match resource {
-                Resource::PatientIdentity => Resource::Observation,
+            // Whose record it is stands before all that is in it, so there the question is whether they may record an entry,
+            // as `/api/patients/confirm` asks: a nurse may, and may change no identity (DR-20).
+            resource: match asked.resource {
+                policy::Resource::PatientIdentity => policy::Resource::Observation,
                 other => other,
             },
             action: policy::Action::Create,
@@ -521,6 +538,49 @@ pub(crate) async fn authorize_replay(
         scope,
     )
     .await
+}
+
+/// The same for a task that the caller closed (ERV-17). A task belongs to a team and needs no care relationship, so what is
+/// asked again is what the closing asked: whether the patient refuses disclosure to them. A refusal is audited.
+///
+/// # Errors
+///
+/// The refusal, or the failed lookup.
+pub(crate) async fn authorize_task_replay(
+    db: &PgPool,
+    headers: &HeaderMap,
+    agent: &Agent,
+    subject: &Subject,
+    patient_id: &str,
+) -> Result<(), ApiError> {
+    if !auth::authentication_enforced() {
+        return Ok(());
+    }
+    let purpose = purpose_of(headers)?;
+    let ids = [patient_id.to_string()];
+    let verdicts = consent_verdicts(db, subject, purpose, Resource::Tasks, &ids).await?;
+    let Some(verdict) = verdicts
+        .get(&patient_id.to_lowercase())
+        .filter(|v| v.consent == Consent::Deny)
+    else {
+        return Ok(());
+    };
+    let mut event = Event::new(Action::Execute, agent.0.clone());
+    event.outcome = 4;
+    event.patient_ref = Some(format!("Patient/{patient_id}"));
+    event.resource_ref = Some(format!(
+        "{}/{}",
+        Resource::Tasks.name(),
+        policy::Action::Read.name()
+    ));
+    event.purpose_of_use = Some(purpose.code().to_string());
+    event.detail =
+        Some(serde_json::json!({ "denied": "ConsentDenied", "consent": verdict.decided_by }));
+    if let Err(e) = audit::append(db, &audit::chain(), &event).await {
+        crate::metrics::UNAUDITED_REFUSALS.inc();
+        tracing::error!(error = %e, "a refusal could not be audited");
+    }
+    Err(ApiError::forbidden())
 }
 
 /// A database failure at the start of a request: 503 when the database cannot serve for now (the rule the stores
@@ -723,8 +783,55 @@ pub(super) async fn audit_list<'a>(
     audit_shown(db, agent, purpose, Some(summary), listed_by, shown).await
 }
 
-/// Whether the patient's refusal of disclosure keeps this caller from **reading** this kind of record. A write is not
-/// stopped by a refusal (OQ-DR14), but its answer must not give out what a read would not.
+/// Audit a refusal that the caller caused: nothing by that id, a stale version or a bad request. Any other failure adds no
+/// row. `patient_id` is given only when it is known to be a patient's (EAD-18).
+///
+/// # Errors
+///
+/// The answer to give instead when the row cannot be written.
+pub(super) async fn audit_refused(
+    db: &PgPool,
+    agent: &Agent,
+    purpose: Purpose,
+    action: Action,
+    resource: &str,
+    patient_id: Option<&str>,
+    e: &StoreError,
+) -> Result<(), ApiError> {
+    if !matches!(
+        e,
+        StoreError::NotFound | StoreError::Conflict { .. } | StoreError::BadQuery(_)
+    ) {
+        return Ok(());
+    }
+    audit_resource(
+        db,
+        agent,
+        Access {
+            action,
+            outcome: 4,
+            purpose,
+            resource,
+            patient_id,
+        },
+        serde_json::json!({ "refused": e.refusal_kind() }),
+    )
+    .await
+}
+
+/// Whether the caller speaks as a patient or a proxy in this request, and not as staff: by the purpose they gave, or
+/// because they have no other role. One who is staff as well says which by the purpose (EAD-14).
+pub(super) fn speaks_as_patient(subject: &Subject, purpose: Purpose) -> bool {
+    purpose == Purpose::PatientAccess
+        || (!subject.roles.is_empty()
+            && subject
+                .roles
+                .iter()
+                .all(|r| matches!(r, policy::Role::Patient | policy::Role::Proxy)))
+}
+
+/// Whether the patient's refusal of disclosure keeps this caller from **reading** this kind of record (EAD-13). A write
+/// is not stopped by a refusal, but its answer must not give out what a read would not.
 ///
 /// # Errors
 ///
@@ -748,6 +855,34 @@ pub(crate) async fn refusal_withholds(
     .await
 }
 
+/// Those of `patient_ids` whose refusal of disclosure does not keep this caller from reading this kind of record: for an
+/// answer that takes in something of another kind.
+///
+/// # Errors
+///
+/// As [`refusal_withholds`].
+pub(crate) async fn not_withheld(
+    db: &PgPool,
+    headers: &HeaderMap,
+    agent: &Agent,
+    subject: &Subject,
+    resource: Resource,
+    patient_ids: Vec<String>,
+) -> Result<Vec<String>, ApiError> {
+    let purpose = purpose_of(headers)?;
+    let verdicts = consent_verdicts(db, subject, purpose, resource, &patient_ids).await?;
+    let mut open = Vec::with_capacity(patient_ids.len());
+    for id in patient_ids {
+        let refused = verdicts
+            .get(&id.to_lowercase())
+            .is_some_and(|v| v.consent == Consent::Deny);
+        if !refused || !refusal_closes_to(db, agent, subject, resource, purpose, &id).await? {
+            open.push(id);
+        }
+    }
+    Ok(open)
+}
+
 /// [`refusal_withholds`], for a purpose already read.
 async fn refusal_closes_to(
     db: &PgPool,
@@ -766,10 +901,16 @@ async fn refusal_closes_to(
     let Some(consent) = verdict.map(|v| v.consent).filter(|c| *c == Consent::Deny) else {
         return Ok(false);
     };
-    let relationship =
-        relationships::lookup(db, patient_id, &agent.0, time_now(), scope_of(resource))
-            .await
-            .map_err(|e| ApiError::from(&e))?;
+    let relationship = relationships::lookup(
+        db,
+        patient_id,
+        &agent.0,
+        time_now(),
+        scope_of(resource),
+        purpose,
+    )
+    .await
+    .map_err(|e| ApiError::from(&e))?;
     let read = policy::evaluate(&policy::Request {
         subject: subject.clone(),
         resource,

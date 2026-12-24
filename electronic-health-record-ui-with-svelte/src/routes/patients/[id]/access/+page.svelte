@@ -11,9 +11,13 @@
   import PatientBanner from "#lib/PatientBanner.svelte";
   import { readPatient, type Stored } from "#lib/patient.js";
   import {
+    consentStanding,
     describeConsent,
     describeProxy,
     emptyConsentForm,
+    periodZone,
+    timeZones,
+    zoneMissing,
     formToConsent,
     LABELS,
     PROXY_BASES,
@@ -23,6 +27,7 @@
     refusesDisclosure,
     RELATIONSHIP_KINDS,
     relationshipRecord,
+    relationshipStanding,
     RESOURCES,
     ROLES,
     loadConsents as readConsents,
@@ -82,12 +87,14 @@
   let kind = $state<RelationshipKind>("care-team");
   let relStart = $state("");
   let relEnd = $state("");
+  let relZone = $state("");
   let relWhy = $state("");
   let basis = $state<ProxyBasis>("parental-responsibility");
   let proxyScopes = $state<ProxyScope[]>([]);
   let lastDay = $state("");
   let cform = $state(emptyConsentForm());
   let consentWhy = $state("");
+  const zones = $derived(timeZones(stored?.site_time_zone));
 
   async function loadPatient() {
     const forId = id;
@@ -148,7 +155,8 @@
       consents = null;
       relMessage = null;
       consentMessage = null;
-      subject = relStart = relEnd = relWhy = lastDay = consentWhy = "";
+      subject = relStart = relEnd = relZone = relWhy = lastDay = "";
+      consentWhy = "";
       proxyScopes = [];
       cform = emptyConsentForm();
       relKey = newIdempotencyKey();
@@ -179,6 +187,11 @@
 
   async function addRelationshipNow() {
     relMessage = null;
+    const last = kind === "proxy" ? lastDay : "";
+    if (zoneMissing(relZone, relStart, relEnd, last)) {
+      relMessage = TEXT.periodZoneNeeded;
+      return;
+    }
     const res = await call(
       "POST",
       `/api/patients/${id}/relationships`,
@@ -188,7 +201,8 @@
           kind,
           relStart,
           relEnd,
-          proxyTerms(basis, proxyScopes, lastDay),
+          relZone,
+          proxyTerms(basis, proxyScopes, lastDay, relZone),
         ),
         reason: relWhy.trim() || undefined,
       },
@@ -197,7 +211,7 @@
     );
     if (res.status === 201) {
       relKey = newIdempotencyKey();
-      subject = relStart = relEnd = relWhy = lastDay = "";
+      subject = relStart = relEnd = relZone = relWhy = lastDay = "";
       proxyScopes = [];
     }
     await settle(res, (m) => (relMessage = m), loadRels);
@@ -239,6 +253,13 @@
 
   async function addConsentNow() {
     consentMessage = null;
+    if (
+      !cform.nationalOptOut &&
+      zoneMissing(cform.zone, cform.start, cform.end)
+    ) {
+      consentMessage = TEXT.periodZoneNeeded;
+      return;
+    }
     const res = await call(
       "POST",
       `/api/patients/${id}/consents`,
@@ -287,7 +308,7 @@
       return;
     }
     await settle(
-      await call("PUT", `/api/patients/${id}/consents/${c.id}`, {
+      await call("PUT", `/api/patients/${c.patient_id}/consents/${c.id}`, {
         consent: { ...c.consent, status },
         expected_version: c.version,
         reason: changeWhy.trim() || undefined,
@@ -318,6 +339,21 @@
   <title>{drillTitle(TEXT.accessTitle, stored?.drill)}</title>
 </svelte:head>
 
+<!-- Nothing is chosen for the person: whose day it is decides when a refusal starts (EAD-9). -->
+{#snippet zonePicker(
+  zoneId: string,
+  get: () => string,
+  set: (z: string) => void,
+)}
+  <label for={zoneId}>{TEXT.periodZone}</label>
+  <select id={zoneId} bind:value={get, set}>
+    <option value="">{TEXT.raiseChoose}</option>
+    {#each zones as z (z)}
+      <option value={z}>{z}</option>
+    {/each}
+  </select>
+{/snippet}
+
 <h1>{TEXT.accessTitle}</h1>
 <p>
   <a href={localizePath(`/patients/${id}`, locale)}>{TEXT.accessBack}</a>
@@ -342,7 +378,7 @@
 {/if}
 
 {#snippet question(on: boolean, confirm: () => void)}
-  {@const mistake = changing?.to === "entered-in-error"}
+  {const mistake = $derived(changing?.to === "entered-in-error")}
   <strong>
     {mistake
       ? TEXT.consentMistake
@@ -353,7 +389,12 @@
   <label for="change-why">
     {mistake ? TEXT.vitalMarkErrorWhy : TEXT.accessChangeWhy}
   </label>
-  <input id="change-why" bind:value={changeWhy} autocomplete="off" />
+  <input
+    id="change-why"
+    bind:value={changeWhy}
+    autocomplete="off"
+    {@attach (e) => e.focus()}
+  />
   <button type="button" disabled={on || !mayChange} onclick={confirm}>
     {TEXT.deathConfirm}
   </button>
@@ -375,15 +416,16 @@
             <strong>{TEXT.relKinds[r.relationship.kind]}</strong>
             · <code>{r.relationship.subject}</code>
             · {r.relationship.status === "active"
-              ? TEXT.relActive
+              ? TEXT.standings[relationshipStanding(r.relationship)]
               : TEXT.relEnded}
             {#if r.relationship.period?.start || r.relationship.period?.end}
               · {ltr(r.relationship.period.start ?? "…")} – {ltr(
                 r.relationship.period.end ?? "…",
               )}
+              {ltr(periodZone(r.relationship.period))}
             {/if}
             {#if r.relationship.kind === "proxy"}
-              · {describeProxy(r.relationship.proxy)}
+              · {describeProxy(r.relationship.proxy, r.relationship.period)}
             {/if}
             {#if changing?.id === r.id}
               {@render question(rel.on, () => void endRelationship(r))}
@@ -439,6 +481,11 @@
       <input id="r-start" bind:value={relStart} autocomplete="off" />
       <label for="r-end">{TEXT.relEnd}</label>
       <input id="r-end" bind:value={relEnd} autocomplete="off" />
+      {@render zonePicker(
+        "r-zone",
+        () => relZone,
+        (z) => (relZone = z),
+      )}
       <label for="r-why">{TEXT.relWhy}</label>
       <!-- The service refuses a patient or proxy link that does not say how identity was checked (CQ-68). -->
       <input
@@ -464,8 +511,13 @@
       <ul>
         {#each consents as c (c.id)}
           <li>
-            <strong>{TEXT.consentStatuses[c.consent.status]}</strong>
+            <strong>
+              {c.consent.status === "active"
+                ? TEXT.standings[consentStanding(c.consent)]
+                : TEXT.consentStatuses[c.consent.status]}
+            </strong>
             · {describeConsent(c.consent)}
+            {#if c.from_merged_record}({TEXT.refusalFromMerged}){/if}
             {#if refusesDisclosure(c.consent) && c.consent.writing_explained !== "yes"}
               <p>{TEXT.consentNotTold}</p>
               <button
@@ -477,7 +529,7 @@
               </button>
             {/if}
             {#if changing?.id === c.id}
-              {@const to = changing.to}
+              {const to = $derived(changing.to)}
               {@render question(con.on, () => {
                 if (to !== "ended") void changeConsent(c, to);
               })}
@@ -535,6 +587,11 @@
         <input id="c-start" bind:value={cform.start} autocomplete="off" />
         <label for="c-end">{TEXT.consentUntil}</label>
         <input id="c-end" bind:value={cform.end} autocomplete="off" />
+        {@render zonePicker(
+          "c-zone",
+          () => cform.zone,
+          (z) => (cform.zone = z),
+        )}
         {#if cform.effect === "deny"}
           <p id="c-tell">{TEXT.consentTell}</p>
           <label for="c-told">{TEXT.consentToldAsk}</label>

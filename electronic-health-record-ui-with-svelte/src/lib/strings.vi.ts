@@ -932,6 +932,8 @@ export const VI: Strings = {
     appropriate: "Phù hợp",
     inappropriate: "Không phù hợp",
   },
+  glassOutcomeHint:
+    "“Không phù hợp” chấm dứt ngay truy cập khẩn cấp này. Bác sĩ lâm sàng có thể mở lại với lý do mới, và lần đó cũng được xem xét.",
   glassNote: "Ghi chú (bắt buộc)",
   glassReview: "Xem xét",
   glassRecord: "Ghi nhận việc xem xét",
@@ -1068,7 +1070,11 @@ export const VI: Strings = {
   relAdd: "Ghi nhận mối quan hệ",
   relEnd_: "Kết thúc mối quan hệ",
   relEnded: "Đã kết thúc",
-  relActive: "Đang có hiệu lực",
+  standings: {
+    before: "Chưa có hiệu lực",
+    in: "Đang có hiệu lực",
+    over: "Đã hết hạn: ngày kết thúc đã qua",
+  },
   consentTitle: "Đồng ý",
   consentNone: "Chưa ghi nhận sự đồng ý: áp dụng các quy tắc mặc định.",
   consentEffect: "Lựa chọn",
@@ -1082,6 +1088,9 @@ export const VI: Strings = {
     "Nhãn nhạy cảm (không chọn = bất kỳ; sự cho phép phải nêu mọi nhãn trên một hồ sơ)",
   consentFrom: "Từ (YYYY-MM-DD, không bắt buộc)",
   consentUntil: "Đến (YYYY-MM-DD, không bắt buộc)",
+  periodZone: "Múi giờ của những ngày này (bắt buộc khi có ngày)",
+  periodZoneNeeded:
+    "Chọn múi giờ của những ngày bạn đã nhập. Chưa có gì được lưu.",
   consentOptOutBox:
     "Từ chối dữ liệu quốc gia (từ chối sử dụng thứ cấp; chỉ dịch vụ này lưu giữ)",
   consentOptOut: "Từ chối dữ liệu quốc gia (chỉ dịch vụ này lưu giữ)",
@@ -1323,6 +1332,10 @@ export const VI: Strings = {
   wsSave: "Ghi nhận ai nói thay",
   plIntro:
     "Những gì nhân viên lâm sàng đã ghi và mức độ chắc chắn của họ. Danh sách trống không có nghĩa là không có vấn đề. Câu chữ chưa được duyệt.",
+  notShownToYou:
+    "Danh sách này của người bệnh này không được hiển thị cho quý vị. Điều đó không có nghĩa là danh sách trống.",
+  glassWouldShow:
+    "Truy cập khẩn cấp, có trên trang này, có thể hiển thị danh sách.",
   plCertainty: "Mức độ chắc chắn",
   plCertaintyWords: {
     unconfirmed: "Chưa xác nhận",

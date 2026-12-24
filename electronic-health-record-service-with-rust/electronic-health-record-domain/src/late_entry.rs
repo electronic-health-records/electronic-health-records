@@ -13,8 +13,7 @@ use crate::clock;
 use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 
-/// How far ahead of the time of writing an `occurred_at` may be, for clock skew between devices.
-pub const FUTURE_SKEW_MINUTES: i64 = 5;
+pub use crate::clock::FUTURE_SKEW_MINUTES;
 
 /// Why an entry is recorded after the care happened.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -93,10 +92,7 @@ pub fn normalize(entry: &LateEntry, now: Timestamp) -> Result<LateEntry, String>
     if clock::utc_date(at).year() < 1900 {
         return Err("late_entry.occurred_at is before 1900".into());
     }
-    if now
-        .checked_add(jiff::SignedDuration::from_mins(FUTURE_SKEW_MINUTES))
-        .is_ok_and(|limit| at > limit)
-    {
+    if clock::in_future(at, now) {
         return Err(format!(
             "late_entry.occurred_at is after the time of writing (by more than {FUTURE_SKEW_MINUTES} minutes): \
              a late entry records something that already happened"
@@ -261,6 +257,39 @@ mod tests {
                 r#"{"occurred_at":"2026-12-13T09:30:00Z","source":"downtime","note":"x"}"#
             )
             .is_err()
+        );
+    }
+
+    #[test]
+    fn the_first_moment_of_1900_is_taken() {
+        assert!(normalize(&entry("1900-01-01T00:00:00Z"), now()).is_ok());
+    }
+
+    #[test]
+    fn a_reader_of_an_export_is_told_when_it_happened_and_why_it_is_late() {
+        let downtime = entry("2026-12-13T09:30:00Z");
+        assert_eq!(
+            downtime.describe(),
+            "This happened at 2026-12-13T09:30:00Z and was written on paper during a downtime and entered later. \
+             The recorded date is when it was entered."
+        );
+        let later = LateEntry {
+            source: LateSource::Retrospective,
+            ..downtime.clone()
+        };
+        assert_eq!(
+            later.describe(),
+            "This happened at 2026-12-13T09:30:00Z and was entered later. The recorded date is when it was entered."
+        );
+        assert_eq!(
+            downtime.fhir_extension(),
+            serde_json::json!({
+                "url": LATE_ENTRY_URL,
+                "extension": [
+                    { "url": "occurredAt", "valueDateTime": "2026-12-13T09:30:00Z" },
+                    { "url": "source", "valueCode": "downtime" },
+                ],
+            })
         );
     }
 }

@@ -39,6 +39,7 @@ const CONSENT = {
   patient_id: "p1",
   version: 5,
   author: "admin",
+  from_merged_record: false,
   consent: { kind: "general", status: "active", provisions: [] },
 };
 

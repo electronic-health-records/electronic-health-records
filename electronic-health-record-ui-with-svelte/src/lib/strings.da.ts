@@ -936,6 +936,8 @@ export const DA: Strings = {
     appropriate: "Passende",
     inappropriate: "Ikke passende",
   },
+  glassOutcomeHint:
+    "“Ikke passende” afslutter denne nødadgang med det samme. Klinikeren kan åbne den igen med en ny begrundelse, og det bliver også gennemgået.",
   glassNote: "Notat (påkrævet)",
   glassReview: "Gennemgå",
   glassRecord: "Registrér gennemgangen",
@@ -1072,7 +1074,11 @@ export const DA: Strings = {
   relAdd: "Registrér relation",
   relEnd_: "Afslut relation",
   relEnded: "Afsluttet",
-  relActive: "I kraft",
+  standings: {
+    before: "Endnu ikke i kraft",
+    in: "I kraft",
+    over: "Udløbet: dens slutdag er overskredet",
+  },
   consentTitle: "Samtykke",
   consentNone: "Intet samtykke registreret: standardreglerne gælder.",
   consentEffect: "Valg",
@@ -1086,6 +1092,9 @@ export const DA: Strings = {
     "Følsomme mærkater (ingen afkrydsede = alle; en tilladelse skal nævne hvert mærkat på en post)",
   consentFrom: "Fra (ÅÅÅÅ-MM-DD, valgfri)",
   consentUntil: "Til (ÅÅÅÅ-MM-DD, valgfri)",
+  periodZone: "Tidszone for disse dage (påkrævet med en dato)",
+  periodZoneNeeded:
+    "Vælg tidszonen for de dage, du har angivet. Intet blev gemt.",
   consentOptOutBox:
     "National fravalgsordning for data (sekundær brug afvises; kun ført af denne tjeneste)",
   consentOptOut:
@@ -1329,6 +1338,9 @@ export const DA: Strings = {
   wsSave: "Registrér, hvem der taler",
   plIntro:
     "Hvad klinikere har registreret, og hvor sikre de var. En tom liste betyder ikke, at der ingen problemer er. Ikke gennemgået tekst.",
+  notShownToYou:
+    "Denne liste vises ikke for dig for denne patient. Det betyder ikke, at den er tom.",
+  glassWouldShow: "Nødadgang, som tilbydes på denne side, kan vise den.",
   plCertainty: "Hvor sikkert",
   plCertaintyWords: {
     unconfirmed: "Ubekræftet",

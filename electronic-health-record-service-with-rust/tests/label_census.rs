@@ -319,7 +319,8 @@ fn every_output_route_states_its_label_behaviour() {
 fn only_the_three_lists_ask_the_decision_with_labels() {
     let common = source("src/controllers/common.rs");
     // The consent verdicts, the decision for a request, and whether a refusal of disclosure cuts the answer to a write
-    // (`refusal_withholds`). The last looks at the refusal alone: that answer is to the person who sent the entry.
+    // (`refusal_withholds`, EAD-13). The last looks at the refusal alone: the answer to a write on one of the three lists is
+    // to the person who sent the entry, and no label is taken out of it.
     assert_eq!(
         common
             .matches("labels: std::collections::BTreeSet::new(),")

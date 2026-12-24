@@ -51,6 +51,9 @@ column is never empty, even for a closed hazard).
 ## Weaknesses found, and advice
 
 1. **Direct pushes are checked after the fact.** The sign-off job now also runs on pushes to `main`, against the newest
+   last commit whose own sign-off passed (`scripts/hazard-base.sh`), so a closing push by someone not on the list turns CI red,
+   and **stays red on every later push** until the hazard is reopened or a listed reviewer signs it. Until 2026-12-22 it was
+   compared with the previous push, and the next push cleared it (EAD-5). It cannot stop the push itself: that needs branch
    commit whose push passed, so a closing push by someone not on the list turns CI red and keeps it red until it is undone.
    When a newer push cancels the run of a reviewer's own sign-off, CI also stays red: re-run the reviewer's run, which then
    passes, and run the later one again. The job cannot stop the push itself: that needs branch

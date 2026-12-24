@@ -1,7 +1,7 @@
 # Built SQL: what reaches a query's text (ASVS V1)
 
 The service talks to PostgreSQL through `sqlx`. Almost every query is a fixed string, and every value from a request is
-**bound** as a parameter (`$1`, `$2`, …), never written into the text. In 141 places, across 31 files, the query text
+**bound** as a parameter (`$1`, `$2`, …), never written into the text. In 142 places, across 31 files, the query text
 itself is built with `format!` and handed to `sqlx` wrapped in `AssertSqlSafe`, which says "a person has checked
 that this text is safe". This page records that check.
 
@@ -25,7 +25,8 @@ Every value written into a built query's text was listed mechanically (the named
 
 **Read since:** 2026-12-18, `holders` in `patients_store.rs` (AC-1): the column list, `NOT_MERGED_AWAY` and `SEARCH_LIMIT`; the
 identifiers are bound. 2026-12-22, the batch audit insert in `audit.rs` (EHDS-1), the one `QueryBuilder`: its text is
-fixed words and the constant `TS_FORMAT`, and every value of every row is bound.
+fixed words and the constant `TS_FORMAT`, and every value of every row is bound. 2026-12-24, the feed's lookup of merged-away
+numbers in `patients_store.rs` (EAD-7): fixed clauses only.
 
 **Finding:** nothing from a request reaches the text of a built query. Two values come from the deployer's settings,
 and both are checked against a fixed form before the service starts. Not checked: the queries' behaviour, which their

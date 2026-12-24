@@ -915,6 +915,8 @@ export const STRINGS = {
     appropriate: "Appropriate",
     inappropriate: "Not appropriate",
   },
+  glassOutcomeHint:
+    "“Not appropriate” ends this emergency access at once. The clinician can open it again with a new reason, and that is reviewed too.",
   glassNote: "Note (required)",
   glassReview: "Review",
   glassRecord: "Record the review",
@@ -1050,7 +1052,12 @@ export const STRINGS = {
   relAdd: "Record relationship",
   relEnd_: "End relationship",
   relEnded: "Ended",
-  relActive: "In force",
+  /** Where a relationship or a consent that nobody ended stands today, by its first and last day. */
+  standings: {
+    before: "Not yet in force",
+    in: "In force",
+    over: "Lapsed: its end day has passed",
+  },
   consentTitle: "Consent",
   consentNone: "No consent recorded: the default rules apply.",
   consentEffect: "Choice",
@@ -1064,6 +1071,9 @@ export const STRINGS = {
     "Sensitive labels (none ticked = any; a permit must name every label on a record)",
   consentFrom: "From (YYYY-MM-DD, optional)",
   consentUntil: "Until (YYYY-MM-DD, optional)",
+  periodZone: "Time zone of these days (required with a date)",
+  periodZoneNeeded:
+    "Choose the time zone of the days you gave. Nothing was saved.",
   consentOptOutBox:
     "National data opt-out (secondary use is refused; held by this service only)",
   consentOptOut: "National data opt-out (held by this service only)",
@@ -1297,6 +1307,9 @@ export const STRINGS = {
   wsSave: "Record who speaks",
   plIntro:
     "What clinicians recorded, and how sure they were. An empty list does not mean that there are no problems. Unreviewed wording.",
+  notShownToYou:
+    "This list is not shown to you for this patient. That does not mean there is nothing in it.",
+  glassWouldShow: "Emergency access, offered on this page, can show it.",
   plCertainty: "How sure",
   plCertaintyWords: {
     unconfirmed: "Unconfirmed",

@@ -965,6 +965,8 @@ export const CY: Strings = {
     appropriate: "Priodol",
     inappropriate: "Ddim yn briodol",
   },
+  glassOutcomeHint:
+    "Mae “Ddim yn briodol” yn dod â'r mynediad brys hwn i ben ar unwaith. Gall y clinigwr ei agor eto gyda rheswm newydd, ac adolygir hynny hefyd.",
   glassNote: "Nodyn (angenrheidiol)",
   glassReview: "Adolygu",
   glassRecord: "Cofnodi'r adolygiad",
@@ -1102,7 +1104,11 @@ export const CY: Strings = {
   relAdd: "Cofnodi perthynas",
   relEnd_: "Dod â'r berthynas i ben",
   relEnded: "Daeth i ben",
-  relActive: "Mewn grym",
+  standings: {
+    before: "Ddim mewn grym eto",
+    in: "Mewn grym",
+    over: "Wedi darfod: mae ei ddiwrnod olaf wedi mynd heibio",
+  },
   consentTitle: "Caniatâd",
   consentNone:
     "Dim caniatâd wedi'i gofnodi: mae'r rheolau diofyn yn berthnasol.",
@@ -1118,6 +1124,9 @@ export const CY: Strings = {
     "Labeli sensitif (dim wedi'u ticio = unrhyw un; rhaid i ganiatâd enwi pob label ar gofnod)",
   consentFrom: "O (BBBB-MM-DD, dewisol)",
   consentUntil: "Tan (BBBB-MM-DD, dewisol)",
+  periodZone: "Cylchfa amser y dyddiau hyn (gofynnol gyda dyddiad)",
+  periodZoneNeeded:
+    "Dewiswch gylchfa amser y dyddiau a roesoch. Ni chadwyd dim.",
   consentOptOutBox:
     "Optio allan o ddata cenedlaethol (gwrthodir defnydd eilaidd; cedwir gan y gwasanaeth hwn yn unig)",
   consentOptOut:
@@ -1359,6 +1368,9 @@ export const CY: Strings = {
   wsSave: "Cofnodi pwy sy'n siarad",
   plIntro:
     "Yr hyn a gofnododd clinigwyr, a pha mor sicr oeddent. Nid yw rhestr wag yn golygu nad oes problemau. Geiriad heb ei adolygu.",
+  notShownToYou:
+    "Nid yw'r rhestr hon yn cael ei dangos i chi ar gyfer y claf hwn. Nid yw hynny'n golygu ei bod yn wag.",
+  glassWouldShow: "Gall mynediad brys, a gynigir ar y dudalen hon, ei dangos.",
   plCertainty: "Pa mor sicr",
   plCertaintyWords: {
     unconfirmed: "Heb ei gadarnhau",

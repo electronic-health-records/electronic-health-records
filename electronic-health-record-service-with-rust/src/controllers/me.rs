@@ -249,6 +249,8 @@ async fn access_log(
         &agent.0,
         time_now(),
         Some(Scope::AccessLog),
+        // The log is the patient's and a proxy's, so staff who are a proxy too ask here as the proxy they are.
+        Purpose::PatientAccess,
     )
     .await
     {

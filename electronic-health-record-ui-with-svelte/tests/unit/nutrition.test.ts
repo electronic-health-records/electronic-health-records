@@ -71,7 +71,8 @@ describe("the words are the service's (EM-3)", () => {
 
   it("shows the report's own definitions, word for word", () => {
     for (const [name, words] of Object.entries(DEFINITIONS))
-      expect(field(name).description).toBe(words);
+      // The data dictionary's sentence comes first, then the report's, whole (DQ-53).
+      expect(field(name).description?.endsWith(words), name).toBe(true);
   });
 });
 

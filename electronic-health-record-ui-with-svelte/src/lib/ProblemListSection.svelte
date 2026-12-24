@@ -4,7 +4,7 @@
   // none (H-066). A problem is recorded, changed, or marked entered in error; each change is a new version with a reason.
   import { untrack } from "svelte";
   import { handle } from "./answers.js";
-  import { call, mayWrite } from "./api.js";
+  import { call, mayWrite, offersBreakGlass } from "./api.js";
   import { Busy } from "./busy.svelte.js";
   import EntryHistory from "./EntryHistory.svelte";
   import EntryLabels from "./EntryLabels.svelte";
@@ -47,6 +47,8 @@
   let ticket = 0;
   let loaded = $state<ProblemList | null>(null);
   let loadProblem = $state<string | null>(null);
+  // Emergency access could lift the refusal; the page offers it.
+  let glass = $state(false);
   let message = $state<string | null>(null);
   // The patient's refusal closes the list, and this reader may still record (OQ-DR14).
   let unseen = $state(false);
@@ -79,6 +81,7 @@
     loaded = res.status === 200 ? res.body : null;
     unseen = mayWrite(res.status, res.body);
     loadProblem = loaded || unseen ? null : listProblem(res.status);
+    glass = res.status === 403 && offersBreakGlass(res.body);
   }
 
   // Another patient: nothing of the last one is left on the page.
@@ -102,13 +105,22 @@
     status: number;
     body: unknown;
   }): Promise<void> {
-    const after = async () => {
-      settle();
-      await load();
-    };
     await handle(res, (m) => (message = m), {
-      ok: { say: TEXT.rfSaved, then: after },
-      conflict: { say: TEXT.rfChanged, then: after },
+      ok: {
+        say: TEXT.rfSaved,
+        then: async () => {
+          settle();
+          await load();
+        },
+      },
+      // What was typed stays, over the version it was typed against, so sending it again is refused again (ERV-6).
+      conflict: {
+        say: TEXT.rfChanged,
+        then: async () => {
+          if (marking) settle();
+          await load();
+        },
+      },
     });
   }
 
@@ -215,14 +227,20 @@
   <h2 id="problems-h">{TEXT.summaryElsewhereItems.problems}</h2>
   <p role="note">{TEXT.plIntro}</p>
   {#if loadProblem}
-    <p role="status"><strong>{loadProblem}</strong></p>
+    <!-- Not a live region: it is there when the page opens, and a status is for what an action did (EAD-3). -->
+    <p>
+      <strong>{loadProblem}</strong>
+      {#if glass}{TEXT.glassWouldShow}{/if}
+    </p>
   {:else if loaded}
-    {@const all = loaded}
-    {@const hidden = withheldText(loaded)}
+    {const all = $derived(loaded)}
+    {const hidden = $derived(withheldText(loaded))}
     {#if hidden}<p><strong>{hidden}</strong></p>{/if}
     {#if loaded.entries.length === 0}<p>{TEXT.anNone}</p>{/if}
     {#each GROUPS as g (g)}
-      {@const entries = all.entries.filter((e) => groupOf(e.record) === g)}
+      {const entries = $derived(
+        all.entries.filter((e) => groupOf(e.record) === g),
+      )}
       {#if entries.length > 0}
         <h3 id="problems-{g}">{groupName(g)}</h3>
         <ul aria-labelledby="problems-{g}">

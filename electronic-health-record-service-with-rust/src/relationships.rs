@@ -18,10 +18,10 @@
     clippy::string_slice
 )]
 
-use crate::consent::{Period, in_period};
+use crate::consent::{Period, in_period, period_problems};
 use crate::ids;
 use crate::patients_store::{self, StoreError};
-use crate::policy::Relationship;
+use crate::policy::{Purpose, Relationship};
 use crate::pool::Db;
 use crate::proxy::{self, Scope, Terms};
 use serde::{Deserialize, Serialize};
@@ -97,7 +97,8 @@ pub struct RelationshipRecord {
     pub kind: Kind,
     /// In force or ended.
     pub status: Status,
-    /// Optional dates (`YYYY-MM-DD`, inclusive).
+    /// Optional dates (`YYYY-MM-DD`, inclusive), with the time zone the person recording them gave. The zone may be there
+    /// with no dates: it is then the one a proxy's last day was given in, which the terms hold as a moment.
     #[serde(default)]
     pub period: Option<Period>,
     /// What a proxy may use and until when (PA-5). Required for `proxy`, refused for every other kind.
@@ -136,18 +137,7 @@ pub fn validate(r: &RelationshipRecord, recorded_by: &str, now: i64) -> Vec<Stri
         problems.push("subject must be the person's token sub (1 to 200 characters)".to_string());
     }
     if let Some(p) = &r.period {
-        for d in [&p.start, &p.end].into_iter().flatten() {
-            if crate::consent::day_start(d).is_none() {
-                problems.push(format!("period: {d:?} is not a real YYYY-MM-DD date"));
-            }
-        }
-        if let (Some(a), Some(b)) = (
-            p.start.as_deref().and_then(crate::consent::day_start),
-            p.end.as_deref().and_then(crate::consent::day_start),
-        ) && a > b
-        {
-            problems.push("period: the start is after the end".to_string());
-        }
+        problems.extend(period_problems(p, None, r.status == Status::Active));
     }
     problems
 }
@@ -159,8 +149,10 @@ pub fn is_own_access(r: &RelationshipRecord, recorded_by: &str) -> bool {
     r.status == Status::Active && r.subject == recorded_by
 }
 
-/// The strongest relationship in force at `now`. Order: self, proxy, active encounter, care team,
-/// none. An unreadable period counts as not in force, so corrupt data can only withhold access.
+/// The relationship that counts at `now`, of those in force. Order: self, active encounter, care team, proxy, none. For
+/// the purpose `patient-access`, which is how a proxy looks, a proxy comes before the two of staff. So somebody who is
+/// both on the care team and a proxy reads as staff when they treat and as a proxy when they look as one, and neither
+/// takes the other away (ERV-22, decided by the maintainer 2026-12-24). An unreadable period counts as not in force, so corrupt data can only withhold access.
 /// A proxy is in force only when its terms allow `scope` at `now`; with no scope, or terms missing
 /// (a proxy recorded before PA-5), it is not in force. That is a refusal, never a wider grant.
 #[must_use]
@@ -168,12 +160,14 @@ pub fn resolve<'a>(
     records: impl IntoIterator<Item = &'a RelationshipRecord>,
     now: i64,
     scope: Option<Scope>,
+    purpose: Purpose,
 ) -> Relationship {
     let rank = |r: Relationship| match r {
-        Relationship::SelfPatient => 4_u8,
-        Relationship::Proxy => 3_u8,
-        Relationship::ActiveEncounter => 2_u8,
-        Relationship::CareTeam => 1_u8,
+        Relationship::SelfPatient => 5_u8,
+        Relationship::Proxy if purpose == Purpose::PatientAccess => 4_u8,
+        Relationship::ActiveEncounter => 3_u8,
+        Relationship::CareTeam => 2_u8,
+        Relationship::Proxy => 1_u8,
         Relationship::None => 0_u8,
     };
     records
@@ -197,44 +191,32 @@ fn proxy_allows(r: &RelationshipRecord, scope: Option<Scope>, now: i64) -> bool 
 }
 
 /// Whether two active relationships of one person and kind could both be in force at some moment from `now` on. One whose
-/// period is over, or whose proxy terms have run out, is not in the way though nobody ended it. A date that cannot be
+/// period is over, or whose proxy terms have run out, is not in the way though nobody ended it; nor is one that is over by
+/// then in the way of another that starts later, so a proxy's renewal can be recorded ahead (ERV-16). A date that cannot be
 /// read may be any date, so it overlaps.
 #[must_use]
 pub fn overlap(a: &RelationshipRecord, b: &RelationshipRecord, now: i64) -> bool {
-    let days = |r: &RelationshipRecord| -> Option<(Option<i64>, Option<i64>)> {
-        let Some(p) = &r.period else {
-            return Some((None, None));
-        };
-        let read = |d: &Option<String>| match d {
-            None => Some(None),
-            Some(d) => crate::consent::day_start(d).map(Some),
-        };
-        Some((read(&p.start)?, read(&p.end)?))
-    };
-    let over = |r: &RelationshipRecord| {
-        r.proxy.as_ref().is_some_and(|t| t.expires_at <= now)
+    // Only an end that is past is over; a start to come is not.
+    let ended_by = |r: &RelationshipRecord, at: i64| {
+        r.proxy.as_ref().is_some_and(|t| t.expires_at <= at)
             || r.period.as_ref().is_some_and(|p| {
-                // Only an end that is past is over; a start to come is not.
-                p.end.is_some()
-                    && in_period(
-                        Some(&Period {
-                            start: None,
-                            end: p.end.clone(),
-                        }),
-                        now,
-                    ) == Some(false)
+                let end = Period {
+                    start: None,
+                    ..p.clone()
+                };
+                in_period(Some(&end), at) == Some(false)
             })
     };
-    if over(a) || over(b) {
-        return false;
-    }
-    match (days(a), days(b)) {
-        (Some((a_start, a_end)), Some((b_start, b_end))) => {
-            let before = |end: Option<i64>, start: Option<i64>| matches!((end, start), (Some(e), Some(s)) if e < s);
-            !before(a_end, b_start) && !before(b_end, a_start)
-        }
-        _ => true,
-    }
+    // The two may give their days in different zones, so it is asked at the moment the other starts.
+    let before = |first: &RelationshipRecord, second: &RelationshipRecord| {
+        second
+            .period
+            .as_ref()
+            .and_then(Period::starts_at)
+            .flatten()
+            .is_some_and(|start| ended_by(first, start))
+    };
+    !ended_by(a, now) && !ended_by(b, now) && !before(a, b) && !before(b, a)
 }
 
 /// Refuse a relationship that would stand beside another of the same person and kind: ending one would leave the other,
@@ -452,7 +434,7 @@ pub async fn update(
     Ok(stored)
 }
 
-/// The relationship `subject` has to a patient now: the strongest one in force. A proxy has none
+/// The relationship `subject` has to a patient now, for `purpose`: see [`resolve`]. A proxy has none
 /// while a report that the patient has died stands (BV-5): this is worked out on each request, so
 /// nothing is ended and a withdrawal restores it. A failed look fails the request.
 ///
@@ -465,9 +447,10 @@ pub async fn lookup(
     subject: &str,
     now: i64,
     scope: Option<Scope>,
+    purpose: Purpose,
 ) -> Result<Relationship, StoreError> {
     let Some(patient_id) = ids::uuid(patient_id) else {
-        return Ok(resolve(&[], now, scope));
+        return Ok(Relationship::None);
     };
     let rows = sqlx::query(
         "SELECT body FROM relationship_current
@@ -485,7 +468,7 @@ pub async fn lookup(
             serde_json::from_value::<RelationshipRecord>(body).map_err(db_err)
         })
         .collect::<Result<Vec<_>, _>>()?;
-    let relationship = resolve(&records, now, scope);
+    let relationship = resolve(&records, now, scope, purpose);
     // A proxy and the patient's own login stop once a person has confirmed a death, and not at a report, so
     // that a wrong report cannot lock a living person or their carer out (decided 2026-11-05). Worked out on
     // each request, so that a withdrawal restores access with nothing to do by hand.
@@ -499,6 +482,38 @@ pub async fn lookup(
         return Ok(Relationship::None);
     }
     Ok(relationship)
+}
+
+/// Whether this subject is the patient of any of these records, or a proxy for them, now: by the relationship alone, whatever a
+/// proxy's terms cover. It is asked to show less, so terms that cover little do not turn it off (EAD-14).
+///
+/// # Errors
+///
+/// A database error.
+pub async fn is_patient_or_proxy(
+    db: &PgPool,
+    subject: &str,
+    records: &[String],
+    now: i64,
+) -> Result<bool, StoreError> {
+    let rows = sqlx::query(
+        "SELECT body FROM relationship_current
+             WHERE patient_id = ANY($1::uuid[]) AND subject = $2 AND status = 'active' AND kind IN ('self', 'proxy')",
+    )
+    .bind(ids::uuids(records))
+    .bind(subject)
+    .fetch_all(db)
+    .await
+    .map_err(db_err)?;
+    for r in &rows {
+        let body: serde_json::Value = r.try_get("body").map_err(db_err)?;
+        let rec: RelationshipRecord = serde_json::from_value(body).map_err(db_err)?;
+        // Dates that cannot be read count as now: the shorter list is the safe one.
+        if in_period(rec.period.as_ref(), now) != Some(false) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 /// The patients `subject` is, or is a proxy for, now: `(patient id, kind)` for each active
@@ -570,50 +585,114 @@ mod tests {
     const ID: Option<Scope> = Some(Scope::Identity);
 
     #[test]
+    fn staff_who_are_a_proxy_too_act_as_staff_when_they_treat_and_as_a_proxy_when_they_look_as_one()
+    {
+        let team = rec(Kind::CareTeam, Status::Active);
+        let encounter = rec(Kind::ActiveEncounter, Status::Active);
+        let proxy = rec(Kind::Proxy, Status::Active);
+        let own = rec(Kind::SelfPatient, Status::Active);
+        let allergies = Some(Scope::Allergies);
+        for order in [[team.clone(), proxy.clone()], [proxy.clone(), team.clone()]] {
+            for purpose in [Purpose::Treatment, Purpose::Emergency, Purpose::Operations] {
+                assert_eq!(
+                    resolve(&order, NOW, allergies, purpose),
+                    Relationship::CareTeam,
+                    "{purpose:?}"
+                );
+            }
+            assert_eq!(
+                resolve(&order, NOW, allergies, Purpose::PatientAccess),
+                Relationship::Proxy
+            );
+        }
+        let treats = Purpose::Treatment;
+        assert_eq!(
+            resolve(&[proxy.clone(), encounter, team], NOW, allergies, treats),
+            Relationship::ActiveEncounter
+        );
+        // Whoever is a proxy alone, or the patient, is that whatever the purpose.
+        assert_eq!(
+            resolve(std::slice::from_ref(&proxy), NOW, allergies, treats),
+            Relationship::Proxy
+        );
+        assert_eq!(
+            resolve(&[proxy, own], NOW, allergies, treats),
+            Relationship::SelfPatient
+        );
+    }
+
+    #[test]
     fn the_strongest_active_relationship_wins() {
         let all = [
             rec(Kind::CareTeam, Status::Active),
             rec(Kind::Proxy, Status::Active),
             rec(Kind::ActiveEncounter, Status::Active),
         ];
-        assert_eq!(resolve(&all, NOW, ID), Relationship::Proxy);
-        assert_eq!(resolve(&all[..1], NOW, ID), Relationship::CareTeam);
-        assert_eq!(resolve(&[], NOW, ID), Relationship::None);
+        assert_eq!(
+            resolve(&all, NOW, ID, Purpose::PatientAccess),
+            Relationship::Proxy
+        );
+        assert_eq!(
+            resolve(&all[..1], NOW, ID, Purpose::PatientAccess),
+            Relationship::CareTeam
+        );
+        assert_eq!(
+            resolve(&[], NOW, ID, Purpose::PatientAccess),
+            Relationship::None
+        );
         let mut with_self = all.to_vec();
         with_self.push(rec(Kind::SelfPatient, Status::Active));
-        assert_eq!(resolve(&with_self, NOW, ID), Relationship::SelfPatient);
+        assert_eq!(
+            resolve(&with_self, NOW, ID, Purpose::PatientAccess),
+            Relationship::SelfPatient
+        );
     }
 
     #[test]
     fn ended_relationships_and_those_out_of_period_grant_nothing() {
         assert_eq!(
-            resolve(&[rec(Kind::SelfPatient, Status::Ended)], NOW, ID),
+            resolve(
+                &[rec(Kind::SelfPatient, Status::Ended)],
+                NOW,
+                ID,
+                Purpose::PatientAccess
+            ),
             Relationship::None
         );
-        let day = |d: &str| crate::consent::day_start(d).unwrap();
+        let day = |d: &str| {
+            let at: jiff::Timestamp = format!("{d}T00:00:00Z").parse().unwrap();
+            at.as_second()
+        };
         let mut r = rec(Kind::CareTeam, Status::Active);
         r.period = Some(Period {
             start: Some("2026-09-21".into()),
             end: Some("2026-09-22".into()),
+            time_zone: None,
         });
         assert_eq!(
-            resolve(&[r.clone()], day("2026-09-20"), ID),
+            resolve(&[r.clone()], day("2026-09-20"), ID, Purpose::PatientAccess),
             Relationship::None
         );
         assert_eq!(
-            resolve(&[r.clone()], day("2026-09-22") + 86_399, ID),
+            resolve(
+                &[r.clone()],
+                day("2026-09-22") + 86_399,
+                ID,
+                Purpose::PatientAccess
+            ),
             Relationship::CareTeam
         );
         assert_eq!(
-            resolve(&[r.clone()], day("2026-09-23"), ID),
+            resolve(&[r.clone()], day("2026-09-23"), ID, Purpose::PatientAccess),
             Relationship::None
         );
         r.period = Some(Period {
             start: Some("garbage".into()),
             end: None,
+            time_zone: None,
         });
         assert_eq!(
-            resolve(&[r], NOW, ID),
+            resolve(&[r], NOW, ID, Purpose::PatientAccess),
             Relationship::None,
             "unreadable withholds"
         );
@@ -627,9 +706,19 @@ mod tests {
         r.period = Some(Period {
             start: Some("2026-10-02".into()),
             end: Some("2026-10-01".into()),
+            time_zone: None,
         });
-        // The blank subject is named twice, once by each rule that needs it, and the period once.
-        assert_eq!(validate(&r, "admin", NOW).len(), 3);
+        // The blank subject is named twice, once by each rule that needs it, and the period twice: its order and its zone.
+        assert_eq!(validate(&r, "admin", NOW).len(), 4);
+        // Ending one recorded before the zone was asked needs none (EAD-9).
+        let mut old = rec(Kind::CareTeam, Status::Active);
+        old.period = Some(Period {
+            start: Some("2026-10-01".into()),
+            ..Period::default()
+        });
+        assert!(validate(&old, "admin", NOW)[0].contains("which time zone"));
+        old.status = Status::Ended;
+        assert!(validate(&old, "admin", NOW).is_empty());
         let parsed: RelationshipRecord =
             serde_json::from_str(r#"{"subject":"s","kind":"self","status":"active"}"#).unwrap();
         assert_eq!(parsed.kind, Kind::SelfPatient);
@@ -652,13 +741,20 @@ mod tests {
     #[test]
     fn a_proxy_is_in_force_only_for_a_scope_its_terms_allow() {
         let p = [rec(Kind::Proxy, Status::Active)];
-        assert_eq!(resolve(&p, NOW, ID), Relationship::Proxy);
         assert_eq!(
-            resolve(&p, NOW, Some(Scope::Allergies)),
+            resolve(&p, NOW, ID, Purpose::PatientAccess),
+            Relationship::Proxy
+        );
+        assert_eq!(
+            resolve(&p, NOW, Some(Scope::Allergies), Purpose::PatientAccess),
             Relationship::Proxy
         );
         for scope in [Some(Scope::Photo), Some(Scope::AccessLog), None] {
-            assert_eq!(resolve(&p, NOW, scope), Relationship::None, "{scope:?}");
+            assert_eq!(
+                resolve(&p, NOW, scope, Purpose::PatientAccess),
+                Relationship::None,
+                "{scope:?}"
+            );
         }
     }
 
@@ -666,16 +762,25 @@ mod tests {
     fn an_expired_or_unrecorded_proxy_grants_nothing_and_never_hides_a_stronger_link() {
         let mut p = rec(Kind::Proxy, Status::Active);
         let end = p.proxy.as_ref().unwrap().expires_at;
-        assert_eq!(resolve(&[p.clone()], end - 1, ID), Relationship::Proxy);
-        assert_eq!(resolve(&[p.clone()], end, ID), Relationship::None);
+        assert_eq!(
+            resolve(&[p.clone()], end - 1, ID, Purpose::PatientAccess),
+            Relationship::Proxy
+        );
+        assert_eq!(
+            resolve(&[p.clone()], end, ID, Purpose::PatientAccess),
+            Relationship::None
+        );
         p.proxy = None;
         assert_eq!(
-            resolve(&[p.clone()], NOW, ID),
+            resolve(&[p.clone()], NOW, ID, Purpose::PatientAccess),
             Relationship::None,
             "a proxy recorded before PA-5 has no terms and reads nothing"
         );
         let team = rec(Kind::CareTeam, Status::Active);
-        assert_eq!(resolve(&[p, team], NOW, ID), Relationship::CareTeam);
+        assert_eq!(
+            resolve(&[p, team], NOW, ID, Purpose::PatientAccess),
+            Relationship::CareTeam
+        );
     }
 
     #[test]
@@ -721,5 +826,37 @@ mod tests {
             t
         });
         assert!(validate(&ended, "admin", NOW).is_empty());
+    }
+
+    /// Two that follow each other in one zone may overlap when their days are in two (EAD-9).
+    #[test]
+    fn days_in_two_zones_are_compared_as_moments() {
+        let on = |zone: &str, start: Option<&str>, end: Option<&str>| {
+            let mut r = rec(Kind::CareTeam, Status::Active);
+            r.period = Some(Period {
+                start: start.map(String::from),
+                end: end.map(String::from),
+                time_zone: Some(zone.into()),
+            });
+            r
+        };
+        let (auckland, new_york) = ("Pacific/Auckland", "America/New_York");
+        let until = |zone| on(zone, None, Some("2090-01-01"));
+        let from = |zone| on(zone, Some("2090-01-02"), None);
+        for (a, b, both) in [
+            (until(auckland), from(auckland), false),
+            (until(auckland), from(new_york), false),
+            // New York's 1 January is not over when Auckland's 2 January starts.
+            (until(new_york), from(auckland), true),
+        ] {
+            assert_eq!(overlap(&a, &b, NOW), both, "{a:?} {b:?}");
+            assert_eq!(overlap(&b, &a, NOW), both, "{b:?} {a:?}");
+        }
+        // A start that cannot be read may be any day.
+        assert!(overlap(
+            &until(auckland),
+            &on("Mars/Olympus", Some("2090-01-02"), None),
+            NOW
+        ));
     }
 }

@@ -939,6 +939,8 @@ export const IS: Strings = {
     appropriate: "Viðeigandi",
     inappropriate: "Ekki viðeigandi",
   },
+  glassOutcomeHint:
+    "„Ekki viðeigandi“ bindur strax enda á þennan neyðaraðgang. Meðferðaraðilinn getur opnað hann aftur með nýrri ástæðu og það er einnig yfirfarið.",
   glassNote: "Athugasemd (nauðsynleg)",
   glassReview: "Yfirfara",
   glassRecord: "Skrá yfirferðina",
@@ -1075,7 +1077,11 @@ export const IS: Strings = {
   relAdd: "Skrá meðferðarsamband",
   relEnd_: "Ljúka sambandi",
   relEnded: "Lokið",
-  relActive: "Í gildi",
+  standings: {
+    before: "Ekki enn í gildi",
+    in: "Í gildi",
+    over: "Útrunnið: lokadagurinn er liðinn",
+  },
   consentTitle: "Samþykki",
   consentNone: "Ekkert samþykki skráð: sjálfgefnu reglurnar gilda.",
   consentEffect: "Val",
@@ -1089,6 +1095,9 @@ export const IS: Strings = {
     "Viðkvæmnimerkingar (ekkert hakað = hvaða sem er; leyfi verður að nefna allar merkingar færslu)",
   consentFrom: "Frá (YYYY-MM-DD, valkvætt)",
   consentUntil: "Til (YYYY-MM-DD, valkvætt)",
+  periodZone: "Tímabelti þessara daga (nauðsynlegt ef dagsetning er gefin)",
+  periodZoneNeeded:
+    "Veldu tímabelti daganna sem þú gafst upp. Ekkert var vistað.",
   consentOptOutBox:
     "Andmæli gegn landsbundinni gagnanotkun (afleiddri notkun er hafnað; geymt aðeins af þessari þjónustu)",
   consentOptOut:
@@ -1331,6 +1340,10 @@ export const IS: Strings = {
   wsSave: "Skrá hver talar máli þeirra",
   plIntro:
     "Það sem meðferðaraðilar skráðu og hve vissir þeir voru. Tómur listi merkir ekki að engin vandamál séu til staðar. Óyfirfarið orðalag.",
+  notShownToYou:
+    "Þessi listi er ekki sýndur þér fyrir þennan sjúkling. Það merkir ekki að ekkert sé á honum.",
+  glassWouldShow:
+    "Neyðaraðgangur, sem boðinn er á þessari síðu, getur sýnt hann.",
   plCertainty: "Hve viss",
   plCertaintyWords: {
     unconfirmed: "Óstaðfest",

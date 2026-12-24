@@ -202,7 +202,7 @@ async fn search_finds_current_versions_by_name_prefix_birth_date_and_identifier(
         family: family.map(Into::into),
         birth_date: dob.map(Into::into),
         identifier: ident,
-        drill: false,
+        ..Default::default()
     };
     assert!(
         store::search(&db, &by(Some(&family), None, None))
@@ -240,6 +240,51 @@ async fn search_finds_current_versions_by_name_prefix_birth_date_and_identifier(
         store::search(&db, &by(None, None, Some("no-bar".into()))).await,
         Err(StoreError::BadQuery(_))
     ));
+}
+
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn a_search_finds_every_birth_date_that_may_be_the_same_day() {
+    let db = db().await;
+    let family = tag("maybe");
+    for held in [
+        "1980",
+        "1980-03",
+        "1980-03-14",
+        "1980-03-15",
+        "1980-04-14",
+        "1981-03-14",
+    ] {
+        store::create(&db, "a", None, &patient(&family, held))
+            .await
+            .unwrap();
+    }
+    let found = async |typed: &str, only_as_exact: bool| {
+        let q = Search {
+            family: Some(family.clone()),
+            birth_date: Some(typed.into()),
+            only_as_exact,
+            ..Default::default()
+        };
+        let mut held: Vec<String> = store::search(&db, &q)
+            .await
+            .unwrap()
+            .into_iter()
+            .filter_map(|s| s.patient.birth_date)
+            .collect();
+        held.sort();
+        held
+    };
+    let year = ["1980", "1980-03", "1980-03-14", "1980-03-15", "1980-04-14"];
+    assert_eq!(found("1980", false).await, year);
+    assert_eq!(found("1980", true).await, year);
+    let march = ["1980", "1980-03", "1980-03-14", "1980-03-15"];
+    assert_eq!(found("1980-03", false).await, march);
+    assert_eq!(found("1980-03", true).await, march[1..]);
+    assert_eq!(found("1980-03-14", false).await, march[..3]);
+    assert_eq!(found("1980-03-14", true).await, ["1980-03-14"]);
+    assert_eq!(found("1980-05-01", false).await, ["1980"]);
+    assert!(found("1982", false).await.is_empty());
 }
 
 #[tokio::test]
@@ -453,6 +498,10 @@ async fn the_strongest_candidates_survive_a_crowded_birth_date() {
         value: number.clone(),
     });
     let by_number = store::create(&db, "t", None, &by_number).await.unwrap();
+    // Whoever has the name and only the year of birth may be the same person (ERV-23).
+    let by_year = store::create(&db, "t", None, &patient(&family, &dob[..4]))
+        .await
+        .unwrap();
     let by_name = store::create(&db, "t", None, &patient(&family, &dob))
         .await
         .unwrap();
@@ -473,6 +522,10 @@ async fn the_strongest_candidates_survive_a_crowded_birth_date() {
     assert_eq!(
         ids[1], by_name.id,
         "then family name and birth date together"
+    );
+    assert_eq!(
+        ids[2], by_year.id,
+        "then the family name with a birth date that may be the same, before all who share only the date"
     );
 }
 

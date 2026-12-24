@@ -13,7 +13,8 @@
 //! There is no real-time notification: the review queue and its count are what exist.
 
 use super::common::{
-    Access, audit_list, audit_resource, authorize, begin, commit, purpose_of, store_failure,
+    Access, audit_list, audit_refused, audit_resource, authorize, begin, commit, purpose_of,
+    store_failure,
 };
 use crate::api_error::ApiError;
 use crate::audit::{self, Action};
@@ -142,6 +143,19 @@ async fn open(
         }
         Err(e) => {
             let _ = tx.rollback().await;
+            if let Err(r) = audit_refused(
+                &ctx.pool(),
+                &agent,
+                purpose,
+                Action::Create,
+                "BreakGlass",
+                None,
+                &e,
+            )
+            .await
+            {
+                return r.into_response();
+            }
             failure(e)
         }
     }
@@ -301,6 +315,19 @@ async fn review(
         }
         Err(e) => {
             let _ = tx.rollback().await;
+            if let Err(r) = audit_refused(
+                &ctx.pool(),
+                &agent,
+                purpose,
+                Action::Update,
+                "BreakGlass",
+                None,
+                &e,
+            )
+            .await
+            {
+                return r.into_response();
+            }
             failure(e)
         }
     }

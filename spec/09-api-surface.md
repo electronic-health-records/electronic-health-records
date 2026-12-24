@@ -56,7 +56,7 @@ The feed-refusal list, the break-glass review list and the referral queue list r
 ### Idempotent creates (OF-1)
 
 A `POST` under `/api` may carry `Idempotency-Key: <1 to 255 visible ASCII characters>`, run by `axa-idempotency`
-(since 2026-11-07), except a route whose answer holds a secret shown once (`POST /api/tokens`, TL-11): keeping that
+(since 2026-11-07), except `POST /api/patients/confirm` and `POST /api/patients/{id}/break-glass`, whose answers hold only for now (the second gives a repeated request the grant that is open, ERV-18), and a route whose answer holds a secret shown once (`POST /api/tokens`, TL-11): keeping that
 answer for a replay would store the secret in clear, so there the header is not read, and a retry is a new request (for
 a token, a 409 because the name is taken; revoke it and issue another). The request runs once per (token subject, key). A retry with the same method, path, query and body
 returns the first answer, its status, body and content headers, with `Idempotent-Replayed: true`, and writes nothing;
@@ -73,6 +73,11 @@ kept outside the append-only tables, and it is the only table here that deletes.
 request is refused (503 `idempotency_unavailable`), not run unguarded, and the service does not start without the
 table. A request without the header behaves as before. `/fhir/` creates and other methods are not covered. Hazard
 H-043.
+
+Without a key, a write that makes a new entry stores a second one when it is sent twice; every other write is stored once, because a
+version, a lock or a rule stops the second. `tests/sent_twice.rs` holds the list of the first kind (`REPEATS`), sends every write that
+it can twice at once to prove it, and fails when a new route is in neither list. `tests/unkeyed_writes.rs` fails when a screen sends one
+of them without a key.
 
 ### Explicit updates and list limits (TL-13, H-060)
 
@@ -91,11 +96,42 @@ continue to be checked by their domain rule. This is a structural guard, not a p
 
 A large export is queued, encrypted, expires and is logged (decided 2026-12-09). `POST /api/audit/exports` takes the audit export's criteria and `format`, and answers 202 with a job (`id`, `state`, `requested_at`, `expires_at`) and its address in `Content-Location`. `GET /api/audit/exports/{id}` says where it stands; once `ready` it gives `rows`, `truncated`, `next_before`, `bytes` and `sha256`. `GET /api/audit/exports/{id}/file` serves the file while it is ready: 409 before, 410 after it fails or expires. A job is seen only by whoever asked for it (404 for anyone else), and with no export key set the request answers 404, not offered. The synchronous `GET /api/audit/export` stays, capped at 10,000 rows. Bulk Data `$export` (IO-4) is to use the same jobs.
 
+### A write while disclosure is refused (EAD-13)
+
+A patient's refusal of disclosure closes a kind of record to reading and does not stop a write (decided by the maintainer 2026-12-23, OQ-DR14):
+this is the record of the organisation that gives the care. Whoever could write still can, under `/api` and `/fhir`, and the
+refusal opens nothing: role, purpose and care relationship are asked as before. After a write that succeeded, the service decides
+whether the caller could **read** that kind of record. If the refusal closes it, the answer under `/api` has only `id`,
+`patient_id`, `version`, `state`, `status`, `author` and `recorded_at`, those it had, and `"withheld": "refusal-of-disclosure"`.
+Under `/fhir` it has no body, and the `ETag` says the version. The status is the same, so a client knows that the write was made.
+When the decision cannot be made, the answer is cut in the same way. A FHIR update that sends `deceased` is refused whether or not
+it is right, so that a death cannot be learnt by guessing. `POST …/printed` says what somebody had on the screen, so it is refused
+as a read is. An entry is changed by the id its writer gives, and one that a security label hides from their role is still a
+404. Closing a task answers its id, version and status only. A keyed create sent again is a 403 with `already_written: true`, and so is a keyed closing of a task that was done before the refusal (ERV-17).
+A read that only the refusal closes is a 403 with `may_write: true` for staff who treat the patient and may record that kind, so that
+a screen can keep its form; anyone else gets the plain 403. Where the patient's identity is refused, it is for whoever may record an entry.
+**Telling the patient (DR-13).** A consent that refuses something may say `writing_explained`: `yes`, `no` or `not-said` (when absent, as
+for every record from before): whether the patient was told that it closes looking, and that staff who treat them can still write. It
+decides nothing. On a consent that refuses nothing it is a 422.
+**Written unseen (H-108).** A version written while the refusal kept its writer from reading that kind is marked by the service, in the
+transaction of its audit row, in the append-only table `unseen_writes`; the writer neither asks for the mark nor can stop it. A read of
+one patient's record then has `written_unseen: true` on that entry, and on the statement that there are no allergies; under `/fhir/R4` and
+`/fhir/R5` the resource has the `meta.tag` `written-unseen` (`urn:ehr:record-kind`). The mark is on that version only: a later change by
+somebody who can read clears it. It is kept under the record that the entry is on, so undoing a merge leaves it with the entry. A
+`Condition` or a `Device` read by its own id has the tag as well, and so does the `AllergyIntolerance` that states no known allergies,
+which now has a `meta.versionId` (ERV-12, ERV-13). `ehr_unseen_writes_total{kind}` counts them. Messages from a feed are not marked, nor are labels,
+photos, sign-offs and suspicions. **Not said yet:** in lists across patients, exports, events and HL7 messages.
+Whoever may not read the allergies and states that there are none is not told how many there are: the statement is kept, and the summary
+puts an active allergy above it.
+`tests/refusal_writes.rs` and `tests/refusal_census.rs` drive every write route. **Not covered:** a refused change can still hint at what is
+there, such as the version number of that statement. What a blind write costs is hazard H-108, and what is still lost is H-107.
+A shared record, where the patient's choice about additions would apply, does not exist here.
+
 ### Error bodies
 
 Every refusal and failure is built by `api_error::ApiError`, never by hand (`tests/error_census.rs`):
 
-- On `/api`: an [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem, served as `application/problem+json` and built with `axa::problem::Problem`: `{"type": "about:blank", "title": reason, "status": code, "detail": message}`. `title` is the status's standard reason; the service's own wording is in `detail`. A field a client acts on sits beside them as an extension (`current_version`, `replaced_by`, `break_glass_offer`, `candidates`, `candidates_cut`, `retry_after_seconds`). An extension may not be named `type`, `title`, `status`, `detail` or `instance`: `Problem` drops it. `instance` is not sent.
+- On `/api`: an [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem, served as `application/problem+json` and built with `axa::problem::Problem`: `{"type": "about:blank", "title": reason, "status": code, "detail": message}`. `title` is the status's standard reason; the service's own wording is in `detail`. A field a client acts on sits beside them as an extension (`current_version`, `replaced_by`, `break_glass_offer`, `may_write`, `already_written`, `candidates`, `candidates_cut`, `retry_after_seconds`). An extension may not be named `type`, `title`, `status`, `detail` or `instance`: `Problem` drops it. `instance` is not sent.
 - A refused record is a 422 problem with `detail` `the record was refused` and the extension `errors`: `[reason, …]`. A refused patient (create or update) also carries `error_codes`, one stable code per reason in the same order (`family_name_required`, `birth_date_invalid`, `national_number_placeholder`, `national_number_check_digit`, `identifier_incomplete`, and on update `temporary_identity_reason_required`), so a client can say it in the reader's language; `errors` stays the English text.
 - `GET /api/audit/verify` is not an error answer: its 424 is a report whose `error` member is `key-not-held`, and it stays `application/json`.
 - On `/fhir/`: an `OperationOutcome` with one issue, served as `application/fhir+json`. The issue codes are `login`,

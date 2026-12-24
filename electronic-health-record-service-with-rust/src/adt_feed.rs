@@ -39,7 +39,9 @@ use crate::feed_queue;
 use crate::interop::hl7_adt::{self, Inbound, Rejection};
 use crate::patients_store::{self as store, StoreError};
 use crate::policy::{self, Consent, Purpose, Relationship, Resource, Role, Subject};
-use electronic_health_record_matcher::{HumanName, Identifier, NATIONAL_NUMBER_SYSTEM, Patient};
+use electronic_health_record_matcher::{
+    AdministrativeSex, HumanName, Identifier, NATIONAL_NUMBER_SYSTEM, Patient,
+};
 use sqlx::PgPool;
 
 /// Who the feed is, for the audit trail and the policy check. The sender's own claim (MSH-3, MSH-4)
@@ -276,7 +278,10 @@ pub fn merge_update(
     if out.birth_date.is_none() {
         out.birth_date.clone_from(&incoming.birth_date);
     }
-    if incoming.sex.is_some() {
+    // "Unknown" (PID-8 of `U`, `A` or `N`) says that the sender has no answer: it never takes one away (EAD-6).
+    if incoming.sex.is_some()
+        && (incoming.sex != Some(AdministrativeSex::Unknown) || out.sex.is_none())
+    {
         out.sex = incoming.sex;
     }
     for (n, name) in incoming.names.iter().enumerate() {
@@ -447,8 +452,22 @@ fn db_failed(e: sqlx::Error) -> Refusal {
 /// Why an update older than one already applied is refused (IH-5). Time-free, like every reason: it reaches `MSA-3`.
 pub const OUT_OF_ORDER: &str = "this update is older than one this feed has already applied for this patient: a person must check which is right";
 
+/// How far after this service's clock a message's time may be, in minutes: fourteen hours, the furthest that a clock on
+/// the wall is ahead of UTC, because a time with no offset is read as UTC, and five minutes for a clock that is fast.
+const MESSAGE_TIME_AHEAD_MINUTES: i32 = 845;
+
+/// Whether a message's time can be used to order it (EAD-10). One further ahead than [`MESSAGE_TIME_AHEAD_MINUTES`] is a
+/// mistake, and keeping it would refuse every right one for this patient until that day came.
+fn usable_time(at: jiff::Timestamp, now: jiff::Timestamp) -> bool {
+    now.checked_add(jiff::SignedDuration::from_mins(i64::from(
+        MESSAGE_TIME_AHEAD_MINUTES,
+    )))
+    .is_ok_and(|limit| at <= limit)
+}
+
 /// Whether this feed has applied a message for `patient_id` that is newer than `at`, read under a transaction-scoped
-/// lock on the feed and patient, so two connections cannot both pass.
+/// lock on the feed and patient, so two connections cannot both pass. A time that was not usable when it was kept
+/// ([`usable_time`]; kept before 2026-12-23) is passed over.
 async fn newer_applied(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     agent: &str,
@@ -465,11 +484,13 @@ async fn newer_applied(
     .map_err(db_failed)?;
     let newer: bool = sqlx::query_scalar(
         "SELECT EXISTS (SELECT 1 FROM feed_message_times
-                         WHERE agent = $1 AND patient_id = $2::uuid AND message_time > $3)",
+                         WHERE agent = $1 AND patient_id = $2::uuid AND message_time > $3
+                           AND message_time <= recorded_at + make_interval(mins => $4))",
     )
     .bind(agent)
     .bind(patient_id)
     .bind(crate::pg_time::PgTimestamp(at))
+    .bind(MESSAGE_TIME_AHEAD_MINUTES)
     .fetch_one(&mut **tx)
     .await
     .map_err(db_failed)?;
@@ -497,19 +518,27 @@ async fn record_time(
     .map_err(db_failed)
 }
 
+/// Why a message with the number of a record that was merged away is refused (EAD-7).
+pub const MERGED_AWAY: &str = "a number on this message belongs to a record that was merged into another: a person must apply it to the surviving record, or undo the merge";
+
 /// Find the one patient a message is about, by **every** identifier it carries. Numbers held by more than one patient,
 /// in whatever order they are sent, are a person's to sort out: an update would give one patient another's number (AC-1).
+/// So is the number of a record merged away, unless the message also names the record that it was merged into: it is
+/// never taken for nobody's, which would register the person again (EAD-7).
+///
+/// The numbers of the records merged into it come with the record found: they stay where they are ([`without`]).
 async fn find(
     db: impl Into<crate::pool::Db<'_>>,
     patient: &Patient,
-) -> Result<Option<store::Stored>, Refusal> {
+) -> Result<Option<(store::Stored, Vec<Identifier>)>, Refusal> {
     // The sender's own numbers and a national number.
     let carried: Vec<&Identifier> = patient
         .identifiers
         .iter()
         .filter(|i| is_local(i) || i.system == NATIONAL_NUMBER_SYSTEM)
         .collect();
-    let mut found = store::holders(db, &carried)
+    let mut conn = db.into().acquire().await.map_err(db_failed)?;
+    let mut found = store::holders(&mut *conn, &carried)
         .await
         .map_err(|e| not_stored(&e))?;
     if found.len() > 1 {
@@ -518,13 +547,46 @@ async fn find(
             found.len()
         )]));
     }
-    Ok(found.pop())
+    let named = found.first().map(|s| s.id.clone());
+    let mut merged_in = Vec::new();
+    for id in store::merged_away_holders(&mut *conn, &carried)
+        .await
+        .map_err(|e| not_stored(&e))?
+    {
+        let survivor = crate::links::merged_into(&mut *conn, &id)
+            .await
+            .map_err(|e| not_stored(&e))?;
+        if survivor.is_none() || survivor != named {
+            return Err(Refusal::Conflict(vec![MERGED_AWAY.into()]));
+        }
+        let away = store::current(&mut *conn, &id)
+            .await
+            .map_err(|e| not_stored(&e))?;
+        merged_in.extend(away.patient.identifiers);
+    }
+    Ok(found.pop().map(|s| (s, merged_in)))
+}
+
+/// `incoming` without the sender's own numbers for records merged into the one it is about. Such a number leads to the
+/// surviving record already. Taken for a correction it would replace that record's own number, by which nobody would then
+/// be found; added, it would be held by two patients if the merge is undone (ERV-11).
+fn without(incoming: &Patient, merged_in: &[Identifier]) -> Patient {
+    let mut out = incoming.clone();
+    out.identifiers.retain(|i| {
+        i.system == NATIONAL_NUMBER_SYSTEM
+            || !merged_in
+                .iter()
+                .any(|m| m.system == i.system && compared(m) == compared(i))
+    });
+    out
 }
 
 /// What a message will do, decided before the transaction starts.
 enum Plan {
     Nothing {
         id: String,
+        /// The version it was compared with.
+        version: i32,
     },
     Update {
         id: String,
@@ -566,6 +628,7 @@ async fn death_report(
     }
     let feed = Actor::Feed(who.agent.clone());
     let now = jiff::Timestamp::now();
+    let today = crate::site::today();
     let report = |occurred: Occurred| {
         death::report(
             Source::OtherSystem,
@@ -573,13 +636,17 @@ async fn death_report(
             occurred,
             reason,
             now,
-            crate::site::today(),
+            today,
         )
     };
     let assertion = report(occurred.clone())
-        .or_else(|_| {
+        .or_else(|why| {
             report(Occurred::NotKnown {
-                reason: hl7_adt::UNREADABLE_DEATH_DATE.into(),
+                reason: match why {
+                    death::Refusal::DateInFuture => hl7_adt::FUTURE_DEATH_DATE,
+                    _ => hl7_adt::UNREADABLE_DEATH_DATE,
+                }
+                .into(),
             })
         })
         .map_err(|_| Refusal::Temporary("temporary failure, please retry".into()))?;
@@ -644,6 +711,9 @@ async fn apply_message(
     who: &FeedIdentity,
     mode: Mode,
 ) -> Result<Applied, Refusal> {
+    let message_time = inbound
+        .message_time
+        .filter(|at| usable_time(*at, jiff::Timestamp::now()));
     let existing = find(db, &inbound.patient).await?;
     let action = if existing.is_some() {
         policy::Action::Update
@@ -659,7 +729,7 @@ async fn apply_message(
     // transaction holds a connection, and asking the pool for a second one while holding it waits
     // forever on a pool of one (the development default).
     let plan = match existing {
-        Some(current) => {
+        Some((current, merged_in)) => {
             let held = current.patient.names.first();
             if inbound.name_part_cleared
                 && ((inbound.no_current_name && held.is_some())
@@ -667,13 +737,16 @@ async fn apply_message(
             {
                 return Err(Refusal::Conflict(vec![NAME_CLEARED.into()]));
             }
-            let mut sent = inbound.patient.clone();
+            let mut incoming = without(&inbound.patient, &merged_in);
             // A maiden name or an alias on its own is added beside the name on record, and does not replace it (AD-44).
             if let (true, Some(held)) = (inbound.no_current_name, held) {
-                sent.names.insert(0, held.clone());
+                incoming.names.insert(0, held.clone());
             }
-            match merge_update(&current.patient, &sent).map_err(Refusal::Conflict)? {
-                None => Plan::Nothing { id: current.id },
+            match merge_update(&current.patient, &incoming).map_err(Refusal::Conflict)? {
+                None => Plan::Nothing {
+                    id: current.id,
+                    version: current.version,
+                },
                 Some(next) => {
                     let problems = store::validate(&next);
                     if !problems.is_empty() {
@@ -716,27 +789,35 @@ async fn apply_message(
             .await
             .map_err(|e| not_stored(&e))?;
     }
-    let holder = find(&mut *tx, &inbound.patient).await?.map(|s| s.id);
     let planned = match &plan {
-        Plan::Nothing { id } | Plan::Update { id, .. } => Some(id),
+        Plan::Nothing { id, version } | Plan::Update { id, version, .. } => {
+            Some((id.clone(), *version))
+        }
         Plan::Create => None,
     };
-    if holder.as_ref() != planned {
+    // A late message never undoes a newer one (IH-5): under a lock per feed and patient, an update older than the
+    // newest one this feed applied for the patient waits for a person. A message with nothing to change takes the lock
+    // too, and before the record is read again: an older one may be changing the record now, and then this one does
+    // have something to change (EAD-33).
+    let newer = match (&planned, message_time) {
+        (Some((id, _)), Some(at)) => newer_applied(&mut tx, &who.agent, id, at).await?,
+        _ => false,
+    };
+    let holder = find(&mut *tx, &inbound.patient)
+        .await?
+        .map(|(s, _)| (s.id, s.version));
+    if holder != planned {
         return Err(Refusal::Temporary(
             "the record changed meanwhile, please retry".into(),
         ));
     }
-    // A late message never undoes a newer one (IH-5): under a lock per feed and patient, an update older than the
-    // newest one this feed applied for the patient waits for a person.
-    if let (Plan::Update { id, .. }, Some(at)) = (&plan, inbound.message_time)
-        && newer_applied(&mut tx, &who.agent, id, at).await?
-    {
+    if newer && matches!(plan, Plan::Update { .. }) {
         return Err(Refusal::Conflict(vec![OUT_OF_ORDER.to_string()]));
     }
     // Whether the duplicate check saw only the strongest CANDIDATE_LIMIT of more matches (CQ-36).
     let mut candidates_cut = false;
     let (applied, audit_action) = match plan {
-        Plan::Nothing { id } => (Applied::Unchanged { id }, Action::Read),
+        Plan::Nothing { id, .. } => (Applied::Unchanged { id }, Action::Read),
         Plan::Update {
             id, version, next, ..
         } => {
@@ -813,7 +894,7 @@ async fn apply_message(
     }
     // The message's time, for the next message's order check (IH-5). A message with no usable time is applied, as
     // before, and its audit row says so.
-    if let Some(at) = inbound.message_time {
+    if let Some(at) = message_time {
         record_time(&mut tx, &who.agent, &id, at, &inbound.control_id).await?;
     }
     let mut event = Event::new(audit_action, who.agent.clone());
@@ -831,7 +912,7 @@ async fn apply_message(
         },
         "warnings": inbound.warnings.len(),
         "candidates_cut": candidates_cut,
-        "message_time_known": inbound.message_time.is_some(),
+        "message_time_known": message_time.is_some(),
     })));
     audit::append(&mut *tx, &audit::chain(), &event)
         .await
@@ -1047,6 +1128,49 @@ fn answer_for(rejection: Rejection, kept: bool, who: &FeedIdentity) -> Rejection
     }
 }
 
+/// Why a message whose bytes are not UTF-8 is refused (EAD-11).
+pub const NOT_UTF8: &str =
+    "the message is not UTF-8, the only character set this feed reads: the sender must correct it";
+
+/// The whole path for one frame as it came off the wire. A message that could never be read or stored, because its
+/// bytes are not UTF-8 or it holds a NUL, is kept for a person and answered like any other refusal, so that a sender
+/// that waits its turn does not send it for ever (EAD-11). It is kept as near to what was sent as text can be: the
+/// replacement character for what is not UTF-8, and `␀` for a NUL. `None` as for [`process`].
+pub async fn process_bytes(
+    db: &PgPool,
+    payload: &[u8],
+    who: &FeedIdentity,
+    ack_id: &str,
+    timestamp: &str,
+) -> Option<String> {
+    let (text, why) = match std::str::from_utf8(payload) {
+        Ok(text) if !text.contains('\0') => {
+            return process(db, text, who, ack_id, timestamp).await;
+        }
+        Ok(text) => (text.replace('\0', "␀"), hl7_adt::HOLDS_NUL),
+        Err(_) => (
+            String::from_utf8_lossy(payload).replace('\0', "␀"),
+            NOT_UTF8,
+        ),
+    };
+    if !text.starts_with("MSH") {
+        return None;
+    }
+    let mut reasons = vec![why.to_string()];
+    // Asked of the fields alone: the message may be one that would be refused for another reason too (ERV-10).
+    if hl7_adt::says_a_death(&text) {
+        reasons.push(hl7_adt::DEATH_NOT_APPLIED.to_string());
+    }
+    let (event, control_id) = message_ids(&text);
+    let control_id = control_digest(&who.agent, &control_id);
+    let refusal = Refusal::Conflict(reasons.clone());
+    let kept = audit_refusal(db, who, &event, &control_id, &refusal, &text).await;
+    let outcome = Err(answer_for(Rejection::Invalid(reasons), kept, who));
+    let ack = hl7_adt::acknowledgement(&text, &outcome, ack_id, timestamp);
+    count(who, &text, ack.as_deref());
+    ack
+}
+
 /// The whole path for one message text: read, apply, audit, and build the acknowledgement. Returns
 /// `None` when the text is not HL7 at all (nothing to answer). `ack_id` and `timestamp` are the
 /// acknowledgement's own control id and `YYYYMMDDHHMMSS` time.
@@ -1244,7 +1368,46 @@ mod tests {
             unsupported
         );
     }
-    use electronic_health_record_matcher::{AdministrativeSex, Telecom};
+    use electronic_health_record_matcher::Telecom;
+
+    #[test]
+    fn a_time_too_far_ahead_is_not_used_to_order_messages() {
+        let now: jiff::Timestamp = "2026-12-23T09:00:00Z".parse().unwrap();
+        let usable = |at: &str| usable_time(at.parse().unwrap(), now);
+        assert!(usable("1999-01-01T00:00:00Z"));
+        // The clock on the wall in Kiritimati, sent with no offset and so read as UTC, five minutes fast.
+        assert!(usable("2026-12-23T23:05:00Z"));
+        assert!(!usable("2026-12-23T23:05:01Z"));
+        assert!(!usable("2062-01-01T00:00:00Z"));
+    }
+
+    #[test]
+    fn an_unknown_sex_never_replaces_a_recorded_one() {
+        let with = |sex| Patient { sex, ..person() };
+        for held in [
+            AdministrativeSex::Female,
+            AdministrativeSex::Male,
+            AdministrativeSex::Other,
+        ] {
+            let unknown = with(Some(AdministrativeSex::Unknown));
+            assert_eq!(
+                merge_update(&with(Some(held)), &unknown),
+                Ok(None),
+                "{held:?}"
+            );
+        }
+        // Where none is recorded, "unknown" is kept as what the sender said; a known one replaces it.
+        for held in [None, Some(AdministrativeSex::Unknown)] {
+            let next = merge_update(&with(held), &with(Some(AdministrativeSex::Male)));
+            assert_eq!(
+                next.unwrap().unwrap().sex,
+                Some(AdministrativeSex::Male),
+                "{held:?}"
+            );
+        }
+        let next = merge_update(&with(None), &with(Some(AdministrativeSex::Unknown)));
+        assert_eq!(next.unwrap().unwrap().sex, Some(AdministrativeSex::Unknown));
+    }
 
     fn person() -> Patient {
         Patient {

@@ -127,13 +127,12 @@ pub fn validate_coded(patient: &Patient) -> Vec<(&'static str, String)> {
             "at least one name with a family name is required".to_string(),
         ));
     }
-    if let Some(d) = &patient.birth_date
-        && !valid_birth_date(d)
+    if patient
+        .birth_date
+        .as_deref()
+        .is_some_and(|d| !valid_birth_date(d))
     {
-        problems.push((
-            "birth_date_invalid",
-            format!("birth_date {d:?} is not YYYY, YYYY-MM or YYYY-MM-DD"),
-        ));
+        problems.push((BIRTH_DATE_INVALID.0, BIRTH_DATE_INVALID.1.to_string()));
     }
     // The field is the matcher's, and is filled only from a standing assertion (OQ-BV3). A death has an
     // author and a reason, so it is reported on its own route and never arrives with an identity.
@@ -413,7 +412,8 @@ pub async fn candidates(
 
 /// [`candidates`], and whether more matched than [`CANDIDATE_LIMIT`] (CQ-36). When the list is cut,
 /// the strongest evidence is kept: a shared identifier first, then the same family name and birth
-/// date together, then a birth date alone, then a family name with the day and month swapped, then the names swapped, then
+/// date together, then a family name with a birth date that may be the same (`1980` and `1980-03-14`, ERV-23), then a birth
+/// date alone, then a family name with the day and month swapped, then the names swapped, then
 /// a family name alone, then a swapped date alone. Within a rank, patient id.
 ///
 /// # Errors
@@ -455,6 +455,10 @@ pub async fn candidates_in(
         return Ok((Vec::new(), false));
     }
     let swapped_date = patient.birth_date.as_deref().and_then(transposed);
+    let may_be_born = patient
+        .birth_date
+        .as_deref()
+        .map(|d| crate::dates::birth_dates_that_fit(d, true));
     // The names are folded by the database on both sides (migration 46): here for what is asked, once, and in the stored
     // columns for what is there. Each of these may only widen the list: the
     // matcher judges, and the strongest evidence comes first in case the list is cut.
@@ -476,6 +480,10 @@ pub async fn candidates_in(
     let order = [
         first(by_identifier),
         first(&format!("({by_birth} AND {by_family})")),
+        // In the order only: by itself, a year in common is too little to be offered for.
+        first(&format!(
+            "({by_family} AND body->>'birth_date' = ANY($7::text[]))"
+        )),
         first(by_birth),
         first(&format!("({by_swapped_date} AND {by_family})")),
         first(by_swapped_names),
@@ -497,6 +505,7 @@ pub async fn candidates_in(
     .bind(family)
     .bind(given)
     .bind(drill)
+    .bind(may_be_born)
     .fetch_all(&mut *db)
     .await
     .map_err(db_err)?;
@@ -558,6 +567,31 @@ async fn holding(
     rows.iter().map(row_to_stored).collect()
 }
 
+/// The ids of the real records **merged away** that hold any of `identifiers`: the ones [`holders`] leaves out.
+///
+/// # Errors
+///
+/// [`StoreError::Db`] on a database failure.
+pub async fn merged_away_holders(
+    db: impl Into<Db<'_>>,
+    identifiers: &[&electronic_health_record_matcher::Identifier],
+) -> Result<Vec<String>, StoreError> {
+    let mut conn = db.into().acquire().await.map_err(db_err)?;
+    let keys: Vec<String> = identifiers
+        .iter()
+        .map(|i| identifier_key(&i.system, &i.value))
+        .collect();
+    sqlx::query_scalar(AssertSqlSafe(format!(
+        "SELECT patient_id::text FROM patient_current
+                 WHERE id_keys && $1::text[] AND drill = false AND NOT ({NOT_MERGED_AWAY})
+                 ORDER BY patient_id LIMIT {SEARCH_LIMIT}"
+    )))
+    .bind(keys)
+    .fetch_all(&mut *conn)
+    .await
+    .map_err(db_err)
+}
+
 /// An entry of a list across patients, with whether its patient is a drill or test record (EC-10, H-033). Such a list
 /// holds pointers and no name, so nothing else on it says so. The entry stays on the list: hiding it would hide a real
 /// patient registered as a drill by mistake.
@@ -607,18 +641,30 @@ pub async fn mark_drills<T>(
         .collect())
 }
 
+/// The code and the words for a birth date that cannot be read, for a record and for a search. The value is not quoted: the
+/// HL7 feed sends these words back, and keeps them where no patient data goes.
+pub const BIRTH_DATE_INVALID: (&str, &str) = (
+    "birth_date_invalid",
+    "birth_date is not a real date written YYYY, YYYY-MM or YYYY-MM-DD, from the year 1800",
+);
+
 /// Search criteria. At least one must be set: there is no "list everyone".
 #[derive(Debug, Default, Clone, serde::Deserialize)]
 pub struct Search {
     /// Family name prefix, case-insensitive.
     pub family: Option<String>,
-    /// Exact birth date as stored.
+    /// Birth date: `YYYY`, `YYYY-MM` or `YYYY-MM-DD`. It finds every record whose own birth date may be the same day: a year
+    /// finds the days in it, and a day finds a record that holds only its month or its year (ERV-21).
     pub birth_date: Option<String>,
     /// `system|value`.
     pub identifier: Option<String>,
     /// Search drill and test records instead of real ones (`?drill=true`, EC-10). Never both.
     #[serde(default)]
     pub drill: bool,
+    /// Leave out a record whose birth date is less exact than the one asked for, as FHIR's date search does. Never read
+    /// from a request.
+    #[serde(skip)]
+    pub only_as_exact: bool,
 }
 
 /// The most results a search returns.
@@ -631,6 +677,16 @@ impl Search {
         [&self.family, &self.birth_date, &self.identifier]
             .iter()
             .any(|c| c.as_deref().is_some_and(|s| !s.trim().is_empty()))
+    }
+
+    /// Whether the birth date is one that no record can hold, so that nothing found would only mean that it was written
+    /// another way (`14/03/1980`, `19800314`).
+    #[must_use]
+    pub fn birth_date_unreadable(&self) -> bool {
+        self.birth_date
+            .as_deref()
+            .map(str::trim)
+            .is_some_and(|d| !d.is_empty() && !valid_birth_date(d))
     }
 }
 
@@ -671,7 +727,8 @@ pub async fn search_page(
         .birth_date
         .as_deref()
         .map(str::trim)
-        .filter(|s| !s.is_empty());
+        .filter(|s| !s.is_empty())
+        .map(|d| crate::dates::birth_dates_that_fit(d, !q.only_as_exact));
     let identifier = match q
         .identifier
         .as_deref()
@@ -694,7 +751,7 @@ pub async fn search_page(
                          WHERE lower(n->>'family') LIKE lower($1) ESCAPE '\\')
                          OR (name_key($7) <> '' AND EXISTS (
                              SELECT 1 FROM unnest(family_name_keys) k WHERE starts_with(k, name_key($7)))))
-                   AND ($2::text IS NULL OR body->>'birth_date' = $2)
+                   AND ($2::text[] IS NULL OR body->>'birth_date' = ANY($2::text[]))
                    AND ($3::text[] IS NULL OR id_keys @> $3::text[])
                    AND drill = $4
                    AND {NOT_MERGED_AWAY}
@@ -702,7 +759,7 @@ pub async fn search_page(
                  LIMIT $5 OFFSET $6"
     )))
     .bind(family.map(like_prefix))
-    .bind(birth.map(str::to_string))
+    .bind(birth)
     .bind(identifier)
     .bind(q.drill)
     .bind(limit)

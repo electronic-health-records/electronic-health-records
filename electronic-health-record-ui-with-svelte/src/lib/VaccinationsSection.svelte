@@ -311,14 +311,14 @@
     {#if loadProblem}
       <p role="status"><strong>{loadProblem}</strong></p>
     {:else if loaded}
-      {@const hidden = withheldText(loaded)}
+      {const hidden = $derived(withheldText(loaded))}
       {#if hidden}<p><strong>{hidden}</strong></p>{/if}
       {#if loaded.entries.length === 0}
         {#if !hidden}<p>{TEXT.vxNone}</p>{/if}
       {:else}
         <ul>
           {#each loaded.entries as s (s.id)}
-            {@const finding = found(s.id)}
+            {const finding = $derived(found(s.id))}
             <li>
               <strong>{outcomeText(s.record)}</strong>
               {#if s.record.vaccine}· {s.record.vaccine}{/if}

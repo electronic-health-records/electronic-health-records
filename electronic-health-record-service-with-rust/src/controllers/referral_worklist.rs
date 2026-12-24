@@ -170,7 +170,7 @@ async fn acknowledge(
         Err(r) => return r.into_response(),
     };
     match worklist::acknowledge(&mut *tx, &referral_id, request.version, &agent.0).await {
-        Ok(()) => {
+        Ok(patient) => {
             if let Err(r) = audit_resource(
                 &mut *tx,
                 &agent,
@@ -179,7 +179,7 @@ async fn acknowledge(
                     outcome: 0,
                     purpose,
                     resource: "ReferralWorklist",
-                    patient_id: None,
+                    patient_id: Some(&patient),
                 },
                 serde_json::json!({ "referral": referral_id, "version": request.version }),
             )

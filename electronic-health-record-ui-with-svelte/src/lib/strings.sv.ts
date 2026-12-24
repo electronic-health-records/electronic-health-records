@@ -939,6 +939,8 @@ export const SV: Strings = {
     appropriate: "Lämplig",
     inappropriate: "Inte lämplig",
   },
+  glassOutcomeHint:
+    "”Inte lämplig” avslutar den här nödåtkomsten direkt. Klinikern kan öppna den igen med en ny anledning, och även det granskas.",
   glassNote: "Anteckning (krävs)",
   glassReview: "Granska",
   glassRecord: "Registrera granskningen",
@@ -1075,7 +1077,11 @@ export const SV: Strings = {
   relAdd: "Registrera relation",
   relEnd_: "Avsluta relation",
   relEnded: "Avslutad",
-  relActive: "Gällande",
+  standings: {
+    before: "Gäller inte ännu",
+    in: "Gällande",
+    over: "Förfallen: slutdagen har passerat",
+  },
   consentTitle: "Samtycke",
   consentNone: "Inget samtycke registrerat: standardreglerna gäller.",
   consentEffect: "Val",
@@ -1089,6 +1095,8 @@ export const SV: Strings = {
     "Känsliga etiketter (inga ikryssade = alla; ett tillstånd måste ange varje etikett på en journalpost)",
   consentFrom: "Från (ÅÅÅÅ-MM-DD, valfritt)",
   consentUntil: "Till (ÅÅÅÅ-MM-DD, valfritt)",
+  periodZone: "Tidszon för dessa dagar (krävs med ett datum)",
+  periodZoneNeeded: "Välj tidszonen för de dagar du angav. Inget sparades.",
   consentOptOutBox:
     "Nationellt avstående från dataanvändning (sekundär användning nekas; hålls endast av den här tjänsten)",
   consentOptOut:
@@ -1331,6 +1339,9 @@ export const SV: Strings = {
   wsSave: "Registrera vem som talar",
   plIntro:
     "Vad kliniker har registrerat och hur säkra de var. En tom lista betyder inte att det inte finns några problem. Ej granskad text.",
+  notShownToYou:
+    "Den här listan visas inte för dig för den här patienten. Det betyder inte att den är tom.",
+  glassWouldShow: "Nödåtkomst, som erbjuds på den här sidan, kan visa den.",
   plCertainty: "Hur säkert",
   plCertaintyWords: {
     unconfirmed: "Obekräftat",

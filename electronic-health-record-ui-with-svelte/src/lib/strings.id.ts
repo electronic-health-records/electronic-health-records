@@ -951,6 +951,8 @@ export const ID: Strings = {
     appropriate: "Tepat",
     inappropriate: "Tidak tepat",
   },
+  glassOutcomeHint:
+    "“Tidak tepat” langsung mengakhiri akses darurat ini. Klinisi dapat membukanya lagi dengan alasan baru, dan itu juga ditinjau.",
   glassNote: "Catatan (wajib)",
   glassReview: "Tinjau",
   glassRecord: "Catat tinjauan",
@@ -1088,7 +1090,11 @@ export const ID: Strings = {
   relAdd: "Catat hubungan",
   relEnd_: "Akhiri hubungan",
   relEnded: "Berakhir",
-  relActive: "Berlaku",
+  standings: {
+    before: "Belum berlaku",
+    in: "Berlaku",
+    over: "Kedaluwarsa: hari akhirnya sudah lewat",
+  },
   consentTitle: "Persetujuan",
   consentNone: "Tidak ada persetujuan yang dicatat: aturan bawaan berlaku.",
   consentEffect: "Pilihan",
@@ -1102,6 +1108,9 @@ export const ID: Strings = {
     "Label sensitif (tidak ada yang dicentang = semua; izin harus menyebut setiap label pada rekam)",
   consentFrom: "Dari (TTTT-BB-HH, opsional)",
   consentUntil: "Sampai (TTTT-BB-HH, opsional)",
+  periodZone: "Zona waktu hari-hari ini (wajib jika ada tanggal)",
+  periodZoneNeeded:
+    "Pilih zona waktu untuk hari yang Anda isi. Tidak ada yang disimpan.",
   consentOptOutBox:
     "Penolakan data nasional (penggunaan sekunder ditolak; hanya disimpan oleh layanan ini)",
   consentOptOut: "Penolakan data nasional (hanya disimpan oleh layanan ini)",
@@ -1344,6 +1353,10 @@ export const ID: Strings = {
   wsSave: "Catat siapa yang berbicara",
   plIntro:
     "Apa yang dicatat oleh klinisi dan seberapa yakin mereka. Daftar kosong tidak berarti tidak ada masalah. Kata-kata belum ditinjau.",
+  notShownToYou:
+    "Daftar ini tidak ditampilkan kepada Anda untuk pasien ini. Itu tidak berarti daftar ini kosong.",
+  glassWouldShow:
+    "Akses darurat, yang ditawarkan di halaman ini, dapat menampilkannya.",
   plCertainty: "Seberapa yakin",
   plCertaintyWords: {
     unconfirmed: "Belum dikonfirmasi",

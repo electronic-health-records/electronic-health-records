@@ -955,6 +955,8 @@ export const FI: Strings = {
     appropriate: "Asianmukainen",
     inappropriate: "Ei asianmukainen",
   },
+  glassOutcomeHint:
+    "”Ei asianmukainen” päättää tämän hätäkäytön heti. Kliinikko voi avata sen uudelleen uudella perustelulla, ja sekin arvioidaan.",
   glassNote: "Huomautus (pakollinen)",
   glassReview: "Arvioi",
   glassRecord: "Kirjaa arviointi",
@@ -1091,7 +1093,11 @@ export const FI: Strings = {
   relAdd: "Kirjaa hoitosuhde",
   relEnd_: "Päätä hoitosuhde",
   relEnded: "Päättynyt",
-  relActive: "Voimassa",
+  standings: {
+    before: "Ei vielä voimassa",
+    in: "Voimassa",
+    over: "Rauennut: päättymispäivä on ohi",
+  },
   consentTitle: "Suostumus",
   consentNone: "Suostumusta ei ole kirjattu: oletussäännöt ovat voimassa.",
   consentEffect: "Valinta",
@@ -1105,6 +1111,9 @@ export const FI: Strings = {
     "Arkaluonteisuusmerkinnät (ei yhtään valittu = kaikki; sallivan suostumuksen on nimettävä kaikki tietueen merkinnät)",
   consentFrom: "Alkaa (VVVV-KK-PP, valinnainen)",
   consentUntil: "Päättyy (VVVV-KK-PP, valinnainen)",
+  periodZone: "Näiden päivien aikavyöhyke (pakollinen, jos päivä annetaan)",
+  periodZoneNeeded:
+    "Valitkaa antamienne päivien aikavyöhyke. Mitään ei tallennettu.",
   consentOptOutBox:
     "Kansallinen tietojen toissijaisen käytön kielto (toissijainen käyttö estetään; tallessa vain tässä palvelussa)",
   consentOptOut:
@@ -1347,6 +1356,9 @@ export const FI: Strings = {
   wsSave: "Kirjaa, kuka puhuu",
   plIntro:
     "Mitä kliinikot kirjasivat ja kuinka varmoja he olivat. Tyhjä luettelo ei tarkoita, ettei ongelmia ole. Tarkistamaton sanamuoto.",
+  notShownToYou:
+    "Tätä luetteloa ei näytetä teille tämän potilaan kohdalla. Tämä ei tarkoita, ettei siinä ole mitään.",
+  glassWouldShow: "Tällä sivulla tarjottu hätäkäyttö voi näyttää sen.",
   plCertainty: "Kuinka varma",
   plCertaintyWords: {
     unconfirmed: "Vahvistamaton",

@@ -1677,8 +1677,8 @@ fn consent_schemas() -> Value {
                 "provisions": {"type": "array", "items": {"type": "object", "required": ["effect"], "properties": {
                     "effect": {"enum": ["permit", "deny"]},
                     "actors": {"type": "array", "items": {"type": "string"}}, "purposes": {"type": "array", "items": {"type": "string"}}, "resources": {"type": "array", "items": {"type": "string"}}, "labels": {"type": "array", "items": {"type": "string"}},
-                    "period": {"type": ["object", "null"], "properties": {"start": {"type": ["string", "null"]}, "end": {"type": ["string", "null"]}}, "description": "YYYY-MM-DD (UTC), both ends optional and inclusive."}}, "description": "An empty list means any."}},
-                "period": {"type": ["object", "null"], "properties": {"start": {"type": ["string", "null"]}, "end": {"type": ["string", "null"]}}, "description": "YYYY-MM-DD (UTC), both ends optional and inclusive."},
+                    "period": {"type": ["object", "null"], "properties": {"start": {"type": ["string", "null"]}, "end": {"type": ["string", "null"]}, "time_zone": {"type": ["string", "null"], "description": "The IANA name of the zone whose days they are, such as Pacific/Auckland, as the person recording them gave it. Required with a start or an end in a record that is in force; never filled in. Null with dates: recorded before it was asked, and the days are UTC's."}}, "description": "YYYY-MM-DD, both ends optional and inclusive, as days in time_zone."}}, "description": "An empty list means any."}},
+                "period": {"type": ["object", "null"], "properties": {"start": {"type": ["string", "null"]}, "end": {"type": ["string", "null"]}, "time_zone": {"type": ["string", "null"], "description": "The IANA name of the zone whose days they are, such as Pacific/Auckland, as the person recording them gave it. Required with a start or an end in a record that is in force; never filled in. Null with dates: recorded before it was asked, and the days are UTC's."}}, "description": "YYYY-MM-DD, both ends optional and inclusive, as days in time_zone."},
                 "in_emergency": {"enum": ["holds", "does-not-hold", "not-said"], "description": "For a refusal: whether the patient said it holds in an emergency (DR-2). Optional; not-said when absent, as for every record from before. Decides nothing yet: break-the-glass never lifts a refusal (OQ-PI8)."},
                 "in_private": {"enum": ["yes", "no", "not-said"], "description": "For a refusal: whether it was made in private (DR-2). Optional; not-said when absent. Decides nothing."},
                 "writing_explained": {"enum": ["yes", "no", "not-said"], "description": "For a refusal: whether the patient was told that it closes looking, and that staff who treat them can still write (DR-13). Optional; not-said when absent. Decides nothing."}
@@ -1703,7 +1703,16 @@ fn consent_schemas() -> Value {
         },
         "ConsentList": {
             "type": "object", "required": ["consents"],
-            "properties": {"consents": {"type": "array", "items": {"$ref": "#/components/schemas/StoredConsent"}}}
+            "properties": {"consents": {"type": "array", "items": {"$ref": "#/components/schemas/ListedConsent"}}}
+        },
+        "ListedConsent": {
+            "type": "object", "required": ["id", "patient_id", "version", "author", "consent", "from_merged_record"],
+            "properties": {
+                "id": {"type": "string"}, "patient_id": {"type": "string"},
+                "version": {"type": "integer"}, "author": {"type": "string"},
+                "consent": {"$ref": "#/components/schemas/ConsentRecord"},
+                "from_merged_record": {"type": "boolean", "description": "On another record of the same person, joined to this one by a merge. A change is sent to that record."}
+            }
         }
     })
 }
@@ -2172,7 +2181,7 @@ fn relationship_schemas() -> Value {
                 "subject": {"type": "string", "description": "The token sub of the person."},
                 "kind": {"enum": ["care-team", "active-encounter", "self", "proxy"]},
                 "status": {"enum": ["active", "ended"]},
-                "period": {"type": ["object", "null"], "properties": {"start": {"type": ["string", "null"]}, "end": {"type": ["string", "null"]}}, "description": "YYYY-MM-DD (UTC), both ends optional and inclusive."},
+                "period": {"type": ["object", "null"], "properties": {"start": {"type": ["string", "null"]}, "end": {"type": ["string", "null"]}, "time_zone": {"type": ["string", "null"], "description": "The IANA name of the zone whose days they are, such as Pacific/Auckland, as the person recording them gave it. Required with a start or an end in a record that is in force; never filled in. Null with dates: recorded before it was asked, and the days are UTC's."}}, "description": "YYYY-MM-DD, both ends optional and inclusive, as days in time_zone."},
                 "proxy": {"type": ["object", "null"], "required": ["basis", "scopes", "expires_at"], "properties": {
                     "basis": {"enum": ["parental-responsibility", "power-of-attorney", "deputyship", "patient-request"]},
                     "scopes": {"type": "array", "items": {"enum": ["identity", "allergies", "photo", "access-log", "adjustments"]}},
@@ -2959,7 +2968,7 @@ fn break_glass_schemas() -> Value {
                 "reason": {"type": "string"},
                 "emergency": {"oneOf": [{"$ref": "#/components/schemas/BreakGlassEmergency"}, {"type": "null"}], "description": "Null for a grant opened before the answers were asked: not asked, never no emergency."},
                 "granted_at": {"type": "string", "description": "UTC."},
-                "expires_at": {"type": "string", "description": "UTC."},
+                "expires_at": {"type": "string", "description": "UTC. A review that found the grant inappropriate ended it sooner."},
                 "review": {"$ref": "#/components/schemas/BreakGlassReview"},
                 "overdue": {"type": "boolean", "description": "Unreviewed for longer than the review window; never true once reviewed."}
             }
@@ -4204,6 +4213,7 @@ fn error_schemas() -> Value {
 fn all_schemas() -> Value {
     let mut all = error_schemas();
     crate::json::extend(&mut all, &patient_schemas());
+    crate::data_dictionary::describe(&mut all);
     all
 }
 
@@ -6085,6 +6095,7 @@ mod tests {
         let period = Period {
             start: Some("2026-01-01".into()),
             end: None,
+            time_zone: Some("Europe/London".into()),
         };
         let record = ConsentRecord {
             kind: Kind::General,
@@ -6156,16 +6167,24 @@ mod tests {
             enum_words(&provision["properties"]["effect"]),
             said(&[Effect::Permit, Effect::Deny])
         );
-        let stored = serde_json::to_value(StoredConsent {
+        let stored = StoredConsent {
             id: "i".into(),
             patient_id: "p".into(),
             version: 1,
             author: "a".into(),
             consent: record,
+        };
+        assert_eq!(
+            keys(&serde_json::to_value(&stored).unwrap()),
+            properties("StoredConsent")
+        );
+        let listed = serde_json::to_value(crate::controllers::consents::Listed {
+            stored,
+            from_merged_record: false,
         })
         .unwrap();
-        assert_eq!(keys(&stored), properties("StoredConsent"));
-        let list = serde_json::json!({"consents": [stored]});
+        assert_eq!(keys(&listed), properties("ListedConsent"));
+        let list = serde_json::json!({"consents": [listed]});
         assert_eq!(keys(&list), properties("ConsentList"));
         use crate::controllers::consents::{CreateRequest, UpdateRequest};
         let body = serde_json::json!({"status": "active"});
@@ -6193,6 +6212,7 @@ mod tests {
             period: Some(Period {
                 start: None,
                 end: None,
+                time_zone: Some("Europe/London".into()),
             }),
             proxy: Some(Terms {
                 basis: Basis::PatientRequest,

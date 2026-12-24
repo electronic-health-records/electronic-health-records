@@ -909,8 +909,11 @@ test("an administrator grants, ends and restricts access through the page, and t
     page.locator("li", { hasText: "Deny: clinician" }),
   ).toBeVisible();
   expect(await read()).toBe(403);
-  await page
-    .locator("li", { hasText: "Deny: clinician" })
+  const denied = page.locator("li", { hasText: "Deny: clinician" });
+  await denied.getByRole("button", { name: "Withdraw" }).click();
+  // The second press, in the form that asks why (EAD-24).
+  await denied
+    .getByRole("form", { name: "Withdraw" })
     .getByRole("button", { name: "Withdraw" })
     .click();
   await page.getByRole("button", { name: "Confirm" }).click();

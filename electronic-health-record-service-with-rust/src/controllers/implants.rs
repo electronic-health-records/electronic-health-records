@@ -262,7 +262,7 @@ pub(super) async fn list_service(
             resource: "Implant",
             patient_id: Some(&known.id),
         },
-        super::common::with_records(
+        with_records(
             serde_json::json!({ "implants": implants.len() }),
             &known.id,
             implants.iter().map(|s| s.patient_id.as_str()),
@@ -436,6 +436,8 @@ pub(super) async fn update(
     };
     match store::update(&mut *tx, &patient, &implant_id, &change).await {
         Ok(stored) => {
+            // The chart that was opened, as the store spells it; the record the row is on is named beside it (EAD-15).
+            let opened = patient.to_ascii_lowercase();
             if let Err(r) = audit_resource(
                 &mut *tx,
                 &agent,
@@ -444,9 +446,9 @@ pub(super) async fn update(
                     outcome: 0,
                     purpose,
                     resource: "Implant",
-                    patient_id: Some(&patient),
+                    patient_id: Some(&opened),
                 },
-                with_records(detail(&stored), &patient, [stored.patient_id.as_str()]),
+                with_records(detail(&stored), &opened, [stored.patient_id.as_str()]),
             )
             .await
             {

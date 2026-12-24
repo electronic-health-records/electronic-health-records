@@ -178,7 +178,7 @@ pub(super) async fn list(
                     resource: "AskingNow",
                     patient_id: Some(&known.id),
                 },
-                super::common::with_records(
+                with_records(
                     serde_json::json!({ "records": found.len() }),
                     &known.id,
                     found.iter().map(|s| s.patient_id.as_str()),
@@ -203,9 +203,9 @@ pub(super) async fn list(
                 .iter()
                 .filter(|s| s.state == RecordState::Recorded && s.asked.leaving_against_advice)
                 .count();
-            let in_force = pack.as_ref().map(|p| {
-                crate::refusal_pack::InForce::of(p, crate::clock::utc_date(jiff::Timestamp::now()))
-            });
+            let in_force = pack
+                .as_ref()
+                .map(|p| crate::refusal_pack::InForce::of(p, crate::site::today()));
             Json(serde_json::json!({ "records": records, "left_against_advice": left, "pack": in_force }))
                 .into_response()
         }
@@ -255,6 +255,8 @@ pub(super) async fn entered_in_error(
     .await
     {
         Ok(stored) => {
+            // The chart that was opened, as the store spells it; the record the row is on is named beside it (EAD-15).
+            let opened = patient.to_ascii_lowercase();
             if let Err(r) = audit_resource(
                 &mut *tx,
                 &agent,
@@ -263,9 +265,9 @@ pub(super) async fn entered_in_error(
                     outcome: 0,
                     purpose,
                     resource: "AskingNow",
-                    patient_id: Some(&patient),
+                    patient_id: Some(&opened),
                 },
-                with_records(detail(&stored), &patient, [stored.patient_id.as_str()]),
+                with_records(detail(&stored), &opened, [stored.patient_id.as_str()]),
             )
             .await
             {

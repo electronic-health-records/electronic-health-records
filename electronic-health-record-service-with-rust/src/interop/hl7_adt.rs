@@ -180,14 +180,30 @@ fn birth_date(ts: &str) -> Option<String> {
 /// Why a message that reports a death could not be recorded. Date-free: it reaches the audit log.
 pub const DEATH_NOT_APPLIED: &str = "this message reports a death, which was not recorded: nothing was applied, and a person must act on it";
 
+/// Why a message is refused when it holds a NUL, as itself or as HL7's `\X00\`: the database keeps no text with one, so
+/// it could never be applied however often it was sent (EAD-11).
+pub const HOLDS_NUL: &str =
+    "the message holds a NUL character, which cannot be stored: the sender must correct it";
+
 /// Why a report from a feed has no date, when the date it gave could not be used.
 pub const UNREADABLE_DEATH_DATE: &str = "the message gave a date that could not be read";
+
+/// The same, when the date could be read and is after today at the site (EAD-8).
+pub const FUTURE_DEATH_DATE: &str = "the message gave a date in the future";
 
 /// Whether PID-29 (date of death) or PID-30 (death indicator) reports a death. Any date counts, even
 /// beside an indicator of `N`, as any report does (OQ-BV1). `""` is HL7's explicit null, not a report.
 fn reports_a_death(date: &str, indicator: &str) -> bool {
     let given = |s: &str| !s.trim().is_empty() && s.trim() != "\"\"";
     given(date) || indicator.trim().eq_ignore_ascii_case("Y")
+}
+
+/// Whether a message reports a death, for one that is refused before a patient is read from it. The fields are read as far
+/// as they can be: a message that cannot be applied still says what it reported (H-046).
+#[must_use]
+pub fn says_a_death(text: &str) -> bool {
+    er7::parse(text)
+        .is_ok_and(|message| reports_a_death(&get(&message, "PID-29"), &get(&message, "PID-30")))
 }
 
 /// When the death happened, as far as PID-29 says. A date that cannot be read is not a reason to lose
@@ -304,9 +320,11 @@ pub fn patient_from_adt(text: &str) -> Result<Inbound, Rejection> {
     match hl7::v2::parse(text) {
         Ok(m) => warnings.extend(m.validate().iter().map(|f| withhold_values(&f.to_string()))),
         Err(e) => {
-            return Err(Rejection::Invalid(vec![withhold_values(&format!(
-                "hl7 v2: {e}"
-            ))]));
+            let mut problems = vec![withhold_values(&format!("hl7 v2: {e}"))];
+            if reports_a_death(&get(&message, "PID-29"), &get(&message, "PID-30")) {
+                problems.push(DEATH_NOT_APPLIED.to_string());
+            }
+            return Err(Rejection::Invalid(problems));
         }
     }
     if message.segment_at("PID", 1).is_none() {

@@ -6,6 +6,7 @@
   // empty box is never sent as 0. Marking an entry entered in error and correcting a value are here: a correction is a new version with a required reason, and the old version is kept.
   import { call } from "./api.js";
   import { handle } from "./answers.js";
+  import { newIdempotencyKey, SentNow } from "./idempotency.js";
   import { followsText } from "./pain.js";
   import PainEntry from "./PainEntry.svelte";
   import {
@@ -71,6 +72,9 @@
   let kept = $state<KeptInstant | null>(null);
   let instant = $state("");
   let atNow = $state(false);
+  // One new entry: sent again after its answer was lost, it is the same sending (OF-1, H-043).
+  let idempotencyKey = newIdempotencyKey();
+  const sentNow = new SentNow();
   // The zone the form's time is shown in. Not state: it only says what `measuredAt` was written for.
   let formZone: string | undefined;
   // A new entry's time follows the clock until someone edits it, so a chart opened an hour ago does not stamp a value
@@ -172,6 +176,8 @@
       noValue = false;
       absentReason = "";
       message = null;
+      idempotencyKey = newIdempotencyKey();
+      sentNow.drop("at");
       startAt(thisMinute());
     });
   });
@@ -302,6 +308,10 @@
       message = TEXT.vitalCorrectReasonNeeded;
       return;
     }
+    const isNew = !correcting;
+    if (!atNow) sentNow.drop("at");
+    else if (isNew) built.record.effective_at = sentNow.at("at");
+    const forId = patientId;
     const res = correcting
       ? await call(
           "PUT",
@@ -312,16 +322,23 @@
             reason: why.trim(),
           },
         )
-      : await call("POST", `/api/patients/${patientId}/observations`, {
-          observation: built.record,
-          reason: why.trim() || undefined,
-        });
+      : await call(
+          "POST",
+          `/api/patients/${forId}/observations`,
+          { observation: built.record, reason: why.trim() || undefined },
+          undefined,
+          { idempotencyKey },
+        );
+    // An answer about the patient the page has moved away from says nothing of this one.
+    if (forId !== patientId) return;
+    if (isNew) sentNow.answered(res.status);
     if (res.status === 0 || res.status >= 500) follows = false;
     await handle(res, (m) => (message = m), {
       ok: {
         say: correcting ? TEXT.vitalCorrected : TEXT.vitalsSaved,
         then: async () => {
           correcting = null;
+          if (isNew) idempotencyKey = newIdempotencyKey();
           value = low = high = why = "";
           noValue = false;
           absentReason = "";
@@ -342,7 +359,7 @@
 {/snippet}
 
 {#snippet historyList(o: StoredObservation)}
-  {@const h = histories[o.id]}
+  {const h = $derived(histories[o.id])}
   {#if h}
     {#if h.status === null}
       <p>{TEXT.vitalHistoryLoading}</p>

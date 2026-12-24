@@ -937,6 +937,8 @@ export const JA: Strings = {
     appropriate: "適切",
     inappropriate: "不適切",
   },
+  glassOutcomeHint:
+    "「不適切」を選ぶと、この緊急アクセスは直ちに終了します。臨床医は新しい理由を示して再び開くことができ、それも確認の対象になります。",
   glassNote: "メモ（必須）",
   glassReview: "確認",
   glassRecord: "確認を記録する",
@@ -1072,7 +1074,11 @@ export const JA: Strings = {
   relAdd: "ケア関係を記録",
   relEnd_: "ケア関係を終了",
   relEnded: "終了",
-  relActive: "有効",
+  standings: {
+    before: "まだ有効ではありません",
+    in: "有効",
+    over: "失効：終了日を過ぎました",
+  },
   consentTitle: "同意",
   consentNone: "記録された同意はありません。既定のルールが適用されます。",
   consentEffect: "選択",
@@ -1086,6 +1092,9 @@ export const JA: Strings = {
     "機微ラベル（チェックなし＝すべて。許可には、記録にあるすべてのラベルを指定する必要があります）",
   consentFrom: "開始（YYYY-MM-DD、任意）",
   consentUntil: "終了（YYYY-MM-DD、任意）",
+  periodZone: "これらの日のタイムゾーン（日付を入力した場合は必須）",
+  periodZoneNeeded:
+    "入力した日のタイムゾーンを選んでください。何も保存されていません。",
   consentOptOutBox:
     "国のデータオプトアウト（二次利用を拒否。このサービスのみが保持）",
   consentOptOut: "国のデータオプトアウト（このサービスのみが保持）",
@@ -1319,6 +1328,9 @@ export const JA: Strings = {
   wsSave: "代わって話す人を記録",
   plIntro:
     "臨床担当者が記録した内容と、その確からしさです。一覧が空でも、問題がないという意味ではありません。文言は未確認です。",
+  notShownToYou:
+    "この患者のこの一覧はあなたには表示されません。空であるという意味ではありません。",
+  glassWouldShow: "このページにある緊急アクセスを使うと表示できます。",
   plCertainty: "確からしさ",
   plCertaintyWords: {
     unconfirmed: "未確認",

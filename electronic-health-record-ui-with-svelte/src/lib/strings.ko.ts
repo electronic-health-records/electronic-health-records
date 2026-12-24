@@ -931,6 +931,8 @@ export const KO: Strings = {
     appropriate: "적절함",
     inappropriate: "적절하지 않음",
   },
+  glassOutcomeHint:
+    "“적절하지 않음”을 선택하면 이 긴급 접근이 즉시 종료됩니다. 임상의는 새로운 사유로 다시 열 수 있으며, 그것도 검토됩니다.",
   glassNote: "메모(필수)",
   glassReview: "검토",
   glassRecord: "검토 기록",
@@ -1065,7 +1067,11 @@ export const KO: Strings = {
   relAdd: "관계 기록",
   relEnd_: "관계 종료",
   relEnded: "종료됨",
-  relActive: "유효함",
+  standings: {
+    before: "아직 유효하지 않음",
+    in: "유효함",
+    over: "만료됨: 종료일이 지났음",
+  },
   consentTitle: "동의",
   consentNone: "기록된 동의가 없습니다. 기본 규칙이 적용됩니다.",
   consentEffect: "선택",
@@ -1079,6 +1085,9 @@ export const KO: Strings = {
     "민감 표시(선택하지 않으면 모두. 허용은 기록에 붙은 모든 표시를 지정해야 함)",
   consentFrom: "시작(YYYY-MM-DD, 선택)",
   consentUntil: "종료(YYYY-MM-DD, 선택)",
+  periodZone: "이 날짜들의 시간대(날짜를 입력하면 필수)",
+  periodZoneNeeded:
+    "입력한 날짜의 시간대를 선택하세요. 아무것도 저장되지 않았습니다.",
   consentOptOutBox: "국가 데이터 옵트아웃(2차 이용 거부. 이 서비스에서만 보관)",
   consentOptOut: "국가 데이터 옵트아웃(이 서비스에서만 보관)",
   consentNoProvisions: "조항 없음",
@@ -1311,6 +1320,9 @@ export const KO: Strings = {
   wsSave: "대신 말하는 사람 기록",
   plIntro:
     "임상의가 기록한 내용과 그 확실성입니다. 목록이 비어 있어도 문제가 없다는 뜻은 아닙니다. 검토되지 않은 문구입니다.",
+  notShownToYou:
+    "이 환자의 이 목록은 귀하에게 표시되지 않습니다. 비어 있다는 뜻은 아닙니다.",
+  glassWouldShow: "이 페이지에서 제공하는 응급 접근으로 볼 수 있습니다.",
   plCertainty: "확실성",
   plCertaintyWords: {
     unconfirmed: "확인되지 않음",

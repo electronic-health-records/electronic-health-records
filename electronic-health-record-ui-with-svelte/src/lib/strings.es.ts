@@ -956,6 +956,8 @@ export const ES: Strings = {
     appropriate: "Apropiado",
     inappropriate: "No apropiado",
   },
+  glassOutcomeHint:
+    "«No apropiado» pone fin a este acceso de emergencia de inmediato. El profesional clínico puede abrirlo de nuevo con un nuevo motivo, y eso también se revisa.",
   glassNote: "Nota (obligatoria)",
   glassReview: "Revisar",
   glassRecord: "Registrar la revisión",
@@ -1097,7 +1099,11 @@ export const ES: Strings = {
   relAdd: "Registrar la relación",
   relEnd_: "Finalizar la relación",
   relEnded: "Finalizada",
-  relActive: "En vigor",
+  standings: {
+    before: "Aún no en vigor",
+    in: "En vigor",
+    over: "Caducada: ya pasó su día final",
+  },
   consentTitle: "Consentimiento",
   consentNone:
     "No hay consentimiento registrado: se aplican las reglas por defecto.",
@@ -1112,6 +1118,9 @@ export const ES: Strings = {
     "Etiquetas sensibles (ninguna marcada = cualquiera; un permiso debe nombrar todas las etiquetas de un registro)",
   consentFrom: "Desde (AAAA-MM-DD, opcional)",
   consentUntil: "Hasta (AAAA-MM-DD, opcional)",
+  periodZone: "Zona horaria de estos días (obligatoria con una fecha)",
+  periodZoneNeeded:
+    "Elija la zona horaria de los días que indicó. No se guardó nada.",
   consentOptOutBox:
     "Exclusión nacional de datos (se rechaza el uso secundario; la conserva solo este servicio)",
   consentOptOut: "Exclusión nacional de datos (la conserva solo este servicio)",
@@ -1353,6 +1362,10 @@ export const ES: Strings = {
   wsSave: "Registrar quién habla",
   plIntro:
     "Lo que registraron los profesionales clínicos y con qué certeza. Una lista vacía no significa que no haya problemas. Redacción sin revisar.",
+  notShownToYou:
+    "Esta lista no se le muestra para este paciente. Eso no significa que esté vacía.",
+  glassWouldShow:
+    "El acceso de emergencia, que se ofrece en esta página, puede mostrarla.",
   plCertainty: "Grado de certeza",
   plCertaintyWords: {
     unconfirmed: "Sin confirmar",

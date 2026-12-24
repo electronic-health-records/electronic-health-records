@@ -2,7 +2,11 @@
 
 ## [Unreleased]
 
-Nothing yet.
+## [0.11.0] - 2026-12-24
+
+- **Changed decision, so a minor version:** the fix below lets more pairs reach `AutoLink`. No type or function changed.
+- **Fixed:** family names that differ only in what separates their parts (`O'Brien` and `OBrien`, `Smith-Jones` and `SmithJones`) match fully; they scored 0.79. Latin letters that Unicode does not decompose (`ı đ ð ł ħ ø æ œ þ`) are transliterated, so `Yıldız` and `Yildiz`, and `Đặng` and `Dang`, match fully; they scored 0.80 and 0.83. All were under the 0.85 that `AutoLink` needs, so such pairs went to a person (EAD-29). `AutoLink` still needs a shared verified identifier.
+- **Not done / not verified:** a given name joined on one record and split on the other (`Anne-Marie`, `Annemarie`) is as before. `Møller` against `Moeller` is similar, not full. How many pairs change decision was not measured, and no speaker of these languages has reviewed the letters. Not published yet, so the service still builds 0.10.1 from crates.io.
 
 ## [0.10.2] - 2026-12-23
 

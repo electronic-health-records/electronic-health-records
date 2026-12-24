@@ -21,7 +21,7 @@ use axum::{
     http::{HeaderMap, StatusCode},
     response::{IntoResponse, Response},
 };
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 /// A new consent.
 #[derive(Debug, Deserialize)]
@@ -43,6 +43,16 @@ pub struct UpdateRequest {
     /// Why, for the version history.
     #[serde(default)]
     pub reason: Option<String>,
+}
+
+/// A consent in a patient's list.
+#[derive(Debug, Serialize)]
+pub struct Listed {
+    /// The consent. Its `patient_id` is the record it is on, and a change is sent to that record.
+    #[serde(flatten)]
+    pub stored: store::StoredConsent,
+    /// Whether it is on another record of the same person, joined to this one by a merge.
+    pub from_merged_record: bool,
 }
 
 /// A list of problems as a 422 answer.
@@ -128,7 +138,8 @@ pub(super) async fn create(
     }
 }
 
-/// `GET /api/patients/{id}/consents`: every consent record with its current version. Audited with the count.
+/// `GET /api/patients/{id}/consents`: every consent record with its current version, those on records joined to this one
+/// by a merge included. Audited with the count.
 pub(super) async fn list(
     State(ctx): State<AppContext>,
     Extension(agent): Extension<Agent>,
@@ -158,7 +169,26 @@ pub(super) async fn list(
         Ok(p) => p,
         Err(e) => return refused(&ctx, &agent, purpose, Action::Read, &e).await,
     };
-    match store::list(&ctx.pool(), &known.id).await {
+    // A refusal stands on every record of a person that merges join, so staff are given those of each (EAD-17): one that
+    // closes this record and is not listed here could not be found, or withdrawn. A patient or a proxy is given this
+    // record's and those merged into it: a link to a record merged away does not reach the surviving one, which may be
+    // another person's if the merge was a mistake (ERV-8).
+    let joined = if super::common::speaks_as_patient(&subject, purpose) {
+        crate::links::linked_ids(&ctx.pool(), &known.id).await
+    } else {
+        crate::links::component_of_many(&ctx.pool(), std::slice::from_ref(&known.id))
+            .await
+            .map(|mut joined| {
+                let mut all = joined.remove(&known.id).unwrap_or_else(Vec::new);
+                all.push(known.id.clone());
+                all
+            })
+    };
+    let records = match joined {
+        Ok(records) => records,
+        Err(e) => return store_failure(&e),
+    };
+    match store::list_of(&ctx.pool(), &records).await {
         Ok(consents) => {
             if let Err(r) = audit_resource(
                 &ctx.pool(),
@@ -170,13 +200,24 @@ pub(super) async fn list(
                     resource: "Consent",
                     patient_id: Some(&known.id),
                 },
-                serde_json::json!({ "consents": consents.len() }),
+                super::common::with_records(
+                    serde_json::json!({ "consents": consents.len() }),
+                    &known.id,
+                    consents.iter().map(|c| c.patient_id.as_str()),
+                ),
             )
             .await
             {
                 return r.into_response();
             }
-            Json(serde_json::json!({ "consents": consents })).into_response()
+            let listed: Vec<Listed> = consents
+                .into_iter()
+                .map(|stored| Listed {
+                    from_merged_record: !stored.patient_id.eq_ignore_ascii_case(&known.id),
+                    stored,
+                })
+                .collect();
+            Json(serde_json::json!({ "consents": listed })).into_response()
         }
         Err(e) => store_failure(&e),
     }
@@ -209,7 +250,13 @@ pub(super) async fn update(
     {
         return r.into_response();
     }
-    let problems = consent::validate(&request.consent);
+    let mut problems = consent::validate(&request.consent);
+    // A record from before a rule may still be marked as explained to the patient (ERV-15). A stale version is refused below.
+    if !problems.is_empty()
+        && let Ok(before) = store::current(&ctx.pool(), &patient, &consent_id).await
+    {
+        problems = consent::validate_change(&request.consent, &before.consent);
+    }
     if !problems.is_empty() {
         return invalid(&problems);
     }
@@ -246,6 +293,36 @@ pub(super) async fn update(
                 }),
             )
             .await
+            {
+                return r.into_response();
+            }
+            // A change here can open or close the record that this one was merged into, whose log would not say so (ERV-9).
+            let survivor = match crate::links::merged_into(&mut *tx, &stored.patient_id).await {
+                Ok(survivor) => survivor,
+                Err(e) => return store_failure(&e),
+            };
+            if let Some(survivor) = survivor
+                && let Err(r) = audit_resource(
+                    &mut *tx,
+                    &agent,
+                    Access {
+                        action: Action::Update,
+                        outcome: 0,
+                        purpose,
+                        resource: "Consent",
+                        patient_id: Some(&survivor),
+                    },
+                    super::common::with_records(
+                        serde_json::json!({
+                            "consent": stored.id,
+                            "version": stored.version,
+                            "status": stored.consent.status.as_str(),
+                        }),
+                        &survivor,
+                        [stored.patient_id.as_str()],
+                    ),
+                )
+                .await
             {
                 return r.into_response();
             }

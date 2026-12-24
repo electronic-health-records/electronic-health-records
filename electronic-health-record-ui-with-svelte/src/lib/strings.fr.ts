@@ -959,6 +959,8 @@ export const FR: Strings = {
     appropriate: "Justifié",
     inappropriate: "Non justifié",
   },
+  glassOutcomeHint:
+    "« Non justifié » met fin immédiatement à cet accès d'urgence. Le clinicien peut le rouvrir avec un nouveau motif, et cela est aussi examiné.",
   glassNote: "Note (obligatoire)",
   glassReview: "Examiner",
   glassRecord: "Enregistrer l'examen",
@@ -1101,7 +1103,11 @@ export const FR: Strings = {
   relAdd: "Enregistrer la relation",
   relEnd_: "Mettre fin à la relation",
   relEnded: "Terminée",
-  relActive: "En vigueur",
+  standings: {
+    before: "Pas encore en vigueur",
+    in: "En vigueur",
+    over: "Expirée : son dernier jour est passé",
+  },
   consentTitle: "Consentement",
   consentNone:
     "Aucun consentement enregistré : les règles par défaut s'appliquent.",
@@ -1116,6 +1122,9 @@ export const FR: Strings = {
     "Étiquettes sensibles (aucune cochée = toutes ; une autorisation doit nommer chaque étiquette d'un dossier)",
   consentFrom: "À partir du (AAAA-MM-JJ, facultatif)",
   consentUntil: "Jusqu'au (AAAA-MM-JJ, facultatif)",
+  periodZone: "Fuseau horaire de ces jours (obligatoire avec une date)",
+  periodZoneNeeded:
+    "Choisissez le fuseau horaire des jours indiqués. Rien n'a été enregistré.",
   consentOptOutBox:
     "Exclusion nationale des données (l'usage secondaire est refusé ; détenue par ce service uniquement)",
   consentOptOut:
@@ -1362,6 +1371,9 @@ export const FR: Strings = {
   wsSave: "Enregistrer qui parle",
   plIntro:
     "Ce que les cliniciens ont consigné, et leur degré de certitude. Une liste vide ne signifie pas qu’il n’y a pas de problèmes. Formulation non relue.",
+  notShownToYou:
+    "Cette liste ne vous est pas montrée pour ce patient. Cela ne veut pas dire qu’elle est vide.",
+  glassWouldShow: "L’accès d’urgence, proposé sur cette page, peut la montrer.",
   plCertainty: "Degré de certitude",
   plCertaintyWords: {
     unconfirmed: "Non confirmé",

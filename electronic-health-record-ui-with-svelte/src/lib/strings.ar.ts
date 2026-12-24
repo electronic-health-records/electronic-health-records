@@ -907,6 +907,8 @@ export const AR: Strings = {
     appropriate: "مناسب",
     inappropriate: "غير مناسب",
   },
+  glassOutcomeHint:
+    "اختيار «غير مناسب» يُنهي هذا الوصول في الطوارئ فوراً. يمكن للممارس السريري فتحه مرة أخرى بسبب جديد، وتُراجع تلك المرة أيضاً.",
   glassNote: "ملاحظة (مطلوبة)",
   glassReview: "راجع",
   glassRecord: "سجّل المراجعة",
@@ -1039,7 +1041,11 @@ export const AR: Strings = {
   relAdd: "سجّل العلاقة",
   relEnd_: "أنهِ العلاقة",
   relEnded: "منتهية",
-  relActive: "سارية",
+  standings: {
+    before: "لم تسرِ بعد",
+    in: "سارية",
+    over: "انقضى: فات يوم انتهائه",
+  },
   consentTitle: "الموافقة",
   consentNone: "لا موافقة مسجَّلة: تسري القواعد الافتراضية.",
   consentEffect: "الاختيار",
@@ -1053,6 +1059,8 @@ export const AR: Strings = {
     "التسميات الحساسة (لا تحديد = أي تسمية؛ ويجب أن يسمّي السماح كل تسمية على السجل)",
   consentFrom: "من (YYYY-MM-DD، اختياري)",
   consentUntil: "حتى (YYYY-MM-DD، اختياري)",
+  periodZone: "المنطقة الزمنية لهذه الأيام (مطلوبة مع أي تاريخ)",
+  periodZoneNeeded: "اختر المنطقة الزمنية للأيام التي أدخلتها. لم يُحفظ شيء.",
   consentOptOutBox:
     "الانسحاب الوطني من استخدام البيانات (يُرفض الاستخدام الثانوي؛ تحتفظ به هذه الخدمة وحدها)",
   consentOptOut:
@@ -1281,6 +1289,8 @@ export const AR: Strings = {
   wsSave: "سجّل من يتحدث",
   plIntro:
     "ما سجّله الأطباء ومدى يقينهم. القائمة الفارغة لا تعني عدم وجود مشكلات. صياغة غير مُراجَعة.",
+  notShownToYou: "لا تُعرض لك هذه القائمة لهذا المريض. وهذا لا يعني أنها فارغة.",
+  glassWouldShow: "يمكن للوصول في الطوارئ، المعروض في هذه الصفحة، أن يُظهرها.",
   plCertainty: "مدى اليقين",
   plCertaintyWords: {
     unconfirmed: "غير مؤكد",

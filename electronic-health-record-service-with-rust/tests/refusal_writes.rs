@@ -18,21 +18,23 @@ use electronic_health_record::{task_rules, tasks_store};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 
-/// Who sends a write: someone who treats the patient, or the administrator who keeps the record.
+/// Who sends a write: someone who treats the patient, or the administrator who keeps the record. The patient sends none of
+/// [`writes`]; `sent_twice.rs` has one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Who {
+pub(crate) enum Who {
     Clinician,
     Admin,
+    Patient,
 }
 use Who::{Admin, Clinician};
 
 /// One write: who, the method, the route, the name its answer's id goes by in later routes, and the body. `{name}` in a
 /// route or a body is an id an earlier answer gave: nothing here is read back, because reading is refused.
-type Write = (Who, &'static str, &'static str, &'static str, Value);
+pub(crate) type Write = (Who, &'static str, &'static str, &'static str, Value);
 
 /// Every write about one patient, in an order that needs nothing but earlier answers.
 #[expect(clippy::too_many_lines, reason = "one list of every route")]
-fn writes() -> Vec<Write> {
+pub(crate) fn writes() -> Vec<Write> {
     let recent = electronic_health_record::clock::rfc3339_offset(
         jiff::Timestamp::now() - jiff::SignedDuration::from_hours(1),
     );
@@ -643,7 +645,7 @@ const NOT_MARKED: &[(&str, &str)] = &[
 ];
 
 /// A route with each parameter after the patient's id as `{}`: two routes name a parameter differently from this list.
-fn shape(route: &str) -> String {
+pub(crate) fn shape(route: &str) -> String {
     let (start, rest) = route.split_once("{id}").unwrap_or((route, ""));
     let rest: Vec<&str> = rest
         .split('/')
@@ -691,8 +693,8 @@ fn said_unseen(answer: &Value, ids: &mut BTreeSet<String>) {
     }
 }
 
-const CLINICIAN: &str = "0c4f1e2a-0000-4000-8000-0000000009c1";
-const PNG: [u8; 11] = [0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3];
+pub(crate) const CLINICIAN: &str = "0c4f1e2a-0000-4000-8000-0000000009c1";
+pub(crate) const PNG: [u8; 11] = [0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3];
 
 #[tokio::test]
 #[ignore = "needs Postgres: set DB_URL"]
@@ -768,7 +770,21 @@ async fn staff_write_every_kind_of_entry_for_a_patient_who_refuses_disclosure() 
         let task = tasks_store::create_from_event(&mut conn, std::slice::from_ref(&rule), rule.event, &facts, &id,
             &tasks_store::Source { kind: "result".into(), id: format!("r-{id}"), version: None },
             jiff::civil::date(2026, 11, 18), &BTreeSet::new()).await.unwrap().remove(0);
+        // And one closed under a key before the patient refuses: the answer holds it whole, then and when it is sent again.
+        let early = tasks_store::create_from_event(&mut conn, std::slice::from_ref(&rule), rule.event, &facts, &id,
+            &tasks_store::Source { kind: "result".into(), id: format!("early-{id}"), version: None },
+            jiff::civil::date(2026, 11, 18), &BTreeSet::new()).await.unwrap().remove(0);
         drop(conn);
+        let early_key = uuid::Uuid::new_v4().to_string();
+        let close_early = async || {
+            call(&clinician, "POST", &format!("/api/tasks/{}/close", early.id),
+                Some(json!({ "expected_version": 1, "status": "done", "reason": "seen on the ward" })), Some(&early_key)).await
+        };
+        for _ in 0..2 {
+            let (status, text) = close_early().await;
+            assert_eq!(status, StatusCode::OK, "{text}");
+            assert!(text.contains(&early.title) && text.contains(&id), "{text}");
+        }
 
         // Words that only this record holds, written before the refusal.
         let secret = format!("secret{}", uuid::Uuid::new_v4().simple());
@@ -871,6 +887,12 @@ async fn staff_write_every_kind_of_entry_for_a_patient_who_refuses_disclosure() 
         assert_eq!(status, StatusCode::OK, "{text}");
         assert!(text.contains(r#""withheld":"refusal-of-disclosure""#) && !text.contains("allerg") && !text.contains("latex"), "{text}");
 
+        // The one closed before is told to be closed, and is not given out again (ERV-17).
+        let (status, text) = close_early().await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{text}");
+        assert_eq!(serde_json::from_str::<Value>(&text).unwrap()["already_written"], true, "{text}");
+        assert!(!text.contains(&early.title) && !text.contains(&id), "{text}");
+
         // A task can be closed by someone who holds its id. The answer says only that it is closed.
         let (status, text) = call(&clinician, "POST", &format!("/api/tasks/{}/close", task.id),
             Some(json!({ "expected_version": 1, "status": "done", "reason": "seen on the ward" })), None).await;
@@ -926,6 +948,14 @@ async fn staff_write_every_kind_of_entry_for_a_patient_who_refuses_disclosure() 
         }
         let unsaid: Vec<_> = marked.iter().filter(|(kind, entry)| !kind.ends_with("/statement") && !said.contains(entry)).collect();
         assert!(unsaid.is_empty(), "written unseen, and no reader is told: {unsaid:?}");
+        // Read by its own id in FHIR, where the address names no patient, it says so too (ERV-13).
+        for (kind, resource) in [("Condition", "Condition"), ("Implant", "Device")] {
+            let (_, entry) = marked.iter().find(|(k, _)| k == kind).expect(kind);
+            for release in ["R4", "R5"] {
+                let (status, text) = call(&clinician, "GET", &format!("/fhir/{release}/{resource}/{entry}"), None, None).await;
+                assert!(status.is_success() && text.contains("written-unseen"), "{release} {resource}: {status} {text}");
+            }
+        }
 
         // The allergy stands above the later statement, and both say how they were written.
         let (_, text) = call(&clinician, "GET", &format!("{p}/allergies"), None, None).await;

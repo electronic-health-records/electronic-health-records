@@ -1140,7 +1140,8 @@ fn evaluate_role(role: Role, r: &Request) -> Decision {
     }
 
     // A refused consent stops every disclosure to someone other than the patient. Break-the-glass
-    // does not lift it.
+    // does not lift it. It does not stop a write (decided by the maintainer 2026-12-23): `write_answers.rs` in the service
+    // keeps what the writer may not read out of the answer.
     if r.action.reads() && r.consent == Consent::Deny && role != Role::Patient {
         return deny(DenyReason::ConsentDenied, false);
     }
@@ -1590,6 +1591,34 @@ mod tests {
         r.now = 1_000;
         r.break_glass.as_mut().unwrap().reason = "   ".into();
         assert!(!evaluate(&r).allowed());
+    }
+
+    #[test]
+    fn a_refusal_stops_a_read_and_not_a_write() {
+        // A refusal closes looking. Whoever gives the care still records it (decided by the maintainer 2026-12-23).
+        for action in [Action::Create, Action::Update] {
+            let mut r = request(Role::Clinician, Resource::AllergyIntolerance, action);
+            r.relationship = Relationship::CareTeam;
+            r.consent = Consent::Deny;
+            assert!(evaluate(&r).allowed(), "{action:?}");
+            r.action = Action::Read;
+            assert_eq!(
+                evaluate(&r),
+                Decision::Deny {
+                    reason: DenyReason::ConsentDenied,
+                    btg_offer: false
+                }
+            );
+        }
+        // It opens nothing: somebody with no part in the care writes nothing, refusal or not.
+        let mut stranger = request(
+            Role::Clinician,
+            Resource::AllergyIntolerance,
+            Action::Create,
+        );
+        stranger.relationship = Relationship::None;
+        stranger.consent = Consent::Deny;
+        assert!(!evaluate(&stranger).allowed());
     }
 
     #[test]

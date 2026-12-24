@@ -111,9 +111,10 @@ Topics that span several numbered chapters and are kept whole:
 - [Privacy-preserving analysis](privacy-analytics.md) — homomorphic encryption and its alternatives for secondary use, post-1.0 (XP)
 - [Performance testing](performance-testing.md) — criterion benchmarks for the matcher and the service, and the load harness: scenarios, profiles, NFR-2 budgets, a baseline comparison, database waits; where each runs (OS-5, SF-2)
 - [Local CI/CD](local-ci.md) — more of the checking on the author's machine, GitHub as the independent second witness; a proposal from plan.md §26 (LC)
-- [Test optimizations](tests/optimizations/index.md) — normative rules for smoke-first execution, Clippy fingerprint sharing, pure-CPU test speed-ups, Vitest Node isolation, change classification, and 4-mirror pre-push deduplication (TO)
+- [Test optimizations](tests/optimizations/index.md) — normative rules for smoke-first execution, Clippy fingerprint sharing, pure-CPU test speed-ups, Vitest Node isolation, change classification, and 3-mirror pre-push deduplication (TO)
 - [Other EHRs compared](epic/index.md) — public-source comparisons, one page each: [Epic](epic/index.md), [Oracle Health (Cerner)](oracle-cerner/index.md), [MEDITECH](meditech/index.md), [Nervecentre](nervecentre/index.md), [Alcidion](alcidion/index.md), [System C](system-c/index.md), [TPP SystmOne](tpp-system-one/index.md), [EMIS](emis/index.md), [Access Rio](access-rio/index.md), [Altera](altera/index.md), [InterSystems TrakCare](intersystems-trakcare/index.md), [Dedalus](dedalus/index.md) (VC, plan.md §28); and [OpenEMR](openemr/index.md), from its release features (OM, plan.md §43).
 - [Measuring clinical safety](clinical-safety/measurement.md) — measures by hazard class, what software cannot measure, the risks of measuring (SM, plan.md §29).
+- [The unsafe case pack](clinical-safety/unsafe-cases.md) — sixteen things that must not happen, tried against a running service and scored (SM-4).
 - [openEHR and `openehr-rust`](lessons/openehr-rust/index.md) — what a health record does, by that model, that this one does not (EH, plan.md §40); updated 2026-12-21 with what three later releases corrected (EH-18 to EH-29, plan.md §46).
 - [FerroHEALTH](lessons/ferrohealth/index.md) and [Ruben Talstra's crates](lessons/rubentalstra/index.md) — what an access log, a matcher and start-up should catch (FH, plan.md §47).
 - [Corrections](corrections.md) — how the software must behave where the audit of 2026-12-22 found that it did not; ten rules that hold everywhere, then by area; built except where a person must decide (AD, plan.md §49).
@@ -130,6 +131,7 @@ Topics that span several numbered chapters and are kept whole:
 - [Manual steps](manual-steps/index.md) — how information changes when a person is in the middle (DX).
 - [Data exchange](data-exchange/index.md) — getting data in and out: migration, import runs, `$export`, patient copies (DX).
 - [Data quality](data-quality/index.md) — rules, dictionary, duplicate sweep and governance (DX).
+- [Data dictionary](data-quality/dictionary.md) — every field a person writes into a record: meaning, what absence means, rules; generated and checked in CI (DX-5).
 - [Productivity measurement](productivity-measurement/index.md) — before-and-after measures for phasing in the EHR (PM).
 - [Training](training/index.md) and the [training overlay](training-overlay/index.md) — what training will be available, and learning on the real screens safely apart from real patients; a design, not built (TO).
 - [System quality attributes](../docs/index.md) — twelve pages under `docs/`, from ISO/IEC 25010:2023 plus interoperability, privacy and auditability (QA, plan.md §30).

@@ -83,6 +83,26 @@ A whole record; a kind; one entry; one visit; a period; a named person; a profes
 | Evidence of refusal kept | 7 years then deleted (Israel, not in force). Elsewhere NE |
 | Place of data | Texas and the UAE forbid keeping it abroad, as read |
 
+## Adding what you may not read
+
+A refusal closes looking and not writing in a provider's own record (OQ-DR14, H-107), so staff add to a record that they may
+not see (H-108). Where the patient refuses their identity too, no search finds them. The writer has to be sure of the
+patient without being shown who it is, so the patient says it (DR-20). Built first in the sibling Electronic Health Record project:
+
+1. The writer types the family name, the given name, the birth date and one number, as the patient or their document gives
+   them. All four are needed.
+2. The service answers **match** or **no match**. A match needs all four to agree with exactly one record, and the writer to
+   have a care relationship with that patient now, without which no clinical entry could be written anyway.
+3. **No match says nothing more**: not which part differed, that a record exists, that two do, or that the writer is not on
+   the patient's team. It is not "this patient has no record".
+4. Case and accents do not count (`Zoë` and `Zoe` agree). Nothing else is forgiven: no likely match, no score.
+5. A match is in the patient's own access log. A no match is in the audit trail with no patient and nothing that was typed.
+6. The answer is the same whether or not the patient refuses, so it does not say that they do.
+
+**Not covered:** a patient who cannot speak and carries no document; one whose record holds no number; somebody who gives
+another person's details. Emergency access and the register's own duplicate check stand beside it. The time the answer takes
+is not made equal: a caller who could measure it finely might tell a number that is on no record from one that is.
+
 ## What is built here today
 
 | | Now | Gap |
@@ -91,6 +111,7 @@ A whole record; a kind; one entry; one visit; a period; a named person; a profes
 | Strength | Binds; a deny beats a permit; unreadable is a deny | No "considered"; no reason kept for declining |
 | What is told | The care team a count; others `unstated` (`masking.rs`) | By setting |
 | Emergency | Break-glass lifts no refusal; it lifts labels | By setting; who cannot be asked (PI-10) |
+| Writes | **Not stopped: this is the provider's own record** (decided by the maintainer 2026-12-23, OQ-DR14). The answer to one holds nothing that a read would not give, and whoever reads the entry later is told that it was written unseen. The patient is told so when they refuse, and on their own page (DR-13) | On the page that adds unseen: another number than the national one, assessments and corrections (DR-20); an example for the kinds of record chosen (DR-13); [asking the patient](additions.md), for a shared record (H-107, H-108) |
 | Merge | Refusals follow, permissions do not (OQ-AG14) | |
 | Secondary use | National opt-out as a kind of consent | The rest |
 | Young people, proxies | Proxy by scope and date | No age rules; no hidden-from list |
