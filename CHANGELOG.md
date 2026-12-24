@@ -4,6 +4,25 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-24 - Eleven specialty modules of pure rules
+
+- **Added,** on the maintainer's request, one small pure Rust library for each specialty, with its own specification, hazard log and backlog. Each holds the rules whose failure is quiet there:
+  - [`modules/oncology`](modules/oncology/README.md) (`oncology-safety`): whether a cycle of treatment may start, and a lifetime dose.
+  - [`modules/histology`](modules/histology/README.md) (`histology-tracking`): which specimen a slide came from, and whether a container is the one asked for.
+  - [`modules/pathology`](modules/pathology/README.md) (`pathology-reports`): whether a report is complete, which version counts, and who read an older one.
+  - [`modules/gerontology`](modules/gerontology/README.md) (`gerontology-assessment`): a share of deficits with its range, and a change in what somebody can do.
+  - [`modules/psychology`](modules/psychology/README.md) (`psychology-measures`): a questionnaire's score, the answers that need somebody now, and a change between two scores.
+  - [`modules/radiology`](modules/radiology/README.md) (`radiology-safety`): the questions before a scan, the side, and whether an urgent finding reached somebody.
+  - [`modules/neurology`](modules/neurology/README.md) (`neurology-safety`): a time window from when somebody was last well, and an examination with parts nobody could test.
+  - [`modules/virology`](modules/virology/README.md) (`virology-results`): what a negative test means, and a change in viral load.
+  - [`modules/haematology`](modules/haematology/README.md) (`haematology-safety`): a blood group confirmed by two samples, and the last check of a unit of blood.
+  - [`modules/gynaecology`](modules/gynaecology/README.md) (`gynaecology-safety`): whether somebody may be pregnant, and when screening is next due.
+  - [`modules/urology`](modules/urology/README.md) (`urology-safety`): stents and catheters that must come out, and the other kidney before one is operated on.
+- **The rule they share:** what nobody recorded is unknown, never fine. A question nobody asked is not a "no", a test taken too soon after contact rules nothing out, one blood sample confirms no group, and an answer about suicide is raised whatever the total of the questionnaire.
+- **In the checks:** the `mods` gates, CI, Dependabot, the hooks, the coverage floors and the censuses cover twenty-one modules now.
+- **Clinical:** 33 hazards in the modules' own logs, none accepted or closed. The record does not call the modules, so no hazard of the record changes.
+- **Not done / not verified:** no clinical content is built in, and no guideline was read: every limit, window, list, table and questionnaire is the caller's, with its source. No clinician has reviewed the rules or the hazards. There is no service, UI or storage, and nothing is published to crates.io. The line added to the skill's 27 translations is machine-written and unreviewed.
+
 ## 2026-12-24 - Patient administration module at 0.56.0, and a test for two merges at once (AD-8, QA-2)
 
 - **Changed:** `modules/patient-administration-system` takes in its project's release 0.56.0 (`0ca0789c`). A stay told late by HL7 v2 is recorded at the time it happened (PV1-44, PV1-45, EVN-6), not when the message arrived; a time that cannot be right is not used, and the acknowledgement says so. The project numbered that rule FR-281, so this copy's rule for a dashboard panel that could not be read is FR-282 now.

@@ -20,6 +20,7 @@
 | `modules/intensive-care-unit/` | 加護病房：SOFA、CAM-ICU、ICU Liberation 組合式照護與已驗證讀數規則，提供純 Rust 函式庫、小型服務與使用者介面；僅限成人；獨立運作，病歷系統不使用；尚無臨床醫師審閱 |
 | `modules/care-pathway/` | 臨床照護路徑識別資訊（非路徑內容）的登錄庫，具可解釋的重複比對；比對函式庫、服務與介面；獨立運作，病歷不使用它；未經任何臨床醫師審閱 |
 | `modules/laboratory/`, `modules/pharmacy/`, `modules/emergency-department/`, `modules/operating-theatre/`, `modules/maternity-neonatal/`, `modules/paediatrics/`, `modules/task-management/`, `modules/patient-flow/`, `modules/vaccinations/`, `modules/nutrition/` | 十個由純 Rust 規則組成的小模組(檢驗、藥局、急診科、手術室、產科與新生兒、兒科、任務管理與交班、病人流動、疫苗接種、營養);未內建任何臨床內容;獨立運作,病歷紀錄只使用其規格中列出的模組;尚無臨床醫師審閱 |
+| `modules/oncology/`, `modules/histology/`, `modules/pathology/`, `modules/gerontology/`, `modules/psychology/`, `modules/radiology/`, `modules/neurology/`, `modules/virology/`, `modules/haematology/`, `modules/gynaecology/`, `modules/urology/` | 另外十一個,每個專科一個(腫瘤學、組織學、病理學、老年學、心理學、放射學、神經學、病毒學、血液學、婦科學、泌尿外科學);未內建任何臨床內容;病歷紀錄不使用它們;尚無臨床醫師審閱 |
 | `modules/patient-administration-system/` | 病患管理:預約、候診名單和提醒;一個 Axum 服務、一個介面和兩個病患應用程式;屬行政用途,非臨床;獨立運作,記錄不使用它;尚無臨床安全官審閱 |
 | `electronic-health-record-mobile-app-with-swift/`, `...-with-kotlin/` | 基於 Lily Design System 的 iOS 和 Android 腳手架 |
 

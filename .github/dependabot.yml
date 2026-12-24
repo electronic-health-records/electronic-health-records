@@ -173,6 +173,83 @@ updates:
       cargo-nutrition:
         patterns: ["*"]
   - package-ecosystem: cargo
+    directory: /modules/oncology/oncology-safety-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-oncology:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/histology/histology-tracking-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-histology:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/pathology/pathology-reports-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-pathology:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/gerontology/gerontology-assessment-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-gerontology:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/psychology/psychology-measures-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-psychology:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/radiology/radiology-safety-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-radiology:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/neurology/neurology-safety-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-neurology:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/virology/virology-results-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-virology:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/haematology/haematology-safety-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-haematology:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/gynaecology/gynaecology-safety-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-gynaecology:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/urology/urology-safety-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-urology:
+        patterns: ["*"]
+  - package-ecosystem: cargo
     directory: /modules/care-pathway/care-pathway-matcher-with-rust
     schedule:
       interval: weekly

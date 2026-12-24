@@ -23,6 +23,17 @@ for crate in electronic-health-record-matcher-with-rust modules/revenue-cycle-ma
   modules/patient-flow/patient-flow-with-rust \
   modules/vaccinations/vaccination-safety-with-rust \
   modules/nutrition/nutrition-safety-with-rust \
+  modules/oncology/oncology-safety-with-rust \
+  modules/histology/histology-tracking-with-rust \
+  modules/pathology/pathology-reports-with-rust \
+  modules/gerontology/gerontology-assessment-with-rust \
+  modules/psychology/psychology-measures-with-rust \
+  modules/radiology/radiology-safety-with-rust \
+  modules/neurology/neurology-safety-with-rust \
+  modules/virology/virology-results-with-rust \
+  modules/haematology/haematology-safety-with-rust \
+  modules/gynaecology/gynaecology-safety-with-rust \
+  modules/urology/urology-safety-with-rust \
   modules/care-pathway/care-pathway-matcher-with-rust \
   modules/care-pathway/care-pathway-service-with-rust \
   modules/care-pathway/entity-ref-with-rust \

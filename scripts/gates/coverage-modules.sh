@@ -1,7 +1,7 @@
 #!/bin/sh
 # Gate coverage-modules (AD-43): run by .github/workflows/ci.yml and scripts/ci-local.sh. Every module crate whose tests need
 # no database: lines run by its unit and integration tests, with a floor for each just under the figure measured on
-# 2026-12-23. A floor may rise; lowering one needs a written reason. A line that ran is not a line that was checked.
+# 2026-12-23 (2026-12-24 for the eleven newest). A floor may rise; lowering one needs a written reason. A line that ran is not a line that was checked.
 #
 # Not here: patient administration and the care pathway service, most of whose tests need PostgreSQL.
 # Under 99, and why: a program's `main` (the engine's demo and the three services) is run by no test; the care pathway's
@@ -24,19 +24,30 @@ done <<'FLOORS'
 99 clinical-decision-support/clinical-decision-support-news2-with-rust
 94 clinical-decision-support/clinical-decision-support-service-with-rust
 99 emergency-department/emergency-flow-with-rust
+99 gerontology/gerontology-assessment-with-rust
+99 gynaecology/gynaecology-safety-with-rust
+99 haematology/haematology-safety-with-rust
+99 histology/histology-tracking-with-rust
 99 intensive-care-unit/intensive-care-unit-scores-with-rust
 80 intensive-care-unit/intensive-care-unit-service-with-rust
 99 laboratory/laboratory-results-with-rust
 92 maternity-neonatal/maternity-observations-with-rust
+99 neurology/neurology-safety-with-rust
 99 nutrition/nutrition-safety-with-rust
+99 oncology/oncology-safety-with-rust
 99 operating-theatre/theatre-safety-with-rust
 99 paediatrics/paediatrics-safety-with-rust
+99 pathology/pathology-reports-with-rust
 99 patient-flow/patient-flow-with-rust
 99 pharmacy/pharmacy-safety-with-rust
-76 revenue-cycle-management-service/revenue-cycle-management-service-with-rust
+99 psychology/psychology-measures-with-rust
+99 radiology/radiology-safety-with-rust
 97 revenue-cycle-management-service/revenue-cycle-management
+76 revenue-cycle-management-service/revenue-cycle-management-service-with-rust
 99 task-management/ward-tasks-with-rust
+99 urology/urology-safety-with-rust
 99 vaccinations/vaccination-safety-with-rust
+99 virology/virology-results-with-rust
 FLOORS
 if [ -n "$failed" ]; then
   echo "coverage-modules: a test failed or the lines run fell under the floor:$failed" >&2

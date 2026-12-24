@@ -1,0 +1,133 @@
+use oncology_safety::cumulative::{Course, History, Lifetime, Total, total};
+
+// An invented agent and an invented limit.
+fn lifetime() -> Lifetime {
+    Lifetime {
+        agent: "agent".into(),
+        limit: 100.0,
+        unit: "u".into(),
+        source: "invented for this test".into(),
+    }
+}
+
+fn course(dose: Option<f64>) -> Course {
+    Course {
+        agent: "agent".into(),
+        dose,
+        unit: "u".into(),
+    }
+}
+
+fn whole() -> History {
+    History::Whole {
+        by: "somebody".into(),
+    }
+}
+
+fn is_unknown(t: &Total) -> bool {
+    matches!(t, Total::Unknown { .. })
+}
+
+#[test]
+fn the_edge_of_the_limit() {
+    let at = |next| total(&whole(), &[course(Some(50.0))], next, &lifetime());
+    assert_eq!(
+        at(50.0),
+        Total::Within {
+            total: 100.0,
+            left: 0.0
+        }
+    );
+    assert_eq!(
+        at(25.0),
+        Total::Within {
+            total: 75.0,
+            left: 25.0
+        }
+    );
+    assert_eq!(at(51.0), Total::Over { at_least: 101.0 });
+}
+
+#[test]
+fn a_history_nobody_established_is_never_within() {
+    assert!(is_unknown(&total(
+        &History::MayBeMissing,
+        &[],
+        1.0,
+        &lifetime()
+    )));
+    assert!(is_unknown(&total(
+        &History::Whole { by: " ".into() },
+        &[],
+        1.0,
+        &lifetime()
+    )));
+    assert_eq!(
+        total(&whole(), &[], 1.0, &lifetime()),
+        Total::Within {
+            total: 1.0,
+            left: 99.0
+        }
+    );
+}
+
+#[test]
+fn over_is_over_even_when_the_history_may_be_missing() {
+    let courses = [course(Some(100.0)), course(None)];
+    assert_eq!(
+        total(&History::MayBeMissing, &courses, 1.0, &lifetime()),
+        Total::Over { at_least: 101.0 }
+    );
+    let huge = [course(Some(f64::MAX)), course(Some(f64::MAX))];
+    assert!(matches!(
+        total(&whole(), &huge, 1.0, &lifetime()),
+        Total::Over { .. }
+    ));
+}
+
+#[test]
+fn a_dose_nobody_knows_is_not_a_zero() {
+    for dose in [None, Some(0.0), Some(-1.0), Some(f64::NAN)] {
+        assert!(
+            is_unknown(&total(&whole(), &[course(dose)], 1.0, &lifetime())),
+            "{dose:?}"
+        );
+    }
+}
+
+#[test]
+fn another_agent_or_unit_is_not_left_out_in_silence() {
+    let agent = Course {
+        agent: "another".into(),
+        ..course(Some(1.0))
+    };
+    let unit = Course {
+        unit: "v".into(),
+        ..course(Some(1.0))
+    };
+    assert!(is_unknown(&total(&whole(), &[agent], 1.0, &lifetime())));
+    assert!(is_unknown(&total(&whole(), &[unit], 1.0, &lifetime())));
+}
+
+#[test]
+fn a_limit_or_a_next_dose_that_cannot_be_used() {
+    assert!(is_unknown(&total(&whole(), &[], 0.0, &lifetime())));
+    assert!(is_unknown(&total(
+        &whole(),
+        &[],
+        1.0,
+        &Lifetime {
+            source: " ".into(),
+            ..lifetime()
+        }
+    )));
+    assert!(is_unknown(&total(
+        &whole(),
+        &[],
+        1.0,
+        &Lifetime {
+            limit: f64::NAN,
+            ..lifetime()
+        }
+    )));
+}

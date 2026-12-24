@@ -37,6 +37,17 @@ modules/task-management/LICENSE.md | joel@joelparkerhenderson.com | the copyrigh
 modules/patient-flow/LICENSE.md | joel@joelparkerhenderson.com | the copyright holder's contact address, published on purpose | 2026-12-21
 modules/vaccinations/LICENSE.md | joel@joelparkerhenderson.com | the copyright holder's contact address, published on purpose | 2026-12-24
 modules/nutrition/LICENSE.md | joel@joelparkerhenderson.com | the copyright holder's contact address, published on purpose | 2026-12-24
+modules/oncology/LICENSE.md | joel@joelparkerhenderson.com | the copyright holder's contact address, published on purpose | 2026-12-24
+modules/histology/LICENSE.md | joel@joelparkerhenderson.com | the copyright holder's contact address, published on purpose | 2026-12-24
+modules/pathology/LICENSE.md | joel@joelparkerhenderson.com | the copyright holder's contact address, published on purpose | 2026-12-24
+modules/gerontology/LICENSE.md | joel@joelparkerhenderson.com | the copyright holder's contact address, published on purpose | 2026-12-24
+modules/psychology/LICENSE.md | joel@joelparkerhenderson.com | the copyright holder's contact address, published on purpose | 2026-12-24
+modules/radiology/LICENSE.md | joel@joelparkerhenderson.com | the copyright holder's contact address, published on purpose | 2026-12-24
+modules/neurology/LICENSE.md | joel@joelparkerhenderson.com | the copyright holder's contact address, published on purpose | 2026-12-24
+modules/virology/LICENSE.md | joel@joelparkerhenderson.com | the copyright holder's contact address, published on purpose | 2026-12-24
+modules/haematology/LICENSE.md | joel@joelparkerhenderson.com | the copyright holder's contact address, published on purpose | 2026-12-24
+modules/gynaecology/LICENSE.md | joel@joelparkerhenderson.com | the copyright holder's contact address, published on purpose | 2026-12-24
+modules/urology/LICENSE.md | joel@joelparkerhenderson.com | the copyright holder's contact address, published on purpose | 2026-12-24
 modules/clinical-decision-support/MAINTAINERS.md | joel@joelparkerhenderson.com | the maintainer's contact address, published on purpose | 2026-12-20
 modules/clinical-decision-support/RFC.md | joel@joelparkerhenderson.com | the maintainer's contact address, published on purpose | 2026-12-20
 modules/clinical-decision-support/SECURITY.md | joel@joelparkerhenderson.com | the security contact, published on purpose | 2026-12-20

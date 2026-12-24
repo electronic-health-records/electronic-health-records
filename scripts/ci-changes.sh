@@ -189,8 +189,8 @@ while IFS= read -r path; do
     modules/intensive-care-unit/*)
       rust=true
       l_icu=true ;;
-    # Ten small modules of pure rules (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal,
-    # paediatrics, task management, patient flow, vaccinations, nutrition), of which the record uses only the ones named below. As for the intensive care unit: documents to the docs job, the rest to `rust`.
+    # Twenty-one small modules of pure rules (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal,
+    # paediatrics, task management, patient flow, vaccinations, nutrition, oncology, histology, pathology, gerontology, psychology, radiology, neurology, virology, haematology, gynaecology, urology), of which the record uses only the ones named below. As for the intensive care unit: documents to the docs job, the rest to `rust`.
     # The record's service uses the vaccinations and nutrition crates by path (RC-5, EM-3), so their code runs the service's jobs as well.
     modules/laboratory/*.md | \
     modules/pharmacy/*.md | \
@@ -201,7 +201,18 @@ while IFS= read -r path; do
     modules/task-management/*.md | \
     modules/patient-flow/*.md | \
     modules/vaccinations/*.md | \
-    modules/nutrition/*.md)
+    modules/nutrition/*.md | \
+    modules/oncology/*.md | \
+    modules/histology/*.md | \
+    modules/pathology/*.md | \
+    modules/gerontology/*.md | \
+    modules/psychology/*.md | \
+    modules/radiology/*.md | \
+    modules/neurology/*.md | \
+    modules/virology/*.md | \
+    modules/haematology/*.md | \
+    modules/gynaecology/*.md | \
+    modules/urology/*.md)
       l_mods=true
       l_docs=true ;;
     modules/vaccinations/* | \
@@ -217,7 +228,18 @@ while IFS= read -r path; do
     modules/maternity-neonatal/* | \
     modules/paediatrics/* | \
     modules/task-management/* | \
-    modules/patient-flow/*)
+    modules/patient-flow/* | \
+    modules/oncology/* | \
+    modules/histology/* | \
+    modules/pathology/* | \
+    modules/gerontology/* | \
+    modules/psychology/* | \
+    modules/radiology/* | \
+    modules/neurology/* | \
+    modules/virology/* | \
+    modules/haematology/* | \
+    modules/gynaecology/* | \
+    modules/urology/*)
       rust=true
       l_mods=true ;;
     # Care pathway: a registry of clinical pathways, with its own matcher, service, UI and three vendored libraries, which the record does

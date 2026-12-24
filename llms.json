@@ -401,6 +401,72 @@
           "description": "Pure rules, and the published GLIM criteria for malnutrition, unreviewed."
         },
         {
+          "title": "Oncology spec",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/oncology/spec/index.md",
+          "path": "modules/oncology/spec/index.md",
+          "description": "Pure rules, no clinical content: whether a cycle of treatment may start, and a lifetime dose."
+        },
+        {
+          "title": "Histology spec",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/histology/spec/index.md",
+          "path": "modules/histology/spec/index.md",
+          "description": "Pure rules, no clinical content: which specimen a slide came from, and whether a container is the one asked for."
+        },
+        {
+          "title": "Pathology spec",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/pathology/spec/index.md",
+          "path": "modules/pathology/spec/index.md",
+          "description": "Pure rules, no clinical content: whether a report is complete, which version counts, and who read an older one."
+        },
+        {
+          "title": "Gerontology spec",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/gerontology/spec/index.md",
+          "path": "modules/gerontology/spec/index.md",
+          "description": "Pure rules, no clinical content: a share of deficits with its range, and a change in what somebody can do."
+        },
+        {
+          "title": "Psychology spec",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/psychology/spec/index.md",
+          "path": "modules/psychology/spec/index.md",
+          "description": "Pure rules, no clinical content: a questionnaire's score, the answers that need somebody now, and a change between two scores."
+        },
+        {
+          "title": "Radiology spec",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/radiology/spec/index.md",
+          "path": "modules/radiology/spec/index.md",
+          "description": "Pure rules, no clinical content: the questions before a scan, the side, and whether an urgent finding reached somebody."
+        },
+        {
+          "title": "Neurology spec",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/neurology/spec/index.md",
+          "path": "modules/neurology/spec/index.md",
+          "description": "Pure rules, no clinical content: a time window from when somebody was last well, and an examination with parts nobody could test."
+        },
+        {
+          "title": "Virology spec",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/virology/spec/index.md",
+          "path": "modules/virology/spec/index.md",
+          "description": "Pure rules, no clinical content: what a negative test means, and a change in viral load."
+        },
+        {
+          "title": "Haematology spec",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/haematology/spec/index.md",
+          "path": "modules/haematology/spec/index.md",
+          "description": "Pure rules, no clinical content: a blood group confirmed by two samples, and the last check of a unit of blood."
+        },
+        {
+          "title": "Gynaecology spec",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/gynaecology/spec/index.md",
+          "path": "modules/gynaecology/spec/index.md",
+          "description": "Pure rules, no clinical content: whether somebody may be pregnant, and when screening is next due."
+        },
+        {
+          "title": "Urology spec",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/urology/spec/index.md",
+          "path": "modules/urology/spec/index.md",
+          "description": "Pure rules, no clinical content: stents and catheters that must come out, and the other kidney before one is operated on."
+        },
+        {
           "title": "Intensive care unit spec",
           "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/intensive-care-unit/spec/index.md",
           "path": "modules/intensive-care-unit/spec/index.md",
