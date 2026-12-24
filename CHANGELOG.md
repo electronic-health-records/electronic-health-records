@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-24 - Every code-scanning alert is read and closed (AD-54)
+
+- **Changed:** the 115 open CodeQL alerts are closed on GitHub, each with its reason. 100 are test code or test data. 15 are in production code, and the guard was read for each: request bodies are at most 2 MB and parsed into fixed types, webhook signatures are checked before parsing and a blank secret refuses every call, key sets come over TLS only, the export nonce is random. No code changed, as none was a fault.
+- **Verified:** a CodeQL run on `8411e5fc1` afterwards, for Rust and JavaScript, left none open.
+- **Not done / not verified:** this judges what CodeQL reports, not what it misses; the parts the audit did not read are still AD-55.
+
 ## 2026-12-24 - The four jsonwebtoken alerts are dismissed
 
 - **Changed:** Dependabot alerts 1 to 4 (GHSA-h395-gr6q-cpjc) are dismissed as not reachable, with the reason on each. HO-7 had left them open. A test beside each verifier guards the reason.

@@ -270,6 +270,11 @@ analysis has run. It does not fail on what it finds: that is in GitHub's code sc
 one job for every crate with a `deny.toml`, not 23, and names each crate that fails. The document checks of the intensive care unit,
 the eight small modules and care pathway are in the docs job, which every push runs, so a hazard log that changes alone is checked.
 
+**Reading the alerts (AD-54, 2026-12-24).** None is left open, so an open alert is a new one: read it the next morning. Close it only after reading the
+guard it depends on, and name that guard in the reason (`used in tests`, or `false positive`); otherwise it gets a task. New tests that check a
+secret is absent, or sign with a fixed key, will raise the same two rules again (`rust/cleartext-logging`,
+`rust/hard-coded-cryptographic-value`). Tests are not left out of the scan, because a rule by path would also hide a real one.
+
 **Fuzzing (AD-40, 2026-12-23).** The nightly run, or one started by hand, gives every fuzz target a minute (job `fuzz`, one part for
 each of the five fuzz crates, `sh scripts/fuzz.sh <crate> [seconds]`) on a pinned nightly toolchain. The pure crates are built
 optimised; the two that contain a whole server are not, since that takes more memory than the runner has, so they try far
