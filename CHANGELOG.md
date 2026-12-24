@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-24 - The four jsonwebtoken alerts are dismissed
+
+- **Changed:** Dependabot alerts 1 to 4 (GHSA-h395-gr6q-cpjc) are dismissed as not reachable, with the reason on each. HO-7 had left them open. A test beside each verifier guards the reason.
+- **Not done / not verified:** `jsonwebtoken` 9 is still in the build, because `axum-keycloak-auth` 0.8.4 needs it, and nothing now reminds us to look again but HO-7.
+
 ## 2026-12-24 - Care pathway: the lock file and one documentation link, after jiff and jemalloc
 
 - **Fixed:** the service's lock file names the matcher's new allocator, without which every check with `--locked` stopped; and a documentation link to `Stamp` leads somewhere. No behaviour changes.
