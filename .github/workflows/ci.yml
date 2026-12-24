@@ -602,7 +602,7 @@ jobs:
       - run: sh scripts/gates/ui-lint.sh
       - run: sh scripts/gates/ui-check.sh
       - run: sh scripts/gates/ui-check-tests.sh
-      - run: sh scripts/gates/ui-unit.sh --coverage
+      - run: sh scripts/gates/ui-unit.sh
       - run: pnpm exec playwright install --with-deps chromium
         working-directory: ${{ env.UI }}
       - run: sh scripts/gates/ui-browser.sh

@@ -184,6 +184,93 @@ describe("what is sent", () => {
   });
 });
 
+describe("an assessment with little known (EM-3, H-110)", () => {
+  const SPARSE: NutritionRecord = {
+    assessed_on: "2026-02-01",
+    weight_not_known_because: "in a hoist",
+    height_not_known_because: "cannot stand",
+    muscle: "not-assessed",
+    reduced_intake: "not-assessed",
+    inflammation: "not-assessed",
+    status: "entered-in-error",
+  };
+
+  it("gives the reason in the place of the number, and says that it was entered in error", () => {
+    const line = nutritionLine(SPARSE);
+    expect(line).toContain(`${STRINGS.nuWeightWhy}: in a hoist`);
+    expect(line).toContain(`${STRINGS.nuHeightWhy}: cannot stand`);
+    expect(line).toContain(STRINGS.anEnteredInError);
+    expect(line).not.toMatch(/kg|cm|undefined|null/);
+    expect(line).not.toContain(STRINGS.nuEarlierOn);
+    expect(line).not.toContain(STRINGS.nuReference);
+  });
+
+  it("marks a reason that did not come, and a way of weighing that did not", () => {
+    const bare = {
+      ...SPARSE,
+      weight_not_known_because: null,
+      height_not_known_because: null,
+    };
+    expect(nutritionLine(bare)).toContain(`${STRINGS.nuWeightWhy}: ?`);
+    expect(nutritionLine(bare)).toContain(`${STRINGS.nuHeightWhy}: ?`);
+    expect(nutritionLine({ ...bare, weight_kg: 60 })).toContain(
+      `60 kg (${STRINGS.nuHows["not-recorded"]})`,
+    );
+  });
+
+  it("comes back from the form as it went in, with nothing made up", () => {
+    const form = nutritionFormOf(SPARSE);
+    expect(form).toEqual({
+      ...emptyNutrition(),
+      on: "2026-02-01",
+      weightKnown: false,
+      weightWhy: "in a hoist",
+      heightKnown: false,
+      heightWhy: "cannot stand",
+      muscle: "not-assessed",
+      intake: "not-assessed",
+      inflammation: "not-assessed",
+    });
+    expect(buildNutrition(form)).toEqual({
+      record: { ...SPARSE, status: "recorded" },
+    });
+    expect(buildNutrition({ ...form, weightWhy: " ", heightWhy: "" })).toEqual({
+      problem: STRINGS.rfUnanswered.replace(
+        "{fields}",
+        `${STRINGS.nuWeightWhy}, ${STRINGS.nuHeightWhy}`,
+      ),
+    });
+  });
+
+  it("says what the criteria could not tell, and shows no number that is not there", () => {
+    const unknown: Applied = {
+      ...MET,
+      bmi: null,
+      stage: null,
+      weight_change: {
+        state: "changed",
+        percent: null,
+        days: null,
+        estimated: null,
+      },
+      missing: ["age", "a-new-word"],
+    };
+    const words = appliedText(unknown);
+    expect(words).toContain(
+      STRINGS.nuMissing.replace("{what}", `${STRINGS.bannerAge}, a-new-word`),
+    );
+    expect(words).toContain("?%");
+    expect(words).not.toMatch(/null|undefined/);
+    expect(words).not.toContain(STRINGS.nuEstimated);
+    expect(
+      appliedText({
+        ...unknown,
+        weight_change: { ...unknown.weight_change, state: "check" },
+      }),
+    ).toContain(STRINGS.nuCheck);
+  });
+});
+
 describe("the section", () => {
   let list: unknown;
   let assessments: Applied[];

@@ -109,6 +109,68 @@ describe("a vaccination in words (RC-5, H-109)", () => {
   });
 });
 
+describe("a vaccination with little known (RC-5, H-109)", () => {
+  const SPARSE: VaccinationRecord = {
+    outcome: "none-before",
+    on_not_known_because: "asked by telephone",
+    evidence: "reported",
+    because: "the parent says so",
+    status: "entered-in-error",
+  };
+
+  it("says that it was entered in error, and names no vaccine and no disease", () => {
+    const line = vaccinationLine(SPARSE);
+    expect(line).toContain(`(${STRINGS.vxOnNotKnown}: asked by telephone)`);
+    expect(line).toContain(STRINGS.anEnteredInError);
+    expect(line).not.toMatch(/undefined|null/);
+    expect(line).not.toContain(STRINGS.vxBatch);
+    expect(
+      vaccinationLine({ ...SPARSE, on_not_known_because: null }),
+    ).toContain(`(${STRINGS.vxOnNotKnown}: ?)`);
+    expect(standingText({ ...POLIO, day: null })).toContain("?");
+  });
+
+  it("keeps the reasons for a day and a batch that nobody knows, through the form and back", () => {
+    const given: VaccinationRecord = {
+      outcome: "given",
+      vaccine: "six-in-one",
+      against: ["polio"],
+      on_not_known_because: "the card is lost",
+      evidence: "given-here",
+      batch_not_recorded_because: "the box was thrown away",
+      site: "left thigh",
+      status: "recorded",
+    };
+    const line = vaccinationLine(given);
+    expect(line).toContain(
+      `${STRINGS.vxBatchNotKnown}: the box was thrown away`,
+    );
+    expect(line).toContain("left thigh");
+    const form = vaccinationFormOf(given);
+    expect(form).toMatchObject({ dayKnown: false, batchKnown: false });
+    expect(buildVaccination(form, null, given)).toEqual({ record: given });
+    expect(
+      buildVaccination({ ...form, onNotKnown: " ", batchNotKnown: "" }, null),
+    ).toEqual({
+      problem: STRINGS.rfUnanswered.replace(
+        "{fields}",
+        `${STRINGS.vxOnNotKnown}, ${STRINGS.vxBatchNotKnown}`,
+      ),
+    });
+  });
+
+  it("makes nothing up for the form", () => {
+    expect(vaccinationFormOf(SPARSE)).toEqual({
+      ...emptyVaccination(),
+      outcome: "none-before",
+      dayKnown: false,
+      onNotKnown: "asked by telephone",
+      evidence: "reported",
+      because: "the parent says so",
+    });
+  });
+});
+
 describe("what is sent", () => {
   const filled = () => ({
     ...emptyVaccination(),
