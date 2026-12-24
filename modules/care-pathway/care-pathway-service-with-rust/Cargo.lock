@@ -1238,6 +1238,7 @@ dependencies = [
  "serde",
  "strsim",
  "thiserror 2.0.21",
+ "tikv-jemallocator",
  "unicode-normalization",
 ]
 
