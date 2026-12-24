@@ -1,6 +1,6 @@
 // FR-244: the aggregates-only role (auditing, reporting, regulatory and legal returns) sees one page, the
 // anonymous figures, and nothing else; the BFF tells the PAS to hold its calls to that role.
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./support/test";
 import AxeBuilder from "@axe-core/playwright";
 import { keycloakLogin } from "./support/login";
 import { MOCK_URL } from "./support/ports";
@@ -28,7 +28,7 @@ test("the inspector lands on the anonymous figures, and a small group shows as w
   await expect(summary).toContainText("groups withheld.");
   const rows = page.locator("tbody tr");
   await expect(rows).toHaveCount(3);
-  await expect(rows.nth(0)).toContainText("attended");
+  await expect(rows.nth(0)).toContainText("Completed");
   await expect(rows.nth(0)).toContainText("1,100");
   await expect(rows.nth(2)).toHaveAttribute("data-suppressed", "true");
   await expect(rows.nth(2)).toContainText("Withheld");

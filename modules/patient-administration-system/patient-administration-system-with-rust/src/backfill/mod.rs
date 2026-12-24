@@ -142,6 +142,8 @@ pub struct OfferOutcome {
 pub struct TickReport {
     pub expired: usize,
     pub offered: usize,
+    /// Releases that could not be offered because of an error; the next pass tries them again.
+    pub failed: usize,
 }
 
 pub struct BackfillService {
@@ -261,7 +263,9 @@ impl BackfillService {
         let rel = self
             .db
             .one(Stmt::new(
-                "SELECT slot_id, status, start_datetime FROM slot_releases WHERE id = $1",
+                "SELECT r.slot_id, r.status, r.start_datetime, \
+                   EXISTS (SELECT 1 FROM slots s WHERE s.id = r.slot_id AND s.status = 'free') AS bookable \
+                 FROM slot_releases r WHERE r.id = $1",
                 [release_id.into()],
             ))
             .await?
@@ -270,7 +274,11 @@ impl BackfillService {
         let start: Timestamp = rel.col("start_datetime")?;
         let slot_id: Uuid = rel.col("slot_id")?;
         let now = self.now();
-        if status != crate::standby::ReleaseStatus::Open || start <= now {
+        // Closed since it was freed, because the clinician or room is away: nobody is offered it (FR-267).
+        if status != crate::standby::ReleaseStatus::Open
+            || start <= now
+            || !rel.col::<bool>("bookable")?
+        {
             return Ok(None);
         }
         // Never offered this release before, in time-on-standby order and nothing else.
@@ -370,7 +378,10 @@ impl BackfillService {
                 "when": messages::when_in(start, &template.locale, zone.clone()),
                 "minutes": offer.expires_at.duration_since(self.now()).as_mins().max(1),
             },
-            "offer_url": format!("{base}/o/{token}"),
+            "offer_url": format!(
+                "{base}/o/{token}?lang={}",
+                crate::communication::templates::link_language(&template.locale)
+            ),
         });
         for channel in [
             DeliveryChannel::Sms,
@@ -458,7 +469,8 @@ impl BackfillService {
         Ok(())
     }
 
-    /// Expire offers past their time and move each release on to the next patient.
+    /// Expire offers past their time, then offer every freed slot that nobody has an offer for: one whose offer ran out,
+    /// and one that was freed while messages were paused or whose first offer failed (FR-96, FR-248).
     #[expect(
         clippy::arithmetic_side_effects,
         reason = "RCA-EXC-2: each counter here rises by one per item of a collection already in memory, or per event handled, so it cannot reach the maximum of its type"
@@ -474,12 +486,26 @@ impl BackfillService {
             .await?;
         let mut report = TickReport {
             expired: rows.len(),
-            offered: 0,
+            ..Default::default()
         };
-        for r in rows {
-            let rid: Uuid = r.col("release_id")?;
-            if self.offer_and_notify(rid).await? {
-                report.offered += 1;
+        let waiting = self
+            .db
+            .all(Stmt::new(
+                "SELECT r.id FROM slot_releases r JOIN slots s ON s.id = r.slot_id AND s.status = 'free' \
+                 WHERE r.status = 'open' AND r.start_datetime > $1 \
+                   AND NOT EXISTS (SELECT 1 FROM slot_offers o WHERE o.release_id = r.id AND o.status = 'open') \
+                 ORDER BY r.start_datetime, r.id",
+                [now.into()],
+            ))
+            .await?;
+        for r in waiting {
+            let id: Uuid = r.col("id")?;
+            match self.offer_and_notify(id).await {
+                Ok(made) => report.offered += usize::from(made),
+                Err(e) => {
+                    tracing::warn!(target: "pas::backfill", release_id = %id, "not offered on this pass: {e}");
+                    report.failed += 1;
+                }
             }
         }
         Ok(report)
@@ -571,13 +597,7 @@ impl BackfillService {
             // the booking transaction, mark this offer missed, and try the next patient.
             Err(Error::Conflict(_)) | Err(Error::NotFound(_)) => {
                 drop(txn);
-                self.db
-                    .run(Stmt::new(
-                        "UPDATE slot_offers SET status = 'missed', answered_at = $2 \
-                         WHERE id = $1 AND status = 'open'",
-                        [row.id.into(), now.into()],
-                    ))
-                    .await?;
+                self.answer(row.id, SlotOfferStatus::Missed, ctx).await?;
                 self.offer_and_notify(row.release_id)
                     .await
                     .log_warn("slot offer");
@@ -593,19 +613,12 @@ impl BackfillService {
     }
 
     /// Decline: the offer is over and the next patient is offered the slot.
-    pub async fn decline(&self, token: &str) -> Result<OfferOutcome> {
+    pub async fn decline(&self, token: &str, ctx: &UserContext) -> Result<OfferOutcome> {
         let row = self.row_by_hash(&hash(token)).await?;
         let tz = crate::time::zone_name(&messages::timezone()?);
-        let now = self.now();
-        let r = self
-            .db
-            .run(Stmt::new(
-                "UPDATE slot_offers SET status = 'declined', answered_at = $2 \
-                 WHERE id = $1 AND status = 'open' AND expires_at > $2",
-                [row.id.into(), now.into()],
-            ))
-            .await?;
-        if r.rows_affected() == 0 {
+        if row.expires_at <= self.now()
+            || !self.answer(row.id, SlotOfferStatus::Declined, ctx).await?
+        {
             return Err(Error::conflict(
                 "this offer has already been answered or has expired",
             ));
@@ -618,6 +631,39 @@ impl BackfillService {
             starts_at: None,
             time_zone: tz,
         })
+    }
+
+    /// Close an open offer that ended without a booking, with its audit row. `false` when it was no longer open.
+    async fn answer(
+        &self,
+        offer: Uuid,
+        status: SlotOfferStatus,
+        ctx: &UserContext,
+    ) -> Result<bool> {
+        let txn = self.db.begin_txn().await?;
+        let Some(row) = txn
+            .one(Stmt::new(
+                "UPDATE slot_offers SET status = $2, answered_at = $3 \
+                 WHERE id = $1 AND status = 'open' RETURNING release_id",
+                [offer.into(), status.as_str().into(), self.now().into()],
+            ))
+            .await?
+        else {
+            return Ok(false);
+        };
+        let release: Uuid = row.col("release_id")?;
+        AuditLogRepository::log(
+            &txn,
+            "slot_offer",
+            offer,
+            status.as_str(),
+            None,
+            Some(serde_json::json!({ "release_id": release })),
+            ctx,
+        )
+        .await?;
+        txn.commit().await?;
+        Ok(true)
     }
 
     /// Offers for a release, oldest first (for staff).

@@ -31,7 +31,7 @@ jobs:
           persist-credentials: false
       - run: rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --component rustfmt,clippy && rustup default "$RUST_TOOLCHAIN"
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - uses: taiki-e/install-action@796b71f44efba433c90f3fb578eeb2fc2e0c364c # v2.91.2
+      - uses: taiki-e/install-action@8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112 # v2.91.5
         with:
           tool: just,cargo-nextest
       - run: just rust
@@ -59,7 +59,7 @@ jobs:
           persist-credentials: false
       - run: rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --component llvm-tools && rustup default "$RUST_TOOLCHAIN"
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - uses: taiki-e/install-action@796b71f44efba433c90f3fb578eeb2fc2e0c364c # v2.91.2
+      - uses: taiki-e/install-action@8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112 # v2.91.5
         with:
           tool: cargo-llvm-cov,just
       # `--include-ignored` runs the tests marked #[ignore] (they fail, not skip, without a database) and the
@@ -68,13 +68,15 @@ jobs:
       - name: Coverage report
         run: |
           {
-            echo '### Rust line coverage (unit and database tests, cargo-llvm-cov)'
+            echo '### Rust line coverage without test code (unit and database tests, cargo-llvm-cov)'
             just coverage-summary
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: rust-coverage
           path: lcov.info
+      # Last, so that a run that fails here has given its report. The floor is in the justfile (FND-69).
+      - run: just coverage-floor
 
   fhir-validation:
     name: FHIR R4 responses (HL7 validator, IHE BALP and Scheduling)
@@ -99,7 +101,7 @@ jobs:
           persist-credentials: false
       - run: rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal && rustup default "$RUST_TOOLCHAIN"
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - uses: taiki-e/install-action@796b71f44efba433c90f3fb578eeb2fc2e0c364c # v2.91.2
+      - uses: taiki-e/install-action@8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112 # v2.91.5
         with:
           tool: just
       # Real responses of the R4 routes, checked by the official validator (pinned release and SHA-256 in the
@@ -116,7 +118,7 @@ jobs:
           persist-credentials: false
       - run: rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal && rustup default "$RUST_TOOLCHAIN"
       # Prebuilt binaries, not a compile from source on every run.
-      - uses: taiki-e/install-action@796b71f44efba433c90f3fb578eeb2fc2e0c364c # v2.91.2
+      - uses: taiki-e/install-action@8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112 # v2.91.5
         with:
           tool: cargo-deny,cargo-machete,just
       # Advisories, licences and sources; then unused dependencies, which still cost build time and attack surface.
@@ -141,7 +143,7 @@ jobs:
           node-version: 26
           cache: pnpm
           cache-dependency-path: patient-administration-system-ui-with-svelte/pnpm-lock.yaml
-      - uses: taiki-e/install-action@796b71f44efba433c90f3fb578eeb2fc2e0c364c # v2.91.2
+      - uses: taiki-e/install-action@8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112 # v2.91.5
         with:
           tool: just
       # Audit (a high or critical advisory fails the build), API types regenerated from spec/openapi.json must
@@ -168,11 +170,14 @@ jobs:
           node-version: 26
           cache: pnpm
           cache-dependency-path: patient-administration-system-ui-with-svelte/pnpm-lock.yaml
-      - uses: taiki-e/install-action@796b71f44efba433c90f3fb578eeb2fc2e0c364c # v2.91.2
+      - uses: taiki-e/install-action@8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112 # v2.91.5
         with:
           tool: just
       - run: just ui-install
+      # With source maps, so that what the browser suite runs can be traced to source lines (FND-69).
       - run: just e2e-ui-build
+        env:
+          PAS_UI_SOURCEMAP: "1"
       # The browser suite runs the real token issuer (a Rust binary) next to the UI.
       - run: rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal && rustup default "$RUST_TOOLCHAIN"
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -195,10 +200,17 @@ jobs:
       - run: just e2e-browser-install
       - run: just e2e-suite
         env:
+          E2E_COVERAGE: "1"
           KEYCLOAK_URL: http://localhost:8180
           PAS_UI_PREBUILT: "1"
           PAS_TOKEN_ISSUER: target/debug/pas-token-issuer
           CI: "true"
+      - name: Browser coverage report
+        run: |
+          {
+            echo '### Web UI lines that the browser tests run (mocked API)'
+            just e2e-coverage-summary
+          } >> "$GITHUB_STEP_SUMMARY"
       # FR-10 against the real PAS API on the compose database, not the mock (QUAL-20).
       - run: just e2e-real-api
         env:
@@ -235,11 +247,11 @@ jobs:
           persist-credentials: false
           # Two commits, so a pull request's merge commit has its base (SAFE-6).
           fetch-depth: 2
-      - uses: taiki-e/install-action@796b71f44efba433c90f3fb578eeb2fc2e0c364c # v2.91.2
+      - uses: taiki-e/install-action@8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112 # v2.91.5
         with:
           tool: just
       - run: just docs-scripts script-tests
-      # OPS-1: the example alert rules parse, and each alert fires and stays quiet as its tests say.
+      # OPS-9: the example alert rules parse, and each alert fires and stays quiet as its tests say.
       - name: Alert rules (promtool)
         run: just alert-rules
       # SAFE-2 and SAFE-6, against the commit before this one (a pull request's base, or
@@ -262,7 +274,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: taiki-e/install-action@796b71f44efba433c90f3fb578eeb2fc2e0c364c # v2.91.2
+      - uses: taiki-e/install-action@8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112 # v2.91.5
         with:
           tool: just
       # actionlint, then zizmor's offline audits (no token needed; any finding of low severity or above fails).
@@ -282,7 +294,7 @@ jobs:
           persist-credentials: false
       - run: rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal && rustup default "$RUST_TOOLCHAIN"
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - uses: taiki-e/install-action@796b71f44efba433c90f3fb578eeb2fc2e0c364c # v2.91.2
+      - uses: taiki-e/install-action@8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112 # v2.91.5
         with:
           tool: just
       - run: just restore-up
@@ -310,7 +322,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: taiki-e/install-action@796b71f44efba433c90f3fb578eeb2fc2e0c364c # v2.91.2
+      - uses: taiki-e/install-action@8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112 # v2.91.5
         with:
           tool: just
       - if: matrix.image == 'server'
@@ -341,7 +353,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
-      - uses: taiki-e/install-action@796b71f44efba433c90f3fb578eeb2fc2e0c364c # v2.91.2
+      - uses: taiki-e/install-action@8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112 # v2.91.5
         with:
           tool: just
       # The pinned toolchain is the one CI uses, one lockfile at the workspace root (the API image is built from it,

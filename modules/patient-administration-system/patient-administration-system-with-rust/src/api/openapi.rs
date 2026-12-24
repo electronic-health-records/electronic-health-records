@@ -25,9 +25,12 @@ use crate::api::fhir::resources::{
         (status = "5XX", description = "Server or upstream error; an RFC 9457 problem (`application/problem+json`)"),
     )
 )]
-#[allow(
-    dead_code,
-    reason = "only its #[utoipa::path] is used: one function documents one path"
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "only its #[utoipa::path] is used: one function documents one path"
+    )
 )]
 fn alias_api_patients_search_get() {}
 
@@ -43,9 +46,12 @@ fn alias_api_patients_search_get() {}
         (status = "5XX", description = "Server or upstream error; an RFC 9457 problem (`application/problem+json`)"),
     )
 )]
-#[allow(
-    dead_code,
-    reason = "only its #[utoipa::path] is used: one function documents one path"
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "only its #[utoipa::path] is used: one function documents one path"
+    )
 )]
 fn alias_api_practitioners_search_get() {}
 
@@ -314,6 +320,8 @@ impl utoipa::Modify for Credentials {
         crate::api::rest::handlers_interpreter::set_need,
         crate::api::rest::handlers_interpreter::confirm,
         crate::api::rest::handlers_interpreter::unconfirmed,
+        crate::api::rest::handlers_interpreter::to_cancel,
+        crate::api::rest::handlers_interpreter::cancelled_with_service,
         crate::api::rest::handlers_group_sessions::set_capacity,
         crate::api::rest::handlers_group_sessions::attendees,
         crate::api::rest::handlers_clinic_templates::ring_fence,
@@ -432,6 +440,7 @@ impl utoipa::Modify for Credentials {
         crate::api::rest::handlers_waitlist::rtt_is_breaching,
         crate::api::rest::handlers_audit::list_recent,
         crate::api::rest::handlers_audit::list_for_entity,
+        crate::api::rest::handlers_audit::record_shown,
         crate::api::rest::handlers_audit::list_for_actor,
         crate::api::rest::handlers_audit::export_balp,
         crate::api::rest::handlers_audit::export_ndjson,
@@ -718,6 +727,25 @@ mod tests {
             missing.is_empty(),
             "query parameters not described in the OpenAPI document: {missing:#?}"
         );
+    }
+
+    /// FND-91: a parameter said to be in the path is in the path. Without `parameter_in`, a query structure is
+    /// documented as path parameters, and a client made from the document never sends them.
+    #[test]
+    fn a_path_parameter_is_in_its_path() {
+        let doc = serde_json::to_value(ApiDoc::openapi()).expect("serialize");
+        let mut wrong = Vec::new();
+        for (path, methods) in doc["paths"].as_object().expect("paths") {
+            for (method, operation) in methods.as_object().expect("methods") {
+                for p in operation["parameters"].as_array().into_iter().flatten() {
+                    let name = p["name"].as_str().expect("a name");
+                    if p["in"] == "path" && !path.contains(&format!("{{{name}}}")) {
+                        wrong.push(format!("{method} {path}: {name}"));
+                    }
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     }
 
     #[test]

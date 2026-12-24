@@ -5,7 +5,7 @@
 //  - a link works once;
 //  - it is readable in any language and leaks nothing onward.
 import { randomBytes } from "node:crypto";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./support/test";
 import { MOCK_URL } from "./support/ports";
 
 const token = () => randomBytes(32).toString("hex");
@@ -23,6 +23,32 @@ test("opening a link shows the appointment and four choices, and changes nothing
     await expect(page.getByRole("button", { name })).toBeVisible();
   }
   expect(await acts(request, t), "a GET must never act").toEqual([]);
+});
+
+// FND-90: the browser of these tests asks for English.
+test("a link in a Welsh message opens in Welsh", async ({ page }) => {
+  const t = token();
+  await page.goto(`/r/${t}?lang=cy`);
+  await expect(page).toHaveURL(new RegExp(`/cy-001/r/${t}$`));
+  await expect(page.locator("html")).toHaveAttribute("lang", "cy-001");
+});
+
+// FND-37: loading a page writes a read of its patient, so it must wait until someone opens it.
+test("pointing at a link loads nothing", async ({ page }) => {
+  const t = token();
+  await page.goto(`/en-001/r/${t}`);
+  await page.getByRole("button", { name: "Cancel my appointment" }).click();
+  const link = page.getByRole("link", { name: "No, keep my appointment" });
+  await expect(link).toBeVisible();
+  const loads: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("__data.json")) loads.push(r.url());
+  });
+  await link.hover();
+  await page.waitForTimeout(300);
+  expect(loads).toEqual([]);
+  await link.click();
+  await expect(page.getByRole("button", { name: "Confirm that I am coming" })).toBeVisible();
 });
 
 test("confirming works once and then the link is used up", async ({ page, request }) => {
@@ -181,6 +207,18 @@ test("the buttons work with scripts off, as a slow phone or a locked-down browse
   await expect(page.getByText("Your appointment is confirmed.")).toBeVisible();
   expect(await acts(request, t)).toEqual(["confirm"]);
   await context.close();
+});
+
+// DEP-12: with scripts on, a tap answers in the same page. The mark is on the window, so a page load loses it.
+test("with scripts on, a tap is answered without loading the page again", async ({ page, request }) => {
+  const t = token();
+  await page.goto(`/en-001/r/${t}`);
+  await page.waitForLoadState("networkidle");
+  await page.evaluate(() => Object.assign(window, { samePage: true }));
+  await page.getByRole("button", { name: "Confirm that I am coming" }).click();
+  await expect(page.getByText("Your appointment is confirmed.")).toBeVisible();
+  expect(await page.evaluate(() => "samePage" in window), "the page was loaded again").toBe(true);
+  expect(await acts(request, t)).toEqual(["confirm"]);
 });
 
 test("a bare link gains a language prefix and still works", async ({ page }) => {

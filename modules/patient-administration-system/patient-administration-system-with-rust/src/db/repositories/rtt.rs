@@ -85,19 +85,18 @@ impl RttRepository {
     /// (ties by id): `GET /api/rtt?updated_since=…` (TSC-6).
     pub async fn list_changed<C: Conn>(
         conn: &C,
-        since: jiff::Timestamp,
-        before: Option<jiff::Timestamp>,
+        window: crate::paging::Window,
         rows: crate::paging::Rows,
     ) -> Result<Vec<RTTPathway>> {
         let found = conn
             .all_as::<rtt_pathway::Model>(Stmt::new(
-                "SELECT * FROM rtt_pathways WHERE updated_at >= $1 AND ($2::timestamptz IS NULL OR updated_at < $2) \
+                "SELECT * FROM rtt_pathways WHERE updated_at >= $1 AND ($5::uuid IS NULL OR (updated_at, id) > ($1, $5)) AND ($2::timestamptz IS NULL OR updated_at < $2) \
                  ORDER BY updated_at, id LIMIT $3 OFFSET $4",
                 [
-                    since.into(),
-                    before.into(),
+                    window.since.into(),
+                    window.before.into(),
                     rows.fetch()?.into(),
-                    rows.offset()?.into(),
+                    rows.offset()?.into(), window.after.into(),
                 ],
             ))
             .await?;
@@ -117,39 +116,21 @@ impl RttRepository {
 // --- conversion helpers ---
 
 pub(crate) fn rtt_status_to_str(s: RTTStatus) -> &'static str {
-    match s {
-        RTTStatus::Active => "active",
-        RTTStatus::Paused => "paused",
-        RTTStatus::Stopped => "stopped",
-    }
+    s.as_str()
 }
 
 pub(crate) fn rtt_status_from_str(s: &str) -> Result<RTTStatus> {
-    match s {
-        "active" => Ok(RTTStatus::Active),
-        "paused" => Ok(RTTStatus::Paused),
-        "stopped" => Ok(RTTStatus::Stopped),
-        other => Err(Error::internal(format!("unknown rtt status: {other}"))),
-    }
+    s.parse()
+        .map_err(|_| Error::internal(format!("unknown rtt status: {s}")))
 }
 
 pub(crate) fn rtt_event_kind_to_str(k: RTTEventKind) -> &'static str {
-    match k {
-        RTTEventKind::Started => "started",
-        RTTEventKind::Paused => "paused",
-        RTTEventKind::Resumed => "resumed",
-        RTTEventKind::Stopped => "stopped",
-    }
+    k.as_str()
 }
 
 pub(crate) fn rtt_event_kind_from_str(s: &str) -> Result<RTTEventKind> {
-    match s {
-        "started" => Ok(RTTEventKind::Started),
-        "paused" => Ok(RTTEventKind::Paused),
-        "resumed" => Ok(RTTEventKind::Resumed),
-        "stopped" => Ok(RTTEventKind::Stopped),
-        other => Err(Error::internal(format!("unknown rtt event kind: {other}"))),
-    }
+    s.parse()
+        .map_err(|_| Error::internal(format!("unknown rtt event kind: {s}")))
 }
 
 fn pathway_to_row(p: &RTTPathway) -> Result<rtt_pathway::Model> {

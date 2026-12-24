@@ -43,6 +43,11 @@
           "description": "Where to read, by what you came to do"
         },
         {
+          "title": "Duties and rights",
+          "path": "docs/duties-and-rights/index.md",
+          "description": "Who may write, share, see and remove a health record, patient or provider, in 71 countries and territories, with sources by region; not legal advice, unreviewed."
+        },
+        {
           "title": "Decision records",
           "path": "docs/decisions/index.md",
           "description": "Why it is built this way: seven short records"
@@ -50,7 +55,12 @@
         {
           "title": "Tasks",
           "path": "tasks.md",
-          "description": "The live work queue: what is done, with its evidence, and what is not"
+          "description": "The live work queue: what is not done"
+        },
+        {
+          "title": "Finished tasks",
+          "path": "tasks-done.md",
+          "description": "What is done, with the check that showed it"
         },
         {
           "title": "Plan",
@@ -106,7 +116,7 @@
         {
           "title": "Test and local CI optimizations",
           "path": "spec/tests/optimizations/index.md",
-          "description": "Normative rules for smoke/changed tiers, cache preservation, Vitest node opt-in, and multi-mirror hook deduplication (TO-*)"
+          "description": "Normative rules for smoke/changed tiers, cache preservation, Vitest node opt-in, and mirror hook deduplication (TO-*)"
         },
         {
           "title": "Compliance",
@@ -172,7 +182,7 @@
         {
           "title": "UI (SvelteKit)",
           "path": "patient-administration-system-ui-with-svelte/README.md",
-          "description": "Patient and staff UI: Keycloak sign-in, 66 locales, Lily components"
+          "description": "Patient and staff UI: Keycloak sign-in, 52 locales, Lily components"
         },
         {
           "title": "UI specification",

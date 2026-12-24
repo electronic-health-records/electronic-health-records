@@ -21,7 +21,7 @@ use crate::db::repositories::appointment::AppointmentRepository;
 use crate::db::repositories::audit::{AuditLogRepository, UserContext};
 use crate::models::appointment::Appointment;
 use crate::models::waitlist::{Priority, WaitlistEntry};
-use crate::scheduling::{IN_A_SERIES, SchedulingService};
+use crate::scheduling::{EntryLink, IN_A_SERIES, SchedulingService};
 use crate::waitlist::WaitlistService;
 use crate::{Error, Result};
 
@@ -120,18 +120,14 @@ impl ReferralService {
         &self,
         status: Option<&str>,
         service: Option<&str>,
-        changed: Option<(jiff::Timestamp, Option<jiff::Timestamp>)>,
+        changed: Option<crate::paging::Window>,
         rows: impl Into<crate::paging::Rows>,
     ) -> Result<Vec<Referral>> {
         let rows = rows.into();
         if let Some(s) = status {
             s.parse::<ReferralStatus>()?;
         }
-        let (since, before) = match changed {
-            Some((since, before)) => (Some(since), before),
-            None => (None, None),
-        };
-        let order = if since.is_some() {
+        let order = if changed.is_some() {
             "r.updated_at, r.id"
         } else {
             "r.received_at, r.id"
@@ -142,14 +138,16 @@ impl ReferralService {
                     "SELECT {COLS} FROM referrals r WHERE ($1::text IS NULL OR r.status = $1) \
                      AND ($2::text IS NULL OR r.target_service = $2) \
                      AND ($5::timestamptz IS NULL OR r.updated_at >= $5) AND ($6::timestamptz IS NULL OR r.updated_at < $6) \
+                     AND ($7::uuid IS NULL OR (r.updated_at, r.id) > ($5, $7)) \
                      ORDER BY {order} LIMIT $3 OFFSET $4"
                 ),
                 [
                     status.map(String::from).into(),
                     service.map(String::from).into(),
                     rows.fetch()?.into(), rows.offset()?.into(),
-                    since.into(),
-                    before.into(),
+                    changed.map(|w| w.since).into(),
+                    changed.and_then(|w| w.before).into(),
+                    changed.and_then(|w| w.after).into(),
                 ],
             ))
 .await?;
@@ -163,14 +161,14 @@ impl ReferralService {
             .parse()
             .map_err(|_| Error::validation("source must be gp, e-rs, internal or epr"))?;
         let service = n.target_service.trim().to_string();
-        if service.is_empty() || service.len() > 200 {
+        if service.is_empty() || service.chars().count() > 200 {
             return Err(Error::validation(
                 "target_service must be 1 to 200 characters",
             ));
         }
         let ext = match n.external_ref.as_deref().map(str::trim) {
             Some("") => return Err(Error::validation("external_ref must not be empty")),
-            Some(e) if e.len() > 100 || e.chars().any(char::is_control) => {
+            Some(e) if e.chars().count() > 100 || e.chars().any(char::is_control) => {
                 return Err(Error::validation(
                     "external_ref must be at most 100 characters with no control characters",
                 ));
@@ -189,13 +187,16 @@ impl ReferralService {
                 "an EPR referral needs the EPR's referral id as external_ref",
             ));
         }
-        if n.reason.as_deref().is_some_and(|r| r.len() > 1000) {
+        if n.reason
+            .as_deref()
+            .is_some_and(|r| r.chars().count() > 1000)
+        {
             return Err(Error::validation("reason must be at most 1000 characters"));
         }
         let id = Uuid::new_v4();
         let received = n.received_at.unwrap_or_else(jiff::Timestamp::now);
-        let made = self
-            .db
+        let txn = self.db.begin_txn().await?;
+        let made = txn
             .run(Stmt::new("INSERT INTO referrals (id, person_id, referring_worker_id, target_service, reason, received_at, created_at, \
                                         source, external_ref, status) \
                  VALUES ($1,$2,$3,$4,$5,$6,now(),$7,$8,'received') ON CONFLICT DO NOTHING",
@@ -213,8 +214,7 @@ impl ReferralService {
 .await?;
         if made.rows_affected() == 0 {
             // The same (source, external_ref) was received before.
-            let r = self
-                .db
+            let r = txn
                 .one(Stmt::new(
                     format!(
                         "SELECT {COLS} FROM referrals r WHERE r.source = $1 AND r.external_ref = $2"
@@ -232,7 +232,7 @@ impl ReferralService {
             return Ok((existing, true));
         }
         AuditLogRepository::log_with(
-            &self.db,
+            &txn,
             "referral",
             id,
             "received",
@@ -243,6 +243,7 @@ impl ReferralService {
             ctx,
         )
         .await?;
+        txn.commit().await?;
         Ok((self.get(id).await?, false))
     }
 
@@ -253,6 +254,15 @@ impl ReferralService {
             .db
             .in_txn::<_, Appointment>(|txn| {
                 Box::pin(async move {
+                    // The patient first, as every booking does, and then the referral.
+                    let person = txn
+                        .one(Stmt::new(
+                            "SELECT person_id FROM referrals WHERE id = $1",
+                            [id.into()],
+                        ))
+                        .await?
+                        .ok_or_else(|| Error::not_found(format!("referral {id}")))?;
+                    AppointmentRepository::lock_patient(txn, person.col("person_id")?).await?;
                     let r = txn
                         .one(Stmt::new("SELECT person_id, target_service, status FROM referrals WHERE id = $1 FOR UPDATE",
                             [id.into()],
@@ -289,11 +299,23 @@ impl ReferralService {
                             [service.clone().into(), CANDIDATES.into(), person.into()],
                         ))
                         .await?;
+                    // On the waiting list: the booking is of that entry, which leaves the list (FND-21).
+                    let entry = txn
+                        .one(Stmt::new(
+                            "SELECT id FROM waitlist_entries WHERE referral_id = $1 AND status = 'waiting' \
+                             ORDER BY created_at, id LIMIT 1 FOR UPDATE",
+                            [id.into()],
+                        ))
+                        .await?;
+                    let link = match entry {
+                        Some(e) => EntryLink::Explicit(e.col("id")?),
+                        None => EntryLink::None,
+                    };
                     for row in slots {
                         let slot_id: Uuid = row.col("id")?;
                         // A slot that cannot be booked for this patient (they have a clash, or someone just
                         // took it) is skipped; the next earliest is tried.
-                        match SchedulingService::book_tx(txn, slot_id, person, &ctx).await {
+                        match SchedulingService::book_inner(txn, slot_id, person, link, &ctx).await {
                             Ok(appt) => {
                                 txn.run(Stmt::new("UPDATE appointments SET referral_id = $2, updated_at = now() WHERE id = $1",
                                     [appt.id.into(), id.into()],
@@ -477,7 +499,7 @@ impl ReferralService {
         )?
         .to_string();
         let to = match (outcome, redirect_to_service.map(str::trim)) {
-            (TriageOutcome::Redirected, Some(s)) if !s.is_empty() && s.len() <= 200 => {
+            (TriageOutcome::Redirected, Some(s)) if !s.is_empty() && s.chars().count() <= 200 => {
                 Some(s.to_string())
             }
             (TriageOutcome::Redirected, _) => {

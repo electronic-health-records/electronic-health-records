@@ -23,6 +23,12 @@ const THING: &str = "00000000-0000-0000-0000-0000000000aa";
 
 fn answer(request: &str) -> (u16, String) {
     let path = request.lines().next().unwrap_or_default();
+    if path.contains("/api/audit/reads") {
+        return (
+            200,
+            r#"{"success":true,"data":{"recorded":true}}"#.to_string(),
+        );
+    }
     if request.contains(REFUSED) {
         return (
             422,
@@ -65,7 +71,7 @@ fn answer(request: &str) -> (u16, String) {
         )
     } else if path.contains("/book") {
         format!(
-            r#"{{"id":"{id}","person_id":"{SUCCEEDS}","slot_id":null,"start_datetime":"2030-01-01T09:00:00Z","end_datetime":"2030-01-01T09:30:00Z","status":"booked"}}"#
+            r#"{{"id":"{id}","person_id":"{SUCCEEDS}","slot_id":null,"start_datetime":"2030-07-01T08:30:00Z","end_datetime":"2030-07-01T09:00:00Z","status":"booked"}}"#
         )
     } else if path.contains("/api/letters/generate") {
         format!(
@@ -169,6 +175,7 @@ async fn each_form_shows_what_the_pas_answered() {
                         ("person_id", person),
                         extra,
                         ("channel", "post"),
+                        ("form_key", THING),
                         ("csrf_token", "the-token"),
                     ])
                     .await;
@@ -183,13 +190,20 @@ async fn each_form_shows_what_the_pas_answered() {
                         );
                     }
                     NO_DATA => {
-                        assert!(body.contains("data-status=\"error\""), "{path}: {body}");
+                        // Half an answer: it may have been done (FND-96).
+                        assert!(body.contains("id=\"result-unknown\""), "{path}: {body}");
+                        assert!(!body.contains("data-status=\"error\""), "{path}: {body}");
                         assert!(
                             !body.contains("malformed"),
                             "raw PAS error text must not reach the page: {path}: {body}"
                         );
                     }
                     _ => assert!(!body.contains("data-status=\"error\""), "{path}: {body}"),
+                }
+                // FND-92: a booking is confirmed with its time, on the clinic's clock.
+                if path == "/appointments/new" && person == SUCCEEDS {
+                    let said = "Mon 2030-07-01 09:30 → 10:00 (Europe/London)";
+                    assert!(body.contains(said), "{body}");
                 }
             }
         }
@@ -225,15 +239,17 @@ async fn each_form_maps_403_404_409_500_bearer_and_unknown_patient_404() {
                         ("person_id", person),
                         extra,
                         ("channel", "post"),
+                        ("form_key", THING),
                         ("csrf_token", "the-token"),
                     ])
                     .await;
                 response.assert_status_ok();
                 let body = response.text();
-                assert!(
-                    body.contains("data-status=\"error\""),
-                    "{path}/{person}: {body}"
-                );
+                let said = match person {
+                    SERVER_ERR => "id=\"result-unknown\"",
+                    _ => "data-status=\"error\"",
+                };
+                assert!(body.contains(said), "{path}/{person}: {body}");
             }
         }
         // Unknown patient detail returns 404 (controllers/patients.rs line 47).
@@ -455,6 +471,73 @@ async fn the_pages_render_the_rows_the_database_holds() {
     .await;
 }
 
+/// FND-92: the slots offered are on the clinic's clock, and the page and the audit panel name it. A zone that is never
+/// UTC, so that the test means the same in every season.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DB_URL); run with `cargo test -- --ignored`"]
+#[serial]
+async fn the_booking_form_offers_times_on_the_clinics_clock() {
+    let url = peer().await;
+    let before = std::env::var("PAS_TIMEZONE").ok();
+    // SAFETY: serialized with the other tests that set it, and set before the service reads it.
+    unsafe {
+        std::env::set_var("PERSON_SERVICE_URL", &url);
+        std::env::set_var("PAS_API_URL", &url);
+        std::env::set_var("PAS_TIMEZONE", "Asia/Kolkata");
+    }
+    request::<App, _, _>(|request, ctx| async move {
+        let (_, tag) = some_of_everything(&ctx.db).await;
+        let expected: String = sqlx::query_scalar(
+            "SELECT to_char(l.start_datetime AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI') \
+             FROM slots l JOIN schedules s ON s.id = l.schedule_id WHERE s.service_type = $1",
+        )
+        .bind(format!("svc-{tag}"))
+        .fetch_one(&ctx.db)
+        .await
+        .unwrap();
+        let page = request.get("/appointments/new").await.text();
+        let offered = page
+            .lines()
+            .find(|line| line.contains(&format!("svc-{tag}")))
+            .expect("the slot is offered");
+        assert!(offered.contains(&expected), "{offered} is not {expected}");
+        assert!(page.contains("Times are in Asia/Kolkata."));
+        let audit = request.get("/dashboard/audit").await.text();
+        assert!(audit.contains("When (Asia/Kolkata)") || audit.contains("No audit entries yet"));
+    })
+    .await;
+    // SAFETY: restore.
+    unsafe {
+        match before {
+            Some(zone) => std::env::set_var("PAS_TIMEZONE", zone),
+            None => std::env::remove_var("PAS_TIMEZONE"),
+        }
+    }
+}
+
+/// FND-93: when person-service does not answer, every page that needs its list says so, and none says that there are
+/// no patients, which invites staff to register someone again.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DB_URL); run with `cargo test -- --ignored`"]
+#[serial]
+async fn a_patient_list_that_cannot_be_read_is_not_shown_as_no_patients() {
+    // SAFETY: serialized with the other tests that set it. Nothing listens on port 1.
+    unsafe { std::env::set_var("PERSON_SERVICE_URL", "http://127.0.0.1:1") };
+    request::<App, _, _>(|request, ctx| async move {
+        some_of_everything(&ctx.db).await;
+        sqlx::query("INSERT INTO letter_templates (id, name, subject, body_tera, required_variables, active, created_at, updated_at) VALUES ($1, $2, 's', 'b', '[]'::jsonb, true, now(), now())")
+            .bind(Uuid::new_v4()).bind(format!("t-{}", Uuid::new_v4())).execute(&ctx.db).await.unwrap();
+        for path in ["/patients", "/admissions/new", "/appointments/new", "/letters/new"] {
+            let response = request.get(path).await;
+            response.assert_status_ok();
+            let page = response.text();
+            assert!(page.contains("The patient list cannot be read"), "{path}: {page}");
+            assert!(!page.contains("No patients yet"), "{path}: {page}");
+        }
+    })
+    .await;
+}
+
 /// TST-11: a list that stops short says so, with how many there are where the database knows.
 #[tokio::test]
 #[ignore = "requires PostgreSQL (DB_URL); run with `cargo test -- --ignored`"]
@@ -613,4 +696,45 @@ async fn person_api_handles_bare_arrays_status_errors_404_and_bearer_token() {
             None => std::env::remove_var("PERSON_SERVICE_TOKEN_FILE"),
         }
     }
+}
+
+/// FND-96: when no connection could be made nothing was sent, so the page says that nothing was done, and does not offer
+/// to ask again.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DB_URL); run with `cargo test -- --ignored`"]
+#[serial]
+async fn a_form_says_nothing_was_done_only_when_the_pas_was_never_reached() {
+    let persons = peer().await;
+    let nobody = tokio::net::TcpListener::bind("127.0.0.1:0").await;
+    let nobody = nobody.expect("a port").local_addr().expect("its address");
+    // SAFETY: serialized with the other tests that set it, and set before the service reads it.
+    unsafe {
+        std::env::set_var("PERSON_SERVICE_URL", &persons);
+        std::env::set_var("PAS_API_URL", format!("http://{nobody}"));
+    }
+    request::<App, _, _>(|request, _ctx| async move {
+        for (path, extra) in [
+            ("/admissions/new", ("bed_id", THING)),
+            ("/appointments/new", ("slot_id", THING)),
+            ("/letters/new", ("template_id", THING)),
+        ] {
+            let response = request
+                .post(path)
+                .add_header("cookie", "pas_csrf=the-token")
+                .form(&[
+                    ("person_id", SUCCEEDS),
+                    extra,
+                    ("channel", "post"),
+                    ("form_key", THING),
+                    ("csrf_token", "the-token"),
+                ])
+                .await;
+            response.assert_status_ok();
+            let body = response.text();
+            assert!(body.contains("nothing was done"), "{path}: {body}");
+            assert!(!body.contains("id=\"result-unknown\""), "{path}: {body}");
+            assert!(!body.contains(&nobody.to_string()), "{path}: {body}");
+        }
+    })
+    .await;
 }

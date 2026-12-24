@@ -18,6 +18,7 @@ use crate::db::repositories::{
     appointment::AppointmentRepository,
     audit::{AuditLogRepository, UserContext},
     outbox::OutboxRepository,
+    schedule::ScheduleRepository,
     slot::SlotRepository,
 };
 use crate::error::LogErr;
@@ -36,6 +37,7 @@ mod booking;
 mod cancelling;
 mod events;
 pub mod ihe;
+mod moving;
 
 /// How a new booking relates to a waiting-list entry (CORE-2).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

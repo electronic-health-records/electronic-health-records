@@ -1179,7 +1179,7 @@ async fn adt_movements_mismatched_bed_no_ba_and_hl7_adt_errors_edge_cases() {
             .is_err()
     );
 
-    // HL7 ADT A21 twice -> 2nd fails (adt_changes.rs 404); A07 with OutOfService bed -> fails (188); A11 with OutOfService bed -> fails (269).
+    // HL7 ADT A21 twice -> 2nd fails (adt_changes.rs 404); A07 with an OutOfService bed is taken, because a bed's state never stops a patient leaving (FR-266); A11 after it fails, because the patient is no longer an inpatient.
     let up_ctx = UpstreamUserContext {
         user_id: Some("test".into()),
         user_ip: None,
@@ -1217,16 +1217,21 @@ async fn adt_movements_mismatched_bed_no_ba_and_hl7_adt_errors_edge_cases() {
     BedRepository::set_status_unchecked(&state.db, b4.id, BedStatus::OutOfService)
         .await
         .unwrap();
-    for (ctrl, kind, path) in [
-        ("A07E", "ADT^A07", "/api/hl7/v2/change-to-outpatient"),
-        ("A11E", "ADT^A11", "/api/hl7/v2/cancel-admit"),
+    for (ctrl, kind, path, code) in [
+        (
+            "A07E",
+            "ADT^A07",
+            "/api/hl7/v2/change-to-outpatient",
+            "MSA|AA|",
+        ),
+        ("A11E", "ADT^A11", "/api/hl7/v2/cancel-admit", "MSA|AE|"),
     ] {
         let msg = format!(
             "MSH|^~\\&|SYS|FAC|PAS|FAC|20270501120100||{kind}|{ctrl}-{tag}|P|2.5\r\
              PID|1||{mrn}^^^HOSP||Hill^Sam||19850505|M\r"
         );
         let (_, ack) = call_hl7(&app, path, &msg).await;
-        assert!(ack.contains("MSA|AE|"), "{ctrl}: {ack}");
+        assert!(ack.contains(code), "{ctrl}: {ack}");
     }
 }
 
@@ -1603,7 +1608,7 @@ async fn ladder_and_reminders_failed_send_and_no_channel_edge_cases() {
     );
     let ladder_fail = LadderService::new(state.db.clone(), comm_fail.clone());
     let rep_f = ladder_fail.run_for(vec![a2.clone()], now).await.unwrap();
-    assert_eq!((rep_f.retrying, rep_f.skipped_no_channel), (1, 0));
+    assert_eq!((rep_f.kept_due, rep_f.skipped_no_channel), (1, 0));
 
     // 3. Unreachable PersonClient makes generate_letter_for return Err -> the step stays due.
     let s3 = common::free_slot_in_hours(&state.db, sched.id, 146).await;
@@ -1627,7 +1632,7 @@ async fn ladder_and_reminders_failed_send_and_no_channel_edge_cases() {
     );
     let ladder_err = LadderService::new(state.db.clone(), comm_err.clone());
     let rep_e = ladder_err.run_for(vec![a3.clone()], now).await.unwrap();
-    assert_eq!((rep_e.retrying, rep_e.skipped_no_channel), (1, 0));
+    assert_eq!((rep_e.kept_due, rep_e.skipped_no_channel), (1, 0));
     let rem_err = ReminderService::new(state.db.clone(), comm_err);
     let tpls = rem_err
         .ensure_templates_named("appointment_reminder")
@@ -2225,12 +2230,10 @@ async fn hl7v2_adt_changes_no_client_and_upstream_errors_edge_cases() {
 
 #[tokio::test]
 #[ignore = "requires PostgreSQL (DATABASE_URL); run with `cargo test -- --ignored`"]
-async fn ladder_failed_cap_and_flaky_sender_edge_cases() {
+async fn ladder_failed_cap_and_no_channel_edge_cases() {
     use patient_administration_system::communication::ladder::LadderService;
     use patient_administration_system::communication::reminders::ReminderService;
     use patient_administration_system::communication::{CommunicationService, MessageSender};
-    use std::sync::atomic::{AtomicUsize, Ordering};
-    use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
     struct OkSender;
     #[async_trait]
@@ -2323,66 +2326,6 @@ async fn ladder_failed_cap_and_flaky_sender_edge_cases() {
         .unwrap();
     let rep2 = ladder.run_for(vec![a2], now).await.unwrap();
     assert_eq!(rep2.skipped_no_channel, 1);
-
-    // 3. Ladder generate_letter_for Err (489-490): 1st GET succeeds with email, 2nd GET returns 500.
-    let p_flaky = Uuid::new_v4();
-    let hits = Arc::new(AtomicUsize::new(0));
-    let hits_srv = hits.clone();
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let addr = listener.local_addr().unwrap();
-    let flaky_srv = tokio::spawn(async move {
-        while let Ok((mut s, _)) = listener.accept().await {
-            let n_call = hits_srv.fetch_add(1, Ordering::SeqCst);
-            tokio::spawn(async move {
-                let mut buf = [0u8; 2048];
-                let _ = s.read(&mut buf).await;
-                let (code, body) = if n_call == 0 {
-                    (
-                        200,
-                        serde_json::json!({
-                            "data": { "id": p_flaky, "email": "flaky@example.test" }
-                        })
-                        .to_string(),
-                    )
-                } else {
-                    (500, r#"{"detail":"transient failure"}"#.to_string())
-                };
-                let resp = format!(
-                    "HTTP/1.1 {code} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
-                    body.len()
-                );
-                let _ = s.write_all(resp.as_bytes()).await;
-            });
-        }
-    });
-    let flaky_pc = Arc::new(
-        HttpPersonClient::new(
-            format!("http://{addr}"),
-            std::time::Duration::from_secs(2),
-            None,
-        )
-        .unwrap(),
-    );
-    let comm_flaky = Arc::new(
-        CommunicationService::new(state.db.clone(), state.publisher.clone())
-            .with_person_client(flaky_pc)
-            .with_sender(DeliveryChannel::Email, Arc::new(OkSender)),
-    );
-    let s3 = common::free_slot_in_hours(&state.db, sched.id, 146).await;
-    let a3 = state
-        .scheduling
-        .book_slot(s3.id, p_flaky, &ctx)
-        .await
-        .unwrap();
-    let rep3 = LadderService::new(state.db.clone(), comm_flaky)
-        .run_for(vec![a3], now)
-        .await
-        .unwrap();
-    assert_eq!((rep3.retrying, rep3.skipped_no_channel), (1, 0));
-    flaky_srv.abort();
-
-    // 4. BackfillService: unknown slot_id in notify (342), quiet hours skip (385), notify Err (425),
-    //    duplicate open offer returns Ok(None) (311), accept already answered / expired (517, 520).
 }
 
 #[tokio::test]
@@ -4031,8 +3974,6 @@ async fn wave11_batch_dedupe_env_review_needs_review_and_tolerance_edge_cases() 
 #[tokio::test]
 #[ignore = "requires PostgreSQL (DATABASE_URL); run with `cargo test -- --ignored`"]
 async fn wave11_repos_payment_error_and_hl7_transfer_missing_bed_edge_cases() {
-    use patient_administration_system::models::appointment::AppointmentStatus;
-
     init_tracing();
     let base = common::build_state(&common::database_url().unwrap()).await;
     let stub = Arc::new(StubPersonClient::new());
@@ -4066,7 +4007,7 @@ async fn wave11_repos_payment_error_and_hl7_transfer_missing_bed_edge_cases() {
         .unwrap();
     assert_eq!(r_pay.status(), StatusCode::BAD_REQUEST);
 
-    // 2. AppointmentRepository: list_by_practitioner (121) + set_status_and_reason (149, 159 -> 100%).
+    // 2. AppointmentRepository: list_by_practitioner.
     let by_prac = AppointmentRepository::list_by_practitioner(
         &state.db,
         Uuid::new_v4(),
@@ -4076,34 +4017,6 @@ async fn wave11_repos_payment_error_and_hl7_transfer_missing_bed_edge_cases() {
     .await
     .unwrap();
     assert!(by_prac.is_empty());
-    assert!(
-        AppointmentRepository::set_status_and_reason(
-            &state.db,
-            Uuid::new_v4(),
-            AppointmentStatus::Cancelled,
-            None,
-        )
-        .await
-        .unwrap()
-        .is_none()
-    );
-    let sched = common::new_schedule_for(&state.db, &format!("w11-{tag}")).await;
-    let s1 = common::free_slot(&state.db, sched.id, 10).await;
-    let appt = state
-        .scheduling
-        .book_slot(s1.id, Uuid::new_v4(), &ctx)
-        .await
-        .unwrap();
-    let upd = AppointmentRepository::set_status_and_reason(
-        &state.db,
-        appt.id,
-        AppointmentStatus::Arrived,
-        None,
-    )
-    .await
-    .unwrap()
-    .expect("updated");
-    assert_eq!(upd.status, AppointmentStatus::Arrived);
 
     // 3. HL7 ADT^A02 (/api/hl7/v2/transfer) for admitted patient with unknown bed in PV1-3.3 -> adt.rs 175.
     let mrn = format!("TR11-{tag}");

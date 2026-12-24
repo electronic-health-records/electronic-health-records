@@ -22,6 +22,18 @@ impl BillingRepository {
         Ok(a.clone())
     }
 
+    /// The account, with its row locked until the transaction ends: charges, invoices and closing take turns.
+    pub async fn lock_account<C: Conn>(conn: &C, id: Uuid) -> Result<Account> {
+        conn.one_as::<account::Model>(Stmt::new(
+            "SELECT * FROM accounts WHERE id = $1 FOR UPDATE",
+            [id.into()],
+        ))
+        .await?
+        .map(account_from_model)
+        .transpose()?
+        .ok_or_else(|| Error::not_found(format!("account {id}")))
+    }
+
     pub async fn find_open_account_for_patient<C: Conn>(
         conn: &C,
         person_id: Uuid,
@@ -36,6 +48,24 @@ impl BillingRepository {
             ))
             .await?;
         m.map(account_from_model).transpose()
+    }
+
+    /// The patient's open account, locked, or none. Whoever finds none and opens one runs alone until the transaction ends,
+    /// so two requests at once open one account (FND-107). This is a lock and not a unique index because merging two
+    /// patients can leave two open accounts, which a person then settles.
+    pub async fn lock_open_account<C: Conn>(conn: &C, person_id: Uuid) -> Result<Option<Account>> {
+        conn.run(Stmt::new(
+            "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))",
+            [format!("account:{person_id}").into()],
+        ))
+        .await?;
+        match Self::find_open_account_for_patient(conn, person_id).await? {
+            Some(a) => {
+                let a = Self::lock_account(conn, a.id).await?;
+                Ok((a.status == AccountStatus::Open).then_some(a))
+            }
+            None => Ok(None),
+        }
     }
 
     /// Close an account. The row is locked and an account already closed is refused with `409`, so a repeat
@@ -175,60 +205,30 @@ impl BillingRepository {
 // --- enum conversions ---
 
 pub(crate) fn account_status_to_str(s: AccountStatus) -> &'static str {
-    match s {
-        AccountStatus::Open => "open",
-        AccountStatus::Closed => "closed",
-    }
+    s.as_str()
 }
 
 pub(crate) fn account_status_from_str(s: &str) -> Result<AccountStatus> {
-    match s {
-        "open" => Ok(AccountStatus::Open),
-        "closed" => Ok(AccountStatus::Closed),
-        other => Err(Error::internal(format!("unknown account status: {other}"))),
-    }
+    s.parse()
+        .map_err(|_| Error::internal(format!("unknown account status: {s}")))
 }
 
 pub(crate) fn invoice_status_to_str(s: InvoiceStatus) -> &'static str {
-    match s {
-        InvoiceStatus::Draft => "draft",
-        InvoiceStatus::Finalized => "finalized",
-        InvoiceStatus::Paid => "paid",
-        InvoiceStatus::PartiallyPaid => "partially_paid",
-        InvoiceStatus::Void => "void",
-    }
+    s.as_str()
 }
 
 pub(crate) fn invoice_status_from_str(s: &str) -> Result<InvoiceStatus> {
-    match s {
-        "draft" => Ok(InvoiceStatus::Draft),
-        "finalized" => Ok(InvoiceStatus::Finalized),
-        "paid" => Ok(InvoiceStatus::Paid),
-        "partially_paid" => Ok(InvoiceStatus::PartiallyPaid),
-        "void" => Ok(InvoiceStatus::Void),
-        other => Err(Error::internal(format!("unknown invoice status: {other}"))),
-    }
+    s.parse()
+        .map_err(|_| Error::internal(format!("unknown invoice status: {s}")))
 }
 
 pub(crate) fn payment_method_to_str(m: PaymentMethod) -> &'static str {
-    match m {
-        PaymentMethod::Cash => "cash",
-        PaymentMethod::Card => "card",
-        PaymentMethod::BankTransfer => "bank_transfer",
-        PaymentMethod::Insurance => "insurance",
-        PaymentMethod::Other => "other",
-    }
+    m.as_str()
 }
 
 pub(crate) fn payment_method_from_str(s: &str) -> Result<PaymentMethod> {
-    match s {
-        "cash" => Ok(PaymentMethod::Cash),
-        "card" => Ok(PaymentMethod::Card),
-        "bank_transfer" => Ok(PaymentMethod::BankTransfer),
-        "insurance" => Ok(PaymentMethod::Insurance),
-        "other" => Ok(PaymentMethod::Other),
-        other => Err(Error::internal(format!("unknown payment method: {other}"))),
-    }
+    s.parse()
+        .map_err(|_| Error::internal(format!("unknown payment method: {s}")))
 }
 
 // --- struct conversions ---

@@ -77,29 +77,6 @@ impl AppointmentRepository {
         Ok(appt)
     }
 
-    /// [`Self::lock_patient`] for the appointment's patient, then [`Self::lock_if_current`]: the order every writer that
-    /// needs both takes them in, so two of them cannot wait for each other.
-    pub async fn lock_with_patient<C: Conn>(
-        conn: &C,
-        id: Uuid,
-        expected: Option<jiff::Timestamp>,
-    ) -> Result<Appointment> {
-        let seen = Self::find_by_id(conn, id)
-            .await?
-            .ok_or_else(|| Error::not_found(format!("appointment {id}")))?;
-        Self::lock_patient(conn, seen.person_id).await?;
-        let locked = Self::lock_if_current(conn, id, expected).await?;
-        if locked.person_id != seen.person_id {
-            // Merged into another record in between: the lock held is for the wrong patient.
-            return Err(Error::conflict(
-                "the appointment has just moved to another patient record; try again",
-            ));
-        }
-        Ok(locked)
-    }
-
-    /// Write every column of an appointment. The caller must have read `a` under [`Self::lock_if_current`] in this
-    /// transaction (FR-267): otherwise a change made in between, a cancellation say, is undone.
     pub async fn update<C: Conn>(conn: &C, a: &Appointment) -> Result<Appointment> {
         let stored = to_row(a).update_row(conn).await?;
         from_model(stored)
@@ -143,30 +120,25 @@ impl AppointmentRepository {
 
     /// Appointments changed in `[since, before)` (TSC-6), deleted ones too (their `deleted_at` says so), oldest
     /// change first, ties by id; within `[from, to)` of their start when a window is given.
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "the two windows of one query and its page"
-    )]
     pub async fn list_changed<C: Conn>(
         conn: &C,
-        since: Timestamp,
-        before: Option<Timestamp>,
+        window: crate::paging::Window,
         from: Option<Timestamp>,
         to: Option<Timestamp>,
         rows: crate::paging::Rows,
     ) -> Result<Vec<Appointment>> {
         let rows = conn
             .all_as::<appointment::Model>(Stmt::new(
-                "SELECT * FROM appointments WHERE updated_at >= $1 AND ($2::timestamptz IS NULL OR updated_at < $2) \
+                "SELECT * FROM appointments WHERE updated_at >= $1 AND ($7::uuid IS NULL OR (updated_at, id) > ($1, $7)) AND ($2::timestamptz IS NULL OR updated_at < $2) \
                  AND ($3::timestamptz IS NULL OR start_datetime >= $3) AND ($4::timestamptz IS NULL OR start_datetime < $4) \
                  ORDER BY updated_at, id LIMIT $5 OFFSET $6",
                 [
-                    since.into(),
-                    before.into(),
+                    window.since.into(),
+                    window.before.into(),
                     from.into(),
                     to.into(),
                     rows.fetch()?.into(),
-                    rows.offset()?.into(),
+                    rows.offset()?.into(), window.after.into(),
                 ],
             ))
             .await?;
@@ -193,6 +165,43 @@ impl AppointmentRepository {
         to: jiff::Timestamp,
     ) -> Result<Vec<Appointment>> {
         let rows = conn.all_as::<appointment::Model>(Stmt::new("SELECT * FROM appointments WHERE status = $1 AND start_datetime >= $2 AND start_datetime < $3 AND deleted_at IS NULL", [appointment_status_to_str(AppointmentStatus::Booked).into(), from.into(), to.into()])).await?;
+        rows.into_iter().map(from_model).collect()
+    }
+
+    /// When appointment `id` was last moved in place (FR-265), if it was.
+    pub async fn moved_at<C: Conn>(conn: &C, id: Uuid) -> Result<Option<Timestamp>> {
+        Ok(conn
+            .one(Stmt::new(
+                "SELECT moved_at FROM appointments WHERE id = $1",
+                [id.into()],
+            ))
+            .await?
+            .map(|r| crate::db::row::RowExt::col::<Option<Timestamp>>(&r, "moved_at"))
+            .transpose()?
+            .flatten())
+    }
+
+    /// Booked appointments still to come that were moved in place and whose patient has not been told: no letter of
+    /// template `name` since the move. The one moved longest ago first.
+    pub async fn list_moved_untold<C: Conn>(
+        conn: &C,
+        name: &str,
+        now: Timestamp,
+    ) -> Result<Vec<Appointment>> {
+        let rows = conn
+            .all_as::<appointment::Model>(Stmt::new(
+                "SELECT a.* FROM appointments a WHERE a.moved_at IS NOT NULL AND a.status = $1 \
+                   AND a.start_datetime > $2 AND a.deleted_at IS NULL \
+                   AND NOT EXISTS (SELECT 1 FROM generated_letters l JOIN letter_templates t ON t.id = l.template_id \
+                     WHERE l.appointment_id = a.id AND t.name = $3 AND l.status <> 'failed' AND l.created_at >= a.moved_at) \
+                 ORDER BY a.moved_at, a.id",
+                [
+                    appointment_status_to_str(AppointmentStatus::Booked).into(),
+                    now.into(),
+                    name.into(),
+                ],
+            ))
+            .await?;
         rows.into_iter().map(from_model).collect()
     }
 
@@ -224,45 +233,11 @@ impl AppointmentRepository {
         rows.into_iter().map(from_model).collect()
     }
 
-    /// Appointments that overlap `[start, end)` for the given patient,
     /// Every appointment that belongs to a given recurring series, ordered
     /// by scheduled start. Soft-deleted rows are excluded.
     pub async fn list_by_series<C: Conn>(conn: &C, series_id: Uuid) -> Result<Vec<Appointment>> {
         let rows = conn.all_as::<appointment::Model>(Stmt::new("SELECT * FROM appointments WHERE series_id = $1 AND deleted_at IS NULL ORDER BY start_datetime", [series_id.into()])).await?;
         rows.into_iter().map(from_model).collect()
-    }
-
-    /// Update one appointment row's status + cancellation_reason. Used by
-    /// `SeriesService::cancel_series` to flip all future occurrences to
-    /// `Cancelled` in one transaction. Idempotent: missing id → `Ok(None)`.
-    pub async fn set_status_and_reason<C: Conn>(
-        conn: &C,
-        id: Uuid,
-        new_status: AppointmentStatus,
-        cancellation_reason: Option<CancellationReason>,
-    ) -> Result<Option<Appointment>> {
-        let m = match conn
-            .one_as::<appointment::Model>(Stmt::new(
-                "SELECT * FROM appointments WHERE id = $1 LIMIT 1",
-                [id.into()],
-            ))
-            .await?
-        {
-            Some(m) => m,
-            None => return Ok(None),
-        };
-        let now = jiff::Timestamp::now();
-        let mut am = m.patch();
-        am.set("status", appointment_status_to_str(new_status).to_string());
-        if let Some(reason) = cancellation_reason {
-            am.set(
-                "cancellation_reason",
-                Some(cancellation_reason_to_str(reason).to_string()),
-            );
-        }
-        am.set("updated_at", now);
-        let updated = am.update(conn).await?;
-        Ok(Some(from_model(updated)?))
     }
 
     /// Hold the patient's appointment times until the transaction ends (AUD-4). Every writer that checks for
@@ -334,26 +309,12 @@ pub(crate) fn appointment_status_from_str(s: &str) -> Result<AppointmentStatus> 
 }
 
 pub(crate) fn cancellation_reason_to_str(c: CancellationReason) -> &'static str {
-    match c {
-        CancellationReason::PatientRequest => "patient_request",
-        CancellationReason::ProviderRequest => "provider_request",
-        CancellationReason::NoShow => "no_show",
-        CancellationReason::Rescheduled => "rescheduled",
-        CancellationReason::Other => "other",
-    }
+    c.as_str()
 }
 
 pub(crate) fn cancellation_reason_from_str(s: &str) -> Result<CancellationReason> {
-    match s {
-        "patient_request" => Ok(CancellationReason::PatientRequest),
-        "provider_request" => Ok(CancellationReason::ProviderRequest),
-        "no_show" => Ok(CancellationReason::NoShow),
-        "rescheduled" => Ok(CancellationReason::Rescheduled),
-        "other" => Ok(CancellationReason::Other),
-        other => Err(Error::internal(format!(
-            "unknown cancellation reason: {other}"
-        ))),
-    }
+    s.parse()
+        .map_err(|_| Error::internal(format!("unknown cancellation reason: {s}")))
 }
 
 /// The snake_case wire name of a unit-variant enum, as stored in a text column.
@@ -417,6 +378,8 @@ fn to_row(a: &Appointment) -> appointment::Model {
         arrived_at: a.arrived_at,
         completed_at: a.completed_at,
         current_room: a.current_room.clone(),
+        place: a.place.clone(),
+        clinician_name: a.clinician_name.clone(),
         deleted_at: a.deleted_at,
         created_at: a.created_at,
         updated_at: a.updated_at,
@@ -460,6 +423,8 @@ fn from_model(m: appointment::Model) -> Result<Appointment> {
         arrived_at: m.arrived_at,
         completed_at: m.completed_at,
         current_room: m.current_room,
+        place: m.place,
+        clinician_name: m.clinician_name,
         // Derived on read, never stored, so it cannot disagree with status and notice.
         release_class: classify_release(appointment_status_from_str(&m.status)?, m.notice_days),
         deleted_at: m.deleted_at,
@@ -503,6 +468,8 @@ mod tests {
             arrived_at: am.arrived_at,
             completed_at: am.completed_at,
             current_room: am.current_room.clone(),
+            place: am.place.clone(),
+            clinician_name: am.clinician_name.clone(),
             deleted_at: am.deleted_at,
             created_at: am.created_at,
             updated_at: am.updated_at,
@@ -557,6 +524,8 @@ mod tests {
             arrived_at: None,
             completed_at: None,
             current_room: None,
+            place: None,
+            clinician_name: None,
             deleted_at: None,
             created_at: am.created_at,
             updated_at: am.updated_at,

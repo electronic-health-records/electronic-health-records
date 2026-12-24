@@ -15,6 +15,10 @@ impl NoShowService {
         clippy::cast_precision_loss,
         reason = "RCA-CONV-4: the lead time is a span of seconds between two dates, under 6.4e11, far below 2^53"
     )]
+    #[expect(
+        clippy::float_arithmetic,
+        reason = "RCA-FLT-2: a lead time in seconds shown in days"
+    )]
     pub(super) async fn inputs_for(
         &self,
         appointment_id: Uuid,
@@ -117,7 +121,7 @@ impl NoShowService {
                 Ok(Shown {
                     appointment_id,
                     probability: p,
-                    probability_percent: show_percent.then(|| (p * 1000.0).round() / 10.0),
+                    probability_percent: show_percent.then(|| crate::arith::percent(p)),
                     band: if r.col::<bool>("listed")? {
                         Band::High
                     } else {
@@ -192,13 +196,23 @@ impl NoShowService {
     }
 
     /// The daily job: assess the booked appointments still to come, soonest first and up to
-    /// `DAILY_ASSESSMENTS`. Idempotent within a day.
+    /// `DAILY_ASSESSMENTS`. Idempotent within a day. Who asked is audited before anything is assessed.
     #[expect(
         clippy::arithmetic_side_effects,
         reason = "RCA-EXC-2: each counter here rises by one per item of a collection already in memory, or per event handled, so it cannot reach the maximum of its type"
     )]
-    pub async fn recalculate_all(&self) -> Result<usize> {
+    pub async fn recalculate_all(&self, ctx: &UserContext) -> Result<usize> {
         self.require_active().await?;
+        AuditLogRepository::log(
+            &self.db,
+            "noshow",
+            Uuid::nil(),
+            "recalculate",
+            None,
+            None,
+            ctx,
+        )
+        .await?;
         let ids = self
             .db
             .all(Stmt::new("SELECT id FROM appointments WHERE status = 'booked' AND deleted_at IS NULL AND start_datetime > now() \

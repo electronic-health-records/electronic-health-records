@@ -246,6 +246,57 @@ async fn texting_stop_stops_that_number_even_when_we_cannot_tell_who_it_is() {
     );
 }
 
+/// FND-8: the carrier gives the number in E.164; the record holds it however it was typed.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL); run with `cargo test -- --ignored`"]
+async fn a_stop_holds_however_the_record_writes_the_number() {
+    let _country = common::RestoreEnv::new("PAS_DEFAULT_COUNTRY_CODE");
+    let country = |code: Option<&str>| {
+        // SAFETY: this test runs in a process of its own, or alone (`--test-threads=1`).
+        unsafe {
+            match code {
+                Some(c) => std::env::set_var("PAS_DEFAULT_COUNTRY_CODE", c),
+                None => std::env::remove_var("PAS_DEFAULT_COUNTRY_CODE"),
+            }
+        }
+    };
+    for code in [Some("44"), None] {
+        country(code);
+        for form in ["0{} {}", "44{}{}", "+44 (0){} {}", "0044 {} {}"] {
+            let n = format!("7{:09}", Uuid::new_v4().as_u128() % 1_000_000_000);
+            let held = form.replacen("{}", &n[..4], 1).replacen("{}", &n[4..], 1);
+            let email = format!("{}@example.test", Uuid::new_v4());
+            let (s, _person, log) = world(&held, &email).await;
+            s.inbound
+                .handle(text(&format!("+44{n}"), "STOP"), &ctx())
+                .await
+                .unwrap();
+            scan(&s, None).await;
+            assert!(to(&log, &held).is_empty(), "{held} with {code:?}");
+            assert_eq!(to(&log, &email), vec!["email"], "{held}");
+            // START lifts it.
+            s.inbound
+                .handle(text(&format!("+44{n}"), "START"), &ctx())
+                .await
+                .unwrap();
+            assert!(
+                !consent::is_opted_out(&s.db, Uuid::new_v4(), DeliveryChannel::Sms, Some(&held))
+                    .await
+                    .unwrap(),
+                "{held}"
+            );
+        }
+        // Another number, and one too short to say whose it is, are not stopped.
+        let s = common::build_state(&common::database_url().unwrap()).await;
+        let other = format!("09{:09}", Uuid::new_v4().as_u128() % 1_000_000_000);
+        for number in [other.as_str(), "12345"] {
+            let hit =
+                consent::is_opted_out(&s.db, Uuid::new_v4(), DeliveryChannel::Sms, Some(number));
+            assert!(!hit.await.unwrap(), "{number}");
+        }
+    }
+}
+
 #[tokio::test]
 #[ignore = "requires PostgreSQL (DATABASE_URL); run with `cargo test -- --ignored`"]
 async fn texting_start_after_stop_lets_messages_through_again() {
@@ -297,7 +348,8 @@ async fn stop_sent_on_any_text_channel_stops_all_text_channels_but_not_email() {
 #[ignore = "requires PostgreSQL (DATABASE_URL); run with `cargo test -- --ignored`"]
 async fn quiet_hours_defer_the_reminder_without_losing_it() {
     let phone = e164(&number());
-    let (s, _person, log) = world(&phone, &format!("{}@example.test", Uuid::new_v4())).await;
+    let email = format!("{}@example.test", Uuid::new_v4());
+    let (s, _person, log) = world(&phone, &email).await;
     // A window around the clinic's current time, so the test passes at any hour.
     let now = Timestamp::now();
     let local = now.to_zoned_datetime(
@@ -316,16 +368,15 @@ async fn quiet_hours_defer_the_reminder_without_losing_it() {
         .await
         .unwrap();
     assert!(r.deferred_quiet_hours >= 1, "{r:?}");
-    assert!(
-        to(&log, &phone).is_empty(),
-        "nothing overnight: {:?}",
-        log.lock().unwrap()
-    );
+    // Nothing on any channel: the e-mail sender is there, and must not be used in its place.
+    let sent = log.lock().unwrap().clone();
+    assert!(sent.is_empty(), "sent overnight: {sent:?}");
 
     // Morning: the same appointment is reminded now. Deferral lost nothing.
     let r = scan(&s, None).await;
     assert!(r.sent >= 1, "{r:?}");
-    assert!(!to(&log, &phone).is_empty());
+    assert_eq!(to(&log, &phone).len(), 1, "{:?}", log.lock().unwrap());
+    assert!(to(&log, &email).is_empty(), "sent twice");
 }
 
 #[tokio::test]
@@ -492,4 +543,87 @@ async fn stop_and_start_from_a_number_one_patient_holds_follow_that_patient_too(
         .unwrap();
     assert_eq!(help.outcome, "help");
     assert!(!opted_out(DeliveryChannel::Sms).await);
+}
+
+/// FND-13: whoever changes what a patient is sent is named, and the change is not kept without its audit row.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL); run with `cargo test -- --ignored`"]
+async fn every_change_to_an_opt_out_names_who_made_it_or_is_refused() {
+    use patient_administration_system::db::sql::Conn;
+    let s = common::build_state(&common::database_url().unwrap()).await;
+    let person = Uuid::new_v4();
+    let app = patient_administration_system::api::rest::router(s.clone());
+    let call = |method: &str, uri: String, who: Option<&str>, body: serde_json::Value| {
+        let mut b = Request::builder()
+            .method(method)
+            .uri(uri)
+            .header("content-type", "application/json");
+        if let Some(who) = who {
+            b = b.header("x-user-id", who);
+        }
+        let app = app.clone();
+        let req = b.body(Body::from(body.to_string())).unwrap();
+        async move { app.oneshot(req).await.unwrap().status() }
+    };
+    for sql in [
+        "CREATE OR REPLACE FUNCTION fnd13_fail() RETURNS trigger AS $$ BEGIN \
+           IF NEW.user_id = 'fnd13-audit-fails' THEN RAISE EXCEPTION 'audit insert refused (fnd13)'; END IF; \
+           RETURN NEW; END $$ LANGUAGE plpgsql",
+        "DROP TRIGGER IF EXISTS fnd13 ON audit_log",
+        "CREATE TRIGGER fnd13 BEFORE INSERT ON audit_log FOR EACH ROW EXECUTE FUNCTION fnd13_fail()",
+    ] {
+        s.db.batch(sql).await.unwrap();
+    }
+    let base = format!("/api/patients/{person}");
+    let opt_outs = format!("{base}/channel-optouts");
+    let kinds = format!("{base}/message-kind-refusals");
+    let steps = [
+        ("POST", opt_outs.clone(), "channel", "sms", "opt_out"),
+        (
+            "DELETE",
+            format!("{opt_outs}/sms"),
+            "",
+            "",
+            "opt_out_lifted",
+        ),
+        (
+            "POST",
+            kinds.clone(),
+            "kind",
+            "survey",
+            "message_kind_refused",
+        ),
+        (
+            "DELETE",
+            format!("{kinds}/survey"),
+            "",
+            "",
+            "message_kind_refusal_lifted",
+        ),
+    ];
+    for (method, uri, key, value, action) in steps {
+        let body = serde_json::json!({ key: value });
+        for nobody in [None, Some("  ")] {
+            let st = call(method, uri.clone(), nobody, body.clone()).await;
+            assert_eq!(st, StatusCode::BAD_REQUEST, "{method} {uri}");
+        }
+        let st = call(method, uri.clone(), Some("fnd13-audit-fails"), body.clone()).await;
+        assert!(st.is_server_error(), "{method} {uri}: {st}");
+        // Had either been kept, there would be nothing left to lift.
+        assert_eq!(
+            common::audit_count(&s.db, person, action).await,
+            0,
+            "{action}"
+        );
+        let st = call(method, uri.clone(), Some("nurse-1"), body.clone()).await;
+        assert_eq!(st, StatusCode::OK, "{method} {uri}");
+        assert_eq!(
+            common::audit_count(&s.db, person, action).await,
+            1,
+            "{action}"
+        );
+    }
+    s.db.batch("DROP TRIGGER IF EXISTS fnd13 ON audit_log")
+        .await
+        .unwrap();
 }

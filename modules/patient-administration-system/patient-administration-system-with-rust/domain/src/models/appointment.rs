@@ -48,15 +48,15 @@ impl AppointmentStatus {
     }
 }
 
-/// Reason an appointment was cancelled.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum CancellationReason {
-    PatientRequest,
-    ProviderRequest,
-    NoShow,
-    Rescheduled,
-    Other,
+crate::string_enum! {
+    /// Reason an appointment was cancelled.
+    pub enum CancellationReason {
+        PatientRequest = "patient_request",
+        ProviderRequest = "provider_request",
+        NoShow = "no_show",
+        Rescheduled = "rescheduled",
+        Other = "other",
+    }
 }
 
 /// How the appointment is held (CAP-14).
@@ -106,6 +106,15 @@ pub enum CancelledBy {
 
 impl CancelledBy {
     pub const NAMES: &'static [&'static str] = &["patient", "provider", "system"];
+
+    /// Who a coarse reason says ended it.
+    pub fn of(reason: CancellationReason) -> Self {
+        match reason {
+            CancellationReason::ProviderRequest => Self::Provider,
+            CancellationReason::PatientRequest | CancellationReason::Rescheduled => Self::Patient,
+            CancellationReason::NoShow | CancellationReason::Other => Self::System,
+        }
+    }
 
     /// The coarse legacy reason this maps to.
     pub fn legacy_reason(self) -> CancellationReason {
@@ -209,10 +218,8 @@ pub const EARLY_RELEASE_DAYS: i32 = 3;
 /// Whole days between `cancelled_at` and the start, never negative (cancelling after the start
 /// gives no notice).
 pub fn notice_days(cancelled_at: Timestamp, start: Timestamp) -> i32 {
-    let days = crate::time::whole_days(start.duration_since(cancelled_at));
-    if days < 0 {
-        return 0; // declared above: cancelling after the start gives no notice
-    }
+    // Declared above: cancelling after the start gives no notice.
+    let days = crate::time::whole_days(start.duration_since(cancelled_at)).max(0);
     // A notice too long for an i32 count of days is as early as the count can say.
     i32::try_from(days).unwrap_or(i32::MAX)
 }
@@ -285,6 +292,13 @@ pub struct Appointment {
     /// A short label for where the patient is now (CORE-4), set when a person moves them.
     #[serde(default)]
     pub current_room: Option<String>,
+    /// Where the visit is, as the system that booked it wrote it (WPAS-27). None for a visit booked here.
+    #[serde(default)]
+    pub place: Option<String>,
+    /// Whom the visit is with, as the system that booked it wrote it (WPAS-27): a name to read, not a worker the
+    /// PAS knows (`worker_id`).
+    #[serde(default)]
+    pub clinician_name: Option<String>,
     /// Derived from status and notice; never stored, so it cannot disagree with them.
     #[serde(default)]
     pub release_class: Option<ReleaseClass>,
@@ -323,6 +337,8 @@ impl Appointment {
             arrived_at: None,
             completed_at: None,
             current_room: None,
+            place: None,
+            clinician_name: None,
             release_class: None,
             deleted_at: None,
             created_at: now,

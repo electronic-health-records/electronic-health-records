@@ -93,16 +93,16 @@ zero=0000000000000000000000000000000000000000
 
 check_eq "--changed --list on HEAD~1..HEAD (SECURITY.md -> rust + docs)" \
   "rust-fmt rust-rca rust-crypto docs-scripts rust-clippy rust-test-smoke" \
-  "$(sh scripts/ci-local.sh --changed --list | paste -sd' ' -)"
+  "$(bash scripts/ci-local.sh --changed --list | paste -sd' ' -)"
 check_eq "--changed <base> --list includes rust, ui, swift, kotlin and docs" \
   "rust-fmt rust-rca rust-crypto ui-lint docs-scripts rust-clippy ui-check rust-test-smoke ui-unit mobile-swift-test mobile-kotlin-test" \
-  "$(sh scripts/ci-local.sh --changed "$docs_sha" --list | paste -sd' ' -)"
-expect "--changed with unknown base exits 64" 64 sh scripts/ci-local.sh --changed nonexistent-ref
+  "$(bash scripts/ci-local.sh --changed "$docs_sha" --list | paste -sd' ' -)"
+expect "--changed with unknown base exits 64" 64 bash scripts/ci-local.sh --changed nonexistent-ref
 
 echo "// dirty" >> patient-administration-system-ui-with-svelte/src/app.ts
 check_eq "--changed --list prefers dirty working tree over HEAD~1" \
   "ui-lint ui-check ui-unit" \
-  "$(sh scripts/ci-local.sh --changed --list | paste -sd' ' -)"
+  "$(bash scripts/ci-local.sh --changed --list | paste -sd' ' -)"
 git checkout -- patient-administration-system-ui-with-svelte/src/app.ts
 
 projects() {
@@ -123,7 +123,7 @@ check_eq "hook: nothing new checks nothing" "" "$(echo "refs/heads/main $rust_sh
 check_eq "hook: unknown remote commit checks everything" "rust ui swift kotlin docs" "$(echo "refs/heads/main $rust_sha refs/heads/main 1111111111111111111111111111111111111111" | projects)"
 check_eq "hook: two refs at once" "rust ui docs" "$(printf '%s\n' "refs/heads/a $rust_sha refs/heads/a $docs_sha" "refs/heads/b $ui_sha refs/heads/b $rust_sha" | projects)"
 
-# multi-mirror deduplication, delta, fail-retry, dirty-tree, untracked, and mode invalidation tests.
+# Mirror deduplication, delta, fail-retry, dirty-tree, untracked, and mode invalidation tests.
 runs_log="$work/runs.log"
 fake_runner="$work/fake_runner.sh"
 cat >"$fake_runner" <<EOF
@@ -146,7 +146,7 @@ rm -f "$stamp_file"
 for url in https://github.invalid/r.git https://gitlab.invalid/r.git https://codefloe.invalid/r.git; do
   run_hook origin "$url" "$docs_sha" "$rust_sha"
 done
-check_eq "multi-mirror push runs gates only once" "1" "$(wc -l <"$runs_log" | tr -d ' ')"
+check_eq "3-mirror push runs gates only once" "1" "$(wc -l <"$runs_log" | tr -d ' ')"
 check_eq "default mode is --smoke with rust docs" "--smoke|rust docs" "$(sed -n '1p' "$runs_log")"
 
 # 2. Older mirror requiring ui too runs only missing delta (`ui`).

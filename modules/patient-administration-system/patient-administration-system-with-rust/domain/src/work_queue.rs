@@ -13,6 +13,9 @@ use jiff::tz::TimeZone;
 use crate::calendar::WorkingCalendar;
 use crate::{Error, Result};
 
+mod views;
+pub use views::*;
+
 crate::string_enum! {
     /// What a work item is about, as `work_items.kind` stores it.
     pub enum WorkKind {
@@ -40,6 +43,10 @@ crate::string_enum! {
         /// changes no order or offer (NFR-11); it closes when the entry is booked, leaves the list, or is given a
         /// later target.
         FollowUpOverdue = "follow_up_overdue",
+        /// Two visits of one patient at the same time (WPAS-27), which only a booking from another system can make:
+        /// settle with the patient which one stands. Nothing was cancelled; the item closes when one of the two is
+        /// moved, cancelled or attended, or the visit has begun.
+        OverlappingVisits = "overlapping_visits",
     }
 }
 
@@ -83,6 +90,7 @@ impl WorkKind {
             | WorkKind::Unreached
             | WorkKind::AbsenceRebook
             | WorkKind::NoOutcome
+            | WorkKind::OverlappingVisits
             | WorkKind::FollowUpOverdue => "booking",
             WorkKind::Validation => "validation",
             WorkKind::NeedsReview => "communication",
@@ -98,6 +106,7 @@ impl WorkKind {
             | WorkKind::FollowUp
             | WorkKind::AbsenceRebook
             | WorkKind::NoOutcome
+            | WorkKind::OverlappingVisits
             | WorkKind::FollowUpOverdue => 1,
             WorkKind::Unreached => 2,
             WorkKind::Validation | WorkKind::NeedsReview => 10,
@@ -107,7 +116,9 @@ impl WorkKind {
     /// The default priority. A call about an urgent pathway is raised by the caller ([`call_priority`]).
     pub fn priority(self) -> i16 {
         match self {
-            WorkKind::ToleranceAlert | WorkKind::AbsenceRebook => HIGH,
+            WorkKind::ToleranceAlert | WorkKind::AbsenceRebook | WorkKind::OverlappingVisits => {
+                HIGH
+            }
             WorkKind::Call
             | WorkKind::FollowUp
             | WorkKind::Unreached
@@ -131,6 +142,9 @@ impl WorkKind {
             }
             WorkKind::NoOutcome => "Record the outcome of an appointment that has ended",
             WorkKind::FollowUpOverdue => "Book a follow-up that is past its target date",
+            WorkKind::OverlappingVisits => {
+                "Settle two visits at the same time with the patient: another system booked one"
+            }
         }
     }
 
@@ -194,13 +208,17 @@ mod tests {
     }
 
     #[test]
-    fn every_kind_has_a_queue_a_title_and_a_priority_in_range() {
+    fn every_kind_has_a_queue_and_a_title_of_its_own() {
         for k in WorkKind::ALL {
             assert!(check_queue(k.queue()).is_ok(), "{k}");
-            assert!(!k.title().is_empty());
-            assert!((HIGH..=LOW).contains(&k.priority()), "{k}");
-            assert!(k.working_days() >= 1);
         }
+        let titles: std::collections::BTreeSet<_> =
+            WorkKind::ALL.iter().map(|k| k.title()).collect();
+        assert_eq!(
+            titles.len(),
+            WorkKind::ALL.len(),
+            "each kind has its own title"
+        );
         assert_eq!(
             WorkKind::queues(),
             ["booking", "communication", "operations", "validation"]
@@ -209,8 +227,32 @@ mod tests {
     }
 
     #[test]
+    fn each_kind_has_the_priority_and_the_working_days_written_here() {
+        for (kind, priority, days) in [
+            (WorkKind::ToleranceAlert, HIGH, 1),
+            (WorkKind::AbsenceRebook, HIGH, 1),
+            (WorkKind::OverlappingVisits, HIGH, 1),
+            (WorkKind::Call, NORMAL, 1),
+            (WorkKind::FollowUp, NORMAL, 1),
+            (WorkKind::NoOutcome, NORMAL, 1),
+            (WorkKind::FollowUpOverdue, NORMAL, 1),
+            (WorkKind::Unreached, NORMAL, 2),
+            (WorkKind::Validation, LOW, 10),
+            (WorkKind::NeedsReview, LOW, 10),
+        ] {
+            assert_eq!(
+                (kind.priority(), kind.working_days()),
+                (priority, days),
+                "{kind}"
+            );
+        }
+        assert_eq!(WorkKind::ALL.len(), 10, "a new kind needs a row above");
+    }
+
+    #[test]
     fn an_urgent_pathway_call_is_high_and_the_others_normal() {
         assert_eq!(call_priority("urgent_pathway"), HIGH);
+        assert_eq!(call_priority("transport_unconfirmed"), HIGH);
         assert_eq!(call_priority("silent"), NORMAL);
         assert_eq!(call_priority("reschedule_request"), NORMAL);
     }

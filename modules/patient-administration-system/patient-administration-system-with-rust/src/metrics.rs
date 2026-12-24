@@ -269,6 +269,10 @@ pub fn job_finished(name: &str, outcome: Outcome) {
 }
 
 /// A request was answered with `status` after `micros` microseconds.
+#[expect(
+    clippy::integer_division,
+    reason = "RCA-DIV-3: the class of a status is its first digit"
+)]
 pub fn http_finished(status: u16, micros: u64) {
     let r = registry();
     // Classes 1xx to 5xx are counted; a status outside them is not a class, so it counts in none.
@@ -290,6 +294,10 @@ pub fn http_finished(status: u16, micros: u64) {
     clippy::as_conversions,
     clippy::cast_precision_loss,
     reason = "RCA-CONV-4: the microseconds counter would need 285 years to pass 2^53"
+)]
+#[expect(
+    clippy::float_arithmetic,
+    reason = "RCA-FLT-2: a time in microseconds shown in seconds"
 )]
 fn render_process() -> String {
     let r = registry();
@@ -313,7 +321,7 @@ fn render_process() -> String {
     let _ = writeln!(
         out,
         "pas_http_request_seconds_total {:.6}",
-        r.http_micros.load(Ordering::Relaxed) as f64 / 1_000_000.0
+        r.http_micros.load(Ordering::Relaxed) as f64 / 1_000_000.0_f64
     );
     let jobs: Vec<(String, JobStats)> = r
         .jobs
@@ -470,6 +478,23 @@ pub async fn render(db: &Pool) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The words an operator's alert is written against.
+    #[test]
+    fn a_job_and_a_key_exchange_are_named_as_the_alerts_expect() {
+        use rustls::NamedGroup;
+        assert_eq!(JobHealth::Failing.as_str(), "failing");
+        assert_eq!(JobHealth::Stalled.as_str(), "stalled");
+        for (group, name) in [
+            (NamedGroup::X25519MLKEM768, "X25519MLKEM768"),
+            (NamedGroup::X25519, "X25519"),
+            (NamedGroup::secp256r1, "secp256r1"),
+            (NamedGroup::secp384r1, "secp384r1"),
+            (NamedGroup::secp521r1, "other"),
+        ] {
+            assert_eq!(key_exchange_label(Some(group)), name);
+        }
+    }
 
     #[test]
     fn an_mllp_handshake_is_counted_under_its_group_and_shown() {

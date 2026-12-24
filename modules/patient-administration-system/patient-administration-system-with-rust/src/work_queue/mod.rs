@@ -16,7 +16,6 @@ use std::collections::BTreeSet;
 
 use jiff::Timestamp;
 use jiff::tz::TimeZone;
-use serde::Serialize;
 use uuid::Uuid;
 
 use crate::calendar::WorkingCalendar;
@@ -28,40 +27,6 @@ use crate::{Error, Result};
 pub use patient_administration_system_domain::work_queue::*;
 
 mod views;
-pub use views::{NewView, WorkView};
-
-/// One work item, as the API sends it.
-#[derive(Debug, Clone, PartialEq, Serialize, utoipa::ToSchema)]
-pub struct WorkItem {
-    pub id: Uuid,
-    #[schema(value_type = String)]
-    pub kind: WorkKind,
-    /// The row of the source list this item stands for.
-    pub source_id: Uuid,
-    #[schema(required = true)]
-    pub person_id: Option<Uuid>,
-    /// `appointment`, `pathway`, `profile` or `alert`.
-    #[schema(required = true)]
-    pub subject_kind: Option<String>,
-    #[schema(required = true)]
-    pub subject_id: Option<Uuid>,
-    pub queue: String,
-    /// 1 is high, 3 is low.
-    pub priority: i16,
-    pub due_at: Timestamp,
-    /// Due before now and not closed.
-    pub overdue: bool,
-    #[schema(value_type = String)]
-    pub status: WorkStatus,
-    #[schema(required = true)]
-    pub owner: Option<String>,
-    pub title: String,
-    pub opened_at: Timestamp,
-    #[schema(required = true)]
-    pub claimed_at: Option<Timestamp>,
-    #[schema(required = true)]
-    pub closed_at: Option<Timestamp>,
-}
 
 impl FromRow for WorkItem {
     fn from_row(r: &Row) -> Result<Self> {
@@ -86,51 +51,6 @@ impl FromRow for WorkItem {
             claimed_at: r.col("claimed_at")?,
             closed_at: r.col("closed_at")?,
         })
-    }
-}
-
-/// What a list asks for.
-#[derive(Debug, Clone, Default)]
-pub struct Filter {
-    pub queue: Option<String>,
-    /// Only items this person has.
-    pub owner: Option<String>,
-    /// Only items nobody has.
-    pub unclaimed: bool,
-    /// Only items due before now.
-    pub overdue: bool,
-    /// Only items of this priority (1 high to 3 low).
-    pub priority: Option<i16>,
-    /// Only items of this kind.
-    pub kind: Option<WorkKind>,
-}
-
-/// A person's reminders: their items already past due, and those due by the end of the current working day.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, utoipa::ToSchema)]
-pub struct Reminders {
-    pub overdue: Vec<WorkItem>,
-    pub due_today: Vec<WorkItem>,
-    /// The end of the working day the reminders are counted to.
-    pub due_by: Timestamp,
-}
-
-/// What one sync did.
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, utoipa::ToSchema)]
-pub struct SyncReport {
-    pub opened: usize,
-    pub reopened: usize,
-    pub closed: usize,
-    pub open_now: usize,
-}
-
-crate::string_enum! {
-    /// What a work item is about, as `work_items.subject_kind` stores it (QUAL-28).
-    pub enum SubjectKind {
-        Appointment = "appointment",
-        Pathway = "pathway",
-        Profile = "profile",
-        Alert = "alert",
-        WaitlistEntry = "waitlist_entry",
     }
 }
 
@@ -258,9 +178,10 @@ impl WorkQueueService {
                         .unwrap_or(now);
                 self.db
                     .all(Stmt::new(
-                        "SELECT person_id FROM patient_communication_profiles \
-                         WHERE merge_conflicts IS NOT NULL OR (cardinality(accessibility_needs) > 0 \
-                           AND (needs_reviewed_at IS NULL OR needs_reviewed_at < $1))",
+                        format!(
+                            "SELECT person_id FROM patient_communication_profiles WHERE {}",
+                            crate::needs_review::DUE
+                        ),
                         [cutoff.into()],
                     ))
                     .await?
@@ -314,6 +235,23 @@ impl WorkQueueService {
                         "SELECT id, person_id, follow_up_target FROM waitlist_entries \
                          WHERE status = 'waiting' AND follow_up_target < $1",
                         [today.into()],
+                    ))
+                    .await?
+            }
+            // Two live visits of one patient that share time, the one booked last standing for both (WPAS-27). Since the
+            // later of the two came to be where it is.
+            WorkKind::OverlappingVisits => {
+                self.db
+                    .all(Stmt::new(
+                        "SELECT a.id, a.person_id, a.start_datetime, \
+                                max(GREATEST(a.created_at, a.moved_at, b.moved_at)) AS since \
+                         FROM appointments a JOIN appointments b ON b.person_id = a.person_id \
+                          AND (b.created_at, b.id) < (a.created_at, a.id) \
+                          AND b.start_datetime < a.end_datetime AND b.end_datetime > a.start_datetime \
+                         WHERE a.deleted_at IS NULL AND a.status = 'booked' AND a.start_datetime > $1 \
+                           AND b.deleted_at IS NULL AND b.status IN ('booked','arrived') \
+                         GROUP BY a.id, a.person_id, a.start_datetime",
+                        [now.into()],
                     ))
                     .await?
             }
@@ -388,6 +326,23 @@ impl WorkQueueService {
                     person_id: r.col("person_id")?,
                     subject_kind: Some(SubjectKind::Appointment),
                     subject_id: r.col("appointment_id")?,
+                    due: Some(due),
+                    since,
+                    priority: kind.priority(),
+                }
+            }
+            // Due a working day after the two came to overlap, or before the visit if that is sooner.
+            WorkKind::OverlappingVisits => {
+                let id: Uuid = r.col("id")?;
+                let since: Timestamp = r.col("since")?;
+                let starts: Timestamp = r.col("start_datetime")?;
+                let due = due_after(since, kind.working_days(), self.calendar()?, self.tz()?)?
+                    .min(starts);
+                Open {
+                    source_id: id,
+                    person_id: r.col("person_id")?,
+                    subject_kind: Some(SubjectKind::Appointment),
+                    subject_id: Some(id),
                     due: Some(due),
                     since,
                     priority: kind.priority(),

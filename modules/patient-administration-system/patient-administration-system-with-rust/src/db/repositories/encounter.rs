@@ -17,6 +17,16 @@ impl EncounterRepository {
         Ok(e.clone())
     }
 
+    /// Record when the encounter ended, or clear it when a discharge is cancelled (FR-269).
+    pub async fn set_period_end<C: Conn>(conn: &C, id: Uuid, end: Option<Timestamp>) -> Result<()> {
+        conn.run(Stmt::new(
+            "UPDATE encounters SET period_end = $2, updated_at = $3 WHERE id = $1",
+            [id.into(), end.into(), Timestamp::now().into()],
+        ))
+        .await?;
+        Ok(())
+    }
+
     pub async fn find_by_id<C: Conn>(conn: &C, id: Uuid) -> Result<Option<Encounter>> {
         let m = conn
             .one_as::<encounter::Model>(Stmt::new(
@@ -31,19 +41,18 @@ impl EncounterRepository {
     /// (TSC-6).
     pub async fn list_changed<C: Conn>(
         conn: &C,
-        since: jiff::Timestamp,
-        before: Option<jiff::Timestamp>,
+        window: crate::paging::Window,
         rows: crate::paging::Rows,
     ) -> Result<Vec<Encounter>> {
         let found = conn
             .all_as::<encounter::Model>(Stmt::new(
-                "SELECT * FROM encounters WHERE deleted_at IS NULL AND updated_at >= $1 \
+                "SELECT * FROM encounters WHERE deleted_at IS NULL AND updated_at >= $1 AND ($5::uuid IS NULL OR (updated_at, id) > ($1, $5)) \
                  AND ($2::timestamptz IS NULL OR updated_at < $2) ORDER BY updated_at, id LIMIT $3 OFFSET $4",
                 [
-                    since.into(),
-                    before.into(),
+                    window.since.into(),
+                    window.before.into(),
                     rows.fetch()?.into(),
-                    rows.offset()?.into(),
+                    rows.offset()?.into(), window.after.into(),
                 ],
             ))
             .await?;
@@ -187,51 +196,21 @@ impl EncounterRepository {
 // --- conversion helpers ---
 
 pub(crate) fn encounter_class_to_str(c: EncounterClass) -> &'static str {
-    match c {
-        EncounterClass::Outpatient => "outpatient",
-        EncounterClass::Inpatient => "inpatient",
-        EncounterClass::Emergency => "emergency",
-        EncounterClass::DayCase => "day_case",
-        EncounterClass::HomeCare => "home_care",
-        EncounterClass::Virtual => "virtual",
-    }
+    c.as_str()
 }
 
 pub(crate) fn encounter_class_from_str(s: &str) -> Result<EncounterClass> {
-    match s {
-        "outpatient" => Ok(EncounterClass::Outpatient),
-        "inpatient" => Ok(EncounterClass::Inpatient),
-        "emergency" => Ok(EncounterClass::Emergency),
-        "day_case" => Ok(EncounterClass::DayCase),
-        "home_care" => Ok(EncounterClass::HomeCare),
-        "virtual" => Ok(EncounterClass::Virtual),
-        other => Err(Error::internal(format!("unknown encounter class: {other}"))),
-    }
+    s.parse()
+        .map_err(|_| Error::internal(format!("unknown encounter class: {s}")))
 }
 
 pub(crate) fn encounter_status_to_str(s: EncounterStatus) -> &'static str {
-    match s {
-        EncounterStatus::Planned => "planned",
-        EncounterStatus::Arrived => "arrived",
-        EncounterStatus::InProgress => "in_progress",
-        EncounterStatus::OnLeave => "on_leave",
-        EncounterStatus::Finished => "finished",
-        EncounterStatus::Cancelled => "cancelled",
-    }
+    s.as_str()
 }
 
 pub(crate) fn encounter_status_from_str(s: &str) -> Result<EncounterStatus> {
-    match s {
-        "planned" => Ok(EncounterStatus::Planned),
-        "arrived" => Ok(EncounterStatus::Arrived),
-        "in_progress" => Ok(EncounterStatus::InProgress),
-        "on_leave" => Ok(EncounterStatus::OnLeave),
-        "finished" => Ok(EncounterStatus::Finished),
-        "cancelled" => Ok(EncounterStatus::Cancelled),
-        other => Err(Error::internal(format!(
-            "unknown encounter status: {other}"
-        ))),
-    }
+    s.parse()
+        .map_err(|_| Error::internal(format!("unknown encounter status: {s}")))
 }
 
 /// One page of encounters for a bulk export (OEMR-7): changed by `until` and, when `since` is given, after it;

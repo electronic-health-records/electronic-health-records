@@ -67,6 +67,8 @@ pub struct AppState {
     pub worker_client: Option<Arc<dyn WorkerClient>>,
     /// The last answer from both, for `GET /api/health`.
     pub upstream_probe: Arc<crate::upstream::UpstreamProbe>,
+    /// The dashboard's last figures of pathways past their threshold.
+    pub breach_cache: Arc<crate::api::dashboard::BreachCache>,
     /// What time it is for the background jobs and the services that decide by the time (QUAL-25).
     pub clock: crate::clock::SharedClock,
 }
@@ -128,6 +130,7 @@ impl AppState {
                 Arc::new(WaitlistService::new(db.clone(), publisher.clone())),
             )),
             transport,
+            breach_cache: Arc::default(),
             waits: waits.clone(),
             list_validation: Arc::new(crate::list_validation::ListValidationService::new(
                 db.clone(),
@@ -154,8 +157,12 @@ impl AppState {
             contact: Arc::new(crate::contact::ContactService::new(db.clone())),
             standby,
             backfill,
-            scheduling,
-            series: Arc::new(SeriesService::new(db.clone(), publisher.clone())),
+            scheduling: scheduling.clone(),
+            series: Arc::new(SeriesService::with_scheduling(
+                db.clone(),
+                publisher.clone(),
+                scheduling.clone(),
+            )),
             waitlist: Arc::new(WaitlistService::new(db.clone(), publisher.clone())),
             rtt: Arc::new(RttService::new(db.clone(), publisher.clone())),
             resources: Arc::new(ResourcesService::new(db.clone(), publisher.clone())),
@@ -240,6 +247,19 @@ impl AppState {
     /// template variable.
     pub fn with_portal_base_url(mut self, url: &str) -> Self {
         let svc = self.communication.derive().with_portal_base_url(url);
+        self.communication = Arc::new(svc);
+        self.rewire_backfill()
+    }
+
+    /// Hold automatic texts back in these hours of the clinic's day, by this state's clock (NFR-15).
+    pub fn with_quiet_hours(
+        mut self,
+        hours: Option<crate::communication::consent::QuietHours>,
+    ) -> Self {
+        let svc = self
+            .communication
+            .derive()
+            .with_quiet_hours(hours, self.clock.clone());
         self.communication = Arc::new(svc);
         self.rewire_backfill()
     }

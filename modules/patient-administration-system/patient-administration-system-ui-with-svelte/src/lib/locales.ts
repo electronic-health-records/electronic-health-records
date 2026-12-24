@@ -232,6 +232,19 @@ export function splitPath(pathname: string): SplitPath {
   return { locale: null, rest: pathname || "/" };
 }
 
+/**
+ * The language a link in a message asks for (`?lang=cy`), and the query without it. A text in Welsh opens a page in
+ * Welsh, whatever the phone's language is. One that is not supported is ignored.
+ */
+export function languageAsked(search: string): { locale: Locale | null; search: string } {
+  const params = new URLSearchParams(search);
+  const asked = params.get("lang");
+  if (asked === null) return { locale: null, search };
+  params.delete("lang");
+  const left = params.toString();
+  return { locale: normalizeLocale(asked), search: left ? `?${left}` : "" };
+}
+
 /** The locale named by a pathname's prefix, or null. */
 export function localeOfPath(pathname: string): Locale | null {
   const s = splitPath(pathname);
@@ -241,6 +254,14 @@ export function localeOfPath(pathname: string): Locale | null {
 /** Paths that are never localized: the BFF API, framework assets, static files. */
 const UNLOCALIZED =
   /^\/(api|_app|assets|\.well-known)(\/|$)|^\/(favicon\.svg|robots\.txt|sitemap\.xml|signout|_health)$|^\/signin\/oidc(\/callback)?$/;
+
+/** Pages that need no sign-in: a reply link, an offer link, the privacy page and signing in itself. */
+const OPEN_PAGES = /^\/(r|o)\/|^\/(privacy|signin)(\/|$)/;
+
+/** Whether the page at `pathname`, with or without a locale prefix, opens to someone who is not signed in. */
+export function opensToAnyone(pathname: string): boolean {
+  return OPEN_PAGES.test(splitPath(pathname).rest);
+}
 
 /** Whether `pathname` belongs outside the locale tree. */
 export function isUnlocalized(pathname: string): boolean {

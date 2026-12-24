@@ -2,8 +2,8 @@
 //!
 //! A successful `GET` of `/api/patients/{id}` or anything under it, or of `/fhir/Patient/{id}`, writes one
 //! `read` row to `audit_log` for that patient, with the route (never the query string, which can carry
-//! names and dates) and the status in `context`. A failed read writes nothing. If the row cannot be written
-//! the read is refused rather than served unrecorded.
+//! names and dates) and the status in `context`. A failed read writes nothing. If the row cannot be written, or a
+//! patient's route was answered and the id in it cannot be read, the read is refused rather than served unrecorded.
 //!
 //! **Searches and batch reads (OFH-2).** A successful `GET` of `/api/patients/search`, `/api/patients`,
 //! `/fhir/Patient`, `/fhir/Flag` or `/api/reasonable-adjustments/for-appointments` writes one `read` row of
@@ -17,7 +17,8 @@
 //! helpers set it on every list whose rows carry a `person_id` (`handlers::ok_json_page`), so a new list is
 //! covered without being named here; the patient exports set it with the records they hold, or no count
 //! for XML, whose shape is the person-service's. A list of rows with no `person_id`, or a report of counts,
-//! writes nothing.
+//! writes nothing. Any other JSON answer under `/api` is looked into for a `person_id` at any depth
+//! ([`people_within`]), so the people inside a ward's overview or a slot's attendees are counted too.
 //!
 //! **Other FHIR reads.** Any other successful `GET` under `/fhir` (not the bulk export, which is pseudonymised and
 //! audits itself) is recorded by the `Patient/<uuid>` references in its body ([`people_in_fhir`]): one resource
@@ -26,7 +27,7 @@
 
 use axum::{
     body::Body,
-    extract::{Request, State},
+    extract::{FromRequestParts, MatchedPath, RawPathParams, Request, State},
     http::Method,
     middleware::Next,
     response::{IntoResponse, Response},
@@ -39,29 +40,52 @@ use crate::api::rest::AppState;
 use crate::api::rest::handlers::{error_to_response, request_audit_ctx};
 use crate::db::repositories::audit::AuditLogRepository;
 
-/// The patient a read names and the route with the id replaced by `{id}`, or `None` when the path is not a
-/// single patient's. Pure, so the rule is tested without a database.
-pub fn patient_read_target(method: &Method, path: &str) -> Option<(Uuid, String)> {
+/// Whom a read of one patient's own route is about.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PatientNamed {
+    One(Uuid),
+    /// The route has a place for the patient, and what is in it is not an id.
+    Unreadable,
+}
+
+/// The patient a read names, from the route it matched (`/api/patients/{id}/letters`) and that route's first
+/// parameter as the handler gets it, or `None` when the route is not a single patient's. The parameter and not the
+/// raw path, in which an id can be written in ways only the handler would understand (FND-14). Pure, so the rule is
+/// tested without a database.
+pub fn patient_read_target(
+    method: &Method,
+    route: &str,
+    first_param: Option<&str>,
+) -> Option<PatientNamed> {
     if method != Method::GET && method != Method::HEAD {
         return None;
     }
-    let rest = path
-        .strip_prefix("/api/patients/")
-        .or_else(|| path.strip_prefix("/api/proxy/patients/"))
-        .or_else(|| path.strip_prefix("/fhir/Patient/"))?;
-    let (id, tail) = match rest.split_once('/') {
-        Some((id, tail)) => (id, Some(tail)),
-        None => (rest, None),
-    };
-    let id = Uuid::parse_str(id).ok()?;
-    let prefix = path.strip_suffix(rest)?;
-    Some((
-        id,
-        match tail {
-            Some(t) => format!("{prefix}{{id}}/{t}"),
-            None => format!("{prefix}{{id}}"),
-        },
-    ))
+    [
+        "/api/patients/{",
+        "/api/proxy/patients/{",
+        "/fhir/Patient/{",
+    ]
+    .iter()
+    .any(|p| route.starts_with(p))
+    .then(|| {
+        first_param
+            .and_then(|id| Uuid::parse_str(id).ok())
+            .map_or(PatientNamed::Unreadable, PatientNamed::One)
+    })
+}
+
+/// The route a request matched and its first path parameter, decoded, exactly as the handler will get them. A request
+/// that matched no route has only its path.
+async fn matched(parts: &mut axum::http::request::Parts) -> (String, Option<String>) {
+    let route = parts.extensions.get::<MatchedPath>().map_or_else(
+        || redact_path_uuids(parts.uri.path()),
+        |m| m.as_str().to_string(),
+    );
+    let first = RawPathParams::from_request_parts(parts, &())
+        .await
+        .ok()
+        .and_then(|p| p.iter().next().map(|(_, value)| value.to_string()));
+    (route, first)
 }
 
 /// A response that names one patient (`person_id`) on a non-`/api/patients/{id}` GET route (e.g.
@@ -122,7 +146,7 @@ pub fn records_in(body: &[u8]) -> Option<usize> {
     v.as_array().map(Vec::len)
 }
 
-/// Who a FHIR answer is about: the patients its resources refer to.
+/// Who an answer is about: the patients a FHIR body refers to, or those a body of the REST API names.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FhirPeople {
     /// One resource, about this patient: its `subject` or `beneficiary`, else the only patient it names.
@@ -173,12 +197,59 @@ pub fn people_in_fhir(body: &[u8]) -> Option<FhirPeople> {
     })
 }
 
+/// Whom an answer of the REST API is about, by the `person_id`s anywhere in its `data`. `None` when there are none.
+pub fn people_within(body: &[u8]) -> Option<FhirPeople> {
+    fn collect(v: &serde_json::Value, found: &mut std::collections::BTreeSet<Uuid>) {
+        match v {
+            serde_json::Value::Object(m) => {
+                found.extend(person_in(v));
+                m.values().for_each(|v| collect(v, found));
+            }
+            serde_json::Value::Array(a) => a.iter().for_each(|v| collect(v, found)),
+            _ => {}
+        }
+    }
+    // Most answers name nobody; only one that says so is taken apart.
+    if !body
+        .windows(NAMES_A_PERSON.len())
+        .any(|w| w == NAMES_A_PERSON)
+    {
+        return None;
+    }
+    let v: serde_json::Value = serde_json::from_slice(body).ok()?;
+    let data = v.get("data").unwrap_or(&v);
+    let mut found = std::collections::BTreeSet::new();
+    collect(data, &mut found);
+    if found.is_empty() {
+        return None;
+    }
+    Some(match (person_in(data), data.as_array()) {
+        (Some(patient), _) => FhirPeople::One(patient),
+        (None, Some(rows)) => FhirPeople::Listed(rows.len()),
+        (None, None) => FhirPeople::Listed(found.len()),
+    })
+}
+
+const NAMES_A_PERSON: &[u8] = b"\"person_id\"";
+
 /// Whether a read's body must be looked at to learn whom it is about: any FHIR read but the bulk export, whose
 /// files are pseudonymised and which audits itself (OEMR-7).
 fn fhir_read(method: &Method, path: &str) -> bool {
     (method == Method::GET || method == Method::HEAD)
         && path.starts_with("/fhir/")
         && !path.starts_with("/fhir/$export")
+}
+
+/// Is this a JSON answer of the REST API, whose body can say whom it is about? The query of what one account did is not
+/// looked into: it writes a row of its own that says more.
+fn json_from_api(path: &str, res: &Response) -> bool {
+    path.starts_with("/api/")
+        && path != "/api/audit/actor"
+        && res
+            .headers()
+            .get(axum::http::header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            .is_some_and(|v| v.starts_with("application/json"))
 }
 
 /// The response with its body read, and the body, or the refusal when it cannot be read.
@@ -199,7 +270,8 @@ async fn with_body(res: Response) -> Result<(Response, axum::body::Bytes), Respo
     }
 }
 
-/// The largest search body read to count its records. A bigger one is recorded with no count.
+/// The largest body read to count its records or learn whom it is about. A bigger one is refused: no list of this service
+/// is that long, and the exports, which are, are not JSON lists.
 const MAX_COUNTED_BODY: usize = 32 * 1024 * 1024;
 
 /// The routes that read many patients' data at once, by exact path (OFH-2).
@@ -249,36 +321,59 @@ pub async fn read_audit_middleware(
     next: Next,
 ) -> Response {
     let is_read = req.method() == Method::GET || req.method() == Method::HEAD;
-    let target = patient_read_target(req.method(), req.uri().path());
+    let (mut parts, body) = req.into_parts();
+    let (route, first_param) = matched(&mut parts).await;
+    let req = Request::from_parts(parts, body);
+    let target = patient_read_target(req.method(), &route, first_param.as_deref());
     let search = search_read_target(req.method(), req.uri().path(), req.uri().query());
     let fhir = fhir_read(req.method(), req.uri().path());
-    let ctx = request_audit_ctx(req.headers());
     let path = req.uri().path().to_string();
+    let ctx = request_audit_ctx(req.headers());
     let names = query_names(req.uri().query());
     let res = next.run(req).await;
     if !res.status().is_success() {
         return res;
     }
     let status = res.status().as_u16();
+    let target = match target {
+        Some(PatientNamed::Unreadable) => {
+            tracing::error!(
+                route,
+                "a patient's record was read by an id that cannot be recorded; read refused"
+            );
+            return error_to_response(Error::internal("the read could not be recorded"))
+                .into_response();
+        }
+        Some(PatientNamed::One(patient)) => Some(patient),
+        None => None,
+    };
     let mut listed = res.extensions().get::<PeopleListed>().copied();
     let mut single_patient = is_read
         .then(|| res.extensions().get::<PatientRead>().copied())
         .flatten();
     let mut res = res;
-    if fhir && target.is_none() && search.is_none() {
+    let unmarked = target.is_none() && search.is_none();
+    let look = fhir
+        || is_read && listed.is_none() && single_patient.is_none() && json_from_api(&path, &res);
+    if look && unmarked {
         let (again, bytes) = match with_body(res).await {
             Ok(r) => r,
             Err(refusal) => return refusal,
         };
         res = again;
-        match people_in_fhir(&bytes) {
+        let people = if fhir {
+            people_in_fhir(&bytes)
+        } else {
+            people_within(&bytes)
+        };
+        match people {
             Some(FhirPeople::One(patient)) => single_patient = Some(PatientRead(patient)),
             Some(FhirPeople::Listed(n)) => listed = Some(PeopleListed(Some(n))),
             None => {}
         }
     }
     let (res, entity_type, entity_id, context) = match (target, search, listed, single_patient) {
-        (Some((patient, route)), _, _, _) => (
+        (Some(patient), _, _, _) => (
             res,
             "patient",
             patient,
@@ -308,7 +403,7 @@ pub async fn read_audit_middleware(
             "patient_search",
             Uuid::nil(),
             serde_json::json!({
-                "route": path,
+                "route": route,
                 "status": status,
                 "query_params": names,
                 "returned": returned,
@@ -318,7 +413,7 @@ pub async fn read_audit_middleware(
             res,
             "patient",
             patient,
-            serde_json::json!({ "route": redact_path_uuids(&path), "status": status }),
+            serde_json::json!({ "route": route, "status": status }),
         ),
         (None, None, None, None) => return res,
     };
@@ -349,20 +444,62 @@ mod tests {
 
     const ID: &str = "0b5a3c1e-2f4d-4a6b-8c7d-9e0f1a2b3c4d";
 
+    /// OFH-2: what cannot be read to say whom it is about is not shown, and one byte less is.
+    #[tokio::test]
+    async fn an_answer_too_long_to_look_into_is_refused() {
+        let of = |n: usize| Response::new(Body::from(vec![b' '; n]));
+        assert_eq!(MAX_COUNTED_BODY, 33_554_432, "32 MiB");
+        let (_, bytes) = with_body(of(MAX_COUNTED_BODY)).await.unwrap();
+        assert_eq!(bytes.len(), MAX_COUNTED_BODY);
+        let refused = with_body(of(MAX_COUNTED_BODY + 1)).await.unwrap_err();
+        assert!(refused.status().is_server_error());
+        let (_, said) = with_body(refused).await.unwrap();
+        let said = String::from_utf8(said.to_vec()).unwrap();
+        assert!(!said.contains("   "), "none of it is given out: {said}");
+    }
+
     #[test]
     fn a_get_under_one_patient_is_a_read_of_that_patient() {
-        let t = |p: &str| patient_read_target(&Method::GET, p);
-        let (id, route) = t(&format!("/api/patients/{ID}/appointments")).unwrap();
-        assert_eq!(id.to_string(), ID);
-        assert_eq!(route, "/api/patients/{id}/appointments");
-        assert_eq!(
-            t(&format!("/api/patients/{ID}")).unwrap().1,
-            "/api/patients/{id}"
-        );
-        assert_eq!(
-            t(&format!("/fhir/Patient/{ID}")).unwrap().1,
-            "/fhir/Patient/{id}"
-        );
+        let t = |route: &str, id: &str| patient_read_target(&Method::GET, route, Some(id));
+        let one = Some(PatientNamed::One(Uuid::parse_str(ID).unwrap()));
+        for route in [
+            "/api/patients/{id}",
+            "/api/patients/{id}/appointments",
+            "/api/proxy/patients/{id}/appointments",
+            "/fhir/Patient/{id}",
+        ] {
+            assert_eq!(t(route, ID), one, "{route}");
+            assert_eq!(t(route, "abc"), Some(PatientNamed::Unreadable), "{route}");
+            assert_eq!(
+                patient_read_target(&Method::GET, route, None),
+                Some(PatientNamed::Unreadable)
+            );
+        }
+    }
+
+    /// FND-31: only the rows of a list were looked at, so people one level down were read unrecorded.
+    #[test]
+    fn people_are_found_at_any_depth_of_an_answer() {
+        let one = Uuid::parse_str(ID).unwrap();
+        for (body, want) in [
+            (
+                format!(r#"{{"data":{{"person_id":"{ID}"}}}}"#),
+                Some(FhirPeople::One(one)),
+            ),
+            (
+                format!(r#"{{"data":{{"slot":1,"attendees":[{{"person_id":"{ID}"}}]}}}}"#),
+                Some(FhirPeople::Listed(1)),
+            ),
+            (
+                format!(r#"{{"data":[{{"entry":{{"person_id":"{ID}"}}}},{{"entry":null}}]}}"#),
+                Some(FhirPeople::Listed(2)),
+            ),
+            (r#"{"data":[{"person_id":null}]}"#.to_string(), None),
+            (r#"{"data":{"beds":3}}"#.to_string(), None),
+            ("person_id".to_string(), None),
+        ] {
+            assert_eq!(people_within(body.as_bytes()), want, "{body}");
+        }
     }
 
     #[test]
@@ -418,6 +555,14 @@ mod tests {
             })),
             one
         );
+        // With no subject it is about the only patient it names.
+        assert_eq!(
+            of(json!({
+                "resourceType": "Appointment",
+                "participant": [{ "actor": patient(ID) }, { "actor": { "reference": format!("Practitioner/{other}") } }],
+            })),
+            one
+        );
         // A coverage is about its beneficiary, whoever pays for it.
         assert_eq!(
             of(
@@ -461,6 +606,27 @@ mod tests {
     }
 
     #[test]
+    fn only_json_of_the_rest_api_is_looked_into() {
+        let answer = |content_type: Option<&str>| {
+            let mut res = Response::new(Body::empty());
+            if let Some(t) = content_type {
+                res.headers_mut()
+                    .insert(axum::http::header::CONTENT_TYPE, t.parse().unwrap());
+            }
+            res
+        };
+        let json = answer(Some("application/json; charset=utf-8"));
+        assert!(json_from_api("/api/appointments/1", &json));
+        assert!(!json_from_api("/swagger-ui/openapi.json", &json));
+        assert!(!json_from_api("/api/audit/actor", &json));
+        assert!(!json_from_api(
+            "/api/patients/export.csv",
+            &answer(Some("text/csv"))
+        ));
+        assert!(!json_from_api("/api/appointments/1", &answer(None)));
+    }
+
+    #[test]
     fn a_search_is_counted_from_its_body() {
         let n = |b: &str| records_in(b.as_bytes());
         assert_eq!(n(r#"{"data":[1,2,3],"meta":{"returned":2}}"#), Some(2));
@@ -474,25 +640,18 @@ mod tests {
 
     #[test]
     fn searches_lists_writes_and_other_paths_are_not() {
-        let get = |p: &str| patient_read_target(&Method::GET, p);
-        assert!(get("/api/patients/search").is_none());
-        assert!(get("/api/patients").is_none());
-        assert!(get("/api/patients/export.json").is_none());
-        assert!(get("/fhir/Patient").is_none());
-        assert!(get(&format!("/api/practitioners/{ID}")).is_none());
-        assert!(patient_read_target(&Method::POST, &format!("/api/patients/{ID}/pifu")).is_none());
-        assert!(patient_read_target(&Method::PUT, &format!("/fhir/Patient/{ID}")).is_none());
-    }
-
-    #[test]
-    fn proxy_patient_reads_are_also_audited() {
-        let (id, route) = patient_read_target(
-            &Method::GET,
-            &format!("/api/proxy/patients/{ID}/appointments"),
-        )
-        .unwrap();
-        assert_eq!(id.to_string(), ID);
-        assert_eq!(route, "/api/proxy/patients/{id}/appointments");
+        let read = |m: Method, route: &str| patient_read_target(&m, route, Some(ID));
+        for route in [
+            "/api/patients/search",
+            "/api/patients",
+            "/api/patients/export.json",
+            "/fhir/Patient",
+            "/api/practitioners/{id}",
+        ] {
+            assert_eq!(read(Method::GET, route), None, "{route}");
+        }
+        assert_eq!(read(Method::POST, "/api/patients/{id}/pifu"), None);
+        assert_eq!(read(Method::PUT, "/fhir/Patient/{id}"), None);
     }
 
     #[test]

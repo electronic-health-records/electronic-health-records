@@ -114,19 +114,18 @@ impl CoverageRepository {
     /// change of status, so a poll sees it.
     pub async fn changed<C: Conn>(
         conn: &C,
-        since: jiff::Timestamp,
-        before: Option<jiff::Timestamp>,
+        window: crate::paging::Window,
         rows: crate::paging::Rows,
     ) -> Result<Vec<Coverage>> {
         let rows = conn
             .all_as::<coverage::Model>(Stmt::new(
-                "SELECT * FROM coverages WHERE updated_at >= $1 AND ($2::timestamptz IS NULL OR updated_at < $2) \
+                "SELECT * FROM coverages WHERE updated_at >= $1 AND ($5::uuid IS NULL OR (updated_at, id) > ($1, $5)) AND ($2::timestamptz IS NULL OR updated_at < $2) \
                  ORDER BY updated_at, id LIMIT $3 OFFSET $4",
                 [
-                    since.into(),
-                    before.into(),
+                    window.since.into(),
+                    window.before.into(),
                     rows.fetch()?.into(),
-                    rows.offset()?.into(),
+                    rows.offset()?.into(), window.after.into(),
                 ],
             ))
             .await?;
@@ -160,22 +159,13 @@ impl CoverageRepository {
 // --- conversions ---
 
 fn status_from_str(s: &str) -> Result<CoverageStatus> {
-    match s {
-        "active" => Ok(CoverageStatus::Active),
-        "cancelled" => Ok(CoverageStatus::Cancelled),
-        "draft" => Ok(CoverageStatus::Draft),
-        "entered_in_error" => Ok(CoverageStatus::EnteredInError),
-        other => Err(Error::internal(format!("unknown coverage status: {other}"))),
-    }
+    s.parse()
+        .map_err(|_| Error::internal(format!("unknown coverage status: {s}")))
 }
 
 fn kind_from_str(s: &str) -> Result<CoverageKind> {
-    match s {
-        "insurance" => Ok(CoverageKind::Insurance),
-        "self_pay" => Ok(CoverageKind::SelfPay),
-        "other" => Ok(CoverageKind::Other),
-        other => Err(Error::internal(format!("unknown coverage kind: {other}"))),
-    }
+    s.parse()
+        .map_err(|_| Error::internal(format!("unknown coverage kind: {s}")))
 }
 
 fn to_row(c: &Coverage) -> coverage::Model {

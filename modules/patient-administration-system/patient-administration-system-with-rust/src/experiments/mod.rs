@@ -16,9 +16,6 @@
 
 use crate::db::row::RowExt;
 use crate::db::sql::{Conn, Pool, Stmt, Transact};
-use jiff::Timestamp;
-use serde::Serialize;
-use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 use crate::analytics::{AnalyticsService, suppress};
@@ -26,45 +23,37 @@ use crate::db::repositories::audit::{AuditLogRepository, UserContext};
 use crate::db::repositories::letter::LetterRepository;
 use crate::{Error, Result};
 
-/// The variant for an appointment: the first eight bytes of SHA-256 over the two ids, modulo the number of
-/// variants. A function of the ids and nothing else.
-#[expect(
-    clippy::as_conversions,
-    clippy::cast_possible_truncation,
-    reason = "RCA-CONV-1: `variants` is the number of variants of one experiment, a handful, so it fits a u64, and the remainder is below it, so it fits a usize"
-)]
-pub fn pick(experiment: Uuid, appointment: Uuid, variants: usize) -> usize {
-    let mut h = Sha256::new();
-    h.update(experiment.as_bytes());
-    h.update(appointment.as_bytes());
-    let d = h.finalize();
-    // The first eight bytes, big-endian.
-    let n = d
-        .iter()
-        .take(8)
-        .fold(0u64, |acc, b| (acc << 8) | u64::from(*b));
-    // RCA-DECL-1: the divisor is at least 1, so the remainder always exists.
-    n.checked_rem(variants.max(1) as u64).unwrap_or(0) as usize
-}
+pub use patient_administration_system_domain::experiments::*;
 
-/// The template group to send for this appointment: the assigned variant's, if a live experiment covers
-/// `template_name` and the patient has not refused experiments, else `template_name` itself. Assigns (and
-/// records) on first use.
+/// The template group to send for this appointment: that of the variant it was assigned, also after the experiment was
+/// stopped (FR-129), or of a variant of the experiment running now, or `template_name` itself. A patient who refused
+/// experiments always gets `template_name`. Assigns (and records) on first use.
 pub async fn resolve_name<C: Conn>(
     conn: &C,
     appointment_id: Uuid,
     template_name: &str,
 ) -> Result<String> {
-    let Some(exp) = conn
+    // Already assigned: the same wording as before, unless that wording has been switched off since.
+    let assigned = conn
+        .one(Stmt::new(
+            "SELECT v.template_name FROM message_experiment_assignments a \
+               JOIN message_experiments e ON e.id = a.experiment_id AND e.template_name = $1 \
+               JOIN message_experiment_variants v ON v.experiment_id = a.experiment_id AND v.variant = a.variant \
+             WHERE a.appointment_id = $2 \
+               AND EXISTS (SELECT 1 FROM letter_templates t WHERE t.name = v.template_name AND t.active) \
+             ORDER BY e.started_at DESC, e.id LIMIT 1",
+            [template_name.into(), appointment_id.into()],
+        ))
+        .await?;
+    let running = conn
         .one(Stmt::new(
             "SELECT id FROM message_experiments WHERE template_name = $1 AND stopped_at IS NULL",
             [template_name.into()],
         ))
-        .await?
-    else {
+        .await?;
+    if assigned.is_none() && running.is_none() {
         return Ok(template_name.to_string());
-    };
-    let exp_id: Uuid = exp.col("id")?;
+    }
     // A patient who refused wording experiments gets the usual wording and is not assigned, even if they
     // were before they refused (TSC-11).
     if let Some(row) = conn
@@ -83,17 +72,13 @@ pub async fn resolve_name<C: Conn>(
     {
         return Ok(template_name.to_string());
     }
-    // Already assigned: the same wording as before.
-    if let Some(r) = conn
-        .one(Stmt::new("SELECT v.template_name FROM message_experiment_assignments a \
-             JOIN message_experiment_variants v ON v.experiment_id = a.experiment_id AND v.variant = a.variant \
-             WHERE a.experiment_id = $1 AND a.appointment_id = $2",
-            [exp_id.into(), appointment_id.into()],
-        ))
-.await?
-    {
+    if let Some(r) = assigned {
         return r.col("template_name");
     }
+    let Some(exp) = running else {
+        return Ok(template_name.to_string());
+    };
+    let exp_id: Uuid = exp.col("id")?;
     let variants = conn
         .all(Stmt::new("SELECT variant, template_name FROM message_experiment_variants WHERE experiment_id = $1 ORDER BY variant",
             [exp_id.into()],
@@ -110,47 +95,6 @@ pub async fn resolve_name<C: Conn>(
     ))
 .await?;
     Ok(name)
-}
-
-#[derive(Debug, Clone, Serialize, serde::Deserialize, utoipa::ToSchema)]
-pub struct Experiment {
-    pub id: Uuid,
-    pub template_name: String,
-    pub variants: Vec<(String, String)>,
-    pub started_by: String,
-    pub started_at: Timestamp,
-    #[schema(required = true)]
-    pub stopped_at: Option<Timestamp>,
-}
-
-#[derive(Debug, Clone, Serialize, serde::Deserialize, utoipa::ToSchema)]
-pub struct ReadoutCell {
-    pub variant: String,
-    pub deprivation_quintile: String,
-    pub language: String,
-    #[schema(required = true)]
-    pub assigned: Option<i64>,
-    #[schema(required = true)]
-    pub confirmed: Option<i64>,
-    #[schema(required = true)]
-    pub attended: Option<i64>,
-    #[schema(required = true)]
-    pub did_not_attend: Option<i64>,
-    /// attended / (attended + did not attend), to three places, over appointments whose outcome is known.
-    #[schema(required = true)]
-    pub attendance_rate: Option<f64>,
-    pub suppressed: bool,
-}
-
-#[derive(Debug, Clone, Serialize, serde::Deserialize, utoipa::ToSchema)]
-pub struct Readout {
-    pub experiment_id: Uuid,
-    pub k: i64,
-    /// `None` when it is itself a group under `k` (FR-90).
-    #[schema(required = true)]
-    pub total_assigned: Option<i64>,
-    pub suppressed_cells: usize,
-    pub cells: Vec<ReadoutCell>,
 }
 
 pub struct ExperimentService {
@@ -171,30 +115,8 @@ impl ExperimentService {
         started_by: &str,
         ctx: &UserContext,
     ) -> Result<Uuid> {
-        let template_name = template_name.trim();
-        if template_name.is_empty() {
-            return Err(Error::validation("template_name is required"));
-        }
-        let started_by =
-            crate::validation::named_person(started_by, "started_by (a named person) is required")?
-                .to_string();
-        if !(2..=8).contains(&variants.len()) {
-            return Err(Error::validation(
-                "an experiment compares two to eight variants",
-            ));
-        }
-        let mut keys: Vec<&str> = variants.iter().map(|(k, _)| k.as_str()).collect();
-        keys.sort();
-        keys.dedup();
-        if keys.len() != variants.len()
-            || keys
-                .iter()
-                .any(|k| k.len() != 1 || !k.chars().all(|c| c.is_ascii_uppercase()))
-        {
-            return Err(Error::validation(
-                "variants are named A, B, C, ... once each",
-            ));
-        }
+        let (template_name, started_by) = check_start(template_name, &variants, started_by)?;
+        let started_by = started_by.to_string();
         let required = crate::communication::templates::required_locales();
         for (_, group) in &variants {
             let active = LetterRepository::list_active_by_name(&self.db, group).await?;
@@ -255,8 +177,8 @@ impl ExperimentService {
             stopped_by,
             "stopping is done by a named person (stopped_by)",
         )?;
-        let r = self
-            .db
+        let txn = self.db.begin_txn().await?;
+        let r = txn
             .run(Stmt::new("UPDATE message_experiments SET stopped_at = now(), stopped_by = $2 WHERE id = $1 AND stopped_at IS NULL",
                 [id.into(), by.into()],
             ))
@@ -267,7 +189,7 @@ impl ExperimentService {
             ));
         }
         AuditLogRepository::log(
-            &self.db,
+            &txn,
             "message_experiment",
             id,
             "stopped",
@@ -275,7 +197,9 @@ impl ExperimentService {
             Some(serde_json::json!({ "stopped_by": by })),
             ctx,
         )
-        .await
+        .await?;
+        txn.commit().await?;
+        Ok(())
     }
 
     /// Experiments, newest first, up to `limit`.
@@ -385,7 +309,7 @@ impl ExperimentService {
                         attended: Some(attended),
                         did_not_attend: Some(dna),
                         attendance_rate: crate::arith::ratio(attended, resolved)
-                            .map(|r| (r * 1000.0).round() / 1000.0),
+                            .map(|r| crate::arith::round_to(r, 3)),
                         suppressed: false,
                     },
                     None => ReadoutCell {
@@ -415,38 +339,6 @@ impl ExperimentService {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn test_the_variant_is_a_function_of_the_two_ids_only() {
-        let (e, a) = (Uuid::new_v4(), Uuid::new_v4());
-        assert_eq!(pick(e, a, 2), pick(e, a, 2));
-        assert_eq!(pick(e, a, 3), pick(e, a, 3));
-        assert!(pick(e, a, 1) == 0);
-    }
-
-    #[test]
-    fn test_the_split_is_roughly_even() {
-        let e = Uuid::new_v4();
-        let mut counts = [0usize; 3];
-        for _ in 0..3000 {
-            counts[pick(e, Uuid::new_v4(), 3)] += 1;
-        }
-        for c in counts {
-            assert!((850..=1150).contains(&c), "{counts:?}");
-        }
-    }
-
-    #[test]
-    fn test_the_same_appointment_can_land_differently_in_another_experiment() {
-        let a = Uuid::new_v4();
-        let differ = (0..200)
-            .filter(|_| pick(Uuid::new_v4(), a, 2) != pick(Uuid::new_v4(), a, 2))
-            .count();
-        assert!(
-            differ > 20,
-            "assignment must not be tied to the appointment across experiments: {differ}"
-        );
-    }
 
     #[tokio::test]
     async fn start_rejects_blank_template_name_before_db() {

@@ -6,6 +6,7 @@
 <div class="panel" role="region" aria-label="Book appointment">
   <h2>Book appointment</h2>
 
+  {% include "layouts/_ask_again.html" %}
   {% if error %}
     <div class="alert s-result-error" role="alert" data-status="error">
       <strong>Couldn't book:</strong> {{ error }}
@@ -14,18 +15,21 @@
 
   {% if result %}
     <div class="alert s-result-ok" role="status" data-status="ok">
-      <strong>Booked</strong> — appointment <code class="code">{{ result.appointment_id }}</code> ·
+      <strong>Booked</strong> — {{ result.when }} ({{ time_zone }}) · appointment <code class="code">{{ result.appointment_id }}</code> ·
       <a href="/patients/{{ result.person_id }}">view patient</a> · status <span class="badge" data-status="ok">{{ result.status }}</span>
     </div>
   {% endif %}
 
   {% if slots | length == 0 %}
     <div class="alert" role="status">No free slots in the next {{ horizon_days }} days — generate some via <code class="code">POST /api/schedules/{id}/slots/bulk</code> on the PAS Axum server.</div>
+  {% elif patients_unreachable %}
+    {% include "patients/_unreachable.html" %}
   {% elif patients | length == 0 %}
     <div class="alert" role="status">No patients yet — create one via <code class="code">POST /api/patients</code>.</div>
   {% else %}
     <form class="form s-form-grid" method="post" action="/appointments/new">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="form_key" value="{{ form_key }}">
 
       <div class="field">
         <label class="label s-field-label" for="slot_id">Slot</label>
@@ -34,7 +38,7 @@
             <option value="{{ s.id }}">{{ s.label }}</option>
           {% endfor %}
         </select>
-        <span class="s-muted-small">{{ slots | length }} free slot{% if slots | length != 1 %}s{% endif %} across all active schedules in the next {{ horizon_days }} days.</span>
+        <span class="s-muted-small">{{ slots | length }} free slot{% if slots | length != 1 %}s{% endif %} across all active schedules in the next {{ horizon_days }} days. Times are in {{ time_zone }}.</span>
       </div>
 
       <div class="field">

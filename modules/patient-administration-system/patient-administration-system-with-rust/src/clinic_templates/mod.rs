@@ -18,9 +18,8 @@
 pub mod report;
 
 use crate::db::sql::{Conn, Pool, Stmt, Transact};
-use jiff::civil::{Date, DateTime, Time};
-use jiff::{SignedDuration, Timestamp};
-use serde::{Deserialize, Serialize};
+use jiff::Timestamp;
+use jiff::civil::{Date, Time};
 use uuid::Uuid;
 
 use crate::db::repositories::audit::{AuditLogRepository, UserContext};
@@ -28,144 +27,7 @@ use crate::db::row::RowExt;
 use crate::validation::named_person;
 use crate::{Error, Result};
 
-/// The slot types a template line may name (also a database CHECK).
-pub const SLOT_TYPES: [&str; 4] = ["new", "follow_up", "urgent", "pifu"];
-/// The most slots one session may hold.
-pub const MAX_SLOTS_PER_SESSION: i32 = 100;
-/// The longest range of days one generate call covers.
-pub const MAX_GENERATE_DAYS: i64 = 92;
-
-/// One run of slots of the same type in a session.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, utoipa::ToSchema)]
-pub struct Line {
-    pub slot_type: String,
-    pub slots: i32,
-    #[serde(default)]
-    pub ring_fenced: bool,
-}
-
-/// What a person proposes as the next version.
-#[derive(Debug, Clone)]
-pub struct VersionInput {
-    /// ISO weekday: 1 Monday to 7 Sunday.
-    pub weekday: i16,
-    /// Start of the first slot, London local time.
-    pub start_time: Time,
-    pub slot_minutes: i32,
-    /// The first day the version applies to.
-    pub effective_from: Date,
-    pub lines: Vec<Line>,
-    pub proposed_by: String,
-}
-
-/// One slot a session will make.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Planned {
-    pub start: Timestamp,
-    pub end: Timestamp,
-    pub slot_type: String,
-    pub ring_fenced: bool,
-}
-
-/// Check a version's lines: at least one, known types, a positive count each, no more than a session holds.
-pub fn validate_lines(lines: &[Line]) -> Result<()> {
-    if lines.is_empty() {
-        return Err(Error::validation("a session needs at least one line"));
-    }
-    let mut total = 0i32;
-    for l in lines {
-        if !SLOT_TYPES.contains(&l.slot_type.as_str()) {
-            return Err(Error::validation(format!(
-                "slot_type must be one of {}",
-                SLOT_TYPES.join(", ")
-            )));
-        }
-        if l.slots < 1 {
-            return Err(Error::validation("each line needs at least one slot"));
-        }
-        total = total.checked_add(l.slots).ok_or_else(|| {
-            Error::validation(format!(
-                "a session holds at most {MAX_SLOTS_PER_SESSION} slots"
-            ))
-        })?;
-    }
-    if total > MAX_SLOTS_PER_SESSION {
-        return Err(Error::validation(format!(
-            "a session holds at most {MAX_SLOTS_PER_SESSION} slots"
-        )));
-    }
-    Ok(())
-}
-
-/// The slots one session makes on `date`, or `None` when that local time does not exist that day (the clocks
-/// go forward). An ambiguous time (the clocks go back) takes the earlier. Slots run back to back.
-pub fn plan_session(
-    date: Date,
-    start_time: Time,
-    slot_minutes: i32,
-    lines: &[Line],
-    tz: &jiff::tz::TimeZone,
-) -> Option<Vec<Planned>> {
-    // In the service's time zone (`PAS_TIMEZONE`). A local time the clocks skip is no session; one they repeat
-    // is the earlier of the two.
-    let local = tz.to_ambiguous_timestamp(DateTime::from_parts(date, start_time));
-    if matches!(local.offset(), jiff::tz::AmbiguousOffset::Gap { .. }) {
-        return None;
-    }
-    let first = local.earlier().ok()?;
-    let mut out = Vec::new();
-    let mut at = first;
-    for l in lines {
-        for _ in 0..l.slots {
-            // A session that would run past the last date a timestamp holds is no session.
-            let end = at
-                .checked_add(SignedDuration::from_mins(i64::from(slot_minutes)))
-                .ok()?;
-            out.push(Planned {
-                start: at,
-                end,
-                slot_type: l.slot_type.clone(),
-                ring_fenced: l.ring_fenced,
-            });
-            at = end;
-        }
-    }
-    Some(out)
-}
-
-#[derive(Debug, Serialize, serde::Deserialize, utoipa::ToSchema)]
-pub struct VersionView {
-    pub version: i32,
-    pub weekday: i16,
-    #[schema(value_type = String)]
-    pub start_time: Time,
-    pub slot_minutes: i32,
-    pub effective_from: Date,
-    pub lines: Vec<Line>,
-    pub proposed_by: String,
-    #[schema(required = true)]
-    pub approved_by: Option<String>,
-}
-
-#[derive(Debug, Serialize, serde::Deserialize, utoipa::ToSchema)]
-pub struct TemplateView {
-    pub id: Uuid,
-    pub schedule_id: Uuid,
-    pub name: String,
-    pub versions: Vec<VersionView>,
-}
-
-#[derive(Debug, Default, Serialize, serde::Deserialize, utoipa::ToSchema, PartialEq)]
-pub struct Generated {
-    /// Slots made by this call.
-    pub created: i64,
-    /// Slots the template had already made for these days: left alone.
-    pub already_there: i64,
-    /// Days in the range on which no approved version applies.
-    pub days_without_approved_version: i64,
-    /// Days skipped because the session's start time does not exist that day (clocks going forward).
-    pub days_skipped_clock_change: i64,
-}
+pub use patient_administration_system_domain::clinic_templates::*;
 
 pub struct TemplateService {
     db: Pool,
@@ -232,7 +94,7 @@ impl TemplateService {
                 "weekday must be 1 (Monday) to 7 (Sunday)",
             ));
         }
-        if !(5..=240).contains(&v.slot_minutes) {
+        if !(5_i32..=240_i32).contains(&v.slot_minutes) {
             return Err(Error::validation("slot_minutes must be between 5 and 240"));
         }
         validate_lines(&v.lines)?;
@@ -443,7 +305,6 @@ impl TemplateService {
             .await?
             .ok_or_else(|| Error::not_found(format!("session template {template_id}")))?
             .col("schedule_id")?;
-        crate::absences::lock_owner_of_schedule(&txn, schedule_id).await?;
         // Approved versions, oldest first, so the last that applies on a day wins.
         let versions = txn
             .all(Stmt::new(
@@ -477,7 +338,7 @@ impl TemplateService {
             })
             .collect::<Result<Vec<_>>>()?;
         let mut out = Generated::default();
-        let mut made = Vec::new();
+        let mut made: Vec<Uuid> = Vec::new();
         let mut day = from;
         while day <= to {
             // The latest-effective approved version on or before the day.
@@ -497,7 +358,7 @@ impl TemplateService {
                         }
                         Some(plan) => {
                             for p in plan {
-                                let slot_id = Uuid::new_v4();
+                                let id = Uuid::new_v4();
                                 let n = txn
                                     .run(Stmt::new("INSERT INTO slots (id, schedule_id, start_datetime, end_datetime, \
                                            status, slot_type, ring_fenced, template_id, template_version, \
@@ -506,7 +367,7 @@ impl TemplateService {
                                          ON CONFLICT (template_id, start_datetime) \
                                            WHERE template_id IS NOT NULL DO NOTHING",
                                         [
-                                            slot_id.into(),
+                                            id.into(),
                                             schedule_id.into(),
                                             p.start.into(),
                                             p.end.into(),
@@ -519,7 +380,7 @@ impl TemplateService {
 .await?
                                     .rows_affected();
                                 if n == 1 {
-                                    made.push(slot_id);
+                                    made.push(id);
                                     out.created += 1;
                                 } else {
                                     out.already_there += 1;
@@ -536,8 +397,10 @@ impl TemplateService {
             };
             day = next;
         }
-        // Those made while the clinician or room is away are not open to a booking (FR-262).
-        let blocked = crate::absences::block_covered(&txn, &made).await?;
+        // While the clinician or room is away the slots are made, but closed; withdrawing the absence opens them.
+        crate::db::repositories::schedule::ScheduleRepository::lock_owner(&txn, schedule_id)
+            .await?;
+        let closed = crate::absences::block_free(&txn, &made).await?;
         AuditLogRepository::log(
             &txn,
             "session_template",
@@ -546,8 +409,7 @@ impl TemplateService {
             None,
             Some(serde_json::json!({
                 "from": from, "to": to, "generated_by": by,
-                "created": out.created, "already_there": out.already_there,
-                "blocked_by_absence": blocked.len()
+                "created": out.created, "already_there": out.already_there, "closed_by_absence": closed
             })),
             ctx,
         )
@@ -642,123 +504,8 @@ mod tests {
         ]
     }
 
-    fn london() -> jiff::tz::TimeZone {
-        crate::time::zone(crate::config::env::EXAMPLE_TIME_ZONE).unwrap()
-    }
-
-    #[test]
-    fn a_session_runs_back_to_back_in_the_stated_order() {
-        let day = jiff::civil::date(2027, 1, 12); // a winter Tuesday: London is UTC
-        let p = plan_session(day, jiff::civil::time(9, 0, 0, 0), 20, &lines(), &london()).unwrap();
-        let starts: Vec<_> = p
-            .iter()
-            .map(|s| s.start.strftime("%H:%M").to_string())
-            .collect();
-        assert_eq!(starts, ["09:00", "09:20", "09:40"]);
-        assert_eq!(p[2].end.strftime("%H:%M").to_string(), "10:00");
-        assert_eq!(p[2].slot_type, "urgent");
-        assert!(p[2].ring_fenced && !p[0].ring_fenced);
-    }
-
-    #[test]
-    fn summer_time_is_an_hour_ahead_of_utc_and_the_missing_hour_is_skipped() {
-        let summer = jiff::civil::date(2027, 7, 13);
-        let p = plan_session(
-            summer,
-            jiff::civil::time(9, 0, 0, 0),
-            30,
-            &lines(),
-            &london(),
-        )
-        .unwrap();
-        assert_eq!(p[0].start.strftime("%H:%M").to_string(), "08:00");
-        // 2027-03-28 01:30 London does not exist (the clocks go forward at 01:00).
-        let gap = jiff::civil::date(2027, 3, 28);
-        assert!(
-            plan_session(gap, jiff::civil::time(1, 30, 0, 0), 30, &lines(), &london()).is_none()
-        );
-    }
-
-    #[test]
-    fn the_same_inputs_always_plan_the_same_session() {
-        let day = jiff::civil::date(2027, 1, 12);
-        let t = jiff::civil::time(9, 0, 0, 0);
-        assert_eq!(
-            plan_session(day, t, 15, &lines(), &london()),
-            plan_session(day, t, 15, &lines(), &london())
-        );
-    }
-
-    #[test]
-    fn lines_are_checked() {
-        assert!(validate_lines(&[]).is_err());
-        assert!(
-            validate_lines(&[Line {
-                slot_type: "routine".into(),
-                slots: 1,
-                ring_fenced: false
-            }])
-            .is_err()
-        );
-        assert!(
-            validate_lines(&[Line {
-                slot_type: "new".into(),
-                slots: 0,
-                ring_fenced: false
-            }])
-            .is_err()
-        );
-        assert!(
-            validate_lines(&[Line {
-                slot_type: "new".into(),
-                slots: 101,
-                ring_fenced: false
-            }])
-            .is_err()
-        );
-        assert!(validate_lines(&lines()).is_ok());
-    }
-
-    #[test]
-    fn a_session_that_would_run_past_the_last_date_held_is_no_session() {
-        // The last day a timestamp holds, late in the evening: the slots cannot all fit before the calendar ends.
-        let last = jiff::civil::date(9999, 12, 31);
-        assert!(
-            plan_session(
-                last,
-                jiff::civil::time(23, 0, 0, 0),
-                600,
-                &lines(),
-                &london()
-            )
-            .is_none()
-        );
-        // The same session a day earlier is fine.
-        let day = jiff::civil::date(9999, 12, 30);
-        assert!(
-            plan_session(day, jiff::civil::time(9, 0, 0, 0), 20, &lines(), &london()).is_some()
-        );
-    }
-
     #[tokio::test]
-    async fn validation_guards_reject_overflow_bad_name_weekday_minutes_and_past_dates() {
-        // Line slot sum overflow is rejected cleanly.
-        assert!(
-            validate_lines(&[
-                Line {
-                    slot_type: "new".into(),
-                    slots: i32::MAX,
-                    ring_fenced: false
-                },
-                Line {
-                    slot_type: "follow_up".into(),
-                    slots: 1,
-                    ring_fenced: false
-                },
-            ])
-            .is_err()
-        );
-
+    async fn validation_guards_reject_bad_name_weekday_minutes_and_past_dates() {
         let pool = sqlx::postgres::PgPoolOptions::new()
             .connect_lazy("postgres://pas:pas@localhost:5432/pas")
             .expect("lazy pool");

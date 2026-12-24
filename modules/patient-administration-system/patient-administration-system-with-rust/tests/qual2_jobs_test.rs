@@ -3,7 +3,8 @@
 
 use crate::common;
 
-use patient_administration_system::jobs::{Jobs, Outcome, run_exclusive};
+use patient_administration_system::db::sql::{Conn, Stmt};
+use patient_administration_system::jobs::{Jobs, Outcome, claim, run_exclusive, run_leased};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
@@ -97,11 +98,14 @@ async fn a_panicking_job_keeps_ticking_and_stop_finishes_the_current_run() {
             Ok(())
         }
     });
-    tokio::time::sleep(Duration::from_millis(400)).await;
-    assert!(
-        ticks.load(Ordering::SeqCst) >= 2,
-        "the loop outlived the panic"
-    );
+    // Waited for, not timed: a busy machine can take longer than any fixed pause.
+    tokio::time::timeout(Duration::from_secs(30), async {
+        while ticks.load(Ordering::SeqCst) < 2 {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    })
+    .await
+    .expect("the loop outlived the panic");
     let started = ticks.load(Ordering::SeqCst);
     jobs.stop(Duration::from_secs(5)).await;
     // Every run that started finished (the first one panicked, so one fewer finished).
@@ -200,4 +204,69 @@ async fn a_job_runs_and_writes_with_a_pool_of_one_connection() {
         Outcome::Ran,
         "the lease was given back when the run ended"
     );
+}
+
+/// FND-20: the lease was never renewed, so a run longer than it could meet another replica's.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL); run with `cargo test -- --ignored`"]
+async fn a_run_longer_than_its_lease_keeps_it_and_one_that_lost_it_stops() {
+    let db = db().await;
+    let job = name();
+    let lease = Duration::from_secs(2);
+    let work = |ms| {
+        move || async move {
+            tokio::time::sleep(Duration::from_millis(ms)).await;
+            Ok(())
+        }
+    };
+    let (long, other) = tokio::join!(run_leased(&db, &job, None, lease, work(4_000)), async {
+        tokio::time::sleep(Duration::from_millis(3_000)).await;
+        run_leased(&db, &job, None, lease, work(0)).await
+    });
+    assert_eq!((long, other), (Outcome::Ran, Outcome::Skipped));
+
+    let finished = Arc::new(AtomicUsize::new(0));
+    let seen = finished.clone();
+    let work = move || async move {
+        tokio::time::sleep(Duration::from_secs(20)).await;
+        seen.fetch_add(1, Ordering::SeqCst);
+        Ok(())
+    };
+    let (lost, ()) = tokio::join!(run_leased(&db, &job, None, lease, work), async {
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        db.run(Stmt::new(
+            "UPDATE job_leases SET holder = $2 WHERE name = $1",
+            [job.clone().into(), Uuid::new_v4().into()],
+        ))
+        .await
+        .unwrap();
+    });
+    assert_eq!(
+        lost,
+        Outcome::Panicked,
+        "cut off, and not counted as a success"
+    );
+    assert_eq!(finished.load(Ordering::SeqCst), 0);
+}
+
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL); run with `cargo test -- --ignored`"]
+async fn a_claim_is_held_by_one_until_it_is_given_back_or_runs_out() {
+    let db = db().await;
+    let what = name();
+    let mine = claim(&db, what.clone()).await.unwrap().unwrap();
+    assert!(claim(&db, what.clone()).await.unwrap().is_none());
+    mine.release(&db).await;
+    let _dead = claim(&db, what.clone()).await.unwrap().unwrap();
+    db.run(Stmt::new(
+        "UPDATE send_claims SET claimed_until = now() - interval '1 second' WHERE name = $1",
+        [what.clone().into()],
+    ))
+    .await
+    .unwrap();
+    let next = claim(&db, what)
+        .await
+        .unwrap()
+        .expect("a crash does not hold it for ever");
+    next.release(&db).await;
 }

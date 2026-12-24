@@ -8,191 +8,50 @@
 //! - lists the **booked** appointments it touches (on those slots, or with that practitioner as the appointment's \`worker_id\`), each of which
 //!   becomes a work item (`absence_rebook`, TSC-1) for a person to rebook with the patient.
 //!
-//! While it is active, no slot it covers is open to a booking (FR-262): one given up by a cancellation, a
-//! rebooking or a missed appointment is blocked instead of freed (`release_slot`), as is one made or
-//! changed during it (`block_covered`), and a booking or a hold is refused (`refuse_if_away`).
-//!
 //! Nothing here changes an appointment: none is cancelled or moved by itself, and the patient hears nothing
 //! until a person acts (NFR-11). An item closes when its appointment is no longer booked in the window (the
 //! person rebooked or cancelled it, in that feature's own place) or the absence is withdrawn.
 //! `tests/tsc10_absences_test.rs` checks that recording and withdrawing change no appointment.
+//!
+//! **An absence holds for as long as it is recorded** (FR-267), not only for the slots that were free at that moment.
+//! Whatever frees or makes a slot calls `block_free`, and a booking asks `is_away`. To be sure that one of two
+//! simultaneous changes sees the other, both lock the slots they touch and then, for a slot that is new, the owner.
 
-use jiff::{SignedDuration, Timestamp};
-use serde::{Deserialize, Serialize};
+use jiff::Timestamp;
 use uuid::Uuid;
 
 use crate::db::repositories::audit::{AuditLogRepository, UserContext};
-use crate::db::repositories::slot::SlotRepository;
 use crate::db::row::RowExt;
 use crate::db::sql::{Conn, Pool, Stmt, Transact, Txn};
-use crate::models::schedule::SlotStatus;
+use crate::models::schedule::Slot;
 use crate::{Error, Result};
 
-crate::string_enum! {
-    /// Whose absence it is, as `staff_absences.owner_kind` (and `schedules.owner_kind`) store it.
-    pub enum AbsentKind {
-        Practitioner = "practitioner",
-        Room = "room",
-    }
-}
+pub use patient_administration_system_domain::absences::*;
 
-/// The longest absence one record may cover.
-pub const MAX_DAYS: i64 = 366;
-
-/// An absence to record.
-#[derive(Debug, Clone, Deserialize, utoipa::ToSchema)]
-pub struct NewAbsence {
-    #[schema(value_type = String)]
-    pub owner_kind: AbsentKind,
-    pub owner_id: Uuid,
-    #[serde(deserialize_with = "crate::entry_time::required")]
-    pub starts_at: Timestamp,
-    #[serde(deserialize_with = "crate::entry_time::required")]
-    pub ends_at: Timestamp,
-}
-
-/// One absence, as the API sends it, with what it did.
-#[derive(Debug, Clone, PartialEq, Serialize, utoipa::ToSchema)]
-pub struct Absence {
-    pub id: Uuid,
-    #[schema(value_type = String)]
-    pub owner_kind: AbsentKind,
-    pub owner_id: Uuid,
-    pub starts_at: Timestamp,
-    pub ends_at: Timestamp,
-    pub recorded_by: String,
-    pub recorded_at: Timestamp,
-    #[schema(required = true)]
-    pub withdrawn_at: Option<Timestamp>,
-    /// The free slots it blocked.
-    pub blocked_slots: Vec<Uuid>,
-    /// The booked appointments it touched when it was recorded; each is a work item to rebook.
-    pub appointments: Vec<Uuid>,
-}
-
-/// Check a window: it ends after it starts, and covers at most [`MAX_DAYS`].
-pub fn check_window(starts_at: Timestamp, ends_at: Timestamp) -> Result<()> {
-    if ends_at <= starts_at {
-        return Err(Error::validation("an absence ends after it starts"));
-    }
-    if ends_at.duration_since(starts_at) > SignedDuration::from_hours(MAX_DAYS * 24) {
-        return Err(Error::validation(format!(
-            "an absence covers at most {MAX_DAYS} days; record a longer one in parts"
-        )));
-    }
-    Ok(())
-}
-
-/// The active absences that cover a slot: `s` is the slot, `h` its schedule, `x` the absence.
-const COVERING: &str = "FROM slots s JOIN schedules h ON h.id = s.schedule_id \
-     JOIN staff_absences x ON x.owner_kind = h.owner_kind AND x.owner_id = h.owner_id \
-       AND x.withdrawn_at IS NULL AND x.starts_at < s.end_datetime AND x.ends_at > s.start_datetime";
-
-/// Lock the owners of these slots until the transaction ends, so that an absence is not recorded or
-/// withdrawn between looking at it and acting on it. Take it before any slot's row lock, for every slot
-/// the transaction will touch: always in one order, so two transactions do not wait for each other. It is
-/// the lock of the double-booking check (CORE-3).
-pub(crate) async fn lock_owners_of_slots(txn: &Txn, slots: &[Uuid]) -> Result<()> {
-    txn.run(Stmt::new(
-        "SELECT pg_advisory_xact_lock(k) FROM (SELECT DISTINCT \
-           hashtextextended(h.owner_kind || ':' || h.owner_id::text, 0) AS k \
-           FROM slots s JOIN schedules h ON h.id = s.schedule_id WHERE s.id = ANY($1) ORDER BY k) o",
-        [slots.to_vec().into()],
-    ))
-    .await?;
-    Ok(())
-}
-
-/// [`lock_owners_of_slots`] for a schedule that is about to be given slots.
-pub(crate) async fn lock_owner_of_schedule(txn: &Txn, schedule: Uuid) -> Result<()> {
-    txn.run(Stmt::new(
-        "SELECT pg_advisory_xact_lock(hashtextextended(owner_kind || ':' || owner_id::text, 0)) \
-         FROM schedules WHERE id = $1",
-        [schedule.into()],
-    ))
-    .await?;
-    Ok(())
-}
-
-async fn lock_owner(txn: &Txn, kind: AbsentKind, owner: Uuid) -> Result<()> {
-    txn.run(Stmt::new(
-        "SELECT pg_advisory_xact_lock(hashtextextended($1 || ':' || $2::uuid::text, 0))",
-        [kind.as_str().into(), owner.into()],
-    ))
-    .await?;
-    Ok(())
-}
-
-/// Block those of these slots that are free and that an active absence covers, remembering for each
-/// absence that it holds them, so the slot is free again once all of them are withdrawn. Returns the
-/// slots it blocked. Hold the owner's lock.
-pub(crate) async fn block_covered(txn: &Txn, slots: &[Uuid]) -> Result<Vec<Uuid>> {
-    let blocked: Vec<Uuid> = txn
-        .all(Stmt::new(
-            format!(
-                "UPDATE slots SET status = 'blocked_out', updated_at = now() \
-                 WHERE status = 'free' AND id IN (SELECT s.id {COVERING} WHERE s.id = ANY($1)) RETURNING id"
-            ),
-            [slots.to_vec().into()],
-        ))
-        .await?
-        .iter()
-        .map(|r| r.col("id"))
-        .collect::<Result<_>>()?;
-    if !blocked.is_empty() {
-        txn.run(Stmt::new(
-            format!(
-                "INSERT INTO absence_blocked_slots (absence_id, slot_id) \
-                 SELECT x.id, s.id {COVERING} WHERE s.id = ANY($1) ON CONFLICT DO NOTHING"
-            ),
-            [blocked.clone().into()],
-        ))
-        .await?;
-    }
-    Ok(blocked)
-}
-
-/// Give up a place in a slot: free the slot if that place made it full, or block it while an active
-/// absence covers it. A group session with places left is free already, and a slot someone blocked stays
-/// blocked (AD-9). Says whether the slot is free, and so may be offered to someone else.
-pub(crate) async fn release_slot(txn: &Txn, slot: Uuid) -> Result<bool> {
-    lock_owners_of_slots(txn, &[slot]).await?;
-    let mut status = SlotRepository::select_for_update(txn, slot)
-        .await?
-        .ok_or_else(|| Error::not_found(format!("slot {slot}")))?
-        .status;
-    if status == SlotStatus::Busy {
-        status = SlotRepository::update_status(txn, slot, SlotStatus::Free)
-            .await?
-            .status;
-    }
-    Ok(status == SlotStatus::Free && block_covered(txn, &[slot]).await?.is_empty())
-}
-
-/// Refuse a slot that an active absence covers, whatever its status says. Hold the owner's lock.
-pub(crate) async fn refuse_if_away(txn: &Txn, slot: Uuid) -> Result<()> {
-    let away = txn
+/// Whether the clinician or room whose slot this is is recorded as away at any time in it.
+pub(crate) async fn is_away<C: Conn>(conn: &C, slot: &Slot) -> Result<bool> {
+    Ok(conn
         .one(Stmt::new(
-            format!("SELECT 1 AS ok {COVERING} WHERE s.id = $1 LIMIT 1"),
-            [slot.into()],
+            "SELECT 1 AS ok FROM schedules h JOIN staff_absences sa ON sa.owner_kind = h.owner_kind AND sa.owner_id = h.owner_id \
+             WHERE h.id = $1 AND sa.withdrawn_at IS NULL AND sa.starts_at < $3 AND sa.ends_at > $2 LIMIT 1",
+            [
+                slot.schedule_id.into(),
+                slot.start_datetime.into(),
+                slot.end_datetime.into(),
+            ],
         ))
-        .await?;
-    if away.is_some() {
-        return Err(Error::conflict(
-            "that clinician or room is recorded as away at that time",
-        ));
-    }
-    Ok(())
+        .await?
+        .is_some())
 }
 
-/// [`refuse_if_away`] for an appointment with a practitioner and no slot, as a series makes them.
+/// Refuse a time at which a clinician is recorded as away, for an appointment that names them and has no slot, as a series
+/// makes them. Hold the clinician's lock.
 pub(crate) async fn refuse_if_practitioner_away(
     txn: &Txn,
     practitioner: Uuid,
     starts_at: Timestamp,
     ends_at: Timestamp,
 ) -> Result<()> {
-    lock_owner(txn, AbsentKind::Practitioner, practitioner).await?;
     let away = txn
         .one(Stmt::new(
             "SELECT 1 AS ok FROM staff_absences WHERE owner_kind = 'practitioner' AND owner_id = $1 \
@@ -205,6 +64,92 @@ pub(crate) async fn refuse_if_practitioner_away(
             "that clinician is recorded as away at {starts_at}"
         )));
     }
+    Ok(())
+}
+
+/// Close those of `slots` that are free and inside an absence, remembering which absence, so that withdrawing it frees
+/// them. Returns how many were closed. The caller holds the slots' locks, or for new ones the owner's.
+pub(crate) async fn block_free<C: Conn>(conn: &C, slots: &[Uuid]) -> Result<u64> {
+    conn.run(Stmt::new(
+        "INSERT INTO absence_blocked_slots (absence_id, slot_id) \
+         SELECT sa.id, s.id FROM slots s JOIN schedules h ON h.id = s.schedule_id \
+           JOIN staff_absences sa ON sa.owner_kind = h.owner_kind AND sa.owner_id = h.owner_id \
+         WHERE s.id = ANY($1) AND s.status = 'free' AND sa.withdrawn_at IS NULL \
+           AND sa.starts_at < s.end_datetime AND sa.ends_at > s.start_datetime \
+         ON CONFLICT DO NOTHING",
+        [slots.to_vec().into()],
+    ))
+    .await?;
+    let closed = conn
+        .run(Stmt::new(
+            "UPDATE slots s SET status = 'blocked_out', updated_at = now() \
+             WHERE s.id = ANY($1) AND s.status = 'free' \
+               AND EXISTS (SELECT 1 FROM absence_blocked_slots b JOIN staff_absences sa ON sa.id = b.absence_id \
+                            WHERE b.slot_id = s.id AND sa.withdrawn_at IS NULL \
+                              AND sa.starts_at < s.end_datetime AND sa.ends_at > s.start_datetime)",
+            [slots.to_vec().into()],
+        ))
+        .await?;
+    Ok(closed.rows_affected())
+}
+
+/// Lock an owner's slots in a window and then the owner, the order in which a booking locks them.
+async fn lock_window(
+    txn: &Txn,
+    kind: AbsentKind,
+    owner: Uuid,
+    starts_at: Timestamp,
+    ends_at: Timestamp,
+) -> Result<()> {
+    txn.run(Stmt::new(
+        "SELECT s.id FROM slots s JOIN schedules h ON h.id = s.schedule_id \
+         WHERE h.owner_kind = $1 AND h.owner_id = $2 AND s.start_datetime < $4 AND s.end_datetime > $3 \
+         ORDER BY s.id FOR UPDATE OF s",
+        [
+            kind.as_str().into(),
+            owner.into(),
+            starts_at.into(),
+            ends_at.into(),
+        ],
+    ))
+    .await?;
+    txn.run(Stmt::new(
+        "SELECT pg_advisory_xact_lock(hashtextextended($1::text || ':' || $2::uuid::text, 0))",
+        [kind.as_str().into(), owner.into()],
+    ))
+    .await?;
+    Ok(())
+}
+
+/// Two records of one practitioner are now one: what either was away for holds for the slots and appointments of both.
+/// Frees nothing and changes no appointment; the work queue lists what it adds on its next run.
+pub(crate) async fn apply_after_merge(txn: &Txn, practitioner: Uuid) -> Result<()> {
+    let slots: Vec<Uuid> = txn
+        .all(Stmt::new(
+            "SELECT s.id FROM slots s JOIN schedules h ON h.id = s.schedule_id \
+             WHERE h.owner_kind = 'practitioner' AND h.owner_id = $1 AND s.status = 'free' AND s.end_datetime > now() \
+               AND EXISTS (SELECT 1 FROM staff_absences sa WHERE sa.owner_kind = 'practitioner' AND sa.owner_id = $1 \
+                            AND sa.withdrawn_at IS NULL AND sa.starts_at < s.end_datetime AND sa.ends_at > s.start_datetime) \
+             ORDER BY s.id FOR UPDATE OF s",
+            [practitioner.into()],
+        ))
+        .await?
+        .iter()
+        .map(|r| r.col("id"))
+        .collect::<Result<_>>()?;
+    block_free(txn, &slots).await?;
+    txn.run(Stmt::new(
+        "INSERT INTO absence_appointments (id, absence_id, appointment_id) \
+         SELECT gen_random_uuid(), sa.id, a.id FROM staff_absences sa \
+           JOIN appointments a ON a.start_datetime < sa.ends_at AND a.end_datetime > sa.starts_at \
+         WHERE sa.owner_kind = 'practitioner' AND sa.owner_id = $1 AND sa.withdrawn_at IS NULL AND sa.ends_at > now() \
+           AND a.deleted_at IS NULL AND a.status = 'booked' \
+           AND (a.worker_id = $1 OR a.slot_id IN (SELECT s.id FROM slots s JOIN schedules h ON h.id = s.schedule_id \
+                                                   WHERE h.owner_kind = 'practitioner' AND h.owner_id = $1)) \
+           AND NOT EXISTS (SELECT 1 FROM absence_appointments x WHERE x.absence_id = sa.id AND x.appointment_id = a.id)",
+        [practitioner.into()],
+    ))
+    .await?;
     Ok(())
 }
 
@@ -225,7 +170,7 @@ impl AbsenceService {
         check_window(a.starts_at, a.ends_at)?;
         let id = Uuid::new_v4();
         let txn = self.db.begin_txn().await?;
-        lock_owner(&txn, a.owner_kind, a.owner_id).await?;
+        lock_window(&txn, a.owner_kind, a.owner_id, a.starts_at, a.ends_at).await?;
         txn.run(Stmt::new(
             "INSERT INTO staff_absences (id, owner_kind, owner_id, starts_at, ends_at, recorded_by) \
              VALUES ($1,$2,$3,$4,$5,$6)",
@@ -306,16 +251,23 @@ impl AbsenceService {
         self.get(id).await
     }
 
-    /// Withdraw an absence: the slots it blocked that are still blocked, and no other active absence
-    /// covers, are free again, and its work items close. Audited.
+    /// Withdraw an absence: the slots it blocked that are still blocked, and no other absence also blocks,
+    /// are free again, and its work items close. Audited.
     pub async fn withdraw(&self, id: Uuid, who: &str, ctx: &UserContext) -> Result<Absence> {
         let who = crate::validation::named_person(
             who,
             "withdrawing an absence needs a signed-in person",
         )?;
-        let absence = self.get(id).await?;
+        let was = self.get(id).await?;
         let txn = self.db.begin_txn().await?;
-        lock_owner(&txn, absence.owner_kind, absence.owner_id).await?;
+        lock_window(
+            &txn,
+            was.owner_kind,
+            was.owner_id,
+            was.starts_at,
+            was.ends_at,
+        )
+        .await?;
         let done = txn
             .run(Stmt::new(
                 "UPDATE staff_absences SET withdrawn_at = now(), withdrawn_by = $2 WHERE id = $1 AND withdrawn_at IS NULL",
@@ -325,35 +277,33 @@ impl AbsenceService {
         if done.rows_affected() == 0 {
             return Err(Error::conflict("this absence is already withdrawn"));
         }
-        // Another absence still covers some of the slots: it holds them from now on.
-        txn.run(Stmt::new(
-            format!(
-                "INSERT INTO absence_blocked_slots (absence_id, slot_id) SELECT x.id, s.id {COVERING} \
-                 WHERE s.status = 'blocked_out' \
-                   AND s.id IN (SELECT slot_id FROM absence_blocked_slots WHERE absence_id = $1) \
-                 ON CONFLICT DO NOTHING"
-            ),
-            [id.into()],
-        ))
-        .await?;
-        let freed = txn
-            .run(Stmt::new(
+        let freed: Vec<Uuid> = txn
+            .all(Stmt::new(
                 "UPDATE slots SET status = 'free', updated_at = now() \
                  WHERE status = 'blocked_out' \
                    AND id IN (SELECT slot_id FROM absence_blocked_slots WHERE absence_id = $1) \
                    AND NOT EXISTS (SELECT 1 FROM absence_blocked_slots b JOIN staff_absences s ON s.id = b.absence_id \
-                                    WHERE b.slot_id = slots.id AND s.id <> $1 AND s.withdrawn_at IS NULL)",
+                                    WHERE b.slot_id = slots.id AND s.id <> $1 AND s.withdrawn_at IS NULL) \
+                 RETURNING id",
                 [id.into()],
             ))
             .await?
-            .rows_affected();
+            .iter()
+            .map(|r| r.col("id"))
+            .collect::<Result<_>>()?;
+        // Another absence may cover a slot that this one had closed first.
+        let still_closed = block_free(&txn, &freed).await?;
         AuditLogRepository::log(
             &txn,
             "staff_absence",
             id,
             "withdraw",
             None,
-            Some(serde_json::json!({ "freed_slots": freed })),
+            Some(serde_json::json!({
+                "freed_slots": freed.len(),
+                // Of those, the ones another absence closed again at once.
+                "still_closed": still_closed,
+            })),
             ctx,
         )
         .await?;
@@ -441,19 +391,5 @@ impl AbsenceService {
             )
             .await?,
         })
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_window_ends_after_it_starts_and_covers_at_most_a_year() {
-        let t = Timestamp::UNIX_EPOCH;
-        assert!(check_window(t, t).is_err());
-        assert!(check_window(t + SignedDuration::from_hours(1), t).is_err());
-        assert!(check_window(t, t + SignedDuration::from_hours(MAX_DAYS * 24)).is_ok());
-        assert!(check_window(t, t + SignedDuration::from_hours(MAX_DAYS * 24 + 1)).is_err());
     }
 }

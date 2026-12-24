@@ -158,7 +158,9 @@ const paged = <T>(data: T, url?: URL) => {
 };
 const STAMP = "2026-10-01T00:00:00Z";
 const appointment = (
-  a: Pick<S["Appointment"], "id" | "start_datetime" | "end_datetime"> & { reason: string | null },
+  a: Pick<S["Appointment"], "id" | "start_datetime" | "end_datetime"> & { reason: string | null } & Partial<
+      Pick<S["Appointment"], "status">
+    >,
 ): S["Appointment"] => ({ person_id: PATIENT, status: "booked", created_at: STAMP, updated_at: STAMP, ...a });
 const linkOutcome = (status: S["LinkStatus"], extra: Partial<S["LinkOutcome"]> = {}): S["LinkOutcome"] => ({
   status,
@@ -460,9 +462,11 @@ http
                   channel: "portal",
                   status: "sent",
                   rendered_subject: "Your appointment letter",
-                  rendered_body: "Please bring your medication list.",
-                  created_at: "2026-10-18T09:00:00Z",
-                  updated_at: "2026-10-18T09:00:00Z",
+                  rendered_body: "Dewch â'ch rhestr o feddyginiaethau.\n\nDiolch.",
+                  locale: "cy",
+                  // Half past midnight on the 16th by the clinic's clock (FND-39).
+                  created_at: "2026-07-15T23:30:00Z",
+                  updated_at: "2026-07-15T23:30:00Z",
                 },
               ]
             : [],
@@ -511,7 +515,8 @@ http
     }
     if (url.pathname === "/api/appointments") {
       if (emptyAppointments) return res.end(envelope([]));
-      // Two appointments in the coming days, so the calendar and the schedule chart have content.
+      // Appointments in the coming days, so the calendar and the schedule chart have content: two booked, and one
+      // cancelled and one missed, which the pages must say in words (FND-36).
       const at = (days: number, hour: number) => {
         const d = new Date(Date.now() + days * 86_400_000);
         d.setUTCHours(hour, 0, 0, 0);
@@ -531,6 +536,20 @@ http
             end_datetime: at(3, 15),
             reason: null,
           }),
+          appointment({
+            id: "66666666-6666-4666-8666-666666666601",
+            start_datetime: at(3, 16),
+            end_datetime: at(3, 17),
+            reason: "Hip review",
+            status: "cancelled",
+          }),
+          appointment({
+            id: "66666666-6666-4666-8666-666666666602",
+            start_datetime: at(3, 17),
+            end_datetime: at(3, 18),
+            reason: "Eye test",
+            status: "no_show",
+          }),
         ]),
       );
     }
@@ -543,21 +562,21 @@ http
     if (url.pathname === `/api/appointments/44444444-4444-4444-4444-444444444444/history`) {
       return res.end(
         envelope<S["HistoryRow"][]>([
-          { at: at(-2, 9), kind: "audit", action: "created", by: "clerk", reason_code: null, context: null },
+          { at: at(-2, 9), kind: "audit", action: "book", by: "clerk", reason_code: null, context: null },
           {
             at: at(-1, 9),
             kind: "message",
-            action: "reminder_ladder:t_minus_7",
+            action: "message_sent",
             by: null,
-            reason_code: null,
+            reason_code: "reminder_ladder:second",
             context: null,
           },
           {
             at: at(-1, 10),
             kind: "reply",
-            action: "confirm",
-            by: "carrier:twilio",
-            reason_code: "patient_confirmed",
+            action: "reply_cancel_rejected",
+            by: null,
+            reason_code: "held_for_staff",
             context: null,
           },
         ]),
@@ -566,7 +585,24 @@ http
     if (url.pathname === `/api/patients/${PATIENT}/contact-log`) {
       return res.end(
         paged<S["HistoryRow"][]>(
-          [{ at: at(-1, 9), kind: "message", action: "reminder", by: null, reason_code: null, context: null }],
+          [
+            {
+              at: at(-1, 9),
+              kind: "text",
+              action: "text_needs_staff",
+              by: null,
+              reason_code: "reschedule",
+              context: null,
+            },
+            {
+              at: at(-2, 9),
+              kind: "message",
+              action: "message_sent",
+              by: null,
+              reason_code: "reminder",
+              context: null,
+            },
+          ],
           url,
         ),
       );
@@ -576,8 +612,15 @@ http
     if (url.pathname === "/api/analytics/appointment-outcomes" || url.pathname === "/api/analytics/refill-rates") {
       const by = (url.searchParams.get("group_by") ?? "").split(",").filter(Boolean);
       const SAMPLE: Record<string, string[]> = {
-        outcome: ["attended", "did_not_attend", "cancelled"],
-        notice_band: ["0-2_days", "3-13_days", "14+_days"],
+        // The groups `src/analytics/dims.rs` makes.
+        outcome: ["fulfilled", "no_show", "cancelled"],
+        notice: ["early_release", "late_release", "silent_miss"],
+        notice_band: ["0_days", "3_6_days", "7_plus_days"],
+        release_class: ["early_release", "late_release", "silent_miss"],
+        time_of_day: ["morning", "afternoon", "evening"],
+        language: ["en", "cy", "unknown"],
+        age_band: ["16-24", "65-74", "unknown"],
+        deprivation_quintile: ["1", "5", "unknown"],
         specialty: ["cardiology", "dermatology", "oncology"],
       };
       const dims = (i: number): [string, string][] => by.map((d) => [d, SAMPLE[d]?.[i] ?? `${d}_${i + 1}`]);
@@ -950,8 +993,17 @@ http
           booking_id: "56565656-5656-4565-8565-565656565656",
           appointment_id: "57575757-5757-4575-8575-575757575757",
           person_id: PATIENT,
-          appointment_start: "2026-12-01T09:30:00Z",
+          // In summer, so that a time in UTC shows as an hour early (FND-39).
+          appointment_start: "2027-07-14T08:30:00Z",
           status: "no_provider",
+        },
+        {
+          // FND-85: a confirmed appointment for which no ride was ever asked.
+          booking_id: null,
+          appointment_id: "58585858-5858-4585-8585-585858585858",
+          person_id: PATIENT,
+          appointment_start: "2026-12-02T09:30:00Z",
+          status: "not_asked",
         },
       ];
       return res.end(paged<S["NotBooked"][]>(rides, url));
@@ -1016,10 +1068,61 @@ http
       return res.end(
         envelope<S["Enquiry"]>({
           person_id: url.pathname.split("/")[3] ?? PATIENT,
-          appointments: [],
-          waitlist_entries: [],
-          rtt_pathways: [],
-          referrals: [],
+          // One of each, in states whose codes are not words (FND-56).
+          appointments: [
+            {
+              ...appointment({
+                id: "44444444-4444-4444-4444-444444444444",
+                start_datetime: STAMP,
+                end_datetime: STAMP,
+                reason: null,
+                status: "no_show",
+              }),
+            },
+          ],
+          waitlist_entries: [
+            {
+              id: "66666666-6666-6666-6666-666666666666",
+              person_id: PATIENT,
+              target_service: "general",
+              priority: "urgent",
+              status: "treated",
+              created_at: STAMP,
+              updated_at: STAMP,
+            },
+          ],
+          rtt_pathways: [
+            {
+              id: "67676767-6767-4676-8676-676767676767",
+              person_id: PATIENT,
+              target_service: "general",
+              breach_weeks: 18,
+              status: "paused",
+              started_at: STAMP,
+              created_at: STAMP,
+              updated_at: STAMP,
+            },
+          ],
+          referrals: [
+            {
+              id: "68686868-6868-4686-8686-686868686868",
+              person_id: PATIENT,
+              referring_worker_id: null,
+              target_service: "general",
+              reason: null,
+              source: "gp",
+              external_ref: null,
+              status: "returned_with_advice",
+              appointment_id: null,
+              triaged_by: "a-consultant",
+              triaged_at: STAMP,
+              redirected_to_service: null,
+              redirected_referral_id: null,
+              received_at: STAMP,
+              created_at: STAMP,
+              updated_at: STAMP,
+            } as S["Referral"],
+          ],
           suspected_conditions: [],
           admissions: [],
           letters: [],
@@ -1109,9 +1212,7 @@ http
       );
     }
     if (url.pathname === "/api/patients") {
-      return res.end(
-        envelope([{ id: PATIENT, name: { given: ["Ada"], family: "Lovelace" }, birth_date: "1815-12-10" }]),
-      );
+      return res.end(paged([{ id: PATIENT, name: { given: ["Ada"], family: "Lovelace" }, birth_date: "1815-12-10" }]));
     }
     // FR-248: the messaging pause, one row, as the API keeps it. A reason of 1 to 500 characters is required.
     if (url.pathname === "/api/admin/messaging/pause") {

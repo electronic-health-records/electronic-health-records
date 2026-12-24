@@ -2,13 +2,13 @@
 
 use super::*;
 use crate::db::sql::Transact;
+use patient_administration_system_domain::jsonx::set as json_set;
 
 impl AdtService {
     /// Cancel a wrong discharge (HL7 v2 ADT^A13 semantics): reinstate the
     /// admission, put the patient back in the original bed.
     ///
-    /// Transactional steps: load the admission + discharge, refuse a patient
-    /// who has been admitted again since (FR-264), locate the
+    /// Transactional steps: load the admission + discharge, locate the
     /// most-recently-released `BedAssignment` for the encounter, lock the
     /// original bed (must be in `Available` or `Cleaning` — anything else
     /// means another patient now owns it and we can't undo the discharge),
@@ -48,14 +48,6 @@ impl AdtService {
                         AdmissionRepository::lock_and_bump_if_current(txn, admission_id, expected)
                             .await?;
 
-                    // They may have been admitted again since, to another bed.
-                    let enc = EncounterRepository::find_by_id(txn, adm.encounter_id)
-                        .await?
-                        .ok_or_else(|| {
-                            Error::not_found(format!("encounter {}", adm.encounter_id))
-                        })?;
-                    refuse_if_admitted(txn, enc.person_id, Some(admission_id)).await?;
-
                     let prior_ba = AdmissionRepository::find_latest_bed_assignment_for_encounter(
                         txn,
                         adm.encounter_id,
@@ -68,6 +60,21 @@ impl AdtService {
                         ))
                     })?;
                     let bed_id = prior_ba.bed_id;
+
+                    // Physically remove the discharge row. The `discharges`
+                    // table is operational (no soft-delete on it per
+                    // spec.md §5). First, so a stay that never ended is told so;
+                    // a refusal below undoes it.
+                    let deleted = AdmissionRepository::delete_discharge(txn, admission_id).await?;
+                    if deleted == 0 {
+                        return Err(Error::not_found(format!(
+                            "admission {admission_id} has no discharge to cancel"
+                        )));
+                    }
+
+                    // They may have been admitted again since (FR-262).
+                    let enc = Self::encounter_of(txn, &adm).await?;
+                    Self::hold_unadmitted_patient(txn, enc.person_id).await?;
 
                     // Lock the original bed. Allowed reinstatement states
                     // are Available (cleaned + ready) or Cleaning (just
@@ -84,16 +91,6 @@ impl AdtService {
                         )));
                     }
 
-                    // Physically remove the discharge row. The `discharges`
-                    // table is operational (no soft-delete on it per
-                    // spec.md §5).
-                    let deleted = AdmissionRepository::delete_discharge(txn, admission_id).await?;
-                    if deleted == 0 {
-                        return Err(Error::not_found(format!(
-                            "admission {admission_id} has no discharge to cancel"
-                        )));
-                    }
-
                     // Force the bed and encounter back to their pre-discharge
                     // states. Both transitions are outside the regular
                     // state-machine flow.
@@ -104,11 +101,12 @@ impl AdtService {
                         EncounterStatus::InProgress,
                     )
                     .await?;
+                    EncounterRepository::set_period_end(txn, adm.encounter_id, None).await?;
 
                     // New active bed_assignment for the original bed. The
-                    // partial unique index on bed_assignments(bed_id)
-                    // WHERE released_at IS NULL guarantees we can only do
-                    // this when no other active assignment exists.
+                    // partial unique indexes ux_bed_assignments_active_bed
+                    // and ux_bed_assignments_active_encounter guarantee we
+                    // can only do this when no other one is active.
                     let ba = BedAssignment::new(adm.encounter_id, bed_id);
                     let _ = AdmissionRepository::create_bed_assignment(txn, &ba).await?;
 
@@ -122,17 +120,9 @@ impl AdtService {
                         &ctx_clone,
                     )
                     .await?;
-                    OutboxRepository::publish(
-                        txn,
-                        "EncounterDischargeCancelled",
-                        &serde_json::json!({
-                            "admission_id": admission_id,
-                            "encounter_id": adm.encounter_id,
-                            "bed_id": bed_id,
-                            "reason": "hl7v2_a13",
-                        }),
-                    )
-                    .await?;
+                    let mut payload = Self::stay_event(&enc, admission_id, Some(bed_id));
+                    json_set(&mut payload, "reason", serde_json::json!("hl7v2_a13"));
+                    OutboxRepository::publish(txn, "EncounterDischargeCancelled", &payload).await?;
 
                     Ok(adm)
                 })
@@ -155,8 +145,8 @@ impl AdtService {
     /// Discharge an admitted patient.
     ///
     /// Transactional steps: finish the encounter, release the active bed
-    /// assignment (if any), flip the bed to `Cleaning`, insert the
-    /// `Discharge` record, and write audit and outbox rows.
+    /// assignment (if any), free the bed whatever its state (FR-266), insert
+    /// the `Discharge` record, record when the encounter ended (FR-269), and write audit and outbox rows.
     pub async fn discharge(&self, admission_id: Uuid, ctx: &UserContext) -> Result<Discharge> {
         self.discharge_if_unchanged(admission_id, None, ctx).await
     }
@@ -180,12 +170,21 @@ impl AdtService {
                             .await?;
 
                     // End the encounter.
-                    EncounterRepository::set_status(
+                    let enc = EncounterRepository::set_status(
                         txn,
                         adm.encounter_id,
                         EncounterStatus::Finished,
                     )
                     .await?;
+
+                    // The bed they leave from; the last one they had if they have none now.
+                    let last_bed_id =
+                        AdmissionRepository::find_latest_bed_assignment_for_encounter(
+                            txn,
+                            adm.encounter_id,
+                        )
+                        .await?
+                        .map(|ba| ba.bed_id);
 
                     // Release the active bed assignment (if any) and free
                     // the bed.
@@ -193,11 +192,17 @@ impl AdtService {
                         AdmissionRepository::find_active_by_encounter(txn, adm.encounter_id).await?
                     {
                         AdmissionRepository::release_bed_assignment(txn, ba.id).await?;
-                        BedRepository::update_status(txn, ba.bed_id, BedStatus::Cleaning).await?;
+                        Self::vacate_bed(txn, ba.bed_id, &ctx_clone).await?;
                     }
 
                     let d = Discharge::new(admission_id);
                     let d = AdmissionRepository::create_discharge(txn, &d).await?;
+                    EncounterRepository::set_period_end(
+                        txn,
+                        adm.encounter_id,
+                        Some(d.discharged_at),
+                    )
+                    .await?;
 
                     AuditLogRepository::log(
                         txn,
@@ -212,10 +217,7 @@ impl AdtService {
                     OutboxRepository::publish(
                         txn,
                         "EncounterDischarged",
-                        &serde_json::json!({
-                            "admission_id": admission_id,
-                            "encounter_id": adm.encounter_id,
-                        }),
+                        &Self::stay_event(&enc, admission_id, last_bed_id),
                     )
                     .await?;
 

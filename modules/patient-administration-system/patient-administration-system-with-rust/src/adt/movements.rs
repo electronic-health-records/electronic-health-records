@@ -60,7 +60,7 @@ impl AdtService {
 
                     // Release the old assignment and free the old bed.
                     AdmissionRepository::release_bed_assignment(txn, active_ba.id).await?;
-                    BedRepository::update_status(txn, old_bed_id, BedStatus::Cleaning).await?;
+                    Self::vacate_bed(txn, old_bed_id, &ctx_clone).await?;
                     BedRepository::update_status(txn, new_bed_id, BedStatus::Occupied).await?;
 
                     // New assignment + transfer record.
@@ -79,16 +79,11 @@ impl AdtService {
                         &ctx_clone,
                     )
                     .await?;
-                    OutboxRepository::publish(
-                        txn,
-                        "EncounterTransferred",
-                        &serde_json::json!({
-                            "admission_id": admission_id,
-                            "from_bed_id": old_bed_id,
-                            "to_bed_id": new_bed_id,
-                        }),
-                    )
-                    .await?;
+                    let enc = Self::encounter_of(txn, &adm).await?;
+                    let mut payload = Self::stay_event(&enc, admission_id, Some(new_bed_id));
+                    json_set(&mut payload, "from_bed_id", serde_json::json!(old_bed_id));
+                    json_set(&mut payload, "to_bed_id", serde_json::json!(new_bed_id));
+                    OutboxRepository::publish(txn, "EncounterTransferred", &payload).await?;
 
                     Ok(t)
                 })
@@ -114,9 +109,8 @@ impl AdtService {
     /// (transfer, discharge) can locate the new inpatient state.
     ///
     /// Transactional steps:
-    /// 1. Refuse a patient who is admitted already (409, FR-264), then
-    ///    lock the destination bed (404 if missing; 409 if not
-    ///    `Available`).
+    /// 1. Hold the patient (409 if they already have a bed, FR-262), then
+    ///    lock the destination bed (404 if missing; 409 if not `Available`).
     /// 2. Find the patient's most-recent active ambulatory encounter
     ///    (404 + AE if none).
     /// 3. Reclassify the encounter to `Inpatient` via
@@ -140,7 +134,7 @@ impl AdtService {
             .in_txn::<_, AdmissionResult>(|txn| {
                 let source_for_txn = source_owned.clone();
                 Box::pin(async move {
-                    refuse_if_admitted(txn, person_id, None).await?;
+                    Self::hold_unadmitted_patient(txn, person_id).await?;
                     let bed = BedRepository::select_for_update(txn, bed_id)
                         .await?
                         .ok_or_else(|| Error::not_found(format!("bed {bed_id}")))?;
@@ -282,7 +276,7 @@ impl AdtService {
                             ))
                         })?;
                     AdmissionRepository::release_bed_assignment(txn, ba.id).await?;
-                    BedRepository::update_status(txn, ba.bed_id, BedStatus::Cleaning).await?;
+                    Self::vacate_bed(txn, ba.bed_id, &ctx_clone).await?;
                     let enc = EncounterRepository::set_class(
                         txn,
                         adm.encounter_id,
@@ -433,7 +427,7 @@ impl AdtService {
                     // is the natural post-state); from_bed → Occupied via
                     // the unchecked helper (Cleaning → Occupied is not in
                     // the regular state-machine flow).
-                    BedRepository::update_status(txn, to_bed_id, BedStatus::Cleaning).await?;
+                    Self::vacate_bed(txn, to_bed_id, &ctx_clone).await?;
                     BedRepository::set_status_unchecked(txn, from_bed_id, BedStatus::Occupied)
                         .await?;
 
@@ -463,12 +457,10 @@ impl AdtService {
                         &ctx_clone,
                     )
                     .await?;
-                    let mut payload = serde_json::json!({
-                        "admission_id": admission_id,
-                        "encounter_id": adm.encounter_id,
-                        "from_bed_id": from_bed_id,
-                        "to_bed_id": to_bed_id,
-                    });
+                    let enc = Self::encounter_of(txn, &adm).await?;
+                    let mut payload = Self::stay_event(&enc, admission_id, Some(from_bed_id));
+                    json_set(&mut payload, "from_bed_id", serde_json::json!(from_bed_id));
+                    json_set(&mut payload, "to_bed_id", serde_json::json!(to_bed_id));
                     if let Some(s) = source_for_txn.as_deref() {
                         json_set(&mut payload, "source", serde_json::Value::String(s.to_string()));
                     }

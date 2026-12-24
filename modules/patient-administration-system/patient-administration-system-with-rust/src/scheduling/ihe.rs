@@ -10,53 +10,15 @@
 //! caller's `now` when one is made or listed, so a test passes real times.
 
 use crate::db::row::RowExt;
-use crate::db::sql::{Conn, Row, Stmt, Transact};
+use crate::db::sql::{Conn, Row, Stmt, Transact, Txn};
 use jiff::SignedDuration;
-use patient_administration_system_domain::arith::in_range;
 
 use super::*;
 
+pub use patient_administration_system_domain::proposals::*;
+
 /// How long a proposal from `$find` stays valid before it is held or booked.
 const PROPOSAL_MINUTES: i64 = 60;
-
-crate::string_enum! {
-    /// Where a slot proposal stands, as `slot_proposals.status` stores it (QUAL-28).
-    pub enum ProposalStatus {
-        Proposed = "proposed",
-        Held = "held",
-        Booked = "booked",
-    }
-}
-
-/// A slot proposed to a patient, held for them, or booked.
-#[derive(Debug, Clone)]
-pub struct Proposal {
-    pub id: Uuid,
-    pub slot_id: Uuid,
-    pub person_id: Uuid,
-    pub start: Timestamp,
-    pub end: Timestamp,
-    pub status: ProposalStatus,
-    pub expires_at: Timestamp,
-    pub appointment_id: Option<Uuid>,
-    /// The owner of the slot's schedule: `practitioner`, `room`, `bed` or `equipment`.
-    pub owner_kind: String,
-    pub owner_id: Uuid,
-    /// The window the `$find` asked for; `None` for a proposal made before it was kept.
-    pub requested: Option<(Timestamp, Timestamp)>,
-}
-
-/// What `$find` asks for.
-#[derive(Debug, Clone)]
-pub struct FindQuery {
-    pub patient: Uuid,
-    pub start: Timestamp,
-    pub end: Timestamp,
-    pub practitioner: Option<Uuid>,
-    /// A room or bed, as `Location/<id>`.
-    pub location: Option<Uuid>,
-    pub count: i64,
-}
 
 const PROPOSAL_SQL: &str = "SELECT p.id, p.slot_id, p.person_id, p.status, p.expires_at, p.appointment_id, \
         s.start_datetime, s.end_datetime, sc.owner_kind, sc.owner_id, p.requested_start, p.requested_end \
@@ -98,13 +60,7 @@ impl SchedulingService {
         now: Timestamp,
         ctx: &UserContext,
     ) -> Result<Vec<Proposal>> {
-        if q.end <= q.start {
-            return Err(Error::validation("end must be after start"));
-        }
-        if q.end.duration_since(q.start) > crate::time::days(90) {
-            return Err(Error::validation("the period can be at most 90 days"));
-        }
-        let count = in_range("count", q.count, 1, 50)?;
+        let count = q.check()?;
         let from = q.start.max(now);
         let txn = self.db.begin_txn().await?;
         let rows = txn
@@ -195,14 +151,7 @@ impl SchedulingService {
         self.db
             .in_txn::<_, ()>(|txn| {
                 Box::pin(async move {
-                    let p = txn
-                        .one(Stmt::new(
-                            "SELECT slot_id, person_id, status, expires_at FROM slot_proposals \
-                             WHERE id = $1 FOR UPDATE",
-                            [id.into()],
-                        ))
-                        .await?
-                        .ok_or_else(gone)?;
+                    let p = Self::lock_proposal(txn, id).await?;
                     let slot_id: Uuid = p.col("slot_id")?;
                     let person_id: Uuid = p.col("person_id")?;
                     let status: ProposalStatus = p.col::<String>("status")?.parse()?;
@@ -213,7 +162,6 @@ impl SchedulingService {
                         ProposalStatus::Proposed if expires_at <= now => return Err(gone()),
                         _ => {}
                     }
-                    crate::absences::lock_owners_of_slots(txn, &[slot_id]).await?;
                     let slot = SlotRepository::select_for_update(txn, slot_id)
                         .await?
                         .ok_or_else(gone)?;
@@ -269,6 +217,28 @@ impl SchedulingService {
         self.proposal(id).await
     }
 
+    /// The proposal, locked after its patient and its slot, the order in which a booking takes them (FND-101). Neither
+    /// ever changes on a proposal, except that a merge gives it another patient.
+    async fn lock_proposal(txn: &Txn, id: Uuid) -> Result<Row> {
+        let p = txn
+            .one(Stmt::new(
+                "SELECT slot_id, person_id FROM slot_proposals WHERE id = $1",
+                [id.into()],
+            ))
+            .await?
+            .ok_or_else(gone)?;
+        AppointmentRepository::lock_patient(txn, p.col("person_id")?).await?;
+        SlotRepository::select_for_update(txn, p.col("slot_id")?)
+            .await?
+            .ok_or_else(gone)?;
+        txn.one(Stmt::new(
+            "SELECT slot_id, person_id, status, expires_at FROM slot_proposals WHERE id = $1 FOR UPDATE",
+            [id.into()],
+        ))
+        .await?
+        .ok_or_else(gone)
+    }
+
     /// Book the proposal's slot for its patient, with the rules of `POST /api/slots/{id}/book`. A lapsed
     /// proposal is refused; a hold that has run out does not stop the booking while the slot is still free.
     pub async fn book_proposal(
@@ -282,13 +252,7 @@ impl SchedulingService {
             .db
             .in_txn::<_, Appointment>(|txn| {
                 Box::pin(async move {
-                    let p = txn
-                        .one(Stmt::new("SELECT slot_id, person_id, status, expires_at FROM slot_proposals \
-                             WHERE id = $1 FOR UPDATE",
-                            [id.into()],
-                        ))
-.await?
-                        .ok_or_else(gone)?;
+                    let p = Self::lock_proposal(txn, id).await?;
                     let slot_id: Uuid = p.col("slot_id")?;
                     let person_id: Uuid = p.col("person_id")?;
                     let status: ProposalStatus = p.col::<String>("status")?.parse()?;

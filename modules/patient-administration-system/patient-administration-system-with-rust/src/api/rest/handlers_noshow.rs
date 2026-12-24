@@ -93,6 +93,7 @@ pub async fn record_review(
 }
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct AuditQuery {
     pub days: Option<i64>,
     pub k: Option<i64>,
@@ -157,6 +158,7 @@ pub async fn for_appointment(State(state): State<AppState>, Path(id): Path<Uuid>
 }
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct IdsQuery {
     /// Comma-separated appointment ids, at most 500.
     pub ids: String,
@@ -213,8 +215,12 @@ pub struct Recalculated {
         (status = "5XX", description = "Server or upstream error; an RFC 9457 problem (`application/problem+json`)"),
     )
 )]
-pub async fn recalculate(State(state): State<AppState>) -> HandlerResult {
-    match state.noshow.recalculate_all().await {
+pub async fn recalculate(State(state): State<AppState>, headers: HeaderMap) -> HandlerResult {
+    match state
+        .noshow
+        .recalculate_all(&request_audit_ctx(&headers))
+        .await
+    {
         Ok(assessed) => ok_json(Recalculated { assessed }),
         Err(e) => error_to_response(e),
     }

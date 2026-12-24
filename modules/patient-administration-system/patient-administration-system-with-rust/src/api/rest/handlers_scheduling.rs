@@ -37,6 +37,7 @@ pub struct BarrierBody {
 }
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct RangeQuery {
     /// Start of the window of appointment starts. Required, with `to`, unless `updated_since` is given.
     pub from: Option<jiff::Timestamp>,
@@ -92,9 +93,8 @@ pub async fn list_appointments(
         Err(e) => return error_to_response(e),
     };
     let rows = match (window, q.from, q.to) {
-        (Some((since, before)), from, to) => {
-            AppointmentRepository::list_changed(&state.db, since, before, from, to, page.rows())
-                .await
+        (Some(window), from, to) => {
+            AppointmentRepository::list_changed(&state.db, window, from, to, page.rows()).await
         }
         (None, Some(from), Some(to)) => {
             AppointmentRepository::list_between(&state.db, from, to, page.rows()).await
@@ -103,12 +103,16 @@ pub async fn list_appointments(
         (None, _, _) => Ok(Vec::new()),
     };
     match rows {
+        Ok(rows) if window.is_some() => {
+            crate::api::rest::handlers::ok_changed_page(&uri, &page, rows, |a| (a.updated_at, a.id))
+        }
         Ok(rows) => crate::api::rest::handlers::ok_cursor_page(&page, rows),
         Err(e) => error_to_response(e),
     }
 }
 
 #[derive(Debug, serde::Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct PatientAppointmentsQuery {
     /// `upcoming` (not yet started, soonest first), `past` (most recent first), or omit for all, earliest first.
     pub when: Option<String>,

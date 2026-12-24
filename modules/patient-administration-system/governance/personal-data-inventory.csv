@@ -88,6 +88,7 @@ beds,room_id,none,"Not personal data (structure, status, timestamps, places, tem
 beds,name,none,"Not personal data (structure, status, timestamps, places, templates)",record
 beds,code,none,"Not personal data (structure, status, timestamps, places, templates)",record
 beds,status,none,"Not personal data (structure, status, timestamps, places, templates)",record
+beds,closure_pending,none,"Not personal data (structure, status, timestamps, places, templates)",record
 beds,created_at,none,"Not personal data (structure, status, timestamps, places, templates)",record
 beds,updated_at,none,"Not personal data (structure, status, timestamps, places, templates)",record
 charges,id,none,"Not personal data (structure, status, timestamps, places, templates)",record
@@ -235,7 +236,8 @@ patient_communication_profiles,updated_at,none,"Not personal data (structure, st
 patient_communication_profiles,updated_by,staff-trace,"Audit of who did what, from where",record
 patient_communication_profiles,needs_reviewed_at,none,"Not personal data (structure, status, timestamps, places, templates)",record
 patient_communication_profiles,needs_reviewed_by,staff-identifier,Attribute work to a staff member held by worker-service,record
-patient_communication_profiles,merge_conflicts,health,"Administrative care information (why, where, what service, outcome); accessibility needs can reveal a disability",record
+patient_communication_profiles,merged_at,none,"Not personal data (structure, status, timestamps, places, templates)",record
+patient_communication_profiles,merge_differences,none,"Not personal data (structure, status, timestamps, places, templates)",record
 payments,id,none,"Not personal data (structure, status, timestamps, places, templates)",record
 payments,invoice_id,none,"Not personal data (structure, status, timestamps, places, templates)",record
 payments,amount_value,financial,Billing and insurance,billing
@@ -244,6 +246,10 @@ payments,method,none,"Not personal data (structure, status, timestamps, places, 
 payments,reference,free-text,May contain personal data copied from the record it describes,billing
 payments,posted_at,none,"Not personal data (structure, status, timestamps, places, templates)",record
 payments,created_at,none,"Not personal data (structure, status, timestamps, places, templates)",record
+person_merges_under_way,source_id,identifier,Link a record to a person held by person-service,record
+person_merges_under_way,target_id,identifier,Link a record to a person held by person-service,record
+person_merges_under_way,merge_key,identifier,Link a record to a person held by person-service,record
+person_merges_under_way,begun_at,none,"Not personal data (structure, status, timestamps, places, templates)",record
 referrals,id,none,"Not personal data (structure, status, timestamps, places, templates)",record
 referrals,person_id,identifier,Link a record to a person held by person-service,record
 referrals,referring_worker_id,staff-identifier,Attribute work to a staff member held by worker-service,record
@@ -392,6 +398,7 @@ reminder_steps,locale,none,"Not personal data (structure, status, timestamps, pl
 reminder_steps,outcome,none,"Not personal data (structure, status, timestamps, places, templates)",record
 reminder_steps,letter_id,none,"Not personal data (structure, status, timestamps, places, templates)",record
 reminder_steps,created_at,none,"Not personal data (structure, status, timestamps, places, templates)",record
+reminder_steps,superseded_at,none,"Not personal data (structure, status, timestamps, places, templates)",record
 staff_call_tasks,id,none,"Not personal data (structure, status, timestamps, places, templates)",record
 staff_call_tasks,appointment_id,none,"Not personal data (structure, status, timestamps, places, templates)",record
 staff_call_tasks,person_id,identifier,Link a record to a person held by person-service,record
@@ -474,6 +481,7 @@ transport_bookings,provider_ref,none,"Not personal data (structure, status, time
 transport_bookings,window_start,none,"Not personal data (structure, status, timestamps, places, templates)",record
 transport_bookings,window_end,none,"Not personal data (structure, status, timestamps, places, templates)",record
 transport_bookings,last_error,none,"Not personal data (structure, status, timestamps, places, templates)",record
+transport_bookings,asked_at,none,"Not personal data (structure, status, timestamps, places, templates)",record
 transport_bookings,created_at,none,"Not personal data (structure, status, timestamps, places, templates)",record
 transport_bookings,updated_at,none,"Not personal data (structure, status, timestamps, places, templates)",record
 person_demographics,person_id,identifier,Link a record to a person held by person-service,record
@@ -501,6 +509,10 @@ referrals,external_ref,identifier,Link a record to a person held by person-servi
 referrals,status,none,"Not personal data (structure, status, timestamps, places, templates)",record
 referrals,updated_at,none,"Not personal data (structure, status, timestamps, places, templates)",record
 appointments,referral_id,none,"Not personal data (structure, status, timestamps, places, templates)",record
+appointments,moved_at,none,"Not personal data (structure, status, timestamps, places, templates)",record
+appointments,service_type,health,"Administrative care information (why, where, what service, outcome)",record
+appointments,place,health,"Administrative care information (why, where, what service, outcome)",record
+appointments,clinician_name,staff-identifier,Name to the patient whom a visit that another system booked is with,record
 message_receipts,id,none,"Not personal data (structure, status, timestamps, places, templates)",record
 message_receipts,letter_id,none,"Not personal data (structure, status, timestamps, places, templates)",record
 message_receipts,event,none,"Not personal data (structure, status, timestamps, places, templates)",record
@@ -634,6 +646,7 @@ validation_items,final_by,none,"Not personal data (structure, status, timestamps
 validation_items,decided_by,staff-identifier,Attribute work to a staff member held by worker-service,record
 validation_items,decided_at,none,"Not personal data (structure, status, timestamps, places, templates)",record
 validation_items,decision_note,free-text,A named person's reason for a validation decision; no patient details,record
+validation_items,not_asked_reason,free-text,A named person's reason why the patient could not be asked; no patient details,record
 validation_items,removed_at,none,"Not personal data (structure, status, timestamps, places, templates)",record
 validation_items,rtt_stop_event_at,none,"Not personal data (structure, status, timestamps, places, templates)",record
 validation_items,removed_waitlist_ids,none,"Not personal data (structure, status, timestamps, places, templates)",record
@@ -650,6 +663,18 @@ interpreter_requests,confirmed_by,staff-identifier,Attribute work to a staff mem
 interpreter_requests,confirmed_at,none,"Not personal data (structure, status, timestamps, places, templates)",record
 interpreter_requests,created_at,none,"Not personal data (structure, status, timestamps, places, templates)",record
 interpreter_requests,updated_at,none,"Not personal data (structure, status, timestamps, places, templates)",record
+interpreter_cancellations,id,none,"Not personal data (structure, status, timestamps, places, templates)",record
+interpreter_cancellations,appointment_id,none,"Not personal data (structure, status, timestamps, places, templates)",record
+interpreter_cancellations,person_id,identifier,Link a record to a person held by person-service,record
+interpreter_cancellations,kind,health,"Administrative care information (why, where, what service, outcome); accessibility needs can reveal a disability",record
+interpreter_cancellations,language,preference,"A personal preference or need that shapes how care is offered (language, transport, contact mode, accessibility)",record
+interpreter_cancellations,booking_ref,none,"Not personal data (structure, status, timestamps, places, templates)",record
+interpreter_cancellations,booked_by,staff-identifier,Attribute work to a staff member held by worker-service,record
+interpreter_cancellations,starts_at,none,"Not personal data (structure, status, timestamps, places, templates)",record
+interpreter_cancellations,created_at,none,"Not personal data (structure, status, timestamps, places, templates)",record
+interpreter_cancellations,updated_at,none,"Not personal data (structure, status, timestamps, places, templates)",record
+interpreter_cancellations,done_by,staff-identifier,Attribute work to a staff member held by worker-service,record
+interpreter_cancellations,done_at,none,"Not personal data (structure, status, timestamps, places, templates)",record
 reasonable_adjustments,id,none,"Not personal data (structure, status, timestamps, places, templates)",record
 reasonable_adjustments,person_id,identifier,Link a record to a person held by person-service,record
 reasonable_adjustments,category,health,"Administrative care information (why, where, what service, outcome); accessibility needs can reveal a disability",record
@@ -720,6 +745,7 @@ subscriptions,status,none,"Not personal data (structure, status, timestamps, pla
 subscriptions,created_by,staff-identifier,Attribute work to a staff member held by worker-service,record
 subscriptions,created_at,none,"Not personal data (structure, status, timestamps, places, templates)",record
 subscriptions,ended_at,none,"Not personal data (structure, status, timestamps, places, templates)",record
+subscriptions,queued_to,none,"Not personal data (structure, status, timestamps, places, templates)",record
 subscription_deliveries,id,none,"Not personal data (structure, status, timestamps, places, templates)",record
 subscription_deliveries,subscription_id,none,"Not personal data (structure, status, timestamps, places, templates)",record
 subscription_deliveries,outbox_event_id,none,"Not personal data (structure, status, timestamps, places, templates)",record
@@ -783,7 +809,6 @@ hl7_inbound_messages,ack_text,none,"The reason sent back in the ACK: a field nam
 hl7_inbound_messages,received_at,none,"Not personal data (structure, status, timestamps, places, templates)",short-lived
 hl7_inbound_messages,finished_at,none,"Not personal data (structure, status, timestamps, places, templates)",short-lived
 outbox_events,next_attempt_at,none,"Not personal data (structure, status, timestamps, places, templates)",record
-outbox_events,fanned_out_at,none,"Not personal data (structure, status, timestamps, places, templates)",record
 outbox_events,aggregate_key,identifier,"The record an event is about (an appointment, person, encounter, admission or account id), so its events are delivered in order",record
 outbox_dead_letters,aggregate_key,identifier,"The record a dead letter is about, so it holds that record's later events until a person replays or skips it",record
 idempotency_keys,caller,identifier,"The verified identity of the caller that sent the request, so callers cannot see each other's answers",short-lived
@@ -828,6 +853,9 @@ export_files,count,none,"Not personal data (structure, status, timestamps, place
 export_files,sha256,none,"Not personal data (structure, status, timestamps, places, templates)",short-lived
 export_files,nonce,none,"Not personal data (structure, status, timestamps, places, templates)",short-lived
 export_files,sealed,health,"A bulk export file: pseudonymised appointments, encounters, slots or schedules with no free text, sealed with AES-256-GCM until it is downloaded; deleted when the export expires or is cancelled",short-lived
+send_claims,name,none,"Not personal data (structure, status, timestamps, places, templates)",short-lived
+send_claims,holder,none,"Not personal data (structure, status, timestamps, places, templates)",short-lived
+send_claims,claimed_until,none,"Not personal data (structure, status, timestamps, places, templates)",short-lived
 job_leases,name,none,"Not personal data (structure, status, timestamps, places, templates)",short-lived
 job_leases,holder,none,"Not personal data (structure, status, timestamps, places, templates)",short-lived
 job_leases,held_until,none,"Not personal data (structure, status, timestamps, places, templates)",short-lived

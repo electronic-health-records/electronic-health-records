@@ -1,6 +1,6 @@
 [package]
 name = "patient-administration-system-domain"
-version = "0.52.0"
+version = "0.55.0"
 edition = "2024"
 # MSRV: two releases behind the pinned toolchain (rust-toolchain.toml); `cargo +1.98 check` proves it.
 rust-version = "1.98"
@@ -25,6 +25,8 @@ utoipa = { version = "6.0", features = ["jiff_0_2", "uuid"] }
 uuid = { version = "1.29", features = ["v4", "v5", "serde"] }
 jiff = { version = "1", features = ["serde", "tzdb-bundle-always"] }
 thiserror = "2.0"
+# Which wording of an experiment an appointment gets (CAS-7): a hash of two ids.
+sha2 = "0.11"
 # The logging facade only (no subscriber): a rule can say why it fell back to a default.
 tracing = "0.1"
 rust_decimal = { version = "1.43", features = ["serde-with-str"] }

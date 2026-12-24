@@ -393,3 +393,160 @@ async fn fhir_reads_and_searches_are_audited_by_the_patients_they_name() {
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert!(search_rows(&state.db, &nobody).await.is_empty());
 }
+
+/// FND-14: an id can be written in ways the handler understands and a reader of the raw path does not. Every route that
+/// names a patient is recorded, however the id is written.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL); run with `cargo test -- --ignored`"]
+async fn a_read_is_recorded_however_the_id_in_the_path_is_written() {
+    let state = common::build_state(&common::database_url().unwrap()).await;
+    let app = router(state.clone());
+    let routes = [
+        "appointments",
+        "channel-optouts",
+        "message-kind-refusals",
+        "consents",
+        "encounters",
+        "coverages",
+        "letters",
+        "contact-log",
+        "waits",
+        "proxies",
+        "reasonable-adjustments",
+        "appointment-series",
+    ];
+    for route in routes {
+        let patient = Uuid::new_v4();
+        let id = patient.to_string();
+        // The first character percent-encoded, and the forms a UUID parser takes.
+        let encoded = format!("%{:02x}{}", id.as_bytes()[0], &id[1..]);
+        let forms = [
+            id.clone(),
+            encoded,
+            patient.simple().to_string(),
+            format!("urn:uuid:{id}"),
+            format!("%7B{id}%7D"),
+        ];
+        let mut read = 0;
+        for form in &forms {
+            let req = Request::get(format!("/api/patients/{form}/{route}"))
+                .header("x-user-id", "dr-evans")
+                .body(Body::empty())
+                .unwrap();
+            let (status, _, _) = call(&app, req).await;
+            assert!(status.is_success(), "{route} {form}: {status}");
+            read += 1;
+            let rows = read_rows(&state.db, patient).await;
+            assert_eq!(rows.len(), read, "{route}: {form}");
+            for row in rows {
+                assert_eq!(
+                    row["context"]["route"],
+                    format!("/api/patients/{{id}}/{route}")
+                );
+            }
+        }
+    }
+}
+
+/// A write says what it did in its own row, so an answer to it that names a patient is not a read of them. Asking only
+/// whether a record is there (`HEAD`) is recorded as reading it is.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL); run with `cargo test -- --ignored`"]
+async fn a_write_is_not_a_read_and_a_head_is() {
+    let state = common::build_state(&common::database_url().unwrap()).await;
+    let app = router(state.clone());
+    let (user, person) = (format!("clerk-{}", Uuid::new_v4()), Uuid::new_v4());
+    let ask = |method: &str, uri: String, body: Option<serde_json::Value>| {
+        Request::builder()
+            .method(method)
+            .uri(uri)
+            .header("x-user-id", &user)
+            .header("content-type", "application/json")
+            .body(body.map_or_else(Body::empty, |b| Body::from(b.to_string())))
+            .unwrap()
+    };
+    let reads = async || -> i64 {
+        state
+            .db
+            .one(Stmt::new(
+                "SELECT count(*) AS n FROM audit_log WHERE user_id = $1 AND action = 'read'",
+                [user.clone().into()],
+            ))
+            .await
+            .unwrap()
+            .unwrap()
+            .col("n")
+            .unwrap()
+    };
+    let new =
+        serde_json::json!({ "person_id": person, "source": "gp", "target_service": "dermatology" });
+    let (status, _, body) = call(&app, ask("POST", "/api/referrals".into(), Some(new))).await;
+    let said = String::from_utf8_lossy(&body).to_string();
+    assert_eq!(status, StatusCode::OK, "{said}");
+    assert!(said.contains(&person.to_string()), "it names the patient");
+    assert_eq!(reads().await, 0, "a write is not a read");
+
+    let made: serde_json::Value = serde_json::from_slice(&body).unwrap();
+    let id = made["data"]["referral"]["id"].as_str().unwrap();
+    for (method, so_far) in [("HEAD", 1), ("GET", 2)] {
+        let (status, _, _) = call(&app, ask(method, format!("/api/referrals/{id}"), None)).await;
+        assert_eq!(status, StatusCode::OK, "{method}");
+        assert_eq!(reads().await, so_far, "{method}");
+        assert_eq!(read_rows(&state.db, person).await.len() as i64, so_far);
+    }
+}
+
+/// FND-31: a list whose people are one level down, or that does not use the list helper, is recorded too.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL); run with `cargo test -- --ignored`"]
+async fn people_inside_an_answer_are_audited_too() {
+    use patient_administration_system::db::repositories::audit::UserContext;
+    use patient_administration_system::standby::StandbyInput;
+    let state = common::build_state(&common::database_url().unwrap()).await;
+    let app = router(state.clone());
+    let ctx = UserContext::system();
+    let person = Uuid::new_v4();
+    let service = format!("svc-{}", Uuid::new_v4());
+    let schedule = common::new_schedule_for(&state.db, &service).await.id;
+    let slot = common::free_slot(&state.db, schedule, 5).await;
+    state
+        .scheduling
+        .book_slot(slot.id, person, &ctx)
+        .await
+        .unwrap();
+    state
+        .standby
+        .add(
+            StandbyInput {
+                person_id: person,
+                service_type: service.clone(),
+                short_notice_ok: true,
+                language: None,
+                needs_transport: false,
+                phone_only: false,
+            },
+            &ctx,
+        )
+        .await
+        .unwrap();
+    for (uri, route) in [
+        (
+            format!("/api/slots/{}/attendees", slot.id),
+            "/api/slots/{id}/attendees",
+        ),
+        (format!("/api/standby?service={service}"), "/api/standby"),
+    ] {
+        let user = format!("auditor-{}", Uuid::new_v4());
+        let req = Request::get(&uri)
+            .header("x-user-id", &user)
+            .body(Body::empty())
+            .unwrap();
+        let (status, _, body) = call(&app, req).await;
+        assert_eq!(status, StatusCode::OK, "{uri}");
+        assert!(String::from_utf8_lossy(&body).contains(&person.to_string()));
+        let rows = search_rows(&state.db, &user).await;
+        assert_eq!(rows.len(), 1, "{uri}: {rows:?}");
+        assert_eq!(rows[0]["route"], route);
+        assert!(rows[0]["returned"].as_u64().unwrap() >= 1);
+    }
+}

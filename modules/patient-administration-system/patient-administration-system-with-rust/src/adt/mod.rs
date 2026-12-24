@@ -30,25 +30,6 @@ use crate::models::facility::BedStatus;
 use crate::streaming::{DomainEvent, EventPublisher};
 use crate::{Error, Result};
 
-/// Hold the patient until the transaction ends, and refuse with a conflict when they are in a bed already
-/// (FR-264). Every path that puts a person in a bed starts here, before it locks the bed, so two for one
-/// person run one after the other. A patient on leave keeps their bed, so they are still admitted. `undoing`
-/// is the admission whose discharge is being undone: that one is not a second admission.
-async fn refuse_if_admitted(
-    txn: &crate::db::sql::Txn,
-    person_id: Uuid,
-    undoing: Option<Uuid>,
-) -> Result<()> {
-    AppointmentRepository::lock_patient(txn, person_id).await?;
-    match AdmissionRepository::find_open_for_patient(txn, person_id).await? {
-        Some(open) if Some(open.id) != undoing => Err(Error::conflict(format!(
-            "the patient is already admitted (admission {}); transfer or discharge them first",
-            open.id
-        ))),
-        _ => Ok(()),
-    }
-}
-
 mod admission;
 mod discharge;
 mod leave;
@@ -77,6 +58,73 @@ impl AdtService {
     /// publisher.
     pub fn new(db: Pool, publisher: Arc<dyn EventPublisher>) -> Self {
         Self { db, publisher }
+    }
+
+    /// Hold the patient, then refuse if they already have a bed (FR-262). Every route that gives a patient a bed they
+    /// did not have calls this **before** it locks the bed, so two of them for one patient run one after the other.
+    /// A merge of two admitted records is the one way left to two open admissions; staff then see and end one.
+    pub(super) async fn hold_unadmitted_patient(
+        txn: &crate::db::sql::Txn,
+        person_id: Uuid,
+    ) -> Result<()> {
+        AppointmentRepository::lock_patient(txn, person_id).await?;
+        if let Some(open) = AdmissionRepository::find_open_for_patient(txn, person_id).await? {
+            return Err(Error::conflict(format!(
+                "the patient is already admitted (admission {}); transfer or discharge them instead",
+                open.id
+            )));
+        }
+        Ok(())
+    }
+
+    /// The payload of an event about a stay in a bed. All of them name the same patient, so the outbox delivers one
+    /// stay's events in order (NFR-32), and all name the encounter, which the HL7 v2 publisher needs. `bed_id` is where
+    /// the patient is after the event, or was last when it ends the stay.
+    pub(super) fn stay_event(
+        enc: &Encounter,
+        admission_id: Uuid,
+        bed_id: Option<Uuid>,
+    ) -> serde_json::Value {
+        serde_json::json!({
+            "encounter_id": enc.id,
+            "person_id": enc.person_id,
+            "admission_id": admission_id,
+            "bed_id": bed_id,
+        })
+    }
+
+    /// The encounter of an admission.
+    pub(super) async fn encounter_of(
+        txn: &crate::db::sql::Txn,
+        adm: &Admission,
+    ) -> Result<Encounter> {
+        EncounterRepository::find_by_id(txn, adm.encounter_id)
+            .await?
+            .ok_or_else(|| Error::not_found(format!("encounter {}", adm.encounter_id)))
+    }
+
+    /// The patient has left `bed_id`: free it for cleaning, or close it if it was waiting to close (FR-266), which is
+    /// audited and announced as any other closure.
+    pub(super) async fn vacate_bed(
+        txn: &crate::db::sql::Txn,
+        bed_id: Uuid,
+        ctx: &UserContext,
+    ) -> Result<()> {
+        let (bed, closed) = BedRepository::vacate(txn, bed_id).await?;
+        if closed {
+            AuditLogRepository::log(
+                txn,
+                "bed",
+                bed_id,
+                "closed_when_vacated",
+                None,
+                Some(serde_json::json!({ "status": "OutOfService" })),
+                ctx,
+            )
+            .await?;
+            crate::resources::publish_bed_status(txn, &bed).await?;
+        }
+        Ok(())
     }
 }
 

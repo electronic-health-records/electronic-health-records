@@ -4,12 +4,12 @@ use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum RTTStatus {
-    Active,
-    Paused,
-    Stopped,
+crate::string_enum! {
+    pub enum RTTStatus {
+        Active = "active",
+        Paused = "paused",
+        Stopped = "stopped",
+    }
 }
 
 impl RTTStatus {
@@ -45,13 +45,13 @@ impl RTTStatus {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum RTTEventKind {
-    Started,
-    Paused,
-    Resumed,
-    Stopped,
+crate::string_enum! {
+    pub enum RTTEventKind {
+        Started = "started",
+        Paused = "paused",
+        Resumed = "resumed",
+        Stopped = "stopped",
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
@@ -189,6 +189,10 @@ pub fn active_seconds(events: &[RTTClockEvent], now: Timestamp) -> Option<i64> {
 /// Sum the active intervals of an RTT clock and return the total in completed weeks (floor), by the rules of
 /// [`active_seconds`]. Returns 0 if `events` is empty. A total too large for an `i64` is far more weeks than a
 /// `u32` holds, so it is shown as the largest count (RCA-DECL-1: the figure is derived, not an input).
+#[expect(
+    clippy::integer_division,
+    reason = "RCA-DIV-3: completed weeks are wanted, so the part of a week left over is dropped on purpose"
+)]
 pub fn compute_active_weeks(events: &[RTTClockEvent], now: Timestamp) -> u32 {
     match active_seconds(events, now) {
         // Never negative (each span is at least zero), so the conversion fails only above u32::MAX weeks.

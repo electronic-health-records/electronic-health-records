@@ -72,27 +72,27 @@ impl Default for Weights {
 impl Weights {
     /// Validate that every configured weight is finite and within safe numeric bounds (RCA-FLT-2, RCA-IN-4).
     pub fn validate(&self) -> Result<(), crate::error::Error> {
-        if !self.base.is_finite() || !(0.0..=1.0).contains(&self.base) {
+        if !self.base.is_finite() || !(0.0_f64..=1.0_f64).contains(&self.base) {
             return Err(crate::error::Error::config(
                 "PAS_NOSHOW_WEIGHTS: base must be finite and in 0.0..=1.0",
             ));
         }
-        if !self.history.is_finite() || !(0.0..=1.0).contains(&self.history) {
+        if !self.history.is_finite() || !(0.0_f64..=1.0_f64).contains(&self.history) {
             return Err(crate::error::Error::config(
                 "PAS_NOSHOW_WEIGHTS: history must be finite and in 0.0..=1.0",
             ));
         }
-        if !self.prior_visits.is_finite() || self.prior_visits <= 0.0 {
+        if !self.prior_visits.is_finite() || self.prior_visits <= 0.0_f64 {
             return Err(crate::error::Error::config(
                 "PAS_NOSHOW_WEIGHTS: prior_visits must be finite and > 0",
             ));
         }
-        if !self.lead.is_finite() || self.lead < 0.0 {
+        if !self.lead.is_finite() || self.lead < 0.0_f64 {
             return Err(crate::error::Error::config(
                 "PAS_NOSHOW_WEIGHTS: lead must be finite and >= 0",
             ));
         }
-        if self.age.values().any(|v| !v.is_finite() || *v < 0.0) {
+        if self.age.values().any(|v| !v.is_finite() || *v < 0.0_f64) {
             return Err(crate::error::Error::config(
                 "PAS_NOSHOW_WEIGHTS: age weights must be finite and >= 0",
             ));
@@ -158,6 +158,10 @@ pub struct Assessment {
     clippy::arithmetic_side_effects,
     reason = "RCA-EXC-2: the two inputs are counts of one person's past appointments, each at most the number of rows in the table, so their sum is far below i64::MAX"
 )]
+#[expect(
+    clippy::float_arithmetic,
+    reason = "RCA-FLT-2: the score is a sum of weights checked when they are read; a result that is not finite becomes the lowest score"
+)]
 pub fn compute(i: &Inputs, w: &Weights) -> Assessment {
     let n = i.past_missed + i.past_attended;
     #[expect(
@@ -171,28 +175,28 @@ pub fn compute(i: &Inputs, w: &Weights) -> Assessment {
         clippy::cast_precision_loss,
         reason = "RCA-CONV-4: the count is of one person's past appointments, far below 2^53"
     )]
-    let shrunk = if denom.is_finite() && denom > 0.0 {
+    let shrunk = if denom.is_finite() && denom > 0.0_f64 {
         (i.past_missed as f64 + w.prior_visits * w.base) / denom
     } else {
         w.base
     };
     let history = w.history * (shrunk - w.base);
     // FR-132: lead time scales linearly from 0 up to the 90-day cap (non-finite treated as 0).
-    let capped_lead = if !i.lead_days.is_finite() || i.lead_days <= 0.0 {
-        0.0
-    } else if i.lead_days >= 90.0 {
-        90.0
+    let capped_lead = if !i.lead_days.is_finite() || i.lead_days <= 0.0_f64 {
+        0.0_f64
+    } else if i.lead_days >= 90.0_f64 {
+        90.0_f64
     } else {
         i.lead_days
     };
-    let lead = w.lead * (capped_lead / 90.0);
+    let lead = w.lead * (capped_lead / 90.0_f64);
     let age = i
         .age_band
         .as_ref()
         .and_then(|b| w.age.get(b))
         .copied()
-        .unwrap_or(0.0);
-    let weekday = w.weekday.get(i.weekday.min(6)).copied().unwrap_or(0.0);
+        .unwrap_or(0.0_f64);
+    let weekday = w.weekday.get(i.weekday.min(6)).copied().unwrap_or(0.0_f64);
     let period = w
         .period
         .get(match i.hour {
@@ -201,14 +205,14 @@ pub fn compute(i: &Inputs, w: &Weights) -> Assessment {
             _ => 2,
         })
         .copied()
-        .unwrap_or(0.0);
-    let points = |x: f64| (x * 1000.0).round() / 10.0;
+        .unwrap_or(0.0_f64);
+    let points = crate::arith::percent;
     // FR-132: the resulting probability MUST stay inside 1% to 95%.
     let raw_probability = w.base + history + lead + age + weekday + period;
-    let probability = if !raw_probability.is_finite() || raw_probability < 0.01 {
-        0.01
-    } else if raw_probability > 0.95 {
-        0.95
+    let probability = if !raw_probability.is_finite() || raw_probability < 0.01_f64 {
+        0.01_f64
+    } else if raw_probability > 0.95_f64 {
+        0.95_f64
     } else {
         raw_probability
     };
@@ -217,7 +221,7 @@ pub fn compute(i: &Inputs, w: &Weights) -> Assessment {
             name: "base_rate".into(),
             detail: format!(
                 "{:.0}% is the rate assumed with no information",
-                w.base * 100.0
+                w.base * 100.0_f64
             ),
             effect_points: points(w.base),
         },
@@ -247,7 +251,7 @@ pub fn compute(i: &Inputs, w: &Weights) -> Assessment {
         },
     ];
     Assessment {
-        probability: (probability * 10000.0).round() / 10000.0,
+        probability: crate::arith::round_to(probability, 4),
         factors,
         sample_size: n,
     }
@@ -283,32 +287,7 @@ pub struct WeightsCard {
 #[cfg(test)]
 mod env_tests {
     use super::*;
-
-    /// The variables here are set by this module's tests one at a time (`PAS_NOSHOW_MEDIUM` is read, never set,
-    /// because `config::env`'s tests set it).
-    fn with_var<T>(name: &str, value: Option<&str>, f: impl FnOnce() -> T) -> T {
-        // Two tests here set the same variable; one at a time, or one reads what the other just set.
-        static ONE_AT_A_TIME: std::sync::Mutex<()> = std::sync::Mutex::new(());
-        let _turn = ONE_AT_A_TIME
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let before = std::env::var(name).ok();
-        // SAFETY: test-only, and the variable is private to the calling test.
-        unsafe {
-            match value {
-                Some(v) => std::env::set_var(name, v),
-                None => std::env::remove_var(name),
-            }
-        }
-        let out = f();
-        unsafe {
-            match before {
-                Some(v) => std::env::set_var(name, v),
-                None => std::env::remove_var(name),
-            }
-        }
-        out
-    }
+    use crate::config::env::tests::with_var;
 
     #[test]
     fn the_settings_have_their_documented_defaults() {
@@ -319,7 +298,10 @@ mod env_tests {
         assert_eq!(ok("PAS_NOSHOW_SHADOW_MIN_DAYS", shadow_min_days), 28);
         assert_eq!(ok("PAS_NOSHOW_CALL_HORIZON_DAYS", call_horizon_days), 7);
         assert!(!with_var("PAS_NOSHOW_SHOW_PERCENT", None, percent_shown).unwrap());
-        assert!((0.0..=1.0).contains(&medium_threshold().unwrap()));
+        let medium = with_var("PAS_NOSHOW_MEDIUM", None, medium_threshold).unwrap();
+        assert!((medium - 0.40).abs() < 1e-9, "{medium}");
+        let medium = with_var("PAS_NOSHOW_MEDIUM", Some("0.25"), medium_threshold).unwrap();
+        assert!((medium - 0.25).abs() < 1e-9, "{medium}");
     }
 
     #[test]
@@ -403,8 +385,58 @@ mod env_tests {
             },
             &w,
         );
-        assert!(out.probability.is_finite());
-        assert!((0.01..=0.95).contains(&out.probability));
+        // With nothing to go on, and a lead time that is not a number, it is the rate assumed with no information.
+        assert!((out.probability - w.base).abs() < 1e-9, "{out:?}");
+    }
+
+    /// FR-132: the score is the sum of its parts, each with the size the model card states.
+    #[test]
+    fn the_score_is_the_sum_of_its_parts() {
+        let mut w = Weights::default();
+        w.age.insert("18-24".into(), 0.25);
+        w.weekday[2] = 0.05;
+        w.period = [0.01, 0.02, 0.03];
+        let score = |hour: u32| {
+            let out = compute(
+                &Inputs {
+                    past_missed: 3,
+                    past_attended: 7,
+                    lead_days: 45.0,
+                    age_band: Some("18-24".into()),
+                    weekday: 2,
+                    hour,
+                },
+                &w,
+            );
+            out.probability
+        };
+        // 0.10, then 0.9 * (3.3 / 13 - 0.10) for the history, half of 0.06 for 45 days, 0.25, 0.05 and the part of day.
+        let without_period = 0.10 + 0.9 * (3.3 / 13.0 - 0.10) + 0.03 + 0.25 + 0.05;
+        for (hour, period) in [
+            (0, 0.01),
+            (11, 0.01),
+            (12, 0.02),
+            (16, 0.02),
+            (17, 0.03),
+            (23, 0.03),
+        ] {
+            let got = score(hour);
+            assert!(
+                (got - (without_period + period)).abs() < 0.000_051,
+                "{hour}: {got}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_weight_of_nothing_or_more_is_allowed() {
+        let mut w = Weights {
+            lead: 0.0,
+            ..Weights::default()
+        };
+        w.age.insert("18-24".into(), 0.0);
+        w.age.insert("25-34".into(), 0.1);
+        w.validate().unwrap();
     }
 
     #[test]

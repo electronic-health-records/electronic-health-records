@@ -3,9 +3,13 @@
 //! Reads `DATABASE_URL` from the environment (or a `.env` file via `dotenvy`):
 //!
 //! - `up`     — apply all pending migrations (default)
-//! - `down`   — revert every migration that can be reverted (the first six are forward-only)
+//! - `down`   — revert the newest migration; `down 3` the newest three, `down all` every one that can be reverted
+//!   (the first six are forward-only)
 //! - `fresh`  — drop everything and re-apply; this destroys all data
 //! - `status` — print each migration and whether it has run
+//!
+//! `down` and `fresh` lose data. Outside development and test (`APP_ENV`; a release build with none set is production)
+//! they are refused unless `--database NAME` names the database they would run on (NFR-48, FND-43).
 #![cfg_attr(
     not(test),
     deny(
@@ -18,27 +22,88 @@
         clippy::indexing_slicing,
         clippy::string_slice,
         clippy::panic_in_result_fn,
-        clippy::unwrap_in_result
+        clippy::unwrap_in_result,
+        // RCA-ENF-3: an arithmetic operation that can overflow is checked, or carries a written proof (RCA-EXC-2).
+        clippy::arithmetic_side_effects,
+        // RCA-CONV-1, RCA-CONV-2: a numeric conversion is lossless (`From`), checked (`TryFrom`), or carries a written proof.
+        clippy::as_conversions,
+        clippy::cast_lossless,
+        clippy::cast_possible_truncation,
+        clippy::cast_possible_wrap,
+        clippy::cast_precision_loss,
+        clippy::cast_sign_loss,
+        // RCA-DIV-3: a division that drops its remainder says so. RCA-ENF-1: a number's type is written, not guessed.
+        clippy::integer_division,
+        clippy::modulo_arithmetic,
+        clippy::default_numeric_fallback,
+        // RCA-FLT-1, RCA-FLT-2: floats are for statistics, each with its reason; money is never one.
+        clippy::float_arithmetic,
+        clippy::float_cmp,
+        clippy::lossy_float_literal,
+        // RCA-EXC-6: an exception is expected, with its reason, so it is reported when it is no longer needed.
+        clippy::allow_attributes
     )
 )]
 #![cfg_attr(not(test), forbid(unsafe_code))]
+use axa_environment::Environment;
 use axa_postgres_sqlx::{PoolConfig, connect};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum Command {
     Up,
-    Down,
+    /// The newest so many migrations.
+    Down(u32),
     Fresh,
     Status,
 }
 
-fn command(value: Option<&str>) -> Result<Command, String> {
-    match value.unwrap_or("up") {
-        "up" => Ok(Command::Up),
-        "down" => Ok(Command::Down),
-        "fresh" => Ok(Command::Fresh),
-        "status" => Ok(Command::Status),
-        other => Err(format!("unknown command: {other}")),
+/// What was asked for: the command, and the database `--database` names.
+#[derive(Debug, Eq, PartialEq)]
+struct Asked {
+    command: Command,
+    database: Option<String>,
+}
+
+fn asked(args: &[String]) -> Result<Asked, String> {
+    let mut words = Vec::new();
+    let mut database = None;
+    let mut args = args.iter();
+    while let Some(arg) = args.next() {
+        if arg == "--database" {
+            database = Some(args.next().ok_or("--database needs a name")?.clone());
+        } else {
+            words.push(arg.as_str());
+        }
+    }
+    let command = match words.as_slice() {
+        [] | ["up"] => Command::Up,
+        ["down"] => Command::Down(1),
+        ["down", "all"] => Command::Down(u32::MAX),
+        ["down", steps] => match steps.parse() {
+            Ok(n) if n > 0 => Command::Down(n),
+            _ => return Err(format!("down takes a number above 0, or all: {steps}")),
+        },
+        ["fresh"] => Command::Fresh,
+        ["status"] => Command::Status,
+        other => return Err(format!("unknown command: {}", other.join(" "))),
+    };
+    Ok(Asked { command, database })
+}
+
+/// Whether a command that loses data may run on the database called `connected` (FND-43).
+fn may_run(asked: &Asked, environment: &Environment, connected: &str) -> Result<(), String> {
+    let loses_data = matches!(asked.command, Command::Down(_) | Command::Fresh);
+    if !loses_data {
+        return Ok(());
+    }
+    match asked.database.as_deref() {
+        Some(name) if name != connected => Err(format!(
+            "refused: --database names {name}, but DATABASE_URL leads to {connected}"
+        )),
+        None if environment.is_production_like() => Err(format!(
+            "refused: this loses data, and this is {environment} (set APP_ENV). To do it all the same, take a backup and add --database {connected}"
+        )),
+        _ => Ok(()),
     }
 }
 
@@ -51,24 +116,34 @@ fn status_line(applied: bool, version: i64, description: &str) -> String {
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     dotenvy::dotenv().ok();
     let url = std::env::var("DATABASE_URL").map_err(|_| "DATABASE_URL is required")?;
-    run(&url, std::env::args().nth(1).as_deref()).await
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    run(&url, &args, &Environment::from_env()).await
 }
 
-/// Run one command against the database at `url`; `None` is `up`.
-async fn run(url: &str, arg: Option<&str>) -> Result<(), Box<dyn std::error::Error>> {
-    let command = command(arg)?;
+/// Run one command against the database at `url`; no arguments is `up`.
+async fn run(
+    url: &str,
+    args: &[String],
+    environment: &Environment,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let asked = asked(args)?;
     let pool = connect(&PoolConfig::new(url.to_string())).await?;
-    match command {
+    let connected: String = sqlx::query_scalar("SELECT current_database()::text")
+        .fetch_one(&pool)
+        .await?;
+    may_run(&asked, environment, &connected)?;
+    match asked.command {
         Command::Up => migration::up(&pool).await?,
-        Command::Down => migration::down(&pool, u32::MAX).await?,
-        Command::Fresh => {
-            axa_postgres_sqlx::dangerously_recreate(&pool, &migration::MIGRATOR).await?;
-        }
+        Command::Down(steps) => migration::down(&pool, steps).await?,
+        Command::Fresh => migration::fresh(&pool).await?,
         Command::Status => {
             for m in migration::status(&pool).await? {
                 println!("{}", status_line(m.applied, m.version, &m.description));
             }
         }
+    }
+    for rule in migration::unkept_rules(&pool).await? {
+        println!("warning: older rows do not keep a rule: {rule} (see operations/runbook.md)");
     }
     println!("ok");
     Ok(())
@@ -78,14 +153,64 @@ async fn run(url: &str, arg: Option<&str>) -> Result<(), Box<dyn std::error::Err
 mod tests {
     use super::*;
 
+    fn args(line: &str) -> Vec<String> {
+        line.split_whitespace().map(str::to_string).collect()
+    }
+
+    fn command(line: &str) -> Result<Command, String> {
+        asked(&args(line)).map(|a| a.command)
+    }
+
     #[test]
     fn every_command_and_the_default_are_parsed() {
-        assert_eq!(command(None), Ok(Command::Up));
-        assert_eq!(command(Some("up")), Ok(Command::Up));
-        assert_eq!(command(Some("down")), Ok(Command::Down));
-        assert_eq!(command(Some("fresh")), Ok(Command::Fresh));
-        assert_eq!(command(Some("status")), Ok(Command::Status));
-        assert_eq!(command(Some("undo")), Err("unknown command: undo".into()));
+        assert_eq!(command(""), Ok(Command::Up));
+        assert_eq!(command("up"), Ok(Command::Up));
+        assert_eq!(command("down"), Ok(Command::Down(1)), "one, not every one");
+        assert_eq!(command("down 3"), Ok(Command::Down(3)));
+        assert_eq!(command("down all"), Ok(Command::Down(u32::MAX)));
+        assert_eq!(command("fresh"), Ok(Command::Fresh));
+        assert_eq!(command("status"), Ok(Command::Status));
+        assert_eq!(command("undo"), Err("unknown command: undo".into()));
+        for bad in [
+            "down 0",
+            "down -1",
+            "down some",
+            "fresh now",
+            "fresh --database",
+        ] {
+            assert!(command(bad).is_err(), "{bad}");
+        }
+        assert_eq!(
+            asked(&args("fresh --database pas")),
+            Ok(Asked {
+                command: Command::Fresh,
+                database: Some("pas".into())
+            })
+        );
+    }
+
+    /// FND-43: a command that loses data needs the database's name outside development and test.
+    #[test]
+    fn a_command_that_loses_data_is_refused_in_production_without_the_right_name() {
+        let may = |line: &str, environment: &Environment| {
+            may_run(&asked(&args(line)).unwrap(), environment, "pas").is_ok()
+        };
+        let other = Environment::Other("staging".into());
+        for loses in ["down", "down all", "fresh"] {
+            assert!(may(loses, &Environment::Development), "{loses}");
+            assert!(may(loses, &Environment::Test), "{loses}");
+            for strict in [&Environment::Production, &other] {
+                assert!(!may(loses, strict), "{loses} in {strict}");
+                assert!(may(&format!("{loses} --database pas"), strict), "{loses}");
+            }
+            // The wrong name is refused everywhere: it is not the database that was meant.
+            for environment in [&Environment::Development, &Environment::Production] {
+                assert!(!may(&format!("{loses} --database other"), environment));
+            }
+        }
+        for keeps in ["up", "status"] {
+            assert!(may(keeps, &Environment::Production), "{keeps}");
+        }
     }
 
     #[test]
@@ -98,9 +223,25 @@ mod tests {
     #[ignore = "requires PostgreSQL (DATABASE_URL); run with `cargo test -- --ignored`"]
     async fn up_and_status_run_against_the_database_and_a_bad_command_does_not_connect() {
         let url = std::env::var("DATABASE_URL").unwrap();
-        run(&url, Some("up")).await.unwrap();
-        run(&url, None).await.unwrap();
-        run(&url, Some("status")).await.unwrap();
-        assert!(run(&url, Some("sideways")).await.is_err());
+        for line in ["up", "", "status"] {
+            run(&url, &args(line), &Environment::Production)
+                .await
+                .unwrap();
+        }
+        assert!(
+            run(&url, &args("sideways"), &Environment::Test)
+                .await
+                .is_err()
+        );
+        // In production neither of these runs, and every migration is still applied after them (FND-43).
+        for line in ["down", "fresh", "fresh --database some_other_database"] {
+            let e = run(&url, &args(line), &Environment::Production)
+                .await
+                .unwrap_err();
+            assert!(e.to_string().starts_with("refused"), "{line}: {e}");
+        }
+        let pool = connect(&PoolConfig::new(url)).await.unwrap();
+        let after = migration::status(&pool).await.unwrap();
+        assert!(after.iter().all(|m| m.applied));
     }
 }

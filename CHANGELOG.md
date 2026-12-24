@@ -4,6 +4,14 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-24 - Patient administration module at 0.55.0 (AD-8 to AD-11, AD-30 to AD-34, AD-47, AD-48)
+
+- **Changed:** `modules/patient-administration-system` takes in what its own project did since the copy of 2026-12-22: releases 0.53.0 to 0.55.0, about 65 commits and the fixes of its audit (FND-1 to FND-129). Where both had fixed one fault, the project's fix is used, and the tests written here pass on it. The module's [changelog](modules/patient-administration-system/CHANGELOG.md) says what changes on upgrade, and which requirement numbers moved.
+- **Kept, because the project does not have it:** a recurring series is refused when its clinician is booked or away (H-33), the dashboard says what it could not read (H-32), one connection error does not end HL7 v2 intake (H-31), five more languages, and the rustdoc gate. The first was found again by running this copy's tests on the project's code.
+- **Clinical:** the module's hazards H-24 to H-33 were read against the new code and stay open. The record does not call the module, so no hazard of the record changes.
+- **Before upgrading:** a database made by this repository's copy after 2026-12-23 has to be made again: its migrations 91 and 92 were replaced.
+- **Not done / not verified:** the three fixes above were not sent to the project. Browser tests, containers and most of the database tests were left to CI, and no database was upgraded.
+
 ## 2026-12-24 - Fluid balance on the patient page (EM-4)
 
 - **Added:** a section on the patient page, and on the page that adds to a record you may not see, to record what went in or came out, change it with a reason, or mark it entered in error. A period is added up when asked, for the times the reader gives: how far the numbers can be read comes first, then the numbers. An empty list says that this does not mean nothing went in or came out.

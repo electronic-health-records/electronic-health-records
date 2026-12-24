@@ -9,12 +9,13 @@
 //!   first identifier becomes the upstream's MRN, with its issuer (component 4) as
 //!   `assigner` and, for an OID, `system`; additional identifiers
 //!   are not mapped (only the first repetition is read).
-//! - **PID-5** (Patient Name): `family^given^middle^suffix^prefix`.
+//! - **PID-5** (Patient Name): `family^given^middle^suffix^prefix`; of several (`~`) the legal one (type `L`), or else
+//!   the first.
 //! - **PID-7** (Date of Birth): `YYYYMMDD` → `birth_date` (ISO 8601).
 //! - **PID-8** (Sex): `M`/`F`/`O`/`U` → `male` / `female` / `other` /
 //!   `unknown` (the upstream's lowercase convention).
-//! - **PID-11** (Address): `line1^line2^city^state^zip^country` (single
-//!   address; repetitions ignored at this surface).
+//! - **PID-11** (Address): `line1^line2^city^state^zip^country` ; of several
+//!   the home address (type `H`), or else the first.
 //! - **PID-13** (Phone): `(area)number` → telecom entry with
 //!   `system = "phone"`.
 //!
@@ -25,6 +26,7 @@
 
 use serde_json::{Map, Value, json};
 
+use crate::db::repositories::bed::BedLocation;
 use crate::hl7v2::escape::unescape_value;
 use crate::hl7v2::person_match::MessageId;
 use crate::hl7v2::{Segment, SegmentRead};
@@ -47,13 +49,96 @@ pub fn extract_mrn_from_pid(pid: &Segment) -> Option<String> {
     }
 }
 
-/// What a field or component says, as text. HL7's explicit null (`""`) says nothing that can be stored, so it is
-/// read as empty: it must not become somebody's telephone number.
+/// What a component says, as text. HL7's explicit null (`""`) says nothing that can be stored, so it is read as empty:
+/// it must not become somebody's telephone number.
+///
+/// A surname and a street line may have parts of their own (`van Dam&van&Dam`), of which the first is the whole
+/// (FR-280). An `&` with a space beside it is a sender's plain "and", which should have been escaped, so it is kept.
 fn said(raw: &str) -> String {
-    match raw.trim() {
+    let text = match raw.split_once('&') {
+        Some((whole, parts)) if !whole.ends_with(' ') && !parts.starts_with(' ') => whole,
+        _ => raw,
+    };
+    match text.trim() {
         "\"\"" => String::new(),
         text => unescape_value(text),
     }
+}
+
+/// What a coded field (`code^text^system`) says to a reader: its text, or its code when it has none (FR-280).
+fn words_of(s: &Segment, field: usize) -> Option<String> {
+    [2, 1]
+        .map(|c| said(&s.component_text(field, c)))
+        .into_iter()
+        .find(|t| !t.is_empty())
+}
+
+/// PID-13 as a contact point: the home number, or else a mobile or work number, marked as such. A fax, a modem, an email
+/// address and a number for emergencies are not a number to ring the patient on (FR-280).
+fn telephone(field: &str) -> Option<Value> {
+    let numbers: Vec<(Option<&str>, String)> = field
+        .split('~')
+        .filter_map(|r| {
+            let parts: Vec<String> = r.split('^').map(said).collect();
+            let part = |n: usize| parts.get(n).map_or("", String::as_str).trim();
+            let (used, equipment) = (part(1).to_uppercase(), part(2).to_uppercase());
+            if matches!(used.as_str(), "NET" | "BPN" | "EMR" | "ASN" | "VHN")
+                || matches!(
+                    equipment.as_str(),
+                    "FX" | "MD" | "BP" | "INTERNET" | "X.400"
+                )
+            {
+                return None;
+            }
+            // The number as one text (component 1, or 12 in later versions), or in parts: country, area and local.
+            let in_parts = || {
+                let country = part(4).trim_start_matches('+');
+                let plus = if country.is_empty() { "" } else { "+" };
+                let number = format!("{plus}{country} {} {}", part(5), part(6));
+                let words: Vec<&str> = number.split_whitespace().collect();
+                (!part(6).is_empty()).then(|| words.join(" "))
+            };
+            let number = [part(0), part(11)]
+                .into_iter()
+                .find(|n| !n.is_empty())
+                .map(str::to_string)
+                .or_else(in_parts)
+                .filter(|n| !n.contains('@'))?;
+            let kind = match (equipment.as_str(), used.as_str()) {
+                ("CP", _) => Some("mobile"),
+                (_, "WPN") => Some("work"),
+                _ => None,
+            };
+            Some((kind, number))
+        })
+        .collect();
+    let (kind, number) = numbers
+        .iter()
+        .find(|(kind, _)| kind.is_none())
+        .or_else(|| numbers.first())?;
+    let mut point = json!({ "system": "phone", "value": number });
+    if let (Some(kind), Some(point)) = (kind, point.as_object_mut()) {
+        point.insert("use".to_string(), json!(kind));
+    }
+    Some(point)
+}
+
+/// One value of a field that may repeat (`~`): the first whose type (component 7 of a name or an address) is `kind`, or
+/// else the first that says anything (FND-25).
+fn repetition<'a>(field: &'a str, kind: &str) -> &'a str {
+    let said = || {
+        field
+            .split('~')
+            .filter(|r| !r.trim_matches(['^', ' ']).is_empty())
+    };
+    said()
+        .find(|r| {
+            r.split('^')
+                .nth(6)
+                .is_some_and(|k| k.trim().eq_ignore_ascii_case(kind))
+        })
+        .or_else(|| said().next())
+        .unwrap_or("")
 }
 
 /// PID-7 as `YYYY-MM-DD`, when it holds a whole date.
@@ -95,7 +180,8 @@ pub fn pid_to_person_create(pid: &Segment) -> PersonCreate {
     }
 
     // PID-5: name.
-    let name_raw = pid.raw(5);
+    let names = pid.raw(5);
+    let name_raw = repetition(&names, "L");
     if !name_raw.is_empty() {
         let mut parts = name_raw.split('^');
         let family = said(parts.next().unwrap_or(""));
@@ -140,8 +226,7 @@ pub fn pid_to_person_create(pid: &Segment) -> PersonCreate {
     }
 
     // PID-8: sex.
-    let sex_text = pid.raw(8);
-    let sex = said(&sex_text);
+    let sex = said(&pid.component_text(8, 1));
     if !sex.is_empty() {
         let gender = match sex.to_ascii_uppercase().as_str() {
             "M" => "male",
@@ -154,7 +239,8 @@ pub fn pid_to_person_create(pid: &Segment) -> PersonCreate {
     }
 
     // PID-11: address (single).
-    let addr_raw = pid.raw(11);
+    let addresses = pid.raw(11);
+    let addr_raw = repetition(&addresses, "H");
     if !addr_raw.is_empty() {
         let mut parts = addr_raw.split('^');
         let line1 = said(parts.next().unwrap_or(""));
@@ -190,12 +276,9 @@ pub fn pid_to_person_create(pid: &Segment) -> PersonCreate {
         }
     }
 
-    // PID-13: telecom (single phone, first repetition).
-    let phone_raw_text = pid.raw(13);
-    let value = said(phone_raw_text.split('~').next().unwrap_or(""));
-    if !value.is_empty() {
-        let cp = json!({ "system": "phone", "value": value });
-        fields.insert("telecom".to_string(), Value::Array(vec![cp]));
+    // PID-13: telecom (one telephone number).
+    if let Some(phone) = telephone(&pid.raw(13)) {
+        fields.insert("telecom".to_string(), Value::Array(vec![phone]));
     }
 
     PersonCreate { fields }
@@ -263,27 +346,27 @@ pub fn parse_ft1(ft1: &Segment) -> crate::Result<Ft1> {
     let transaction_type_text = ft1.raw(6);
     let transaction_type = transaction_type_text.trim().to_string();
     // FT1-7 is composite; 7.1 is the code.
-    let code = ft1
-        .raw(7)
-        .split('^')
-        .next()
-        .unwrap_or("")
-        .trim()
-        .to_string();
+    let code = unescape_value(ft1.component_text(7, 1).trim());
     if code.is_empty() {
         return Err(crate::Error::validation(format!(
             "FT1[{label}]-7.1 (transaction code) is required"
         )));
     }
     let description_text = ft1.raw(8);
-    let description = description_text.trim().to_string();
+    let description = unescape_value(description_text.trim());
     if description.is_empty() {
         return Err(crate::Error::validation(format!(
             "FT1[{label}]-8 (description) is required"
         )));
     }
-    let amount_field = ft1.raw(11);
-    let mut amt_parts = amount_field.split('^');
+    // `25.00^GBP`, or as HL7 has it, the money in parts of the first component and the kind of price after it:
+    // `25.00&GBP^UP` (FR-280).
+    let (whole, money) = (ft1.raw(11), ft1.component_text(11, 1));
+    let mut amt_parts = if money.contains('&') {
+        money.split('&')
+    } else {
+        whole.split('^')
+    };
     let amount = amt_parts.next().unwrap_or("").trim().to_string();
     let currency = amt_parts.next().unwrap_or("").trim().to_string();
     if amount.is_empty() {
@@ -307,16 +390,24 @@ pub fn parse_ft1(ft1: &Segment) -> crate::Result<Ft1> {
     })
 }
 
-/// Parse `YYYYMMDDHHMMSS[±HHMM]` (or shorter `YYYYMMDDHHMM[±HHMM]` / `YYYYMMDD`) into
-/// a UTC [`jiff::Timestamp`]. Honours explicit HL7 timezone offsets instead of stripping them,
-/// and returns `None` on malformed date, time, or offset values.
+/// Read `YYYYMMDDHHMMSS[.S…][±HHMM]`, or the shorter `YYYYMMDDHHMM[±HHMM]` and `YYYYMMDD`. With no offset it is local
+/// time, in `PAS_TIMEZONE` (FR-264). `None` for what cannot be read, and for a local time that does not exist because
+/// the clocks go forward over it; one that the clocks repeat is the earlier.
 pub fn parse_hl7_datetime(raw: &str) -> Option<jiff::Timestamp> {
-    use jiff::civil::{Date, DateTime, Time};
     let raw = raw.trim();
     // NFR-42: "now" is the instant the message was received.
     if crate::entry_time::is_now(raw) {
         return Some(crate::entry_time::received());
     }
+    parse_datetime_in(raw, || crate::inbound::messages::timezone().ok())
+}
+
+/// [`parse_hl7_datetime`] with the zone of a time that has no offset.
+fn parse_datetime_in(
+    raw: &str,
+    local: impl FnOnce() -> Option<jiff::tz::TimeZone>,
+) -> Option<jiff::Timestamp> {
+    use jiff::civil::{Date, DateTime, Time};
     if raw.is_empty() || !raw.is_ascii() {
         return None;
     }
@@ -334,17 +425,32 @@ pub fn parse_hl7_datetime(raw: &str) -> Option<jiff::Timestamp> {
             }
             let hours: i32 = tz_digits.get(0..2)?.parse().ok()?;
             let mins: i32 = tz_digits.get(2..4)?.parse().ok()?;
-            if hours > 23 || mins > 59 {
+            if hours > 23_i32 || mins > 59_i32 {
                 return None;
             }
             let secs = hours
                 .checked_mul(3600)?
                 .checked_add(mins.checked_mul(60)?)?
                 .checked_mul(sign)?;
-            (base, jiff::tz::Offset::from_seconds(secs).ok()?)
+            (base, Some(jiff::tz::Offset::from_seconds(secs).ok()?))
         }
-        None => (raw, jiff::tz::Offset::UTC),
+        None => (raw, None),
     };
+    // Tenths to ten-thousandths of a second may follow the seconds.
+    let (s, nanos) = match s.split_once('.') {
+        None => (s, 0_i32),
+        Some((whole, part))
+            if whole.len() == 14
+                && (1..=4).contains(&part.len())
+                && part.bytes().all(|b| b.is_ascii_digit()) =>
+        {
+            (whole, format!("{part:0<9}").parse::<i32>().ok()?)
+        }
+        Some(_) => return None,
+    };
+    if !s.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
     let num = |a: usize, b: usize| s.get(a..b)?.parse::<i16>().ok();
     let small = |a: usize, b: usize| i8::try_from(num(a, b)?).ok();
     let (hour, minute, second) = match s.len() {
@@ -354,8 +460,17 @@ pub fn parse_hl7_datetime(raw: &str) -> Option<jiff::Timestamp> {
         _ => return None,
     };
     let date = Date::new(num(0, 4)?, small(4, 6)?, small(6, 8)?).ok()?;
-    let time = Time::new(hour, minute, second, 0).ok()?;
-    offset.to_timestamp(DateTime::from_parts(date, time)).ok()
+    let time = Time::new(hour, minute, second, nanos).ok()?;
+    let at = DateTime::from_parts(date, time);
+    if let Some(offset) = offset {
+        return offset.to_timestamp(at).ok();
+    }
+    let found = local()?.to_ambiguous_timestamp(at);
+    // A date alone is the start of that day, which some zones' clocks skip (Beirut, Cairo).
+    if s.len() != 8 && matches!(found.offset(), jiff::tz::AmbiguousOffset::Gap { .. }) {
+        return None;
+    }
+    found.compatible().ok()
 }
 
 /// Parsed SCH (Schedule Activity Information) segment fields the PAS
@@ -372,6 +487,90 @@ pub struct Sch {
     pub start: Option<jiff::Timestamp>,
 }
 
+/// The service a scheduling message books: the universal service identifier of its first service resource (AIS-3), its
+/// code or else its text.
+pub fn scheduled_service(message: &crate::hl7v2::Message) -> Option<String> {
+    let ais = message.segment("AIS")?;
+    [1, 2]
+        .iter()
+        .map(|component| ais.component_text(3, *component).trim().to_string())
+        .find(|text| !text.is_empty())
+}
+
+/// The longest place or clinician kept, in characters.
+const MAX_WHERE_OR_WHOM: usize = 250;
+
+/// Where a scheduling message says the visit is and whom it is with, as text to read (WPAS-27).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct WhereAndWhom {
+    /// The first location resource (AIL-3): its description, or else its room, point of care and building.
+    pub place: Option<String>,
+    /// The first person resource (AIP-3): the name, or else the sender's id for them.
+    pub clinician_name: Option<String>,
+}
+
+impl WhereAndWhom {
+    /// Put what the message says on the appointment. What it leaves out says nothing, and stays as it was.
+    pub fn onto(self, a: &mut crate::models::appointment::Appointment) {
+        if self.place.is_some() {
+            a.place = self.place;
+        }
+        if self.clinician_name.is_some() {
+            a.clinician_name = self.clinician_name;
+        }
+    }
+}
+
+/// AIL and AIP of a scheduling message. AIG is not read: what kind of thing it names is a code each site chooses.
+///
+/// # Errors
+/// `Validation` when a text is too long to keep.
+pub fn where_and_whom(message: &crate::hl7v2::Message) -> crate::Result<WhereAndWhom> {
+    // The first resource that this message does not take away (segment action code `D`).
+    let first = |name: &str| {
+        message
+            .segments
+            .iter()
+            .find(|s| s.name == name && s.raw(2).trim() != "D")
+    };
+    // The parts that say something; `""` is HL7's way to write that there is nothing.
+    let parts = |s: &Segment, wanted: &[usize]| -> Vec<String> {
+        wanted
+            .iter()
+            .map(|c| said(&s.component_text(3, *c)))
+            .filter(|t| !t.trim().is_empty())
+            .collect()
+    };
+    let kept = |field: &str, words: Vec<String>, between: &str| {
+        let text = words.join(between);
+        if text.chars().count() > MAX_WHERE_OR_WHOM {
+            return Err(crate::Error::validation(format!("{field} is too long")));
+        }
+        Ok((!text.is_empty()).then_some(text))
+    };
+    let mut found = WhereAndWhom::default();
+    if let Some(ail) = first("AIL") {
+        let described = parts(ail, &[9]);
+        let words = if described.is_empty() {
+            parts(ail, &[2, 1, 7])
+        } else {
+            described
+        };
+        found.place = kept("AIL-3", words, ", ")?;
+    }
+    if let Some(aip) = first("AIP") {
+        // Prefix, given and family name.
+        let named = parts(aip, &[6, 3, 2]);
+        let words = if named.is_empty() {
+            parts(aip, &[1])
+        } else {
+            named
+        };
+        found.clinician_name = kept("AIP-3", words, " ")?;
+    }
+    Ok(found)
+}
+
 pub fn parse_sch(sch: &Segment) -> Sch {
     let placer = {
         let raw_text = sch.raw(1);
@@ -382,37 +581,9 @@ pub fn parse_sch(sch: &Segment) -> Sch {
             Some(unescape_value(raw))
         }
     };
-    let filler = {
-        let raw_text = sch.raw(2);
-        let raw = raw_text.trim();
-        if raw.is_empty() {
-            None
-        } else {
-            uuid::Uuid::parse_str(raw).ok()
-        }
-    };
-    let reason = {
-        let raw_text = sch.raw(7);
-        let raw = raw_text.trim();
-        if raw.is_empty() {
-            None
-        } else {
-            Some(unescape_value(raw))
-        }
-    };
-    let duration_minutes = {
-        let value_text = sch.raw(9);
-        let value: Option<u32> = value_text.trim().parse().ok();
-        let units_text = sch.raw(10);
-        let units = units_text.trim();
-        let per_unit: u32 = match units.to_ascii_lowercase().as_str() {
-            "h" | "hr" | "hours" => 60,
-            "d" | "day" | "days" => 60 * 24,
-            _ => 1, // default minutes
-        };
-        // A duration too long to hold is unknown, not wrapped or cut short (RCA-INT-1, RCA-IN-6).
-        value.and_then(|v| v.checked_mul(per_unit))
-    };
+    // SCH-2 names who gave the id after it, as SCH-1 does.
+    let filler = uuid::Uuid::parse_str(sch.component_text(2, 1).trim()).ok();
+    let reason = words_of(sch, 7);
     // SCH-11 is a TQ (timing/quantity) in v2.5, whose fourth component is the start: `^^^20261201093000`.
     // Until 2026-11-17 only a bare date-time in the whole field was read, so a standard SCH-11 gave no start
     // (found by the golden tests, HUB-7). A bare date-time is still read.
@@ -422,13 +593,45 @@ pub fn parse_sch(sch: &Segment) -> Sch {
     } else {
         parse_hl7_datetime(timing.trim())
     };
+    // The fifth component is the end, in the same words as the start.
+    let end = parse_hl7_datetime(sch.component_text(11, 5).trim());
     Sch {
         placer_id: placer,
         filler_id: filler,
         reason,
-        duration_minutes,
+        duration_minutes: visit_minutes(sch, start.zip(end)),
         start,
     }
+}
+
+/// How long a visit takes, in whole minutes, or `None` when the message does not say (FND-127). SCH-9 is a number, which
+/// HL7 lets have decimals, in the unit of SCH-10, which is a code (`min^minute^ISO+`); a part of a minute is a minute.
+/// With no length there, or one in a unit that is not known, it is the time from the start to the end in SCH-11. With no
+/// end either, an unknown unit is taken as minutes, which nearly every sender means.
+///
+/// A length too long to hold is unknown, not wrapped or cut short (RCA-INT-1, RCA-IN-6). So is 0: a visit that takes no
+/// time overlaps nothing, and would free the clinician's slot (FND-126).
+fn visit_minutes(sch: &Segment, times: Option<(jiff::Timestamp, jiff::Timestamp)>) -> Option<u32> {
+    use rust_decimal::Decimal;
+    let whole = |minutes: Decimal| u32::try_from(minutes.ceil()).ok().filter(|m| *m > 0);
+    let length: Option<Decimal> = sch.raw(9).trim().parse().ok();
+    let unit = [1, 2]
+        .map(|c| sch.component_text(10, c).trim().to_ascii_lowercase())
+        .into_iter()
+        .find(|u| !u.is_empty());
+    let to_the_end = times.and_then(|(start, end)| {
+        let seconds = Decimal::from(end.duration_since(start).as_secs());
+        whole(seconds.checked_div(Decimal::from(60_i64))?)
+    });
+    // RCA-DECL-1: no unit is minutes, the unit this service writes.
+    let stated = length.and_then(|n| match unit.as_deref().unwrap_or("min") {
+        "s" | "sec" | "secs" | "second" | "seconds" => n.checked_div(Decimal::from(60_i64)),
+        "m" | "min" | "mins" | "minute" | "minutes" => Some(n),
+        "h" | "hr" | "hrs" | "hour" | "hours" => n.checked_mul(Decimal::from(60_i64)),
+        "d" | "day" | "days" => n.checked_mul(Decimal::from(1_440_i64)),
+        _ => to_the_end.is_none().then_some(n),
+    });
+    stated.and_then(whole).or(to_the_end)
 }
 
 /// Parsed MFE+STF pair from MFN^M02. Used to add/update/soft-delete a
@@ -457,12 +660,13 @@ pub fn parse_mfe_stf(mfe: &Segment, stf: &Segment) -> crate::Result<StaffItem> {
         )));
     }
     let staff_id = {
-        let raw_text = mfe.raw(4);
+        // A coded value: the id, and then perhaps a name and a coding system.
+        let raw_text = mfe.component_text(4, 1);
         let raw = raw_text.trim();
         if !raw.is_empty() {
             unescape_value(raw)
         } else {
-            let alt_text = stf.raw(1);
+            let alt_text = stf.component_text(1, 1);
             let alt = alt_text.trim();
             if alt.is_empty() {
                 return Err(crate::Error::validation(
@@ -472,8 +676,8 @@ pub fn parse_mfe_stf(mfe: &Segment, stf: &Segment) -> crate::Result<StaffItem> {
             unescape_value(alt)
         }
     };
-    let name_raw = stf.raw(3);
-    let mut parts = name_raw.split('^');
+    let names = stf.raw(3);
+    let mut parts = repetition(&names, "L").split('^');
     let family = said(parts.next().unwrap_or(""));
     let given = said(parts.next().unwrap_or(""));
     let middle_raw = said(parts.next().unwrap_or(""));
@@ -483,7 +687,7 @@ pub fn parse_mfe_stf(mfe: &Segment, stf: &Segment) -> crate::Result<StaffItem> {
         Some(middle_raw)
     };
     let gender = {
-        let raw_text = stf.raw(5);
+        let raw_text = stf.component_text(5, 1);
         let raw = raw_text.trim().to_ascii_uppercase();
         match raw.as_str() {
             "M" => Some("male".to_string()),
@@ -544,13 +748,26 @@ impl NotExt for bool {
 /// `event_code` is MAD/MUP/MDL. `bed_code` is the operator key from
 /// LOC-1.3 (the third PL component). `room_code` is LOC-1.2 (second PL
 /// component) when present — MAD requires it so the new bed can be
-/// attached to a room. `bed_name` is LOC-2.
+/// attached to a room. `ward_code` is LOC-1.1 when present. `bed_name` is LOC-2.
 #[derive(Debug, Clone)]
 pub struct LocationItem {
     pub event_code: String,
     pub bed_code: String,
     pub room_code: Option<String>,
+    pub ward_code: Option<String>,
     pub bed_name: Option<String>,
+}
+
+impl LocationItem {
+    /// Where the bed is, for the lookup (FR-263).
+    pub fn location(&self) -> BedLocation {
+        BedLocation {
+            ward: self.ward_code.clone(),
+            room: self.room_code.clone(),
+            bed: self.bed_code.clone(),
+            facility: None,
+        }
+    }
 }
 
 pub fn parse_mfe_loc(mfe: &Segment, loc: &Segment) -> crate::Result<LocationItem> {
@@ -563,18 +780,15 @@ pub fn parse_mfe_loc(mfe: &Segment, loc: &Segment) -> crate::Result<LocationItem
     }
     let raw = loc.raw(1);
     let mut parts = raw.split('^');
-    let _ward = parts.next().unwrap_or("");
+    let ward_raw = parts.next().unwrap_or("").trim();
     let room_raw = parts.next().unwrap_or("").trim();
     let bed_raw = parts.next().unwrap_or("").trim();
     if bed_raw.is_empty() {
         return Err(crate::Error::validation("LOC-1.3 (bed code) is required"));
     }
     let bed_code = unescape_value(bed_raw);
-    let room_code = if room_raw.is_empty() {
-        None
-    } else {
-        Some(unescape_value(room_raw))
-    };
+    let part = |raw: &str| (!raw.is_empty()).then(|| unescape_value(raw));
+    let (ward_code, room_code) = (part(ward_raw), part(room_raw));
     let bed_name = {
         let raw_text = loc.raw(2);
         let raw = raw_text.trim();
@@ -588,6 +802,7 @@ pub fn parse_mfe_loc(mfe: &Segment, loc: &Segment) -> crate::Result<LocationItem
         event_code,
         bed_code,
         room_code,
+        ward_code,
         bed_name,
     })
 }
@@ -596,7 +811,7 @@ pub fn parse_mfe_loc(mfe: &Segment, loc: &Segment) -> crate::Result<LocationItem
 /// missing) → Outpatient. Used by ADT^A04 register-outpatient to
 /// pick the encounter class.
 pub fn pv1_class_or_outpatient(pv1: &Segment) -> &'static str {
-    let raw_text = pv1.raw(2);
+    let raw_text = pv1.component_text(2, 1);
     let raw = raw_text.trim();
     if raw.eq_ignore_ascii_case("E") {
         "Emergency"
@@ -605,19 +820,32 @@ pub fn pv1_class_or_outpatient(pv1: &Segment) -> &'static str {
     }
 }
 
-/// Extract the PV1-3.3 bed code (3rd component of PV1-3, the
-/// Assigned Patient Location field). Returns `None` when missing.
+/// The bed PV1-3 (Assigned Patient Location, `WARD^ROOM^BED^FACILITY`) names, with every other part it gives, since a
+/// bed code alone is not unique (FR-263). `None` when it names no bed.
+pub fn extract_bed_location_from_pv1(pv1: &Segment) -> Option<BedLocation> {
+    let field = pv1.raw(3);
+    // The first repetition, and for the facility the namespace of its `HD`.
+    let field = field.split('~').next().unwrap_or("");
+    let mut parts = field.split('^').map(|part| {
+        let part = part.split('&').next().unwrap_or("").trim();
+        (!part.is_empty()).then(|| unescape_value(part))
+    });
+    let (ward, room, bed) = (
+        parts.next().flatten(),
+        parts.next().flatten(),
+        parts.next().flatten()?,
+    );
+    Some(BedLocation {
+        ward,
+        room,
+        bed,
+        facility: parts.next().flatten(),
+    })
+}
+
+/// The bed code alone (PV1-3.3).
 pub fn extract_bed_code_from_pv1(pv1: &Segment) -> Option<String> {
-    let raw = pv1.raw(3);
-    if raw.is_empty() {
-        return None;
-    }
-    let bed = raw.split('^').nth(2)?.trim();
-    if bed.is_empty() {
-        None
-    } else {
-        Some(unescape_value(bed))
-    }
+    extract_bed_location_from_pv1(pv1).map(|at| at.bed)
 }
 
 #[cfg(test)]
@@ -635,6 +863,36 @@ mod tests {
     }
 
     use super::*;
+
+    /// FND-25: `Jones^Ann~Smith^Ann` was one name, with "Ann~Smith" as the first name.
+    #[test]
+    fn of_repeated_names_and_addresses_one_is_read() {
+        let person = |name: &str, address: &str| {
+            let m = crate::hl7v2::parse_message(&format!(
+                "MSH|^~\\&|S|F|R|F|20261117||ADT^A28|X|P|2.5\rPID|1||9||{name}||||||{address}\r"
+            ))
+            .unwrap();
+            pid_to_person_create(m.segment("PID").unwrap()).fields
+        };
+        for (name, family) in [
+            ("Jones^Ann~Smith^Ann", "Jones"),
+            ("Jones^Ann^^^^^M~Smith^Ann^^^^^L", "Smith"),
+            ("~Smith^Ann", "Smith"),
+            ("^^~Smith^Ann^^^^^M", "Smith"),
+        ] {
+            let fields = person(name, "");
+            assert_eq!(fields["name"]["family"], family, "{name}");
+            assert_eq!(fields["name"]["given"], json!(["Ann"]), "{name}");
+        }
+        for (address, line) in [
+            ("1 Mill Lane^^Town~2 High St^^City", "1 Mill Lane"),
+            ("1 Mill Lane^^Town^^^^B~2 High St^^City^^^^H", "2 High St"),
+        ] {
+            let fields = person("Jones^Ann", address);
+            assert_eq!(fields["addresses"][0]["line1"], line, "{address}");
+        }
+        assert!(!person("~", "~").contains_key("name"));
+    }
 
     fn ft1_with_set_id(set_id: &str) -> Segment {
         seg(
@@ -686,6 +944,185 @@ mod tests {
         assert_eq!(duration("4294967295", "h"), None);
         assert_eq!(duration("4294967295", "min"), Some(u32::MAX));
         assert_eq!(duration("lots", "min"), None);
+        // No visit takes no time: 0 is a length the sender does not know.
+        assert_eq!(duration("0", "min"), None);
+        assert_eq!(duration("0", "h"), None);
+        assert_eq!(duration("-30", "min"), None);
+        assert_eq!(duration("1", "min"), Some(1));
+    }
+
+    /// FND-128, FR-280: a field that HL7 makes of parts was read as one text, so a number to ring was kept as
+    /// `^PRN^PH^^44^1632^960001`.
+    #[test]
+    fn a_telephone_number_is_read_from_its_parts() {
+        let read = |field: &str| {
+            let pid = seg(
+                "PID",
+                &["1", "", "M1", "", "", "", "", "", "", "", "", "", field],
+            );
+            pid_to_person_create(&pid).fields.remove("telecom")
+        };
+        let home = |n: &str| Some(json!([{ "system": "phone", "value": n }]));
+        let marked =
+            |n: &str, kind: &str| Some(json!([{ "system": "phone", "value": n, "use": kind }]));
+        for (field, want) in [
+            ("(555)555-0100", home("(555)555-0100")),
+            ("01632 960001^PRN^PH", home("01632 960001")),
+            ("^PRN^PH^^44^1632^960001", home("+44 1632 960001")),
+            ("^PRN^PH^^+44^1632^960001^12", home("+44 1632 960001")),
+            ("^PRN^PH^^^01632^960001", home("01632 960001")),
+            ("^PRN^PH^^44^^1632960001", home("+44 1632960001")),
+            ("^PRN^PH^^^^^^^^^+441632960001", home("+441632960001")),
+            // The home number before a mobile or work one, wherever it comes.
+            (
+                "07700900001^PRN^CP~01632 960001^PRN^PH",
+                home("01632 960001"),
+            ),
+            ("07700900001^PRN^CP", marked("07700900001", "mobile")),
+            ("01632 960002^WPN^PH", marked("01632 960002", "work")),
+            (
+                "07700900001^PRN^CP~01632 960002^WPN^PH",
+                marked("07700900001", "mobile"),
+            ),
+            // Nothing to ring the patient on.
+            ("01632 960003^PRN^FX~01632 960001", home("01632 960001")),
+            ("01632 960003^PRN^FX", None),
+            ("01632 960003^EMR^PH", None),
+            ("^NET^Internet^ada@example.org", None),
+            ("ada@example.org", None),
+            ("^PRN^PH^^44^1632", None),
+            ("^PRN^PH", None),
+            ("\"\"", None),
+            ("\"\"^PRN^PH", None),
+        ] {
+            assert_eq!(read(field), want, "{field}");
+        }
+    }
+
+    #[test]
+    fn a_coded_field_is_read_for_what_it_says() {
+        let pid = |name: &str, sex: &str, address: &str| {
+            let row = ["1", "", "M1", "", name, "", "", sex, "", "", address];
+            pid_to_person_create(&seg("PID", &row)).fields
+        };
+        let p = pid(
+            "van Dam&van&Dam^Ada",
+            "F^Female^HL70001",
+            "1 High St&High St&1^^Town",
+        );
+        assert_eq!(p["name"]["family"], "van Dam");
+        assert_eq!(p["gender"], "female");
+        assert_eq!(p["addresses"][0]["line1"], "1 High St");
+        // A plain "and" that the sender did not escape, and one that it did.
+        let p = pid("Dam^Ada", "F", "Flats 1 & 2^A\\T\\B House^Town");
+        assert_eq!(p["addresses"][0]["line1"], "Flats 1 & 2");
+        assert_eq!(p["addresses"][0]["line2"], "A&B House");
+        for line in ["Flats 1& 2", "Flats 1 &2"] {
+            assert_eq!(pid("Dam^Ada", "F", line)["addresses"][0]["line1"], line);
+        }
+
+        let ours = uuid::Uuid::from_u128(7);
+        let sch = |reason: &str| {
+            let id = format!("{ours}^PAS");
+            parse_sch(&seg("SCH", &["P1^EPR", &id, "", "", "", "", reason]))
+        };
+        assert_eq!(sch("").filler_id, Some(ours));
+        for (reason, want) in [
+            ("FU^Follow-up^LOCAL", Some("Follow-up")),
+            ("FU", Some("FU")),
+            ("FU^^LOCAL", Some("FU")),
+            ("Knee \\T\\ hip", Some("Knee & hip")),
+            ("\"\"", None),
+            ("", None),
+        ] {
+            assert_eq!(sch(reason).reason.as_deref(), want, "{reason}");
+        }
+
+        let pv1 = seg("PV1", &["1", "E^Emergency^HL70004"]);
+        assert_eq!(pv1_class_or_outpatient(&pv1), "Emergency");
+
+        let stf = seg("STF", &["S1^Dam^L", "", "Dam^Ada", "", "F^Female^HL70001"]);
+        for key in ["S1^Dam^L", ""] {
+            let item = parse_mfe_stf(&seg("MFE", &["MAD", "", "", key]), &stf).unwrap();
+            assert_eq!(item.staff_id, "S1");
+            assert_eq!(item.gender.as_deref(), Some("female"));
+        }
+    }
+
+    #[test]
+    fn a_charge_is_read_from_its_parts() {
+        let read = |amount: &str| {
+            let row = [
+                "1",
+                "",
+                "",
+                "",
+                "",
+                "CG",
+                "X\\T\\1^Scan",
+                "Scan \\T\\ report",
+                "",
+                "",
+                amount,
+            ];
+            let f = parse_ft1(&seg("FT1", &row)).unwrap();
+            assert_eq!(
+                (f.code.as_str(), f.description.as_str()),
+                ("X&1", "Scan & report")
+            );
+            (f.amount, f.currency)
+        };
+        let want = ("25.00".to_string(), "EUR".to_string());
+        assert_eq!(read("25.00^EUR"), want);
+        assert_eq!(read("25.00&EUR^UP"), want);
+        let bare = seg(
+            "FT1",
+            &["1", "", "", "", "", "CG", "X", "Scan", "", "", "25.00&^UP"],
+        );
+        assert!(parse_ft1(&bare).is_err(), "no currency is not guessed");
+    }
+
+    /// FND-127: the unit is a code, so an hour sent as HL7 writes it was read as one minute, and seconds as minutes.
+    #[test]
+    fn a_visit_lasts_as_long_as_its_sender_says() {
+        let minutes = |value: &str, unit: &str, timing: &str| {
+            let m = crate::hl7v2::parse_message(&format!(
+                "MSH|^~\\&|S|F|R|F|20261117||SIU^S12|X|P|2.5\rSCH|P1||||||why||{value}|{unit}|{timing}\r"
+            ))
+            .unwrap();
+            parse_sch(m.segment("SCH").unwrap()).duration_minutes
+        };
+        let start = "^^^20261201093000";
+        let to_ten_fifteen = "^^^20261201093000^20261201101500";
+        for (value, unit, timing, want) in [
+            ("1", "h^hour^ISO+", start, Some(60)),
+            ("1.5", "HR", start, Some(90)),
+            ("2", "d^day^ISO+", start, Some(2880)),
+            ("45", "min^minute^ISO+", start, Some(45)),
+            ("45", "^minutes", start, Some(45)),
+            ("45", "M", start, Some(45)),
+            ("45", "", start, Some(45)),
+            ("45.0", "min", start, Some(45)),
+            ("1800", "s^second^ISO+", start, Some(30)),
+            ("1801", "sec", start, Some(31)),
+            // What SCH-9 says comes first, and then the end.
+            ("30", "min", to_ten_fifteen, Some(30)),
+            ("", "", to_ten_fifteen, Some(45)),
+            ("0", "min", to_ten_fifteen, Some(45)),
+            ("1", "session", to_ten_fifteen, Some(45)),
+            // A unit nobody knows, and no end: minutes, as it always was.
+            ("45", "minuten", start, Some(45)),
+            ("", "", start, None),
+            // An end that is not after the start says nothing.
+            ("", "", "^^^20261201093000^20261201093000", None),
+            ("", "", "^^^20261201093000^20261201090000", None),
+        ] {
+            assert_eq!(
+                minutes(value, unit, timing),
+                want,
+                "{value} {unit} {timing}"
+            );
+        }
     }
 
     fn seg(name: &str, fields: &[&str]) -> Segment {
@@ -786,6 +1223,63 @@ mod tests {
         assert_eq!(extract_bed_code_from_pv1(&pv1).as_deref(), Some("BED1"));
     }
 
+    /// FR-264, on both days the clocks change in France in 2027 (28 March and 31 October).
+    #[test]
+    fn a_time_with_no_offset_is_local_and_the_clock_changes_are_decided() {
+        let paris = || jiff::tz::TimeZone::get("Europe/Paris").ok();
+        let read = |raw: &str| parse_datetime_in(raw, paris).map(|t| t.to_string());
+        for (raw, utc) in [
+            ("202707010930", "2027-07-01T07:30:00Z"),
+            ("20270701093000", "2027-07-01T07:30:00Z"),
+            ("202712010930", "2027-12-01T08:30:00Z"),
+            ("20270701", "2027-06-30T22:00:00Z"),
+            // Its own offset wins.
+            ("202707010930+0000", "2027-07-01T09:30:00Z"),
+            ("202707010930-0500", "2027-07-01T14:30:00Z"),
+            // Fractions of a second.
+            ("20270701093000.5", "2027-07-01T07:30:00.5Z"),
+            ("20270701093000.1234+0100", "2027-07-01T08:30:00.1234Z"),
+            // Either side of the hour that does not exist, and the hour that comes twice: the first.
+            ("202703280159", "2027-03-28T00:59:00Z"),
+            ("202703280300", "2027-03-28T01:00:00Z"),
+            ("202710310230", "2027-10-31T00:30:00Z"),
+            ("202710310300", "2027-10-31T02:00:00Z"),
+        ] {
+            assert_eq!(read(raw).as_deref(), Some(utc), "{raw}");
+        }
+        for raw in [
+            "202703280200",
+            "20270328023000",
+            "20270701093000.",
+            "20270701093000.12345",
+            "202707010930.5",
+            "20270701093000.5x",
+        ] {
+            assert_eq!(read(raw), None, "{raw}");
+        }
+        // With no zone, a time with no offset is not guessed.
+        assert!(parse_datetime_in("202707010930", || None).is_none());
+        assert!(parse_datetime_in("202707010930+0100", || None).is_some());
+    }
+
+    #[test]
+    fn every_part_of_pv1_3_is_read_and_a_missing_part_is_none() {
+        let read = |field: &str| extract_bed_location_from_pv1(&seg("PV1", &["1", "I", field]));
+        let at = read("W1^R1^1^HOSP&2.16.1&ISO~W2^R2^2").unwrap();
+        assert_eq!(
+            (
+                at.ward.as_deref(),
+                at.room.as_deref(),
+                at.bed.as_str(),
+                at.facility.as_deref()
+            ),
+            (Some("W1"), Some("R1"), "1", Some("HOSP"))
+        );
+        let at = read("^^1").unwrap();
+        assert_eq!((at.ward, at.room, at.facility), (None, None, None));
+        assert!(read("W1^R1^").is_none());
+    }
+
     #[test]
     fn test_extract_bed_code_missing_third_component() {
         let pv1 = seg("PV1", &["1", "I", "WARD1^ROOM1"]);
@@ -848,6 +1342,7 @@ mod tests {
         );
         assert!(parse_hl7_datetime("20260701100000+9900").is_none());
         assert!(parse_hl7_datetime("20260701100000+01").is_none());
+        assert!(parse_hl7_datetime("2026070110:000+0100").is_none());
         let pid = seg(
             "PID",
             &["1", "", "MRN1", "", "Name^Given", "", "💥🔥ñ💥🔥ñ"],

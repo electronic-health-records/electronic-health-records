@@ -20,7 +20,7 @@ pub type HandlerResult = Response;
 /// Map a service-layer [`Error`] onto an HTTP status code + machine-readable
 /// error code.
 pub fn error_to_response(err: impl Into<Error>) -> HandlerResult {
-    let err: Error = err.into();
+    let err = crate::db::sql::or_unknown_record(err.into());
     let (status, code) = match &err {
         Error::NotFound(_) => (StatusCode::NOT_FOUND, "not_found"),
         Error::Validation(_) => (StatusCode::BAD_REQUEST, "validation"),
@@ -48,6 +48,7 @@ pub fn error_to_response(err: impl Into<Error>) -> HandlerResult {
 
 /// The `?limit=` of a list request (see [`crate::paging`]).
 #[derive(Debug, Default, serde::Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct LimitQuery {
     pub limit: Option<i64>,
 }
@@ -92,6 +93,29 @@ pub fn ok_cursor_page<T: serde::Serialize>(
 ) -> HandlerResult {
     let (rows, meta) = page.cut(rows);
     with_next_link(ok_json_page(rows, meta.clone()), &meta, page)
+}
+
+/// A page of a list of changes (TSC-6), whose next page starts after its last row.
+pub fn ok_changed_page<T: serde::Serialize>(
+    uri: &axum::http::Uri,
+    page: &crate::paging::Page,
+    rows: Vec<T>,
+    of: impl Fn(&T) -> crate::paging::Changed,
+) -> HandlerResult {
+    let (rows, meta) = match page.cut_changed(uri, rows, of) {
+        Ok(cut) => cut,
+        Err(e) => return error_to_response(e),
+    };
+    let mut response = ok_json_page(rows, meta.clone());
+    if let Some(next) = &meta.next
+        && response.status().is_success()
+        && let Ok(link) = axum::http::HeaderValue::from_str(&format!("<{next}>; rel=\"next\""))
+    {
+        response
+            .headers_mut()
+            .insert(axum::http::header::LINK, link);
+    }
+    response
 }
 
 /// Add `Link: rel="next"` to a page's response when `meta` says there is a next page.
@@ -151,7 +175,8 @@ pub fn audit_ctx(uc: &crate::upstream::UserContext) -> crate::db::repositories::
 
 /// `GET /api/health` — the database, the upstream services, and the workers that move messages (NFR-28, NFR-34).
 ///
-/// `status` is `degraded` when the database or a configured service is not answering, still with HTTP 200,
+/// `status` is `degraded` when the database or a configured service is not answering, or the database answers and cannot
+/// be read, still with HTTP 200,
 /// so a probe does not pull a replica out of rotation for a fault every replica shares. It is also `degraded`
 /// when the outbox dispatcher has stalled (no finished tick for three intervals) or is failing (its last three
 /// ticks or more ended in an error, a panic or no database connection), when the oldest undelivered
@@ -179,12 +204,18 @@ pub async fn health(State(state): State<AppState>) -> HandlerResult {
         .check(state.person_client.as_ref(), state.worker_client.as_ref())
         .await;
     // The outbox and the job records are read at the same time, each in one statement, so under load the
-    // check waits for a pooled connection twice (the ping, then these), not five times in turn (PERF-2).
+    // check waits for a pooled connection twice (the ping, then these), not five times in turn (PERF-4).
     let (outbox, stale_jobs) =
         tokio::join!(outbox_health(&state, db_ok), stale_jobs(&state, db_ok));
+    // A database that answers and cannot be read (a restore that failed, a permission taken away) is no more use than
+    // one that does not answer, and what it could not say is not good news (FND-119).
+    let readable = outbox.readable && stale_jobs.is_some();
+    // RCA-DECL-1: no record of the jobs is no list of late ones; `readable` says so.
+    let stale_jobs = stale_jobs.unwrap_or(Vec::new());
     let mllp = crate::hl7v2::listener::listener_state();
     let (hl7_quiet, outbox_quiet) = crate::metrics::silence_at(jiff::Timestamp::now().as_second());
     let status = if db_ok
+        && readable
         && !upstream.is_degraded()
         && !outbox.degraded
         && mllp != "stopped"
@@ -194,7 +225,11 @@ pub async fn health(State(state): State<AppState>) -> HandlerResult {
     } else {
         "degraded"
     };
-    let database = if db_ok { "ok" } else { "unreachable" };
+    let database = match (db_ok, readable) {
+        (true, true) => "ok",
+        (true, false) => "unreadable",
+        (false, _) => "unreachable",
+    };
     ok_json(Health {
         status,
         database,
@@ -218,7 +253,7 @@ pub async fn health(State(state): State<AppState>) -> HandlerResult {
 #[derive(Debug, serde::Serialize, utoipa::ToSchema)]
 pub struct Health {
     pub status: &'static str,
-    /// `ok` or `unreachable`.
+    /// `ok`, `unreachable`, or `unreadable` when it answers and what is in it cannot be read.
     pub database: &'static str,
     pub person_service: &'static str,
     pub worker_service: &'static str,
@@ -252,25 +287,30 @@ struct OutboxHealth {
     oldest_seconds: Option<i64>,
     held: Option<u64>,
     dead_letters: Option<u64>,
+    /// Whether the database said how the outbox stands.
+    readable: bool,
     degraded: bool,
 }
 
 /// A job this process runs that has not succeeded for twice its interval, by the record every replica shares
 /// (OEMR-5). Jobs it does not run (a retired one, another replica's) are not its to answer for.
-async fn stale_jobs(state: &AppState, db_ok: bool) -> Vec<String> {
+///
+/// `None` when the record could not be read.
+async fn stale_jobs(state: &AppState, db_ok: bool) -> Option<Vec<String>> {
     if !db_ok {
-        return Vec::new();
+        return None;
     }
     let here = crate::metrics::registered_jobs();
     match crate::jobs::statuses(&state.db).await {
-        Ok(all) => all
-            .into_iter()
-            .filter(|j| j.stale && here.contains(&j.name))
-            .map(|j| j.name)
-            .collect(),
+        Ok(all) => Some(
+            all.into_iter()
+                .filter(|j| j.stale && here.contains(&j.name))
+                .map(|j| j.name)
+                .collect(),
+        ),
         Err(e) => {
             tracing::error!(error = %e, "the job records could not be read for health");
-            Vec::new()
+            None
         }
     }
 }
@@ -283,16 +323,18 @@ async fn outbox_health(state: &AppState, db_ok: bool) -> OutboxHealth {
     if let Err(e) = &stale {
         tracing::error!(error = %e, "the outbox staleness setting is unusable");
     }
-    let (oldest_seconds, held, dead_letters) = if db_ok {
-        match OutboxRepository::health_counts(&state.db).await {
-            Ok((oldest, held, dead)) => (oldest, Some(held), Some(dead)),
-            Err(e) => {
-                tracing::error!(error = %e, "the outbox could not be read for health");
-                (None, None, None)
-            }
-        }
+    let counts = if db_ok {
+        OutboxRepository::health_counts(&state.db)
+            .await
+            .inspect_err(|e| tracing::error!(error = %e, "the outbox could not be read for health"))
+            .ok()
     } else {
-        (None, None, None)
+        None
+    };
+    let readable = counts.is_some();
+    let (oldest_seconds, held, dead_letters) = match counts {
+        Some((oldest, held, dead)) => (oldest, Some(held), Some(dead)),
+        None => (None, None, None),
     };
     // The age of the backlog counts against this process only when it runs the dispatcher (a test or a tool
     // that does not deliver is not to blame for events it never meant to send); it is reported either way.
@@ -310,6 +352,7 @@ async fn outbox_health(state: &AppState, db_ok: bool) -> OutboxHealth {
         oldest_seconds,
         held,
         dead_letters,
+        readable,
         degraded,
     }
 }

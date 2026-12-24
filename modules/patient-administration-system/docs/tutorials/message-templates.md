@@ -14,7 +14,7 @@ A fresh installation holds no people ([first-appointment tutorial](first-appoint
 curl -s "$BASE/api/letter-templates?limit=5" | jq '.data[] | {name, locale, channels, body_tera}'
 ```
 
-The server makes four messages when it starts, each in English (`en-001`) and Welsh (`cy-001`), so that you can read and change their wording before any is sent: `appointment_reminder`, `appointment_reminder_second`, `appointment_reminder_final` and `slot_offer`. Templates that share a `name` are the language versions of one message. The Welsh wording is a first draft that a fluent speaker has not reviewed. A version you have changed is never put back to the built-in words, and one you have switched off stays off.
+The server makes five messages when it starts, each in English (`en-001`) and Welsh (`cy-001`), so that you can read and change their wording before any is sent: `appointment_reminder`, `appointment_reminder_second`, `appointment_reminder_final`, `slot_offer` and `appointment_moved` (sent when another system moves an appointment). Templates that share a `name` are the language versions of one message. The Welsh wording is a first draft that a fluent speaker has not reviewed. A version you have changed is never put back to the built-in words, and one you have switched off stays off.
 
 ## 2. What a template can say
 
@@ -29,6 +29,7 @@ Templates are written in [Tera](https://keats.github.io/tera/), which looks like
 | `patient.…` | Anything else on the person record, as the person service sends it | Depends on the record |
 | `appointment.when` | The date and time on the clinic's clock (`PAS_TIMEZONE`), with the day and month named in the template's language | Reminders |
 | `appointment.start`, `appointment.end`, `appointment.id`, `appointment.reason` | The raw values. `reason` is what staff typed and may be clinical: **do not put it in a text or an email** | Reminders |
+| `appointment.place`, `appointment.clinician_name` | Where the visit is and whom it is with, as the hospital system that booked it wrote them. Write `{% if appointment.place %}…{% endif %}` around them. A department's name can say what the visit is about: **leave it out of a text or an email unless you know that it cannot** | Reminders, for a visit another system booked by HL7 v2 and gave a place or a clinician |
 | `reply_url` | A single-use link to confirm, cancel or ask to change | Reminders, when `PAS_LINK_BASE_URL` is set |
 | `offer.when`, `offer.minutes`, `offer_url` | The freed slot's time, how long the offer lasts, and the link to take it | Slot offers |
 | `portal_url` | The patient's message page in the portal | When `PAS_PORTAL_URL` is set |

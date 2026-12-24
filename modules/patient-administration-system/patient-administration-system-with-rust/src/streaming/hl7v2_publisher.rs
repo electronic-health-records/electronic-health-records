@@ -34,7 +34,7 @@ use tokio::time::timeout;
 use uuid::Uuid;
 
 use crate::db::repositories::appointment::AppointmentRepository;
-use crate::db::repositories::bed::BedRepository;
+use crate::db::repositories::bed::{BedLocation, BedRepository};
 use crate::db::repositories::encounter::EncounterRepository;
 use crate::hl7v2::encode::{EncodeContext, ReferralRef, encode_adt, encode_siu_for_referral};
 use crate::hl7v2::mllp;
@@ -167,9 +167,11 @@ impl Hl7v2MllpPublisher {
         let enc = EncounterRepository::find_by_id(&self.db, encounter_id)
             .await?
             .ok_or_else(|| Error::Streaming(format!("encounter {encounter_id} not found")))?;
-        let bed = match extract_uuid(&event.payload, "bed_id") {
-            Some(bid) => BedRepository::find_by_id(&self.db, bid).await?,
-            None => None,
+        let at = self.location(event, "bed_id").await?;
+        // Where a transferred patient came from (PV1-6).
+        let before = match trigger {
+            "A02" => self.location(event, "from_bed_id").await?,
+            _ => None,
         };
         let person = pc.get(enc.person_id, ctx).await?;
         let enc_ctx = EncodeContext {
@@ -179,7 +181,21 @@ impl Hl7v2MllpPublisher {
             control_id,
             now,
         };
-        Ok(Some(encode_adt(enc_ctx, &person, &enc, bed.as_ref())))
+        Ok(Some(encode_adt(
+            enc_ctx,
+            &person,
+            &enc,
+            at.as_ref(),
+            before.as_ref(),
+        )))
+    }
+
+    /// The location of the bed the event names under `key`, if it names one.
+    async fn location(&self, event: &DomainEvent, key: &str) -> Result<Option<BedLocation>> {
+        match extract_uuid(&event.payload, key) {
+            Some(id) => BedRepository::location_of(&self.db, id).await,
+            None => Ok(None),
+        }
     }
 
     async fn siu(
@@ -286,6 +302,23 @@ fn extract_uuid(v: &serde_json::Value, key: &str) -> Option<Uuid> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    fn publisher(peer: String) -> Hl7v2MllpPublisher {
+        let pool = sqlx::postgres::PgPoolOptions::new()
+            .connect_lazy("postgres://pas:pas@localhost:5432/pas")
+            .expect("lazy pool");
+        Hl7v2MllpPublisher::new(pool, peer, "PAS", "EMR")
+    }
+
+    /// An event with no message of its own is done at once: nothing is sent, and nobody is named as told.
+    #[tokio::test]
+    async fn an_event_without_a_message_is_finished_and_names_no_receiver() {
+        let p = publisher("192.0.2.1:9".into());
+        let event = DomainEvent::new("SlotReleased", json!({}));
+        p.publish(event).await.expect("nothing to send");
+        assert!(p.recipients("SlotReleased").is_empty());
+        assert_eq!(p.recipients("AppointmentBooked"), ["hl7v2 192.0.2.1:9"]);
+    }
 
     #[test]
     fn only_an_event_with_a_wire_message_reaches_the_peer() {

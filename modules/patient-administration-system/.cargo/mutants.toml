@@ -7,12 +7,23 @@ profile = "mutants"
 # pattern names the exact line and column: if the code moves, the pattern stops matching and the weekly job
 # reports the mutant again, which is the safe way round.
 exclude_re = [
+    # The key ends in the position in the list, so two keys are never equal and `<` and `<=` always agree.
+    "contact_points.rs:108:41: replace < with <= in choose",
     # `QuietHours::parse` refuses a window whose ends are equal, so `start < end` and `start <= end` always agree.
     "consent.rs:50:23: replace < with <= in QuietHours::contains",
     # `Inbound::unknown` is `Self::default()`, so the mutant that returns `Default::default()` is the same code;
     # the name stays because ten call sites read better for it.
     # `recalculate_all` compares the number of appointments read with its limit only to decide whether to log a
     # warning; the work done and the count returned are the same either way.
-    "assess.rs:209:53: replace == with != in NoShowService::recalculate_all",
+    "assess.rs:223:53: replace == with != in NoShowService::recalculate_all",
     "ack.rs:86:9: replace Inbound::unknown -> Self with Default::default\\(\\)",
+    # The score is kept between 0.01 and 0.95. A score that is exactly the limit is the limit either way.
+    "model.rs:212:74: replace < with <= in compute",
+    "model.rs:214:31: replace > with >= in compute",
+    # The search for the words only saves reading most bodies as JSON; whom a body names is decided after it.
+    "read_audit.rs:215:20: replace == with != in people_within",
+    # A patient's own route and a search are recorded as such whether or not the body was looked into as well.
+    "read_audit.rs:355:37: replace && with \\|\\| in read_audit_middleware",
+    # Only decides whether start-up logs that the shared token is accepted beside per-user ones; who gets in is decided above.
+    "user_auth.rs:214:29: replace && with \\|\\| in UserAuth::build",
 ]

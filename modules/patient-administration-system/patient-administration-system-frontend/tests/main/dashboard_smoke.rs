@@ -123,10 +123,11 @@ async fn patients_index_renders_lily_table() {
         let resp = request.get("/patients").await;
         resp.assert_status_ok();
         let body = resp.text();
-        // Either the empty-state Lily `alert` or the populated Lily
-        // `data-table` is fine — both prove the template renders.
+        // The empty-state Lily `alert`, the populated Lily `data-table`, or, with no person-service running, the
+        // words that say the list cannot be read (FND-93): each proves the template renders.
         let has_table = body.contains("class=\"data-table\"");
-        let has_empty = body.contains("No patients yet");
+        let has_empty =
+            body.contains("No patients yet") || body.contains("The patient list cannot be read");
         assert!(
             has_table || has_empty,
             "patients page must render either an empty alert or a data-table; got: {body}"
@@ -151,7 +152,9 @@ async fn admission_form_renders() {
         assert!(body.contains("New admission"));
         assert!(body.contains("class=\"panel\""));
         let has_form = body.contains("<form");
-        let has_empty = body.contains("No available beds") || body.contains("No patients yet");
+        let has_empty = body.contains("No available beds")
+            || body.contains("No patients yet")
+            || body.contains("The patient list cannot be read");
         assert!(
             has_form || has_empty,
             "admissions form must render either an empty-state alert or a form"
@@ -176,7 +179,9 @@ async fn appointment_form_renders() {
         assert!(body.contains("Book appointment"));
         assert!(body.contains("class=\"panel\""));
         let has_form = body.contains("<form");
-        let has_empty = body.contains("No free slots") || body.contains("No patients yet");
+        let has_empty = body.contains("No free slots")
+            || body.contains("No patients yet")
+            || body.contains("The patient list cannot be read");
         assert!(
             has_form || has_empty,
             "appointments form must render either an empty-state alert or a form"
@@ -202,7 +207,8 @@ async fn letter_composer_renders_form() {
         // Either the empty-state Lily alert (no templates) or the actual
         // <form> is fine; both prove the template + DB queries ran.
         let has_form = body.contains("<form");
-        let has_empty = body.contains("No active letter templates");
+        let has_empty = body.contains("No active letter templates")
+            || body.contains("The patient list cannot be read");
         assert!(
             has_form || has_empty,
             "letters/new must render either an empty-state alert or a <form>; got: {body}"
@@ -222,6 +228,12 @@ async fn rtt_cockpit_renders_lily_markup() {
         eprintln!("DB_URL not set; skipping rtt_cockpit_renders_lily_markup");
         return;
     }
+    let url = stub_person_service().await;
+    // SAFETY: #[serial] keeps every other test in this binary from running now.
+    unsafe {
+        std::env::set_var("PERSON_SERVICE_URL", &url);
+        std::env::set_var("PAS_API_URL", &url);
+    };
     request::<App, _, _>(|request, _ctx| async move {
         let resp = request.get("/rtt").await;
         resp.assert_status_ok();
@@ -310,6 +322,7 @@ async fn admission_post_with_bad_csrf_returns_400() {
             .form(&[
                 ("person_id", "00000000-0000-0000-0000-000000000000"),
                 ("bed_id", "00000000-0000-0000-0000-000000000000"),
+                ("form_key", "00000000-0000-0000-0000-000000000000"),
                 ("csrf_token", "not-the-real-token"),
             ])
             .await;
@@ -332,6 +345,7 @@ async fn appointment_post_with_bad_csrf_returns_400() {
             .form(&[
                 ("slot_id", "00000000-0000-0000-0000-000000000000"),
                 ("person_id", "00000000-0000-0000-0000-000000000000"),
+                ("form_key", "00000000-0000-0000-0000-000000000000"),
                 ("csrf_token", "not-the-real-token"),
             ])
             .await;
@@ -355,6 +369,7 @@ async fn letter_post_with_bad_csrf_returns_400() {
                 ("template_id", "00000000-0000-0000-0000-000000000000"),
                 ("person_id", "00000000-0000-0000-0000-000000000000"),
                 ("channel", "print"),
+                ("form_key", "00000000-0000-0000-0000-000000000000"),
                 ("csrf_token", "not-the-real-token"),
             ])
             .await;
@@ -488,6 +503,7 @@ async fn a_refusal_is_a_problem() {
             .form(&[
                 ("person_id", "00000000-0000-0000-0000-000000000000"),
                 ("bed_id", "00000000-0000-0000-0000-000000000000"),
+                ("form_key", "00000000-0000-0000-0000-000000000000"),
                 ("csrf_token", "not-the-real-token"),
             ])
             .await;
@@ -646,7 +662,10 @@ async fn ward_and_rtt_pages_render_with_an_occupied_bed_and_an_active_pathway() 
     use sqlx::AssertSqlSafe;
     let url = stub_person_service().await;
     // SAFETY: #[serial] keeps every other test in this binary from running now.
-    unsafe { std::env::set_var("PERSON_SERVICE_URL", &url) };
+    unsafe {
+        std::env::set_var("PERSON_SERVICE_URL", &url);
+        std::env::set_var("PAS_API_URL", &url);
+    };
     request::<App, _, _>(|request, ctx| async move {
         let ids: Vec<uuid::Uuid> = (0..8).map(|_| uuid::Uuid::new_v4()).collect();
         let [facility, ward, room, bed, encounter, assignment, person, pathway] =
@@ -657,7 +676,7 @@ async fn ward_and_rtt_pages_render_with_an_occupied_bed_and_an_active_pathway() 
              INSERT INTO wards (id,facility_id,name,code,capacity,created_at,updated_at) VALUES ('{ward}','{facility}','W {tag}','W{tag}',1,now(),now());
              INSERT INTO rooms (id,ward_id,name,code,created_at,updated_at) VALUES ('{room}','{ward}','R {tag}','R{tag}',now(),now());
              INSERT INTO beds (id,room_id,name,code,created_at,updated_at) VALUES ('{bed}','{room}','B {tag}','B{tag}',now(),now());
-             INSERT INTO encounters (id,person_id,class,status,period_start,created_at,updated_at) VALUES ('{encounter}','{person}','inpatient','in-progress',now(),now(),now());
+             INSERT INTO encounters (id,person_id,class,status,period_start,created_at,updated_at) VALUES ('{encounter}','{person}','inpatient','in_progress',now(),now(),now());
              INSERT INTO bed_assignments (id,encounter_id,bed_id,assigned_at,created_at,updated_at) VALUES ('{assignment}','{encounter}','{bed}',now(),now(),now());
              INSERT INTO rtt_pathways (id,person_id,target_service,started_at,created_at,updated_at) VALUES ('{pathway}','{person}','Bug8 {tag}',now() - interval '30 days',now(),now());
              INSERT INTO rtt_clock_events (id,pathway_id,kind,event_at,created_at) VALUES ('{}','{pathway}','started',now() - interval '30 days',now());",
@@ -747,7 +766,10 @@ async fn every_read_returns_the_rows_seeded_for_it() {
 
     let url = stub_person_service().await;
     // SAFETY: #[serial] keeps every other test in this binary from running now.
-    unsafe { std::env::set_var("PERSON_SERVICE_URL", &url) };
+    unsafe {
+        std::env::set_var("PERSON_SERVICE_URL", &url);
+        std::env::set_var("PAS_API_URL", &url);
+    };
     request::<App, _, _>(|_request, ctx| async move {
         let ids: Vec<uuid::Uuid> = (0..14).map(|_| uuid::Uuid::new_v4()).collect();
         let [
@@ -777,13 +799,13 @@ async fn every_read_returns_the_rows_seeded_for_it() {
              INSERT INTO beds (id,room_id,name,code,status,created_at,updated_at) VALUES
                ('{occupied}','{room}','B1 {tag}','0A{tag}','occupied',now(),now()),
                ('{free}','{room}','B2 {tag}','0B{tag}','available',now(),now());
-             INSERT INTO encounters (id,person_id,class,status,period_start,created_at,updated_at) VALUES ('{encounter}','{person}','inpatient','in-progress',now(),now(),now());
+             INSERT INTO encounters (id,person_id,class,status,period_start,created_at,updated_at) VALUES ('{encounter}','{person}','inpatient','in_progress',now(),now(),now());
              INSERT INTO bed_assignments (id,encounter_id,bed_id,assigned_at,created_at,updated_at) VALUES ('{assignment}','{encounter}','{occupied}',now(),now(),now());
              INSERT INTO rtt_pathways (id,person_id,target_service,started_at,created_at,updated_at) VALUES ('{pathway}','{person}','Sqlx {tag}','1999-12-31',now(),now());
              INSERT INTO rtt_clock_events (id,pathway_id,kind,event_at,created_at) VALUES ('{event}','{pathway}','started',now() - interval '21 days 1 hour',now());
-             INSERT INTO schedules (id,owner_kind,owner_id,service_type,created_at,updated_at) VALUES ('{schedule_id}','worker','{person}','Sqlx {tag}',now(),now());
+             INSERT INTO schedules (id,owner_kind,owner_id,service_type,created_at,updated_at) VALUES ('{schedule_id}','practitioner','{person}','Sqlx {tag}',now(),now());
              INSERT INTO slots (id,schedule_id,start_datetime,end_datetime,created_at,updated_at) VALUES ('{slot}','{schedule_id}',now() + interval '1 day',now() + interval '1 day 30 minutes',now(),now());
-             INSERT INTO letter_templates (id,name,subject,body_tera,channels,created_at,updated_at) VALUES ('{template}','Sqlx {tag}','Subject','Body','[\"post\",\"email\"]',now(),now());
+             INSERT INTO letter_templates (id,name,subject,body_tera,channels,created_at,updated_at) VALUES ('{template}','Sqlx {tag}','Subject','Body','[\"print\",\"email\"]',now(),now());
              INSERT INTO outbox_events (id,event_type,payload) VALUES ('{audit_id}','sqlx.test','{{}}');
              INSERT INTO audit_log (id,entity_type,entity_id,action,at) VALUES ('{audit_id}','sqlx-{tag}','{ward_id}','read',now() + interval '1 hour');"
         );
@@ -801,7 +823,12 @@ async fn every_read_returns_the_rows_seeded_for_it() {
         let detailed = bed::list_by_ward_detailed(db, ward_id).await;
         let occupants = occupancy::current_occupants_for_beds(db, &[occupied, free]).await;
         let schedules = schedule::list_active_schedules(db).await;
-        let slots = schedule::list_free_slots(db, schedule_id, 2).await;
+        let slots = schedule::list_free_slots(
+            db,
+            schedule_id,
+            2,
+            &patient_administration_system_frontend::clinic_time::Clock::of_the_clinic(),
+        ).await;
         let templates = letter_template::list_active_templates(db).await;
         let pathways = rtt::list_active_pathways(db).await;
 
@@ -855,7 +882,7 @@ async fn every_read_returns_the_rows_seeded_for_it() {
         assert_eq!(slots[0].id, slot);
         let templates = templates.expect("templates");
         let template_row = templates.iter().find(|t| t.id == template).expect("the template");
-        assert_eq!(template_row.channels, ["post", "email"]);
+        assert_eq!(template_row.channels, ["print", "email"]);
         let pathways = pathways.expect("pathways");
         let row = pathways.iter().find(|p| p.pathway_id == pathway).expect("the pathway");
         // Started 21 days and an hour ago: the hour keeps the count off a week boundary, where a database

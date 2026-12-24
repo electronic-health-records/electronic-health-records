@@ -66,8 +66,8 @@ impl AdmissionRepository {
     /// Find the currently-active bed assignment for an encounter, if any.
     ///
     /// "Active" means `released_at IS NULL`. There can be at most one active
-    /// row per encounter (enforced by application logic — the schema's
-    /// partial unique index is on `bed_id`, not `encounter_id`).
+    /// row per encounter (`ux_bed_assignments_active_encounter`) and per bed
+    /// (`ux_bed_assignments_active_bed`).
     pub async fn find_active_by_encounter<C: Conn>(
         conn: &C,
         encounter_id: Uuid,
@@ -90,9 +90,8 @@ impl AdmissionRepository {
 
     /// Find the currently-open admission for a patient: an admission whose
     /// bed assignment has `released_at IS NULL`. Returns at most one row;
-    /// a patient has at most one open inpatient admission, which
-    /// `src/adt/` checks before it puts anyone in a bed (FR-264). Merging two
-    /// patients who are both admitted can still leave two.
+    /// the application invariant is that a patient has at most one open
+    /// inpatient admission at any time.
     pub async fn find_open_for_patient<C: Conn>(
         conn: &C,
         person_id: Uuid,
@@ -110,7 +109,7 @@ impl AdmissionRepository {
             return Ok(None);
         }
         // Active bed assignment = no released_at. Take the most recently
-        // assigned one if more than one matches (after a merge).
+        // assigned one if more than one matches (shouldn't happen).
         let active = conn.one_as::<bed_assignment::Model>(Stmt::new("SELECT * FROM bed_assignments WHERE encounter_id = ANY($1) AND released_at IS NULL ORDER BY assigned_at DESC LIMIT 1", [encounter_ids.clone().into()])).await?;
         let Some(active) = active else {
             return Ok(None);

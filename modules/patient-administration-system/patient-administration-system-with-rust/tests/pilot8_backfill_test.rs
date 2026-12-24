@@ -186,7 +186,7 @@ async fn offers_go_in_standby_order_one_at_a_time_and_move_on_when_declined_or_e
     );
 
     // p1 declines: p2 is offered at once.
-    w.svc.decline(&t1).await.unwrap();
+    w.svc.decline(&t1, &UserContext::system()).await.unwrap();
     assert_eq!(w.statuses(release).await, ["declined", "open"]);
 
     // p2's offer runs out: the scan expires it and offers p3.
@@ -288,7 +288,7 @@ async fn an_expired_offer_cannot_be_accepted_and_is_time_limited() {
     w.expire_live_offer(release).await;
     assert_eq!(w.svc.info(&token).await.unwrap().state, "expired");
     assert!(w.svc.accept(&token, &sys()).await.is_err());
-    assert!(w.svc.decline(&token).await.is_err());
+    assert!(w.svc.decline(&token, &UserContext::system()).await.is_err());
 }
 
 #[tokio::test]
@@ -382,6 +382,8 @@ async fn the_offer_is_messaged_with_a_link_and_an_opted_out_patient_is_not() {
         .next()
         .unwrap()
         .trim_end_matches('.');
+    let (token, language) = token.split_once('?').unwrap();
+    assert_eq!(language, "lang=en");
     assert_eq!(token.len(), 64, "an opaque token");
     assert!(!sent[0].1.contains(&w.people[1].0.to_string()));
     assert_eq!(w.svc.info(token).await.unwrap().state, "open");
@@ -542,4 +544,54 @@ async fn a_release_whose_slot_has_started_is_offered_to_no_one_else() {
         ["expired"],
         "no second offer for a slot already started"
     );
+}
+
+/// FND-19: nothing picked up a slot freed during a pause, and one error left the others without an offer.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL); run with `cargo test -- --ignored`"]
+async fn a_slot_freed_during_a_pause_is_offered_after_it_and_one_error_does_not_stop_the_rest() {
+    use patient_administration_system::communication::pause;
+    let w = world(2).await;
+    w.join_standby().await;
+    let (paused, _, _) = w.release().await;
+    pause::pause(&w.s.db, "Dr A", "test of FND-19")
+        .await
+        .unwrap();
+    let during = w.svc.offer_and_notify(paused).await;
+    let tick = w.svc.tick(Timestamp::now()).await;
+    pause::resume(&w.s.db).await.unwrap();
+    assert!(!during.unwrap());
+    assert_eq!(tick.unwrap().offered, 0);
+    assert!(w.statuses(paused).await.is_empty());
+
+    // The one that comes first cannot be offered.
+    let (second, _, _) = w.release().await;
+    let start = |id: Uuid, days: i32| {
+        Stmt::new(
+            "UPDATE slot_releases SET start_datetime = now() + make_interval(days => $2) WHERE id = $1",
+            [id.into(), days.into()],
+        )
+    };
+    w.s.db.run(start(paused, 1)).await.unwrap();
+    w.s.db.run(start(second, 2)).await.unwrap();
+    for sql in [
+        format!(
+            "CREATE OR REPLACE FUNCTION fnd19_fail() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN \
+             IF NEW.release_id = '{paused}' THEN RAISE EXCEPTION 'fnd19'; END IF; RETURN NEW; END $$"
+        ),
+        "CREATE OR REPLACE TRIGGER fnd19_fail BEFORE INSERT ON slot_offers FOR EACH ROW EXECUTE FUNCTION fnd19_fail()".into(),
+    ] {
+        w.s.db.run(Stmt::text(sql)).await.unwrap();
+    }
+    let r = w.svc.tick(Timestamp::now()).await;
+    w.s.db
+        .run(Stmt::text("DROP FUNCTION fnd19_fail CASCADE".to_string()))
+        .await
+        .unwrap();
+    let r = r.unwrap();
+    assert!(r.failed == 1 && r.offered >= 1, "{r:?}");
+    assert!(w.statuses(paused).await.is_empty());
+    assert_eq!(w.statuses(second).await, ["open"]);
+    w.svc.tick(Timestamp::now()).await.unwrap();
+    assert_eq!(w.statuses(paused).await, ["open"]);
 }

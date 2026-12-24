@@ -275,7 +275,7 @@ fn json<T: serde::Serialize>(v: &T) -> String {
     serde_json::to_string(v).unwrap()
 }
 
-/// FR-267 (AD-32): a cancellation, a move and a fall back to the phone each read the appointment under its lock, so one
+/// NFR-27 (AD-32): a cancellation, a move and a fall back to the phone each read the appointment under its lock, so one
 /// that meets another change sees it: an attended appointment is not cancelled, and a cancelled one stays cancelled.
 #[tokio::test]
 #[ignore = "requires PostgreSQL (DATABASE_URL); run with `cargo test -- --ignored`"]

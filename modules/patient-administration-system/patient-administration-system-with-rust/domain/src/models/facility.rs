@@ -8,22 +8,22 @@ use uuid::Uuid;
 
 use crate::models::Address;
 
-/// Bed status enum. Drives the bed-lifecycle state machine.
-///
-/// Valid transitions:
-/// - Available → Occupied | Reserved | OutOfService
-/// - Occupied → Cleaning | OutOfService
-/// - Cleaning → Available | OutOfService
-/// - Reserved → Occupied | Available | OutOfService
-/// - OutOfService → Available
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum BedStatus {
-    Available,
-    Occupied,
-    Reserved,
-    OutOfService,
-    Cleaning,
+crate::string_enum! {
+    /// Bed status enum. Drives the bed-lifecycle state machine.
+    ///
+    /// Valid transitions:
+    /// - Available → Occupied | Reserved | OutOfService
+    /// - Occupied → Cleaning | OutOfService
+    /// - Cleaning → Available | OutOfService
+    /// - Reserved → Occupied | Available | OutOfService
+    /// - OutOfService → Available
+    pub enum BedStatus {
+        Available = "available",
+        Occupied = "occupied",
+        Reserved = "reserved",
+        OutOfService = "out_of_service",
+        Cleaning = "cleaning",
+    }
 }
 
 impl BedStatus {
@@ -151,6 +151,10 @@ pub struct Bed {
     pub name: String,
     pub code: String,
     pub status: BedStatus,
+    /// The bed is to go out of service when the patient in it leaves (FR-266).
+    #[serde(default)]
+    #[schema(required = true)]
+    pub closure_pending: bool,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
@@ -164,6 +168,7 @@ impl Bed {
             name,
             code,
             status: BedStatus::Available,
+            closure_pending: false,
             created_at: now,
             updated_at: now,
         }

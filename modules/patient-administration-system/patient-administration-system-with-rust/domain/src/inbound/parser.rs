@@ -28,8 +28,40 @@ pub enum Intent {
     Unknown,
 }
 
+/// Every word [`Intent::word`] gives, as `inbound_texts.intent` stores it (QUAL-28).
+pub const INTENT_WORDS: [&str; 10] = [
+    "confirm",
+    "cancel",
+    "reschedule",
+    "stop",
+    "start",
+    "stop_surveys",
+    "start_surveys",
+    "help",
+    "choice",
+    "unknown",
+];
+
+impl Intent {
+    /// Its word in storage and in the answer to the carrier.
+    pub fn word(self) -> &'static str {
+        match self {
+            Self::Confirm => "confirm",
+            Self::Cancel => "cancel",
+            Self::Reschedule => "reschedule",
+            Self::Stop => "stop",
+            Self::Start => "start",
+            Self::StopSurveys => "stop_surveys",
+            Self::StartSurveys => "start_surveys",
+            Self::Help => "help",
+            Self::Choice(_) => "choice",
+            Self::Unknown => "unknown",
+        }
+    }
+}
+
 /// Fold a message to a comparable form: lower case, accents removed, only letters, digits and
-/// single spaces kept.
+/// single spaces kept. An accent sent as a character of its own, after its letter, is removed too (FND-125).
 pub fn fold(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut last_space = true;
@@ -43,6 +75,7 @@ pub fn fold(text: &str) -> String {
             'ẁ' | 'ẃ' | 'ŵ' | 'ẅ' => 'w',
             'ỳ' | 'ý' | 'ŷ' | 'ÿ' => 'y',
             '\'' | '’' | '‘' | '`' | '´' => continue, // can't = cant
+            '\u{300}'..='\u{36f}' => continue,        // "a" and a circumflex = "â"
             c if c.is_alphanumeric() => c,
             _ => ' ',
         };
@@ -360,5 +393,36 @@ mod tests {
         assert_eq!(fold("  Can’t   COME!! "), "cant come");
         assert_eq!(fold("Cadarnhâu"), "cadarnhau");
         assert_eq!(fold("Ŵ ŷ"), "w y");
+        assert_eq!(fold("àáâä èéêë ìíîï"), "aaaa eeee iiii");
+        assert_eq!(fold("òóôö ùúûü ẁẃŵẅ ỳýŷÿ"), "oooo uuuu wwww yyyy");
+    }
+
+    /// FND-125: some keyboards send "â" as "a" and a circumflex. The accent became a space, so the word was cut in two
+    /// and the reply was not understood (FR-45).
+    #[test]
+    fn an_accent_sent_as_its_own_character_is_ignored_like_any_other() {
+        assert_eq!(fold("Cadarnha\u{302}u"), "cadarnhau");
+        assert_eq!(parse("Cadarnha\u{302}u"), Intent::Confirm);
+        assert_eq!(parse("Stopi\u{302}o"), Intent::Stop);
+        // The accent joins nothing: two words stay two.
+        assert_eq!(fold("ni\u{308} allaf"), "ni allaf");
+    }
+
+    /// `Intent::word` gives exactly `INTENT_WORDS`, which the database drift test compares with the CHECK.
+    #[test]
+    fn an_intents_word_is_one_of_the_listed_words() {
+        let all = [
+            Intent::Confirm,
+            Intent::Cancel,
+            Intent::Reschedule,
+            Intent::Stop,
+            Intent::Start,
+            Intent::StopSurveys,
+            Intent::StartSurveys,
+            Intent::Help,
+            Intent::Choice(1),
+            Intent::Unknown,
+        ];
+        assert_eq!(all.map(Intent::word), INTENT_WORDS);
     }
 }

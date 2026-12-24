@@ -70,6 +70,8 @@ crate::string_enum! {
         HighRisk = "high_risk",
         VideoFailed = "video_failed",
         TransportUnconfirmed = "transport_unconfirmed",
+        /// A phone or video visit was moved to a clinic that only sees people in person (FND-89).
+        InPersonAgain = "in_person_again",
     }
 }
 
@@ -188,7 +190,13 @@ pub fn channel_order(
     };
     let mut others: Vec<DeliveryChannel> = base.iter().copied().filter(|c| *c != used).collect();
     // Text first: it is read soonest.
-    others.sort_by_key(|c| if *c == DeliveryChannel::Sms { 0 } else { 1 });
+    others.sort_by_key(|c| {
+        if *c == DeliveryChannel::Sms {
+            0_i32
+        } else {
+            1_i32
+        }
+    });
     if base.contains(&used) {
         others.push(used);
     }
@@ -215,6 +223,16 @@ mod tests {
                 (Step::Call, crate::time::days(3)),
                 (Step::Final, SignedDuration::from_hours(24))
             ]
+        );
+    }
+
+    #[test]
+    fn the_built_in_ladder_is_the_one_its_text_says() {
+        assert_eq!(default_steps(), parse_steps(DEFAULT_STEPS).unwrap());
+        // The longest a step may be before the appointment.
+        assert_eq!(
+            parse_steps("main=60d").unwrap()[0].before,
+            crate::time::days(60)
         );
     }
 

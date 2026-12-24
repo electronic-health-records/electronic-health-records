@@ -340,6 +340,20 @@ pub fn audit_identity(claims: &Claims, on_behalf_of: Option<&str>) -> String {
         .collect()
 }
 
+/// `id` as a header can carry it: a letter outside ASCII, and the percent sign, are percent-encoded, so `Siân` is
+/// recorded as `Si%C3%A2n` and no two people get one name (NFR-16).
+fn header_text(id: &str) -> String {
+    let mut out = String::with_capacity(id.len());
+    for b in id.bytes() {
+        if b == b'%' || !(b' '..=b'~').contains(&b) {
+            out.push_str(&format!("%{b:02X}"));
+        } else {
+            out.push(char::from(b));
+        }
+    }
+    out
+}
+
 /// Where an authenticated request came from, as the audit log will record it (NFR-44).
 ///
 /// A caller writes its own `X-User-Ip` and `X-User-Agent`, so for anyone but a trusted service they are
@@ -423,7 +437,6 @@ pub fn aggregates_only_may(method: &Method, path: &str) -> bool {
     *method == Method::GET && AGGREGATES_ONLY_PATHS.contains(&path.trim_end_matches('/'))
 }
 
-/// A trusted service (the UI's backend) vouches for the person it acts for, and checks their role itself.
 /// Whether a service says the person it acts for has the aggregates-only role (FR-244).
 fn acts_for_aggregates_only(headers: &HeaderMap) -> bool {
     headers
@@ -515,6 +528,7 @@ fn integration_refusal(claims: &Claims, method: &Method, path: &str) -> Option<S
     })
 }
 
+/// A trusted service (the UI's backend) vouches for the person it acts for, and checks their role itself.
 fn is_service(claims: &Claims) -> bool {
     has_attr(claims, "svc", "true")
 }
@@ -525,6 +539,12 @@ fn is_service(claims: &Claims) -> bool {
 /// identity proofing writes) belong to the project administrator.
 /// Reading tolerances and running the tolerance check stay open to any caller the policy lets in.
 pub fn administrator_only(method: &Method, path: &str) -> bool {
+    // A HEAD says whether the page is there and how long it is, so it is for whoever may GET it.
+    let method = if *method == Method::HEAD {
+        &Method::GET
+    } else {
+        method
+    };
     let rest = path.trim_end_matches('/');
     let tolerance = rest
         .strip_prefix("/api/tolerances/")
@@ -610,6 +630,7 @@ pub async fn user_auth_middleware(
     mut req: Request,
     next: Next,
 ) -> Response {
+    use crate::observability::logged_route;
     let path = req.uri().path().to_string();
     if auth.is_open(&path) {
         return next.run(req).await;
@@ -636,7 +657,7 @@ pub async fn user_auth_middleware(
         Err(Denied::Forbidden(m)) => return refuse(StatusCode::FORBIDDEN, "forbidden", &m),
     };
     if let Err(Denied::Forbidden(reason)) = auth.authorize(&principal, req.method(), &path) {
-        tracing::info!(target: "pas::auth", "refused {} {path}: {reason}", req.method());
+        tracing::info!(target: "pas::auth", "refused {} {}: {reason}", req.method(), logged_route(req.extensions()));
         return refuse(
             StatusCode::FORBIDDEN,
             "forbidden",
@@ -648,7 +669,7 @@ pub async fn user_auth_middleware(
         && acts_for_aggregates_only(req.headers())
         && !aggregates_only_may(req.method(), &path)
     {
-        tracing::info!(target: "pas::auth", "refused {} {path}: the service acts for an aggregates-only person", req.method());
+        tracing::info!(target: "pas::auth", "refused {} {}: the service acts for an aggregates-only person", req.method(), logged_route(req.extensions()));
         return refuse(
             StatusCode::FORBIDDEN,
             "forbidden",
@@ -660,13 +681,17 @@ pub async fn user_auth_middleware(
         let behalf = req
             .headers()
             .get(ON_BEHALF_OF)
-            .and_then(|v| v.to_str().ok())
-            .map(String::from);
+            .map(|v| String::from_utf8_lossy(v.as_bytes()).into_owned());
         let id = audit_identity(claims, behalf.as_deref());
-        req.headers_mut().remove(USER_ID);
-        if let Ok(v) = HeaderValue::from_str(&id) {
-            req.headers_mut().insert(USER_ID, v);
-        }
+        // Without this header the caller's own word would be taken, so a request that cannot have it goes no further.
+        let Ok(v) = HeaderValue::from_str(&header_text(&id)) else {
+            return refuse(
+                StatusCode::UNAUTHORIZED,
+                "unauthorized",
+                "invalid or expired credentials",
+            );
+        };
+        req.headers_mut().insert(USER_ID, v);
         let peer = req.extensions().get::<IpAddr>().copied();
         set_origin(req.headers_mut(), peer, is_service(claims));
     }
@@ -775,6 +800,95 @@ pub fn spawn_key_refresh(auth: Arc<UserAuth>, every: Duration) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Each rule of [`administrator_only`] by itself, and beside it the nearest request that it leaves alone.
+    #[test]
+    fn what_is_for_the_administrator_and_what_is_next_to_it() {
+        let (get, post, put, delete) = (Method::GET, Method::POST, Method::PUT, Method::DELETE);
+        for (method, path) in [
+            (&put, "/api/tolerances/overdue"),
+            (&delete, "/api/tolerances/overdue"),
+            (&post, "/api/tolerance-alerts/1/acknowledge"),
+            (&get, "/api/admin/metrics"),
+            (&Method::HEAD, "/api/admin/metrics/"),
+            (&get, "/api/admin/jobs"),
+            (&get, "/api/admin/subscriptions"),
+            (&delete, "/api/admin/subscriptions/1"),
+            (&get, "/api/admin/messaging/pause"),
+            (&get, "/api/record-holds"),
+            (&delete, "/api/record-holds/1"),
+            (&get, "/api/retention-dispositions"),
+            (&get, "/api/patients/1/record-holds"),
+            (&post, "/api/patients/1/retention-dispositions"),
+            (&post, "/api/noshow/reviews"),
+            (&put, "/api/noshow/rollout/1"),
+            (&put, "/api/follow-up-policies/urgent"),
+            (&delete, "/api/virtual-ok-services/1"),
+            (&post, "/api/analytics/deprivation-lookup"),
+            (&post, "/api/identity-proofings/1/revoke"),
+            (&get, "/fhir/$export"),
+            (&delete, "/fhir/$export-status/1"),
+            (&get, "/fhir/$export-file/1"),
+            (&get, "/api/audit/export"),
+            (&get, "/api/patients/export.csv"),
+            (&get, "/api/patients/1/subject-access"),
+        ] {
+            assert!(administrator_only(method, path), "{method} {path}");
+        }
+        for (method, path) in [
+            (&get, "/api/tolerances/overdue"),
+            (&put, "/api/tolerances/status"),
+            (&put, "/api/tolerances/evaluate"),
+            (&get, "/api/tolerance-alerts/1/acknowledge"),
+            (&post, "/api/tolerance-alerts/1"),
+            (&post, "/api/work-items/1/acknowledge"),
+            (&post, "/api/admin/metrics"),
+            (&get, "/api/patients/1"),
+            (&get, "/api/encounters/1/record-holds"),
+            (&get, "/api/encounters/1/retention-dispositions"),
+            (&get, "/api/noshow/reviews"),
+            (&get, "/api/noshow/rollout/1"),
+            (&get, "/api/follow-up-policies/urgent"),
+            (&get, "/api/virtual-ok-services/1"),
+            (&get, "/api/identity-proofings/1"),
+            (&post, "/api/appointments"),
+            (&get, "/fhir/Patient/1"),
+            (&post, "/api/audit/export"),
+            (&get, "/api/encounters/1/subject-access"),
+        ] {
+            assert!(!administrator_only(method, path), "{method} {path}");
+        }
+    }
+
+    #[test]
+    fn no_integration_reaches_what_another_one_is_for() {
+        let own = [
+            ("hl7v2", Method::POST, "/api/hl7/v2/admit"),
+            ("fhir-read", Method::GET, "/fhir/Patient/1"),
+            ("fhir-bulk", Method::GET, "/fhir/$export"),
+            ("reporting", Method::GET, "/api/analytics/feed"),
+            ("changes", Method::GET, "/api/waitlist"),
+            ("audit-export", Method::GET, "/api/audit/export"),
+        ];
+        assert_eq!(own.len(), INTEGRATIONS.len());
+        for (name, _) in INTEGRATIONS {
+            for (whose, method, path) in &own {
+                assert_eq!(
+                    integration_may(name, method, path),
+                    Some(name == whose),
+                    "{name}: {method} {path}"
+                );
+                // The same place by a method that is not its own, and a place that is nobody's.
+                for (method, path) in [(Method::DELETE, *path), (method.clone(), "/api/patients")] {
+                    assert_eq!(
+                        integration_may(name, &method, path),
+                        Some(false),
+                        "{name}: {method} {path}"
+                    );
+                }
+            }
+        }
+    }
 
     #[test]
     fn an_integration_reaches_its_own_endpoints_and_nothing_else() {
@@ -971,6 +1085,10 @@ mod tests {
             (Method::GET, "/fhir/$export-file/abc/1"),
         ] {
             assert!(administrator_only(&m, p), "{m} {p}");
+            // FND-49: a HEAD on the same page went through.
+            if m == Method::GET {
+                assert!(administrator_only(&Method::HEAD, p), "HEAD {p}");
+            }
         }
         for (m, p) in [
             (Method::GET, "/api/tolerances"),
@@ -1018,6 +1136,27 @@ mod tests {
         assert!(!constant_time_eq(b"secret", b"secreT"));
         assert!(!constant_time_eq(b"secret", b"secre"));
         assert!(!constant_time_eq(b"", b"x"));
+        // Two differences that are the same must not cancel out: two letters changed places.
+        assert!(!constant_time_eq(b"secret", b"sceret"));
+    }
+
+    /// TSC-7: a saved view is shared by role, so the roles are the verified token's and nobody else's.
+    #[tokio::test]
+    async fn the_roles_are_those_of_the_verified_token() {
+        let auth = UserAuth::build(UserAuthConfig {
+            legacy_token: Some("shared".into()),
+            ..Default::default()
+        })
+        .await
+        .unwrap()
+        .unwrap();
+        let mut c = claims(&[]);
+        c.roles = vec!["booking".into(), "ward-4".into()];
+        let person = RequestAuth::for_test(auth.clone(), Principal::Verified(Box::new(c)));
+        assert_eq!(person.roles(), ["booking", "ward-4"]);
+        // The shared token does not say who is calling, so it has no role.
+        let shared = RequestAuth::for_test(auth, Principal::Legacy);
+        assert!(shared.roles().is_empty());
     }
 
     #[test]
@@ -1076,23 +1215,27 @@ mod tests {
             .expect("resp");
         assert_eq!(r1.status(), StatusCode::UNAUTHORIZED);
 
-        // Oversize body -> 413.
-        let huge = "x".repeat(MAX_CARRIER_BODY + 32);
-        let r2 = app
-            .clone()
-            .oneshot(
-                Request::builder()
-                    .method(Method::POST)
-                    .uri("/api/write-back/texts")
-                    .header(carrier_auth::ID_HEADER, "twilio")
-                    .header(carrier_auth::TIMESTAMP_HEADER, "1700000000")
-                    .header(carrier_auth::SIGNATURE_HEADER, "deadbeef")
-                    .body(Body::from(huge))
-                    .expect("req"),
-            )
-            .await
-            .expect("resp");
-        assert_eq!(r2.status(), StatusCode::PAYLOAD_TOO_LARGE);
+        // Two MiB is read, and refused for its signature. One byte more is not read: 413.
+        for (size, status) in [
+            (2_097_152, StatusCode::UNAUTHORIZED),
+            (2_097_153, StatusCode::PAYLOAD_TOO_LARGE),
+        ] {
+            let r2 = app
+                .clone()
+                .oneshot(
+                    Request::builder()
+                        .method(Method::POST)
+                        .uri("/api/write-back/texts")
+                        .header(carrier_auth::ID_HEADER, "twilio")
+                        .header(carrier_auth::TIMESTAMP_HEADER, "1700000000")
+                        .header(carrier_auth::SIGNATURE_HEADER, "deadbeef")
+                        .body(Body::from("x".repeat(size)))
+                        .expect("req"),
+                )
+                .await
+                .expect("resp");
+            assert_eq!(r2.status(), status, "{size} bytes");
+        }
 
         // Bad signature -> 401.
         let r3 = app

@@ -4,6 +4,15 @@ use super::*;
 use crate::db::repositories::appointment::AppointmentRepository;
 use crate::db::repositories::placer_id::{MAX_ISSUER, MAX_VALUE, PlacerId, PlacerIdRepository};
 use crate::db::sql::Transact;
+use crate::hl7v2::pid_translation::{scheduled_service, where_and_whom};
+
+/// The AE for a message with no usable start (FR-264).
+const NO_START: &str =
+    "SCH-11 (start datetime) is required, as a time that exists on the day the clocks change";
+
+/// Added to the acknowledgement of a visit that was kept though the patient has another at the same time (WPAS-27).
+/// MSA-3 is cut at 80 characters, so it follows our id and nothing longer.
+const OVERLAPS: &str = " overlap=kept";
 
 /// The sender's own id for the appointment (SCH-1), with its issuer: the OID or the name in the field, or the
 /// sending application and facility when it names neither (FR-259).
@@ -84,7 +93,7 @@ pub async fn schedule_book(
         None => return ae(&r.inbound, "SCH segment missing"),
     };
     let Some(start) = sch.start else {
-        return ae(&r.inbound, "SCH-11 (start datetime) is required");
+        return ae(&r.inbound, NO_START);
     };
     let duration = sch.duration_minutes.unwrap_or(30);
     let Ok(end) = crate::time::plus(start, jiff::SignedDuration::from_mins(i64::from(duration)))
@@ -98,15 +107,23 @@ pub async fn schedule_book(
     };
     let person_id = r.person_id;
     let audit_clone = r.audit.clone();
+    let service = scheduled_service(&r.message);
+    let resources = match where_and_whom(&r.message) {
+        Ok(w) => w,
+        Err(e) => return ae(&r.inbound, &client_text(&e)),
+    };
     let result = state
         .db
-        .in_txn::<_, Appointment>(|txn| {
+        .in_txn::<_, (Appointment, bool)>(|txn| {
             Box::pin(async move {
                 AppointmentRepository::lock_patient(txn, person_id).await?;
                 let overlapping =
                     AppointmentRepository::find_overlapping_for_patient(txn, person_id, start, end)
                         .await?;
-                if !overlapping.is_empty() {
+                // The sender runs this visit under an id of its own, so refusing it would only hide it from staff here.
+                // It is kept, and the work queue asks a person to settle the two (WPAS-27). With no id nothing
+                // later could move or cancel it, so it is refused.
+                if !overlapping.is_empty() && placer.is_none() {
                     return Err(crate::Error::conflict(format!(
                         "appointment overlap for person {person_id} at {start}"
                     )));
@@ -114,10 +131,12 @@ pub async fn schedule_book(
                 let mut appt = Appointment::new(person_id, start, end);
                 appt.status = AppointmentStatus::Booked;
                 appt.reason = sch.reason.clone();
+                resources.onto(&mut appt);
                 let saved = AppointmentRepository::create(txn, &appt).await?;
                 if let Some(p) = &placer {
                     PlacerIdRepository::keep(txn, p, saved.id).await?;
                 }
+                crate::follow_up::set_service(txn, saved.id, service.as_deref()).await?;
                 crate::interpreter::on_booked(txn, &saved).await?;
                 AuditLogRepository::log(
                     txn,
@@ -141,14 +160,18 @@ pub async fn schedule_book(
                     }),
                 )
                 .await?;
-                Ok(saved)
+                Ok((saved, !overlapping.is_empty()))
             })
         })
         .await;
     match result {
-        Ok(a) => aa(
+        Ok((a, overlaps)) => aa(
             &r.inbound,
-            Some(&format!("filler={} person={person_id}", a.id)),
+            Some(&format!(
+                "filler={}{} person={person_id}",
+                a.id,
+                if overlaps { OVERLAPS } else { "" }
+            )),
         ),
         Err(e) => ae(&r.inbound, &e.client_message()),
     }
@@ -183,12 +206,11 @@ pub async fn schedule_reschedule(
         Err(e) => return ae(&r.inbound, &client_text(&e)),
     };
     let Some(start) = sch.start else {
-        return ae(&r.inbound, "SCH-11 (start datetime) is required");
+        return ae(&r.inbound, NO_START);
     };
-    let duration = sch.duration_minutes.unwrap_or(30);
-    let Ok(end) = crate::time::plus(start, jiff::SignedDuration::from_mins(i64::from(duration)))
-    else {
-        return ae(&r.inbound, "SCH-11 and SCH-9 end after the last date held");
+    let resources = match where_and_whom(&r.message) {
+        Ok(w) => w,
+        Err(e) => return ae(&r.inbound, &client_text(&e)),
     };
     // Lock the appointment, verify ownership/status/overlaps, update, audit, and outbox in one transaction (NFR-25).
     enum S13Fail {
@@ -209,6 +231,9 @@ pub async fn schedule_reschedule(
                 other => S13Fail::Err(other),
             });
         }
+        let outside = PlacerIdRepository::is_from_outside(&txn, filler)
+            .await
+            .map_err(S13Fail::Err)?;
         let existing = AppointmentRepository::find_by_id(&txn, filler)
             .await
             .map_err(S13Fail::Err)?
@@ -227,6 +252,17 @@ pub async fn schedule_reschedule(
                 existing.status
             )));
         }
+        // With no length in the message, it keeps the one it has.
+        let length = sch.duration_minutes.map_or_else(
+            || {
+                existing
+                    .end_datetime
+                    .duration_since(existing.start_datetime)
+            },
+            |m| jiff::SignedDuration::from_mins(i64::from(m)),
+        );
+        let end = crate::time::plus(start, length)
+            .map_err(|_| S13Fail::Reject("SCH-11 and SCH-9 end after the last date held".into()))?;
         let conflicts = AppointmentRepository::find_overlapping_for_patient_excluding(
             &txn,
             existing.person_id,
@@ -236,19 +272,19 @@ pub async fn schedule_reschedule(
         )
         .await
         .map_err(S13Fail::Err)?;
-        if let Some(first) = conflicts.first() {
+        // A visit its own system moved is kept where that system says it is, as a new one is (WPAS-27).
+        if let (Some(first), false) = (conflicts.first(), outside) {
             return Err(S13Fail::Reject(format!(
                 "overlap with appointment {}",
                 first.id
             )));
         }
-        let mut updated = existing.clone();
-        updated.start_datetime = start;
-        updated.end_datetime = end;
-        updated.updated_at = jiff::Timestamp::now();
-        let saved = AppointmentRepository::update(&txn, &updated)
-            .await
-            .map_err(S13Fail::Err)?;
+        let mut told = existing.clone();
+        resources.onto(&mut told);
+        let saved =
+            crate::scheduling::SchedulingService::move_tx(&txn, &told, start, end, &r.audit)
+                .await
+                .map_err(S13Fail::Err)?;
         AuditLogRepository::log(
             &txn,
             "appointment",
@@ -267,18 +303,30 @@ pub async fn schedule_reschedule(
         OutboxRepository::publish(
             &txn,
             "AppointmentRescheduled",
-            &serde_json::json!({ "appointment_id": saved.id, "source": "hl7v2_s13" }),
+            &serde_json::json!({
+                "appointment_id": saved.id,
+                "person_id": saved.person_id,
+                "start": saved.start_datetime,
+                "source": "hl7v2_s13",
+            }),
         )
         .await
         .map_err(S13Fail::Err)?;
         txn.commit()
             .await
             .map_err(|e| S13Fail::Err(crate::Error::Database(e)))?;
-        Ok(())
+        Ok(!conflicts.is_empty())
     }
     .await;
     match res {
-        Ok(()) => aa(&r.inbound, Some(&format!("rescheduled filler={filler}"))),
+        Ok(overlaps) => {
+            state.scheduling.cancel_ride(filler).await;
+            let note = if overlaps { OVERLAPS } else { "" };
+            aa(
+                &r.inbound,
+                Some(&format!("rescheduled filler={filler}{note}")),
+            )
+        }
         Err(S13Fail::Reject(msg)) => ae(&r.inbound, &msg),
         Err(S13Fail::Err(e)) => ae(&r.inbound, &client_text(&e)),
     }
@@ -312,34 +360,45 @@ pub async fn schedule_modify(
         Ok(id) => id,
         Err(e) => return ae(&r.inbound, &client_text(&e)),
     };
-    // The change, its audit row and its event commit together, or none of them is kept (NFR-25). The appointment is read
-    // under its lock, so a cancellation that lands meanwhile is seen, not undone (FR-267).
-    let modified = async {
+    let resources = match where_and_whom(&r.message) {
+        Ok(w) => w,
+        Err(e) => return ae(&r.inbound, &client_text(&e)),
+    };
+    // The appointment is read under its lock, so a cancellation that is being saved is waited for and then seen (NFR-27).
+    // The change, its audit row and its event commit together, or none of them is kept (NFR-25).
+    let refused = async {
         let txn = state.db.begin_txn().await?;
         let existing = match AppointmentRepository::lock_if_current(&txn, filler, None).await {
+            Ok(a) => a,
             Err(crate::Error::NotFound(_)) => {
-                return Ok(Err("appointment in SCH-2 not found".to_string()));
+                return Ok(Some("appointment in SCH-2 not found".to_string()));
             }
-            read => read?,
+            Err(e) => return Err(e),
         };
         if existing.person_id != r.person_id {
-            return Ok(Err(
-                "SCH-2 appointment does not match PID patient".to_string()
+            return Ok(Some(
+                "SCH-2 appointment does not match PID patient".to_string(),
             ));
         }
         if matches!(
             existing.status,
             AppointmentStatus::Cancelled | AppointmentStatus::NoShow | AppointmentStatus::Fulfilled
         ) {
-            return Ok(Err(format!(
+            return Ok(Some(format!(
                 "appointment {filler} is terminal ({:?})",
                 existing.status
             )));
         }
         let mut updated = existing.clone();
-        updated.reason = sch.reason.clone();
+        // An empty SCH-7 says nothing about the reason; it does not remove it.
+        if let Some(reason) = sch.reason.clone() {
+            updated.reason = Some(reason);
+        }
+        resources.onto(&mut updated);
         updated.updated_at = jiff::Timestamp::now();
         let saved = AppointmentRepository::update(&txn, &updated).await?;
+        crate::follow_up::set_service(&txn, saved.id, scheduled_service(&r.message).as_deref())
+            .await?;
         AuditLogRepository::log(
             &txn,
             "appointment",
@@ -361,14 +420,15 @@ pub async fn schedule_modify(
         )
         .await?;
         txn.commit().await.map_err(crate::Error::Database)?;
-        Ok::<_, crate::Error>(Ok(()))
+        Ok::<_, crate::Error>(None)
     }
     .await;
-    match modified {
-        Ok(Ok(())) => aa(&r.inbound, Some(&format!("modified filler={filler}"))),
-        Ok(Err(refusal)) => ae(&r.inbound, &refusal),
-        Err(e) => ae(&r.inbound, &client_text(&e)),
+    match refused {
+        Ok(None) => {}
+        Ok(Some(why)) => return ae(&r.inbound, &why),
+        Err(e) => return ae(&r.inbound, &client_text(&e)),
     }
+    aa(&r.inbound, Some(&format!("modified filler={filler}")))
 }
 
 #[utoipa::path(

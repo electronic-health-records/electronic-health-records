@@ -2,7 +2,8 @@
 // The Redis session store (QUAL-19), against an in-memory fake of the few Redis commands it uses and a
 // controllable clock: a login transaction works once, sessions end when they should, an idle sign-out is
 // remembered once, a value we did not write is distrusted, and Redis being down signs people out.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { REFRESH_LOCK_MS, accessTokenFor } from "#lib/server/oidc-session.js";
 import { MAX_LOGINS_PER_MINUTE, RedisSessionStore } from "#lib/server/session-store.js";
 import type { Resp } from "#lib/server/resp.js";
 
@@ -29,7 +30,7 @@ class FakeRedis {
         return v;
       }
       case "DEL":
-        return this.data.delete(key!) ? 1 : 0;
+        return [key!, ...rest].filter((k) => this.data.delete(k)).length;
       case "INCR": {
         const n = Number(this.live(key!)?.value ?? 0) + 1;
         this.data.set(key!, { value: String(n), expiresAt: this.live(key!)?.expiresAt ?? null });
@@ -44,13 +45,17 @@ class FakeRedis {
         const [value, ...opts] = rest;
         const prev = this.live(key!);
         if (opts.includes("XX") && !prev) return null;
+        if (opts.includes("NX") && prev) return null;
+        const px = opts.indexOf("PX");
         const ex = opts.indexOf("EX");
         const expiresAt =
           ex >= 0
             ? this.clock.t + Number(opts[ex + 1]) * 1000
-            : opts.includes("KEEPTTL")
-              ? (prev?.expiresAt ?? null)
-              : null;
+            : px >= 0
+              ? this.clock.t + Number(opts[px + 1])
+              : opts.includes("KEEPTTL")
+                ? (prev?.expiresAt ?? null)
+                : null;
         this.data.set(key!, { value: value!, expiresAt });
         return "OK";
       }
@@ -152,6 +157,102 @@ describe("sessions", () => {
     } finally {
       console.error = err;
     }
+  });
+
+  // FND-40: a page that read the session before a refresh, and marks it used after, must not put the old tokens back.
+  it("marking a session used never writes its tokens", async () => {
+    const { clock, redis, store } = setup();
+    const s = await store.createSession(NEW);
+    clock.t += 60_000;
+    const before = redis.data.get(`pas:sess:${s.id}`)!.value;
+    await store.get(s.id);
+    expect(redis.data.get(`pas:sess:${s.id}`)!.value).toBe(before);
+    expect(redis.data.get(`pas:seen:${s.id}`)!.value).toBe(String(clock.t));
+    await store.delete(s.id);
+    expect([...redis.data.keys()]).toEqual([]);
+  });
+
+  it("a refresh runs once for all the replicas, and each of them gets its answer", async () => {
+    const { clock, redis, store } = setup();
+    const other = new RedisSessionStore(redis, () => clock.t);
+    const s = await store.createSession({ ...NEW, refreshToken: "rt", expiresInSeconds: 0 });
+    let asked = 0;
+    const deps = {
+      fetchFn: (async () => {
+        asked += 1;
+        // Meanwhile the other replica has the session too, finds the lock taken, and waits.
+        if (asked === 1) waiting = refreshElsewhere();
+        await new Promise((r) => setTimeout(r, 20));
+        return Response.json({ access_token: "new", refresh_token: "rt2", expires_in: 300 });
+      }) as unknown as typeof fetch,
+      cfg: { issuer: "https://idp", clientId: "c", scopes: "openid" },
+      meta: {} as never,
+      now: () => clock.t,
+      wait: () => new Promise<void>((r) => setTimeout(r, 5)),
+    };
+    let waiting: Promise<string | null> = Promise.resolve(null);
+    // Another replica is another process: its own copy of the module, so its own list of refreshes in flight.
+    vi.resetModules();
+    const elsewhere = await import("#lib/server/oidc-session.js");
+    const refreshElsewhere = async () => elsewhere.accessTokenFor(other, (await other.get(s.id))!, deps);
+    await expect(accessTokenFor(store, s, deps)).resolves.toBe("new");
+    await expect(waiting).resolves.toBe("new");
+    expect(asked).toBe(1);
+    await expect(store.get(s.id)).resolves.toMatchObject({ accessToken: "new", refreshToken: "rt2" });
+    // The lock is given back, and a lock nobody gave back ends by itself.
+    await expect(store.lockRefresh(s.id)).resolves.toBe(true);
+    await expect(other.lockRefresh(s.id)).resolves.toBe(false);
+    clock.t += REFRESH_LOCK_MS;
+    await expect(other.lockRefresh(s.id)).resolves.toBe(true);
+  });
+
+  // Whatever goes wrong while another replica refreshes, the person gets an answer, and never someone's old session.
+  it("waits for another replica's refresh only so long, and notices a sign-out meanwhile", async () => {
+    const { clock, redis, store } = setup();
+    const s = await store.createSession({ ...NEW, refreshToken: "rt", expiresInSeconds: 0 });
+    const fetchFn = vi.fn() as unknown as typeof fetch;
+    const deps = {
+      fetchFn,
+      cfg: { issuer: "https://idp", clientId: "c", scopes: "openid" },
+      meta: {} as never,
+      now: () => clock.t,
+    };
+    await store.lockRefresh(s.id);
+    await expect(accessTokenFor(store, s, { ...deps, wait: async () => {} })).rejects.toMatchObject({
+      code: "token_endpoint",
+    });
+    await expect(store.get(s.id), "a fault does not end the session").resolves.not.toBeNull();
+    const signedOut = async () => {
+      await store.delete(s.id);
+      await store.unlockRefresh(s.id);
+    };
+    await expect(accessTokenFor(store, s, { ...deps, wait: signedOut })).resolves.toBeNull();
+    expect(fetchFn).not.toHaveBeenCalled();
+    expect([...redis.data.keys()], "no lock and no session is left").toEqual([]);
+  });
+
+  it("end at their hard end even where Redis still has them", async () => {
+    const { clock, redis, store } = setup();
+    const s = await store.createSession(NEW);
+    redis.data.get(`pas:sess:${s.id}`)!.expiresAt = null;
+    clock.t += 3_600_000;
+    await expect(store.get(s.id)).resolves.toBeNull();
+    expect(redis.data.has(`pas:sess:${s.id}`)).toBe(false);
+  });
+
+  it("are never read, written, locked or removed under a name that is not one of ours", async () => {
+    const { redis, store } = setup();
+    const s = await store.createSession(NEW);
+    const command = vi.spyOn(redis, "command");
+    const bad = "../../etc";
+    await expect(store.read(bad)).resolves.toBeNull();
+    await expect(store.endedIdle(bad)).resolves.toBe(false);
+    await expect(store.lockRefresh(bad)).rejects.toThrow("not a session id");
+    await expect(store.save({ ...s, id: bad })).rejects.toThrow("not a session id");
+    await store.unlockRefresh(bad);
+    await store.delete(bad);
+    expect(command).not.toHaveBeenCalled();
+    await expect(store.read("y".repeat(32)), "one of ours that is not there").resolves.toBeNull();
   });
 
   it("delete ends a session at once", async () => {

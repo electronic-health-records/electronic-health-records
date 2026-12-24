@@ -25,7 +25,7 @@ Current state is generated, not written: [`spec/14-implementation-status.md`](sp
 | `patient-administration-system-mobile-app-with-kotlin/` | The Android patient app: Kotlin, Jetpack Compose, Lily for Kotlin. A JVM `core` module and an Android `app` (`./gradlew test`). Demo data only until NFR-35 holds |
 | `patient-administration-system-frontend/` | An Axum and axa server-rendered ops dashboard that runs in parallel to the SvelteKit UI. Has its own `AGENTS.md` |
 | `spec/` | The specification (numbered chapters plus `licenses/`, `rust-checked-arithmetic/`, `mobile-apps/`). **Single source of truth** for behaviour. FRs are in `06`, NFRs in `07` |
-| `tasks.md`, `plan.md` | Work queue and research. `tasks.md` is current; update it with every change |
+| `tasks.md`, `tasks-done.md`, `plan.md` | Work queue, what is finished, and research. `tasks.md` is current; update it with every change. `python3 scripts/archive-tasks.py` moves what is ticked to `tasks-done.md` |
 | `governance/` | Clinical safety, DPIA, data inventory (`personal-data-inventory.csv`), model cards, chaos testing, data routes |
 | `operations/` | Deployment, runbook, backup. Every switch an operator must know is in `runbook.md` |
 | `podman/` | Postgres 19, Keycloak 26.8, Redis 8 for development; realm in `podman/keycloak/pas-realm.json` |
@@ -81,9 +81,9 @@ Before you push: all of the above is green. **After you push, check `gh run list
 - **A miss triggers contact, never discharge.** Urgent-pathway services (`follow_up_policies`) hold a cancel for a person.
 - **Privacy-safe analytics.** Cells under k are hidden (k never below 5; default 10), with secondary suppression; no identifiers; a per-caller daily query budget. See `governance/analytics-differencing.md` for what is not prevented.
 - **Reply links and offers:** single-use hashed tokens; GET reads, POST acts.
-- **Consent first:** opt-outs and quiet hours (`PAS_QUIET_HOURS`) are enforced at the one choke point every message passes.
+- **Consent first:** opt-outs and quiet hours (`PAS_QUIET_HOURS`) are enforced at the one choke point every message passes (`generate_letter_for`). Quiet hours hold a message whose `trigger` is not `manual`, so a new job that sends must name its own trigger.
 - **Nothing a carrier or the API says reaches an error page or a log.** The UI shows its own translated text; its server log gets only the method, the route with its values replaced (`routeOf`), the status, the problem's code and the request id, and the API's own log holds the detail. The log-only senders record that a message went, never to whom or what it said (PA-02, `tests/hub5_no_personal_data_leaks_test.rs`).
-- **Chaos tests** (`governance/chaos-testing.md`) hit every route with hostile input; no panic, no 500, no leak. Seeded: `PAS_CHAOS_SEED`. The API-input test refuses to run on a database not named like `pas_chaos` outside CI.
+- **Chaos tests** (`governance/chaos-testing.md`) hit every route with hostile input; no panic, no 500, no leak. Seeded: `PAS_CHAOS_SEED`. The API-input test makes a database of its own and drops it.
 
 ## Rust conventions
 

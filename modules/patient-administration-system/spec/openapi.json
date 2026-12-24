@@ -1068,6 +1068,13 @@
                   }
                 ]
               },
+              "clinician_name": {
+                "description": "Whom the visit is with, as the system that booked it wrote it (WPAS-27): a name to read, not a worker the\nPAS knows (`worker_id`).",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
               "completed_at": {
                 "description": "When the visit was completed (CORE-4). Stamped by complete.",
                 "format": "date-time",
@@ -1162,6 +1169,13 @@
               "person_id": {
                 "format": "uuid",
                 "type": "string"
+              },
+              "place": {
+                "description": "Where the visit is, as the system that booked it wrote it (WPAS-27). None for a visit booked here.",
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
               "reason": {
                 "type": [
@@ -1503,6 +1517,10 @@
           "data": {
             "description": "A bed within a room. Carries a `BedStatus` driven by the state machine.",
             "properties": {
+              "closure_pending": {
+                "description": "The bed is to go out of service when the patient in it leaves (FR-266).",
+                "type": "boolean"
+              },
               "code": {
                 "type": "string"
               },
@@ -1535,6 +1553,7 @@
               "name",
               "code",
               "status",
+              "closure_pending",
               "created_at",
               "updated_at"
             ],
@@ -3006,7 +3025,7 @@
                 "oneOf": [
                   {
                     "$ref": "#/components/schemas/FairnessOverall",
-                    "description": "`null` when there were no appointments with an outcome in the period."
+                    "description": "`null` when there were fewer than `k` appointments with an outcome in the period."
                   },
                   {
                     "type": "null"
@@ -3014,8 +3033,12 @@
                 ]
               },
               "top_tenth_cutoff": {
+                "description": "The score at which the top tenth begins. `null` when there are fewer than `k` appointments, as `overall` is: of a few\npeople it is one person's score.",
                 "format": "double",
-                "type": "number"
+                "type": [
+                  "number",
+                  "null"
+                ]
               },
               "truncated": {
                 "description": "`true` when the period held more appointments than one audit reads: the figures cover its newest\n50,000 only, so ask for fewer days to see the older ones.",
@@ -3336,7 +3359,7 @@
             "description": "What `GET /api/health` reports: `status` is `ok` or `degraded`, and the parts it was judged from.",
             "properties": {
               "database": {
-                "description": "`ok` or `unreachable`.",
+                "description": "`ok`, `unreachable`, or `unreadable` when it answers and what is in it cannot be read.",
                 "type": "string"
               },
               "hl7_last_received_seconds_ago": {
@@ -3513,6 +3536,46 @@
               "person_id",
               "appointment_id",
               "duplicate"
+            ],
+            "type": "object"
+          },
+          "meta": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PageMeta",
+                "description": "Present on list responses: the limit that applied and whether the list was cut short."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "success": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "success"
+        ],
+        "type": "object"
+      },
+      "ApiResponse_InterpreterCancelled": {
+        "description": "Envelope for every successful JSON response from the PAS REST API. A refusal or failure is not an envelope but\nan RFC 9457 problem: see [`problem`].",
+        "properties": {
+          "data": {
+            "description": "An interpreter somebody has cancelled with the interpreting service.",
+            "properties": {
+              "done_by": {
+                "type": "string"
+              },
+              "id": {
+                "format": "uuid",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "done_by"
             ],
             "type": "object"
           },
@@ -7298,6 +7361,30 @@
         ],
         "type": "object"
       },
+      "ApiResponse_Value": {
+        "description": "Envelope for every successful JSON response from the PAS REST API. A refusal or failure is not an envelope but\nan RFC 9457 problem: see [`problem`].",
+        "properties": {
+          "data": {},
+          "meta": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PageMeta",
+                "description": "Present on list responses: the limit that applied and whether the list was cut short."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "success": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "success"
+        ],
+        "type": "object"
+      },
       "ApiResponse_Vec_Adjustment": {
         "description": "Envelope for every successful JSON response from the PAS REST API. A refusal or failure is not an envelope but\nan RFC 9457 problem: see [`problem`].",
         "properties": {
@@ -7581,6 +7668,13 @@
                     }
                   ]
                 },
+                "clinician_name": {
+                  "description": "Whom the visit is with, as the system that booked it wrote it (WPAS-27): a name to read, not a worker the\nPAS knows (`worker_id`).",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "completed_at": {
                   "description": "When the visit was completed (CORE-4). Stamped by complete.",
                   "format": "date-time",
@@ -7675,6 +7769,13 @@
                 "person_id": {
                   "format": "uuid",
                   "type": "string"
+                },
+                "place": {
+                  "description": "Where the visit is, as the system that booked it wrote it (WPAS-27). None for a visit booked here.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 },
                 "reason": {
                   "type": [
@@ -8109,6 +8210,10 @@
             "items": {
               "description": "A bed within a room. Carries a `BedStatus` driven by the state machine.",
               "properties": {
+                "closure_pending": {
+                  "description": "The bed is to go out of service when the patient in it leaves (FR-266).",
+                  "type": "boolean"
+                },
                 "code": {
                   "type": "string"
                 },
@@ -8141,6 +8246,7 @@
                 "name",
                 "code",
                 "status",
+                "closure_pending",
                 "created_at",
                 "updated_at"
               ],
@@ -8674,12 +8780,12 @@
                   },
                   "type": "array"
                 },
-                "merge_conflicts": {
-                  "description": "What the other record said, by field, where two merged records differ and only one answer could be kept.\n`None` when nothing does.",
-                  "type": [
-                    "object",
-                    "null"
-                  ]
+                "merge_differences": {
+                  "description": "What two merged records of the patient said differently, and nobody has checked yet: `mobile`,\n`alternate_contact`, `preferred_channel`, `preferred_language`, `interpreter`, `accessibility_needs`.",
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
                 },
                 "needs_reviewed_at": {
                   "description": "`None` when the needs were never reviewed.",
@@ -8698,7 +8804,7 @@
                 "person_id",
                 "accessibility_needs",
                 "needs_reviewed_at",
-                "merge_conflicts"
+                "merge_differences"
               ],
               "type": "object"
             },
@@ -9537,7 +9643,7 @@
         "properties": {
           "data": {
             "items": {
-              "description": "An upcoming appointment whose ride nobody booked (PA-01): no provider, a made-up booking, or a provider\nfailure. Staff arrange these by hand.",
+              "description": "An upcoming appointment whose ride nobody booked (PA-01). Staff arrange these by hand.",
               "properties": {
                 "appointment_id": {
                   "format": "uuid",
@@ -9548,15 +9654,19 @@
                   "type": "string"
                 },
                 "booking_id": {
+                  "description": "The booking that did not work out, if there was one.",
                   "format": "uuid",
-                  "type": "string"
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 },
                 "person_id": {
                   "format": "uuid",
                   "type": "string"
                 },
                 "status": {
-                  "$ref": "#/components/schemas/BookingStatus"
+                  "$ref": "#/components/schemas/NoRide"
                 }
               },
               "required": [
@@ -11028,6 +11138,85 @@
         ],
         "type": "object"
       },
+      "ApiResponse_Vec_ToCancel": {
+        "description": "Envelope for every successful JSON response from the PAS REST API. A refusal or failure is not an envelope but\nan RFC 9457 problem: see [`problem`].",
+        "properties": {
+          "data": {
+            "items": {
+              "description": "An interpreter a person booked who is not needed any more: the appointment was cancelled or moved, or the need changed.",
+              "properties": {
+                "appointment_id": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "booked_by": {
+                  "description": "Who said the interpreter was booked.",
+                  "type": "string"
+                },
+                "booking_ref": {
+                  "description": "The interpreting service's reference, if it gave one.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "id": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "kind": {
+                  "$ref": "#/components/schemas/InterpreterKind"
+                },
+                "language": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "person_id": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "starts_at": {
+                  "description": "The time the interpreter was booked for.",
+                  "format": "date-time",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "appointment_id",
+                "person_id",
+                "kind",
+                "language",
+                "booking_ref",
+                "booked_by",
+                "starts_at"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "meta": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PageMeta",
+                "description": "Present on list responses: the limit that applied and whether the list was cut short."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "success": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "success"
+        ],
+        "type": "object"
+      },
       "ApiResponse_Vec_ToleranceSetting": {
         "description": "Envelope for every successful JSON response from the PAS REST API. A refusal or failure is not an envelope but\nan RFC 9457 problem: see [`problem`].",
         "properties": {
@@ -11418,6 +11607,7 @@
         "properties": {
           "data": {
             "items": {
+              "description": "One row of the audit log.",
               "properties": {
                 "action": {
                   "type": "string"
@@ -11640,7 +11830,7 @@
                   ]
                 },
                 "next": {
-                  "description": "Why a person may act now, if they may: `letter_due`, `decision_due`.",
+                  "description": "What a person may do now, if anything: `ask_due` (the reply date has passed and nobody asked this patient),\n`letter_due`, `decision_due`.",
                   "type": [
                     "string",
                     "null"
@@ -12656,7 +12846,7 @@
                 ]
               },
               "next": {
-                "description": "Why a person may act now, if they may: `letter_due`, `decision_due`.",
+                "description": "What a person may do now, if anything: `ask_due` (the reply date has passed and nobody asked this patient),\n`letter_due`, `decision_due`.",
                 "type": [
                   "string",
                   "null"
@@ -13062,6 +13252,13 @@
               }
             ]
           },
+          "clinician_name": {
+            "description": "Whom the visit is with, as the system that booked it wrote it (WPAS-27): a name to read, not a worker the\nPAS knows (`worker_id`).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "completed_at": {
             "description": "When the visit was completed (CORE-4). Stamped by complete.",
             "format": "date-time",
@@ -13156,6 +13353,13 @@
           "person_id": {
             "format": "uuid",
             "type": "string"
+          },
+          "place": {
+            "description": "Where the visit is, as the system that booked it wrote it (WPAS-27). None for a visit booked here.",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "reason": {
             "type": [
@@ -13597,6 +13801,10 @@
       "Bed": {
         "description": "A bed within a room. Carries a `BedStatus` driven by the state machine.",
         "properties": {
+          "closure_pending": {
+            "description": "The bed is to go out of service when the patient in it leaves (FR-266).",
+            "type": "boolean"
+          },
           "code": {
             "type": "string"
           },
@@ -13629,6 +13837,7 @@
           "name",
           "code",
           "status",
+          "closure_pending",
           "created_at",
           "updated_at"
         ],
@@ -14036,6 +14245,17 @@
           "other"
         ],
         "type": "string"
+      },
+      "CancelledBody": {
+        "properties": {
+          "done_by": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "done_by"
+        ],
+        "type": "object"
       },
       "CancelledBy": {
         "description": "Who ended an appointment.",
@@ -15329,12 +15549,12 @@
             },
             "type": "array"
           },
-          "merge_conflicts": {
-            "description": "What the other record said, by field, where two merged records differ and only one answer could be kept.\n`None` when nothing does.",
-            "type": [
-              "object",
-              "null"
-            ]
+          "merge_differences": {
+            "description": "What two merged records of the patient said differently, and nobody has checked yet: `mobile`,\n`alternate_contact`, `preferred_channel`, `preferred_language`, `interpreter`, `accessibility_needs`.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "needs_reviewed_at": {
             "description": "`None` when the needs were never reviewed.",
@@ -15353,7 +15573,7 @@
           "person_id",
           "accessibility_needs",
           "needs_reviewed_at",
-          "merge_conflicts"
+          "merge_differences"
         ],
         "type": "object"
       },
@@ -15783,7 +16003,7 @@
             "oneOf": [
               {
                 "$ref": "#/components/schemas/FairnessOverall",
-                "description": "`null` when there were no appointments with an outcome in the period."
+                "description": "`null` when there were fewer than `k` appointments with an outcome in the period."
               },
               {
                 "type": "null"
@@ -15791,8 +16011,12 @@
             ]
           },
           "top_tenth_cutoff": {
+            "description": "The score at which the top tenth begins. `null` when there are fewer than `k` appointments, as `overall` is: of a few\npeople it is one person's score.",
             "format": "double",
-            "type": "number"
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "truncated": {
             "description": "`true` when the period held more appointments than one audit reads: the figures cover its newest\n50,000 only, so ask for fewer days to see the older ones.",
@@ -16283,7 +16507,7 @@
         "description": "What `GET /api/health` reports: `status` is `ok` or `degraded`, and the parts it was judged from.",
         "properties": {
           "database": {
-            "description": "`ok` or `unreachable`.",
+            "description": "`ok`, `unreachable`, or `unreadable` when it answers and what is in it cannot be read.",
             "type": "string"
           },
           "hl7_last_received_seconds_ago": {
@@ -16595,6 +16819,23 @@
         ],
         "type": "object"
       },
+      "InterpreterCancelled": {
+        "description": "An interpreter somebody has cancelled with the interpreting service.",
+        "properties": {
+          "done_by": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "done_by"
+        ],
+        "type": "object"
+      },
       "InterpreterKind": {
         "description": "The kinds of interpreting a profile can record.",
         "enum": [
@@ -16876,6 +17117,13 @@
       },
       "LetterBody": {
         "properties": {
+          "not_asked_reason": {
+            "description": "Why the patient could not be asked first. Needed for an item nobody has asked (`ask_due`).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "sent_by": {
             "type": "string"
           }
@@ -17578,8 +17826,19 @@
         ],
         "type": "object"
       },
+      "NoRide": {
+        "description": "Why an upcoming appointment has no booked ride.",
+        "enum": [
+          "no_provider",
+          "unconfirmed",
+          "failed",
+          "requested",
+          "not_asked"
+        ],
+        "type": "string"
+      },
       "NotBooked": {
-        "description": "An upcoming appointment whose ride nobody booked (PA-01): no provider, a made-up booking, or a provider\nfailure. Staff arrange these by hand.",
+        "description": "An upcoming appointment whose ride nobody booked (PA-01). Staff arrange these by hand.",
         "properties": {
           "appointment_id": {
             "format": "uuid",
@@ -17590,15 +17849,19 @@
             "type": "string"
           },
           "booking_id": {
+            "description": "The booking that did not work out, if there was one.",
             "format": "uuid",
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "person_id": {
             "format": "uuid",
             "type": "string"
           },
           "status": {
-            "$ref": "#/components/schemas/BookingStatus"
+            "$ref": "#/components/schemas/NoRide"
           }
         },
         "required": [
@@ -20626,6 +20889,36 @@
         ],
         "type": "object"
       },
+      "ShownBody": {
+        "description": "What another of our services showed to someone.",
+        "properties": {
+          "page": {
+            "description": "The page, as a route: `/wards/{id}`. Never an address with an id, a name or a query in it.",
+            "type": "string"
+          },
+          "person_id": {
+            "description": "The one patient it was about.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "returned": {
+            "description": "How many patients it listed, when it was not about one.",
+            "format": "int32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "page"
+        ],
+        "type": "object"
+      },
       "Skipped": {
         "description": "What skipping a dead letter released.",
         "properties": {
@@ -21651,6 +21944,59 @@
         ],
         "type": "string"
       },
+      "ToCancel": {
+        "description": "An interpreter a person booked who is not needed any more: the appointment was cancelled or moved, or the need changed.",
+        "properties": {
+          "appointment_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "booked_by": {
+            "description": "Who said the interpreter was booked.",
+            "type": "string"
+          },
+          "booking_ref": {
+            "description": "The interpreting service's reference, if it gave one.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/InterpreterKind"
+          },
+          "language": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "person_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "starts_at": {
+            "description": "The time the interpreter was booked for.",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "appointment_id",
+          "person_id",
+          "kind",
+          "language",
+          "booking_ref",
+          "booked_by",
+          "starts_at"
+        ],
+        "type": "object"
+      },
       "ToleranceEvaluation": {
         "description": "What one check did.",
         "properties": {
@@ -22652,6 +22998,7 @@
         "type": "object"
       },
       "audit.Entry": {
+        "description": "One row of the audit log.",
         "properties": {
           "action": {
             "type": "string"
@@ -23320,7 +23667,7 @@
             ]
           },
           "next": {
-            "description": "Why a person may act now, if they may: `letter_due`, `decision_due`.",
+            "description": "What a person may do now, if anything: `ask_due` (the reply date has passed and nobody asked this patient),\n`letter_due`, `decision_due`.",
             "type": [
               "string",
               "null"
@@ -23741,7 +24088,7 @@
       "name": "MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR OGL-UK-3.0 OR CC-BY-SA-4.0 OR CECILL-B"
     },
     "title": "Patient Administration System",
-    "version": "0.52.0"
+    "version": "0.55.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -23770,53 +24117,41 @@
           },
           {
             "description": "One practitioner or room.",
-            "in": "path",
+            "in": "query",
             "name": "owner_id",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "uuid",
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           },
           {
             "description": "Only absences not withdrawn (default true).",
-            "in": "path",
+            "in": "query",
             "name": "active",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": [
-                "boolean",
-                "null"
-              ]
+              "type": "boolean"
             }
           },
           {
             "description": "Only absences that end after this instant.",
-            "in": "path",
+            "in": "query",
             "name": "from",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "date-time",
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           },
           {
             "description": "Only absences that start before this instant.",
-            "in": "path",
+            "in": "query",
             "name": "to",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "date-time",
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
@@ -25150,7 +25485,7 @@
         "parameters": [
           {
             "description": "Comma-separated: specialty, language, age_band, deprivation_quintile, time_of_day, outcome, notice.",
-            "in": "path",
+            "in": "query",
             "name": "group_by",
             "required": true,
             "schema": {
@@ -25158,52 +25493,40 @@
             }
           },
           {
-            "in": "path",
+            "in": "query",
             "name": "from",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "date-time",
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           },
           {
-            "in": "path",
+            "in": "query",
             "name": "to",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "date-time",
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           },
           {
             "description": "A larger `k` than the configured minimum; a smaller one is ignored.",
-            "in": "path",
+            "in": "query",
             "name": "k",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "int64",
-              "type": [
-                "integer",
-                "null"
-              ]
+              "type": "integer"
             }
           },
           {
             "description": "`csv` for CSV; JSON otherwise.",
-            "in": "path",
+            "in": "query",
             "name": "format",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
@@ -25241,15 +25564,12 @@
         "operationId": "post_api_analytics_demographics_refresh",
         "parameters": [
           {
-            "in": "path",
+            "in": "query",
             "name": "limit",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "int64",
-              "type": [
-                "integer",
-                "null"
-              ]
+              "type": "integer"
             }
           }
         ],
@@ -25341,7 +25661,7 @@
         "parameters": [
           {
             "description": "Which dataset the file was built from, for example `WIMD 2019 + ONSPD Aug 2026`.",
-            "in": "path",
+            "in": "query",
             "name": "dataset",
             "required": true,
             "schema": {
@@ -25349,7 +25669,7 @@
             }
           },
           {
-            "in": "path",
+            "in": "query",
             "name": "loaded_by",
             "required": true,
             "schema": {
@@ -25392,7 +25712,7 @@
         "parameters": [
           {
             "description": "Comma-separated: notice_band, release_class, specialty, language, age_band, deprivation_quintile.",
-            "in": "path",
+            "in": "query",
             "name": "group_by",
             "required": true,
             "schema": {
@@ -25400,50 +25720,38 @@
             }
           },
           {
-            "in": "path",
+            "in": "query",
             "name": "from",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "date-time",
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           },
           {
-            "in": "path",
+            "in": "query",
             "name": "to",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "date-time",
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           },
           {
-            "in": "path",
+            "in": "query",
             "name": "k",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "int64",
-              "type": [
-                "integer",
-                "null"
-              ]
+              "type": "integer"
             }
           },
           {
-            "in": "path",
+            "in": "query",
             "name": "format",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
@@ -25610,53 +25918,51 @@
         "parameters": [
           {
             "description": "Start of the window of appointment starts. Required, with `to`, unless `updated_since` is given.",
-            "in": "path",
+            "in": "query",
             "name": "from",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "date-time",
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           },
           {
-            "in": "path",
+            "in": "query",
             "name": "to",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "date-time",
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           },
           {
             "description": "Rows changed at or after this time (RFC 3339).",
-            "in": "path",
+            "in": "query",
             "name": "updated_since",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "date-time",
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           },
           {
             "description": "Rows changed before this time (RFC 3339); only with `updated_since`.",
-            "in": "path",
+            "in": "query",
             "name": "updated_before",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "date-time",
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
+            }
+          },
+          {
+            "description": "Of the rows changed at exactly `updated_since`, only those after this id. Set by `meta.next`.",
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
             }
           },
           {
@@ -26427,52 +26733,40 @@
           },
           {
             "description": "The actor as the audit log recorded it: a token subject, or `svc:<service> for <person>`.",
-            "in": "path",
+            "in": "query",
             "name": "user_id",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           },
           {
             "description": "The address the request came from, IPv4 or IPv6.",
-            "in": "path",
+            "in": "query",
             "name": "user_ip",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           },
           {
             "description": "Start of the window (inclusive); defaults to 24 hours before `to`.",
-            "in": "path",
+            "in": "query",
             "name": "from",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "date-time",
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           },
           {
             "description": "End of the window (exclusive); defaults to now.",
-            "in": "path",
+            "in": "query",
             "name": "to",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "date-time",
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
@@ -26511,64 +26805,49 @@
         "parameters": [
           {
             "description": "Start of the window (inclusive); defaults to 24 hours before `to`.",
-            "in": "path",
+            "in": "query",
             "name": "from",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "date-time",
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           },
           {
             "description": "End of the window (exclusive); defaults to now.",
-            "in": "path",
+            "in": "query",
             "name": "to",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "date-time",
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           },
           {
-            "in": "path",
+            "in": "query",
             "name": "entity_type",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           },
           {
-            "in": "path",
+            "in": "query",
             "name": "entity_id",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "uuid",
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           },
           {
             "description": "At most 500; default 100.",
-            "in": "path",
+            "in": "query",
             "name": "limit",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "int64",
-              "type": [
-                "integer",
-                "null"
-              ]
+              "type": "integer"
             }
           }
         ],
@@ -26623,7 +26902,7 @@
             }
           },
           {
-            "in": "path",
+            "in": "query",
             "name": "entity_type",
             "required": true,
             "schema": {
@@ -26631,7 +26910,7 @@
             }
           },
           {
-            "in": "path",
+            "in": "query",
             "name": "entity_id",
             "required": true,
             "schema": {
@@ -26675,28 +26954,22 @@
         "parameters": [
           {
             "description": "Start of the window (inclusive); defaults to the start of yesterday (UTC), or to `to` less 24 hours.",
-            "in": "path",
+            "in": "query",
             "name": "from",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "date-time",
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           },
           {
             "description": "End of the window (exclusive); defaults to `from` plus 24 hours.",
-            "in": "path",
+            "in": "query",
             "name": "to",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "date-time",
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
@@ -26724,6 +26997,48 @@
           }
         ],
         "summary": "`GET /api/audit/export?from=…&to=…`: every audit row in a closed window of at most 24 hours, oldest first,\none JSON object a line, then a last line with the window, the number of rows and the SHA-256 of the lines\nbefore it (FR-252). A deployment copies each day's export to storage that cannot be changed; exporting the\nsame window again later and comparing the digest shows whether any row in it was changed, added or removed\nsince. The export is itself audited (in a later window, never its own).",
+        "tags": [
+          "Audit"
+        ]
+      }
+    },
+    "/api/audit/reads": {
+      "post": {
+        "operationId": "post_api_audit_reads",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShownBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_Value"
+                }
+              }
+            },
+            "description": "Recorded; the `ApiResponse` envelope"
+          },
+          "4XX": {
+            "description": "Client error; an RFC 9457 problem (`application/problem+json`) with a machine-readable `code`"
+          },
+          "5XX": {
+            "description": "Server or upstream error; an RFC 9457 problem (`application/problem+json`)"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "`POST /api/audit/reads`: a service that shows patients on a page of its own, from data it did not get through this\nAPI, records who was shown them (FR-277). It writes the row the read of FR-190 (one patient) or FR-196 (a list)\nwould have written, marked `reported`, because it is the caller's word. The caller shows nothing when this fails.",
         "tags": [
           "Audit"
         ]
@@ -26987,7 +27302,7 @@
         "operationId": "get_api_capacity_report",
         "parameters": [
           {
-            "in": "path",
+            "in": "query",
             "name": "service_type",
             "required": true,
             "schema": {
@@ -26996,41 +27311,32 @@
           },
           {
             "description": "Start of the forward window; defaults to now.",
-            "in": "path",
+            "in": "query",
             "name": "from",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "date-time",
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           },
           {
             "description": "End of the forward window; defaults to 28 days after `from`.",
-            "in": "path",
+            "in": "query",
             "name": "to",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "date-time",
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           },
           {
             "description": "How far back demand and non-attendance are measured; defaults to 84 days.",
-            "in": "path",
+            "in": "query",
             "name": "lookback_days",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "int64",
-              "type": [
-                "integer",
-                "null"
-              ]
+              "type": "integer"
             }
           }
         ],
@@ -27183,16 +27489,13 @@
           },
           {
             "description": "The review period in months (default 12).",
-            "in": "path",
+            "in": "query",
             "name": "months",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "int32",
               "minimum": 0,
-              "type": [
-                "integer",
-                "null"
-              ]
+              "type": "integer"
             }
           }
         ],
@@ -27249,15 +27552,12 @@
             }
           },
           {
-            "in": "path",
+            "in": "query",
             "name": "older_than_days",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "int64",
-              "type": [
-                "integer",
-                "null"
-              ]
+              "type": "integer"
             }
           }
         ],
@@ -27357,15 +27657,12 @@
             }
           },
           {
-            "in": "path",
+            "in": "query",
             "name": "since_days",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "int64",
-              "type": [
-                "integer",
-                "null"
-              ]
+              "type": "integer"
             }
           }
         ],
@@ -28074,15 +28371,12 @@
             }
           },
           {
-            "in": "path",
+            "in": "query",
             "name": "k",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "int64",
-              "type": [
-                "integer",
-                "null"
-              ]
+              "type": "integer"
             }
           }
         ],
@@ -28551,7 +28845,7 @@
     },
     "/api/health": {
       "get": {
-        "description": "`status` is `degraded` when the database or a configured service is not answering, still with HTTP 200,\nso a probe does not pull a replica out of rotation for a fault every replica shares. It is also `degraded`\nwhen the outbox dispatcher has stalled (no finished tick for three intervals) or is failing (its last three\nticks or more ended in an error, a panic or no database connection), when the oldest undelivered\nevent is older than `PAS_OUTBOX_STALE_SECONDS`, when an MLLP listener this process started has stopped, or when\na job this process runs has not succeeded for twice its interval, at least a minute (`stale_jobs`, OEMR-5):\na health check that stays green while nothing is delivered is the failure this guards against. A worker\nwith no data yet says `unknown`, never `ok`.",
+        "description": "`status` is `degraded` when the database or a configured service is not answering, or the database answers and cannot\nbe read, still with HTTP 200,\nso a probe does not pull a replica out of rotation for a fault every replica shares. It is also `degraded`\nwhen the outbox dispatcher has stalled (no finished tick for three intervals) or is failing (its last three\nticks or more ended in an error, a panic or no database connection), when the oldest undelivered\nevent is older than `PAS_OUTBOX_STALE_SECONDS`, when an MLLP listener this process started has stopped, or when\na job this process runs has not succeeded for twice its interval, at least a minute (`stale_jobs`, OEMR-5):\na health check that stays green while nothing is delivered is the failure this guards against. A worker\nwith no data yet says `unknown`, never `ok`.",
         "operationId": "get_api_health",
         "responses": {
           "200": {
@@ -29549,7 +29843,7 @@
             }
           },
           {
-            "in": "path",
+            "in": "query",
             "name": "revoked_by",
             "required": true,
             "schema": {
@@ -29692,7 +29986,7 @@
             }
           },
           {
-            "in": "path",
+            "in": "query",
             "name": "person_id",
             "required": true,
             "schema": {
@@ -29826,6 +30120,112 @@
         ]
       }
     },
+    "/api/interpreter-requests/to-cancel": {
+      "get": {
+        "operationId": "get_api_interpreter_requests_to_cancel",
+        "parameters": [
+          {
+            "description": "Rows to return, 1 to 500. Each list has its own default.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The next page, from `meta.next` or the `Link` header of the page before. Opaque, and tied to this\nlist and its filters.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_Vec_ToCancel"
+                }
+              }
+            },
+            "description": "Success; the `ApiResponse` envelope"
+          },
+          "4XX": {
+            "description": "Client error; an RFC 9457 problem (`application/problem+json`) with a machine-readable `code`"
+          },
+          "5XX": {
+            "description": "Server or upstream error; an RFC 9457 problem (`application/problem+json`)"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "`GET /api/interpreter-requests/to-cancel`: interpreters a person booked who are not needed any more, because the\nappointment was cancelled or moved or the need changed, soonest first; paged (NFR-23). Each stays until somebody\nsays it is done, or its time has passed.",
+        "tags": [
+          "Scheduling"
+        ]
+      }
+    },
+    "/api/interpreter-requests/to-cancel/{id}/done": {
+      "post": {
+        "operationId": "post_api_interpreter_requests_to_cancel__id__done",
+        "parameters": [
+          {
+            "description": "Path parameter `id`",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelledBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_InterpreterCancelled"
+                }
+              }
+            },
+            "description": "Success; the `ApiResponse` envelope"
+          },
+          "4XX": {
+            "description": "Client error; an RFC 9457 problem (`application/problem+json`) with a machine-readable `code`"
+          },
+          "5XX": {
+            "description": "Server or upstream error; an RFC 9457 problem (`application/problem+json`)"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "`POST /api/interpreter-requests/to-cancel/{id}/done`: a named person has cancelled the interpreter with the\ninterpreting service, or changed the booking. Once.",
+        "tags": [
+          "Scheduling"
+        ]
+      }
+    },
     "/api/interpreter-requests/unconfirmed": {
       "get": {
         "operationId": "get_api_interpreter_requests_unconfirmed",
@@ -29851,15 +30251,12 @@
           },
           {
             "description": "How far ahead to look, in hours (1 to 336, default 36: tomorrow's clinics, checked today).",
-            "in": "path",
+            "in": "query",
             "name": "within_hours",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "int64",
-              "type": [
-                "integer",
-                "null"
-              ]
+              "type": "integer"
             }
           }
         ],
@@ -30698,27 +31095,21 @@
         "operationId": "get_api_noshow_evaluation",
         "parameters": [
           {
-            "in": "path",
+            "in": "query",
             "name": "days",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "int64",
-              "type": [
-                "integer",
-                "null"
-              ]
+              "type": "integer"
             }
           },
           {
-            "in": "path",
+            "in": "query",
             "name": "k",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "int64",
-              "type": [
-                "integer",
-                "null"
-              ]
+              "type": "integer"
             }
           }
         ],
@@ -30756,27 +31147,21 @@
         "operationId": "get_api_noshow_fairness_audit",
         "parameters": [
           {
-            "in": "path",
+            "in": "query",
             "name": "days",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "int64",
-              "type": [
-                "integer",
-                "null"
-              ]
+              "type": "integer"
             }
           },
           {
-            "in": "path",
+            "in": "query",
             "name": "k",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "int64",
-              "type": [
-                "integer",
-                "null"
-              ]
+              "type": "integer"
             }
           }
         ],
@@ -30815,7 +31200,7 @@
         "parameters": [
           {
             "description": "Comma-separated appointment ids, at most 500.",
-            "in": "path",
+            "in": "query",
             "name": "ids",
             "required": true,
             "schema": {
@@ -31247,27 +31632,21 @@
             }
           },
           {
-            "in": "path",
+            "in": "query",
             "name": "weeks",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "int64",
-              "type": [
-                "integer",
-                "null"
-              ]
+              "type": "integer"
             }
           },
           {
-            "in": "path",
+            "in": "query",
             "name": "repeat_days",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "int64",
-              "type": [
-                "integer",
-                "null"
-              ]
+              "type": "integer"
             }
           }
         ],
@@ -31713,14 +32092,11 @@
           },
           {
             "description": "`upcoming` (not yet started, soonest first), `past` (most recent first), or omit for all, earliest first.",
-            "in": "path",
+            "in": "query",
             "name": "when",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           },
           {
@@ -32423,15 +32799,12 @@
           },
           {
             "description": "At most 1000; default 200. The newest sends are listed.",
-            "in": "path",
+            "in": "query",
             "name": "limit",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "int64",
-              "type": [
-                "integer",
-                "null"
-              ]
+              "type": "integer"
             }
           }
         ],
@@ -32626,7 +32999,7 @@
             "bearer": []
           }
         ],
-        "summary": "`PUT /api/patients/{id}/interpreter-need`: what interpreting the patient needs, or none. A named person;\naudited. Every later booking for the patient raises an interpreter request.",
+        "summary": "`PUT /api/patients/{id}/interpreter-need`: what interpreting the patient needs, or none. A named person;\naudited. Each appointment still to come, and every later booking, has an interpreter request for it.",
         "tags": [
           "Patients"
         ]
@@ -32647,14 +33020,11 @@
           },
           {
             "description": "`portal`, `email`, ... — omit for every channel.",
-            "in": "path",
+            "in": "query",
             "name": "channel",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           },
           {
@@ -32975,14 +33345,11 @@
           },
           {
             "description": "Include expired and revoked authorities (default false).",
-            "in": "path",
+            "in": "query",
             "name": "include_inactive",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": [
-                "boolean",
-                "null"
-              ]
+              "type": "boolean"
             }
           }
         ],
@@ -33100,14 +33467,11 @@
           },
           {
             "description": "Include ended adjustments (default false: what staff need to act on).",
-            "in": "path",
+            "in": "query",
             "name": "include_ended",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": [
-                "boolean",
-                "null"
-              ]
+              "type": "boolean"
             }
           }
         ],
@@ -33898,18 +34262,11 @@
           },
           {
             "description": "`booking` (default) or `person`.",
-            "in": "path",
+            "in": "query",
             "name": "route",
-            "required": true,
+            "required": false,
             "schema": {
-              "oneOf": [
-                {
-                  "$ref": "#/components/schemas/RequestRoute"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "$ref": "#/components/schemas/RequestRoute"
             }
           }
         ],
@@ -34487,15 +34844,12 @@
         "parameters": [
           {
             "description": "Rows to return, 1 to 500.",
-            "in": "path",
+            "in": "query",
             "name": "limit",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "int64",
-              "type": [
-                "integer",
-                "null"
-              ]
+              "type": "integer"
             }
           }
         ],
@@ -34702,7 +35056,7 @@
           },
           {
             "description": "The authenticated proxy, as the portal knows them.",
-            "in": "path",
+            "in": "query",
             "name": "proxy_person_id",
             "required": true,
             "schema": {
@@ -34794,7 +35148,7 @@
         "parameters": [
           {
             "description": "Comma-separated appointment ids, at most 500.",
-            "in": "path",
+            "in": "query",
             "name": "ids",
             "required": true,
             "schema": {
@@ -35014,51 +35368,49 @@
             }
           },
           {
-            "in": "path",
+            "in": "query",
             "name": "status",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           },
           {
-            "in": "path",
+            "in": "query",
             "name": "service",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           },
           {
             "description": "Rows changed at or after this time (RFC 3339).",
-            "in": "path",
+            "in": "query",
             "name": "updated_since",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "date-time",
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           },
           {
             "description": "Rows changed before this time (RFC 3339); only with `updated_since`.",
-            "in": "path",
+            "in": "query",
             "name": "updated_before",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "date-time",
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
+            }
+          },
+          {
+            "description": "Of the rows changed at exactly `updated_since`, only those after this id. Set by `meta.next`.",
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
             }
           }
         ],
@@ -35633,51 +35985,39 @@
         "operationId": "get_api_reports_clinic_activity",
         "parameters": [
           {
-            "in": "path",
+            "in": "query",
             "name": "from",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "date-time",
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           },
           {
-            "in": "path",
+            "in": "query",
             "name": "to",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "date-time",
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           },
           {
             "description": "`day` (default) or `schedule`.",
-            "in": "path",
+            "in": "query",
             "name": "group_by",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           },
           {
             "description": "`csv` for CSV; JSON otherwise.",
-            "in": "path",
+            "in": "query",
             "name": "format",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
@@ -35716,15 +36056,12 @@
         "parameters": [
           {
             "description": "The smallest cell shown; a caller may raise it above the configured minimum, never lower it.",
-            "in": "path",
+            "in": "query",
             "name": "k",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "int64",
-              "type": [
-                "integer",
-                "null"
-              ]
+              "type": "integer"
             }
           }
         ],
@@ -35763,15 +36100,12 @@
         "parameters": [
           {
             "description": "The smallest cell shown; a caller may raise it above the configured minimum, never lower it.",
-            "in": "path",
+            "in": "query",
             "name": "k",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "int64",
-              "type": [
-                "integer",
-                "null"
-              ]
+              "type": "integer"
             }
           }
         ],
@@ -35809,27 +36143,21 @@
         "operationId": "get_api_reports_validation_removals",
         "parameters": [
           {
-            "in": "path",
+            "in": "query",
             "name": "from",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "date-time",
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           },
           {
-            "in": "path",
+            "in": "query",
             "name": "to",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "date-time",
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
@@ -36006,28 +36334,32 @@
         "parameters": [
           {
             "description": "Rows changed at or after this time (RFC 3339).",
-            "in": "path",
+            "in": "query",
             "name": "updated_since",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "date-time",
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           },
           {
             "description": "Rows changed before this time (RFC 3339); only with `updated_since`.",
-            "in": "path",
+            "in": "query",
             "name": "updated_before",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "date-time",
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
+            }
+          },
+          {
+            "description": "Of the rows changed at exactly `updated_since`, only those after this id. Set by `meta.next`.",
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
             }
           },
           {
@@ -36423,15 +36755,12 @@
             }
           },
           {
-            "in": "path",
+            "in": "query",
             "name": "schedule_id",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "uuid",
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
@@ -36696,39 +37025,30 @@
             }
           },
           {
-            "in": "path",
+            "in": "query",
             "name": "from",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "date-time",
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           },
           {
-            "in": "path",
+            "in": "query",
             "name": "to",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "date-time",
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           },
           {
             "description": "`open`, `refilled` or `expired`.",
-            "in": "path",
+            "in": "query",
             "name": "status",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
@@ -36775,36 +37095,27 @@
             }
           },
           {
-            "in": "path",
+            "in": "query",
             "name": "language",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           },
           {
-            "in": "path",
+            "in": "query",
             "name": "needs_transport",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": [
-                "boolean",
-                "null"
-              ]
+              "type": "boolean"
             }
           },
           {
-            "in": "path",
+            "in": "query",
             "name": "phone_only",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": [
-                "boolean",
-                "null"
-              ]
+              "type": "boolean"
             }
           }
         ],
@@ -37279,14 +37590,11 @@
         "operationId": "get_api_standby",
         "parameters": [
           {
-            "in": "path",
+            "in": "query",
             "name": "service_type",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
@@ -37754,26 +38062,20 @@
           },
           {
             "description": "Only this condition (a code of the active profile).",
-            "in": "path",
+            "in": "query",
             "name": "condition",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           },
           {
             "description": "Only this subtype.",
-            "in": "path",
+            "in": "query",
             "name": "subtype",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
@@ -37812,7 +38114,7 @@
         "parameters": [
           {
             "description": "First stop date counted (inclusive).",
-            "in": "path",
+            "in": "query",
             "name": "from",
             "required": true,
             "schema": {
@@ -37822,7 +38124,7 @@
           },
           {
             "description": "Last stop date counted (inclusive).",
-            "in": "path",
+            "in": "query",
             "name": "to",
             "required": true,
             "schema": {
@@ -38034,14 +38336,11 @@
           },
           {
             "description": "`true` for the alerts still open; the default is all of them.",
-            "in": "path",
+            "in": "query",
             "name": "open",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": [
-                "boolean",
-                "null"
-              ]
+              "type": "boolean"
             }
           }
         ],
@@ -38164,28 +38463,22 @@
         "operationId": "post_api_tolerances_evaluate",
         "parameters": [
           {
-            "in": "path",
+            "in": "query",
             "name": "days",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "int64",
-              "type": [
-                "integer",
-                "null"
-              ]
+              "type": "integer"
             }
           },
           {
             "description": "How many readings to return in each of `by_service` and `by_ward` (1 to 500, default 500). A list that is\ncut keeps its worst readings, and `meta.truncated` says so; `readings` and `overall` are never cut.\nRows to return, 1 to 500.",
-            "in": "path",
+            "in": "query",
             "name": "limit",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "int64",
-              "type": [
-                "integer",
-                "null"
-              ]
+              "type": "integer"
             }
           }
         ],
@@ -38223,28 +38516,22 @@
         "operationId": "get_api_tolerances_status",
         "parameters": [
           {
-            "in": "path",
+            "in": "query",
             "name": "days",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "int64",
-              "type": [
-                "integer",
-                "null"
-              ]
+              "type": "integer"
             }
           },
           {
             "description": "How many readings to return in each of `by_service` and `by_ward` (1 to 500, default 500). A list that is\ncut keeps its worst readings, and `meta.truncated` says so; `readings` and `overall` are never cut.\nRows to return, 1 to 500.",
-            "in": "path",
+            "in": "query",
             "name": "limit",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "int64",
-              "type": [
-                "integer",
-                "null"
-              ]
+              "type": "integer"
             }
           }
         ],
@@ -38291,25 +38578,19 @@
             }
           },
           {
-            "in": "path",
+            "in": "query",
             "name": "service",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           },
           {
-            "in": "path",
+            "in": "query",
             "name": "ward",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
@@ -38484,28 +38765,22 @@
         "parameters": [
           {
             "description": "Start of the window (inclusive); defaults to 24 hours before `to`.",
-            "in": "path",
+            "in": "query",
             "name": "from",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "date-time",
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           },
           {
             "description": "End of the window (exclusive); defaults to now.",
-            "in": "path",
+            "in": "query",
             "name": "to",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "date-time",
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
@@ -38794,39 +39069,30 @@
             }
           },
           {
-            "in": "path",
+            "in": "query",
             "name": "state",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           },
           {
-            "description": "`letter_due` or `decision_due`: what a person can act on now.",
-            "in": "path",
+            "description": "`ask_due`, `letter_due` or `decision_due`: what a person can act on now.",
+            "in": "query",
             "name": "next",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           },
           {
             "description": "Rows to return, 1 to 500.",
-            "in": "path",
+            "in": "query",
             "name": "limit",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "int64",
-              "type": [
-                "integer",
-                "null"
-              ]
+              "type": "integer"
             }
           }
         ],
@@ -39301,40 +39567,41 @@
         "parameters": [
           {
             "description": "The service. Required unless `updated_since` is given.",
-            "in": "path",
+            "in": "query",
             "name": "service",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           },
           {
             "description": "Rows changed at or after this time (RFC 3339).",
-            "in": "path",
+            "in": "query",
             "name": "updated_since",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "date-time",
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           },
           {
             "description": "Rows changed before this time (RFC 3339); only with `updated_since`.",
-            "in": "path",
+            "in": "query",
             "name": "updated_before",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "date-time",
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
+            }
+          },
+          {
+            "description": "Of the rows changed at exactly `updated_since`, only those after this id. Set by `meta.next`.",
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
             }
           },
           {
@@ -39951,63 +40218,48 @@
           },
           {
             "description": "One queue: `booking`, `communication`, `operations` or `validation`.",
-            "in": "path",
+            "in": "query",
             "name": "queue",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           },
           {
             "description": "`me` for the signed-in person's items, `none` for items nobody has, or a person's name.",
-            "in": "path",
+            "in": "query",
             "name": "owner",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           },
           {
             "description": "Only items due before now.",
-            "in": "path",
+            "in": "query",
             "name": "overdue",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": [
-                "boolean",
-                "null"
-              ]
+              "type": "boolean"
             }
           },
           {
             "description": "Only items of this priority: 1 (high) to 3 (low).",
-            "in": "path",
+            "in": "query",
             "name": "priority",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "int32",
-              "type": [
-                "integer",
-                "null"
-              ]
+              "type": "integer"
             }
           },
           {
             "description": "Only items of this kind: `call`, `follow_up`, `validation`, `needs_review`, `tolerance_alert` or `unreached`.",
-            "in": "path",
+            "in": "query",
             "name": "kind",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
@@ -41075,13 +41327,13 @@
             }
           },
           {
-            "description": "Where the page starts; set by the `next` link",
+            "description": "Of what changed at exactly the lower bound, only what comes after this id; set by the `next` link",
             "in": "query",
-            "name": "_offset",
+            "name": "_after",
             "required": false,
             "schema": {
-              "format": "int64",
-              "type": "integer"
+              "format": "uuid",
+              "type": "string"
             }
           }
         ],
@@ -41242,13 +41494,13 @@
             }
           },
           {
-            "description": "Where the page starts; set by the `next` link",
+            "description": "Of what changed at exactly the lower bound, only what comes after this id; set by the `next` link",
             "in": "query",
-            "name": "_offset",
+            "name": "_after",
             "required": false,
             "schema": {
-              "format": "int64",
-              "type": "integer"
+              "format": "uuid",
+              "type": "string"
             }
           }
         ],

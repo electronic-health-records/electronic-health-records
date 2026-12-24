@@ -21,11 +21,52 @@ pub fn database_url() -> Option<String> {
     )
 }
 
+/// `DATABASE_URL` with another database's name, for a test that makes its own.
+#[allow(
+    dead_code,
+    reason = "each test file uses only some of the shared helpers"
+)]
+pub fn with_database(url: &str, name: &str) -> String {
+    let (base, last) = url
+        .rsplit_once('/')
+        .expect("DATABASE_URL has a database name");
+    let query = last.split_once('?').map(|(_, q)| format!("?{q}"));
+    format!("{base}/{name}{}", query.unwrap_or_default())
+}
+
+/// A program with nothing in its environment but `PATH` and, when coverage is being measured, where to write what ran:
+/// without that the run is not counted, and leaves a `default_*.profraw` in the source tree.
+#[allow(
+    dead_code,
+    reason = "each test file uses only some of the shared helpers"
+)]
+pub fn bare_command(program: &str) -> std::process::Command {
+    let mut c = std::process::Command::new(program);
+    c.env_clear();
+    for name in ["PATH", "LLVM_PROFILE_FILE"] {
+        if let Some(v) = std::env::var_os(name) {
+            c.env(name, v);
+        }
+    }
+    c
+}
+
+/// Turn logging on at every level, into nothing. The text of a log line and its values are worked out only when someone
+/// listens, so without this no test runs that code: one that panics would be found by the first person to turn on
+/// `debug`. A test that installs its own listener first keeps it.
+fn write_every_log_line() {
+    let _ = tracing_subscriber::fmt()
+        .with_env_filter("patient_administration_system=trace,pas=trace")
+        .with_writer(std::io::sink)
+        .try_init();
+}
+
 #[allow(
     dead_code,
     reason = "each test file uses only some of the shared helpers"
 )]
 pub async fn build_state(url: &str) -> AppState {
+    write_every_log_line();
     let db = connect(url).await.expect("connect");
     let publisher = Arc::new(InMemoryEventPublisher::new());
     AppState::new(db, publisher)
@@ -255,7 +296,7 @@ impl Drop for RestoreEnv {
 }
 
 /// Run `write` while another transaction has set the appointment's status to `status` and not yet committed, and commit
-/// once `write` waits for it. So `write` meets the change at the worst moment, every time (FR-267).
+/// once `write` waits for it. So `write` meets the change at the worst moment, every time (NFR-27).
 #[allow(dead_code, reason = "not every test module uses it")]
 pub async fn while_ending<T>(
     db: &patient_administration_system::db::sql::Pool,

@@ -15,6 +15,7 @@
 //! additionally requires the reply to name both the appointment and the patient and refuses a
 //! mismatch, so one patient's message cannot touch another's appointment.
 
+use crate::communication::ladder::CallReason;
 use crate::db::row::RowExt;
 use crate::db::sql::{Conn, Pool, Stmt, Transact, Txn};
 use jiff::Timestamp;
@@ -155,6 +156,8 @@ struct PostCommit {
     cancelled: Option<Appointment>,
     booked: Option<Appointment>,
     confirmed: Option<Uuid>,
+    /// Now by phone or video, so nobody is to be fetched (FND-108).
+    converted: Option<Uuid>,
 }
 
 impl WriteBackService {
@@ -165,7 +168,8 @@ impl WriteBackService {
     /// Check a request is well formed, before anything is looked up.
     pub fn validate(req: &ReplyRequest) -> Result<()> {
         let id = req.message_id.trim();
-        if id.is_empty() || id.len() > MAX_MESSAGE_ID || id.chars().any(char::is_control) {
+        if id.is_empty() || id.chars().count() > MAX_MESSAGE_ID || id.chars().any(char::is_control)
+        {
             return Err(Error::validation(
                 "message_id must be 1 to 200 characters with no control characters",
             ));
@@ -247,7 +251,7 @@ impl WriteBackService {
                     index,
                     message_id,
                     result: None,
-                    error: Some(e.to_string()),
+                    error: Some(e.client_message()),
                 }),
             }
         }
@@ -328,6 +332,9 @@ impl WriteBackService {
         }
         if let Some(a) = &post.booked {
             self.scheduling.publish_booked(a).await;
+        }
+        if let Some(id) = post.converted {
+            self.scheduling.cancel_ride(id).await;
         }
         if let Some(id) = post.confirmed {
             self.scheduling.after_confirmed(id).await;
@@ -421,7 +428,7 @@ impl WriteBackService {
         match req.action {
             ReplyAction::Confirm => Self::act_confirm(txn, req, appt, ctx, post).await,
             ReplyAction::Cancel => Self::act_cancel(txn, req, appt, ctx, post).await,
-            ReplyAction::Convert => Self::act_convert(txn, req, appt, ctx).await,
+            ReplyAction::Convert => Self::act_convert(txn, req, appt, ctx, post).await,
             ReplyAction::Rebook => Self::act_rebook(txn, req, appt, ctx, post).await,
         }
     }
@@ -492,14 +499,19 @@ impl WriteBackService {
         // is not applied: the slot is kept and a person phones first (CAP-7, FR-58).
         // So is a cancel on an appointment booked from a referral with an open suspicion whose condition holds
         // a patient's cancel (FR-214; cancer, in the built-in profiles).
-        if crate::follow_up::service_is_listed(txn, appt.slot_id).await?
+        if crate::follow_up::needs_a_person(txn, appt.id)
+            .await?
+            .is_some()
             || crate::suspicions::appointment_is_held_by_a_suspicion(txn, appt.id).await?
         {
-            txn.run(Stmt::new("INSERT INTO staff_call_tasks (id, appointment_id, person_id, reason, due_at) \
-                 VALUES ($1,$2,$3,'urgent_pathway', now()) ON CONFLICT (appointment_id, reason) DO NOTHING",
-                [Uuid::new_v4().into(), appt.id.into(), appt.person_id.into()],
-            ))
-.await?;
+            crate::follow_up::ask_for_call(
+                txn,
+                appt.id,
+                appt.person_id,
+                CallReason::UrgentPathway,
+                Timestamp::now(),
+            )
+            .await?;
             Self::audit(txn, &appt, "cancel_held", req, ctx).await?;
             return Ok(Decision::rejected(HELD_FOR_STAFF, Some(appt)));
         }
@@ -530,6 +542,7 @@ impl WriteBackService {
         req: &ReplyRequest,
         appt: Appointment,
         ctx: &UserContext,
+        post: &mut PostCommit,
     ) -> Result<Decision> {
         let modality = req
             .modality
@@ -570,6 +583,7 @@ impl WriteBackService {
         a.updated_at = now;
         let a = AppointmentRepository::update(txn, &a).await?;
         Self::audit(txn, &a, "convert", req, ctx).await?;
+        post.converted = Some(a.id);
         OutboxRepository::publish(
             txn,
             "AppointmentConverted",

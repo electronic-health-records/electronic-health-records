@@ -1,5 +1,5 @@
 // NFR-23: a page says when the list it shows is not the whole list, in every locale.
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./support/test";
 import { LOCALES } from "../../src/lib/locales";
 import { keycloakLogin } from "./support/login";
 import { MOCK_URL } from "./support/ports";
@@ -34,6 +34,10 @@ test("each page with a cut list says so, and how many it shows", async ({ page, 
   await expect(page.getByTestId("list-cut")).toHaveText(text);
 
   await page.goto(`/en-001/history?patient=${PATIENT}`);
+  await expect(page.getByTestId("list-cut")).toHaveText(text);
+
+  // A person not found in a list that was cut short may still be registered (FND-38).
+  await page.goto("/en-001/patients?q=smith");
   await expect(page.getByTestId("list-cut")).toHaveText(text);
 
   // Once for the service and ward tables, and once for the open alerts.
@@ -92,6 +96,16 @@ test("a cursor the PAS refuses goes back to the first page, and one of the wrong
   await expect(page.getByRole("table").first()).toBeVisible();
   const seen: string[] = await (await request.get(`${MOCK_URL}/__pages`)).json();
   expect(seen).toEqual([]);
+});
+
+// FND-53: an "Older" link from before a restart.
+test("an old link in the patient's pages starts the list again", async ({ page }) => {
+  await keycloakLogin(page, "patient");
+  for (const path of ["/en-001/my/appointments", "/en-001/my/messages"]) {
+    const res = await page.goto(`${path}?older=stale-cursor`);
+    expect(res?.status(), path).toBe(200);
+    await expect(page, path).toHaveURL(new RegExp(`${path}$`));
+  }
 });
 
 test("the next-page link is translated in every locale", async ({ page, request }) => {

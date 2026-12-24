@@ -46,10 +46,25 @@ pub async fn mfn_staff(
         Err(ack) => return ack,
     };
     let up = upstream_ctx(&request_audit_ctx(&headers));
+    // worker-service keeps the staff, so there is no transaction to undo. Every entry is checked before any is applied, and
+    // one that fails after that says how far the file got (FR-272).
+    let checked = match check_staff_items(client, &items, &up).await {
+        Ok(checked) => checked,
+        Err(why) => return ae(&h.inbound, &format!("no entry was applied; {why}")),
+    };
     let mut applied = 0usize;
-    for item in &items {
-        if let Err(why) = apply_staff_item(client, item, &up).await {
-            return ae(&h.inbound, &why);
+    for (item, existing) in items.iter().zip(checked) {
+        if let Err(why) = apply_staff_item(client, item, existing, &up).await {
+            // How far it got comes first: MSA-3 is short, and the reason can be long.
+            let done = if applied == 0 {
+                "no entry was applied".to_string()
+            } else {
+                format!(
+                    "{applied} of {} entries applied, send only the rest",
+                    items.len()
+                )
+            };
+            return ae(&h.inbound, &format!("{done}; {why}"));
         }
         applied += 1;
     }
@@ -68,7 +83,8 @@ fn check_master_file(
     let Some(mfi) = msg.segment("MFI") else {
         return Err(ae(&h.inbound, "MFI segment missing"));
     };
-    let file_id = mfi.raw(1).trim().to_ascii_uppercase();
+    // `PRA`, or as HL7 has it `PRA^Practitioner master file^HL70175` (FR-280).
+    let file_id = mfi.component_text(1, 1).trim().to_ascii_uppercase();
     if file_id != expected {
         return Err(ae(
             &h.inbound,
@@ -106,52 +122,88 @@ fn parse_staff_items(
     Ok(items)
 }
 
-/// Apply one staff record (`MAD` add, `MUP` update, `MDL` delete) through the worker service. The error is
-/// the text for the ACK.
-pub(super) async fn apply_staff_item(
+/// What each entry is about, or why the file cannot be applied: an add of someone who is there, or a change or removal of
+/// someone who is not. The id is the worker's now; an entry about someone an earlier one adds has none yet.
+pub(super) async fn check_staff_items(
     client: &dyn WorkerClient,
-    item: &crate::hl7v2::pid_translation::StaffItem,
+    items: &[crate::hl7v2::pid_translation::StaffItem],
     up: &UpstreamUserContext,
-) -> std::result::Result<(), String> {
+) -> std::result::Result<Vec<Option<uuid::Uuid>>, String> {
+    // Who is there once the entries so far are applied.
+    let mut there: std::collections::HashMap<&str, bool> = std::collections::HashMap::new();
+    let mut found = Vec::with_capacity(items.len());
+    for (item, n) in items.iter().zip(1u32..) {
+        let id = find_staff(client, &item.staff_id, up).await?;
+        let is_there = there
+            .get(item.staff_id.as_str())
+            .copied()
+            .unwrap_or(id.is_some());
+        let (needs, why) = match item.event_code.as_str() {
+            "MAD" => (false, "MAD: the staff member in STF-1 already exists"),
+            "MUP" => (true, "MUP: the staff member in STF-1 not found"),
+            "MDL" => (true, "MDL: the staff member in STF-1 not found"),
+            other => return Err(format!("unsupported MFN event code {other:?}")),
+        };
+        if is_there != needs {
+            return Err(format!("entry {n}: {why}"));
+        }
+        there.insert(&item.staff_id, item.event_code != "MDL");
+        found.push(id);
+    }
+    Ok(found)
+}
+
+async fn find_staff(
+    client: &dyn WorkerClient,
+    staff_id: &str,
+    up: &UpstreamUserContext,
+) -> std::result::Result<Option<uuid::Uuid>, String> {
     let hits = client
-        .search(&item.staff_id, 20, up)
+        .search(staff_id, 20, up)
         .await
         .map_err(|e| format!("upstream search: {}", client_text(&e)))?;
-    let existing = hits
+    Ok(hits
         .into_iter()
-        .find(|w| worker_has_identifier(w, &item.staff_id));
+        .find(|w| worker_has_identifier(w, staff_id))
+        .map(|w| w.id))
+}
+
+/// Apply one checked staff record (`MAD` add, `MUP` update, `MDL` delete) through the worker service. The error is
+/// the text for the ACK.
+async fn apply_staff_item(
+    client: &dyn WorkerClient,
+    item: &crate::hl7v2::pid_translation::StaffItem,
+    existing: Option<uuid::Uuid>,
+    up: &UpstreamUserContext,
+) -> std::result::Result<(), String> {
     let body = staff_item_to_worker_create(item);
-    match item.event_code.as_str() {
-        "MAD" => {
-            if existing.is_some() {
-                return Err("MAD: the staff member in STF-1 already exists".to_string());
-            }
-            client
-                .create(body, up)
-                .await
-                .map_err(|e| format!("upstream create: {}", client_text(&e)))?;
-        }
-        "MUP" => {
-            let Some(w) = existing else {
-                return Err("MUP: the staff member in STF-1 not found".to_string());
-            };
-            client
-                .update(w.id, body, up)
-                .await
-                .map_err(|e| format!("upstream update: {}", client_text(&e)))?;
-        }
-        "MDL" => {
-            let Some(w) = existing else {
-                return Err("MDL: the staff member in STF-1 not found".to_string());
-            };
-            client
-                .delete(w.id, up)
-                .await
-                .map_err(|e| format!("upstream delete: {}", client_text(&e)))?;
-        }
-        other => return Err(format!("unsupported MFN event code {other:?}")),
+    if item.event_code == "MAD" {
+        return client
+            .create(body, up)
+            .await
+            .map(|_| ())
+            .map_err(|e| format!("upstream create: {}", client_text(&e)));
     }
-    Ok(())
+    // Someone an earlier entry of this file added is found only now.
+    let id = match existing {
+        Some(id) => id,
+        None => find_staff(client, &item.staff_id, up)
+            .await?
+            .ok_or_else(|| format!("{}: the staff member in STF-1 not found", item.event_code))?,
+    };
+    if item.event_code == "MUP" {
+        client
+            .update(id, body, up)
+            .await
+            .map(|_| ())
+            .map_err(|e| format!("upstream update: {}", client_text(&e)))
+    } else {
+        client
+            .delete(id, up)
+            .await
+            .map(|_| ())
+            .map_err(|e| format!("upstream delete: {}", client_text(&e)))
+    }
 }
 
 pub(super) fn worker_has_identifier(w: &crate::upstream::Worker, target: &str) -> bool {
@@ -290,26 +342,28 @@ async fn apply_location_item(
     use crate::db::repositories::bed::BedRepository;
     use crate::db::repositories::facility::RoomRepository;
     use crate::models::facility::Bed;
-    let existing = BedRepository::find_by_code(txn, &item.bed_code).await?;
     match item.event_code.as_str() {
         "MAD" => {
-            if existing.is_some() {
-                return Err(crate::Error::conflict(
-                    "MAD: the bed in LOC-1.3 already exists",
-                ));
-            }
             let room_code = item.room_code.as_deref().ok_or_else(|| {
                 crate::Error::validation(
                     "MFN^M05 MAD: LOC-1.2 (room code) is required to attach a new bed",
                 )
             })?;
-            let room = RoomRepository::find_by_code(txn, room_code)
+            let room = RoomRepository::find_by_location(txn, item.ward_code.as_deref(), room_code)
                 .await?
                 .ok_or_else(|| {
                     crate::Error::not_found(format!(
                         "MFN^M05 MAD: room code {room_code:?} not found"
                     ))
                 })?;
+            if BedRepository::find_by_location(txn, &item.location())
+                .await?
+                .is_some()
+            {
+                return Err(crate::Error::conflict(
+                    "MAD: the bed in LOC-1.3 already exists",
+                ));
+            }
             let bed_name = item
                 .bed_name
                 .clone()
@@ -330,7 +384,8 @@ async fn apply_location_item(
             .await?;
         }
         "MUP" => {
-            let Some(mut bed) = existing else {
+            let Some(mut bed) = BedRepository::find_by_location(txn, &item.location()).await?
+            else {
                 return Err(crate::Error::not_found("MUP: the bed in LOC-1.3 not found"));
             };
             if let Some(name) = &item.bed_name {
@@ -352,10 +407,16 @@ async fn apply_location_item(
             .await?;
         }
         "MDL" => {
-            let Some(bed) = existing else {
+            let Some(bed) = BedRepository::find_by_location(txn, &item.location()).await? else {
                 return Err(crate::Error::not_found("MDL: the bed in LOC-1.3 not found"));
             };
-            BedRepository::set_status_unchecked(txn, bed.id, BedStatus::OutOfService).await?;
+            // An occupied bed closes when its patient leaves (FR-266). The lock orders this against an admission.
+            BedRepository::select_for_update(txn, bed.id).await?;
+            if BedRepository::has_patient(txn, bed.id).await? {
+                BedRepository::set_closure_pending(txn, bed.id, true).await?;
+            } else {
+                BedRepository::set_status_unchecked(txn, bed.id, BedStatus::OutOfService).await?;
+            }
             AuditLogRepository::log(
                 txn,
                 "bed",

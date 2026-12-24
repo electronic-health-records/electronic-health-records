@@ -67,6 +67,7 @@ modules/patient-administration-system/* | 172.16.0.1 | a private address a test 
 modules/patient-administration-system/* | 192.168.1.1 | a private address a test must refuse as a webhook target, not a site's network | 2026-12-20
 modules/patient-administration-system/* | 10.9.9.9 | an example client address in a test, not a site's network | 2026-12-20
 modules/patient-administration-system/* | /Home/ProfilesandExtensions | a path in a cited web address, not a home directory | 2026-12-20
+modules/patient-administration-system/* | /Users/News | a path in a cited web address, not a home directory | 2026-12-24
 modules/patient-administration-system/* | /users/count | a Keycloak admin API path, not a home directory | 2026-12-20
 modules/patient-administration-system/* | joel@joelparkerhenderson.com | the maintainer's contact address in the published API description, published on purpose | 2026-12-20
 spec/lessons/rubentalstra/index.md | /users/rubentalstra | the public crates.io page of an author, cited as the source; not a home directory | 2026-12-22

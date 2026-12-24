@@ -14,7 +14,7 @@ Development: `podman compose -f podman/compose.yml up -d` (ports overridable wit
 
 ## Order
 
-1. Start PostgreSQL. 2. Apply migrations: `pas-migrate up`. 3. Start the API. 4. Start the identity provider and import or create the realm. 5. Start the UI.
+1. Start PostgreSQL. 2. Apply migrations: `pas-migrate up`. The API image carries it: `podman run --rm -e DATABASE_URL=… --entrypoint pas-migrate <image> up`. It is safe to run on every upgrade, and `pas-migrate status` shows what is applied. `down` (one step, or `down N`, or `down all`) and `fresh` lose data: outside development they are refused unless `--database NAME` names the database. 3. Start the API. 4. Start the identity provider and import or create the realm. 5. Start the UI.
 
 ## Upgrading PostgreSQL (18 to 19)
 
@@ -43,7 +43,14 @@ The restore reports `current user cannot be dropped` and `role "pas" already exi
 | Variable | Where | Effect |
 |---|---|---|
 | `DATABASE_URL` | API | Connection string |
+| `APP_ENV` | API | `development`, `test` or `production`; any other name is treated as production, and a release build with none set is production. It decides how strict the start-up checks are, whether `pas-seed` runs, and whether `pas-migrate down` and `fresh` need the database named |
+| `SERVER_HOST`, `SERVER_PORT` | API | The address and port the API listens on (default `0.0.0.0` and `8080`) |
+| `CORS_ORIGINS` | API | The web origins, comma-separated, whose pages may call the API from a browser. **Unset, any origin may**, and the server warns of it at start-up; the UI calls the API from its server and needs none. An entry that is not an origin stops the server |
+| `RUST_LOG` | API | What is logged, as `tracing` filters (default `info`) |
+| `OTLP_ENDPOINT`, `OTEL_SERVICE_NAME` | API | Where traces are sent (OTLP over HTTP, for example `http://otel-collector:4318/v1/traces`), and the name they are sent under. Unset, none leave the server |
 | `DB_URL`, `DB_URL_FILE` | Operator pages | Connection string for `patient-administration-system-frontend` |
+| `PAS_DASHBOARD_USER_HEADER` | Operator pages | The header in which the sign-in proxy names the person, for example `X-Forwarded-User`. The audit log then says who looked at a patient on these pages; without it, that nobody was named. Set, a page asked for without the header is refused. **The proxy must remove what a browser sends in it** |
+| `PAS_API_URL`, `PAS_API_TOKEN` / `PAS_API_TOKEN_FILE` | Operator pages | Where the pages reach the API and the token they send. They need it to read as well: a page that shows a person is not shown when the API cannot record it. The token must be able to write |
 | `PAS_DASHBOARD_BEHIND_SIGN_IN` | Operator pages | The operator pages have no sign-in of their own. In production they refuse to start on an address other than loopback (`BINDING=127.0.0.1`) unless this is `true`, which says that a sign-in proxy, or a network only operators reach, stands in front of them (DASH-1). Their forms admit, book and write letters |
 | `PAS_PASETO_KEYS_URL` / `PAS_PASETO_KEYS_JSON`, `PAS_PASETO_ISSUER`, `PAS_PASETO_AUDIENCE` | API | Per-user authentication: PASETO v4.public keys (JWKS-style), expected issuer and audience. Keys re-fetched every `PAS_PASETO_KEYS_REFRESH_SECS` (default 300) |
 | `PAS_CARRIER_SECRETS` | API | One signing secret per message carrier: `twilio=<16+ chars>,whatsapp=<old>|<new>`. A carrier signs `timestamp.body` with HMAC-SHA256 (`X-Carrier-Id`, `X-Carrier-Timestamp`, `X-Carrier-Signature: sha256=<hex>`); it can reach `/api/write-back/*` only. To rotate, list both secrets with `|`, move the carrier over, then drop the old one |
@@ -54,9 +61,13 @@ The restore reports `current user cannot be dropped` and `role "pas" already exi
 | `PAS_TIMEZONE` | API | **Set this in every deployment: there is no default (NFR-41).** The clinic's IANA time zone. Unset, a write that carries a time is refused (`422`, `code: time_zone_required`; an HL7 v2 message gets `AE` and should be sent again), no reminder or offer is sent, and reads that need a clock fail. A name that is not recognised stops the server at start, naming it |
 | `PAS_HELP_LINE` | API | An optional sentence appended to reply texts where a person can help ("Call 01234 567890.") |
 | `PAS_TIMEZONE` | UI | The same zone; set it to the API's value. Unset, the pages that show or take times are refused with a message. A name that is not recognised is an error that names it |
+| `PAS_TIMEZONE` | Operator pages | The same zone. Unset, the pages show times in UTC and say "UTC" beside them. A name that is not recognised stops the server at start, naming it |
 | `PAS_SUSPICION_PROFILE` | API | Which suspected conditions are tracked, with each one's subtypes, target, cancel rule and booking priority (spec 20): `generic` (the default: no national lists, no targets), `wales` (the Suspected Cancer Pathway: cancer sites and 62 days), or the path of your own `.json` profile. Checked at start-up; a bad one stops the server. Changing it later does not rewrite suspicions already recorded |
 | `PAS_REQUIRE_AUTH` | API | `true` refuses to start without per-user auth. Set it in every real deployment |
 | `PERSON_SERVICE_URL`, `WORKER_SERVICE_URL` | API | Where the identity services are. Unset, letters, patient search and HL7 ADT fail |
+| `PERSON_SERVICE_TOKEN`, `WORKER_SERVICE_TOKEN` | API | The bearer token sent to each identity service. Unset, requests go without one, so set both wherever the service checks its callers |
+| `UPSTREAM_TIMEOUT_SECS` | API | How many seconds to wait for an identity service (default 10, 1 to 600) |
+| `PERSON_SERVICE_WEBHOOK_SECRET`, `WORKER_SERVICE_WEBHOOK_SECRET` | API | **Set both wherever the identity services merge records.** The secret each one signs its merge notices with (`POST /api/upstream/person-merged` and `/worker-merged`). Unset, every notice is refused, and a merged patient's bookings stay under the retired id |
 | `PAS_REQUIRE_UPSTREAMS` | API | `true` refuses to start without both URLs. It does not check that they answer, so an outage cannot stop a replica restarting; `/api/health` reports that. Set it in every real deployment |
 | `PAS_ALLOW_LEGACY_API_TOKEN` | API | `true` keeps the shared token working alongside per-user tokens (migration only) |
 | `API_TOKEN` | API | Shared bearer token, used when per-user auth is off. **Unset with no keys means trusted-caller mode** |
@@ -67,7 +78,7 @@ The restore reports `current user cannot be dropped` and `role "pas" already exi
 | `PAS_PORTAL_URL` | API | Public address, exposed to templates as `portal_url` |
 | `PAS_REMINDERS_ENABLED`, `PAS_REMINDER_LEAD_HOURS` | API | Switch reminders on; lead time (default 24 h) |
 | `PAS_EMAIL_PROVIDER`, `PAS_WHATSAPP_PROVIDER`, `PAS_APPLE_MESSAGES_PROVIDER`, `PAS_SMS_PROVIDER` | API | `log` or off. **No real carrier exists yet** |
-| `PAS_DEFAULT_COUNTRY_CODE` | API | Country code (for example `44`) that lets a national mobile number (`07700 …`) be accepted and stored as E.164. Unset: only `+…` numbers are accepted |
+| `PAS_DEFAULT_COUNTRY_CODE` | API | Country code (for example `44`) that lets a national mobile number (`07700 …`) be accepted and stored as E.164. Unset: only `+…` numbers are accepted, and a STOP is matched on the ending of a number the record holds in national form |
 | `PAS_REBOOK_HORIZON_DAYS`, `PAS_REBOOK_MIN_NOTICE_HOURS`, `PAS_REBOOK_OFFER_MINUTES` | API | Rebook options (CAP-5): how far ahead alternatives are looked for (default 42 days), the least notice a slot offered may have (24 hours), and how long the patient has to choose (120 minutes) |
 | `PAS_TRANSPORT_PROVIDER` | API | Unset or `none` (the default): **no transport provider**, so no ride is booked. An eligible, consenting patient's confirmed appointment records `no_provider`, staff see it on their home page and at `GET /api/transport/not-booked`, and arrange the ride by hand; start-up logs a warning saying so. `demo` installs a client that makes rides up and shows them as booked: for demonstrations only, never with patients (PA-01). **No real provider exists yet** |
 | `PAS_CLINIC_ADDRESS` | API | Destination sent to the transport provider (CAP-15). Default `the clinic`, which no real provider can use: set it before transport is switched on |

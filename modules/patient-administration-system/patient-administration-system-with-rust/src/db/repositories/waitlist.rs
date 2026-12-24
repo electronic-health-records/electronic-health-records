@@ -81,21 +81,20 @@ impl WaitlistRepository {
     pub async fn list_changed<C: Conn>(
         conn: &C,
         service: Option<&str>,
-        since: jiff::Timestamp,
-        before: Option<jiff::Timestamp>,
+        window: crate::paging::Window,
         rows: crate::paging::Rows,
     ) -> Result<Vec<WaitlistEntry>> {
         let rows = conn
             .all_as::<waitlist_entry::Model>(Stmt::new(
                 "SELECT * FROM waitlist_entries WHERE ($1::text IS NULL OR target_service = $1) \
-                 AND updated_at >= $2 AND ($3::timestamptz IS NULL OR updated_at < $3) \
+                 AND updated_at >= $2 AND ($6::uuid IS NULL OR (updated_at, id) > ($2, $6)) AND ($3::timestamptz IS NULL OR updated_at < $3) \
                  ORDER BY updated_at, id LIMIT $4 OFFSET $5",
                 [
                     service.map(String::from).into(),
-                    since.into(),
-                    before.into(),
+                    window.since.into(),
+                    window.before.into(),
                     rows.fetch()?.into(),
-                    rows.offset()?.into(),
+                    rows.offset()?.into(), window.after.into(),
                 ],
             ))
             .await?;
@@ -140,29 +139,17 @@ pub(crate) fn priority_to_str(p: Priority) -> &'static str {
 }
 
 pub(crate) fn priority_from_str(s: &str) -> Result<Priority> {
-    Priority::ALL
-        .into_iter()
-        .find(|p| p.as_str() == s)
-        .ok_or_else(|| Error::internal(format!("unknown priority: {s}")))
+    s.parse()
+        .map_err(|_| Error::internal(format!("unknown priority: {s}")))
 }
 
 pub(crate) fn waitlist_status_to_str(s: WaitlistStatus) -> &'static str {
-    match s {
-        WaitlistStatus::Waiting => "waiting",
-        WaitlistStatus::Booked => "booked",
-        WaitlistStatus::Removed => "removed",
-        WaitlistStatus::Treated => "treated",
-    }
+    s.as_str()
 }
 
 pub(crate) fn waitlist_status_from_str(s: &str) -> Result<WaitlistStatus> {
-    match s {
-        "waiting" => Ok(WaitlistStatus::Waiting),
-        "booked" => Ok(WaitlistStatus::Booked),
-        "removed" => Ok(WaitlistStatus::Removed),
-        "treated" => Ok(WaitlistStatus::Treated),
-        other => Err(Error::internal(format!("unknown waitlist status: {other}"))),
-    }
+    s.parse()
+        .map_err(|_| Error::internal(format!("unknown waitlist status: {s}")))
 }
 
 fn to_row(e: &WaitlistEntry) -> waitlist_entry::Model {

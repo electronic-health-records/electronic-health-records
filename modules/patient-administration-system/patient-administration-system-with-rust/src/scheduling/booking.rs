@@ -13,7 +13,7 @@ pub(crate) const IN_A_SERIES: &str = "EXISTS (SELECT 1 FROM appointments n WHERE
 
 /// Refuse a time at which `practitioner` is booked already, through a slot of theirs or by name (AD-48): the
 /// check of [`SchedulingService::check_owner_free`] for an appointment that has no slot. Hold the
-/// practitioner's lock (`absences::refuse_if_practitioner_away` takes it).
+/// practitioner's lock ([`ScheduleRepository::lock_practitioner`]).
 pub(super) async fn refuse_if_practitioner_busy(
     txn: &Txn,
     practitioner: Uuid,
@@ -57,14 +57,18 @@ impl SchedulingService {
     /// when a *different* schedule with the same owner already holds a busy slot overlapping this one. The
     /// owner is locked for the transaction, so two bookings arriving together through two schedules cannot
     /// both pass the check. (Overlapping slots within one schedule are that schedule's own business: a
-    /// schedule may deliberately offer several places at one time.) Nor can they be booked while recorded
-    /// as away (FR-262), nor a clinician while a series has them ([`IN_A_SERIES`]).
+    /// schedule may deliberately offer several places at one time.) Nor is a clinician free while a series has
+    /// them ([`IN_A_SERIES`]).
     pub(super) async fn check_owner_free(
         txn: &crate::db::sql::Txn,
         slot: &crate::models::schedule::Slot,
     ) -> Result<()> {
-        crate::absences::lock_owner_of_schedule(txn, slot.schedule_id).await?;
-        crate::absences::refuse_if_away(txn, slot.id).await?;
+        ScheduleRepository::lock_owner(txn, slot.schedule_id).await?;
+        if crate::absences::is_away(txn, slot).await? {
+            return Err(Error::conflict(
+                "that clinician or room is recorded as away at that time",
+            ));
+        }
         let clash = txn
             .one(Stmt::new("SELECT 1 AS ok FROM slots s2 \
                  JOIN schedules sc2 ON sc2.id = s2.schedule_id \
@@ -98,6 +102,22 @@ impl SchedulingService {
         Ok(())
     }
 
+    /// Whether a slot is being held for a patient other than `person_id` (IHE `$hold`, NEW-10).
+    pub(super) async fn held_for_other(
+        txn: &crate::db::sql::Txn,
+        slot_id: Uuid,
+        person_id: Uuid,
+    ) -> Result<bool> {
+        Ok(txn
+            .one(Stmt::new(
+                "SELECT 1 AS ok FROM slot_proposals WHERE slot_id = $1 AND status = 'held' \
+                   AND expires_at > now() AND person_id <> $2 LIMIT 1",
+                [slot_id.into(), person_id.into()],
+            ))
+            .await?
+            .is_some())
+    }
+
     pub(crate) async fn book_inner(
         txn: &crate::db::sql::Txn,
         slot_id: Uuid,
@@ -122,7 +142,6 @@ impl SchedulingService {
                 )));
             }
         }
-        crate::absences::lock_owners_of_slots(txn, &[slot_id]).await?;
         let slot = SlotRepository::select_for_update(txn, slot_id)
             .await?
             .ok_or_else(|| Error::not_found(format!("slot {slot_id}")))?;
@@ -141,14 +160,7 @@ impl SchedulingService {
         Self::check_owner_free(txn, &slot).await?;
         // A slot held for someone else (IHE `$hold`, NEW-10) is not bookable until the hold is booked,
         // released or has run out.
-        let held_for_other = txn
-            .one(Stmt::new(
-                "SELECT 1 AS ok FROM slot_proposals WHERE slot_id = $1 AND status = 'held' \
-                   AND expires_at > now() AND person_id <> $2 LIMIT 1",
-                [slot_id.into(), person_id.into()],
-            ))
-            .await?;
-        if held_for_other.is_some() {
+        if Self::held_for_other(txn, slot_id, person_id).await? {
             return Err(Error::conflict(format!(
                 "slot {slot_id} is being held for another patient"
             )));
@@ -184,6 +196,7 @@ impl SchedulingService {
             [slot.id.into(), person_id.into(), appt.id.into()],
         ))
         .await?;
+        Self::mark_referral_booked(txn, appt.id, ctx).await?;
         Self::sync_waitlist(txn, &appt, WaitlistStatus::Booked, ctx).await?;
         crate::standby::mark_refilled(txn, slot.id, &appt).await?;
         // A patient who needs an interpreter gets one requested with every booking (NEW-5).
@@ -237,6 +250,19 @@ impl SchedulingService {
             .db
             .in_txn::<_, Appointment>(|txn| {
                 Box::pin(async move {
+                    // The patient first, as `book_inner` does; then the referral and the entry, in the order in which
+                    // a cancellation and a suspicion lock them.
+                    let person = WaitlistRepository::find_entry_by_id(txn, entry_id)
+                        .await?
+                        .ok_or_else(|| Error::not_found(format!("waitlist entry {entry_id}")))?
+                        .person_id;
+                    AppointmentRepository::lock_patient(txn, person).await?;
+                    txn.one(Stmt::new(
+                        "SELECT id FROM referrals WHERE id = \
+                         (SELECT referral_id FROM waitlist_entries WHERE id = $1) FOR UPDATE",
+                        [entry_id.into()],
+                    ))
+                    .await?;
                     let entry =
                         WaitlistRepository::lock_entry_if_current(txn, entry_id, expected).await?;
                     Self::book_inner(

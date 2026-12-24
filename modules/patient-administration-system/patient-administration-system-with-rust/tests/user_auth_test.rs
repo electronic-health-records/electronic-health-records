@@ -45,7 +45,9 @@ struct Tok {
     iss: &'static str,
     aud: &'static str,
     exp_in: i64,
+    sub: String,
     attrs: Vec<(&'static str, &'static str)>,
+    roles: Vec<String>,
 }
 
 impl Default for Tok {
@@ -56,7 +58,9 @@ impl Default for Tok {
             iss: ISSUER,
             aud: AUDIENCE,
             exp_in: 300,
+            sub: "11111111-1111-1111-1111-111111111111".into(),
             attrs: vec![],
+            roles: vec![],
         }
     }
 }
@@ -72,7 +76,7 @@ impl Tok {
             attrs.entry((*k).into()).or_default().push((*v).into());
         }
         let claims = Claims {
-            sub: "11111111-1111-1111-1111-111111111111".into(),
+            sub: self.sub.clone(),
             email: "nurse@example.test".into(),
             name: "Nurse".into(),
             iss: self.iss.into(),
@@ -82,7 +86,7 @@ impl Tok {
             nbf: None,
             sid: "22222222-2222-2222-2222-222222222222".into(),
             scope: vec![],
-            roles: vec![],
+            roles: self.roles.clone(),
             attrs,
         };
         let kp = Key::<64>::from(key(self.seed).to_keypair_bytes());
@@ -453,6 +457,27 @@ async fn the_audit_identity_is_the_verified_subject_and_a_forged_header_is_disca
     );
     let (_, id) = call(&app, "POST", "/api/echo", Some(&t), &[]).await;
     assert_eq!(id, "11111111-1111-1111-1111-111111111111");
+}
+
+/// FND-48: a subject that no header can carry was dropped, and the caller's own X-On-Behalf-Of was taken in its place.
+#[tokio::test]
+async fn a_subject_outside_ascii_is_still_the_audit_identity() {
+    let app = app(per_user().await);
+    for (sub, want) in [
+        ("Siân", "Si%C3%A2n"),
+        ("100%", "100%25"),
+        ("a\u{7f}b", "ab"),
+    ] {
+        let token = Tok {
+            sub: sub.into(),
+            ..Tok::default()
+        }
+        .attr("access", "write")
+        .mint();
+        let forged = [("x-on-behalf-of", "ceo"), ("x-user-id", "ceo")];
+        let (_, id) = call(&app, "POST", "/api/echo", Some(&token), &forged).await;
+        assert_eq!(id, want, "{sub}");
+    }
 }
 
 #[tokio::test]
@@ -1197,11 +1222,17 @@ async fn an_unreachable_key_service_fails_closed_and_the_refresh_keeps_trying() 
 
 #[tokio::test]
 async fn the_refresh_picks_up_keys_the_service_publishes_later() {
-    let doc = keys_json(1, KID);
+    use std::sync::atomic::{AtomicBool, Ordering};
+    let published = Arc::new(AtomicBool::new(false));
+    let seen = published.clone();
     let served = Router::new().route(
         "/keys",
         get(move || {
-            let doc = doc.clone();
+            let doc = if seen.load(Ordering::SeqCst) {
+                keys_json(1, KID)
+            } else {
+                r#"{"keys":[]}"#.to_string()
+            };
             async move { ([("content-type", "application/json")], doc) }
         }),
     );
@@ -1222,16 +1253,19 @@ async fn the_refresh_picks_up_keys_the_service_publishes_later() {
         auth.clone(),
         std::time::Duration::from_millis(20),
     );
-    tokio::time::sleep(std::time::Duration::from_millis(120)).await;
-    let (st, _) = call(
-        &app(auth),
-        "GET",
-        "/api/echo",
-        Some(&Tok::default().mint()),
-        &[],
-    )
-    .await;
-    assert_eq!(st, StatusCode::OK);
+    let app = app(auth);
+    let token = Tok::default().mint();
+    let (st, _) = call(&app, "GET", "/api/echo", Some(&token), &[]).await;
+    assert_eq!(st, StatusCode::UNAUTHORIZED, "no key is published yet");
+    published.store(true, Ordering::SeqCst);
+    for _ in 0..250 {
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        let (st, _) = call(&app, "GET", "/api/echo", Some(&token), &[]).await;
+        if st == StatusCode::OK {
+            return;
+        }
+    }
+    panic!("the published key was never picked up");
 }
 
 #[test]
@@ -1244,4 +1278,71 @@ fn the_config_reads_its_defaults_from_the_environment() {
     if std::env::var("PAS_PASETO_AUDIENCE").is_err() {
         assert_eq!(c.audience, "patient-administration-system");
     }
+}
+
+/// Acting for a patient through the proxy is for a trusted service or an administrator, not for any signed-in user.
+#[tokio::test]
+async fn the_patient_proxy_refuses_an_ordinary_user() {
+    let app = app(per_user().await);
+    for (token, status) in [
+        (
+            Tok::default().attr("access", "write"),
+            StatusCode::FORBIDDEN,
+        ),
+        (
+            Tok::default().attr("access", "admin"),
+            StatusCode::NOT_FOUND,
+        ),
+        (Tok::default().attr("svc", "true"), StatusCode::NOT_FOUND),
+    ] {
+        // The small router here has no such route, so whoever is let through finds nothing.
+        let (st, body) = call(&app, "GET", "/api/proxy/patients", Some(&token.mint()), &[]).await;
+        assert_eq!(st, status, "{body}");
+    }
+}
+
+/// FND-69: a saved view shared with a role is open to whoever has that role in their token, and to no one else.
+#[tokio::test]
+#[ignore = "needs PostgreSQL"]
+async fn a_shared_work_view_is_open_to_the_role_in_the_token() {
+    use patient_administration_system::db::repositories::audit::UserContext;
+    use patient_administration_system::work_queue::{NewView, WorkQueueService};
+    let state = crate::common::build_state(&crate::common::database_url().unwrap()).await;
+    let role = format!("booking-{}", uuid::Uuid::new_v4().simple());
+    let svc = WorkQueueService::new(state.db.clone());
+    let maker = format!("ann-{}", uuid::Uuid::new_v4().simple());
+    let new = NewView {
+        name: "Calls".into(),
+        ..NewView::default()
+    };
+    let ctx = UserContext::system();
+    let view = svc.save_view(&maker, new, &ctx).await.unwrap();
+    svc.share_view(view.id, &maker, Some(&role), &ctx)
+        .await
+        .unwrap();
+    let app = with_user_auth(
+        patient_administration_system::api::rest::router(state),
+        per_user().await,
+    );
+    let items = format!("/api/work-views/{}/items", view.id);
+    let member = Tok {
+        roles: vec![role.clone()],
+        ..Tok::default()
+    };
+    let (st, body) = call(&app, "GET", "/api/work-views", Some(&member.mint()), &[]).await;
+    assert_eq!(st, StatusCode::OK, "{body}");
+    assert!(body.contains(&view.id.to_string()), "{body}");
+    let (st, body) = call(&app, "GET", &items, Some(&member.mint()), &[]).await;
+    assert_eq!(st, StatusCode::OK, "{body}");
+    // Someone without the role, who says in a header that they are the maker.
+    let other = Tok::default().mint();
+    let says = [
+        ("x-user-id", maker.as_str()),
+        ("x-user-roles", role.as_str()),
+    ];
+    let (st, body) = call(&app, "GET", "/api/work-views", Some(&other), &says).await;
+    assert_eq!(st, StatusCode::OK, "{body}");
+    assert!(!body.contains(&view.id.to_string()), "{body}");
+    let (st, _) = call(&app, "GET", &items, Some(&other), &says).await;
+    assert_eq!(st, StatusCode::NOT_FOUND);
 }

@@ -103,11 +103,6 @@ pub fn parse_batch(raw: &str) -> Result<Batch> {
             }
             "MSH" => {
                 flush(&mut current, &mut messages);
-                if messages.len() > MAX_BATCH_MESSAGES {
-                    return Err(Error::validation(format!(
-                        "HL7v2 batch: more than {MAX_BATCH_MESSAGES} messages",
-                    )));
-                }
                 current = Some(vec![seg]);
             }
             "BTS" => {
@@ -134,11 +129,6 @@ pub fn parse_batch(raw: &str) -> Result<Batch> {
         return Err(Error::validation(format!(
             "HL7v2 batch: more than {MAX_BATCH_MESSAGES} messages",
         )));
-    }
-    if messages.is_empty() && bhs.is_none() && fhs.is_none() {
-        return Err(Error::validation(
-            "HL7v2 batch: input must contain at least one MSH, BHS, or FHS segment",
-        ));
     }
     Ok(Batch {
         fhs,
@@ -193,7 +183,9 @@ impl BatchInbound {
 /// this put the control id in BHS-9 and `P` and `2.5` in BHS-10 and BHS-11.) Each per-message ACK is already a
 /// complete `MSH ... MSA` block, so this only stitches them into the envelope.
 pub fn encode_batch_ack(inbound: &BatchInbound, per_message_acks: &[String]) -> String {
-    let now = jiff::Timestamp::now().strftime("%Y%m%d%H%M%S").to_string();
+    let now = jiff::Timestamp::now()
+        .strftime("%Y%m%d%H%M%S+0000")
+        .to_string();
     let own_id: String = uuid::Uuid::new_v4()
         .simple()
         .to_string()
@@ -331,14 +323,24 @@ BTS|0\r";
     }
 
     #[test]
-    fn test_parse_batch_rejects_oversize_input() {
-        let mut body = String::from("BHS|^~\\&|EMR|FAC|PAS|FAC|20260523120000||B-1|P|2.5\r");
-        for _ in 0..(MAX_BATCH_MESSAGES + 1) {
-            body.push_str(A28);
-        }
-        body.push_str("BTS|0\r");
-        let err = parse_batch(&body).expect_err("over limit must fail");
-        assert!(matches!(err, Error::Validation(_)));
+    fn two_file_headers_or_no_header_at_all_are_refused_with_the_reason() {
+        let header = "FHS|^~\\&|EMR|FAC|PAS|FAC|20260523120000||FILE-001|P|2.5\r";
+        let two = parse_batch(&format!("{header}{header}{A28}")).expect_err("two FHS");
+        assert!(two.to_string().contains("more than one FHS"), "{two}");
+        let none = parse_batch("BTS|0\r").expect_err("a trailer alone");
+        assert!(
+            none.to_string()
+                .contains("first segment is not MSH, FHS or BHS"),
+            "{none}"
+        );
+    }
+
+    #[test]
+    fn test_parse_batch_takes_the_most_messages_allowed_and_not_one_more() {
+        let full = parse_batch(&wrap_batch(&[A28; MAX_BATCH_MESSAGES])).expect("at the limit");
+        assert_eq!(full.messages.len(), MAX_BATCH_MESSAGES);
+        let err = parse_batch(&wrap_batch(&[A28; MAX_BATCH_MESSAGES + 1])).expect_err("over it");
+        assert!(err.to_string().contains("more than 1000 messages"), "{err}");
     }
 
     #[test]

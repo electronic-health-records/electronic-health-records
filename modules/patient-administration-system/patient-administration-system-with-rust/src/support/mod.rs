@@ -6,43 +6,13 @@
 //! scores, ranks, penalises or suppresses contact. Resolving a flag needs a named person and an outcome.
 
 use crate::db::row::RowExt;
-use crate::db::sql::{Conn, Pool, Stmt};
-use jiff::Timestamp;
-use serde::Serialize;
+use crate::db::sql::{Conn, Pool, Stmt, Transact};
 use uuid::Uuid;
 
 use crate::db::repositories::audit::{AuditLogRepository, UserContext};
 use crate::{Error, Result};
 
-crate::string_enum! {
-    /// What kind of support a flag asks for.
-    pub enum SupportKind {
-        NeedsSupportCall = "needs_support_call",
-        NavigatorReferral = "navigator_referral",
-    }
-}
-crate::string_enum! {
-    /// What happened when a person acted on a support flag.
-    pub enum SupportOutcome {
-        Helped = "helped",
-        NoAnswer = "no_answer",
-        DeclinedHelp = "declined_help",
-        NotNeeded = "not_needed",
-    }
-}
-
-#[derive(Debug, Clone, Serialize, serde::Deserialize, utoipa::ToSchema)]
-pub struct SupportFlag {
-    pub id: Uuid,
-    pub person_id: Uuid,
-    #[schema(required = true)]
-    pub appointment_id: Option<Uuid>,
-    pub kind: SupportKind,
-    #[schema(required = true)]
-    pub reason_code: Option<String>,
-    pub created_by: String,
-    pub created_at: Timestamp,
-}
+pub use patient_administration_system_domain::support::*;
 
 pub struct SupportService {
     db: Pool,
@@ -74,7 +44,8 @@ impl SupportService {
         )?;
         check_reason_code(reason_code)?;
         let id = Uuid::new_v4();
-        self.db
+        let txn = self.db.begin_txn().await?;
+        txn
             .run(Stmt::new("INSERT INTO support_flags (id, person_id, appointment_id, kind, reason_code, created_by) \
                  VALUES ($1,$2,$3,$4,$5,$6)",
                 [
@@ -88,7 +59,7 @@ impl SupportService {
             ))
 .await?;
         AuditLogRepository::log_with(
-            &self.db,
+            &txn,
             "support_flag",
             id,
             "raised",
@@ -99,6 +70,7 @@ impl SupportService {
             ctx,
         )
         .await?;
+        txn.commit().await?;
         Ok(id)
     }
 
@@ -146,8 +118,8 @@ impl SupportService {
             resolved_by,
             "a flag is resolved by a named person (resolved_by)",
         )?;
-        let r = self
-            .db
+        let txn = self.db.begin_txn().await?;
+        let r = txn
             .run(Stmt::new(
                 "UPDATE support_flags SET resolved_at = now(), resolved_by = $3, outcome = $2 \
                  WHERE id = $1 AND resolved_at IS NULL",
@@ -158,7 +130,7 @@ impl SupportService {
             return Err(Error::conflict("that support flag is not open"));
         }
         AuditLogRepository::log_with(
-            &self.db,
+            &txn,
             "support_flag",
             id,
             "resolved",
@@ -168,51 +140,8 @@ impl SupportService {
             None,
             ctx,
         )
-        .await
-    }
-}
-
-/// A reason is a short snake_case code (1 to 60 characters of `a`-`z` and `_`), never free text, so a flag
-/// cannot carry clinical detail (NFR-11).
-fn check_reason_code(reason_code: Option<&str>) -> Result<()> {
-    match reason_code {
-        Some(r)
-            if r.is_empty()
-                || r.len() > 60
-                || !r.chars().all(|c| c.is_ascii_lowercase() || c == '_') =>
-        {
-            Err(Error::validation(
-                "reason_code is a short snake_case code, not free text",
-            ))
-        }
-        _ => Ok(()),
-    }
-}
-
-#[cfg(test)]
-mod reason_code_tests {
-    use super::check_reason_code;
-
-    #[test]
-    fn test_a_reason_is_optional_and_a_short_snake_case_code() {
-        assert!(check_reason_code(None).is_ok());
-        assert!(check_reason_code(Some("anxiety")).is_ok());
-        assert!(check_reason_code(Some("needs_a_quiet_room")).is_ok());
-        assert!(
-            check_reason_code(Some(&"a".repeat(60))).is_ok(),
-            "60 is the longest"
-        );
-    }
-
-    /// Each refusal on its own (QUAL-18: the weekly mutants turned `||` into `&&` and moved the 60).
-    #[test]
-    fn test_an_empty_long_or_free_text_reason_is_refused() {
-        assert!(check_reason_code(Some("")).is_err(), "empty");
-        assert!(
-            check_reason_code(Some(&"a".repeat(61))).is_err(),
-            "61 characters"
-        );
-        assert!(check_reason_code(Some("Low mood")).is_err(), "free text");
-        assert!(check_reason_code(Some("anxiety2")).is_err(), "a digit");
+        .await?;
+        txn.commit().await?;
+        Ok(())
     }
 }

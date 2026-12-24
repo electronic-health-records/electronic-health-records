@@ -90,6 +90,7 @@ pub async fn set(
 }
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct ScopeQuery {
     pub service: Option<String>,
     pub ward: Option<String>,
@@ -129,6 +130,7 @@ pub async fn reset(
 }
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct StatusQuery {
     pub days: Option<i64>,
     /// How many readings to return in each of `by_service` and `by_ward` (1 to 500, default 500). A list that is
@@ -180,15 +182,18 @@ pub async fn status(State(state): State<AppState>, Query(q): Query<StatusQuery>)
 )]
 pub async fn evaluate(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Query(q): Query<StatusQuery>,
 ) -> HandlerResult {
-    match state.tolerance.evaluate(q.days.unwrap_or(30)).await {
+    let ctx = request_audit_ctx(&headers);
+    match state.tolerance.evaluate(q.days.unwrap_or(30), &ctx).await {
         Ok(v) => ok_json(v),
         Err(e) => error_to_response(e),
     }
 }
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct AlertsQuery {
     /// `true` for the alerts still open; the default is all of them.
     pub open: Option<bool>,

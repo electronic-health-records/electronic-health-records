@@ -22,6 +22,7 @@
 //! Not built here: the video-visit provider and its join link (an interface to whichever video-visit
 //! service a deployment uses). Until one is connected nothing reports a failure by itself; a person does.
 
+use crate::communication::ladder::CallReason;
 use crate::db::row::RowExt;
 use crate::db::sql::{Conn, Pool, Stmt, Transact};
 use serde::Serialize;
@@ -89,7 +90,7 @@ impl VirtualVisitService {
     ) -> Result<ApprovedService> {
         let service_type = service_type.trim();
         let approved_by = approved_by.trim();
-        if service_type.is_empty() || service_type.len() > 200 {
+        if service_type.is_empty() || service_type.chars().count() > 200 {
             return Err(Error::validation(
                 "service_type must be 1 to 200 characters",
             ));
@@ -98,15 +99,15 @@ impl VirtualVisitService {
             approved_by,
             "a service can go virtual only when a named clinician approves it (approved_by)",
         )?;
-        self.db
-            .run(Stmt::new(
-                "INSERT INTO virtual_ok_services (service_type, approved_by) VALUES ($1,$2) \
+        let txn = self.db.begin_txn().await?;
+        txn.run(Stmt::new(
+            "INSERT INTO virtual_ok_services (service_type, approved_by) VALUES ($1,$2) \
                  ON CONFLICT (service_type) DO UPDATE SET approved_by = $2, approved_at = now()",
-                [service_type.into(), approved_by.into()],
-            ))
-            .await?;
+            [service_type.into(), approved_by.into()],
+        ))
+        .await?;
         AuditLogRepository::log(
-            &self.db,
+            &txn,
             "virtual_ok_service",
             Uuid::new_v5(&Uuid::NAMESPACE_OID, service_type.as_bytes()),
             "approved",
@@ -115,6 +116,7 @@ impl VirtualVisitService {
             ctx,
         )
         .await?;
+        txn.commit().await?;
         self.list_services()
             .await?
             .into_iter()
@@ -123,8 +125,8 @@ impl VirtualVisitService {
     }
 
     pub async fn remove_service(&self, service_type: &str, ctx: &UserContext) -> Result<()> {
-        let r = self
-            .db
+        let txn = self.db.begin_txn().await?;
+        let r = txn
             .run(Stmt::new(
                 "DELETE FROM virtual_ok_services WHERE service_type = $1",
                 [service_type.trim().into()],
@@ -136,7 +138,7 @@ impl VirtualVisitService {
             )));
         }
         AuditLogRepository::log(
-            &self.db,
+            &txn,
             "virtual_ok_service",
             Uuid::new_v5(&Uuid::NAMESPACE_OID, service_type.trim().as_bytes()),
             "removed",
@@ -144,7 +146,9 @@ impl VirtualVisitService {
             Some(serde_json::json!({ "service_type": service_type.trim() })),
             ctx,
         )
-        .await
+        .await?;
+        txn.commit().await?;
+        Ok(())
     }
 
     pub async fn list_services(&self) -> Result<Vec<ApprovedService>> {
@@ -258,6 +262,7 @@ impl VirtualVisitService {
         self.db
             .in_txn::<_, Appointment>(|txn| {
                 Box::pin(async move {
+                    // Under its lock, so a cancellation at the same moment is not undone (NFR-27).
                     let mut a =
                         AppointmentRepository::lock_if_current(txn, appointment_id, None).await?;
                     if a.modality == Modality::Phone {
@@ -277,11 +282,7 @@ impl VirtualVisitService {
                     a.modality = Modality::Phone;
                     a.updated_at = jiff::Timestamp::now();
                     let a = AppointmentRepository::update(txn, &a).await?;
-                    txn.run(Stmt::new("INSERT INTO staff_call_tasks (id, appointment_id, person_id, reason, due_at) \
-                         VALUES ($1,$2,$3,'video_failed', now()) ON CONFLICT (appointment_id, reason) DO NOTHING",
-                        [Uuid::new_v4().into(), a.id.into(), a.person_id.into()],
-                    ))
-.await?;
+                    crate::follow_up::ask_for_call(txn, a.id, a.person_id, CallReason::VideoFailed, jiff::Timestamp::now()).await?;
                     AuditLogRepository::log(
                         txn,
                         "appointment",

@@ -3,10 +3,10 @@
   import { t } from "#lib/i18n.svelte.js";
   import { localizePath } from "#lib/locales.js";
   import { i18n } from "#lib/i18n.svelte.js";
+  import { shownIn } from "#lib/views.js";
 
   let { data }: { data: PageData } = $props();
-  const when = (iso: string) =>
-    new Intl.DateTimeFormat(i18n.locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
+  const when = (iso: string) => shownIn(data.timeZone, i18n.locale, iso);
 </script>
 
 <svelte:head><title>{t("home.title")} – {t("app.name")}</title></svelte:head>
@@ -21,8 +21,8 @@
       </strong>
     </p>
     <ul>
-      {#each data.rides as r (r.booking_id)}
-        <li data-booking={r.booking_id}>
+      {#each data.rides as r (r.appointment_id)}
+        <li data-appointment={r.appointment_id}>
           {when(r.appointment_start)}: {t(`home.transportStatus.${r.status}`)}
           <a href={localizePath(`/enquiry?patient=${encodeURIComponent(r.person_id)}`, i18n.locale)}>
             {t("home.transportPatient")}

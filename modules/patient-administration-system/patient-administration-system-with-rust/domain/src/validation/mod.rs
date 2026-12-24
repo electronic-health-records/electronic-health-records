@@ -8,7 +8,7 @@
 //! finds violated; callers should treat them as fail-fast.
 
 use crate::models::appointment::Appointment;
-use crate::models::billing::Charge;
+use crate::models::billing::{Account, AccountStatus, Charge};
 use crate::models::{Address, ContactPoint, ContactPointSystem};
 use crate::{Error, Result};
 
@@ -36,12 +36,7 @@ pub fn validate_address(a: &Address) -> Result<()> {
 /// - All other systems pass without further checks.
 pub fn validate_contact_point(c: &ContactPoint) -> Result<()> {
     match c.system {
-        ContactPointSystem::Email =>
-        {
-            #[allow(
-                clippy::collapsible_match,
-                reason = "one arm per rule reads more plainly than a collapsed match"
-            )]
+        ContactPointSystem::Email => {
             if !c.value.contains('@') || !c.value.contains('.') {
                 return Err(Error::validation(format!("invalid email: {}", c.value)));
             }
@@ -76,6 +71,22 @@ pub fn validate_charge(c: &Charge) -> Result<()> {
     }
     Ok(())
 }
+/// Whether `account` can take `charge`: it is open, and in the same currency. A charge by REST and one by HL7 v2 ask the
+/// same (FND-58).
+pub fn check_account_takes(account: &Account, charge: &Charge) -> Result<()> {
+    if account.status != AccountStatus::Open {
+        return Err(Error::conflict("cannot post a charge to a closed account"));
+    }
+    if account.currency != charge.amount.currency {
+        return Err(Error::validation(format!(
+            "charge currency {} does not match account currency {}",
+            charge.amount.currency.0.as_str(),
+            account.currency.0.as_str()
+        )));
+    }
+    Ok(())
+}
+
 /// The longest name or role we accept for "who did this" fields.
 pub const MAX_PERSON_NAME: usize = 120;
 
@@ -264,6 +275,30 @@ mod rule_tests {
         assert!(validate_charge(&charge("0")).is_ok());
         assert!(validate_charge(&charge("12.50")).is_ok());
         assert!(validate_charge(&charge("-0.01")).is_err());
+    }
+
+    #[test]
+    fn an_account_takes_a_charge_when_open_and_in_its_currency() {
+        use crate::models::{Iso4217, Money};
+        let money = |code: &str| Iso4217::new(code).unwrap();
+        let mut account = Account::new(uuid::Uuid::nil(), money("EUR"));
+        let charge = |code: &str| {
+            Charge::new(
+                account.id,
+                "X1".into(),
+                "test".into(),
+                Money::zero(money(code)),
+            )
+        };
+        let (same, other) = (charge("EUR"), charge("JPY"));
+        assert!(check_account_takes(&account, &same).is_ok());
+        let e = check_account_takes(&account, &other).unwrap_err();
+        assert!(e.to_string().contains("JPY"), "{e}");
+        account.status = AccountStatus::Closed;
+        assert!(matches!(
+            check_account_takes(&account, &same),
+            Err(Error::Conflict(_))
+        ));
     }
 
     #[test]

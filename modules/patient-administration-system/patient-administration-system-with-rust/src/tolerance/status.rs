@@ -6,19 +6,7 @@ use crate::db::sql::{Conn, Stmt};
 use crate::paging::PageMeta;
 use patient_administration_system_domain::arith::checked_sum;
 use patient_administration_system_domain::arith::in_range;
-
-/// Keep the `limit` worst rows, in the order they came. A list cut in that order alone could drop the one red
-/// row and leave a page that says red overall with nothing red on it.
-fn keep_worst<T>(rows: Vec<T>, limit: usize, rank: impl Fn(&T) -> u8) -> Vec<T> {
-    if rows.len() <= limit {
-        return rows;
-    }
-    let mut kept: Vec<(usize, T)> = rows.into_iter().enumerate().collect();
-    kept.sort_by_key(|(_, r)| std::cmp::Reverse(rank(r)));
-    kept.truncate(limit);
-    kept.sort_by_key(|(i, _)| *i);
-    kept.into_iter().map(|(_, r)| r).collect()
-}
+use patient_administration_system_domain::tolerance::keep_worst;
 
 /// Cut `by_service` and `by_ward` to at most `limit` readings each, keeping the worst, and say whether either
 /// lost any (QUAL-47). The whole-service `readings` are one per measure, and `overall` was read from everything
@@ -66,7 +54,7 @@ impl ToleranceService {
             checked_sum(report.rows.iter().map(|r| r.did_not_attend)).ok_or_else(too_large)?;
         let seen = crate::arith::add("appointments counted", attended, missed)?;
         let (beds, occupied) = self.bed_counts().await?;
-        let (invoiced, collected, invoices) = self.money(from, to).await?;
+        let (collected, invoices) = self.money(from, to).await?;
 
         let mut measures = Vec::new();
         let mut whole = |key: &str, value: Option<f64>, sample: i64| {
@@ -92,11 +80,7 @@ impl ToleranceService {
         whole("did_not_attend_rate", share(missed, seen), seen);
         whole("slot_utilisation", report.utilization, report.total_slots);
         whole("bed_occupancy", share(occupied, beds), beds);
-        whole(
-            "invoice_collection_rate",
-            (invoiced > 0.0).then(|| (collected / invoiced).min(1.0)),
-            invoices,
-        );
+        whole("invoice_collection_rate", collected, invoices);
         measures.extend(self.service_measures(from, to, &report).await?);
         measures.extend(self.ward_measures().await?);
 
@@ -288,43 +272,33 @@ impl ToleranceService {
         Ok((r.col("beds")?, r.col("occupied")?))
     }
 
-    /// Money invoiced and collected on invoices finalised in the window. Amounts are summed as written, so
-    /// this assumes one currency; a second currency in the window would be added into the same total.
-    pub(super) async fn money(&self, from: Timestamp, to: Timestamp) -> Result<(f64, f64, i64)> {
+    /// The share of the money on invoices finalised in the window that has been collected, at most 1, and how many
+    /// invoices there were. The database adds and divides the amounts as exact decimals (RCA-FLT-1). `None` when nothing
+    /// was invoiced, or when the amounts are in more than one currency: they cannot be added together.
+    pub async fn money(&self, from: Timestamp, to: Timestamp) -> Result<(Option<f64>, i64)> {
         let row = self
             .db
-            .one(Stmt::new("SELECT COALESCE(sum(i.total_value::numeric), 0)::float8 AS invoiced, \
-                        COALESCE((SELECT sum(p.amount_value::numeric) FROM payments p \
-                                  JOIN invoices i2 ON i2.id = p.invoice_id \
-                                  WHERE i2.status <> 'void' AND i2.finalized_at >= $1 AND i2.finalized_at < $2), 0)::float8 AS collected, \
-                        count(*)::bigint AS n \
-                 FROM invoices i WHERE i.status <> 'void' AND i.finalized_at >= $1 AND i.finalized_at < $2",
+            .one(Stmt::new(
+                "WITH inv AS (SELECT id, total_value::numeric AS value, total_currency AS currency FROM invoices \
+                               WHERE status <> 'void' AND finalized_at >= $1 AND finalized_at < $2), \
+                      paid AS (SELECT p.amount_value::numeric AS value, p.amount_currency AS currency \
+                               FROM payments p JOIN inv ON inv.id = p.invoice_id), \
+                      total AS (SELECT (SELECT sum(value) FROM inv) AS invoiced, \
+                                       COALESCE((SELECT sum(value) FROM paid), 0) AS collected, \
+                                       (SELECT count(*) FROM (SELECT currency FROM inv UNION SELECT currency FROM paid) c) AS currencies) \
+                 SELECT CASE WHEN currencies = 1 AND invoiced > 0 THEN LEAST(collected / invoiced, 1)::float8 END AS share, \
+                        (SELECT count(*) FROM inv)::bigint AS n \
+                 FROM total",
                 [from.into(), to.into()],
             ))
-.await?;
-        let Some(r) = row else {
-            return Ok((0.0, 0.0, 0));
-        };
-        Ok((r.col("invoiced")?, r.col("collected")?, r.col("n")?))
+            .await?
+            .ok_or_else(|| crate::Error::internal("no row from a total"))?;
+        Ok((row.col("share")?, row.col("n")?))
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::keep_worst;
-
-    #[test]
-    fn a_list_that_is_cut_keeps_its_worst_rows_in_their_own_order() {
-        // (name, rank): the red rows are last alphabetically, so a plain cut would lose them.
-        let rows = vec![("a", 1), ("b", 3), ("c", 0), ("d", 2), ("e", 3)];
-        assert_eq!(
-            keep_worst(rows.clone(), 3, |r| r.1),
-            vec![("b", 3), ("d", 2), ("e", 3)]
-        );
-        assert_eq!(keep_worst(rows.clone(), 1, |r| r.1), vec![("b", 3)]);
-        assert_eq!(keep_worst(rows.clone(), 5, |r| r.1), rows, "nothing to cut");
-    }
-
     #[tokio::test]
     async fn status_rejects_overflowing_days_window_before_db() {
         let pool = sqlx::postgres::PgPoolOptions::new()

@@ -46,14 +46,21 @@ export default defineConfig({
     },
     {
       command:
-        process.env.PAS_UI_PREBUILT === "1" ? "node container-server.mjs" : "pnpm run build && node container-server.mjs",
+        process.env.PAS_UI_PREBUILT === "1"
+          ? "node container-server.mjs"
+          : "pnpm run build && node container-server.mjs",
       url: `http://localhost:${PORT}/signin`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
+      // Asked to stop, not killed: with E2E_COVERAGE=1 Node writes what the server ran as it ends (FND-69).
+      gracefulShutdown: { signal: "SIGTERM", timeout: 10_000 },
       env: {
+        ...(process.env.E2E_COVERAGE === "1" ? { NODE_V8_COVERAGE: "test-results/coverage/server" } : {}),
         PORT: String(PORT),
         HOST: "127.0.0.1",
         PROTOCOL_HEADER: "x-forwarded-proto",
+        // The server's own clock is not the clinic's: a page that follows it shows the wrong hour (FND-39).
+        TZ: "UTC",
         PAS_TIMEZONE: "Europe/London",
         PAS_API_URL: `http://127.0.0.1:${MOCK_PORT}`,
         PAS_API_TOKEN_FILE: `${ISSUER_DIR}/service.token`,

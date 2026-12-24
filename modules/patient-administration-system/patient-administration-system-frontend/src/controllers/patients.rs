@@ -1,5 +1,6 @@
 //! Patients controller — list + detail pages.
 
+use crate::services::person_api::PersonApiError;
 use crate::tpl::json;
 use crate::views::Views;
 use axa::extract::Path;
@@ -7,7 +8,9 @@ use axa::prelude::*;
 use axum::Extension;
 use uuid::Uuid;
 
-use crate::models::patient::{LISTED_PATIENTS, find_patient_by_id, list_active_patients};
+use crate::models::patient::{
+    LISTED_PATIENTS, find_patient_by_id, list_active_patients, not_recorded,
+};
 
 pub fn routes() -> Routes {
     Routes::new()
@@ -22,12 +25,14 @@ pub async fn index(
     State(ctx): State<AppContext>,
 ) -> Result<Response> {
     let _ = &ctx;
-    let patients = list_active_patients(LISTED_PATIENTS).await;
+    let patients = list_active_patients(LISTED_PATIENTS, "/patients").await;
     v.render(
         "patients/index.html",
         json!({
             "version": env!("CARGO_PKG_VERSION"),
-            "patients": patients,
+            "patients_unreachable": patients.is_none(),
+            // RCA-DECL-1: a list that could not be read is shown as such, by `patients_unreachable`.
+            "patients": patients.unwrap_or(Vec::new()),
             "patients_limit": LISTED_PATIENTS,
         }),
     )
@@ -41,8 +46,11 @@ pub async fn show(
 ) -> Result<Response> {
     let _ = &ctx;
     let Some(p) = find_patient_by_id(id).await.map_err(|e| {
-        tracing::warn!(error = %e, "person-service lookup failed");
-        Error::Message("Unable to load patient details right now.".to_string())
+        tracing::warn!(error = %e, "the patient could not be read, or the read not recorded");
+        match e {
+            PersonApiError::NotRecorded(_) => not_recorded(),
+            _ => Error::Message("Unable to load patient details right now.".to_string()),
+        }
     })?
     else {
         return Err(Error::NotFound);

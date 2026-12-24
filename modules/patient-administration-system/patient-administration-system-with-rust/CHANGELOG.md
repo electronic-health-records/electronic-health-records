@@ -5,12 +5,42 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-- **Default reminder and slot-offer wording in Turkish, Thai, Estonian, Finnish and Icelandic (NFR-26).** A patient who prefers one of these now gets that wording in place of English, unless a site has its own template. Machine-written, unreviewed by a speaker; database tests not run.
+## [0.55.0] - 2026-12-24
+
+### Upgrade notes
+- No new migration. Values that earlier versions stored wrongly from HL7 v2 messages are not changed: telephone numbers and names that hold `^` or `&` (person-service), staff ids that hold `^` (worker-service; correct them before the next staff file) and the length of visits sent in hours, seconds or decimals.
+
 ### Fixed
-- FR-264 (AD-11): `admit`, `change_to_inpatient` and `cancel_discharge` lock the patient and answer `409` while they are in a bed under another admission.
-- FR-263 (AD-10), **breaking (domain crate):** `compute_occurrences` takes the time zone and steps local dates; `SeriesService` passes `PAS_TIMEZONE`, so `preview` and `create` answer `422` when it is unset, as the time-zone guard already did.
-- FR-183 (AD-9): `absences::release_slot` changes a slot's status only when it is `busy`, so giving up a place in a part-filled group session no longer fails with `InvalidStateTransition`, and a slot someone blocked stays blocked.
-- FR-262 (AD-8): `absences::release_slot` replaces the unconditional `free` in `cancel_tx` and `mark_no_show` and says whether the slot is open; `block_covered` closes slots generated, created or changed (FHIR) or given another group place during an absence; `check_owner_free` and `SeriesService::create` refuse one with `Conflict`. One advisory lock per owner, taken before the slot's row lock, serialises them with `AbsenceService`. `withdraw` hands slots to another absence that covers them. The `generate_slots` audit row has `blocked_by_absence`.
+- A text reply whose accents arrive as characters of their own ("a" and a circumflex for "â") is understood (FND-125, FR-45).
+- An `SIU^S12` or `S13` with a length of 0 (SCH-9) is read as one with no length, not as a visit that takes no time (FND-126, FR-265).
+- The length of a visit in an SIU message is read in the unit of SCH-10 when that is a code (`h^hour^ISO+`), in seconds, and with decimals; with none, it is the time to the end in SCH-11 (FND-127, FR-265).
+- HL7 v2 fields made of parts are read by their parts: telephone numbers, coded values, surnames and streets, ids with an issuer, and money (FND-128, FR-280). See the workspace changelog for stored values to correct.
+- PID-13 of an outbound message holds only a `phone` or `sms` entry, or one with no `system`: never a fax, pager or web address (FND-129, FR-250).
+
+### Removed
+- **Breaking (Rust API):** `api::rest::auth` (`RequireBearerToken`, `require_bearer`), which no server used; `user_auth::UserAuth` checks the shared token.
+
+## [0.54.0] - 2026-12-23
+
+The fixes of the audit of 2026-12-22, each described in the [workspace changelog](https://github.com/patient-administration-system/patient-administration-system/blob/main/CHANGELOG.md). In short:
+
+### Upgrade notes
+- Migrations 91 to 104 (crate `patient-administration-system-migrations` 0.6.0). Migration 91 stops, and lists them, if one bed has two patients or one stay has two beds. Migration 102 adds rules and keys: older rows that break one stay, and `pas-migrate` warns of them. Some build indexes and lock tables for writing meanwhile.
+- **Breaking (HL7 v2):** a time with no offset is local time in `PAS_TIMEZONE`, not UTC; PV1-3 must match the PAS's own ward, room and facility codes or be empty; a negative charge, one in another currency, and one with more decimal places than its currency has are refused.
+- **Breaking (webhooks):** a merge webhook's `event_id` is read from the signed body only.
+- **Breaking (API):** a FHIR search by `_lastUpdated` refuses `_offset`; an older REST cursor is refused with `updated_since`; an unknown parent is answered 400; a schedule that has slots cannot be deleted (409); an opt-out change and marking an inbound text as handled need a named person. Path parameters that `spec/openapi.json` listed wrongly are corrected, and `top_tenth_cutoff` can be `null`: generate clients again.
+- **Breaking (`pas-migrate`):** `down` undoes one migration (`down all` for all), and outside development `down` and `fresh` need `--database NAME`.
+
+### Safety, privacy and security
+- One patient in one bed; a STOP holds however the number is written; slots of someone who is away stay closed; urgent visits with no slot are followed up; a merge keeps what protects the patient.
+- Every change is written in one transaction with its audit row; reads, exports and disclosures record everyone they name; logs hold no search text or address.
+- A subscriber's address cannot hide a private one (FND-121); `rusty_paseto` 0.10.2 (RUSTSEC-2026-0714, not reachable here).
+
+### Changed
+- Business rules moved to `patient-administration-system-domain` and are re-exported at their old paths (QUAL-52). Removed: `set_status_and_reason`. `ToleranceService::money` answers the rate and the number of charges, with no rate when there is more than one currency.
+- Every crate denies the arithmetic lints of `spec/rust-checked-arithmetic/index.md` (RCA-1), and `spec/figures.md` declares each figure's unit, range and rounding.
+
+## [0.53.0] - 2026-12-21
 
 ### Security
 - `ReminderService::ensure_built_in_templates` runs at startup (FR-251); `BUILT_IN_TEMPLATE_NAMES` lists the four messages with wording of their own.

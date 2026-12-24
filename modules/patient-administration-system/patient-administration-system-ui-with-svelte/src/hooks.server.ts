@@ -6,6 +6,7 @@ import {
   OIDC_COOKIE,
   OIDC_COOKIE_OPTIONS,
   REFRESH_MARGIN_MS,
+  OidcError,
   accessTokenFor,
   providerMetadata,
 } from "#lib/server/oidc-session.js";
@@ -18,9 +19,11 @@ import {
   type Locale,
   isRtl,
   isUnlocalized,
+  languageAsked,
   localeFromAcceptLanguage,
   localizePath,
   normalizeLocale,
+  opensToAnyone,
   splitPath,
 } from "#lib/locales.js";
 import { THEME_COOKIE, dataThemeFor, themeFrom } from "#lib/theme.js";
@@ -63,6 +66,7 @@ export const handle: Handle = async ({ event, resolve }) => {
   if (activeSession && activeSession.accessExpiresAt - REFRESH_MARGIN_MS <= Date.now()) {
     const cfg = oidcConfig();
     if (cfg) {
+      // Deciding it here, for every page, means a revoked account or role ends at the next refresh.
       try {
         const meta = await providerMetadata(event.fetch, cfg.issuer);
         const token = await accessTokenFor(sessions(), activeSession, {
@@ -74,17 +78,20 @@ export const handle: Handle = async ({ event, resolve }) => {
           event.locals.oidc = null;
           event.cookies.delete(OIDC_COOKIE, OIDC_COOKIE_OPTIONS);
         }
-      } catch {
-        // Provider unreachable for refresh: end this session rather than keeping a stale token.
-        await sessions().delete(activeSession.id);
-        event.locals.oidc = null;
-        event.cookies.delete(OIDC_COOKIE, OIDC_COOKIE_OPTIONS);
+      } catch (e) {
+        // A fault is not a refusal (FND-40): the session stays, and the next request tries again. A token that has
+        // run out opens nothing meanwhile: a page that needs a signed-in person says the service is not available.
+        console.warn(`oidc refresh failed: ${e instanceof OidcError ? `${e.code}: ${e.message}` : "unexpected"}`);
+        if (activeSession.accessExpiresAt <= Date.now()) {
+          event.locals.oidc = null;
+          event.locals.signInFault = true;
+        }
       }
     }
   }
-  const isDocument =
-    event.request.headers.get("sec-fetch-dest") === "document" && !event.url.pathname.includes("/signin");
-  if (!event.locals.oidc && isDocument && (await sessions().endedIdle(cookie))) {
+  // A page that needs no sign-in opens as it is: a patient's reply link must never lead to one (FND-52).
+  const needsSignIn = event.request.headers.get("sec-fetch-dest") === "document" && !opensToAnyone(event.url.pathname);
+  if (!event.locals.oidc && needsSignIn && (await sessions().endedIdle(cookie))) {
     event.cookies.delete(OIDC_COOKIE, OIDC_COOKIE_OPTIONS);
     redirect(303, `${localizePath("/signin", negotiated)}?error=idle`);
   }
@@ -95,7 +102,8 @@ export const handle: Handle = async ({ event, resolve }) => {
     const reading = event.request.method === "GET" || event.request.method === "HEAD";
     if (!locale && reading) {
       // A bare URL (a bookmark, a link in a text message) gains its locale prefix.
-      redirect(302, `${localizePath(rest, negotiated)}${search}`);
+      const asked = languageAsked(search);
+      redirect(302, `${localizePath(rest, asked.locale ?? negotiated)}${asked.search}`);
     }
     if (locale) {
       event.locals.locale = locale;

@@ -4,7 +4,6 @@ use crate::db::sql::{Pool, Transact};
 use std::sync::Arc;
 use uuid::Uuid;
 
-use crate::Result;
 use crate::db::repositories::{
     audit::{AuditLogRepository, UserContext},
     bed::BedRepository,
@@ -13,48 +12,9 @@ use crate::db::repositories::{
 use crate::error::LogErr;
 use crate::models::facility::{Bed, BedStatus};
 use crate::streaming::{DomainEvent, EventPublisher};
+use crate::{Error, Result};
 
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, utoipa::ToSchema)]
-pub struct WardOccupancy {
-    pub ward_id: Uuid,
-    pub total_beds: usize,
-    pub available: usize,
-    pub occupied: usize,
-    pub cleaning: usize,
-    pub reserved: usize,
-    pub out_of_service: usize,
-}
-
-/// One bed on the ward overview (WPAS-4, FR-218). Nothing clinical: who, where, since when.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, utoipa::ToSchema)]
-pub struct BedLine {
-    pub bed_id: Uuid,
-    pub bed: String,
-    pub room: String,
-    pub status: BedStatus,
-    /// The person in the bed, if anyone is.
-    #[schema(required = true)]
-    pub person_id: Option<Uuid>,
-    #[schema(required = true)]
-    pub encounter_id: Option<Uuid>,
-    #[schema(required = true)]
-    pub admission_id: Option<Uuid>,
-    /// When the person was put in this bed.
-    #[schema(required = true)]
-    pub in_bed_since: Option<jiff::Timestamp>,
-    #[schema(required = true)]
-    pub admitted_at: Option<jiff::Timestamp>,
-    /// Whole days since admission, counted in the service's time zone.
-    #[schema(required = true)]
-    pub days_in_hospital: Option<i64>,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, utoipa::ToSchema)]
-pub struct WardOverview {
-    pub ward_id: Uuid,
-    pub occupancy: WardOccupancy,
-    pub beds: Vec<BedLine>,
-}
+pub use patient_administration_system_domain::resources::*;
 
 pub struct ResourcesService {
     db: Pool,
@@ -132,6 +92,9 @@ impl ResourcesService {
 
     /// [`Self::set_bed_status`] that refuses with `PreconditionFailed` when the bed has changed since the
     /// caller read it (OFH-10). The bed's row is locked first.
+    ///
+    /// While a patient is in the bed its state is not staff's to change, except to close it: that waits until the
+    /// patient leaves (FR-266), and setting `occupied` again takes it back. Anything else is a conflict.
     pub async fn set_bed_status_if_unchanged(
         &self,
         bed_id: Uuid,
@@ -144,6 +107,15 @@ impl ResourcesService {
             .db
             .in_txn::<_, Bed>(|txn| {
                 Box::pin(async move {
+                    BedRepository::select_for_update(txn, bed_id)
+                        .await?
+                        .ok_or_else(|| Error::not_found(format!("bed {bed_id}")))?;
+                    if BedRepository::has_patient(txn, bed_id).await? {
+                        return Self::change_occupied_bed(
+                            txn, bed_id, new_status, expected, &ctx_clone,
+                        )
+                        .await;
+                    }
                     let bed = BedRepository::update_status_if_current(
                         txn, bed_id, new_status, expected, true,
                     )
@@ -158,26 +130,7 @@ impl ResourcesService {
                         &ctx_clone,
                     )
                     .await?;
-                    OutboxRepository::publish(
-                        txn,
-                        "BedStatusChanged",
-                        &serde_json::json!({
-                            "bed_id": bed_id,
-                            "status": format!("{:?}", new_status),
-                        }),
-                    )
-                    .await?;
-                    if new_status == BedStatus::OutOfService {
-                        OutboxRepository::publish(
-                            txn,
-                            "BedRetired",
-                            &serde_json::json!({
-                                "bed_id": bed_id,
-                                "bed_code": bed.code.clone(),
-                            }),
-                        )
-                        .await?;
-                    }
+                    publish_bed_status(txn, &bed).await?;
                     Ok(bed)
                 })
             })
@@ -193,66 +146,73 @@ impl ResourcesService {
     }
 }
 
-#[expect(
-    clippy::arithmetic_side_effects,
-    reason = "RCA-EXC-2: each counter here rises by one per item of a collection already in memory, or per event handled, so it cannot reach the maximum of its type"
-)]
-fn tally_occupancy(ward_id: Uuid, beds: &[Bed]) -> WardOccupancy {
-    let mut occ = WardOccupancy {
-        ward_id,
-        total_beds: beds.len(),
-        available: 0,
-        occupied: 0,
-        cleaning: 0,
-        reserved: 0,
-        out_of_service: 0,
-    };
-    for b in beds {
-        match b.status {
-            BedStatus::Available => occ.available += 1,
-            BedStatus::Occupied => occ.occupied += 1,
-            BedStatus::Cleaning => occ.cleaning += 1,
-            BedStatus::Reserved => occ.reserved += 1,
-            BedStatus::OutOfService => occ.out_of_service += 1,
+impl ResourcesService {
+    /// Ask for an occupied bed to close when its patient leaves, or take that back. The bed is already locked.
+    async fn change_occupied_bed(
+        txn: &crate::db::sql::Txn,
+        bed_id: Uuid,
+        new_status: BedStatus,
+        expected: Option<jiff::Timestamp>,
+        ctx: &UserContext,
+    ) -> Result<Bed> {
+        let bed = BedRepository::find_by_id(txn, bed_id)
+            .await?
+            .ok_or_else(|| Error::not_found(format!("bed {bed_id}")))?;
+        if !crate::api::rest::concurrency::is_current(bed.updated_at, expected) {
+            return Err(Error::precondition_failed(
+                "the bed has changed since it was read; read it again",
+            ));
         }
+        let pending = match new_status {
+            BedStatus::OutOfService => true,
+            BedStatus::Occupied if bed.closure_pending => false,
+            _ => {
+                return Err(Error::conflict(
+                    "a patient is in this bed; transfer or discharge them first",
+                ));
+            }
+        };
+        let bed = BedRepository::set_closure_pending(txn, bed_id, pending).await?;
+        AuditLogRepository::log(
+            txn,
+            "bed",
+            bed_id,
+            "set_closure_pending",
+            None,
+            Some(serde_json::json!({ "closure_pending": pending })),
+            ctx,
+        )
+        .await?;
+        Ok(bed)
     }
-    occ
+}
+
+/// Write the outbox events of a bed that has just taken its status: `BedStatusChanged`, and `BedRetired` when it is out
+/// of service.
+pub(crate) async fn publish_bed_status(txn: &crate::db::sql::Txn, bed: &Bed) -> Result<()> {
+    OutboxRepository::publish(
+        txn,
+        "BedStatusChanged",
+        &serde_json::json!({ "bed_id": bed.id, "status": format!("{:?}", bed.status) }),
+    )
+    .await?;
+    if bed.status == BedStatus::OutOfService {
+        OutboxRepository::publish(
+            txn,
+            "BedRetired",
+            &serde_json::json!({ "bed_id": bed.id, "bed_code": bed.code }),
+        )
+        .await?;
+    }
+    Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn make_bed(status: BedStatus) -> Bed {
-        let mut b = Bed::new(Uuid::new_v4(), "B1".into(), "B1".into());
-        b.status = status;
-        b
-    }
-
-    #[test]
-    fn test_tally_occupancy_mixed() {
-        let ward_id = Uuid::new_v4();
-        let beds = vec![
-            make_bed(BedStatus::Available),
-            make_bed(BedStatus::Available),
-            make_bed(BedStatus::Occupied),
-            make_bed(BedStatus::Cleaning),
-            make_bed(BedStatus::OutOfService),
-        ];
-        let occ = tally_occupancy(ward_id, &beds);
-        assert_eq!(occ.total_beds, 5);
-        assert_eq!(occ.available, 2);
-        assert_eq!(occ.occupied, 1);
-        assert_eq!(occ.cleaning, 1);
-        assert_eq!(occ.out_of_service, 1);
-        assert_eq!(occ.reserved, 0);
-    }
-
     #[tokio::test]
-    async fn set_bed_status_and_reserved_tally_paths() {
-        let occ = tally_occupancy(Uuid::new_v4(), &[make_bed(BedStatus::Reserved)]);
-        assert_eq!(occ.reserved, 1);
-
+    async fn a_bed_status_is_not_set_when_the_database_is_gone() {
         let pool = sqlx::postgres::PgPoolOptions::new()
             .connect_lazy("postgres://pas:pas@localhost:5432/pas")
             .expect("lazy pool");

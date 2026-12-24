@@ -19,20 +19,22 @@
 //!
 //! Every inbound text is kept in `inbound_texts`, which is also the idempotency key for the carrier's id.
 
-pub use patient_administration_system_domain::inbound::{messages, parser};
+pub use patient_administration_system_domain::inbound::{
+    INTENT_WORDS, InboundOutcome, StaffItem, TextOutcome, messages, parser,
+};
 
 use crate::db::row::RowExt;
-use crate::db::sql::{Conn, Pool, Stmt};
+use crate::db::sql::{Conn, Pool, Stmt, Transact};
 use std::sync::Arc;
 
 use jiff::{SignedDuration, Timestamp};
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use uuid::Uuid;
 
 use crate::config::env;
 use crate::contact::normalise_e164;
 use crate::db::repositories::appointment::AppointmentRepository;
-use crate::db::repositories::audit::UserContext;
+use crate::db::repositories::audit::{AuditLogRepository, UserContext};
 use crate::writeback::{ReplyAction, ReplyRequest, ReplyStatus, WriteBackService};
 use crate::{Error, Result};
 use messages::{Kind, Lang};
@@ -59,67 +61,6 @@ pub struct InboundText {
     pub channel: Option<String>,
     #[serde(default, deserialize_with = "crate::entry_time::optional")]
     pub received_at: Option<Timestamp>,
-}
-
-crate::string_enum! {
-    /// What became of an inbound text.
-    pub enum TextOutcome {
-        /// The confirm, cancel or rebook was done.
-        Applied = "applied",
-        /// It was understood but could not be done; the patient is told.
-        Rejected = "rejected",
-        /// A question went back (which appointment, or which time).
-        Asked = "asked",
-        /// A person has to act on it.
-        NeedsStaff = "needs_staff",
-        Stop = "stop",
-        Start = "start",
-        Help = "help",
-        /// Not understood.
-        Unknown = "unknown",
-        /// The number matches nobody.
-        Unmatched = "unmatched",
-        /// The number matches more than one person.
-        AmbiguousNumber = "ambiguous_number",
-        /// A confirm or cancel with no reminded appointment to apply it to.
-        NoOpenReminder = "no_open_reminder",
-        /// A kind of message (surveys) was refused (TSC-11).
-        StopKind = "stop_kind",
-        /// A refused kind of message was taken again.
-        StartKind = "start_kind",
-    }
-}
-
-#[derive(Debug, Clone, Serialize, serde::Deserialize, utoipa::ToSchema)]
-pub struct InboundOutcome {
-    pub message_id: String,
-    pub outcome: TextOutcome,
-    pub intent: String,
-    /// What to text back, or none (never to an unmatched or shared number).
-    #[schema(required = true)]
-    pub reply_text: Option<String>,
-    #[schema(required = true)]
-    pub language: Option<String>,
-    #[schema(required = true)]
-    pub person_id: Option<Uuid>,
-    #[schema(required = true)]
-    pub appointment_id: Option<Uuid>,
-    pub duplicate: bool,
-}
-
-/// A row for the staff list.
-#[derive(Debug, Clone, Serialize, serde::Deserialize, utoipa::ToSchema)]
-pub struct StaffItem {
-    pub id: Uuid,
-    pub received_at: Timestamp,
-    pub outcome: TextOutcome,
-    pub intent: String,
-    #[schema(required = true)]
-    pub person_id: Option<Uuid>,
-    #[schema(required = true)]
-    pub appointment_id: Option<Uuid>,
-    /// The patient's words. Staff need them to act; they are personal data (see the inventory).
-    pub body: String,
 }
 
 pub struct InboundService {
@@ -208,35 +149,6 @@ fn done(
 
 use crate::reply_links::ConsumedAction;
 
-/// Every word `intent_str` gives, as `inbound_texts.intent` stores it (QUAL-28).
-pub const INTENT_WORDS: [&str; 10] = [
-    "confirm",
-    "cancel",
-    "reschedule",
-    "stop",
-    "start",
-    "stop_surveys",
-    "start_surveys",
-    "help",
-    "choice",
-    "unknown",
-];
-
-fn intent_str(i: Intent) -> &'static str {
-    match i {
-        Intent::Confirm => "confirm",
-        Intent::Cancel => "cancel",
-        Intent::Reschedule => "reschedule",
-        Intent::Stop => "stop",
-        Intent::Start => "start",
-        Intent::StopSurveys => "stop_surveys",
-        Intent::StartSurveys => "start_surveys",
-        Intent::Help => "help",
-        Intent::Choice(_) => "choice",
-        Intent::Unknown => "unknown",
-    }
-}
-
 impl InboundService {
     pub fn new(db: Pool, writeback: Arc<WriteBackService>) -> Self {
         Self {
@@ -256,7 +168,7 @@ impl InboundService {
     pub async fn handle(&self, text: InboundText, ctx: &UserContext) -> Result<InboundOutcome> {
         let message_id = text.message_id.trim().to_string();
         if message_id.is_empty()
-            || message_id.len() > 200
+            || message_id.chars().count() > 200
             || message_id.chars().any(char::is_control)
         {
             return Err(Error::validation(
@@ -293,20 +205,21 @@ impl InboundService {
             .await?;
 
         let body: String = text.body.chars().take(MAX_BODY).collect();
-        let inserted = self
-            .db
+        let id = Uuid::new_v4();
+        let txn = self.db.begin_txn().await?;
+        let inserted = txn
             .run(Stmt::new("INSERT INTO inbound_texts (id, message_id, carrier, from_e164, body, received_at, person_id, intent, outcome, \
                    appointment_id, candidates, pending_intent, reply_text) \
                  VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) ON CONFLICT (message_id) DO NOTHING",
                 [
-                    Uuid::new_v4().into(),
+                    id.into(),
                     message_id.clone().into(),
                     text.carrier.clone().into(),
                     from.clone().into(),
                     body.into(),
                     now.into(),
                     d.person_id.into(),
-                    intent_str(d.intent).into(),
+                    d.intent.word().into(),
                     d.outcome.as_str().into(),
                     d.appointment_id.into(),
                     d.candidates.as_ref().map(|c| serde_json::json!(c)).into(),
@@ -322,10 +235,21 @@ impl InboundService {
                 .await?
                 .ok_or_else(|| Error::internal("inbound text vanished"));
         }
+        AuditLogRepository::log(
+            &txn,
+            "inbound_text",
+            id,
+            "received",
+            None,
+            Some(serde_json::json!({ "intent": d.intent.word(), "outcome": d.outcome.as_str() })),
+            ctx,
+        )
+        .await?;
+        txn.commit().await?;
         Ok(InboundOutcome {
             message_id,
             outcome: d.outcome,
-            intent: intent_str(d.intent).into(),
+            intent: d.intent.word().into(),
             reply_text: d.reply_text,
             language: d.lang.map(|l| l.code().into()),
             person_id: d.person_id,
@@ -443,7 +367,10 @@ impl InboundService {
             None => None,
         };
 
-        if let Some(d) = self.keyword_decision(intent, from, single, lang).await? {
+        if let Some(d) = self
+            .keyword_decision(intent, from, single, lang, ctx)
+            .await?
+        {
             return Ok(d);
         }
         let Some(person) = single else {
@@ -497,62 +424,34 @@ impl InboundService {
         from: &str,
         single: Option<Uuid>,
         lang: Option<Lang>,
+        ctx: &UserContext,
     ) -> Result<Option<Decision>> {
         use crate::communication::consent as c;
-        use crate::models::communication::OptOutSource;
         let help = self.help_line.as_deref();
         let (kind, outcome) = match intent {
             Intent::Start => {
                 for ch in c::TEXT_CHANNELS {
-                    c::resume(&self.db, &c::address_subject(from), ch).await?;
-                    if let Some(p) = single {
-                        c::resume(&self.db, &c::person_subject(p), ch).await?;
-                    }
+                    self.choose(from, single, c::Choice::Resume(ch), ctx)
+                        .await?;
                 }
                 (Kind::Started, TextOutcome::Start)
             }
             Intent::Stop => {
                 for ch in c::TEXT_CHANNELS {
-                    c::record_optout(
-                        &self.db,
-                        &c::address_subject(from),
-                        ch,
-                        OptOutSource::ReplyStop,
-                        None,
-                    )
-                    .await?;
-                    if let Some(p) = single {
-                        c::record_optout(
-                            &self.db,
-                            &c::person_subject(p),
-                            ch,
-                            OptOutSource::ReplyStop,
-                            None,
-                        )
-                        .await?;
-                    }
+                    self.choose(from, single, c::Choice::Stop(ch), ctx).await?;
                 }
                 (Kind::Stop, TextOutcome::Stop)
             }
             // TSC-11: surveys only, held against the number and the person; appointment messages carry on.
             Intent::StopSurveys | Intent::StartSurveys => {
                 use crate::models::communication::OptionalKind;
-                let mut subjects = vec![c::address_subject(from)];
-                subjects.extend(single.map(c::person_subject));
-                for s in &subjects {
-                    if intent == Intent::StopSurveys {
-                        c::refuse_kind(
-                            &self.db,
-                            s,
-                            OptionalKind::Survey,
-                            OptOutSource::ReplyStop,
-                            None,
-                        )
-                        .await?;
-                    } else {
-                        c::resume_kind(&self.db, s, OptionalKind::Survey).await?;
-                    }
-                }
+                let survey = OptionalKind::Survey;
+                let choice = if intent == Intent::StopSurveys {
+                    c::Choice::RefuseKind(survey)
+                } else {
+                    c::Choice::AcceptKind(survey)
+                };
+                self.choose(from, single, choice, ctx).await?;
                 if intent == Intent::StopSurveys {
                     (Kind::SurveysStopped, TextOutcome::StopKind)
                 } else {
@@ -567,6 +466,23 @@ impl InboundService {
             None => messages::bilingual(kind),
         };
         Ok(Some(blank(intent, outcome, single, Some(reply), lang)))
+    }
+
+    /// Hold a choice against the number it came from and, when we know who that is, the person. Each is audited.
+    async fn choose(
+        &self,
+        from: &str,
+        person: Option<Uuid>,
+        choice: crate::communication::consent::Choice,
+        ctx: &UserContext,
+    ) -> Result<()> {
+        use crate::communication::consent::{record_address_choice, record_choice};
+        let source = crate::models::communication::OptOutSource::ReplyStop;
+        record_address_choice(&self.db, from, choice, source, ctx).await?;
+        if let Some(p) = person {
+            record_choice(&self.db, p, choice, source, ctx).await?;
+        }
+        Ok(())
     }
 
     /// What a confirm, cancel, reschedule or numbered choice is about: either an answer to send now (a
@@ -759,7 +675,7 @@ impl InboundService {
     /// The patient chose one of the times a "different time" reply offered. `ids` is the appointment followed
     /// by the offered slots. A slot taken meanwhile, or an offer that has lapsed, is said plainly and the
     /// appointment stays.
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "the recorded text's columns; a struct would only rename them"
     )]
@@ -846,39 +762,33 @@ impl InboundService {
             .collect()
     }
 
-    /// A person dealt with it: it leaves the list. Returns false when there was nothing to mark.
-    pub async fn mark_handled(&self, id: Uuid) -> Result<bool> {
-        let r = self
-            .db
+    /// A named person dealt with it: it leaves the list. Audited. Returns false when there was nothing to mark.
+    pub async fn mark_handled(&self, id: Uuid, who: &str, ctx: &UserContext) -> Result<bool> {
+        let who = crate::validation::named_person(
+            who,
+            "marking a text as handled needs a signed-in person",
+        )?;
+        let txn = self.db.begin_txn().await?;
+        let marked = txn
             .run(Stmt::new(
                 "UPDATE inbound_texts SET handled_at = now() WHERE id = $1 AND handled_at IS NULL",
                 [id.into()],
             ))
             .await?;
-        Ok(r.rows_affected() > 0)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// `intent_str` gives exactly `INTENT_WORDS`, which the database drift test compares with the CHECK.
-    #[test]
-    fn intent_str_gives_exactly_the_listed_words() {
-        let all = [
-            Intent::Confirm,
-            Intent::Cancel,
-            Intent::Reschedule,
-            Intent::Stop,
-            Intent::Start,
-            Intent::StopSurveys,
-            Intent::StartSurveys,
-            Intent::Help,
-            Intent::Choice(1),
-            Intent::Unknown,
-        ];
-        let words: Vec<&str> = all.into_iter().map(intent_str).collect();
-        assert_eq!(words, INTENT_WORDS);
+        if marked.rows_affected() == 0 {
+            return Ok(false);
+        }
+        AuditLogRepository::log(
+            &txn,
+            "inbound_text",
+            id,
+            "handled",
+            None,
+            Some(serde_json::json!({ "handled_by": who })),
+            ctx,
+        )
+        .await?;
+        txn.commit().await.map_err(Error::Database)?;
+        Ok(true)
     }
 }

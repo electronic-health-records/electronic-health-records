@@ -89,7 +89,7 @@ impl GroupSessionService {
         expected: Option<jiff::Timestamp>,
         ctx: &UserContext,
     ) -> Result<()> {
-        if !(1..=MAX_CAPACITY).contains(&capacity) {
+        if !(1_i32..=MAX_CAPACITY).contains(&capacity) {
             return Err(Error::validation(format!(
                 "capacity must be between 1 and {MAX_CAPACITY}"
             )));
@@ -99,7 +99,6 @@ impl GroupSessionService {
             "set_by: the person setting the capacity is required",
         )?;
         let txn = self.db.begin_txn().await?;
-        crate::absences::lock_owners_of_slots(&txn, &[slot_id]).await?;
         let slot = txn
             .one(Stmt::new("SELECT capacity, updated_at, start_datetime > now() AS future FROM slots WHERE id = $1 FOR UPDATE",
                 [slot_id.into()],
@@ -124,6 +123,11 @@ impl GroupSessionService {
                 "{booked} patients are booked: the capacity cannot be {capacity}"
             )));
         }
+        if old == 1_i32 && capacity > 1_i32 && booked > 0 {
+            return Err(Error::conflict(
+                "a patient is booked here alone: a one-to-one appointment cannot become a group session",
+            ));
+        }
         // Free while a place is left, busy when full.
         txn.run(Stmt::new("UPDATE slots SET capacity = $2::integer, \
                status = CASE WHEN $3::bigint >= $2::integer THEN 'busy' WHEN status = 'busy' THEN 'free' ELSE status END, \
@@ -131,8 +135,7 @@ impl GroupSessionService {
             [slot_id.into(), capacity.into(), booked.into()],
         ))
 .await?;
-        // A full session given another place while its clinician is away stays closed (FR-262).
-        crate::absences::block_covered(&txn, &[slot_id]).await?;
+        crate::absences::block_free(&txn, &[slot_id]).await?;
         AuditLogRepository::log(
             &txn,
             "slot",

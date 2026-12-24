@@ -19,6 +19,7 @@ use jiff::Timestamp;
 use uuid::Uuid;
 
 use super::{Segment, encode_message, message, segment};
+use crate::db::repositories::bed::BedLocation;
 use crate::models::appointment::AppointmentStatus;
 use crate::models::encounter::{Encounter, EncounterClass, EncounterStatus};
 use crate::models::facility::Bed;
@@ -28,9 +29,19 @@ const PROCESSING_ID: &str = "P";
 const VERSION_ID: &str = "2.5";
 const DEFAULT_FAC: &str = "FAC";
 
-/// Format a timestamp as HL7 `YYYYMMDDHHMMSS` in UTC.
+/// Format a timestamp as HL7 `YYYYMMDDHHMMSS±HHMM`: local time in `PAS_TIMEZONE`, with its offset so that no receiver
+/// has to guess (FR-264). In UTC, `+0000`, while no zone is set.
 pub fn fmt_ts(t: Timestamp) -> String {
-    t.strftime("%Y%m%d%H%M%S").to_string()
+    fmt_ts_in(
+        t,
+        crate::inbound::messages::timezone().unwrap_or(jiff::tz::TimeZone::UTC),
+    )
+}
+
+fn fmt_ts_in(t: Timestamp, zone: jiff::tz::TimeZone) -> String {
+    t.to_zoned_datetime(zone)
+        .strftime("%Y%m%d%H%M%S%z")
+        .to_string()
 }
 
 /// Build MSH for an outbound message. `msg_type` is the family
@@ -145,11 +156,9 @@ pub fn build_pid(person: &crate::upstream::Person) -> Segment {
         .map(gender_to_pid8)
         // RCA-DECL-1: an absent gender is written blank (PID-8).
         .unwrap_or(String::new());
-    let address = address_xad(data.get("addresses").or_else(|| data.get("address")));
-    let phone = telecom_xtn(
-        data.get("telecom").or_else(|| data.get("phone")),
-        crate::communication::contact_points::today(),
-    );
+    let today = crate::communication::contact_points::today();
+    let address = address_xad(data.get("addresses").or_else(|| data.get("address")), today);
+    let phone = telecom_xtn(data.get("telecom").or_else(|| data.get("phone")), today);
     let pid3 = pid3_identifiers(data.get("identifiers"));
     // XPN: family^given^middle. A name with no family part keeps its given names in their own component, and a
     // name held only as text (a mononym, or a full name nobody split) goes in the first component whole: XPN
@@ -185,25 +194,37 @@ pub fn build_pid(person: &crate::upstream::Person) -> Segment {
     )
 }
 
+/// A bed as an HL7 v2 `PL`. A part that is not known is left empty.
+fn encode_location(at: &BedLocation) -> String {
+    let part = |p: &Option<String>| p.as_deref().map(esc).unwrap_or(String::new());
+    let mut text = format!("{}^{}^{}", part(&at.ward), part(&at.room), esc(&at.bed));
+    if at.facility.is_some() {
+        text = format!("{text}^{}", part(&at.facility));
+    }
+    text
+}
+
 /// Build PV1 for an encounter + optional bed assignment.
 /// PV1-2 is the patient class (I/O/E/P). PV1-3 is the assigned
-/// location coded as `WARD^ROOM^BED` (only `BED` is reliable here
-/// because the PAS schema only knows the bed code; ward + room
-/// are blank and EMRs are expected to resolve them via bed lookup).
+/// location, `WARD^ROOM^BED^FACILITY`: a bed code alone is not unique (FR-263).
+/// PV1-6 is the location before it, for a transfer.
 /// PV1-19 is the visit id, set to the encounter id stringified.
-pub fn build_pv1(enc: &Encounter, bed: Option<&Bed>) -> Segment {
+/// PV1-44 is when the stay began, PV1-45 when it ended (only once it has).
+pub fn build_pv1(
+    enc: &Encounter,
+    at: Option<&BedLocation>,
+    before: Option<&BedLocation>,
+) -> Segment {
     let class = class_to_pv1_2(enc.class);
     // RCA-DECL-1: no bed is written as no location (PV1-3).
-    let location = bed
-        .map(|b| format!("^^{}", esc(&b.code)))
-        .unwrap_or(String::new());
+    let location = |at: Option<&BedLocation>| at.map(encode_location).unwrap_or(String::new());
     let mut fields = vec![
         "1".into(),
         class.into(),
-        location,
+        location(at),
         String::new(),
         String::new(),
-        String::new(),
+        location(before),
         String::new(),
         String::new(),
         String::new(),
@@ -218,29 +239,28 @@ pub fn build_pv1(enc: &Encounter, bed: Option<&Bed>) -> Segment {
         String::new(),
         enc.id.to_string(),
     ];
+    // PV1-44 is the admission and PV1-45 the discharge (FND-115). `fields` starts at PV1-1, so PV1-44 goes in after 43.
+    if matches!(
+        enc.status,
+        EncounterStatus::InProgress
+            | EncounterStatus::Planned
+            | EncounterStatus::OnLeave
+            | EncounterStatus::Finished
+    ) {
+        fields.resize(43, String::new());
+        fields.push(fmt_ts(enc.period_start));
+    }
     if matches!(enc.status, EncounterStatus::Finished)
         && let Some(end) = enc.period_end
     {
-        while fields.len() < 45 {
-            fields.push(String::new());
-        }
         fields.push(fmt_ts(end));
-    }
-    if matches!(
-        enc.status,
-        EncounterStatus::InProgress | EncounterStatus::Planned | EncounterStatus::OnLeave
-    ) {
-        while fields.len() < 44 {
-            fields.push(String::new());
-        }
-        fields.push(fmt_ts(enc.period_start));
     }
     segment("PV1", fields)
 }
 
 /// SCH segment for an appointment. Populates SCH-1 (placer appt id),
 /// SCH-2 (filler appt id, also the appointment uuid), SCH-7 (reason),
-/// SCH-11 (appointment timing range), SCH-25 (status).
+/// SCH-9 and SCH-10 (length), SCH-11 (start and end), SCH-25 (status).
 pub fn build_sch(appt: &crate::models::appointment::Appointment) -> Segment {
     build_sch_for_referral(appt, None)
 }
@@ -265,12 +285,16 @@ pub fn build_sch_for_referral(
     let appt_id = appt.id.to_string();
     // RCA-DECL-1: no reason is written blank.
     let reason = appt.reason.as_deref().map(esc).unwrap_or(String::new());
+    // A `TQ`: the start is its fourth component and the end its fifth (FND-116).
     let timing = format!(
-        "{}^{}^^{}",
+        "^^^{}^{}",
         fmt_ts(appt.start_datetime),
         fmt_ts(appt.end_datetime),
-        appt_status_to_str(appt.status),
     );
+    let minutes = appt
+        .end_datetime
+        .duration_since(appt.start_datetime)
+        .as_mins();
     let status = appt_status_to_str(appt.status).to_string();
     segment(
         "SCH",
@@ -283,8 +307,8 @@ pub fn build_sch_for_referral(
             String::new(),
             reason,
             String::new(),
-            String::new(),
-            String::new(),
+            minutes.to_string(),
+            "min".into(),
             timing,
             String::new(),
             String::new(),
@@ -357,7 +381,8 @@ pub fn encode_adt(
     ctx: EncodeContext<'_>,
     person: &crate::upstream::Person,
     enc: &Encounter,
-    bed: Option<&Bed>,
+    at: Option<&BedLocation>,
+    before: Option<&BedLocation>,
 ) -> String {
     let msh = build_msh(
         ctx.sender,
@@ -369,7 +394,7 @@ pub fn encode_adt(
     );
     let evn = build_evn(ctx.trigger, ctx.now);
     let pid = build_pid(person);
-    let pv1 = build_pv1(enc, bed);
+    let pv1 = build_pv1(enc, at, before);
     encode_message(&message(vec![msh, evn, pid, pv1]))
 }
 
@@ -449,49 +474,30 @@ fn name_text(v: Option<&serde_json::Value>) -> Option<String> {
     (!text.is_empty()).then(|| text.to_string())
 }
 
-fn address_xad(v: Option<&serde_json::Value>) -> String {
-    let Some(v) = v else {
+/// PID-11: the address to send, chosen and read as for a letter. The street is in XAD-1 and any further lines in XAD-2,
+/// where an inbound message has them (FND-60).
+fn address_xad(v: Option<&serde_json::Value>, today: jiff::civil::Date) -> String {
+    let Some(a) = v.and_then(|v| crate::communication::postal::choose(v, today)) else {
         return String::new();
     };
-    let obj = match v {
-        serde_json::Value::Array(a) => a.first(),
-        serde_json::Value::Object(_) => Some(v),
-        _ => None,
+    let (street, rest) = match a.lines.split_first() {
+        Some((first, rest)) => (first.as_str(), rest.join(", ")),
+        None => (a.text.as_str(), String::new()),
     };
-    let Some(obj) = obj else {
-        return String::new();
-    };
-    let line = obj
-        .get("line")
-        .and_then(|v| match v {
-            serde_json::Value::Array(a) => a.first().and_then(|x| x.as_str()).map(String::from),
-            serde_json::Value::String(s) => Some(s.clone()),
-            _ => None,
-        })
-        // RCA-DECL-1: an address without lines is written blank (XAD-1).
-        .unwrap_or(String::new());
-    let city = obj.get("city").and_then(|v| v.as_str()).unwrap_or("");
-    let state = obj.get("state").and_then(|v| v.as_str()).unwrap_or("");
-    let postal = obj
-        .get("postal_code")
-        .or_else(|| obj.get("postalCode"))
-        .or_else(|| obj.get("zip"))
-        .and_then(|v| v.as_str())
-        .unwrap_or("");
-    let country = obj.get("country").and_then(|v| v.as_str()).unwrap_or("");
     format!(
-        "{}^^{}^{}^{}^{}",
-        esc(&line),
-        esc(city),
-        esc(state),
-        esc(postal),
-        esc(country)
+        "{}^{}^{}^{}^{}^{}",
+        esc(street),
+        esc(&rest),
+        esc(&a.city),
+        esc(&a.state),
+        esc(&a.postal_code),
+        esc(&a.country)
     )
 }
 
 /// PID-13: the number to send, chosen as FR-250 chooses one for a message. An entry the record marks `old`, or
 /// outside its `period`, is never sent: the receiving system may call or text it, and it may now be a stranger's.
-/// An email address is not a telephone number. Among the rest the lower `rank` wins, then the order of the list.
+/// An email or web address, a fax and a pager are not a telephone number (FND-129). Among the rest the lower `rank` wins, then the order of the list.
 fn telecom_xtn(v: Option<&serde_json::Value>, today: jiff::civil::Date) -> String {
     let Some(v) = v else {
         return String::new();
@@ -501,9 +507,9 @@ fn telecom_xtn(v: Option<&serde_json::Value>, today: jiff::civil::Date) -> Strin
             .iter()
             .enumerate()
             .filter(|(_, t)| {
-                !t.get("system")
-                    .and_then(|s| s.as_str())
-                    .is_some_and(|s| s.trim().eq_ignore_ascii_case("email"))
+                t.get("system").and_then(|s| s.as_str()).is_none_or(|s| {
+                    matches!(s.trim().to_ascii_lowercase().as_str(), "" | "phone" | "sms")
+                })
             })
             .filter(|(_, t)| crate::communication::contact_points::usable(t, today))
             .filter_map(|(i, t)| {
@@ -593,9 +599,40 @@ mod tests {
     }
 
     #[test]
-    fn test_fmt_ts_pads_to_14_chars() {
-        let t = at(2026, 1, 2, 3, 4, 5);
-        assert_eq!(fmt_ts(t), "20260102030405");
+    fn an_outbound_time_is_local_and_carries_its_offset() {
+        let zone = |name: &str| jiff::tz::TimeZone::get(name).unwrap();
+        let (winter, summer) = (at(2026, 1, 2, 3, 4, 5), at(2026, 7, 1, 8, 30, 0));
+        for (t, name, want) in [
+            (winter, "Europe/Paris", "20260102040405+0100"),
+            (summer, "Europe/Paris", "20260701103000+0200"),
+            (summer, "America/New_York", "20260701043000-0400"),
+            (summer, "Asia/Kolkata", "20260701140000+0530"),
+        ] {
+            assert_eq!(fmt_ts_in(t, zone(name)), want);
+        }
+        // The zone the tests run in (`.cargo/config.toml`).
+        assert_eq!(
+            fmt_ts(summer),
+            fmt_ts_in(summer, crate::inbound::messages::timezone().unwrap())
+        );
+    }
+
+    /// FND-116: SCH-11 is a `TQ`, whose fourth component is the start. What we send, we can read.
+    #[test]
+    fn an_outbound_appointment_time_is_where_a_receiver_looks_for_it() {
+        let appt = crate::models::appointment::Appointment::new(
+            Uuid::new_v4(),
+            at(2026, 7, 1, 8, 30, 0),
+            at(2026, 7, 1, 9, 15, 0),
+        );
+        let wire = encode_message(&message(vec![build_sch(&appt)]));
+        let msg = crate::hl7v2::parse_message(&format!(
+            "MSH|^~\\&|PAS|F|EMR|F|20260701||SIU^S12|X|P|2.5\r{wire}"
+        ))
+        .unwrap();
+        let read = crate::hl7v2::pid_translation::parse_sch(msg.segment("SCH").unwrap());
+        assert_eq!(read.start, Some(appt.start_datetime));
+        assert_eq!(read.duration_minutes, Some(45));
     }
 
     #[test]
@@ -610,7 +647,9 @@ mod tests {
         );
         let wire = encode_message(&message(vec![s]));
         assert!(
-            wire.starts_with("MSH|^~\\&|PAS|FAC|EMR|FAC|20260531120000||ADT^A01|OUT-1|P|2.5\r")
+            wire.starts_with(
+                "MSH|^~\\&|PAS|FAC|EMR|FAC|20260531130000+0100||ADT^A01|OUT-1|P|2.5\r"
+            )
         );
     }
 
@@ -633,7 +672,7 @@ mod tests {
     fn test_build_evn_shape() {
         let s = build_evn("A01", at(2026, 5, 31, 12, 0, 0));
         let wire = encode_message(&message(vec![s]));
-        assert!(wire.starts_with("EVN|A01|20260531120000"));
+        assert!(wire.starts_with("EVN|A01|20260531130000+0100"));
     }
 
     #[test]
@@ -679,10 +718,22 @@ mod tests {
     #[test]
     fn test_build_pv1_includes_bed_code_and_class() {
         let enc = Encounter::new(Uuid::new_v4(), EncounterClass::Inpatient);
-        let bed = Bed::new(Uuid::new_v4(), "Bed 1".into(), "B-101".into());
-        let s = build_pv1(&enc, Some(&bed));
+        let at = |ward: Option<&str>, facility: Option<&str>, bed: &str| BedLocation {
+            ward: ward.map(str::to_string),
+            room: ward.map(|_| "R&1".to_string()),
+            bed: bed.into(),
+            facility: facility.map(str::to_string),
+        };
+        let s = build_pv1(&enc, Some(&at(None, None, "B-101")), None);
         let wire = encode_message(&message(vec![s]));
         assert!(wire.starts_with("PV1|1|I|^^B-101|"));
+        // Every part known, and where the patient was before.
+        let (now, before) = (at(Some("W1"), Some("F"), "2"), at(Some("W1"), None, "1"));
+        let wire = encode_message(&message(vec![build_pv1(&enc, Some(&now), Some(&before))]));
+        assert!(
+            wire.starts_with("PV1|1|I|W1^R\\T\\1^2^F|||W1^R\\T\\1^1|"),
+            "{wire}"
+        );
     }
 
     fn ctx<'a>(trigger: &'a str, control_id: &'a str, now: Timestamp) -> EncodeContext<'a> {
@@ -699,15 +750,21 @@ mod tests {
     fn test_encode_adt_a01_round_trip() {
         let person = sample_person();
         let enc = Encounter::new(Uuid::new_v4(), EncounterClass::Inpatient);
-        let bed = Bed::new(Uuid::new_v4(), "Bed".into(), "B-1".into());
+        let bed = BedLocation {
+            ward: None,
+            room: None,
+            bed: "B-1".into(),
+            facility: None,
+        };
         let wire = encode_adt(
             ctx("A01", "OUT-42", at(2026, 5, 31, 12, 0, 0)),
             &person,
             &enc,
             Some(&bed),
+            None,
         );
         assert!(wire.contains("|ADT^A01|OUT-42|P|2.5\r"));
-        assert!(wire.contains("EVN|A01|20260531120000"));
+        assert!(wire.contains("EVN|A01|20260531130000+0100"));
         assert!(wire.contains("PID|1|"));
         assert!(wire.contains("PV1|1|I|^^B-1|"));
     }
@@ -723,9 +780,47 @@ mod tests {
             &person,
             &enc,
             None,
+            None,
         );
         assert!(wire.contains("|ADT^A03|OUT-7|P|2.5\r"));
         assert!(wire.contains("\rPV1|1|I||"));
+        assert_eq!(
+            pv1_times(&wire),
+            (fmt_ts(enc.period_start), "20260531190000+0100".into())
+        );
+    }
+
+    /// PV1-44 and PV1-45 of a message.
+    fn pv1_times(wire: &str) -> (String, String) {
+        let pv1 = wire.split('\r').find(|l| l.starts_with("PV1|")).unwrap();
+        let field = |n: usize| pv1.split('|').nth(n).unwrap_or("").to_string();
+        (field(44), field(45))
+    }
+
+    /// FND-115: the admission time was one field too far, in the discharge time, so an admission read as a discharge.
+    #[test]
+    fn an_admission_is_sent_with_its_start_and_no_discharge_time() {
+        for status in [
+            EncounterStatus::Planned,
+            EncounterStatus::InProgress,
+            EncounterStatus::OnLeave,
+        ] {
+            let mut enc = Encounter::new(Uuid::new_v4(), EncounterClass::Inpatient);
+            enc.status = status;
+            enc.period_start = at(2026, 5, 31, 9, 0, 0);
+            let wire = encode_adt(
+                ctx("A01", "OUT-8", at(2026, 5, 31, 9, 0, 5)),
+                &sample_person(),
+                &enc,
+                None,
+                None,
+            );
+            assert_eq!(
+                pv1_times(&wire),
+                ("20260531100000+0100".into(), String::new()),
+                "{status:?}"
+            );
+        }
     }
 
     #[test]
@@ -861,6 +956,8 @@ mod tests {
     #[test]
     fn addresses_and_numbers_are_taken_from_the_first_usable_entry() {
         use serde_json::json;
+        let address_xad =
+            |v: Option<&serde_json::Value>| super::address_xad(v, jiff::civil::date(2026, 12, 11));
         assert_eq!(address_xad(None), "");
         assert_eq!(address_xad(Some(&json!("text"))), "");
         assert_eq!(address_xad(Some(&json!([]))), "");
@@ -868,11 +965,24 @@ mod tests {
             address_xad(Some(
                 &json!({ "line": ["1 High St", "Flat 2"], "city": "Leeds", "state": "WY", "postalCode": "LS1", "country": "GB" })
             )),
-            "1 High St^^Leeds^WY^LS1^GB"
+            "1 High St^Flat 2^Leeds^WY^LS1^GB"
         );
         assert_eq!(
             address_xad(Some(&json!([{ "line": "2 Low Rd", "zip": "90210" }]))),
             "2 Low Rd^^^^90210^"
+        );
+        // As the PAS itself makes it from an inbound message (FND-60): what came in goes out.
+        let raw = "9 New St^Flat 3^Leeds^WY^LS1 1AA^GB";
+        let msg = crate::hl7v2::parse_message(&format!(
+            "MSH|^~\\&|A|B|C|D|20260701||ADT^A08|X|P|2.5\rPID|1||M1||Lovelace^Ada||19900115|F|||{raw}\r"
+        ))
+        .unwrap();
+        let made = crate::hl7v2::pid_translation::pid_to_person_create(msg.segment("PID").unwrap());
+        assert_eq!(address_xad(made.fields.get("addresses")), raw);
+        // An address the patient has left is not sent.
+        assert_eq!(
+            address_xad(Some(&json!([{ "line1": "1 Old Rd", "use": "old" }]))),
+            ""
         );
         assert_eq!(telecom_xtn(None, jiff::civil::date(2026, 12, 11)), "");
         assert_eq!(
@@ -931,6 +1041,18 @@ mod tests {
             pick(json!([{ "system": "email", "value": "a@example.org" }])),
             ""
         );
+        // Nor is anything else that nobody can ring (FND-129).
+        for system in ["fax", "Fax", "pager", "url", "other"] {
+            let held = json!([
+                { "system": system, "value": "111", "rank": 1 },
+                { "system": "Phone", "value": "222", "rank": 2 }
+            ]);
+            assert_eq!(pick(held), "222", "{system}");
+        }
+        for system in ["sms", "", " phone "] {
+            assert_eq!(pick(json!([{ "system": system, "value": "111" }])), "111");
+        }
+        assert_eq!(pick(json!([{ "value": "111" }])), "111");
         // Rank before list order.
         assert_eq!(
             pick(json!([

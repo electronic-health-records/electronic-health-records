@@ -2,14 +2,12 @@
 {% if unread %}
   <div class="alert" role="status"><strong>The waiting times could not be read. There may be breaches.</strong></div>
 {% else %}
-{% if incomplete %}
-  <div class="alert" role="status"><strong>Some pathways could not be read. There may be breaches that are not shown.</strong></div>
-{% endif %}
 {% if breaches | length == 0 %}
-  {% if not incomplete %}
   <div class="alert" role="status">No active pathways exceeding their breach threshold.</div>
-  {% endif %}
 {% else %}
+  {% if total > breaches | length %}
+  <p>The {{ breaches | length }} longest of {{ total }} pathways past their breach threshold.</p>
+  {% endif %}
   <table class="data-table" aria-label="RTT breaches">
     <thead class="data-table-head">
       <tr class="data-table-row">

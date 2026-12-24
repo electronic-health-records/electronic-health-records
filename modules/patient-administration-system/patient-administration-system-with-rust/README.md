@@ -172,6 +172,7 @@ The table lists the main routes. [`spec/openapi.json`](../spec/openapi.json) has
 | | GET | `/api/audit/recent` |
 | | GET | `/api/audit/entity?entity_type=…&entity_id=…` |
 | | GET | `/api/audit/actor?user_id=…` or `?user_ip=…` (what one account or address did) |
+| | POST | `/api/audit/reads` (another of our services showed patients on a page of its own) |
 | | GET, PUT, DELETE | `/api/admin/messaging/pause` (stop and restart every outgoing message to patients) |
 | Ops | GET | `/api/admin/outbox/unpublished` |
 | | GET | `/api/admin/outbox/dead-letters` (v0.5) |
@@ -564,8 +565,9 @@ Migrations live as a nested crate at `migrations/` with a thin CLI binary `pas-m
 # All subcommands honour DATABASE_URL from .env or the environment.
 (cd migrations && cargo run --bin pas-migrate -- up)        # apply pending
 (cd migrations && cargo run --bin pas-migrate -- status)    # show state
+(cd migrations && cargo run --bin pas-migrate -- down)      # revert the newest; `down 3` three, `down all` all
 (cd migrations && cargo run --bin pas-migrate -- fresh)     # drop + re-apply
-(cd migrations && cargo run --bin pas-migrate -- down)      # revert all
+# Outside development, `down` and `fresh` are refused without `--database NAME`.
 ```
 
 Migrations are SQL files in `migrations/sql/`, an `.up.sql` and a `.down.sql` each (a single `.sql` when forward-only); the count is in [`spec/14-implementation-status.md`](../spec/14-implementation-status.md). Repeated child collections are stored inline as `JSONB` columns rather than as separate tables.

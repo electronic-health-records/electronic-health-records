@@ -18,6 +18,11 @@ use crate::{Error, Result};
 /// The review period when the caller gives none, in months.
 pub const DEFAULT_MONTHS: u32 = 12;
 
+/// Which profiles are due, given the start of the period as `$1`: with needs not reviewed since then, or with something
+/// that differed when two records of the patient were merged, and not reviewed since the merge (FND-78).
+pub(crate) const DUE: &str = "((cardinality(accessibility_needs) > 0 AND (needs_reviewed_at IS NULL OR needs_reviewed_at < $1)) \
+     OR merged_at > COALESCE(needs_reviewed_at, '-infinity'))";
+
 #[derive(Debug, Serialize, utoipa::ToSchema)]
 pub struct DueReview {
     pub person_id: Uuid,
@@ -25,10 +30,9 @@ pub struct DueReview {
     /// `None` when the needs were never reviewed.
     #[schema(required = true)]
     pub needs_reviewed_at: Option<Timestamp>,
-    /// What the other record said, by field, where two merged records differ and only one answer could be kept.
-    /// `None` when nothing does.
-    #[schema(required = true, value_type = Option<Object>)]
-    pub merge_conflicts: Option<serde_json::Value>,
+    /// What two merged records of the patient said differently, and nobody has checked yet: `mobile`,
+    /// `alternate_contact`, `preferred_channel`, `preferred_language`, `interpreter`, `accessibility_needs`.
+    pub merge_differences: Vec<String>,
 }
 
 pub struct NeedsReviewService {
@@ -40,7 +44,7 @@ impl NeedsReviewService {
         Self { db }
     }
 
-    /// Record that a person reviewed the patient's communication needs with them at `at`. What a merge left out is then settled.
+    /// Record that a person reviewed the patient's communication needs with them at `at`.
     pub async fn record_review(
         &self,
         person_id: Uuid,
@@ -60,7 +64,7 @@ impl NeedsReviewService {
 .await?
             .ok_or_else(|| Error::not_found(format!("communication profile for {person_id}")))?;
         let old: Option<Timestamp> = before.col("needs_reviewed_at")?;
-        txn.run(Stmt::new("UPDATE patient_communication_profiles SET needs_reviewed_at = $2, needs_reviewed_by = $3, merge_conflicts = NULL WHERE person_id = $1",
+        txn.run(Stmt::new("UPDATE patient_communication_profiles SET needs_reviewed_at = $2, needs_reviewed_by = $3 WHERE person_id = $1",
             [person_id.into(), at.into(), by.into()],
         ))
 .await?;
@@ -77,8 +81,9 @@ impl NeedsReviewService {
         txn.commit().await.map_err(Error::Database)
     }
 
-    /// Profiles with recorded needs that were never reviewed, or not in the `months` before `now`; the
-    /// never-reviewed first, then the oldest review. Also those where a merge left an answer out (FR-265). At most `fetch` rows (see `crate::paging`).
+    /// Profiles with recorded needs that were never reviewed, or not in the `months` before `now`, and those that a merge
+    /// left with a difference to settle; the
+    /// never-reviewed first, then the oldest review. At most `fetch` rows (see `crate::paging`).
     pub async fn due(
         &self,
         now: Timestamp,
@@ -93,10 +98,10 @@ impl NeedsReviewService {
             .ok_or_else(|| Error::validation("months is too large"))?;
         let rows = self
             .db
-            .all(Stmt::new("SELECT person_id, accessibility_needs, needs_reviewed_at, merge_conflicts FROM patient_communication_profiles \
-                 WHERE merge_conflicts IS NOT NULL OR (cardinality(accessibility_needs) > 0 \
-                   AND (needs_reviewed_at IS NULL OR needs_reviewed_at < $1)) \
-                 ORDER BY needs_reviewed_at NULLS FIRST, person_id LIMIT $2 OFFSET $3",
+            .all(Stmt::new(format!("SELECT person_id, accessibility_needs, needs_reviewed_at, \
+                   CASE WHEN merged_at > COALESCE(needs_reviewed_at, '-infinity') THEN merge_differences ELSE '{{}}' END AS merge_differences \
+                 FROM patient_communication_profiles WHERE {DUE} \
+                 ORDER BY needs_reviewed_at NULLS FIRST, person_id LIMIT $2 OFFSET $3"),
                 [cutoff.into(), rows.fetch()?.into(), rows.offset()?.into()],
             ))
 .await?;
@@ -106,7 +111,7 @@ impl NeedsReviewService {
                     person_id: r.col("person_id")?,
                     accessibility_needs: r.col("accessibility_needs")?,
                     needs_reviewed_at: r.col("needs_reviewed_at")?,
-                    merge_conflicts: r.col("merge_conflicts")?,
+                    merge_differences: r.col("merge_differences")?,
                 })
             })
             .collect()

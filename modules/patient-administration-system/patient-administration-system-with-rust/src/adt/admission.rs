@@ -9,9 +9,8 @@ impl AdtService {
     ///
     /// Transactional steps:
     ///
-    /// 1. Refuse a patient who is admitted already (FR-264), then
-    ///    `SELECT … FOR UPDATE` the target bed.
-    /// 2. Assert `Bed.status == Available`.
+    /// 1. Hold the patient and refuse if they already have a bed (FR-262).
+    /// 2. `SELECT … FOR UPDATE` the target bed; assert `Bed.status == Available`.
     /// 3. Create the `Encounter` (Inpatient, status transitions
     ///    Planned → Arrived → InProgress).
     /// 4. Flip the bed to `Occupied`.
@@ -44,7 +43,7 @@ impl AdtService {
         bed_id: Uuid,
         ctx: &UserContext,
     ) -> Result<AdmissionResult> {
-        refuse_if_admitted(txn, person_id, None).await?;
+        Self::hold_unadmitted_patient(txn, person_id).await?;
         let bed = BedRepository::select_for_update(txn, bed_id)
             .await?
             .ok_or_else(|| Error::not_found(format!("bed {bed_id}")))?;
@@ -86,12 +85,7 @@ impl AdtService {
         OutboxRepository::publish(
             txn,
             "EncounterAdmitted",
-            &serde_json::json!({
-                "encounter_id": enc.id,
-                "person_id": person_id,
-                "bed_id": bed_id,
-                "admission_id": adm.id,
-            }),
+            &Self::stay_event(&enc, adm.id, Some(bed_id)),
         )
         .await?;
 
@@ -321,8 +315,8 @@ impl AdtService {
     /// Cancel a wrong admission (HL7 v2 ADT^A11 semantics).
     ///
     /// Transactional steps: load the admission, release the active
-    /// `BedAssignment` (if any), flip the bed to `Cleaning` (the regular
-    /// post-Occupied transition — operators can subsequently mark the bed
+    /// `BedAssignment` (if any), free the bed (to `Cleaning`, or out of
+    /// service if it was waiting to close, FR-266; operators can mark it
     /// `Available` if no cleaning is actually required), force the encounter
     /// to `Cancelled` (allowed from `InProgress` by the regular state
     /// machine), write audit + outbox, commit. The `admissions` row is
@@ -360,16 +354,12 @@ impl AdtService {
                             .await?;
 
                     // Release the active bed assignment (if any) and free
-                    // the bed by walking it through Cleaning. We respect
-                    // the BedStatus state machine because Occupied → Cleaning
-                    // is a legal transition; an operator can mark the bed
-                    // Available immediately afterwards if no cleaning is
-                    // actually required.
+                    // the bed.
                     let freed_bed_id = if let Some(ba) =
                         AdmissionRepository::find_active_by_encounter(txn, adm.encounter_id).await?
                     {
                         AdmissionRepository::release_bed_assignment(txn, ba.id).await?;
-                        BedRepository::update_status(txn, ba.bed_id, BedStatus::Cleaning).await?;
+                        Self::vacate_bed(txn, ba.bed_id, &ctx_clone).await?;
                         Some(ba.bed_id)
                     } else {
                         None
@@ -378,7 +368,7 @@ impl AdtService {
                     // Move the encounter to Cancelled. This goes through the
                     // regular state machine — Planned/Arrived/InProgress/
                     // OnLeave all permit a transition to Cancelled.
-                    EncounterRepository::set_status(
+                    let enc = EncounterRepository::set_status(
                         txn,
                         adm.encounter_id,
                         EncounterStatus::Cancelled,
@@ -395,11 +385,7 @@ impl AdtService {
                         &ctx_clone,
                     )
                     .await?;
-                    let mut payload = serde_json::json!({
-                        "admission_id": admission_id,
-                        "encounter_id": adm.encounter_id,
-                        "bed_id": freed_bed_id,
-                    });
+                    let mut payload = Self::stay_event(&enc, admission_id, freed_bed_id);
                     if let Some(r) = reason_for_txn.as_deref() {
                         json_set(
                             &mut payload,

@@ -45,6 +45,47 @@ All non-English catalogues in `patient-administration-system-ui-with-svelte/src/
 | `da-dk`, `da-gl` Danish (identical text to `da-001`) | AI (Claude), first draft | | | Unreviewed |
 | `ur-in`, `ur-pk` Urdu (identical text to `ur-001`) | AI (Claude), first draft | | | Unreviewed |
 
+## Review these first (FND-114)
+
+The audit of 2026-12-22 found these saying something else than the English. They were corrected on 2026-12-23 by the AI, not by a fluent speaker, so they come first.
+
+| Language | String | What was wrong | Reviewed by |
+|---|---|---|---|
+| Arabic | `admin.pause.paused` | Said that the pause is not affected by printed letters, the wrong way round | |
+| Hindi | `error.502` | Said that the service depends on the page | |
+| Welsh | `work.kind.absence_rebook` | Said "neither the clinician nor the room" for "the clinician or the room" | |
+| Welsh | `waits.never` | "Erioed" alone can be "ever" or "never"; now "Heb ofyn erioed" (never asked) | |
+| Portuguese (both) | `waits.col.last`, `enquiry.title`, `insp.intro` | "Consulta" is also an appointment, so "Last asked" read as "Last appointment" | |
+| Spanish, French | `insp.intro` | The same: "consulta", "consultation" for a look at the page | |
+| Welsh, Arabic, Hindi, Danish, Spanish, French, Italian, Russian, Swedish, Swahili, Urdu, Chinese (both) | `work.kind.validation` | "Check that the patient still needs to wait" presumes the answer; now "check whether". The English is changed too | |
+
+## One form of address for each language
+
+A test keeps to it (`tests/unit/i18n.test.ts`). The text messages use the same form.
+
+| Language | Form | Note |
+|---|---|---|
+| Arabic | Singular imperative | |
+| Bengali | আপনি | |
+| Danish | du | The pages said "De" and the text messages "du"; the pages were changed on 2026-12-23. Confirm |
+| Dutch | u | |
+| French | vous | |
+| German | Sie | |
+| Hindi, Urdu | आप, آپ | |
+| Indonesian | Anda | |
+| Italian | Lei in sentences | Buttons keep the short form that software uses ("Accedi", "Salva"). Confirm |
+| Japanese, Korean | Polite form | |
+| Portuguese | o senhor ou a senhora | Long; in Brazil "você" may be more usual. `pt-001` and `pt-br` are Brazilian, `pt-pt` is European. The text messages have one Portuguese wording for both. Confirm |
+| Russian | вы | |
+| Spanish | usted | |
+| Swahili | Singular | |
+| Swedish | du | |
+| Vietnamese | quý vị | |
+| Welsh | chi | |
+| Chinese | 您 | |
+
+**A question for the owner:** `hi-np` is Hindi with one Nepali word (बिरामी, patient). Is it meant to be Nepali?
+
 ## Doubts raised while drafting (for the reviewer)
 
 - **"Two-week wait"** (`priority.two_week_wait`) is an NHS England term for the urgent cancer referral pathway. No established term exists in Arabic, Hindi, Chinese, Spanish or French; every rendering is a literal attempt.
@@ -72,8 +113,10 @@ All non-English catalogues in `patient-administration-system-ui-with-svelte/src/
 - **Transport, call kinds and saved views in the other languages (REC-1, 2026-12-05).** `home.transport*`, `work.kind.absence_rebook`, `work.kind.unreached`, `work.saved*`, `work.done.*`, `work.error.name`, and the appointment, message and time-zone strings above: added by the AI, as first drafts, to the languages that GitHub's `main` did not yet have. Regional variants copy their base language; `pt-pt` differs slightly from `pt-br`.
 - **The no-outcome work item in every language (OEMR-4, 2026-12-09).** `work.kind.no_outcome`: added by the AI, as first drafts, to every language. Regional variants copy their base language; `pt-pt` and `zh-tw` differ from `pt-br` and `zh-cn`.
 - **The overdue follow-up work item in every language (OEMR-13, 2026-12-09).** `work.kind.follow_up_overdue`: added by the AI, as first drafts, to every language. Regional variants copy their base language; `pt-pt` and `zh-tw` differ from `pt-br` and `zh-cn`.
+- **The overlapping visits work item in every language (WPAS-27, 2026-12-23).** `work.kind.overlapping_visits`: added by the AI, as first drafts, to every language. Regional variants copy their base language; `pt-pt` and `zh-tw` differ from `pt-br` and `zh-cn`.
 - **The template editor in every language (UI-8, 2026-12-18).** `admin.edit`, `admin.cancel`, `admin.close`, `admin.inactive`: added by the AI, as first drafts, to every language. "Cancel" here means drop the edit, not cancel an appointment. Regional variants copy their base language; `zh-tw` differs from `zh-cn`.
 - **Turkish, Thai, Estonian, Finnish and Icelandic (2026-12-23).** The web and mobile catalogues and the default reminder wording are machine-written and have not been read by a speaker. Check the register of address (the Icelandic reminders write "Sæl(l)" to cover both genders), the reminder lengths as text messages, and the literal rendering of the product name.
+- **Statuses, history entries and report groups (FND-56, 2026-12-23).** `referral.*`, `pathway.*`, `letter.*`, `stop.*`, `insp.value.*`, `history.*`, `text.*`, `outcome.*`, `step.*` and `why.*`, 86 strings: added by the AI, as first drafts, to every language. Staff read them, not patients. `history.text` joins two of them ("Text from the patient: wants to cancel"), so check that the phrases of `text.*` read well after it. Regional variants copy their base language; `pt-pt`, `zh-tw` and one string of `fr-ca` differ.
 
 ## How to record a review
 Fill in the table above, commit, and keep the reviewer's name out of the repository if they prefer (initials and a date are enough).

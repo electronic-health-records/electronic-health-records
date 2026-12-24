@@ -2764,7 +2764,7 @@ dependencies = [
 
 [[package]]
 name = "patient-administration-system"
-version = "0.52.0"
+version = "0.55.0"
 dependencies = [
  "assertables",
  "async-trait",
@@ -2782,6 +2782,7 @@ dependencies = [
  "csv",
  "dotenvy",
  "ed25519-dalek 3.0.0",
+ "encoding_rs",
  "er7",
  "fhir",
  "hmac",
@@ -2820,7 +2821,7 @@ dependencies = [
 
 [[package]]
 name = "patient-administration-system-domain"
-version = "0.52.0"
+version = "0.55.0"
 dependencies = [
  "icu_calendar",
  "icu_datetime",
@@ -2829,6 +2830,7 @@ dependencies = [
  "rust_decimal",
  "serde",
  "serde_json",
+ "sha2 0.11.3",
  "thiserror 2.0.21",
  "tracing",
  "utoipa",
@@ -2846,6 +2848,7 @@ dependencies = [
  "clap",
  "jiff 1.1.1",
  "jiff-sqlx",
+ "patient-administration-system-domain",
  "patient-administration-system-migrations",
  "reqwest",
  "rustls",
@@ -2863,7 +2866,7 @@ dependencies = [
 
 [[package]]
 name = "patient-administration-system-hl7v2"
-version = "0.52.0"
+version = "0.55.0"
 dependencies = [
  "er7",
  "jiff 1.1.1",
@@ -2889,8 +2892,9 @@ dependencies = [
 
 [[package]]
 name = "patient-administration-system-migrations"
-version = "0.4.0"
+version = "0.6.0"
 dependencies = [
+ "axa-environment",
  "axa-postgres-sqlx",
  "dotenvy",
  "rustls",

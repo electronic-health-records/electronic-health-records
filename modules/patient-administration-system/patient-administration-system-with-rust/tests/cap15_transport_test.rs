@@ -593,14 +593,21 @@ async fn a_ride_the_stand_in_made_up_is_unconfirmed_and_an_upcoming_one_gets_a_c
             .await
             .unwrap();
     }
-    // Migration 75 again: every statement in it can run twice.
-    let sql = include_str!("../migrations/sql/20261128000075_transport_no_provider.up.sql");
+    // Migration 75 again: every statement in it can run twice. Since migration 95 only one *open* call is allowed for an
+    // appointment and reason, which its last clause has to name.
+    let sql = include_str!("../migrations/sql/20261128000075_transport_no_provider.up.sql")
+        .replace(
+            "ON CONFLICT (appointment_id, reason) DO NOTHING",
+            "ON CONFLICT (appointment_id, reason) WHERE handled_at IS NULL DO NOTHING",
+        );
     let body: String = sql
         .lines()
         .filter(|l| !l.starts_with("--"))
         .collect::<Vec<_>>()
         .join("\n");
-    for stmt in body.split(';').map(str::trim).filter(|s| !s.is_empty()) {
+    // The reasons a call may have are left as they are: later migrations added to them.
+    let stmts = body.split(';').map(str::trim);
+    for stmt in stmts.filter(|s| !s.is_empty() && !s.starts_with("ALTER TABLE staff_call_tasks")) {
         w.s.db.run(Stmt::text(stmt.to_string())).await.unwrap();
     }
     for a in [upcoming.id, past.id] {
@@ -753,4 +760,59 @@ async fn cancelling_while_provider_booking_is_in_flight_cancels_the_ride() {
 
     run_case(false).await;
     run_case(true).await;
+}
+
+/// FND-110: the list looked for the provider's reference, which a refused request never gets.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL); run with `cargo test -- --ignored`"]
+async fn an_address_sent_to_a_provider_that_refused_is_a_disclosure() {
+    for refused in [true, false] {
+        let w = world(true).await;
+        *w.rec.fail_book.lock().unwrap() = refused;
+        w.entitle().await;
+        let a = w.book().await;
+        w.confirm(a.id).await;
+        let log = patient_administration_system::disclosures::list(&w.s.db, w.person, 50)
+            .await
+            .unwrap();
+        let rides: Vec<_> = log["disclosures"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|d| d["path"] == "transport")
+            .collect();
+        assert_eq!(rides.len(), 1, "{log}");
+        assert_eq!(rides[0]["kind"], if refused { "failed" } else { "booked" });
+    }
+    // With no address on record nothing was asked, and nothing left.
+    let w = world(false).await;
+    w.entitle().await;
+    let a = w.book().await;
+    w.confirm(a.id).await;
+    let log = patient_administration_system::disclosures::list(&w.s.db, w.person, 50)
+        .await
+        .unwrap();
+    assert!(!log.to_string().contains("\"transport\""), "{log}");
+}
+
+/// CAP-15: the provider was taken out of the settings while rides stood with it. Nobody can cancel such a ride from here,
+/// so staff are told to, and the visit is cancelled all the same.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL); run with `cargo test -- --ignored`"]
+async fn a_ride_with_a_provider_that_is_no_longer_set_is_left_to_a_person() {
+    let w = world(true).await;
+    w.entitle().await;
+    let a = w.book().await;
+    w.confirm(a.id).await;
+    assert_eq!(w.booked(), 1);
+
+    let since = common::build_state(&common::database_url().unwrap()).await;
+    assert!(!since.transport.has_provider());
+    let why =
+        patient_administration_system::models::appointment::CancellationReason::PatientRequest;
+    since.scheduling.cancel(a.id, why, &sys()).await.unwrap();
+    let ride = since.transport.booking_for(a.id).await.unwrap().unwrap();
+    assert_eq!(ride.status, "failed");
+    assert!(common::call_is_open(&since.db, a.id, "transport_failed").await);
+    assert!(w.rec.cancelled.lock().unwrap().is_empty());
 }

@@ -53,6 +53,13 @@ async fn appointment(s: &AppState, person: Uuid, days: i64, reminded: bool) -> A
     let mut a = Appointment::new(person, start, start + SignedDuration::from_mins(30));
     a.status = AppointmentStatus::Booked;
     let a = AppointmentRepository::create(&s.db, &a).await.unwrap();
+    // It has no slot to say its service. Not known would count as listed for a phone call before a cancel (FR-71).
+    s.db.run(Stmt::new(
+        "UPDATE appointments SET service_type = 'pilot4-routine' WHERE id = $1",
+        [a.id.into()],
+    ))
+    .await
+    .unwrap();
     if reminded {
         s.db.run(Stmt::new("INSERT INTO generated_letters (id, template_id, person_id, appointment_id, rendered_subject, rendered_body, channel, status, sent_at, created_at, updated_at) \
              VALUES ($1,$2,$3,$4,'Reminder','Hello','sms','sent',now(),now(),now())",
@@ -278,8 +285,20 @@ async fn reschedule_changes_nothing_and_waits_for_a_person_until_marked_handled(
         .find(|i| i.appointment_id == Some(a.id))
         .expect("on the staff list");
     assert_eq!(item.body, "R");
-    assert!(s.inbound.mark_handled(item.id).await.unwrap());
-    assert!(!s.inbound.mark_handled(item.id).await.unwrap(), "only once");
+    assert!(
+        s.inbound
+            .mark_handled(item.id, " ", &UserContext::system())
+            .await
+            .is_err()
+    );
+    for (first, what) in [(true, "handled"), (false, "only once")] {
+        let marked = s
+            .inbound
+            .mark_handled(item.id, "Clerk A", &UserContext::system())
+            .await;
+        assert_eq!(marked.unwrap(), first, "{what}");
+        assert_eq!(common::audit_count(&s.db, item.id, "handled").await, 1);
+    }
     assert!(
         !common::every_page(|r| s.inbound.staff_list(r))
             .await
@@ -494,6 +513,7 @@ async fn the_http_endpoint_takes_a_text_and_the_staff_list_is_readable() {
             Request::builder()
                 .method("POST")
                 .uri(format!("/api/inbound-texts/{}/handled", item.id))
+                .header("x-user-id", "clerk-a")
                 .body(Body::empty())
                 .unwrap(),
         )

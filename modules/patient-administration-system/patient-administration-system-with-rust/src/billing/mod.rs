@@ -10,12 +10,10 @@ use crate::db::repositories::{
     outbox::OutboxRepository,
 };
 use crate::error::LogErr;
-use crate::models::billing::{
-    Account, AccountStatus, Charge, Invoice, InvoiceStatus, Payment, PaymentMethod,
-};
+use crate::models::billing::{Account, Charge, Invoice, InvoiceStatus, Payment, PaymentMethod};
 use crate::models::{Iso4217, Money};
 use crate::streaming::{DomainEvent, EventPublisher};
-use crate::validation::validate_charge;
+use crate::validation::{check_account_takes, validate_charge};
 use crate::{Error, Result};
 
 pub struct BillingService {
@@ -45,13 +43,6 @@ impl BillingService {
         currency: Iso4217,
         ctx: &UserContext,
     ) -> Result<Account> {
-        if let Some(_existing) =
-            BillingRepository::find_open_account_for_patient(&self.db, person_id).await?
-        {
-            return Err(Error::conflict(format!(
-                "patient {person_id} already has an open account"
-            )));
-        }
         let ctx_clone = ctx.clone();
         let account = Account::new(person_id, currency);
         let account_clone = account.clone();
@@ -59,6 +50,14 @@ impl BillingService {
             .db
             .in_txn::<_, Account>(|txn| {
                 Box::pin(async move {
+                    if BillingRepository::lock_open_account(txn, person_id)
+                        .await?
+                        .is_some()
+                    {
+                        return Err(Error::conflict(format!(
+                            "patient {person_id} already has an open account"
+                        )));
+                    }
                     let a = BillingRepository::create_account(txn, &account_clone).await?;
                     AuditLogRepository::log(
                         txn,
@@ -133,19 +132,8 @@ impl BillingService {
             .db
             .in_txn::<_, Charge>(|txn| {
                 Box::pin(async move {
-                    let account = BillingRepository::find_account_by_id(txn, account_id)
-                        .await?
-                        .ok_or_else(|| Error::not_found(format!("account {account_id}")))?;
-                    if account.status != AccountStatus::Open {
-                        return Err(Error::conflict("cannot post a charge to a closed account"));
-                    }
-                    if account.currency != charge_clone.amount.currency {
-                        return Err(Error::validation(format!(
-                            "charge currency {} does not match account currency {}",
-                            charge_clone.amount.currency.0.as_str(),
-                            account.currency.0.as_str()
-                        )));
-                    }
+                    let account = BillingRepository::lock_account(txn, account_id).await?;
+                    check_account_takes(&account, &charge_clone)?;
                     let c = BillingRepository::create_charge(txn, &charge_clone).await?;
                     AuditLogRepository::log(
                         txn,
@@ -194,9 +182,8 @@ impl BillingService {
             .db
             .in_txn::<_, Invoice>(|txn| {
                 Box::pin(async move {
-                    let _account = BillingRepository::find_account_by_id(txn, account_id)
-                        .await?
-                        .ok_or_else(|| Error::not_found(format!("account {account_id}")))?;
+                    // Two invoices for one account are made one after the other, so the second sees what the first took.
+                    BillingRepository::lock_account(txn, account_id).await?;
                     let all_charges =
                         BillingRepository::list_charges_for_account(txn, account_id).await?;
                     let existing_invoices =

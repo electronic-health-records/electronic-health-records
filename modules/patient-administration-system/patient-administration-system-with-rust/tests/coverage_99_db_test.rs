@@ -596,7 +596,7 @@ async fn list_validation_steps_edge_cases() {
             .is_err()
     );
     assert!(
-        lv.letter_sent(camp.id, item.id, "Clerk A", &ctx)
+        lv.letter_sent(camp.id, item.id, "Clerk A", None, &ctx)
             .await
             .is_err()
     );
@@ -604,7 +604,7 @@ async fn list_validation_steps_edge_cases() {
         .await
         .unwrap();
     assert!(
-        lv.letter_sent(camp.id, item.id, "Clerk A", &ctx)
+        lv.letter_sent(camp.id, item.id, "Clerk A", None, &ctx)
             .await
             .is_err()
     );
@@ -953,7 +953,7 @@ async fn streaming_dispatcher_idempotency_and_hl7v2_edge_cases() {
         "MSH|^~\\&|SYS|FAC|PAS|FAC|20270501120000||MFN^M05|M1-{tag}|P|2.5\r\
          MFI|LOC||UPD|||NE\r\
          MFE|MAD|||{bed_code}\r\
-         LOC|W^{}^{bed_code}\r",
+         LOC|^{}^{bed_code}\r",
         room.code
     );
     let (st, ack) = call_hl7(&app, "/api/hl7/v2/mfn-location", &mad).await;
@@ -964,7 +964,7 @@ async fn streaming_dispatcher_idempotency_and_hl7v2_edge_cases() {
         "MSH|^~\\&|SYS|FAC|PAS|FAC|20270501120100||MFN^M05|M2-{tag}|P|2.5\r\
          MFI|LOC||UPD|||NE\r\
          MFE|MUP|||{bed_code}\r\
-         LOC|W^{}^{bed_code}|Renamed Bed\r",
+         LOC|^{}^{bed_code}|Renamed Bed\r",
         room.code
     );
     let (_, ack) = call_hl7(&app, "/api/hl7/v2/mfn-location", &mup).await;
@@ -974,7 +974,7 @@ async fn streaming_dispatcher_idempotency_and_hl7v2_edge_cases() {
         "MSH|^~\\&|SYS|FAC|PAS|FAC|20270501120200||MFN^M05|M3-{tag}|P|2.5\r\
          MFI|LOC||UPD|||NE\r\
          MFE|MZZ|||{bed_code}\r\
-         LOC|W^{}^{bed_code}\r",
+         LOC|^{}^{bed_code}\r",
         room.code
     );
     let (_, ack) = call_hl7(&app, "/api/hl7/v2/mfn-location", &bad_mfn).await;
@@ -1562,7 +1562,7 @@ async fn worker_merge_schedules_and_siu_s13_edge_cases() {
     AppointmentRepository::create(&state.db, &a2).await.unwrap();
     let s13_overlap = format!(
         "MSH|^~\\&|SYS|FAC|PAS|FAC|20270501120300||SIU^S13|S13O-{tag}|P|2.5\r\
-         SCH||{}|||||||30|min|^^^20270710100000\r\
+         SCH||{}|||||||30|min|^^^20270710100000+0000\r\
          PID|1||S13MRN-{tag}^^^HOSP||Davies^Rhys||19850505|M\r",
         a1.id
     );

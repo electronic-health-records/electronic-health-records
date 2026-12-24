@@ -19,64 +19,26 @@
 use crate::db::sql::{Conn, Pool, Stmt};
 use jiff::Timestamp;
 use patient_administration_system_domain::arith::checked_sum;
-use serde::Serialize;
 
 use crate::db::row::RowExt;
 use crate::{Error, Result};
 
+use patient_administration_system_domain::clinic_templates::round1;
+pub use patient_administration_system_domain::clinic_templates::{
+    CapacityReport, TypeRow, required_per_week,
+};
+
 /// The longest forward window or look-back.
 pub const MAX_DAYS: i64 = 366;
-
-/// Slots needed per week for `demand_per_week` new demand when `non_attendance` of booked slots are missed.
-/// With no rate (nothing to measure it from), or an impossible one, the demand itself.
-pub fn required_per_week(demand_per_week: f64, non_attendance: Option<f64>) -> f64 {
-    match non_attendance {
-        Some(r) if (0.0..1.0).contains(&r) => demand_per_week / (1.0 - r),
-        _ => demand_per_week,
-    }
-}
-
-fn round1(x: f64) -> f64 {
-    (x * 10.0).round() / 10.0
-}
-
-#[derive(Debug, Serialize, utoipa::ToSchema)]
-pub struct TypeRow {
-    /// `new`, `follow_up`, `urgent`, `pifu`, or `untyped` for slots made without a template.
-    pub slot_type: String,
-    pub slots: i64,
-    pub free: i64,
-    pub ring_fenced: i64,
-}
-
-#[derive(Debug, Serialize, utoipa::ToSchema)]
-pub struct CapacityReport {
-    pub service_type: String,
-    pub forward_from: Timestamp,
-    pub forward_to: Timestamp,
-    pub lookback_from: Timestamp,
-    pub by_type: Vec<TypeRow>,
-    pub available_slots: i64,
-    pub ring_fenced_slots: i64,
-    pub available_per_week: f64,
-    pub referrals_in_lookback: i64,
-    pub demand_per_week: f64,
-    pub attended: i64,
-    pub missed: i64,
-    /// Missed over attended plus missed; `None` when there were none to measure.
-    #[schema(required = true)]
-    pub non_attendance_rate: Option<f64>,
-    pub required_per_week: f64,
-    /// Available minus required, per week. Negative means demand is not covered.
-    pub gap_per_week: f64,
-    pub method: &'static str,
-    pub not_computed: &'static str,
-}
 
 #[expect(
     clippy::as_conversions,
     clippy::cast_precision_loss,
     reason = "RCA-CONV-4: `lookback_days` is at most MAX_DAYS, the span is seconds between two dates (under 6.4e11), and the referral and slot figures are counts of rows, all far below 2^53"
+)]
+#[expect(
+    clippy::float_arithmetic,
+    reason = "RCA-FLT-2: planning rates; both spans are checked to be above zero, so every quotient is finite"
 )]
 pub async fn capacity_report(
     db: &Pool,
@@ -154,8 +116,9 @@ pub async fn capacity_report(
     let seen = crate::arith::add("appointments counted", attended, missed)?;
     let rate = crate::arith::ratio(missed, seen);
 
-    let lookback_weeks = lookback_days as f64 / 7.0;
-    let forward_weeks = to.duration_since(from).as_secs() as f64 / (7.0 * 86_400.0);
+    let lookback_weeks = lookback_days as f64 / 7.0_f64;
+    // Above zero for any window `to > from`, however short: whole seconds would divide by zero below one second.
+    let forward_weeks = to.duration_since(from).as_secs_f64() / (7.0_f64 * 86_400.0_f64);
     let demand_per_week = referrals as f64 / lookback_weeks;
     let required = required_per_week(demand_per_week, rate);
     let available_per_week = available_slots as f64 / forward_weeks;
@@ -172,7 +135,7 @@ pub async fn capacity_report(
         demand_per_week: round1(demand_per_week),
         attended,
         missed,
-        non_attendance_rate: rate.map(|r| (r * 1000.0).round() / 1000.0),
+        non_attendance_rate: rate.map(|r| crate::arith::round_to(r, 3)),
         required_per_week: round1(required),
         gap_per_week: round1(available_per_week - required),
         method: "Plain arithmetic, not NHS England's core model: demand per week = referrals in the look-back \
@@ -185,20 +148,6 @@ pub async fn capacity_report(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn required_slots_allow_for_missed_appointments() {
-        // 40 referrals a week, one booked slot in ten missed: 40 / 0.9 = 44.4 slots.
-        assert!((required_per_week(40.0, Some(0.1)) - 44.444).abs() < 0.001);
-        assert_eq!(required_per_week(40.0, Some(0.0)), 40.0);
-    }
-
-    #[test]
-    fn with_no_usable_rate_the_demand_stands_alone() {
-        assert_eq!(required_per_week(40.0, None), 40.0);
-        assert_eq!(required_per_week(40.0, Some(1.0)), 40.0);
-        assert_eq!(required_per_week(40.0, Some(-0.2)), 40.0);
-    }
 
     #[tokio::test]
     async fn report_validates_window_and_lookback_before_querying() {

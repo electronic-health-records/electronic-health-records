@@ -37,7 +37,7 @@ pub struct NeedBody {
 }
 
 /// `PUT /api/patients/{id}/interpreter-need`: what interpreting the patient needs, or none. A named person;
-/// audited. Every later booking for the patient raises an interpreter request.
+/// audited. Each appointment still to come, and every later booking, has an interpreter request for it.
 #[utoipa::path(
     put,
     path = "/api/patients/{id}/interpreter-need",
@@ -120,6 +120,7 @@ pub async fn confirm(
 }
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct UnconfirmedQuery {
     /// How far ahead to look, in hours (1 to 336, default 36: tomorrow's clinics, checked today).
     pub within_hours: Option<i64>,
@@ -162,6 +163,86 @@ pub async fn unconfirmed(
         .await
     {
         Ok(rows) => crate::api::rest::handlers::ok_cursor_page(&page, rows),
+        Err(e) => error_to_response(e),
+    }
+}
+
+/// `GET /api/interpreter-requests/to-cancel`: interpreters a person booked who are not needed any more, because the
+/// appointment was cancelled or moved or the need changed, soonest first; paged (NFR-23). Each stays until somebody
+/// says it is done, or its time has passed.
+#[utoipa::path(
+    get,
+    path = "/api/interpreter-requests/to-cancel",
+    tag = "Scheduling",
+    params(crate::paging::PageQuery),
+    responses(
+        (status = 200, description = "Success; the `ApiResponse` envelope", body = crate::api::ApiResponse<Vec<crate::interpreter::ToCancel>>),
+        (status = "4XX", description = "Client error; an RFC 9457 problem (`application/problem+json`) with a machine-readable `code`"),
+        (status = "5XX", description = "Server or upstream error; an RFC 9457 problem (`application/problem+json`)"),
+    )
+)]
+pub async fn to_cancel(
+    State(state): State<AppState>,
+    axum::extract::OriginalUri(uri): axum::extract::OriginalUri,
+) -> HandlerResult {
+    let page = match crate::paging::Page::new(&uri, 100) {
+        Ok(p) => p,
+        Err(e) => return error_to_response(e),
+    };
+    match InterpreterService::new(state.db.clone())
+        .to_cancel(state.clock.now(), page.rows())
+        .await
+    {
+        Ok(rows) => crate::api::rest::handlers::ok_cursor_page(&page, rows),
+        Err(e) => error_to_response(e),
+    }
+}
+
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
+pub struct CancelledBody {
+    pub done_by: String,
+}
+
+/// An interpreter somebody has cancelled with the interpreting service.
+#[derive(Debug, Serialize, Deserialize, utoipa::ToSchema)]
+pub struct InterpreterCancelled {
+    pub id: Uuid,
+    pub done_by: String,
+}
+
+/// `POST /api/interpreter-requests/to-cancel/{id}/done`: a named person has cancelled the interpreter with the
+/// interpreting service, or changed the booking. Once.
+#[utoipa::path(
+    post,
+    path = "/api/interpreter-requests/to-cancel/{id}/done",
+    tag = "Scheduling",
+    params(("id" = String, Path, description = "Path parameter `id`")),
+    request_body = CancelledBody,
+    responses(
+        (status = 200, description = "Success; the `ApiResponse` envelope", body = crate::api::ApiResponse<InterpreterCancelled>),
+        (status = "4XX", description = "Client error; an RFC 9457 problem (`application/problem+json`) with a machine-readable `code`"),
+        (status = "5XX", description = "Server or upstream error; an RFC 9457 problem (`application/problem+json`)"),
+    )
+)]
+pub async fn cancelled_with_service(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    headers: HeaderMap,
+    Json(b): Json<CancelledBody>,
+) -> HandlerResult {
+    match InterpreterService::new(state.db.clone())
+        .cancelled_with_service(
+            id,
+            &b.done_by,
+            state.clock.now(),
+            &request_audit_ctx(&headers),
+        )
+        .await
+    {
+        Ok(()) => ok_json(InterpreterCancelled {
+            id,
+            done_by: b.done_by,
+        }),
         Err(e) => error_to_response(e),
     }
 }

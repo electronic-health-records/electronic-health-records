@@ -131,7 +131,12 @@ async fn it_is_off_until_it_is_switched_on_and_a_named_person_has_approved_fairn
             .to_string()
             .contains("switched off")
     );
-    assert!(s.noshow.recalculate_all().await.is_err());
+    assert!(
+        s.noshow
+            .recalculate_all(&UserContext::system())
+            .await
+            .is_err()
+    );
     assert!(s.noshow.priority_list(10).await.is_err());
 
     set("PAS_NOSHOW_SCORE", "true");
@@ -284,8 +289,16 @@ async fn a_new_booking_gets_a_probability_with_its_factors_and_a_rerun_the_same_
     // A rerun the same day returns the same assessment, not a new one.
     let again = s.noshow.for_appointment(a.id).await.unwrap();
     assert_eq!(again.computed_at, shown.computed_at);
-    let n1 = s.noshow.recalculate_all().await.unwrap();
-    let n2 = s.noshow.recalculate_all().await.unwrap();
+    let n1 = s
+        .noshow
+        .recalculate_all(&UserContext::system())
+        .await
+        .unwrap();
+    let n2 = s
+        .noshow
+        .recalculate_all(&UserContext::system())
+        .await
+        .unwrap();
     assert!(n1 >= 1 && n1 == n2);
     assert_eq!(
         s.noshow.for_appointment(a.id).await.unwrap().computed_at,
@@ -400,7 +413,7 @@ async fn the_call_list_is_the_top_few_matched_to_capacity_not_a_probability_cut_
     let task: Uuid = item.task_id;
     assert!(
         s.ladder
-            .complete_call(task, "reached", Some("Nurse B"))
+            .complete_call(task, "reached", &UserContext::system())
             .await
             .unwrap()
     );
@@ -415,7 +428,37 @@ async fn the_call_list_is_the_top_few_matched_to_capacity_not_a_probability_cut_
         "beyond the horizon"
     );
 
-    // Once calibrated, the list shows the percentage, to one decimal place (0.50 is 50.0).
+    // FND-30: two calls left open for appointments that are over, or cancelled, do not take the place of two patients.
+    for (what, id) in [
+        (
+            "start_datetime = now() - interval '2 hours', end_datetime = now() - interval '1 hour'",
+            &ids[0],
+        ),
+        ("status = 'cancelled'", &ids[1]),
+    ] {
+        let id: Uuid = id.parse().unwrap();
+        s.db.run(Stmt::new(
+            format!("UPDATE appointments SET {what} WHERE id = $1"),
+            [id.into()],
+        ))
+        .await
+        .unwrap();
+    }
+    let mut next = Vec::new();
+    for days in [3, 4] {
+        let a = booked(&s, Uuid::new_v4(), days).await;
+        s.noshow.for_appointment(a.id).await.unwrap();
+        next.push(a.id);
+    }
+    assert_eq!(s.noshow.refresh_call_list().await.unwrap(), 2);
+    let list = common::every_page(|r| s.noshow.priority_list(r)).await;
+    assert!(
+        next.iter()
+            .all(|id| list.iter().any(|x| x.appointment_id == *id))
+    );
+    let ids = [String::new(), next[0].to_string()];
+
+    // Once calibrated, the list shows the percentage, to one decimal place (0.95 is 95.0).
     set("PAS_NOSHOW_SHOW_PERCENT", "true");
     let shown = common::every_page(|r| s.noshow.priority_list(r)).await;
     let top = shown
@@ -423,7 +466,7 @@ async fn the_call_list_is_the_top_few_matched_to_capacity_not_a_probability_cut_
         .find(|x| x.appointment_id.to_string() == ids[1]);
     assert_eq!(
         top.and_then(|x| x.probability_percent),
-        Some(50.0),
+        Some(95.0),
         "{shown:?}"
     );
     unset("PAS_NOSHOW_SHOW_PERCENT");

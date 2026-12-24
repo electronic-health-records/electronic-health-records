@@ -9,13 +9,17 @@ pub mod wording;
 /// Name administrators edit to change the reminder wording.
 pub const REMINDER_TEMPLATE_NAME: &str = "appointment_reminder";
 
+/// Tells a patient that another system moved their appointment (FR-265).
+pub const MOVED_TEMPLATE_NAME: &str = "appointment_moved";
+
 /// Every message the server has wording of its own for: the reminder, the two later steps of the reminder
-/// ladder, and the offer of a freed slot.
-pub const BUILT_IN_TEMPLATE_NAMES: [&str; 4] = [
+/// ladder, the offer of a freed slot, and the notice of a move.
+pub const BUILT_IN_TEMPLATE_NAMES: [&str; 5] = [
     REMINDER_TEMPLATE_NAME,
     "appointment_reminder_second",
     "appointment_reminder_final",
     "slot_offer",
+    MOVED_TEMPLATE_NAME,
 ];
 
 /// The wording a missing variant starts with: `(subject, body)`, by message and language. **The Welsh is
@@ -57,6 +61,14 @@ pub fn default_wording(name: &str, locale: &str) -> Option<(&'static str, &'stat
             "Apwyntiad yfory",
             "Nodyn atgoffa: mae eich apwyntiad ar {{ appointment.when }}. Atebwch CYMORTH os oes angen siarad â ni.",
         )),
+        (MOVED_TEMPLATE_NAME, "en") => Some((
+            "Your appointment has moved",
+            "Hello {{ patient.name.given | default(value=\"\") }}, your appointment has moved. It is now on {{ appointment.when }}. Reply Y to confirm, N to cancel or R to change it.{% if reply_url %} Or tap: {{ reply_url }}{% endif %}",
+        )),
+        (MOVED_TEMPLATE_NAME, "cy") => Some((
+            "Mae eich apwyntiad wedi symud",
+            "Helo {{ patient.name.given | default(value=\"\") }}, mae eich apwyntiad wedi symud. Mae bellach ar {{ appointment.when }}. Atebwch IE i gadarnhau, NA i ganslo neu NEWID i'w newid.{% if reply_url %} Neu tapiwch: {{ reply_url }}{% endif %}",
+        )),
         _ => wording::translated(name, lang.as_str()),
     }
 }
@@ -96,6 +108,17 @@ pub fn lead_from_hours(hours: Option<&str>) -> Result<SignedDuration> {
 mod tests {
     use super::*;
 
+    /// A patient who asked for one language must not be written to in another.
+    #[test]
+    fn each_language_has_its_own_wording() {
+        let subject = |lang: &str| wording::translated(REMINDER_TEMPLATE_NAME, lang).map(|w| w.0);
+        assert_eq!(subject("it"), Some("Promemoria dell'appuntamento"));
+        assert_eq!(subject("da"), Some("Påmindelse om aftale"));
+        assert_eq!(subject("xx"), None);
+        let all: std::collections::BTreeSet<_> = wording::languages().map(subject).collect();
+        assert_eq!(all.len(), wording::languages().count(), "two are the same");
+    }
+
     #[test]
     fn test_prefer_first_reorders_but_never_adds_or_drops() {
         use DeliveryChannel::*;
@@ -128,6 +151,13 @@ mod tests {
             lead_from_hours(Some("48")).unwrap(),
             SignedDuration::from_hours(48)
         );
+        // Thirty days is the most, and one hour the least.
+        for hours in [1, 720] {
+            assert_eq!(
+                lead_from_hours(Some(&hours.to_string())).unwrap(),
+                SignedDuration::from_hours(hours)
+            );
+        }
         assert!(lead_from_hours(Some("0")).is_err());
         assert!(lead_from_hours(Some("721")).is_err());
         assert!(lead_from_hours(Some("abc")).is_err());

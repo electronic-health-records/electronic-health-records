@@ -10,9 +10,8 @@
 //! no-show path returns the waiting-list entry to `waiting`, as it always has.
 
 use crate::db::row::RowExt;
-use crate::db::sql::{Conn, Pool, Stmt};
+use crate::db::sql::{Conn, Pool, Stmt, Transact};
 use jiff::{SignedDuration, Timestamp};
-use serde::Serialize;
 use uuid::Uuid;
 
 use crate::config::env;
@@ -21,59 +20,95 @@ use crate::db::repositories::outbox::OutboxRepository;
 use crate::models::appointment::Appointment;
 use crate::{Error, Result};
 
-crate::string_enum! {
-    /// What happened on a follow-up call.
-    pub enum TaskOutcome {
-        ReachedRebooked = "reached_rebooked",
-        ReachedWillAttend = "reached_will_attend",
-        ReachedNoLongerNeeded = "reached_no_longer_needed",
-        NoAnswer = "no_answer",
-        WrongNumber = "wrong_number",
-        DeclinedHelp = "declined_help",
-        ClinicalEscalation = "clinical_escalation",
-    }
-}
+pub use patient_administration_system_domain::follow_up::*;
 
 fn due_after() -> Result<SignedDuration> {
     Ok(SignedDuration::from_hours(env::int("PAS_FOLLOW_UP_HOURS")?))
 }
 
-/// Is the appointment's service one a clinician has listed for human follow-up?
-pub(crate) async fn service_is_listed<C: Conn>(conn: &C, slot_id: Option<Uuid>) -> Result<bool> {
-    let Some(slot_id) = slot_id else {
-        return Ok(false);
-    };
-    Ok(conn
-        .one(Stmt::new(
-            "SELECT 1 AS ok FROM slots sl JOIN schedules sc ON sc.id = sl.schedule_id \
-             JOIN follow_up_policies p ON p.service_type = sc.service_type WHERE sl.id = $1",
-            [slot_id.into()],
-        ))
-        .await?
-        .is_some())
+/// Ask a person to phone about an appointment. While a call for the same reason is waiting this changes nothing; once that
+/// one is closed, a new request is a new call (FR-58, FR-214).
+pub(crate) async fn ask_for_call<C: Conn>(
+    conn: &C,
+    appointment_id: Uuid,
+    person_id: Uuid,
+    reason: crate::communication::ladder::CallReason,
+    due: Timestamp,
+) -> Result<()> {
+    conn.run(Stmt::new(
+        "INSERT INTO staff_call_tasks (id, appointment_id, person_id, reason, due_at) VALUES ($1,$2,$3,$4,$5) \
+         ON CONFLICT (appointment_id, reason) WHERE handled_at IS NULL DO NOTHING",
+        [
+            Uuid::new_v4().into(),
+            appointment_id.into(),
+            person_id.into(),
+            reason.as_str().into(),
+            due.into(),
+        ],
+    ))
+    .await?;
+    Ok(())
 }
 
-/// Called inside the no-show transaction. Creates the task when the appointment's service is listed; a
+/// What a task says when nobody told us the service.
+pub(crate) const SERVICE_UNKNOWN: &str = "unknown";
+
+/// Keep the service of an appointment that has no slot to say it: a visit in a series, or a booking by HL7 v2 (FR-71).
+pub(crate) async fn set_service<C: Conn>(
+    conn: &C,
+    appointment_id: Uuid,
+    service_type: Option<&str>,
+) -> Result<()> {
+    let Some(service) = service_type.map(str::trim).filter(|s| !s.is_empty()) else {
+        return Ok(());
+    };
+    conn.run(Stmt::new(
+        "UPDATE appointments SET service_type = $2 WHERE id = $1",
+        [appointment_id.into(), service.into()],
+    ))
+    .await?;
+    Ok(())
+}
+
+/// The appointment's service when a person must follow up a miss, or phone before a patient's own cancel is applied:
+/// one a clinician has listed, or [`SERVICE_UNKNOWN`] when it is not known, because it might be. The service is the
+/// clinic's, or for an appointment with no slot the one kept with it. Where no service is listed there is nothing an
+/// unknown one could be, so nobody is asked.
+pub(crate) async fn needs_a_person<C: Conn>(
+    conn: &C,
+    appointment_id: Uuid,
+) -> Result<Option<String>> {
+    let Some(row) = conn
+        .one(Stmt::new(
+            "SELECT x.service, EXISTS (SELECT 1 FROM follow_up_policies p WHERE p.service_type = x.service) AS listed, \
+               EXISTS (SELECT 1 FROM follow_up_policies) AS any_listed \
+             FROM (SELECT NULLIF(btrim(COALESCE(sc.service_type, a.service_type)), '') AS service \
+                     FROM appointments a LEFT JOIN slots sl ON sl.id = a.slot_id \
+                     LEFT JOIN schedules sc ON sc.id = sl.schedule_id WHERE a.id = $1) x",
+            [appointment_id.into()],
+        ))
+        .await?
+    else {
+        return Ok(None);
+    };
+    Ok(match row.col::<Option<String>>("service")? {
+        Some(service) => row.col::<bool>("listed")?.then_some(service),
+        None => row
+            .col::<bool>("any_listed")?
+            .then(|| SERVICE_UNKNOWN.to_string()),
+    })
+}
+
+/// Called inside the no-show transaction. Creates the task when the appointment's service is listed, or is not known; a
 /// second call for the same appointment does nothing.
 pub(crate) async fn on_no_show<C: Conn>(
     conn: &C,
     appt: &Appointment,
     ctx: &UserContext,
 ) -> Result<()> {
-    let Some(slot_id) = appt.slot_id else {
+    let Some(service) = needs_a_person(conn, appt.id).await? else {
         return Ok(());
     };
-    let Some(row) = conn
-        .one(Stmt::new(
-            "SELECT sc.service_type FROM slots sl JOIN schedules sc ON sc.id = sl.schedule_id \
-             JOIN follow_up_policies p ON p.service_type = sc.service_type WHERE sl.id = $1",
-            [slot_id.into()],
-        ))
-        .await?
-    else {
-        return Ok(());
-    };
-    let service: String = row.col("service_type")?;
     let id = Uuid::new_v4();
     let due = crate::time::plus(Timestamp::now(), due_after()?)?;
     let made = conn
@@ -111,24 +146,6 @@ pub(crate) async fn on_no_show<C: Conn>(
     Ok(())
 }
 
-#[derive(Debug, Clone, Serialize, serde::Deserialize, utoipa::ToSchema)]
-pub struct Policy {
-    pub service_type: String,
-    pub approved_by: String,
-    pub approved_at: Timestamp,
-}
-
-#[derive(Debug, Clone, Serialize, serde::Deserialize, utoipa::ToSchema)]
-pub struct Task {
-    pub id: Uuid,
-    pub appointment_id: Uuid,
-    pub person_id: Uuid,
-    pub service_type: String,
-    pub due_at: Timestamp,
-    pub overdue: bool,
-    pub appointment_start: Timestamp,
-}
-
 pub struct FollowUpService {
     db: Pool,
 }
@@ -145,26 +162,16 @@ impl FollowUpService {
         approved_by: &str,
         ctx: &UserContext,
     ) -> Result<Policy> {
-        let service_type = service_type.trim();
-        let approved_by = approved_by.trim();
-        if service_type.is_empty() || service_type.len() > 200 {
-            return Err(Error::validation(
-                "service_type must be 1 to 200 characters",
-            ));
-        }
-        let approved_by = crate::validation::named_person(
-            approved_by,
-            "a follow-up policy needs a named clinician's approval (approved_by)",
-        )?;
-        self.db
-            .run(Stmt::new(
-                "INSERT INTO follow_up_policies (service_type, approved_by) VALUES ($1,$2) \
+        let (service_type, approved_by) = check_policy(service_type, approved_by)?;
+        let txn = self.db.begin_txn().await?;
+        txn.run(Stmt::new(
+            "INSERT INTO follow_up_policies (service_type, approved_by) VALUES ($1,$2) \
                  ON CONFLICT (service_type) DO UPDATE SET approved_by = $2, approved_at = now()",
-                [service_type.into(), approved_by.into()],
-            ))
-            .await?;
+            [service_type.into(), approved_by.into()],
+        ))
+        .await?;
         AuditLogRepository::log(
-            &self.db,
+            &txn,
             "follow_up_policy",
             Uuid::new_v5(&Uuid::NAMESPACE_OID, service_type.as_bytes()),
             "approved",
@@ -173,6 +180,7 @@ impl FollowUpService {
             ctx,
         )
         .await?;
+        txn.commit().await?;
         self.policies()
             .await?
             .into_iter()
@@ -244,8 +252,8 @@ impl FollowUpService {
             closed_by,
             "a follow-up is closed by a named person (closed_by)",
         )?;
-        let row = self
-            .db
+        let txn = self.db.begin_txn().await?;
+        let row = txn
             .one(Stmt::new(
                 "UPDATE follow_up_tasks SET outcome = $2, closed_by = $3, closed_at = now() \
                  WHERE id = $1 AND closed_at IS NULL RETURNING appointment_id",
@@ -257,7 +265,7 @@ impl FollowUpService {
         };
         let appointment_id: Uuid = row.col("appointment_id")?;
         AuditLogRepository::log(
-            &self.db,
+            &txn,
             "appointment",
             appointment_id,
             "follow_up_task_closed",
@@ -265,7 +273,9 @@ impl FollowUpService {
             Some(serde_json::json!({ "task_id": id, "outcome": outcome.as_str(), "closed_by": closed_by })),
             ctx,
         )
-        .await
+        .await?;
+        txn.commit().await?;
+        Ok(())
     }
 }
 

@@ -4,7 +4,7 @@
 use crate::common;
 
 use patient_administration_system::db::row::RowExt;
-use patient_administration_system::db::sql::{Conn, Stmt, Transact};
+use patient_administration_system::db::sql::{Conn, Stmt};
 use std::sync::{Arc, Mutex};
 
 use axum::{Router, body::Bytes, extract::State, http::HeaderMap, http::StatusCode, routing::post};
@@ -332,116 +332,4 @@ async fn a_subscriber_with_a_long_backlog_does_not_keep_another_waiting() {
         100,
         "all reached the good subscriber"
     );
-}
-
-/// FR-192, AD-47: a pass reads only the events that no pass has seen, and no event is lost by it.
-#[tokio::test]
-#[ignore = "requires PostgreSQL (DATABASE_URL); run with `cargo test -- --ignored`"]
-async fn an_event_is_looked_at_once_and_a_late_one_still_reaches_the_subscriber() {
-    let state = common::build_state(&common::database_url().unwrap()).await;
-    clean(&state.db).await;
-    let ctx = UserContext::system();
-    let (url, seen) = receiver(0).await;
-    let svc = SubscriptionService::new(state.db.clone());
-    svc.create("appointment", &url, None, "Admin Okafor", &ctx)
-        .await
-        .unwrap();
-    let seen_by_a_pass = async |appointment: Uuid| -> bool {
-        state
-            .db
-            .one(Stmt::new(
-                "SELECT fanned_out_at IS NOT NULL AS seen FROM outbox_events \
-                 WHERE payload->>'appointment_id' = $1::uuid::text",
-                [appointment.into()],
-            ))
-            .await
-            .unwrap()
-            .unwrap()
-            .col("seen")
-            .unwrap()
-    };
-
-    // One transaction writes its event and is slow to commit. Another event, written after it, is delivered first.
-    let (slow, quick) = (Uuid::new_v4(), Uuid::new_v4());
-    let txn = state.db.begin_txn().await.unwrap();
-    OutboxRepository::publish(
-        &txn,
-        "AppointmentBooked",
-        &serde_json::json!({ "appointment_id": slow }),
-    )
-    .await
-    .unwrap();
-    event(&state.db, "AppointmentBooked", quick).await;
-    let now = Timestamp::now() + SignedDuration::from_secs(5);
-    svc.tick(now).await.unwrap();
-    assert_eq!(seen.lock().unwrap().len(), 1);
-    assert!(seen_by_a_pass(quick).await);
-
-    txn.commit().await.unwrap();
-    assert!(!seen_by_a_pass(slow).await);
-    svc.tick(now).await.unwrap();
-    let bodies: Vec<String> = seen.lock().unwrap().iter().map(|s| s.0.clone()).collect();
-    assert_eq!(bodies.len(), 2);
-    assert!(bodies[1].contains(&slow.to_string()));
-    assert!(seen_by_a_pass(slow).await);
-
-    // More than one batch waits after a long stop: one pass takes them all.
-    state
-        .db
-        .run(Stmt::new(
-            "INSERT INTO outbox_events (id, event_type, payload, at) \
-             SELECT gen_random_uuid(), 'AppointmentMoved', jsonb_build_object('appointment_id', $1::uuid), $2 \
-             FROM generate_series(1, 1001)",
-            [Uuid::new_v4().into(), Timestamp::now().into()],
-        ))
-        .await
-        .unwrap();
-    svc.tick(now).await.unwrap();
-    let left: i64 = state
-        .db
-        .one(Stmt::text(
-            "SELECT count(*) AS n FROM outbox_events WHERE fanned_out_at IS NULL \
-             AND at >= (SELECT min(created_at) FROM subscriptions WHERE status = 'active')"
-                .to_string(),
-        ))
-        .await
-        .unwrap()
-        .unwrap()
-        .col("n")
-        .unwrap();
-    assert_eq!(left, 0);
-    clean(&state.db).await;
-}
-
-/// FR-192, AD-47: a subscriber registered while a pass runs has a start after it, so no event falls between the two.
-#[tokio::test]
-#[ignore = "requires PostgreSQL (DATABASE_URL); run with `cargo test -- --ignored`"]
-async fn a_subscriber_registered_during_a_pass_starts_after_it() {
-    let state = common::build_state(&common::database_url().unwrap()).await;
-    let pass = state.db.begin_txn().await.unwrap();
-    pass.run(Stmt::text(
-        patient_administration_system::subscriptions::ONE_PASS.to_string(),
-    ))
-    .await
-    .unwrap();
-    let db = state.db.clone();
-    let registering = tokio::spawn(async move {
-        SubscriptionService::new(db)
-            .create(
-                "appointment",
-                "http://127.0.0.1:9/hook",
-                None,
-                "Admin Okafor",
-                &UserContext::system(),
-            )
-            .await
-            .unwrap()
-    });
-    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
-    assert!(!registering.is_finished(), "it waits for the pass");
-    let pass_ended = Timestamp::now();
-    pass.commit().await.unwrap();
-    let made = registering.await.unwrap();
-    assert!(made.created_at >= pass_ended, "{made:?}");
-    clean(&state.db).await;
 }

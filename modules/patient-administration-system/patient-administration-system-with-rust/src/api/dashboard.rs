@@ -5,7 +5,7 @@
 //! panel live:
 //!
 //! - `GET /dashboard/wards`    → ward occupancy table
-//! - `GET /dashboard/breaches` → RTT breach table
+//! - `GET /dashboard/breaches` → RTT breach table (the longest, and how many there are)
 //! - `GET /dashboard/outbox`   → unpublished-event count
 //! - `GET /dashboard/audit`    → last 10 audit rows
 //!
@@ -50,7 +50,7 @@ struct WardRow {
     other: usize,
 }
 
-#[derive(serde::Serialize)]
+#[derive(Clone, serde::Serialize)]
 struct BreachRow {
     target_service: String,
     /// First 8 chars of the patient UUID — enough for an operator to spot a
@@ -61,7 +61,7 @@ struct BreachRow {
 }
 
 /// The rows of a panel. `incomplete` when at least one could not be read or worked out, so that the panel says so and
-/// never "none" (FR-268). A panel that could not be read at all is `None`.
+/// never "none" (FR-281). A panel that could not be read at all is `None`.
 struct Rows<T> {
     rows: Vec<T>,
     incomplete: bool,
@@ -80,7 +80,7 @@ struct AuditRow {
 /// on a poll).
 pub async fn dashboard_page(State(state): State<AppState>) -> Html<String> {
     let wards = collect_wards(&state).await;
-    let breaches = collect_breaches(&state).await;
+    let breaches = current_breaches(&state).await;
     let unpublished = collect_unpublished(&state).await;
     let audit = collect_audit(&state).await;
 
@@ -114,7 +114,7 @@ pub async fn dashboard_wards(State(state): State<AppState>) -> Html<String> {
 
 /// `GET /dashboard/breaches` — HTMX fragment: RTT breach panel body only.
 pub async fn dashboard_breaches(State(state): State<AppState>) -> Html<String> {
-    let breaches = collect_breaches(&state).await;
+    let breaches = current_breaches(&state).await;
     Html(render_or_error(
         TEMPLATE_BREACHES,
         &breaches_ctx(breaches.as_ref()),
@@ -140,7 +140,7 @@ pub async fn dashboard_audit(State(state): State<AppState>) -> Html<String> {
 // Data collection
 // ---------------------------------------------------------------------------
 
-/// `None`, and an error in the log, when a panel could not be read (FR-268).
+/// `None`, and an error in the log, when a panel could not be read (FR-281).
 fn read<T>(panel: &str, result: crate::Result<T>) -> Option<T> {
     result
         .inspect_err(|e| tracing::error!(target: "pas::dashboard", panel, error = %e, "a dashboard panel could not be read"))
@@ -187,7 +187,38 @@ async fn collect_wards(state: &AppState) -> Option<Rows<WardRow>> {
     Some(Rows { rows, incomplete })
 }
 
-async fn collect_breaches(state: &AppState) -> Option<Rows<BreachRow>> {
+/// How many of the longest breaches the panel lists, under the number of them all.
+const BREACHES_SHOWN: usize = 20;
+
+/// The pathways past their threshold: how many, and the longest of them.
+#[derive(Clone, Default)]
+struct Breaches {
+    total: usize,
+    worst: Vec<BreachRow>,
+}
+
+/// The last figures and when they were read. Every open browser asks every `REFRESH_SECONDS`; they share one read of
+/// the waiting list in that time (FND-44).
+#[derive(Default)]
+pub struct BreachCache(tokio::sync::Mutex<Option<(tokio::time::Instant, Breaches)>>);
+
+/// The breaches, at most [`REFRESH_SECONDS`] old. Those who ask while they are being read wait for that read. A read that
+/// failed is not kept: `None` is said once, and the next to ask reads again (AD-34).
+async fn current_breaches(state: &AppState) -> Option<Breaches> {
+    let mut last = state.breach_cache.0.lock().await;
+    if let Some((read, breaches)) = last.as_ref()
+        && read.elapsed().as_secs() < u64::from(REFRESH_SECONDS)
+    {
+        return Some(breaches.clone());
+    }
+    let breaches = collect_breaches(state).await?;
+    *last = Some((tokio::time::Instant::now(), breaches.clone()));
+    Some(breaches)
+}
+
+/// Two reads, however long the waiting list is: the open pathways, and all their events (QUAL-31). Without both, nothing
+/// is known of anybody's wait.
+async fn collect_breaches(state: &AppState) -> Option<Breaches> {
     use crate::db::entities::rtt_pathway;
     use crate::db::repositories::rtt::RttRepository;
 
@@ -201,22 +232,19 @@ async fn collect_breaches(state: &AppState) -> Option<Rows<BreachRow>> {
             ))
             .await,
     )?;
-    let mut incomplete = false;
+    let ids: Vec<Uuid> = pathways.iter().map(|p| p.id).collect();
+    let all_events = read(
+        "breaches",
+        RttRepository::events_for_pathways(&state.db, &ids).await,
+    )?;
     let now = jiff::Timestamp::now();
     let mut out = Vec::new();
     for p in pathways {
-        let events = match RttRepository::list_events_for_pathway(&state.db, p.id).await {
-            Ok(v) => v,
-            Err(e) => {
-                tracing::error!(target: "pas::dashboard", "pathway {} clock events: {e}", p.id);
-                incomplete = true;
-                continue;
-            }
-        };
-        let weeks = compute_active_weeks(&events, now);
+        let events = all_events.get(&p.id).map_or(&[][..], Vec::as_slice);
+        let weeks = compute_active_weeks(events, now);
         // RCA-DECL-1: a negative threshold is read as none; `max(0)` leaves no other failure.
-        let threshold = u32::try_from(p.breach_weeks.max(0)).unwrap_or(0);
-        if breaches(&events, now, threshold) {
+        let threshold = u32::try_from(p.breach_weeks.max(0_i32)).unwrap_or(0);
+        if breaches(events, now, threshold) {
             out.push(BreachRow {
                 target_service: p.target_service,
                 person_id_short: short_uuid(p.person_id),
@@ -226,16 +254,15 @@ async fn collect_breaches(state: &AppState) -> Option<Rows<BreachRow>> {
         }
     }
     out.sort_by_key(|b| std::cmp::Reverse(b.weeks_waiting));
-    Some(Rows {
-        rows: out,
-        incomplete,
-    })
+    let total = out.len();
+    out.truncate(BREACHES_SHOWN);
+    Some(Breaches { total, worst: out })
 }
 
 async fn collect_unpublished(state: &AppState) -> Option<usize> {
     read(
         "outbox",
-        OutboxRepository::fetch_unpublished(&state.db, 500).await,
+        OutboxRepository::fetch_unpublished(&state.db, 500_i32).await,
     )
     .map(|v| v.len())
 }
@@ -243,7 +270,7 @@ async fn collect_unpublished(state: &AppState) -> Option<usize> {
 async fn collect_audit(state: &AppState) -> Option<Vec<AuditRow>> {
     let recent = read(
         "audit",
-        AuditLogRepository::list_recent(&state.db, 10).await,
+        AuditLogRepository::list_recent(&state.db, 10_i32).await,
     )?;
     let rows = recent
         .into_iter()
@@ -277,8 +304,14 @@ fn wards_ctx(wards: Option<&Rows<WardRow>>) -> Context {
     rows_ctx("wards", wards)
 }
 
-fn breaches_ctx(breaches: Option<&Rows<BreachRow>>) -> Context {
-    rows_ctx("breaches", breaches)
+fn breaches_ctx(breaches: Option<&Breaches>) -> Context {
+    let mut ctx = Context::new();
+    ctx.insert("unread", &breaches.is_none());
+    if let Some(breaches) = breaches {
+        ctx.insert("breaches", &breaches.worst);
+        ctx.insert("total", &breaches.total);
+    }
+    ctx
 }
 
 fn outbox_ctx(count: Option<usize>) -> Context {
@@ -322,7 +355,7 @@ mod tests {
         }
     }
 
-    /// FR-268 (AD-34): a ward or a pathway that could not be read is said to be missing, with or without other rows.
+    /// FR-281 (AD-34): a ward or a pathway that could not be read is said to be missing, with or without other rows.
     #[test]
     fn a_list_with_a_row_that_could_not_be_read_says_so_and_never_none() {
         let none = |incomplete| Rows::<WardRow> {
@@ -335,23 +368,9 @@ mod tests {
         let html = render_or_error(TEMPLATE_WARDS, &wards_ctx(Some(&none(false))));
         assert!(!html.contains("could not be read"), "{html}");
 
-        let row = || BreachRow {
-            target_service: "cardiology".into(),
-            person_id_short: "abc12345".into(),
-            weeks_waiting: 24,
-            breach_weeks: 18,
-        };
-        for rows in [vec![], vec![row()]] {
-            let shown = !rows.is_empty();
-            let panel = Rows {
-                rows,
-                incomplete: true,
-            };
-            let html = render_or_error(TEMPLATE_BREACHES, &breaches_ctx(Some(&panel)));
-            assert!(html.contains("Some pathways could not be read"), "{html}");
-            assert!(!html.contains("No active pathways"), "{html}");
-            assert_eq!(html.contains("cardiology"), shown, "{html}");
-        }
+        let html = render_or_error(TEMPLATE_BREACHES, &breaches_ctx(None));
+        assert!(html.contains("There may be breaches"), "{html}");
+        assert!(!html.contains("No active pathways"), "{html}");
     }
 
     #[test]
@@ -393,7 +412,7 @@ mod tests {
 
     #[test]
     fn test_breaches_fragment_empty_state() {
-        let html = render_or_error(TEMPLATE_BREACHES, &breaches_ctx(Some(&all(vec![]))));
+        let html = render_or_error(TEMPLATE_BREACHES, &breaches_ctx(Some(&Breaches::default())));
         assert!(html.contains("No active pathways"));
     }
 
@@ -405,7 +424,18 @@ mod tests {
             weeks_waiting: 24,
             breach_weeks: 18,
         }];
-        let html = render_or_error(TEMPLATE_BREACHES, &breaches_ctx(Some(&all(rows))));
+        let shown = Breaches {
+            total: 1,
+            worst: rows,
+        };
+        let html = render_or_error(TEMPLATE_BREACHES, &breaches_ctx(Some(&shown)));
+        assert!(!html.contains("longest"), "all of them are shown");
+        let more = Breaches {
+            total: 1287,
+            ..shown.clone()
+        };
+        let more = render_or_error(TEMPLATE_BREACHES, &breaches_ctx(Some(&more)));
+        assert!(more.contains("The 1 longest of 1287"), "{more}");
         assert!(html.contains("cardiology"));
         assert!(html.contains("abc12345"));
         assert!(html.contains(">24<"));

@@ -76,7 +76,7 @@ impl OutboxRepository {
     }
 
     /// What `/api/health` reports about the outbox, in one statement rather than three, so a health check under
-    /// load waits for one pooled connection, not three in turn (PERF-2): the age in seconds of the oldest
+    /// load waits for one pooled connection, not three in turn (PERF-4): the age in seconds of the oldest
     /// undelivered event (none when nothing waits), the events held behind a dead letter of their record (as
     /// [`Self::count_held`]), and the number of dead letters.
     pub async fn health_counts<C: Conn>(conn: &C) -> Result<(Option<i64>, u64, u64)> {
@@ -273,6 +273,12 @@ impl DeadLetterRepository {
             last_error: None,
         };
         am.insert(conn).await?;
+        // It keeps its old time, which the subscribers' positions have passed: read again from there (FND-42).
+        conn.run(Stmt::new(
+            "UPDATE subscriptions SET queued_to = $1 WHERE status = 'active' AND queued_to > $1",
+            [dl.created_at.into()],
+        ))
+        .await?;
         Ok(new_id)
     }
 }

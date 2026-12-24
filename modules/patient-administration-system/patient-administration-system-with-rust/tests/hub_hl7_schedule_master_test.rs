@@ -268,6 +268,40 @@ fn mfn(w: &World, file: &str, event: &str, key: &str, row: &str) -> String {
     )
 }
 
+/// FND-59: a bad entry leaves the entries before it unapplied, so the corrected file can be sent whole.
+#[tokio::test]
+#[ignore = "needs PostgreSQL"]
+async fn a_staff_file_with_a_bad_entry_applies_none_of_it() {
+    let w = world().await;
+    let id = |n: u8| format!("S{n}-{}", w.sender);
+    let entry = |event: &str, n: u8| {
+        let id = id(n);
+        format!("MFE|{event}||20261116|{id}\rSTF|{id}||Okafor^Ada||F|19800105|A\r")
+    };
+    let file = |entries: String| {
+        format!(
+            "MSH|^~\\&|{}|WARDS|PAS|HOSP|20261116120000||MFN^M02|{}|P|2.5\rMFI|PRA|||UPD|AL\r{entries}",
+            w.sender,
+            Uuid::new_v4().simple(),
+        )
+    };
+    let bad = file(entry("MAD", 1) + &entry("MUP", 2));
+    let ack = post(&w, "/api/hl7/v2/mfn-staff", &bad).await;
+    assert_eq!(code(&ack), "AE", "{ack:?}");
+    assert!(
+        ack.contains("entry 2") && ack.contains("no entry was applied"),
+        "{ack:?}"
+    );
+    assert!(w.workers.is_empty());
+    // An entry may be about someone an earlier one adds, and name them and the file as HL7 codes them (FR-280).
+    let coded = |event| entry(event, 1).replace(&id(1), &format!("{}^Okafor^L", id(1)));
+    let good = file(coded("MAD") + &entry("MAD", 2) + &entry("MUP", 2) + &entry("MDL", 1))
+        .replace("MFI|PRA|", "MFI|PRA^Practitioner master file^HL70175|");
+    let ack = post(&w, "/api/hl7/v2/mfn-staff", &good).await;
+    assert_eq!(code(&ack), "AA", "{ack:?}");
+    assert_eq!(w.workers.len(), 1);
+}
+
 /// The same message as MFN^M05, the type `/api/hl7/v2/mfn-location` takes (DEV-4).
 fn to_locations(msg: &str) -> String {
     msg.replacen("||MFN^M02|", "||MFN^M05|", 1)
@@ -340,7 +374,7 @@ async fn master_file_staff_rows_add_change_and_retire_workers() {
 async fn master_file_location_rows_add_change_and_retire_beds() {
     let w = world().await;
     let new_bed = format!("MB-{}", Uuid::new_v4().simple());
-    let loc = |bed: &str, room: &str| format!("LOC|WARD1^{room}^{bed}|Bed name");
+    let loc = |bed: &str, room: &str| format!("LOC|^{room}^{bed}|Bed name");
     let send = |event: &'static str, row: String| {
         let (w, msg) = (&w, to_locations(&mfn(&w, "LOC", event, &new_bed, &row)));
         async move { post(w, "/api/hl7/v2/mfn-location", &msg).await }
@@ -388,17 +422,16 @@ async fn a_booking_that_ends_after_the_last_date_held_is_refused_not_a_panic() {
 }
 
 /// FR-101 (AUD-4): two messages for one patient at one time, arriving together, book once; so do two moves onto one time.
+/// These name no id of the sender's own (SCH-1), so nothing could follow a second visit; one that does is kept (FR-279).
 #[tokio::test]
 #[ignore = "needs PostgreSQL"]
 async fn messages_arriving_together_cannot_double_book_a_patient() {
     let w = world().await;
-    // Each booking has an id of its own (SCH-1), so it is the patient's lock that stops the second, not the id.
     let book = async |start: &str| {
-        let own = format!("SCH|{}|", Uuid::new_v4().simple());
         post(
             &w,
             "/api/hl7/v2/schedule-book",
-            &siu(&w, "S12", None, Some(start)).replace("SCH|P1|", &own),
+            &siu(&w, "S12", None, Some(start)).replace("SCH|P1|", "SCH||"),
         )
         .await
     };
@@ -423,6 +456,110 @@ async fn messages_arriving_together_cannot_double_book_a_patient() {
         let (a, b) = tokio::join!(moved(&first, &to), moved(&second, &to));
         let wins = [&a, &b].iter().filter(|t| code(t) == "AA").count();
         assert_eq!(wins, 1, "move, day {day}: {a:?} {b:?}");
+    }
+}
+
+/// FR-279: a visit another system booked at the same time as another is kept, with where it is and whom it is with,
+/// and is work for a person until one of the two is moved or ended.
+#[tokio::test]
+#[ignore = "needs PostgreSQL"]
+async fn an_overlap_from_another_system_is_kept_with_its_place_and_is_work_for_a_person() {
+    use patient_administration_system::db::repositories::appointment::AppointmentRepository;
+    use patient_administration_system::work_queue::WorkQueueService;
+    let w = world().await;
+    let send = async |event: &str, path: &str, own: &str, start: &str, more: &str| {
+        let own = format!("SCH|{own}-{}|", w.mrn);
+        let m = siu(&w, event, None, Some(start)).replace("SCH|P1|", &own);
+        post(&w, &format!("/api/hl7/v2/{path}"), &format!("{m}{more}")).await
+    };
+    let visit = async |id: &str| {
+        AppointmentRepository::find_by_id(&w.s.db, id.parse().unwrap())
+            .await
+            .unwrap()
+            .unwrap()
+    };
+    let queue = WorkQueueService::new(w.s.db.clone());
+    let work = async |id: &str| -> Option<(String, String, bool)> {
+        queue.sync(jiff::Timestamp::now()).await.unwrap();
+        w.s.db
+            .one(Stmt::new(
+                "SELECT w.status, w.queue, w.due_at <= a.start_datetime AS in_time FROM work_items w \
+                 JOIN appointments a ON a.id = w.source_id WHERE w.kind = 'overlapping_visits' AND w.source_id = $1",
+                [id.parse::<Uuid>().unwrap().into()],
+            ))
+            .await
+            .unwrap()
+            .map(|r| {
+                (
+                    r.col("status").unwrap(),
+                    r.col("queue").unwrap(),
+                    r.col("in_time").unwrap(),
+                )
+            })
+    };
+    let open = Some(("open".to_string(), "booking".to_string(), true));
+    let closed = Some(("closed".to_string(), "booking".to_string(), true));
+
+    let first = send("S12", "schedule-book", "A", "20280301090000", "").await;
+    assert!(!first.contains("overlap"), "{first:?}");
+    let first = uuid_in(&first).unwrap();
+    assert_eq!(
+        (visit(&first).await.place, work(&first).await),
+        (None, None)
+    );
+
+    let whereabouts =
+        "AIL|1|D|OLD^R9\rAIL|2|A|EYES^R2^^HOSP^^^Block A\rAIP|1|A|D7^Evans^Sian^^^Dr\r";
+    let second = send("S12", "schedule-book", "B", "20280301091500", whereabouts).await;
+    assert_eq!(code(&second), "AA", "{second:?}");
+    assert!(second.contains("overlap=kept"), "{second:?}");
+    let second = uuid_in(&second).unwrap();
+    let kept = visit(&second).await;
+    assert_eq!(kept.place.as_deref(), Some("R2, EYES, Block A"));
+    assert_eq!(kept.clinician_name.as_deref(), Some("Dr Sian Evans"));
+    assert_eq!(work(&second).await, open, "the visit booked last");
+    assert_eq!(work(&first).await, None, "one item for the pair");
+
+    // Moved away by its own system, with a new place; then back again, which nothing refuses either.
+    let place = "AIL|1|U|EYES^R5^^^^^^^Eye clinic, ground floor\r";
+    let moved = send("S13", "schedule-reschedule", "B", "20280301140000", place).await;
+    assert_eq!(code(&moved), "AA", "{moved:?}");
+    assert_eq!(work(&second).await, closed);
+    let now = visit(&second).await;
+    assert_eq!(now.place.as_deref(), Some("Eye clinic, ground floor"));
+    assert_eq!(
+        now.clinician_name.as_deref(),
+        Some("Dr Sian Evans"),
+        "a message that names nobody says nothing"
+    );
+    let back = send("S13", "schedule-reschedule", "B", "20280301090000", "").await;
+    assert!(back.contains("overlap=kept"), "{back:?}");
+    assert_eq!(work(&second).await, open);
+
+    // The other of the two is cancelled: settled.
+    let ended = send("S15", "schedule-cancel", "A", "20280301090000", "").await;
+    assert_eq!(code(&ended), "AA", "{ended:?}");
+    assert_eq!(work(&second).await, closed);
+
+    // Changed where it is, with the time left alone; and a place nobody could keep is refused, not cut.
+    let change = send("S14", "schedule-modify", "B", "", "AIP|1|U|D9\r").await;
+    assert_eq!(code(&change), "AA", "{change:?}");
+    assert_eq!(visit(&second).await.clinician_name.as_deref(), Some("D9"));
+    let long = format!("AIL|1|U|^{}\r", "x".repeat(251));
+    for (event, path) in [
+        ("S12", "schedule-book"),
+        ("S13", "schedule-reschedule"),
+        ("S14", "schedule-modify"),
+    ] {
+        let no = send(
+            event,
+            path,
+            if event == "S12" { "C" } else { "B" },
+            "20280302090000",
+            &long,
+        )
+        .await;
+        assert!(no.contains("AIL-3 is too long"), "{no:?}");
     }
 }
 
@@ -479,6 +616,24 @@ async fn a_booking_made_elsewhere_is_followed_by_the_senders_own_id() {
     let changed = send("S14", "schedule-modify", "77^NORTH", "", "").await;
     assert_eq!(code(&changed), "AA", "{changed:?}");
 
+    // A visit that would end after the last date there is.
+    let endless = send(
+        "S13",
+        "schedule-reschedule",
+        "77^NORTH",
+        "",
+        "99991230215959",
+    )
+    .await;
+    assert_eq!(code(&endless), "AE", "{endless:?}");
+    assert!(state(&north).await.2.starts_with("2027-12-04 11:00"));
+
+    // An issuer with an OID is known by it, whatever name comes with it.
+    let by_oid = uuid_in(&book("77^WEST^1.2.3^ISO", "20271205093000").await).unwrap();
+    let ended = send("S15", "schedule-cancel", "77^WEST-2^1.2.3^ISO", "", "").await;
+    assert_eq!(code(&ended), "AA", "{ended:?}");
+    assert_eq!(state(&by_oid).await.0, "cancelled");
+
     // Another issuer's 77 is nobody's here; two ids that disagree are refused; a stranger's SCH-2 is not ours.
     let east = send("S15", "schedule-cancel", "77^EAST", "", "").await;
     assert!(east.contains("appointment in SCH-1 not found"), "{east:?}");
@@ -513,7 +668,7 @@ async fn a_booking_made_elsewhere_is_followed_by_the_senders_own_id() {
     assert!(long.contains("SCH-1 is too long"), "{long:?}");
 }
 
-/// FR-267 (AD-32): a change of reason that meets a cancellation does not book the appointment again.
+/// NFR-27 (AD-32): a change of reason that meets a cancellation does not book the appointment again.
 #[tokio::test]
 #[ignore = "needs PostgreSQL"]
 async fn a_change_that_meets_a_cancellation_does_not_bring_the_appointment_back() {

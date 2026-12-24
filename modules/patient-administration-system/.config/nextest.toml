@@ -25,3 +25,15 @@ slow-timeout = { period = "120s", terminate-after = 10 }
 [[profile.db.overrides]]
 filter = "all()"
 test-group = "database"
+
+# For cargo-mutants (`.github/workflows/mutation.yml`): the first test that fails has caught the change, so the rest are
+# not run. Running them all took minutes for each, and some were then counted as "timed out" though a test had failed
+# in the first second.
+[profile.mutation]
+inherits = "db"
+fail-fast = true
+
+# The domain and HL7 v2 crates have no database, so their tests run side by side.
+[[profile.mutation.overrides]]
+filter = "package(patient-administration-system)"
+test-group = "database"

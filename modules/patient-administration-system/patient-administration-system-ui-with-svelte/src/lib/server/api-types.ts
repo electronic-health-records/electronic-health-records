@@ -1107,6 +1107,27 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/audit/reads": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * `POST /api/audit/reads`: a service that shows patients on a page of its own, from data it did not get through this
+     *     API, records who was shown them (FR-277). It writes the row the read of FR-190 (one patient) or FR-196 (a list)
+     *     would have written, marked `reported`, because it is the caller's word. The caller shows nothing when this fails.
+     */
+    post: operations["post_api_audit_reads"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/audit/recent": {
     parameters: {
       query?: never;
@@ -1711,7 +1732,8 @@ export interface paths {
     };
     /**
      * `GET /api/health` — the database, the upstream services, and the workers that move messages (NFR-28, NFR-34).
-     * @description `status` is `degraded` when the database or a configured service is not answering, still with HTTP 200,
+     * @description `status` is `degraded` when the database or a configured service is not answering, or the database answers and cannot
+     *     be read, still with HTTP 200,
      *     so a probe does not pull a replica out of rotation for a fault every replica shares. It is also `degraded`
      *     when the outbox dispatcher has stalled (no finished tick for three intervals) or is failing (its last three
      *     ticks or more ended in an error, a panic or no database connection), when the oldest undelivered
@@ -2312,6 +2334,47 @@ export interface paths {
     put?: never;
     /** `POST /api/inbound-texts/{id}/handled`: a person dealt with it. */
     post: operations["post_api_inbound_texts__id__handled"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/interpreter-requests/to-cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * `GET /api/interpreter-requests/to-cancel`: interpreters a person booked who are not needed any more, because the
+     *     appointment was cancelled or moved or the need changed, soonest first; paged (NFR-23). Each stays until somebody
+     *     says it is done, or its time has passed.
+     */
+    get: operations["get_api_interpreter_requests_to_cancel"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/interpreter-requests/to-cancel/{id}/done": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * `POST /api/interpreter-requests/to-cancel/{id}/done`: a named person has cancelled the interpreter with the
+     *     interpreting service, or changed the booking. Once.
+     */
+    post: operations["post_api_interpreter_requests_to_cancel__id__done"];
     delete?: never;
     options?: never;
     head?: never;
@@ -3341,7 +3404,7 @@ export interface paths {
     get?: never;
     /**
      * `PUT /api/patients/{id}/interpreter-need`: what interpreting the patient needs, or none. A named person;
-     *     audited. Every later booking for the patient raises an interpreter request.
+     *     audited. Each appointment still to come, and every later booking, has an interpreter request for it.
      */
     put: operations["put_api_patients__id__interpreter_need"];
     post?: never;
@@ -6981,6 +7044,11 @@ export interface components {
         cancelled_at?: string | null;
         cancelled_by?: components["schemas"]["CancelledBy"] | null;
         /**
+         * @description Whom the visit is with, as the system that booked it wrote it (WPAS-27): a name to read, not a worker the
+         *     PAS knows (`worker_id`).
+         */
+        clinician_name?: string | null;
+        /**
          * Format: date-time
          * @description When the visit was completed (CORE-4). Stamped by complete.
          */
@@ -7019,6 +7087,8 @@ export interface components {
         notice_days?: number | null;
         /** Format: uuid */
         person_id: string;
+        /** @description Where the visit is, as the system that booked it wrote it (WPAS-27). None for a visit booked here. */
+        place?: string | null;
         reason?: string | null;
         release_class?: components["schemas"]["ReleaseClass"] | null;
         /**
@@ -7129,6 +7199,8 @@ export interface components {
     ApiResponse_Bed: {
       /** @description A bed within a room. Carries a `BedStatus` driven by the state machine. */
       data?: {
+        /** @description The bed is to go out of service when the patient in it leaves (FR-266). */
+        closure_pending: boolean;
         code: string;
         /** Format: date-time */
         created_at: string;
@@ -7704,8 +7776,12 @@ export interface components {
         k: number;
         model_version: string;
         overall: components["schemas"]["FairnessOverall"] | null;
-        /** Format: double */
-        top_tenth_cutoff: number;
+        /**
+         * Format: double
+         * @description The score at which the top tenth begins. `null` when there are fewer than `k` appointments, as `overall` is: of a few
+         *     people it is one person's score.
+         */
+        top_tenth_cutoff: number | null;
         /**
          * @description `true` when the period held more appointments than one audit reads: the figures cover its newest
          *     50,000 only, so ask for fewer days to see the older ones.
@@ -7832,7 +7908,7 @@ export interface components {
     ApiResponse_Health: {
       /** @description What `GET /api/health` reports: `status` is `ok` or `degraded`, and the parts it was judged from. */
       data?: {
-        /** @description `ok` or `unreachable`. */
+        /** @description `ok`, `unreachable`, or `unreadable` when it answers and what is in it cannot be read. */
         database: string;
         /** Format: int64 */
         hl7_last_received_seconds_ago: number | null;
@@ -7884,6 +7960,20 @@ export interface components {
         person_id: string | null;
         /** @description What to text back, or none (never to an unmatched or shared number). */
         reply_text: string | null;
+      };
+      meta?: components["schemas"]["PageMeta"] | null;
+      success: boolean;
+    };
+    /**
+     * @description Envelope for every successful JSON response from the PAS REST API. A refusal or failure is not an envelope but
+     *     an RFC 9457 problem: see [`problem`].
+     */
+    ApiResponse_InterpreterCancelled: {
+      /** @description An interpreter somebody has cancelled with the interpreting service. */
+      data?: {
+        done_by: string;
+        /** Format: uuid */
+        id: string;
       };
       meta?: components["schemas"]["PageMeta"] | null;
       success: boolean;
@@ -9175,6 +9265,15 @@ export interface components {
      * @description Envelope for every successful JSON response from the PAS REST API. A refusal or failure is not an envelope but
      *     an RFC 9457 problem: see [`problem`].
      */
+    ApiResponse_Value: {
+      data?: unknown;
+      meta?: components["schemas"]["PageMeta"] | null;
+      success: boolean;
+    };
+    /**
+     * @description Envelope for every successful JSON response from the PAS REST API. A refusal or failure is not an envelope but
+     *     an RFC 9457 problem: see [`problem`].
+     */
     ApiResponse_Vec_Adjustment: {
       data?: {
         category: string;
@@ -9262,6 +9361,11 @@ export interface components {
         cancelled_at?: string | null;
         cancelled_by?: components["schemas"]["CancelledBy"] | null;
         /**
+         * @description Whom the visit is with, as the system that booked it wrote it (WPAS-27): a name to read, not a worker the
+         *     PAS knows (`worker_id`).
+         */
+        clinician_name?: string | null;
+        /**
          * Format: date-time
          * @description When the visit was completed (CORE-4). Stamped by complete.
          */
@@ -9300,6 +9404,8 @@ export interface components {
         notice_days?: number | null;
         /** Format: uuid */
         person_id: string;
+        /** @description Where the visit is, as the system that booked it wrote it (WPAS-27). None for a visit booked here. */
+        place?: string | null;
         reason?: string | null;
         release_class?: components["schemas"]["ReleaseClass"] | null;
         /**
@@ -9432,6 +9538,8 @@ export interface components {
      */
     ApiResponse_Vec_Bed: {
       data?: {
+        /** @description The bed is to go out of service when the patient in it leaves (FR-266). */
+        closure_pending: boolean;
         code: string;
         /** Format: date-time */
         created_at: string;
@@ -9656,10 +9764,10 @@ export interface components {
       data?: {
         accessibility_needs: string[];
         /**
-         * @description What the other record said, by field, where two merged records differ and only one answer could be kept.
-         *     `None` when nothing does.
+         * @description What two merged records of the patient said differently, and nobody has checked yet: `mobile`,
+         *     `alternate_contact`, `preferred_channel`, `preferred_language`, `interpreter`, `accessibility_needs`.
          */
-        merge_conflicts: Record<string, never> | null;
+        merge_differences: string[];
         /**
          * Format: date-time
          * @description `None` when the needs were never reviewed.
@@ -9929,11 +10037,14 @@ export interface components {
         appointment_id: string;
         /** Format: date-time */
         appointment_start: string;
-        /** Format: uuid */
-        booking_id: string;
+        /**
+         * Format: uuid
+         * @description The booking that did not work out, if there was one.
+         */
+        booking_id: string | null;
         /** Format: uuid */
         person_id: string;
-        status: components["schemas"]["BookingStatus"];
+        status: components["schemas"]["NoRide"];
       }[];
       meta?: components["schemas"]["PageMeta"] | null;
       success: boolean;
@@ -10384,6 +10495,33 @@ export interface components {
      * @description Envelope for every successful JSON response from the PAS REST API. A refusal or failure is not an envelope but
      *     an RFC 9457 problem: see [`problem`].
      */
+    ApiResponse_Vec_ToCancel: {
+      data?: {
+        /** Format: uuid */
+        appointment_id: string;
+        /** @description Who said the interpreter was booked. */
+        booked_by: string;
+        /** @description The interpreting service's reference, if it gave one. */
+        booking_ref: string | null;
+        /** Format: uuid */
+        id: string;
+        kind: components["schemas"]["InterpreterKind"];
+        language: string | null;
+        /** Format: uuid */
+        person_id: string;
+        /**
+         * Format: date-time
+         * @description The time the interpreter was booked for.
+         */
+        starts_at: string;
+      }[];
+      meta?: components["schemas"]["PageMeta"] | null;
+      success: boolean;
+    };
+    /**
+     * @description Envelope for every successful JSON response from the PAS REST API. A refusal or failure is not an envelope but
+     *     an RFC 9457 problem: see [`problem`].
+     */
     ApiResponse_Vec_ToleranceSetting: {
       data?: (components["schemas"]["Limits"] & {
         /** @description False while the built-in default applies. */
@@ -10562,7 +10700,10 @@ export interface components {
         id: string;
         /** Format: date-time */
         letter_sent_at: string | null;
-        /** @description Why a person may act now, if they may: `letter_due`, `decision_due`. */
+        /**
+         * @description What a person may do now, if anything: `ask_due` (the reply date has passed and nobody asked this patient),
+         *     `letter_due`, `decision_due`.
+         */
         next: string | null;
         /** Format: uuid */
         pathway_id: string;
@@ -10914,7 +11055,10 @@ export interface components {
         id: string;
         /** Format: date-time */
         letter_sent_at: string | null;
-        /** @description Why a person may act now, if they may: `letter_due`, `decision_due`. */
+        /**
+         * @description What a person may do now, if anything: `ask_due` (the reply date has passed and nobody asked this patient),
+         *     `letter_due`, `decision_due`.
+         */
         next: string | null;
         /** Format: uuid */
         pathway_id: string;
@@ -11040,6 +11184,11 @@ export interface components {
       cancelled_at?: string | null;
       cancelled_by?: components["schemas"]["CancelledBy"] | null;
       /**
+       * @description Whom the visit is with, as the system that booked it wrote it (WPAS-27): a name to read, not a worker the
+       *     PAS knows (`worker_id`).
+       */
+      clinician_name?: string | null;
+      /**
        * Format: date-time
        * @description When the visit was completed (CORE-4). Stamped by complete.
        */
@@ -11078,6 +11227,8 @@ export interface components {
       notice_days?: number | null;
       /** Format: uuid */
       person_id: string;
+      /** @description Where the visit is, as the system that booked it wrote it (WPAS-27). None for a visit booked here. */
+      place?: string | null;
       reason?: string | null;
       release_class?: components["schemas"]["ReleaseClass"] | null;
       /**
@@ -11232,6 +11383,8 @@ export interface components {
     };
     /** @description A bed within a room. Carries a `BedStatus` driven by the state machine. */
     Bed: {
+      /** @description The bed is to go out of service when the patient in it leaves (FR-266). */
+      closure_pending: boolean;
       code: string;
       /** Format: date-time */
       created_at: string;
@@ -11401,6 +11554,9 @@ export interface components {
      * @enum {string}
      */
     CancellationReason: "patient_request" | "provider_request" | "no_show" | "rescheduled" | "other";
+    CancelledBody: {
+      done_by: string;
+    };
     /**
      * @description Who ended an appointment.
      * @enum {string}
@@ -11950,10 +12106,10 @@ export interface components {
     DueReview: {
       accessibility_needs: string[];
       /**
-       * @description What the other record said, by field, where two merged records differ and only one answer could be kept.
-       *     `None` when nothing does.
+       * @description What two merged records of the patient said differently, and nobody has checked yet: `mobile`,
+       *     `alternate_contact`, `preferred_channel`, `preferred_language`, `interpreter`, `accessibility_needs`.
        */
-      merge_conflicts: Record<string, never> | null;
+      merge_differences: string[];
       /**
        * Format: date-time
        * @description `None` when the needs were never reviewed.
@@ -12100,8 +12256,12 @@ export interface components {
       k: number;
       model_version: string;
       overall: components["schemas"]["FairnessOverall"] | null;
-      /** Format: double */
-      top_tenth_cutoff: number;
+      /**
+       * Format: double
+       * @description The score at which the top tenth begins. `null` when there are fewer than `k` appointments, as `overall` is: of a few
+       *     people it is one person's score.
+       */
+      top_tenth_cutoff: number | null;
       /**
        * @description `true` when the period held more appointments than one audit reads: the figures cover its newest
        *     50,000 only, so ask for fewer days to see the older ones.
@@ -12292,7 +12452,7 @@ export interface components {
     };
     /** @description What `GET /api/health` reports: `status` is `ok` or `degraded`, and the parts it was judged from. */
     Health: {
-      /** @description `ok` or `unreachable`. */
+      /** @description `ok`, `unreachable`, or `unreadable` when it answers and what is in it cannot be read. */
       database: string;
       /** Format: int64 */
       hl7_last_received_seconds_ago: number | null;
@@ -12386,6 +12546,12 @@ export interface components {
       message_id: string;
       /** Format: date-time */
       received_at?: string | null;
+    };
+    /** @description An interpreter somebody has cancelled with the interpreting service. */
+    InterpreterCancelled: {
+      done_by: string;
+      /** Format: uuid */
+      id: string;
     };
     /**
      * @description The kinds of interpreting a profile can record.
@@ -12516,6 +12682,8 @@ export interface components {
       starts_at: string;
     };
     LetterBody: {
+      /** @description Why the patient could not be asked first. Needed for an item nobody has asked (`ask_due`). */
+      not_asked_reason?: string | null;
       sent_by: string;
     };
     /** @description One thing the carrier said about a letter or message, oldest first (`GET /api/letters/{id}/receipts`). */
@@ -12759,19 +12927,24 @@ export interface components {
       queue?: string | null;
     };
     /**
-     * @description An upcoming appointment whose ride nobody booked (PA-01): no provider, a made-up booking, or a provider
-     *     failure. Staff arrange these by hand.
+     * @description Why an upcoming appointment has no booked ride.
+     * @enum {string}
      */
+    NoRide: "no_provider" | "unconfirmed" | "failed" | "requested" | "not_asked";
+    /** @description An upcoming appointment whose ride nobody booked (PA-01). Staff arrange these by hand. */
     NotBooked: {
       /** Format: uuid */
       appointment_id: string;
       /** Format: date-time */
       appointment_start: string;
-      /** Format: uuid */
-      booking_id: string;
+      /**
+       * Format: uuid
+       * @description The booking that did not work out, if there was one.
+       */
+      booking_id: string | null;
       /** Format: uuid */
       person_id: string;
-      status: components["schemas"]["BookingStatus"];
+      status: components["schemas"]["NoRide"];
     };
     /**
      * @description The `data` of a success that has nothing to return: it serializes to `null`.
@@ -13853,6 +14026,21 @@ export interface components {
       active: boolean;
       items: components["schemas"]["Shown"][];
     };
+    /** @description What another of our services showed to someone. */
+    ShownBody: {
+      /** @description The page, as a route: `/wards/{id}`. Never an address with an id, a name or a query in it. */
+      page: string;
+      /**
+       * Format: uuid
+       * @description The one patient it was about.
+       */
+      person_id?: string | null;
+      /**
+       * Format: int32
+       * @description How many patients it listed, when it was not about one.
+       */
+      returned?: number | null;
+    };
     /** @description What skipping a dead letter released. */
     Skipped: {
       /** Format: uuid */
@@ -14211,6 +14399,26 @@ export interface components {
       | "no_open_reminder"
       | "stop_kind"
       | "start_kind";
+    /** @description An interpreter a person booked who is not needed any more: the appointment was cancelled or moved, or the need changed. */
+    ToCancel: {
+      /** Format: uuid */
+      appointment_id: string;
+      /** @description Who said the interpreter was booked. */
+      booked_by: string;
+      /** @description The interpreting service's reference, if it gave one. */
+      booking_ref: string | null;
+      /** Format: uuid */
+      id: string;
+      kind: components["schemas"]["InterpreterKind"];
+      language: string | null;
+      /** Format: uuid */
+      person_id: string;
+      /**
+       * Format: date-time
+       * @description The time the interpreter was booked for.
+       */
+      starts_at: string;
+    };
     /** @description What one check did. */
     ToleranceEvaluation: {
       /** @description Readings looked at. */
@@ -14521,6 +14729,7 @@ export interface components {
        */
       total: number | null;
     };
+    /** @description One row of the audit log. */
     "audit.Entry": {
       action: string;
       /** Format: date-time */
@@ -14735,7 +14944,10 @@ export interface components {
       id: string;
       /** Format: date-time */
       letter_sent_at: string | null;
-      /** @description Why a person may act now, if they may: `letter_due`, `decision_due`. */
+      /**
+       * @description What a person may do now, if anything: `ask_due` (the reply date has passed and nobody asked this patient),
+       *     `letter_due`, `decision_due`.
+       */
       next: string | null;
       /** Format: uuid */
       pathway_id: string;
@@ -14906,18 +15118,17 @@ export interface operations {
          *     list and its filters.
          */
         cursor?: string;
+        /** @description One practitioner or room. */
+        owner_id?: string;
+        /** @description Only absences not withdrawn (default true). */
+        active?: boolean;
+        /** @description Only absences that end after this instant. */
+        from?: string;
+        /** @description Only absences that start before this instant. */
+        to?: string;
       };
       header?: never;
-      path: {
-        /** @description One practitioner or room. */
-        owner_id: string | null;
-        /** @description Only absences not withdrawn (default true). */
-        active: boolean | null;
-        /** @description Only absences that end after this instant. */
-        from: string | null;
-        /** @description Only absences that start before this instant. */
-        to: string | null;
-      };
+      path?: never;
       cookie?: never;
     };
     requestBody?: never;
@@ -16103,18 +16314,18 @@ export interface operations {
   };
   get_api_analytics_appointment_outcomes: {
     parameters: {
-      query?: never;
-      header?: never;
-      path: {
+      query: {
         /** @description Comma-separated: specialty, language, age_band, deprivation_quintile, time_of_day, outcome, notice. */
         group_by: string;
-        from: string | null;
-        to: string | null;
+        from?: string;
+        to?: string;
         /** @description A larger `k` than the configured minimum; a smaller one is ignored. */
-        k: number | null;
+        k?: number;
         /** @description `csv` for CSV; JSON otherwise. */
-        format: string | null;
+        format?: string;
       };
+      header?: never;
+      path?: never;
       cookie?: never;
     };
     requestBody?: never;
@@ -16146,11 +16357,11 @@ export interface operations {
   };
   post_api_analytics_demographics_refresh: {
     parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        limit: number | null;
+      query?: {
+        limit?: number;
       };
+      header?: never;
+      path?: never;
       cookie?: never;
     };
     requestBody?: never;
@@ -16223,13 +16434,13 @@ export interface operations {
   };
   put_api_analytics_deprivation_lookup: {
     parameters: {
-      query?: never;
-      header?: never;
-      path: {
+      query: {
         /** @description Which dataset the file was built from, for example `WIMD 2019 + ONSPD Aug 2026`. */
         dataset: string;
         loaded_by: string;
       };
+      header?: never;
+      path?: never;
       cookie?: never;
     };
     requestBody?: never;
@@ -16261,16 +16472,16 @@ export interface operations {
   };
   get_api_analytics_refill_rates: {
     parameters: {
-      query?: never;
-      header?: never;
-      path: {
+      query: {
         /** @description Comma-separated: notice_band, release_class, specialty, language, age_band, deprivation_quintile. */
         group_by: string;
-        from: string | null;
-        to: string | null;
-        k: number | null;
-        format: string | null;
+        from?: string;
+        to?: string;
+        k?: number;
+        format?: string;
       };
+      header?: never;
+      path?: never;
       cookie?: never;
     };
     requestBody?: never;
@@ -16415,6 +16626,15 @@ export interface operations {
   get_api_appointments: {
     parameters: {
       query?: {
+        /** @description Start of the window of appointment starts. Required, with `to`, unless `updated_since` is given. */
+        from?: string;
+        to?: string;
+        /** @description Rows changed at or after this time (RFC 3339). */
+        updated_since?: string;
+        /** @description Rows changed before this time (RFC 3339); only with `updated_since`. */
+        updated_before?: string;
+        /** @description Of the rows changed at exactly `updated_since`, only those after this id. Set by `meta.next`. */
+        after?: string;
         /** @description Rows to return, 1 to 500. Each list has its own default. */
         limit?: number;
         /**
@@ -16424,15 +16644,7 @@ export interface operations {
         cursor?: string;
       };
       header?: never;
-      path: {
-        /** @description Start of the window of appointment starts. Required, with `to`, unless `updated_since` is given. */
-        from: string | null;
-        to: string | null;
-        /** @description Rows changed at or after this time (RFC 3339). */
-        updated_since: string | null;
-        /** @description Rows changed before this time (RFC 3339); only with `updated_since`. */
-        updated_before: string | null;
-      };
+      path?: never;
       cookie?: never;
     };
     requestBody?: never;
@@ -17045,18 +17257,17 @@ export interface operations {
          *     list and its filters.
          */
         cursor?: string;
+        /** @description The actor as the audit log recorded it: a token subject, or `svc:<service> for <person>`. */
+        user_id?: string;
+        /** @description The address the request came from, IPv4 or IPv6. */
+        user_ip?: string;
+        /** @description Start of the window (inclusive); defaults to 24 hours before `to`. */
+        from?: string;
+        /** @description End of the window (exclusive); defaults to now. */
+        to?: string;
       };
       header?: never;
-      path: {
-        /** @description The actor as the audit log recorded it: a token subject, or `svc:<service> for <person>`. */
-        user_id: string | null;
-        /** @description The address the request came from, IPv4 or IPv6. */
-        user_ip: string | null;
-        /** @description Start of the window (inclusive); defaults to 24 hours before `to`. */
-        from: string | null;
-        /** @description End of the window (exclusive); defaults to now. */
-        to: string | null;
-      };
+      path?: never;
       cookie?: never;
     };
     requestBody?: never;
@@ -17088,18 +17299,18 @@ export interface operations {
   };
   get_api_audit_balp: {
     parameters: {
-      query?: never;
-      header?: never;
-      path: {
+      query?: {
         /** @description Start of the window (inclusive); defaults to 24 hours before `to`. */
-        from: string | null;
+        from?: string;
         /** @description End of the window (exclusive); defaults to now. */
-        to: string | null;
-        entity_type: string | null;
-        entity_id: string | null;
+        to?: string;
+        entity_type?: string;
+        entity_id?: string;
         /** @description At most 500; default 100. */
-        limit: number | null;
+        limit?: number;
       };
+      header?: never;
+      path?: never;
       cookie?: never;
     };
     requestBody?: never;
@@ -17131,7 +17342,7 @@ export interface operations {
   };
   get_api_audit_entity: {
     parameters: {
-      query?: {
+      query: {
         /** @description Rows to return, 1 to 500. Each list has its own default. */
         limit?: number;
         /**
@@ -17139,12 +17350,11 @@ export interface operations {
          *     list and its filters.
          */
         cursor?: string;
-      };
-      header?: never;
-      path: {
         entity_type: string;
         entity_id: string;
       };
+      header?: never;
+      path?: never;
       cookie?: never;
     };
     requestBody?: never;
@@ -17176,14 +17386,14 @@ export interface operations {
   };
   get_api_audit_export: {
     parameters: {
-      query?: never;
-      header?: never;
-      path: {
+      query?: {
         /** @description Start of the window (inclusive); defaults to the start of yesterday (UTC), or to `to` less 24 hours. */
-        from: string | null;
+        from?: string;
         /** @description End of the window (exclusive); defaults to `from` plus 24 hours. */
-        to: string | null;
+        to?: string;
       };
+      header?: never;
+      path?: never;
       cookie?: never;
     };
     requestBody?: never;
@@ -17195,6 +17405,44 @@ export interface operations {
         };
         content: {
           "application/x-ndjson": string;
+        };
+      };
+      /** @description Client error; an RFC 9457 problem (`application/problem+json`) with a machine-readable `code` */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Server or upstream error; an RFC 9457 problem (`application/problem+json`) */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  post_api_audit_reads: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ShownBody"];
+      };
+    };
+    responses: {
+      /** @description Recorded; the `ApiResponse` envelope */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ApiResponse_Value"];
         };
       };
       /** @description Client error; an RFC 9457 problem (`application/problem+json`) with a machine-readable `code` */
@@ -17418,17 +17666,17 @@ export interface operations {
   };
   get_api_capacity_report: {
     parameters: {
-      query?: never;
-      header?: never;
-      path: {
+      query: {
         service_type: string;
         /** @description Start of the forward window; defaults to now. */
-        from: string | null;
+        from?: string;
         /** @description End of the forward window; defaults to 28 days after `from`. */
-        to: string | null;
+        to?: string;
         /** @description How far back demand and non-attendance are measured; defaults to 84 days. */
-        lookback_days: number | null;
+        lookback_days?: number;
       };
+      header?: never;
+      path?: never;
       cookie?: never;
     };
     requestBody?: never;
@@ -17548,12 +17796,11 @@ export interface operations {
          *     list and its filters.
          */
         cursor?: string;
+        /** @description The review period in months (default 12). */
+        months?: number;
       };
       header?: never;
-      path: {
-        /** @description The review period in months (default 12). */
-        months: number | null;
-      };
+      path?: never;
       cookie?: never;
     };
     requestBody?: never;
@@ -17593,11 +17840,10 @@ export interface operations {
          *     list and its filters.
          */
         cursor?: string;
+        older_than_days?: number;
       };
       header?: never;
-      path: {
-        older_than_days: number | null;
-      };
+      path?: never;
       cookie?: never;
     };
     requestBody?: never;
@@ -17674,11 +17920,10 @@ export interface operations {
          *     list and its filters.
          */
         cursor?: string;
+        since_days?: number;
       };
       header?: never;
-      path: {
-        since_days: number | null;
-      };
+      path?: never;
       cookie?: never;
     };
     requestBody?: never;
@@ -18260,12 +18505,13 @@ export interface operations {
   };
   get_api_experiments__id__readout: {
     parameters: {
-      query?: never;
+      query?: {
+        k?: number;
+      };
       header?: never;
       path: {
         /** @description Path parameter `id` */
         id: string;
-        k: number | null;
       };
       cookie?: never;
     };
@@ -19802,12 +20048,13 @@ export interface operations {
   };
   delete_api_identity_proofings__subject: {
     parameters: {
-      query?: never;
+      query: {
+        revoked_by: string;
+      };
       header?: never;
       path: {
         /** @description Path parameter `subject` */
         subject: string;
-        revoked_by: string;
       };
       cookie?: never;
     };
@@ -19840,12 +20087,13 @@ export interface operations {
   };
   get_api_identity_proofings__subject__check: {
     parameters: {
-      query?: never;
+      query: {
+        person_id: string;
+      };
       header?: never;
       path: {
         /** @description Path parameter `subject` */
         subject: string;
-        person_id: string;
       };
       cookie?: never;
     };
@@ -19955,7 +20203,7 @@ export interface operations {
       };
     };
   };
-  get_api_interpreter_requests_unconfirmed: {
+  get_api_interpreter_requests_to_cancel: {
     parameters: {
       query?: {
         /** @description Rows to return, 1 to 500. Each list has its own default. */
@@ -19967,10 +20215,92 @@ export interface operations {
         cursor?: string;
       };
       header?: never;
-      path: {
-        /** @description How far ahead to look, in hours (1 to 336, default 36: tomorrow's clinics, checked today). */
-        within_hours: number | null;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success; the `ApiResponse` envelope */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ApiResponse_Vec_ToCancel"];
+        };
       };
+      /** @description Client error; an RFC 9457 problem (`application/problem+json`) with a machine-readable `code` */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Server or upstream error; an RFC 9457 problem (`application/problem+json`) */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  post_api_interpreter_requests_to_cancel__id__done: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Path parameter `id` */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CancelledBody"];
+      };
+    };
+    responses: {
+      /** @description Success; the `ApiResponse` envelope */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ApiResponse_InterpreterCancelled"];
+        };
+      };
+      /** @description Client error; an RFC 9457 problem (`application/problem+json`) with a machine-readable `code` */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Server or upstream error; an RFC 9457 problem (`application/problem+json`) */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  get_api_interpreter_requests_unconfirmed: {
+    parameters: {
+      query?: {
+        /** @description Rows to return, 1 to 500. Each list has its own default. */
+        limit?: number;
+        /**
+         * @description The next page, from `meta.next` or the `Link` header of the page before. Opaque, and tied to this
+         *     list and its filters.
+         */
+        cursor?: string;
+        /** @description How far ahead to look, in hours (1 to 336, default 36: tomorrow's clinics, checked today). */
+        within_hours?: number;
+      };
+      header?: never;
+      path?: never;
       cookie?: never;
     };
     requestBody?: never;
@@ -20691,12 +21021,12 @@ export interface operations {
   };
   get_api_noshow_evaluation: {
     parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        days: number | null;
-        k: number | null;
+      query?: {
+        days?: number;
+        k?: number;
       };
+      header?: never;
+      path?: never;
       cookie?: never;
     };
     requestBody?: never;
@@ -20728,12 +21058,12 @@ export interface operations {
   };
   get_api_noshow_fairness_audit: {
     parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        days: number | null;
-        k: number | null;
+      query?: {
+        days?: number;
+        k?: number;
       };
+      header?: never;
+      path?: never;
       cookie?: never;
     };
     requestBody?: never;
@@ -20765,12 +21095,12 @@ export interface operations {
   };
   get_api_noshow_for_appointments: {
     parameters: {
-      query?: never;
-      header?: never;
-      path: {
+      query: {
         /** @description Comma-separated appointment ids, at most 500. */
         ids: string;
       };
+      header?: never;
+      path?: never;
       cookie?: never;
     };
     requestBody?: never;
@@ -21143,12 +21473,11 @@ export interface operations {
          *     list and its filters.
          */
         cursor?: string;
+        weeks?: number;
+        repeat_days?: number;
       };
       header?: never;
-      path: {
-        weeks: number | null;
-        repeat_days: number | null;
-      };
+      path?: never;
       cookie?: never;
     };
     requestBody?: never;
@@ -21620,6 +21949,8 @@ export interface operations {
   get_api_patients__id__appointments: {
     parameters: {
       query?: {
+        /** @description `upcoming` (not yet started, soonest first), `past` (most recent first), or omit for all, earliest first. */
+        when?: string;
         /** @description Rows to return, 1 to 500. Each list has its own default. */
         limit?: number;
         /**
@@ -21632,8 +21963,6 @@ export interface operations {
       path: {
         /** @description Path parameter `id` */
         id: string;
-        /** @description `upcoming` (not yet started, soonest first), `past` (most recent first), or omit for all, earliest first. */
-        when: string | null;
       };
       cookie?: never;
     };
@@ -22181,13 +22510,14 @@ export interface operations {
   };
   get_api_patients__id__disclosures: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description At most 1000; default 200. The newest sends are listed. */
+        limit?: number;
+      };
       header?: never;
       path: {
         /** @description The person's id */
         id: string;
-        /** @description At most 1000; default 200. The newest sends are listed. */
-        limit: number | null;
       };
       cookie?: never;
     };
@@ -22369,6 +22699,8 @@ export interface operations {
   get_api_patients__id__letters: {
     parameters: {
       query?: {
+        /** @description `portal`, `email`, ... — omit for every channel. */
+        channel?: string;
         /** @description Rows to return, 1 to 500. Each list has its own default. */
         limit?: number;
         /**
@@ -22381,8 +22713,6 @@ export interface operations {
       path: {
         /** @description Path parameter `id` */
         id: string;
-        /** @description `portal`, `email`, ... — omit for every channel. */
-        channel: string | null;
       };
       cookie?: never;
     };
@@ -22616,13 +22946,13 @@ export interface operations {
          *     list and its filters.
          */
         cursor?: string;
+        /** @description Include expired and revoked authorities (default false). */
+        include_inactive?: boolean;
       };
       header?: never;
       path: {
         /** @description Path parameter `id` */
         id: string;
-        /** @description Include expired and revoked authorities (default false). */
-        include_inactive: boolean | null;
       };
       cookie?: never;
     };
@@ -22704,13 +23034,13 @@ export interface operations {
          *     list and its filters.
          */
         cursor?: string;
+        /** @description Include ended adjustments (default false: what staff need to act on). */
+        include_ended?: boolean;
       };
       header?: never;
       path: {
         /** @description Path parameter `id` */
         id: string;
-        /** @description Include ended adjustments (default false: what staff need to act on). */
-        include_ended: boolean | null;
       };
       cookie?: never;
     };
@@ -23350,12 +23680,11 @@ export interface operations {
          *     list and its filters.
          */
         cursor?: string;
+        /** @description `booking` (default) or `person`. */
+        route?: components["schemas"]["RequestRoute"];
       };
       header?: never;
-      path: {
-        /** @description `booking` (default) or `person`. */
-        route: components["schemas"]["RequestRoute"] | null;
-      };
+      path?: never;
       cookie?: never;
     };
     requestBody?: never;
@@ -23895,12 +24224,12 @@ export interface operations {
   };
   get_api_print_queue: {
     parameters: {
-      query?: never;
-      header?: never;
-      path: {
+      query?: {
         /** @description Rows to return, 1 to 500. */
-        limit: number | null;
+        limit?: number;
       };
+      header?: never;
+      path?: never;
       cookie?: never;
     };
     requestBody?: never;
@@ -24055,7 +24384,9 @@ export interface operations {
   };
   get_api_proxy_patients__id__appointments: {
     parameters: {
-      query?: {
+      query: {
+        /** @description The authenticated proxy, as the portal knows them. */
+        proxy_person_id: string;
         /** @description Rows to return, 1 to 500. Each list has its own default. */
         limit?: number;
         /**
@@ -24068,8 +24399,6 @@ export interface operations {
       path: {
         /** @description Path parameter `id` */
         id: string;
-        /** @description The authenticated proxy, as the portal knows them. */
-        proxy_person_id: string;
       };
       cookie?: never;
     };
@@ -24129,12 +24458,12 @@ export interface operations {
   };
   get_api_reasonable_adjustments_for_appointments: {
     parameters: {
-      query?: never;
-      header?: never;
-      path: {
+      query: {
         /** @description Comma-separated appointment ids, at most 500. */
         ids: string;
       };
+      header?: never;
+      path?: never;
       cookie?: never;
     };
     requestBody?: never;
@@ -24298,16 +24627,17 @@ export interface operations {
          *     list and its filters.
          */
         cursor?: string;
+        status?: string;
+        service?: string;
+        /** @description Rows changed at or after this time (RFC 3339). */
+        updated_since?: string;
+        /** @description Rows changed before this time (RFC 3339); only with `updated_since`. */
+        updated_before?: string;
+        /** @description Of the rows changed at exactly `updated_since`, only those after this id. Set by `meta.next`. */
+        after?: string;
       };
       header?: never;
-      path: {
-        status: string | null;
-        service: string | null;
-        /** @description Rows changed at or after this time (RFC 3339). */
-        updated_since: string | null;
-        /** @description Rows changed before this time (RFC 3339); only with `updated_since`. */
-        updated_before: string | null;
-      };
+      path?: never;
       cookie?: never;
     };
     requestBody?: never;
@@ -24773,16 +25103,16 @@ export interface operations {
   };
   get_api_reports_clinic_activity: {
     parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        from: string | null;
-        to: string | null;
+      query?: {
+        from?: string;
+        to?: string;
         /** @description `day` (default) or `schedule`. */
-        group_by: string | null;
+        group_by?: string;
         /** @description `csv` for CSV; JSON otherwise. */
-        format: string | null;
+        format?: string;
       };
+      header?: never;
+      path?: never;
       cookie?: never;
     };
     requestBody?: never;
@@ -24814,12 +25144,12 @@ export interface operations {
   };
   get_api_reports_follow_up_delay: {
     parameters: {
-      query?: never;
-      header?: never;
-      path: {
+      query?: {
         /** @description The smallest cell shown; a caller may raise it above the configured minimum, never lower it. */
-        k: number | null;
+        k?: number;
       };
+      header?: never;
+      path?: never;
       cookie?: never;
     };
     requestBody?: never;
@@ -24851,12 +25181,12 @@ export interface operations {
   };
   get_api_reports_pifu: {
     parameters: {
-      query?: never;
-      header?: never;
-      path: {
+      query?: {
         /** @description The smallest cell shown; a caller may raise it above the configured minimum, never lower it. */
-        k: number | null;
+        k?: number;
       };
+      header?: never;
+      path?: never;
       cookie?: never;
     };
     requestBody?: never;
@@ -24888,12 +25218,12 @@ export interface operations {
   };
   get_api_reports_validation_removals: {
     parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        from: string | null;
-        to: string | null;
+      query?: {
+        from?: string;
+        to?: string;
       };
+      header?: never;
+      path?: never;
       cookie?: never;
     };
     requestBody?: never;
@@ -25043,6 +25373,12 @@ export interface operations {
   get_api_rtt: {
     parameters: {
       query?: {
+        /** @description Rows changed at or after this time (RFC 3339). */
+        updated_since?: string;
+        /** @description Rows changed before this time (RFC 3339); only with `updated_since`. */
+        updated_before?: string;
+        /** @description Of the rows changed at exactly `updated_since`, only those after this id. Set by `meta.next`. */
+        after?: string;
         /** @description Rows to return, 1 to 500. Each list has its own default. */
         limit?: number;
         /**
@@ -25052,12 +25388,7 @@ export interface operations {
         cursor?: string;
       };
       header?: never;
-      path: {
-        /** @description Rows changed at or after this time (RFC 3339). */
-        updated_since: string | null;
-        /** @description Rows changed before this time (RFC 3339); only with `updated_since`. */
-        updated_before: string | null;
-      };
+      path?: never;
       cookie?: never;
     };
     requestBody?: never;
@@ -25365,11 +25696,10 @@ export interface operations {
          *     list and its filters.
          */
         cursor?: string;
+        schedule_id?: string;
       };
       header?: never;
-      path: {
-        schedule_id: string | null;
-      };
+      path?: never;
       cookie?: never;
     };
     requestBody?: never;
@@ -25572,14 +25902,13 @@ export interface operations {
          *     list and its filters.
          */
         cursor?: string;
+        from?: string;
+        to?: string;
+        /** @description `open`, `refilled` or `expired`. */
+        status?: string;
       };
       header?: never;
-      path: {
-        from: string | null;
-        to: string | null;
-        /** @description `open`, `refilled` or `expired`. */
-        status: string | null;
-      };
+      path?: never;
       cookie?: never;
     };
     requestBody?: never;
@@ -25611,14 +25940,15 @@ export interface operations {
   };
   get_api_slot_releases__id__candidates: {
     parameters: {
-      query?: never;
+      query?: {
+        language?: string;
+        needs_transport?: boolean;
+        phone_only?: boolean;
+      };
       header?: never;
       path: {
         /** @description Path parameter `id` */
         id: string;
-        language: string | null;
-        needs_transport: boolean | null;
-        phone_only: boolean | null;
       };
       cookie?: never;
     };
@@ -26005,11 +26335,11 @@ export interface operations {
   };
   get_api_standby: {
     parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        service_type: string | null;
+      query?: {
+        service_type?: string;
       };
+      header?: never;
+      path?: never;
       cookie?: never;
     };
     requestBody?: never;
@@ -26398,14 +26728,13 @@ export interface operations {
          *     list and its filters.
          */
         cursor?: string;
+        /** @description Only this condition (a code of the active profile). */
+        condition?: string;
+        /** @description Only this subtype. */
+        subtype?: string;
       };
       header?: never;
-      path: {
-        /** @description Only this condition (a code of the active profile). */
-        condition: string | null;
-        /** @description Only this subtype. */
-        subtype: string | null;
-      };
+      path?: never;
       cookie?: never;
     };
     requestBody?: never;
@@ -26437,14 +26766,14 @@ export interface operations {
   };
   get_api_suspicions_report: {
     parameters: {
-      query?: never;
-      header?: never;
-      path: {
+      query: {
         /** @description First stop date counted (inclusive). */
         from: string;
         /** @description Last stop date counted (inclusive). */
         to: string;
       };
+      header?: never;
+      path?: never;
       cookie?: never;
     };
     requestBody?: never;
@@ -26603,12 +26932,11 @@ export interface operations {
          *     list and its filters.
          */
         cursor?: string;
+        /** @description `true` for the alerts still open; the default is all of them. */
+        open?: boolean;
       };
       header?: never;
-      path: {
-        /** @description `true` for the alerts still open; the default is all of them. */
-        open: boolean | null;
-      };
+      path?: never;
       cookie?: never;
     };
     requestBody?: never;
@@ -26715,17 +27043,17 @@ export interface operations {
   };
   post_api_tolerances_evaluate: {
     parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        days: number | null;
+      query?: {
+        days?: number;
         /**
          * @description How many readings to return in each of `by_service` and `by_ward` (1 to 500, default 500). A list that is
          *     cut keeps its worst readings, and `meta.truncated` says so; `readings` and `overall` are never cut.
          *     Rows to return, 1 to 500.
          */
-        limit: number | null;
+        limit?: number;
       };
+      header?: never;
+      path?: never;
       cookie?: never;
     };
     requestBody?: never;
@@ -26757,17 +27085,17 @@ export interface operations {
   };
   get_api_tolerances_status: {
     parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        days: number | null;
+      query?: {
+        days?: number;
         /**
          * @description How many readings to return in each of `by_service` and `by_ward` (1 to 500, default 500). A list that is
          *     cut keeps its worst readings, and `meta.truncated` says so; `readings` and `overall` are never cut.
          *     Rows to return, 1 to 500.
          */
-        limit: number | null;
+        limit?: number;
       };
+      header?: never;
+      path?: never;
       cookie?: never;
     };
     requestBody?: never;
@@ -26840,13 +27168,14 @@ export interface operations {
   };
   delete_api_tolerances__metric: {
     parameters: {
-      query?: never;
+      query?: {
+        service?: string;
+        ward?: string;
+      };
       header?: never;
       path: {
         /** @description Path parameter `metric` */
         metric: string;
-        service: string | null;
-        ward: string | null;
       };
       cookie?: never;
     };
@@ -26955,14 +27284,14 @@ export interface operations {
   };
   get_api_triage_waits: {
     parameters: {
-      query?: never;
-      header?: never;
-      path: {
+      query?: {
         /** @description Start of the window (inclusive); defaults to 24 hours before `to`. */
-        from: string | null;
+        from?: string;
         /** @description End of the window (exclusive); defaults to now. */
-        to: string | null;
+        to?: string;
       };
+      header?: never;
+      path?: never;
       cookie?: never;
     };
     requestBody?: never;
@@ -27217,16 +27546,17 @@ export interface operations {
   };
   get_api_validation_campaigns__id__items: {
     parameters: {
-      query?: never;
+      query?: {
+        state?: string;
+        /** @description `ask_due`, `letter_due` or `decision_due`: what a person can act on now. */
+        next?: string;
+        /** @description Rows to return, 1 to 500. */
+        limit?: number;
+      };
       header?: never;
       path: {
         /** @description Path parameter `id` */
         id: string;
-        state: string | null;
-        /** @description `letter_due` or `decision_due`: what a person can act on now. */
-        next: string | null;
-        /** @description Rows to return, 1 to 500. */
-        limit: number | null;
       };
       cookie?: never;
     };
@@ -27587,6 +27917,14 @@ export interface operations {
   get_api_waitlist: {
     parameters: {
       query?: {
+        /** @description The service. Required unless `updated_since` is given. */
+        service?: string;
+        /** @description Rows changed at or after this time (RFC 3339). */
+        updated_since?: string;
+        /** @description Rows changed before this time (RFC 3339); only with `updated_since`. */
+        updated_before?: string;
+        /** @description Of the rows changed at exactly `updated_since`, only those after this id. Set by `meta.next`. */
+        after?: string;
         /** @description Rows to return, 1 to 500. Each list has its own default. */
         limit?: number;
         /**
@@ -27596,14 +27934,7 @@ export interface operations {
         cursor?: string;
       };
       header?: never;
-      path: {
-        /** @description The service. Required unless `updated_since` is given. */
-        service: string | null;
-        /** @description Rows changed at or after this time (RFC 3339). */
-        updated_since: string | null;
-        /** @description Rows changed before this time (RFC 3339); only with `updated_since`. */
-        updated_before: string | null;
-      };
+      path?: never;
       cookie?: never;
     };
     requestBody?: never;
@@ -28101,20 +28432,19 @@ export interface operations {
          *     list and its filters.
          */
         cursor?: string;
+        /** @description One queue: `booking`, `communication`, `operations` or `validation`. */
+        queue?: string;
+        /** @description `me` for the signed-in person's items, `none` for items nobody has, or a person's name. */
+        owner?: string;
+        /** @description Only items due before now. */
+        overdue?: boolean;
+        /** @description Only items of this priority: 1 (high) to 3 (low). */
+        priority?: number;
+        /** @description Only items of this kind: `call`, `follow_up`, `validation`, `needs_review`, `tolerance_alert` or `unreached`. */
+        kind?: string;
       };
       header?: never;
-      path: {
-        /** @description One queue: `booking`, `communication`, `operations` or `validation`. */
-        queue: string | null;
-        /** @description `me` for the signed-in person's items, `none` for items nobody has, or a person's name. */
-        owner: string | null;
-        /** @description Only items due before now. */
-        overdue: boolean | null;
-        /** @description Only items of this priority: 1 (high) to 3 (low). */
-        priority: number | null;
-        /** @description Only items of this kind: `call`, `follow_up`, `validation`, `needs_review`, `tolerance_alert` or `unreached`. */
-        kind: string | null;
-      };
+      path?: never;
       cookie?: never;
     };
     requestBody?: never;
@@ -29019,8 +29349,8 @@ export interface operations {
         _lastUpdated: string;
         /** @description Entries per page, 1 to 500 (default 100); a `next` link gives the rest */
         _count?: number;
-        /** @description Where the page starts; set by the `next` link */
-        _offset?: number;
+        /** @description Of what changed at exactly the lower bound, only what comes after this id; set by the `next` link */
+        _after?: string;
       };
       header?: never;
       path?: never;
@@ -29163,8 +29493,8 @@ export interface operations {
         _lastUpdated: string;
         /** @description Entries per page, 1 to 500 (default 100); a `next` link gives the rest */
         _count?: number;
-        /** @description Where the page starts; set by the `next` link */
-        _offset?: number;
+        /** @description Of what changed at exactly the lower bound, only what comes after this id; set by the `next` link */
+        _after?: string;
       };
       header?: never;
       path?: never;

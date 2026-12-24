@@ -74,6 +74,27 @@ impl SlotRepository {
         m.map(from_model).transpose()
     }
 
+    /// The slots of `wanted`'s schedule that overlap it, other than `except`, locked. Use inside a transaction.
+    pub async fn overlapping_for_update<C: Conn>(
+        conn: &C,
+        wanted: &Slot,
+        except: Uuid,
+    ) -> Result<Vec<Slot>> {
+        let rows = conn
+            .all_as::<slot::Model>(Stmt::new(
+                "SELECT * FROM slots WHERE schedule_id = $1 AND start_datetime < $3 AND end_datetime > $2 \
+                 AND id <> $4 ORDER BY id FOR UPDATE",
+                [
+                    wanted.schedule_id.into(),
+                    wanted.start_datetime.into(),
+                    wanted.end_datetime.into(),
+                    except.into(),
+                ],
+            ))
+            .await?;
+        rows.into_iter().map(from_model).collect()
+    }
+
     /// Full replace by id. Used by `PUT /fhir/Slot/{id}` (v0.21). The
     /// `status` column is the only thing protected by the state-
     /// machine validation in `update_status`; full replace skips that
@@ -115,20 +136,12 @@ impl SlotRepository {
 // --- conversion helpers ---
 
 pub(crate) fn slot_status_to_str(s: SlotStatus) -> &'static str {
-    match s {
-        SlotStatus::Free => "free",
-        SlotStatus::Busy => "busy",
-        SlotStatus::BlockedOut => "blocked_out",
-    }
+    s.as_str()
 }
 
 pub(crate) fn slot_status_from_str(s: &str) -> Result<SlotStatus> {
-    match s {
-        "free" => Ok(SlotStatus::Free),
-        "busy" => Ok(SlotStatus::Busy),
-        "blocked_out" => Ok(SlotStatus::BlockedOut),
-        other => Err(Error::internal(format!("unknown slot status: {other}"))),
-    }
+    s.parse()
+        .map_err(|_| Error::internal(format!("unknown slot status: {s}")))
 }
 
 /// One page of slots for a bulk export (OEMR-7): changed by `until` and, when `since` is given, after it;

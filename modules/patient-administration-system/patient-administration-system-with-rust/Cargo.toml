@@ -1,6 +1,6 @@
 [package]
 name = "patient-administration-system"
-version = "0.52.0"
+version = "0.55.0"
 edition = "2024"
 # MSRV: two releases behind the pinned toolchain (rust-toolchain.toml); `cargo +1.98 check` proves it.
 rust-version = "1.98"
@@ -16,9 +16,9 @@ categories = ["science", "database"]
 
 [dependencies]
 # Domain logic and business rules (models, validation, identifiers, the clock, the settings registry).
-patient-administration-system-domain = { path = "domain", version = "0.52.0" }
+patient-administration-system-domain = { path = "domain", version = "0.55.0" }
 # The HL7 v2 codec: messages, batches, acknowledgements, escaping and redaction.
-patient-administration-system-hl7v2 = { path = "hl7v2", version = "0.52.0" }
+patient-administration-system-hl7v2 = { path = "hl7v2", version = "0.55.0" }
 er7 = "0.5.1"
 fhir = "4.2.9"
 # Async Runtime
@@ -67,7 +67,7 @@ authentication-verifier = { version = "0.10.0", default-features = false, featur
 
 # Sign PASETO v4.public tokens: the issuing half (`token_issuer`, `pas-token-issuer`).
 ed25519-dalek = "3.0.0"
-rusty_paseto = { version = "0.10.1", default-features = false, features = ["v4_public", "serde_json"] }
+rusty_paseto = { version = "0.10.2", default-features = false, features = ["v4_public", "serde_json"] }
 base64 = "0.23"
 # Sealing export files at rest (OFH-9, OEMR-7): AES-256-GCM, from the provider TLS already uses.
 aws-lc-rs = { version = "1.19", default-features = false, features = ["alloc", "aws-lc-sys", "prebuilt-nasm"] }
@@ -106,6 +106,8 @@ tokio-rustls = { version = "0.26", default-features = false, features = ["aws_lc
 rustls-pki-types = { version = "1", features = ["std"] }
 sha2 = "0.11"
 hmac = "0.13"
+# Older character sets in inbound HL7 v2 messages (`hl7v2::charset`). Already in the tree through reqwest.
+encoding_rs = "0.8"
 
 [features]
 default = ["swagger-ui"]
@@ -128,7 +130,7 @@ hmac = "0.13"
 sha2 = "0.11"
 
 # Integration tests
-migration = { path = "migrations", version = "0.4.0", package = "patient-administration-system-migrations" }
+migration = { path = "migrations", version = "0.6.0", package = "patient-administration-system-migrations" }
 
 # Benchmarking
 criterion = { version = "0.8", features = ["html_reports", "async_tokio"] }

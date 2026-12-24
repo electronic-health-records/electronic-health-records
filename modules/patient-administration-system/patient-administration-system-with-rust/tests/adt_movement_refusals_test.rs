@@ -180,7 +180,7 @@ async fn beds_of(s: &patient_administration_system::api::rest::AppState, person:
     .unwrap()
 }
 
-/// AD-11, FR-264.
+/// AD-11, FR-262.
 #[tokio::test]
 #[ignore = "needs PostgreSQL"]
 async fn a_patient_who_is_in_a_bed_is_not_admitted_to_another() {
@@ -218,7 +218,7 @@ async fn a_patient_who_is_in_a_bed_is_not_admitted_to_another() {
     assert_eq!(status, StatusCode::OK, "{v}");
 }
 
-/// AD-11, FR-264.
+/// AD-11, FR-262.
 #[tokio::test]
 #[ignore = "needs PostgreSQL"]
 async fn one_patient_admitted_to_two_beds_at_once_gets_one() {
@@ -236,7 +236,7 @@ async fn one_patient_admitted_to_two_beds_at_once_gets_one() {
     }
 }
 
-/// AD-11, FR-264.
+/// AD-11, FR-262.
 #[tokio::test]
 #[ignore = "needs PostgreSQL"]
 async fn a_discharge_is_not_undone_while_the_patient_is_in_another_bed() {
