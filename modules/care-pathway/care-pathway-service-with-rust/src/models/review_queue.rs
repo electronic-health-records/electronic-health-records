@@ -7,7 +7,7 @@
 //! withholding it or blindly creating an unreviewed duplicate. Mirrors
 //! the raw-SQL `review_queue` module the person/worker/place/thing/
 //! organization registries share (and case's own BLK-5 port), adapted to
-//! this crate's axa error type and [`Stamp`] timestamps —
+//! this crate's axa error type and [`Stamp`](crate::time::Stamp) timestamps —
 //! care-pathway has no pre-existing batch deduplication scan, so
 //! `provenance` is part of the table from the start rather than a
 //! follow-up migration (see the migration's module docs).

@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-24 - Care pathway: the lock file and one documentation link, after jiff and jemalloc
+
+- **Fixed:** the service's lock file names the matcher's new allocator, without which every check with `--locked` stopped; and a documentation link to `Stamp` leads somewhere. No behaviour changes.
+- **Not done / not verified:** the database tests run in CI, not here.
+
 ## 2026-12-24 - Care pathway moves to jiff and jemalloc; build profiles and one test program
 
 - **Changed:** care pathway's service uses `jiff` for `chrono` and jemalloc for `mimalloc`, with its wire formats pinned by tests; its matcher demo uses jemalloc on musl. Care pathway's integration tests share one program where they can, with a test that no file is undeclared. Every module manifest has the record service's dev and mutants profiles. The root skill's locale file counts are corrected.
