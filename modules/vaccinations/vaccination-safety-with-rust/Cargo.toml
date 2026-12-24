@@ -3,11 +3,14 @@ name = "vaccination-safety"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.98"
-publish = false
+publish = true
 authors = ["Joel Parker Henderson <joel@joelparkerhenderson.com>"]
-description = "Vaccination safety as a pure Rust library: the next dose, questions before a dose, whether a vial may be used, and tracing a withdrawn batch; the UK routine schedule is included, unreviewed"
+description = "Vaccination safety rules in pure Rust: the next dose, questions before a dose, whether a vial may be used, tracing a batch; holds a UK childhood schedule that no clinician has reviewed. Not for clinical use"
 repository = "https://github.com/electronic-health-records/electronic-health-records"
 homepage = "https://electronic-health-records.github.io"
+documentation = "https://docs.rs/vaccination-safety"
+readme = "README.md"
+include = ["src/**/*", "tests/**/*", "README.md", "CHANGELOG.md"]
 license = "MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR OGL-UK-3.0 OR CC-BY-SA-4.0 OR CECILL-B"
 
 [lib]

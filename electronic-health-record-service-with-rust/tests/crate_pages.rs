@@ -8,7 +8,7 @@ const ROOT: &str = env!("CARGO_MANIFEST_DIR");
 const REPOSITORY: &str = "https://github.com/electronic-health-records/electronic-health-records";
 
 /// (crate name, its directory relative to the service crate).
-const CRATES: [(&str, &str); 4] = [
+const CRATES: [(&str, &str); 6] = [
     ("electronic-health-record", "."),
     (
         "electronic-health-record-domain",
@@ -21,6 +21,14 @@ const CRATES: [(&str, &str); 4] = [
     (
         "revenue-cycle-management",
         "../modules/revenue-cycle-management-service/revenue-cycle-management",
+    ),
+    (
+        "vaccination-safety",
+        "../modules/vaccinations/vaccination-safety-with-rust",
+    ),
+    (
+        "nutrition-safety",
+        "../modules/nutrition/nutrition-safety-with-rust",
     ),
 ];
 
