@@ -43,14 +43,14 @@ groups:
           severity: critical
         annotations:
           summary: "An audit row failed to be written"
-          description: "{{ $value }} audit appends failed in 5 minutes. An access may have no audit row; find the cause before the record is used further."
+          description: "About {{ $value | printf \"%.0f\" }} audit appends failed in 5 minutes. An access may have no audit row; find the cause before the record is used further."
       - alert: EhrUnauditedRefusals
         expr: increase(ehr_unaudited_refusals_total[15m]) > 0
         labels:
           severity: warning
         annotations:
           summary: "Requests were refused before they could be audited"
-          description: "{{ $value }} refusals in 15 minutes left no audit row (authentication failures or the service unavailable)."
+          description: "About {{ $value | printf \"%.0f\" }} refusals in 15 minutes left no audit row (authentication failures or the service unavailable)."
 
   - name: ehr-hl7-feed
     rules:
@@ -82,7 +82,7 @@ groups:
           severity: warning
         annotations:
           summary: "HL7 messages were refused"
-          description: "{{ $value }} messages refused in 15 minutes. Each waits in the work queue (/admin/feed) for a person; until then the change it carried is not in the record."
+          description: "About {{ $value | printf \"%.0f\" }} messages refused in 15 minutes. Each waits in the work queue (/admin/feed) for a person; until then the change it carried is not in the record."
 
   - name: ehr-outbox
     rules:
@@ -125,13 +125,13 @@ groups:
           severity: warning
         annotations:
           summary: "The request limiter's table was full"
-          description: "{{ $value }} requests in 5 minutes were let through uncounted, so request limits were not enforced for them."
+          description: "About {{ $value | printf \"%.0f\" }} requests in 5 minutes were let through uncounted, so request limits were not enforced for them."
       - alert: EhrLockoutsRising
         expr: increase(ehr_lockouts_total[15m]) > 20
         labels:
           severity: info
         annotations:
-          summary: "{{ $value }} requests refused from locked-out addresses in 15 minutes"
+          summary: "About {{ $value | printf \"%.0f\" }} requests refused from locked-out addresses in 15 minutes"
           description: "Possible password guessing, or a misconfigured client."
       - alert: EhrSlowRequests
         expr: histogram_quantile(0.95, sum by (le) (rate(ehr_http_request_duration_seconds_bucket[5m]))) > 2

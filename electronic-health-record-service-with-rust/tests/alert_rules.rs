@@ -73,6 +73,43 @@ fn every_alert_has_a_runbook_section() {
     );
 }
 
+/// promtool runs the tests; this makes sure that there is one: an alert with none was found on 2026-12-24.
+#[test]
+fn every_alert_has_a_promtool_test_that_expects_it() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let read = |name: &str| {
+        std::fs::read_to_string(root.join("../operations/monitoring").join(name)).unwrap()
+    };
+    let missing = not_expected(&alerts_in(&read("alerts.yml")), &read("alerts.test.yml"));
+    assert!(
+        missing.is_empty(),
+        "alerts that no case in operations/monitoring/alerts.test.yml expects to fire: {missing:?}"
+    );
+}
+
+/// The alerts that no case expects to fire. A case that expects silence (`exp_alerts: []`) does not count.
+fn not_expected(alerts: &[String], tests: &str) -> Vec<String> {
+    let lines: Vec<&str> = tests.lines().map(str::trim).collect();
+    let fired: BTreeSet<&str> = lines
+        .windows(2)
+        .filter(|w| w[1] == "exp_alerts:")
+        .filter_map(|w| w[0].strip_prefix("alertname:"))
+        .map(str::trim)
+        .collect();
+    alerts
+        .iter()
+        .filter(|a| !fired.contains(a.as_str()))
+        .cloned()
+        .collect()
+}
+
+#[test]
+fn an_alert_only_tested_for_silence_is_not_tested() {
+    let alerts = ["EhrA", "EhrB", "EhrC"].map(String::from);
+    let tests = "alertname: EhrA\nexp_alerts:\n- x\nalertname: EhrB\nexp_alerts: []\n";
+    assert_eq!(not_expected(&alerts, tests), ["EhrB", "EhrC"]);
+}
+
 #[test]
 fn the_census_sees_a_figure_that_is_not_served() {
     let named = names_in("expr: increase(ehr_no_such_figure_total[5m]) > 0 and ehr_x_bucket");

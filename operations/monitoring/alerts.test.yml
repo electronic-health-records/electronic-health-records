@@ -34,7 +34,7 @@ tests:
           - exp_labels: {severity: critical, instance: a}
             exp_annotations:
               summary: "An audit row failed to be written"
-              description: "1 audit appends failed in 5 minutes. An access may have no audit row; find the cause before the record is used further."
+              description: "About 1 audit appends failed in 5 minutes. An access may have no audit row; find the cause before the record is used further."
       - eval_time: 2m
         alertname: EhrAuditAppendFailing
         exp_alerts: []
@@ -126,7 +126,7 @@ tests:
         exp_alerts:
           - exp_labels: {severity: info, instance: a}
             exp_annotations:
-              summary: "30 requests refused from locked-out addresses in 15 minutes"
+              summary: "About 30 requests refused from locked-out addresses in 15 minutes"
               description: "Possible password guessing, or a misconfigured client."
       - eval_time: 8m
         alertname: EhrSlowRequests
@@ -137,6 +137,69 @@ tests:
           - exp_labels: {severity: warning}
             exp_annotations:
               summary: "The slowest 5 percent of requests take over 2 seconds"
+
+  # Refusals with no audit row, and requests let through uncounted: some long ago, more at minute 5.
+  - interval: 1m
+    input_series:
+      - series: 'ehr_unaudited_refusals_total{instance="a"}'
+        values: '7x4 10x40'
+      - series: 'ehr_rate_limit_overflowed_total{instance="a"}'
+        values: '7x4 11x40'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: EhrUnauditedRefusals
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: EhrUnauditedRefusals
+        exp_alerts:
+          - exp_labels: {severity: warning, instance: a}
+            exp_annotations:
+              summary: "Requests were refused before they could be audited"
+              description: "About 3 refusals in 15 minutes left no audit row (authentication failures or the service unavailable)."
+      - eval_time: 25m
+        alertname: EhrUnauditedRefusals
+        exp_alerts: []
+      - eval_time: 4m
+        alertname: EhrRateLimiterOverflowed
+        exp_alerts: []
+      - eval_time: 7m
+        alertname: EhrRateLimiterOverflowed
+        exp_alerts:
+          - exp_labels: {severity: warning, instance: a}
+            exp_annotations:
+              summary: "The request limiter's table was full"
+              description: "About 5 requests in 5 minutes were let through uncounted, so request limits were not enforced for them."
+      - eval_time: 15m
+        alertname: EhrRateLimiterOverflowed
+        exp_alerts: []
+
+  # Three messages were refused long ago; two more at minute 7, and nothing after. The alert clears after the window though both still wait:
+  # the runbook says to look at the queue, not at the alert.
+  - interval: 1m
+    input_series:
+      - series: 'ehr_feed_refused_messages_total{instance="a"}'
+        values: '3x6 5x40'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: EhrFeedRefusals
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: EhrFeedRefusals
+        exp_alerts:
+          - exp_labels: {severity: warning, instance: a}
+            exp_annotations:
+              summary: "HL7 messages were refused"
+              description: "About 2 messages refused in 15 minutes. Each waits in the work queue (/admin/feed) for a person; until then the change it carried is not in the record."
+      - eval_time: 20m
+        alertname: EhrFeedRefusals
+        exp_alerts:
+          - exp_labels: {severity: warning, instance: a}
+            exp_annotations:
+              summary: "HL7 messages were refused"
+              description: "About 2 messages refused in 15 minutes. Each waits in the work queue (/admin/feed) for a person; until then the change it carried is not in the record."
+      - eval_time: 30m
+        alertname: EhrFeedRefusals
+        exp_alerts: []
 
   # The service is up, stops at minute 5, and is taken out of the configuration at minute 15.
   - interval: 1m

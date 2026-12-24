@@ -86,7 +86,7 @@ configured but not connected. Unknown is not healthy. Check the listener is up a
 ## EhrFeedRefusals
 
 **Warning.** Messages were refused. Each waits at `/admin/feed` for a person, and the change it carried is **not in the
-record** until then.
+record** until then. The alert clears 15 minutes after the last refusal, **not** when the queue is empty.
 
 1. Open `/admin/feed`; each refusal shows why.
 2. A new kind of refusal after a change on either side is a stop signal ([HL7 going live](../hl7/going-live.md)).

@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-24 - Every alert has a test that it fires
+
+- **Fixed:** five alerts could show a fraction of a message or a request ("2.142857142857143 messages refused"), because Prometheus works such a count out from samples. They say "About 2" now.
+- **Added:** promtool tests that `EhrFeedRefusals`, `EhrUnauditedRefusals` and `EhrRateLimiterOverflowed` fire, stay quiet before, and clear after their window; the first had no test, the other two only a test of silence. A test in `tests/alert_rules.rs` now fails when an alert has no case that expects it to fire.
+- **Not done / not verified:** `EhrFeedRefusals` still clears 15 minutes after the last refusal though the message goes on waiting; the runbook says so now. The number is rounded and can be a little high. Nothing was tried against a running Prometheus.
+
 ## 2026-12-24 - Eleven specialty modules of pure rules
 
 - **Added,** on the maintainer's request, one small pure Rust library for each specialty, with its own specification, hazard log and backlog. Each holds the rules whose failure is quiet there:
