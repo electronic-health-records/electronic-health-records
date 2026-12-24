@@ -52,3 +52,7 @@ faa5d2f97efcedc9398b322e47ea7acbae55dd64:electronic-patient-record-service-with-
 # 2026-12-23: Indonesian interface text in 742794f03 (`splash.benefits.4.title` and the line after it, about a tidier registry), read as a
 # key. It is a sentence shown on a public page, not a credential.
 742794f033b45f0f544227a226d183b4d999c4a4:modules/care-pathway/care-pathway-ui-with-svelte/src/lib/locales/id-001.json:generic-api-key:255
+
+# 2026-12-24: the same public link of Rwanda's Official Gazette, in the patient administration module's own copy of the page, which
+# came in with its releases 0.53.0 to 0.55.0. It keys nothing.
+987abeb57bc4a9f4bff17bf6a38c6dbdb86ec857:modules/patient-administration-system/docs/duties-and-rights/middle-east-and-africa.md:generic-api-key:270
