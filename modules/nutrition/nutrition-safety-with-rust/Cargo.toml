@@ -40,3 +40,6 @@ debug = false
 inherits = "test"
 debug = "none"
 incremental = false
+
+# The lints are in src/lib.rs. This crate takes none from the workspace of a program that uses it by path.
+[lints]

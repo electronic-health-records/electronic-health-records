@@ -233,6 +233,7 @@ async fn a_write_whose_audit_row_cannot_be_written_is_refused_on_every_covered_r
                 json!({ "genetic": "full-sibling", "environment": "childhood", "condition": "Asthma", "presence": "present",
                         "source": "patient", "status": "recorded" }),
             ),
+            ("vaccinations", "vaccination_id", json!({ "outcome": "given", "vaccine": "a polio vaccine", "against": ["polio"], "on": "2026-02-01", "evidence": "seen-in-a-record", "status": "recorded" })),
             (
                 "compatibility-typing",
                 "typing_id",

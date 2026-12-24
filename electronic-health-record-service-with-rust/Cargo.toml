@@ -52,6 +52,7 @@ tracing = { version = "0.1" }
 sha2 = "0.11"
 toml = "1"
 electronic-health-record-matcher = { version = "0.10.1" }
+vaccination-safety = { version = "0.1.0", path = "../modules/vaccinations/vaccination-safety-with-rust" }
 # The shared service plumbing.
 axa = { version = "0.27.0", features = ["api-tokens", "cursor-pagination", "idempotency", "outbox", "postgres-sqlx", "problem", "ratelimit"] }
 
@@ -59,6 +60,8 @@ axa = { version = "0.27.0", features = ["api-tokens", "cursor-pagination", "idem
 axa = { workspace = true }
 # The domain rules: no database, no web (electronic-health-record-domain/).
 electronic-health-record-domain = { version = "0.4.0", path = "electronic-health-record-domain" }
+# The published vaccination schedule, whose documents the API names (RC-5). Not on crates.io yet.
+vaccination-safety = { workspace = true }
 serde = { workspace = true }
 serde_urlencoded = "0.7"
 uuid = { workspace = true }
@@ -138,6 +141,11 @@ path = "tests/main.rs"
 
 # Each its own program: it sets the process environment (the auth settings), holds process-wide state, or a script or
 # a document runs it by name.
+# The country packs are loaded once for a process, and this one has a pack.
+[[test]]
+name = "http_vaccinations"
+path = "tests/http_vaccinations.rs"
+
 [[test]]
 name = "fhir_validator"
 path = "tests/fhir_validator.rs"

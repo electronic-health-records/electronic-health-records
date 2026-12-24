@@ -89,6 +89,7 @@ TOML (typed, comments allowed for the reviewer, one strict parser with unknown k
 | `names.toml`, `names/*.csv` | name parts that exist, comparison rule per locale, nickname and phonetic tables; absence is "no claim" | rows 2 and 3 |
 | `phone.toml` | calling code and the trunk-prefix rule (not always `0`; Italy keeps it) | row 4: the constant 44 |
 | `address.toml` | which address parts exist and which carry evidence (a country with no postcode names none) | row 5 |
+| `vaccinations.toml` | `schedule`: the name of a published vaccination schedule that `modules/vaccinations` holds. Two packs that name different ones stop the start (RC-5) | none |
 | `units.toml` | display unit per quantity, with the stored UCUM unit always shown | row 9 |
 | `terminology.toml` | code systems the country uses, and which are not licensed here | rows 6 and 12 |
 | `fhir.toml` | core guide name, package id, version, profiles and extensions it adds | row 6; IO-18 |

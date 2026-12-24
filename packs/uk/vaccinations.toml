@@ -1,0 +1,3 @@
+# The routine childhood schedule of the UK Health Security Agency, as the vaccination module holds it
+# (modules/vaccinations). No clinician has reviewed the figures.
+schedule = "uk-routine-2026-09"

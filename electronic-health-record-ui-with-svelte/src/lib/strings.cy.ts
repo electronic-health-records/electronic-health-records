@@ -1841,6 +1841,73 @@ export const CY: Strings = {
     "Nid yw arwyddion hanfodol yn cael eu dangos i'ch rôl na'ch pwrpas.",
   summaryVitalsFailed: "Nid oedd modd llwytho arwyddion hanfodol.",
   summaryImplants: "Mewnblaniadau",
+  vxTitle: "Brechiadau",
+  vxIntro:
+    "Yr hyn sydd wedi’i gofnodi yma, ac efallai nad dyna’r cyfan y mae’r person hwn wedi’i gael. Ysgrifennwch y brechlyn fel y mae ar ei becyn. Geiriad heb ei adolygu.",
+  vxNone:
+    "Nid oes brechiad wedi’i gofnodi yn y system hon. Nid yw hyn yn golygu nad yw’r claf wedi cael yr un.",
+  vxLoadFailed:
+    "Ni ellid llwytho’r brechiadau. Nid yw hyn yn golygu nad oes rhai.",
+  vxRecord: "Cofnodi brechiad",
+  vxOutcome: "Beth ddigwyddodd",
+  vxOutcomes: {
+    given: "Wedi’i roi",
+    "not-given": "Heb ei roi",
+    "none-before": "Dim un o’r blaen",
+  },
+  vxVaccine: "Brechlyn, fel y mae ar ei becyn",
+  vxAgainst: "Yr hyn y mae’n amddiffyn rhagddo",
+  vxDayKnown: "Mae’r diwrnod yn hysbys",
+  vxOn: "Diwrnod",
+  vxOnNotKnown: "Pam nad yw’r diwrnod yn hysbys",
+  vxEvidence: {
+    "given-here": "Wedi’i roi yma",
+    "seen-in-a-record": "Wedi’i weld mewn cofnod",
+    reported: "Wedi’i adrodd, heb weld cofnod",
+  },
+  vxBecause: "Pam, neu sut y sefydlwyd hyn",
+  vxBatchKnown: "Mae rhif y swp yn hysbys",
+  vxBatch: "Rhif y swp",
+  vxBatchNotKnown: "Pam nad yw rhif y swp yn hysbys",
+  vxExpires: "Dyddiad dod i ben, fel yr argraffwyd",
+  vxSite: "Ble ar y corff",
+  vxExpired: "Roedd y ffiol wedi dod i ben ar y diwrnod y’i rhoddwyd",
+  vxLive: "Brechlyn byw ydyw",
+  vxAsk: "Cwestiynau a ofynnwyd cyn y dos",
+  vxNotSure: "Ddim yn siŵr",
+  vxFound: {
+    stop: "Daeth y cwestiynau o hyd i reswm dros beidio â’i roi",
+    caution: "Dangosodd y cwestiynau fod angen gofal",
+    unknown: "Ni chafodd rhai cwestiynau eu hateb",
+    "nothing-found": "Ni ddaeth y cwestiynau o hyd i ddim",
+  },
+  vxStanding: "Ble mae’r person hwn yn yr amserlen",
+  vxStandingIntro:
+    "Wedi’i gyfrifo o’r hyn a gofnodwyd yma yn unig. Nid yw bod dos yn ddyledus yn golygu ei fod yn ddiogel i’r person hwn.",
+  vxNotReviewed: "Nid oes clinigydd wedi adolygu’r ffigurau.",
+  vxNoSchedule:
+    "Nid oes amserlen frechu wedi’i throi ymlaen, felly ni chyfrifir dim.",
+  vxStopped: "Mae marwolaeth wedi’i chofnodi, felly ni chyfrifir dim.",
+  vxStates: {
+    unknown: "ddim yn hysbys",
+    "not-covered": "heb ei gynnwys yn yr amserlen hon",
+    "not-yet": "nid cyn {day}",
+    due: "yn ddyledus ers {day}",
+    overdue: "yn hwyr ers {day}",
+    "past-latest-age": "mae dos ar goll, ac mae’n rhy hwyr iddo",
+    complete: "mae pob dos yn yr amserlen hon wedi’i gofnodi",
+  },
+  vxWhy: {
+    "nothing-recorded": "nid oes dim wedi’i gofnodi",
+    "entries-withheld": "gall cofnodion fod wedi’u celu rhagoch",
+    "birth-date-not-known": "nid yw’r diwrnod geni yn hysbys",
+    "vaccine-not-known": "nid yw brechlyn a roddwyd yn hysbys",
+    "day-not-known": "nid yw diwrnod dos yn hysbys",
+    "days-do-not-fit": "nid yw’r diwrnodau a gofnodwyd yn cyd-fynd",
+  },
+  vxCounted: "dosau a gyfrifwyd: {n}",
+  vxNotCounted: "dosau heb eu cyfrif: {n}",
+  vxNotCovers: "Yr hyn nad yw’r amserlen hon yn ei gynnwys",
   implantsNotShown:
     "Nid yw mewnblaniadau’n cael eu dangos ar gyfer eich rôl neu’ch diben.",
   implantsLoadFailed:
@@ -2000,13 +2067,13 @@ export const CY: Strings = {
     results: "Canlyniadau a'u cymeradwyo",
     relatives: "Cyflyrau mewn perthnasau",
     typing: "Adroddiadau grŵp gwaed a theipio meinwe",
+    vaccinations: "Brechiadau",
   },
   summaryNotKept: "Heb eu cadw yn y system hon",
   summaryNotKeptNote:
     "Nid oes lle i'r rhain yn y system hon. Chwiliwch amdanynt yn rhywle arall: nid yw hyn yn golygu nad oes rhai.",
   summaryNotKeptItems: {
     medications: "Meddyginiaethau gweithredol",
-    immunisations: "Imiwneiddiadau",
     appointments: "Apwyntiadau i ddod",
   },
 

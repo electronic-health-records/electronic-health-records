@@ -106,6 +106,7 @@ async fn a_labelled_entry_does_not_appear_and_who_may_label_and_what_break_the_g
             ("problems", "nothing", json!({ "title": "QUOKKA", "certainty": "confirmed", "status": "active" })),
             ("relative-history", "nothing", json!({ "genetic": "full-sibling", "environment": "childhood",
                 "condition": "QUOKKA", "presence": "present", "source": "patient", "status": "recorded" })),
+            ("vaccinations", "nothing", json!({ "outcome": "given", "vaccine": "QUOKKA", "against": ["polio"], "on": "2026-02-01", "evidence": "seen-in-a-record", "status": "recorded" })),
             ("compatibility-typing", "abo", json!({ "finding": { "kind": "abo", "group": "o" }, "laboratory": "QUOKKA",
                 "sample": "S1", "collected_at": "2026-11-20T09:00:00Z", "status": "reported" })),
         ];
@@ -209,7 +210,7 @@ async fn a_labelled_entry_does_not_appear_and_who_may_label_and_what_break_the_g
                     "SELECT count(*) AS n FROM audit_events WHERE agent = $1 AND patient_ref = $2 AND action = 'R'
                      AND outcome = 0 AND break_glass AND resource_ref LIKE $3")
                     .bind(sub(n)).bind(format!("Patient/{pid}")).bind(match path {
-                        "problems" => "Condition%", "relative-history" => "%elative%", _ => "%yping%" })
+                        "problems" => "Condition%", "relative-history" => "%elative%", "vaccinations" => "Vaccination%", _ => "%yping%" })
                     .fetch_one(&ctx.pool()).await.unwrap().get("n");
                 assert_eq!(flagged, 4, "{n} {path}: every read that showed it");
             }

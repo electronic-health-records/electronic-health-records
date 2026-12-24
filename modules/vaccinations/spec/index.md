@@ -14,7 +14,7 @@ A vaccination goes wrong when a gap in what is known is read as an answer: a dos
 
 **Not built:** any country's schedule but the UK's; children born before 2025, adults, pregnancy, travel, risk groups and the seasonal vaccines; the spacing between different courses (two live vaccines, say), a vaccination record or its storage, appointments and invitations, stock, consent, adverse events, codes for vaccines, reporting to a registry, a service, a UI. The record itself still stores no immunisations (RC-5 in the root backlog).
 
-**Standalone.** The record does not call this module and it does not call the record.
+**Used by the record.** The record's service uses the crate as a library, by path (RC-5, H-109): it stores the vaccinations, and asks the rules where a person stands. This module knows nothing of the record, holds no patient data, and can be used without it.
 
 **The rules hold no clinical figure.** Each range, threshold or table is data: the caller supplies it with its source, or `content` holds it. The tests of the rules use invented numbers.
 

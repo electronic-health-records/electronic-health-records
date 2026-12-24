@@ -8,6 +8,7 @@
   import AskingNowSection from "#lib/AskingNowSection.svelte";
   import DecisionAbilitySection from "#lib/DecisionAbilitySection.svelte";
   import ImplantsSection from "#lib/ImplantsSection.svelte";
+  import VaccinationsSection from "#lib/VaccinationsSection.svelte";
   import PatientFields from "#lib/PatientFields.svelte";
   import ProblemListSection from "#lib/ProblemListSection.svelte";
   import ReferralsSection from "#lib/ReferralsSection.svelte";
@@ -207,6 +208,7 @@
     <DecisionAbilitySection {entryZone} {patientId} />
     <SpeakersSection {entryZone} {patientId} />
     <ImplantsSection {patientId} />
+    <VaccinationsSection {patientId} {siteZone} />
     <RelativeHistorySection {entryZone} {patientId} {siteZone} />
   {/key}
 {/if}

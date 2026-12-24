@@ -33,6 +33,7 @@ use crate::pool::Db;
 use crate::problem::{self, ProblemRecord};
 use crate::relative_history::{self, RelativeHistoryRecord};
 use crate::typing::{self, TypingRecord};
+use crate::vaccination::{self, VaccinationRecord};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use sqlx::postgres::PgRow;
 use sqlx::{AssertSqlSafe, PgConnection, Row};
@@ -247,6 +248,39 @@ impl Entry for TypingRecord {
 
     fn summary(all: &[&Stored<Self>]) -> serde_json::Value {
         serde_json::json!(typing::summarise(all.iter().map(|s| &s.record)))
+    }
+}
+
+impl Entry for VaccinationRecord {
+    const STORE: &'static str = "vaccinations";
+    const TABLE: &'static str = "vaccination_versions";
+    const VIEW: &'static str = "vaccination_current";
+    const ID: &'static str = "vaccination_id";
+    const RESOURCE: Resource = Resource::Vaccination;
+    const KIND: &'static str = "vaccination";
+
+    fn status(&self) -> &'static str {
+        self.status.as_str()
+    }
+
+    fn set_status(&mut self, word: &str) -> bool {
+        let parsed = vaccination::Status::parse(word);
+        if let Some(s) = parsed {
+            self.status = s;
+        }
+        parsed.is_some()
+    }
+
+    fn in_error(&self) -> bool {
+        self.status == vaccination::Status::EnteredInError
+    }
+
+    fn faults(&self) -> Vec<String> {
+        vaccination::validate(self, crate::site::today())
+    }
+
+    fn summary(all: &[&Stored<Self>]) -> serde_json::Value {
+        serde_json::json!(vaccination::summarise(all.iter().map(|s| &s.record)))
     }
 }
 

@@ -59,6 +59,7 @@ fn writes() -> Vec<Write> {
     let mut doubted = refusal.clone();
     doubted["state"] = json!("doubted");
     doubted["doubt"] = json!("said while in pain");
+    let vaccination_record = json!({ "outcome": "given", "vaccine": "a polio vaccine", "against": ["polio"], "on": "2026-02-01", "evidence": "seen-in-a-record", "status": "recorded" });
     let implant = json!({ "device": "hip prosthesis", "site": "left hip", "implanted_on": "2020-05-01", "mri": "safe",
         "source": "operation note" });
     let speaker = json!({ "role": "relative", "name": "their sister", "views": [] });
@@ -164,7 +165,28 @@ fn writes() -> Vec<Write> {
             "POST",
             "/api/patients/{id}/compatibility-typing/{typing_id}/labels",
             "",
-            label,
+            label.clone(),
+        ),
+        (
+            Clinician,
+            "POST",
+            "/api/patients/{id}/vaccinations",
+            "vaccination_id",
+            json!({ "record": vaccination_record }),
+        ),
+        (
+            Clinician,
+            "PUT",
+            "/api/patients/{id}/vaccinations/{vaccination_id}",
+            "",
+            json!({ "record": vaccination_record, "expected_version": 1, "reason": "r" }),
+        ),
+        (
+            Clinician,
+            "POST",
+            "/api/patients/{id}/vaccinations/{vaccination_id}/labels",
+            "",
+            label.clone(),
         ),
         (
             Clinician,
@@ -492,6 +514,10 @@ const NOT_MARKED: &[(&str, &str)] = &[
     ),
     (
         "POST /api/patients/{id}/relative-history/{entry_id}/labels",
+        "a label is a mark on an entry and writes no version of it",
+    ),
+    (
+        "POST /api/patients/{id}/vaccinations/{vaccination_id}/labels",
         "a label is a mark on an entry and writes no version of it",
     ),
     (

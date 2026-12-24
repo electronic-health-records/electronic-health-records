@@ -11,5 +11,5 @@
 
 [[view]]
 role = "vaccinator"
-reads = ["PatientIdentity", "AllergyIntolerance", "MedicationRequest"]
-source = "Welsh GP Record: vaccinators see only medication and allergies or adverse reactions"
+reads = ["PatientIdentity", "AllergyIntolerance", "MedicationRequest", "Vaccination"]
+source = "Welsh GP Record: vaccinators see only medication and allergies or adverse reactions; vaccinations are this project's addition (RC-5)"

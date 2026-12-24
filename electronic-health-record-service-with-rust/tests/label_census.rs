@@ -1,6 +1,6 @@
 //! Label census (PI-7): every route that gives something out states what it does with a security label.
-//! A new output route fails here until it is listed. **Three lists apply labels** (problems, relative history and typing,
-//! EH-8), and only their entries can carry one; `http_entry_labels.rs` shows on each of their routes that a labelled entry
+//! A new output route fails here until it is listed. **Four lists apply labels** (problems, relative history, typing and
+//! vaccinations, EH-8), and only their entries can carry one; `http_entry_labels.rs` shows on each of their routes that a labelled entry
 //! does not appear. Every other route with patient data is [`Label::NotApplied`], which is a gap: before anything else
 //! can carry a label, its routes have to be looked at again. The tests at the end fail when masking reaches another file.
 
@@ -89,6 +89,19 @@ const OUTPUT: &[(&str, &str, Label)] = &[
         "/api/patients/{id}/compatibility-typing/{typing_id}/labels",
         Withheld,
     ),
+    ("GET", "/api/patients/{id}/vaccinations", Withheld),
+    ("GET", "/api/patients/{id}/vaccinations/as-at", Withheld),
+    ("GET", "/api/patients/{id}/vaccinations/schedule", Withheld),
+    (
+        "GET",
+        "/api/patients/{id}/vaccinations/{vaccination_id}/versions",
+        Withheld,
+    ),
+    (
+        "GET",
+        "/api/patients/{id}/vaccinations/{vaccination_id}/labels",
+        Withheld,
+    ),
     ("GET", "/api/patients/{id}/observations", NotApplied),
     ("GET", "/api/patients/{id}/observations/as-at", NotApplied),
     ("GET", "/api/patients/{id}/observations/average", NotApplied),
@@ -171,6 +184,7 @@ const OUTPUT: &[(&str, &str, Label)] = &[
     ("GET", "/fhir/R4/Observation", NotApplied),
     ("GET", "/fhir/R4/Flag", NotApplied),
     ("GET", "/fhir/R4/Device", NotApplied),
+    ("GET", "/fhir/R4/Immunization", Withheld),
     ("GET", "/fhir/R4/Device/{id}", NotApplied),
     ("GET", "/fhir/R5/Device/{id}", NotApplied),
     ("GET", "/fhir/R5/DeviceAssociation", NotApplied),

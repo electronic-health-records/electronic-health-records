@@ -38,6 +38,7 @@ import {
 import { loadReferrals } from "../../src/lib/referrals";
 import { loadProblems } from "../../src/lib/problem-list";
 import { RELATIVES } from "../../src/lib/relative-history";
+import { loadSchedule, loadVaccinations } from "../../src/lib/vaccinations";
 import { list, maybe, object, text } from "../../src/lib/shape";
 import { loadSpeakers } from "../../src/lib/speakers";
 import { loadSuspicion } from "../../src/lib/suspicions";
@@ -280,6 +281,8 @@ const READS: Record<string, (id: string) => Promise<unknown>> = {
     return load.status === 200 ? load.assertions : null;
   },
   problems: async (id) => okBody(await loadProblems(id)),
+  vaccinations: async (id) => (await loadVaccinations(id)).data,
+  "vaccinations/schedule": async (id) => okBody(await loadSchedule(id)),
   "relative-history": async (id) => {
     const res = await call(
       "GET",

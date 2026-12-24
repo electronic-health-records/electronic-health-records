@@ -13,6 +13,7 @@
   import DecisionAbilitySection from "#lib/DecisionAbilitySection.svelte";
   import SpeakersSection from "#lib/SpeakersSection.svelte";
   import ImplantsSection from "#lib/ImplantsSection.svelte";
+  import VaccinationsSection from "#lib/VaccinationsSection.svelte";
   import ResultsSection from "#lib/ResultsSection.svelte";
   import RelativeHistorySection from "#lib/RelativeHistorySection.svelte";
   import DisclosuresSection from "#lib/DisclosuresSection.svelte";
@@ -592,6 +593,11 @@
       siteZone={stored.site_time_zone ?? "UTC"}
     />
     <ImplantsSection patientId={storedId} refresh={glassUntil} />
+    <VaccinationsSection
+      patientId={storedId}
+      refresh={glassUntil}
+      siteZone={stored.site_time_zone ?? "UTC"}
+    />
     <AssessmentsSection
       {entryZone}
       siteZone={stored.site_time_zone ?? "UTC"}

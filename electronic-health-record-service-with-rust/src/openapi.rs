@@ -618,6 +618,80 @@ fn typing_schemas() -> Value {
     out
 }
 
+/// The schemas for vaccinations (RC-5): the entry, and where a person stands in a published schedule.
+fn vaccination_schemas() -> Value {
+    use crate::vaccination as v;
+    let mut out = entry_schemas("VaccinationRecord", "StoredVaccination", "Vaccination");
+    let words = |limit: usize| json!({"type": ["string", "null"], "maxLength": limit});
+    let day = json!({"type": ["string", "null"], "description": "YYYY-MM-DD."});
+    let texts = json!({"type": "array", "items": {"type": "string"}});
+    crate::json::set(
+        &mut out,
+        "VaccinationRecord",
+        json!({
+            "type": "object", "additionalProperties": false, "required": ["outcome", "evidence", "status"],
+            "description": "A dose given, a dose not given, or that somebody established that there was none before. given and not-given need vaccine and against; not-given and none-before need on and because. A dose given has on or on_not_known_because, and one given here has batch or batch_not_recorded_because. 422 otherwise.",
+            "properties": {
+                "outcome": {"enum": v::Outcome::ALL},
+                "vaccine": words(v::TEXT_LIMIT),
+                "against": {"type": "array", "items": {"enum": v::Disease::ALL}, "description": "not-known stands alone, and nothing is worked out beside it."},
+                "on": day.clone(),
+                "on_not_known_because": words(v::TEXT_LIMIT),
+                "evidence": {"enum": v::Evidence::ALL, "description": "reported: somebody said so and no record was seen. It does not count in a schedule."},
+                "because": words(v::TEXT_LIMIT),
+                "batch": words(v::BATCH_LIMIT),
+                "batch_not_recorded_because": words(v::TEXT_LIMIT),
+                "expires": {"type": ["string", "null"], "description": "As printed: YYYY-MM-DD, or YYYY-MM for the end of that month. A dose from an expired vial is recorded, and counted in summary.expired_when_given."},
+                "site": words(v::TEXT_LIMIT), "route": words(v::TEXT_LIMIT), "dose": words(v::TEXT_LIMIT),
+                "asked": {"type": ["object", "null"], "additionalProperties": false, "required": ["set", "live", "answers"],
+                    "description": "The questions before the dose. One that is not in answers was not asked.",
+                    "properties": {"set": {"type": "string"}, "live": {"type": "boolean"},
+                        "answers": {"type": "object", "additionalProperties": {"enum": v::Answer::ALL}}}},
+                "status": {"enum": v::Status::ALL}
+            }
+        }),
+    );
+    crate::json::set(
+        &mut out,
+        "VaccinationSchedule",
+        json!({
+            "type": "object",
+            "required": ["basis", "worked_out_on", "schedule", "stopped", "standing", "questions_found"],
+            "description": "Where a person stands in a published schedule, from the vaccinations recorded here and nothing else. No clinician has reviewed the figures while schedule.reviewed_by is null. Due never means that a dose is safe for this person.",
+            "properties": {
+                "basis": {"const": crate::controllers::vaccinations::BASIS},
+                "worked_out_on": {"type": "string", "description": "The site's day."},
+                "schedule": {"type": ["object", "null"], "description": "null: no country pack that names one is switched on.",
+                    "required": ["id", "title", "publisher", "read_on", "licence", "reviewed_by", "not_covered", "documents", "questions"],
+                    "properties": {
+                        "id": {"type": "string"}, "title": {"type": "string"}, "publisher": {"type": "string"},
+                        "read_on": {"type": "string"}, "licence": {"type": "string"}, "reviewed_by": {"type": ["string", "null"]},
+                        "not_covered": texts.clone(),
+                        "documents": {"type": "array", "items": {"type": "object", "required": ["title", "edition", "url"],
+                            "properties": {"title": {"type": "string"}, "edition": {"type": "string"}, "url": {"type": "string"}}}},
+                        "questions": {"type": "array", "items": {"type": "object", "required": ["id", "text", "live_only", "source"],
+                            "properties": {"id": {"type": "string"}, "text": {"type": "string"}, "live_only": {"type": "boolean"}, "source": {"type": "string"}}}}
+                    }},
+                "stopped": {"enum": ["death-recorded", null], "description": "Nothing is worked out for a person who is recorded as having died."},
+                "standing": {"type": "array", "items": {"type": "object",
+                    "required": ["against", "state", "day", "why", "counted", "not_counted", "note", "source"],
+                    "properties": {
+                        "against": {"enum": v::Disease::ALL}, "state": {"enum": v::State::ALL}, "day": day,
+                        "why": {"enum": [v::Why::ALL[0], v::Why::ALL[1], v::Why::ALL[2], v::Why::ALL[3], v::Why::ALL[4], v::Why::ALL[5], null]},
+                        "counted": texts.clone(),
+                        "not_counted": {"type": "array", "items": {"type": "object", "required": ["on", "why"], "properties": {
+                            "on": {"type": "string"}, "why": {"enum": ["same-day", "reported", "too-young", "too-old", "too-soon"]}}}},
+                        "note": {"type": "string"}, "source": {"type": "string"}}}},
+                "questions_found": {"type": "array", "description": "What the questions before each dose found, by the entry's id.",
+                    "items": {"type": "object", "required": ["id", "finding", "stop", "caution", "unanswered"], "properties": {
+                        "id": {"type": "string"}, "finding": {"enum": ["stop", "caution", "unknown", "nothing-found"]},
+                        "stop": texts.clone(), "caution": texts.clone(), "unanswered": texts}}}
+            }
+        }),
+    );
+    out
+}
+
 /// The schemas for referrals: the record, a stored version (with its `next` events), the send and step bodies, and the
 /// list and history. The state and event words are checked against `State::ALL` and `Event::ALL` by a unit test.
 fn referral_schemas() -> Value {
@@ -2868,6 +2942,7 @@ fn patient_schemas() -> Value {
         problem_schemas(),
         relative_history_schemas(),
         typing_schemas(),
+        vaccination_schemas(),
         referral_schemas(),
         observation_schemas(),
         result_schemas(),
@@ -3050,6 +3125,30 @@ const BODIES: &[(&str, &str, &str, &str, &str, &str)] = &[
     (
         "POST",
         "/api/patients/{id}/compatibility-typing/{typing_id}/labels",
+        "LabelChange",
+        "200",
+        "LabelChange",
+        "Error",
+    ),
+    (
+        "POST",
+        "/api/patients/{id}/vaccinations",
+        "CreateVaccinationRecord",
+        "201",
+        "StoredVaccination",
+        "",
+    ),
+    (
+        "PUT",
+        "/api/patients/{id}/vaccinations/{vaccination_id}",
+        "UpdateVaccinationRecord",
+        "200",
+        "StoredVaccination",
+        "VersionConflict",
+    ),
+    (
+        "POST",
+        "/api/patients/{id}/vaccinations/{vaccination_id}/labels",
         "LabelChange",
         "200",
         "LabelChange",
@@ -3587,6 +3686,36 @@ const READS: &[(&str, &str, &str, &[&str])] = &[
     (
         "GET",
         "/api/patients/{id}/compatibility-typing/{typing_id}/labels",
+        "LabelActs",
+        &[],
+    ),
+    (
+        "GET",
+        "/api/patients/{id}/vaccinations",
+        "VaccinationList",
+        &[],
+    ),
+    (
+        "GET",
+        "/api/patients/{id}/vaccinations/as-at",
+        "VaccinationAsAt",
+        &["time"],
+    ),
+    (
+        "GET",
+        "/api/patients/{id}/vaccinations/schedule",
+        "VaccinationSchedule",
+        &[],
+    ),
+    (
+        "GET",
+        "/api/patients/{id}/vaccinations/{vaccination_id}/versions",
+        "VaccinationVersions",
+        &[],
+    ),
+    (
+        "GET",
+        "/api/patients/{id}/vaccinations/{vaccination_id}/labels",
         "LabelActs",
         &[],
     ),
@@ -4985,6 +5114,32 @@ mod tests {
             "StoredTyping",
             "Typing",
         );
+        check(
+            crate::vaccination::VaccinationRecord {
+                outcome: crate::vaccination::Outcome::Given,
+                vaccine: Some("v".into()),
+                against: vec![crate::vaccination::Disease::Polio],
+                on: Some("2026-02-01".into()),
+                on_not_known_because: Some("w".into()),
+                evidence: crate::vaccination::Evidence::GivenHere,
+                because: Some("w".into()),
+                batch: Some("b".into()),
+                batch_not_recorded_because: Some("w".into()),
+                expires: Some("2027-01".into()),
+                site: Some("s".into()),
+                route: Some("r".into()),
+                dose: Some("d".into()),
+                asked: Some(crate::vaccination::Asked {
+                    set: "s".into(),
+                    live: false,
+                    answers: std::collections::BTreeMap::new(),
+                }),
+                status: crate::vaccination::Status::Recorded,
+            },
+            "VaccinationRecord",
+            "StoredVaccination",
+            "Vaccination",
+        );
         assert_eq!(
             patient_schemas()["TypingRecord"]["properties"]["laboratory"]["maxLength"],
             crate::typing::TEXT_LIMIT
@@ -5040,6 +5195,7 @@ mod tests {
             "/api/patients/{id}/problems/as-at",
             "/api/patients/{id}/relative-history/as-at",
             "/api/patients/{id}/compatibility-typing/as-at",
+            "/api/patients/{id}/vaccinations/as-at",
             "/api/patients/{id}/treatment-refusals/as-at",
             "/api/patients/{id}/implants/as-at",
             "/api/patients/{id}/adjustments/as-at",

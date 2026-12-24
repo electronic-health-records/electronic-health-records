@@ -16,6 +16,7 @@ use crate::pool::Pool;
 use crate::problem::ProblemRecord;
 use crate::relative_history::RelativeHistoryRecord;
 use crate::typing::TypingRecord;
+use crate::vaccination::VaccinationRecord;
 use axa::extract::{Json, Path, Query};
 use axa::prelude::*;
 use axum::{
@@ -908,6 +909,38 @@ pub fn routes() -> Routes {
         .add(
             "/{id}/compatibility-typing/{typing_id}/labels",
             post(super::entries::relabel::<TypingRecord>),
+        )
+        .add(
+            "/{id}/vaccinations",
+            get(super::entries::list::<VaccinationRecord>),
+        )
+        .add(
+            "/{id}/vaccinations",
+            post(super::entries::create::<VaccinationRecord>),
+        )
+        .add(
+            "/{id}/vaccinations/as-at",
+            get(super::entries::as_at::<VaccinationRecord>),
+        )
+        .add(
+            "/{id}/vaccinations/schedule",
+            get(super::vaccinations::schedule),
+        )
+        .add(
+            "/{id}/vaccinations/{vaccination_id}",
+            put(super::entries::update::<VaccinationRecord>),
+        )
+        .add(
+            "/{id}/vaccinations/{vaccination_id}/versions",
+            get(super::entries::versions::<VaccinationRecord>),
+        )
+        .add(
+            "/{id}/vaccinations/{vaccination_id}/labels",
+            get(super::entries::labels::<VaccinationRecord>),
+        )
+        .add(
+            "/{id}/vaccinations/{vaccination_id}/labels",
+            post(super::entries::relabel::<VaccinationRecord>),
         )
         .add("/{id}/referrals", get(super::referrals::list))
         .add("/{id}/referrals/as-at", get(super::referrals::as_at))

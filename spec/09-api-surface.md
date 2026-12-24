@@ -9,6 +9,8 @@
 | `/api/patients`, `/api/patients/{id}` | CRUD | planned (ID-3) |
 | `/api/audit` | GET | planned (AU-2) |
 | `/fhir/R4/metadata` | GET | built; a CapabilityStatement whose resource types and interactions are generated from the mounted routes (parses as FHIR R4); the notes and search parameters on each are written by hand |
+| `/api/patients/{id}/vaccinations`, `/{vaccination_id}`, `/versions`, `/labels`, `/as-at`, and `/api/patients/{id}/vaccinations/schedule` | GET, POST, PUT | built (RC-5); what was given, not given, or established as none before, and where the person stands in the switched-on schedule. See the service's specification |
+| `/fhir/R4/Immunization` | GET | built (RC-5); search by patient, read-only; no code is returned |
 | `/fhir/R5/metadata`, `/fhir/R5/Patient`, `/fhir/R5/Patient/{id}`, `/fhir/R5/AllergyIntolerance`, `/fhir/R5/Condition`, `/fhir/R5/Condition/{id}`, `/fhir/R5/Observation`, `/fhir/R5/Flag`, `/fhir/R5/DeviceAssociation`, `/fhir/R5/Device/{id}` | GET | built (IO-16); a read-only R5 view derived from the R4 answer (implants as `DeviceAssociation` with each `Device` included, written as R5 directly: OM-8; after a merge a `Device` or `Condition` read by its id, in R4 and R5, is of the surviving record, as in a search), base R5 with no UK Core or US Core claim; see [interoperability](interoperability/index.md) "FHIR R5" |
 | `/fhir/R4/{Type}` and `/{id}`, `_history`, `$everything`, `$export`, `Patient/$match`, `$summary` | | planned (RC-, IO-) |
 | `/.well-known/smart-configuration` | GET | planned (IO-2) |

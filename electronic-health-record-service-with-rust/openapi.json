@@ -2645,6 +2645,25 @@
         ],
         "type": "object"
       },
+      "CreateVaccinationRecord": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "maxLength": 500,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "record": {
+            "$ref": "#/components/schemas/VaccinationRecord"
+          }
+        },
+        "required": [
+          "record"
+        ],
+        "type": "object"
+      },
       "DeathAnswer": {
         "description": "`not-known-to-have-died` never means the person is known to be living.",
         "properties": {
@@ -8911,6 +8930,116 @@
         ],
         "type": "object"
       },
+      "StoredVaccination": {
+        "properties": {
+          "author": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "labels": {
+            "description": "The entry's security labels now, by code, whichever version this is.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 1000,
+            "type": "array"
+          },
+          "patient_id": {
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why this version was written; always there from version 2.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "record": {
+            "$ref": "#/components/schemas/VaccinationRecord"
+          },
+          "recorded_at": {
+            "description": "UTC.",
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "written_unseen": {
+            "const": true,
+            "description": "In a read: this version was written by somebody whose reading the patient's refusal of disclosure closed, so it may repeat or contradict what is there. Absent otherwise."
+          }
+        },
+        "required": [
+          "id",
+          "patient_id",
+          "version",
+          "author",
+          "recorded_at",
+          "reason",
+          "labels",
+          "record"
+        ],
+        "type": "object"
+      },
+      "StoredVaccinationAsAt": {
+        "properties": {
+          "author": {
+            "type": "string"
+          },
+          "changed_since": {
+            "description": "A later version exists: this is no longer what the record says.",
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "labels": {
+            "description": "The entry's security labels now, by code, whichever version this is.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 1000,
+            "type": "array"
+          },
+          "patient_id": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "record": {
+            "$ref": "#/components/schemas/VaccinationRecord"
+          },
+          "recorded_at": {
+            "description": "UTC.",
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "written_unseen": {
+            "const": true,
+            "description": "In a read: this version was written by somebody whose reading the patient's refusal of disclosure closed, so it may repeat or contradict what is there. Absent otherwise."
+          }
+        },
+        "required": [
+          "id",
+          "patient_id",
+          "version",
+          "author",
+          "recorded_at",
+          "reason",
+          "labels",
+          "record",
+          "changed_since"
+        ],
+        "type": "object"
+      },
       "Suspicion": {
         "additionalProperties": false,
         "description": "What the referrer suspects, under a pathway version from the pathway catalogue (`suspicion_pathways.toml`). The whole suspicion is sent every time.",
@@ -11200,6 +11329,636 @@
           "record",
           "expected_version",
           "reason"
+        ],
+        "type": "object"
+      },
+      "UpdateVaccinationRecord": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_version": {
+            "type": "integer"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          },
+          "record": {
+            "$ref": "#/components/schemas/VaccinationRecord"
+          }
+        },
+        "required": [
+          "record",
+          "expected_version",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "VaccinationAsAt": {
+        "description": "The list as it stood at `as_at`. It is not the record as it stands now.",
+        "properties": {
+          "as_at": {
+            "description": "UTC.",
+            "type": "string"
+          },
+          "basis": {
+            "const": "reconstruction-of-stored-versions",
+            "description": "Rebuilt from the versions that were stored. Not what anyone was shown: never use it to say what a clinician saw."
+          },
+          "completeness": {
+            "description": "`partial`: entries with a security label are withheld from this reader, `withheld` of them. `unstated`: this reader is not told whether any are. Only `whole` is all there is.",
+            "enum": [
+              "whole",
+              "partial",
+              "unstated"
+            ]
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/StoredVaccinationAsAt"
+            },
+            "maxItems": 1000,
+            "type": "array"
+          },
+          "left_out": {
+            "description": "What could have changed what was seen, and is not here.",
+            "items": {
+              "enum": [
+                "amendment-notices",
+                "access-rules-at-the-time",
+                "patient-identity-at-the-time",
+                "what-a-screen-showed",
+                "whether-a-write-in-progress-had-finished"
+              ]
+            },
+            "maxItems": 1000,
+            "type": "array"
+          },
+          "read_at": {
+            "description": "UTC.",
+            "type": "string"
+          },
+          "summary": {
+            "additionalProperties": true,
+            "description": "`not-recorded` is unknown, never none. With `partial`, entries may be withheld from this reader, and what one of them could change is `not-stated`.",
+            "properties": {
+              "partial": {
+                "const": true
+              },
+              "state": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "state"
+            ],
+            "type": "object"
+          },
+          "withheld": {
+            "description": "With `partial`: how many. Never which.",
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "basis",
+          "left_out",
+          "as_at",
+          "read_at",
+          "entries",
+          "completeness",
+          "summary"
+        ],
+        "type": "object"
+      },
+      "VaccinationList": {
+        "description": "Every entry in every status that this reader may see, oldest first.",
+        "properties": {
+          "completeness": {
+            "description": "`partial`: entries with a security label are withheld from this reader, `withheld` of them. `unstated`: this reader is not told whether any are. Only `whole` is all there is.",
+            "enum": [
+              "whole",
+              "partial",
+              "unstated"
+            ]
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/StoredVaccination"
+            },
+            "maxItems": 1000,
+            "type": "array"
+          },
+          "summary": {
+            "additionalProperties": true,
+            "description": "`not-recorded` is unknown, never none. With `partial`, entries may be withheld from this reader, and what one of them could change is `not-stated`.",
+            "properties": {
+              "partial": {
+                "const": true
+              },
+              "state": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "state"
+            ],
+            "type": "object"
+          },
+          "withheld": {
+            "description": "With `partial`: how many. Never which.",
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "entries",
+          "completeness",
+          "summary"
+        ],
+        "type": "object"
+      },
+      "VaccinationRecord": {
+        "additionalProperties": false,
+        "description": "A dose given, a dose not given, or that somebody established that there was none before. given and not-given need vaccine and against; not-given and none-before need on and because. A dose given has on or on_not_known_because, and one given here has batch or batch_not_recorded_because. 422 otherwise.",
+        "properties": {
+          "against": {
+            "description": "not-known stands alone, and nothing is worked out beside it.",
+            "items": {
+              "enum": [
+                "cholera",
+                "covid-19",
+                "diphtheria",
+                "hepatitis-a",
+                "hepatitis-b",
+                "hib",
+                "hpv",
+                "influenza",
+                "japanese-encephalitis",
+                "measles",
+                "meningococcal-acwy",
+                "meningococcal-b",
+                "mpox",
+                "mumps",
+                "pertussis",
+                "pneumococcal",
+                "polio",
+                "rabies",
+                "rotavirus",
+                "rsv",
+                "rubella",
+                "shingles",
+                "tetanus",
+                "tick-borne-encephalitis",
+                "tuberculosis",
+                "typhoid",
+                "varicella",
+                "yellow-fever",
+                "other",
+                "not-known"
+              ]
+            },
+            "maxItems": 1000,
+            "type": "array"
+          },
+          "asked": {
+            "additionalProperties": false,
+            "description": "The questions before the dose. One that is not in answers was not asked.",
+            "properties": {
+              "answers": {
+                "additionalProperties": {
+                  "enum": [
+                    "yes",
+                    "no",
+                    "not-sure"
+                  ]
+                },
+                "type": "object"
+              },
+              "live": {
+                "type": "boolean"
+              },
+              "set": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "set",
+              "live",
+              "answers"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "batch": {
+            "maxLength": 80,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "batch_not_recorded_because": {
+            "maxLength": 500,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "because": {
+            "maxLength": 500,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dose": {
+            "maxLength": 500,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "evidence": {
+            "description": "reported: somebody said so and no record was seen. It does not count in a schedule.",
+            "enum": [
+              "given-here",
+              "seen-in-a-record",
+              "reported"
+            ]
+          },
+          "expires": {
+            "description": "As printed: YYYY-MM-DD, or YYYY-MM for the end of that month. A dose from an expired vial is recorded, and counted in summary.expired_when_given.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "on": {
+            "description": "YYYY-MM-DD.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "on_not_known_because": {
+            "maxLength": 500,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "outcome": {
+            "enum": [
+              "given",
+              "not-given",
+              "none-before"
+            ]
+          },
+          "route": {
+            "maxLength": 500,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "site": {
+            "maxLength": 500,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "enum": [
+              "recorded",
+              "entered-in-error"
+            ]
+          },
+          "vaccine": {
+            "maxLength": 500,
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "outcome",
+          "evidence",
+          "status"
+        ],
+        "type": "object"
+      },
+      "VaccinationSchedule": {
+        "description": "Where a person stands in a published schedule, from the vaccinations recorded here and nothing else. No clinician has reviewed the figures while schedule.reviewed_by is null. Due never means that a dose is safe for this person.",
+        "properties": {
+          "basis": {
+            "const": "what-is-recorded-here"
+          },
+          "questions_found": {
+            "description": "What the questions before each dose found, by the entry's id.",
+            "items": {
+              "properties": {
+                "caution": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 1000,
+                  "type": "array"
+                },
+                "finding": {
+                  "enum": [
+                    "stop",
+                    "caution",
+                    "unknown",
+                    "nothing-found"
+                  ]
+                },
+                "id": {
+                  "type": "string"
+                },
+                "stop": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 1000,
+                  "type": "array"
+                },
+                "unanswered": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 1000,
+                  "type": "array"
+                }
+              },
+              "required": [
+                "id",
+                "finding",
+                "stop",
+                "caution",
+                "unanswered"
+              ],
+              "type": "object"
+            },
+            "maxItems": 1000,
+            "type": "array"
+          },
+          "schedule": {
+            "description": "null: no country pack that names one is switched on.",
+            "properties": {
+              "documents": {
+                "items": {
+                  "properties": {
+                    "edition": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "edition",
+                    "url"
+                  ],
+                  "type": "object"
+                },
+                "maxItems": 1000,
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "licence": {
+                "type": "string"
+              },
+              "not_covered": {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 1000,
+                "type": "array"
+              },
+              "publisher": {
+                "type": "string"
+              },
+              "questions": {
+                "items": {
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "live_only": {
+                      "type": "boolean"
+                    },
+                    "source": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "text",
+                    "live_only",
+                    "source"
+                  ],
+                  "type": "object"
+                },
+                "maxItems": 1000,
+                "type": "array"
+              },
+              "read_on": {
+                "type": "string"
+              },
+              "reviewed_by": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "publisher",
+              "read_on",
+              "licence",
+              "reviewed_by",
+              "not_covered",
+              "documents",
+              "questions"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "standing": {
+            "items": {
+              "properties": {
+                "against": {
+                  "enum": [
+                    "cholera",
+                    "covid-19",
+                    "diphtheria",
+                    "hepatitis-a",
+                    "hepatitis-b",
+                    "hib",
+                    "hpv",
+                    "influenza",
+                    "japanese-encephalitis",
+                    "measles",
+                    "meningococcal-acwy",
+                    "meningococcal-b",
+                    "mpox",
+                    "mumps",
+                    "pertussis",
+                    "pneumococcal",
+                    "polio",
+                    "rabies",
+                    "rotavirus",
+                    "rsv",
+                    "rubella",
+                    "shingles",
+                    "tetanus",
+                    "tick-borne-encephalitis",
+                    "tuberculosis",
+                    "typhoid",
+                    "varicella",
+                    "yellow-fever",
+                    "other",
+                    "not-known"
+                  ]
+                },
+                "counted": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 1000,
+                  "type": "array"
+                },
+                "day": {
+                  "description": "YYYY-MM-DD.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "not_counted": {
+                  "items": {
+                    "properties": {
+                      "on": {
+                        "type": "string"
+                      },
+                      "why": {
+                        "enum": [
+                          "same-day",
+                          "reported",
+                          "too-young",
+                          "too-old",
+                          "too-soon"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "on",
+                      "why"
+                    ],
+                    "type": "object"
+                  },
+                  "maxItems": 1000,
+                  "type": "array"
+                },
+                "note": {
+                  "type": "string"
+                },
+                "source": {
+                  "type": "string"
+                },
+                "state": {
+                  "enum": [
+                    "unknown",
+                    "not-covered",
+                    "not-yet",
+                    "due",
+                    "overdue",
+                    "past-latest-age",
+                    "complete"
+                  ]
+                },
+                "why": {
+                  "enum": [
+                    "nothing-recorded",
+                    "entries-withheld",
+                    "birth-date-not-known",
+                    "vaccine-not-known",
+                    "day-not-known",
+                    "days-do-not-fit",
+                    null
+                  ]
+                }
+              },
+              "required": [
+                "against",
+                "state",
+                "day",
+                "why",
+                "counted",
+                "not_counted",
+                "note",
+                "source"
+              ],
+              "type": "object"
+            },
+            "maxItems": 1000,
+            "type": "array"
+          },
+          "stopped": {
+            "description": "Nothing is worked out for a person who is recorded as having died.",
+            "enum": [
+              "death-recorded",
+              null
+            ]
+          },
+          "worked_out_on": {
+            "description": "The site's day.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "basis",
+          "worked_out_on",
+          "schedule",
+          "stopped",
+          "standing",
+          "questions_found"
+        ],
+        "type": "object"
+      },
+      "VaccinationVersions": {
+        "properties": {
+          "versions": {
+            "description": "Oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/StoredVaccination"
+            },
+            "maxItems": 1000,
+            "type": "array"
+          }
+        },
+        "required": [
+          "versions"
         ],
         "type": "object"
       },
@@ -22887,6 +23646,662 @@
         "x-ehr-resource": "PatientLink"
       }
     },
+    "/api/patients/{id}/vaccinations": {
+      "get": {
+        "operationId": "getApiPatientsIdVaccinations",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VaccinationList"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No valid token."
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The policy engine refused the request; the refusal is audited."
+          },
+          "default": {
+            "description": "Bodies are not described in this document; see spec/09-api-surface.md."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/patients/{id}/vaccinations",
+        "tags": [
+          "patients"
+        ],
+        "x-ehr-action": "Read",
+        "x-ehr-resource": "Vaccination"
+      },
+      "post": {
+        "operationId": "postApiPatientsIdVaccinations",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "1 to 128 letters, digits or . _ : -. A retry with the same key and the same request returns the first answer (header `Idempotent-Replayed: true`) and writes nothing; the same key for a different request is a 422; a key whose first request is unfinished is a 409. Only a success is kept; keys expire after 24 hours.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9._:-]+$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateVaccinationRecord"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoredVaccination"
+                }
+              }
+            },
+            "description": "The stored record."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No valid token."
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The policy engine refused the request; the refusal is audited."
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorList"
+                }
+              }
+            },
+            "description": "The record was refused, one line per reason."
+          },
+          "default": {
+            "description": "Bodies are not described in this document; see spec/09-api-surface.md."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/patients/{id}/vaccinations",
+        "tags": [
+          "patients"
+        ],
+        "x-ehr-action": "Create",
+        "x-ehr-resource": "Vaccination"
+      }
+    },
+    "/api/patients/{id}/vaccinations/as-at": {
+      "get": {
+        "operationId": "getApiPatientsIdVaccinationsAs-at",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "time",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VaccinationAsAt"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "time is missing, is not an RFC 3339 time with an offset or Z, or is in the future."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No valid token."
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The policy engine refused the request; the refusal is audited."
+          },
+          "default": {
+            "description": "Bodies are not described in this document; see spec/09-api-surface.md."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/patients/{id}/vaccinations/as-at",
+        "tags": [
+          "patients"
+        ],
+        "x-ehr-action": "Read",
+        "x-ehr-resource": "Vaccination"
+      }
+    },
+    "/api/patients/{id}/vaccinations/schedule": {
+      "get": {
+        "operationId": "getApiPatientsIdVaccinationsSchedule",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VaccinationSchedule"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No valid token."
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The policy engine refused the request; the refusal is audited."
+          },
+          "default": {
+            "description": "Bodies are not described in this document; see spec/09-api-surface.md."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/patients/{id}/vaccinations/schedule",
+        "tags": [
+          "patients"
+        ],
+        "x-ehr-action": "Read",
+        "x-ehr-resource": "Vaccination"
+      }
+    },
+    "/api/patients/{id}/vaccinations/{vaccination_id}": {
+      "put": {
+        "operationId": "putApiPatientsIdVaccinationsVaccination_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "vaccination_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "W/\"<version>\" or \"<version>\" (or a read's W/\"<version>-<digest>\", whose version alone counts): the version this change is made from, in place of the body's expected_version. A stale one is 409; one that disagrees with the body, or is not a whole version from 1, is 422 (PR-6).",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "maxLength": 32,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateVaccinationRecord"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoredVaccination"
+                }
+              }
+            },
+            "description": "The stored record.",
+            "headers": {
+              "ETag": {
+                "description": "The record's version as a weak tag, W/\"<version>\" (PR-6).",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No valid token."
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The policy engine refused the request; the refusal is audited."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionConflict"
+                }
+              }
+            },
+            "description": "A likely duplicate or a stale expected_version."
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorList"
+                }
+              }
+            },
+            "description": "The record was refused, one line per reason."
+          },
+          "default": {
+            "description": "Bodies are not described in this document; see spec/09-api-surface.md."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "PUT /api/patients/{id}/vaccinations/{vaccination_id}",
+        "tags": [
+          "patients"
+        ],
+        "x-ehr-action": "Update",
+        "x-ehr-resource": "Vaccination"
+      }
+    },
+    "/api/patients/{id}/vaccinations/{vaccination_id}/labels": {
+      "get": {
+        "operationId": "getApiPatientsIdVaccinationsVaccination_idLabels",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "vaccination_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabelActs"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No valid token."
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The policy engine refused the request; the refusal is audited."
+          },
+          "default": {
+            "description": "Bodies are not described in this document; see spec/09-api-surface.md."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/patients/{id}/vaccinations/{vaccination_id}/labels",
+        "tags": [
+          "patients"
+        ],
+        "x-ehr-action": "Read",
+        "x-ehr-resource": "Vaccination"
+      },
+      "post": {
+        "operationId": "postApiPatientsIdVaccinationsVaccination_idLabels",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "vaccination_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "1 to 128 letters, digits or . _ : -. A retry with the same key and the same request returns the first answer (header `Idempotent-Replayed: true`) and writes nothing; the same key for a different request is a 422; a key whose first request is unfinished is a 409. Only a success is kept; keys expire after 24 hours.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9._:-]+$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LabelChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabelChange"
+                }
+              }
+            },
+            "description": "The stored record."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No valid token."
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The policy engine refused the request; the refusal is audited."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A likely duplicate or a stale expected_version."
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorList"
+                }
+              }
+            },
+            "description": "The record was refused, one line per reason."
+          },
+          "default": {
+            "description": "Bodies are not described in this document; see spec/09-api-surface.md."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /api/patients/{id}/vaccinations/{vaccination_id}/labels",
+        "tags": [
+          "patients"
+        ],
+        "x-ehr-action": "Update",
+        "x-ehr-resource": "Vaccination"
+      }
+    },
+    "/api/patients/{id}/vaccinations/{vaccination_id}/versions": {
+      "get": {
+        "operationId": "getApiPatientsIdVaccinationsVaccination_idVersions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "vaccination_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VaccinationVersions"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No valid token."
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The policy engine refused the request; the refusal is audited."
+          },
+          "default": {
+            "description": "Bodies are not described in this document; see spec/09-api-surface.md."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /api/patients/{id}/vaccinations/{vaccination_id}/versions",
+        "tags": [
+          "patients"
+        ],
+        "x-ehr-action": "Read",
+        "x-ehr-resource": "Vaccination"
+      }
+    },
     "/api/patients/{id}/watch-list": {
       "get": {
         "operationId": "getApiPatientsIdWatch-list",
@@ -24727,6 +26142,47 @@
         ],
         "x-ehr-action": "Search",
         "x-ehr-resource": "Adjustment"
+      }
+    },
+    "/fhir/R4/Immunization": {
+      "get": {
+        "operationId": "getFhirR4Immunization",
+        "responses": {
+          "401": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "No valid token."
+          },
+          "403": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "The policy engine refused the request; the refusal is audited."
+          },
+          "default": {
+            "description": "Bodies are not described in this document; see spec/09-api-surface.md."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /fhir/R4/Immunization",
+        "tags": [
+          "fhir-r4"
+        ],
+        "x-ehr-action": "Read",
+        "x-ehr-resource": "Vaccination"
       }
     },
     "/fhir/R4/Observation": {

@@ -62,6 +62,7 @@ const KINDS: &[(&str, Option<&str>)] = &[
     ("Condition", Some("entry")),
     ("RelativeHistory", Some("entry")),
     ("CompatibilityTyping", Some("entry")),
+    ("Vaccination", Some("entry")),
     ("WatchList", Some("entry")),
 ];
 

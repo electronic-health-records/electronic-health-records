@@ -373,7 +373,7 @@ impl App {
             ),
         }
         // Country packs the deployment enables (OS-10). A pack that does not load stops the service.
-        crate::packs::init().map_err(Error::Message)?;
+        crate::packs::init(crate::runtime::setting).map_err(Error::Message)?;
         // Request limits per token subject (OS-2). A bad setting stops the service starting.
         let limits = crate::rate_limit::Limits::from_env().map_err(Error::Message)?;
         let limiters = crate::rate_limit::Limiters::new(limits);

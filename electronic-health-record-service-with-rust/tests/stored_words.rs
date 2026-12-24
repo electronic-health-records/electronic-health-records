@@ -365,6 +365,10 @@ fn columns() -> Vec<(&'static str, Words)> {
             Code(words!(ehr::tasks_store::Status: Open, Done, Cancelled)),
         ),
         (
+            "vaccination_versions.status",
+            Code(words!(ehr::vaccination::Status: Recorded, EnteredInError)),
+        ),
+        (
             "typing_versions.status",
             Code(words!(typing::Status: Reported, EnteredInError)),
         ),

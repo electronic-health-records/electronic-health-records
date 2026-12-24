@@ -1,5 +1,5 @@
 use std::collections::BTreeSet;
-use vaccination_safety::content::{Age, Course, Published, uk};
+use vaccination_safety::content::{ALL, Age, Course, Published, find, uk};
 
 const UK: Published = uk::ROUTINE;
 
@@ -137,4 +137,12 @@ fn the_questions_are_named_once_and_the_ones_before_a_live_vaccine_say_so() {
         ]
     );
     assert_eq!((UK.store_from_celsius, UK.store_to_celsius), (2.0, 8.0));
+}
+
+#[test]
+fn a_set_is_found_by_its_name_and_no_two_share_one() {
+    assert_eq!(find("uk-routine-2026-09").map(|p| p.title), Some(UK.title));
+    assert!(find("uk-routine").is_none());
+    let ids: BTreeSet<_> = ALL.iter().map(|p| p.id).collect();
+    assert_eq!(ids.len(), ALL.len());
 }

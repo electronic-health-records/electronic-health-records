@@ -185,7 +185,8 @@ while IFS= read -r path; do
       rust=true
       l_icu=true ;;
     # Ten small modules of pure rules (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal,
-    # paediatrics, task management, patient flow, vaccinations, nutrition), which the record does not use. As for the intensive care unit: documents to the docs job, the rest to `rust`.
+    # paediatrics, task management, patient flow, vaccinations, nutrition), of which the record uses only the ones named below. As for the intensive care unit: documents to the docs job, the rest to `rust`.
+    # The record's service uses the vaccinations crate by path (RC-5), so its code runs the service's jobs as well.
     modules/laboratory/*.md | \
     modules/pharmacy/*.md | \
     modules/emergency-department/*.md | \
@@ -198,6 +199,11 @@ while IFS= read -r path; do
     modules/nutrition/*.md)
       l_mods=true
       l_docs=true ;;
+    modules/vaccinations/*)
+      rust=true
+      service=true
+      l_service=true
+      l_mods=true ;;
     modules/laboratory/* | \
     modules/pharmacy/* | \
     modules/emergency-department/* | \
@@ -206,7 +212,6 @@ while IFS= read -r path; do
     modules/paediatrics/* | \
     modules/task-management/* | \
     modules/patient-flow/* | \
-    modules/vaccinations/* | \
     modules/nutrition/*)
       rust=true
       l_mods=true ;;

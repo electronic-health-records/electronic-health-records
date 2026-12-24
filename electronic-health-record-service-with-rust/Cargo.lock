@@ -1134,6 +1134,7 @@ dependencies = [
  "tracing-subscriber",
  "url",
  "uuid",
+ "vaccination-safety",
 ]
 
 [[package]]
@@ -1149,6 +1150,7 @@ dependencies = [
  "toml",
  "tracing",
  "uuid",
+ "vaccination-safety",
 ]
 
 [[package]]
@@ -4169,6 +4171,13 @@ dependencies = [
  "getrandom 0.4.4",
  "js-sys",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "vaccination-safety"
+version = "0.1.0"
+dependencies = [
+ "serde",
 ]
 
 [[package]]

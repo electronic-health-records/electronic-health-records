@@ -1840,6 +1840,73 @@ export const IT: Strings = {
     "I parametri vitali non sono mostrati per il tuo ruolo o la tua finalità.",
   summaryVitalsFailed: "Non è stato possibile caricare i parametri vitali.",
   summaryImplants: "Impianti",
+  vxTitle: "Vaccinazioni",
+  vxIntro:
+    "Ciò che è registrato qui, che potrebbe non essere tutto ciò che la persona ha ricevuto. Scrivere il vaccino come sulla confezione. Testo non revisionato.",
+  vxNone:
+    "Nessuna vaccinazione registrata in questo sistema. Ciò non significa che il paziente non ne abbia ricevute.",
+  vxLoadFailed:
+    "Impossibile caricare le vaccinazioni. Ciò non significa che non ce ne siano.",
+  vxRecord: "Registra una vaccinazione",
+  vxOutcome: "Che cosa è successo",
+  vxOutcomes: {
+    given: "Somministrata",
+    "not-given": "Non somministrata",
+    "none-before": "Nessuna in precedenza",
+  },
+  vxVaccine: "Vaccino, come sulla confezione",
+  vxAgainst: "Da che cosa protegge",
+  vxDayKnown: "Il giorno è noto",
+  vxOn: "Giorno",
+  vxOnNotKnown: "Perché il giorno non è noto",
+  vxEvidence: {
+    "given-here": "Somministrata qui",
+    "seen-in-a-record": "Vista in un documento",
+    reported: "Riferita, nessun documento visto",
+  },
+  vxBecause: "Perché, o come è stato accertato",
+  vxBatchKnown: "Il numero di lotto è noto",
+  vxBatch: "Numero di lotto",
+  vxBatchNotKnown: "Perché il numero di lotto non è noto",
+  vxExpires: "Scadenza, come stampata",
+  vxSite: "In quale parte del corpo",
+  vxExpired: "La fiala era scaduta il giorno della somministrazione",
+  vxLive: "È un vaccino vivo",
+  vxAsk: "Domande poste prima della dose",
+  vxNotSure: "Non sicuro",
+  vxFound: {
+    stop: "Le domande hanno trovato un motivo per non somministrarla",
+    caution: "Le domande hanno mostrato che serve cautela",
+    unknown: "Alcune domande sono rimaste senza risposta",
+    "nothing-found": "Le domande non hanno trovato nulla",
+  },
+  vxStanding: "A che punto è questa persona nel calendario",
+  vxStandingIntro:
+    "Calcolato solo da ciò che è registrato qui. Che una dose sia prevista non significa che sia sicura per questa persona.",
+  vxNotReviewed: "Nessun clinico ha verificato i valori.",
+  vxNoSchedule:
+    "Nessun calendario vaccinale è attivo, quindi non si calcola nulla.",
+  vxStopped: "È registrato un decesso, quindi non si calcola nulla.",
+  vxStates: {
+    unknown: "non noto",
+    "not-covered": "non coperto da questo calendario",
+    "not-yet": "non prima del {day}",
+    due: "prevista dal {day}",
+    overdue: "in ritardo dal {day}",
+    "past-latest-age": "manca una dose ed è troppo tardi per farla",
+    complete: "tutte le dosi di questo calendario sono registrate",
+  },
+  vxWhy: {
+    "nothing-recorded": "non è registrato nulla",
+    "entries-withheld": "alcune voci potrebbero esserti nascoste",
+    "birth-date-not-known": "il giorno di nascita non è noto",
+    "vaccine-not-known": "un vaccino somministrato non è noto",
+    "day-not-known": "il giorno di una dose non è noto",
+    "days-do-not-fit": "i giorni registrati non concordano",
+  },
+  vxCounted: "dosi contate: {n}",
+  vxNotCounted: "dosi non contate: {n}",
+  vxNotCovers: "Che cosa non copre questo calendario",
   implantsNotShown:
     "Gli impianti non sono mostrati per il suo ruolo o la sua finalità.",
   implantsLoadFailed:
@@ -1999,13 +2066,13 @@ export const IT: Strings = {
     results: "Risultati e relativa validazione",
     relatives: "Condizioni nei familiari",
     typing: "Referti di gruppo sanguigno e tipizzazione tissutale",
+    vaccinations: "Vaccinazioni",
   },
   summaryNotKept: "Non conservato in questo sistema",
   summaryNotKeptNote:
     "Questo sistema non ha uno spazio per questi elementi. Cercali altrove: questo non significa che non ce ne siano.",
   summaryNotKeptItems: {
     medications: "Farmaci attivi",
-    immunisations: "Vaccinazioni",
     appointments: "Prossimi appuntamenti",
   },
 

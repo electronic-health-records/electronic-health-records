@@ -11373,6 +11373,158 @@ test("the chart follows the browser's text size, forced colours and contrast pre
   await axe(page);
 });
 
+test("vaccinations: the section says what is recorded and never none, records one with its questions, and shows a schedule with its source (RC-5, H-109)", async ({
+  page,
+}) => {
+  await page.route(`**/api/proxy/api/patients/${ANN.id}`, (route) =>
+    json(route, 200, ANN),
+  );
+  let entries: Record<string, unknown>[] = [];
+  const sent: { method: string; body: Json }[] = [];
+  await page.route("**/api/proxy/api/patients/*/vaccinations", (route) => {
+    const method = route.request().method();
+    if (method === "GET")
+      return json(route, 200, {
+        entries,
+        completeness: "whole",
+        summary: { state: entries.length ? "recorded" : "not-recorded" },
+      });
+    const body = route.request().postDataJSON() as Json;
+    sent.push({ method, body });
+    entries = [
+      {
+        id: "v1",
+        patient_id: ANN.id,
+        version: 1,
+        author: "dr",
+        record: (body as { record: unknown }).record,
+      },
+    ];
+    return json(route, 201, entries[0]);
+  });
+  await page.route(
+    "**/api/proxy/api/patients/*/vaccinations/schedule",
+    (route) =>
+      json(route, 200, {
+        basis: "what-is-recorded-here",
+        worked_out_on: "2026-12-24",
+        schedule: {
+          id: "s1",
+          title: "A routine childhood schedule",
+          publisher: "A health agency",
+          read_on: "2026-12-23",
+          licence: "An open licence.",
+          reviewed_by: null,
+          not_covered: ["Adults"],
+          documents: [
+            {
+              title: "Chapter 1",
+              edition: "1 July",
+              url: "https://example.org/1",
+            },
+          ],
+          questions: [
+            {
+              id: "q1",
+              text: "Any reaction before?",
+              live_only: false,
+              source: "p1",
+            },
+            {
+              id: "q2",
+              text: "Any weak immunity?",
+              live_only: true,
+              source: "p2",
+            },
+          ],
+        },
+        stopped: null,
+        standing: [
+          {
+            against: "polio",
+            state: entries.length ? "not-yet" : "unknown",
+            day: entries.length ? "2027-01-20" : null,
+            why: entries.length ? null : "nothing-recorded",
+            counted: entries.length ? ["2026-12-23"] : [],
+            not_counted: [],
+            note: "Boosters are left out.",
+            source: "Chapter 1.",
+          },
+        ],
+        questions_found: entries.length
+          ? [{ id: "v1", finding: "unknown" }]
+          : [],
+      }),
+  );
+  await page.goto(`/en-001/patients/${ANN.id}`);
+  const section = page.getByRole("region", { name: "Vaccinations" });
+  await expect(section).toContainText(
+    "This does not mean the patient has had none.",
+  );
+  const standing = section.getByRole("button", {
+    name: "Where this person stands in the schedule",
+  });
+  await standing.press("Enter");
+  await expect(standing).toHaveAttribute("aria-expanded", "true");
+  await expect(section).toContainText("not known · nothing is recorded");
+  await expect(section).toContainText("No clinician has reviewed the figures.");
+  await expect(section).toContainText(
+    "Due does not mean that a dose is safe for this person.",
+  );
+  await expect(section).toContainText("Chapter 1, 1 July");
+
+  // Nothing is guessed: each unanswered question is named, and nothing is sent.
+  const save = section.getByRole("button", { name: "Record a vaccination" });
+  await section.getByLabel("What happened").selectOption("given");
+  await save.click();
+  const said = section.getByRole("status");
+  await expect(said).toContainText("Vaccine, as its packet says");
+  await expect(said).toContainText("What it protects against");
+  expect(sent).toHaveLength(0);
+  await section
+    .getByLabel("Vaccine, as its packet says")
+    .fill("a polio vaccine");
+  await section.getByLabel("Polio", { exact: true }).check();
+  await section.getByLabel("Day", { exact: true }).fill("2026-12-23");
+  await section
+    .getByLabel("Where this is known from")
+    .selectOption("given-here");
+  await section.getByLabel("Batch number", { exact: true }).fill("AB12");
+  await section.getByLabel("Questions asked before the dose").check();
+  await section.getByLabel("It is a live vaccine").selectOption("no");
+  await expect(section.getByLabel("Any weak immunity?")).toHaveCount(0);
+  await axe(page);
+  await save.click();
+  await expect(said).toHaveText("Recorded.");
+  expect(sent[0]).toEqual({
+    method: "POST",
+    body: {
+      record: {
+        outcome: "given",
+        vaccine: "a polio vaccine",
+        against: ["polio"],
+        on: "2026-12-23",
+        evidence: "given-here",
+        batch: "AB12",
+        asked: { set: "s1", live: false, answers: {} },
+        status: "recorded",
+      },
+    },
+  });
+  await expect(section.getByRole("listitem").first()).toContainText(
+    /^\s*Given 2026-12-23\s+· a polio vaccine/,
+  );
+  await expect(section).toContainText("Some questions were not answered");
+  await expect(section).toContainText("not before 2027-01-20");
+  await axe(page);
+
+  await page.goto(`/ar-001/patients/${ANN.id}`);
+  await expect(
+    page.getByRole("heading", { name: AR.vxTitle, exact: true }),
+  ).toBeVisible();
+  await axe(page);
+});
+
 test("conditions in relatives are read only when asked for, start with the relative, and one told earlier says when (EH-15, CA-9, H-067)", async ({
   page,
 }) => {

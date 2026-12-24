@@ -94,6 +94,8 @@ const SAME_IN_LANGUAGE: Record<string, Set<string>> = {
     "roleNames.auditor",
   ]),
   "fr-001": new Set([
+    "vxTitle",
+    "summaryElsewhereItems.vaccinations",
     "summaryImplants",
     "navPatients",
     "privacyPlaces.cookie",
@@ -139,6 +141,7 @@ const SAME_IN_LANGUAGE: Record<string, Set<string>> = {
     "roleNames.integrator",
   ]),
   "sv-001": new Set([
+    "vxOutcomes.given",
     "tkTeam",
     "privacyPlaces.cookie",
     "patientA",

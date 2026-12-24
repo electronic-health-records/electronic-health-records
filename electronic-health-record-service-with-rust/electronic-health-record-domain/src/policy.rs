@@ -197,6 +197,8 @@ pub enum Resource {
     DisclosureReviews,
     /// An implantable device (OM-8, `implants_store.rs`). Clinical: what is in the body, and whether it may be scanned.
     Implant,
+    /// Vaccinations given, not given, and what was found out about the ones before (RC-5, `vaccination.rs`). Clinical.
+    Vaccination,
     /// Who speaks for a person who cannot, for a decision (RF-9, `speakers_store.rs`). Clinical: whose word counts in care.
     Speakers,
     /// FHIR `Observation`.
@@ -274,7 +276,7 @@ pub enum Resource {
 
 impl Resource {
     /// Every resource kind, in a fixed order.
-    pub const ALL: [Resource; 39] = [
+    pub const ALL: [Resource; 40] = [
         Resource::PatientIdentity,
         Resource::Encounter,
         Resource::Condition,
@@ -287,6 +289,7 @@ impl Resource {
         Resource::Disclosure,
         Resource::DisclosureReviews,
         Resource::Implant,
+        Resource::Vaccination,
         Resource::Speakers,
         Resource::Observation,
         Resource::DiagnosticReport,
@@ -332,6 +335,7 @@ impl Resource {
             Resource::Disclosure => "Disclosure",
             Resource::DisclosureReviews => "DisclosureReviews",
             Resource::Implant => "Implant",
+            Resource::Vaccination => "Vaccination",
             Resource::Speakers => "Speakers",
             Resource::Observation => "Observation",
             Resource::DiagnosticReport => "DiagnosticReport",
@@ -749,7 +753,7 @@ fn permitted(role: Role, resource: Resource) -> &'static [Action] {
         OwnWatchList as OwnWatch, PatientIdentity as Identity, PatientLink as Link,
         QuestionnaireResponse as Assess, Referral, ReferralQueue as RefQueue,
         ReferralWorklist as Worklist, RelativeHistory as Relatives, Speakers, Tasks,
-        TreatmentRefusal as Refusal, WatchList as Watch,
+        TreatmentRefusal as Refusal, Vaccination as Vaccines, WatchList as Watch,
     };
     match (role, resource) {
         // Clinicians: full clinical work, and register or correct identity.
@@ -803,6 +807,12 @@ fn permitted(role: Role, resource: Resource) -> &'static [Action] {
         (Role::Clinician, Implants) => &[Read, Search, Create, Update, Eie],
         (Role::Nurse | Role::AlliedHealth, Implants) => &[Read, Search, Create, Update],
         (Role::Pharmacist | Role::Patient | Role::Proxy, Implants) => &[Read, Search],
+        // Vaccinations (RC-5, unreviewed): those who give them record them, a pharmacist too; only a clinician marks one
+        // entered in error; an allied professional reads. The vaccinator's view reads them (`role_views.toml`) and, as
+        // every view, records none. A patient and a proxy read none until their view is built.
+        (Role::Clinician, Vaccines) => &[Read, Search, Create, Update, Eie],
+        (Role::Nurse | Role::Pharmacist, Vaccines) => &[Read, Search, Create, Update],
+        (Role::AlliedHealth, Vaccines) => &[Read, Search],
         (Role::Clinician, Speakers) => &[Read, Search, Create, Update, Eie],
         (Role::Nurse | Role::AlliedHealth, Speakers) => &[Read, Search, Create, Update],
         (Role::Pharmacist, Speakers) => &[Read, Search],
@@ -1937,9 +1947,9 @@ mod tests {
                 }
             }
         }
-        // 18 roles × 39 resources × 6 actions × 8 × 5 × 3 × 8 purposes × 2: guard against the loops silently shrinking.
-        assert_eq!(cells, 18 * 39 * 6 * 8 * 5 * 3 * 8 * 2);
-        assert_eq!(allows, 151_152);
+        // 18 roles × 40 resources × 6 actions × 8 × 5 × 3 × 8 purposes × 2: guard against the loops silently shrinking.
+        assert_eq!(cells, 18 * 40 * 6 * 8 * 5 * 3 * 8 * 2);
+        assert_eq!(allows, 156_112);
     }
 
     #[test]

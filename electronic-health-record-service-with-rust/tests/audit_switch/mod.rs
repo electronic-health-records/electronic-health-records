@@ -9,7 +9,7 @@ use sqlx::{AssertSqlSafe, PgPool};
 use std::future::Future;
 
 /// The write routes driven with login off (`http_audit_refusal.rs`), spelled as in `routes::TABLE`.
-pub const LOGIN_OFF: [&str; 69] = [
+pub const LOGIN_OFF: [&str; 72] = [
     "POST /api/patients",
     "PUT /api/patients/{id}",
     "POST /fhir/R4/Patient",
@@ -27,6 +27,9 @@ pub const LOGIN_OFF: [&str; 69] = [
     "POST /api/patients/{id}/compatibility-typing",
     "PUT /api/patients/{id}/compatibility-typing/{typing_id}",
     "POST /api/patients/{id}/compatibility-typing/{typing_id}/labels",
+    "POST /api/patients/{id}/vaccinations",
+    "PUT /api/patients/{id}/vaccinations/{vaccination_id}",
+    "POST /api/patients/{id}/vaccinations/{vaccination_id}/labels",
     "POST /api/patients/{id}/referrals",
     "POST /api/patients/{id}/referrals/{referral_id}/events",
     "POST /api/patients/{id}/referrals/{referral_id}/suspicion",
@@ -94,7 +97,7 @@ pub const LOGIN_ON: [&str; 5] = [
 pub static DRIVEN: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
 
 /// Every table a write route changes.
-pub const STORES: [&str; 41] = [
+pub const STORES: [&str; 42] = [
     "patient_versions",
     "consent_versions",
     "relationship_versions",
@@ -103,6 +106,7 @@ pub const STORES: [&str; 41] = [
     "problem_versions",
     "relative_history_versions",
     "typing_versions",
+    "vaccination_versions",
     "entry_labels",
     "observation_versions",
     "result_versions",

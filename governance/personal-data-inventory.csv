@@ -749,3 +749,19 @@ export_jobs,sha256,none,Digest of the file as fetched,transient,exclude
 export_files,job_id,none,The job the file belongs to,transient,exclude
 export_files,nonce,none,The AES-GCM nonce,transient,exclude
 export_files,ciphertext,health,The export sealed under a key held outside the database; deleted at expiry,transient,exclude
+vaccination_versions,vaccination_id,none,Random record id,record,pseudonymise
+vaccination_versions,version,none,Version counter,record,release
+vaccination_versions,patient_id,identifier,Links a record to the patient,record,pseudonymise
+vaccination_versions,recorded_at,none,When the version was written,record,date-shift
+vaccination_versions,author,staff-identifier,Who wrote the version,record,exclude
+vaccination_versions,reason,free-text,Why the version was written as typed,record,exclude
+vaccination_versions,status,none,State of the record,record,release
+vaccination_versions,body,health,A dose given or not given with its vaccine and day and batch and reason as typed and the answers to the questions before it,record,exclude
+vaccination_current,vaccination_id,none,Random record id,record,pseudonymise
+vaccination_current,version,none,Version counter,record,release
+vaccination_current,patient_id,identifier,Links a record to the patient,record,pseudonymise
+vaccination_current,recorded_at,none,When the version was written,record,date-shift
+vaccination_current,author,staff-identifier,Who wrote the version,record,exclude
+vaccination_current,reason,free-text,Why the version was written as typed,record,exclude
+vaccination_current,status,none,State of the record,record,release
+vaccination_current,body,health,A dose given or not given with its vaccine and day and batch and reason as typed and the answers to the questions before it,record,exclude

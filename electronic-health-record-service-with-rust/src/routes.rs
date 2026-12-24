@@ -568,6 +568,54 @@ pub const TABLE: &[(&str, &str, Resource, Action)] = &[
         Action::Update,
     ),
     (
+        "GET",
+        "/api/patients/{id}/vaccinations",
+        Resource::Vaccination,
+        Action::Read,
+    ),
+    (
+        "POST",
+        "/api/patients/{id}/vaccinations",
+        Resource::Vaccination,
+        Action::Create,
+    ),
+    (
+        "GET",
+        "/api/patients/{id}/vaccinations/as-at",
+        Resource::Vaccination,
+        Action::Read,
+    ),
+    (
+        "GET",
+        "/api/patients/{id}/vaccinations/schedule",
+        Resource::Vaccination,
+        Action::Read,
+    ),
+    (
+        "PUT",
+        "/api/patients/{id}/vaccinations/{vaccination_id}",
+        Resource::Vaccination,
+        Action::Update,
+    ),
+    (
+        "GET",
+        "/api/patients/{id}/vaccinations/{vaccination_id}/versions",
+        Resource::Vaccination,
+        Action::Read,
+    ),
+    (
+        "GET",
+        "/api/patients/{id}/vaccinations/{vaccination_id}/labels",
+        Resource::Vaccination,
+        Action::Read,
+    ),
+    (
+        "POST",
+        "/api/patients/{id}/vaccinations/{vaccination_id}/labels",
+        Resource::Vaccination,
+        Action::Update,
+    ),
+    (
         "POST",
         "/api/referral-messages",
         Resource::ReferralQueue,
@@ -690,6 +738,12 @@ pub const TABLE: &[(&str, &str, Resource, Action)] = &[
     ("GET", "/fhir/R5/Flag", Resource::Adjustment, Action::Search),
     ("GET", "/fhir/R4/Flag", Resource::Adjustment, Action::Search),
     ("GET", "/fhir/R4/Device", Resource::Implant, Action::Read),
+    (
+        "GET",
+        "/fhir/R4/Immunization",
+        Resource::Vaccination,
+        Action::Read,
+    ),
     (
         "GET",
         "/fhir/R4/Device/{id}",

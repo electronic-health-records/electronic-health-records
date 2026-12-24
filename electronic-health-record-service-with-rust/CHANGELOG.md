@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **Added (clinical, H-109):** vaccinations, where a person stands in a published schedule, and FHIR R4 `Immunization` (RC-5). Migration `20261224000063_vaccinations.sql`. The domain crate depends on `vaccination-safety`, which is not on crates.io yet.
+
 ## [0.3.0] - 2026-12-23
 
 With `electronic-health-record-domain` 0.4.0 and `electronic-health-record-matcher` 0.10.1. Not for clinical use. Each item's detail, and what was not done or run, is in the [repository changelog](../CHANGELOG.md). This part is what is new since 0.2.1; the part after it was absorbed from the sibling electronic-patient-record repository's notes for its own 0.3.0, and some of what it lists was in 0.2.1 already.

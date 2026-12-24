@@ -4,7 +4,7 @@ Every table and view the service's migrations create. **Generated** by [`scripts
 
 Not listed: tables made by a statement built at run time (the monthly `audit_events` partitions), and what a column means (the migrations carry few comments, so only the name and SQL type are shown). The clinical tables are append-only: a change is a new row, and triggers refuse `UPDATE`, `DELETE` and `TRUNCATE`.
 
-59 tables, 31 views.
+60 tables, 32 views.
 
 ## Tables
 
@@ -68,6 +68,7 @@ Not listed: tables made by a statement built at run time (the monthly `audit_eve
 | `treatment_refusal_versions` | `20261126000048_treatment_refusals` | `refusal_id` UUID, `version` INTEGER, `patient_id` UUID, `recorded_at` TIMESTAMPTZ, `author` TEXT, `reason` TEXT, `state` TEXT, `kind` TEXT, `identity` TEXT, `body` JSONB |
 | `typing_versions` | `20261125000044_compatibility_typing` | `typing_id` UUID, `version` INTEGER, `patient_id` UUID, `recorded_at` TIMESTAMPTZ, `author` TEXT, `reason` TEXT, `status` TEXT, `body` JSONB |
 | `unseen_writes` | `20261223000062_unseen_writes` | `unseen_write_id` BIGINT, `patient_id` UUID, `kind` TEXT, `entry_id` UUID, `version` INTEGER, `author` TEXT, `recorded_at` TIMESTAMPTZ |
+| `vaccination_versions` | `20261224000063_vaccinations` | `vaccination_id` UUID, `version` INTEGER, `patient_id` UUID, `recorded_at` TIMESTAMPTZ, `author` TEXT, `reason` TEXT, `status` TEXT, `body` JSONB |
 | `watch_entry_versions` | `20261109000034_watch_lists` | `entry_id` UUID, `version` INTEGER, `owner` TEXT, `patient_id` UUID, `recorded_at` TIMESTAMPTZ, `author` TEXT, `status` TEXT, `body` JSONB |
 
 ## Views
@@ -104,4 +105,5 @@ Not listed: tables made by a statement built at run time (the monthly `audit_eve
 | `task_current` | `20261117000040_tasks` |
 | `treatment_refusal_current` | `20261126000048_treatment_refusals` |
 | `typing_current` | `20261125000044_compatibility_typing` |
+| `vaccination_current` | `20261224000063_vaccinations` |
 | `watch_entry_current` | `20261109000034_watch_lists` |

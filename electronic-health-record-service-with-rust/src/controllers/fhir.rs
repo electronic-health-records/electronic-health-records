@@ -1509,6 +1509,84 @@ async fn implants_as(
     }
 }
 
+/// A patient's vaccinations as a search set. With none in it, or not all, it says so: never an empty "none".
+fn immunization_bundle(
+    patient: &str,
+    list: &super::entries::EntryList<crate::vaccination::VaccinationRecord>,
+) -> Result<serde_json::Value, String> {
+    let mut entries = Vec::new();
+    for stored in &list.entries {
+        if let Some(resource) = crate::interop::fhir_immunization::to_fhir(stored, patient)? {
+            entries.push(serde_json::json!({
+                "fullUrl": crate::public_base::full_url(&format!("{BASE}/Immunization/{}", stored.id)),
+                "resource": resource,
+                "search": { "mode": "match" },
+            }));
+        }
+    }
+    let mut warnings: Vec<String> = Vec::new();
+    if entries.is_empty() {
+        warnings.push(
+            "No vaccination is returned. This does not mean the patient has had none.".into(),
+        );
+    }
+    warnings.extend(list.incomplete());
+    for diagnostics in warnings {
+        entries.push(serde_json::json!({
+            "resource": {
+                "resourceType": "OperationOutcome",
+                "issue": [{ "severity": "warning", "code": "incomplete", "diagnostics": diagnostics }],
+            },
+            "search": { "mode": "outcome" },
+        }));
+    }
+    Ok(serde_json::json!({ "resourceType": "Bundle", "type": "searchset", "entry": entries }))
+}
+
+/// `GET /fhir/R4/Immunization?patient=` (RC-5): the same service function, so the same gate, masking and audit row as
+/// `/api/patients/{id}/vaccinations`.
+pub(super) async fn search_immunizations(
+    State(ctx): State<AppContext>,
+    Extension(agent): Extension<Agent>,
+    Extension(subject): Extension<Subject>,
+    headers: HeaderMap,
+    Query(params): Query<HashMap<String, String>>,
+) -> Response {
+    if let Err(m) = refuse_unknown(&params, &["patient"]) {
+        return outcome(StatusCode::BAD_REQUEST, "not-supported", &m);
+    }
+    let Some(patient) = params
+        .get("patient")
+        .map(|p| p.strip_prefix("Patient/").unwrap_or(p).to_string())
+        .filter(|p| !p.is_empty())
+    else {
+        return outcome(
+            StatusCode::BAD_REQUEST,
+            "required",
+            "the patient search parameter is required",
+        );
+    };
+    let list = match super::entries::list_service::<crate::vaccination::VaccinationRecord>(
+        &ctx, &agent, &subject, &headers, &patient,
+    )
+    .await
+    {
+        Ok(list) => list,
+        Err(e) if e.status() == StatusCode::FORBIDDEN => {
+            return outcome(
+                e.status(),
+                "forbidden",
+                "forbidden. This does not mean the patient has had no vaccinations.",
+            );
+        }
+        Err(e) => return refusal(&e, false),
+    };
+    match immunization_bundle(&patient, &list) {
+        Ok(b) => fhir(StatusCode::OK, &b, None),
+        Err(e) => internal(&e),
+    }
+}
+
 /// `GET /fhir/R4/Flag?patient=`: the same service function, so the same gate, purpose of use, consent and
 /// audit row as `/api/patients/{id}/adjustments`.
 pub(super) async fn search_flags(
@@ -1668,13 +1746,14 @@ fn mounted_operations() -> std::collections::BTreeMap<String, Vec<serde_json::Va
 /// what `resource_notes` has a case for) are those with something to say; a mounted type missing
 /// from it is still stated, with only its interactions.
 #[cfg(test)]
-const NOTED_TYPES: [&str; 7] = [
+const NOTED_TYPES: [&str; 8] = [
     "Patient",
     "AllergyIntolerance",
     "Condition",
     "Observation",
     "Flag",
     "Device",
+    "Immunization",
     "AuditEvent",
 ];
 
@@ -1726,6 +1805,12 @@ fn resource_notes(kind: &str) -> serde_json::Value {
                 { "name": "patient", "type": "reference", "documentation": "required" },
             ],
         }),
+        "Immunization" => serde_json::json!({
+            "documentation": "Vaccinations; search by patient only; read-only. A dose given is completed, one not given not-done with its reason, one entered in error entered-in-error. The vaccine is its words: no code is returned. What it is against, and how the entry is known, are a note. primarySource is true only for what the person who gave it wrote here. That there was none before is recorded here and not returned, nor is where the patient stands in a schedule. A result with none in it, or that may not be all, carries a warning.",
+            "searchParam": [
+                { "name": "patient", "type": "reference", "documentation": "required" },
+            ],
+        }),
         "AuditEvent" => serde_json::json!({
             "documentation": "Auditor role only. Every search is itself audited.",
             "searchParam": [
@@ -1741,7 +1826,7 @@ fn resource_notes(kind: &str) -> serde_json::Value {
 }
 
 /// The day the R4 statement last changed, which FHIR calls its `date`. A test holds it to the statement's content.
-const STATEMENT_DATE: &str = "2026-12-18";
+const STATEMENT_DATE: &str = "2026-12-24";
 
 /// A digest of a statement without its date and the software's version, so that a test can tell that it changed.
 #[cfg(test)]
@@ -1790,7 +1875,7 @@ fn capability() -> serde_json::Value {
         "software": { "name": "electronic-health-record", "version": env!("CARGO_PKG_VERSION") },
         "fhirVersion": crate::standards::FHIR_VERSION,
         "format": ["json"],
-        "description": format!("NOT FOR CLINICAL USE. Patient identity (read, search-type, create and update with If-Match, and $match), allergies, vital signs and needs (search by patient, read-only), problems and implants (read, and search by patient, read-only) and audit events (search-type). No history, delete or conditional create. {}", crate::standards::targets_sentence()),
+        "description": format!("NOT FOR CLINICAL USE. Patient identity (read, search-type, create and update with If-Match, and $match), allergies, vital signs, needs and vaccinations (search by patient, read-only), problems and implants (read, and search by patient, read-only) and audit events (search-type). No history, delete or conditional create. {}", crate::standards::targets_sentence()),
         "rest": [{ "mode": "server", "resource": resources }],
     });
     // A guide is listed only once claimed (OM-15); FHIR JSON allows no empty array.
@@ -1827,6 +1912,7 @@ pub fn routes() -> Routes {
         .add("/Observation", r4(get(search_observations)))
         .add("/Flag", r4(get(search_flags)))
         .add("/Device", r4(get(search_devices)))
+        .add("/Immunization", r4(get(search_immunizations)))
         .add("/Device/{id}", r4(get(read_device)))
         .add("/AuditEvent", r4(get(search_audit_events)))
 }
@@ -2455,7 +2541,7 @@ mod tests {
         let c = capability();
         assert_eq!(
             (c["date"].as_str().unwrap(), statement_digest(&c).as_str()),
-            ("2026-12-18", "ab9c25f5a20772ee"),
+            ("2026-12-24", "65e3a045297fc33e"),
             "the statement changed: set STATEMENT_DATE to today, and both values here"
         );
         let mut other = c.clone();
@@ -2583,6 +2669,7 @@ mod tests {
         }
         assert_eq!(stated("Flag"), set(&["patient"]));
         assert_eq!(stated("Device"), set(&["patient"]));
+        assert_eq!(stated("Immunization"), set(&["patient"]));
 
         // AuditEvent: each stated parameter is accepted; common FHIR ones that are not stated are refused.
         let audit = [

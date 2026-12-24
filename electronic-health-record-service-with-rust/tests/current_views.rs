@@ -20,7 +20,7 @@ async fn db() -> PgPool {
 }
 
 /// (view, versions table, record key, the patient column a page filters on)
-const VIEWS: [(&str, &str, &str, &str); 10] = [
+const VIEWS: [(&str, &str, &str, &str); 11] = [
     (
         "consent_current",
         "consent_versions",
@@ -49,6 +49,12 @@ const VIEWS: [(&str, &str, &str, &str); 10] = [
         "typing_current",
         "typing_versions",
         "typing_id",
+        "patient_id",
+    ),
+    (
+        "vaccination_current",
+        "vaccination_versions",
+        "vaccination_id",
         "patient_id",
     ),
     (

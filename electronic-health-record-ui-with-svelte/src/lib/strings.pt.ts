@@ -1823,6 +1823,73 @@ export const PT: Strings = {
     "Os sinais vitais não são mostrados ao seu papel ou finalidade.",
   summaryVitalsFailed: "Não foi possível carregar os sinais vitais.",
   summaryImplants: "Implantes",
+  vxTitle: "Vacinações",
+  vxIntro:
+    "O que está registado aqui, que pode não ser tudo o que esta pessoa recebeu. Escreva a vacina como diz a embalagem. Texto não revisto.",
+  vxNone:
+    "Nenhuma vacinação registada neste sistema. Isto não significa que o paciente não tenha recebido nenhuma.",
+  vxLoadFailed:
+    "Não foi possível carregar as vacinações. Isto não significa que não existam.",
+  vxRecord: "Registar uma vacinação",
+  vxOutcome: "O que aconteceu",
+  vxOutcomes: {
+    given: "Administrada",
+    "not-given": "Não administrada",
+    "none-before": "Nenhuma antes",
+  },
+  vxVaccine: "Vacina, como diz a embalagem",
+  vxAgainst: "Contra o que protege",
+  vxDayKnown: "O dia é conhecido",
+  vxOn: "Dia",
+  vxOnNotKnown: "Porque não se conhece o dia",
+  vxEvidence: {
+    "given-here": "Administrada aqui",
+    "seen-in-a-record": "Vista num registo",
+    reported: "Relatada, sem ver qualquer registo",
+  },
+  vxBecause: "Porquê, ou como foi apurado",
+  vxBatchKnown: "O número do lote é conhecido",
+  vxBatch: "Número do lote",
+  vxBatchNotKnown: "Porque não se conhece o número do lote",
+  vxExpires: "Validade, como está impressa",
+  vxSite: "Em que parte do corpo",
+  vxExpired: "O frasco estava fora da validade no dia em que foi administrado",
+  vxLive: "É uma vacina viva",
+  vxAsk: "Perguntas feitas antes da dose",
+  vxNotSure: "Não tem a certeza",
+  vxFound: {
+    stop: "As perguntas encontraram uma razão para não a administrar",
+    caution: "As perguntas mostraram que é preciso cuidado",
+    unknown: "Algumas perguntas ficaram sem resposta",
+    "nothing-found": "As perguntas não encontraram nada",
+  },
+  vxStanding: "Situação desta pessoa no calendário",
+  vxStandingIntro:
+    "Calculado apenas a partir do que está registado aqui. Estar na altura de uma dose não significa que ela seja segura para esta pessoa.",
+  vxNotReviewed: "Nenhum profissional clínico reviu os números.",
+  vxNoSchedule:
+    "Nenhum calendário de vacinação está ativado, por isso nada é calculado.",
+  vxStopped: "Há um óbito registado, por isso nada é calculado.",
+  vxStates: {
+    unknown: "não se sabe",
+    "not-covered": "não abrangida por este calendário",
+    "not-yet": "não antes de {day}",
+    due: "prevista desde {day}",
+    overdue: "em atraso desde {day}",
+    "past-latest-age": "falta uma dose e já é tarde para ela",
+    complete: "todas as doses deste calendário estão registadas",
+  },
+  vxWhy: {
+    "nothing-recorded": "nada está registado",
+    "entries-withheld": "pode haver entradas ocultas para si",
+    "birth-date-not-known": "não se conhece o dia de nascimento",
+    "vaccine-not-known": "não se conhece uma vacina administrada",
+    "day-not-known": "não se conhece o dia de uma dose",
+    "days-do-not-fit": "os dias registados não batem certo",
+  },
+  vxCounted: "doses contadas: {n}",
+  vxNotCounted: "doses não contadas: {n}",
+  vxNotCovers: "O que este calendário não abrange",
   implantsNotShown:
     "Os implantes não são mostrados para a sua função ou finalidade.",
   implantsLoadFailed:
@@ -1981,13 +2048,13 @@ export const PT: Strings = {
     results: "Resultados e a sua validação",
     relatives: "Condições em familiares",
     typing: "Relatórios de tipo sanguíneo e tipagem de tecidos",
+    vaccinations: "Vacinações",
   },
   summaryNotKept: "Não mantido neste sistema",
   summaryNotKeptNote:
     "Este sistema não tem lugar para estes itens. Procure-os noutro lugar: isto não significa que não existam.",
   summaryNotKeptItems: {
     medications: "Medicamentos ativos",
-    immunisations: "Imunizações",
     appointments: "Consultas futuras",
   },
 

@@ -1,6 +1,6 @@
 # AGENTS.md — Vaccinations
 
-Entry point for AI coding agents in `modules/vaccinations`, which stands alone inside the electronic-health-records repository. One project lives here: [vaccination-safety-with-rust](vaccination-safety-with-rust/AGENTS.md).
+Entry point for AI coding agents in `modules/vaccinations`, which the record's service uses as a library (RC-5): a change here can change what the record shows. One project lives here: [vaccination-safety-with-rust](vaccination-safety-with-rust/AGENTS.md).
 
 Rust 1.100.1 (pinned). **NOT FOR CLINICAL USE.** Milestone M0.
 

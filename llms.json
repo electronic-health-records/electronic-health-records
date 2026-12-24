@@ -386,7 +386,7 @@
           "title": "Vaccinations spec",
           "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/vaccinations/spec/index.md",
           "path": "modules/vaccinations/spec/index.md",
-          "description": "Pure rules, and the UK's published childhood schedule, unreviewed."
+          "description": "Pure rules, and the UK's published childhood schedule, unreviewed; the record uses them."
         },
         {
           "title": "Nutrition spec",

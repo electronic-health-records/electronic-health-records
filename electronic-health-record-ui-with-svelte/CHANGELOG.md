@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-Nothing yet.
+- **Added:** a vaccinations section on the patient page and on the page that adds to a record you may not see (RC-5, H-109).
 
 ## [0.3.0] - 2026-12-23
 

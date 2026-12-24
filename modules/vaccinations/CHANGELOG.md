@@ -1,5 +1,10 @@
 # Changelog — Vaccinations
 
+## 2026-12-24 - The record uses this module
+
+- **Changed:** the record's service takes the crate as a library (RC-5): it stores vaccinations and asks these rules where a person stands. `content::ALL` and `content::find` name the sets that are held. No rule and no figure changed.
+- **Not done / not verified:** no clinician has reviewed it. The rules for a vial, a withdrawn batch and the storage range are not used by the record.
+
 ## 2026-12-24 — The first clinical content
 
 - **Added:** `content`, the first clinical content: the UK's routine childhood schedule (14 diseases, for children born from 2025, and two single doses in adolescence), ten questions before a dose and the storage range, copied from the UK Health Security Agency's schedule and Green Book, with each document's edition and the day it was read. `cold_chain` in `vial`.

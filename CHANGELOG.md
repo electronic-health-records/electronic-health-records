@@ -4,6 +4,14 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-24 - The record keeps vaccinations (RC-5)
+
+- **Added:** doses given, doses not given with the reason, and that somebody established that there was none before, on the shared versioned store: `/api/patients/{id}/vaccinations`, with versions, security labels and reads as at a time. A clinician, nurse or pharmacist records; allied health professionals and the vaccinator view read. A section on the patient page. FHIR R4 `Immunization`, search only.
+- **Added:** where the person stands in the UK's routine childhood schedule, worked out by `modules/vaccinations` from what is recorded here, when a deployment switches on the `uk` country pack. It says when it cannot tell, names its documents, and says that no clinician has reviewed the figures and that due does not mean safe.
+- **Changed:** the vaccinator view also reads vaccinations. The summary page no longer says that this system has no place for immunisations. Pack settings are read as the service's other settings are.
+- **Clinical:** new hazard H-109, open. Migration 63 adds a table.
+- **Not done / not verified:** no clinician has reviewed the rules, the figures or the words, and the 26 translations are machine-written; disease names and the schedule's own text stay in English on purpose. Not built: import from a vaccination register, a search for a batch across patients, a view for the patient or a proxy, adult, travel and risk-group schedules, FHIR R5, the past-time page. No container image was built here. The service crate now depends on a crate that is not on crates.io, so that one must be published before the next release.
+
 ## 2026-12-24 - Published content in the vaccinations and nutrition modules
 
 - **Added:** in `modules/vaccinations`, the UK's routine childhood schedule (14 diseases, for children born from 2025, and two single doses in adolescence), ten questions before a dose and the storage range, copied from the UK Health Security Agency's schedule and Green Book (Open Government Licence v3.0). In `modules/nutrition`, the GLIM criteria for malnutrition in adults (CC BY 4.0) and the rule that applies them. Every figure names its document, edition and the day it was read.

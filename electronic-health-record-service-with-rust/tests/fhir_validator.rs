@@ -16,8 +16,8 @@ use electronic_health_record::allergies::{
 };
 use electronic_health_record::audit::AuditRow;
 use electronic_health_record::interop::{
-    fhir_allergy, fhir_audit, fhir_condition, fhir_device, fhir_flag, fhir_observation,
-    fhir_patient,
+    fhir_allergy, fhir_audit, fhir_condition, fhir_device, fhir_flag, fhir_immunization,
+    fhir_observation, fhir_patient,
 };
 use electronic_health_record::observations::{AbsentReason, Flag, Range};
 use electronic_health_record::observations_store::{
@@ -184,6 +184,23 @@ fn device(
         PATIENT,
     )
     .unwrap()
+}
+
+/// A vaccination as `/fhir/R4/Immunization` serves it (RC-5).
+fn immunization(record: Value) -> Value {
+    let stored = electronic_health_record::entries_store::Stored {
+        id: "77777777-7777-4777-8777-777777777777".into(),
+        patient_id: PATIENT.into(),
+        version: 1,
+        author: "someone".into(),
+        recorded_at: "2026-12-24T09:31:00.123456Z".into(),
+        reason: None,
+        labels: Vec::new(),
+        record: serde_json::from_value(record).unwrap(),
+    };
+    fhir_immunization::to_fhir(&stored, PATIENT)
+        .unwrap()
+        .unwrap()
 }
 
 /// A stored implant, for R4 and R5 alike.
@@ -413,6 +430,28 @@ fn resources() -> Vec<(&'static str, Value)> {
         ("observation-retracted", vital_retracted),
         ("patient-searchset", bundle),
         ("patient-searchset-paged", paged),
+        (
+            "immunization-given",
+            immunization(
+                json!({ "outcome": "given", "vaccine": "six-in-one", "against": ["polio", "tetanus"],
+                "on": "2026-02-01", "evidence": "given-here", "batch": "AB12", "expires": "2026-12-31",
+                "site": "left thigh", "route": "into the muscle", "status": "recorded" }),
+            ),
+        ),
+        (
+            "immunization-not-done",
+            immunization(
+                json!({ "outcome": "not-given", "vaccine": "six-in-one", "against": ["polio"],
+                "on": "2026-02-01", "evidence": "given-here", "because": "a fever", "status": "recorded" }),
+            ),
+        ),
+        (
+            "immunization-reported",
+            immunization(
+                json!({ "outcome": "given", "vaccine": "not remembered", "against": ["not-known"],
+                "evidence": "reported", "on_not_known_because": "no card", "status": "entered-in-error" }),
+            ),
+        ),
         (
             "device-in-place",
             device(

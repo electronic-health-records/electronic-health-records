@@ -20,6 +20,7 @@ pub mod fhir_audit;
 pub mod fhir_condition;
 pub mod fhir_device;
 pub mod fhir_flag;
+pub mod fhir_immunization;
 pub mod fhir_observation;
 pub mod fhir_patient;
 pub mod hl7_adt;

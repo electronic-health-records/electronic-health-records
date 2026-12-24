@@ -35,6 +35,7 @@ A kind marked "no" under Served has rules and no address yet: nothing can be rea
 | `Disclosure` | yes | no | clinician, clinical-admin, patient, proxy | clinician, clinical-admin, patient, proxy | - | clinician, clinical-admin |
 | `DisclosureReviews` | yes | no | - | clinical-admin | - | - |
 | `Implant` | yes | yes | clinician, nurse, pharmacist, allied-health, patient, proxy | clinician, nurse, pharmacist, allied-health, patient, proxy | - | clinician, nurse, allied-health |
+| `Vaccination` | yes | yes | clinician, nurse, pharmacist, allied-health, vaccinator | clinician, nurse, pharmacist, allied-health, vaccinator | - | clinician, nurse, pharmacist |
 | `Speakers` | yes | yes | clinician, nurse, pharmacist, allied-health | clinician, nurse, pharmacist, allied-health | - | clinician, nurse, allied-health |
 | `Observation` | yes | yes | clinician, nurse, pharmacist, allied-health, patient, proxy | clinician, nurse, pharmacist, allied-health, patient, proxy | - | clinician, nurse, allied-health |
 | `DiagnosticReport` | yes | yes | clinician, nurse, pharmacist, allied-health | clinician, nurse, pharmacist, allied-health | - | clinician |
@@ -90,6 +91,7 @@ What is served in FHIR, and the roles the address is open to. `/metadata` descri
 | GET | `/fhir/R4/Device` | `Implant` | clinician, nurse, pharmacist, allied-health, patient, proxy |
 | GET | `/fhir/R4/Device/{id}` | `Implant` | clinician, nurse, pharmacist, allied-health, patient, proxy |
 | GET | `/fhir/R4/Flag` | `Adjustment` | clinician, nurse, pharmacist, allied-health, receptionist, clinical-admin, patient, proxy, on-duty-clinician |
+| GET | `/fhir/R4/Immunization` | `Vaccination` | clinician, nurse, pharmacist, allied-health, vaccinator |
 | GET | `/fhir/R4/Observation` | `Observation` | clinician, nurse, pharmacist, allied-health, patient, proxy |
 | GET | `/fhir/R4/Patient` | `PatientIdentity` | clinician, nurse, pharmacist, allied-health, receptionist, clinical-admin, integrator, vaccinator |
 | POST | `/fhir/R4/Patient` | `PatientIdentity` | clinician, receptionist, clinical-admin, integrator |

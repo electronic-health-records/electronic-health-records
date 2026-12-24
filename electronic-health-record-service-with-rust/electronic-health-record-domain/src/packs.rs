@@ -1,7 +1,7 @@
 //! Country packs, first slice (task OS-10; `spec/interoperability/index.md` "Pack mechanism").
 //!
 //! A pack is data: `packs/<id>/pack.toml`, `phone.toml` and an optional `identifiers.toml` (the Australian IHI
-//! rule, off unless a pack turns it on). Only these two keys are built. The
+//! rule, off unless a pack turns it on) and an optional `vaccinations.toml` (which published schedule applies). The
 //! packs a deployment enables (`EHR_PACKS`, comma-separated ids) are loaded once at start and checked: the
 //! files must have exactly the known keys, the id must match the directory, the code must be 1 to 999, and
 //! the pack's own vectors must pass through the real matcher (a pack with no vectors does not load). Two
@@ -66,6 +66,13 @@ struct Identifiers {
     differ: Vec<IhiPair>,
 }
 
+/// `vaccinations.toml`: which published schedule applies, by the name the vaccination module gives it.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Vaccinations {
+    schedule: String,
+}
+
 /// One loaded pack.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Loaded {
@@ -79,6 +86,8 @@ pub struct Loaded {
     pub calling_code: u16,
     /// Whether it turns the IHI rule on.
     pub use_ihi: bool,
+    /// The published vaccination schedule it names, if it names one.
+    pub vaccination_schedule: Option<String>,
 }
 
 /// What the enabled packs add up to.
@@ -90,6 +99,8 @@ pub struct RuleSet {
     pub calling_code: Option<u16>,
     /// Whether the IHI rule is on: any enabled pack turns it on, none can turn it off.
     pub use_ihi: bool,
+    /// The published vaccination schedule in force, or `None`: then nothing is worked out.
+    pub vaccination_schedule: Option<String>,
 }
 
 impl RuleSet {
@@ -102,6 +113,9 @@ impl RuleSet {
                 .map_or("default".to_string(), |c| c.to_string()),
             self.use_ihi
         );
+        if let Some(schedule) = &self.vaccination_schedule {
+            text.push_str(&format!(";vaccinations.schedule={schedule}"));
+        }
         for p in &self.packs {
             text.push_str(&format!(";{}@{}", p.id, p.version));
         }
@@ -208,6 +222,22 @@ fn load_identifiers(root: &Path, id: &str) -> Result<bool, String> {
     Ok(ids.use_ihi)
 }
 
+/// The schedule that `vaccinations.toml` names, when the pack has one. A name the vaccination module does not hold stops start.
+fn load_vaccinations(root: &Path, id: &str) -> Result<Option<String>, String> {
+    let path = root.join("vaccinations.toml");
+    if !path.exists() {
+        return Ok(None);
+    }
+    let v: Vaccinations = read(&path)?;
+    if vaccination_safety::content::find(&v.schedule).is_none() {
+        return Err(format!(
+            "pack {id}: vaccinations.toml names a schedule that is not built in: {:?}",
+            v.schedule
+        ));
+    }
+    Ok(Some(v.schedule))
+}
+
 /// Load one pack from `dir/<id>`: the id must be lowercase letters, digits and hyphens; `pack.toml` must carry the same id,
 /// a name, a version and `reviewed` of `none` or `reviewed`; `phone.toml` needs a calling code from 1 to 999 and at least
 /// one matching and one differing vector, and every vector must behave as it says; then the optional identifier rule.
@@ -265,12 +295,14 @@ fn load_one(dir: &Path, id: &str) -> Result<Loaded, String> {
         }
     }
     let use_ihi = load_identifiers(&root, id)?;
+    let vaccination_schedule = load_vaccinations(&root, id)?;
     Ok(Loaded {
         id: manifest.id,
         version: manifest.version,
         reviewed: manifest.reviewed,
         calling_code: phone.calling_code,
         use_ihi,
+        vaccination_schedule,
     })
 }
 
@@ -313,10 +345,21 @@ pub fn load(dir: &Path, enabled: &[String], winner: Option<&str>) -> Result<Rule
         }
     };
     let use_ihi = packs.iter().any(|p| p.use_ihi);
+    let mut schedules: Vec<&String> = packs
+        .iter()
+        .filter_map(|p| p.vaccination_schedule.as_ref())
+        .collect();
+    schedules.dedup();
+    if schedules.len() > 1 {
+        // No winner can be named: a child follows one country's schedule, and a mixture is nobody's.
+        return Err("enabled packs name different vaccination schedules: enable one".into());
+    }
+    let vaccination_schedule = schedules.first().map(|s| (*s).clone());
     Ok(RuleSet {
         packs,
         calling_code,
         use_ihi,
+        vaccination_schedule,
     })
 }
 
@@ -334,22 +377,32 @@ pub fn parse_enabled(raw: Option<&str>) -> Vec<String> {
 
 static RULES: OnceLock<RuleSet> = OnceLock::new();
 
-/// Load the packs the environment enables (`EHR_PACKS`, `EHR_PACKS_DIR` default `packs`) and keep the
-/// result for the process. Called once at start.
+/// Load the packs that the settings enable (`EHR_PACKS`, `EHR_PACKS_DIR` default `packs`), read through `setting`, and keep
+/// the result for the process. Called once at start.
 ///
 /// # Errors
 ///
 /// The reason a pack did not load; the service must not start.
-pub fn init() -> Result<&'static RuleSet, String> {
-    let enabled = parse_enabled(std::env::var("EHR_PACKS").ok().as_deref());
-    let dir = std::env::var("EHR_PACKS_DIR").unwrap_or_else(|_| "packs".to_string());
-    let winner = std::env::var("EHR_PACK_WINNER_PHONE_CALLING_CODE").ok();
+pub fn init(setting: impl Fn(&str) -> Option<String>) -> Result<&'static RuleSet, String> {
+    let enabled = parse_enabled(setting("EHR_PACKS").as_deref());
+    let dir = setting("EHR_PACKS_DIR").unwrap_or_else(|| "packs".to_string());
+    let winner = setting("EHR_PACK_WINNER_PHONE_CALLING_CODE");
     let rules = load(Path::new(&dir), &enabled, winner.as_deref())?;
     for p in &rules.packs {
         tracing::warn!(pack = %p.id, version = %p.version, reviewed = %p.reviewed, "pack enabled; reviewed none means no person who works with that country's standards has signed it");
     }
     tracing::info!(rules = %rules.hash(), packs = rules.packs.len(), "effective pack rules");
     Ok(RULES.get_or_init(|| rules))
+}
+
+/// The published vaccination schedule in force: `None` unless an enabled pack names one.
+#[must_use]
+pub fn vaccination_schedule() -> Option<&'static vaccination_safety::content::Published> {
+    RULES
+        .get()?
+        .vaccination_schedule
+        .as_deref()
+        .and_then(vaccination_safety::content::find)
 }
 
 /// The matching engine for the rules in force: the matcher's default when no pack is enabled.
@@ -476,10 +529,51 @@ mod tests {
         assert_eq!(both.packs.len(), 2);
         assert_eq!(both.hash(), both.hash());
 
-        if std::env::var_os("EHR_PACKS").is_none() {
-            assert!(init().is_ok());
-        }
+        assert!(init(|_| None).is_ok());
         let _ = engine();
+    }
+
+    #[test]
+    fn a_pack_names_a_schedule_that_is_built_in_and_two_that_differ_stop_start() {
+        let dir = TempDir::new("vac");
+        write_valid_pack(
+            &dir,
+            "a",
+            44,
+            "07700 900123",
+            "+44 7700 900123",
+            "+353 7700 900123",
+        );
+        write_valid_pack(
+            &dir,
+            "b",
+            44,
+            "07700 900123",
+            "+44 7700 900123",
+            "+353 7700 900123",
+        );
+        let ids = ["a".to_string(), "b".to_string()];
+        let none = load(&dir.0, &ids, None).unwrap();
+        assert_eq!(none.vaccination_schedule, None);
+        dir.write("a/vaccinations.toml", "schedule = \"uk-routine-2026-09\"\n");
+        let one = load(&dir.0, &ids, None).unwrap();
+        assert_eq!(
+            one.vaccination_schedule.as_deref(),
+            Some("uk-routine-2026-09")
+        );
+        assert_ne!(one.hash(), none.hash());
+        dir.write("b/vaccinations.toml", "schedule = \"mine\"\n");
+        assert!(
+            load(&dir.0, &ids, None)
+                .unwrap_err()
+                .contains("not built in")
+        );
+        // Two packs that name one schedule agree.
+        dir.write("b/vaccinations.toml", "schedule = \"uk-routine-2026-09\"\n");
+        assert_eq!(
+            load(&dir.0, &ids, None).unwrap().vaccination_schedule,
+            one.vaccination_schedule
+        );
     }
 
     #[test]

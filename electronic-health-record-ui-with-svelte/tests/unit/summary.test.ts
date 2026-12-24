@@ -82,10 +82,10 @@ describe("what the summary says it does not show (AG-5)", () => {
     results: "results",
     relatives: "relative-history",
     typing: "compatibility-typing",
+    vaccinations: "vaccinations",
   } as const;
   const NOT_KEPT = {
     medications: ["medications", "prescriptions", "medication-requests"],
-    immunisations: ["immunisations", "immunizations", "vaccinations"],
     appointments: ["appointments"],
   } as const;
   it("names as held only what a route of the service holds, and all it lists", () => {

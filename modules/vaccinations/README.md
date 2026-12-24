@@ -2,7 +2,7 @@
 
 A module of the electronic-health-records repository: the parts that are pure rules, first, before any screen or storage exists.
 
-**NOT FOR CLINICAL USE. No clinician has reviewed any rule or figure here.** It holds the UK routine childhood schedule, the questions before a dose and the storage range, copied from published documents that [the specification](spec/index.md) names with their licences. Milestone M0. Standalone: the record does not call it.
+**NOT FOR CLINICAL USE. No clinician has reviewed any rule or figure here.** It holds the UK routine childhood schedule, the questions before a dose and the storage range, copied from published documents that [the specification](spec/index.md) names with their licences. Milestone M0. The record uses it (RC-5): the service takes its rules and its schedule as a library.
 
 | What | Where |
 | --- | --- |

@@ -1876,6 +1876,73 @@ export const DE: Strings = {
     "Vitalwerte werden für Ihre Rolle oder Ihren Zweck nicht angezeigt.",
   summaryVitalsFailed: "Vitalwerte konnten nicht geladen werden.",
   summaryImplants: "Implantate",
+  vxTitle: "Impfungen",
+  vxIntro:
+    "Was hier erfasst ist; das ist vielleicht nicht alles, was diese Person erhalten hat. Den Impfstoff so schreiben, wie er auf der Packung steht. Ungeprüfter Wortlaut.",
+  vxNone:
+    "In diesem System ist keine Impfung erfasst. Das heißt nicht, dass die Person keine erhalten hat.",
+  vxLoadFailed:
+    "Die Impfungen konnten nicht geladen werden. Das heißt nicht, dass es keine gibt.",
+  vxRecord: "Eine Impfung erfassen",
+  vxOutcome: "Was geschehen ist",
+  vxOutcomes: {
+    given: "Gegeben",
+    "not-given": "Nicht gegeben",
+    "none-before": "Keine zuvor",
+  },
+  vxVaccine: "Impfstoff, wie auf der Packung",
+  vxAgainst: "Wogegen er schützt",
+  vxDayKnown: "Der Tag ist bekannt",
+  vxOn: "Tag",
+  vxOnNotKnown: "Warum der Tag nicht bekannt ist",
+  vxEvidence: {
+    "given-here": "Hier gegeben",
+    "seen-in-a-record": "In einem Nachweis gesehen",
+    reported: "Berichtet, kein Nachweis gesehen",
+  },
+  vxBecause: "Warum, oder wie das festgestellt wurde",
+  vxBatchKnown: "Die Chargennummer ist bekannt",
+  vxBatch: "Chargennummer",
+  vxBatchNotKnown: "Warum die Chargennummer nicht bekannt ist",
+  vxExpires: "Verfallsdatum, wie aufgedruckt",
+  vxSite: "Wo am Körper",
+  vxExpired: "Das Fläschchen war am Tag der Gabe abgelaufen",
+  vxLive: "Es ist ein Lebendimpfstoff",
+  vxAsk: "Fragen vor der Dosis",
+  vxNotSure: "Nicht sicher",
+  vxFound: {
+    stop: "Die Fragen ergaben einen Grund, sie nicht zu geben",
+    caution: "Die Fragen ergaben, dass Vorsicht nötig ist",
+    unknown: "Einige Fragen wurden nicht beantwortet",
+    "nothing-found": "Die Fragen ergaben nichts",
+  },
+  vxStanding: "Wo diese Person im Impfkalender steht",
+  vxStandingIntro:
+    "Nur aus dem berechnet, was hier erfasst ist. Fällig heißt nicht, dass eine Dosis für diese Person sicher ist.",
+  vxNotReviewed: "Keine klinische Fachperson hat die Zahlen geprüft.",
+  vxNoSchedule:
+    "Es ist kein Impfkalender eingeschaltet, daher wird nichts berechnet.",
+  vxStopped: "Ein Todesfall ist erfasst, daher wird nichts berechnet.",
+  vxStates: {
+    unknown: "nicht bekannt",
+    "not-covered": "von diesem Kalender nicht erfasst",
+    "not-yet": "nicht vor dem {day}",
+    due: "fällig seit {day}",
+    overdue: "überfällig seit {day}",
+    "past-latest-age": "eine Dosis fehlt, und es ist zu spät dafür",
+    complete: "alle Dosen dieses Kalenders sind erfasst",
+  },
+  vxWhy: {
+    "nothing-recorded": "nichts ist erfasst",
+    "entries-withheld": "Einträge werden Ihnen vielleicht vorenthalten",
+    "birth-date-not-known": "der Geburtstag ist nicht bekannt",
+    "vaccine-not-known": "ein gegebener Impfstoff ist nicht bekannt",
+    "day-not-known": "der Tag einer Dosis ist nicht bekannt",
+    "days-do-not-fit": "die erfassten Tage passen nicht zusammen",
+  },
+  vxCounted: "gezählte Dosen: {n}",
+  vxNotCounted: "nicht gezählte Dosen: {n}",
+  vxNotCovers: "Was dieser Kalender nicht abdeckt",
   implantsNotShown:
     "Implantate werden für Ihre Rolle oder Ihren Zweck nicht angezeigt.",
   implantsLoadFailed:
@@ -2035,13 +2102,13 @@ export const DE: Strings = {
     results: "Ergebnisse und ihre Freigabe",
     relatives: "Erkrankungen bei Angehörigen",
     typing: "Berichte zu Blutgruppe und Gewebetypisierung",
+    vaccinations: "Impfungen",
   },
   summaryNotKept: "In diesem System nicht geführt",
   summaryNotKeptNote:
     "Dieses System hat keinen Platz dafür. Suchen Sie anderswo danach: Das heißt nicht, dass es keine gibt.",
   summaryNotKeptItems: {
     medications: "Aktive Medikamente",
-    immunisations: "Impfungen",
     appointments: "Bevorstehende Termine",
   },
 

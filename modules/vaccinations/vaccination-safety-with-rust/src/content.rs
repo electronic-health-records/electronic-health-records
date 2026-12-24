@@ -8,6 +8,15 @@ pub mod uk;
 
 use crate::screen::IfYes;
 
+/// Every set held here. One that is superseded stays, because a record may name the set that its answers are to.
+pub const ALL: &[Published] = &[uk::ROUTINE];
+
+/// The set with this name.
+#[must_use]
+pub fn find(id: &str) -> Option<&'static Published> {
+    ALL.iter().find(|p| p.id == id)
+}
+
 /// An age, in whole years, months and weeks. The caller turns it into a day with the date of birth and a calendar.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Age {

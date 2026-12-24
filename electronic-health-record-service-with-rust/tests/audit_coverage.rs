@@ -62,6 +62,7 @@ fn patient_scoped(template: &str) -> bool {
         || template.starts_with("/fhir/R5/Observation")
         || template.starts_with("/fhir/R4/Flag")
         || template.starts_with("/fhir/R4/Device")
+        || template.starts_with("/fhir/R4/Immunization")
         || template.starts_with("/fhir/R5/DeviceAssociation")
         || template.starts_with("/fhir/R5/Device/")
         || template.starts_with("/fhir/R5/Flag")
@@ -168,6 +169,7 @@ async fn a_successful_read_of_a_patient_record_leaves_an_audit_row() {
                 serde_json::json!({ "genetic": "full-sibling", "environment": "childhood", "condition": "Asthma",
                     "presence": "present", "source": "patient", "status": "recorded" }),
             ),
+            ("vaccinations", serde_json::json!({ "outcome": "given", "vaccine": "a polio vaccine", "against": ["polio"], "on": "2026-02-01", "evidence": "seen-in-a-record", "status": "recorded" })),
             (
                 "compatibility-typing",
                 serde_json::json!({ "finding": { "kind": "abo", "group": "o" }, "laboratory": "Lab", "sample": "S1",
@@ -217,7 +219,8 @@ async fn a_successful_read_of_a_patient_record_leaves_an_audit_row() {
                     .replace("{observation_id}", &observation_id)
                     .replace("{problem_id}", &entries[0])
                     .replace("{entry_id}", &entries[1])
-                    .replace("{typing_id}", &entries[2])
+                    .replace("{vaccination_id}", &entries[2])
+                    .replace("{typing_id}", &entries[3])
                     .replace("{referral_id}", &referral_id)
             } else {
                 format!("{template}?patient={id}")

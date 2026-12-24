@@ -82,13 +82,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_built_in_file_parses_and_the_vaccinator_sees_medicines_and_allergies() {
+    fn the_built_in_file_parses_and_the_vaccinator_sees_medicines_allergies_and_vaccinations() {
         let views =
             parse(SOURCE).expect("electronic-health-record-domain/src/role_views.toml must parse");
         let expected: BTreeSet<Resource> = [
             Resource::PatientIdentity,
             Resource::AllergyIntolerance,
             Resource::MedicationRequest,
+            Resource::Vaccination,
         ]
         .into_iter()
         .collect();
