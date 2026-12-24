@@ -337,6 +337,8 @@ if [ "$mode" = "--smoke" ]; then
 
   # Stage 2: single-pass production compile/lint/type-check.
   gate_script matcher-clippy-arithmetic
+  # The fuzz programs have a lock file of their own. Clippy in full mode builds them; here, ask only whether it is current.
+  gate matcher-fuzz-lock "$matcher" 'cd fuzz && cargo metadata --locked --format-version 1 >/dev/null'
   gate_script rcm-clippy
   gate_script rcm-service-clippy
   gate_script rcm-ui-check
@@ -349,6 +351,7 @@ if [ "$mode" = "--smoke" ]; then
   gate_script cpw-ui-check
   gate_script pas-ui-check
   gate_script service-clippy-arithmetic
+  gate service-fuzz-lock "$service" 'cd fuzz && cargo metadata --locked --format-version 1 >/dev/null'
   gate_script ui-check
 
   # Stage 3: fast unit/smoke tests (deferring integration binaries, exhaustive property grids, rustdoc, DB/browser/containers).

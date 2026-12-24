@@ -65,7 +65,8 @@ Successful runs: wall time **median 13.4 min, p90 15.6, max 38.3**. Job minutes 
 `sh scripts/ci-local.sh --smoke` runs cheap-first smoke checks and stops on the first failure (`--keep-going` overrides):
 formatting (`matcher-fmt`, `service-fmt`), checked-arithmetic grep (`service-checked-arithmetic`, which reads the whole repository, so a change to any Rust project selects it), UI lint (`ui-lint`),
 fast repository document checks, single-pass production clippy/type checks (`matcher-clippy-arithmetic`,
-`service-clippy-arithmetic`, `ui-check`), and fast unit/smoke tests (`matcher-test-smoke`, skipping the 7 exhaustive
+`service-clippy-arithmetic`, `ui-check`), whether the fuzz programs' own lock files are current (`matcher-fuzz-lock`,
+`service-fuzz-lock`), and fast unit/smoke tests (`matcher-test-smoke`, skipping the 7 exhaustive
 property/grid loops; `service-test-smoke`, `--workspace --lib` without linking `tests/main.rs` or building `rustdoc`;
 `ui-unit`; mobile unit tests when selected). It defers integration test binaries, exhaustive matcher grids, `rustdoc`,
 database/browser/container suites and Podman/Postgres script drills to `--fast`, `--full`, and free GitHub Actions CI.
