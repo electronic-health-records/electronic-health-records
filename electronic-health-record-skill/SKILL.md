@@ -7,7 +7,7 @@ description: How to run and use Electronic Health Record, an open-source append-
 
 **NOT FOR CLINICAL USE.** Pre-release scaffold (milestone M0). Never enter real patient data; never call it certified, compliant or clinically validated. If this file and a document disagree, the document wins.
 
-This is the short entry for people who use the project. The full user skill, with the API, the failure modes and 22 locale files across 20 other languages, is `skills/electronic-health-record-skill/SKILL.md` (translations in its `locales/`; they are machine-written and not reviewed by a speaker). To change the code, use `skills/electronic-health-record-maintainer-skill/SKILL.md`.
+This is the short entry for people who use the project. The full user skill, with the API, the failure modes and 27 locale files across 25 other languages, is `skills/electronic-health-record-skill/SKILL.md` (translations in its `locales/`; they are machine-written and not reviewed by a speaker). To change the code, use `skills/electronic-health-record-maintainer-skill/SKILL.md`.
 
 ## Run it
 

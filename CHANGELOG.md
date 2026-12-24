@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-24 - Care pathway moves to jiff and jemalloc; build profiles and one test program
+
+- **Changed:** care pathway's service uses `jiff` for `chrono` and jemalloc for `mimalloc`, with its wire formats pinned by tests; its matcher demo uses jemalloc on musl. Care pathway's integration tests share one program where they can, with a test that no file is undeclared. Every module manifest has the record service's dev and mutants profiles. The root skill's locale file counts are corrected.
+- **Changed behaviour (care pathway):** an enrolment dated 9999-12-31 is refused with a 422, and a leap second reads as `:59` (its `CHANGELOG.md`).
+- **Not done / not verified:** care pathway's database tests were not run locally, and no container, musl or Windows build was made; CI runs the database tests. `chrono` is still pulled in by a test dependency and by the optional `fluvio` feature.
+
 ## 2026-12-23 - The audit of 2026-12-22 is assessed into tasks and deleted
 
 - **Changed:** what each finding did, and what is left of it, is now in tasks AD-1 to AD-48. The leftovers that nothing tracked are tasks AD-49 to AD-55, in order of priority: first, a report of what the fixed faults had already stored. The report itself is in git history.
