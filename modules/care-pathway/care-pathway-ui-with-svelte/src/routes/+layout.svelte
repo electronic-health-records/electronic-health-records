@@ -150,7 +150,7 @@
         <a class="session-button signin" href="/signin">{t("auth.signin")}</a>
       {/if}
       <PickerBar
-        labels={{
+        messages={{
           search: t("chrome.search"),
           searchInput: t("chrome.searchInput"),
           searchSubmit: t("chrome.searchSubmit"),

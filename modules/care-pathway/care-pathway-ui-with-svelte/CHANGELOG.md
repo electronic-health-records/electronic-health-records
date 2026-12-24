@@ -22,6 +22,12 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   fonts, text length), the end-to-end tests were not run, and no speaker has
   read any table.
 
+### Changed — the five Lily pickers (Dependabot #14)
+
+- The picker bar's `labels` property is now `messages`; the words are the
+  same. `vite` 8.4.5.
+- **Not tested:** the end-to-end tests were not run here; CI runs them.
+
 ### Fixed — the detail page and a pathway's patients (AD-6)
 
 - A refused or failed delete says why. The instances are read again after a

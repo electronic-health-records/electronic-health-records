@@ -4,6 +4,7 @@
 
 - **Added:** a vaccinations section on the patient page and on the page that adds to a record you may not see (RC-5, H-109).
 - **Added:** a nutrition assessments section on the same two pages (EM-3, H-110).
+- **Changed:** `@lilydesignsystem/svelte-theme-picker` 0.7.0 and `vite` 8.4.5 (Dependabot #13).
 - **Changed:** the unit test gate measures coverage wherever it runs. Before, only CI did, and a fall under the floor was found after the push.
 
 ## [0.3.0] - 2026-12-23
