@@ -159,6 +159,20 @@ updates:
       cargo-patient-flow:
         patterns: ["*"]
   - package-ecosystem: cargo
+    directory: /modules/vaccinations/vaccination-safety-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-vaccinations:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/nutrition/nutrition-safety-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-nutrition:
+        patterns: ["*"]
+  - package-ecosystem: cargo
     directory: /modules/care-pathway/care-pathway-matcher-with-rust
     schedule:
       interval: weekly

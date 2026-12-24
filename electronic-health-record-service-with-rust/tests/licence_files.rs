@@ -42,6 +42,8 @@ fn declared() -> Vec<String> {
         "modules/paediatrics/paediatrics-safety-with-rust/Cargo.toml",
         "modules/task-management/ward-tasks-with-rust/Cargo.toml",
         "modules/patient-flow/patient-flow-with-rust/Cargo.toml",
+        "modules/vaccinations/vaccination-safety-with-rust/Cargo.toml",
+        "modules/nutrition/nutrition-safety-with-rust/Cargo.toml",
         "modules/care-pathway/care-pathway-matcher-with-rust/Cargo.toml",
         "modules/care-pathway/care-pathway-service-with-rust/Cargo.toml",
         "modules/care-pathway/entity-ref-with-rust/Cargo.toml",

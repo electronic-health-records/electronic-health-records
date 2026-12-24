@@ -2,6 +2,6 @@
 # Gate mods-docs: run by .github/workflows/ci.yml and scripts/ci-local.sh. The small pure-rule modules: each hazard log, its shape, and that every test it names exists.
 set -eu
 cd "$(dirname "$0")/../../modules"
-for module in laboratory pharmacy emergency-department operating-theatre maternity-neonatal paediatrics task-management patient-flow; do
+for module in laboratory pharmacy emergency-department operating-theatre maternity-neonatal paediatrics task-management patient-flow vaccinations nutrition; do
   (cd "$module" && python3 scripts/check-hazard-log.py .)
 done

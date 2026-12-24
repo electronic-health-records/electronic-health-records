@@ -314,7 +314,7 @@ jobs:
         working-directory: modules/care-pathway/care-pathway-ui-with-svelte
 
   mods:
-    name: Eight pure-rule modules (fmt, clippy, tests, docs)
+    name: Ten pure-rule modules (fmt, clippy, tests, docs)
     needs: changes
     if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
@@ -336,6 +336,8 @@ jobs:
             modules/paediatrics/paediatrics-safety-with-rust
             modules/task-management/ward-tasks-with-rust
             modules/patient-flow/patient-flow-with-rust
+            modules/vaccinations/vaccination-safety-with-rust
+            modules/nutrition/nutrition-safety-with-rust
       - run: sh scripts/gates/mods-rust-fmt.sh
       - run: sh scripts/gates/mods-rust-clippy.sh
       - run: sh scripts/gates/mods-rust-doc.sh
@@ -908,6 +910,14 @@ jobs:
       # The patient-flow module keeps a hazard log and a reviewer list of its own.
       - if: ${{ !cancelled() }}
         working-directory: modules/patient-flow
+        run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
+      # The vaccinations module keeps a hazard log and a reviewer list of its own.
+      - if: ${{ !cancelled() }}
+        working-directory: modules/vaccinations
+        run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
+      # The nutrition module keeps a hazard log and a reviewer list of its own.
+      - if: ${{ !cancelled() }}
+        working-directory: modules/nutrition
         run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
       # The care pathway module keeps a hazard log and a reviewer list of its own.
       - if: ${{ !cancelled() }}

@@ -55,7 +55,7 @@ generate() {
   pas_ignored=$(count_rs '^[[:space:]]*#\[ignore' "$PAS")
   pas_vitest=$(count_ts '^[[:space:]]*(it|test)(\.each)?[(`]' "$PAS_UI/tests/unit")
   pas_playwright=$(count_ts '^[[:space:]]*test(\.each)?\(' "$PAS_UI/tests/e2e")
-  mods_tests=$(count_rs '^[[:space:]]*#\[(tokio::)?test' "$ROOT/modules/laboratory" "$ROOT/modules/pharmacy" "$ROOT/modules/emergency-department" "$ROOT/modules/operating-theatre" "$ROOT/modules/maternity-neonatal" "$ROOT/modules/paediatrics" "$ROOT/modules/task-management" "$ROOT/modules/patient-flow")
+  mods_tests=$(count_rs '^[[:space:]]*#\[(tokio::)?test' "$ROOT/modules/laboratory" "$ROOT/modules/pharmacy" "$ROOT/modules/emergency-department" "$ROOT/modules/operating-theatre" "$ROOT/modules/maternity-neonatal" "$ROOT/modules/paediatrics" "$ROOT/modules/task-management" "$ROOT/modules/patient-flow" "$ROOT/modules/vaccinations" "$ROOT/modules/nutrition")
   cpw_tests=$(count_rs '^[[:space:]]*#\[(tokio::)?test' "$ROOT/modules/care-pathway")
   cpw_ignored=$(count_rs '^[[:space:]]*#\[ignore' "$ROOT/modules/care-pathway/care-pathway-service-with-rust")
   icu_tests=$(count_rs '^[[:space:]]*#\[(tokio::)?test' "$ICU")
@@ -90,7 +90,7 @@ generate() {
   echo "| Patient administration tests | $pas_tests, plus $pas_ignored \`#[ignore]\`d (database gated) | the same patterns in the module |"
   echo "| Patient administration UI tests | $pas_vitest unit, $pas_playwright browser | \`it(\` / \`test(\` lines in its UI |"
   echo "| Intensive care unit tests | $icu_tests | \`#[test]\` and \`#[tokio::test]\` lines in the module |"
-  echo "| Eight pure-rule module tests (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal, paediatrics, task management, patient flow) | $mods_tests | \`#[test]\` lines in the eight modules |"
+  echo "| Ten pure-rule module tests (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal, paediatrics, task management, patient flow, vaccinations, nutrition) | $mods_tests | \`#[test]\` lines in the ten modules |"
   echo "| Care pathway tests (matcher, service and three vendored libraries) | $cpw_tests, plus $cpw_ignored \`#[ignore]\`d in the service (database gated) | \`#[test]\` and \`#[tokio::test]\` lines; \`#[ignore]\` lines |"
   echo "| Intensive care unit UI tests | $icu_vitest unit, $icu_playwright browser | \`it(\` / \`test(\` lines in its UI |"
   echo "| Front-end unit tests (vitest) | $vitest | \`it(\` / \`test(\` lines in \`tests/unit\` |"

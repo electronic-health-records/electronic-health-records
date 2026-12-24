@@ -21,6 +21,8 @@ for crate in electronic-health-record-matcher-with-rust modules/revenue-cycle-ma
   modules/paediatrics/paediatrics-safety-with-rust \
   modules/task-management/ward-tasks-with-rust \
   modules/patient-flow/patient-flow-with-rust \
+  modules/vaccinations/vaccination-safety-with-rust \
+  modules/nutrition/nutrition-safety-with-rust \
   modules/care-pathway/care-pathway-matcher-with-rust \
   modules/care-pathway/care-pathway-service-with-rust \
   modules/care-pathway/entity-ref-with-rust \

@@ -1,0 +1,116 @@
+//! May this vial be used now?
+//!
+//! What is not recorded about a vial is a reason not to know, never a reason to use it. Anything that rules the vial out is
+//! shown first, whatever else is missing.
+
+use serde::{Deserialize, Serialize};
+
+/// Was the vial kept at the temperature it needs?
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ColdChain {
+    /// Not recorded.
+    NotRecorded,
+    /// Kept throughout.
+    Kept,
+    /// Broken. Whether the vial may still be used is for somebody else to decide.
+    Broken,
+}
+
+/// Was the vial opened?
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Opened {
+    /// Not recorded.
+    NotRecorded,
+    /// Still closed.
+    No,
+    /// Opened at this time, in Unix seconds.
+    At(i64),
+}
+
+/// A vial.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Vial {
+    /// The batch on the label.
+    pub batch: Option<String>,
+    /// The first moment at which it has expired, in Unix seconds.
+    pub expires_unix: Option<i64>,
+    /// The cold chain.
+    pub cold_chain: ColdChain,
+    /// Was it opened?
+    pub opened: Opened,
+    /// How long it may be used once opened, in seconds.
+    pub use_within_seconds: Option<i64>,
+}
+
+/// The answer.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Use {
+    /// Something rules it out.
+    DoNotUse {
+        /// Everything that does.
+        reasons: Vec<String>,
+    },
+    /// Cannot be told, and why. Never read as usable.
+    Unknown {
+        /// Everything that is missing.
+        reasons: Vec<String>,
+    },
+    /// Nothing recorded rules it out.
+    Usable,
+}
+
+fn norm(s: &str) -> String {
+    s.trim().to_lowercase()
+}
+
+/// Look at a vial. `withdrawn` is the list of withdrawn batches of this product, or `None` when nobody checked. Pure.
+#[must_use]
+pub fn check(vial: &Vial, withdrawn: Option<&[String]>, now: i64) -> Use {
+    let mut no: Vec<&str> = Vec::new();
+    let mut unknown: Vec<&str> = Vec::new();
+
+    match vial.expires_unix {
+        Some(expires) if now >= expires => no.push("it has expired"),
+        Some(_) => {}
+        None => unknown.push("the expiry date is not recorded"),
+    }
+    match vial.cold_chain {
+        ColdChain::Broken => no.push("the cold chain was broken"),
+        ColdChain::NotRecorded => unknown.push("the cold chain is not recorded"),
+        ColdChain::Kept => {}
+    }
+    match (vial.opened, vial.use_within_seconds) {
+        (Opened::No, _) => {}
+        (Opened::NotRecorded, _) => unknown.push("whether it was opened is not recorded"),
+        (Opened::At(at), _) if at > now => unknown.push("the time it was opened is after now"),
+        (Opened::At(at), Some(within)) if within > 0 => match now.checked_sub(at) {
+            Some(open) if open < within => {}
+            // A difference too large to hold is longer than any limit.
+            _ => no.push("it has been open too long"),
+        },
+        (Opened::At(_), _) => unknown.push("how long it may be used once opened is not known"),
+    }
+    let batch = vial.batch.as_deref().map(norm).filter(|b| !b.is_empty());
+    match (batch, withdrawn) {
+        (None, _) => unknown.push("the batch is not recorded"),
+        (_, None) => unknown.push("nobody checked for withdrawn batches"),
+        (Some(batch), Some(list)) => {
+            if list.iter().any(|w| norm(w) == batch) {
+                no.push("the batch was withdrawn");
+            } else if list.iter().any(|w| norm(w).is_empty()) {
+                unknown.push("a batch on the withdrawn list has no name");
+            }
+        }
+    }
+
+    let owned = |list: Vec<&str>| list.into_iter().map(String::from).collect();
+    if !no.is_empty() {
+        Use::DoNotUse { reasons: owned(no) }
+    } else if !unknown.is_empty() {
+        Use::Unknown {
+            reasons: owned(unknown),
+        }
+    } else {
+        Use::Usable
+    }
+}

@@ -98,6 +98,8 @@ check_local "intensive care unit code and lockfile" "icu" modules/intensive-care
 check_local "intensive care unit doc" "icu docs" modules/intensive-care-unit/README.md
 check_local "laboratory code and lockfile" "mods" modules/laboratory/laboratory-results-with-rust/Cargo.lock modules/laboratory/laboratory-results-with-rust/src/delta.rs
 check_local "paediatrics doc" "mods docs" modules/paediatrics/README.md
+check_local "vaccinations code" "mods" modules/vaccinations/vaccination-safety-with-rust/src/schedule.rs
+check_local "nutrition code and doc" "mods docs" modules/nutrition/nutrition-safety-with-rust/src/diet.rs modules/nutrition/spec/index.md
 check_local "care pathway code and lockfile" "cpw" modules/care-pathway/care-pathway-matcher-with-rust/Cargo.lock modules/care-pathway/care-pathway-service-with-rust/src/auth.rs
 check_local "care pathway doc" "cpw docs" modules/care-pathway/README.md
 check_local "matcher doc" "matcher docs" electronic-health-record-matcher-with-rust/README.md

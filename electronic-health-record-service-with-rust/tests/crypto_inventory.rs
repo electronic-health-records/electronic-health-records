@@ -172,6 +172,8 @@ fn every_cryptographic_crate_that_is_locked_is_in_the_inventory() {
         "../modules/paediatrics/paediatrics-safety-with-rust/Cargo.lock",
         "../modules/task-management/ward-tasks-with-rust/Cargo.lock",
         "../modules/patient-flow/patient-flow-with-rust/Cargo.lock",
+        "../modules/vaccinations/vaccination-safety-with-rust/Cargo.lock",
+        "../modules/nutrition/nutrition-safety-with-rust/Cargo.lock",
         "../modules/care-pathway/care-pathway-matcher-with-rust/Cargo.lock",
         "../modules/care-pathway/care-pathway-service-with-rust/Cargo.lock",
         "../modules/care-pathway/entity-ref-with-rust/Cargo.lock",

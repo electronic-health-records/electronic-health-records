@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-24 - Two more modules of pure rules: vaccinations, nutrition
+
+- **Added:** `modules/vaccinations` (`vaccination-safety`: the next dose of a course, the questions before a dose, whether a vial may be used, and tracing a withdrawn batch) and `modules/nutrition` (`nutrition-safety`: a screening score, weight change, food against a diet order, intake against a target, and the check of a feeding tube). Each is one pure Rust library with its own spec, hazard log (seven and six hazards, none accepted or closed) and backlog, in the `mods` gates, CI, Dependabot, the hooks and the censuses, which now cover ten modules. What is not recorded is Unknown, never fine: a dose with no date, a question nobody asked, a meal nobody wrote down, a feeding tube nobody checked.
+- **Not done / not verified:** no clinical content is built in: every schedule, question, tool, limit and method is the caller's, with its source, and none was read. No clinician has reviewed either. No service, UI or storage, and the record does not call them, so it still holds no immunisations (RC-5) and no nutrition assessment (EM-3). The line added to the skill's 27 translations is machine-written and unreviewed.
+
 ## 2026-12-24 - Every code-scanning alert is read and closed (AD-54)
 
 - **Changed:** the 115 open CodeQL alerts are closed on GitHub, each with its reason. 100 are test code or test data. 15 are in production code, and the guard was read for each: request bodies are at most 2 MB and parsed into fixed types, webhook signatures are checked before parsing and a blank secret refuses every call, key sets come over TLS only, the export nonce is random. No code changed, as none was a fault.

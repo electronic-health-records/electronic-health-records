@@ -1,0 +1,27 @@
+# Nutrition
+
+A module of the electronic-health-records repository: the parts that are pure rules, first, before any screen or storage exists.
+
+**NOT FOR CLINICAL USE. No clinician has reviewed any rule here, and no clinical content is built in.** Milestone M0. Standalone: the record does not call it.
+
+| What | Where |
+| --- | --- |
+| The rules (pure Rust library, serde only) | [nutrition-safety-with-rust](nutrition-safety-with-rust/README.md) |
+| Specification | [spec/index.md](spec/index.md) |
+| Backlog | [tasks.md](tasks.md) |
+| Hazards | [governance/clinical-safety/hazard-log.csv](governance/clinical-safety/hazard-log.csv) |
+
+## Why these first
+
+Poor nutrition is easy to miss, because what is missing looks like nothing wrong: a question left blank in a screening, a meal nobody wrote down, an allergy nobody asked about, a tube nobody checked. This module starts with the rules that need no database, and each says so when it does not know.
+
+## Run
+
+```sh
+(cd nutrition-safety-with-rust && cargo test)
+python3 scripts/check-hazard-log.py .
+```
+
+## Licence
+
+Any one of eight, or custom terms: [`LICENSE.md`](LICENSE.md).

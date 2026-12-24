@@ -28,6 +28,7 @@ done <<'FLOORS'
 80 intensive-care-unit/intensive-care-unit-service-with-rust
 99 laboratory/laboratory-results-with-rust
 92 maternity-neonatal/maternity-observations-with-rust
+99 nutrition/nutrition-safety-with-rust
 99 operating-theatre/theatre-safety-with-rust
 99 paediatrics/paediatrics-safety-with-rust
 99 patient-flow/patient-flow-with-rust
@@ -35,6 +36,7 @@ done <<'FLOORS'
 76 revenue-cycle-management-service/revenue-cycle-management-service-with-rust
 97 revenue-cycle-management-service/revenue-cycle-management
 99 task-management/ward-tasks-with-rust
+99 vaccinations/vaccination-safety-with-rust
 FLOORS
 if [ -n "$failed" ]; then
   echo "coverage-modules: a test failed or the lines run fell under the floor:$failed" >&2
