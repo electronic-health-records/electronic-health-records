@@ -52,7 +52,7 @@ check_not_contains "--smoke --list defers docs-alert-rules" "docs-alert-rules" "
 check_not_contains "--smoke --list defers docs-backup-drill" "docs-backup-drill" "$smoke_list"
 
 check "EHR_CI_ONLY narrows --smoke --list to service" \
-  "service-fmt service-checked-arithmetic service-clippy-arithmetic service-test-smoke" \
+  "service-fmt service-checked-arithmetic service-clippy-arithmetic service-fuzz-lock service-test-smoke" \
   "$(EHR_CI_ONLY=service sh scripts/ci-local.sh --smoke --list | paste -sd' ' -)"
 check_contains "a care pathway change runs the repository's checked-arithmetic grep" "service-checked-arithmetic" \
   "$(EHR_CI_ONLY=cpw sh scripts/ci-local.sh --smoke --list | paste -sd' ' -)"
