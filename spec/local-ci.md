@@ -63,7 +63,7 @@ Successful runs: wall time **median 13.4 min, p90 15.6, max 38.3**. Job minutes 
 ## One command (LC-2, built 2026-11-05; `--smoke` and `--changed` added 2026-12-18, LC-27)
 
 `sh scripts/ci-local.sh --smoke` runs cheap-first smoke checks and stops on the first failure (`--keep-going` overrides):
-formatting (`matcher-fmt`, `service-fmt`), checked-arithmetic grep (`service-checked-arithmetic`), UI lint (`ui-lint`),
+formatting (`matcher-fmt`, `service-fmt`), checked-arithmetic grep (`service-checked-arithmetic`, which reads the whole repository, so a change to any Rust project selects it), UI lint (`ui-lint`),
 fast repository document checks, single-pass production clippy/type checks (`matcher-clippy-arithmetic`,
 `service-clippy-arithmetic`, `ui-check`), and fast unit/smoke tests (`matcher-test-smoke`, skipping the 7 exhaustive
 property/grid loops; `service-test-smoke`, `--workspace --lib` without linking `tests/main.rs` or building `rustdoc`;

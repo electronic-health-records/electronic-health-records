@@ -210,6 +210,12 @@ project_of() { # gate name -> the project it checks
 selected() { # gate name
   [ -z "$only" ] && return 0
   case " $only " in *" $(project_of "$1") "*) return 0 ;; esac
+  # This one reads the production Rust of the whole repository, so a change to any Rust project selects it.
+  if [ "$1" = service-checked-arithmetic ]; then
+    for project in matcher rcm cds pas icu mods cpw; do
+      case " $only " in *" $project "*) return 0 ;; esac
+    done
+  fi
   return 1
 }
 

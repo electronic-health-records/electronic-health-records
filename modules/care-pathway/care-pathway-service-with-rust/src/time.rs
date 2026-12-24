@@ -7,7 +7,7 @@
 //! The newtypes also carry the Postgres mappings (`timestamptz` and `date`), through `jiff-sqlx`.
 //!
 //! `jiff` covers the years -9999 to 9999, and its instants end on 9999-12-30. A value outside that fails to parse
-//! or decode with an error; arithmetic saturates.
+//! or decode with an error; arithmetic past either end gives that end ([`days`] and the `+` and `-` below name it).
 
 use std::fmt;
 use std::ops::{Add, AddAssign, Sub};
@@ -22,10 +22,14 @@ use sqlx::postgres::{PgArgumentBuffer, PgTypeInfo, PgValueRef, Postgres};
 
 const EPOCH_DAY: civil::Date = civil::date(1970, 1, 1);
 
-/// `n` days of 24 hours, saturating.
+/// `n` days of 24 hours. More than a duration can hold gives the longest or shortest duration.
 #[must_use]
 pub const fn days(n: i64) -> SignedDuration {
-    SignedDuration::from_secs(n.saturating_mul(86_400))
+    match n.checked_mul(86_400) {
+        Some(secs) => SignedDuration::from_secs(secs),
+        None if n < 0 => SignedDuration::MIN,
+        None => SignedDuration::MAX,
+    }
 }
 
 /// An instant.
@@ -220,7 +224,9 @@ impl Day {
         self.0
             .duration_since(EPOCH_DAY)
             .as_secs()
-            .saturating_mul(1_000)
+            .checked_mul(1_000)
+            // Not reached: `jiff`'s range is far inside an `i64` of milliseconds.
+            .unwrap_or(i64::MAX)
     }
 
     /// Midnight UTC at the start of this date, or `None` for the last days of the year 9999.
@@ -259,12 +265,17 @@ impl<'de> Deserialize<'de> for Day {
     }
 }
 
-/// Whole days only: a part of a day in `by` is dropped.
+/// Whole days only: a part of a day in `by` is dropped. Past either end of the calendar gives that end.
 impl Add<SignedDuration> for Day {
     type Output = Self;
 
     fn add(self, by: SignedDuration) -> Self {
-        Self(self.0.saturating_add(by))
+        let end = if by.is_negative() {
+            civil::Date::MIN
+        } else {
+            civil::Date::MAX
+        };
+        Self(self.0.checked_add(by).unwrap_or(end))
     }
 }
 
@@ -274,12 +285,17 @@ impl AddAssign<SignedDuration> for Day {
     }
 }
 
-/// Whole days only: a part of a day in `by` is dropped.
+/// Whole days only: a part of a day in `by` is dropped. Past either end of the calendar gives that end.
 impl Sub<SignedDuration> for Day {
     type Output = Self;
 
     fn sub(self, by: SignedDuration) -> Self {
-        Self(self.0.saturating_sub(by))
+        let end = if by.is_negative() {
+            civil::Date::MAX
+        } else {
+            civil::Date::MIN
+        };
+        Self(self.0.checked_sub(by).unwrap_or(end))
     }
 }
 
@@ -308,3 +324,33 @@ macro_rules! postgres_mapping {
 
 postgres_mapping!(Stamp, jiff_sqlx::Timestamp, Stamp);
 postgres_mapping!(Day, jiff_sqlx::Date, Day);
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Past either end, the end is given: a retention window longer than the calendar keeps everything, never panics.
+    #[test]
+    fn arithmetic_past_an_end_gives_that_end() {
+        assert_eq!(days(2), SignedDuration::from_hours(48));
+        assert_eq!(days(i64::MAX), SignedDuration::MAX);
+        assert_eq!(days(i64::MIN), SignedDuration::MIN);
+
+        let day: Day = "2026-12-24".parse().expect("a date");
+        assert_eq!((day + days(8)).to_string(), "2027-01-01");
+        assert_eq!((day - days(24)).to_string(), "2026-11-30");
+        assert_eq!(day + days(i64::MAX), Day(civil::Date::MAX));
+        assert_eq!(day - days(i64::MAX), Day(civil::Date::MIN));
+        assert_eq!(day + days(i64::MIN), Day(civil::Date::MIN));
+        assert_eq!(day - days(i64::MIN), Day(civil::Date::MAX));
+    }
+
+    #[test]
+    fn midnight_is_exact_at_both_ends_of_the_calendar() {
+        let epoch: Day = "1970-01-02".parse().expect("a date");
+        assert_eq!(epoch.midnight_millis(), 86_400_000);
+        for end in [civil::Date::MIN, civil::Date::MAX] {
+            assert_eq!(Day(end).midnight_millis() % 86_400_000, 0);
+        }
+    }
+}

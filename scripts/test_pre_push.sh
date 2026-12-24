@@ -204,7 +204,7 @@ check_push "unhashable rules force a fresh run" "$smoke"
 check_push "a partial fingerprint cannot be reused" "$smoke"
 
 cd "$root"
-check "EHR_CI_ONLY narrows --list" "matcher-fmt matcher-clippy matcher-clippy-arithmetic matcher-test matcher-doc matcher-bench coverage-matcher" \
+check "EHR_CI_ONLY narrows --list" "matcher-fmt matcher-clippy matcher-clippy-arithmetic matcher-test matcher-doc service-checked-arithmetic matcher-bench coverage-matcher" \
   "$(EHR_CI_ONLY=matcher sh scripts/ci-local.sh --list | paste -sd' ' -)"
 check "EHR_CI_ONLY unset lists every project's gates" "matcher-fmt rcm-fmt service-fmt ui-lint mobile-swift-test mobile-kotlin-test docs-links" \
   "$(sh scripts/ci-local.sh --list | grep -E '^(matcher-fmt|rcm-fmt|service-fmt|ui-lint|mobile-swift-test|mobile-kotlin-test|docs-links)$' | paste -sd' ' -)"

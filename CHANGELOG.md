@@ -7,6 +7,8 @@ and add its link here.
 ## 2026-12-24 - Care pathway: the lock file and one documentation link, after jiff and jemalloc
 
 - **Fixed:** the service's lock file names the matcher's new allocator, without which every check with `--locked` stopped; and a documentation link to `Stamp` leads somewhere. No behaviour changes.
+- **Fixed:** the service's time code uses checked arithmetic with its limits named, as the repository's rule asks (RCA-INT-4), with a test at both ends. The results are the same.
+- **Changed:** the push hook runs `service-checked-arithmetic` when any Rust project changes. It reads the whole repository, but ran only when the record's service changed, so CI was the first to see this.
 - **Not done / not verified:** the database tests run in CI, not here.
 
 ## 2026-12-24 - Care pathway moves to jiff and jemalloc; build profiles and one test program
