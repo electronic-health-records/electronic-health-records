@@ -12,20 +12,20 @@ importers:
         specifier: ^0.23.0
         version: 0.23.0(svelte@5.63.0)
       '@lilydesignsystem/svelte-locale-picker':
-        specifier: ^0.4.1
-        version: 0.4.1(@lilydesignsystem/svelte-headless@0.23.0(svelte@5.63.0))(svelte@5.63.0)
+        specifier: ^0.5.0
+        version: 0.5.0(@lilydesignsystem/svelte-headless@0.23.0(svelte@5.63.0))(svelte@5.63.0)
       '@lilydesignsystem/svelte-picker-bar':
-        specifier: ^0.12.0
-        version: 0.12.0(@lilydesignsystem/svelte-headless@0.23.0(svelte@5.63.0))(svelte@5.63.0)
+        specifier: ^0.13.0
+        version: 0.13.0(@lilydesignsystem/svelte-headless@0.23.0(svelte@5.63.0))(svelte@5.63.0)
       '@lilydesignsystem/svelte-share-picker':
-        specifier: ^0.3.3
-        version: 0.3.3(@lilydesignsystem/svelte-headless@0.23.0(svelte@5.63.0))(svelte@5.63.0)
+        specifier: ^0.4.0
+        version: 0.4.0(@lilydesignsystem/svelte-headless@0.23.0(svelte@5.63.0))(svelte@5.63.0)
       '@lilydesignsystem/svelte-text-size-picker':
-        specifier: ^0.4.1
-        version: 0.4.1(@lilydesignsystem/svelte-headless@0.23.0(svelte@5.63.0))(svelte@5.63.0)
+        specifier: ^0.5.0
+        version: 0.5.0(@lilydesignsystem/svelte-headless@0.23.0(svelte@5.63.0))(svelte@5.63.0)
       '@lilydesignsystem/svelte-theme-picker':
-        specifier: ^0.6.1
-        version: 0.6.1(@lilydesignsystem/svelte-headless@0.23.0(svelte@5.63.0))(svelte@5.63.0)
+        specifier: ^0.7.0
+        version: 0.7.0(@lilydesignsystem/svelte-headless@0.23.0(svelte@5.63.0))(svelte@5.63.0)
       '@lilydesignsystem/themes':
         specifier: 0.16.0
         version: 0.16.0
@@ -163,19 +163,19 @@ packages:
       '@lilydesignsystem/svelte-headless': '>=0.4.0 <1.0.0'
       svelte: ^5.0.0
 
-  '@lilydesignsystem/svelte-locale-picker@0.4.1':
-    resolution: {integrity: sha512-PgGfr7iUHZWsrJN9kLl0zmKGwW79ytq8fqRUyuKggk552rfQ2RdEIhmHfxqN1+/KE0nVXMFFVMcIGVnvN1N7Tw==}
+  '@lilydesignsystem/svelte-locale-picker@0.5.0':
+    resolution: {integrity: sha512-Ya9wukBK7rhDkMQNnma0jVgtpUkv1x2/R+aXvD/Rltv90iSLzRc1NdFdXkn0BjC6Fc2OJNUGJsNOgyIsl7cm9g==}
     engines: {node: '>=26'}
     peerDependencies:
       '@lilydesignsystem/svelte-headless': '>=0.4.0 <1.0.0'
-      svelte: ^5.0.0
+      svelte: ^5.29.0
 
-  '@lilydesignsystem/svelte-picker-bar@0.12.0':
-    resolution: {integrity: sha512-y+3YMskoEk/6AT/bDYEx6C0jfA19ViEVnU3DAeElvRycZCv7BnY4POG9AItxepoWhmIAd/9r+a+F08zSKWLi8w==}
+  '@lilydesignsystem/svelte-picker-bar@0.13.0':
+    resolution: {integrity: sha512-oBEPwoYh5PLj/gDBYg1WZW+6UFeeKS+UcJrirYGrITK9F57vSOCD2wSH54hGAZIyd84Nrz+t8KxtLng6sgOePQ==}
     engines: {node: '>=26'}
     peerDependencies:
       '@lilydesignsystem/svelte-headless': '>=0.4.0 <1.0.0'
-      svelte: ^5.0.0
+      svelte: ^5.29.0
 
   '@lilydesignsystem/svelte-search-picker@0.2.3':
     resolution: {integrity: sha512-IyncsU2rnP2SfqIRXLU3nHTqVjIxENSbBrEePSE7WKq/gHTr032TWbXwyNgF88Ug689zgz78Z/qYY7gkXmGzrQ==}
@@ -184,26 +184,26 @@ packages:
       '@lilydesignsystem/svelte-headless': '>=0.4.0 <1.0.0'
       svelte: ^5.0.0
 
-  '@lilydesignsystem/svelte-share-picker@0.3.3':
-    resolution: {integrity: sha512-WJMAFwx6hXLo+2ouaLWEjp+sMWBDYcqMCvSNi04aOylhbjiXaG8Cg2Ym20e9+CZMd3DYBI6wvgesqHApyAMa9Q==}
+  '@lilydesignsystem/svelte-share-picker@0.4.0':
+    resolution: {integrity: sha512-zTNvSpRSLxqPoa6SPvR7X8W9uRzgnO8fnKqR/SJybeQxCojL0S5Id2eX4yFMYauB3mjhaBnCIP6p+wHi8YyI3Q==}
     engines: {node: '>=26'}
     peerDependencies:
       '@lilydesignsystem/svelte-headless': '>=0.4.0 <1.0.0'
-      svelte: ^5.0.0
+      svelte: ^5.29.0
 
-  '@lilydesignsystem/svelte-text-size-picker@0.4.1':
-    resolution: {integrity: sha512-6bOQUGjRgLT6WFD/Zpk7LQHdI6VKf7OcwjnUZyvLsf1VzgVsOoH3X+SmyQfcXljtVP6NdVwVAC9rbRHEhQ/23Q==}
+  '@lilydesignsystem/svelte-text-size-picker@0.5.0':
+    resolution: {integrity: sha512-iOyx4UG7JrNoFOM1V8T89LDGNWZ1+Ih7iI+Yw91hQypzPcTnd/hMQ3y1e7kixqm2ThnnzQKG3Hi4aTCQS00UuA==}
     engines: {node: '>=26'}
     peerDependencies:
       '@lilydesignsystem/svelte-headless': '>=0.4.0 <1.0.0'
-      svelte: ^5.0.0
+      svelte: ^5.29.0
 
-  '@lilydesignsystem/svelte-theme-picker@0.6.1':
-    resolution: {integrity: sha512-3PwO31ueO3knKn/xzlUx0oNR38u3k+1qh/9q5rcYE1Iot86OWQTuaMDx5dFEqJpFt1+lQBo3rpQKKSOt7NIHfw==}
+  '@lilydesignsystem/svelte-theme-picker@0.7.0':
+    resolution: {integrity: sha512-6QrTrwUspuvBXH3u2l0CUltkuCHmsEroXUhAK/O0Qx95To4imYdkruavIo/JgKjZJ2Lrsk3FTLZ8jYl6+RGGgw==}
     engines: {node: '>=26'}
     peerDependencies:
       '@lilydesignsystem/svelte-headless': '>=0.4.0 <1.0.0'
-      svelte: ^5.0.0
+      svelte: ^5.29.0
 
   '@lilydesignsystem/svelte-time-zone-picker@0.3.1':
     resolution: {integrity: sha512-573X08PPB+o3Ffl1Kkpe0I7Lztl/ec7VSbVXitrLr3kB7/TeOhiKgvGsyJFqVH0UvpEguyzIw+XfaM+Q0ydGbg==}
@@ -1216,20 +1216,20 @@ snapshots:
       '@lilydesignsystem/svelte-headless': 0.23.0(svelte@5.63.0)
       svelte: 5.63.0
 
-  '@lilydesignsystem/svelte-locale-picker@0.4.1(@lilydesignsystem/svelte-headless@0.23.0(svelte@5.63.0))(svelte@5.63.0)':
+  '@lilydesignsystem/svelte-locale-picker@0.5.0(@lilydesignsystem/svelte-headless@0.23.0(svelte@5.63.0))(svelte@5.63.0)':
     dependencies:
       '@lilydesignsystem/svelte-headless': 0.23.0(svelte@5.63.0)
       svelte: 5.63.0
 
-  '@lilydesignsystem/svelte-picker-bar@0.12.0(@lilydesignsystem/svelte-headless@0.23.0(svelte@5.63.0))(svelte@5.63.0)':
+  '@lilydesignsystem/svelte-picker-bar@0.13.0(@lilydesignsystem/svelte-headless@0.23.0(svelte@5.63.0))(svelte@5.63.0)':
     dependencies:
       '@lilydesignsystem/svelte-headless': 0.23.0(svelte@5.63.0)
       '@lilydesignsystem/svelte-link-picker': 0.2.3(@lilydesignsystem/svelte-headless@0.23.0(svelte@5.63.0))(svelte@5.63.0)
-      '@lilydesignsystem/svelte-locale-picker': 0.4.1(@lilydesignsystem/svelte-headless@0.23.0(svelte@5.63.0))(svelte@5.63.0)
+      '@lilydesignsystem/svelte-locale-picker': 0.5.0(@lilydesignsystem/svelte-headless@0.23.0(svelte@5.63.0))(svelte@5.63.0)
       '@lilydesignsystem/svelte-search-picker': 0.2.3(@lilydesignsystem/svelte-headless@0.23.0(svelte@5.63.0))(svelte@5.63.0)
-      '@lilydesignsystem/svelte-share-picker': 0.3.3(@lilydesignsystem/svelte-headless@0.23.0(svelte@5.63.0))(svelte@5.63.0)
-      '@lilydesignsystem/svelte-text-size-picker': 0.4.1(@lilydesignsystem/svelte-headless@0.23.0(svelte@5.63.0))(svelte@5.63.0)
-      '@lilydesignsystem/svelte-theme-picker': 0.6.1(@lilydesignsystem/svelte-headless@0.23.0(svelte@5.63.0))(svelte@5.63.0)
+      '@lilydesignsystem/svelte-share-picker': 0.4.0(@lilydesignsystem/svelte-headless@0.23.0(svelte@5.63.0))(svelte@5.63.0)
+      '@lilydesignsystem/svelte-text-size-picker': 0.5.0(@lilydesignsystem/svelte-headless@0.23.0(svelte@5.63.0))(svelte@5.63.0)
+      '@lilydesignsystem/svelte-theme-picker': 0.7.0(@lilydesignsystem/svelte-headless@0.23.0(svelte@5.63.0))(svelte@5.63.0)
       '@lilydesignsystem/svelte-time-zone-picker': 0.3.1(@lilydesignsystem/svelte-headless@0.23.0(svelte@5.63.0))(svelte@5.63.0)
       svelte: 5.63.0
 
@@ -1238,17 +1238,17 @@ snapshots:
       '@lilydesignsystem/svelte-headless': 0.23.0(svelte@5.63.0)
       svelte: 5.63.0
 
-  '@lilydesignsystem/svelte-share-picker@0.3.3(@lilydesignsystem/svelte-headless@0.23.0(svelte@5.63.0))(svelte@5.63.0)':
+  '@lilydesignsystem/svelte-share-picker@0.4.0(@lilydesignsystem/svelte-headless@0.23.0(svelte@5.63.0))(svelte@5.63.0)':
     dependencies:
       '@lilydesignsystem/svelte-headless': 0.23.0(svelte@5.63.0)
       svelte: 5.63.0
 
-  '@lilydesignsystem/svelte-text-size-picker@0.4.1(@lilydesignsystem/svelte-headless@0.23.0(svelte@5.63.0))(svelte@5.63.0)':
+  '@lilydesignsystem/svelte-text-size-picker@0.5.0(@lilydesignsystem/svelte-headless@0.23.0(svelte@5.63.0))(svelte@5.63.0)':
     dependencies:
       '@lilydesignsystem/svelte-headless': 0.23.0(svelte@5.63.0)
       svelte: 5.63.0
 
-  '@lilydesignsystem/svelte-theme-picker@0.6.1(@lilydesignsystem/svelte-headless@0.23.0(svelte@5.63.0))(svelte@5.63.0)':
+  '@lilydesignsystem/svelte-theme-picker@0.7.0(@lilydesignsystem/svelte-headless@0.23.0(svelte@5.63.0))(svelte@5.63.0)':
     dependencies:
       '@lilydesignsystem/svelte-headless': 0.23.0(svelte@5.63.0)
       svelte: 5.63.0
