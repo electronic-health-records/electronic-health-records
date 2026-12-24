@@ -215,23 +215,24 @@ late_reminder = "skip"
         })
         .await;
 
-        // Ask for an export of the trail, as an auditor: no job without its audit row (OF-4).
-        refused_then_accepted(db, "POST /api/audit/exports", || async {
-            let r = server
-                .post("/api/audit/exports?format=csv")
-                .add_header(uh.clone(), uv.clone())
-                .add_header(audit_purpose.0.clone(), audit_purpose.1.clone())
-                .await;
-            (r.status_code(), r.text())
-        })
-        .await;
-
         // Close the task, as a clinician: the team is their role.
         refused_then_accepted(db, "POST /api/tasks/{task_id}/close", || async {
             let r = server
                 .post(&format!("/api/tasks/{task_id}/close"))
                 .add_header(ch.clone(), cv.clone())
                 .json(&json!({ "expected_version": 1, "status": "done", "reason": "reviewed" }))
+                .await;
+            (r.status_code(), r.text())
+        })
+        .await;
+
+        // Ask for an export of the trail, as an auditor: no job without its audit row (OF-4). Last, because
+        // the worker writes a row of its own when the job is done, and that one must not land while another write is measured.
+        refused_then_accepted(db, "POST /api/audit/exports", || async {
+            let r = server
+                .post("/api/audit/exports?format=csv")
+                .add_header(uh.clone(), uv.clone())
+                .add_header(audit_purpose.0.clone(), audit_purpose.1.clone())
                 .await;
             (r.status_code(), r.text())
         })
