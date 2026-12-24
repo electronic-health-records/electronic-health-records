@@ -101,8 +101,8 @@ authentication-verifier = { version = "0.10.0", default-features = false, featur
 # R4 only (each release is ~135k generated lines).
 hl7 = "0.6.0"
 er7 = "0.5.3"
-fhir = { version = "4.2.11", default-features = false, features = ["r4", "r5"] }
-snomed = "0.62.0"
+fhir = { version = "5.0.0", default-features = false, features = ["r4", "r5"] }
+snomed = "0.63.0"
 
 [dev-dependencies]
 authentication-verifier = { version = "0.10.0", default-features = false, features = ["test-idp"] }

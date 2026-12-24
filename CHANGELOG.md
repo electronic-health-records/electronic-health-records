@@ -4,6 +4,13 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-24 - fhir 5 and snomed 0.63
+
+- **Changed:** the service and `modules/patient-administration-system` build with `fhir` 5.0.1 (its code generator left the library; its notes say that the FHIR model is unchanged), and the service with `snomed` 0.63.0. Dependabot's request for the service (#16) moved the lock file and not the manifest, so it could not build; this takes its place and that of #17.
+- **Fixed:** the gate `pas-rust-test`, on a computer without cargo-nextest, ran tests side by side that set the time zone of the whole process, and failed most times. It runs them one at a time there. CI has nextest and was not affected.
+- **Changed:** a variable in a vaccination test is no longer called `secret`, which the code scan read as a secret written to a log. The words are made up.
+- **Not done / not verified:** the database tests of both services run in CI only. `fhir` 5.1.0 and `snomed` 0.66.1 are newer, but younger than the two days this repository waits. `snomed` 0.63 brings in a library for made-up data that nothing here calls.
+
 ## 2026-12-24 - Every alert has a test that it fires
 
 - **Fixed:** five alerts could show a fraction of a message or a request ("2.142857142857143 messages refused"), because Prometheus works such a count out from samples. They say "About 2" now.

@@ -168,8 +168,8 @@ async fn vaccinations_are_recorded_whole_and_the_schedule_follows_what_is_record
             .collect();
         assert!(rows.len() > 5, "{rows:?}");
         let all = rows.join("\n");
-        for secret in ["QUOKKA", "WOMBAT", "polio", "left thigh", "wrong child"] {
-            assert!(!all.contains(secret), "{secret}: {all}");
+        for word in ["QUOKKA", "WOMBAT", "polio", "left thigh", "wrong child"] {
+            assert!(!all.contains(word), "{word}: {all}");
         }
     })
     .await;

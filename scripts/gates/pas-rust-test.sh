@@ -6,6 +6,7 @@ cd "$(dirname "$0")/../../modules/patient-administration-system"
 if command -v cargo-nextest >/dev/null 2>&1; then
   cargo nextest run --workspace --locked
 else
-  cargo test --workspace --locked --lib --bins --tests
+  # One at a time: some tests set the process's environment (the time zone), and side by side they break each other.
+  cargo test --workspace --locked --lib --bins --tests -- --test-threads=1
 fi
 cargo test --workspace --locked --doc
