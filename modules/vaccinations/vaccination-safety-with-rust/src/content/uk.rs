@@ -540,3 +540,20 @@ pub const ROUTINE: Published = Published {
     store_from_celsius: 2.0,
     store_to_celsius: 8.0,
 };
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Worked out while compiling everywhere else, so nothing else runs them.
+    #[test]
+    fn an_age_has_the_parts_it_was_given_and_no_others() {
+        let age = |years, months, weeks| Age {
+            years,
+            months,
+            weeks,
+        };
+        assert_eq!(weeks(8), age(0, 0, 8));
+        assert_eq!(years(3, 4), age(3, 4, 0));
+    }
+}
