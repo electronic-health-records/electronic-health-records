@@ -291,6 +291,39 @@ fn holds_a_control_character(patient: &Patient) -> bool {
 /// none, may be the name now; HL7 asks for the legal name first, and not every sender does so (AD-44).
 const FORMER_OR_OTHER_NAMES: &[&str] = &["A", "B", "BAD", "M", "N", "NOUSE", "P", "S"];
 
+/// What senders write in PID-3 for somebody who has no number yet, in capitals and without spaces or signs. English only.
+const NO_NUMBER: &[&str] = &[
+    "ANONYMOUS",
+    "NA",
+    "NEW",
+    "NIL",
+    "NONE",
+    "NOTAPPLICABLE",
+    "NOTAVAILABLE",
+    "NOTKNOWN",
+    "NOTRECORDED",
+    "NULL",
+    "PENDING",
+    "TBA",
+    "TBC",
+    "TBD",
+    "TEMP",
+    "UNIDENTIFIED",
+    "UNK",
+    "UNKNOWN",
+];
+
+/// Whether a sender's number is nobody's: a word for "no number", zeros only, or nothing but signs. Two people sent with
+/// the same one are not one person (H-021).
+fn names_nobody(value: &str) -> bool {
+    let said: String = value
+        .chars()
+        .filter(|c| c.is_alphanumeric())
+        .flat_map(char::to_uppercase)
+        .collect();
+    said.chars().all(|c| c == '0') || NO_NUMBER.contains(&said.as_str())
+}
+
 /// Read the patient from an ADT message.
 ///
 /// # Errors
@@ -391,6 +424,10 @@ pub fn patient_from_adt(text: &str) -> Result<Inbound, Rejection> {
             // system's; inventing a system for it would be a guess.
             warnings.push(format!(
                 "PID-3 repetition {n}: no assigning authority, skipped"
+            ));
+        } else if names_nobody(&value) {
+            warnings.push(format!(
+                "PID-3 repetition {n}: a word or a zero in place of a number, skipped"
             ));
         } else {
             identifiers.push(Identifier {
@@ -900,6 +937,39 @@ mod tests {
                 .iter()
                 .any(|w| w.contains("no assigning authority"))
         );
+    }
+
+    #[test]
+    fn a_word_in_place_of_a_number_is_skipped_with_a_warning() {
+        let read = |value: &str| {
+            let text = ADT.replace("M-1^^^LOCAL", &format!("{value}^^^LOCAL"));
+            let i = patient_from_adt(&text).unwrap();
+            let said = i
+                .warnings
+                .iter()
+                .any(|w| w.contains("in place of a number"));
+            (i.patient.identifiers.len(), said)
+        };
+        for word in [
+            "UNKNOWN",
+            "unknown",
+            "Unk.",
+            "N/A",
+            "Not known",
+            "T.B.C.",
+            "none",
+            "pending",
+            "0",
+            "000000",
+            "0-0",
+            "-",
+            "?",
+        ] {
+            assert_eq!(read(word), (1, true), "{word}");
+        }
+        for number in ["M-1", "NA-1", "10", "0001", "UNKNOWN1", "NEWMAN"] {
+            assert_eq!(read(number), (2, false), "{number}");
+        }
     }
 
     #[test]

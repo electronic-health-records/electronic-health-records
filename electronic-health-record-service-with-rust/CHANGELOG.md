@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- **Fixed (clinical, H-021):** the HL7 feed takes a word such as `UNKNOWN`, zeros only or a sign in place of a hospital number for no number. The second person sent with it was written over the first.
 - **Added (clinical, H-109):** vaccinations, where a person stands in a published schedule, and FHIR R4 `Immunization` (RC-5). Migration `20261224000063_vaccinations.sql`. The domain crate depends on `vaccination-safety`, which must be on crates.io before it (0.1.0 is, since 2026-12-24).
 - **Added (clinical, H-110):** nutrition assessments and what published criteria for malnutrition say of each (EM-3, in part). Migration `20261224000064_nutrition.sql`. The domain crate depends on `nutrition-safety` in the same way.
 - **Added (clinical, H-111):** in the domain crate, the rules of a fluid balance (`fluid.rs`; EM-4, NF-6), and in the service the entries (`/api/patients/{id}/fluid-entries`) and the balance of a period. Migration `20261224000065_fluid.sql`. No screen yet.

@@ -44,6 +44,11 @@ a renewed certificate needs a restart.
   by more than one patient, in whatever order, are refused and kept for a person (AC-1). A number that belongs to a record
   merged into another registers nobody and changes nobody: the message is kept for a person, unless it also names the
   record that remains (EAD-7).
+- A word sent where there is no hospital number is nobody's number: `UNKNOWN`, `N/A`, `none`, `pending` and the like, zeros
+  only, or a sign. It is passed over with a warning and not kept, so two people sent with it are two records (2026-12-25,
+  H-021). A later message with no other number is matched by nothing, and waits for a person as a possible duplicate. The
+  words are English; a sender that gives several people some other made-up number must be corrected before it is
+  connected.
 - A new patient that the matcher thinks may already exist is **refused** and kept for a person (`AR`), not created. A person decides.
 - An update **never blanks** a field the message lacks, or replaces a recorded sex with "unknown" (EAD-6), and **never changes a birth date or an national health number**: those are
   corrected by a person with a reason. The first name is corrected by the message's first name, part by part (AC-5): a part
