@@ -237,10 +237,11 @@ the Android app (`kotlin`)?
 | CodeQL for Rust | not on a push: every night, by hand, and before a release (AD-46) |
 | Docs, secret scan, toolchain pin, hazard log, `ci-ok` | every push |
 
-Files in the matcher's directory set `rust` only (`service=false`), so `matcher`, `api` (including `risk_field_census`,
+The matcher's `src/` and `Cargo.toml` set `rust` and `service`: the service and its container image build the matcher by path
+since 2026-12-25 (MB-1), so a change to it reaches registration, the feeds and FHIR. Until then the service built the published
+crate. The rest of the matcher's directory (tests, fuzz targets, documents) sets `rust` only (`service=false`), so `matcher`, `api` (including `risk_field_census`,
 `grief_census`, `crate_pages`, `doc_census`, `advisory_expiry` and `licence_files`), `msrv`, `deny` and `coverage`
-run without building the container image or running Postgres/FHIR tests (the container image builds the published
-crates.io matcher from `Cargo.lock`). The UI's `src/` sets `ui` and `rust` (`service=false`), so the service's risk and
+run without building the container image or running Postgres/FHIR tests. The UI's `src/` sets `ui` and `rust` (`service=false`), so the service's risk and
 grief censuses run in `api` without running Postgres or FHIR. `scripts/load/` sets `rust` and `service` (skipping mobile
 runners). `operations/monitoring/` sets `rust` (skipping DB, FHIR, container and mobile). Documents need none of the five,
 except the ones a project's tests read (`SECURITY.md`, `governance/personal-data-inventory.csv`,

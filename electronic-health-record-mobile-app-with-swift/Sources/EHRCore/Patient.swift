@@ -52,6 +52,47 @@ public enum AdministrativeSex: String, Codable, Equatable, Sendable {
     case unknown
 }
 
+/// How many babies there were, those who died included (MB-1). An unknown word is an error, as for the sex.
+public enum BirthKind: String, Codable, Equatable, Sendable, CaseIterable {
+    /// UI `births.kinds.single`.
+    case single
+    /// UI `births.kinds.twin`.
+    case twin
+    /// UI `births.kinds.triplet`.
+    case triplet
+    /// UI `births.kinds.quadruplet`.
+    case quadruplet
+    /// UI `births.kinds.quintuplet`.
+    case quintuplet
+    /// UI `births.kinds.sextuplet`.
+    case sextuplet
+    /// UI `births.kinds.septuplet`.
+    case septuplet
+    /// UI `births.kinds.octuplet`.
+    case octuplet
+    /// UI `births.kinds.nonuplet`.
+    case nonuplet
+    /// UI `births.kinds.multiple`.
+    case multiple
+
+    /// The number of babies; `nil` for `.multiple`, where it is not known or is over nine.
+    public var babies: Int? { self == .multiple ? nil : BirthKind.allCases.firstIndex(of: self)! + 1 }
+}
+
+/// Whether a person was born alone or is one of several. An absent one is not recorded, never born alone.
+public struct MultipleBirth: Codable, Equatable, Sendable {
+    /// How many there were.
+    public var kind: BirthKind
+    /// Which baby this was, from 1; `nil` when it is not recorded.
+    public var order: Int?
+
+    /// A birth.
+    public init(kind: BirthKind, order: Int? = nil) {
+        self.kind = kind
+        self.order = order
+    }
+}
+
 /// A patient identity record.
 public struct Patient: Codable, Equatable, Sendable {
     /// The record's id once stored.
@@ -66,11 +107,14 @@ public struct Patient: Codable, Equatable, Sendable {
     public var identifiers: [Identifier]
     /// The names and birth date are placeholders for someone not yet identified.
     public var temporaryIdentity: Bool
+    /// The multiple birth, if recorded.
+    public var multipleBirth: MultipleBirth?
 
     enum CodingKeys: String, CodingKey {
         case id, names, sex, identifiers
         case birthDate = "birth_date"
         case temporaryIdentity = "temporary_identity"
+        case multipleBirth = "multiple_birth"
     }
 
     /// A patient.
@@ -80,7 +124,8 @@ public struct Patient: Codable, Equatable, Sendable {
         birthDate: String? = nil,
         sex: AdministrativeSex? = nil,
         identifiers: [Identifier] = [],
-        temporaryIdentity: Bool = false
+        temporaryIdentity: Bool = false,
+        multipleBirth: MultipleBirth? = nil
     ) {
         self.id = id
         self.names = names
@@ -88,6 +133,7 @@ public struct Patient: Codable, Equatable, Sendable {
         self.sex = sex
         self.identifiers = identifiers
         self.temporaryIdentity = temporaryIdentity
+        self.multipleBirth = multipleBirth
     }
 
     /// Reads a patient, with absent lists as empty and absent values as `nil`.
@@ -99,6 +145,7 @@ public struct Patient: Codable, Equatable, Sendable {
         sex = try c.decodeIfPresent(AdministrativeSex.self, forKey: .sex)
         identifiers = try c.decodeIfPresent([Identifier].self, forKey: .identifiers) ?? []
         temporaryIdentity = try c.decodeIfPresent(Bool.self, forKey: .temporaryIdentity) ?? false
+        multipleBirth = try c.decodeIfPresent(MultipleBirth.self, forKey: .multipleBirth)
     }
 }
 

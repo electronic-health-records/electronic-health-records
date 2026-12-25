@@ -6329,6 +6329,42 @@
             "maxItems": 1000,
             "type": "array"
           },
+          "multiple_birth": {
+            "description": "Whether the person was born alone or is a twin, a triplet or one of more. Whether the person was born alone or is a twin, a triplet or one of more. Absent means that nobody recorded it, never that they were born alone. Two records with different orders are two people (matcher rule 8). Changing or removing it needs a reason, or it is refused with multiple_birth_reason_required.",
+            "properties": {
+              "kind": {
+                "description": "How many babies there were, those who died included. `multiple` is several, and how many is not known or is more than nine. How many babies there were, those who died included. multiple: how many is not known, or more than nine.",
+                "enum": [
+                  "single",
+                  "twin",
+                  "triplet",
+                  "quadruplet",
+                  "quintuplet",
+                  "sextuplet",
+                  "septuplet",
+                  "octuplet",
+                  "nonuplet",
+                  "multiple"
+                ]
+              },
+              "order": {
+                "description": "Which of them this person was, from 1 in the order of birth. Which baby this was, from 1. Never more than there were, and none beside single.",
+                "maximum": 255,
+                "minimum": 1,
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          },
           "names": {
             "description": "The person's names; one record may carry several.",
             "items": {

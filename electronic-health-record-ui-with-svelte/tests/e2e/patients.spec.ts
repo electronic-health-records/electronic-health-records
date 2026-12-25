@@ -3317,6 +3317,56 @@ test("a temporary identity says so in the banner and in search, and an edit keep
   await expect(page.getByRole("table")).toContainText("(Temporary identity)");
 });
 
+// MB-1: two babies of one birth share nearly everything a person checks by.
+test("a twin is marked in the banner and in search, and the mark can be corrected", async ({
+  page,
+}) => {
+  const TWIN = {
+    ...ANN,
+    patient: { ...ANN.patient, multiple_birth: { kind: "twin", order: 1 } },
+  };
+  let put: { patient?: { multiple_birth?: unknown }; reason?: string } = {};
+  await stubAllergies(page);
+  await page.route(`**/api/proxy/api/patients/${ANN.id}`, (route) => {
+    if (route.request().method() === "PUT") {
+      put = route.request().postDataJSON();
+      return json(route, 200, { ...TWIN, version: TWIN.version + 1 });
+    }
+    return json(route, 200, TWIN);
+  });
+  await page.goto(`/en-001/patients/${ANN.id}`);
+  const banner = page.getByRole("region", { name: "Patient banner" });
+  await expect(banner).toContainText("Twin 1 of 2");
+
+  // Only the orders that a twin can have are offered; another kind starts the order again.
+  const order = page.getByLabel("Birth order");
+  await expect(order).toHaveValue("1");
+  await expect(order.getByRole("option")).toHaveText([
+    "Not recorded",
+    "1",
+    "2",
+  ]);
+  await page.getByLabel("Multiple birth").selectOption("triplet");
+  await expect(order).toHaveValue("");
+  await order.selectOption("3");
+  await axe(page);
+  await page
+    .getByLabel("Reason (kept in the version history)")
+    .fill("the notes say triplets");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect
+    .poll(() => put.patient?.multiple_birth)
+    .toEqual({ kind: "triplet", order: 3 });
+
+  await page.route(`**/api/proxy/api/patients?*`, (route) =>
+    json(route, 200, { results: [TWIN], limit: 50 }),
+  );
+  await page.goto("/en-001/patients");
+  await page.getByLabel("Family name").fill("Smith");
+  await page.getByRole("button", { name: "Search" }).click();
+  await expect(page.getByRole("table")).toContainText("(Twin 1 of 2)");
+});
+
 test("the break-the-glass review list marks a grant that has waited too long", async ({
   page,
 }) => {

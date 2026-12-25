@@ -26,7 +26,8 @@
 use crate::death::Occurred;
 use crate::patients_store;
 use electronic_health_record_matcher::{
-    Address, AdministrativeSex, HumanName, Identifier, NATIONAL_NUMBER_SYSTEM, Patient, Telecom,
+    Address, AdministrativeSex, BirthKind, HumanName, Identifier, MultipleBirth,
+    NATIONAL_NUMBER_SYSTEM, Patient, Telecom,
 };
 
 /// ADT events that register or update a patient: admit, register, update, add person.
@@ -477,6 +478,11 @@ pub fn patient_from_adt(text: &str) -> Result<Inbound, Rejection> {
         telecom,
         // Only a person says that an identity is temporary: a message never does (TT-1).
         temporary_identity: false,
+        multiple_birth: multiple_birth(
+            &get(&message, "PID-24"),
+            &get(&message, "PID-25"),
+            &mut warnings,
+        ),
     };
     if !raw_birth.is_empty() && patient.birth_date.is_none() {
         warnings.push("PID-7 is not a date; birth date left blank".to_string());
@@ -508,6 +514,42 @@ pub fn patient_from_adt(text: &str) -> Result<Inbound, Rejection> {
         death,
         warnings,
     })
+}
+
+/// A multiple birth, from PID-24 (yes or no) and PID-25 (which baby), as HL7's own mapping to FHIR reads them (MB-1). v2 has no
+/// field for the number of babies, so the kind is never more than [`BirthKind::Multiple`].
+///
+/// Two answers are not taken. `N` is no evidence of a single birth: a system can send it for everybody. And a first baby is
+/// a baby of several only where PID-24 says so, because a system can number a baby born alone.
+fn multiple_birth(
+    indicator: &str,
+    order: &str,
+    warnings: &mut Vec<String>,
+) -> Option<MultipleBirth> {
+    let (indicator, order) = (indicator.trim(), order.trim());
+    let said_yes = indicator.eq_ignore_ascii_case("Y");
+    let number = order.parse::<u8>().ok().filter(|n| *n > 0);
+    if !order.is_empty() && number.is_none() {
+        warnings.push("PID-25 is not a birth order; left blank".to_string());
+    }
+    let several = |order| {
+        Some(MultipleBirth {
+            kind: BirthKind::Multiple,
+            order,
+        })
+    };
+    match number {
+        _ if said_yes => several(number),
+        Some(n) if n > 1 && indicator.is_empty() => several(number),
+        Some(_) => {
+            warnings.push(
+                "PID-25 gives a birth order and PID-24 does not say that it was a multiple birth; left blank"
+                    .to_string(),
+            );
+            None
+        }
+        None => None,
+    }
 }
 
 /// The `ACK` for a message, as ER7 text with `\r` between segments, or `None` when the input was
@@ -1201,6 +1243,44 @@ mod tests {
             acknowledgement("hello", &patient_from_adt("hello"), "ACK4", ts),
             None
         );
+    }
+
+    #[test]
+    fn a_multiple_birth_is_read_only_where_the_message_says_so() {
+        let several = |order| {
+            Some(MultipleBirth {
+                kind: BirthKind::Multiple,
+                order,
+            })
+        };
+        for (indicator, order, expected, warned) in [
+            ("Y", "2", several(Some(2)), false),
+            ("Y", "1", several(Some(1)), false),
+            ("Y", "", several(None), false),
+            ("", "3", several(Some(3)), false),
+            // A baby born alone can be sent as the first, and N for everybody: neither says anything here.
+            ("", "1", None, true),
+            ("N", "", None, false),
+            ("N", "1", None, true),
+            ("N", "2", None, true),
+            ("Y", "0", several(None), true),
+            ("", "second", None, true),
+            ("", "", None, false),
+        ] {
+            let mut warnings = Vec::new();
+            let got = multiple_birth(indicator, order, &mut warnings);
+            assert_eq!(got, expected, "{indicator:?} {order:?}");
+            assert_eq!(
+                !warnings.is_empty(),
+                warned,
+                "{indicator:?} {order:?} {warnings:?}"
+            );
+        }
+        // In a whole message, where PID-13 is the last field that the example has.
+        let twin = ADT.replace("^^^ann@example.org", "^^^ann@example.org|||||||||||Y|2");
+        let read = patient_from_adt(&twin).unwrap();
+        assert_eq!(read.patient.multiple_birth, several(Some(2)));
+        assert_eq!(patient_from_adt(ADT).unwrap().patient.multiple_birth, None);
     }
 
     #[test]

@@ -199,6 +199,7 @@ export const REGION_WORDS: Partial<
     ["aplicativo", "aplicação"],
     ["contato", "contacto"],
     ["Contato", "Contacto"],
+    ["êmeos", "émeos"],
     ["Sobrenome", "Apelido"],
     ["sobrenome", "apelido"],
     ["plantão", "serviço"],

@@ -52,6 +52,19 @@ import Testing
         #expect(throws: DecodingError.self) { try PatientSearchResults.decode(json) }
     }
 
+    @Test func aMultipleBirthIsReadAndAnUnknownKindIsAnError() throws {
+        func patient(_ birth: String) throws -> Patient {
+            let json = Data(
+                #"{"results": [{"id": "p5", "version": 1, "author": "u1", "patient": {"multiple_birth": \#(birth)}}], "limit": 50}"#
+                    .utf8)
+            return try PatientSearchResults.decode(json).results[0].patient
+        }
+        #expect(try patient(#"{"kind": "twin", "order": 2}"#).multipleBirth == MultipleBirth(kind: .twin, order: 2))
+        #expect(try patient(#"{"kind": "multiple", "order": null}"#).multipleBirth == MultipleBirth(kind: .multiple))
+        #expect(try patient("null").multipleBirth == nil)
+        #expect(throws: DecodingError.self) { try patient(#"{"kind": "decuplet"}"#) }
+    }
+
     @Test func aMissingLimitIsAnError() {
         #expect(throws: DecodingError.self) { try PatientSearchResults.decode(Data(#"{"results": []}"#.utf8)) }
     }

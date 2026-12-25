@@ -28,6 +28,17 @@ class LocalesTest {
         }
     }
 
+    // MB-1: a word for every kind, no two the same, and the three slots.
+    @Test fun everyLocaleNamesEveryKindOfBirth() {
+        for (locale in Locales.all) {
+            val b = Locales.strings(locale).births
+            assertEquals(BirthKind.entries.size, b.kinds.toSet().size, locale)
+            assertEquals(b.kinds.size, b.kinds.toSet().size, locale)
+            assertTrue(listOf("{kind}", "{order}", "{count}").all { it in b.place }, locale)
+            assertTrue(b.order.isNotBlank() && b.unset.isNotBlank(), locale)
+        }
+    }
+
     @Test fun noNonEnglishLocaleIsEnglishPassedOff() {
         val english = words(Strings.ENGLISH)
         for (locale in Locales.all.filterNot { it.startsWith("en-") }) {

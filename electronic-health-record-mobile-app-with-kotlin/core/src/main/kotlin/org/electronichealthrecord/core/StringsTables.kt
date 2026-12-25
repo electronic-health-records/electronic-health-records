@@ -31,6 +31,23 @@ internal object StringsTables {
         searchNothing = "请至少输入一个搜索词。",
         noResults = "没有匹配的患者。",
         error = "请求失败。请勿认为操作已完成，也不要认为没有可显示的内容。",
+        births = Births(
+            order = "出生顺序",
+            unset = "未记录",
+            place = "{kind}，{count}个中的第{order}个",
+            kinds = listOf(
+                "单胎",
+                "双胞胎",
+                "三胞胎",
+                "四胞胎",
+                "五胞胎",
+                "六胞胎",
+                "七胞胎",
+                "八胞胎",
+                "九胞胎",
+                "多胞胎，数目不详或多于九个",
+            ),
+        ),
     )
 
     /** Taiwanese Mandarin. Machine-written, not reviewed. */
@@ -54,6 +71,23 @@ internal object StringsTables {
         searchNothing = "請至少輸入一個搜尋詞。",
         noResults = "沒有匹配的患者。",
         error = "請求失敗。請勿認為操作已完成，也不要認為沒有可顯示的內容。",
+        births = Births(
+            order = "出生順序",
+            unset = "未記錄",
+            place = "{kind}，{count}個中的第{order}個",
+            kinds = listOf(
+                "單胞胎",
+                "雙胞胎",
+                "三胞胎",
+                "四胞胎",
+                "五胞胎",
+                "六胞胎",
+                "七胞胎",
+                "八胞胎",
+                "九胞胎",
+                "多胞胎，數目不詳或多於九個",
+            ),
+        ),
     )
 
     /** Hindi. Machine-written, not reviewed. */
@@ -77,6 +111,23 @@ internal object StringsTables {
         searchNothing = "कम से कम एक खोज शब्द दर्ज करें।",
         noResults = "कोई रोगी मेल नहीं खाता।",
         error = "अनुरोध विफल रहा। यह न मानें कि कार्य हो गया है, या दिखाने के लिए कुछ नहीं है।",
+        births = Births(
+            order = "जन्म क्रम",
+            unset = "दर्ज नहीं",
+            place = "{kind}, {count} में से {order}",
+            kinds = listOf(
+                "एकल जन्म",
+                "जुड़वाँ",
+                "तीन बच्चों का जन्म",
+                "चार बच्चों का जन्म",
+                "पाँच बच्चों का जन्म",
+                "छह बच्चों का जन्म",
+                "सात बच्चों का जन्म",
+                "आठ बच्चों का जन्म",
+                "नौ बच्चों का जन्म",
+                "बहु-जन्म, संख्या अज्ञात या नौ से अधिक",
+            ),
+        ),
     )
 
     /** Welsh. Machine-written, not reviewed. */
@@ -100,6 +151,23 @@ internal object StringsTables {
         searchNothing = "Rhowch o leiaf un term chwilio.",
         noResults = "Nid oes claf yn cyfateb.",
         error = "Methodd y cais. Peidiwch â chymryd yn ganiataol ei fod wedi’i wneud, nac nad oes dim i’w ddangos.",
+        births = Births(
+            order = "Trefn geni",
+            unset = "Heb ei gofnodi",
+            place = "{kind} {order} o {count}",
+            kinds = listOf(
+                "Genedigaeth sengl",
+                "Gefell",
+                "Tripled",
+                "Pedrybled",
+                "Pumled",
+                "Chwephled",
+                "Seithbled",
+                "Wythbled",
+                "Nawbled",
+                "Genedigaeth luosog, nifer anhysbys neu dros naw",
+            ),
+        ),
     )
 
     /** Arabic. Machine-written, not reviewed. */
@@ -123,6 +191,23 @@ internal object StringsTables {
         searchNothing = "أدخل مصطلح بحث واحداً على الأقل.",
         noResults = "لا يوجد مريض مطابق.",
         error = "فشل الطلب. لا تفترضوا أنه قد تم، أو أنه لا يوجد ما يُعرض.",
+        births = Births(
+            order = "ترتيب الولادة",
+            unset = "غير مسجل",
+            place = "{kind}، {order} من {count}",
+            kinds = listOf(
+                "ولادة مفردة",
+                "توأم",
+                "ولادة ثلاثة توائم",
+                "ولادة أربعة توائم",
+                "ولادة خمسة توائم",
+                "ولادة ستة توائم",
+                "ولادة سبعة توائم",
+                "ولادة ثمانية توائم",
+                "ولادة تسعة توائم",
+                "ولادة متعددة، العدد غير معروف أو أكثر من تسعة",
+            ),
+        ),
     )
 
     /** Spanish. Machine-written, not reviewed. */
@@ -146,6 +231,23 @@ internal object StringsTables {
         searchNothing = "Introduzca al menos un término de búsqueda.",
         noResults = "Ningún paciente coincide.",
         error = "La solicitud falló. No dé por hecho que se realizó, ni que no hay nada que mostrar.",
+        births = Births(
+            order = "Orden de nacimiento",
+            unset = "No registrado",
+            place = "{kind}, {order} de {count}",
+            kinds = listOf(
+                "Parto único",
+                "Gemelar",
+                "De trillizos",
+                "De cuatrillizos",
+                "De quintillizos",
+                "De sextillizos",
+                "De septillizos",
+                "De octillizos",
+                "De nonillizos",
+                "Parto múltiple, número desconocido o mayor de nueve",
+            ),
+        ),
     )
 
     /** French. Machine-written, not reviewed. */
@@ -169,6 +271,23 @@ internal object StringsTables {
         searchNothing = "Saisissez au moins un terme de recherche.",
         noResults = "Aucun patient ne correspond.",
         error = "La demande a échoué. Ne supposez pas qu’elle a été effectuée, ni qu’il n’y a rien à afficher.",
+        births = Births(
+            order = "Ordre de naissance",
+            unset = "Non renseigné",
+            place = "{kind}, {order} sur {count}",
+            kinds = listOf(
+                "Naissance unique",
+                "Jumeau ou jumelle",
+                "Enfant de triplés",
+                "Enfant de quadruplés",
+                "Enfant de quintuplés",
+                "Enfant de sextuplés",
+                "Enfant de septuplés",
+                "Enfant d’octuplés",
+                "Enfant de nonuplés",
+                "Naissance multiple, nombre inconnu ou supérieur à neuf",
+            ),
+        ),
     )
 
     /** Russian. Machine-written, not reviewed. */
@@ -192,6 +311,23 @@ internal object StringsTables {
         searchNothing = "Введите хотя бы один поисковый запрос.",
         noResults = "Подходящих пациентов нет.",
         error = "Запрос не выполнен. Не считайте, что действие выполнено или что показывать нечего.",
+        births = Births(
+            order = "Порядок рождения",
+            unset = "Не записано",
+            place = "{kind}: {order} из {count}",
+            kinds = listOf(
+                "Одноплодное рождение",
+                "Двойня",
+                "Тройня",
+                "Четверня",
+                "Пятерня",
+                "Шестерня",
+                "Семерня",
+                "Восемь близнецов",
+                "Девять близнецов",
+                "Многоплодное рождение, число неизвестно или больше девяти",
+            ),
+        ),
     )
 
     /** Bengali. Machine-written, not reviewed. */
@@ -215,6 +351,23 @@ internal object StringsTables {
         searchNothing = "অন্তত একটি অনুসন্ধানের শব্দ দিন।",
         noResults = "কোনো রোগী মেলেনি।",
         error = "অনুরোধটি ব্যর্থ হয়েছে। কাজটি হয়ে গেছে, বা দেখানোর কিছু নেই, এমন ধরে নেবেন না।",
+        births = Births(
+            order = "জন্মের ক্রম",
+            unset = "নথিভুক্ত নয়",
+            place = "{kind}, {count} জনের মধ্যে {order}",
+            kinds = listOf(
+                "একক জন্ম",
+                "যমজ",
+                "তিন শিশুর জন্ম",
+                "চার শিশুর জন্ম",
+                "পাঁচ শিশুর জন্ম",
+                "ছয় শিশুর জন্ম",
+                "সাত শিশুর জন্ম",
+                "আট শিশুর জন্ম",
+                "নয় শিশুর জন্ম",
+                "একাধিক শিশুর জন্ম, সংখ্যা অজানা বা নয়ের বেশি",
+            ),
+        ),
     )
 
     /** Indonesian. Machine-written, not reviewed. */
@@ -238,6 +391,23 @@ internal object StringsTables {
         searchNothing = "Masukkan setidaknya satu kata pencarian.",
         noResults = "Tidak ada pasien yang cocok.",
         error = "Permintaan gagal. Jangan menganggap bahwa tindakan sudah dilakukan, atau bahwa tidak ada yang dapat ditampilkan.",
+        births = Births(
+            order = "Urutan kelahiran",
+            unset = "Tidak dicatat",
+            place = "{kind}, ke-{order} dari {count}",
+            kinds = listOf(
+                "Kelahiran tunggal",
+                "Kembar dua",
+                "Kembar tiga",
+                "Kembar empat",
+                "Kembar lima",
+                "Kembar enam",
+                "Kembar tujuh",
+                "Kembar delapan",
+                "Kembar sembilan",
+                "Kelahiran kembar, jumlah tidak diketahui atau lebih dari sembilan",
+            ),
+        ),
     )
 
     /** Japanese. Machine-written, not reviewed. */
@@ -261,6 +431,23 @@ internal object StringsTables {
         searchNothing = "検索語を少なくとも 1 つ入力してください。",
         noResults = "一致する患者はいません。",
         error = "リクエストに失敗しました。処理が完了した、または表示する内容がないと判断しないでください。",
+        births = Births(
+            order = "出生順",
+            unset = "記録なし",
+            place = "{kind}（{count}人中{order}番目）",
+            kinds = listOf(
+                "単胎",
+                "双子",
+                "三つ子",
+                "四つ子",
+                "五つ子",
+                "六つ子",
+                "七つ子",
+                "八つ子",
+                "九つ子",
+                "多胎（人数不明または10人以上）",
+            ),
+        ),
     )
 
     /** Korean. Machine-written, not reviewed. */
@@ -284,6 +471,23 @@ internal object StringsTables {
         searchNothing = "검색어를 하나 이상 입력하십시오.",
         noResults = "일치하는 환자가 없습니다.",
         error = "요청에 실패했습니다. 처리가 완료되었거나 표시할 내용이 없다고 간주하지 마십시오.",
+        births = Births(
+            order = "출생 순서",
+            unset = "기록 없음",
+            place = "{kind}({count}명 중 {order}번째)",
+            kinds = listOf(
+                "단태아",
+                "쌍둥이",
+                "세쌍둥이",
+                "네쌍둥이",
+                "다섯쌍둥이",
+                "여섯쌍둥이",
+                "일곱쌍둥이",
+                "여덟쌍둥이",
+                "아홉쌍둥이",
+                "다태아, 인원 미상 또는 아홉 명 초과",
+            ),
+        ),
     )
 
     /** Swahili. Machine-written, not reviewed. */
@@ -307,6 +511,23 @@ internal object StringsTables {
         searchNothing = "Weka angalau neno moja la kutafuta.",
         noResults = "Hakuna mgonjwa anayelingana.",
         error = "Ombi limeshindikana. Usichukulie kwamba limefanyika, au kwamba hakuna cha kuonyesha.",
+        births = Births(
+            order = "Mpangilio wa kuzaliwa",
+            unset = "Haijarekodiwa",
+            place = "{kind}, wa {order} kati ya {count}",
+            kinds = listOf(
+                "Uzazi wa mtoto mmoja",
+                "Pacha",
+                "Mapacha watatu",
+                "Mapacha wanne",
+                "Mapacha watano",
+                "Mapacha sita",
+                "Mapacha saba",
+                "Mapacha wanane",
+                "Mapacha tisa",
+                "Mapacha, idadi haijulikani au zaidi ya tisa",
+            ),
+        ),
     )
 
     /** Swedish. Machine-written, not reviewed. */
@@ -330,6 +551,23 @@ internal object StringsTables {
         searchNothing = "Ange minst en sökterm.",
         noResults = "Ingen patient matchar.",
         error = "Begäran misslyckades. Utgå inte från att den har utförts eller att det inte finns något att visa.",
+        births = Births(
+            order = "Födelseordning",
+            unset = "Inte registrerat",
+            place = "{kind} {order} av {count}",
+            kinds = listOf(
+                "Enkelbörd",
+                "Tvilling",
+                "Trilling",
+                "Fyrling",
+                "Femling",
+                "Sexling",
+                "Sjuling",
+                "Åttling",
+                "Nioling",
+                "Flerbörd, antal okänt eller fler än nio",
+            ),
+        ),
     )
 
     /** Dutch. Machine-written, not reviewed. */
@@ -353,6 +591,23 @@ internal object StringsTables {
         searchNothing = "Voer ten minste één zoekterm in.",
         noResults = "Geen enkele patiënt komt overeen.",
         error = "Het verzoek is mislukt. Ga er niet van uit dat het is uitgevoerd, of dat er niets te tonen is.",
+        births = Births(
+            order = "Geboortevolgorde",
+            unset = "Niet vastgelegd",
+            place = "{kind} {order} van {count}",
+            kinds = listOf(
+                "Eenling",
+                "Tweeling",
+                "Drieling",
+                "Vierling",
+                "Vijfling",
+                "Zesling",
+                "Zevenling",
+                "Achtling",
+                "Negenling",
+                "Meerling, aantal onbekend of meer dan negen",
+            ),
+        ),
     )
 
     /** Vietnamese. Machine-written, not reviewed. */
@@ -376,6 +631,23 @@ internal object StringsTables {
         searchNothing = "Hãy nhập ít nhất một từ khóa tìm kiếm.",
         noResults = "Không có bệnh nhân nào khớp.",
         error = "Yêu cầu không thành công. Xin đừng cho rằng thao tác đã được thực hiện, hoặc không có gì để hiển thị.",
+        births = Births(
+            order = "Thứ tự sinh",
+            unset = "Chưa ghi nhận",
+            place = "{kind}, bé thứ {order} trong {count}",
+            kinds = listOf(
+                "Đơn thai",
+                "Sinh đôi",
+                "Sinh ba",
+                "Sinh tư",
+                "Sinh năm",
+                "Sinh sáu",
+                "Sinh bảy",
+                "Sinh tám",
+                "Sinh chín",
+                "Đa thai, số lượng không rõ hoặc hơn chín",
+            ),
+        ),
     )
 
     /** German. Machine-written, not reviewed. */
@@ -399,6 +671,23 @@ internal object StringsTables {
         searchNothing = "Geben Sie mindestens einen Suchbegriff ein.",
         noResults = "Keine Patientin und kein Patient passt.",
         error = "Die Anfrage ist fehlgeschlagen. Gehen Sie nicht davon aus, dass sie ausgeführt wurde oder dass es nichts anzuzeigen gibt.",
+        births = Births(
+            order = "Geburtsreihenfolge",
+            unset = "Nicht erfasst",
+            place = "{kind} {order} von {count}",
+            kinds = listOf(
+                "Einlingsgeburt",
+                "Zwilling",
+                "Drilling",
+                "Vierling",
+                "Fünfling",
+                "Sechsling",
+                "Siebenling",
+                "Achtling",
+                "Neunling",
+                "Mehrling, Anzahl unbekannt oder über neun",
+            ),
+        ),
     )
 
     /** Brazilian Portuguese. Machine-written, not reviewed. */
@@ -422,6 +711,23 @@ internal object StringsTables {
         searchNothing = "Insira pelo menos um termo de pesquisa.",
         noResults = "Nenhum paciente encontrado.",
         error = "A solicitação falhou. Não presuma que ela foi concluída nem que não há nada a mostrar.",
+        births = Births(
+            order = "Ordem de nascimento",
+            unset = "Não registrado",
+            place = "{kind}, {order} de {count}",
+            kinds = listOf(
+                "Parto único",
+                "Parto de gêmeos",
+                "Parto de trigêmeos",
+                "Parto de quadrigêmeos",
+                "Parto de quíntuplos",
+                "Parto de sêxtuplos",
+                "Parto de sétuplos",
+                "Parto de óctuplos",
+                "Parto de nônuplos",
+                "Parto múltiplo, número desconhecido ou acima de nove",
+            ),
+        ),
     )
 
     /** European Portuguese. Machine-written, not reviewed. */
@@ -445,6 +751,23 @@ internal object StringsTables {
         searchNothing = "Introduza pelo menos um termo de pesquisa.",
         noResults = "Nenhum paciente encontrado.",
         error = "O pedido falhou. Não presuma que foi concluído nem que não há nada a mostrar.",
+        births = Births(
+            order = "Ordem de nascimento",
+            unset = "Não registado",
+            place = "{kind}, {order} de {count}",
+            kinds = listOf(
+                "Parto único",
+                "Parto de gémeos",
+                "Parto de trigémeos",
+                "Parto de quadrigémeos",
+                "Parto de quíntuplos",
+                "Parto de sêxtuplos",
+                "Parto de sétuplos",
+                "Parto de óctuplos",
+                "Parto de nônuplos",
+                "Parto múltiplo, número desconhecido ou acima de nove",
+            ),
+        ),
     )
 
     /** Urdu. Machine-written, not reviewed. */
@@ -468,6 +791,23 @@ internal object StringsTables {
         searchNothing = "کم از کم ایک تلاش کا لفظ درج کریں۔",
         noResults = "کوئی مریض مطابقت نہیں رکھتا۔",
         error = "درخواست ناکام ہو گئی۔ یہ نہ سمجھیں کہ کام ہو گیا ہے، یا دکھانے کے لیے کچھ نہیں ہے۔",
+        births = Births(
+            order = "پیدائش کی ترتیب",
+            unset = "درج نہیں",
+            place = "{kind}، {count} میں سے {order}",
+            kinds = listOf(
+                "اکیلے بچے کی پیدائش",
+                "جڑواں",
+                "تین بچوں کی پیدائش",
+                "چار بچوں کی پیدائش",
+                "پانچ بچوں کی پیدائش",
+                "چھ بچوں کی پیدائش",
+                "سات بچوں کی پیدائش",
+                "آٹھ بچوں کی پیدائش",
+                "نو بچوں کی پیدائش",
+                "ایک سے زیادہ بچوں کی پیدائش، تعداد نامعلوم یا نو سے زیادہ",
+            ),
+        ),
     )
 
     /** Danish. Machine-written, not reviewed. */
@@ -491,6 +831,23 @@ internal object StringsTables {
         searchNothing = "Indtast mindst ét søgeord.",
         noResults = "Ingen patient matcher.",
         error = "Anmodningen mislykkedes. Gå ikke ud fra, at den er udført, eller at der ikke er noget at vise.",
+        births = Births(
+            order = "Fødselsrækkefølge",
+            unset = "Ikke registreret",
+            place = "{kind} {order} af {count}",
+            kinds = listOf(
+                "Enkeltfødsel",
+                "Tvilling",
+                "Trilling",
+                "Firling",
+                "Femling",
+                "Seksling",
+                "Syvling",
+                "Ottling",
+                "Niling",
+                "Flerfoldsfødsel, antal ukendt eller over ni",
+            ),
+        ),
     )
 
     /** Italian. Machine-written, not reviewed. */
@@ -514,6 +871,23 @@ internal object StringsTables {
         searchNothing = "Inserisci almeno un termine di ricerca.",
         noResults = "Nessun paziente corrisponde.",
         error = "La richiesta non è riuscita. Non presuma che sia stata eseguita, né che non ci sia nulla da mostrare.",
+        births = Births(
+            order = "Ordine di nascita",
+            unset = "Non registrato",
+            place = "{kind}, {order} di {count}",
+            kinds = listOf(
+                "Parto singolo",
+                "Parto gemellare",
+                "Parto trigemellare",
+                "Parto quadrigemellare",
+                "Parto di cinque gemelli",
+                "Parto di sei gemelli",
+                "Parto di sette gemelli",
+                "Parto di otto gemelli",
+                "Parto di nove gemelli",
+                "Parto multiplo, numero sconosciuto o superiore a nove",
+            ),
+        ),
     )
 
     /** Machine-written, not reviewed. */
@@ -537,6 +911,23 @@ internal object StringsTables {
         searchNothing = "En az bir arama terimi girin.",
         noResults = "Eşleşen hasta yok.",
         error = "İstek başarısız oldu. İşlemin yapıldığını veya gösterilecek bir şey olmadığını varsaymayın.",
+        births = Births(
+            order = "Doğum sırası",
+            unset = "Kaydedilmedi",
+            place = "{kind}: {order}/{count}",
+            kinds = listOf(
+                "Tekil doğum",
+                "İkiz",
+                "Üçüz",
+                "Dördüz",
+                "Beşiz",
+                "Altız",
+                "Yediz",
+                "Sekiz bebekli doğum",
+                "Dokuz bebekli doğum",
+                "Çoğul doğum, sayı bilinmiyor veya dokuzdan fazla",
+            ),
+        ),
     )
 
     /** Machine-written, not reviewed. */
@@ -560,6 +951,23 @@ internal object StringsTables {
         searchNothing = "ป้อนคำค้นหาอย่างน้อยหนึ่งคำ",
         noResults = "ไม่พบผู้ป่วยที่ตรงกัน",
         error = "คำขอล้มเหลว อย่าสันนิษฐานว่าดำเนินการแล้ว หรือว่าไม่มีสิ่งใดให้แสดง",
+        births = Births(
+            order = "ลำดับการเกิด",
+            unset = "ไม่ได้บันทึก",
+            place = "{kind} คนที่ {order} จาก {count}",
+            kinds = listOf(
+                "การเกิดเดี่ยว",
+                "แฝดสอง",
+                "แฝดสาม",
+                "แฝดสี่",
+                "แฝดห้า",
+                "แฝดหก",
+                "แฝดเจ็ด",
+                "แฝดแปด",
+                "แฝดเก้า",
+                "การเกิดแฝด ไม่ทราบจำนวนหรือมากกว่าเก้าคน",
+            ),
+        ),
     )
 
     /** Machine-written, not reviewed. */
@@ -583,6 +991,23 @@ internal object StringsTables {
         searchNothing = "Sisestage vähemalt üks otsingusõna.",
         noResults = "Ükski patsient ei vasta.",
         error = "Päring ebaõnnestus. Ärge eeldage, et see tehti ära või et pole midagi näidata.",
+        births = Births(
+            order = "Sünnijärjekord",
+            unset = "Kirjendamata",
+            place = "{kind} {order}/{count}",
+            kinds = listOf(
+                "Üksiksünd",
+                "Kaksik",
+                "Kolmik",
+                "Nelik",
+                "Viisik",
+                "Kuuik",
+                "Seitsmik",
+                "Kaheksik",
+                "Üheksik",
+                "Mitmiksünd, arv teadmata või üle üheksa",
+            ),
+        ),
     )
 
     /** Machine-written, not reviewed. */
@@ -606,6 +1031,23 @@ internal object StringsTables {
         searchNothing = "Antakaa vähintään yksi hakuehto.",
         noResults = "Yksikään potilas ei vastaa hakua.",
         error = "Pyyntö epäonnistui. Älkää olettako, että toiminto tehtiin tai että näytettävää ei ole.",
+        births = Births(
+            order = "Syntymäjärjestys",
+            unset = "Ei kirjattu",
+            place = "{kind} {order}/{count}",
+            kinds = listOf(
+                "Yksisikiöinen syntymä",
+                "Kaksonen",
+                "Kolmonen",
+                "Nelonen",
+                "Viitonen",
+                "Kuutonen",
+                "Seitsikko",
+                "Kahdeksikko",
+                "Yhdeksikko",
+                "Monikkosyntymä, määrä ei tiedossa tai yli yhdeksän",
+            ),
+        ),
     )
 
     /** Machine-written, not reviewed. */
@@ -629,5 +1071,22 @@ internal object StringsTables {
         searchNothing = "Sláðu inn að minnsta kosti eitt leitarorð.",
         noResults = "Enginn sjúklingur passar.",
         error = "Beiðnin mistókst. Ekki gera ráð fyrir að það hafi verið gert eða að ekkert sé til að sýna.",
+        births = Births(
+            order = "Fæðingarröð",
+            unset = "Ekki skráð",
+            place = "{kind} {order} af {count}",
+            kinds = listOf(
+                "Einburi",
+                "Tvíburi",
+                "Þríburi",
+                "Fjórburi",
+                "Fimmburi",
+                "Sexburi",
+                "Sjöburi",
+                "Áttburi",
+                "Níburi",
+                "Fjölburi, fjöldi óþekktur eða fleiri en níu",
+            ),
+        ),
     )
 }

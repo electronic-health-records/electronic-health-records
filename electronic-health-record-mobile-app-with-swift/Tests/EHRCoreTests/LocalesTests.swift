@@ -28,6 +28,16 @@ import Testing
         }
     }
 
+    // MB-1: a word for every kind, no two the same, and the three slots.
+    @Test func everyLocaleNamesEveryKindOfBirth() {
+        for locale in Locales.all {
+            let b = Strings.for(locale: locale).births
+            #expect(b.kinds.count == BirthKind.allCases.count && Set(b.kinds).count == b.kinds.count, "\(locale)")
+            #expect(["{kind}", "{order}", "{count}"].allSatisfy { b.place.contains($0) }, "\(locale)")
+            #expect(!b.order.isEmpty && !b.unset.isEmpty, "\(locale)")
+        }
+    }
+
     @Test func noNonEnglishLocaleIsEnglishPassedOff() {
         let english = Self.words(.english)
         for locale in Locales.all where !locale.hasPrefix("en-") {

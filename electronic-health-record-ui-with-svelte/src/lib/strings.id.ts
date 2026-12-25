@@ -305,6 +305,25 @@ export const ID: Strings = {
   },
   givenHint: "Pisahkan beberapa nama depan dengan spasi.",
   identityEdit: "Ubah identitas",
+  births: {
+    label: "Kelahiran kembar",
+    order: "Urutan kelahiran",
+    unset: "Tidak dicatat",
+    place: "{kind}, ke-{order} dari {count}",
+    kinds: {
+      single: "Kelahiran tunggal",
+      twin: "Kembar dua",
+      triplet: "Kembar tiga",
+      quadruplet: "Kembar empat",
+      quintuplet: "Kembar lima",
+      sextuplet: "Kembar enam",
+      septuplet: "Kembar tujuh",
+      octuplet: "Kembar delapan",
+      nonuplet: "Kembar sembilan",
+      multiple:
+        "Kelahiran kembar, jumlah tidak diketahui atau lebih dari sembilan",
+    },
+  },
   temporaryIdentity: "Identitas sementara",
   temporaryIdentityHint:
     "Untuk seseorang yang belum dapat diidentifikasi. Nama dan tanggal lahir tidak dipakai untuk mencocokkan rekam. Untuk menghapus status ini, masukkan data yang sebenarnya dan berikan alasan.",

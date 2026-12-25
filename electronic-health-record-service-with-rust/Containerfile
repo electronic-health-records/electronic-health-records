@@ -1,7 +1,7 @@
 # Multi-stage container build for the Electronic Health Record service.
 #
-# BUILD CONTEXT IS THE REPOSITORY ROOT (the root rust-toolchain.toml is read from it). The matcher,
-# `authentication-verifier` and the rest come from crates.io, so the build needs registry access:
+# BUILD CONTEXT IS THE REPOSITORY ROOT (the root rust-toolchain.toml is read from it). `authentication-verifier`
+# and the rest come from crates.io, so the build needs registry access:
 #
 #   podman build -f electronic-health-record-service-with-rust/Containerfile \
 #     -t electronic-health-record-service .
@@ -28,6 +28,8 @@ COPY electronic-health-record-service-with-rust/migrations electronic-health-rec
 COPY electronic-health-record-service-with-rust/src electronic-health-record-service-with-rust/src
 # The domain rules, a workspace member the service depends on by path.
 COPY electronic-health-record-service-with-rust/electronic-health-record-domain electronic-health-record-service-with-rust/electronic-health-record-domain
+# The matcher, whose `Patient` is the identity record (MB-1).
+COPY electronic-health-record-matcher-with-rust electronic-health-record-matcher-with-rust
 # The vaccination rules and the published schedule, which the domain rules use by path (RC-5).
 COPY modules/vaccinations/vaccination-safety-with-rust modules/vaccinations/vaccination-safety-with-rust
 # The nutrition rules and the published criteria, the same way (EM-3).

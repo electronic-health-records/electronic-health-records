@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-25
+
+- **Added (breaking for code that builds a `Patient` field by field, or matches every `ConflictCode`):** `Patient::multiple_birth`: whether a person was born alone or is a twin, a triplet or one of more, and in what order (`MultipleBirth`, `BirthKind`). It is absent from the JSON until recorded.
+- **Changed decision:** two records with different birth orders are `NonMatch`, or `Review` when they share a verified identifier; a different number of babies never links automatically. Both are listed as `multiple_birth_differs`, in the words of every locale. Two unnumbered twins, both called "Baby", were `Review`, so a person could join them.
+- **Not done / not verified:** no clinician, midwife or parent of twins has reviewed the rule, and no speaker the sentences. A true duplicate whose birth order was typed wrongly on one record is `NonMatch` until that is corrected.
 - **Changed, with no change in what it does:** the check digit of a national number and the bracketed trunk zero of a phone number are worked out in fewer steps, without branches that nothing could reach. The old and the new phone rule gave the same answer for 5,978,710 made-up strings.
 - **Added:** a test that a bracketed zero is kept where it follows no country code. It passes on the old code too.
 

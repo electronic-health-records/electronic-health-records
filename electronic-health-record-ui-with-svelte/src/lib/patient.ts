@@ -6,7 +6,7 @@
 // anything dropped would be deleted from the next version.
 import { call, read, type ApiResult } from "./api.js";
 import { CONFLICT_CODES, type ConflictCode } from "./conflicts.js";
-import { ltr } from "./i18n.js";
+import { ltr, TEXT } from "./i18n.js";
 import {
   count,
   flag,
@@ -25,6 +25,28 @@ export const NATIONAL_NUMBER_SYSTEM = "https://fhir.nhs.uk/Id/nhs-number";
 export type Sex = "male" | "female" | "other" | "unknown";
 export const SEXES: readonly Sex[] = ["male", "female", "other", "unknown"];
 
+/** How many babies there were, those who died included (MB-1). `multiple` is several, not known how many or over nine. */
+const BIRTHS = {
+  single: 1,
+  twin: 2,
+  triplet: 3,
+  quadruplet: 4,
+  quintuplet: 5,
+  sextuplet: 6,
+  septuplet: 7,
+  octuplet: 8,
+  nonuplet: 9,
+  multiple: null,
+} as const;
+export type BirthKind = keyof typeof BIRTHS;
+export const BIRTH_KINDS = Object.keys(BIRTHS) as BirthKind[];
+
+export interface MultipleBirth {
+  kind: BirthKind;
+  /** Which baby this was, from 1. Absent or null is not recorded. */
+  order?: number | null;
+}
+
 export interface PatientRecord {
   id?: string | null;
   names: { family?: string | null; given: string[] }[];
@@ -35,6 +57,8 @@ export interface PatientRecord {
   telecom: { system: string; value: string }[];
   /** Set by a person for someone not yet identified (TT-1). Absent means false. */
   temporary_identity?: boolean;
+  /** Absent is not recorded, which is never shown as born alone (MB-1). */
+  multiple_birth?: MultipleBirth | null;
 }
 
 /** A stored version, which is all a write answers with. */
@@ -93,6 +117,12 @@ const PATIENT = object<Stored>({
       object<{ system: string; value: string }>({ system: text, value: text }),
     ),
     temporary_identity: maybe(flag),
+    multiple_birth: maybe(
+      object<MultipleBirth>({
+        kind: word<BirthKind>(...BIRTH_KINDS),
+        order: maybe(count),
+      }),
+    ),
   }),
   drill: maybe(flag),
   photo_version: maybe(count),
@@ -199,6 +229,10 @@ export interface PatientForm {
   nationalNumber: string;
   postalCode: string;
   temporaryIdentity: boolean;
+  /** Empty when nobody recorded it. */
+  birthKind: "" | BirthKind;
+  /** Digits, or empty when it is not recorded. */
+  birthOrder: string;
   /** Which of several national numbers the field corrects; unset means the first. */
   correcting?: string;
 }
@@ -211,7 +245,52 @@ export const emptyForm = (): PatientForm => ({
   nationalNumber: "",
   postalCode: "",
   temporaryIdentity: false,
+  birthKind: "",
+  birthOrder: "",
 });
+
+/**
+ * A birth in words, "Twin 2 of 2"; "" when nobody recorded it. An order that is not recorded is said, and so is a
+ * number of babies that is not known.
+ */
+export function birthText(birth: MultipleBirth | null | undefined): string {
+  if (!birth) return "";
+  const words = TEXT.births;
+  const kind = words.kinds[birth.kind];
+  if (birth.kind === "single") return kind;
+  const babies = BIRTHS[birth.kind];
+  if (babies === null || !birth.order)
+    return `${kind} · ${words.order}: ${birth.order || words.unset}`;
+  return words.place
+    .replace("{kind}", kind)
+    .replace("{order}", String(birth.order))
+    .replace("{count}", String(babies));
+}
+
+/** The same where staff check who this is: a person born alone needs no line. */
+export const birthMark = (p: PatientRecord): string =>
+  p.multiple_birth?.kind === "single" ? "" : birthText(p.multiple_birth);
+
+/** The orders to choose from for a kind; one already recorded is always among them. */
+export function birthOrders(kind: "" | BirthKind, recorded = ""): string[] {
+  if (!kind || kind === "single") return [];
+  const orders = Array.from({ length: BIRTHS[kind] ?? 15 }, (_, i) =>
+    String(i + 1),
+  );
+  return !recorded || orders.includes(recorded)
+    ? orders
+    : [...orders, recorded];
+}
+
+/** The form's two fields as the record has them. An order goes with several babies only. */
+function birthFrom(form: Pick<PatientForm, "birthKind" | "birthOrder">) {
+  if (!form.birthKind) return null;
+  const order =
+    form.birthOrder && form.birthKind !== "single"
+      ? Number(form.birthOrder)
+      : null;
+  return { kind: form.birthKind, order };
+}
 
 /** A typed or pasted date or number without the invisible direction marks a copy may carry (`ltr`). */
 const visible = (s: string): string => s.replace(/\p{Cf}/gu, "");
@@ -318,6 +397,8 @@ export function patientToForm(p: PatientRecord): PatientForm {
       "",
     postalCode: p.addresses[0]?.postal_code ?? "",
     temporaryIdentity: p.temporary_identity === true,
+    birthKind: p.multiple_birth?.kind ?? "",
+    birthOrder: String(p.multiple_birth?.order ?? ""),
   };
 }
 
@@ -392,6 +473,11 @@ export function patchToPatient(
   }
   if (patch.temporaryIdentity === true) out.temporary_identity = true;
   else if (patch.temporaryIdentity === false) delete out.temporary_identity;
+  if (patch.birthKind !== undefined || patch.birthOrder !== undefined) {
+    const birth = birthFrom({ ...patientToForm(base), ...patch });
+    if (birth) out.multiple_birth = birth;
+    else delete out.multiple_birth;
+  }
   return out;
 }
 
@@ -417,6 +503,7 @@ export function formToPatient(
   }
   const national = nationalNumberDigits(visible(form.nationalNumber));
   const postal = blankToNull(form.postalCode);
+  const birth = birthFrom(form);
   return {
     names: [
       { family: blankToNull(form.family), given: givenNames(form.given) },
@@ -427,6 +514,7 @@ export function formToPatient(
     addresses: postal ? [{ postal_code: postal }] : [],
     telecom: [],
     ...(form.temporaryIdentity ? { temporary_identity: true } : {}),
+    ...(birth ? { multiple_birth: birth } : {}),
   };
 }
 
@@ -458,7 +546,7 @@ export function comparisonRows(
   entered: PatientForm,
   existing: PatientRecord,
 ): {
-  field: (typeof COMPARED_FIELDS)[number];
+  field: (typeof COMPARED_FIELDS)[number] | "multipleBirth";
   entered: string;
   existing: string;
   same: boolean;
@@ -466,7 +554,11 @@ export function comparisonRows(
   const other = patientToForm(existing);
   const norm = (f: (typeof COMPARED_FIELDS)[number], v: string) =>
     (f === "nationalNumber" ? nationalNumberDigits(v) : v).trim().toLowerCase();
-  return COMPARED_FIELDS.map((field) => ({
+  const born = [
+    birthText(birthFrom(entered)),
+    birthText(existing.multiple_birth),
+  ];
+  const rows = COMPARED_FIELDS.map((field) => ({
     field,
     entered: entered[field],
     existing: other[field],
@@ -474,6 +566,15 @@ export function comparisonRows(
       norm(field, entered[field]) === norm(field, other[field]) &&
       norm(field, entered[field]) !== "",
   }));
+  return [
+    ...rows,
+    {
+      field: "multipleBirth",
+      entered: born[0]!,
+      existing: born[1]!,
+      same: born[0] === born[1] && born[0] !== "",
+    },
+  ];
 }
 
 /** A record the signed-in person may read as the patient, or for them. */

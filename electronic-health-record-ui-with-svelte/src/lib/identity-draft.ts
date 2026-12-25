@@ -57,6 +57,13 @@ const fields = (several: boolean): RecordField<IdentityKey>[] => [
       ...SEXES.map((s) => ({ value: s, label: TEXT.sexes[s] })),
     ],
   },
+  { key: "birthKind", kind: "custom", label: TEXT.births.label },
+  {
+    key: "birthOrder",
+    kind: "custom",
+    ownLabel: true,
+    label: TEXT.births.order,
+  },
   ...(several
     ? [
         {
@@ -107,6 +114,8 @@ export function identityPatch(draft: IdentityDraft): Partial<PatientForm> {
   for (const key of changed) {
     if (key === "temporaryIdentity") patch[key] = typed[key] === TICKED;
     else if (key === "sex") patch[key] = typed[key] as PatientForm["sex"];
+    else if (key === "birthKind")
+      patch[key] = typed[key] as PatientForm["birthKind"];
     else patch[key] = typed[key];
   }
   // Which number is being corrected says nothing without the number typed, even one typed back to the first shown.

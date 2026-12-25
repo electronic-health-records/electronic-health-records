@@ -53,6 +53,9 @@ pub enum StoreError {
     /// A version would drop `temporary_identity` with no reason given (TT-1). Every writer sends a
     /// whole record, so a writer that does not know the flag would otherwise clear it unnoticed.
     TemporaryIdentityCleared,
+    /// A version would change or drop `multiple_birth` with no reason given (MB-1): either can let two babies of one birth
+    /// be merged, and a writer that does not know the field would drop it unnoticed.
+    MultipleBirthChanged,
     /// The database failed.
     Db(String),
     /// The database will never hold this value ([`crate::store::refused`]): the same request fails the same way again. To
@@ -74,6 +77,7 @@ impl StoreError {
             StoreError::BadQuery(_) => "record_refused",
             StoreError::NotSamePerson { .. } => "not_same_person",
             StoreError::TemporaryIdentityCleared => "temporary_identity_cleared",
+            StoreError::MultipleBirthChanged => "multiple_birth_changed",
             StoreError::Db(_) | StoreError::Refused(_) => "database_error",
             StoreError::Unavailable(_) => "database_unavailable",
         }
@@ -88,6 +92,7 @@ impl std::fmt::Display for StoreError {
             StoreError::BadQuery(e) => write!(f, "bad query: {e}"),
             StoreError::NotSamePerson { message, .. } => write!(f, "bad query: {message}"),
             StoreError::TemporaryIdentityCleared => write!(f, "{TEMPORARY_IDENTITY_CLEARED}"),
+            StoreError::MultipleBirthChanged => write!(f, "{MULTIPLE_BIRTH_CHANGED}"),
             StoreError::Db(e) | StoreError::Refused(e) => write!(f, "database error: {e}"),
             StoreError::Unavailable(e) => write!(f, "database unavailable: {e}"),
         }
@@ -97,6 +102,9 @@ impl std::fmt::Display for StoreError {
 /// The English for [`StoreError::TemporaryIdentityCleared`].
 pub const TEMPORARY_IDENTITY_CLEARED: &str =
     "this record is a temporary identity: giving a real identity needs a reason";
+
+/// The English for [`StoreError::MultipleBirthChanged`].
+pub const MULTIPLE_BIRTH_CHANGED: &str = "this record says whether the person is a twin or one of more: changing or removing that needs a reason";
 
 /// Check a patient before it is stored. Returns every problem found.
 ///
@@ -113,7 +121,8 @@ pub fn validate(patient: &Patient) -> Vec<String> {
 
 /// [`validate`] with a stable code beside each message, in the same order, so a client can say it in
 /// the reader's language: `family_name_required`, `birth_date_invalid`, `national_number_placeholder`,
-/// `national_number_check_digit`, `identifier_incomplete`, `death_date_not_accepted`.
+/// `national_number_check_digit`, `identifier_incomplete`, `death_date_not_accepted`,
+/// `birth_order_not_possible`.
 #[must_use]
 pub fn validate_coded(patient: &Patient) -> Vec<(&'static str, String)> {
     let mut problems = Vec::new();
@@ -140,6 +149,16 @@ pub fn validate_coded(patient: &Patient) -> Vec<(&'static str, String)> {
         problems.push((
             "death_date_not_accepted",
             "a date of death is not part of an identity: report it at /api/patients/{id}/death/assertions"
+                .to_string(),
+        ));
+    }
+    if patient
+        .multiple_birth
+        .is_some_and(|b| !b.order_is_possible())
+    {
+        problems.push((
+            "birth_order_not_possible",
+            "the birth order must be from 1 to the number of babies, and a single birth has none"
                 .to_string(),
         ));
     }
@@ -304,8 +323,9 @@ pub async fn current(db: impl Into<Db<'_>>, id: &str) -> Result<Stored, StoreErr
 /// [`StoreError::NotFound`] for an unknown id; [`StoreError::Conflict`] when `expected_version` is
 /// not the current version, including when a concurrent writer got there first;
 /// [`StoreError::TemporaryIdentityCleared`] when the record stops being a temporary identity and
-/// no reason says why; [`StoreError::NotSamePerson`] when a changed identifier differs from one on a
-/// record merged with this one.
+/// no reason says why; [`StoreError::MultipleBirthChanged`] when what it says of a multiple birth changes and no reason
+/// says why; [`StoreError::NotSamePerson`] when a changed identifier or birth order differs from one on a record merged
+/// with this one.
 pub async fn update(
     db: impl Into<Db<'_>>,
     id: &str,
@@ -328,7 +348,14 @@ pub async fn update(
     {
         return Err(StoreError::TemporaryIdentityCleared);
     }
-    if now.patient.identifiers != patient.identifiers {
+    let birth_changes = now.patient.multiple_birth != patient.multiple_birth;
+    if birth_changes
+        && now.patient.multiple_birth.is_some()
+        && reason.is_none_or(|r| r.trim().is_empty())
+    {
+        return Err(StoreError::MultipleBirthChanged);
+    }
+    if now.patient.identifiers != patient.identifiers || birth_changes {
         // With registrations and the HL7 feed, which look a number up and then write (AC-1). Before the merge lock.
         lock_registration(&mut *db).await?;
         crate::links::refuse_clashing_edit(&mut *db, &now.id, &now.patient, patient).await?;

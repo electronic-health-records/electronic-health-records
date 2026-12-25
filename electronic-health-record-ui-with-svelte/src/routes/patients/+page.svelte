@@ -7,6 +7,7 @@
   import { DEFAULT_LOCALE, localizePath } from "#lib/locales.js";
   import PatientFields from "#lib/PatientFields.svelte";
   import {
+    birthMark,
     emptyForm,
     nationalNumbers,
     patientToForm,
@@ -136,6 +137,9 @@
                 {label(s)}
                 {#if f.temporaryIdentity}
                   <strong>({TEXT.temporaryIdentity})</strong>
+                {/if}
+                {#if birthMark(s.patient)}
+                  <strong>({birthMark(s.patient)})</strong>
                 {/if}
               </td>
               <td role="cell" data-label={TEXT.birthDate}>

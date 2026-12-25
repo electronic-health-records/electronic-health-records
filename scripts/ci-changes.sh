@@ -144,9 +144,16 @@ while IFS= read -r path; do
       ui=true
       l_service=true
       l_ui=true ;;
-    # Matcher-only changes (LC-22): run matcher + API unit/census tests (risk_field_census, grief_census, crate_pages,
-    # doc_census, advisory_expiry, licence_files) + msrv + deny + coverage, skipping api-db, fhir-validator
-    # and the 15-minute container image build (which builds the published crates.io matcher named in service Cargo.lock).
+    # The matcher's library, which the service and its container image build by path since 2026-12-25 (MB-1): a change
+    # reaches registration, the feeds and FHIR, so everything of the service runs.
+    electronic-health-record-matcher-with-rust/src/* | electronic-health-record-matcher-with-rust/Cargo.toml)
+      rust=true
+      service=true
+      l_matcher=true
+      l_service=true ;;
+    # The rest of the matcher (LC-22), its tests, fuzz targets and documents: matcher + API unit/census tests
+    # (risk_field_census, grief_census, crate_pages, doc_census, advisory_expiry, licence_files) + msrv + deny + coverage,
+    # skipping api-db, fhir-validator and the 15-minute container image build.
     electronic-health-record-matcher-with-rust/*.md | electronic-health-record-matcher-with-rust/*/*.md)
       rust=true
       l_matcher=true

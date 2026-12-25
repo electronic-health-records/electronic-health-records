@@ -61,7 +61,8 @@ The same rules as [the UI's spec](../../electronic-health-record-ui-with-svelte/
    CQ-47): in record order, a number written twice counted once, each in `3 3 4` groups, separated by ", "; never only the
    first, since a record with two is a record someone must look at. One set of cases,
    [`fixtures/national-numbers.json`](fixtures/national-numbers.json), is run by the web UI, the iOS app and the Android
-   app, so the three banners cannot drift apart on this line.
+   app, so the three banners cannot drift apart on this line. **Which baby of a multiple birth** this is stands under the name,
+   "Twin 2 of 2" ([the rules](../patient-identity/multiple-births.md), MB-1); a kind the app does not know is an error.
 3. **Safety information is not the first thing dropped.** Allergies, alerts and unreviewed results are never behind a
    "more" control without a visible count ([mobile viewability](../mobile-viewability.md) requirement 4).
 4. **API error text.** Only a 422 list of problems (`errors`) may be shown; every other status shows the app's own words.

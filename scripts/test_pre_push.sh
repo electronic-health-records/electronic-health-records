@@ -71,8 +71,8 @@ projects() { # stdin lines for the hook
 check "documents only" "docs" "$(echo "refs/heads/main $docs refs/heads/main $base" | projects)"
 check "service changelog alone is docs only" "docs" "$(echo "refs/heads/main $svc_changelog refs/heads/main $mods" | projects)"
 check "SECURITY.md selects service, ui and docs" "service ui docs" "$(echo "refs/heads/main $sec_md refs/heads/main $svc_changelog" | projects)"
-check "matcher" "matcher docs" "$(echo "refs/heads/main $matcher refs/heads/main $docs" | projects)"
-check "matcher and ui" "matcher ui docs" "$(echo "refs/heads/main $ui refs/heads/main $docs" | projects)"
+check "matcher" "matcher service docs" "$(echo "refs/heads/main $matcher refs/heads/main $docs" | projects)"
+check "matcher and ui" "matcher service ui docs" "$(echo "refs/heads/main $ui refs/heads/main $docs" | projects)"
 check "service" "service docs" "$(echo "refs/heads/main $service refs/heads/main $ui" | projects)"
 check "the toolchain pin is every Rust project's" "matcher rcm cds pas icu mods cpw service docs" \
   "$(echo "refs/heads/main $toolchain refs/heads/main $service" | projects)"
@@ -114,7 +114,7 @@ for url in https://github.invalid/r.git https://gitlab.invalid/r.git https://cod
   run_hook origin "$url" "$docs" "$matcher"
 done
 check "multi-mirror push runs gates only once" "1" "$(wc -l <"$runs_log" | tr -d ' ')"
-check "default mode is --smoke with matcher docs" "--smoke|matcher docs" "$(sed -n '1p' "$runs_log")"
+check "default mode is --smoke with matcher docs" "--smoke|matcher service docs" "$(sed -n '1p' "$runs_log")"
 
 # 2. A mirror at an older base commit requiring ui too runs only the missing delta (`ui`).
 run_hook origin https://codefloe.invalid/r.git "$matcher" "$ui"
@@ -129,7 +129,7 @@ check_push() { # description, expected calls, optional setting and exit status
   check "$1" "${4:-0}|$2" "$rc|$(cat "$runs_log")"
 }
 
-smoke="--smoke|matcher docs"
+smoke="--smoke|matcher service docs"
 rm -f "$stamp_file"
 check_push "failed runner exits 1" "$smoke" FAKE_FAIL=1 1
 check "failed run writes no stamp" "no" "$([ -e "$stamp_file" ] && echo yes || echo no)"
@@ -144,7 +144,7 @@ echo "// change" >>README.md
 check_push "dirty working tree invalidates stamp" "$smoke"
 git checkout -- README.md
 check_push "restoring the working tree invalidates stamp" "$smoke"
-check_push "fast mode invalidates a smoke stamp" "--fast|matcher docs" EHR_PRE_PUSH_MODE=fast
+check_push "fast mode invalidates a smoke stamp" "--fast|matcher service docs" EHR_PRE_PUSH_MODE=fast
 check_push "off skips runner" "" EHR_PRE_PUSH_MODE=off
 check_push "smoke mode invalidates a fast stamp" "$smoke"
 check_push "explicit bypass forces another run" "$smoke" EHR_PRE_PUSH_NO_CACHE=1

@@ -39,6 +39,8 @@ public struct BannerText: Equatable, Sendable {
     public let alerts: [String]
     /// `FAMILY, Given Given`, or "not available".
     public let name: String
+    /// "Twin 2 of 2" (MB-1); `nil` for a person born alone and where nobody recorded it.
+    public let multipleBirth: String?
     /// `Born: …`.
     public let born: String
     /// `National health number: …`: every different one, separated by ", " (CQ-65).
@@ -60,6 +62,8 @@ public struct BannerText: Equatable, Sendable {
             .filter { !$0.isEmpty }
         name = parts.isEmpty ? strings.notAvailable : parts.joined(separator: ", ")
 
+        multipleBirth = p.multipleBirth.flatMap { $0.kind == .single ? nil : strings.births.text($0) }
+
         let birth = p.birthDate.flatMap { $0.isEmpty ? nil : $0 } ?? strings.bannerNoBirthDate
         born = "\(strings.bannerBorn): \(birth)"
 
@@ -71,5 +75,5 @@ public struct BannerText: Equatable, Sendable {
     }
 
     /// Every line in reading order, as a screen reader should hear the banner.
-    public var lines: [String] { alerts + [name, born, nationalNumber, otherIdentifier] }
+    public var lines: [String] { alerts + [name, multipleBirth, born, nationalNumber, otherIdentifier].compactMap { $0 } }
 }

@@ -14,6 +14,9 @@ Patient.telecom	Telephone numbers and email addresses.	None recorded	none
 Patient.telecom.system	What it is, such as phone or email.	-	none
 Patient.telecom.value	The number or address.	-	none
 Patient.temporary_identity		The names and birth date are taken as the person's own	none
+Patient.multiple_birth	Whether the person was born alone or is a twin, a triplet or one of more.	Nobody recorded it, which is not the same as born alone	DQ-55
+Patient.multiple_birth.kind	How many babies there were, those who died included. `multiple` is several, and how many is not known or is more than nine.	-	DQ-55
+Patient.multiple_birth.order	Which of them this person was, from 1 in the order of birth.	Not recorded	DQ-55
 LateEntry.occurred_at		-	DQ-46
 LateEntry.source		-	none
 AllergyRecord.substance	What the patient reacts to.	-	DQ-33

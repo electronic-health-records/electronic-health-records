@@ -17,6 +17,7 @@
   import { commonProblem } from "#lib/api.js";
   import { DEFAULT_LOCALE, localizePath } from "#lib/locales.js";
   import {
+    birthMark,
     NATIONAL_NUMBER_SYSTEM,
     nationalNumbers,
     readPatient,
@@ -190,6 +191,9 @@
     {/if}
     {#if stored.patient.temporary_identity}
       <p class="loud" role="alert">{TEXT.bannerTemporaryIdentity}</p>
+    {/if}
+    {#if birthMark(stored.patient)}
+      <p><strong>{birthMark(stored.patient)}</strong></p>
     {/if}
 
     <section aria-labelledby="em-refusals-h">

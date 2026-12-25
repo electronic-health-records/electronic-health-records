@@ -47,4 +47,6 @@ pub use ihi::{IHI_SYSTEM, is_valid_ihi};
 pub use national_number::{
     NATIONAL_NUMBER_SYSTEM, is_placeholder_national_number, is_valid_national_number,
 };
-pub use patient::{Address, AdministrativeSex, HumanName, Identifier, Patient, Telecom};
+pub use patient::{
+    Address, AdministrativeSex, BirthKind, HumanName, Identifier, MultipleBirth, Patient, Telecom,
+};

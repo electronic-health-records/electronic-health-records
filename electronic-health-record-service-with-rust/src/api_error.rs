@@ -215,6 +215,8 @@ impl From<&StoreError> for ApiError {
             }
             StoreError::TemporaryIdentityCleared => Self::invalid(vec![e.to_string()])
                 .with("error_codes", ["temporary_identity_reason_required"]),
+            StoreError::MultipleBirthChanged => Self::invalid(vec![e.to_string()])
+                .with("error_codes", ["multiple_birth_reason_required"]),
             StoreError::Db(m) | StoreError::Refused(m) => {
                 tracing::error!(error = %m, "store failed");
                 Self::internal()

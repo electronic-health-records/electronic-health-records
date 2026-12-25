@@ -20,6 +20,8 @@ mod ihi;
 mod marks;
 #[path = "main/matching.rs"]
 mod matching;
+#[path = "main/multiple_birth.rs"]
+mod multiple_birth;
 #[path = "main/names.rs"]
 mod names;
 #[path = "main/nicknames.rs"]

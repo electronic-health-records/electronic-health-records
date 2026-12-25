@@ -142,24 +142,27 @@ pub fn judge(source: &Patient, target: &Patient) -> Result<(f64, &'static str), 
     }
 }
 
-/// The matcher's codes that say two records carry different verified national identifiers.
+/// The matcher's codes that say two records are two people whatever else is on them: different verified national
+/// identifiers, or two babies of one birth (MB-1) that no verified identifier says are one.
 fn identifier_clash(a: &Patient, b: &Patient) -> Option<Vec<ConflictCode>> {
-    let codes: Vec<ConflictCode> = crate::packs::engine()
-        .compare(a, b)
+    let another_baby =
+        matches!((a.multiple_birth, b.multiple_birth), (Some(x), Some(y)) if x.is_another_baby(&y));
+    let result = crate::packs::engine().compare(a, b);
+    let two_babies = another_baby && result.decision == Decision::NonMatch;
+    let codes: Vec<ConflictCode> = result
         .conflict_codes
         .into_iter()
-        .filter(|c| {
-            matches!(
-                c,
-                ConflictCode::DifferentNationalNumbers | ConflictCode::DifferentIhis
-            )
+        .filter(|c| match c {
+            ConflictCode::DifferentNationalNumbers | ConflictCode::DifferentIhis => true,
+            ConflictCode::MultipleBirthDiffers => two_babies,
+            _ => false,
         })
         .collect();
     (!codes.is_empty()).then_some(codes)
 }
 
-const NUMBERS_DIFFER_IN_MERGE: &str = "these do not look like the same person (a record already merged with one of them has a different verified national identifier)";
-const NUMBERS_DIFFER_ON_EDIT: &str = "a record merged with this one has a different verified national identifier: unmerge them first, or correct the identifier";
+const NUMBERS_DIFFER_IN_MERGE: &str = "these do not look like the same person (a record already merged with one of them has a different verified national identifier or birth order)";
+const NUMBERS_DIFFER_ON_EDIT: &str = "a record merged with this one has a different verified national identifier or birth order: unmerge them first, or correct it";
 
 /// Refuse a merge that would put two different verified national identifiers into one person through records already
 /// merged (CQ-46, H-020): every record on one side against every record on the other. Only identifiers refuse here, so

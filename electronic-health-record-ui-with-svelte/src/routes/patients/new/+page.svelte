@@ -89,6 +89,7 @@
       sex: TEXT.sex,
       nationalNumber: TEXT.nationalNumber,
       postalCode: TEXT.postalCode,
+      multipleBirth: TEXT.births.label,
     })[f] ?? f;
   const shown = (v: string) => v || TEXT.notAvailable;
 </script>

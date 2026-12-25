@@ -58,6 +58,17 @@ class BannerTest {
         assertFalse(b.lines.any { "…" in it })
     }
 
+    @Test fun aTwinIsMarkedUnderTheName() {
+        fun shown(birth: MultipleBirth?) = BannerText.of(stored(Patient(multipleBirth = birth))).multipleBirth
+        assertEquals("Twin 2 of 2", shown(MultipleBirth(BirthKind.TWIN, 2)))
+        assertEquals("Triplet · Birth order: Not recorded", shown(MultipleBirth(BirthKind.TRIPLET)))
+        assertEquals("Multiple birth, number not known or over nine · Birth order: 1", shown(MultipleBirth(BirthKind.MULTIPLE, 1)))
+        assertEquals(null, shown(MultipleBirth(BirthKind.SINGLE)))
+        assertEquals(null, shown(null))
+        assertEquals("Single birth", Strings.ENGLISH.births.text(MultipleBirth(BirthKind.SINGLE)))
+        assertEquals("Twin 1 of 2", BannerText.of(stored(Patient(multipleBirth = MultipleBirth(BirthKind.TWIN, 1)))).lines[1])
+    }
+
     @Test fun alertsComeFirstDrillThenTemporaryIdentity() {
         val b = BannerText.of(stored(Patient(temporaryIdentity = true), drill = true))
         assertEquals(listOf(Strings.ENGLISH.bannerDrill, Strings.ENGLISH.bannerTemporaryIdentity), b.alerts)

@@ -6,6 +6,9 @@ Explainable weighted matching, deterministic national-health-number rule, refusa
 
 Planned; nothing here is built yet unless stated. Source: [`../../plan.md`](../../plan.md).
 
+**Twins, triplets and more (MB-1, built 2026-12-25):** [which baby of a multiple birth this is](multiple-births.md), recorded by a
+person, shown with the name, and never merged with another.
+
 ## A shared national health number (CQ-37, decided 2026-10-25)
 
 A shared valid national health number no longer links two records automatically on its own. Missing evidence is not agreement: if the given name, the family name or the birth date is absent on either record, the pair goes to Review and the matcher says which field is missing. A pair with all three present, no full-birth-date disagreement and not both names disagreeing still links; a family name that differs (marriage) does not block it. The decision was the maintainer's, taken on the recommendation to apply the project-wide rule here too; the Clinical Safety Officer has not reviewed it (H-001 stays `controlled-unreviewed`).
@@ -30,6 +33,6 @@ The matcher's changelog says this may change.
 
 ## A given name that is only a combining mark (CQ-60, in the service since 2026-12-23)
 
-The service is built with matcher 0.10.1. A given name with no letter in it, such as a lone Devanagari vowel sign, is no
+Matcher 0.10.1 brought this; the service has built the matcher in this repository since 2026-12-25 (MB-1). A given name with no letter in it, such as a lone Devanagari vowel sign, is no
 name, so the pair goes to Review under a shared national number. On 0.10.0 it was an automatic link.
 `links::tests::a_given_name_that_is_only_a_combining_mark_never_links_by_itself` holds it, and fails on 0.10.0.

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Checks for scripts/ci-changes.sh (LC-7, LC-22).
 #
-# 1. Fixed cases: documents skip the build jobs, matcher-only changes skip service DB/FHIR/container jobs, each
+# 1. Fixed cases: documents skip the build jobs, changes to the matcher's tests skip service DB/FHIR/container jobs, each
 #    project's files run its jobs, an unknown file runs everything, and --local-projects maps changed paths locally.
 # 2. A census of what the tests read: every file outside a project's own directory that its tests or source name
 #    (a "../path" literal, or a join("dir/...") from the repository root) must run that project's jobs when it
@@ -46,7 +46,9 @@ check "nothing changed" "rust=false service=false ui=false swift=false kotlin=fa
 check "documents only" "rust=false service=false ui=false swift=false kotlin=false" tasks.md plan.md spec/16-open-questions.md governance/hazard-log/x.md \
   locales/en-us/communications/github-discussions/general.txt llms.txt
 check "the hazard log alone" "rust=false service=false ui=false swift=false kotlin=false" governance/clinical-safety/hazard-log.csv
-check "the matcher skips service DB/FHIR/container jobs" "rust=true service=false ui=false swift=false kotlin=false" electronic-health-record-matcher-with-rust/src/lib.rs
+check "the matcher's library runs the service, which builds it by path (MB-1)" "rust=true service=true ui=false swift=false kotlin=false" electronic-health-record-matcher-with-rust/src/lib.rs
+check "the matcher's manifest too" "rust=true service=true ui=false swift=false kotlin=false" electronic-health-record-matcher-with-rust/Cargo.toml
+check "the matcher's tests skip service DB/FHIR/container jobs" "rust=true service=false ui=false swift=false kotlin=false" electronic-health-record-matcher-with-rust/tests/main.rs electronic-health-record-matcher-with-rust/fuzz/fuzz_targets/compare.rs
 check "tutorial 1 runs rust (matcher) without service DB/FHIR/container" "rust=true service=false ui=false swift=false kotlin=false" docs/tutorials/01-match-two-records/a.json
 check "a service document" "rust=true service=true ui=false swift=false kotlin=false" electronic-health-record-service-with-rust/spec/index.md
 check "the UI's tests" "rust=false service=false ui=true swift=false kotlin=false" electronic-health-record-ui-with-svelte/tests/e2e/smoke.spec.ts
@@ -58,7 +60,7 @@ check "load harness runs service jobs without mobile" "rust=true service=true ui
 check "alert rules run rust API census without DB/FHIR/container" "rust=true service=false ui=false swift=false kotlin=false" operations/monitoring/alerts.yml
 check "an unknown file" "rust=true service=true ui=true swift=true kotlin=true" something-new.yaml
 check "a document among code (service)" "rust=true service=true ui=false swift=false kotlin=false" README.md electronic-health-record-service-with-rust/src/app.rs
-check "a document among code (matcher)" "rust=true service=false ui=false swift=false kotlin=false" README.md electronic-health-record-matcher-with-rust/src/lib.rs
+check "a document among code (matcher)" "rust=true service=true ui=false swift=false kotlin=false" README.md electronic-health-record-matcher-with-rust/src/lib.rs
 check "the iOS app" "rust=false service=false ui=false swift=true kotlin=false" electronic-health-record-mobile-app-with-swift/Sources/EHRCore/Banner.swift
 check "the Android app" "rust=false service=false ui=false swift=false kotlin=true" electronic-health-record-mobile-app-with-kotlin/app/build.gradle.kts
 check "an iOS gate" "rust=false service=false ui=false swift=true kotlin=false" scripts/gates/mobile-swift-test.sh
@@ -78,7 +80,8 @@ check "the mobile contract is a document" "rust=false service=false ui=false swi
 check_local "nothing changed" ""
 check_local "documents only" "docs" tasks.md spec/local-ci.md
 check_local "per-project changelog is docs only" "docs" electronic-health-record-service-with-rust/CHANGELOG.md
-check_local "matcher code" "matcher" electronic-health-record-matcher-with-rust/src/lib.rs
+check_local "matcher code" "matcher service" electronic-health-record-matcher-with-rust/src/lib.rs
+check_local "matcher tests" "matcher" electronic-health-record-matcher-with-rust/tests/main.rs
 check "revenue cycle management skips service DB/FHIR/container jobs" "rust=true service=false ui=false swift=false kotlin=false" modules/revenue-cycle-management-service/revenue-cycle-management/src/lib.rs
 check "a module's changelog" "rust=false service=false ui=false swift=false kotlin=false" modules/revenue-cycle-management-service/revenue-cycle-management/CHANGELOG.md
 check_local "revenue cycle management code" "rcm" modules/revenue-cycle-management-service/revenue-cycle-management/src/claim.rs

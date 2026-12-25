@@ -23,13 +23,13 @@ pub const LOCALES: [&str; 66] = [
     "ru-001", "ru-by", "ru-ru", "zh-001", "zh-cn", "zh-tw",
 ];
 
-/// One language's words: the three field names, then the fourteen sentences in the order of
+/// One language's words: the three field names, then the fifteen sentences in the order of
 /// [`ConflictCode`]'s variants. `{field}`, `{similarity}`, `{minimum}` and `{percent}` are slots.
 pub(crate) struct Words {
     /// Given name, family name, birth date.
     fields: [&'static str; 3],
     /// One sentence per variant.
-    texts: [&'static str; 14],
+    texts: [&'static str; 15],
 }
 
 const EN: Words = Words {
@@ -49,6 +49,7 @@ const EN: Words = Words {
         "a temporary identity's names and birth date are not evidence",
         "no verified identifier is shared, so a person must decide",
         "only {percent}% of the evidence is present",
+        "the records differ on multiple birth or on birth order",
     ],
 };
 
@@ -69,6 +70,7 @@ const ZH: Words = Words {
         "临时身份的姓名和出生日期不能作为证据",
         "没有共同的已核实标识符，因此必须由人来决定",
         "只有 {percent}% 的证据存在",
+        "两条记录的多胞胎信息或出生顺序不同",
     ],
 };
 
@@ -89,6 +91,7 @@ const ZH_TW: Words = Words {
         "臨時身分的姓名和出生日期不能作為證據",
         "沒有共同的已核實識別碼，因此必須由人來決定",
         "只有 {percent}% 的證據存在",
+        "兩筆紀錄的多胞胎資訊或出生順序不同",
     ],
 };
 
@@ -109,6 +112,7 @@ const HI: Words = Words {
         "अस्थायी पहचान के नाम और जन्म तिथि प्रमाण नहीं हैं",
         "कोई सत्यापित पहचानकर्ता साझा नहीं है, इसलिए किसी व्यक्ति को निर्णय लेना होगा",
         "केवल {percent}% प्रमाण मौजूद हैं",
+        "दोनों अभिलेखों में बहु-जन्म या जन्म क्रम अलग है",
     ],
 };
 
@@ -129,6 +133,7 @@ const CY: Words = Words {
         "nid yw enwau a dyddiad geni hunaniaeth dros dro yn dystiolaeth",
         "nid oes dynodwr wedi'i wirio ar y cyd, felly rhaid i berson benderfynu",
         "dim ond {percent}% o'r dystiolaeth sy'n bresennol",
+        "mae'r cofnodion yn wahanol o ran genedigaeth luosog neu drefn geni",
     ],
 };
 
@@ -149,6 +154,7 @@ const AR: Words = Words {
         "أسماء الهوية المؤقتة وتاريخ ميلادها ليست دليلاً",
         "لا يوجد معرّف موثّق مشترك، لذلك يجب أن يقرر شخص",
         "نسبة الأدلة الموجودة {percent}% فقط",
+        "يختلف السجلان في الولادة المتعددة أو في ترتيب الولادة",
     ],
 };
 
@@ -169,6 +175,7 @@ const ES: Words = Words {
         "los nombres y la fecha de nacimiento de una identidad temporal no son prueba",
         "no se comparte ningún identificador verificado, así que debe decidir una persona",
         "solo el {percent}% de las pruebas está presente",
+        "los registros difieren en el parto múltiple o en el orden de nacimiento",
     ],
 };
 
@@ -189,6 +196,7 @@ const FR: Words = Words {
         "les noms et la date de naissance d'une identité temporaire ne sont pas une preuve",
         "aucun identifiant vérifié n'est partagé ; une personne doit donc décider",
         "seulement {percent} % des éléments de preuve sont présents",
+        "les dossiers diffèrent sur la naissance multiple ou l'ordre de naissance",
     ],
 };
 
@@ -209,6 +217,7 @@ const RU: Words = Words {
         "имена и дата рождения временной личности не являются доказательством",
         "нет общего проверенного идентификатора, поэтому решать должен человек",
         "присутствует только {percent}% доказательств",
+        "в записях различаются сведения о многоплодном рождении или порядок рождения",
     ],
 };
 
@@ -229,6 +238,7 @@ const BN: Words = Words {
         "অস্থায়ী পরিচয়ের নাম ও জন্মতারিখ প্রমাণ নয়",
         "কোনো যাচাই করা শনাক্তকারী একই নয়, তাই একজন ব্যক্তিকে সিদ্ধান্ত নিতে হবে",
         "প্রমাণের মাত্র {percent}% উপস্থিত আছে",
+        "দুই নথিতে একাধিক শিশুর জন্ম বা জন্মের ক্রম আলাদা",
     ],
 };
 
@@ -249,6 +259,7 @@ const ID: Words = Words {
         "nama dan tanggal lahir identitas sementara bukan bukti",
         "tidak ada pengenal terverifikasi yang sama, jadi seseorang harus memutuskan",
         "hanya {percent}% bukti yang ada",
+        "kedua rekaman berbeda pada kelahiran kembar atau urutan kelahiran",
     ],
 };
 
@@ -269,6 +280,7 @@ const JA: Words = Words {
         "一時的な本人情報の氏名と生年月日は証拠になりません",
         "確認済みの共通の識別子がないため、人が判断する必要があります",
         "証拠のうち存在するのは {percent}% だけです",
+        "多胎出生または出生順が記録間で異なります",
     ],
 };
 
@@ -289,6 +301,7 @@ const KO: Words = Words {
         "임시 신원의 이름과 생년월일은 증거가 아닙니다",
         "공통으로 확인된 식별자가 없으므로 사람이 결정해야 합니다",
         "증거의 {percent}%만 있습니다",
+        "두 기록의 다태아 출생 정보 또는 출생 순서가 다릅니다",
     ],
 };
 
@@ -309,6 +322,7 @@ const SW: Words = Words {
         "majina na tarehe ya kuzaliwa ya utambulisho wa muda si ushahidi",
         "hakuna kitambulisho kilichothibitishwa kinachoshirikiwa, kwa hiyo mtu lazima aamue",
         "ni {percent}% tu ya ushahidi uliopo",
+        "rekodi zinatofautiana kuhusu uzazi wa zaidi ya mtoto mmoja au mpangilio wa kuzaliwa",
     ],
 };
 
@@ -329,6 +343,7 @@ const SV: Words = Words {
         "en tillfällig identitets namn och födelsedatum är inte bevis",
         "ingen verifierad identifierare delas, så en person måste avgöra",
         "bara {percent} % av underlaget finns",
+        "uppgifterna skiljer sig om flerbörd eller födelseordning",
     ],
 };
 
@@ -349,6 +364,7 @@ const NL: Words = Words {
         "de namen en geboortedatum van een tijdelijke identiteit zijn geen bewijs",
         "er is geen geverifieerde identificatie gedeeld, dus een persoon moet beslissen",
         "slechts {percent}% van het bewijs is aanwezig",
+        "de dossiers verschillen in meerling of geboortevolgorde",
     ],
 };
 
@@ -369,6 +385,7 @@ const VI: Words = Words {
         "tên và ngày sinh của danh tính tạm thời không phải là bằng chứng",
         "không có định danh đã xác minh nào dùng chung, nên phải do một người quyết định",
         "chỉ có {percent}% bằng chứng",
+        "hai hồ sơ khác nhau về đa thai hoặc thứ tự sinh",
     ],
 };
 
@@ -389,6 +406,7 @@ const DE: Words = Words {
         "Name und Geburtsdatum einer vorläufigen Identität sind kein Beleg",
         "keine verifizierte Kennung wird geteilt, daher muss eine Person entscheiden",
         "nur {percent} % der Belege sind vorhanden",
+        "die Datensätze unterscheiden sich bei Mehrlingsgeburt oder Geburtsreihenfolge",
     ],
 };
 
@@ -409,6 +427,7 @@ const PT: Words = Words {
         "os nomes e a data de nascimento de uma identidade temporária não são evidência",
         "nenhum identificador verificado é compartilhado, então uma pessoa precisa decidir",
         "apenas {percent}% das evidências estão presentes",
+        "os registros diferem no nascimento múltiplo ou na ordem de nascimento",
     ],
 };
 
@@ -429,6 +448,7 @@ const PT_PT: Words = Words {
         "os nomes e a data de nascimento de uma identidade temporária não são prova",
         "nenhum identificador verificado é partilhado, pelo que uma pessoa tem de decidir",
         "apenas {percent}% das provas estão presentes",
+        "os registos diferem no nascimento múltiplo ou na ordem de nascimento",
     ],
 };
 
@@ -449,6 +469,7 @@ const UR: Words = Words {
         "عارضی شناخت کے نام اور تاریخِ پیدائش ثبوت نہیں ہیں",
         "کوئی تصدیق شدہ شناخت کنندہ مشترک نہیں، اس لیے کسی شخص کو فیصلہ کرنا ہوگا",
         "ثبوت کا صرف {percent}% موجود ہے",
+        "دونوں ریکارڈ میں ایک سے زیادہ بچوں کی پیدائش یا پیدائش کی ترتیب مختلف ہے",
     ],
 };
 
@@ -469,6 +490,7 @@ const DA: Words = Words {
         "en midlertidig identitets navne og fødselsdato er ikke bevis",
         "ingen verificeret identifikator er fælles, så en person må afgøre det",
         "kun {percent} % af beviserne er til stede",
+        "journalerne er uenige om flerfoldsfødsel eller fødselsrækkefølge",
     ],
 };
 
@@ -489,6 +511,7 @@ const IT: Words = Words {
         "nomi e data di nascita di un'identità temporanea non sono una prova",
         "nessun identificativo verificato è condiviso, quindi deve decidere una persona",
         "è presente solo il {percent}% delle prove",
+        "i record differiscono sul parto multiplo o sull'ordine di nascita",
     ],
 };
 
@@ -509,6 +532,7 @@ const TR: Words = Words {
         "geçici bir kimliğin adları ve doğum tarihi kanıt sayılmaz",
         "ortak bir doğrulanmış tanımlayıcı yok, bu yüzden bir kişinin karar vermesi gerekir",
         "kanıtın yalnızca %{percent} kadarı mevcut",
+        "kayıtlar çoğul doğum veya doğum sırası bakımından farklı",
     ],
 };
 
@@ -529,6 +553,7 @@ const TH: Words = Words {
         "ชื่อและวันเกิดของตัวตนชั่วคราวไม่ถือเป็นหลักฐาน",
         "ไม่มีตัวระบุที่ยืนยันแล้วซึ่งตรงกัน จึงต้องให้บุคคลเป็นผู้ตัดสิน",
         "มีหลักฐานอยู่เพียง {percent}%",
+        "ระเบียนทั้งสองต่างกันเรื่องการเกิดแฝดหรือลำดับการเกิด",
     ],
 };
 
@@ -549,6 +574,7 @@ const ET: Words = Words {
         "ajutise identiteedi nimed ja sünnikuupäev ei ole tõendid",
         "ühist kontrollitud identifikaatorit ei ole, seega peab otsustama inimene",
         "olemas on ainult {percent}% tõenditest",
+        "kirjed erinevad mitmikusünni või sünnijärjekorra poolest",
     ],
 };
 
@@ -569,6 +595,7 @@ const FI: Words = Words {
         "tilapäisen henkilöllisyyden nimet ja syntymäaika eivät ole näyttöä",
         "yhteistä vahvistettua tunnistetta ei ole, joten ihmisen on päätettävä",
         "näytöstä on saatavilla vain {percent} %",
+        "tiedot eroavat monikkosyntymän tai syntymäjärjestyksen osalta",
     ],
 };
 
@@ -589,6 +616,7 @@ const IS: Words = Words {
         "nöfn og fæðingardagur bráðabirgðaauðkennis eru ekki sönnunargögn",
         "ekkert staðfest auðkennisnúmer er sameiginlegt, svo manneskja verður að ákveða",
         "aðeins {percent}% sönnunargagnanna liggja fyrir",
+        "færslunum ber ekki saman um fjölburafæðingu eða fæðingarröð",
     ],
 };
 
@@ -672,6 +700,7 @@ impl ConflictCode {
             Self::EvidenceThin { percent_present } => {
                 (13, vec![("{percent}", format!("{percent_present:.0}"))])
             }
+            Self::MultipleBirthDiffers => (14, vec![]),
         };
         let mut text = w.texts[i].to_string();
         for (slot, value) in slots {
@@ -710,6 +739,7 @@ mod tests {
             ConflictCode::EvidenceThin {
                 percent_present: 40.0,
             },
+            ConflictCode::MultipleBirthDiffers,
         ]
     }
 

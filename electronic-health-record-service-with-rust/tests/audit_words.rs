@@ -59,6 +59,7 @@ fn a_kind_never_holds_the_words() {
             conflict_codes: serde_json::json!(["SECRET"]),
         },
         StoreError::TemporaryIdentityCleared,
+        StoreError::MultipleBirthChanged,
         StoreError::Db(secret.clone()),
         StoreError::Unavailable(secret),
     ] {

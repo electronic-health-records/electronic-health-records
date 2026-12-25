@@ -68,6 +68,70 @@ internal object AdministrativeSexSerializer : KSerializer<AdministrativeSex> {
     }
 }
 
+/** How many babies there were, those who died included (MB-1). */
+@Serializable(with = BirthKindSerializer::class)
+public enum class BirthKind(
+    /** The number of babies; `null` where it is not known or is over nine. */
+    public val babies: Int?,
+) {
+    /** UI `births.kinds.single`. */
+    SINGLE(1),
+
+    /** UI `births.kinds.twin`. */
+    TWIN(2),
+
+    /** UI `births.kinds.triplet`. */
+    TRIPLET(3),
+
+    /** UI `births.kinds.quadruplet`. */
+    QUADRUPLET(4),
+
+    /** UI `births.kinds.quintuplet`. */
+    QUINTUPLET(5),
+
+    /** UI `births.kinds.sextuplet`. */
+    SEXTUPLET(6),
+
+    /** UI `births.kinds.septuplet`. */
+    SEPTUPLET(7),
+
+    /** UI `births.kinds.octuplet`. */
+    OCTUPLET(8),
+
+    /** UI `births.kinds.nonuplet`. */
+    NONUPLET(9),
+
+    /** UI `births.kinds.multiple`. */
+    MULTIPLE(null),
+    ;
+
+    /** The service's word. */
+    public val wire: String get() = name.lowercase(java.util.Locale.ROOT)
+}
+
+/** Reads the service's word strictly: an unknown value is an error, never coerced to absent or to [BirthKind.SINGLE]. */
+internal object BirthKindSerializer : KSerializer<BirthKind> {
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("BirthKind", PrimitiveKind.STRING)
+
+    override fun deserialize(decoder: Decoder): BirthKind {
+        val word = decoder.decodeString()
+        return BirthKind.entries.firstOrNull { it.wire == word } ?: throw SerializationException("unknown kind of birth")
+    }
+
+    override fun serialize(encoder: Encoder, value: BirthKind) {
+        encoder.encodeString(value.wire)
+    }
+}
+
+/** Whether a person was born alone or is one of several. An absent one is not recorded, never born alone. */
+@Serializable
+public data class MultipleBirth(
+    /** How many there were. */
+    val kind: BirthKind,
+    /** Which baby this was, from 1; `null` when it is not recorded. */
+    val order: Int? = null,
+)
+
 /** A patient identity record. */
 @Serializable
 public data class Patient(
@@ -83,6 +147,8 @@ public data class Patient(
     val identifiers: List<Identifier> = emptyList(),
     /** The names and birth date are placeholders for someone not yet identified. */
     @SerialName("temporary_identity") val temporaryIdentity: Boolean = false,
+    /** The multiple birth, if recorded. */
+    @SerialName("multiple_birth") val multipleBirth: MultipleBirth? = null,
 )
 
 /** One stored version of a patient. */

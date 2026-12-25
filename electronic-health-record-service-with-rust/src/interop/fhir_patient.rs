@@ -9,7 +9,7 @@
 use crate::death::Answer;
 use crate::patients_store::Stored;
 use electronic_health_record_matcher::{
-    Address, AdministrativeSex, HumanName, Identifier, Patient, Telecom,
+    Address, AdministrativeSex, BirthKind, HumanName, Identifier, MultipleBirth, Patient, Telecom,
 };
 use fhir::r4::resources::Resource;
 use fhir::r4::validate::Validate;
@@ -26,7 +26,83 @@ const MAPPED: &[&str] = &[
     "birthDate",
     "address",
     "telecom",
+    "multipleBirthBoolean",
+    "_multipleBirthBoolean",
+    "multipleBirthInteger",
+    "_multipleBirthInteger",
 ];
+
+/// HL7's own extension on `Patient.multipleBirth[x]`: how many babies there were, "the 4 in '3 of 4'".
+pub const MULTIPLE_BIRTH_TOTAL: &str =
+    "http://hl7.org/fhir/StructureDefinition/patient-multipleBirthTotal";
+
+/// Put a multiple birth into a FHIR `Patient`: the order as the integer, or else yes or no as the boolean, with the number of
+/// babies, where it is known, in [`MULTIPLE_BIRTH_TOTAL`] beside it.
+fn write_multiple_birth(map: &mut serde_json::Map<String, Value>, birth: MultipleBirth) {
+    let several = birth.kind != BirthKind::Single;
+    let element = match birth.order {
+        Some(order) => {
+            map.insert("multipleBirthInteger".into(), json!(order));
+            "_multipleBirthInteger"
+        }
+        None => {
+            map.insert("multipleBirthBoolean".into(), json!(several));
+            "_multipleBirthBoolean"
+        }
+    };
+    if let (true, Some(total)) = (several, birth.kind.count()) {
+        map.insert(
+            element.into(),
+            json!({ "extension": [{ "url": MULTIPLE_BIRTH_TOTAL, "valuePositiveInt": total }] }),
+        );
+    }
+}
+
+/// A multiple birth as a FHIR `Patient` gives it, and whether a number of babies had no place in the record (more than nine).
+///
+/// # Errors
+///
+/// The reason, when the parts contradict each other or the order is not a number that an order can be.
+fn read_multiple_birth(raw: &Value) -> Result<(Option<MultipleBirth>, bool), String> {
+    let total = ["_multipleBirthInteger", "_multipleBirthBoolean"]
+        .iter()
+        .filter_map(|e| raw.get(*e)?.get("extension")?.as_array())
+        .flatten()
+        .find(|e| e.get("url").and_then(Value::as_str) == Some(MULTIPLE_BIRTH_TOTAL))
+        .and_then(|e| e.get("valuePositiveInt")?.as_u64());
+    let kind = match total {
+        None => None,
+        Some(n) => Some(
+            u32::try_from(n)
+                .ok()
+                .and_then(BirthKind::of)
+                .ok_or("the total of a multiple birth is not a number of babies")?,
+        ),
+    };
+    let lost = kind == Some(BirthKind::Multiple);
+    if let Some(order) = raw.get("multipleBirthInteger") {
+        let order = order
+            .as_u64()
+            .and_then(|n| u8::try_from(n).ok())
+            .filter(|n| *n > 0)
+            .ok_or("multipleBirthInteger is not a birth order")?;
+        let kind = kind.unwrap_or(BirthKind::Multiple);
+        // The first of one is a single birth, and has no order.
+        let order = (kind != BirthKind::Single || order > 1).then_some(order);
+        return Ok((Some(MultipleBirth { kind, order }), lost));
+    }
+    let kind = match (
+        raw.get("multipleBirthBoolean").and_then(Value::as_bool),
+        kind,
+    ) {
+        (None, _) => return Ok((None, false)),
+        (Some(false), None | Some(BirthKind::Single)) => BirthKind::Single,
+        (Some(true), None) => BirthKind::Multiple,
+        (Some(true), Some(kind)) if kind != BirthKind::Single => kind,
+        _ => return Err("multipleBirthBoolean and its total contradict each other".into()),
+    };
+    Ok((Some(MultipleBirth { kind, order: None }), lost))
+}
 
 /// A FHIR patient read into the identity record.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -170,6 +246,9 @@ pub fn to_fhir(stored: &Stored) -> Result<Resource, String> {
     if let Some(d) = &p.birth_date {
         map.insert("birthDate".into(), json!(d));
     }
+    if let Some(birth) = p.multiple_birth {
+        write_multiple_birth(map, birth);
+    }
     if !p.addresses.is_empty() {
         map.insert(
             "address".into(),
@@ -296,15 +375,26 @@ pub fn from_fhir_json(text: &str) -> Result<FromFhir, Unreadable> {
         }
     }
 
+    let (multiple_birth, total_lost) = match read_multiple_birth(&raw) {
+        Ok(read) => read,
+        Err(problem) => {
+            problems.push(problem);
+            (None, false)
+        }
+    };
+
     if !problems.is_empty() {
         return Err(Unreadable(problems));
     }
-    let dropped = raw.as_object().map_or_else(Vec::new, |o| {
+    let mut dropped = raw.as_object().map_or_else(Vec::new, |o| {
         o.keys()
             .filter(|k| !MAPPED.contains(&k.as_str()))
             .cloned()
             .collect()
     });
+    if total_lost {
+        dropped.push("patient-multipleBirthTotal".into());
+    }
     let temporary_identity = raw
         .pointer("/meta/tag")
         .and_then(Value::as_array)
@@ -325,6 +415,7 @@ pub fn from_fhir_json(text: &str) -> Result<FromFhir, Unreadable> {
             addresses,
             telecom,
             temporary_identity,
+            multiple_birth,
         },
         dropped,
     })
@@ -367,6 +458,7 @@ mod tests {
             author: "a".into(),
             patient: Patient {
                 death_date: None,
+                multiple_birth: None,
                 id: Some("11111111-1111-4111-8111-111111111111".into()),
                 names: vec![
                     HumanName {
@@ -434,6 +526,103 @@ mod tests {
         assert_eq!(json["meta"]["tag"][0]["code"], "drill");
         assert_eq!(json["meta"]["tag"][1]["code"], TEMPORARY_IDENTITY_TAG);
         assert!(from_fhir_json(&text).unwrap().patient.temporary_identity);
+    }
+
+    #[test]
+    fn every_multiple_birth_survives_a_write_and_a_read() {
+        let mut cases = vec![(BirthKind::Single, None)];
+        for kind in BirthKind::ALL
+            .into_iter()
+            .filter(|k| *k != BirthKind::Single)
+        {
+            cases.extend([(kind, None), (kind, Some(1)), (kind, Some(2))]);
+        }
+        for (kind, order) in cases {
+            let birth = Some(MultipleBirth { kind, order });
+            let mut s = stored();
+            s.patient.multiple_birth = birth;
+            let text = serde_json::to_string(&to_fhir(&s).unwrap()).unwrap();
+            let back = from_fhir_json(&text).unwrap();
+            assert_eq!(back.patient.multiple_birth, birth, "{text}");
+            assert!(back.dropped.is_empty(), "{:?}", back.dropped);
+        }
+        // The words of the standard: the second of two.
+        let mut s = stored();
+        s.patient.multiple_birth = Some(MultipleBirth {
+            kind: BirthKind::Twin,
+            order: Some(2),
+        });
+        let json = serde_json::to_value(to_fhir(&s).unwrap()).unwrap();
+        assert_eq!(json["multipleBirthInteger"], 2);
+        assert_eq!(
+            json["_multipleBirthInteger"]["extension"][0],
+            json!({ "url": MULTIPLE_BIRTH_TOTAL, "valuePositiveInt": 2 })
+        );
+        assert!(json.get("multipleBirthBoolean").is_none());
+        // Nobody recorded it: neither element, which is not the same as false.
+        let json = serde_json::to_value(to_fhir(&stored()).unwrap()).unwrap();
+        assert!(!json.to_string().contains("multipleBirth"), "{json}");
+    }
+
+    #[test]
+    fn a_multiple_birth_from_another_system_is_read_or_refused_and_never_guessed() {
+        let read =
+            |elements: &str| from_fhir_json(&format!(r#"{{"resourceType":"Patient",{elements}}}"#));
+        let total = |element: &str, n: u32| {
+            format!(
+                r#""{element}":{{"extension":[{{"url":"{MULTIPLE_BIRTH_TOTAL}","valuePositiveInt":{n}}}]}}"#
+            )
+        };
+        for (elements, kind, order) in [
+            (
+                r#""multipleBirthBoolean":true"#.to_string(),
+                BirthKind::Multiple,
+                None,
+            ),
+            (
+                r#""multipleBirthBoolean":false"#.to_string(),
+                BirthKind::Single,
+                None,
+            ),
+            (
+                r#""multipleBirthInteger":2"#.to_string(),
+                BirthKind::Multiple,
+                Some(2),
+            ),
+            (
+                format!(
+                    r#""multipleBirthInteger":1,{}"#,
+                    total("_multipleBirthInteger", 1)
+                ),
+                BirthKind::Single,
+                None,
+            ),
+        ] {
+            let got = read(&elements).unwrap().patient.multiple_birth;
+            assert_eq!(got, Some(MultipleBirth { kind, order }), "{elements}");
+        }
+        // More than nine: the order is kept, and what has no place in the record is named.
+        let ten = read(&format!(
+            r#""multipleBirthInteger":10,{}"#,
+            total("_multipleBirthInteger", 10)
+        ))
+        .unwrap();
+        assert_eq!(ten.patient.multiple_birth.unwrap().order, Some(10));
+        assert_eq!(ten.dropped, ["patient-multipleBirthTotal"]);
+        for refused in [
+            r#""multipleBirthInteger":0"#.to_string(),
+            r#""multipleBirthInteger":300"#.to_string(),
+            format!(
+                r#""multipleBirthBoolean":false,{}"#,
+                total("_multipleBirthBoolean", 2)
+            ),
+            format!(
+                r#""multipleBirthBoolean":true,{}"#,
+                total("_multipleBirthBoolean", 1)
+            ),
+        ] {
+            assert!(read(&refused).is_err(), "{refused}");
+        }
     }
 
     #[test]

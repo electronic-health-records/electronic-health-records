@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Added:** twins, triplets and more: two lists where identity is entered, and "Twin 2 of 2" with the name in the banner, its strip, the search results and the emergency page (MB-1, H-001).
 - **Added:** a vaccinations section on the patient page and on the page that adds to a record you may not see (RC-5, H-109).
 - **Added:** a nutrition assessments section on the same two pages (EM-3, H-110).
 - **Added:** a fluid balance section on the same two pages (EM-4, H-111).

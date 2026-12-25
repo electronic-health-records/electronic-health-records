@@ -4,7 +4,12 @@
   import { RecordEditor } from "@lilydesignsystem/svelte-record-editor";
   import { ltr, TEXT } from "#lib/i18n.js";
   import { TICKED, type IdentityDraft } from "#lib/identity-draft.js";
-  import { nationalNumberDisplay } from "#lib/patient.js";
+  import {
+    BIRTH_KINDS,
+    birthOrders,
+    nationalNumberDisplay,
+    type BirthKind,
+  } from "#lib/patient.js";
 
   let {
     draft,
@@ -26,6 +31,19 @@
     draft.change("correcting", number);
     draft.change("nationalNumber", number);
   }
+
+  function chooseBirth(event: Event & { currentTarget: HTMLSelectElement }) {
+    draft.change("birthKind", event.currentTarget.value);
+    draft.change("birthOrder", "");
+  }
+  // The draft is not reactive outside Lily's editor, so its changes are counted here, as the editor does.
+  let version = $state(0);
+  $effect(() => draft.subscribe(() => (version += 1)));
+  const orders = $derived.by(() => {
+    void version;
+    const { birthKind, birthOrder } = draft.snapshot().draft;
+    return birthOrders(birthKind as "" | BirthKind, birthOrder);
+  });
 </script>
 
 <RecordEditor
@@ -41,6 +59,27 @@
           <option value={n}>{ltr(nationalNumberDisplay(n))}</option>
         {/each}
       </select>
+    {:else if f.field.key === "birthKind"}
+      <select id={f.id} value={f.value} onchange={chooseBirth}>
+        <option value="">{TEXT.births.unset}</option>
+        {#each BIRTH_KINDS as k (k)}
+          <option value={k}>{TEXT.births.kinds[k]}</option>
+        {/each}
+      </select>
+    {:else if f.field.key === "birthOrder"}
+      {#if orders.length > 0}
+        <label for={f.id}>{f.label}</label>
+        <select
+          id={f.id}
+          value={f.value}
+          onchange={(e) => f.change(e.currentTarget.value)}
+        >
+          <option value="">{TEXT.births.unset}</option>
+          {#each orders as n (n)}
+            <option value={n}>{n}</option>
+          {/each}
+        </select>
+      {/if}
     {:else if f.field.key === "temporaryIdentity"}
       <label for={f.id}>
         <input

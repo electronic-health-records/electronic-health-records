@@ -224,6 +224,8 @@ pub enum ConflictCode {
         /// The share of the total field weight that is present, as a percentage.
         percent_present: f64,
     },
+    /// The records differ on whether the person was a twin or one of more, on how many there were, or on which one they were.
+    MultipleBirthDiffers,
 }
 
 impl ConflictCode {
@@ -262,6 +264,9 @@ impl ConflictCode {
             }
             Self::EvidenceThin { percent_present } => {
                 format!("only {percent_present:.0}% of the evidence is present")
+            }
+            Self::MultipleBirthDiffers => {
+                "the records differ on multiple birth or on birth order".into()
             }
         }
     }
@@ -622,6 +627,24 @@ impl MatchingEngine {
                 // Nothing but a verified identifier both records carry is enough (OQ-AG8): twins can differ by a letter,
                 // and everyone in one prison, hostel or barracks shares a postcode and a telephone number.
                 conflicts.push(ConflictCode::NoSharedIdentifier);
+                decision = Decision::Review;
+            }
+        }
+
+        // Nobody was born both first and second. Two babies of one birth share a family name, a birth date and an address, and
+        // before they are named or numbered nothing else tells them apart. A shared verified number says that they are one
+        // person, so there one of the two entries is wrong and a person decides which. Any other difference is as likely a
+        // slip as another person: it only keeps a link from being automatic. Two records that agree gain nothing by it.
+        if let (Some(x), Some(y)) = (a.multiple_birth, b.multiple_birth)
+            && x.differs(&y)
+        {
+            // First, as the reason that decides or that a person has to look at.
+            conflicts.insert(0, ConflictCode::MultipleBirthDiffers);
+            if x.is_another_baby(&y) && !shared {
+                decision = Decision::NonMatch;
+                // "A person must decide" is not so here: these are two people.
+                conflicts.retain(|c| *c != ConflictCode::NoSharedIdentifier);
+            } else if decision == Decision::AutoLink {
                 decision = Decision::Review;
             }
         }

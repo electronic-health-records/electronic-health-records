@@ -25,7 +25,8 @@ use electronic_health_record::observations_store::{
 };
 use electronic_health_record::patients_store::Stored;
 use electronic_health_record_matcher::{
-    Address, AdministrativeSex, HumanName, Identifier, NATIONAL_NUMBER_SYSTEM, Patient, Telecom,
+    Address, AdministrativeSex, BirthKind, HumanName, Identifier, MultipleBirth,
+    NATIONAL_NUMBER_SYSTEM, Patient, Telecom,
 };
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
@@ -41,6 +42,11 @@ fn patient() -> Stored {
         author: "someone".into(),
         patient: Patient {
             death_date: None,
+            // The second of triplets, so that the validator reads HL7's extension for the number of babies (MB-1).
+            multiple_birth: Some(MultipleBirth {
+                kind: BirthKind::Triplet,
+                order: Some(2),
+            }),
             temporary_identity: false,
             id: Some(PATIENT.into()),
             names: vec![HumanName {

@@ -21,10 +21,11 @@ both or the difference is written here.
   - `BannerText.of` and `NationalNumber.display`: the same lines and words as the iOS app and the web UI. Every different
     national health number is shown, in record order, separated by ", " (`NationalNumber.all`, `.text`, `.digits`; CQ-65);
     `NationalNumbersFixtureTest` runs the cases shared with the web UI and the iOS app
-    (`spec/mobile-apps/fixtures/national-numbers.json`).
-  - `Strings.ENGLISH` and, in `Locales` and `StringsTables.kt`, **words in 66 locales (WL-9)**: 27 tables of the 13 words, `zh-tw`
+    (`spec/mobile-apps/fixtures/national-numbers.json`). `MultipleBirth` gives a line under the name, "Twin 2 of 2" (MB-1); none for a
+    person born alone or where nobody recorded it, and an unknown `kind` is an error.
+  - `Strings.ENGLISH` and, in `Locales` and `StringsTables.kt`, **words in 66 locales (WL-9)**: 27 tables of the 19 words and the words for a multiple birth, `zh-tw`
     and `pt-pt` with their own and every other regional locale reading its language's `-001` table; English and an unknown locale
-    read `Strings.ENGLISH`. Eleven words are copied from the UI's tables (`strings.*.ts`; `pt-pt` is the Brazilian table with the
+    read `Strings.ENGLISH`. All but two are copied from the UI's tables (`strings.*.ts`; `pt-pt` is the Brazilian table with the
     UI's `pt-pt` word swaps), and `warningPrefix` and `sampleHeading` are written only here. `Locales.all` is the UI's 66 codes;
     `Locales.localeForTag` maps a platform tag (`fr-CA`, `zh-Hant-TW`, `pt_PT`) to one, an unlisted region to its language's `-001`,
     `Hant` to `zh-tw` and `Hans` to `zh-cn`; `Locales.negotiate` takes the first preferred language the app has.

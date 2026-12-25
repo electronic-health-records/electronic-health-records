@@ -6,8 +6,8 @@
 #![no_main]
 
 use electronic_health_record_matcher::{
-    Address, AdministrativeSex, Decision, HumanName, IHI_SYSTEM, Identifier, MatchConfig,
-    MatchingEngine, NATIONAL_NUMBER_SYSTEM, Patient, Telecom,
+    Address, AdministrativeSex, BirthKind, Decision, HumanName, IHI_SYSTEM, Identifier,
+    MatchConfig, MatchingEngine, MultipleBirth, NATIONAL_NUMBER_SYSTEM, Patient, Telecom,
 };
 use libfuzzer_sys::fuzz_target;
 
@@ -52,6 +52,15 @@ fn add(p: &mut Patient, tag: char, value: &str) {
         't' => p.telecom.push(telecom("phone")),
         'e' => p.telecom.push(telecom("email")),
         'x' => p.temporary_identity = true,
+        // How many babies, then which one: `b22` is the second twin, `b0` one of an unknown number.
+        'b' => {
+            let mut digits = value.chars().map(|c| c.to_digit(10));
+            let count = digits.next().flatten().unwrap_or(0);
+            p.multiple_birth = Some(MultipleBirth {
+                kind: BirthKind::of(count).unwrap_or(BirthKind::Multiple),
+                order: digits.next().flatten().and_then(|d| u8::try_from(d).ok()),
+            });
+        }
         _ => {}
     }
 }

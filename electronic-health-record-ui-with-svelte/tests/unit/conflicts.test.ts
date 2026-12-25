@@ -57,6 +57,11 @@ const CODES: [ConflictCode, string][] = [
     { code: "evidence_thin", percent_present: 40 },
     "only 40% of the evidence is present",
   ],
+  // Matcher 0.12.0 (MB-1).
+  [
+    { code: "multiple_birth_differs" },
+    "the records differ on multiple birth or on birth order",
+  ],
   // Matcher 0.9.0 (AG-13).
   [
     { code: "no_shared_identifier" },
@@ -233,6 +238,8 @@ describe("a refused patient", () => {
     "national_number_check_digit",
     "identifier_incomplete",
     "temporary_identity_reason_required",
+    "birth_order_not_possible",
+    "multiple_birth_reason_required",
   ];
   const english = CODES.map((c) => `english ${c}`);
   it("says every code in every translated locale, and leaves English readers the API's own words", () => {

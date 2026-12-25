@@ -20,6 +20,7 @@ use crate::{auth, policy::Resource, routes};
 use axa::prelude::*;
 use axa::problem::PROBLEM_JSON;
 use axum::{Json, response::Response};
+use electronic_health_record_matcher::BirthKind;
 use serde_json::{Map, Value, json};
 
 /// The served `(method, path template)` pairs, normalised to `{name}` segments.
@@ -139,7 +140,10 @@ fn identity_schemas() -> Value {
                 "addresses": {"type": "array", "items": {"type": "object", "properties": {
                     "postal_code": {"type": ["string", "null"]}}}},
                 "telecom": {"type": "array", "items": pair},
-                "temporary_identity": {"type": "boolean", "default": false, "description": "Set by a person for someone who cannot yet be identified. The names and birth date are then not evidence (matcher rule 7), and the record can never be linked automatically. Absent means false. Every write replaces the whole record, so a write that drops this needs a reason, or it is refused with temporary_identity_reason_required."}
+                "temporary_identity": {"type": "boolean", "default": false, "description": "Set by a person for someone who cannot yet be identified. The names and birth date are then not evidence (matcher rule 7), and the record can never be linked automatically. Absent means false. Every write replaces the whole record, so a write that drops this needs a reason, or it is refused with temporary_identity_reason_required."},
+                "multiple_birth": {"type": ["object", "null"], "required": ["kind"], "description": "Whether the person was born alone or is a twin, a triplet or one of more. Absent means that nobody recorded it, never that they were born alone. Two records with different orders are two people (matcher rule 8). Changing or removing it needs a reason, or it is refused with multiple_birth_reason_required.", "properties": {
+                    "kind": {"enum": BirthKind::ALL, "description": "How many babies there were, those who died included. multiple: how many is not known, or more than nine."},
+                    "order": {"type": ["integer", "null"], "minimum": 1, "maximum": 255, "description": "Which baby this was, from 1. Never more than there were, and none beside single."}}}
             }
         },
         "Stored": {
@@ -4759,7 +4763,7 @@ mod tests {
 
     fn full_patient() -> electronic_health_record_matcher::Patient {
         use electronic_health_record_matcher::{
-            Address, AdministrativeSex, HumanName, Identifier, Patient, Telecom,
+            Address, AdministrativeSex, HumanName, Identifier, MultipleBirth, Patient, Telecom,
         };
         Patient {
             death_date: None,
@@ -4782,6 +4786,10 @@ mod tests {
                 value: "v".into(),
             }],
             temporary_identity: true,
+            multiple_birth: Some(MultipleBirth {
+                kind: BirthKind::Twin,
+                order: Some(2),
+            }),
         }
     }
 

@@ -88,4 +88,124 @@ pub struct Patient {
     /// the report is true, and the report itself lives apart from identity.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub death_date: Option<String>,
+    /// Whether this person was born alone, or is a twin, a triplet or one of more, and in what order. Absent means that
+    /// nobody recorded it, which is not the same as [`BirthKind::Single`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub multiple_birth: Option<MultipleBirth>,
+}
+
+/// How many babies one pregnancy had: every one of them, those who died included, as FHIR counts them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BirthKind {
+    /// One baby. Somebody said so: not recorded is an absent [`Patient::multiple_birth`].
+    Single,
+    /// One of two.
+    Twin,
+    /// One of three.
+    Triplet,
+    /// One of four.
+    Quadruplet,
+    /// One of five.
+    Quintuplet,
+    /// One of six.
+    Sextuplet,
+    /// One of seven.
+    Septuplet,
+    /// One of eight.
+    Octuplet,
+    /// One of nine.
+    Nonuplet,
+    /// One of several, and how many is not known or is more than nine.
+    Multiple,
+}
+
+impl BirthKind {
+    /// Every kind, fewest babies first and [`BirthKind::Multiple`] last.
+    pub const ALL: [Self; 10] = [
+        Self::Single,
+        Self::Twin,
+        Self::Triplet,
+        Self::Quadruplet,
+        Self::Quintuplet,
+        Self::Sextuplet,
+        Self::Septuplet,
+        Self::Octuplet,
+        Self::Nonuplet,
+        Self::Multiple,
+    ];
+
+    /// How many babies there were, or `None` where the kind does not say.
+    #[must_use]
+    pub const fn count(self) -> Option<u8> {
+        match self {
+            Self::Single => Some(1),
+            Self::Twin => Some(2),
+            Self::Triplet => Some(3),
+            Self::Quadruplet => Some(4),
+            Self::Quintuplet => Some(5),
+            Self::Sextuplet => Some(6),
+            Self::Septuplet => Some(7),
+            Self::Octuplet => Some(8),
+            Self::Nonuplet => Some(9),
+            Self::Multiple => None,
+        }
+    }
+
+    /// The kind for a number of babies: [`BirthKind::Multiple`] past nine, and `None` for zero.
+    #[must_use]
+    pub fn of(count: u32) -> Option<Self> {
+        if count == 0 {
+            return None;
+        }
+        Some(
+            Self::ALL
+                .into_iter()
+                .find(|k| k.count().is_some_and(|c| u32::from(c) == count))
+                .unwrap_or(Self::Multiple),
+        )
+    }
+}
+
+/// A person's place in the birth they came from: a twin, and which one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct MultipleBirth {
+    /// How many babies there were.
+    pub kind: BirthKind,
+    /// Which of them this person was, counted from 1 in the order of birth. Absent where nobody recorded it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub order: Option<u8>,
+}
+
+impl MultipleBirth {
+    /// Whether the order can be true: absent, or from 1 to the number of babies, and never beside a single birth.
+    #[must_use]
+    pub fn order_is_possible(&self) -> bool {
+        match (self.kind, self.order) {
+            (_, None) => true,
+            (BirthKind::Single, Some(_)) => false,
+            (kind, Some(order)) => order >= 1 && kind.count().is_none_or(|count| order <= count),
+        }
+    }
+
+    /// The order, where it can be true.
+    fn usable_order(&self) -> Option<u8> {
+        self.order.filter(|_| self.order_is_possible())
+    }
+
+    /// Whether the two cannot be one person's: both say which baby this was, and they are not the same one.
+    #[must_use]
+    pub fn is_another_baby(&self, other: &Self) -> bool {
+        matches!((self.usable_order(), other.usable_order()), (Some(a), Some(b)) if a != b)
+    }
+
+    /// Whether the two disagree in any way: a different baby, another number of babies, or a single birth against one of
+    /// several. A number that is not known disagrees with none but a single birth.
+    #[must_use]
+    pub fn differs(&self, other: &Self) -> bool {
+        let single = |b: &Self| b.kind == BirthKind::Single;
+        single(self) != single(other)
+            || matches!((self.kind.count(), other.kind.count()), (Some(a), Some(b)) if a != b)
+            || self.is_another_baby(other)
+    }
 }

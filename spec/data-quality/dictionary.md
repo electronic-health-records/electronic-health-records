@@ -15,7 +15,7 @@ page. A new field with no line there fails the service's tests (DX-5).
   and answers that change a record (a referral's steps, an amendment, a merge), and what arrives by HL7, which becomes the
   same fields.
 
-304 fields in 28 records.
+307 fields in 28 records.
 
 
 ## AllergyRecord
@@ -273,6 +273,9 @@ The thin identity record (the matcher's Patient). Absent evidence is null or emp
 | `telecom.system` | text | yes | What it is, such as phone or email. |  | none |
 | `telecom.value` | text | yes | The number or address. |  | none |
 | `temporary_identity` | true or false | no | Set by a person for someone who cannot yet be identified. The names and birth date are then not evidence (matcher rule 7), and the record can never be linked automatically. Absent means false. Every write replaces the whole record, so a write that drops this needs a reason, or it is refused with temporary_identity_reason_required. | The names and birth date are taken as the person's own | none |
+| `multiple_birth` | group | no | Whether the person was born alone or is a twin, a triplet or one of more. Whether the person was born alone or is a twin, a triplet or one of more. Absent means that nobody recorded it, never that they were born alone. Two records with different orders are two people (matcher rule 8). Changing or removing it needs a reason, or it is refused with multiple_birth_reason_required. | Nobody recorded it, which is not the same as born alone | DQ-55 |
+| `multiple_birth.kind` | `single`, `twin`, `triplet`, `quadruplet`, `quintuplet`, `sextuplet`, `septuplet`, `octuplet`, `nonuplet`, `multiple` | yes | How many babies there were, those who died included. `multiple` is several, and how many is not known or is more than nine. How many babies there were, those who died included. multiple: how many is not known, or more than nine. |  | DQ-55 |
+| `multiple_birth.order` | whole number | no | Which of them this person was, from 1 in the order of birth. Which baby this was, from 1. Never more than there were, and none beside single. | Not recorded | DQ-55 |
 
 ## ProblemRecord
 

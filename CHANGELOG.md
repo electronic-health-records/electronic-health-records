@@ -4,6 +4,17 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-25 - Twins, triplets and more (MB-1)
+
+- **Added (clinical, H-001, H-020):** a patient's record can say whether they were born alone or are a twin, a triplet, a quadruplet and so on to nonuplet, and which baby they were. Staff read it with the name, "Twin 2 of 2": in the banner, the search results, the emergency page and both phone apps. [The rules](spec/patient-identity/multiple-births.md).
+- **Changed decision:** two records that name different babies of one birth are not offered as duplicates and cannot be merged. Two babies both called "Baby", with one birth date and address and no number yet, could be merged by an administrator until now, and still can be where nobody recorded which is which.
+- **Added:** changing or removing the mark needs a reason. Adding it does not. An order that cannot be true, such as triplet 4, is refused.
+- **Added:** FHIR `multipleBirth[x]`, with HL7's extension for the number of babies, read and written. An HL7 v2 message fills an empty mark (PID-24, PID-25), and one that disagrees with the record waits for a person.
+- **Changed:** the service builds the patient matcher (0.12.0) from this repository and not from crates.io. That also brings matcher 0.11.0's rule to the service: `O'Brien` and `OBrien`, or `Yıldız` and `Yildiz`, count as one family name (EAD-29). A change to the matcher's code now runs the service's database, FHIR and container jobs in CI.
+- **Known now (UR-7):** the example deployment's job has passed on GitHub, in a run started by hand.
+- **Clinical risk:** it lowers two known risks and brings one: a true duplicate whose birth order was typed wrongly on one record is neither offered nor mergeable until somebody corrects it. The refusal says why.
+- **Not done / not verified:** no clinician, midwife or parent of twins has read the rules, and no speaker the words, which are machine-written in 27 tables. Nothing asks at registration whether this is a twin (MB-2). Worklists do not show the mark (MB-3). The patient's own page does not show it, and the API's answer to the patient does (OQ-MB1). A birth does not create the babies' records (MT-2). Nobody has looked at the banner on a phone.
+
 ## 2026-12-25 - The example deployment works on Linux (UR-7)
 
 - **Fixed:** the example did not start on Linux. Its session store could not read its own key, because openssl gives a private key to its owner alone, and a Mac's shared folders let a container read it all the same. The nightly job's first run on GitHub found it.

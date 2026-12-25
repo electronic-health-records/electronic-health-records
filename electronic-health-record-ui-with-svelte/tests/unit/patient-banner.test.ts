@@ -48,6 +48,17 @@ describe("PatientBanner (CQ-35, ID-7)", () => {
     expect(name.textContent).toMatch(/Morgan/);
   });
 
+  // MB-1: with the name, in the banner and in the strip of a small screen; and not on the patient's own page (OQ-MB1).
+  it("says which twin this is to staff, and not on a patient's own page", () => {
+    const twin = stored();
+    twin.patient.multiple_birth = { kind: "twin", order: 2 };
+    const staff = show({ stored: twin });
+    expect(staff.container.textContent!.match(/Twin 2 of 2/g)).toHaveLength(2);
+    staff.unmount();
+    const own = show({ stored: twin, purpose: "patient-access" });
+    expect(own.container.textContent).not.toMatch(/twin/i);
+  });
+
   it("never reads as no allergies while they are unknown", () => {
     const { container } = show({ allergies: null });
     expect(container.textContent).not.toMatch(/no known allerg/i);

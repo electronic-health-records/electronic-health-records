@@ -56,6 +56,16 @@ class PatientTest {
         }
     }
 
+    @Test fun aMultipleBirthIsReadAndAnUnknownKindIsAnError() {
+        fun patient(birth: String) = PatientSearchResults.decode(
+            """{"results": [{"id": "p5", "version": 1, "author": "u1", "patient": {"multiple_birth": $birth}}], "limit": 50}""",
+        ).results.single().patient
+        assertEquals(MultipleBirth(BirthKind.TWIN, 2), patient("""{"kind": "twin", "order": 2}""").multipleBirth)
+        assertEquals(MultipleBirth(BirthKind.MULTIPLE), patient("""{"kind": "multiple", "order": null}""").multipleBirth)
+        assertNull(patient("null").multipleBirth)
+        assertFailsWith<SerializationException> { patient("""{"kind": "decuplet"}""") }
+    }
+
     @Test fun aMissingLimitIsAnError() {
         assertFailsWith<SerializationException> { PatientSearchResults.decode("""{"results": []}""") }
     }

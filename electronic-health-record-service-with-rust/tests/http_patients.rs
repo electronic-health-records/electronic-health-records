@@ -715,6 +715,151 @@ async fn a_temporary_identity_stays_until_a_person_gives_a_reason() {
     .await;
 }
 
+/// MB-1, H-001, H-020. Two babies of one birth, with one placeholder name and no number: marked, they are registered beside
+/// each other with no warning and can be joined by nobody, not even through a third record. The mark goes only with a reason.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn two_marked_twins_are_never_joined_and_the_mark_goes_only_with_a_reason() {
+    request_with::<App, _, _>(&settings(), |server, _ctx| async move {
+        let family = tag("Twin");
+        let born = dob();
+        let baby = |birth: serde_json::Value| {
+            let mut body = patient(&family, &born);
+            body["names"][0]["given"] = serde_json::json!(["Baby"]);
+            body["multiple_birth"] = birth;
+            body
+        };
+        let twin = |order: u8| baby(serde_json::json!({ "kind": "twin", "order": order }));
+        let register = async |body: serde_json::Value, anyway: Option<&str>| {
+            let r = server
+                .post("/api/patients")
+                .json(&serde_json::json!({ "patient": body, "override_reason": anyway }))
+                .await;
+            assert_eq!(r.status_code(), StatusCode::CREATED, "{}", r.text());
+            r.json::<serde_json::Value>()["id"]
+                .as_str()
+                .unwrap()
+                .to_string()
+        };
+        // An order that cannot be is refused, and says so in a code.
+        let impossible = server
+            .post("/api/patients")
+            .json(&serde_json::json!({ "patient": twin(3) }))
+            .await;
+        assert_eq!(impossible.status_code(), StatusCode::UNPROCESSABLE_ENTITY);
+        let refused: serde_json::Value = impossible.json();
+        assert_eq!(
+            refused["error_codes"],
+            serde_json::json!(["birth_order_not_possible"])
+        );
+
+        let first = register(twin(1), None).await;
+        let second = register(twin(2), None).await;
+        let merge = async |target: &str, source: &str| {
+            server
+                .post(&format!("/api/patients/{target}/merge"))
+                .json(
+                    &serde_json::json!({ "source": source, "reason": "same name and birth date" }),
+                )
+                .await
+        };
+        let joined = merge(&first, &second).await;
+        assert_eq!(
+            joined.status_code(),
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "{}",
+            joined.text()
+        );
+        let why: serde_json::Value = joined.json();
+        assert_eq!(why["conflict_codes"][0]["code"], "multiple_birth_differs");
+
+        // Through a record that says nothing: the first joins it, and then the second may not.
+        let unmarked = register(
+            baby(serde_json::Value::Null),
+            Some("a record made in a hurry"),
+        )
+        .await;
+        let one = merge(&unmarked, &first).await;
+        assert_eq!(one.status_code(), StatusCode::CREATED, "{}", one.text());
+        let other = merge(&unmarked, &second).await;
+        assert_eq!(
+            other.status_code(),
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "{}",
+            other.text()
+        );
+        // Nor can the surviving record be edited into the other twin.
+        let edit = server
+            .put(&format!("/api/patients/{unmarked}"))
+            .json(&serde_json::json!({ "patient": twin(2), "expected_version": 1 }))
+            .await;
+        assert_eq!(
+            edit.status_code(),
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "{}",
+            edit.text()
+        );
+
+        // A writer that does not know the field would drop it: refused without a reason, and so is a change.
+        let put = async |body: serde_json::Value, reason: Option<&str>| {
+            server
+                .put(&format!("/api/patients/{second}"))
+                .json(&serde_json::json!({
+                    "patient": body, "expected_version": 1, "reason": reason }))
+                .await
+        };
+        for body in [baby(serde_json::Value::Null), twin(1)] {
+            let r = put(body, Some(" ")).await;
+            assert_eq!(r.status_code(), StatusCode::UNPROCESSABLE_ENTITY);
+            let refused: serde_json::Value = r.json();
+            assert_eq!(
+                refused["error_codes"],
+                serde_json::json!(["multiple_birth_reason_required"])
+            );
+        }
+        // FHIR shows it, in R4 and in R5, and writing the resource back keeps it.
+        for version in ["R4", "R5"] {
+            let read: serde_json::Value = server
+                .get(&format!("/fhir/{version}/Patient/{second}"))
+                .await
+                .json();
+            assert_eq!(read["multipleBirthInteger"], 2, "{version} {read}");
+            assert_eq!(
+                read["_multipleBirthInteger"]["extension"][0]["valuePositiveInt"], 2,
+                "{version} {read}"
+            );
+        }
+        let read: serde_json::Value = server
+            .get(&format!("/fhir/R4/Patient/{second}"))
+            .await
+            .json();
+        let kept = server
+            .put(&format!("/fhir/R4/Patient/{second}"))
+            .add_header(
+                HeaderName::from_static("if-match"),
+                HeaderValue::from_static("W/\"1\""),
+            )
+            .json(&read)
+            .await;
+        assert_eq!(kept.status_code(), StatusCode::OK, "{}", kept.text());
+        let stored: serde_json::Value = server.get(&format!("/api/patients/{second}")).await.json();
+        assert_eq!(
+            stored["patient"]["multiple_birth"],
+            serde_json::json!({ "kind": "twin", "order": 2 })
+        );
+        // With a reason, it is corrected.
+        let triplet = server
+            .put(&format!("/api/patients/{second}"))
+            .json(&serde_json::json!({
+                "patient": baby(serde_json::json!({ "kind": "triplet", "order": 2 })),
+                "expected_version": 2,
+                "reason": "there were three, the birth register says" }))
+            .await;
+        assert_eq!(triplet.status_code(), StatusCode::OK, "{}", triplet.text());
+    })
+    .await;
+}
+
 #[tokio::test]
 #[ignore = "needs Postgres: set DB_URL"]
 async fn a_drill_registration_is_kept_apart_from_real_patients() {

@@ -28,6 +28,14 @@ reviewer can see why two records were or were not linked.
    this: a safer temporary name, as a 2018 national patient safety alert on naming unknown patients recommends, looks like a real one. `Review` remains possible on
    other evidence, and the flag only applies when set: the matcher does not guess that a name is temporary (H-047).
 
+8. **A multiple birth is marked, not guessed.** `multiple_birth` holds a `kind` (`single`, `twin`, `triplet`, `quadruplet`,
+   `quintuplet`, `sextuplet`, `septuplet`, `octuplet`, `nonuplet`, or `multiple` where the number is not known or is more than nine)
+   and an `order`, which baby this was, from 1. Absent means not recorded, and never `single`. Two records with different orders are
+   two babies: `NonMatch`, or `Review` when they share a verified identifier, because then one entry is wrong. A different kind
+   keeps a link from being automatic and decides nothing else. Either is listed as `multiple_birth_differs`. Agreeing is **no
+   evidence** that two records are one person and adds nothing to the score. An order that cannot be true (0, more than there were,
+   or beside `single`) counts as absent (MB-1, [the project's rules](../../spec/patient-identity/multiple-births.md)).
+
 ## 3. Scoring
 
 Weighted mean of per-field similarities over the fields present on both records.

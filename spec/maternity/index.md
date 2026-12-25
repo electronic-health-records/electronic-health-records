@@ -79,7 +79,7 @@ Evidence is thin; this is largely the author's inference, supported by the Eurok
 |---|---|---|
 | Pathway as the unit of care | Direction decided ([5.2.1](../05-domain-model.md)); not built | Pathway template for pregnancy, with owner changes |
 | Specialty pack | Mechanism described ([care settings](../care-settings.md) s.3); not built | A maternity pack: value sets, forms, alerts, reviewed by clinicians |
-| Twin and multiple identity | Matcher never auto-links twins; built | Birth-event creation of baby records, birth order, newborn number from a national service |
+| Twin and multiple identity | Matcher never auto-links twins; built; [birth order and number of babies, recorded by a person](../patient-identity/multiple-births.md), built 2026-12-25 (MB-1) | Birth-event creation of baby records, newborn number from a national service |
 | Mother and baby linkage | Not modelled | A non-identity relationship, never mergeable |
 | Proxy access | Proxy role and care relationships built for identity | Per-patient proxy sets; partner as proxy for baby only |
 | Hidden information | Label masking planned (FR-4.3) | "Not obvious it is hidden", partner-present mode, paper and PDF outputs |
@@ -130,9 +130,10 @@ asked directly (2026-12-19, made-up people):
 |---|---|
 | Mother and baby, also with the same given name | Refused, because the birth dates are far apart and not because anything knows who they are |
 | Twins with their own national numbers | Refused |
-| **Twins with no number yet, "Baby One" and "Baby Two", or both "Baby"** | **Allowed, if an administrator confirms.** The matcher never joins them by itself |
+| **Twins with no number yet, "Baby One" and "Baby Two", or both "Baby"** | **Allowed, if an administrator confirms**, while nobody has recorded which twin each one is. The matcher never joins them by itself |
+| The same two, each with its [birth order recorded](../patient-identity/multiple-births.md) (MB-1, 2026-12-25) | Refused |
 
-So for the hours or days before numbers arrive, one wrong confirmation joins two babies' records (H-001, H-020).
+So for the hours or days before numbers arrive, and where nobody marked the twins, one wrong confirmation joins two babies' records (H-001, H-020).
 
 1. **A birth is one recorded event** with the mother's record, the time of each birth, the number of babies and, for each, the
    order. It creates one new `Patient` for each baby in the same step, so no baby is registered by retyping.
@@ -144,7 +145,7 @@ So for the hours or days before numbers arrive, one wrong confirmation joins two
 3. **It can be wrong, and is corrected, not removed.** A baby tied to the wrong mother is put right by a new version with a
    reason, by a role that may merge, and both records show that it happened. Only then can a true duplicate be merged.
 4. **The baby has an identity before a number.** A temporary identifier says that it is temporary and why (TT-1), and shows
-   "not yet numbered". The birth order is part of the banner for a multiple birth: "Twin 2 of 2". A name that is only a
+   "not yet numbered". The birth order is part of the banner for a multiple birth: "Twin 2 of 2" (built, MB-1; the birth would fill it in). A name that is only a
    placeholder is marked as one, and the matcher treats it as absent evidence and never as agreement.
 5. **The number is added by a person or a national service, to one named baby.** Numbers for twins are never given out by order of
    arrival. The wristband is checked against the record at that step.

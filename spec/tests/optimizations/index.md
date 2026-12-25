@@ -141,7 +141,7 @@ All figures below were measured on macOS (`arm64`, 16 CPUs) after `LC-26`, `LC-2
 | `sh scripts/ci-local.sh --changed` (all 6 projects incl. script tests) | 26 gates (0 skipped) | `59.61 s` | `63.32 s` | `19.04 s` |
 | `sh scripts/ci-local.sh --fast` (commit `060b8ffb6`) | 33 gates (0 skipped) | `106.05 s` | `67.80 s` | `23.88 s` |
 
-- **Hosted CI savings (`LC-22`):** matcher-only pushes skip `api-db` (~4.5 min), `fhir-validator` (~2.2 min), and `container` (~14.8 min), saving ~21.5 job-minutes per push while keeping cross-project censuses in `api`; UI `src/*` edits skip `api-db` and `fhir-validator`.
+- **Hosted CI savings (`LC-22`):** matcher-only pushes skipped, until the service built the matcher by path on 2026-12-25 (now only pushes to its tests and documents do), `api-db` (~4.5 min), `fhir-validator` (~2.2 min), and `container` (~14.8 min), saving ~21.5 job-minutes per push while keeping cross-project censuses in `api`; UI `src/*` edits skip `api-db` and `fhir-validator`.
 
 ---
 

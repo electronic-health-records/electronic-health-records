@@ -56,6 +56,19 @@ private func stored(_ patient: Patient, drill: Bool = false) -> StoredPatient {
         #expect(!b.lines.contains { $0.contains("…") })
     }
 
+    @Test func aTwinIsMarkedUnderTheName() {
+        func shown(_ birth: MultipleBirth?) -> String? { BannerText(stored: stored(Patient(multipleBirth: birth))).multipleBirth }
+        #expect(shown(MultipleBirth(kind: .twin, order: 2)) == "Twin 2 of 2")
+        #expect(shown(MultipleBirth(kind: .triplet)) == "Triplet · Birth order: Not recorded")
+        #expect(
+            shown(MultipleBirth(kind: .multiple, order: 1)) == "Multiple birth, number not known or over nine · Birth order: 1")
+        #expect(shown(MultipleBirth(kind: .single)) == nil)
+        #expect(shown(nil) == nil)
+        #expect(Strings.english.births.text(MultipleBirth(kind: .single)) == "Single birth")
+        let b = BannerText(stored: stored(Patient(multipleBirth: MultipleBirth(kind: .twin, order: 1))))
+        #expect(b.lines[1] == "Twin 1 of 2")
+    }
+
     @Test func alertsComeFirstDrillThenTemporaryIdentity() {
         let b = BannerText(stored: stored(Patient(temporaryIdentity: true), drill: true))
         #expect(b.alerts == [Strings.english.bannerDrill, Strings.english.bannerTemporaryIdentity])

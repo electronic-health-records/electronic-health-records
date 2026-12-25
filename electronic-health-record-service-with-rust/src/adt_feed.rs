@@ -261,6 +261,15 @@ pub fn merge_update(
                 .to_string(),
         );
     }
+    // A message fills in what nobody recorded and corrects nothing (MB-1): two orders are two babies, or a slip.
+    if let (Some(held), Some(sent)) = (existing.multiple_birth, incoming.multiple_birth)
+        && held.differs(&sent)
+    {
+        conflicts.push(
+            "the multiple birth or the birth order differs from the record: a person must correct it, with a reason"
+                .to_string(),
+        );
+    }
     let first = match (existing.names.first(), incoming.names.first()) {
         (Some(held), Some(sent)) => {
             let name = corrected_name(held, sent);
@@ -283,6 +292,11 @@ pub fn merge_update(
         && (incoming.sex != Some(AdministrativeSex::Unknown) || out.sex.is_none())
     {
         out.sex = incoming.sex;
+    }
+    // A number of babies is never taken away by a message, which has none to give.
+    match (&mut out.multiple_birth, incoming.multiple_birth) {
+        (Some(held), Some(sent)) => held.order = held.order.or(sent.order),
+        (none, sent) => *none = none.or(sent),
     }
     for (n, name) in incoming.names.iter().enumerate() {
         if let (0, Some(have), Some(name)) = (n, out.names.first_mut(), &first) {
@@ -1260,6 +1274,7 @@ fn count(who: &FeedIdentity, text: &str, ack: Option<&str>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use electronic_health_record_matcher::{BirthKind, MultipleBirth};
 
     #[test]
     fn a_header_that_is_cut_short_reads_as_nothing_not_as_a_guess() {
@@ -1412,6 +1427,7 @@ mod tests {
     fn person() -> Patient {
         Patient {
             death_date: None,
+            multiple_birth: None,
             temporary_identity: false,
             id: Some("x".into()),
             names: vec![
@@ -1459,6 +1475,39 @@ mod tests {
         };
         let next = merge_update(&existing, &incoming).unwrap().unwrap();
         assert!(next.temporary_identity);
+    }
+
+    #[test]
+    fn a_message_fills_in_a_multiple_birth_and_never_corrects_one() {
+        let born = |kind, order| Patient {
+            multiple_birth: Some(MultipleBirth { kind, order }),
+            ..person()
+        };
+        let sent = |order| born(BirthKind::Multiple, order);
+        let after = |held: &Patient, sent: &Patient| {
+            merge_update(held, sent).map(|next| next.map(|p| p.multiple_birth))
+        };
+        // Where nobody recorded one it is kept as sent, and a message without one takes none away.
+        assert_eq!(
+            after(&person(), &sent(Some(2))),
+            Ok(Some(sent(Some(2)).multiple_birth))
+        );
+        assert_eq!(after(&born(BirthKind::Twin, Some(1)), &person()), Ok(None));
+        // A message cannot give the number of babies: "twin" stays, and gains the order it had none of.
+        let twin = born(BirthKind::Twin, None);
+        assert_eq!(after(&twin, &sent(None)), Ok(None));
+        assert_eq!(
+            after(&twin, &sent(Some(2))),
+            Ok(Some(born(BirthKind::Twin, Some(2)).multiple_birth))
+        );
+        // Another order, and several where a person said one, wait for a person.
+        for (held, sent) in [
+            (born(BirthKind::Twin, Some(1)), sent(Some(2))),
+            (born(BirthKind::Single, None), sent(None)),
+        ] {
+            let e = after(&held, &sent).unwrap_err();
+            assert!(e[0].contains("birth order"), "{e:?}");
+        }
     }
 
     #[test]

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **Added (clinical, H-001, H-020):** `Patient.multiple_birth`, `{kind, order}`: a twin, a triplet or one of more, and which (MB-1). New codes: `birth_order_not_possible` and `multiple_birth_reason_required` in `error_codes`, `multiple_birth_differs` in `conflict_codes`. **A program that sends a whole record back without the field is refused with a 422 once a person has recorded it.** FHIR `multipleBirth[x]` is read and written; it was refused as an element the record cannot hold.
+- **Changed:** `electronic-health-record-matcher` 0.12.0, built from the repository by path. It was 0.10.1 from crates.io, so 0.11.0's family names (EAD-29) reach the service too: more pairs that share a verified identifier may be linked automatically by the matcher's word, which nothing in the service acts on by itself.
 - **Fixed (clinical, H-021):** the HL7 feed takes a word such as `UNKNOWN`, zeros only or a sign in place of a hospital number for no number. The second person sent with it was written over the first.
 - **Added (clinical, H-109):** vaccinations, where a person stands in a published schedule, and FHIR R4 `Immunization` (RC-5). Migration `20261224000063_vaccinations.sql`. The domain crate depends on `vaccination-safety`, which must be on crates.io before it (0.1.0 is, since 2026-12-24).
 - **Added (clinical, H-110):** nutrition assessments and what published criteria for malnutrition say of each (EM-3, in part). Migration `20261224000064_nutrition.sql`. The domain crate depends on `nutrition-safety` in the same way.

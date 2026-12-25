@@ -1,7 +1,11 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import {
+  BIRTH_KINDS,
   NATIONAL_NUMBER_SYSTEM,
+  birthMark,
+  birthOrders,
+  birthText,
   comparisonRows,
   emptyForm,
   formToPatient,
@@ -13,6 +17,8 @@ import {
   type PatientRecord,
 } from "../../src/lib/patient";
 import { commonProblem } from "../../src/lib/api";
+import { strings } from "../../src/lib/i18n";
+import { LOCALES } from "../../src/lib/locales";
 
 const rich: PatientRecord = {
   id: "abc",
@@ -29,6 +35,95 @@ const rich: PatientRecord = {
   addresses: [{ postal_code: "AB1 2CD" }, { postal_code: "ZZ9 9ZZ" }],
   telecom: [{ system: "email", value: "ann@example.org" }],
 };
+
+describe("a multiple birth (MB-1)", () => {
+  const twin = {
+    ...rich,
+    multiple_birth: { kind: "twin" as const, order: 2 },
+  };
+
+  it("says which baby this is, and what nobody recorded", () => {
+    expect(birthText({ kind: "twin", order: 2 })).toBe("Twin 2 of 2");
+    expect(birthText({ kind: "quadruplet", order: 1 })).toBe(
+      "Quadruplet 1 of 4",
+    );
+    expect(birthText({ kind: "triplet" })).toBe(
+      "Triplet · Birth order: Not recorded",
+    );
+    expect(birthText({ kind: "multiple", order: 1 })).toBe(
+      "Multiple birth, number not known or over nine · Birth order: 1",
+    );
+    expect(birthText(null)).toBe("");
+  });
+
+  it("does not mark a person born alone, nor take silence for it", () => {
+    expect(birthText({ kind: "single" })).toBe("Single birth");
+    expect(birthMark({ ...rich, multiple_birth: { kind: "single" } })).toBe("");
+    expect(birthMark(rich)).toBe("");
+    expect(patientToForm(rich).birthKind).toBe("");
+  });
+
+  it("offers only the orders that can be true, and keeps one already recorded", () => {
+    expect(birthOrders("triplet")).toEqual(["1", "2", "3"]);
+    expect(birthOrders("single")).toEqual([]);
+    expect(birthOrders("")).toEqual([]);
+    expect(birthOrders("multiple", "21")).toContain("21");
+  });
+
+  it("has a different word for every kind, and all three slots, in every language", () => {
+    for (const locale of LOCALES) {
+      const { kinds, place } = strings(locale).births;
+      expect(new Set(BIRTH_KINDS.map((k) => kinds[k])).size, locale).toBe(
+        BIRTH_KINDS.length,
+      );
+      for (const slot of ["{kind}", "{order}", "{count}"])
+        expect(place.split(slot), `${locale} ${slot}`).toHaveLength(2);
+    }
+  });
+
+  it("goes through an edit untouched, changed and removed", () => {
+    expect(formToPatient(patientToForm(twin), twin).multiple_birth).toEqual(
+      twin.multiple_birth,
+    );
+    const first = { ...patientToForm(twin), birthOrder: "1" };
+    expect(formToPatient(first, twin).multiple_birth).toEqual({
+      kind: "twin",
+      order: 1,
+    });
+    const gone = {
+      ...patientToForm(twin),
+      birthKind: "" as const,
+      birthOrder: "",
+    };
+    expect("multiple_birth" in formToPatient(gone, twin)).toBe(false);
+  });
+
+  it("is sent with a registration, and a person born alone has no order", () => {
+    const form = { ...emptyForm(), family: "Smith" };
+    expect("multiple_birth" in formToPatient(form)).toBe(false);
+    expect(
+      formToPatient({ ...form, birthKind: "twin", birthOrder: "1" })
+        .multiple_birth,
+    ).toEqual({ kind: "twin", order: 1 });
+    expect(
+      formToPatient({ ...form, birthKind: "single", birthOrder: "1" })
+        .multiple_birth,
+    ).toEqual({ kind: "single", order: null });
+  });
+
+  it("is a row when two records are compared", () => {
+    const row = comparisonRows(
+      { ...patientToForm(twin), birthOrder: "1" },
+      twin,
+    ).find((r) => r.field === "multipleBirth");
+    expect(row).toEqual({
+      field: "multipleBirth",
+      entered: "Twin 1 of 2",
+      existing: "Twin 2 of 2",
+      same: false,
+    });
+  });
+});
 
 describe("patientToForm / formToPatient", () => {
   it("carries a temporary identity through an edit, and sends nothing for a real one", () => {
@@ -51,6 +146,8 @@ describe("patientToForm / formToPatient", () => {
       nationalNumber: "9434765919",
       postalCode: "AB1 2CD",
       temporaryIdentity: false,
+      birthKind: "",
+      birthOrder: "",
     });
     expect(formToPatient(form, rich)).toEqual({ ...rich, id: undefined });
   });

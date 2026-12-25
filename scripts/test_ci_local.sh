@@ -102,7 +102,8 @@ ui_sha="$(commit electronic-health-record-ui-with-svelte/src/app.ts ui)"
 span_list="$(sh scripts/ci-local.sh --changed "$docs_sha" --list | paste -sd' ' -)"
 check_contains "--changed <base> across matcher + UI includes matcher-fmt" "matcher-fmt" "$span_list"
 check_contains "--changed <base> across matcher + UI includes ui-unit" "ui-unit" "$span_list"
-check_not_contains "--changed <base> across matcher + UI excludes service-fmt" "service-fmt" "$span_list"
+check_contains "--changed <base> across matcher + UI includes service-fmt, which builds the matcher by path (MB-1)" "service-fmt" "$span_list"
+check_not_contains "--changed <base> across matcher + UI excludes rcm-fmt" "rcm-fmt" "$span_list"
 
 mkdir -p electronic-health-record-service-with-rust/src
 echo "// dirty" >electronic-health-record-service-with-rust/src/app.rs

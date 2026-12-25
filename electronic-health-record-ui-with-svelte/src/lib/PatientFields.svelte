@@ -1,6 +1,11 @@
 <script lang="ts">
   import { TEXT } from "#lib/i18n.js";
-  import { SEXES, type PatientForm } from "#lib/patient.js";
+  import {
+    BIRTH_KINDS,
+    birthOrders,
+    SEXES,
+    type PatientForm,
+  } from "#lib/patient.js";
 
   // The identity fields shared by search and register; an edit has its own form (IdentityEditor). `prefix` keeps the element ids
   // unique when a page shows two of these.
@@ -45,6 +50,28 @@
     <option value="">{TEXT.sexUnset}</option>
     {#each SEXES as s (s)}<option value={s}>{TEXT.sexes[s]}</option>{/each}
   </select>
+{/if}
+{#if show("birthKind")}
+  <label for="{prefix}-birth-kind">{TEXT.births.label}</label>
+  <select
+    id="{prefix}-birth-kind"
+    bind:value={form.birthKind}
+    onchange={() => (form.birthOrder = "")}
+  >
+    <option value="">{TEXT.births.unset}</option>
+    {#each BIRTH_KINDS as k (k)}<option value={k}>
+        {TEXT.births.kinds[k]}
+      </option>{/each}
+  </select>
+  {#if birthOrders(form.birthKind).length > 0}
+    <label for="{prefix}-birth-order">{TEXT.births.order}</label>
+    <select id="{prefix}-birth-order" bind:value={form.birthOrder}>
+      <option value="">{TEXT.births.unset}</option>
+      {#each birthOrders(form.birthKind) as n (n)}<option value={n}>
+          {n}
+        </option>{/each}
+    </select>
+  {/if}
 {/if}
 {#if show("nationalNumber")}
   <label for="{prefix}-national-number">{TEXT.nationalNumber}</label>

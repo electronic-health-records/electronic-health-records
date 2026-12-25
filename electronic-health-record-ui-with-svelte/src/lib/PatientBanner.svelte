@@ -6,6 +6,7 @@
   import NationalNumbers from "#lib/NationalNumbers.svelte";
   import {
     ageOn,
+    birthMark,
     NATIONAL_NUMBER_SYSTEM,
     nationalNumbers,
     type Stored,
@@ -128,6 +129,9 @@
       .filter(Boolean)
       .join(", "),
   );
+  // Twins share a family name, a birth date and an address, so which one this is stands with the name (MB-1). Not on
+  // a patient's own page: some people do not know that they were a twin (OQ-MB1).
+  const born = $derived(purpose === "patient-access" ? "" : birthMark(p));
   const national = $derived(nationalNumbers(p).length > 0);
   const other = $derived(
     p.identifiers.find((i) => i.system !== NATIONAL_NUMBER_SYSTEM),
@@ -156,6 +160,7 @@
     <p class="drill" role="alert">{TEXT.bannerTemporaryIdentity}</p>
   {/if}
   <h2>{name || TEXT.notAvailable}</h2>
+  {#if born}<p><strong>{born}</strong></p>{/if}
   {#if stored.replaced_by}
     <p class="merged" role="alert">{TEXT.bannerMerged}</p>
   {/if}
@@ -208,6 +213,7 @@
   {/if}
   <p>
     <strong>{name || TEXT.notAvailable}</strong>
+    {#if born}· <strong>{born}</strong>{/if}
     · {ltr(p.birth_date ?? "") || TEXT.bannerNoBirthDate}
     · {#if national}<NationalNumbers patient={p} />{:else}{other
         ? ltr(`${other.system} ${other.value}`)

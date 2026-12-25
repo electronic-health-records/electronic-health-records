@@ -814,6 +814,7 @@ export const CONFLICT_KEYS = [
   "evidenceThin",
   "noSharedIdentifier",
   "temporaryIdentity",
+  "multipleBirthDiffers",
   "givenName",
   "familyName",
   "birthDate",
@@ -840,6 +841,8 @@ export const CONFLICT_ENGLISH: ConflictWords = {
     "no verified identifier is shared, so a person must decide",
   temporaryIdentity:
     "a temporary identity's names and birth date are not evidence",
+  multipleBirthDiffers:
+    "the records differ on multiple birth or on birth order",
   givenName: "given name",
   familyName: "family name",
   birthDate: "birth date",
@@ -871,6 +874,8 @@ const conflict_de: ConflictWords = {
   familyName: "Nachname",
   birthDate: "Geburtsdatum",
   notSamePerson: "Das scheinen nicht dieselben Personen zu sein:",
+  multipleBirthDiffers:
+    "die Datensätze unterscheiden sich bei Mehrlingsgeburt oder Geburtsreihenfolge",
 };
 
 const conflict_es: ConflictWords = {
@@ -897,6 +902,8 @@ const conflict_es: ConflictWords = {
   familyName: "apellido",
   birthDate: "fecha de nacimiento",
   notSamePerson: "No parecen ser la misma persona:",
+  multipleBirthDiffers:
+    "los registros difieren en el parto múltiple o en el orden de nacimiento",
 };
 
 const conflict_fr: ConflictWords = {
@@ -923,6 +930,8 @@ const conflict_fr: ConflictWords = {
   familyName: "nom de famille",
   birthDate: "date de naissance",
   notSamePerson: "Ce ne semble pas être la même personne :",
+  multipleBirthDiffers:
+    "les dossiers diffèrent sur la naissance multiple ou l'ordre de naissance",
 };
 
 const conflict_ru: ConflictWords = {
@@ -949,6 +958,8 @@ const conflict_ru: ConflictWords = {
   familyName: "фамилия",
   birthDate: "дата рождения",
   notSamePerson: "Это не похоже на одного и того же человека:",
+  multipleBirthDiffers:
+    "в записях различаются сведения о многоплодном рождении или порядок рождения",
 };
 
 const conflict_bn: ConflictWords = {
@@ -972,6 +983,7 @@ const conflict_bn: ConflictWords = {
   familyName: "পদবি",
   birthDate: "জন্মতারিখ",
   notSamePerson: "এঁদের একই ব্যক্তি বলে মনে হচ্ছে না:",
+  multipleBirthDiffers: "দুই নথিতে একাধিক শিশুর জন্ম বা জন্মের ক্রম আলাদা",
 };
 
 const conflict_id: ConflictWords = {
@@ -998,6 +1010,8 @@ const conflict_id: ConflictWords = {
   familyName: "Nama keluarga",
   birthDate: "Tanggal lahir",
   notSamePerson: "Keduanya tampaknya bukan orang yang sama:",
+  multipleBirthDiffers:
+    "kedua rekaman berbeda pada kelahiran kembar atau urutan kelahiran",
 };
 
 const conflict_ja: ConflictWords = {
@@ -1022,6 +1036,7 @@ const conflict_ja: ConflictWords = {
   familyName: "姓",
   birthDate: "生年月日",
   notSamePerson: "同一人物ではないようです：",
+  multipleBirthDiffers: "多胎出生または出生順が記録間で異なります",
 };
 
 const conflict_ko: ConflictWords = {
@@ -1045,6 +1060,7 @@ const conflict_ko: ConflictWords = {
   familyName: "성",
   birthDate: "생년월일",
   notSamePerson: "같은 사람이 아닌 것으로 보입니다:",
+  multipleBirthDiffers: "두 기록의 다태아 출생 정보 또는 출생 순서가 다릅니다",
 };
 
 const conflict_sw: ConflictWords = {
@@ -1072,6 +1088,8 @@ const conflict_sw: ConflictWords = {
   familyName: "jina la ukoo",
   birthDate: "tarehe ya kuzaliwa",
   notSamePerson: "Inaonekana si mtu yule yule:",
+  multipleBirthDiffers:
+    "rekodi zinatofautiana kuhusu uzazi wa zaidi ya mtoto mmoja au mpangilio wa kuzaliwa",
 };
 
 const conflict_sv: ConflictWords = {
@@ -1098,6 +1116,8 @@ const conflict_sv: ConflictWords = {
   familyName: "efternamn",
   birthDate: "födelsedatum",
   notSamePerson: "Verkar inte vara samma person:",
+  multipleBirthDiffers:
+    "uppgifterna skiljer sig om flerbörd eller födelseordning",
 };
 
 const conflict_nl: ConflictWords = {
@@ -1124,6 +1144,8 @@ const conflict_nl: ConflictWords = {
   familyName: "achternaam",
   birthDate: "geboortedatum",
   notSamePerson: "Lijkt niet dezelfde persoon:",
+  multipleBirthDiffers:
+    "de dossiers verschillen in meerling of geboortevolgorde",
 };
 
 const conflict_vi: ConflictWords = {
@@ -1149,6 +1171,7 @@ const conflict_vi: ConflictWords = {
   familyName: "họ",
   birthDate: "ngày sinh",
   notSamePerson: "Có vẻ không phải cùng một người:",
+  multipleBirthDiffers: "hai hồ sơ khác nhau về đa thai hoặc thứ tự sinh",
 };
 
 const conflict_pt: ConflictWords = {
@@ -1174,6 +1197,8 @@ const conflict_pt: ConflictWords = {
   familyName: "sobrenome",
   birthDate: "data de nascimento",
   notSamePerson: "Parecem não ser a mesma pessoa:",
+  multipleBirthDiffers:
+    "os registros diferem no nascimento múltiplo ou na ordem de nascimento",
 };
 
 const conflict_zh: ConflictWords = {
@@ -1195,6 +1220,7 @@ const conflict_zh: ConflictWords = {
   familyName: "姓",
   birthDate: "出生日期",
   notSamePerson: "这看起来不是同一个人:",
+  multipleBirthDiffers: "两条记录的多胞胎信息或出生顺序不同",
 };
 
 const conflict_zhtw: ConflictWords = {
@@ -1216,6 +1242,7 @@ const conflict_zhtw: ConflictWords = {
   familyName: "姓",
   birthDate: "出生日期",
   notSamePerson: "這看起來不是同一個人:",
+  multipleBirthDiffers: "兩筆紀錄的多胞胎資訊或出生順序不同",
 };
 
 const conflict_hi: ConflictWords = {
@@ -1239,6 +1266,7 @@ const conflict_hi: ConflictWords = {
   familyName: "अंतिम नाम",
   birthDate: "जन्म तिथि",
   notSamePerson: "ये एक ही व्यक्ति नहीं लगते:",
+  multipleBirthDiffers: "दोनों अभिलेखों में बहु-जन्म या जन्म क्रम अलग है",
 };
 
 const conflict_ar: ConflictWords = {
@@ -1261,6 +1289,7 @@ const conflict_ar: ConflictWords = {
   familyName: "اسم العائلة",
   birthDate: "تاريخ الميلاد",
   notSamePerson: "لا يبدو أنهما الشخص نفسه:",
+  multipleBirthDiffers: "يختلف السجلان في الولادة المتعددة أو في ترتيب الولادة",
 };
 
 const conflict_cy: ConflictWords = {
@@ -1286,6 +1315,8 @@ const conflict_cy: ConflictWords = {
   familyName: "cyfenw",
   birthDate: "dyddiad geni",
   notSamePerson: "Nid yw'r rhain yn edrych fel yr un person:",
+  multipleBirthDiffers:
+    "mae'r cofnodion yn wahanol o ran genedigaeth luosog neu drefn geni",
 };
 
 /** Machine-written, not reviewed. `de-de` reads as `de-001`, and `zh-cn` as `zh-001` (simplified); `zh-tw` has its own (traditional). */
@@ -1313,6 +1344,8 @@ const conflict_da: ConflictWords = {
   familyName: "efternavn",
   birthDate: "fødselsdato",
   notSamePerson: "Ser ikke ud til at være den samme person:",
+  multipleBirthDiffers:
+    "journalerne er uenige om flerfoldsfødsel eller fødselsrækkefølge",
 };
 
 const conflict_it: ConflictWords = {
@@ -1340,6 +1373,8 @@ const conflict_it: ConflictWords = {
   familyName: "cognome",
   birthDate: "data di nascita",
   notSamePerson: "Non sembra essere la stessa persona:",
+  multipleBirthDiffers:
+    "i record differiscono sul parto multiplo o sull'ordine di nascita",
 };
 
 const conflict_ur: ConflictWords = {
@@ -1363,6 +1398,8 @@ const conflict_ur: ConflictWords = {
   familyName: "خاندانی نام",
   birthDate: "تاریخ پیدائش",
   notSamePerson: "ایسا لگتا ہے کہ یہ ایک ہی شخص نہیں ہیں:",
+  multipleBirthDiffers:
+    "دونوں ریکارڈ میں ایک سے زیادہ بچوں کی پیدائش یا پیدائش کی ترتیب مختلف ہے",
 };
 
 const conflict_tr: ConflictWords = {
@@ -1389,6 +1426,8 @@ const conflict_tr: ConflictWords = {
   familyName: "soyadı",
   birthDate: "doğum tarihi",
   notSamePerson: "Bunlar aynı kişi gibi görünmüyor:",
+  multipleBirthDiffers:
+    "kayıtlar çoğul doğum veya doğum sırası bakımından farklı",
 };
 
 const conflict_th: ConflictWords = {
@@ -1411,6 +1450,7 @@ const conflict_th: ConflictWords = {
   familyName: "นามสกุล",
   birthDate: "วันเกิด",
   notSamePerson: "ดูเหมือนไม่ใช่บุคคลเดียวกัน:",
+  multipleBirthDiffers: "ระเบียนทั้งสองต่างกันเรื่องการเกิดแฝดหรือลำดับการเกิด",
 };
 
 const conflict_et: ConflictWords = {
@@ -1436,6 +1476,8 @@ const conflict_et: ConflictWords = {
   familyName: "perekonnanimi",
   birthDate: "sünnikuupäev",
   notSamePerson: "Need ei näi olevat sama inimene:",
+  multipleBirthDiffers:
+    "kirjed erinevad mitmikusünni või sünnijärjekorra poolest",
 };
 
 const conflict_fi: ConflictWords = {
@@ -1462,6 +1504,8 @@ const conflict_fi: ConflictWords = {
   familyName: "sukunimi",
   birthDate: "syntymäaika",
   notSamePerson: "Nämä eivät näytä olevan sama henkilö:",
+  multipleBirthDiffers:
+    "tiedot eroavat monikkosyntymän tai syntymäjärjestyksen osalta",
 };
 
 const conflict_is: ConflictWords = {
@@ -1486,6 +1530,8 @@ const conflict_is: ConflictWords = {
   familyName: "eftirnafn",
   birthDate: "fæðingardagur",
   notSamePerson: "Þetta virðist ekki vera sami einstaklingurinn:",
+  multipleBirthDiffers:
+    "færslunum ber ekki saman um fjölburafæðingu eða fæðingarröð",
 };
 
 export const CONFLICT_WORDS: Partial<Record<Locale, ConflictWords>> = {
@@ -1999,7 +2045,9 @@ export type PatientProblemWords = Record<
   | "nationalNumberPlaceholder"
   | "nationalNumberCheckDigit"
   | "identifierIncomplete"
-  | "temporaryIdentityReasonRequired",
+  | "temporaryIdentityReasonRequired"
+  | "birthOrderNotPossible"
+  | "multipleBirthReasonRequired",
   string
 >;
 
@@ -2014,6 +2062,10 @@ const problem_de: PatientProblemWords = {
   identifierIncomplete: "Eine Kennung braucht ein System und einen Wert.",
   temporaryIdentityReasonRequired:
     "Dies ist eine vorläufige Identität: Für eine echte Identität ist eine Begründung erforderlich.",
+  birthOrderNotPossible:
+    "Die Geburtsreihenfolge muss zwischen 1 und der Anzahl der Kinder liegen; eine Einlingsgeburt hat keine.",
+  multipleBirthReasonRequired:
+    "Die Angabe zur Mehrlingsgeburt zu ändern oder zu entfernen erfordert eine Begründung.",
 };
 
 const problem_es: PatientProblemWords = {
@@ -2027,6 +2079,10 @@ const problem_es: PatientProblemWords = {
   identifierIncomplete: "Un identificador necesita un sistema y un valor.",
   temporaryIdentityReasonRequired:
     "Esta es una identidad temporal: para asignar una identidad real se necesita un motivo.",
+  birthOrderNotPossible:
+    "El orden de nacimiento debe estar entre 1 y el número de bebés; un parto único no tiene orden.",
+  multipleBirthReasonRequired:
+    "Para cambiar o quitar el dato de parto múltiple se necesita un motivo.",
 };
 
 const problem_fr: PatientProblemWords = {
@@ -2040,6 +2096,10 @@ const problem_fr: PatientProblemWords = {
   identifierIncomplete: "Un identifiant a besoin d'un système et d'une valeur.",
   temporaryIdentityReasonRequired:
     "Ceci est une identité temporaire : un motif est obligatoire pour attribuer une identité réelle.",
+  birthOrderNotPossible:
+    "L'ordre de naissance doit être compris entre 1 et le nombre d'enfants ; une naissance unique n'en a pas.",
+  multipleBirthReasonRequired:
+    "Modifier ou retirer l'indication de naissance multiple exige un motif.",
 };
 
 const problem_ru: PatientProblemWords = {
@@ -2053,6 +2113,10 @@ const problem_ru: PatientProblemWords = {
   identifierIncomplete: "Для идентификатора нужны система и значение.",
   temporaryIdentityReasonRequired:
     "Это временная идентификация: чтобы присвоить настоящую, нужна причина.",
+  birthOrderNotPossible:
+    "Порядок рождения должен быть от 1 до числа детей; при одноплодном рождении его нет.",
+  multipleBirthReasonRequired:
+    "Чтобы изменить или убрать сведения о многоплодном рождении, нужна причина.",
 };
 
 const problem_bn: PatientProblemWords = {
@@ -2066,6 +2130,10 @@ const problem_bn: PatientProblemWords = {
   identifierIncomplete: "শনাক্তকারীর জন্য একটি ব্যবস্থা ও একটি মান দরকার।",
   temporaryIdentityReasonRequired:
     "এটি একটি অস্থায়ী পরিচয়: প্রকৃত পরিচয় দিতে একটি কারণ দরকার।",
+  birthOrderNotPossible:
+    "জন্মের ক্রম ১ থেকে শিশুর সংখ্যার মধ্যে হতে হবে; একক জন্মের কোনো ক্রম নেই।",
+  multipleBirthReasonRequired:
+    "একাধিক শিশুর জন্মের তথ্য বদলাতে বা সরাতে কারণ দিতে হবে।",
 };
 
 const problem_id: PatientProblemWords = {
@@ -2079,6 +2147,10 @@ const problem_id: PatientProblemWords = {
   identifierIncomplete: "Pengenal memerlukan sebuah sistem dan sebuah nilai.",
   temporaryIdentityReasonRequired:
     "Ini identitas sementara: memberikan identitas sebenarnya memerlukan alasan.",
+  birthOrderNotPossible:
+    "Urutan kelahiran harus dari 1 sampai jumlah bayi; kelahiran tunggal tidak memilikinya.",
+  multipleBirthReasonRequired:
+    "Mengubah atau menghapus keterangan kelahiran kembar memerlukan alasan.",
 };
 
 const problem_ja: PatientProblemWords = {
@@ -2092,6 +2164,10 @@ const problem_ja: PatientProblemWords = {
   identifierIncomplete: "識別子には、システムと値が必要です。",
   temporaryIdentityReasonRequired:
     "これは仮の身元です。本当の身元を入力するには、理由が必要です。",
+  birthOrderNotPossible:
+    "出生順は1から出生児数までの数でなければなりません。単胎には出生順がありません。",
+  multipleBirthReasonRequired:
+    "多胎出生の記録を変更または削除するには理由が必要です。",
 };
 
 const problem_ko: PatientProblemWords = {
@@ -2105,6 +2181,10 @@ const problem_ko: PatientProblemWords = {
   identifierIncomplete: "식별자에는 시스템과 값이 필요합니다.",
   temporaryIdentityReasonRequired:
     "임시 신원입니다. 실제 신원을 입력하려면 사유가 필요합니다.",
+  birthOrderNotPossible:
+    "출생 순서는 1부터 아기 수까지여야 하며, 단태아에는 순서가 없습니다.",
+  multipleBirthReasonRequired:
+    "다태아 출생 정보를 바꾸거나 지우려면 사유가 필요합니다.",
 };
 
 const problem_sw: PatientProblemWords = {
@@ -2118,6 +2198,10 @@ const problem_sw: PatientProblemWords = {
   identifierIncomplete: "Kitambulisho kinahitaji mfumo na thamani.",
   temporaryIdentityReasonRequired:
     "Huu ni utambulisho wa muda. Sababu inahitajika ili kuweka utambulisho halisi.",
+  birthOrderNotPossible:
+    "Mpangilio wa kuzaliwa lazima uwe kati ya 1 na idadi ya watoto; uzazi wa mtoto mmoja hauna mpangilio.",
+  multipleBirthReasonRequired:
+    "Kubadilisha au kuondoa taarifa ya uzazi wa zaidi ya mtoto mmoja kunahitaji sababu.",
 };
 
 const problem_sv: PatientProblemWords = {
@@ -2131,6 +2215,10 @@ const problem_sv: PatientProblemWords = {
   identifierIncomplete: "En identifierare behöver ett system och ett värde.",
   temporaryIdentityReasonRequired:
     "Det här är en tillfällig identitet. En orsak krävs för att ange en verklig identitet.",
+  birthOrderNotPossible:
+    "Födelseordningen måste vara från 1 till antalet barn; en enkelbörd har ingen.",
+  multipleBirthReasonRequired:
+    "Att ändra eller ta bort uppgiften om flerbörd kräver en anledning.",
 };
 
 const problem_nl: PatientProblemWords = {
@@ -2145,6 +2233,10 @@ const problem_nl: PatientProblemWords = {
     "Een identificatie heeft een systeem en een waarde nodig.",
   temporaryIdentityReasonRequired:
     "Dit is een tijdelijke identiteit. Een reden is verplicht om een echte identiteit in te voeren.",
+  birthOrderNotPossible:
+    "De geboortevolgorde moet tussen 1 en het aantal kinderen liggen; een eenling heeft er geen.",
+  multipleBirthReasonRequired:
+    "Het wijzigen of verwijderen van de meerlinggegevens vereist een reden.",
 };
 
 const problem_vi: PatientProblemWords = {
@@ -2158,6 +2250,10 @@ const problem_vi: PatientProblemWords = {
   identifierIncomplete: "Một mã định danh cần có một hệ thống và một giá trị.",
   temporaryIdentityReasonRequired:
     "Đây là một danh tính tạm thời. Bắt buộc phải có lý do để nhập danh tính thật.",
+  birthOrderNotPossible:
+    "Thứ tự sinh phải từ 1 đến số trẻ; đơn thai không có thứ tự.",
+  multipleBirthReasonRequired:
+    "Cần nêu lý do khi thay đổi hoặc xóa thông tin đa thai.",
 };
 
 const problem_pt: PatientProblemWords = {
@@ -2171,6 +2267,10 @@ const problem_pt: PatientProblemWords = {
   identifierIncomplete: "Um identificador precisa de um sistema e de um valor.",
   temporaryIdentityReasonRequired:
     "Esta é uma identidade temporária. É obrigatório informar um motivo para inserir a identidade real.",
+  birthOrderNotPossible:
+    "A ordem de nascimento deve estar entre 1 e o número de crianças; um parto único não tem ordem.",
+  multipleBirthReasonRequired:
+    "Alterar ou remover a informação de parto múltiplo exige um motivo.",
 };
 
 const problem_zh: PatientProblemWords = {
@@ -2182,6 +2282,8 @@ const problem_zh: PatientProblemWords = {
   identifierIncomplete: "标识符需要系统和值。",
   temporaryIdentityReasonRequired:
     "这是临时身份：更改为真实身份时需要说明原因。",
+  birthOrderNotPossible: "出生顺序必须在1到婴儿数目之间；单胎没有出生顺序。",
+  multipleBirthReasonRequired: "更改或删除多胞胎信息需要说明理由。",
 };
 
 const problem_zhtw: PatientProblemWords = {
@@ -2193,6 +2295,8 @@ const problem_zhtw: PatientProblemWords = {
   identifierIncomplete: "識別符號需要系統和值。",
   temporaryIdentityReasonRequired:
     "這是臨時身份：更改為真實身份時需要說明原因。",
+  birthOrderNotPossible: "出生順序必須在1到嬰兒數目之間；單胞胎沒有出生順序。",
+  multipleBirthReasonRequired: "變更或刪除多胞胎資訊需要說明理由。",
 };
 
 const problem_hi: PatientProblemWords = {
@@ -2205,6 +2309,10 @@ const problem_hi: PatientProblemWords = {
   identifierIncomplete: "पहचानकर्ता के लिए सिस्टम और मान दोनों आवश्यक हैं।",
   temporaryIdentityReasonRequired:
     "यह अस्थायी पहचान है: वास्तविक पहचान देने के लिए कारण आवश्यक है।",
+  birthOrderNotPossible:
+    "जन्म क्रम 1 से बच्चों की संख्या के बीच होना चाहिए; एकल जन्म का कोई क्रम नहीं होता।",
+  multipleBirthReasonRequired:
+    "बहु-जन्म की जानकारी बदलने या हटाने के लिए कारण देना आवश्यक है।",
 };
 
 const problem_ar: PatientProblemWords = {
@@ -2217,6 +2325,10 @@ const problem_ar: PatientProblemWords = {
   identifierIncomplete: "يحتاج المعرّف إلى نظام وقيمة.",
   temporaryIdentityReasonRequired:
     "هذه هوية مؤقتة: يلزم ذكر سبب لتعيين هوية حقيقية.",
+  birthOrderNotPossible:
+    "يجب أن يكون ترتيب الولادة بين 1 وعدد المواليد؛ ولا ترتيب للولادة المفردة.",
+  multipleBirthReasonRequired:
+    "يتطلب تغيير معلومة الولادة المتعددة أو إزالتها ذكر سبب.",
 };
 
 const problem_cy: PatientProblemWords = {
@@ -2230,6 +2342,10 @@ const problem_cy: PatientProblemWords = {
   identifierIncomplete: "Mae angen system a gwerth ar ddynodydd.",
   temporaryIdentityReasonRequired:
     "Hunaniaeth dros dro yw hon: mae angen rheswm i roi hunaniaeth go iawn.",
+  birthOrderNotPossible:
+    "Rhaid i'r drefn geni fod rhwng 1 a nifer y babanod; nid oes trefn i enedigaeth sengl.",
+  multipleBirthReasonRequired:
+    "Mae angen rheswm i newid neu dynnu gwybodaeth am enedigaeth luosog.",
 };
 
 const problem_da: PatientProblemWords = {
@@ -2243,6 +2359,10 @@ const problem_da: PatientProblemWords = {
   identifierIncomplete: "En identifikator skal have et system og en værdi.",
   temporaryIdentityReasonRequired:
     "Dette er en midlertidig identitet. En begrundelse er påkrævet for at indtaste en rigtig identitet.",
+  birthOrderNotPossible:
+    "Fødselsrækkefølgen skal være fra 1 til antallet af børn; en enkeltfødsel har ingen.",
+  multipleBirthReasonRequired:
+    "Det kræver en begrundelse at ændre eller fjerne oplysningen om flerfoldsfødsel.",
 };
 
 const problem_it: PatientProblemWords = {
@@ -2256,6 +2376,10 @@ const problem_it: PatientProblemWords = {
   identifierIncomplete: "Un identificativo deve avere un sistema e un valore.",
   temporaryIdentityReasonRequired:
     "Questa è un'identità temporanea. Per inserire un'identità reale è richiesto un motivo.",
+  birthOrderNotPossible:
+    "L'ordine di nascita deve essere tra 1 e il numero dei nati; un parto singolo non ne ha.",
+  multipleBirthReasonRequired:
+    "Per modificare o togliere l'indicazione di parto multiplo serve un motivo.",
 };
 
 const problem_ur: PatientProblemWords = {
@@ -2268,6 +2392,10 @@ const problem_ur: PatientProblemWords = {
   identifierIncomplete: "ایک شناختی نشان کو نظام اور قدر دونوں چاہئیں۔",
   temporaryIdentityReasonRequired:
     "یہ ایک عارضی شناخت ہے۔ حقیقی شناخت درج کرنے کے لیے وجہ دینا ضروری ہے۔",
+  birthOrderNotPossible:
+    "پیدائش کی ترتیب 1 سے بچوں کی تعداد کے درمیان ہونی چاہیے؛ اکیلے بچے کی پیدائش کی کوئی ترتیب نہیں ہوتی۔",
+  multipleBirthReasonRequired:
+    "ایک سے زیادہ بچوں کی پیدائش کی معلومات بدلنے یا ہٹانے کے لیے وجہ درکار ہے۔",
 };
 
 const problem_tr: PatientProblemWords = {
@@ -2281,6 +2409,10 @@ const problem_tr: PatientProblemWords = {
   identifierIncomplete: "Bir tanımlayıcı için bir sistem ve bir değer gerekir.",
   temporaryIdentityReasonRequired:
     "Bu geçici bir kimliktir: gerçek bir kimlik için gerekçe zorunludur.",
+  birthOrderNotPossible:
+    "Doğum sırası 1 ile bebek sayısı arasında olmalıdır; tekil doğumun sırası yoktur.",
+  multipleBirthReasonRequired:
+    "Çoğul doğum bilgisini değiştirmek veya kaldırmak için gerekçe gerekir.",
 };
 
 const problem_th: PatientProblemWords = {
@@ -2292,6 +2424,9 @@ const problem_th: PatientProblemWords = {
   identifierIncomplete: "ตัวระบุต้องมีทั้งระบบและค่า",
   temporaryIdentityReasonRequired:
     "นี่เป็นข้อมูลระบุตัวชั่วคราว ต้องระบุเหตุผลเพื่อป้อนข้อมูลระบุตัวจริง",
+  birthOrderNotPossible:
+    "ลำดับการเกิดต้องอยู่ระหว่าง 1 ถึงจำนวนทารก การเกิดเดี่ยวไม่มีลำดับ",
+  multipleBirthReasonRequired: "การเปลี่ยนหรือลบข้อมูลการเกิดแฝดต้องระบุเหตุผล",
 };
 
 const problem_et: PatientProblemWords = {
@@ -2305,6 +2440,10 @@ const problem_et: PatientProblemWords = {
   identifierIncomplete: "Identifikaatoril peab olema süsteem ja väärtus.",
   temporaryIdentityReasonRequired:
     "See on ajutine identiteet: tegeliku identiteedi sisestamiseks on vaja põhjendust.",
+  birthOrderNotPossible:
+    "Sünnijärjekord peab olema 1 kuni laste arv; üksiksünnil järjekorda ei ole.",
+  multipleBirthReasonRequired:
+    "Mitmiksünni andmete muutmiseks või eemaldamiseks on vaja põhjendust.",
 };
 
 const problem_fi: PatientProblemWords = {
@@ -2318,6 +2457,10 @@ const problem_fi: PatientProblemWords = {
   identifierIncomplete: "Tunnisteessa on oltava järjestelmä ja arvo.",
   temporaryIdentityReasonRequired:
     "Tämä on tilapäinen henkilöllisyys. Todellisen henkilöllisyyden antaminen vaatii perustelun.",
+  birthOrderNotPossible:
+    "Syntymäjärjestyksen on oltava 1:n ja lasten määrän välillä; yksisikiöisellä syntymällä ei ole järjestystä.",
+  multipleBirthReasonRequired:
+    "Monikkosyntymän tiedon muuttaminen tai poistaminen vaatii perustelun.",
 };
 
 const problem_is: PatientProblemWords = {
@@ -2331,6 +2474,10 @@ const problem_is: PatientProblemWords = {
   identifierIncomplete: "Auðkenni þarf bæði kerfi og gildi.",
   temporaryIdentityReasonRequired:
     "Þetta er bráðabirgðaauðkenni: að gefa því raunverulegt auðkenni krefst ástæðu.",
+  birthOrderNotPossible:
+    "Fæðingarröð verður að vera frá 1 upp í fjölda barna; einburi hefur enga.",
+  multipleBirthReasonRequired:
+    "Ástæðu þarf til að breyta eða fjarlægja upplýsingar um fjölburafæðingu.",
 };
 
 export const PATIENT_PROBLEM_WORDS: Partial<
