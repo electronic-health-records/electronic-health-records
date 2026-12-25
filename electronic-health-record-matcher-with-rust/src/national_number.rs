@@ -22,19 +22,14 @@ pub fn is_valid_national_number(value: &str) -> bool {
         return false;
     }
     // The first nine digits weigh 10, 9, … 2.
-    let Some(sum) = digits[..9]
+    let remainder = digits[..9]
         .iter()
         .zip((2_u32..=10).rev())
         .try_fold(0_u32, |acc, (d, weight)| {
             acc.checked_add(d.checked_mul(weight)?)
         })
-    else {
-        return false;
-    };
-    let Some(remainder) = sum.checked_rem(11) else {
-        return false;
-    };
-    let check = match 11_u32.checked_sub(remainder) {
+        .and_then(|sum| sum.checked_rem(11));
+    let check = match remainder.and_then(|r| 11_u32.checked_sub(r)) {
         Some(11) => 0,
         Some(10) | None => return false,
         Some(n) => n,

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- **Changed, with no change in what it does:** the check digit of a national number and the bracketed trunk zero of a phone number are worked out in fewer steps, without branches that nothing could reach. The old and the new phone rule gave the same answer for 5,978,710 made-up strings.
+- **Added:** a test that a bracketed zero is kept where it follows no country code. It passes on the old code too.
+
 ## [0.11.0] - 2026-12-24
 
 - **Changed decision, so a minor version:** the fix below lets more pairs reach `AutoLink`. No type or function changed.

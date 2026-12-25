@@ -133,43 +133,23 @@ pub const MIN_PHONE_DIGITS: usize = 7;
 /// (`+33 (0)6 12 34 56 78`, `0049 (0)30 123456`). Bare leading zeros (such as Italian geographic
 /// `+39 06 12345678`) are left intact unless the country code matches `default_code`.
 fn strip_parenthesised_trunk_zero(value: &str) -> std::borrow::Cow<'_, str> {
-    let trimmed = value.trim_start();
-    let after_prefix = if let Some(r) = trimmed.strip_prefix('+') {
-        r
-    } else if let Some(r) = trimmed.strip_prefix("00") {
-        r
+    let unchanged = std::borrow::Cow::Borrowed(value);
+    let Some((before, after)) = value.split_once("(0)") else {
+        return unchanged;
+    };
+    let start = before.trim_start();
+    let Some(code) = start
+        .strip_prefix('+')
+        .or_else(|| start.strip_prefix("00"))
+        .map(|c| c.trim_end_matches([' ', '\t', '-']))
+    else {
+        return unchanged;
+    };
+    // A country code has one to three digits; anything else before the bracket is not one.
+    if (1..=3).contains(&code.len()) && code.bytes().all(|b| b.is_ascii_digit()) {
+        std::borrow::Cow::Owned(format!("{before}{after}"))
     } else {
-        return std::borrow::Cow::Borrowed(value);
-    };
-    let cc_len = after_prefix
-        .bytes()
-        .take(3)
-        .take_while(u8::is_ascii_digit)
-        .count();
-    if cc_len == 0 {
-        return std::borrow::Cow::Borrowed(value);
-    }
-    let Some(after_cc) = after_prefix.get(cc_len..) else {
-        return std::borrow::Cow::Borrowed(value);
-    };
-    let sep_len = after_cc
-        .bytes()
-        .take_while(|b| matches!(b, b' ' | b'\t' | b'-'))
-        .count();
-    let Some(rest) = after_cc.get(sep_len..) else {
-        return std::borrow::Cow::Borrowed(value);
-    };
-    if let Some(tail) = rest.strip_prefix("(0)") {
-        // `rest` is a suffix of `value` (only the start was trimmed), so what precedes it is the prefix.
-        let Some(prefix) = value.strip_suffix(rest) else {
-            return std::borrow::Cow::Borrowed(value);
-        };
-        let mut out = String::with_capacity(value.len());
-        out.push_str(prefix);
-        out.push_str(tail);
-        std::borrow::Cow::Owned(out)
-    } else {
-        std::borrow::Cow::Borrowed(value)
+        unchanged
     }
 }
 

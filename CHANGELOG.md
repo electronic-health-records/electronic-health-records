@@ -4,6 +4,14 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-25 - Matcher: branches that nothing could reach are gone
+
+- **Changed, with no change in what it does:** two functions of the patient matcher, the check digit of a national number and the bracketed trunk zero of a phone number (`+33 (0)6 …`), had early exits that no input could reach, so no test could cover them. Both are shorter now. The old and the new phone rule were run side by side on 5,978,710 made-up strings and agreed on all; that comparison is not kept in the repository.
+- **Added:** a test that a bracketed zero is kept where it follows no country code, since dropping it could make two different numbers one. It passes on the old code too.
+- **Measured:** 98.98 percent of the lines of the matcher's `src/` are run by its tests (1,164 of 1,176), from 98.24. The floor in CI stays at 98.
+- **Clinical risk:** none found: no score, threshold or decision changes.
+- **Not done / not verified:** the new national number code was checked by its tests only, not side by side with the old. Not published to crates.io.
+
 ## 2026-12-25 - Vital signs as FHIR come a page at a time (AD-59, H-034)
 
 - **Breaking, for a program that reads vital signs as FHIR:** `/fhir/R4/Observation` and `/fhir/R5/Observation` answer at most 500 readings a page, newest first, or `_count` if fewer. **Follow the next link to its end for the whole list.** Before, every reading came at once.

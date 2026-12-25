@@ -175,3 +175,23 @@ fn decomposed_latin_marks_and_strict_iso_dates() {
     assert_eq!(parse_date("00001980-0003-00014"), None);
     assert!(parse_date("1980-03-14").is_some());
 }
+
+/// A bracketed zero is a trunk digit only right after a country code; anywhere else it is a digit of the number, and
+/// dropping it would make two different numbers one.
+#[test]
+fn a_bracketed_zero_that_follows_no_country_code_is_kept() {
+    for (written, digits) in [
+        // No `+` and no `00`: nothing says that what stands before is a country code.
+        ("12 (0)345 6789", "1203456789"),
+        ("(0)345 678 9012", "443456789012"),
+        // A `+` with no code, and more digits than a code has.
+        ("+(0)20 7946 0958", "02079460958"),
+        ("+4420 (0)7946 0958", "4420079460958"),
+        // Something else between the code and the bracket.
+        ("+33.(0)6 12 34 56 78", "330612345678"),
+        // Where it is a trunk digit, for comparison.
+        ("+33 (0)6 12 34 56 78", "33612345678"),
+    ] {
+        assert_eq!(normalize_phone(written, 44), digits, "{written}");
+    }
+}
