@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-25 - Publish electronic-health-record-matcher 0.12.0
+
+- **Published:** the patient matcher 0.12.0 on crates.io: which baby of a multiple birth somebody is (MB-1), and the family names of 0.11.0 (EAD-29), which was not published on its own. The service builds the same source by path, so nothing changes in it.
+- **Not done / not verified:** the service and the domain crate are not published again: their last releases do not have this. No clinician or speaker has reviewed the matcher.
+
 ## 2026-12-25 - Twins, triplets and more (MB-1)
 
 - **Added (clinical, H-001, H-020):** a patient's record can say whether they were born alone or are a twin, a triplet, a quadruplet and so on to nonuplet, and which baby they were. Staff read it with the name, "Twin 2 of 2": in the banner, the search results, the emergency page and both phone apps. [The rules](spec/patient-identity/multiple-births.md).
