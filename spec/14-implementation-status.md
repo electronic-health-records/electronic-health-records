@@ -122,7 +122,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | ERV | 23 | 0 |
 | NV | 0 | 5 |
 | UR | 2 | 6 |
-| MB | 2 | 1 |
-| **Total** | **373** | **641** |
+| MB | 3 | 0 |
+| **Total** | **374** | **640** |
 
 <!-- generated:end -->

@@ -46,6 +46,9 @@ To staff, with the name: in the patient banner on every page that carries it, in
 results of a patient search, on the emergency page, in both phone apps' banners, and beside a possible duplicate at registration.
 It is chosen from a list at registration and where identity is edited, and only the orders that the kind can have are offered.
 
+**Worklists do not show it**, because they name nobody: each gives a link or an id, and the record behind it has the banner (MB-3). A list that
+ever names patients needs the mark with the name.
+
 **The patient's own page does not show it**, until OQ-MB1 is answered. The API's answer to the patient and to somebody acting for
 them does carry it, as it carries the rest of the identity record, so this keeps it off the page and not from a program.
 
@@ -86,7 +89,6 @@ taken, with a warning.
 
 - **The birth event**, which would create the babies' records together and refuse for ever to join them (MT-2, MT-3). Two unnumbered
   babies whose marker nobody filled in can still be merged by an administrator.
-- **A mark on every list.** A worklist or a referral list names a patient without it.
 - **A question at registration beyond the page.** A program that registers a baby is given the possible duplicates and no question.
 - **Wristbands, labels and screening cards.** The English blood spot label carries both numbers; this project prints none.
 - **Reviewed words.** The words are machine-written in every language but English, and some languages name the birth ("birth of
