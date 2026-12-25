@@ -4,6 +4,14 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-25 - Vital signs as FHIR come a page at a time (AD-59, H-034)
+
+- **Breaking, for a program that reads vital signs as FHIR:** `/fhir/R4/Observation` and `/fhir/R5/Observation` answer at most 500 readings a page, newest first, or `_count` if fewer. **Follow the next link to its end for the whole list.** Before, every reading came at once.
+- **Fixed (clinical):** a history of more than 4 MiB as FHIR (the 4,502 readings of the test are) was an error in R5, and nothing the caller asked could help.
+- **Added (clinical):** a page that is not the last says so in words as well as by its link. A next link stops working (409) once anything is written on the patient's vital signs, because a corrected time could move a reading to a page already read, and it would be missed in silence. The caller searches again from the first page.
+- **Clinical risk:** H-034 has the fault, the controls and the test, and a new residual risk: a program that follows no links and does not read the warning takes the newest 500 for all. No score or status changed.
+- **Not done / not verified:** no real partner's program was tried. A patient written on every few seconds can make a slow reader start again and again; nothing measures that. The application's own list (`/api/patients/{id}/observations`) is still whole, and so are the FHIR lists of allergies, problems and vaccinations, which are short.
+
 ## 2026-12-25 - Eight patient administration tests could pick today as their "day in the past"
 
 - **Fixed (tests only):** each asks for what changed on a random day of its own, which could be any up to May 2027. When it was today, rows written by other tests were counted too, and CI failed on `0defae755`, a commit that did not touch the module. The failure was reproduced by forcing that day. The eight now share one helper, whose days end with 2023.

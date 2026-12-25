@@ -339,9 +339,9 @@ fn search_from(params: &HashMap<String, String>) -> Result<Search, String> {
 }
 
 /// The request's URI with FHIR's `_count` said as the page's `limit`, which is what `CursorPage` reads; the next link then
-/// carries `limit`. A `_count` over the search limit is held to it, as FHIR lets a server return fewer; `_count=0` (a count
+/// carries `limit`. A `_count` over the search's limit, `max`, is held to it, as FHIR lets a server return fewer; `_count=0` (a count
 /// alone), a `_count` that is not a number, and `_count` beside `limit` are refused.
-fn with_count(uri: &axum::http::Uri) -> Result<axum::http::Uri, String> {
+fn with_count(uri: &axum::http::Uri, max: u64) -> Result<axum::http::Uri, String> {
     let Some(query) = uri.query() else {
         return Ok(uri.clone());
     };
@@ -365,7 +365,7 @@ fn with_count(uri: &axum::http::Uri) -> Result<axum::http::Uri, String> {
     if n == 0 {
         return Err("_count=0 (a count alone) is not supported".into());
     }
-    let n = n.min(crate::cursor::SEARCH_LIMITS.max_limit);
+    let n = n.min(max);
     let rewritten: Vec<String> = parts
         .iter()
         .map(|p| {
@@ -537,7 +537,7 @@ pub(super) async fn search_patients(
         Ok(s) => s,
         Err(m) => return outcome(StatusCode::BAD_REQUEST, "not-supported", &m),
     };
-    let uri = match with_count(&uri) {
+    let uri = match with_count(&uri, crate::cursor::SEARCH_LIMITS.max_limit) {
         Ok(u) => u,
         Err(m) => return outcome(StatusCode::BAD_REQUEST, "not-supported", &m),
     };
@@ -1173,6 +1173,33 @@ pub(super) async fn search_allergies(
     }
 }
 
+/// A page of vital signs that more follow: the link to the next, and a warning in words for a reader that does not follow
+/// links, who would take the page for the whole list.
+fn with_more(mut bundle: serde_json::Value, next: &str) -> serde_json::Value {
+    if let Some(entries) = bundle
+        .get_mut("entry")
+        .and_then(serde_json::Value::as_array_mut)
+    {
+        entries.push(serde_json::json!({
+            "resource": {
+                "resourceType": "OperationOutcome",
+                "issue": [{
+                    "severity": "warning",
+                    "code": "incomplete",
+                    "diagnostics": "This is not the whole list. More vital signs follow at the next link.",
+                }],
+            },
+            "search": { "mode": "outcome" },
+        }));
+    }
+    crate::json::set(
+        &mut bundle,
+        "link",
+        serde_json::json!([{ "relation": "next", "url": next }]),
+    );
+    bundle
+}
+
 /// A `searchset` of the patient's vital signs, built from the JSON handler's answer. A list with
 /// nothing in it carries a warning: no vital signs here is not a normal reading.
 fn observation_bundle(
@@ -1720,15 +1747,18 @@ pub(super) async fn search_flags(
 }
 
 /// `GET /fhir/R4/Observation?patient=` : the same service function, so the same gate, care
-/// relationship, purpose of use, consent and audit row as `/api/patients/{id}/observations`.
+/// relationship, purpose of use, consent and audit row as `/api/patients/{id}/observations`. One page of at most
+/// [`crate::cursor::OBSERVATION_LIMITS`], or `_count` if fewer, with the next as `Bundle.link` (AD-59).
 pub(super) async fn search_observations(
     State(ctx): State<AppContext>,
     Extension(agent): Extension<Agent>,
     Extension(subject): Extension<Subject>,
     headers: HeaderMap,
+    axum::extract::OriginalUri(uri): axum::extract::OriginalUri,
     Query(params): Query<HashMap<String, String>>,
 ) -> Response {
-    let retracted = match refuse_unknown(&params, &["patient", "status"])
+    // `cursor` and `limit` are this server's own, from the `next` link it gave.
+    let retracted = match refuse_unknown(&params, &["patient", "status", "cursor", "limit"])
         .and_then(|()| wants_retracted(&params, "status", "http://hl7.org/fhir/observation-status"))
     {
         Ok(retracted) => retracted,
@@ -1745,25 +1775,41 @@ pub(super) async fn search_observations(
             "the patient search parameter is required",
         );
     };
-    let list =
-        match super::observations::list_service(&ctx, &agent, &subject, &headers, &patient).await {
-            Ok(list) => list,
-            Err(e) => {
-                if e.status() == StatusCode::FORBIDDEN {
-                    return outcome(
-                        e.status(),
-                        "forbidden",
-                        "forbidden. This does not mean the patient has no vital signs recorded.",
-                    );
-                }
-                return refusal(&e, false);
+    let uri = match with_count(&uri, crate::cursor::OBSERVATION_LIMITS.max_limit) {
+        Ok(u) => u,
+        Err(m) => return outcome(StatusCode::BAD_REQUEST, "not-supported", &m),
+    };
+    let (list, next) = match super::observations::page_service(
+        &ctx, &agent, &subject, &headers, &patient, retracted, &uri,
+    )
+    .await
+    {
+        Ok((list, None)) => (list, None),
+        // A page whose next link cannot be said is not served: it would read as the whole list.
+        Ok((list, Some(link))) => match next_url(&link) {
+            Some(url) => (list, Some(url)),
+            None => return internal("the next link could not be read"),
+        },
+        Err(e) => {
+            if e.status() == StatusCode::FORBIDDEN {
+                return outcome(
+                    e.status(),
+                    "forbidden",
+                    "forbidden. This does not mean the patient has no vital signs recorded.",
+                );
             }
-        };
+            return refusal(&e, false);
+        }
+    };
     let bundle = if retracted {
         retracted_observations(&patient, &list.observations)
     } else {
         observation_bundle(&patient, &list.observations, &list.amendment_notices)
-    };
+    }
+    .map(|b| match &next {
+        Some(url) => with_more(b, url),
+        None => b,
+    });
     match bundle {
         Ok(b) => fhir(StatusCode::OK, &b, None),
         Err(e) => internal(&e),
@@ -1876,7 +1922,7 @@ fn resource_notes(kind: &str) -> serde_json::Value {
             ],
         }),
         "Observation" => serde_json::json!({
-            "documentation": "Vital signs only; search by patient only; read-only. Observations entered in error are not returned, unless status=entered-in-error asks for those alone: each then says only that it is withdrawn. A result with no observation is never a normal reading: it carries an OperationOutcome saying so. The critical range is not returned, and a flag the service could not compute is no interpretation, never normal.",
+            "documentation": "Vital signs only; search by patient only; read-only. Observations entered in error are not returned, unless status=entered-in-error asks for those alone: each then says only that it is withdrawn. A result with no observation is never a normal reading: it carries an OperationOutcome saying so. The critical range is not returned, and a flag the service could not compute is no interpretation, never normal. At most 500 a page, newest measurement first, or _count if fewer: follow the next link to its end for the whole list. A next link holds until something is written on the patient's vital signs, and is then a 409: search again from the first page.",
             "searchParam": [
                 { "name": "patient", "type": "reference", "documentation": "required" },
                 { "name": "status", "type": "token", "documentation": "entered-in-error only" },
@@ -1915,7 +1961,7 @@ fn resource_notes(kind: &str) -> serde_json::Value {
 }
 
 /// The day the R4 statement last changed, which FHIR calls its `date`. A test holds it to the statement's content.
-const STATEMENT_DATE: &str = "2026-12-24";
+const STATEMENT_DATE: &str = "2026-12-25";
 
 /// A digest of a statement without its date and the software's version, so that a test can tell that it changed.
 #[cfg(test)]
@@ -2381,7 +2427,7 @@ mod tests {
 
     #[test]
     fn count_is_the_pages_limit_held_to_the_search_limit() {
-        let read = |s: &str| with_count(&s.parse().unwrap()).map(|u| u.to_string());
+        let read = |s: &str| with_count(&s.parse().unwrap(), 50).map(|u| u.to_string());
         assert_eq!(
             read("/fhir/R4/Patient?family=S").unwrap(),
             "/fhir/R4/Patient?family=S"
@@ -2632,7 +2678,7 @@ mod tests {
         let c = capability();
         assert_eq!(
             (c["date"].as_str().unwrap(), statement_digest(&c).as_str()),
-            ("2026-12-24", "805a22cd74cab000"),
+            ("2026-12-25", "813fedf89a2d407e"),
             "the statement changed: set STATEMENT_DATE to today, and both values here"
         );
         let mut other = c.clone();

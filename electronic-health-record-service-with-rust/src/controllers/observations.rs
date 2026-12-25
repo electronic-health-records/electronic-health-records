@@ -178,6 +178,109 @@ pub(super) async fn list_service(
     })
 }
 
+/// One page of the list for the FHIR search (AD-59), newest measurement first: the observations that stand, or with
+/// `retracted` those entered in error alone, and the `Link` to the next page when more follow. `uri` is the request's, for
+/// its `limit` and `cursor`. The same decision and audit row as [`list_service`].
+///
+/// A cursor counts from the top of the list, so it holds only while nothing is written on the patient's observations
+/// ([`store::Listing::mark`]). After that it is a 409: a correction can move a reading from a page not yet read to one
+/// that was, and nobody would see that it is missing.
+///
+/// # Errors
+///
+/// As [`list_service`]; 400 for a bad `limit`; 409 for a cursor that no longer holds, or never did.
+pub(super) async fn page_service(
+    ctx: &AppContext,
+    agent: &Agent,
+    subject: &Subject,
+    headers: &HeaderMap,
+    patient: &str,
+    retracted: bool,
+    uri: &axum::http::Uri,
+) -> Result<(ObservationList, Option<axum::http::HeaderValue>), ApiError> {
+    use axa::cursor_pagination::{CursorPage, PageError};
+    let purpose = purpose_of(headers)?;
+    authorize(
+        &ctx.pool(),
+        agent,
+        subject,
+        Resource::Observation,
+        policy::Action::Read,
+        purpose,
+        Some(patient),
+    )
+    .await?;
+    let key = crate::cursor::key().map_err(|e| {
+        tracing::error!(error = %e, "the cursor key is wrong");
+        ApiError::internal()
+    })?;
+    let listing = match store::open_list(&ctx.pool(), patient).await {
+        Ok(l) => l,
+        Err(e) => {
+            if let Some(r) = refused(ctx, agent, purpose, Action::Read, &e).await {
+                return Err(r);
+            }
+            return Err(failure(e));
+        }
+    };
+    let context = format!(
+        "{}|{}",
+        crate::cursor::context(&agent.0, purpose),
+        listing.mark()
+    );
+    let page = CursorPage::new_in(&key, crate::cursor::OBSERVATION_LIMITS, uri, &context).map_err(
+        |e| match e {
+            PageError::BadCursor => ApiError::new(StatusCode::CONFLICT, CHANGED_SINCE),
+            other => ApiError::bad_request(other.to_string()),
+        },
+    )?;
+    let rows = listing
+        .page(retracted, page.bounds())
+        .await
+        .map_err(failure)?;
+    let (observations, more) = page.split(rows);
+    let next = if more {
+        // Never left out in silence: without its link a page would read as the whole list.
+        Some(page.next_link().ok_or_else(ApiError::internal)?)
+    } else {
+        None
+    };
+    // Audit before the clinical content leaves.
+    audit_resource(
+        &ctx.pool(),
+        agent,
+        Access {
+            action: Action::Read,
+            outcome: 0,
+            purpose,
+            resource: "Observation",
+            patient_id: Some(patient),
+        },
+        with_records(
+            serde_json::json!({
+                "observations": observations.len(),
+                "from": page.offset(),
+                "next": more,
+            }),
+            patient,
+            observations.iter().map(|o| o.patient_id.as_str()),
+        ),
+    )
+    .await?;
+    let amendment_notices =
+        crate::amendments_store::notices_by_target(&ctx.pool(), patient, "Observation")
+            .await
+            .map_err(failure)?;
+    let list = ObservationList {
+        observations,
+        amendment_notices,
+    };
+    Ok((list, next))
+}
+
+/// What a caller is told whose next link no longer holds.
+const CHANGED_SINCE: &str = "this next link does not hold: the patient's vital signs may have changed since the page it came from. Search again from the first page; the pages already read are not the whole list";
+
 /// `GET /api/patients/{id}/observations`: every observation in every status, newest measurement first, each with its
 /// computed flag. Audited with the count.
 pub(super) async fn list(

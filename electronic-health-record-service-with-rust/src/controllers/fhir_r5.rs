@@ -276,7 +276,15 @@ async fn search_observations(
         return refused;
     }
     derive(
-        r4::search_observations(state, agent, subject, headers, params).await,
+        r4::search_observations(
+            state,
+            agent,
+            subject,
+            headers,
+            OriginalUri(uri.clone()),
+            params,
+        )
+        .await,
         &request_of(&uri),
     )
     .await
@@ -373,7 +381,7 @@ async fn read_device(
 }
 
 /// The day the R5 statement last changed. A test holds it to the statement's content.
-const STATEMENT_DATE: &str = "2026-12-18";
+const STATEMENT_DATE: &str = "2026-12-25";
 
 /// The R5 capability statement: base R5, reads only, no UK Core or US Core claim. Its resource types and interactions are
 /// generated from the mounted routes, as R4's are (IO-1).
@@ -396,7 +404,7 @@ fn capability() -> serde_json::Value {
         "software": { "name": "electronic-health-record", "version": env!("CARGO_PKG_VERSION") },
         "fhirVersion": "5.0.0",
         "format": ["json"],
-        "description": "NOT FOR CLINICAL USE. A read-only R5 view derived from the R4 record: Patient (read, search-type), Condition (read, and search-type by patient), AllergyIntolerance, Observation and Flag (search-type, by patient), DeviceAssociation (search-type, by patient, with each Device included) and Device (read), written as R5 since R5 Device has no patient. Base R5 only: no UK Core or US Core conformance is claimed. A resource that cannot be converted without losing something is not served.",
+        "description": "NOT FOR CLINICAL USE. A read-only R5 view derived from the R4 record: Patient (read, search-type), Condition (read, and search-type by patient), AllergyIntolerance, Observation and Flag (search-type, by patient), DeviceAssociation (search-type, by patient, with each Device included) and Device (read), written as R5 since R5 Device has no patient. Base R5 only: no UK Core or US Core conformance is claimed. A resource that cannot be converted without losing something is not served. Observation is answered a page at a time, at most 500: follow the next link to its end for the whole list, and search again from the first page when a link is a 409.",
         "rest": [{ "mode": "server", "resource": resources }],
     })
 }
@@ -731,7 +739,7 @@ mod tests {
                 c["date"].as_str().unwrap(),
                 r4::statement_digest(&c).as_str()
             ),
-            ("2026-12-18", "4ef9caa8a9ee6ef5"),
+            ("2026-12-25", "4ec92a27634cdf4d"),
             "the statement changed: set STATEMENT_DATE to today, and both values here"
         );
     }

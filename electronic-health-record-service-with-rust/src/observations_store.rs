@@ -16,7 +16,7 @@ use crate::task_rules::{Event, Rule};
 use crate::tasks_store::{self, Source};
 use serde::{Deserialize, Serialize};
 use sqlx::postgres::PgRow;
-use sqlx::{AssertSqlSafe, Row};
+use sqlx::{AssertSqlSafe, PgPool, Row};
 
 crate::store_errors!("observations");
 
@@ -685,6 +685,76 @@ pub async fn list(
     .await
     .map_err(db_err)?;
     rows.iter().map(row_to_observation).collect()
+}
+
+/// A patient's observations read a page at a time (AD-59): opened, then asked for one page. Both see the record as it stood
+/// at one moment.
+pub struct Listing {
+    tx: sqlx::Transaction<'static, sqlx::Postgres>,
+    linked: Vec<String>,
+    mark: String,
+}
+
+impl Listing {
+    /// Which record this is a list of, and how much had been written on it: the records read, and how many versions of an
+    /// observation they hold. Versions are only ever added, so the same mark on a later page says that nothing was
+    /// written, corrected, merged or taken apart in between, and that a page counted from the top is still in its place.
+    #[must_use]
+    pub fn mark(&self) -> &str {
+        &self.mark
+    }
+
+    /// The current versions from the `skip`th, at most `limit`, in the order of [`list`]: those entered in error alone
+    /// when `retracted`, and otherwise those that stand.
+    ///
+    /// # Errors
+    ///
+    /// [`StoreError::Db`] when the read fails.
+    pub async fn page(
+        mut self,
+        retracted: bool,
+        (limit, skip): (i64, i64),
+    ) -> Result<Vec<StoredObservation>, StoreError> {
+        let rows = sqlx::query(AssertSqlSafe(format!(
+            "SELECT {} FROM observation_current
+                 WHERE patient_id = ANY($1::uuid[]) AND (status = 'entered-in-error') = $2
+                 ORDER BY effective_at DESC, observation_id LIMIT $3 OFFSET $4",
+            columns()
+        )))
+        .bind(self.linked)
+        .bind(retracted)
+        .bind(limit)
+        .bind(skip)
+        .fetch_all(&mut *self.tx)
+        .await
+        .map_err(db_err)?;
+        self.tx.commit().await.map_err(db_err)?;
+        rows.iter().map(row_to_observation).collect()
+    }
+}
+
+/// Open the list of a patient's observations, those of any record merged into this one included, to read one page of it.
+///
+/// # Errors
+///
+/// [`StoreError::NotFound`] (no such patient).
+pub async fn open_list(pool: &PgPool, patient_id: &str) -> Result<Listing, StoreError> {
+    let mut tx = pool
+        .begin_with("BEGIN ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+        .await
+        .map_err(db_err)?;
+    let patient = patients_store::current(&mut *tx, patient_id).await?;
+    let mut linked = ids::uuids(&links::linked_ids(&mut *tx, &patient.id).await?);
+    linked.sort_unstable();
+    let written: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM observation_versions WHERE patient_id = ANY($1::uuid[])",
+    )
+    .bind(linked.clone())
+    .fetch_one(&mut *tx)
+    .await
+    .map_err(db_err)?;
+    let mark = format!("{written}|{}", linked.join(","));
+    Ok(Listing { tx, linked, mark })
 }
 
 /// One observation's current version, found under the patient or under a record merged into it.

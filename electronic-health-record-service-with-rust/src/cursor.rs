@@ -21,6 +21,13 @@ pub const SEARCH_LIMITS: CursorLimits = CursorLimits {
     max_limit: 50,
 };
 
+/// Vital signs as FHIR (AD-59): 500 a page and no more. A reading is about 1 KiB as FHIR, so a page stays far under the
+/// 4 MiB that the R5 routes read of an R4 answer.
+pub const OBSERVATION_LIMITS: CursorLimits = CursorLimits {
+    default_limit: 500,
+    max_limit: 500,
+};
+
 /// The most rows one search request reads to fill its page: ten pages. A caller who may see almost nothing cannot make
 /// every request read the whole table; a page that spent the budget may come back short with a next link.
 pub const SEARCH_MAX_SCAN: u64 = 500;

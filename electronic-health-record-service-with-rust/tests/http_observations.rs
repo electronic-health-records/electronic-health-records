@@ -1006,3 +1006,157 @@ async fn an_average_is_off_unless_the_deployment_turns_calculators_on() {
     })
     .await;
 }
+
+/// The ids of a bundle's vital signs, and the address of its next page.
+fn page_of(bundle: &Value) -> (Vec<String>, Option<String>) {
+    let of = |kind: &str| {
+        let all = bundle["entry"].as_array().unwrap().iter();
+        all.filter(|e| e["resource"]["resourceType"] == kind)
+            .collect::<Vec<_>>()
+    };
+    let next = bundle["link"].as_array().and_then(|links| {
+        let next = links.iter().find(|l| l["relation"] == "next")?;
+        Some(next["url"].as_str().unwrap().to_string())
+    });
+    // A page that is not the last says so in words too.
+    let said = of("OperationOutcome")
+        .iter()
+        .any(|o| o.to_string().contains("not the whole list"));
+    assert_eq!(said, next.is_some());
+    let ids = of("Observation")
+        .iter()
+        .map(|e| e["resource"]["id"].as_str().unwrap().to_string())
+        .collect();
+    (ids, next)
+}
+
+/// AD-59: a history of more than 4 MiB, which the R5 route could not answer, is read whole through the next links in both
+/// releases, with nothing left out or told twice, one merged in included; and a link does not outlive a change.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn a_long_history_is_read_whole_a_page_at_a_time_in_both_releases() {
+    let db_url = std::env::var("DB_URL").expect("DB_URL must be set for --ignored tests");
+    let settings: Vec<(&str, &str)> = vec![("DB_URL", &db_url), ("EHR_REQUIRE_AUTH", "false")];
+    request_with::<App, _, _>(&settings, |server, ctx| async move {
+        let person = json!({ "names": [{ "family": format!("Longhistory{}", nanos()), "given": ["L"] }], "birth_date": dob() });
+        let mut people = Vec::new();
+        for copies in [4_700, 300, 0] {
+            let made = server
+                .post("/api/patients")
+                .json(&json!({ "patient": person, "override_reason": "observation route test" }))
+                .await;
+            assert_eq!(made.status_code(), StatusCode::CREATED, "{}", made.text());
+            let id = made.json::<Value>()["id"].as_str().unwrap().to_string();
+            let made = server
+                .post(&format!("/api/patients/{id}/observations"))
+                .json(&json!({ "observation": observation(71.37, "/min", "final") }))
+                .await;
+            assert_eq!(made.status_code(), StatusCode::CREATED, "{}", made.text());
+            // Three at each moment, so that pages end between readings of one time. One in ten was entered in error.
+            sqlx::query(
+                "INSERT INTO observation_versions
+                     (observation_id, version, patient_id, author, status, effective_at, site_zone, body)
+                 SELECT gen_random_uuid(), 1, patient_id, author,
+                        CASE WHEN n % 10 = 0 THEN 'entered-in-error' ELSE 'final' END,
+                        effective_at - make_interval(mins => n / 3), site_zone, body
+                 FROM observation_versions, generate_series(1, $2::int) n WHERE patient_id = $1::uuid",
+            )
+            .bind(id.clone())
+            .bind(copies)
+            .execute(&ctx.pool())
+            .await
+            .unwrap();
+            people.push(id);
+        }
+        let (kept, gone, other) = (&people[0], &people[1], &people[2]);
+        electronic_health_record::links::merge(&ctx.pool(), kept, gone, "admin", "same person")
+            .await
+            .expect("merge");
+        let expected = async |error: bool| -> Vec<String> {
+            sqlx::query_scalar(
+                "SELECT observation_id::text FROM observation_current
+                 WHERE patient_id = ANY($1::uuid[]) AND (status = 'entered-in-error') = $2
+                 ORDER BY effective_at DESC, observation_id",
+            )
+            .bind(vec![kept.clone(), gone.clone()])
+            .bind(error)
+            .fetch_all(&ctx.pool())
+            .await
+            .unwrap()
+        };
+        let get = async |url: &str| {
+            let r = server.get(url).await;
+            assert_eq!(r.status_code(), StatusCode::OK, "{url}: {}", r.text());
+            (r.text().len(), r.json::<Value>())
+        };
+        let (standing, withdrawn) = (expected(false).await, expected(true).await);
+        assert_eq!((standing.len(), withdrawn.len()), (4_502, 500));
+        for release in ["R4", "R5"] {
+            for (filter, all, pages) in [("", &standing, 10), ("&status=entered-in-error", &withdrawn, 1)] {
+                let base = format!("/fhir/{release}/Observation?patient={kept}{filter}");
+                let (mut url, mut seen, mut read, mut bytes) = (Some(base), Vec::new(), 0, 0);
+                while let Some(at) = url {
+                    assert!(at.starts_with(&format!("/fhir/{release}/")), "{at}");
+                    let (size, bundle) = get(&at).await;
+                    let (ids, next) = page_of(&bundle);
+                    assert!(ids.len() <= 500);
+                    seen.extend(ids);
+                    (read, bytes, url) = (read + 1, bytes + size, next);
+                }
+                assert_eq!(read, pages);
+                assert!(&seen == all, "{release}{filter}: {} of {}", seen.len(), all.len());
+                assert!(!filter.is_empty() || bytes > 4 << 20, "{bytes} bytes would have fitted");
+            }
+        }
+
+        // A smaller page is as asked, a larger one is held to the limit, and a count alone is refused.
+        let base = format!("/fhir/R4/Observation?patient={kept}");
+        let (_, few) = get(&format!("{base}&_count=2")).await;
+        let (ids, next) = page_of(&few);
+        assert_eq!(ids, standing[..2]);
+        let next = next.unwrap();
+        let (_, more) = get(&next).await;
+        assert_eq!(page_of(&more).0, standing[2..4]);
+        assert_eq!(page_of(&get(&format!("{base}&_count=9999")).await.1).0.len(), 500);
+        for bad in ["_count=0", "_count=x", "limit=501"] {
+            let r = server.get(&format!("{base}&{bad}")).await;
+            assert_eq!(r.status_code(), StatusCode::BAD_REQUEST, "{bad}");
+        }
+        // The link is this patient's alone.
+        let r = server.get(&next.replace(kept.as_str(), other)).await;
+        assert_eq!(r.status_code(), StatusCode::CONFLICT, "{}", r.text());
+
+        // The oldest reading has the wrong time: it is put right between two pages and moves to one
+        // already read. The next link is refused, in words, in both releases, and a new search has the reading.
+        let moved = standing.last().unwrap();
+        let r5 = page_of(&get(&format!("/fhir/R5/Observation?patient={kept}&_count=2")).await.1).1.unwrap();
+        let r = server
+            .put(&format!("/api/patients/{kept}/observations/{moved}"))
+            .json(&json!({ "observation": observation(71.37, "/min", "final"),
+                           "expected_version": 1, "reason": "wrong time" }))
+            .await;
+        assert_eq!(r.status_code(), StatusCode::OK, "{}", r.text());
+        for link in [&next, &r5] {
+            let r = server.get(link).await;
+            assert_eq!(r.status_code(), StatusCode::CONFLICT, "{}", r.text());
+            assert_eq!(r.json::<Value>()["resourceType"], "OperationOutcome");
+            assert!(r.text().contains("Search again from the first page"), "{}", r.text());
+        }
+        assert!(page_of(&get(&base).await.1).0.contains(moved));
+
+        // Each page is audited with how many it told and whether more followed, and no value.
+        let row = sqlx::query(
+            "SELECT detail::text AS d FROM audit_events
+             WHERE patient_ref = $1 AND detail->>'next' = 'false' ORDER BY id LIMIT 1",
+        )
+        .bind(format!("Patient/{kept}"))
+        .fetch_one(&ctx.pool())
+        .await
+        .unwrap()
+        .get::<String, _>("d");
+        let row: Value = serde_json::from_str(&row).unwrap();
+        assert_eq!((&row["observations"], &row["from"]), (&json!(2), &json!(4500)), "{row}");
+        assert!(!row.to_string().contains("71.37"));
+    })
+    .await;
+}

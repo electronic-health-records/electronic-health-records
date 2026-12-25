@@ -178,7 +178,8 @@ release in the path (`/fhir/R4`).
 care relationship, purpose, consent and audit row are the R4 ones. The conversion fails the response (500 outcome, no value
 named) if it reports any loss or warning; one retyping is mapped by hand (`AllergyIntolerance.reaction.manifestation`, a
 `CodeableConcept` in R4, a `CodeableReference` in R5, so the R4 value goes in `concept`) and any other is still a failure.
-A search set gets the `self` link R5 requires (bdl-18). Not built: `AuditEvent`, `Consent`, `Provenance`, any write,
+A search set gets the `self` link R5 requires (bdl-18). `Observation` is answered 500 a page at most in both releases, with a
+next link (AD-59): the conversion reads at most 4 MiB of an R4 answer, and a long history was a 500 outcome before. Not built: `AuditEvent`, `Consent`, `Provenance`, any write,
 and choosing a release by `fhirVersion` at one address: each address answers in its own release or refuses.
 
 **Rules**
