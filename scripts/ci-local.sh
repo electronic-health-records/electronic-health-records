@@ -285,6 +285,22 @@ start_clean="$([ -z "$(git -C "$root" status --porcelain --untracked-files=no 2>
 
 # The traps that have failed a full run here, checked before any gate (LC-12): ports, the validator jar, the Podman
 # VM's clock, memory and disk. Exit 3 names each problem and its fix.
+# `cargo publish` builds its packed copy (target/package) into the crate's own target directory. Cargo then takes that
+# library for the source's own and never builds the source again, so the tests go on testing the published code. Forget
+# such builds, and cargo builds them again.
+drop_published_builds() {
+  for packed in "$root"/*/target/package/*-[0-9]* "$root"/modules/*/target/package/*-[0-9]* "$root"/modules/*/*/target/package/*-[0-9]*; do
+    [ -d "$packed" ] || continue
+    crate="$(basename "$packed")"
+    for dep in "${packed%/package/*}"/*/build/"${crate%-[0-9]*}"/*/fingerprint/dep-*; do
+      [ -f "$dep" ] && LC_ALL=C grep -q "package/$crate/" "$dep" || continue
+      rm -r "$(dirname "$dep")"
+      echo "ci-local: $crate: forgot a build of the published copy; it is built again from the source" >&2
+    done
+  done
+}
+[ "$list_only" = yes ] || drop_published_builds
+
 if [ "$list_only" = no ] && [ "$mode" = "--full" ] && [ "${EHR_CI_SKIP_PREFLIGHT:-}" != "1" ]; then
   sh "$root/scripts/preflight.sh" || exit 3
 fi

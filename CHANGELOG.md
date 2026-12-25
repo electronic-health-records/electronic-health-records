@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-25 - The local checks no longer test the published copy of a library
+
+- **Fixed (`scripts/ci-local.sh`):** `cargo publish` builds its packed copy in the same folder as the source. Cargo then took that library for the source's own, so on the machine that published it the tests went on testing the published code, whatever was changed. The script now forgets such builds first, and a test holds it to that.
+- **What it touched:** the patient matcher since 20 December, the billing library, and the vaccination and nutrition libraries, on one machine. Their tests have been run again on the source and pass. The checks on GitHub start from nothing and were not affected.
+- **Not done / not verified:** `cargo test` run by hand after a publish still meets the old build; run the script first, or publish with `--target-dir`.
+
 ## 2026-12-25 - Five modules no longer take the word "unknown" for an answer
 
 - **Safety fix (vaccinations, haematology, pharmacy, nutrition, histology):** these rules treat a blank as not known, but took a word typed in place of a blank for a real value. A person whose vaccine batch was written "unknown" was left out of a recall. Two samples of patients called "unknown" confirmed a blood group. An allergy list that says "unknown" was clear for every medicine, and for food. A specimen label and a request that both say "unknown" agreed. Each is now not known, as a blank is.

@@ -133,6 +133,17 @@ EHR_CI_ONLY=matcher sh scripts/ci-local.sh --smoke --keep-going >/dev/null 2>&1 
 check "--smoke --keep-going exits 1" "1" "$rc"
 check "--smoke --keep-going runs subsequent gate" "yes" "$([ -e target/second_ran ] && echo yes || echo no)"
 
+# A build that `cargo publish` left behind hides every later change of the source from the tests.
+built=electronic-health-record-matcher-with-rust/target
+mkdir -p "$built/package/a-crate-1.0.0" "$built/debug/build/a-crate/published/fingerprint" "$built/debug/build/a-crate/own/fingerprint"
+printf '\001\000package/a-crate-1.0.0/src/lib.rs' >"$built/debug/build/a-crate/published/fingerprint/dep-lib-a_crate"
+printf '\001\000src/lib.rs' >"$built/debug/build/a-crate/own/fingerprint/dep-lib-a_crate"
+EHR_CI_ONLY=matcher sh scripts/ci-local.sh --smoke --list >/dev/null 2>&1 || true
+check "--list leaves builds alone" "yes" "$([ -e "$built/debug/build/a-crate/published/fingerprint" ] && echo yes || echo no)"
+EHR_CI_ONLY=matcher sh scripts/ci-local.sh --smoke >/dev/null 2>&1 || true
+check "a build of the published copy is forgotten" "no" "$([ -e "$built/debug/build/a-crate/published/fingerprint" ] && echo yes || echo no)"
+check "a build of the source is kept" "yes" "$([ -e "$built/debug/build/a-crate/own/fingerprint/dep-lib-a_crate" ] && echo yes || echo no)"
+
 if [ "$fails" -ne 0 ]; then
   echo "$fails check(s) failed" >&2
   exit 1
