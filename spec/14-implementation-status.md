@@ -123,7 +123,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | NV | 0 | 5 |
 | UR | 3 | 6 |
 | MB | 3 | 0 |
-| GN | 3 | 4 |
-| **Total** | **379** | **643** |
+| GN | 4 | 3 |
+| **Total** | **380** | **642** |
 
 <!-- generated:end -->

@@ -256,7 +256,45 @@ async fn given_names_a_feed_message_took_off_are_listed_with_what_is_held_now() 
         ],
     )
     .await;
-    // Not listed: a person's edit, a name corrected in full, one gained, and a record with no name.
+    // GN-5's shape: the middle name alone, in the sender's own letters, and one name of a longer middle name.
+    let first = patient(
+        &db,
+        false,
+        &[
+            (PERSON, named(&["James", "Robert"])),
+            (FEED, named(&["ROBERT"])),
+        ],
+    )
+    .await;
+    let part = patient(
+        &db,
+        false,
+        &[
+            (PERSON, named(&["Ann", "Marie Lee"])),
+            (FEED, named(&["Ann", "Lee"])),
+        ],
+    )
+    .await;
+    // Not listed: a person's edit, a name corrected in full, one gained, one split in two, two in another order, and a
+    // record with no name.
+    let split = patient(
+        &db,
+        false,
+        &[
+            (PERSON, named(&["ANN", "MARIE LEE"])),
+            (FEED, named(&["ANN", "MARIE", "LEE"])),
+        ],
+    )
+    .await;
+    let turned = patient(
+        &db,
+        false,
+        &[
+            (PERSON, named(&["James", "Robert"])),
+            (FEED, named(&["Robert", "James"])),
+        ],
+    )
+    .await;
     let person = patient(
         &db,
         false,
@@ -283,7 +321,8 @@ async fn given_names_a_feed_message_took_off_are_listed_with_what_is_held_now() 
     .await;
 
     let ours = [
-        &all, &middle, &mended, &person, &corrected, &gained, &nameless,
+        &all, &middle, &mended, &first, &part, &split, &turned, &person, &corrected, &gained,
+        &nameless,
     ];
     let mut found: Vec<(String, i32, Vec<String>, Vec<String>)> = rows(
         &db,
@@ -309,6 +348,18 @@ async fn given_names_a_feed_message_took_off_are_listed_with_what_is_held_now() 
         (all.clone(), 2, list(&["Ann", "Marie"]), list(&[])),
         (middle.clone(), 2, list(&["Ann", "Marie"]), list(&["Ann"])),
         (mended.clone(), 2, list(&["Ann"]), list(&["Ann"])),
+        (
+            first.clone(),
+            2,
+            list(&["James", "Robert"]),
+            list(&["ROBERT"]),
+        ),
+        (
+            part.clone(),
+            2,
+            list(&["Ann", "Marie Lee"]),
+            list(&["Ann", "Lee"]),
+        ),
     ];
     want.sort();
     assert_eq!(found, want);
