@@ -198,3 +198,65 @@ fn match_result_serialises_to_json() {
     assert!(json.contains("score"));
     assert!(json.contains("breakdown"));
 }
+
+/// A code with no letter or digit in it is no code: it neither raises nor
+/// lowers the score, on one record or on both.
+#[test]
+fn a_blank_pathway_code_is_no_evidence_either_way() {
+    let engine = MatchingEngine::default_config();
+    let pair = |code_a: Option<&str>, code_b: Option<&str>| {
+        let mut a = CarePathway::new("Stroke pathway");
+        let mut b = CarePathway::new("Sepsis pathway");
+        for (record, code) in [(&mut a, code_a), (&mut b, code_b)] {
+            record.provider_id = Some("trust-1".into());
+            record.pathway_code = code.map(Into::into);
+        }
+        engine.match_care_pathways(&a, &b)
+    };
+    let without = pair(None, None);
+    assert!(!without.is_match, "got {}", without.score);
+    for (a, b) in [
+        (Some("-"), Some("  ")),
+        (Some("-"), Some("-")),
+        (Some("-"), Some("STROKE-01")),
+        (Some("STROKE-01"), Some("")),
+    ] {
+        let with = pair(a, b);
+        assert_eq!(with.breakdown.pathway_code_score, None, "{a:?} {b:?}");
+        assert!((with.score - without.score).abs() < 1e-12, "{a:?} {b:?}");
+        assert_eq!(with.is_match, without.is_match, "{a:?} {b:?}");
+    }
+}
+
+/// Two codes of one provider that differ only in letters outside A to Z are
+/// two codes. Dropping those letters made them one, which is a certain match.
+#[test]
+fn codes_that_differ_in_any_letter_are_different_codes() {
+    let engine = MatchingEngine::default_config();
+    let result = |code_a: &str, code_b: &str| {
+        let mut a = CarePathway::new("Alpha");
+        let mut b = CarePathway::new("Omega");
+        for (record, code) in [(&mut a, code_a), (&mut b, code_b)] {
+            record.provider_id = Some("trust-1".into());
+            record.pathway_code = Some(code.into());
+        }
+        engine.match_care_pathways(&a, &b)
+    };
+    for (a, b) in [
+        ("脳卒中-1", "糖尿病-1"),
+        ("É-1", "È-1"),
+        ("É-1", "1"),
+        ("ที่-1", "ที-1"),
+    ] {
+        let r = result(a, b);
+        assert!(!r.breakdown.deterministic_match, "{a} {b}");
+        assert_eq!(r.breakdown.pathway_code_score, Some(0.0), "{a} {b}");
+    }
+    for (a, b) in [
+        ("脳卒中-1", "脳卒中 1"),
+        ("é-1", "E\u{301}1"),
+        ("STROKE–01", "stroke ０１"),
+    ] {
+        assert!(result(a, b).breakdown.deterministic_match, "{a} {b}");
+    }
+}

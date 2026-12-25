@@ -433,28 +433,26 @@ fn condition_tokens(codes: &[ConditionCode]) -> Vec<String> {
 /// Provider-scoped pathway-code component, binary `1.0` / `0.0`, or
 /// `None` when the component does not apply.
 ///
-/// Returns `None` unless both records carry a non-empty pathway code AND
-/// share a non-empty provider id — comparing codes across different
-/// providers is noise, since the same code string means different things
-/// to different organisations. When in scope, codes are compared after
-/// [`normalize::pathway_code`] folding (alphanumerics only, uppercased).
+/// Returns `None` unless both records carry a pathway code that is not empty
+/// after [`normalize::pathway_code`] folding (letters and digits only,
+/// uppercased) AND share a non-empty provider id — comparing codes across
+/// different providers is noise, since the same code string means different
+/// things to different organisations. A code such as `"-"` folds to empty:
+/// it is no code, so it neither agrees nor disagrees (SEC-M2, as in R-1).
 fn pathway_code_score(a: &CarePathway, b: &CarePathway) -> Option<f64> {
-    // Both codes must be present and non-empty, else the component is N/A.
-    let (ac, bc) = match (a.pathway_code.as_deref(), b.pathway_code.as_deref()) {
-        (Some(ac), Some(bc)) if !ac.is_empty() && !bc.is_empty() => (ac, bc),
-        _ => return None,
+    // Both codes must be present and say something, else the component is N/A.
+    let folded = |record: &CarePathway| {
+        let code = normalize::pathway_code(record.pathway_code.as_deref()?);
+        (!code.is_empty()).then_some(code)
     };
+    let (ac, bc) = (folded(a)?, folded(b)?);
     // Across-provider pathway codes are noise. Only contribute when both
     // records share a provider.
     match (a.provider_id.as_deref(), b.provider_id.as_deref()) {
         (Some(ap), Some(bp)) if !ap.is_empty() && ap == bp => {
             // Equal normalised code ⇒ full credit, otherwise zero (a
             // pathway code is an exact key, so there is no partial match).
-            if normalize::pathway_code(ac) == normalize::pathway_code(bc) {
-                Some(1.0)
-            } else {
-                Some(0.0)
-            }
+            Some(if ac == bc { 1.0 } else { 0.0 })
         }
         // Missing or differing provider scope ⇒ component does not apply.
         _ => None,
@@ -880,9 +878,15 @@ mod tests {
             CarePathway::new("Acute Stroke Care Pathway"),
         ];
         let ranked = engine.rank(&query, &cands);
-        assert_eq!(ranked[0].0, 1);
+        let order: Vec<usize> = ranked.iter().map(|(i, _)| *i).collect();
+        assert_eq!(order, [1, 0]);
+        for (i, result) in &ranked {
+            let alone = engine.match_care_pathways(&query, &cands[*i]);
+            assert!((result.score - alone.score).abs() < 1e-12, "{i}");
+        }
         let matches = engine.find_matches(&query, &cands);
-        assert!(matches.iter().all(|(_, r)| r.is_match));
+        let found: Vec<usize> = matches.iter().map(|(i, _)| *i).collect();
+        assert_eq!(found, [1], "the match, and nothing else");
         assert!(engine.match_one_to_many(&query, &[]).is_empty());
     }
 
@@ -943,6 +947,10 @@ mod tests {
         let a = vec![rel(RelationKind::Supersedes, "   ")];
         let b = vec![rel(RelationKind::Supersedes, "  ")];
         assert_eq!(relationships_score(&a, &b), None);
+        // Blank on one side only is no signal either, not a disagreement.
+        let real = vec![rel(RelationKind::Supersedes, "p1")];
+        assert_eq!(relationships_score(&a, &real), None);
+        assert_eq!(relationships_score(&real, &a), None);
     }
 
     #[test]
@@ -975,6 +983,35 @@ mod tests {
         assert_eq!(tags_score(&empty, &some), None);
         assert_eq!(tags_score(&some, &empty), None);
         assert_eq!(tags_score(&empty, &empty), None);
+        // Nor is a list of blanks a disagreement.
+        let blank = vec![" ".to_string()];
+        assert_eq!(tags_score(&blank, &some), None);
+        assert_eq!(tags_score(&some, &blank), None);
+    }
+
+    #[test]
+    fn the_engine_gives_back_its_own_configuration() {
+        let engine = MatchingEngine::new(MatchConfig::strict());
+        assert!((engine.config().threshold - 0.95).abs() < 1e-12);
+    }
+
+    // The component compares codes only within one provider that is named.
+    #[test]
+    fn pathway_code_score_needs_one_named_provider() {
+        let record = |provider: Option<&str>, code: &str| {
+            let mut p = CarePathway::new("A");
+            p.provider_id = provider.map(Into::into);
+            p.pathway_code = Some(code.into());
+            p
+        };
+        let score =
+            |a, code_a, b, code_b| pathway_code_score(&record(a, code_a), &record(b, code_b));
+        let trust = Some("trust-1");
+        assert_eq!(score(trust, "S-1", trust, "s 1"), Some(1.0));
+        assert_eq!(score(trust, "S-1", trust, "S-2"), Some(0.0));
+        assert_eq!(score(None, "S-1", None, "S-1"), None);
+        assert_eq!(score(Some(""), "S-1", Some(""), "S-1"), None);
+        assert_eq!(score(trust, "S-1", None, "S-1"), None);
     }
 
     // Renormalisation sanity check: with neither field populated on

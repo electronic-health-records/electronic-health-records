@@ -9,7 +9,7 @@
 # release and after changing an examined file; `--in-diff main` tests only the mutants on lines changed since main,
 # which is minutes. Each missed mutant is killed by a new test or listed, with its reason, in
 # docs/maintainability/mutation-testing.md. Output goes to mutants.out/ in the crate (git-ignored). The small libraries
-# take about eight minutes together.
+# take about eleven minutes together.
 set -eu
 root="$(cd "$(dirname "$0")/.." && pwd)"
 
@@ -18,7 +18,8 @@ small_libraries() {
   # Every copy of a crate builds in a place of its own: a shared one lets a mutant meet another's build.
   unset CARGO_TARGET_DIR
   cd "$root/modules"
-  # Not the services, nor the two modules copied from other repositories, which are not small.
+  # Not the services. Of the two modules copied from other repositories, only the care pathway matcher: patient
+  # administration takes most of an hour (docs/maintainability/mutation-testing.md has its command).
   if [ $# -eq 0 ]; then
     for crate in */*-with-rust; do
       case "$crate" in
@@ -26,7 +27,7 @@ small_libraries() {
         *) set -- "$@" "$crate" ;;
       esac
     done
-    set -- "$@" revenue-cycle-management-service/revenue-cycle-management
+    set -- "$@" revenue-cycle-management-service/revenue-cycle-management care-pathway/care-pathway-matcher-with-rust
   fi
   copy="$(mktemp -d)"
   trap 'rm -rf "$copy"' EXIT

@@ -9,7 +9,7 @@ Embedded in `#[cfg(test)] mod tests` blocks per source file. Run with
 |---|---|
 | `care_pathway` | `CarePathway::new` defaults; `IdentifierScheme::is_deterministic` (doctest). |
 | `config` | Default weights sum to 1.0; `strict`/`lenient` change only the threshold. |
-| `normalize` | `fold`, `pathway_code` (alphanumeric-only), `fold_set`. |
+| `normalize` | `fold`, `pathway_code` (letters and digits only), `fold_set`. |
 | `scoring` | `weighted_average` renormalisation; `Confidence::classify` bands. |
 | `phonetic` | Soundex examples + `same()` contract. |
 | `matcher` | Identical → high; R-0 DOI / guideline-id short-circuit; provider-scoped pathway code not across providers; `same_as` overlap; condition-code Jaccard; care-setting exact; unrelated → low; rank / find_matches / one-to-many. |

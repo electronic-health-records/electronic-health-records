@@ -1,5 +1,14 @@
 # Changelog — Care Pathway
 
+## 2026-12-25 — Two different pathway codes are no longer read as one (H-001, H-002)
+
+- **Fixed:** the duplicate check compared pathway codes on the letters A to Z and digits only. Two codes of one provider that differ in other letters, such as 脳卒中-1 (stroke) and 糖尿病-1 (diabetes), were one code, and the pathways a certain match. Letters and digits of every script count now.
+- **Fixed:** a code with no letter or digit in it, such as a dash, counted as a code in the score. Two of them raised it: "Stroke pathway" and "Sepsis pathway" went from 0.80, no match, to 0.87, a match. One beside a real code lowered it. It now counts as no code.
+- **Before upgrading:** a pair may score differently from before if either code has other letters or is blank.
+- **Clinical risk:** it lowers H-001 and H-002, which name the two faults and their tests. No score or status changed.
+- **Run here:** the matcher's tests, which fail on the old code; a mutation run of the matcher; the service's tests, with those that need a database on PostgreSQL 19.
+- **Not done / not verified:** a word in place of a code, such as N/A, is still read as a code, so two pathways of one provider that both have it are a certain match. Pathways already merged under the old rule are not looked for. No browser test was run here, and no service test sends such codes. The project this was copied from was not looked at.
+
 ## Unreleased — The UI in more languages (H-009)
 
 - **Added:** more UI languages and regional locales; see the UI's changelog.

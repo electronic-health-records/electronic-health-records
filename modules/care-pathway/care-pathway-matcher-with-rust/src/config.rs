@@ -251,6 +251,16 @@ mod tests {
         assert!(MatchConfig::lenient().validated().is_ok());
     }
 
+    /// CPM-T1: a weight of zero is allowed: it turns the component off.
+    #[test]
+    fn validated_accepts_a_weight_of_zero() {
+        let c = MatchConfig {
+            tags_weight: 0.0,
+            ..MatchConfig::default()
+        };
+        assert!(c.validated().is_ok());
+    }
+
     /// CPM-T1: a negative weight on any single field is rejected.
     #[test]
     fn validated_rejects_a_negative_weight() {

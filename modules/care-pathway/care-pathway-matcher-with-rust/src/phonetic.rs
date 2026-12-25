@@ -96,6 +96,7 @@ mod tests {
         assert_eq!(soundex("Smyth").as_deref(), Some("S530"));
         assert_eq!(soundex("Ashcraft").as_deref(), Some("A261"));
         assert_eq!(soundex("Tymczak").as_deref(), Some("T522"));
+        assert_eq!(soundex("Holmes").as_deref(), Some("H452"));
     }
 
     // No ASCII letters at all ⇒ `None` (there is no leading letter to keep).

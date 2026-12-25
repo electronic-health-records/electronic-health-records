@@ -165,7 +165,8 @@ the evidence at or above which an uncontradicted pair is `Proven`
 ## 8. Normalisation
 
 `fold` (trim + NFKC + lowercase, diacritic-preserving); `pathway_code`
-(alphanumeric-only, uppercased — so `"STROKE-01"` ≡ `"stroke 01"`);
+(NFKC, then letters and digits only, of any script and with their marks,
+uppercased — so `"STROKE-01"` ≡ `"stroke 01"`, and `"É-1"` is not `"1"`);
 `fold_set` (sort + dedupe). Condition codes render to `"system:code"`
 tokens (lower-cased) for the Jaccard.
 
@@ -184,7 +185,9 @@ sides are empty.
 
 Within the same `provider_id`: 1.0 if normalised codes equal, else 0.0.
 Across providers (or missing provider): `None` (a local code like
-`STROKE-01` is not globally unique).
+`STROKE-01` is not globally unique). `None` too when either code has no
+letter or digit in it (`"-"`): it is no code, so it neither agrees nor
+disagrees, as in R-1 (§16).
 
 ## 12. Care setting
 

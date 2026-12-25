@@ -10,6 +10,18 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed — two pathway codes were read as one, or as the same when blank
+
+- `normalize::pathway_code` dropped every letter outside A to Z, so two codes
+  of one provider that differ only in those (`"脳卒中-1"` and `"糖尿病-1"`)
+  were equal, and R-1 made the pair a certain match. It now keeps the letters
+  and digits of every script.
+- The pathway-code component read a code with no letter or digit (`"-"`) as a
+  code: two such codes scored 1.0, and one beside a real code 0.0. It is now
+  `None`, as R-1 and the evidence already had it.
+- Tests for the behaviour that a mutation run found unpinned: `rank`,
+  `find_matches`, `config`, a weight of zero, blank tags and relationships.
+
 ### Changed — integration tests build as one program
 
 - `tests/main.rs` declares the four files (`autotests = false`): a new file must be declared there, or it does not

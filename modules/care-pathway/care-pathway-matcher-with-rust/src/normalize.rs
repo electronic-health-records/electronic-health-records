@@ -1,7 +1,7 @@
 //! Normalisation helpers — case-fold + trim + Unicode-NFKC. Pure
 //! library code.
 
-use unicode_normalization::UnicodeNormalization;
+use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
 
 /// Lowercase + trim + NFKC-normalise a string. Empty input returns an
 /// empty string (never `None`).
@@ -14,16 +14,18 @@ pub fn fold(s: &str) -> String {
     s.trim().nfkc().collect::<String>().to_lowercase()
 }
 
-/// Normalise a pathway-code: keep only alphanumerics, uppercased. Drops
-/// whitespace, hyphens, and other punctuation so `"STROKE-01"` and
-/// `"stroke 01"` compare equal.
+/// Normalise a pathway-code: NFKC, then keep only letters and digits of any
+/// script, uppercased. Drops whitespace, hyphens, and other punctuation so
+/// `"STROKE-01"` and `"stroke 01"` compare equal. Empty means no code.
 #[must_use]
 pub fn pathway_code(s: &str) -> String {
     // Codes are typically formatted inconsistently across systems
-    // ("STROKE-01" vs "stroke 01"), so strip everything that is not an
-    // ASCII alphanumeric and uppercase the rest to get a canonical key.
-    s.chars()
-        .filter(char::is_ascii_alphanumeric)
+    // ("STROKE-01" vs "stroke 01"), so strip everything that is not a
+    // letter or digit and uppercase the rest to get a canonical key. A
+    // letter outside A to Z is kept, with its marks: dropping it would make
+    // two codes of one provider the same code, which is a certain match.
+    s.nfkc()
+        .filter(|&c| c.is_alphanumeric() || is_combining_mark(c))
         .collect::<String>()
         .to_uppercase()
 }

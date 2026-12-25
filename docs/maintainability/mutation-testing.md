@@ -6,7 +6,7 @@ behaviour no test pins. Every missed mutant here is killed by a new test, or lis
 
 **How to run:** `sh scripts/mutants.sh matcher` or `sh scripts/mutants.sh service` (cargo-mutants; the examined files
 are each crate's `.cargo/mutants.toml`, chosen by hazard weight); `--in-diff main` tests only the lines a branch
-changed; `sh scripts/mutants.sh modules` does the small rule libraries, all of them in about eight minutes. Not a CI gate: a full service run takes hours, and a scheduled run was declined (PR-8). Run it before a release
+changed; `sh scripts/mutants.sh modules` does the small rule libraries, all of them in about eleven minutes. Not a CI gate: a full service run takes hours, and a scheduled run was declined (PR-8). Run it before a release
 and after changing an examined file.
 
 ## Matcher (2026-11-17)
@@ -149,4 +149,16 @@ six, and a second run missed none. They were: two lines of a claim with differen
 same (two); a service of today, for being called future; a code and an account's lines, never read back (three). The last one
 mattered most: the test that every line adds up went through the lines, so with no lines it would have passed.
 
-**Not run:** care pathway, patient administration, and the modules' services.
+**Patient administration, the same day:** the domain crate, 1,539 mutants, 1,414 caught, 125 unviable, **none missed** (43 minutes, four
+jobs); the HL7 v2 codec, 74 mutants, 66 caught, 8 unviable, **none missed**. In its directory:
+`cargo mutants -j 4 -p patient-administration-system-domain` and `-p patient-administration-system-hl7v2`, with
+`CARGO_TARGET_DIR` unset. That none was missed was itself checked: each was caught by a failed test, all but 37 of the 1,414 by one of
+the same file, and those 37 by the tests of the module that holds the file.
+
+**Care pathway, the matcher, the same day:** 286 mutants, 258 caught, 9 unviable, **19 missed**. Tests were written for 15, and a second run
+misses only the other four. **Two were faults and not only gaps:** nothing tried the score of a pathway code at all, and reading why
+showed that a dash counted as a code, and that a code's letters outside A to Z were dropped, so two codes could become one and
+two pathways a certain match (H-001 and H-002 of that module). The four that stay cannot be noticed: a bonus at exactly the
+ceiling that caps it, and three early returns that a later line gives anyway.
+
+**Not run:** the modules' services.

@@ -9,9 +9,10 @@ intervention, and condition-code comparison. Diacritics are **kept**.
 
 ## `pathway_code(s)`
 
-Keep only ASCII alphanumerics, uppercased. Drops whitespace, hyphens,
-and punctuation, so `"STROKE-01"` and `"stroke 01"` both key to
-`"STROKE01"`. Used for the provider-scoped pathway-code component and
+NFKC, then keep only letters and digits, of any script and with their
+marks, uppercased. Drops whitespace, hyphens, and punctuation, so
+`"STROKE-01"` and `"stroke 01"` both key to `"STROKE01"`. A code left
+empty is no code. Used for the provider-scoped pathway-code component and
 the R-1 short-circuit.
 
 ## Condition-code tokens
