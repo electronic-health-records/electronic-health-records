@@ -9,7 +9,7 @@
 # release and after changing an examined file; `--in-diff main` tests only the mutants on lines changed since main,
 # which is minutes. Each missed mutant is killed by a new test or listed, with its reason, in
 # docs/maintainability/mutation-testing.md. Output goes to mutants.out/ in the crate (git-ignored). The small libraries
-# take about seven minutes together.
+# take about eight minutes together.
 set -eu
 root="$(cd "$(dirname "$0")/.." && pwd)"
 
@@ -26,6 +26,7 @@ small_libraries() {
         *) set -- "$@" "$crate" ;;
       esac
     done
+    set -- "$@" revenue-cycle-management-service/revenue-cycle-management
   fi
   copy="$(mktemp -d)"
   trap 'rm -rf "$copy"' EXIT

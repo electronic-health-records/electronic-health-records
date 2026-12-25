@@ -39,6 +39,7 @@ fn account() -> Account {
 }
 
 fn assert_balanced(account: &Account) {
+    assert_eq!(account.lines().len(), 2, "no line is no balance");
     for l in account.lines() {
         assert_eq!(
             l.charged.minor(),

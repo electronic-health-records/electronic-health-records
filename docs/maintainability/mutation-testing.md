@@ -6,7 +6,7 @@ behaviour no test pins. Every missed mutant here is killed by a new test, or lis
 
 **How to run:** `sh scripts/mutants.sh matcher` or `sh scripts/mutants.sh service` (cargo-mutants; the examined files
 are each crate's `.cargo/mutants.toml`, chosen by hazard weight); `--in-diff main` tests only the lines a branch
-changed; `sh scripts/mutants.sh modules` does the small rule libraries, all of them in about seven minutes. Not a CI gate: a full service run takes hours, and a scheduled run was declined (PR-8). Run it before a release
+changed; `sh scripts/mutants.sh modules` does the small rule libraries, all of them in about eight minutes. Not a CI gate: a full service run takes hours, and a scheduled run was declined (PR-8). Run it before a release
 and after changing an examined file.
 
 ## Matcher (2026-11-17)
@@ -144,4 +144,9 @@ values differ; in `patient-flow` a shortfall of nothing, worked out or given; in
 value has already passed, and a range never meets; in `clinical-decision-support-news2` two tolerances for rounding, at exactly
 the tolerance.
 
-**Not run:** revenue cycle management, care pathway, patient administration, and the modules' services.
+**Revenue cycle management, the library, the same day:** 258 mutants, 211 caught, 41 unviable, **6 missed**; tests were written for all
+six, and a second run missed none. They were: two lines of a claim with different modifiers, never tried for being called the
+same (two); a service of today, for being called future; a code and an account's lines, never read back (three). The last one
+mattered most: the test that every line adds up went through the lines, so with no lines it would have passed.
+
+**Not run:** care pathway, patient administration, and the modules' services.

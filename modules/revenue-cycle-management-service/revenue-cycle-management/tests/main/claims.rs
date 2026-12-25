@@ -377,3 +377,40 @@ fn a_line_outside_the_cover_is_found_on_that_line_with_the_reason() {
         [on("2", FindingKind::NotEligible(IneligibleReason::Ended))]
     );
 }
+
+#[test]
+fn a_service_of_today_is_not_in_the_future() {
+    let mut today = line("1", "visit", 100);
+    today.date = day(TODAY);
+    assert_eq!(
+        check(&claim(vec![today]), &Rules::default(), &insured(), &[]),
+        []
+    );
+}
+
+/// Only the same modifiers, in any order, make two lines the same.
+#[test]
+fn lines_with_different_modifiers_are_not_the_same() {
+    let found = |a: &[&str], b: &[&str]| {
+        let with = |id: &str, modifiers: &[&str]| ClaimLine {
+            modifiers: modifiers.iter().map(|m| (*m).to_string()).collect(),
+            ..line(id, "scan", 100)
+        };
+        let lines = vec![with("1", a), with("2", b)];
+        check(&claim(lines), &Rules::default(), &insured(), &[])
+    };
+    for (a, b) in [
+        (&["LT"][..], &["RT"][..]),
+        (&["LT"], &[]),
+        (&[], &["LT"]),
+        (&["LT", "XS"], &["LT"]),
+        (&["LT", "XS"], &["LT", "LT"]),
+        (&["LT", "LT"], &["LT", "XS"]),
+    ] {
+        assert_eq!(found(a, b), [], "{a:?} {b:?}");
+    }
+    assert_eq!(
+        found(&["LT", "XS"], &["XS", "LT"]),
+        [on("2", FindingKind::SameAs("1".into()))]
+    );
+}

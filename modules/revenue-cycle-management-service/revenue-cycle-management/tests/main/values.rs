@@ -155,3 +155,8 @@ fn json_cannot_bring_in_what_the_constructors_refuse() {
         r#"{"minor":1250,"currency":"GBP"}"#
     );
 }
+
+#[test]
+fn a_code_is_kept_as_written() {
+    assert_eq!(code("visit").as_str(), "visit");
+}

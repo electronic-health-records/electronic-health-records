@@ -7,9 +7,10 @@ and add its link here.
 ## 2026-12-25 - The small rule libraries notice a fault made on purpose
 
 - **Added:** tests for 34 small faults that no test noticed, found by changing the code of 24 rule libraries in 1,372 ways, one at a time ([results](docs/maintainability/mutation-testing.md)). The code was right each time. Among them: body mass index was tried only at a height of 2 metres, where the square and the double are one number; "below" in the rules engine only at its limit; and the SOFA floor never at a pressure of 70.
-- **Added:** `sh scripts/mutants.sh modules` makes that run again, in about seven minutes.
+- **Added:** `sh scripts/mutants.sh modules` makes that run again, in about eight minutes.
+- **Added:** the same for revenue cycle management's library: 258 changes, six not noticed, tests for all six, and none missed after.
 - **Clinical risk:** none: no rule changed.
-- **Not done / not verified:** seven faults are left that no caller could notice, each listed with its reason. Revenue cycle management, care pathway, patient administration and the services were not measured. That a test notices a change says nothing of whether the rule is the right one: no clinician has read them.
+- **Not done / not verified:** seven faults are left that no caller could notice, each listed with its reason. Care pathway, patient administration and the services were not measured. That a test notices a change says nothing of whether the rule is the right one: no clinician has read them.
 
 ## 2026-12-25 - The shared sessions are tested on a real Redis
 
