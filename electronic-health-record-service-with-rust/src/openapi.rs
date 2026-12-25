@@ -133,7 +133,7 @@ fn identity_schemas() -> Value {
                 "id": {"type": ["string", "null"]},
                 "names": {"type": "array", "items": {"type": "object", "properties": {
                     "family": {"type": ["string", "null"]},
-                    "given": {"type": "array", "items": {"type": "string"}, "description": "The first given name, then any middle names."},
+                    "given": {"type": "array", "items": {"type": "string"}},
                     "goes_by": {"type": ["string", "null"], "description": "Which of the given names the person goes by, written as it is there, or it is refused with goes_by_not_a_given_name. Often a middle name. Absent means that nobody recorded it, never that they go by the first."}}}},
                 "birth_date": {"type": ["string", "null"], "description": "ISO 8601; may be partial (YYYY, YYYY-MM, YYYY-MM-DD)."},
                 "sex": {"enum": ["male", "female", "other", "unknown", null]},

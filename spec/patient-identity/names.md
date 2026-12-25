@@ -48,8 +48,9 @@ At registration and where identity is edited, "Goes by" is a list of the names t
   share those names.
 - **Two checks that looked only at the first given name now look at this one too:** names that sound alike, and given and family names the
   wrong way round. Each only sends a pair to a person.
-- **Adding to a record that the reader may not see** (`/patients/add`): the patient may give this name in place of the first, with the
-  family name, birth date and number as before.
+- **Adding to a record that the reader may not see** (`/patients/add`): the patient may give any of their given names, or several in
+  their order, with the family name, birth date and number as before (GN-6). It does not depend on `goes_by`: somebody who uses a
+  middle name says it, whether or not anybody recorded that they do. A nickname, an initial or a name that is not on record is no match.
 
 ## In and out
 
@@ -60,6 +61,16 @@ At registration and where identity is edited, "Goes by" is a list of the names t
 
 **A message may fill in and change the name gone by**, as it may the names themselves, and never takes it away while it is still one of the
 given names. When a message replaces the given names and the one gone by is not among them, it goes with them; the version before keeps it.
+
+**A message never takes away a given name by leaving it out (GN-5).** For James Robert Smith on record, by the given names sent:
+
+| Sent | What happens |
+|---|---|
+| James | It is how the name starts, so it says nothing new. Nothing changes |
+| Robert, where the record says he goes by Robert | The same: it is the name he uses. The rest of the message is applied |
+| Robert, where nobody recorded that | **Nothing is changed, and the message waits for a person.** They can record that he goes by Robert, and the next one is taken |
+| Robert James | Every name is there, in another order: corrected, as before |
+| Robin | Another name: corrected, as before. The version before keeps the old one |
 
 ## Not built, and open
 

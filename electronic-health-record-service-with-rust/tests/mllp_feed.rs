@@ -261,6 +261,9 @@ async fn a_name_with_a_part_left_out_keeps_what_is_held_or_waits_for_a_person() 
         (format!("{family}^\"\""), "AR", 1, &family, both),
         (format!("{family}^{given}^\"\""), "AR", 1, &family, both),
         ("\"\"".into(), "AR", 1, &family, both),
+        // Only the middle name: James does not go because a sender knows him as Robert (GN-5). Nor does a repeat.
+        (format!("{family}^Marie"), "AR", 1, &family, both),
+        (format!("{family}^Marie"), "AR", 1, &family, both),
         // Said in full: corrected.
         (format!("{other}^{given}"), "AA", 2, &other, both),
         (

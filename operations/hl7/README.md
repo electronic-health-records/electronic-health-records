@@ -59,6 +59,9 @@ a renewed certificate needs a restart.
   nickname (`N`), a partner's name (`P`), a pseudonym (`S`) and a name marked `BAD` or `NOUSE` is an other name wherever
   it stands: the first name of any other type, or of none, is the one that corrects the record (2026-12-23, AD-44). A
   message with only such names corrects no name on record and adds them. The type itself is not kept.
+- **Only some of the given names on record**, "Robert" for James Robert, is not a correction: a message that sends them is refused and kept for
+  a person, and James stays. If the patient goes by that name, record it ("Goes by"), and the next message is taken. The names
+  from the first on, or the one the record says they go by, change nothing (2026-12-25, GN-5).
 - "Second and further given names" (PID-5.3) is split at spaces into middle names. "Called by" (PID-5.15) is the given name
   the person goes by: it is taken where it is one of the given names, and otherwise named in the warnings as not read. A
   message with none, or with `""`, leaves the one on record (2026-12-25, GN-1).

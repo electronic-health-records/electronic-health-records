@@ -271,13 +271,9 @@ pub fn merge_update(
         );
     }
     let first = match (existing.names.first(), incoming.names.first()) {
-        (Some(held), Some(sent)) => {
-            let name = corrected_name(held, sent);
-            if name.is_none() {
-                conflicts.push(NAME_IN_PART.to_string());
-            }
-            name
-        }
+        (Some(held), Some(sent)) => corrected_name(held, sent)
+            .map_err(|why| conflicts.push(why.to_string()))
+            .ok(),
         _ => None,
     };
     if !conflicts.is_empty() {
@@ -343,6 +339,7 @@ pub fn merge_update(
 }
 
 const NAME_IN_PART: &str = "the message changes part of the name and leaves the rest out: a person must correct it, with a reason";
+const NAMES_LEFT_OUT: &str = "the message gives only some of the given names on record: a person must check them, and can record which one the patient goes by";
 const NAME_CLEARED: &str =
     "the message takes away part of the name: a person must correct it, with a reason";
 
@@ -375,32 +372,73 @@ fn says_as_much(held: &HumanName, sent: &HumanName) -> bool {
     family && goes_by && given_start_alike(held, sent)
 }
 
+/// The words of the given names, for comparing: a name of two words on one side may be two names on the other.
+fn given_words(name: &HumanName) -> Vec<String> {
+    name.given
+        .iter()
+        .flat_map(|g| g.split_whitespace())
+        .map(str::to_lowercase)
+        .collect()
+}
+
+/// Whether `sent` leaves out given names on record and has none that is not there.
+fn leaves_given_names_out(held: &HumanName, sent: &HumanName) -> bool {
+    let mut left = given_words(held);
+    for word in given_words(sent) {
+        let Some(at) = left.iter().position(|h| *h == word) else {
+            return false;
+        };
+        left.remove(at);
+    }
+    !left.is_empty()
+}
+
+/// Whether `sent`, which leaves given names out, is still a way of giving the name on record: it is how that name
+/// starts, or it starts with the name that the person is recorded as going by.
+fn gives_the_name_in_short(held: &HumanName, sent: &HumanName) -> bool {
+    let first_is_gone_by = held
+        .goes_by
+        .as_ref()
+        .is_some_and(|g| sent.given.first().is_some_and(|s| same_part(g, s)));
+    first_is_gone_by || given_words(held).starts_with(&given_words(sent))
+}
+
 /// The record's name as the message corrects it (AC-5, H-021). A part the message leaves out is kept when the rest says
 /// it is the same name: a family name alone keeps the given names, and a first given name alone keeps the middle one.
 /// The name gone by is kept while it is still one of the given names, unless the message names another (GN-1).
-/// `None` when a part is changed and the other left out: whether the one on record still holds is for a person.
-fn corrected_name(held: &HumanName, sent: &HumanName) -> Option<HumanName> {
+///
+/// # Errors
+///
+/// Why a person must look: a part is changed and the other left out, or only some of the given names are sent and not
+/// the first of them (GN-5). Whether the ones on record still hold is not for a message to say.
+fn corrected_name(held: &HumanName, sent: &HumanName) -> Result<HumanName, &'static str> {
     let family_kept = match (&held.family, &sent.family) {
         (Some(h), Some(s)) => same_part(h, s),
         (_, None) => true,
         (None, Some(_)) => false,
     };
     if sent.given.is_empty() && !held.given.is_empty() && !family_kept {
-        return None;
+        return Err(NAME_IN_PART);
     }
     let given_kept = given_start_alike(held, sent);
     if sent.family.is_none() && held.family.is_some() && !given_kept {
-        return None;
+        return Err(NAME_IN_PART);
     }
-    let mut given = sent.given.clone();
-    if given_kept {
-        given.extend(held.given.iter().skip(sent.given.len()).cloned());
-    }
+    let given = if given_kept {
+        let rest = held.given.iter().skip(sent.given.len());
+        sent.given.iter().chain(rest).cloned().collect()
+    } else if !leaves_given_names_out(held, sent) {
+        sent.given.clone()
+    } else if gives_the_name_in_short(held, sent) {
+        held.given.clone()
+    } else {
+        return Err(NAMES_LEFT_OUT);
+    };
     let goes_by = sent.goes_by.as_ref().or(held.goes_by.as_ref());
     let goes_by = goes_by
         .and_then(|name| given.iter().find(|g| same_part(g, name)))
         .cloned();
-    Some(HumanName {
+    Ok(HumanName {
         family: sent.family.clone().or_else(|| held.family.clone()),
         given,
         goes_by,
@@ -1521,6 +1559,65 @@ mod tests {
         ] {
             let e = after(&held, &sent).unwrap_err();
             assert!(e[0].contains("birth order"), "{e:?}");
+        }
+    }
+
+    /// GN-5, H-021: a sender that knows only the name a person uses does not take the others off the record.
+    #[test]
+    fn a_message_with_only_some_of_the_given_names_never_drops_the_rest() {
+        let named = |family: &str, given: &[&str], goes_by: Option<&str>| Patient {
+            names: vec![HumanName {
+                family: Some(family.into()),
+                given: given.iter().map(|g| (*g).to_string()).collect(),
+                goes_by: goes_by.map(str::to_string),
+            }],
+            ..Patient::default()
+        };
+        let three = &["James", "Robert", "Lee"];
+        let held = named("Smith", three, None);
+        // Names on record, not the first of them in order: a person looks, whatever the family name is.
+        for (family, given) in [
+            ("Smith", &["Robert"][..]),
+            ("SMITH", &["ROBERT"]),
+            ("Smith", &["James", "Lee"]),
+            ("Smith", &["Robert", "James"]),
+            ("Jones", &["Robert"]),
+        ] {
+            let e = merge_update(&held, &named(family, given, None)).unwrap_err();
+            assert_eq!(e, [NAMES_LEFT_OUT], "{family} {given:?}");
+        }
+        // The first of them in order says nothing new, also where two words are one name on record.
+        assert_eq!(
+            merge_update(&held, &named("Smith", &["James", "Robert"], None)),
+            Ok(None)
+        );
+        let two_words = named("Smith", &["Mary Ann", "Lee"], None);
+        assert_eq!(
+            merge_update(&two_words, &named("Smith", &["Mary"], None)),
+            Ok(None)
+        );
+        assert!(merge_update(&two_words, &named("Smith", &["Ann"], None)).is_err());
+        // Where the record says that he goes by Robert, the message says nothing new, and may change the family name.
+        let known = named("Smith", three, Some("Robert"));
+        for given in [&["Robert"][..], &["ROBERT", "LEE"]] {
+            assert_eq!(
+                merge_update(&known, &named("Smith", given, None)),
+                Ok(None),
+                "{given:?}"
+            );
+        }
+        assert_eq!(
+            merge_update(&known, &named("Jones", &["Robert"], None)),
+            Ok(Some(named("Jones", three, Some("Robert"))))
+        );
+        assert!(merge_update(&known, &named("Smith", &["Lee"], None)).is_err());
+        // Every name in another order, or another name altogether, is a correction as before.
+        for given in [&["Robert", "James", "Lee"][..], &["Robin"]] {
+            assert_eq!(
+                merge_update(&held, &named("Smith", given, None)),
+                Ok(Some(named("Smith", given, None))),
+                "{given:?}"
+            );
         }
     }
 

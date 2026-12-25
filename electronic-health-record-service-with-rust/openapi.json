@@ -6377,7 +6377,7 @@
                   ]
                 },
                 "given": {
-                  "description": "The first given name, then any middle names. The first given name, then any middle names.",
+                  "description": "The first given name, then any middle names.",
                   "items": {
                     "type": "string"
                   },

@@ -105,6 +105,11 @@ async fn only_whoever_treats_the_patient_is_told_that_all_the_parts_agree() {
             "identifier": format!("{HOSPITAL}|{number}") });
         assert_eq!(confirm(&treats, &right).await, matched);
 
+        // The middle name, which nobody recorded as the one used (GN-6).
+        let mut by_middle = right.clone();
+        by_middle["given"] = json!("ann");
+        assert_eq!(confirm(&nurse, &by_middle).await, matched);
+
         // A nurse may record care and not change an identity. The page that a match opens asks for the patient, and offers
         // its forms only when the refusal says that they may write.
         assert_eq!(confirm(&nurse, &right).await, matched);
@@ -123,7 +128,7 @@ async fn only_whoever_treats_the_patient_is_told_that_all_the_parts_agree() {
         // One part that differs, a number nobody holds, and somebody who does not treat the patient: one answer.
         for (part, other) in [
             ("family", json!("Another")),
-            ("given", json!("Ann")),
+            ("given", json!("Anna")),
             ("birth_date", json!("1901-01-01")),
             ("identifier", json!(format!("{HOSPITAL}|{}", uuid::Uuid::new_v4().simple()))),
         ] {

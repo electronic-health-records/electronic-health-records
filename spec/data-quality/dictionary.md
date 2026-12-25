@@ -261,7 +261,7 @@ The thin identity record (the matcher's Patient). Absent evidence is null or emp
 | `id` | text | no | The service's own id for the record. The service sets it and ignores one that is sent. | Not stored yet | none |
 | `names` | list of groups | no | The person's names; one record may carry several. | Refused: a family name is needed | DQ-1, DQ-49, DQ-50 |
 | `names.family` | text | no | The family name. | Refused unless another name has one | DQ-1, DQ-49 |
-| `names.given` | list of text | no | The first given name, then any middle names. The first given name, then any middle names. | None recorded | DQ-49, DQ-50 |
+| `names.given` | list of text | no | The first given name, then any middle names. | None recorded | DQ-49, DQ-50 |
 | `names.goes_by` | text | no | Which of the given names the person goes by, often a middle name. Which of the given names the person goes by, written as it is there, or it is refused with goes_by_not_a_given_name. Often a middle name. Absent means that nobody recorded it, never that they go by the first. | Nobody recorded it, which is not the same as going by the first | DQ-56 |
 | `birth_date` | text | no | The birth date. ISO 8601; may be partial (YYYY, YYYY-MM, YYYY-MM-DD). | Not known; it blocks an automatic link | DQ-2, DQ-49 |
 | `sex` | `male`, `female`, `other`, `unknown` | no | The administrative sex. `unknown` was recorded as not known; null was not recorded. | Not recorded, which is not the same as unknown | none |

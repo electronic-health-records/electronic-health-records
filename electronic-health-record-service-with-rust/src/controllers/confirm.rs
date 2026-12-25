@@ -6,7 +6,8 @@
 //! writer sends the family name, the given name, the birth date and a number, and the answer is `match` with the
 //! record's id, or `no_match`.
 //!
-//! - All four must agree, on exactly one record. Nothing is scored and nothing is likely. A record merged into another
+//! - All four must agree, on exactly one record. Nothing is scored and nothing is likely. The given name may be any of
+//!   those on record, because many people use a middle name (GN-6). A record merged into another
 //!   leads to the one that survives.
 //! - `match` is said only to somebody who treats that patient now. No clinical entry can be written without a care
 //!   relationship, so nobody loses a write by it, and somebody who guesses learns nothing.
@@ -45,7 +46,7 @@ use std::collections::BTreeSet;
 pub struct Said {
     /// The family name.
     pub family: String,
-    /// The given name: the first, or all of them.
+    /// The given name: any of them, or several in their order.
     pub given: String,
     /// The birth date, `YYYY-MM-DD`.
     pub birth_date: String,
@@ -85,23 +86,23 @@ fn same_name(a: &str, b: &str) -> bool {
     !a.is_empty() && (a == b || transliterate(&a) == transliterate(&b))
 }
 
-/// Whether `patient` has the birth date and one name with both the family and the given name. A given name may be the
-/// first of several, all of them, or the one the person is recorded as going by.
+/// Whether the given name said is one on record, or several of them in their order (GN-6). Many people use a middle name,
+/// and nobody may have recorded that they do.
+fn given_agrees(on_record: &[String], said: &str) -> bool {
+    let on_record = fold_name(&on_record.join(" "));
+    let said = fold_name(said);
+    let mut left = on_record.split(' ');
+    !said.is_empty() && said.split(' ').all(|s| left.any(|r| same_name(r, s)))
+}
+
+/// Whether `patient` has the birth date and one name with both the family and the given name.
 fn agrees(patient: &Patient, said: &Said) -> bool {
     patient.birth_date.as_deref() == Some(said.birth_date.trim())
         && patient.names.iter().any(|name| {
             name.family
                 .as_deref()
                 .is_some_and(|f| same_name(f, &said.family))
-                && (name
-                    .given
-                    .first()
-                    .is_some_and(|g| same_name(g, &said.given))
-                    || same_name(&name.given.join(" "), &said.given)
-                    || name
-                        .goes_by
-                        .as_deref()
-                        .is_some_and(|g| same_name(g, &said.given)))
+                && given_agrees(&name.given, &said.given)
         })
 }
 
@@ -273,7 +274,10 @@ mod tests {
             ("Müller", "Zoë", "1980-03-14", true),
             ("MUELLER", "zoe", "1980-03-14", true),
             ("Müller", "Zoë Ann", "1980-03-14", true),
-            ("Müller", "Ann", "1980-03-14", false),
+            ("Müller", "Ann", "1980-03-14", true),
+            ("Müller", "Anne", "1980-03-14", false),
+            ("Müller", "Ann Zoë", "1980-03-14", false),
+            ("Müller", "Zoë Lee", "1980-03-14", false),
             ("Miller", "Zoë", "1980-03-14", false),
             ("Müller", "Zoë", "1980-03-15", false),
             ("Müller", "Z", "1980-03-14", false),
@@ -287,20 +291,43 @@ mod tests {
             );
         }
         assert!(!agrees(&Patient::default(), &said("-", "-", "")));
-        // Recorded as going by the middle name, which is then what the person may well say (GN-1).
-        let mut patient = patient;
-        patient.names[0].goes_by = Some("Ann".into());
-        for (given, expected) in [
-            ("Ann", true),
-            ("Zoë", true),
-            ("Zoë Ann", true),
-            ("Anne", false),
-        ] {
-            assert_eq!(
-                agrees(&patient, &said("Müller", given, "1980-03-14")),
-                expected,
-                "{given}"
-            );
+    }
+
+    /// GN-6: a person says the name they use, and nobody may have recorded which one that is.
+    #[test]
+    fn any_given_name_on_record_agrees_and_several_in_their_order() {
+        let mut patient = Patient {
+            names: vec![HumanName {
+                family: Some("Smith".into()),
+                given: vec!["James".into(), "Mary Ann".into(), "René".into()],
+                goes_by: None,
+            }],
+            birth_date: Some("1980-03-14".into()),
+            ..Default::default()
+        };
+        for goes_by in [None, Some("René".to_string())] {
+            patient.names[0].goes_by = goes_by;
+            for (given, expected) in [
+                ("James", true),
+                ("rene", true),
+                ("Mary Ann", true),
+                // One word of a name of two: a feed kept several middle names as one until 2026-12-25.
+                ("Ann", true),
+                ("James René", true),
+                ("James Mary Ann René", true),
+                // Another order, a name said twice, one that is not on record, an initial.
+                ("René James", false),
+                ("James James", false),
+                ("James Robert", false),
+                ("R", false),
+                ("Smith", false),
+            ] {
+                assert_eq!(
+                    agrees(&patient, &said("Smith", given, "1980-03-14")),
+                    expected,
+                    "{given}"
+                );
+            }
         }
     }
 

@@ -4,6 +4,14 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-25 - A middle name alone no longer loses the first name, or the patient (GN-5, GN-6)
+
+- **Fixed (clinical, H-021):** a hospital message that sent only "Robert" for James Robert Smith took James off the current record. The message now changes nothing and waits for a person. Where the record says that he goes by Robert, it is taken and James stays.
+- **Fixed (clinical, H-107):** a patient who refuses that their identity is shown, and who gave a middle name, got "no match", so staff could not add to their record. Any given name on record is now accepted, with the family name, birth date and number as before.
+- **More for a person to look at:** a sender that always leaves the first name out has each message refused until somebody records the name the patient goes by.
+- **Not done:** records that lost a name this way before are not looked for or put back (GN-7). The version before still holds the name.
+- **Not verified:** no clinician or records officer has reviewed either rule, and no real sender was tried.
+
 ## 2026-12-25 - Middle names, and the name a person goes by (GN-1)
 
 - **Added (clinical, H-016, H-021):** registration and the identity form have a box for the first given name and one for middle names, and a list, "Goes by", for the one the person uses. Where that is not the first, staff see it with the name: "SMITH, James Robert", "Goes by: Robert". So do both phone apps and the patient's own page. The rules are in [names](spec/patient-identity/names.md).
