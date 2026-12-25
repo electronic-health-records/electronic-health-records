@@ -156,22 +156,22 @@ attempt is read with `GETDEL`, so it is single-use across replicas. If Redis is 
 the cookie, and the page shows the reader as signed out without deleting anything. Sessions are not counted in Redis, so the
 10,000 cap applies to memory only; set `maxmemory` on the Redis. Rotating the key signs everyone out.
 
-**A session changes in one step (EAD-2, 2026-12-23).** A request that counts as activity changes only the time, and a refresh
-changes only the tokens, each on the session as stored at that moment; a session that has ended is not written again. In Redis
-this is a small script (`REPLACE_SCRIPT`: set the record only while it still holds what was read, else read again), so the
-Redis user needs `EVAL`. **One refresh serves every request that waits for it:** each gets the new token itself, and a request
-whose copy is older than a refresh that has just ended takes the stored token rather than refreshing again. When the provider
-refuses a refresh token that another replica has used meanwhile, the session stays. Tests: `tests/unit/auth.test.ts` (both
-backends), `tests/unit/session-shared.test.ts`, and `tests/unit/session-redis-live.test.ts` against a real Redis when
-`EHR_TEST_REDIS_URL` is set.
-Requests and replicas that share a session never undo each other's writes (AD-13). Every change to a stored session, the
-note of activity included, is one atomic step that applies only while the record is as it was read, and is otherwise done
-again on the newer record; a session that is gone is never put back, so a sign-out during a refresh holds, and the token
-that refresh brought is ended at the provider. One replica at a time refreshes a session's token, under a lock in Redis of
-25 seconds; the others wait, read again and use the new token. A request whose turn does not come answers 503 and keeps the
-session. The Redis user must be allowed `EVAL`, and all replicas must run a version with the lock. Tests:
-`tests/unit/auth.test.ts`, `tests/unit/session-shared.test.ts`, and `tests/unit/session-redis-live.test.ts` on a real Redis
-(opt-in, not in CI).
+**A session changes in one step (AD-13, EAD-2, 2026-12-23).** Requests and replicas that share a session never undo each
+other's writes. A request that counts as activity changes only the time, and a refresh changes only the tokens, each as one
+atomic step that applies only while the record is as it was read, and is otherwise done again on the newer record; a session
+that is gone is never put back, so a sign-out during a refresh holds, and the token that refresh brought is ended at the
+provider. In Redis these are two small scripts (`COMPARE_AND_SET` and `COMPARE_AND_DELETE` in `src/lib/auth-instance.ts`), so
+the Redis user must be allowed `EVAL`.
+
+**One refresh serves every request that waits for it.** One replica at a time refreshes a session's token, under a lock in
+Redis of 25 seconds; the others wait, read again and use the new token, and a request whose copy is older than a refresh that
+has just ended takes the stored token rather than refreshing again. When the provider refuses a refresh token that another
+replica has used meanwhile, the session stays. A request whose turn does not come answers 503 and keeps the session. All
+replicas must run a version with the lock.
+
+Tests: `tests/unit/auth.test.ts` (both backends) and `tests/unit/session-shared.test.ts`, with a stand-in for Redis;
+`tests/unit/session-redis-live.test.ts` on a real Redis, the only one that runs the two scripts (the gate
+`scripts/gates/ui-session-redis.sh`, in CI since 2026-12-25).
 
 ### Themes (TH-1)
 

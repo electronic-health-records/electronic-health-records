@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-25 - The shared sessions are tested on a real Redis
+
+- **Added:** the gate `ui-session-redis`, in CI and in `scripts/ci-local.sh --fast` and `--full`: several copies of the clinician UI sharing sessions through a throwaway Redis (AD-13, H-025). The test existed and nothing ran it, and it is the only one that runs the two scripts Redis carries out. With either broken on purpose it fails.
+- **Fixed:** `scripts/podman-redis.sh up` waited for ever when Redis did not start; it gives up after a minute, with Redis's log. The UI specification told the same rule twice, once with a script's wrong name; it is told once now.
+- **Not done / not verified:** two whole UI processes behind one address, and a Redis that fails over, are still not tried. The care pathway module has tests that need a message broker or an object store, which nothing here runs. The sessions themselves did not change.
+
 ## 2026-12-25 - A test that an unattended page signs out
 
 - **Added:** a browser test against a real Keycloak that leaves a patient's page alone until the idle limit has passed (H-025, CQ-8). The page empties itself, and the server refuses the next request, though the page looked again by itself every minute. Until now the test of that name was always skipped. With the rule broken on purpose, so that those looks count as activity, it fails.

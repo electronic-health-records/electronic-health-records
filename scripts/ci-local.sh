@@ -461,6 +461,11 @@ else
   gate_script ui-check
   gate_script ui-check-tests
   gate_script ui-unit
+  if [ "$list_only" = yes ] || podman info >/dev/null 2>&1; then
+    gate_script ui-session-redis
+  else
+    skip ui-session-redis "podman is not answering"
+  fi
 
   if [ "$list_only" = yes ] || have_xcode; then
     gate_script mobile-swift-test

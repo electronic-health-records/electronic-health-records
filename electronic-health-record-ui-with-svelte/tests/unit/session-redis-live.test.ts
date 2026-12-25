@@ -1,5 +1,6 @@
 // @vitest-environment node
-// Opt-in: runs the shared-store behaviour against a real Redis through node-redis.
+// Runs the shared-store behaviour against a real Redis through node-redis. scripts/gates/ui-session-redis.sh starts
+// one and runs this, in CI too; by hand:
 //   EHR_TEST_REDIS_URL=redis://:password@127.0.0.1:6391/0 pnpm exec vitest run session-redis-live
 // Skipped (not failed) when the variable is unset, so the ordinary suite needs no Redis.
 import { randomBytes } from "node:crypto";

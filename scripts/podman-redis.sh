@@ -19,7 +19,16 @@ case "${1:-}" in
       --health-cmd 'redis-cli -a "$REDIS_PASS" --no-auth-warning ping | grep -q PONG' --health-interval 2s --health-retries 30 \
       docker.io/library/redis:7-alpine \
       redis-server --requirepass "$EHR_REDIS_PASSWORD" --save "" --appendonly no --maxmemory 128mb --maxmemory-policy allkeys-lru >/dev/null
-    until [ "$(podman inspect -f '{{.State.Health.Status}}' "$name")" = healthy ]; do sleep 1; done
+    tries=0
+    until [ "$(podman inspect -f '{{.State.Health.Status}}' "$name")" = healthy ]; do
+      tries=$((tries + 1))
+      if [ "$tries" -gt 60 ]; then
+        podman logs "$name" >&2 || true
+        echo "podman-redis: Redis was not ready within a minute" >&2
+        exit 1
+      fi
+      sleep 1
+    done
     echo "Redis 7 is up on 127.0.0.1:$port"
     ;;
   url) echo "redis://:${EHR_REDIS_PASSWORD:-<password>}@127.0.0.1:$port/0" ;;
