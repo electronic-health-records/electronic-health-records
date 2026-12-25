@@ -32,6 +32,8 @@
     )
 )]
 
+mod blank;
+
 pub mod content;
 pub mod criteria;
 pub mod diet;

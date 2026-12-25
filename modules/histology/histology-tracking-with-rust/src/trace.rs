@@ -1,5 +1,6 @@
 //! Specimens, the blocks cut from them and the slides cut from those: does each lead back to one specimen of its own case?
 
+use crate::blank::says_nothing;
 use serde::{Deserialize, Serialize};
 
 /// What a part is.
@@ -51,7 +52,7 @@ pub enum Origin {
 }
 
 fn step<'a>(parts: &'a [Part], part: &Part) -> Result<Option<&'a Part>, &'static str> {
-    if part.id.trim().is_empty() || part.case_id.trim().is_empty() {
+    if says_nothing(&part.id) || says_nothing(&part.case_id) {
         return Err("it has no identifier or no case");
     }
     if parts.iter().filter(|p| p.id == part.id).count() != 1 {

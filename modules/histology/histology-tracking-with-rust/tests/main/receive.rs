@@ -108,3 +108,19 @@ fn the_number_of_containers() {
     assert_eq!(with(None, Some(1)), [Against::NumberNotKnown]);
     assert_eq!(with(Some(1), None), [Against::NumberNotKnown]);
 }
+
+#[test]
+fn the_same_word_for_nothing_on_both_is_not_a_match() {
+    for word in ["unknown", "N/A", "Not recorded", "-"] {
+        let found = against(
+            &compare(),
+            &label(word, "left arm"),
+            &label(word, "left arm"),
+            ONE,
+        );
+        let number = Against::Blank {
+            what: "number".into(),
+        };
+        assert_eq!(found, [number], "{word}");
+    }
+}

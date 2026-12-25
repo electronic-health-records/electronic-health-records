@@ -31,6 +31,8 @@
     )
 )]
 
+mod blank;
+
 pub mod allergy;
 pub mod interaction;
 pub mod reconcile;

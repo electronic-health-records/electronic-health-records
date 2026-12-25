@@ -11,6 +11,7 @@
 //! one given at six, or ask for four weeks between two and still count three. A dose that was given is judged by the first; the
 //! next one is due by the second.
 
+use crate::blank::says_nothing;
 use serde::{Deserialize, Serialize};
 
 const TOO_LARGE: &str = "a day is too large to work with";
@@ -202,7 +203,7 @@ fn given(
     };
     let mut doses = Vec::new();
     for entry in entries.iter().filter(|e| e.outcome == Outcome::Given) {
-        if entry.courses.is_empty() || entry.courses.iter().any(|c| c.trim().is_empty()) {
+        if entry.courses.is_empty() || entry.courses.iter().any(|c| says_nothing(c)) {
             return Err("a dose was given and what it was is not recorded");
         }
         if !entry.courses.iter().any(|c| same(c, course)) {

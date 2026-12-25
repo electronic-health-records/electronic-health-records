@@ -1,5 +1,6 @@
 //! Is a blood group confirmed? By two samples taken apart that agree. One sample may be somebody else's.
 
+use crate::blank::says_nothing;
 use serde::{Deserialize, Serialize};
 
 /// A sample that was grouped.
@@ -54,8 +55,8 @@ fn apart(a: &Sample, b: &Sample, rule: Apart) -> bool {
             .checked_sub(b.taken_unix)
             .is_some_and(|s| s >= rule.least_seconds)
         && (!rule.by_two_people
-            || (!a.taken_by.trim().is_empty()
-                && !b.taken_by.trim().is_empty()
+            || (!says_nothing(&a.taken_by)
+                && !says_nothing(&b.taken_by)
                 && a.taken_by.trim() != b.taken_by.trim()))
 }
 
@@ -65,12 +66,12 @@ pub fn group(patient_id: &str, samples: &[Sample], rule: Apart) -> Group {
     let unknown = |reason: &str| Group::Unknown {
         reason: reason.to_string(),
     };
-    if patient_id.trim().is_empty() || rule.least_seconds <= 0 {
+    if says_nothing(patient_id) || rule.least_seconds <= 0 {
         return unknown("there is no patient, or no usable rule");
     }
     if samples
         .iter()
-        .any(|s| s.patient_id.trim() != patient_id.trim() || s.id.trim().is_empty())
+        .any(|s| s.patient_id.trim() != patient_id.trim() || says_nothing(&s.id))
     {
         return unknown("a sample is of another patient or has no identifier");
     }
@@ -80,7 +81,7 @@ pub fn group(patient_id: &str, samples: &[Sample], rule: Apart) -> Group {
             s.group
                 .as_deref()
                 .map(str::trim)
-                .filter(|g| !g.is_empty())
+                .filter(|g| !says_nothing(g))
                 .map(|g| (s, g))
         })
         .collect();

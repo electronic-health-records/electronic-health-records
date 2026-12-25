@@ -105,3 +105,21 @@ fn a_reason_to_refuse_shows_whatever_is_missing() {
     o.by_mouth = ByMouth::NotRecorded;
     assert!(refused(&check(&o, &food(&["alpha"]))));
 }
+
+#[test]
+fn a_word_for_no_name_is_a_blank_and_never_served() {
+    for word in ["unknown", "N/A", "Not known", "?"] {
+        assert!(unknown(&with(
+            |o| o.allergies = Allergies::Known(names(&[word]))
+        )));
+        assert!(unknown(&with(|o| o.avoid = names(&["beta", word]))));
+        assert!(unknown(&check(&order(), &food(&["gamma", word]))));
+        // The order and the food both say so: that is no texture that was allowed.
+        let mut o = order();
+        o.by_mouth = ByMouth::Textures(names(&[word]));
+        let mut f = food(&["gamma"]);
+        f.texture = Some(word.into());
+        assert!(unknown(&check(&o, &f)), "{word}");
+        assert!(unknown(&check(&order(), &f)), "{word}");
+    }
+}

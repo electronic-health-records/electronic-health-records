@@ -77,3 +77,20 @@ fn a_recall_with_no_product_or_batch_is_unknown_never_nobody() {
         assert!(matches!(trace(&[], product, batch), Trace::Unknown { .. }));
     }
 }
+
+#[test]
+fn a_word_for_no_batch_cannot_be_ruled_out() {
+    for word in ["unknown", "N/A", "Not recorded", "-"] {
+        let (affected, maybe, no_person) = run(&[
+            dose("p1", Some("alpha"), Some(word)),
+            dose("p2", Some(word), Some("B1")),
+            dose(word, Some("alpha"), Some("B1")),
+        ]);
+        assert!(affected.is_empty(), "{word}");
+        assert_eq!(maybe, ["p1", "p2"].map(String::from).to_vec(), "{word}");
+        assert_eq!(no_person, 1, "{word}");
+        for (product, batch) in [(word, "B1"), ("alpha", word)] {
+            assert!(matches!(trace(&[], product, batch), Trace::Unknown { .. }));
+        }
+    }
+}

@@ -106,3 +106,14 @@ fn temperatures_inside_the_range_keep_the_cold_chain_and_none_recorded_is_not_ke
 fn a_vial_opened_this_moment_is_usable() {
     assert_eq!(with(|v| v.opened = Opened::At(NOW)), Use::Usable);
 }
+
+#[test]
+fn a_word_for_no_batch_is_unknown_and_never_usable() {
+    for word in ["unknown", "N/A", "Not recorded", "-"] {
+        assert!(unknown(&with(|v| v.batch = Some(word.into()))), "{word}");
+        assert!(
+            unknown(&check(&vial(), Some(&[word.into()]), NOW)),
+            "{word}"
+        );
+    }
+}

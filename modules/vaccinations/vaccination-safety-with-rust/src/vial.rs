@@ -3,6 +3,7 @@
 //! What is not recorded about a vial is a reason not to know, never a reason to use it. Anything that rules the vial out is
 //! shown first, whatever else is missing.
 
+use crate::blank::says_nothing;
 use serde::{Deserialize, Serialize};
 
 /// Was the vial kept at the temperature it needs?
@@ -108,14 +109,14 @@ pub fn check(vial: &Vial, withdrawn: Option<&[String]>, now: i64) -> Use {
         },
         (Opened::At(_), _) => unknown.push("how long it may be used once opened is not known"),
     }
-    let batch = vial.batch.as_deref().map(norm).filter(|b| !b.is_empty());
+    let batch = vial.batch.as_deref().map(norm).filter(|b| !says_nothing(b));
     match (batch, withdrawn) {
         (None, _) => unknown.push("the batch is not recorded"),
         (_, None) => unknown.push("nobody checked for withdrawn batches"),
         (Some(batch), Some(list)) => {
             if list.iter().any(|w| norm(w) == batch) {
                 no.push("the batch was withdrawn");
-            } else if list.iter().any(|w| norm(w).is_empty()) {
+            } else if list.iter().any(|w| says_nothing(w)) {
                 unknown.push("a batch on the withdrawn list has no name");
             }
         }

@@ -4,6 +4,14 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-25 - Five modules no longer take the word "unknown" for an answer
+
+- **Safety fix (vaccinations, haematology, pharmacy, nutrition, histology):** these rules treat a blank as not known, but took a word typed in place of a blank for a real value. A person whose vaccine batch was written "unknown" was left out of a recall. Two samples of patients called "unknown" confirmed a blood group. An allergy list that says "unknown" was clear for every medicine, and for food. A specimen label and a request that both say "unknown" agreed. Each is now not known, as a blank is.
+- **Clinical risk:** it lowers eight hazards in the logs of those modules, each with its test. The tests fail on the old code.
+- **What uses them:** the record uses two of these libraries, vaccinations and nutrition, but not their recall, vial or food rules.
+- **Looked at, not changed:** the decision support module's allergy check compares codes, not words.
+- **Not done / not verified:** the list of words is short and English only, and each module has its own copy. The versions of vaccination-safety and nutrition-safety on crates.io are the old ones. No clinician has reviewed it.
+
 ## 2026-12-25 - Two people sent as "UNKNOWN" are not one patient
 
 - **Safety fix (H-021):** the HL7 feed took any text in PID-3 for the sender's number of a patient. A sender that writes `UNKNOWN` for people not yet identified, as an emergency department may, had the second person written over the first: the name replaced, and the birth date, postcode and telephone added, unless both birth dates were known and differed. A word for no number, zeros only or a sign is now passed over with a warning and not kept, so each is a record of their own.

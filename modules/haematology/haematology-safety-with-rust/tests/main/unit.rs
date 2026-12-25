@@ -150,3 +150,28 @@ fn the_edge_of_the_date() {
         [Against::OutOfDate]
     );
 }
+
+#[test]
+fn a_word_for_nobody_is_no_match_with_the_same_word() {
+    for word in ["unknown", "N/A", "Not known", "?"] {
+        let nobody = Patient {
+            id: word.into(),
+            wristband: Some(word.into()),
+            ..patient()
+        };
+        let for_nobody = Unit {
+            number: word.into(),
+            reserved_for: Some(word.into()),
+            ..unit()
+        };
+        assert_eq!(
+            of(&for_nobody, &nobody),
+            [
+                Against::WristbandNotRead,
+                Against::NoNumber,
+                Against::NotReserved
+            ],
+            "{word}"
+        );
+    }
+}

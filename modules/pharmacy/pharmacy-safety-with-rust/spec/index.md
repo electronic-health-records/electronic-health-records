@@ -6,7 +6,7 @@
 
 | Id | Requirement |
 |---|---|
-| RX-1 | Allergies not asked about, or listed as present but not named, are Unknown, never Clear. So is a list with a blank beside the names, unless a name matches, and a medicine with no name. |
+| RX-1 | Allergies not asked about, or listed as present but not named, are Unknown, never Clear. So is a list with a blank beside the names, unless a name matches, and a medicine with no name. A word for nothing, such as "unknown" or "N/A", is a blank. |
 | RX-2 | A medicine the knowledge base does not mention is unchecked, never clear of interactions. |
 | RX-3 | A renal limit with no eGFR, an unusable eGFR or no rule is Unknown, never "no adjustment"; the most restrictive rule wins. |
 | RX-4 | A medicine nobody decided about, changed or stopped with a blank reason, decided twice in different ways (names are compared ignoring case and spaces) or listed with no name, is undecided, never continued; a list from before that is empty is never complete. |

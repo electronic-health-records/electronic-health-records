@@ -3,6 +3,7 @@
 //! It is a list and not a verdict. An empty list means that nothing known is against it. What to do in an emergency, when a
 //! group cannot be confirmed in time, is for a person and is not here.
 
+use crate::blank::says_nothing;
 use crate::group::Group;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -63,6 +64,11 @@ pub enum Against {
     },
 }
 
+/// What a text says, or nothing when it is blank or a word for nothing.
+fn said(text: Option<&str>) -> Option<&str> {
+    text.map(str::trim).filter(|t| !says_nothing(t))
+}
+
 /// Everything against giving a unit now. The table says, for each group of a patient, the groups of unit that are allowed,
 /// and is the caller's. Pure.
 #[must_use]
@@ -74,8 +80,8 @@ pub fn against(
 ) -> Vec<Against> {
     let mut out = Vec::new();
     let id = patient.id.trim();
-    match patient.wristband.as_deref().map(str::trim) {
-        None | Some("") => out.push(Against::WristbandNotRead),
+    match said(patient.wristband.as_deref()) {
+        None => out.push(Against::WristbandNotRead),
         Some(read) if read != id => out.push(Against::WristbandDiffers),
         Some(_) => {}
     }
@@ -89,11 +95,11 @@ pub fn against(
     } else {
         out.push(Against::GroupNotConfirmed);
     }
-    if unit.number.trim().is_empty() {
+    if says_nothing(&unit.number) {
         out.push(Against::NoNumber);
     }
-    match unit.reserved_for.as_deref().map(str::trim) {
-        None | Some("") => out.push(Against::NotReserved),
+    match said(unit.reserved_for.as_deref()) {
+        None => out.push(Against::NotReserved),
         Some(other) if other != id => out.push(Against::ReservedForAnother),
         Some(_) => {}
     }

@@ -26,9 +26,9 @@ A slide read for the wrong patient is a wrong diagnosis for two people. This mod
 
 | Id | Requirement |
 |---|---|
-| HIS-1 | A block comes from a specimen; a slide comes from a block or a specimen; a specimen comes from nothing. Each names a part that is there, of the same case. |
+| HIS-1 | A block comes from a specimen; a slide comes from a block or a specimen; a specimen comes from nothing. Each names a part that is there, of the same case. A word for nothing, such as "unknown", is no identifier and no case. |
 | HIS-2 | The specimen of a part is given only when each step to it can be followed and no identifier on the way is used twice. Otherwise it is Unknown, with the reason. |
-| HIS-3 | A container is accepted only when the laboratory compares at least one thing and each is present on both and the same. A blank is not a match. |
+| HIS-3 | A container is accepted only when the laboratory compares at least one thing and each is present on both and the same. A blank is not a match, and neither is the same word for nothing on both, such as "unknown" or "N/A". |
 | HIS-4 | The number of containers received is compared with the number sent; a number nobody wrote is not a match. |
 | HIS-5 | No clinical content is built in. |
 

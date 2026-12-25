@@ -1,5 +1,10 @@
 # Changelog — Haematology
 
+## 2026-12-25 - The word "unknown" is not an answer
+
+- **Fixed (clinical):** two samples of patients called "unknown" confirmed a blood group, and a wristband and a unit that both say "unknown" had nothing against them. A person who took a sample and is "unknown" counted as a second person. None of these is a match (H-001, H-002).
+- **Not done or not verified:** the list of words is short and English only. No clinician has reviewed it.
+
 ## 2026-12-24 — The module starts
 
 - **Added:** `haematology-safety` (`group`: whether a blood group is confirmed by samples taken apart; `unit`: everything against giving one unit to one patient now). Four hazards, none accepted or closed.

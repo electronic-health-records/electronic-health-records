@@ -1,5 +1,10 @@
 # Changelog — nutrition-safety
 
+## Unreleased
+
+- **Fixed (clinical, 2026-12-25):** food was "may serve" for a patient whose allergy list says "unknown", or when an ingredient or the texture says so. It is Unknown (H-003).
+- **Not done or not verified:** the list of words is short and English only. No clinician has reviewed it.
+
 ## 0.1.0 — 2026-12-24
 
 - **Note:** this is the first version made for crates.io. The electronic health record's service uses the crate as a library to show what the GLIM criteria says of a person's record. No clinician has reviewed it. Not for clinical use.

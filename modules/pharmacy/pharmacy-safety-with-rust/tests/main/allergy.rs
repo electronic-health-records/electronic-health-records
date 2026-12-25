@@ -99,3 +99,19 @@ fn a_cross_reaction_of_another_allergen_or_to_another_medicine_is_no_conflict() 
     let alpha = AllergyStatus::Known(vec!["alpha".into()]);
     assert_eq!(check(&alpha, "gamma", &cross()), AllergyCheck::Clear);
 }
+
+#[test]
+fn a_word_for_no_name_is_a_blank_and_never_clear() {
+    for word in ["unknown", "N/A", "Not known", "?", "TBC"] {
+        for list in [vec![word], vec!["gamma", word]] {
+            let s = AllergyStatus::Known(list.iter().map(ToString::to_string).collect());
+            let found = check(&s, "alpha", &cross());
+            assert!(matches!(found, AllergyCheck::Unknown { .. }), "{word}");
+        }
+        let found = check(&AllergyStatus::NoKnownAllergies, word, &[]);
+        assert!(matches!(found, AllergyCheck::Unknown { .. }), "{word}");
+    }
+    let s = AllergyStatus::Known(vec!["unknown".into(), "alpha".into()]);
+    let found = check(&s, "alpha", &[]);
+    assert!(matches!(found, AllergyCheck::Conflict { .. }));
+}

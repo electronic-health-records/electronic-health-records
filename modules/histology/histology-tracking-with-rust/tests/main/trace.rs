@@ -90,3 +90,15 @@ fn it_round_trips_through_json() {
     let json = serde_json::to_string(&whole()).unwrap();
     assert_eq!(serde_json::from_str::<Vec<Part>>(&json).unwrap(), whole());
 }
+
+#[test]
+fn a_word_for_no_case_or_no_identifier_has_no_origin() {
+    for word in ["unknown", "N/A", "-"] {
+        let mut parts = whole();
+        for p in &mut parts {
+            p.case_id = word.into();
+        }
+        assert!(unknown(&parts, "A1-1"), "{word}");
+        assert!(unknown(&[part(word, Kind::Specimen, None)], word), "{word}");
+    }
+}

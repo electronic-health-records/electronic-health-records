@@ -4,6 +4,7 @@
 //! declared is **not** free of an allergen: each is Unknown. Anything that rules the food out is shown first, whatever else is
 //! missing. Names are compared after trimming and ignoring case; no spelling is guessed.
 
+use crate::blank::says_nothing;
 use serde::{Deserialize, Serialize};
 
 /// What the patient may take by mouth.
@@ -70,7 +71,7 @@ fn norm(s: &str) -> String {
 }
 
 fn has_blank(list: &[String]) -> bool {
-    list.iter().any(|s| s.trim().is_empty())
+    list.iter().any(|s| says_nothing(s))
 }
 
 /// Check food against an order. Pure.
@@ -79,7 +80,11 @@ pub fn check(order: &Order, food: &Food) -> Serve {
     let mut no: Vec<String> = Vec::new();
     let mut unknown: Vec<String> = Vec::new();
 
-    let texture = food.texture.as_deref().map(norm).filter(|t| !t.is_empty());
+    let texture = food
+        .texture
+        .as_deref()
+        .map(norm)
+        .filter(|t| !says_nothing(t));
     match (&order.by_mouth, texture) {
         (ByMouth::Nothing, _) => no.push("the patient is to have nothing by mouth".into()),
         (ByMouth::NotRecorded, _) => unknown.push("there is no diet order".into()),
@@ -115,7 +120,7 @@ pub fn check(order: &Order, food: &Food) -> Serve {
         .iter()
         .chain(&order.avoid)
         .map(|s| norm(s))
-        .filter(|s| !s.is_empty())
+        .filter(|s| !says_nothing(s))
         .collect();
     match &food.contains {
         Some(contains) => {

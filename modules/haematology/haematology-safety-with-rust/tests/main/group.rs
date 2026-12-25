@@ -109,3 +109,25 @@ fn it_round_trips_through_json() {
     let json = serde_json::to_string(&confirmed()).unwrap();
     assert_eq!(serde_json::from_str::<Group>(&json).unwrap(), confirmed());
 }
+
+#[test]
+fn a_word_for_nobody_or_nothing_confirms_nothing() {
+    for word in ["unknown", "N/A", "Not known", "?"] {
+        // Two people whom nobody has identified are not one patient.
+        let of_nobody = |id, by, at| Sample {
+            patient_id: word.into(),
+            ..sample(id, by, at, "X")
+        };
+        let two = [of_nobody("1", "ann", 0), of_nobody("2", "bo", 60)];
+        assert!(
+            matches!(group(word, &two, RULE), Group::Unknown { .. }),
+            "{word}"
+        );
+        let no_id = [sample("1", "ann", 0, "X"), sample(word, "bo", 60, "X")];
+        assert!(matches!(of(&no_id), Group::Unknown { .. }), "{word}");
+        let not_said = [sample("1", "ann", 0, "X"), sample("2", word, 60, "X")];
+        assert_eq!(of(&not_said), not_confirmed(), "{word}");
+        let no_group = [sample("1", "ann", 0, word), sample("2", "bo", 60, word)];
+        assert!(matches!(of(&no_group), Group::Unknown { .. }), "{word}");
+    }
+}

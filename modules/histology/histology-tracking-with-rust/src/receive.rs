@@ -3,6 +3,7 @@
 //! What must be compared is the caller's. Text is compared as written but for spaces at the ends: a difference in spelling
 //! is a difference, for a person to settle.
 
+use crate::blank::says_nothing;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -57,7 +58,7 @@ pub fn against(
         let text = |on: &BTreeMap<String, String>| {
             on.get(what)
                 .map(|v| v.trim().to_string())
-                .filter(|v| !v.is_empty())
+                .filter(|v| !says_nothing(v))
         };
         match (text(container), text(request)) {
             (Some(a), Some(b)) if a == b => {}

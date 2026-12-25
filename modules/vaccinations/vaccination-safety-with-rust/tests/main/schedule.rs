@@ -85,7 +85,11 @@ fn every_dose_given_is_complete_and_one_is_not() {
 fn a_dose_with_no_date_makes_it_unknown_and_so_does_one_with_no_course() {
     let undated = History::Entries(vec![entry(None, Evidence::Recorded)]);
     assert!(unknown(&at(&undated, 1300)));
-    for courses in [vec![], vec!["alpha".to_string(), " ".to_string()]] {
+    for courses in [
+        vec![],
+        vec!["alpha".to_string(), " ".to_string()],
+        vec!["Unknown".to_string()],
+    ] {
         let mut e = entry(Some(1100), Evidence::Recorded);
         e.courses = courses;
         assert!(unknown(&at(&History::Entries(vec![e]), 1300)));

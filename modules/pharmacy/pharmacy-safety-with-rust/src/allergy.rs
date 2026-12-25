@@ -2,8 +2,9 @@
 //! their source; none is built in.
 //!
 //! "Nobody asked" is **not** "no known allergies": it is Unknown. A list that claims known allergies but names none is
-//! Unknown too, and so is one with a blank beside the names, unless a name matches. Names are compared after trimming and ignoring case; no spelling is guessed.
+//! Unknown too, and so is one with a blank beside the names, unless a name matches. A word such as "unknown" or "N/A" is a blank. Names are compared after trimming and ignoring case; no spelling is guessed.
 
+use crate::blank::says_nothing;
 use serde::{Deserialize, Serialize};
 
 /// What is recorded about a patient's allergies.
@@ -54,7 +55,7 @@ fn same(a: &str, b: &str) -> bool {
 /// Check one substance against what is recorded. Pure.
 #[must_use]
 pub fn check(status: &AllergyStatus, substance: &str, cross: &[CrossReaction]) -> AllergyCheck {
-    if substance.trim().is_empty() {
+    if says_nothing(substance) {
         return AllergyCheck::Unknown {
             reason: "the medicine has no name".to_string(),
         };
@@ -66,14 +67,14 @@ pub fn check(status: &AllergyStatus, substance: &str, cross: &[CrossReaction]) -
             };
         }
         AllergyStatus::NoKnownAllergies => return AllergyCheck::Clear,
-        AllergyStatus::Known(list) if list.iter().all(|a| a.trim().is_empty()) => {
+        AllergyStatus::Known(list) if list.iter().all(|a| says_nothing(a)) => {
             return AllergyCheck::Unknown {
                 reason: "the allergy list says there are allergies but names none".to_string(),
             };
         }
         AllergyStatus::Known(list) => list,
     };
-    for allergen in allergens.iter().filter(|a| !a.trim().is_empty()) {
+    for allergen in allergens.iter().filter(|a| !says_nothing(a)) {
         let direct = same(allergen, substance);
         let crossed = cross
             .iter()
@@ -85,7 +86,7 @@ pub fn check(status: &AllergyStatus, substance: &str, cross: &[CrossReaction]) -
             };
         }
     }
-    if allergens.iter().any(|a| a.trim().is_empty()) {
+    if allergens.iter().any(|a| says_nothing(a)) {
         return AllergyCheck::Unknown {
             reason: "none of the named allergies matches, and one on the list has no name"
                 .to_string(),

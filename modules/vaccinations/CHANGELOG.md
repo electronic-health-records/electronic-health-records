@@ -1,5 +1,10 @@
 # Changelog — Vaccinations
 
+## 2026-12-25 - The word "unknown" is not an answer
+
+- **Fixed (clinical):** a person whose batch was written "unknown" or "N/A" was left out of a recall, as if the batch were another. They are listed as somebody who cannot be ruled out. A vial with such a batch was usable and is Unknown; a dose whose disease is such a word was passed over and makes the course Unknown (H-005, H-006).
+- **Not done or not verified:** the list of words is short and English only. No clinician has reviewed it.
+
 ## 2026-12-24 - The record uses this module
 
 - **Changed:** the record's service takes the crate as a library (RC-5): it stores vaccinations and asks these rules where a person stands. `content::ALL` and `content::find` name the sets that are held. No rule and no figure changed.

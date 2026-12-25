@@ -1,5 +1,10 @@
 # Changelog — Nutrition
 
+## 2026-12-25 - The word "unknown" is not an answer
+
+- **Fixed (clinical):** food was "may serve" for a patient whose allergy list says "unknown", or when an ingredient or the texture says so. It is Unknown (H-003).
+- **Not done or not verified:** the list of words is short and English only. No clinician has reviewed it.
+
 ## 2026-12-24 — The record uses this module
 
 - **Added:** in `content`, what the GLIM report means by reduced muscle mass, reduced intake and inflammation, word for word from table 3 and its notes a and e (CC BY 4.0), for whoever has to answer.

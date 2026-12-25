@@ -31,5 +31,7 @@
     )
 )]
 
+mod blank;
+
 pub mod group;
 pub mod unit;

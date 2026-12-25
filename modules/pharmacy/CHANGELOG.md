@@ -1,5 +1,10 @@
 # Changelog — Pharmacy and medication safety
 
+## 2026-12-25 - The word "unknown" is not an answer
+
+- **Fixed (clinical):** an allergy list that says "unknown" or "N/A" was Clear for every medicine, and so was a medicine named that way. Both are Unknown (H-001).
+- **Not done or not verified:** the list of words is short and English only. No clinician has reviewed it.
+
 ## 2026-12-23 — Part-blank allergy lists and clashing decisions (AD-27)
 
 - **Fixed (clinical, H-001):** an allergy list with a name and a blank was Clear when the name did not match. It is Unknown; a match is still a Conflict. A medicine with no name was Clear and is Unknown.

@@ -1,8 +1,9 @@
 //! Who had a withdrawn batch?
 //!
 //! A dose whose batch or product nobody recorded **cannot be ruled out**, and the person is listed as such, never left out. So
-//! is one with the batch of the recall and another product's name: one of the two may be written wrong.
+//! is one with the batch of the recall and another product's name: one of the two may be written wrong. A word such as "unknown" is no batch.
 
+use crate::blank::says_nothing;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
@@ -44,7 +45,7 @@ fn norm(s: &str) -> String {
 fn matches(value: Option<&String>, wanted: &str) -> Option<bool> {
     value
         .map(|v| norm(v))
-        .filter(|v| !v.is_empty())
+        .filter(|v| !says_nothing(v))
         .map(|v| v == wanted)
 }
 
@@ -52,7 +53,7 @@ fn matches(value: Option<&String>, wanted: &str) -> Option<bool> {
 #[must_use]
 pub fn trace(doses: &[Dose], product: &str, batch: &str) -> Trace {
     let (product, batch) = (norm(product), norm(batch));
-    if product.is_empty() || batch.is_empty() {
+    if says_nothing(&product) || says_nothing(&batch) {
         return Trace::Unknown {
             reason: "the recall names no product or no batch".to_string(),
         };
@@ -71,7 +72,7 @@ pub fn trace(doses: &[Dose], product: &str, batch: &str) -> Trace {
             _ => &mut maybe,
         };
         let person = dose.person.trim();
-        if person.is_empty() {
+        if says_nothing(person) {
             nameless.push(dose);
         } else {
             list.insert(person.to_string());
