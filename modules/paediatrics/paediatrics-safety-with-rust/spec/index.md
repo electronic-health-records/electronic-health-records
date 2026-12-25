@@ -12,6 +12,7 @@
 | PED-4 | An age with no chart, or with two charts, gives no choice; the upper limit of an age range is exclusive. |
 | PED-5 | No clinical number is built in. |
 | PED-6 | A new weight that is more than the caller's number of times the last one, or the other way round, is out of line. With no last weight, or one that is too old, it is Unknown, never in line. |
+| PED-7 | A weight that is out of line with the last one gives no dose until somebody weighs again. With nothing to compare it with there is a dose, and it says that the weight was not compared. |
 
 ## Design
 

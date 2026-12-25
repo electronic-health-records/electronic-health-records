@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-25 - Paediatrics: a dose is not worked out from a weight that is out of line (PED-7)
+
+- **Changed (clinical, H-006 of that module):** the dose rule now asks for the last weight. A weight far from it, such as one with a slipped decimal point, gives no dose until somebody weighs again, and every dose says whether the weight was compared. [Details](modules/paediatrics/CHANGELOG.md).
+- **Not done / not verified:** a first weight has nothing to be compared with. No clinician has reviewed this. The record does not use this module.
+
 ## 2026-12-25 - Three more modules of pure rules: anaesthetics, obstetrics and geriatrics; and a weight check in paediatrics
 
 - **Added:** three small libraries on the terms of the other specialty modules: no clinical content, and what nobody asked or measured is Unknown.

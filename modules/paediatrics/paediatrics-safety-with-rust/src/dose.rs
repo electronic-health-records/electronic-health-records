@@ -2,9 +2,11 @@
 //! in.
 //!
 //! A weight that is missing, not a usable number, or older than the caller's limit gives **Unknown**, never a dose. The
-//! dose is capped at the ceiling and says so. A rate with no source is refused. The answer is a number to be checked by a
+//! dose is capped at the ceiling and says so. A weight that is out of line with the last one gives Unknown until somebody
+//! weighs again, and a dose says whether there was a last one to compare with. A rate with no source is refused. The answer is a number to be checked by a
 //! person, never an order.
 
+use crate::weight::{self, Line, compare};
 use serde::{Deserialize, Serialize};
 
 /// A weight and when it was taken.
@@ -41,6 +43,8 @@ pub enum Dose {
         mg: f64,
         /// True when the ceiling cut it.
         capped: bool,
+        /// True when the weight was compared with the last one and is in line. When false, nothing has checked it.
+        weight_compared: bool,
     },
 }
 
@@ -50,10 +54,13 @@ fn unknown(reason: &str) -> Dose {
     }
 }
 
-/// Work out a dose. `max_weight_age_seconds` is how old the weight may be. Pure.
+/// Work out a dose. `last` is the weight before this one, if there is one, and `max_weight_age_seconds` is how old the
+/// weight may be. Pure.
 #[must_use]
 pub fn dose(
     weight: Option<&Weight>,
+    last: Option<&Weight>,
+    line: &weight::Rule,
     now_unix: i64,
     max_weight_age_seconds: i64,
     rule: &Rule,
@@ -82,16 +89,25 @@ pub fn dose(
     if age > max_weight_age_seconds {
         return unknown("the weight is too old");
     }
+    let weight_compared = match compare(weight, last, line) {
+        Line::Out { .. } => {
+            return unknown("the weight is out of line with the last one: weigh again");
+        }
+        Line::In => true,
+        Line::Unknown { .. } => false,
+    };
     let raw = weight.kg * rule.mg_per_kg;
     if raw > rule.max_dose_mg {
         Dose::Mg {
             mg: rule.max_dose_mg,
             capped: true,
+            weight_compared,
         }
     } else {
         Dose::Mg {
             mg: raw,
             capped: false,
+            weight_compared,
         }
     }
 }

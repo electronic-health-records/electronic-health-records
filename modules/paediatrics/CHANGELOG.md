@@ -1,5 +1,10 @@
 # Changelog — Paediatrics
 
+## 2026-12-25 — A dose is not worked out from a weight that is out of line
+
+- **Changed (clinical, H-006):** `dose` asks for the last weight and the caller's rule for comparing. A weight that is out of line gives no dose until somebody weighs again, and a dose says whether the weight was compared (PED-7). This changes the function's arguments and its answer; nothing in this repository calls it.
+- **Not done or not verified:** a child's first weight still has nothing to be compared with, and gives a dose that says so. No clinician has reviewed this. Not for clinical use.
+
 ## 2026-12-25 — A new weight is compared with the last one
 
 - **Added:** `weight` in the safety crate: whether a new weight is in line with the last one, so that a slip of the decimal point is seen before a dose is worked out from it (PED-6, H-006, open question PED-OQ-4).
