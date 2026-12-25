@@ -321,12 +321,12 @@ fn deterministic_match(a: &CarePathway, b: &CarePathway) -> bool {
         if !ai.scheme.is_deterministic() {
             continue;
         }
-        let av = normalize::fold(&ai.value);
-        // An empty (or whitespace-only) identifier value carries no
-        // identity and must never match another empty value.
-        if av.is_empty() {
+        // A blank value, or a word for "no value" such as "N/A", carries no
+        // identity and must never match another one.
+        if normalize::is_placeholder(&ai.value) {
             continue;
         }
+        let av = normalize::fold(&ai.value);
         for bi in capped(&b.identifiers) {
             // Same scheme AND equal folded value ⇒ conclusive match.
             if ai.scheme == bi.scheme && av == normalize::fold(&bi.value) {
@@ -343,7 +343,7 @@ fn deterministic_match(a: &CarePathway, b: &CarePathway) -> bool {
         b.provider_id.as_deref(),
         a.pathway_code.as_deref(),
         b.pathway_code.as_deref(),
-    ) && !ap.is_empty() // empty provider id is not a real scope
+    ) && !normalize::is_placeholder(ap) // no provider id is not a real scope
         && ap == bp
     // identical provider scope
     {
@@ -360,11 +360,11 @@ fn deterministic_match(a: &CarePathway, b: &CarePathway) -> bool {
     // at the same external identity page are the same pathway. Folding
     // tolerates surrounding whitespace and case differences.
     for au in capped(&a.same_as) {
-        let an = normalize::fold(au);
-        // Skip blank URLs so two blanks don't spuriously "overlap".
-        if an.is_empty() {
+        // Skip blanks and placeholders so two don't spuriously "overlap".
+        if normalize::is_placeholder(au) {
             continue;
         }
+        let an = normalize::fold(au);
         for bu in capped(&b.same_as) {
             if an == normalize::fold(bu) {
                 return true;
@@ -449,7 +449,7 @@ fn pathway_code_score(a: &CarePathway, b: &CarePathway) -> Option<f64> {
     // Across-provider pathway codes are noise. Only contribute when both
     // records share a provider.
     match (a.provider_id.as_deref(), b.provider_id.as_deref()) {
-        (Some(ap), Some(bp)) if !ap.is_empty() && ap == bp => {
+        (Some(ap), Some(bp)) if !normalize::is_placeholder(ap) && ap == bp => {
             // Equal normalised code ⇒ full credit, otherwise zero (a
             // pathway code is an exact key, so there is no partial match).
             Some(if ac == bc { 1.0 } else { 0.0 })
@@ -550,20 +550,14 @@ fn relationships_score(a: &[RelationshipRef], b: &[RelationshipRef]) -> Option<f
 }
 
 /// Fold a relationship list into a `(relation, pathway_id)` hash set for
-/// [`relationships_score`]. Entries whose `pathway_id` folds to empty
-/// are dropped (SEC-M2 discipline — see [`relationships_score`]); the
+/// [`relationships_score`]. Entries whose `pathway_id` is blank or a
+/// placeholder are dropped (SEC-M2 discipline — see [`relationships_score`]); the
 /// hash set itself absorbs any exact-duplicate entries.
 fn relationship_set(items: &[RelationshipRef]) -> HashSet<(RelationKind, String)> {
     items
         .iter()
-        .filter_map(|r| {
-            let id = normalize::fold(&r.pathway_id);
-            if id.is_empty() {
-                None
-            } else {
-                Some((r.relation.clone(), id))
-            }
-        })
+        .filter(|r| !normalize::is_placeholder(&r.pathway_id))
+        .map(|r| (r.relation.clone(), normalize::fold(&r.pathway_id)))
         .collect()
 }
 

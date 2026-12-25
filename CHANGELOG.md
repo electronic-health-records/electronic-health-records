@@ -4,12 +4,19 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-25 - An import no longer overwrites care pathways that have "N/A" for an identifier
+
+- **Fixed (care pathway, data loss):** a word such as "N/A" or a dash, in place of an identifier or a code, was read as a value. In an import it was the key that says which pathway a row updates, so each such row overwrote the pathway of the row before, and the job ended as completed. In the duplicate check it made two pathways a certain match ([the module's changelog](modules/care-pathway/CHANGELOG.md)).
+- **Looked at, not changed:** the record's own patient matcher trusts only numbers whose check digits are right, and passes over the known placeholders.
+- **Clinical risk:** it lowers H-001 and H-007 of the care pathway module's hazard log. The record does not use that module.
+- **Not done / not verified:** the list of words is short and English only. Pathways already overwritten or merged are not looked for; the audit trail has them.
+
 ## 2026-12-25 - Two different care pathways are no longer a certain match by their codes
 
 - **Fixed (care pathway):** the duplicate check dropped every letter outside A to Z from a pathway's code, so two codes of one provider that differ in other letters were one code, and the two pathways a certain match. A code that is only a dash or spaces counted as a code, which could turn "Stroke pathway" and "Sepsis pathway" into a match. Both are fixed, in the module's matcher ([its changelog](modules/care-pathway/CHANGELOG.md)).
 - **Found by:** a mutation run of that matcher: 286 changes, 19 not noticed, tests for the 15 that a caller could notice. The same run on patient administration's rules and HL7 reader, 1,613 changes, missed none ([results](docs/maintainability/mutation-testing.md)).
 - **Clinical risk:** it lowers H-001 and H-002 of the care pathway module's hazard log, which name both faults and their tests. The record does not use that module, and its patient matcher has rules of its own.
-- **Not done / not verified:** a word in place of a code, such as N/A, is still read as a code. Pathways already merged under the old rule are not looked for. No clinician has read the matcher's rules.
+- **Not done / not verified:** pathways already merged under the old rule are not looked for. No clinician has read the matcher's rules.
 
 ## 2026-12-25 - The small rule libraries notice a fault made on purpose
 

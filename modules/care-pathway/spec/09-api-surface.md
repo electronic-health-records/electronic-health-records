@@ -104,6 +104,10 @@ when it carries either:
   the matcher likewise never short-circuits across providers; or
 - the record **`pid`** (the pathway UUID) when present in the row.
 
+A blank, or a placeholder such as `N/A`, `unknown` or `-` (matcher §8), in an
+identifier, a provider or a code is no key: read as one, it would make every
+row that holds it overwrite one pathway.
+
 A row with neither runs the normal duplicate detection (`check-duplicates`
 path, §6.7), routing likely duplicates to the review queue with
 `provenance = import` (matching the cross-service-linking provenance

@@ -11,14 +11,15 @@
 //! 1. A **deterministic scheme-scoped identifier** — the same schemes the
 //!    matcher's own R-0 short-circuit treats as globally unique
 //!    (`IdentifierScheme::is_deterministic`: DOI, Wikidata,
-//!    `GuidelineId`, URI, UUID) — with a non-empty value. Tried in
+//!    `GuidelineId`, URI, UUID) — with a value that is not blank and not a
+//!    placeholder such as `"N/A"` (`normalize::is_placeholder`). Tried in
 //!    declaration order (`Doi` → `Wikidata` → `GuidelineId` → `Uri` →
 //!    `Uuid`); the shared doc does not mandate an order among several
 //!    deterministic schemes on one row, so this crate declares one
 //!    rather than leaving it to iteration order.
 //! 2. Failing that, the **provider-scoped pathway code** — the
-//!    `(provider_id, pathway_code)` pair, both present and non-blank
-//!    after trimming. A pathway code is only unique *within* its
+//!    `(provider_id, pathway_code)` pair, both present, and neither
+//!    blank nor a placeholder. A pathway code is only unique *within* its
 //!    provider (mirroring the matcher's own R-1 short-circuit and
 //!    `agents/share/overview.md`'s "provider-scoped pathway code"
 //!    description), so the pair together is the key, never
@@ -32,6 +33,7 @@
 //! there is no target to upsert onto, so the import pipeline routes it
 //! through duplicate detection instead of a blind create (§6).
 
+use care_pathway_matcher::normalize::is_placeholder;
 use care_pathway_matcher::{CarePathway, IdentifierScheme};
 use uuid::Uuid;
 
@@ -57,9 +59,10 @@ pub enum StableKey {
     Pid(Uuid),
 }
 
-/// Trim and treat a blank string as absent.
-fn trimmed_non_empty(s: Option<&str>) -> Option<&str> {
-    s.map(str::trim).filter(|s| !s.is_empty())
+/// Trim, and treat a blank or a word such as `"N/A"` as absent. Read as a
+/// key, such a word makes every row that holds it overwrite one pathway.
+fn trimmed_value(s: Option<&str>) -> Option<&str> {
+    s.map(str::trim).filter(|s| !is_placeholder(s))
 }
 
 /// Resolve the stable key for `(pid, pathway)` per the precedence above.
@@ -79,7 +82,7 @@ pub fn resolve_stable_key(pid: Option<Uuid>, pathway: &CarePathway) -> Option<St
         if let Some(id) = pathway
             .identifiers
             .iter()
-            .find(|i| i.scheme == scheme && !i.value.trim().is_empty())
+            .find(|i| i.scheme == scheme && !is_placeholder(&i.value))
         {
             return Some(StableKey::Identifier {
                 scheme: id.scheme.clone(),
@@ -88,8 +91,8 @@ pub fn resolve_stable_key(pid: Option<Uuid>, pathway: &CarePathway) -> Option<St
         }
     }
     if let (Some(provider_id), Some(pathway_code)) = (
-        trimmed_non_empty(pathway.provider_id.as_deref()),
-        trimmed_non_empty(pathway.pathway_code.as_deref()),
+        trimmed_value(pathway.provider_id.as_deref()),
+        trimmed_value(pathway.pathway_code.as_deref()),
     ) {
         return Some(StableKey::ProviderPathwayCode {
             provider_id: provider_id.to_string(),
@@ -179,6 +182,8 @@ mod tests {
             (Some("nhs-trust-1"), Some("  ")),
             (None, Some("STROKE-01")),
             (Some("nhs-trust-1"), None),
+            (Some("nhs-trust-1"), Some("N/A")),
+            (Some("unknown"), Some("STROKE-01")),
         ] {
             let pathway = CarePathway {
                 provider_id: provider_id.map(str::to_string),
@@ -204,6 +209,35 @@ mod tests {
             resolve_stable_key(Some(pid), &pathway),
             Some(StableKey::Pid(pid))
         );
+    }
+
+    /// A placeholder is passed over for a real value, of the same scheme or
+    /// of a later one.
+    #[test]
+    fn ignores_a_placeholder_identifier_value() {
+        let key = |identifiers| {
+            resolve_stable_key(
+                None,
+                &CarePathway {
+                    identifiers,
+                    ..CarePathway::new("Acute Stroke Pathway")
+                },
+            )
+        };
+        let none = ident(IdentifierScheme::GuidelineId, "N/A");
+        assert_eq!(key(vec![none.clone()]), None);
+        for real in [
+            ident(IdentifierScheme::GuidelineId, "NG128"),
+            ident(IdentifierScheme::Uri, "urn:example:1"),
+        ] {
+            assert_eq!(
+                key(vec![none.clone(), real.clone()]),
+                Some(StableKey::Identifier {
+                    scheme: real.scheme,
+                    value: real.value,
+                })
+            );
+        }
     }
 
     #[test]

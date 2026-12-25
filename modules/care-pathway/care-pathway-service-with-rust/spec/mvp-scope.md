@@ -221,7 +221,8 @@ serving both, distinguished by `format` (`ndjson` for FHIR;
 Stable key (`src/bulk/stable_key.rs`): a **deterministic identifier**
 (DOI / Wikidata / `GuidelineId` / URI / UUID, tried in that declared
 order) → the **provider-scoped `(provider_id, pathway_code)`** pair →
-the explicit `pid`. A keyless row runs the same search-blocked
+the explicit `pid`. A blank or a placeholder such as `"N/A"` (matcher §8)
+is no key. A keyless row runs the same search-blocked
 `MatchingEngine::match_care_pathways` duplicate detection
 `check-duplicates` uses and — above `Confidence::Medium`'s 0.7 lower
 bound — is still **created** (never silently dropped) *and* queued in

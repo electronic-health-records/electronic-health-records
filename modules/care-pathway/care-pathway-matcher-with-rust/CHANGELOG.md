@@ -10,6 +10,14 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed — a placeholder was read as an identity
+
+- Two records that both held `"N/A"`, `"unknown"` or `"-"` as a guideline id
+  (or DOI, Wikidata id, URI, UUID), as a `same_as` address, or as the code or
+  provider of a pathway code were a certain match, and one beside a real value
+  was a contradiction. `normalize::is_placeholder` (new, public) names such
+  values, and every rule passes them over.
+
 ### Fixed — two pathway codes were read as one, or as the same when blank
 
 - `normalize::pathway_code` dropped every letter outside A to Z, so two codes

@@ -15,6 +15,14 @@ marks, uppercased. Drops whitespace, hyphens, and punctuation, so
 empty is no code. Used for the provider-scoped pathway-code component and
 the R-1 short-circuit.
 
+## `is_placeholder(s)`
+
+True for a value that names nothing: blank, no letter or digit (`"-"`), or a
+word for "no value" (`"N/A"`, `"unknown"`; the list is in the spec, §8).
+Every identity rule (R-0, R-1, R-2), the contradictions and the
+relationships pass one over, and the service's bulk import does not take
+one as a key.
+
 ## Condition-code tokens
 
 Built in `matcher.rs` (not a public normalize fn): each `ConditionCode`

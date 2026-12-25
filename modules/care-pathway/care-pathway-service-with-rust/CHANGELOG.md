@@ -9,6 +9,13 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed — import rows with "N/A" for a key overwrote each other
+
+- The bulk import took a placeholder (`"N/A"`, `"unknown"`, `"-"`) in an
+  identifier, a provider id or a pathway code as the stable key, so each such
+  row overwrote the pathway of the row before it. It now looks for the next
+  key, and a row with none goes through duplicate detection.
+
 ### Changed — `jiff` replaces `chrono`, and jemalloc replaces mimalloc
 
 - Times and dates are `jiff` values (`src/time.rs`), mapped to Postgres by `jiff-sqlx`; sqlx's `chrono` feature is

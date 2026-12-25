@@ -1,5 +1,14 @@
 # Changelog — Care Pathway
 
+## 2026-12-25 — "N/A" is not an identifier, and no longer makes an import overwrite pathways (H-001, H-007)
+
+- **Fixed (data loss):** an import takes a pathway's identifier, or its provider and code, as the key that says which pathway a row updates. A word such as "N/A", "unknown" or a dash was taken as one too, so each row that held it overwrote the pathway of the row before, and the job ended as completed. Of four such rows, two pathways were left. Such a value is now no key: the row's next key is used, and a row with none goes through the duplicate check.
+- **Fixed:** two pathways of any providers that both had "N/A" as a guideline id, a Wikidata id or a web address, or two of one provider that both had it as a code, were a certain match. They no longer are, and "N/A" beside a real value is no longer a contradiction.
+- **Before upgrading:** a file whose rows have only such a word for a key, and no `pid`, now creates pathways each time it is sent, and sends the likely duplicates to review.
+- **Clinical risk:** it lowers H-001 and H-007, which name the faults and their tests. No score or status changed.
+- **Run here:** the matcher's and the service's tests, with those that need a database on PostgreSQL 19; the new ones fail on the old code.
+- **Not done / not verified:** the list of words is short and English only. The API still accepts such a word in a pathway. Pathways already overwritten or merged are not looked for; the audit trail has what an overwritten one said. No browser test was run here.
+
 ## 2026-12-25 — Two different pathway codes are no longer read as one (H-001, H-002)
 
 - **Fixed:** the duplicate check compared pathway codes on the letters A to Z and digits only. Two codes of one provider that differ in other letters, such as 脳卒中-1 (stroke) and 糖尿病-1 (diabetes), were one code, and the pathways a certain match. Letters and digits of every script count now.
@@ -7,7 +16,7 @@
 - **Before upgrading:** a pair may score differently from before if either code has other letters or is blank.
 - **Clinical risk:** it lowers H-001 and H-002, which name the two faults and their tests. No score or status changed.
 - **Run here:** the matcher's tests, which fail on the old code; a mutation run of the matcher; the service's tests, with those that need a database on PostgreSQL 19.
-- **Not done / not verified:** a word in place of a code, such as N/A, is still read as a code, so two pathways of one provider that both have it are a certain match. Pathways already merged under the old rule are not looked for. No browser test was run here, and no service test sends such codes. The project this was copied from was not looked at.
+- **Not done / not verified:** Pathways already merged under the old rule are not looked for. No browser test was run here, and no service test sends such codes. The project this was copied from was not looked at.
 
 ## Unreleased — The UI in more languages (H-009)
 

@@ -260,3 +260,93 @@ fn codes_that_differ_in_any_letter_are_different_codes() {
         assert!(result(a, b).breakdown.deterministic_match, "{a} {b}");
     }
 }
+
+/// A word written where there is no value ("N/A", "unknown", a dash) names
+/// nothing: two records that hold it share no identity, and one that holds
+/// it beside a real value is not contradicted by it.
+#[test]
+fn a_placeholder_is_not_an_identity() {
+    let engine = MatchingEngine::default_config();
+    let with = |name: &str, set: &dyn Fn(&mut CarePathway)| {
+        let mut p = CarePathway::new(name);
+        set(&mut p);
+        p
+    };
+    let check = |what: &str, one: &dyn Fn(&mut CarePathway), other: &dyn Fn(&mut CarePathway)| {
+        let plain = engine.match_care_pathways(&with("Alpha", &|_| {}), &with("Omega", &|_| {}));
+        for (x, y) in [(one, one), (one, other), (other, one)] {
+            let r = engine.match_care_pathways(&with("Alpha", x), &with("Omega", y));
+            assert!(!r.breakdown.deterministic_match, "{what}");
+            assert!((r.score - plain.score).abs() < 1e-12, "{what}");
+            assert_eq!(r.evidence.contradictions, [], "{what}");
+        }
+    };
+    for word in [
+        "N/A",
+        "n/a",
+        "NA",
+        "none",
+        "None.",
+        "NULL",
+        "nil",
+        "Unknown",
+        "unk",
+        "TBA",
+        "T.B.C.",
+        "tbd",
+        "not known",
+        "Not applicable",
+        "not available",
+        "not recorded",
+        "-",
+        "???",
+    ] {
+        check(
+            word,
+            &|p| {
+                p.provider_id = Some("trust-1".into());
+                p.pathway_code = Some(word.into());
+            },
+            &|p| {
+                p.provider_id = Some("trust-1".into());
+                p.pathway_code = Some("STROKE-01".into());
+            },
+        );
+        check(
+            word,
+            &|p| {
+                p.provider_id = Some(word.into());
+                p.pathway_code = Some("STROKE-01".into());
+            },
+            &|p| {
+                p.provider_id = Some("trust-1".into());
+                p.pathway_code = Some("STROKE-01".into());
+            },
+        );
+        for scheme in [
+            IdentifierScheme::Doi,
+            IdentifierScheme::Wikidata,
+            IdentifierScheme::GuidelineId,
+            IdentifierScheme::Uri,
+            IdentifierScheme::Uuid,
+        ] {
+            check(
+                word,
+                &|p| p.identifiers.push(ident(scheme.clone(), word)),
+                &|p| p.identifiers.push(ident(scheme.clone(), "real-1")),
+            );
+        }
+        check(word, &|p| p.same_as = vec![word.into()], &|p| {
+            p.same_as = vec!["https://example.org/1".into()];
+        });
+    }
+    // A value that only holds such a word is a value.
+    for code in ["NA-01", "NONE2", "Nilsson"] {
+        let real = |p: &mut CarePathway| {
+            p.provider_id = Some("trust-1".into());
+            p.pathway_code = Some(code.into());
+        };
+        let r = engine.match_care_pathways(&with("Alpha", &real), &with("Omega", &real));
+        assert!(r.breakdown.deterministic_match, "{code}");
+    }
+}

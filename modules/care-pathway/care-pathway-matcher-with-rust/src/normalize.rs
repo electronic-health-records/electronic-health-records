@@ -16,7 +16,8 @@ pub fn fold(s: &str) -> String {
 
 /// Normalise a pathway-code: NFKC, then keep only letters and digits of any
 /// script, uppercased. Drops whitespace, hyphens, and other punctuation so
-/// `"STROKE-01"` and `"stroke 01"` compare equal. Empty means no code.
+/// `"STROKE-01"` and `"stroke 01"` compare equal. Empty means no code, which
+/// a placeholder ([`is_placeholder`]) also gives.
 #[must_use]
 pub fn pathway_code(s: &str) -> String {
     // Codes are typically formatted inconsistently across systems
@@ -24,6 +25,52 @@ pub fn pathway_code(s: &str) -> String {
     // letter or digit and uppercase the rest to get a canonical key. A
     // letter outside A to Z is kept, with its marks: dropping it would make
     // two codes of one provider the same code, which is a certain match.
+    let code = letters_and_digits(s);
+    if PLACEHOLDERS.contains(&code.as_str()) {
+        String::new()
+    } else {
+        code
+    }
+}
+
+/// What people write where there is no value, as [`letters_and_digits`]
+/// leaves it. Short, and English only.
+const PLACEHOLDERS: [&str; 13] = [
+    "NA",
+    "NIL",
+    "NONE",
+    "NOTAPPLICABLE",
+    "NOTAVAILABLE",
+    "NOTKNOWN",
+    "NOTRECORDED",
+    "NULL",
+    "TBA",
+    "TBC",
+    "TBD",
+    "UNK",
+    "UNKNOWN",
+];
+
+/// Whether an identifier, code, provider id or address names nothing: it is
+/// blank, has no letter or digit (`"-"`), or is a word for "no value"
+/// (`"N/A"`, `"unknown"`). Two records that hold the same one share no
+/// identity by it.
+///
+/// # Examples
+///
+/// ```
+/// use care_pathway_matcher::normalize::is_placeholder;
+///
+/// assert!(is_placeholder("N/A") && is_placeholder("-") && is_placeholder(""));
+/// assert!(!is_placeholder("NA-01"));
+/// ```
+#[must_use]
+pub fn is_placeholder(s: &str) -> bool {
+    pathway_code(s).is_empty()
+}
+
+/// NFKC, then the letters and digits of any script with their marks, uppercased.
+fn letters_and_digits(s: &str) -> String {
     s.nfkc()
         .filter(|&c| c.is_alphanumeric() || is_combining_mark(c))
         .collect::<String>()

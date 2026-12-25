@@ -160,8 +160,8 @@ pub(crate) fn contradictions(a: &CarePathway, b: &CarePathway, cap: usize) -> Ve
                 .iter()
                 .take(cap)
                 .filter(|i| i.scheme == *scheme)
+                .filter(|i| !normalize::is_placeholder(&i.value))
                 .map(|i| normalize::fold(&i.value))
-                .filter(|v| !v.is_empty())
                 .collect()
         };
         let av = values(a);
@@ -179,7 +179,7 @@ pub(crate) fn contradictions(a: &CarePathway, b: &CarePathway, cap: usize) -> Ve
         b.provider_id.as_deref(),
         a.pathway_code.as_deref(),
         b.pathway_code.as_deref(),
-    ) && !ap.is_empty()
+    ) && !normalize::is_placeholder(ap)
         && ap == bp
     {
         let an = normalize::pathway_code(ac);

@@ -100,7 +100,7 @@ String }` where `RelationKind` is a `#[non_exhaustive]` enum: `PrecededBy`
 `Supersedes` / `SupersededBy` (versioning inverses), plus
 `Custom(String)`. `pathway_id` is an opaque id in the consuming
 registry, folded (trimmed, case-normalised) at scoring time — an entry
-whose id folds to empty is dropped from the comparison rather than
+whose id is a placeholder (§8) is dropped from the comparison rather than
 matching another blank id (SEC-M2 discipline). The matcher does
 **not** resolve, invert, or transitively close the references — it
 compares the two records' relationship **sets** (§13.1). A supporting
@@ -167,6 +167,10 @@ the evidence at or above which an uncontradicted pair is `Proven`
 `fold` (trim + NFKC + lowercase, diacritic-preserving); `pathway_code`
 (NFKC, then letters and digits only, of any script and with their marks,
 uppercased — so `"STROKE-01"` ≡ `"stroke 01"`, and `"É-1"` is not `"1"`);
+`is_placeholder` (blank, no letter or digit, or by the same folding one of
+NA, NIL, NONE, NOTAPPLICABLE, NOTAVAILABLE, NOTKNOWN, NOTRECORDED, NULL,
+TBA, TBC, TBD, UNK, UNKNOWN — so `"N/A"` is one and `"NA-01"` is not), for
+which `pathway_code` gives empty;
 `fold_set` (sort + dedupe). Condition codes render to `"system:code"`
 tokens (lower-cased) for the Jaccard.
 
@@ -225,13 +229,14 @@ single-handedly establish a match.
 
 ## 15. Deterministic identifier short-circuits
 
-R-0: any shared value on a deterministic scheme → 1.0. Empty values
+R-0: any shared value on a deterministic scheme → 1.0. Placeholders (§8)
 ignored. `PathwayCode`/`LocalId`/`Custom` are excluded.
 
 ## 16. Provider+code, same_as, and open questions
 
-R-1: shared non-empty `provider_id` + equal normalised `pathway_code` →
-1.0. R-2: any case-folded `same_as` URL overlap → 1.0.
+R-1: shared `provider_id` + equal normalised `pathway_code` → 1.0. R-2: any
+case-folded `same_as` URL overlap → 1.0. A placeholder (§8) in any of them
+is no value.
 
 Open questions: should an exact shared condition code alone be a strong
 pin (currently probabilistic — many pathways per condition)? Should
@@ -269,7 +274,7 @@ adds `IDENTIFIER_BITS` ≈ 39.85 once. Per-component table:
 | tags | 0.70 | 0.20 | small, reused operator vocabulary |
 
 **Contradictions.** For each of DOI, Wikidata, `GuidelineId`, URI and
-UUID, both records holding at least one non-empty folded value with
+UUID, both records holding at least one folded value that is no placeholder (§8) with
 disjoint sets records `identifier:<scheme lowercase>`
 (`identifier:guidelineid` for `GuidelineId`). The same non-empty
 provider with two non-empty, differing normalised pathway codes records

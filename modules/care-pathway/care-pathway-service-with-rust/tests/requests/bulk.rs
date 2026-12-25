@@ -573,3 +573,55 @@ async fn a_retry_after_an_import_that_never_started_starts_a_new_one() {
     })
     .await;
 }
+
+/// Rows that hold a word such as "N/A" where an identifier or a code goes
+/// are different pathways. Read as a key, the word made each row overwrite
+/// the pathway of the row before it.
+#[tokio::test]
+#[serial]
+#[ignore = "requires PostgreSQL (config/test.yaml); run with: cargo test -- --ignored"]
+async fn rows_with_a_placeholder_for_a_key_do_not_overwrite_each_other() {
+    super::isolate_search_index();
+    request::<App, _, _>(|request, ctx| async move {
+        let guideline = |name: &str| CarePathway {
+            identifiers: vec![PathwayIdentifier {
+                scheme: IdentifierScheme::GuidelineId,
+                value: "N/A".to_string(),
+            }],
+            ..CarePathway::new(name)
+        };
+        let coded = |name: &str| CarePathway {
+            provider_id: Some("trust-1".to_string()),
+            pathway_code: Some("-".to_string()),
+            ..CarePathway::new(name)
+        };
+        let rows = [
+            guideline("Stroke Rehabilitation"),
+            guideline("Paediatric Asthma"),
+            coded("Hip Replacement"),
+            coded("Antenatal Booking"),
+        ];
+        let rows: Vec<_> = rows.into_iter().map(|p| (None, None, p)).collect();
+        let accepted = submit_import(&request, jsonl::encode(&rows).unwrap(), "jsonl").await;
+        let status = import_status(&request, accepted["job_id"].as_str().expect("job_id")).await;
+        assert_eq!(status["status"], "completed", "{status}");
+        assert_eq!(status["rows_created"], 4, "{status}");
+        assert_eq!(status["rows_upserted"], 0, "{status}");
+        let names: Vec<String> = sqlx::query_scalar(
+            "SELECT data ->> 'name' FROM care_pathways WHERE deleted_at IS NULL ORDER BY 1",
+        )
+        .fetch_all(&ctx.db)
+        .await
+        .unwrap();
+        assert_eq!(
+            names,
+            [
+                "Antenatal Booking",
+                "Hip Replacement",
+                "Paediatric Asthma",
+                "Stroke Rehabilitation"
+            ]
+        );
+    })
+    .await;
+}
