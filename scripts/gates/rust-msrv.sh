@@ -34,6 +34,10 @@ for crate in electronic-health-record-matcher-with-rust modules/revenue-cycle-ma
   modules/haematology/haematology-safety-with-rust \
   modules/gynaecology/gynaecology-safety-with-rust \
   modules/urology/urology-safety-with-rust \
+  modules/nephrology/nephrology-safety-with-rust \
+  modules/physiology/physiology-measures-with-rust \
+  modules/kinesiology/kinesiology-measures-with-rust \
+  modules/immunology/immunology-safety-with-rust \
   modules/care-pathway/care-pathway-matcher-with-rust \
   modules/care-pathway/care-pathway-service-with-rust \
   modules/care-pathway/entity-ref-with-rust \

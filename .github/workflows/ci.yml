@@ -314,7 +314,7 @@ jobs:
         working-directory: modules/care-pathway/care-pathway-ui-with-svelte
 
   mods:
-    name: Twenty-one pure-rule modules (fmt, clippy, tests, docs)
+    name: Twenty-five pure-rule modules (fmt, clippy, tests, docs)
     needs: changes
     if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
@@ -349,6 +349,10 @@ jobs:
             modules/haematology/haematology-safety-with-rust
             modules/gynaecology/gynaecology-safety-with-rust
             modules/urology/urology-safety-with-rust
+            modules/nephrology/nephrology-safety-with-rust
+            modules/physiology/physiology-measures-with-rust
+            modules/kinesiology/kinesiology-measures-with-rust
+            modules/immunology/immunology-safety-with-rust
       - run: sh scripts/gates/mods-rust-fmt.sh
       - run: sh scripts/gates/mods-rust-clippy.sh
       - run: sh scripts/gates/mods-rust-doc.sh
@@ -986,6 +990,22 @@ jobs:
       # The urology module keeps a hazard log and a reviewer list of its own.
       - if: ${{ !cancelled() }}
         working-directory: modules/urology
+        run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
+      # The nephrology module keeps a hazard log and a reviewer list of its own.
+      - if: ${{ !cancelled() }}
+        working-directory: modules/nephrology
+        run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
+      # The physiology module keeps a hazard log and a reviewer list of its own.
+      - if: ${{ !cancelled() }}
+        working-directory: modules/physiology
+        run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
+      # The kinesiology module keeps a hazard log and a reviewer list of its own.
+      - if: ${{ !cancelled() }}
+        working-directory: modules/kinesiology
+        run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
+      # The immunology module keeps a hazard log and a reviewer list of its own.
+      - if: ${{ !cancelled() }}
+        working-directory: modules/immunology
         run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
       # The care pathway module keeps a hazard log and a reviewer list of its own.
       - if: ${{ !cancelled() }}

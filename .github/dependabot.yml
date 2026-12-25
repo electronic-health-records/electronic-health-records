@@ -250,6 +250,34 @@ updates:
       cargo-urology:
         patterns: ["*"]
   - package-ecosystem: cargo
+    directory: /modules/nephrology/nephrology-safety-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-nephrology:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/physiology/physiology-measures-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-physiology:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/kinesiology/kinesiology-measures-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-kinesiology:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/immunology/immunology-safety-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-immunology:
+        patterns: ["*"]
+  - package-ecosystem: cargo
     directory: /modules/care-pathway/care-pathway-matcher-with-rust
     schedule:
       interval: weekly

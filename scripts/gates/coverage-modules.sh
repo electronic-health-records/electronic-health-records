@@ -30,10 +30,13 @@ done <<'FLOORS'
 99 gynaecology/gynaecology-safety-with-rust
 99 haematology/haematology-safety-with-rust
 99 histology/histology-tracking-with-rust
+99 immunology/immunology-safety-with-rust
 99 intensive-care-unit/intensive-care-unit-scores-with-rust
 80 intensive-care-unit/intensive-care-unit-service-with-rust
+99 kinesiology/kinesiology-measures-with-rust
 99 laboratory/laboratory-results-with-rust
 92 maternity-neonatal/maternity-observations-with-rust
+99 nephrology/nephrology-safety-with-rust
 99 neurology/neurology-safety-with-rust
 99 nutrition/nutrition-safety-with-rust
 99 oncology/oncology-safety-with-rust
@@ -42,6 +45,7 @@ done <<'FLOORS'
 99 pathology/pathology-reports-with-rust
 99 patient-flow/patient-flow-with-rust
 99 pharmacy/pharmacy-safety-with-rust
+99 physiology/physiology-measures-with-rust
 99 psychology/psychology-measures-with-rust
 99 radiology/radiology-safety-with-rust
 97 revenue-cycle-management-service/revenue-cycle-management

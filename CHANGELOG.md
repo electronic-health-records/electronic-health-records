@@ -4,6 +4,19 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-25 - Four more modules of pure rules: nephrology, physiology, kinesiology, immunology
+
+- **Added,** on the maintainer's request, one small pure Rust library for each, with its own specification, hazard log and backlog, on the terms of the eleven specialty modules:
+  - [`modules/nephrology`](modules/nephrology/README.md) (`nephrology-safety`): a rise in a kidney marker from somebody's own usual value, and when dialysis was last done in full.
+  - [`modules/physiology`](modules/physiology/README.md) (`physiology-measures`): whether a measurement of the body can be used, and a fall in a value on standing up.
+  - [`modules/kinesiology`](modules/kinesiology/README.md) (`kinesiology-measures`): a joint compared with the other side, and what somebody may not do yet.
+  - [`modules/immunology`](modules/immunology/README.md) (`immunology-safety`): an allergy label that stands until it is removed for a reason, and defences weakened by treatment.
+- **The rule they share:** what nobody recorded is unknown, never fine. A kidney result with no earlier one to compare with is not "no rise", a joint that hurt too much to test is not "alike", and a restriction or an allergy label holds until a named person lifts it. A word such as "unknown" is a blank here from the start.
+- **The name:** the request said "kinesthesiology". It was read as kinesiology, the study of movement, and not as anaesthesiology.
+- **In the checks:** the `mods` gates, CI, Dependabot, the hooks, the coverage floors and the censuses cover twenty-five modules now. A mutation run of the four left no fault unnoticed.
+- **Clinical:** twelve hazards in the modules' own logs, none accepted or closed. The record does not call the modules, so no hazard of the record changes.
+- **Not done / not verified:** no clinical content is built in, and no guideline was read: every limit, stage, gap and table is the caller's, with its source. No clinician has reviewed the rules or the hazards. There is no service, UI or storage, and nothing is published to crates.io. The line added to the skill's 27 translations is machine-written and unreviewed.
+
 ## 2026-12-25 - The local checks no longer test the published copy of a library
 
 - **Fixed (`scripts/ci-local.sh`):** `cargo publish` builds its packed copy in the same folder as the source. Cargo then took that library for the source's own, so on the machine that published it the tests went on testing the published code, whatever was changed. The script now forgets such builds first, and a test holds it to that.

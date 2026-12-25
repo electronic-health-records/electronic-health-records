@@ -189,8 +189,8 @@ while IFS= read -r path; do
     modules/intensive-care-unit/*)
       rust=true
       l_icu=true ;;
-    # Twenty-one small modules of pure rules (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal,
-    # paediatrics, task management, patient flow, vaccinations, nutrition, oncology, histology, pathology, gerontology, psychology, radiology, neurology, virology, haematology, gynaecology, urology), of which the record uses only the ones named below. As for the intensive care unit: documents to the docs job, the rest to `rust`.
+    # Twenty-five small modules of pure rules (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal,
+    # paediatrics, task management, patient flow, vaccinations, nutrition, oncology, histology, pathology, gerontology, psychology, radiology, neurology, virology, haematology, gynaecology, urology, nephrology, physiology, kinesiology, immunology), of which the record uses only the ones named below. As for the intensive care unit: documents to the docs job, the rest to `rust`.
     # The record's service uses the vaccinations and nutrition crates by path (RC-5, EM-3), so their code runs the service's jobs as well.
     modules/laboratory/*.md | \
     modules/pharmacy/*.md | \
@@ -212,6 +212,10 @@ while IFS= read -r path; do
     modules/virology/*.md | \
     modules/haematology/*.md | \
     modules/gynaecology/*.md | \
+    modules/nephrology/*.md | \
+    modules/physiology/*.md | \
+    modules/kinesiology/*.md | \
+    modules/immunology/*.md | \
     modules/urology/*.md)
       l_mods=true
       l_docs=true ;;
@@ -239,6 +243,10 @@ while IFS= read -r path; do
     modules/virology/* | \
     modules/haematology/* | \
     modules/gynaecology/* | \
+    modules/nephrology/* | \
+    modules/physiology/* | \
+    modules/kinesiology/* | \
+    modules/immunology/* | \
     modules/urology/*)
       rust=true
       l_mods=true ;;
