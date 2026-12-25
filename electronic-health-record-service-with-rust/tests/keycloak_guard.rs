@@ -258,3 +258,95 @@ async fn keycloak_must_be_https_unless_loopback_and_must_name_an_audience() {
         "no audience would accept any client's token"
     );
 }
+
+/// Says to `asks_the_sign_in_service_for_its_keys` where the sign-in service is, and is unset in any other run of it.
+const ASK: &str = "EHR_TEST_SIGN_IN_ADDRESS";
+
+/// The other half of the test below, in a process of its own: which authorities a process trusts is read from its
+/// environment. It does nothing when it is not that process.
+#[tokio::test]
+async fn asks_the_sign_in_service_for_its_keys() {
+    let Ok(url) = std::env::var(ASK) else { return };
+    let asking = KeycloakVerifier::new(KeycloakSettings {
+        url,
+        realm: REALM.to_string(),
+        audiences: vec![AUDIENCE.to_string()],
+        role_map: Default::default(),
+        require_verified_email: true,
+    })
+    .expect("settings are valid");
+    // It asks in the background, and again for a while when it gets no answer.
+    tokio::time::sleep(std::time::Duration::from_secs(3)).await;
+    drop(asking);
+}
+
+/// A site whose sign-in service has a certificate from the site's own authority: the service asks it for its keys once the
+/// machine trusts that authority, and never before. Until 2026-12-25 only public authorities counted, whatever the
+/// machine trusted, and every request was a 401 with no word of why.
+#[tokio::test]
+async fn a_sign_in_service_behind_the_sites_own_authority_is_believed_when_the_machine_trusts_it() {
+    use rustls_pki_types::pem::PemObject;
+    use rustls_pki_types::{CertificateDer, PrivateKeyDer};
+    use tokio::io::AsyncReadExt;
+
+    let certs = crate::mllp_feed::Certs::make();
+    let provider = std::sync::Arc::new(rustls::crypto::aws_lc_rs::default_provider());
+    let config = rustls::ServerConfig::builder_with_provider(provider)
+        .with_safe_default_protocol_versions()
+        .unwrap()
+        .with_no_client_auth()
+        .with_single_cert(
+            vec![CertificateDer::from_pem_file(certs.path("server.pem")).unwrap()],
+            PrivateKeyDer::from_pem_file(certs.path("server.key")).unwrap(),
+        )
+        .unwrap();
+    let tls = tokio_rustls::TlsAcceptor::from(std::sync::Arc::new(config));
+
+    for (trusted, asked) in [("ca.pem", true), ("client.pem", false)] {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!(
+            "https://localhost:{}",
+            listener.local_addr().unwrap().port()
+        );
+        let mut child = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "keycloak_guard::asks_the_sign_in_service_for_its_keys",
+            ])
+            .env(ASK, &url)
+            .env("SSL_CERT_FILE", certs.path(trusted))
+            .env_remove("SSL_CERT_DIR")
+            .stdout(std::process::Stdio::null())
+            .spawn()
+            .unwrap();
+        let (mut calls, mut heard) = (0, None);
+        while heard.is_none() {
+            let wait = std::time::Duration::from_millis(200);
+            let stream = match tokio::time::timeout(wait, listener.accept()).await {
+                Ok(got) => got.unwrap().0,
+                Err(_) => match child.try_wait().unwrap() {
+                    Some(ended) => {
+                        assert!(ended.success());
+                        break;
+                    }
+                    None => continue,
+                },
+            };
+            calls += 1;
+            // A caller that does not trust the certificate hangs up, and nothing is read.
+            if let Ok(mut open) = tls.accept(stream).await {
+                let mut first = [0; 64];
+                let n = open.read(&mut first).await.unwrap_or(0);
+                let said = String::from_utf8_lossy(&first[..n]).into_owned();
+                heard = Some(said).filter(|s| !s.is_empty());
+            }
+        }
+        let _ = child.kill();
+        let _ = child.wait();
+        assert!(calls > 0, "it never called");
+        assert_eq!(heard.is_some(), asked, "trusting {trusted}: {heard:?}");
+        if let Some(said) = heard {
+            assert!(said.contains(&format!("/realms/{REALM}/")), "{said}");
+        }
+    }
+}

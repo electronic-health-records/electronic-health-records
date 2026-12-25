@@ -96,6 +96,10 @@ electronic-health-record-matcher = { workspace = true }
 # Offline PASETO v4.public verification against the authentication service's Ed25519 keys, and
 # Keycloak (OIDC) access-token verification against a realm's published keys.
 authentication-verifier = { version = "0.10.0", default-features = false, features = ["paseto", "fetch", "keycloak"] }
+# Not called here: it is the HTTP client `axum-keycloak-auth` asks the realm for its keys with, and this adds the machine's
+# own certificate authorities (or the file `SSL_CERT_FILE` names) to the public ones it has compiled in, so a site whose
+# sign-in service has a certificate from the site's own authority can be used. Keep the version that crate takes.
+keycloak-http-client = { package = "reqwest", version = "0.12", default-features = false, features = ["rustls-tls-native-roots-no-provider"] }
 
 # Interoperability (src/interop). All four are this project's author's crates; `fhir` is built for
 # R4 only (each release is ~135k generated lines).
