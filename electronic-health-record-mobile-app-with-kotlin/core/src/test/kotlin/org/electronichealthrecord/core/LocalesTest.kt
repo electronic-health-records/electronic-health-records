@@ -11,7 +11,7 @@ class LocalesTest {
     private fun words(s: Strings) = listOf(
         s.homeTitle, s.notClinical, s.warningPrefix, s.notAvailable, s.bannerLabel, s.bannerBorn, s.bannerNoBirthDate,
         s.bannerNationalNumber, s.bannerOtherId, s.bannerNone, s.bannerDrill, s.bannerTemporaryIdentity, s.sampleHeading,
-        s.signInRequired, s.forbidden, s.rateLimited, s.searchNothing, s.noResults, s.error,
+        s.signInRequired, s.forbidden, s.rateLimited, s.searchNothing, s.noResults, s.error, s.goesBy,
     )
 
     @Test fun thereAreFiftyTwoDistinctLocales() {
@@ -23,7 +23,7 @@ class LocalesTest {
     @Test fun everyLocaleHasEveryWordFilled() {
         for (locale in Locales.all) {
             val w = words(Locales.strings(locale))
-            assertEquals(19, w.size)
+            assertEquals(20, w.size)
             assertTrue(w.all { it.isNotBlank() }, locale)
         }
     }

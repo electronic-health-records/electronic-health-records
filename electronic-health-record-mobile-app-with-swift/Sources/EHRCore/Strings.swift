@@ -68,6 +68,8 @@ public struct Strings: Equatable, Sendable {
     public var noResults: String
     /// UI `error`.
     public var error: String
+    /// UI `names.goesBy`.
+    public var goesBy: String
     /// UI `births`.
     public var births: Births
 
@@ -93,6 +95,7 @@ public struct Strings: Equatable, Sendable {
         searchNothing: "Enter at least one search term.",
         noResults: "No patient matches.",
         error: "The request failed. Do not assume that it was done, or that there is nothing to show.",
+        goesBy: "Goes by",
         births: Births(
             order: "Birth order", unset: "Not recorded", place: "{kind} {order} of {count}",
             kinds: [

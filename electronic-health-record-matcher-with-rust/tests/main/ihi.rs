@@ -16,6 +16,7 @@ fn person(family: &str, given: &str, dob: Option<&str>, ihis: &[&str]) -> Patien
         names: vec![HumanName {
             family: Some(family.into()),
             given: vec![given.into()],
+            goes_by: None,
         }],
         birth_date: dob.map(Into::into),
         identifiers: ihis

@@ -10,6 +10,8 @@ mod crypto_inventory;
 mod demo_binary;
 #[path = "main/fields.rs"]
 mod fields;
+#[path = "main/goes_by.rs"]
+mod goes_by;
 #[path = "main/household.rs"]
 mod household;
 #[path = "main/identifier.rs"]

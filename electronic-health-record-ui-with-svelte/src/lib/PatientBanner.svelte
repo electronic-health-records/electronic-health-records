@@ -7,6 +7,7 @@
   import {
     ageOn,
     birthMark,
+    goesByText,
     NATIONAL_NUMBER_SYSTEM,
     nationalNumbers,
     type Stored,
@@ -132,6 +133,8 @@
   // Twins share a family name, a birth date and an address, so which one this is stands with the name (MB-1). Not on
   // a patient's own page: some people do not know that they were a twin (OQ-MB1).
   const born = $derived(purpose === "patient-access" ? "" : birthMark(p));
+  // What to call them, where it is not the first given name (GN-1).
+  const goesBy = $derived(goesByText(p));
   const national = $derived(nationalNumbers(p).length > 0);
   const other = $derived(
     p.identifiers.find((i) => i.system !== NATIONAL_NUMBER_SYSTEM),
@@ -160,6 +163,9 @@
     <p class="drill" role="alert">{TEXT.bannerTemporaryIdentity}</p>
   {/if}
   <h2>{name || TEXT.notAvailable}</h2>
+  {#if goesBy}
+    <p><strong>{TEXT.names.goesBy}: <bdi>{goesBy}</bdi></strong></p>
+  {/if}
   {#if born}<p><strong>{born}</strong></p>{/if}
   {#if stored.replaced_by}
     <p class="merged" role="alert">{TEXT.bannerMerged}</p>
@@ -213,6 +219,7 @@
   {/if}
   <p>
     <strong>{name || TEXT.notAvailable}</strong>
+    {#if goesBy}· <strong>{TEXT.names.goesBy}: <bdi>{goesBy}</bdi></strong>{/if}
     {#if born}· <strong>{born}</strong>{/if}
     · {ltr(p.birth_date ?? "") || TEXT.bannerNoBirthDate}
     · {#if national}<NationalNumbers patient={p} />{:else}{other

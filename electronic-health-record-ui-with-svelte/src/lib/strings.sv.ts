@@ -295,6 +295,15 @@ export const SV: Strings = {
   sexes: { male: "Man", female: "Kvinna", other: "Annat", unknown: "Okänt" },
   givenHint: "Separera flera förnamn med mellanslag.",
   identityEdit: "Redigera identitet",
+  names: {
+    first: "Första förnamn",
+    middle: "Övriga förnamn",
+    middleHint:
+      "Skilj flera åt med mellanslag. Lämna tomt om det inte finns några eller ingen vet.",
+    goesBy: "Tilltalsnamn",
+    goesByHint: "Förnamnet som personen oftast använder, ofta inte det första.",
+    needFirst: "Skriv det första förnamnet före övriga förnamn.",
+  },
   births: {
     question:
       "Samma efternamn och födelsedatum: det kan vara en person, eller tvillingar eller fler. Om det är en flerbörd, välj det ovan under ”Flerbörd”, registrera igen och märk även den andra journalen.",

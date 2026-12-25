@@ -303,6 +303,16 @@ export const DE: Strings = {
   },
   givenHint: "Trennen Sie mehrere Vornamen durch Leerzeichen.",
   identityEdit: "Identität bearbeiten",
+  names: {
+    first: "Erster Vorname",
+    middle: "Weitere Vornamen",
+    middleHint:
+      "Mehrere durch Leerzeichen trennen. Leer lassen, wenn es keine gibt oder niemand sie kennt.",
+    goesBy: "Rufname",
+    goesByHint:
+      "Der Vorname, den diese Person meist verwendet, oft ein weiterer Vorname.",
+    needFirst: "Geben Sie den ersten Vornamen vor weiteren Vornamen ein.",
+  },
   births: {
     question:
       "Gleicher Familienname und gleiches Geburtsdatum: Das kann eine Person sein, oder es sind Zwillinge oder mehr. Wenn es Mehrlinge sind, wählen Sie das oben unter „Mehrlingsgeburt“ aus und registrieren Sie erneut. Kennzeichnen Sie auch den anderen Datensatz.",

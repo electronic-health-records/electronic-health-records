@@ -4,6 +4,18 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-25 - Middle names, and the name a person goes by (GN-1)
+
+- **Added (clinical, H-016, H-021):** registration and the identity form have a box for the first given name and one for middle names, and a list, "Goes by", for the one the person uses. Where that is not the first, staff see it with the name: "SMITH, James Robert", "Goes by: Robert". So do both phone apps and the patient's own page. The rules are in [names](spec/patient-identity/names.md).
+- **Unchanged:** what is stored. Middle names were always the given names after the first, as in FHIR; the page did not say so.
+- **Added:** FHIR and HL7 v2 carry it: the name part qualifier "Call me", and "called by" (PID-5.15).
+- **Changed, towards a person:** the matcher (0.13.0) also looks at this name for names that sound alike or are the wrong way round. It links nothing more by itself. "Robert Smith" and "James Robert Smith" with one birth date go to a person, as before.
+- **Changed (HL7 feed):** several names in PID-5.3 become several middle names, and were stored as one.
+- **Fixed:** a first given name of two words, "Mary Ann", typed at registration was stored as a first and a middle name.
+- **Fixed, in a fuzz target only:** the matcher's fuzzing never set a multiple birth, because its letter was already in use (MB-1).
+- **Not done:** a preferred name that is not a given name (OQ-GN1); a search by given name; a written "has no middle name".
+- **Not verified:** no clinician, records officer or person who goes by a middle name has read it, and no speaker the words in 26 languages. No real HL7 sender that fills in PID-5.15 was tried.
+
 ## 2026-12-25 - A released migration cannot be edited (FH-6)
 
 - **Added:** a test that fails when a database migration that a release carried is edited, removed, or has a new one numbered before it. A site's database would refuse every later upgrade. None had been: the 61 in service 0.3.0 on crates.io are the same here. It found one written before that release, left out of it, and numbered before its last one (`20261223000061`, faster views). A site upgrading from 0.3.0 runs it later than a new site does; both orders were run and gave the same schema, so it is a named exception.

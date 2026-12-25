@@ -299,6 +299,16 @@ export const IT: Strings = {
   },
   givenHint: "Separa più nomi con spazi.",
   identityEdit: "Modifica l'identità",
+  names: {
+    first: "Primo nome",
+    middle: "Altri nomi",
+    middleHint:
+      "Separarne più di uno con spazi. Lasciare vuoto se non ce ne sono o nessuno lo sa.",
+    goesBy: "Nome usato",
+    goesByHint:
+      "Il nome che questa persona usa di solito, spesso non il primo.",
+    needFirst: "Scrivere il primo nome prima degli altri nomi.",
+  },
   births: {
     question:
       "Stesso cognome e stessa data di nascita: può essere una sola persona, oppure gemelli o più. Se sono gemelli o più, indicarlo sopra in «Parto multiplo», registrare di nuovo e contrassegnare anche l’altra scheda.",

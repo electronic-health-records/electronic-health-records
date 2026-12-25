@@ -24,6 +24,7 @@ fn patient(family: &str, given: &str, born: &str, national: Option<&str>) -> Pat
         names: vec![HumanName {
             family: Some(family.to_string()),
             given: vec![given.to_string()],
+            goes_by: None,
         }],
         birth_date: Some(born.to_string()),
         sex: Some(AdministrativeSex::Female),
@@ -121,6 +122,7 @@ fn compare(c: &mut Criterion) {
                 names: vec![HumanName {
                     family: Some("Jones".to_string()),
                     given: vec![],
+                    goes_by: None,
                 }],
                 ..Patient::default()
             },

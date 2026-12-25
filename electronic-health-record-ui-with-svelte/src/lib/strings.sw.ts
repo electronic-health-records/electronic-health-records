@@ -299,6 +299,16 @@ export const SW: Strings = {
   },
   givenHint: "Tenganisha majina kadhaa ya kwanza kwa nafasi.",
   identityEdit: "Hariri utambulisho",
+  names: {
+    first: "Jina la kwanza",
+    middle: "Majina ya kati",
+    middleHint:
+      "Tenganisha majina kadhaa kwa nafasi. Acha wazi kama hakuna au hakuna anayejua.",
+    goesBy: "Jina linalotumika",
+    goesByHint:
+      "Jina ambalo mtu huyu hutumia kwa shughuli nyingi, mara nyingi jina la kati.",
+    needFirst: "Andika jina la kwanza kabla ya jina la kati.",
+  },
   births: {
     question:
       "Jina la ukoo na tarehe ya kuzaliwa ni sawa: huyu anaweza kuwa mtu mmoja, au pacha au zaidi. Kama ni pacha au zaidi, chagua hapo juu kwenye “Uzazi wa zaidi ya mtoto mmoja”, sajili tena, na uweke alama kwenye rekodi nyingine pia.",

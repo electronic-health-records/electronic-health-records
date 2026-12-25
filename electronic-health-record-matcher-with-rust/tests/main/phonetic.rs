@@ -10,6 +10,7 @@ fn person(family: &str, given: &str, dob: &str, home: &str) -> Patient {
         names: vec![HumanName {
             family: Some(family.into()),
             given: vec![given.into()],
+            goes_by: None,
         }],
         birth_date: Some(dob.into()),
         addresses: vec![Address {

@@ -79,7 +79,7 @@ async fn a_watch_list_entry_has_a_reason_and_an_end_and_stays_in_the_history() {
             .post("/api/patients")
             .add_header(ah.clone(), av.clone())
             .json(&json!({ "drill": true, "patient": serde_json::to_value(Patient {
-                names: vec![HumanName { family: Some(family.clone()), given: vec![family] }],
+                names: vec![HumanName { family: Some(family.clone()), given: vec![family], goes_by: None,}],
                 birth_date: Some(dob()),
                 ..Default::default()
             }).unwrap() }))

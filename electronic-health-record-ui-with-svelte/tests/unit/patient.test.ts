@@ -10,6 +10,10 @@ import {
   emptyForm,
   mayBeTwins,
   formToPatient,
+  givenText,
+  goesByText,
+  middleWithoutFirst,
+  nameChoices,
   isRestricted,
   nationalNumberDigits,
   nationalNumbers,
@@ -36,6 +40,77 @@ const rich: PatientRecord = {
   addresses: [{ postal_code: "AB1 2CD" }, { postal_code: "ZZ9 9ZZ" }],
   telecom: [{ system: "email", value: "ann@example.org" }],
 };
+
+describe("middle names and the name gone by (GN-1)", () => {
+  const james: PatientRecord = {
+    ...rich,
+    names: [
+      { family: "Smith", given: ["James", "Robert"], goes_by: "Robert" },
+      { family: "Jones", given: ["Jim"] },
+    ],
+  };
+
+  it("says the name gone by only where it is not the first given name", () => {
+    expect(goesByText(james)).toBe("Robert");
+    expect(goesByText(rich)).toBe("");
+    const first = { family: "Smith", given: ["James"], goes_by: "James" };
+    expect(goesByText({ ...rich, names: [first] })).toBe("");
+    expect(goesByText(undefined)).toBe("");
+    expect(givenText(james)).toBe("James Robert");
+  });
+
+  it("offers the names that were typed, and one already recorded", () => {
+    const form = { given: "Mary Ann", middle: "Rose Lee", goesBy: "" };
+    expect(nameChoices(form)).toEqual(["Mary Ann", "Rose", "Lee"]);
+    expect(nameChoices({ ...form, goesBy: "Rose" })).toHaveLength(3);
+    expect(nameChoices({ ...form, goesBy: "Rosa" })).toContain("Rosa");
+    expect(nameChoices(emptyForm())).toEqual([]);
+  });
+
+  it("keeps it through an edit, changes it, and takes it away", () => {
+    const form = patientToForm(james);
+    expect(form).toMatchObject({
+      given: "James",
+      middle: "Robert",
+      goesBy: "Robert",
+    });
+    expect(formToPatient(form, james).names).toEqual(james.names);
+    const edit = (over: Partial<typeof form>) =>
+      formToPatient({ ...form, ...over }, james).names;
+    expect(edit({ family: "Smythe" })[0]).toEqual({
+      ...james.names[0],
+      family: "Smythe",
+    });
+    expect(edit({ goesBy: "James" })[0]?.goes_by).toBe("James");
+    expect("goes_by" in edit({ goesBy: "" })[0]!).toBe(false);
+    expect(edit({ middle: "Robert Lee" })[0]?.given).toEqual([
+      "James",
+      "Robert",
+      "Lee",
+    ]);
+    // Left as it is when its name is typed over, so that the service refuses it and nothing is lost unseen.
+    expect(edit({ middle: "Rupert" })[0]?.goes_by).toBe("Robert");
+    expect(edit({ middle: "Rupert" })[1]).toEqual(james.names[1]);
+  });
+
+  it("is not sent for a new record until somebody chose it", () => {
+    const form = { ...emptyForm(), given: "James", middle: "Robert" };
+    expect("goes_by" in formToPatient(form).names[0]!).toBe(false);
+    expect(formToPatient({ ...form, goesBy: "Robert" }).names[0]).toEqual({
+      family: null,
+      given: ["James", "Robert"],
+      goes_by: "Robert",
+    });
+  });
+
+  it("does not take a middle name for a first one", () => {
+    expect(middleWithoutFirst({ given: " ", middle: "Robert" })).toBe(true);
+    expect(middleWithoutFirst({ given: "James", middle: "Robert" })).toBe(
+      false,
+    );
+    expect(middleWithoutFirst(emptyForm())).toBe(false);
+  });
+});
 
 describe("a multiple birth (MB-1)", () => {
   const twin = {
@@ -178,7 +253,9 @@ describe("patientToForm / formToPatient", () => {
     const form = patientToForm(rich);
     expect(form).toEqual({
       family: "Smith",
-      given: "Ann Marie",
+      given: "Ann",
+      middle: "Marie",
+      goesBy: "",
       birthDate: "1980-03-14",
       sex: "female",
       nationalNumber: "9434765919",
@@ -331,10 +408,17 @@ describe("patientToForm / formToPatient", () => {
     ).toEqual([{ system: NATIONAL_NUMBER_SYSTEM, value: "9434765919" }]);
   });
 
-  it("splits given names on any whitespace", () => {
-    expect(
-      formToPatient({ ...emptyForm(), given: " Ann   Marie " }).names[0]?.given,
-    ).toEqual(["Ann", "Marie"]);
+  it("keeps a first given name of two words as one, and splits middle names on any whitespace", () => {
+    const form = {
+      ...emptyForm(),
+      given: " Mary   Ann ",
+      middle: " Rose  Lee ",
+    };
+    expect(formToPatient(form).names[0]?.given).toEqual([
+      "Mary Ann",
+      "Rose",
+      "Lee",
+    ]);
   });
 });
 

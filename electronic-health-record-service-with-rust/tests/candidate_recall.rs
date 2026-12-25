@@ -62,6 +62,7 @@ fn person(family: &str, given: &str, birth: Option<&str>, number: Option<&str>) 
         names: vec![HumanName {
             family: Some(family.into()),
             given: vec![given.into()],
+            goes_by: None,
         }],
         birth_date: birth.map(String::from),
         identifiers: number

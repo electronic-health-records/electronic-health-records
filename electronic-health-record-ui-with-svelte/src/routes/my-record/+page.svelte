@@ -255,7 +255,9 @@
     const f = patientToForm(s.patient);
     return [
       [TEXT.family, f.family],
-      [TEXT.given, f.given],
+      [TEXT.names.first, f.given],
+      [TEXT.names.middle, f.middle],
+      [TEXT.names.goesBy, f.goesBy],
       [TEXT.birthDate, ltr(f.birthDate)],
       [TEXT.sex, f.sex ? TEXT.sexes[f.sex] : ""],
       [TEXT.nationalNumber, nationalNumbersText(s.patient)],

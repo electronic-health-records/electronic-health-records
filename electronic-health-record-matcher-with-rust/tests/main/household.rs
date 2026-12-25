@@ -8,6 +8,7 @@ fn person(given: &str, post: Option<&str>, tel: &[(&str, &str)]) -> Patient {
         names: vec![HumanName {
             family: Some("Okafor".into()),
             given: vec![given.into()],
+            goes_by: None,
         }],
         birth_date: Some("1980-03-14".into()),
         addresses: post

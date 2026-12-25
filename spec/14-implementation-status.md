@@ -18,13 +18,13 @@ no network, database or compilation; counts are source lines, not test runs):
 | Fact | Value | Method |
 |---|---|---|
 | Service version | 0.3.0 | `version` in the service `Cargo.toml` |
-| Matcher version | 0.12.0 | `version` in the matcher `Cargo.toml` |
+| Matcher version | 0.13.0 | `version` in the matcher `Cargo.toml` |
 | Revenue cycle management version | 0.2.0 | `version` in the module's `Cargo.toml` |
 | Front-end version | 0.3.0 | `version` in the front-end `package.json` |
 | Migrations | 67 | files named `*.sql` in `migrations` |
 | Route registrations | 199 | `.add(` calls in `src/controllers/*.rs` |
-| Service tests | 1543, plus 419 `#[ignore]`d (database gated) | `#[test]` and `#[tokio::test]` lines; `#[ignore]` lines |
-| Matcher tests | 168, plus 0 `#[ignore]`d | the same patterns in the matcher |
+| Service tests | 1548, plus 420 `#[ignore]`d (database gated) | `#[test]` and `#[tokio::test]` lines; `#[ignore]` lines |
+| Matcher tests | 175, plus 0 `#[ignore]`d | the same patterns in the matcher |
 | Revenue cycle management tests | 40 | `#[test]` lines in the module |
 | Revenue cycle management service tests | 8 | the same patterns in its service |
 | Revenue cycle management UI tests | 14 unit, 7 browser | `it(` / `test(` lines in its UI |
@@ -35,8 +35,8 @@ no network, database or compilation; counts are source lines, not test runs):
 | Thirty-three pure-rule module tests (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal, paediatrics, task management, patient flow, vaccinations, nutrition, oncology, histology, pathology, gerontology, psychology, radiology, neurology, virology, haematology, gynaecology, urology, nephrology, physiology, kinesiology, immunology, dermatology, ophthalmology, gastroenterology, cardiology, endocrinology, otolaryngology, neonatology, rheumatology) | 488 | `#[test]` lines in the thirty-three modules |
 | Care pathway tests (matcher, service and three vendored libraries) | 956, plus 152 `#[ignore]`d in the service (database gated) | `#[test]` and `#[tokio::test]` lines; `#[ignore]` lines |
 | Intensive care unit UI tests | 17 unit, 9 browser | `it(` / `test(` lines in its UI |
-| Front-end unit tests (vitest) | 801 | `it(` / `test(` lines in `tests/unit` |
-| Front-end end-to-end tests (Playwright) | 237 | `test(` lines in `tests/e2e` |
+| Front-end unit tests (vitest) | 807 | `it(` / `test(` lines in `tests/unit` |
+| Front-end end-to-end tests (Playwright) | 238 | `test(` lines in `tests/e2e` |
 | Hazards | 111, of which 87 open and 0 accepted or closed; 86 name a test | `scripts/check-hazard-log.py --counts` |
 | Locales | 66 | entries of `LOCALES` in `src/lib/locales.ts` |
 
@@ -123,6 +123,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | NV | 0 | 5 |
 | UR | 3 | 6 |
 | MB | 3 | 0 |
-| **Total** | **376** | **639** |
+| GN | 1 | 3 |
+| **Total** | **377** | **642** |
 
 <!-- generated:end -->

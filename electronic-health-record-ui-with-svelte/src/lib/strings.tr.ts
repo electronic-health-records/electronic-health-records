@@ -299,6 +299,15 @@ export const TR: Strings = {
   },
   givenHint: "Birden fazla adı boşlukla ayırın.",
   identityEdit: "Kimliği düzenle",
+  names: {
+    first: "İlk ad",
+    middle: "Diğer adlar",
+    middleHint:
+      "Birden fazlaysa boşlukla ayırın. Yoksa veya kimse bilmiyorsa boş bırakın.",
+    goesBy: "Kullandığı ad",
+    goesByHint: "Bu kişinin çoğu işte kullandığı ad; çoğu zaman ikinci addır.",
+    needFirst: "Diğer adlardan önce ilk adı yazın.",
+  },
   births: {
     question:
       "Aynı soyadı ve doğum tarihi: bu tek bir kişi olabilir, ya da ikiz veya daha fazlası olabilir. İkiz veya daha fazlasıysa, yukarıda “Çoğul doğum” altında seçin, yeniden kaydedin ve diğer kaydı da işaretleyin.",

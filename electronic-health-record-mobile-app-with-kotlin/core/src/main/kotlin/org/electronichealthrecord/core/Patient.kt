@@ -21,8 +21,11 @@ import kotlinx.serialization.json.Json
 public data class HumanName(
     /** The family name, if known. */
     val family: String? = null,
-    /** The given names, in order. */
+    /** The first given name, then any middle names. */
     val given: List<String> = emptyList(),
+    /** Which of [given] the person goes by (GN-1); `null` when it is not recorded. */
+    @SerialName("goes_by")
+    val goesBy: String? = null,
 )
 
 /** An identifier such as a national health number. */

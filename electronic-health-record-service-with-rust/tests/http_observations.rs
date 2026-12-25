@@ -96,7 +96,7 @@ async fn who_may_record_read_and_retract_an_observation() {
         let make = |label: &str| {
             let family = format!("obs{label}{}", nanos());
             json!({ "patient": serde_json::to_value(Patient {
-                names: vec![HumanName { family: Some(family.clone()), given: vec![family] }],
+                names: vec![HumanName { family: Some(family.clone()), given: vec![family], goes_by: None,}],
                 birth_date: Some(dob()),
                 ..Default::default()
             }).unwrap() })
@@ -597,7 +597,7 @@ async fn a_pain_score_names_its_scale_and_one_not_given_is_a_reason_never_zero()
         let made = server
             .post("/api/patients")
             .json(&json!({ "patient": serde_json::to_value(Patient {
-                names: vec![HumanName { family: Some(family.clone()), given: vec![family] }],
+                names: vec![HumanName { family: Some(family.clone()), given: vec![family], goes_by: None,}],
                 birth_date: Some(dob()),
                 ..Default::default()
             }).unwrap() }))
@@ -715,7 +715,7 @@ async fn a_reassessment_names_the_score_before_it_which_is_left_unchanged() {
             let made = server
                 .post("/api/patients")
                 .json(&json!({ "patient": serde_json::to_value(Patient {
-                    names: vec![HumanName { family: Some(family.clone()), given: vec![family] }],
+                    names: vec![HumanName { family: Some(family.clone()), given: vec![family], goes_by: None,}],
                     birth_date: Some(dob()),
                     ..Default::default()
                 }).unwrap() }))

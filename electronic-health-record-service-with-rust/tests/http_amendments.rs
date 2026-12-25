@@ -79,7 +79,7 @@ async fn who_may_ask_decide_and_withdraw() {
             .post("/api/patients")
             .add_header(ah.clone(), av.clone())
             .json(&json!({ "patient": serde_json::to_value(Patient {
-                names: vec![HumanName { family: Some(family.clone()), given: vec![family] }],
+                names: vec![HumanName { family: Some(family.clone()), given: vec![family], goes_by: None,}],
                 birth_date: Some(dob()),
                 ..Default::default()
             }).unwrap() }))

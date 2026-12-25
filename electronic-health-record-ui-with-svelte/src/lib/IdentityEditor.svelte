@@ -7,6 +7,7 @@
   import {
     BIRTH_KINDS,
     birthOrders,
+    nameChoices,
     nationalNumberDisplay,
     type BirthKind,
   } from "#lib/patient.js";
@@ -39,6 +40,10 @@
   // The draft is not reactive outside Lily's editor, so its changes are counted here, as the editor does.
   let version = $state(0);
   $effect(() => draft.subscribe(() => (version += 1)));
+  const names = $derived.by(() => {
+    void version;
+    return nameChoices(draft.snapshot().draft);
+  });
   const orders = $derived.by(() => {
     void version;
     const { birthKind, birthOrder } = draft.snapshot().draft;
@@ -66,6 +71,22 @@
           <option value={k}>{TEXT.births.kinds[k]}</option>
         {/each}
       </select>
+    {:else if f.field.key === "goesBy"}
+      {#if names.length > 1}
+        <label for={f.id}>{f.label}</label>
+        <select
+          id={f.id}
+          value={f.value}
+          onchange={(e) => f.change(e.currentTarget.value)}
+          aria-describedby={f.hintId}
+        >
+          <option value="">{TEXT.births.unset}</option>
+          {#each names as n (n)}
+            <option value={n}>{n}</option>
+          {/each}
+        </select>
+        <small id={f.hintId}>{f.hint}</small>
+      {/if}
     {:else if f.field.key === "birthOrder"}
       {#if orders.length > 0}
         <label for={f.id}>{f.label}</label>

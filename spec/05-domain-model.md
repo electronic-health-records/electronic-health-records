@@ -2,7 +2,7 @@
 
 ### 5.1 `Patient` (matcher crate): the thin matchable identity record
 
-`id`, `names[] {family, given[]}`, `birth_date` (ISO 8601, possibly partial), `sex` (`male|female|other|unknown`),
+`id`, `names[] {family, given[], goes_by}` ([first, middle and family names, and the one a person goes by](patient-identity/names.md)), `birth_date` (ISO 8601, possibly partial), `sex` (`male|female|other|unknown`),
 `identifiers[] {system, value}`, `addresses[] {postal_code}`, `telecom[] {system, value}`,
 `temporary_identity`, `multiple_birth {kind, order}` ([twins, triplets and more](patient-identity/multiple-births.md)). It is the API identity DTO
 (no adapter) and is persisted as JSONB. Built; see the [matcher spec](../electronic-health-record-matcher-with-rust/spec/index.md).

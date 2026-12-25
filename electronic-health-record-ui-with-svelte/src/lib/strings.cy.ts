@@ -315,6 +315,16 @@ export const CY: Strings = {
   },
   givenHint: "Gwahanwch sawl enw cyntaf â bylchau.",
   identityEdit: "Golygu'r hunaniaeth",
+  names: {
+    first: "Enw cyntaf",
+    middle: "Enwau canol",
+    middleHint:
+      "Gwahanwch sawl enw â bylchau. Gadewch yn wag os nad oes rhai neu os nad oes neb yn gwybod.",
+    goesBy: "Enw a ddefnyddir",
+    goesByHint:
+      "Yr enw y mae'r person hwn yn ei ddefnyddio at y rhan fwyaf o ddibenion, yn aml enw canol.",
+    needFirst: "Teipiwch yr enw cyntaf cyn unrhyw enw canol.",
+  },
   births: {
     question:
       "Yr un cyfenw a dyddiad geni: gall hyn fod yn un person, neu’n efeilliaid neu fwy. Os ydynt yn efeilliaid neu fwy, dewiswch hynny uchod o dan “Genedigaeth luosog”, cofrestrwch eto, a nodwch y cofnod arall hefyd.",

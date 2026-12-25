@@ -305,6 +305,16 @@ export const ID: Strings = {
   },
   givenHint: "Pisahkan beberapa nama depan dengan spasi.",
   identityEdit: "Ubah identitas",
+  names: {
+    first: "Nama depan pertama",
+    middle: "Nama tengah",
+    middleHint:
+      "Pisahkan beberapa nama dengan spasi. Kosongkan jika tidak ada atau tidak ada yang tahu.",
+    goesBy: "Nama panggilan",
+    goesByHint:
+      "Nama yang dipakai orang ini untuk sebagian besar keperluan, sering kali nama tengah.",
+    needFirst: "Ketik nama depan pertama sebelum nama tengah.",
+  },
   births: {
     question:
       "Nama keluarga dan tanggal lahir yang sama: ini bisa satu orang, atau anak kembar. Jika kembar, pilih di atas pada “Kelahiran kembar”, daftarkan lagi, dan tandai juga rekam yang lain.",

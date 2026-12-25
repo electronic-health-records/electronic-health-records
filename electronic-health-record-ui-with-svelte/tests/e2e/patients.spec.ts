@@ -1106,7 +1106,7 @@ test("editing sends the expected version and keeps what the form does not show",
   expect(put!.patient.telecom).toEqual(ANN.patient.telecom);
 });
 
-// CQ-70: the form shows given names as one line, and once sent them back split at every space, changed or not.
+// CQ-70: the form once sent given names back split at every space, changed or not.
 test("an identity edit sends back every field it did not change exactly as it was read", async ({
   page,
 }) => {
@@ -1127,7 +1127,8 @@ test("an identity edit sends back every field it did not change exactly as it wa
     return json(route, 200, { ...ANN, version: 2 + puts.length, patient });
   });
   await page.goto(`/en-001/patients/${ANN.id}`);
-  await expect(page.getByLabel("Given name")).toHaveValue("Mary Ann Rose");
+  await expect(page.getByLabel("First given name")).toHaveValue("Mary Ann");
+  await expect(page.getByLabel("Middle names")).toHaveValue("Rose");
   // Typed and put back: not a change.
   await page.getByLabel("Family name").fill("Smythe");
   await page.getByLabel("Family name").fill("Smith");
@@ -3359,6 +3360,94 @@ test("a temporary identity says so in the banner and in search, and an edit keep
   await page.getByLabel("Family name").fill("Whisky");
   await page.getByRole("button", { name: "Search" }).click();
   await expect(page.getByRole("table")).toContainText("(Temporary identity)");
+});
+
+// GN-1: many people use a middle name for most purposes, and answer to no other.
+test("a person who goes by a middle name is registered, shown and corrected as one", async ({
+  page,
+}) => {
+  type Sent = { patient?: { names?: unknown[] } };
+  const JAMES = {
+    ...ANN,
+    patient: {
+      ...ANN.patient,
+      names: [
+        { family: "Smith", given: ["James", "Robert"], goes_by: "Robert" },
+      ],
+    },
+  };
+  let posted: Sent = {};
+  let put: Sent = {};
+  await stubAllergies(page);
+  await page.route(`**/api/proxy/api/patients`, (route) => {
+    posted = route.request().postDataJSON();
+    return json(route, 201, JAMES);
+  });
+  await page.route(`**/api/proxy/api/patients/${ANN.id}`, (route) => {
+    if (route.request().method() === "PUT") {
+      put = route.request().postDataJSON();
+      return json(route, 200, { ...JAMES, version: JAMES.version + 1 });
+    }
+    return json(route, 200, JAMES);
+  });
+  await page.goto("/en-001/patients/new");
+  await page.getByLabel("Family name").fill("Smith");
+  await page.getByLabel("Middle names").fill("Robert Lee");
+  // A middle name alone would be stored as the first given name.
+  await page.getByRole("button", { name: "Register" }).click();
+  await expect(page.getByRole("alert")).toContainText(
+    "Type the first given name before any middle name.",
+  );
+  expect(posted).toEqual({});
+  await page.getByLabel("First given name").fill("James");
+  const goesBy = page.getByLabel("Goes by");
+  await expect(goesBy.getByRole("option")).toHaveText([
+    "Not recorded",
+    "James",
+    "Robert",
+    "Lee",
+  ]);
+  await goesBy.selectOption("Robert");
+  await axe(page);
+  await page.getByRole("button", { name: "Register" }).click();
+  await expect
+    .poll(() => posted.patient?.names)
+    .toEqual([
+      { family: "Smith", given: ["James", "Robert", "Lee"], goes_by: "Robert" },
+    ]);
+
+  const banner = page.getByRole("region", { name: "Patient banner" });
+  await expect(banner).toContainText("SMITH, James Robert");
+  await expect(banner).toContainText("Goes by: Robert");
+  await expect(goesBy).toHaveValue("Robert");
+  // The list follows what is typed, with one already recorded kept in it.
+  await page.getByLabel("Middle names").fill("Rupert");
+  await expect(goesBy.getByRole("option")).toHaveText([
+    "Not recorded",
+    "James",
+    "Rupert",
+    "Robert",
+  ]);
+  await goesBy.selectOption("Rupert");
+  await axe(page);
+  await page
+    .getByLabel("Reason (kept in the version history)")
+    .fill("spelling");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect
+    .poll(() => put.patient?.names)
+    .toEqual([
+      { family: "Smith", given: ["James", "Rupert"], goes_by: "Rupert" },
+    ]);
+
+  await page.route(`**/api/proxy/api/patients?*`, (route) =>
+    json(route, 200, { results: [JAMES], limit: 50 }),
+  );
+  await page.goto("/en-001/patients");
+  await page.getByLabel("Family name").fill("Smith");
+  await page.getByRole("button", { name: "Search" }).click();
+  await expect(page.getByRole("table")).toContainText("Smith, James Robert");
+  await expect(page.getByRole("table")).toContainText("(Goes by: Robert)");
 });
 
 // MB-1: two babies of one birth share nearly everything a person checks by.

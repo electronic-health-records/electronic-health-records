@@ -52,6 +52,17 @@ import Testing
         #expect(throws: DecodingError.self) { try PatientSearchResults.decode(json) }
     }
 
+    @Test func theNameGoneByIsReadAndAnAbsentOneIsNotTheFirst() throws {
+        let json = Data(
+            #"""
+            {"results": [{"id": "p5", "version": 1, "author": "u1", "patient": {"names": [
+              {"family": "Smith", "given": ["James", "Robert"], "goes_by": "Robert"}, {"given": ["Jim"]}]}}], "limit": 50}
+            """#.utf8)
+        let names = try PatientSearchResults.decode(json).results[0].patient.names
+        #expect(names[0].goesBy == "Robert")
+        #expect(names[1].goesBy == nil)
+    }
+
     @Test func aMultipleBirthIsReadAndAnUnknownKindIsAnError() throws {
         func patient(_ birth: String) throws -> Patient {
             let json = Data(

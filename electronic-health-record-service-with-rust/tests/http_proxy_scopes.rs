@@ -81,7 +81,7 @@ async fn a_proxy_reads_only_what_its_terms_list_and_only_until_they_end() {
             .post("/api/patients")
             .add_header(ah.clone(), av.clone())
             .json(&json!({ "patient": serde_json::to_value(Patient {
-                names: vec![HumanName { family: Some(family.clone()), given: vec![family.clone()] }],
+                names: vec![HumanName { family: Some(family.clone()), given: vec![family.clone()], goes_by: None,}],
                 birth_date: Some(dob()),
                 ..Default::default()
             }).unwrap() }))

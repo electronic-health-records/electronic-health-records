@@ -44,6 +44,7 @@ fun PatientBanner(stored: StoredPatient, modifier: Modifier = Modifier, strings:
             modifier = Modifier.semantics { heading() },
             style = styles.heading.copy(fontWeight = FontWeight.Bold, fontSize = 22.sp),
         )
+        banner.goesBy?.let { BasicText(it, style = styles.strong) }
         banner.multipleBirth?.let { BasicText(it, style = styles.strong) }
         BasicText(banner.born, style = styles.body)
         BasicText(banner.nationalNumber, style = styles.body)

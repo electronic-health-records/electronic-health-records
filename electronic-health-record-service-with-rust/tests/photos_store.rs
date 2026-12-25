@@ -35,6 +35,7 @@ async fn patient(db: &PgPool) -> String {
         names: vec![HumanName {
             family: Some(format!("Zzphoto{nanos}")),
             given: vec!["Pic".into()],
+            goes_by: None,
         }],
         birth_date: Some("1990-01-01".into()),
         ..Default::default()

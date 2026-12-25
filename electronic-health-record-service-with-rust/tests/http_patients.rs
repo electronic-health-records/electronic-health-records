@@ -36,6 +36,7 @@ fn patient(family: &str, dob: &str) -> serde_json::Value {
         names: vec![HumanName {
             family: Some(family.into()),
             given: vec![family.into()],
+            goes_by: None,
         }],
         birth_date: Some(dob.into()),
         ..Default::default()
@@ -711,6 +712,59 @@ async fn a_temporary_identity_stays_until_a_person_gives_a_reason() {
         assert_eq!(cleared.status_code(), StatusCode::OK, "{}", cleared.text());
         let cleared: serde_json::Value = cleared.json();
         assert!(cleared["patient"].get("temporary_identity").is_none());
+    })
+    .await;
+}
+
+/// GN-1. James Robert goes by Robert: kept, given back over REST and FHIR, found by whoever he tells his name to, and
+/// refused when it is not one of his given names.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn a_middle_name_gone_by_is_kept_shown_in_fhir_and_must_be_a_given_name() {
+    request_with::<App, _, _>(&settings(), |server, _ctx| async move {
+        let mut body = patient(&tag("Middle"), &dob());
+        body["names"][0]["given"] = serde_json::json!(["James", "Robert"]);
+        body["names"][0]["goes_by"] = serde_json::json!("Bob");
+        let refused = server
+            .post("/api/patients")
+            .json(&serde_json::json!({ "patient": body }))
+            .await;
+        assert_eq!(refused.status_code(), StatusCode::UNPROCESSABLE_ENTITY);
+        assert_eq!(
+            refused.json::<serde_json::Value>()["error_codes"],
+            serde_json::json!(["goes_by_not_a_given_name"])
+        );
+
+        body["names"][0]["goes_by"] = serde_json::json!("Robert");
+        let made = server
+            .post("/api/patients")
+            .json(&serde_json::json!({ "patient": body }))
+            .await;
+        assert_eq!(made.status_code(), StatusCode::CREATED, "{}", made.text());
+        let id = made.json::<serde_json::Value>()["id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        let read: serde_json::Value = server.get(&format!("/api/patients/{id}")).await.json();
+        assert_eq!(read["patient"]["names"], body["names"]);
+        for base in ["fhir/R4", "fhir/R5"] {
+            let read = server.get(&format!("/{base}/Patient/{id}")).await;
+            assert_eq!(
+                read.status_code(),
+                StatusCode::OK,
+                "{base}: {}",
+                read.text()
+            );
+            let read: serde_json::Value = read.json();
+            assert_eq!(
+                read["name"][0]["given"],
+                serde_json::json!(["James", "Robert"])
+            );
+            assert_eq!(
+                read["name"][0]["_given"][1]["extension"][0]["valueCode"], "CL",
+                "{base}: {read}"
+            );
+        }
     })
     .await;
 }

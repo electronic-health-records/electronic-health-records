@@ -98,6 +98,7 @@ fn patient(r: &mut Lcg) -> Patient {
         p.names.push(HumanName {
             family: (r.below(5) != 0).then(|| r.pick(FAMILY).to_string()),
             given: (0..r.below(3)).map(|_| r.pick(GIVEN).to_string()).collect(),
+            goes_by: None,
         });
     }
     p.birth_date = (r.below(5) != 0).then(|| r.pick(DOB).to_string());
@@ -280,6 +281,7 @@ fn a_shared_national_number_alone_goes_to_review() {
                 vec![HumanName {
                     family: family.map(Into::into),
                     given: given.map_or_else(Vec::new, |g| vec![g.into()]),
+                    goes_by: None,
                 }]
             } else {
                 vec![]

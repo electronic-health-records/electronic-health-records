@@ -293,6 +293,16 @@ export const DA: Strings = {
   sexes: { male: "Mand", female: "Kvinde", other: "Andet", unknown: "Ukendt" },
   givenHint: "Adskil flere fornavne med mellemrum.",
   identityEdit: "Rediger identitet",
+  names: {
+    first: "Første fornavn",
+    middle: "Mellemnavne",
+    middleHint:
+      "Adskil flere med mellemrum. Lad feltet være tomt, hvis der ingen er, eller ingen ved det.",
+    goesBy: "Kaldes",
+    goesByHint:
+      "Det fornavn, som personen bruger i de fleste sammenhænge, ofte et mellemnavn.",
+    needFirst: "Skriv det første fornavn før et mellemnavn.",
+  },
   births: {
     question:
       "Samme efternavn og fødselsdato: det kan være én person, eller tvillinger eller flere. Hvis det er en flerfoldsfødsel, skal du vælge det ovenfor under »Flerfoldsfødsel«, registrere igen og også markere den anden journal.",

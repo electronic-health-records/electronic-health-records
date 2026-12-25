@@ -10,6 +10,7 @@ fn temporary(family: &str, given: &str) -> Patient {
         names: vec![HumanName {
             family: Some(family.into()),
             given: vec![given.into()],
+            goes_by: None,
         }],
         birth_date: Some("1980-01-01".into()),
         temporary_identity: true,

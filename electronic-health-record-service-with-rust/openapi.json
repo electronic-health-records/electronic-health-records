@@ -6377,12 +6377,19 @@
                   ]
                 },
                 "given": {
-                  "description": "The given names, in order.",
+                  "description": "The first given name, then any middle names. The first given name, then any middle names.",
                   "items": {
                     "type": "string"
                   },
                   "maxItems": 1000,
                   "type": "array"
+                },
+                "goes_by": {
+                  "description": "Which of the given names the person goes by, often a middle name. Which of the given names the person goes by, written as it is there, or it is refused with goes_by_not_a_given_name. Often a middle name. Absent means that nobody recorded it, never that they go by the first.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 }
               },
               "type": "object"

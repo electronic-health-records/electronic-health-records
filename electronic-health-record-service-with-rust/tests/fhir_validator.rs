@@ -52,6 +52,8 @@ fn patient() -> Stored {
             names: vec![HumanName {
                 family: Some("Smith".into()),
                 given: vec!["Ann".into(), "Marie".into()],
+                // So that the validator reads HL7's "call me" mark beside the middle name (GN-1).
+                goes_by: Some("Marie".into()),
             }],
             birth_date: Some("1980-03".into()),
             sex: Some(AdministrativeSex::Female),

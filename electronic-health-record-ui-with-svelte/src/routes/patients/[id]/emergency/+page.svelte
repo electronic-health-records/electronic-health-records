@@ -18,6 +18,7 @@
   import { DEFAULT_LOCALE, localizePath } from "#lib/locales.js";
   import {
     birthMark,
+    goesByText,
     NATIONAL_NUMBER_SYSTEM,
     nationalNumbers,
     readPatient,
@@ -191,6 +192,13 @@
     {/if}
     {#if stored.patient.temporary_identity}
       <p class="loud" role="alert">{TEXT.bannerTemporaryIdentity}</p>
+    {/if}
+    {#if goesByText(stored.patient)}
+      <p>
+        <strong>
+          {TEXT.names.goesBy}: <bdi>{goesByText(stored.patient)}</bdi>
+        </strong>
+      </p>
     {/if}
     {#if birthMark(stored.patient)}
       <p><strong>{birthMark(stored.patient)}</strong></p>

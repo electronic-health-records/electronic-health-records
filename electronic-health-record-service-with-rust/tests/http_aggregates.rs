@@ -82,7 +82,7 @@ async fn the_aggregate_reporter_reads_anonymous_counts_and_nothing_else() {
             .post("/api/patients")
             .add_header(ah.clone(), av.clone())
             .json(&json!({ "patient": serde_json::to_value(Patient {
-                names: vec![HumanName { family: Some(family.clone()), given: vec!["Aggr".into()] }],
+                names: vec![HumanName { family: Some(family.clone()), given: vec!["Aggr".into()], goes_by: None,}],
                 birth_date: Some(dob()),
                 ..Default::default()
             }).unwrap() }))

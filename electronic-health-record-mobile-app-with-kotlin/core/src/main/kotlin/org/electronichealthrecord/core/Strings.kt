@@ -66,6 +66,8 @@ public data class Strings(
     val noResults: String,
     /** UI `error`. */
     val error: String,
+    /** UI `names.goesBy`. */
+    val goesBy: String,
     /** UI `births`. */
     val births: Births,
 ) {
@@ -92,6 +94,7 @@ public data class Strings(
             searchNothing = "Enter at least one search term.",
             noResults = "No patient matches.",
             error = "The request failed. Do not assume that it was done, or that there is nothing to show.",
+            goesBy = "Goes by",
             births = Births(
                 order = "Birth order",
                 unset = "Not recorded",

@@ -33,6 +33,7 @@ fn someone() -> Patient {
         names: vec![HumanName {
             family: Some(format!("Zzdeath{nanos}")),
             given: vec!["Sam".into()],
+            goes_by: None,
         }],
         birth_date: Some("1975-06-01".into()),
         ..Default::default()

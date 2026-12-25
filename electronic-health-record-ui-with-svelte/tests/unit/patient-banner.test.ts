@@ -41,6 +41,30 @@ const asserted = (confirmed: boolean): DeathLoad => ({
 });
 
 describe("PatientBanner (CQ-35, ID-7)", () => {
+  it("says the name gone by where it is not the first, for the patient too, and is silent otherwise (GN-1)", () => {
+    const named = (goes_by?: string) =>
+      stored({
+        patient: {
+          ...stored().patient,
+          names: [{ family: "Rivers", given: ["James", "Robert"], goes_by }],
+        },
+      });
+    for (const purpose of [undefined, "patient-access"]) {
+      const { container, unmount } = show({ stored: named("Robert"), purpose });
+      expect(
+        screen.getByRole("heading", { name: "RIVERS, James Robert" }),
+      ).toBeTruthy();
+      // In the banner and in the strip of a small screen.
+      expect(container.textContent?.match(/Goes by: Robert/g)).toHaveLength(2);
+      unmount();
+    }
+    for (const said of [undefined, "James"]) {
+      const { container, unmount } = show({ stored: named(said) });
+      expect(container.textContent).not.toContain("Goes by");
+      unmount();
+    }
+  });
+
   it("says who this is: family name in capitals, given name", () => {
     show();
     // The banner, and not the strip of a small screen, which a screen reader is not given (XP-3).

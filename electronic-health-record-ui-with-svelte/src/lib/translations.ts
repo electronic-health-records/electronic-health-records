@@ -2047,6 +2047,7 @@ export type PatientProblemWords = Record<
   | "identifierIncomplete"
   | "temporaryIdentityReasonRequired"
   | "birthOrderNotPossible"
+  | "goesByNotAGivenName"
   | "multipleBirthReasonRequired",
   string
 >;
@@ -2062,6 +2063,8 @@ const problem_de: PatientProblemWords = {
   identifierIncomplete: "Eine Kennung braucht ein System und einen Wert.",
   temporaryIdentityReasonRequired:
     "Dies ist eine vorläufige Identität: Für eine echte Identität ist eine Begründung erforderlich.",
+  goesByNotAGivenName:
+    "Der Rufname muss einer der Vornamen sein, genauso geschrieben.",
   birthOrderNotPossible:
     "Die Geburtsreihenfolge muss zwischen 1 und der Anzahl der Kinder liegen; eine Einlingsgeburt hat keine.",
   multipleBirthReasonRequired:
@@ -2079,6 +2082,8 @@ const problem_es: PatientProblemWords = {
   identifierIncomplete: "Un identificador necesita un sistema y un valor.",
   temporaryIdentityReasonRequired:
     "Esta es una identidad temporal: para asignar una identidad real se necesita un motivo.",
+  goesByNotAGivenName:
+    "El nombre que usa la persona debe ser uno de sus nombres de pila, escrito igual.",
   birthOrderNotPossible:
     "El orden de nacimiento debe estar entre 1 y el número de bebés; un parto único no tiene orden.",
   multipleBirthReasonRequired:
@@ -2096,6 +2101,8 @@ const problem_fr: PatientProblemWords = {
   identifierIncomplete: "Un identifiant a besoin d'un système et d'une valeur.",
   temporaryIdentityReasonRequired:
     "Ceci est une identité temporaire : un motif est obligatoire pour attribuer une identité réelle.",
+  goesByNotAGivenName:
+    "Le prénom d'usage doit être l'un des prénoms, écrit de la même façon.",
   birthOrderNotPossible:
     "L'ordre de naissance doit être compris entre 1 et le nombre d'enfants ; une naissance unique n'en a pas.",
   multipleBirthReasonRequired:
@@ -2113,6 +2120,8 @@ const problem_ru: PatientProblemWords = {
   identifierIncomplete: "Для идентификатора нужны система и значение.",
   temporaryIdentityReasonRequired:
     "Это временная идентификация: чтобы присвоить настоящую, нужна причина.",
+  goesByNotAGivenName:
+    "Имя, которым человека обычно называют, должно быть одним из его имён и написано так же.",
   birthOrderNotPossible:
     "Порядок рождения должен быть от 1 до числа детей; при одноплодном рождении его нет.",
   multipleBirthReasonRequired:
@@ -2130,6 +2139,8 @@ const problem_bn: PatientProblemWords = {
   identifierIncomplete: "শনাক্তকারীর জন্য একটি ব্যবস্থা ও একটি মান দরকার।",
   temporaryIdentityReasonRequired:
     "এটি একটি অস্থায়ী পরিচয়: প্রকৃত পরিচয় দিতে একটি কারণ দরকার।",
+  goesByNotAGivenName:
+    "ব্যক্তি যে নামে পরিচিত তা অবশ্যই তাঁর প্রদত্ত নামগুলির একটি হতে হবে, একইভাবে লেখা।",
   birthOrderNotPossible:
     "জন্মের ক্রম ১ থেকে শিশুর সংখ্যার মধ্যে হতে হবে; একক জন্মের কোনো ক্রম নেই।",
   multipleBirthReasonRequired:
@@ -2147,6 +2158,8 @@ const problem_id: PatientProblemWords = {
   identifierIncomplete: "Pengenal memerlukan sebuah sistem dan sebuah nilai.",
   temporaryIdentityReasonRequired:
     "Ini identitas sementara: memberikan identitas sebenarnya memerlukan alasan.",
+  goesByNotAGivenName:
+    "Nama panggilan harus salah satu dari nama depan atau nama tengah, ditulis sama.",
   birthOrderNotPossible:
     "Urutan kelahiran harus dari 1 sampai jumlah bayi; kelahiran tunggal tidak memilikinya.",
   multipleBirthReasonRequired:
@@ -2164,6 +2177,8 @@ const problem_ja: PatientProblemWords = {
   identifierIncomplete: "識別子には、システムと値が必要です。",
   temporaryIdentityReasonRequired:
     "これは仮の身元です。本当の身元を入力するには、理由が必要です。",
+  goesByNotAGivenName:
+    "普段使う名前は、登録された名のいずれかと同じ表記でなければなりません。",
   birthOrderNotPossible:
     "出生順は1から出生児数までの数でなければなりません。単胎には出生順がありません。",
   multipleBirthReasonRequired:
@@ -2181,6 +2196,8 @@ const problem_ko: PatientProblemWords = {
   identifierIncomplete: "식별자에는 시스템과 값이 필요합니다.",
   temporaryIdentityReasonRequired:
     "임시 신원입니다. 실제 신원을 입력하려면 사유가 필요합니다.",
+  goesByNotAGivenName:
+    "평소 쓰는 이름은 이름 중 하나와 같아야 하며 똑같이 적어야 합니다.",
   birthOrderNotPossible:
     "출생 순서는 1부터 아기 수까지여야 하며, 단태아에는 순서가 없습니다.",
   multipleBirthReasonRequired:
@@ -2198,6 +2215,8 @@ const problem_sw: PatientProblemWords = {
   identifierIncomplete: "Kitambulisho kinahitaji mfumo na thamani.",
   temporaryIdentityReasonRequired:
     "Huu ni utambulisho wa muda. Sababu inahitajika ili kuweka utambulisho halisi.",
+  goesByNotAGivenName:
+    "Jina linalotumika lazima liwe mojawapo ya majina ya mtu huyu, liandikwe vilevile.",
   birthOrderNotPossible:
     "Mpangilio wa kuzaliwa lazima uwe kati ya 1 na idadi ya watoto; uzazi wa mtoto mmoja hauna mpangilio.",
   multipleBirthReasonRequired:
@@ -2215,6 +2234,8 @@ const problem_sv: PatientProblemWords = {
   identifierIncomplete: "En identifierare behöver ett system och ett värde.",
   temporaryIdentityReasonRequired:
     "Det här är en tillfällig identitet. En orsak krävs för att ange en verklig identitet.",
+  goesByNotAGivenName:
+    "Tilltalsnamnet måste vara ett av förnamnen, skrivet på samma sätt.",
   birthOrderNotPossible:
     "Födelseordningen måste vara från 1 till antalet barn; en enkelbörd har ingen.",
   multipleBirthReasonRequired:
@@ -2233,6 +2254,8 @@ const problem_nl: PatientProblemWords = {
     "Een identificatie heeft een systeem en een waarde nodig.",
   temporaryIdentityReasonRequired:
     "Dit is een tijdelijke identiteit. Een reden is verplicht om een echte identiteit in te voeren.",
+  goesByNotAGivenName:
+    "De roepnaam moet een van de voornamen zijn, op dezelfde manier geschreven.",
   birthOrderNotPossible:
     "De geboortevolgorde moet tussen 1 en het aantal kinderen liggen; een eenling heeft er geen.",
   multipleBirthReasonRequired:
@@ -2250,6 +2273,8 @@ const problem_vi: PatientProblemWords = {
   identifierIncomplete: "Một mã định danh cần có một hệ thống và một giá trị.",
   temporaryIdentityReasonRequired:
     "Đây là một danh tính tạm thời. Bắt buộc phải có lý do để nhập danh tính thật.",
+  goesByNotAGivenName:
+    "Tên thường dùng phải là một trong các tên của người này, viết giống hệt.",
   birthOrderNotPossible:
     "Thứ tự sinh phải từ 1 đến số trẻ; đơn thai không có thứ tự.",
   multipleBirthReasonRequired:
@@ -2267,6 +2292,8 @@ const problem_pt: PatientProblemWords = {
   identifierIncomplete: "Um identificador precisa de um sistema e de um valor.",
   temporaryIdentityReasonRequired:
     "Esta é uma identidade temporária. É obrigatório informar um motivo para inserir a identidade real.",
+  goesByNotAGivenName:
+    "O nome que a pessoa usa tem de ser um dos seus nomes próprios, escrito da mesma forma.",
   birthOrderNotPossible:
     "A ordem de nascimento deve estar entre 1 e o número de crianças; um parto único não tem ordem.",
   multipleBirthReasonRequired:
@@ -2282,6 +2309,7 @@ const problem_zh: PatientProblemWords = {
   identifierIncomplete: "标识符需要系统和值。",
   temporaryIdentityReasonRequired:
     "这是临时身份：更改为真实身份时需要说明原因。",
+  goesByNotAGivenName: "常用名必须是此人的名字之一，且写法相同。",
   birthOrderNotPossible: "出生顺序必须在1到婴儿数目之间；单胎没有出生顺序。",
   multipleBirthReasonRequired: "更改或删除多胞胎信息需要说明理由。",
 };
@@ -2295,6 +2323,7 @@ const problem_zhtw: PatientProblemWords = {
   identifierIncomplete: "識別符號需要系統和值。",
   temporaryIdentityReasonRequired:
     "這是臨時身份：更改為真實身份時需要說明原因。",
+  goesByNotAGivenName: "常用名必須是此人的名字之一，且寫法相同。",
   birthOrderNotPossible: "出生順序必須在1到嬰兒數目之間；單胞胎沒有出生順序。",
   multipleBirthReasonRequired: "變更或刪除多胞胎資訊需要說明理由。",
 };
@@ -2309,6 +2338,8 @@ const problem_hi: PatientProblemWords = {
   identifierIncomplete: "पहचानकर्ता के लिए सिस्टम और मान दोनों आवश्यक हैं।",
   temporaryIdentityReasonRequired:
     "यह अस्थायी पहचान है: वास्तविक पहचान देने के लिए कारण आवश्यक है।",
+  goesByNotAGivenName:
+    "प्रचलित नाम व्यक्ति के दिए गए नामों में से एक होना चाहिए, उसी तरह लिखा हुआ।",
   birthOrderNotPossible:
     "जन्म क्रम 1 से बच्चों की संख्या के बीच होना चाहिए; एकल जन्म का कोई क्रम नहीं होता।",
   multipleBirthReasonRequired:
@@ -2325,6 +2356,8 @@ const problem_ar: PatientProblemWords = {
   identifierIncomplete: "يحتاج المعرّف إلى نظام وقيمة.",
   temporaryIdentityReasonRequired:
     "هذه هوية مؤقتة: يلزم ذكر سبب لتعيين هوية حقيقية.",
+  goesByNotAGivenName:
+    "يجب أن يكون الاسم المستخدم أحد أسماء الشخص، مكتوبًا بالطريقة نفسها.",
   birthOrderNotPossible:
     "يجب أن يكون ترتيب الولادة بين 1 وعدد المواليد؛ ولا ترتيب للولادة المفردة.",
   multipleBirthReasonRequired:
@@ -2342,6 +2375,8 @@ const problem_cy: PatientProblemWords = {
   identifierIncomplete: "Mae angen system a gwerth ar ddynodydd.",
   temporaryIdentityReasonRequired:
     "Hunaniaeth dros dro yw hon: mae angen rheswm i roi hunaniaeth go iawn.",
+  goesByNotAGivenName:
+    "Rhaid i'r enw a ddefnyddir fod yn un o enwau cyntaf neu ganol y person, wedi'i ysgrifennu yr un fath.",
   birthOrderNotPossible:
     "Rhaid i'r drefn geni fod rhwng 1 a nifer y babanod; nid oes trefn i enedigaeth sengl.",
   multipleBirthReasonRequired:
@@ -2359,6 +2394,8 @@ const problem_da: PatientProblemWords = {
   identifierIncomplete: "En identifikator skal have et system og en værdi.",
   temporaryIdentityReasonRequired:
     "Dette er en midlertidig identitet. En begrundelse er påkrævet for at indtaste en rigtig identitet.",
+  goesByNotAGivenName:
+    "Det navn, personen kaldes, skal være et af fornavnene eller mellemnavnene, skrevet på samme måde.",
   birthOrderNotPossible:
     "Fødselsrækkefølgen skal være fra 1 til antallet af børn; en enkeltfødsel har ingen.",
   multipleBirthReasonRequired:
@@ -2376,6 +2413,8 @@ const problem_it: PatientProblemWords = {
   identifierIncomplete: "Un identificativo deve avere un sistema e un valore.",
   temporaryIdentityReasonRequired:
     "Questa è un'identità temporanea. Per inserire un'identità reale è richiesto un motivo.",
+  goesByNotAGivenName:
+    "Il nome usato deve essere uno dei nomi della persona, scritto allo stesso modo.",
   birthOrderNotPossible:
     "L'ordine di nascita deve essere tra 1 e il numero dei nati; un parto singolo non ne ha.",
   multipleBirthReasonRequired:
@@ -2392,6 +2431,8 @@ const problem_ur: PatientProblemWords = {
   identifierIncomplete: "ایک شناختی نشان کو نظام اور قدر دونوں چاہئیں۔",
   temporaryIdentityReasonRequired:
     "یہ ایک عارضی شناخت ہے۔ حقیقی شناخت درج کرنے کے لیے وجہ دینا ضروری ہے۔",
+  goesByNotAGivenName:
+    "زیرِ استعمال نام اس شخص کے ناموں میں سے ایک ہونا چاہیے، اسی طرح لکھا ہوا۔",
   birthOrderNotPossible:
     "پیدائش کی ترتیب 1 سے بچوں کی تعداد کے درمیان ہونی چاہیے؛ اکیلے بچے کی پیدائش کی کوئی ترتیب نہیں ہوتی۔",
   multipleBirthReasonRequired:
@@ -2409,6 +2450,8 @@ const problem_tr: PatientProblemWords = {
   identifierIncomplete: "Bir tanımlayıcı için bir sistem ve bir değer gerekir.",
   temporaryIdentityReasonRequired:
     "Bu geçici bir kimliktir: gerçek bir kimlik için gerekçe zorunludur.",
+  goesByNotAGivenName:
+    "Kişinin kullandığı ad, adlarından biri olmalı ve aynı biçimde yazılmalıdır.",
   birthOrderNotPossible:
     "Doğum sırası 1 ile bebek sayısı arasında olmalıdır; tekil doğumun sırası yoktur.",
   multipleBirthReasonRequired:
@@ -2424,6 +2467,7 @@ const problem_th: PatientProblemWords = {
   identifierIncomplete: "ตัวระบุต้องมีทั้งระบบและค่า",
   temporaryIdentityReasonRequired:
     "นี่เป็นข้อมูลระบุตัวชั่วคราว ต้องระบุเหตุผลเพื่อป้อนข้อมูลระบุตัวจริง",
+  goesByNotAGivenName: "ชื่อที่ใช้ต้องเป็นหนึ่งในชื่อของบุคคลนี้ และเขียนเหมือนกัน",
   birthOrderNotPossible:
     "ลำดับการเกิดต้องอยู่ระหว่าง 1 ถึงจำนวนทารก การเกิดเดี่ยวไม่มีลำดับ",
   multipleBirthReasonRequired: "การเปลี่ยนหรือลบข้อมูลการเกิดแฝดต้องระบุเหตุผล",
@@ -2440,6 +2484,8 @@ const problem_et: PatientProblemWords = {
   identifierIncomplete: "Identifikaatoril peab olema süsteem ja väärtus.",
   temporaryIdentityReasonRequired:
     "See on ajutine identiteet: tegeliku identiteedi sisestamiseks on vaja põhjendust.",
+  goesByNotAGivenName:
+    "Kasutatav nimi peab olema üks inimese eesnimedest, samamoodi kirjutatud.",
   birthOrderNotPossible:
     "Sünnijärjekord peab olema 1 kuni laste arv; üksiksünnil järjekorda ei ole.",
   multipleBirthReasonRequired:
@@ -2457,6 +2503,8 @@ const problem_fi: PatientProblemWords = {
   identifierIncomplete: "Tunnisteessa on oltava järjestelmä ja arvo.",
   temporaryIdentityReasonRequired:
     "Tämä on tilapäinen henkilöllisyys. Todellisen henkilöllisyyden antaminen vaatii perustelun.",
+  goesByNotAGivenName:
+    "Kutsumanimen on oltava yksi henkilön etunimistä, samalla tavalla kirjoitettuna.",
   birthOrderNotPossible:
     "Syntymäjärjestyksen on oltava 1:n ja lasten määrän välillä; yksisikiöisellä syntymällä ei ole järjestystä.",
   multipleBirthReasonRequired:
@@ -2474,6 +2522,8 @@ const problem_is: PatientProblemWords = {
   identifierIncomplete: "Auðkenni þarf bæði kerfi og gildi.",
   temporaryIdentityReasonRequired:
     "Þetta er bráðabirgðaauðkenni: að gefa því raunverulegt auðkenni krefst ástæðu.",
+  goesByNotAGivenName:
+    "Nafnið sem viðkomandi kallast þarf að vera eitt af eiginnöfnum eða millinöfnum, skrifað eins.",
   birthOrderNotPossible:
     "Fæðingarröð verður að vera frá 1 upp í fjölda barna; einburi hefur enga.",
   multipleBirthReasonRequired:

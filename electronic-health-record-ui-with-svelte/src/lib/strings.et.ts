@@ -296,6 +296,16 @@ export const ET: Strings = {
   sexes: { male: "Mees", female: "Naine", other: "Muu", unknown: "Teadmata" },
   givenHint: "Eraldage mitu eesnime tühikutega.",
   identityEdit: "Muuda isikuandmeid",
+  names: {
+    first: "Esimene eesnimi",
+    middle: "Teised eesnimed",
+    middleHint:
+      "Eraldage mitu nime tühikutega. Jätke tühjaks, kui neid ei ole või keegi ei tea.",
+    goesBy: "Kasutatav nimi",
+    goesByHint:
+      "Eesnimi, mida see inimene enamasti kasutab, sageli mõni teine eesnimi.",
+    needFirst: "Sisestage esimene eesnimi enne teisi eesnimesid.",
+  },
   births: {
     question:
       "Sama perekonnanimi ja sünnikuupäev: see võib olla üks inimene või kaksikud või rohkem. Kui tegu on mitmikega, vali see ülal väljal „Mitmiksünd“, registreeri uuesti ja märgi ka teine kirje.",

@@ -361,17 +361,23 @@ fn given_start_alike(held: &HumanName, sent: &HumanName) -> bool {
             .all(|(h, s)| same_part(h, s))
 }
 
-/// Whether `held` already says all that `sent` does: each part sent is there, and only parts left out differ.
+/// Whether `held` already says all that `sent` does: each part sent is there, and only parts left out differ. The name
+/// gone by is one of those parts.
 fn says_as_much(held: &HumanName, sent: &HumanName) -> bool {
     let family = sent
         .family
         .as_ref()
         .is_none_or(|s| held.family.as_ref().is_some_and(|h| same_part(h, s)));
-    family && given_start_alike(held, sent)
+    let goes_by = sent
+        .goes_by
+        .as_ref()
+        .is_none_or(|s| held.goes_by.as_ref().is_some_and(|h| same_part(h, s)));
+    family && goes_by && given_start_alike(held, sent)
 }
 
 /// The record's name as the message corrects it (AC-5, H-021). A part the message leaves out is kept when the rest says
 /// it is the same name: a family name alone keeps the given names, and a first given name alone keeps the middle one.
+/// The name gone by is kept while it is still one of the given names, unless the message names another (GN-1).
 /// `None` when a part is changed and the other left out: whether the one on record still holds is for a person.
 fn corrected_name(held: &HumanName, sent: &HumanName) -> Option<HumanName> {
     let family_kept = match (&held.family, &sent.family) {
@@ -390,9 +396,14 @@ fn corrected_name(held: &HumanName, sent: &HumanName) -> Option<HumanName> {
     if given_kept {
         given.extend(held.given.iter().skip(sent.given.len()).cloned());
     }
+    let goes_by = sent.goes_by.as_ref().or(held.goes_by.as_ref());
+    let goes_by = goes_by
+        .and_then(|name| given.iter().find(|g| same_part(g, name)))
+        .cloned();
     Some(HumanName {
         family: sent.family.clone().or_else(|| held.family.clone()),
         given,
+        goes_by,
     })
 }
 
@@ -1434,10 +1445,12 @@ mod tests {
                 HumanName {
                     family: Some("Smith".into()),
                     given: vec!["Ann".into()],
+                    goes_by: None,
                 },
                 HumanName {
                     family: Some("Jones".into()),
                     given: vec![],
+                    goes_by: None,
                 },
             ],
             birth_date: Some("1980-03-14".into()),
@@ -1470,6 +1483,7 @@ mod tests {
             names: vec![HumanName {
                 family: Some("Smyth".into()),
                 given: vec!["Ann".into()],
+                goes_by: None,
             }],
             ..person()
         };
@@ -1523,6 +1537,7 @@ mod tests {
             names: vec![HumanName {
                 family: Some("Smyth".into()),
                 given: vec!["Ann".into()],
+                goes_by: None,
             }],
             telecom: vec![Telecom {
                 system: "email".into(),
@@ -1918,5 +1933,43 @@ mod tests {
                 assert!(buf.len() < before, "a frame consumes its bytes");
             }
         }
+    }
+
+    #[test]
+    fn a_message_sets_the_name_gone_by_and_never_takes_it_away_while_it_is_still_a_given_name() {
+        let named = |given: &[&str], goes_by: Option<&str>| Patient {
+            names: vec![HumanName {
+                family: Some("Smith".into()),
+                given: given.iter().map(|g| (*g).to_string()).collect(),
+                goes_by: goes_by.map(str::to_string),
+            }],
+            ..Patient::default()
+        };
+        let after = |held: &Patient, sent: &Patient| {
+            merge_update(held, sent)
+                .unwrap()
+                .map(|p| p.names[0].goes_by.clone())
+        };
+        let (both, robert) = (&["James", "Robert"], Some("Robert"));
+        let held = named(both, robert);
+        // Filled in, and changed.
+        assert_eq!(
+            after(&named(both, None), &held),
+            Some(robert.map(Into::into))
+        );
+        assert_eq!(
+            after(&held, &named(both, Some("James"))),
+            Some(Some("James".into()))
+        );
+        // A message with none, with the first name alone, or with the same says nothing new.
+        for sent in [named(both, None), named(&["James"], None), held.clone()] {
+            assert_eq!(after(&held, &sent), None, "{sent:?}");
+        }
+        // It follows the way the message writes the name, and goes with a name that is no longer one of theirs.
+        assert_eq!(
+            after(&held, &named(&["JAMES", "ROBERT"], None)),
+            Some(Some("ROBERT".into()))
+        );
+        assert_eq!(after(&held, &named(&["Jim", "Lee"], None)), Some(None));
     }
 }

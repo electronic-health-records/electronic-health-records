@@ -45,6 +45,7 @@ fn with(system: &str, value: &str) -> Patient {
         names: vec![HumanName {
             family: Some(format!("Zzkey{}", stamp())),
             given: vec!["K".into()],
+            goes_by: None,
         }],
         identifiers: vec![Identifier {
             system: system.into(),
@@ -269,6 +270,7 @@ async fn patient_search_ignores_case_accents_apostrophes_and_hyphens() {
             names: vec![HumanName {
                 family: Some(family),
                 given: vec!["K".into()],
+                goes_by: None,
             }],
             ..Default::default()
         };
@@ -338,6 +340,7 @@ async fn a_changed_name_is_found_by_the_new_one_and_not_by_the_old() {
         names: vec![HumanName {
             family: Some(family.into()),
             given: vec!["K".into()],
+            goes_by: None,
         }],
         ..Default::default()
     };

@@ -49,7 +49,13 @@ export interface MultipleBirth {
 
 export interface PatientRecord {
   id?: string | null;
-  names: { family?: string | null; given: string[] }[];
+  names: {
+    family?: string | null;
+    /** The first given name, then any middle names. */
+    given: string[];
+    /** Which of `given` the person goes by (GN-1). Absent is not recorded. */
+    goes_by?: string | null;
+  }[];
   birth_date?: string | null;
   sex?: Sex | null;
   identifiers: { system: string; value: string }[];
@@ -103,6 +109,7 @@ const PATIENT = object<Stored>({
       object<PatientRecord["names"][number]>({
         family: maybe(text),
         given: list(text),
+        goes_by: maybe(text),
       }),
     ),
     birth_date: maybe(text),
@@ -223,7 +230,12 @@ export const isRestricted = (c: Candidate): c is { restricted: true } =>
 
 export interface PatientForm {
   family: string;
+  /** The first given name; what somebody says of themselves may be several (`/patients/add`). */
   given: string;
+  /** The given names after the first, with spaces between them. */
+  middle: string;
+  /** One of the given names, or empty when nobody recorded it. */
+  goesBy: string;
   birthDate: string;
   sex: "" | Sex;
   nationalNumber: string;
@@ -240,6 +252,8 @@ export interface PatientForm {
 export const emptyForm = (): PatientForm => ({
   family: "",
   given: "",
+  middle: "",
+  goesBy: "",
   birthDate: "",
   sex: "",
   nationalNumber: "",
@@ -417,7 +431,9 @@ export function patientToForm(p: PatientRecord): PatientForm {
   const name = p.names[0];
   return {
     family: name?.family ?? "",
-    given: (name?.given ?? []).join(" "),
+    given: name?.given[0] ?? "",
+    middle: (name?.given ?? []).slice(1).join(" "),
+    goesBy: name?.goes_by ?? "",
     birthDate: p.birth_date ?? "",
     sex: p.sex ?? "",
     nationalNumber:
@@ -430,7 +446,36 @@ export function patientToForm(p: PatientRecord): PatientForm {
   };
 }
 
-const givenNames = (s: string): string[] => s.split(/\s+/).filter(Boolean);
+const words = (s: string): string[] => s.split(/\s+/).filter(Boolean);
+
+/** The first given name may be two words (Mary Ann) and stays one name. */
+const firstGiven = (s: string): string[] => {
+  const name = words(s).join(" ");
+  return name ? [name] : [];
+};
+
+/** The given names to choose the one gone by from; one already recorded is always among them. */
+export function nameChoices(
+  form: Pick<PatientForm, "given" | "middle" | "goesBy">,
+): string[] {
+  const names = [...firstGiven(form.given), ...words(form.middle)];
+  return [...new Set(form.goesBy ? [...names, form.goesBy] : names)];
+}
+
+/** A middle name with no first given name: sent as it is, the middle name would be taken as the first. */
+export const middleWithoutFirst = (
+  form: Pick<PatientForm, "given" | "middle">,
+): boolean => form.middle.trim() !== "" && form.given.trim() === "";
+
+/** Every given name, in order. */
+export const givenText = (p: PatientRecord | undefined): string =>
+  (p?.names[0]?.given ?? []).join(" ");
+
+/** The name gone by, where it is not the first given name, which is what is said without it (GN-1). */
+export const goesByText = (p: PatientRecord | undefined): string => {
+  const name = p?.names[0];
+  return name?.goes_by && name.goes_by !== name.given[0] ? name.goes_by : "";
+};
 
 /**
  * The identifiers with the national number `original` replaced by `national` where it sits, added when there was
@@ -465,19 +510,32 @@ export function patchToPatient(
 ): PatientRecord {
   const out: PatientRecord = { ...base };
   delete out.id;
-  if (patch.family !== undefined || patch.given !== undefined) {
+  if (
+    patch.family !== undefined ||
+    patch.given !== undefined ||
+    patch.middle !== undefined ||
+    patch.goesBy !== undefined
+  ) {
     const first = base.names[0];
+    const goesBy = patch.goesBy ?? first?.goes_by;
+    const rest: Partial<PatientRecord["names"][number]> = { ...first };
+    delete rest.goes_by;
     out.names = [
       {
-        ...first,
+        ...rest,
         family:
           patch.family === undefined
             ? (first?.family ?? null)
             : blankToNull(patch.family),
-        given:
-          patch.given === undefined
-            ? (first?.given ?? [])
-            : givenNames(patch.given),
+        given: [
+          ...(patch.given === undefined
+            ? (first?.given.slice(0, 1) ?? [])
+            : firstGiven(patch.given)),
+          ...(patch.middle === undefined
+            ? (first?.given.slice(1) ?? [])
+            : words(patch.middle)),
+        ],
+        ...(goesBy ? { goes_by: goesBy } : {}),
       },
       ...base.names.slice(1),
     ];
@@ -534,7 +592,11 @@ export function formToPatient(
   const birth = birthFrom(form);
   return {
     names: [
-      { family: blankToNull(form.family), given: givenNames(form.given) },
+      {
+        family: blankToNull(form.family),
+        given: [...firstGiven(form.given), ...words(form.middle)],
+        ...(form.goesBy ? { goes_by: form.goesBy } : {}),
+      },
     ],
     birth_date: blankToNull(visible(form.birthDate)),
     sex: form.sex || null,
@@ -564,6 +626,8 @@ export function searchQuery(form: PatientForm): string {
 export const COMPARED_FIELDS = [
   "family",
   "given",
+  "middle",
+  "goesBy",
   "birthDate",
   "sex",
   "nationalNumber",

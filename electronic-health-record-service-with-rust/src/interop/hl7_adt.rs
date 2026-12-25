@@ -395,18 +395,33 @@ pub fn patient_from_adt(text: &str) -> Result<Inbound, Rejection> {
                 .iter()
                 .any(|c| is_cleared(&message, &format!("PID-5[{n}]{c}")))
         });
-    let names = current
-        .into_iter()
-        .chain(others)
-        .map(|n| HumanName {
+    let mut names = Vec::new();
+    for n in current.into_iter().chain(others) {
+        // PID-5.3 is "second and further given names": each one is a name of its own.
+        let first = get(&message, &format!("PID-5[{n}].2"));
+        let further = get(&message, &format!("PID-5[{n}].3"));
+        let given: Vec<String> = Some(first)
+            .filter(|g| !g.is_empty())
+            .into_iter()
+            .chain(further.split_whitespace().map(str::to_string))
+            .collect();
+        // PID-5.15, "called by": the given name the person uses (GN-1). Another name is not one this record can hold.
+        let called = get(&message, &format!("PID-5[{n}].15"));
+        let goes_by = given
+            .iter()
+            .find(|g| g.to_lowercase() == called.trim().to_lowercase())
+            .cloned();
+        if goes_by.is_none() && !called.trim().is_empty() {
+            warnings.push(format!(
+                "PID-5 repetition {n}: called by a name that is not one of the given names, not read"
+            ));
+        }
+        names.push(HumanName {
             family: Some(get(&message, &format!("PID-5[{n}].1"))).filter(|f| !f.is_empty()),
-            given: [".2", ".3"]
-                .iter()
-                .map(|c| get(&message, &format!("PID-5[{n}]{c}")))
-                .filter(|g| !g.is_empty())
-                .collect(),
-        })
-        .collect();
+            given,
+            goes_by,
+        });
+    }
 
     let mut identifiers = Vec::new();
     for n in repetitions(&message, "PID-3", &[".1"]) {
@@ -1328,5 +1343,33 @@ mod tests {
             Err(Rejection::Unsupported(why)) => assert!(why.contains(DEATH_NOT_APPLIED)),
             other => panic!("{other:?}"),
         }
+    }
+
+    #[test]
+    fn called_by_is_read_when_it_is_one_of_the_given_names() {
+        let read = |name: &str| {
+            let read = patient_from_adt(&ADT.replace("SMITH^ANN^MARIE~JONES^ANN", name)).unwrap();
+            (read.patient.names[0].clone(), read.warnings)
+        };
+        // PID-5.3 holds every further given name; PID-5.15 is the one the person uses.
+        let (name, warnings) = read("SMITH^JAMES^ROBERT LEE^^^^L^^^^^^^^Robert");
+        assert_eq!(name.given, ["JAMES", "ROBERT", "LEE"]);
+        assert_eq!(name.goes_by.as_deref(), Some("ROBERT"));
+        assert!(!warnings.iter().any(|w| w.contains("called by")));
+        // Left out, or taken away: nothing is said.
+        for none in ["SMITH^JAMES^ROBERT", "SMITH^JAMES^ROBERT^^^^L^^^^^^^^\"\""] {
+            let (name, warnings) = read(none);
+            assert_eq!(name.goes_by, None, "{none}");
+            assert!(!warnings.iter().any(|w| w.contains("called by")), "{none}");
+        }
+        // A nickname is not a given name: not read, and said without the name.
+        let (name, warnings) = read("SMITH^JAMES^ROBERT^^^^L^^^^^^^^BOB");
+        assert_eq!(name.goes_by, None);
+        assert!(
+            warnings
+                .iter()
+                .any(|w| w.contains("called by") && !w.contains("BOB")),
+            "{warnings:?}"
+        );
     }
 }

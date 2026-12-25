@@ -110,7 +110,7 @@ async fn who_may_record_read_and_retract_a_problem_or_a_relative_history_entry()
         let person = |label: &str| {
             let family = format!("ent{label}{}", nanos());
             json!({ "patient": serde_json::to_value(Patient {
-                names: vec![HumanName { family: Some(family.clone()), given: vec![family] }],
+                names: vec![HumanName { family: Some(family.clone()), given: vec![family], goes_by: None,}],
                 birth_date: Some(dob()),
                 ..Default::default()
             }).unwrap() })

@@ -40,6 +40,7 @@ fn patient(family: &str, dob: &str) -> Value {
         names: vec![HumanName {
             family: Some(family.into()),
             given: vec![family.into()],
+            goes_by: None,
         }],
         birth_date: Some(dob.into()),
         ..Default::default()

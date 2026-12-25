@@ -8,6 +8,7 @@ fn person(family: &str, given: &str) -> Patient {
         names: vec![HumanName {
             family: Some(family.into()),
             given: vec![given.into()],
+            goes_by: None,
         }],
         birth_date: Some("1980-03-14".into()),
         ..Default::default()

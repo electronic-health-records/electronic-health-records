@@ -46,8 +46,7 @@ async fn if_match_stands_in_for_expected_version_and_a_versioned_record_carries_
         let person = serde_json::to_value(Patient {
             names: vec![HumanName {
                 family: Some(format!("rv{}", letters())),
-                given: vec!["Sam".into()],
-            }],
+                given: vec!["Sam".into()], goes_by: None,}],
             birth_date: Some("1975-06-01".into()),
             ..Default::default()
         })

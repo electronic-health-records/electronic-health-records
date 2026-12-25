@@ -41,6 +41,7 @@ async fn person(db: &PgPool, family: &str) -> String {
         names: vec![HumanName {
             family: Some(family.into()),
             given: vec!["Sam".into()],
+            goes_by: None,
         }],
         birth_date: Some("1975-06-01".into()),
         ..Default::default()
@@ -129,6 +130,7 @@ async fn a_merge_hides_the_old_record_from_search_and_an_unmerge_brings_it_back(
         names: vec![HumanName {
             family: Some(family.clone()),
             given: vec!["Sam".into()],
+            goes_by: None,
         }],
         birth_date: Some("1975-06-01".into()),
         ..Default::default()
@@ -212,6 +214,7 @@ async fn bad_merges_are_refused_with_a_reason() {
         names: vec![HumanName {
             family: Some(tag("other")),
             given: vec!["Zed".into()],
+            goes_by: None,
         }],
         birth_date: Some("1999-12-31".into()),
         ..Default::default()
@@ -225,6 +228,7 @@ async fn bad_merges_are_refused_with_a_reason() {
         names: vec![HumanName {
             family: Some(family.clone()),
             given: vec!["Sam".into()],
+            goes_by: None,
         }],
         birth_date: Some("1975-06-01".into()),
         identifiers: vec![electronic_health_record_matcher::Identifier {
@@ -274,6 +278,7 @@ fn numbered(family: &str, number: Option<&str>) -> Patient {
         names: vec![HumanName {
             family: Some(family.into()),
             given: vec!["Sam".into()],
+            goes_by: None,
         }],
         birth_date: Some("1975-06-01".into()),
         identifiers: number

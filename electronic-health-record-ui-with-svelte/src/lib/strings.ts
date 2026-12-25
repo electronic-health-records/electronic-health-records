@@ -277,6 +277,16 @@ export const STRINGS = {
   sexes: { male: "Male", female: "Female", other: "Other", unknown: "Unknown" },
   givenHint: "Separate several given names with spaces.",
   identityEdit: "Edit identity",
+  names: {
+    first: "First given name",
+    middle: "Middle names",
+    middleHint:
+      "Separate several with spaces. Leave it empty if there are none or nobody knows.",
+    goesBy: "Goes by",
+    goesByHint:
+      "The given name this person uses for most purposes, often a middle name.",
+    needFirst: "Type the first given name before any middle name.",
+  },
   births: {
     question:
       "The same family name and birth date: this can be one person, or twins or more. If they are twins or more, choose it under Multiple birth above and register again, and mark the other record too.",

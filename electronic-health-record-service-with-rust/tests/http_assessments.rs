@@ -74,7 +74,7 @@ async fn answers_keep_the_form_version_they_were_given_under() {
             .post("/api/patients")
             .add_header(ah.clone(), av.clone())
             .json(&json!({ "patient": serde_json::to_value(Patient {
-                names: vec![HumanName { family: Some(family.clone()), given: vec![family] }],
+                names: vec![HumanName { family: Some(family.clone()), given: vec![family], goes_by: None,}],
                 birth_date: Some(dob()),
                 ..Default::default()
             }).unwrap() }))
@@ -251,7 +251,7 @@ async fn one_recorded_by_mistake_is_marked_stays_in_the_list_and_keeps_who_recor
                 (format!("other{}", nanos()), dob())
             };
             let (s, t) = send(&admin, "/api/patients", json!({ "patient": serde_json::to_value(Patient {
-                names: vec![HumanName { family: Some(family.clone()), given: vec![family] }],
+                names: vec![HumanName { family: Some(family.clone()), given: vec![family], goes_by: None,}],
                 birth_date: Some(born),
                 ..Default::default()
             }).unwrap(), "override_reason": "test setup" })).await;

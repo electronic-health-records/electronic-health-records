@@ -9,13 +9,21 @@ import Foundation
 public struct HumanName: Codable, Equatable, Sendable {
     /// The family name, if known.
     public var family: String?
-    /// The given names, in order.
+    /// The first given name, then any middle names.
     public var given: [String]
+    /// Which of `given` the person goes by (GN-1); `nil` when it is not recorded.
+    public var goesBy: String?
+
+    enum CodingKeys: String, CodingKey {
+        case family, given
+        case goesBy = "goes_by"
+    }
 
     /// A name.
-    public init(family: String? = nil, given: [String] = []) {
+    public init(family: String? = nil, given: [String] = [], goesBy: String? = nil) {
         self.family = family
         self.given = given
+        self.goesBy = goesBy
     }
 
     /// Reads a name, with absent `given` as empty.
@@ -23,6 +31,7 @@ public struct HumanName: Codable, Equatable, Sendable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         family = try c.decodeIfPresent(String.self, forKey: .family)
         given = try c.decodeIfPresent([String].self, forKey: .given) ?? []
+        goesBy = try c.decodeIfPresent(String.self, forKey: .goesBy)
     }
 }
 

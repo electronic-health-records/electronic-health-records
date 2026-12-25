@@ -296,6 +296,16 @@ export const KO: Strings = {
   sexes: { male: "남성", female: "여성", other: "기타", unknown: "알 수 없음" },
   givenHint: "이름이 여러 개이면 공백으로 구분하십시오.",
   identityEdit: "신원 정보 수정",
+  names: {
+    first: "첫째 이름",
+    middle: "중간 이름",
+    middleHint:
+      "여러 개이면 띄어쓰기로 구분하십시오. 없거나 아무도 모르면 비워 두십시오.",
+    goesBy: "평소 쓰는 이름",
+    goesByHint:
+      "이 사람이 대부분의 경우에 쓰는 이름이며, 중간 이름인 경우가 많습니다.",
+    needFirst: "중간 이름보다 첫째 이름을 먼저 입력하십시오.",
+  },
   births: {
     question:
       "성과 생년월일이 같습니다. 한 사람일 수도 있고 쌍둥이 이상일 수도 있습니다. 쌍둥이 이상이면 위의 “다태아 출생”에서 선택한 뒤 다시 등록하고, 다른 기록에도 표시하세요.",

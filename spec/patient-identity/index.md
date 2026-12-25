@@ -9,6 +9,9 @@ Planned; nothing here is built yet unless stated. Source: [`../../plan.md`](../.
 **Twins, triplets and more (MB-1, built 2026-12-25):** [which baby of a multiple birth this is](multiple-births.md), recorded by a
 person, shown with the name, and never merged with another.
 
+**First, middle and family names, and the one a person goes by (GN-1, built 2026-12-25):** [names](names.md). Many people use a middle
+name for most purposes; the banner says so.
+
 ## A shared national health number (CQ-37, decided 2026-10-25)
 
 A shared valid national health number no longer links two records automatically on its own. Missing evidence is not agreement: if the given name, the family name or the birth date is absent on either record, the pair goes to Review and the matcher says which field is missing. A pair with all three present, no full-birth-date disagreement and not both names disagreeing still links; a family name that differs (marriage) does not block it. The decision was the maintainer's, taken on the recommendation to apply the project-wide rule here too; the Clinical Safety Officer has not reviewed it (H-001 stays `controlled-unreviewed`).

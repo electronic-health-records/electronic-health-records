@@ -91,7 +91,7 @@ async fn who_may_report_confirm_and_withdraw() {
             .add_header(h, v)
             .add_header(purpose.clone(), ops.clone())
             .json(&json!({ "patient": Patient {
-                names: vec![HumanName { family: Some("Deathtest".into()), given: vec![format!("N{}", nanos())] }],
+                names: vec![HumanName { family: Some("Deathtest".into()), given: vec![format!("N{}", nanos())], goes_by: None,}],
                 birth_date: Some(dob()),
                 ..Patient::default()
             }, "override_reason": "death route test" }))

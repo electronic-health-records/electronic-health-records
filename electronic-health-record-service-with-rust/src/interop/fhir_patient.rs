@@ -36,6 +36,55 @@ const MAPPED: &[&str] = &[
 pub const MULTIPLE_BIRTH_TOTAL: &str =
     "http://hl7.org/fhir/StructureDefinition/patient-multipleBirthTotal";
 
+/// HL7's own extension on a part of a name: what kind of part it is.
+pub const NAME_PART_QUALIFIER: &str =
+    "http://hl7.org/fhir/StructureDefinition/iso21090-EN-qualifier";
+/// Its code for "which of the various name parts is used when interacting with the person" ("Call me").
+const CALL_ME: &str = "CL";
+
+/// `_given` for a name whose holder goes by one of the given names (GN-1): FHIR's list beside `given`, with nothing at
+/// each place but that one's.
+fn called_marks(name: &HumanName) -> Option<Value> {
+    let called = name.goes_by.as_ref()?;
+    let at = name.given.iter().position(|g| g == called)?;
+    let mark = json!({ "extension": [{ "url": NAME_PART_QUALIFIER, "valueCode": CALL_ME }] });
+    Some(
+        (0..name.given.len())
+            .map(|i| if i == at { mark.clone() } else { Value::Null })
+            .collect(),
+    )
+}
+
+/// The given names of a FHIR name, and those of them marked as the one the person is called by.
+fn read_given(name: &Value) -> (Vec<String>, Vec<String>) {
+    let list = |key: &str| {
+        name.get(key)
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+    };
+    let marks = list("_given").chain(std::iter::repeat(&Value::Null));
+    let mut given = Vec::new();
+    let mut called = Vec::new();
+    for (value, beside) in list("given").zip(marks) {
+        let Some(text) = value.as_str() else { continue };
+        let is_called = beside
+            .get("extension")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .any(|e| {
+                e.get("url").and_then(Value::as_str) == Some(NAME_PART_QUALIFIER)
+                    && e.get("valueCode").and_then(Value::as_str) == Some(CALL_ME)
+            });
+        if is_called {
+            called.push(text.to_string());
+        }
+        given.push(text.to_string());
+    }
+    (given, called)
+}
+
 /// Put a multiple birth into a FHIR `Patient`: the order as the integer, or else yes or no as the boolean, with the number of
 /// babies, where it is known, in [`MULTIPLE_BIRTH_TOTAL`] beside it.
 fn write_multiple_birth(map: &mut serde_json::Map<String, Value>, birth: MultipleBirth) {
@@ -232,6 +281,9 @@ pub fn to_fhir(stored: &Stored) -> Result<Resource, String> {
                     if !n.given.is_empty() {
                         name.insert("given".into(), json!(n.given));
                     }
+                    if let Some(marks) = called_marks(n) {
+                        name.insert("_given".into(), marks);
+                    }
                     Value::Object(name)
                 })
                 .collect(),
@@ -303,24 +355,26 @@ pub fn from_fhir_json(text: &str) -> Result<FromFhir, Unreadable> {
     let mut problems = Vec::new();
     let text_of = |v: &Value, key: &str| v.get(key).and_then(Value::as_str).map(str::to_string);
 
-    let names = raw
+    let mut names = Vec::new();
+    for (name, number) in raw
         .get("name")
         .and_then(Value::as_array)
-        .map_or_else(Vec::new, |a| {
-            a.iter()
-                .map(|n| HumanName {
-                    family: text_of(n, "family"),
-                    given: n
-                        .get("given")
-                        .and_then(Value::as_array)
-                        .map_or_else(Vec::new, |g| {
-                            g.iter()
-                                .filter_map(|x| x.as_str().map(str::to_string))
-                                .collect()
-                        }),
-                })
-                .collect()
+        .into_iter()
+        .flatten()
+        .zip(1_usize..)
+    {
+        let (given, goes_by) = read_given(name);
+        if goes_by.len() > 1 {
+            problems.push(format!(
+                "name {number} marks more than one given name as the one the person is called by"
+            ));
+        }
+        names.push(HumanName {
+            family: text_of(name, "family"),
+            given,
+            goes_by: goes_by.into_iter().next(),
         });
+    }
 
     let mut identifiers = Vec::new();
     for (id, number) in raw
@@ -464,10 +518,12 @@ mod tests {
                     HumanName {
                         family: Some("Smith".into()),
                         given: vec!["Ann".into(), "Marie".into()],
+                        goes_by: None,
                     },
                     HumanName {
                         family: Some("Jones".into()),
                         given: vec![],
+                        goes_by: None,
                     },
                 ],
                 birth_date: Some("1980-03".into()),
@@ -654,6 +710,7 @@ mod tests {
                 names: vec![HumanName {
                     family: Some("Solo".into()),
                     given: vec![],
+                    goes_by: None,
                 }],
                 ..Default::default()
             },
@@ -769,5 +826,43 @@ mod tests {
         ] {
             assert!(from_fhir_json(text).is_err(), "{text}");
         }
+    }
+
+    #[test]
+    fn the_given_name_gone_by_is_marked_beside_it_and_read_back() {
+        let mut one = stored();
+        one.patient.names[0].given = vec!["James".into(), "Robert".into(), "Lee".into()];
+        let plain: Value = serde_json::to_value(to_fhir(&one).unwrap()).unwrap();
+        assert!(plain["name"][0].get("_given").is_none(), "{plain}");
+        one.patient.names[0].goes_by = Some("Robert".into());
+        let json: Value = serde_json::to_value(to_fhir(&one).unwrap()).unwrap();
+        assert_eq!(
+            json["name"][0]["_given"],
+            json!([null, { "extension": [{ "url": NAME_PART_QUALIFIER, "valueCode": "CL" }] }, null])
+        );
+        let back = from_fhir_json(&json.to_string()).unwrap();
+        assert_eq!(back.patient.names, one.patient.names);
+        assert_eq!(back.patient.names[0].middle(), ["Robert", "Lee"]);
+    }
+
+    #[test]
+    fn a_mark_that_says_something_else_is_not_a_name_gone_by_and_two_are_refused() {
+        let with = |marks: Value| {
+            from_fhir_json(
+                &json!({ "resourceType": "Patient", "name": [{
+                    "family": "Smith", "given": ["James", "Robert"], "_given": marks }] })
+                .to_string(),
+            )
+            .map(|read| read.patient.names[0].goes_by.clone())
+        };
+        let mark = |code: &str| json!({ "extension": [{ "url": NAME_PART_QUALIFIER, "valueCode": code }] });
+        assert_eq!(
+            with(json!([null, mark("CL")])).unwrap().as_deref(),
+            Some("Robert")
+        );
+        assert_eq!(with(json!([mark("CL")])).unwrap().as_deref(), Some("James"));
+        assert_eq!(with(json!([null, mark("MID")])).unwrap(), None);
+        let refused = with(json!([mark("CL"), mark("CL")])).unwrap_err();
+        assert!(refused.0[0].contains("more than one"), "{refused:?}");
     }
 }

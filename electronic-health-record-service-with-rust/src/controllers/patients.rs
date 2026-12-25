@@ -1183,6 +1183,7 @@ mod tests {
             names: vec![HumanName {
                 family: Some(family.into()),
                 given: vec![given.into()],
+                goes_by: None,
             }],
             birth_date: Some(dob.into()),
             ..Default::default()

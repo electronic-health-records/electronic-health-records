@@ -168,6 +168,7 @@ fn compare_ihis(a: &str, b: &str) -> Decision {
         names: vec![HumanName {
             family: Some("Nguyen".into()),
             given: vec!["Lan".into()],
+            goes_by: None,
         }],
         birth_date: Some("1980-03-14".into()),
         identifiers: vec![Identifier {

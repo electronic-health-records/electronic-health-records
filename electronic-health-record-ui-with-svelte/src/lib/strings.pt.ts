@@ -301,6 +301,16 @@ export const PT: Strings = {
   },
   givenHint: "Separe vários nomes com espaços.",
   identityEdit: "Editar a identidade",
+  names: {
+    first: "Primeiro nome",
+    middle: "Nomes do meio",
+    middleHint:
+      "Separe vários com espaços. Deixe em branco se não houver ou se ninguém souber.",
+    goesBy: "Nome que usa",
+    goesByHint:
+      "O nome que esta pessoa usa na maioria das situações, muitas vezes um nome do meio.",
+    needFirst: "Escreva o primeiro nome antes de qualquer nome do meio.",
+  },
   births: {
     question:
       "Mesmo sobrenome e mesma data de nascimento: pode ser uma só pessoa, ou gêmeos ou mais. Se forem gêmeos ou mais, indique isso acima em “Parto múltiplo”, registre novamente e marque também o outro registro.",

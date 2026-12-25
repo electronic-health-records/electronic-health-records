@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-25
+
+- **Added (breaking for code that builds a `HumanName` field by field):** `HumanName::goes_by`: which of the given names the person goes by, a middle name often. It is absent from the JSON until recorded. `HumanName::middle` gives the names after the first, and `goes_by_is_a_given_name` says whether the name gone by is one of them.
+- **Changed decision, towards a person:** names that sound alike, and given and family names the wrong way round, are also found where the given name is the one gone by and not the first. Either can turn `NonMatch` into `Review` and neither can give `AutoLink`. The score is otherwise the same.
+- **Fixed, in the fuzz target only:** its letter for a multiple birth was already the birth date's, so 0.12.0 was fuzzed without one.
+- **Not done / not verified:** no clinician or records officer has reviewed the rule. `James Robert Smith` and `Robert Smith` with one birth date still go to a person, also where the first is recorded as going by Robert.
+
 ## [0.12.0] - 2026-12-25
 
 - **Added (breaking for code that builds a `Patient` field by field, or matches every `ConflictCode`):** `Patient::multiple_birth`: whether a person was born alone or is a twin, a triplet or one of more, and in what order (`MultipleBirth`, `BirthKind`). It is absent from the JSON until recorded.

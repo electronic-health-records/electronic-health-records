@@ -86,7 +86,7 @@ fn same_name(a: &str, b: &str) -> bool {
 }
 
 /// Whether `patient` has the birth date and one name with both the family and the given name. A given name may be the
-/// first of several or all of them.
+/// first of several, all of them, or the one the person is recorded as going by.
 fn agrees(patient: &Patient, said: &Said) -> bool {
     patient.birth_date.as_deref() == Some(said.birth_date.trim())
         && patient.names.iter().any(|name| {
@@ -97,7 +97,11 @@ fn agrees(patient: &Patient, said: &Said) -> bool {
                     .given
                     .first()
                     .is_some_and(|g| same_name(g, &said.given))
-                    || same_name(&name.given.join(" "), &said.given))
+                    || same_name(&name.given.join(" "), &said.given)
+                    || name
+                        .goes_by
+                        .as_deref()
+                        .is_some_and(|g| same_name(g, &said.given)))
         })
 }
 
@@ -260,6 +264,7 @@ mod tests {
             names: vec![HumanName {
                 family: Some("Müller".into()),
                 given: vec!["Zoë".into(), "Ann".into()],
+                goes_by: None,
             }],
             birth_date: Some("1980-03-14".into()),
             ..Default::default()
@@ -282,6 +287,21 @@ mod tests {
             );
         }
         assert!(!agrees(&Patient::default(), &said("-", "-", "")));
+        // Recorded as going by the middle name, which is then what the person may well say (GN-1).
+        let mut patient = patient;
+        patient.names[0].goes_by = Some("Ann".into());
+        for (given, expected) in [
+            ("Ann", true),
+            ("Zoë", true),
+            ("Zoë Ann", true),
+            ("Anne", false),
+        ] {
+            assert_eq!(
+                agrees(&patient, &said("Müller", given, "1980-03-14")),
+                expected,
+                "{given}"
+            );
+        }
     }
 
     #[test]

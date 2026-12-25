@@ -304,6 +304,16 @@ export const FR: Strings = {
   },
   givenHint: "Séparez plusieurs prénoms par des espaces.",
   identityEdit: "Modifier l'identité",
+  names: {
+    first: "Premier prénom",
+    middle: "Autres prénoms",
+    middleHint:
+      "Séparez-les par des espaces. Laissez vide s'il n'y en a pas ou si personne ne le sait.",
+    goesBy: "Prénom d'usage",
+    goesByHint:
+      "Le prénom que cette personne utilise le plus souvent, parfois un autre que le premier.",
+    needFirst: "Saisissez le premier prénom avant les autres prénoms.",
+  },
   births: {
     question:
       "Même nom de famille et même date de naissance : il peut s’agir d’une seule personne, ou de jumeaux ou plus. Si ce sont des jumeaux ou plus, indiquez-le ci-dessus sous « Naissance multiple », enregistrez de nouveau, et marquez aussi l’autre dossier.",

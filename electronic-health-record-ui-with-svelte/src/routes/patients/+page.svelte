@@ -8,6 +8,8 @@
   import PatientFields from "#lib/PatientFields.svelte";
   import {
     birthMark,
+    givenText,
+    goesByText,
     emptyForm,
     nationalNumbers,
     patientToForm,
@@ -82,7 +84,10 @@
 
   const label = (s: Stored) => {
     const f = patientToForm(s.patient);
-    return [f.family, f.given].filter(Boolean).join(", ") || TEXT.notAvailable;
+    return (
+      [f.family, givenText(s.patient)].filter(Boolean).join(", ") ||
+      TEXT.notAvailable
+    );
   };
 </script>
 
@@ -137,6 +142,11 @@
                 {label(s)}
                 {#if f.temporaryIdentity}
                   <strong>({TEXT.temporaryIdentity})</strong>
+                {/if}
+                {#if goesByText(s.patient)}
+                  <strong>
+                    ({TEXT.names.goesBy}: <bdi>{goesByText(s.patient)}</bdi>)
+                  </strong>
                 {/if}
                 {#if birthMark(s.patient)}
                   <strong>({birthMark(s.patient)})</strong>

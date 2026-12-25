@@ -36,6 +36,7 @@ fn with_phone(v: &str) -> Patient {
         names: vec![HumanName {
             family: Some("Ng".into()),
             given: vec!["Ann".into()],
+            goes_by: None,
         }],
         telecom: vec![Telecom {
             system: "phone".into(),
@@ -109,6 +110,7 @@ fn email_only_vs_phone_only_is_absent_and_urls_are_not_phones() {
         names: vec![HumanName {
             family: Some("Ng".into()),
             given: vec!["Ann".into()],
+            goes_by: None,
         }],
         telecom: vec![Telecom {
             system: "email".into(),
@@ -124,6 +126,7 @@ fn email_only_vs_phone_only_is_absent_and_urls_are_not_phones() {
         names: vec![HumanName {
             family: Some("Ng".into()),
             given: vec!["Ann".into()],
+            goes_by: None,
         }],
         telecom: vec![Telecom {
             system: "url".into(),
@@ -151,6 +154,7 @@ fn placeholder_and_malformed_emails_are_absent_evidence() {
             names: vec![HumanName {
                 family: Some("Ng".into()),
                 given: vec!["Ann".into()],
+                goes_by: None,
             }],
             telecom: vec![Telecom {
                 system: "email".into(),

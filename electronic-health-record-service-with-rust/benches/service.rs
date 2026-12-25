@@ -29,6 +29,7 @@ fn patient() -> Patient {
         names: vec![HumanName {
             family: Some("Jones".to_string()),
             given: vec!["Ffion".to_string()],
+            goes_by: None,
         }],
         birth_date: Some("1984-02-29".to_string()),
         identifiers: vec![Identifier {

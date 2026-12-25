@@ -302,6 +302,16 @@ export const FI: Strings = {
   },
   givenHint: "Erottakaa useat etunimet välilyönneillä.",
   identityEdit: "Muokkaa henkilötietoja",
+  names: {
+    first: "Ensimmäinen etunimi",
+    middle: "Muut etunimet",
+    middleHint:
+      "Erota useat välilyönneillä. Jätä tyhjäksi, jos niitä ei ole tai kukaan ei tiedä.",
+    goesBy: "Kutsumanimi",
+    goesByHint:
+      "Etunimi, jota henkilö käyttää useimmissa yhteyksissä, usein muu kuin ensimmäinen.",
+    needFirst: "Kirjoita ensimmäinen etunimi ennen muita etunimiä.",
+  },
   births: {
     question:
       "Sama sukunimi ja syntymäaika: kyseessä voi olla yksi henkilö tai kaksoset tai useampi. Jos kyseessä on monikkosyntymä, valitse se yllä kohdassa ”Monikkosyntymä”, rekisteröi uudelleen ja merkitse myös toinen tietue.",

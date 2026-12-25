@@ -23,6 +23,7 @@ public struct PatientBannerView: View {
             whole(banner.name)
                 .font(.title2.weight(.bold))
                 .accessibilityAddTraits(.isHeader)
+            if let goesBy = banner.goesBy { whole(goesBy).font(.headline) }
             if let birth = banner.multipleBirth { whole(birth).font(.headline) }
             whole(banner.born)
             whole(banner.nationalNumber)

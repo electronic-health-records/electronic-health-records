@@ -302,6 +302,16 @@ export const ES: Strings = {
   },
   givenHint: "Separe varios nombres con espacios.",
   identityEdit: "Editar la identidad",
+  names: {
+    first: "Primer nombre",
+    middle: "Otros nombres",
+    middleHint:
+      "Separe varios con espacios. Déjelo vacío si no tiene o si nadie lo sabe.",
+    goesBy: "Nombre que usa",
+    goesByHint:
+      "El nombre que esta persona usa para casi todo, a menudo el segundo.",
+    needFirst: "Escriba el primer nombre antes de los otros nombres.",
+  },
   births: {
     question:
       "Mismo apellido y misma fecha de nacimiento: puede ser una sola persona, o gemelos o más. Si son gemelos o más, indíquelo arriba en «Parto múltiple», registre de nuevo y marque también el otro registro.",

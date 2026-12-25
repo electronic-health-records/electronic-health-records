@@ -295,6 +295,16 @@ export const VI: Strings = {
   sexes: { male: "Nam", female: "Nữ", other: "Khác", unknown: "Không rõ" },
   givenHint: "Phân tách nhiều tên bằng dấu cách.",
   identityEdit: "Sửa danh tính",
+  names: {
+    first: "Tên chính",
+    middle: "Tên đệm",
+    middleHint:
+      "Cách nhau bằng dấu cách nếu có nhiều tên. Để trống nếu không có hoặc không ai biết.",
+    goesBy: "Tên thường dùng",
+    goesByHint:
+      "Tên mà người này dùng trong hầu hết trường hợp, thường là tên đệm.",
+    needFirst: "Nhập tên chính trước tên đệm.",
+  },
   births: {
     question:
       "Cùng họ và ngày sinh: đây có thể là một người, hoặc là trẻ sinh đôi hay nhiều hơn. Nếu là sinh đôi hay nhiều hơn, hãy chọn ở mục “Đa thai” phía trên, đăng ký lại và đánh dấu cả hồ sơ kia.",

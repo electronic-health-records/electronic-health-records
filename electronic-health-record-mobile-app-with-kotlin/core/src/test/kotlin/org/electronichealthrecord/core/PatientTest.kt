@@ -56,6 +56,15 @@ class PatientTest {
         }
     }
 
+    @Test fun theNameGoneByIsReadAndAnAbsentOneIsNotTheFirst() {
+        val names = PatientSearchResults.decode(
+            """{"results": [{"id": "p5", "version": 1, "author": "u1", "patient": {"names": [
+                {"family": "Smith", "given": ["James", "Robert"], "goes_by": "Robert"}, {"given": ["Jim"]}]}}], "limit": 50}""",
+        ).results.single().patient.names
+        assertEquals("Robert", names[0].goesBy)
+        assertNull(names[1].goesBy)
+    }
+
     @Test fun aMultipleBirthIsReadAndAnUnknownKindIsAnError() {
         fun patient(birth: String) = PatientSearchResults.decode(
             """{"results": [{"id": "p5", "version": 1, "author": "u1", "patient": {"multiple_birth": $birth}}], "limit": 50}""",

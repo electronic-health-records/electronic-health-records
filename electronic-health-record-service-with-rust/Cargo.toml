@@ -52,7 +52,7 @@ tracing = { version = "0.1" }
 sha2 = "0.11"
 toml = "1"
 # By path, as the other crates of this repository are, so that a change to the identity record is one change.
-electronic-health-record-matcher = { version = "0.12.0", path = "../electronic-health-record-matcher-with-rust" }
+electronic-health-record-matcher = { version = "0.13.0", path = "../electronic-health-record-matcher-with-rust" }
 vaccination-safety = { version = "0.1.0", path = "../modules/vaccinations/vaccination-safety-with-rust" }
 nutrition-safety = { version = "0.1.0", path = "../modules/nutrition/nutrition-safety-with-rust" }
 # The shared service plumbing.

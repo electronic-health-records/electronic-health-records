@@ -252,6 +252,7 @@ async fn comparing_patients_writes_an_audit_row_without_the_demographics() {
         names: vec![HumanName {
             family: Some(family.into()),
             given: vec!["Zebediah".into()],
+            goes_by: None,
         }],
         birth_date: Some("1971-02-03".into()),
         ..Default::default()
@@ -853,6 +854,7 @@ async fn a_write_and_its_audit_row_commit_or_roll_back_together() {
         names: vec![HumanName {
             family: Some(family.into()),
             given: vec!["Tx".into()],
+            goes_by: None,
         }],
         birth_date: Some("1970-01-01".into()),
         ..Default::default()

@@ -54,6 +54,7 @@ fn patient(family: &str) -> Value {
         names: vec![HumanName {
             family: Some(family.into()),
             given: vec![family.into()],
+            goes_by: None,
         }],
         birth_date: Some(crate::birth_dates::unshared()),
         ..Default::default()

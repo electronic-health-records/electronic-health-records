@@ -3,6 +3,9 @@
 ## [Unreleased]
 
 - **Added (clinical, H-001, H-020):** `Patient.multiple_birth`, `{kind, order}`: a twin, a triplet or one of more, and which (MB-1). New codes: `birth_order_not_possible` and `multiple_birth_reason_required` in `error_codes`, `multiple_birth_differs` in `conflict_codes`. **A program that sends a whole record back without the field is refused with a 422 once a person has recorded it.** FHIR `multipleBirth[x]` is read and written; it was refused as an element the record cannot hold.
+- **Added (clinical, H-016, H-021):** `Patient.names[].goes_by`: which of the given names the person goes by, often a middle name (GN-1). New code: `goes_by_not_a_given_name`. FHIR: the name part qualifier `CL`. HL7 v2: PID-5.15.
+- **Changed (HL7 feed):** several names in PID-5.3 are stored as several middle names, and were one. The next message for a patient stored the old way writes one new version.
+- **Changed:** `electronic-health-record-matcher` 0.13.0.
 - **Fixed (UR-9):** the log says when and why Keycloak's keys cannot be fetched. With `RUST_LOG` or a filter of your own, add `axum_keycloak_auth=warn`.
 - **Changed:** `electronic-health-record-matcher` 0.12.0, built from the repository by path. It was 0.10.1 from crates.io, so 0.11.0's family names (EAD-29) reach the service too: more pairs that share a verified identifier may be linked automatically by the matcher's word, which nothing in the service acts on by itself.
 - **Fixed (clinical, H-021):** the HL7 feed takes a word such as `UNKNOWN`, zeros only or a sign in place of a hospital number for no number. The second person sent with it was written over the first.

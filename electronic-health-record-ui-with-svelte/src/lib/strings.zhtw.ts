@@ -266,6 +266,14 @@ export const ZH_TW: Strings = {
   sexes: { male: "男", female: "女", other: "其他", unknown: "未知" },
   givenHint: "多個名字請用空格分隔。",
   identityEdit: "編輯身份資料",
+  names: {
+    first: "第一個名字",
+    middle: "中間名",
+    middleHint: "多個中間名請用空格分開。如果沒有或無人知道，請留空。",
+    goesBy: "常用名",
+    goesByHint: "此人在大多數場合使用的名字，常常是中間名。",
+    needFirst: "請先輸入第一個名字，再輸入中間名。",
+  },
   births: {
     question:
       "姓氏和出生日期相同：可能是同一個人，也可能是雙胞胎或多胞胎。如果是雙胞胎或多胞胎，請在上方「多胞胎」中選擇並重新登記，同時也標記另一份記錄。",

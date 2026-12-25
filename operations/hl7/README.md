@@ -59,6 +59,9 @@ a renewed certificate needs a restart.
   nickname (`N`), a partner's name (`P`), a pseudonym (`S`) and a name marked `BAD` or `NOUSE` is an other name wherever
   it stands: the first name of any other type, or of none, is the one that corrects the record (2026-12-23, AD-44). A
   message with only such names corrects no name on record and adds them. The type itself is not kept.
+- "Second and further given names" (PID-5.3) is split at spaces into middle names. "Called by" (PID-5.15) is the given name
+  the person goes by: it is taken where it is one of the given names, and otherwise named in the warnings as not read. A
+  message with none, or with `""`, leaves the one on record (2026-12-25, GN-1).
 - A repeated field (PID-3, PID-5, PID-11, PID-13) may hold an empty repetition, the first included: it is passed over and
   those after it are read (2026-12-23, AD-44). The first 20 repetitions of a field are read; a message with more says so in
   its warnings.

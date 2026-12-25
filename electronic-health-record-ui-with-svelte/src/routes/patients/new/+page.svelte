@@ -11,6 +11,7 @@
     comparisonRows,
     emptyForm,
     formToPatient,
+    middleWithoutFirst,
     isRestricted,
     CANDIDATES,
     mayBeTwins,
@@ -46,6 +47,10 @@
     problems = [];
     if (override && !overrideReason.trim()) {
       message = TEXT.overrideNeeded;
+      return;
+    }
+    if (!override && middleWithoutFirst(form)) {
+      problems = [TEXT.names.needFirst];
       return;
     }
     if (!override) {
@@ -85,7 +90,9 @@
   const fieldName = (f: string) =>
     ({
       family: TEXT.family,
-      given: TEXT.given,
+      given: TEXT.names.first,
+      middle: TEXT.names.middle,
+      goesBy: TEXT.names.goesBy,
       birthDate: TEXT.birthDate,
       sex: TEXT.sex,
       nationalNumber: TEXT.nationalNumber,

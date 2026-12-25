@@ -296,6 +296,15 @@ export const IS: Strings = {
   sexes: { male: "Karl", female: "Kona", other: "Annað", unknown: "Óþekkt" },
   givenHint: "Aðgreindu mörg eiginnöfn með bilum.",
   identityEdit: "Breyta auðkenni",
+  names: {
+    first: "Fyrsta eiginnafn",
+    middle: "Millinöfn",
+    middleHint:
+      "Aðgreindu fleiri en eitt með bilum. Skildu eftir autt ef þau eru engin eða enginn veit.",
+    goesBy: "Kallast",
+    goesByHint: "Eiginnafnið sem viðkomandi notar oftast, oft millinafn.",
+    needFirst: "Sláðu inn fyrsta eiginnafn á undan millinafni.",
+  },
   births: {
     question:
       "Sama eftirnafn og sami fæðingardagur: þetta getur verið ein manneskja, eða tvíburar eða fleiri. Ef um fjölbura er að ræða, veldu það hér að ofan undir „Fjölburafæðing“, skráðu aftur og merktu líka hina skrána.",

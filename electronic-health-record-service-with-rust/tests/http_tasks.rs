@@ -94,7 +94,7 @@ async fn a_teams_tasks_are_for_its_role_closed_with_a_reason_and_the_dry_run_wri
             .post("/api/patients")
             .add_header(admin.0.clone(), admin.1.clone())
             .json(&json!({ "drill": true, "patient": serde_json::to_value(Patient {
-                names: vec![HumanName { family: Some(family.clone()), given: vec![family.clone()] }],
+                names: vec![HumanName { family: Some(family.clone()), given: vec![family.clone()], goes_by: None,}],
                 birth_date: Some("1933-03-03".into()),
                 ..Default::default()
             }).unwrap(), "override_reason": "task routes test" }))

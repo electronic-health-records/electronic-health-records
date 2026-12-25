@@ -45,6 +45,7 @@ async fn a_signature_made_while_the_list_is_read_is_not_shown_above_the_version_
         names: vec![HumanName {
             family: Some(format!("Zzresult{nanos}")),
             given: vec!["Res".into()],
+            goes_by: None,
         }],
         birth_date: Some("1971-07-07".into()),
         ..Default::default()
@@ -124,6 +125,7 @@ async fn each_result_on_a_list_has_its_own_signatures_and_the_last_of_them() {
         names: vec![HumanName {
             family: Some(format!("Zzresult{}", uuid::Uuid::new_v4().simple())),
             given: vec!["Many".into()],
+            goes_by: None,
         }],
         birth_date: Some("1971-07-07".into()),
         ..Default::default()

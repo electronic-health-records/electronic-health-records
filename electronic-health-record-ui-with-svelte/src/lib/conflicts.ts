@@ -167,6 +167,7 @@ const PATIENT_PROBLEM: Record<string, keyof PatientProblemWords> = {
   identifier_incomplete: "identifierIncomplete",
   temporary_identity_reason_required: "temporaryIdentityReasonRequired",
   birth_order_not_possible: "birthOrderNotPossible",
+  goes_by_not_a_given_name: "goesByNotAGivenName",
   multiple_birth_reason_required: "multipleBirthReasonRequired",
 };
 

@@ -2,6 +2,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::normalize::is_usable_name;
+
 /// FHIR `Patient.gender` (administrative sex).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -16,15 +18,45 @@ pub enum AdministrativeSex {
     Unknown,
 }
 
-/// A name. `given` keeps order; `family` is a single string.
+/// A name. `given` keeps order: the first is the first given name and the rest are the middle names. `family` is a
+/// single string.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HumanName {
     /// The family name, if known.
     #[serde(default)]
     pub family: Option<String>,
-    /// The given names, in order.
+    /// The given names, in order: the first given name, then any middle names.
     #[serde(default)]
     pub given: Vec<String>,
+    /// Which of `given` the person goes by, written as it is there. Many people use a middle name for most purposes.
+    /// Absent means that nobody recorded it, and never that they go by the first.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub goes_by: Option<String>,
+}
+
+impl HumanName {
+    /// The middle names: every given name after the first.
+    #[must_use]
+    pub fn middle(&self) -> &[String] {
+        self.given.get(1..).unwrap_or(&[])
+    }
+
+    /// Whether the name gone by, if there is one, is one of the given names.
+    #[must_use]
+    pub fn goes_by_is_a_given_name(&self) -> bool {
+        self.goes_by.as_ref().is_none_or(|n| self.given.contains(n))
+    }
+
+    /// The given names another record may hold as this person's first: the first one, and the one gone by.
+    /// One that is not among the given names is not used.
+    pub(crate) fn may_be_first(&self) -> impl Iterator<Item = &String> {
+        let first = self.given.iter().find(|s| is_usable_name(s));
+        let used = self
+            .goes_by
+            .as_ref()
+            .filter(|n| self.given.contains(n) && is_usable_name(n) && Some(*n) != first);
+        first.into_iter().chain(used)
+    }
 }
 
 /// An identifier such as an national health number or a medical record number.

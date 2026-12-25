@@ -43,7 +43,9 @@
   } from "#lib/identity-draft.js";
   import {
     nationalNumbers,
+    middleWithoutFirst,
     patchToPatient,
+    patientToForm,
     readPatient,
     savePatient,
     type Stored,
@@ -365,12 +367,19 @@
 
   async function save() {
     if (!stored || !draft || saving) return;
+    const patch = identityPatch(draft);
+    if (middleWithoutFirst({ ...patientToForm(stored.patient), ...patch })) {
+      message = null;
+      saved = null;
+      problems = [TEXT.names.needFirst];
+      return;
+    }
     saving = true;
     try {
       await saveNow(
         stored.id,
         stored.version,
-        patchToPatient(identityPatch(draft), stored.patient),
+        patchToPatient(patch, stored.patient),
       );
     } finally {
       saving = false;

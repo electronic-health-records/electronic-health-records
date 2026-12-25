@@ -10,7 +10,7 @@ import Testing
         [
             s.homeTitle, s.notClinical, s.warningPrefix, s.notAvailable, s.bannerLabel, s.bannerBorn, s.bannerNoBirthDate,
             s.bannerNationalNumber, s.bannerOtherId, s.bannerNone, s.bannerDrill, s.bannerTemporaryIdentity, s.sampleHeading,
-            s.signInRequired, s.forbidden, s.rateLimited, s.searchNothing, s.noResults, s.error,
+            s.signInRequired, s.forbidden, s.rateLimited, s.searchNothing, s.noResults, s.error, s.goesBy,
         ]
     }
 
@@ -23,7 +23,7 @@ import Testing
     @Test func everyLocaleHasEveryWordFilled() {
         for locale in Locales.all {
             let w = Self.words(Strings.for(locale: locale))
-            #expect(w.count == 19)
+            #expect(w.count == 20)
             #expect(w.allSatisfy { !$0.trimmingCharacters(in: .whitespaces).isEmpty }, "\(locale)")
         }
     }

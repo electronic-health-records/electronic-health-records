@@ -1,0 +1,87 @@
+# Names: first, middle, family, and the one a person goes by (GN)
+
+**NOT FOR CLINICAL USE. Asked for by the maintainer on 2026-12-25. No clinician, records officer or person who goes by a middle
+name has read it.**
+
+In some regions it is common to have a first given name, one or more middle names and a last, family name, and to go by the
+middle name for most purposes. James Robert Smith is Robert to his family, his employer and himself. The record holds all of
+his names, says which are middle names, and says which one he goes by.
+
+**Why.** A patient called by a name they do not use may not answer, or a neighbour in the waiting room may. Somebody who says "Robert
+Smith" may be told that there is no such patient, and be registered a second time. The record could hold his names, but
+not which of them he uses.
+
+## What is recorded
+
+One name, in `names` on the `Patient`:
+
+| Field | What it is | On the screen |
+|---|---|---|
+| `given`, the first | The first given name. It can be two words, "Mary Ann", and is then one name | First given name |
+| `given`, the rest | The middle names, in order. None, one or several | Middle names |
+| `family` | The family name, which is last in some places and first in others | Family name |
+| `goes_by` | Which of the given names the person uses for most purposes, written as it is in `given` | Goes by |
+
+1. **There is no field for a middle name beside `given`.** FHIR has none, and HL7 defines a middle name as "all of the given names
+   after the first". So nothing already stored had to change, and every program that reads `given` in order still reads the whole name.
+2. **Absent is not recorded.** With no `goes_by`, nobody has said. It is never read as "the first", and nothing is worked out from a
+   letter, an email address or another record.
+3. **It is one of the given names, or it is refused** with a 422 (`goes_by_not_a_given_name`). A nickname (Bob), a name in
+   another script or a wholly different name is not covered: see below.
+4. **It is not another identity.** The full name stays the heading, and goes on whatever needs the legal name.
+5. **A middle name needs a first one.** The page refuses a middle name alone, because it would be stored as the first. An empty
+   "Middle names" does not say whether there are none or nobody asked.
+
+## Where it is shown
+
+`SMITH, James Robert`, and under it **Goes by: Robert**: in the patient banner on every page that carries it, in the strip that
+stays on a small screen, in the results of a patient search, on the emergency page, in both phone apps' banners, on the
+patient's own page, and beside a possible duplicate. Where the name is the first given name the banner adds nothing; the edit form shows it.
+
+At registration and where identity is edited, "Goes by" is a list of the names typed. It is there once there are two to choose from.
+
+## What it does to matching
+
+- **It is no evidence.** Two records that agree on it, or differ, are not more or less likely to be one person. It changes no score.
+- **"Robert Smith" and "James Robert Smith" with one birth date go to a person**, as before, with the reason "one record has a given
+  name the other lacks". It is never automatic, also where the longer record says that he goes by Robert: a father and a son can
+  share those names.
+- **Two checks that looked only at the first given name now look at this one too:** names that sound alike, and given and family names the
+  wrong way round. Each only sends a pair to a person.
+- **Adding to a record that the reader may not see** (`/patients/add`): the patient may give this name in place of the first, with the
+  family name, birth date and number as before.
+
+## In and out
+
+| | Written | Read |
+|---|---|---|
+| **FHIR** R4 and R5 | `given` in order, and beside the one gone by HL7's [name part qualifier](http://hl7.org/fhir/StructureDefinition/iso21090-EN-qualifier) `CL`, "Call me", in `_given` | The same. Two so marked in one name are refused. Other qualifiers are not kept |
+| **HL7 v2** | Not sent | PID-5.2 is the first; PID-5.3, "second and further given names", is split at spaces into middle names; PID-5.15, "called by", is the one gone by where it is one of the given names, and otherwise not read, with a warning that does not repeat it |
+
+**A message may fill in and change the name gone by**, as it may the names themselves, and never takes it away while it is still one of the
+given names. When a message replaces the given names and the one gone by is not among them, it goes with them; the version before keeps it.
+
+## Not built, and open
+
+- **A preferred name that is not a given name**: a nickname, a chosen name, a name in another script. It needs its own rules, on
+  safeguarding and on former names too ([protected information](../access-control/protected-information.md)): OQ-GN1.
+- **Finding somebody by a given name.** Search is by family name, birth date and number.
+- **A written "has no middle name"**, apart from "nobody asked".
+- **A program that does not know the field** and writes a whole record back without it takes it away. The version before keeps it, and nobody is told.
+- **The apps for patient administration and care pathways** have names of their own and are not changed.
+- **Reviewed words.** The words are machine-written in every language but English. Some languages have an everyday word for this, such as
+  the German "Rufname" and the Swedish "tilltalsnamn", and others do not.
+
+## Sources, read 2026-12-25
+
+- FHIR R4 [HumanName.given](https://hl7.org/fhir/R4/datatypes-definitions.html#HumanName.given): also called "first name; middle name"; "Given Names
+  appear in the correct order for presenting the name".
+- HL7 [name part qualifiers](https://hl7.org/fhir/R4/valueset-name-part-qualifier.html): `CL` says "which of the various name parts is used when
+  interacting with the person"; "the English \"middle name\" concept is all of the given names after the first". The extension is a draft in R4.
+- HL7 [v2 to FHIR, XPN to HumanName](https://build.fhir.org/ig/HL7/v2-to-fhir/ConceptMap-datatype-xpn-to-humanname.html): XPN.2 to the first `given`, XPN.3 to
+  those after it. For XPN.15 it offers two mappings and settles on neither, so the rule above is this project's own.
+- W3C [Personal names around the world](https://www.w3.org/International/questions/qa-personal-names): "It may be better to ask separately, when setting up a
+  profile for example, how that person would like you to address them."
+- GOV.UK Design System, [names](https://design-system.service.gov.uk/patterns/names/): "Make sure middle names are optional, as not everyone has them."
+- **Not read:** the NHS service manual's page on names (not found at its address) and the US list of required data, which names a middle name and a name to
+  use (its site refused an automated reader).

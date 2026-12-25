@@ -25,14 +25,12 @@ fn add(p: &mut Patient, tag: char, value: &str) {
         // A family name starts a new name; given names join the latest.
         'f' => p.names.push(HumanName {
             family: Some(text),
-            given: Vec::new(),
-        }),
+            given: Vec::new(), goes_by: None,}),
         'g' => match p.names.last_mut() {
             Some(name) => name.given.push(text),
             None => p.names.push(HumanName {
                 family: None,
-                given: vec![text],
-            }),
+                given: vec![text], goes_by: None,}),
         },
         'b' => p.birth_date = Some(text),
         'd' => p.death_date = Some(text),
@@ -52,8 +50,14 @@ fn add(p: &mut Patient, tag: char, value: &str) {
         't' => p.telecom.push(telecom("phone")),
         'e' => p.telecom.push(telecom("email")),
         'x' => p.temporary_identity = true,
-        // How many babies, then which one: `b22` is the second twin, `b0` one of an unknown number.
-        'b' => {
+        // The name gone by, right or wrong, of the latest name.
+        'u' => {
+            if let Some(name) = p.names.last_mut() {
+                name.goes_by = Some(text);
+            }
+        }
+        // How many babies, then which one: `m22` is the second twin, `m0` one of an unknown number.
+        'm' => {
             let mut digits = value.chars().map(|c| c.to_digit(10));
             let count = digits.next().flatten().unwrap_or(0);
             p.multiple_birth = Some(MultipleBirth {

@@ -162,6 +162,13 @@ pub fn validate_coded(patient: &Patient) -> Vec<(&'static str, String)> {
                 .to_string(),
         ));
     }
+    if patient.names.iter().any(|n| !n.goes_by_is_a_given_name()) {
+        problems.push((
+            "goes_by_not_a_given_name",
+            "the name the person goes by must be one of the given names, written the same way"
+                .to_string(),
+        ));
+    }
     for id in &patient.identifiers {
         if id.system == NATIONAL_NUMBER_SYSTEM && is_placeholder_national_number(&id.value) {
             problems.push((
@@ -824,6 +831,7 @@ mod tests {
             names: vec![HumanName {
                 family: Some(family.into()),
                 given: vec![],
+                goes_by: None,
             }],
             birth_date: dob.map(Into::into),
             ..Default::default()

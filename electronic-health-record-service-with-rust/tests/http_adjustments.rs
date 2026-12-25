@@ -89,8 +89,7 @@ async fn who_may_record_review_and_end_an_adjustment() {
             .json(&json!({ "patient": Patient {
                 names: vec![HumanName {
                     family: Some("Adjusttest".into()),
-                    given: vec![format!("N{}", nanos())],
-                }],
+                    given: vec![format!("N{}", nanos())], goes_by: None,}],
                 birth_date: Some(dob()),
                 ..Patient::default()
             }, "override_reason": "adjustment route test" }))

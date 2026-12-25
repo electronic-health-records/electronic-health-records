@@ -56,6 +56,18 @@ private func stored(_ patient: Patient, drill: Bool = false) -> StoredPatient {
         #expect(!b.lines.contains { $0.contains("…") })
     }
 
+    @Test func aMiddleNameGoneByIsSaidUnderTheName() {
+        func shown(_ goesBy: String?) -> BannerText {
+            BannerText(
+                stored: stored(
+                    Patient(names: [HumanName(family: "Smith", given: ["James", "Robert"], goesBy: goesBy)])))
+        }
+        #expect(Array(shown("Robert").lines.prefix(2)) == ["SMITH, James Robert", "Goes by: Robert"])
+        #expect(shown("James").goesBy == nil)
+        #expect(shown(nil).goesBy == nil)
+        #expect(BannerText(stored: stored(Patient())).goesBy == nil)
+    }
+
     @Test func aTwinIsMarkedUnderTheName() {
         func shown(_ birth: MultipleBirth?) -> String? { BannerText(stored: stored(Patient(multipleBirth: birth))).multipleBirth }
         #expect(shown(MultipleBirth(kind: .twin, order: 2)) == "Twin 2 of 2")

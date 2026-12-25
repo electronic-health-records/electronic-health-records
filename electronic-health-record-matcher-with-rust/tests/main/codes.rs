@@ -8,6 +8,7 @@ fn person(family: &str, given: &[&str], dob: Option<&str>) -> Patient {
         names: vec![HumanName {
             family: Some(family.into()),
             given: given.iter().map(|g| (*g).into()).collect(),
+            goes_by: None,
         }],
         birth_date: dob.map(Into::into),
         ..Default::default()

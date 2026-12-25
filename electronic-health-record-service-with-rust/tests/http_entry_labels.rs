@@ -86,7 +86,7 @@ async fn a_labelled_entry_does_not_appear_and_who_may_label_and_what_break_the_g
         let family = format!("lab{}", nanos());
         let (status, text) = call("POST", &admin, "/api/patients".into(),
             json!({ "patient": serde_json::to_value(Patient {
-                names: vec![HumanName { family: Some(family.clone()), given: vec![family] }],
+                names: vec![HumanName { family: Some(family.clone()), given: vec![family], goes_by: None,}],
                 birth_date: Some(dob()),
                 ..Default::default()
             }).unwrap() })).await;
@@ -314,7 +314,7 @@ async fn a_consent_that_names_a_label_decides_for_the_entries_that_carry_it() {
             &admin,
             "/api/patients".into(),
             json!({ "patient": serde_json::to_value(Patient {
-                names: vec![HumanName { family: Some(family.clone()), given: vec![family] }],
+                names: vec![HumanName { family: Some(family.clone()), given: vec![family], goes_by: None,}],
                 birth_date: Some(dob()),
                 ..Default::default()
             }).unwrap() }),

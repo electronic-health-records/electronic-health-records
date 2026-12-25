@@ -40,6 +40,8 @@ public data class BannerText(
     val alerts: List<String>,
     /** `FAMILY, Given Given`, or "not available". */
     val name: String,
+    /** "Goes by: Robert" (GN-1); `null` where it is the first given name and where nobody recorded it. */
+    val goesBy: String?,
     /** "Twin 2 of 2" (MB-1); `null` for a person born alone and where nobody recorded it. */
     val multipleBirth: String?,
     /** `Born: …`. */
@@ -50,7 +52,7 @@ public data class BannerText(
     val otherIdentifier: String,
 ) {
     /** Every line in reading order, as a screen reader should hear the banner. */
-    val lines: List<String> get() = alerts + listOfNotNull(name, multipleBirth, born, nationalNumber, otherIdentifier)
+    val lines: List<String> get() = alerts + listOfNotNull(name, goesBy, multipleBirth, born, nationalNumber, otherIdentifier)
 
     public companion object {
         /** The banner for [stored], in [strings]. */
@@ -69,6 +71,7 @@ public data class BannerText(
             return BannerText(
                 alerts = alerts,
                 name = name,
+                goesBy = first?.goesBy?.takeIf { it != first.given.firstOrNull() }?.let { "${strings.goesBy}: $it" },
                 multipleBirth = p.multipleBirth?.takeIf { it.kind != BirthKind.SINGLE }?.let { strings.births.text(it) },
                 born = "${strings.bannerBorn}: $birth",
                 nationalNumber = "${strings.bannerNationalNumber}: ${national ?: strings.bannerNone}",

@@ -94,7 +94,7 @@ async fn break_glass_and_the_feed_queue_refuse_when_their_audit_row_cannot_be_wr
             .post("/api/patients")
             .add_header(ah.clone(), av.clone())
             .json(&json!({ "patient": serde_json::to_value(Patient {
-                names: vec![HumanName { family: Some(family.clone()), given: vec![family.clone()] }],
+                names: vec![HumanName { family: Some(family.clone()), given: vec![family.clone()], goes_by: None,}],
                 birth_date: Some(dob()),
                 ..Default::default()
             }).unwrap() }))

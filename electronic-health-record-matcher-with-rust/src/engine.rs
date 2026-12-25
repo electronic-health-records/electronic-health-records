@@ -743,15 +743,15 @@ fn compound_sim(x: &str, y: &str) -> f64 {
 }
 
 /// Whether one name on each record has the same Soundex for the family name and for the first given
-/// name while being spelled differently in at least one of the two (identical spellings are not news).
+/// name, or the given name gone by, while being spelled differently in at least one of the two (identical spellings are not news).
 fn phonetic_match(a: &Patient, b: &Patient) -> bool {
     let parts = |p: &Patient| -> Vec<(String, String)> {
         p.names
             .iter()
-            .filter_map(|n| {
-                let family = fold_name(n.family.as_deref().filter(|s| is_usable_name(s))?);
-                let given = fold_name(n.given.iter().find(|s| is_usable_name(s))?);
-                Some((family, given))
+            .filter_map(|n| Some((n, n.family.as_deref().filter(|s| is_usable_name(s))?)))
+            .flat_map(|(n, family)| {
+                n.may_be_first()
+                    .map(move |given| (fold_name(family), fold_name(given)))
             })
             .collect()
     };
@@ -772,16 +772,16 @@ const SWAP_FLOOR: f64 = 0.85;
 const SWAP_PENALTY: f64 = 0.9;
 
 /// The best, over name pairs, of the lower of: family against the other's first given name, and
-/// first given name against the other's family. `None` below `SWAP_FLOOR` or when a name is absent.
+/// first given name against the other's family. A given name gone by counts as a first one here. `None` below `SWAP_FLOOR` or when a name is absent.
 /// Symmetric, because `name_sim` is.
 fn swapped_similarity(a: &Patient, b: &Patient) -> Option<f64> {
     let parts = |p: &Patient| -> Vec<(String, String)> {
         p.names
             .iter()
-            .filter_map(|n| {
-                let family = n.family.as_deref().filter(|s| is_usable_name(s))?;
-                let given = n.given.iter().find(|s| is_usable_name(s))?;
-                Some((family.to_string(), given.clone()))
+            .filter_map(|n| Some((n, n.family.as_deref().filter(|s| is_usable_name(s))?)))
+            .flat_map(|(n, family)| {
+                n.may_be_first()
+                    .map(move |given| (family.to_string(), given.clone()))
             })
             .collect()
     };

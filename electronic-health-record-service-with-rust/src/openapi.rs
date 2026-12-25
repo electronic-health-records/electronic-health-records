@@ -133,7 +133,8 @@ fn identity_schemas() -> Value {
                 "id": {"type": ["string", "null"]},
                 "names": {"type": "array", "items": {"type": "object", "properties": {
                     "family": {"type": ["string", "null"]},
-                    "given": {"type": "array", "items": {"type": "string"}}}}},
+                    "given": {"type": "array", "items": {"type": "string"}, "description": "The first given name, then any middle names."},
+                    "goes_by": {"type": ["string", "null"], "description": "Which of the given names the person goes by, written as it is there, or it is refused with goes_by_not_a_given_name. Often a middle name. Absent means that nobody recorded it, never that they go by the first."}}}},
                 "birth_date": {"type": ["string", "null"], "description": "ISO 8601; may be partial (YYYY, YYYY-MM, YYYY-MM-DD)."},
                 "sex": {"enum": ["male", "female", "other", "unknown", null]},
                 "identifiers": {"type": "array", "items": pair.clone()},
@@ -4772,6 +4773,7 @@ mod tests {
             names: vec![HumanName {
                 family: Some("f".into()),
                 given: vec!["g".into()],
+                goes_by: Some("g".into()),
             }],
             birth_date: Some("2000".into()),
             sex: Some(AdministrativeSex::Other),

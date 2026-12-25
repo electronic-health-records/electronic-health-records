@@ -63,8 +63,7 @@ async fn a_merged_chart_is_audited_as_the_chart_that_was_opened() {
             let person = serde_json::to_value(Patient {
                 names: vec![HumanName {
                     family: Some(family.clone()),
-                    given: vec![family],
-                }],
+                    given: vec![family], goes_by: None,}],
                 birth_date: Some("1950-05-06".into()),
                 ..Default::default()
             })

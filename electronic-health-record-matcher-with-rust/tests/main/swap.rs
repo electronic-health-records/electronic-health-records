@@ -8,6 +8,7 @@ fn person(family: &str, given: &str) -> Patient {
         names: vec![HumanName {
             family: Some(family.into()),
             given: vec![given.into()],
+            goes_by: None,
         }],
         birth_date: Some("1980-03-14".into()),
         sex: Some(AdministrativeSex::Female),
@@ -74,6 +75,7 @@ fn best_swap_across_multiple_names_wins() {
     a.names.push(HumanName {
         family: Some("Taylors".into()),
         given: vec!["Morgans".into()],
+        goes_by: None,
     });
     let r = MatchingEngine::default().compare(&a, &person("Morgan", "Taylor"));
     assert_eq!(r.decision, Decision::Review);

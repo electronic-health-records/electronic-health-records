@@ -297,6 +297,16 @@ export const NL: Strings = {
   sexes: { male: "Man", female: "Vrouw", other: "Anders", unknown: "Onbekend" },
   givenHint: "Scheid meerdere voornamen met spaties.",
   identityEdit: "Identiteit bewerken",
+  names: {
+    first: "Eerste voornaam",
+    middle: "Overige voornamen",
+    middleHint:
+      "Scheid meerdere namen met spaties. Laat leeg als er geen zijn of niemand het weet.",
+    goesBy: "Roepnaam",
+    goesByHint:
+      "De voornaam die deze persoon meestal gebruikt, vaak niet de eerste.",
+    needFirst: "Typ de eerste voornaam vóór de overige voornamen.",
+  },
   births: {
     question:
       "Dezelfde achternaam en geboortedatum: dit kan één persoon zijn, of een tweeling of meer. Is het een meerling, kies dat dan hierboven bij ‘Meerling’, registreer opnieuw en markeer ook het andere dossier.",

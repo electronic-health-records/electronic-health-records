@@ -29,6 +29,7 @@ extension Strings {
         searchNothing: "请至少输入一个搜索词。",
         noResults: "没有匹配的患者。",
         error: "请求失败。请勿认为操作已完成，也不要认为没有可显示的内容。",
+        goesBy: "常用名",
         births: Births(
             order: "出生顺序", unset: "未记录", place: "{kind}，{count}个中的第{order}个",
             kinds: [
@@ -66,6 +67,7 @@ extension Strings {
         searchNothing: "請至少輸入一個搜尋詞。",
         noResults: "沒有匹配的患者。",
         error: "請求失敗。請勿認為操作已完成，也不要認為沒有可顯示的內容。",
+        goesBy: "常用名",
         births: Births(
             order: "出生順序", unset: "未記錄", place: "{kind}，{count}個中的第{order}個",
             kinds: [
@@ -103,6 +105,7 @@ extension Strings {
         searchNothing: "कम से कम एक खोज शब्द दर्ज करें।",
         noResults: "कोई रोगी मेल नहीं खाता।",
         error: "अनुरोध विफल रहा। यह न मानें कि कार्य हो गया है, या दिखाने के लिए कुछ नहीं है।",
+        goesBy: "प्रचलित नाम",
         births: Births(
             order: "जन्म क्रम", unset: "दर्ज नहीं", place: "{kind}, {count} में से {order}",
             kinds: [
@@ -140,6 +143,7 @@ extension Strings {
         searchNothing: "Rhowch o leiaf un term chwilio.",
         noResults: "Nid oes claf yn cyfateb.",
         error: "Methodd y cais. Peidiwch â chymryd yn ganiataol ei fod wedi’i wneud, nac nad oes dim i’w ddangos.",
+        goesBy: "Enw a ddefnyddir",
         births: Births(
             order: "Trefn geni", unset: "Heb ei gofnodi", place: "{kind} {order} o {count}",
             kinds: [
@@ -177,6 +181,7 @@ extension Strings {
         searchNothing: "أدخل مصطلح بحث واحداً على الأقل.",
         noResults: "لا يوجد مريض مطابق.",
         error: "فشل الطلب. لا تفترضوا أنه قد تم، أو أنه لا يوجد ما يُعرض.",
+        goesBy: "الاسم المستخدم",
         births: Births(
             order: "ترتيب الولادة", unset: "غير مسجل", place: "{kind}، {order} من {count}",
             kinds: [
@@ -214,6 +219,7 @@ extension Strings {
         searchNothing: "Introduzca al menos un término de búsqueda.",
         noResults: "Ningún paciente coincide.",
         error: "La solicitud falló. No dé por hecho que se realizó, ni que no hay nada que mostrar.",
+        goesBy: "Nombre que usa",
         births: Births(
             order: "Orden de nacimiento", unset: "No registrado", place: "{kind}, {order} de {count}",
             kinds: [
@@ -251,6 +257,7 @@ extension Strings {
         searchNothing: "Saisissez au moins un terme de recherche.",
         noResults: "Aucun patient ne correspond.",
         error: "La demande a échoué. Ne supposez pas qu’elle a été effectuée, ni qu’il n’y a rien à afficher.",
+        goesBy: "Prénom d'usage",
         births: Births(
             order: "Ordre de naissance", unset: "Non renseigné", place: "{kind}, {order} sur {count}",
             kinds: [
@@ -288,6 +295,7 @@ extension Strings {
         searchNothing: "Введите хотя бы один поисковый запрос.",
         noResults: "Подходящих пациентов нет.",
         error: "Запрос не выполнен. Не считайте, что действие выполнено или что показывать нечего.",
+        goesBy: "Обычно называют",
         births: Births(
             order: "Порядок рождения", unset: "Не записано", place: "{kind}: {order} из {count}",
             kinds: [
@@ -325,6 +333,7 @@ extension Strings {
         searchNothing: "অন্তত একটি অনুসন্ধানের শব্দ দিন।",
         noResults: "কোনো রোগী মেলেনি।",
         error: "অনুরোধটি ব্যর্থ হয়েছে। কাজটি হয়ে গেছে, বা দেখানোর কিছু নেই, এমন ধরে নেবেন না।",
+        goesBy: "যে নামে পরিচিত",
         births: Births(
             order: "জন্মের ক্রম", unset: "নথিভুক্ত নয়", place: "{kind}, {count} জনের মধ্যে {order}",
             kinds: [
@@ -362,6 +371,7 @@ extension Strings {
         searchNothing: "Masukkan setidaknya satu kata pencarian.",
         noResults: "Tidak ada pasien yang cocok.",
         error: "Permintaan gagal. Jangan menganggap bahwa tindakan sudah dilakukan, atau bahwa tidak ada yang dapat ditampilkan.",
+        goesBy: "Nama panggilan",
         births: Births(
             order: "Urutan kelahiran", unset: "Tidak dicatat", place: "{kind}, ke-{order} dari {count}",
             kinds: [
@@ -399,6 +409,7 @@ extension Strings {
         searchNothing: "検索語を少なくとも 1 つ入力してください。",
         noResults: "一致する患者はいません。",
         error: "リクエストに失敗しました。処理が完了した、または表示する内容がないと判断しないでください。",
+        goesBy: "普段使う名前",
         births: Births(
             order: "出生順", unset: "記録なし", place: "{kind}（{count}人中{order}番目）",
             kinds: [
@@ -436,6 +447,7 @@ extension Strings {
         searchNothing: "검색어를 하나 이상 입력하십시오.",
         noResults: "일치하는 환자가 없습니다.",
         error: "요청에 실패했습니다. 처리가 완료되었거나 표시할 내용이 없다고 간주하지 마십시오.",
+        goesBy: "평소 쓰는 이름",
         births: Births(
             order: "출생 순서", unset: "기록 없음", place: "{kind}({count}명 중 {order}번째)",
             kinds: [
@@ -473,6 +485,7 @@ extension Strings {
         searchNothing: "Weka angalau neno moja la kutafuta.",
         noResults: "Hakuna mgonjwa anayelingana.",
         error: "Ombi limeshindikana. Usichukulie kwamba limefanyika, au kwamba hakuna cha kuonyesha.",
+        goesBy: "Jina linalotumika",
         births: Births(
             order: "Mpangilio wa kuzaliwa", unset: "Haijarekodiwa", place: "{kind}, wa {order} kati ya {count}",
             kinds: [
@@ -510,6 +523,7 @@ extension Strings {
         searchNothing: "Ange minst en sökterm.",
         noResults: "Ingen patient matchar.",
         error: "Begäran misslyckades. Utgå inte från att den har utförts eller att det inte finns något att visa.",
+        goesBy: "Tilltalsnamn",
         births: Births(
             order: "Födelseordning", unset: "Inte registrerat", place: "{kind} {order} av {count}",
             kinds: [
@@ -547,6 +561,7 @@ extension Strings {
         searchNothing: "Voer ten minste één zoekterm in.",
         noResults: "Geen enkele patiënt komt overeen.",
         error: "Het verzoek is mislukt. Ga er niet van uit dat het is uitgevoerd, of dat er niets te tonen is.",
+        goesBy: "Roepnaam",
         births: Births(
             order: "Geboortevolgorde", unset: "Niet vastgelegd", place: "{kind} {order} van {count}",
             kinds: [
@@ -584,6 +599,7 @@ extension Strings {
         searchNothing: "Hãy nhập ít nhất một từ khóa tìm kiếm.",
         noResults: "Không có bệnh nhân nào khớp.",
         error: "Yêu cầu không thành công. Xin đừng cho rằng thao tác đã được thực hiện, hoặc không có gì để hiển thị.",
+        goesBy: "Tên thường dùng",
         births: Births(
             order: "Thứ tự sinh", unset: "Chưa ghi nhận", place: "{kind}, bé thứ {order} trong {count}",
             kinds: [
@@ -621,6 +637,7 @@ extension Strings {
         searchNothing: "Geben Sie mindestens einen Suchbegriff ein.",
         noResults: "Keine Patientin und kein Patient passt.",
         error: "Die Anfrage ist fehlgeschlagen. Gehen Sie nicht davon aus, dass sie ausgeführt wurde oder dass es nichts anzuzeigen gibt.",
+        goesBy: "Rufname",
         births: Births(
             order: "Geburtsreihenfolge", unset: "Nicht erfasst", place: "{kind} {order} von {count}",
             kinds: [
@@ -658,6 +675,7 @@ extension Strings {
         searchNothing: "Insira pelo menos um termo de pesquisa.",
         noResults: "Nenhum paciente encontrado.",
         error: "A solicitação falhou. Não presuma que ela foi concluída nem que não há nada a mostrar.",
+        goesBy: "Nome que usa",
         births: Births(
             order: "Ordem de nascimento", unset: "Não registrado", place: "{kind}, {order} de {count}",
             kinds: [
@@ -695,6 +713,7 @@ extension Strings {
         searchNothing: "Introduza pelo menos um termo de pesquisa.",
         noResults: "Nenhum paciente encontrado.",
         error: "O pedido falhou. Não presuma que foi concluído nem que não há nada a mostrar.",
+        goesBy: "Nome que usa",
         births: Births(
             order: "Ordem de nascimento", unset: "Não registado", place: "{kind}, {order} de {count}",
             kinds: [
@@ -732,6 +751,7 @@ extension Strings {
         searchNothing: "کم از کم ایک تلاش کا لفظ درج کریں۔",
         noResults: "کوئی مریض مطابقت نہیں رکھتا۔",
         error: "درخواست ناکام ہو گئی۔ یہ نہ سمجھیں کہ کام ہو گیا ہے، یا دکھانے کے لیے کچھ نہیں ہے۔",
+        goesBy: "زیرِ استعمال نام",
         births: Births(
             order: "پیدائش کی ترتیب", unset: "درج نہیں", place: "{kind}، {count} میں سے {order}",
             kinds: [
@@ -769,6 +789,7 @@ extension Strings {
         searchNothing: "Indtast mindst ét søgeord.",
         noResults: "Ingen patient matcher.",
         error: "Anmodningen mislykkedes. Gå ikke ud fra, at den er udført, eller at der ikke er noget at vise.",
+        goesBy: "Kaldes",
         births: Births(
             order: "Fødselsrækkefølge", unset: "Ikke registreret", place: "{kind} {order} af {count}",
             kinds: [
@@ -806,6 +827,7 @@ extension Strings {
         searchNothing: "Inserisci almeno un termine di ricerca.",
         noResults: "Nessun paziente corrisponde.",
         error: "La richiesta non è riuscita. Non presuma che sia stata eseguita, né che non ci sia nulla da mostrare.",
+        goesBy: "Nome usato",
         births: Births(
             order: "Ordine di nascita", unset: "Non registrato", place: "{kind}, {order} di {count}",
             kinds: [
@@ -843,6 +865,7 @@ extension Strings {
         searchNothing: "En az bir arama terimi girin.",
         noResults: "Eşleşen hasta yok.",
         error: "İstek başarısız oldu. İşlemin yapıldığını veya gösterilecek bir şey olmadığını varsaymayın.",
+        goesBy: "Kullandığı ad",
         births: Births(
             order: "Doğum sırası", unset: "Kaydedilmedi", place: "{kind}: {order}/{count}",
             kinds: [
@@ -880,6 +903,7 @@ extension Strings {
         searchNothing: "ป้อนคำค้นหาอย่างน้อยหนึ่งคำ",
         noResults: "ไม่พบผู้ป่วยที่ตรงกัน",
         error: "คำขอล้มเหลว อย่าสันนิษฐานว่าดำเนินการแล้ว หรือว่าไม่มีสิ่งใดให้แสดง",
+        goesBy: "ชื่อที่ใช้",
         births: Births(
             order: "ลำดับการเกิด", unset: "ไม่ได้บันทึก", place: "{kind} คนที่ {order} จาก {count}",
             kinds: [
@@ -917,6 +941,7 @@ extension Strings {
         searchNothing: "Sisestage vähemalt üks otsingusõna.",
         noResults: "Ükski patsient ei vasta.",
         error: "Päring ebaõnnestus. Ärge eeldage, et see tehti ära või et pole midagi näidata.",
+        goesBy: "Kasutatav nimi",
         births: Births(
             order: "Sünnijärjekord", unset: "Kirjendamata", place: "{kind} {order}/{count}",
             kinds: [
@@ -954,6 +979,7 @@ extension Strings {
         searchNothing: "Antakaa vähintään yksi hakuehto.",
         noResults: "Yksikään potilas ei vastaa hakua.",
         error: "Pyyntö epäonnistui. Älkää olettako, että toiminto tehtiin tai että näytettävää ei ole.",
+        goesBy: "Kutsumanimi",
         births: Births(
             order: "Syntymäjärjestys", unset: "Ei kirjattu", place: "{kind} {order}/{count}",
             kinds: [
@@ -991,6 +1017,7 @@ extension Strings {
         searchNothing: "Sláðu inn að minnsta kosti eitt leitarorð.",
         noResults: "Enginn sjúklingur passar.",
         error: "Beiðnin mistókst. Ekki gera ráð fyrir að það hafi verið gert eða að ekkert sé til að sýna.",
+        goesBy: "Kallast",
         births: Births(
             order: "Fæðingarröð", unset: "Ekki skráð", place: "{kind} {order} af {count}",
             kinds: [

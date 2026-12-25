@@ -58,6 +58,14 @@ class BannerTest {
         assertFalse(b.lines.any { "…" in it })
     }
 
+    @Test fun aMiddleNameGoneByIsSaidUnderTheName() {
+        fun shown(goesBy: String?) = BannerText.of(stored(Patient(names = listOf(HumanName("Smith", listOf("James", "Robert"), goesBy)))))
+        assertEquals(listOf("SMITH, James Robert", "Goes by: Robert"), shown("Robert").lines.take(2))
+        assertEquals(null, shown("James").goesBy)
+        assertEquals(null, shown(null).goesBy)
+        assertEquals(null, BannerText.of(stored(Patient())).goesBy)
+    }
+
     @Test fun aTwinIsMarkedUnderTheName() {
         fun shown(birth: MultipleBirth?) = BannerText.of(stored(Patient(multipleBirth = birth))).multipleBirth
         assertEquals("Twin 2 of 2", shown(MultipleBirth(BirthKind.TWIN, 2)))

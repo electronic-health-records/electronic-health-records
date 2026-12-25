@@ -25,6 +25,7 @@ fn name(family: &str, given: &str) -> Patient {
         names: vec![HumanName {
             family: Some(family.into()),
             given: vec![given.into()],
+            goes_by: None,
         }],
         ..Default::default()
     }
@@ -195,6 +196,7 @@ fn shares_national_number(dob: &str) -> Patient {
         names: vec![HumanName {
             family: Some("Smith".into()),
             given: vec!["Ann".into()],
+            goes_by: None,
         }],
         birth_date: Some(dob.into()),
         ..Default::default()
@@ -254,6 +256,7 @@ fn extra_distinct_national_numbers_clash_even_when_one_is_shared() {
         names: vec![HumanName {
             family: Some("Smith".into()),
             given: vec!["Ann".into()],
+            goes_by: None,
         }],
         birth_date: Some("1980-03-14".into()),
         ..Default::default()
@@ -293,6 +296,7 @@ fn shared_national_number_still_blocks_swapped_and_extra_given_names() {
         names: vec![HumanName {
             family: Some(family.into()),
             given: given.iter().map(|s| (*s).into()).collect(),
+            goes_by: None,
         }],
         birth_date: Some("1980-03-14".into()),
         ..Default::default()
@@ -378,6 +382,7 @@ fn single_character_cjk_given_names_score_one_against_themselves() {
         names: vec![HumanName {
             family: Some("王".into()),
             given: vec!["伟".into()],
+            goes_by: None,
         }],
         birth_date: Some("1980-03-14".into()),
         ..Default::default()
@@ -404,6 +409,7 @@ fn full(family: &str, given: &str, dob: &str) -> Patient {
         names: vec![HumanName {
             family: Some(family.into()),
             given: vec![given.into()],
+            goes_by: None,
         }],
         birth_date: Some(dob.into()),
         ..Default::default()
@@ -519,6 +525,7 @@ fn a_date_of_death_is_weak_evidence_and_never_enough_alone() {
         names: vec![HumanName {
             family: Some("Smith".into()),
             given: vec!["Ann".into()],
+            goes_by: None,
         }],
         birth_date: Some("1980-03-14".into()),
         death_date: date.map(str::to_string),
@@ -554,6 +561,7 @@ fn a_date_of_death_is_weak_evidence_and_never_enough_alone() {
         names: vec![HumanName {
             family: Some(family.into()),
             given: vec![],
+            goes_by: None,
         }],
         death_date: Some("2026-11-01".into()),
         ..Patient::default()
@@ -586,6 +594,7 @@ fn named(lists: &[&[&str]], dob: &str) -> Patient {
             .map(|given| HumanName {
                 family: Some("Hughes".into()),
                 given: given.iter().map(|g| (*g).into()).collect(),
+                goes_by: None,
             })
             .collect(),
         birth_date: Some(dob.into()),
@@ -641,6 +650,7 @@ fn swapped_names_score_at_nine_tenths() {
         names: vec![HumanName {
             family: Some("Hughes".into()),
             given: vec!["Gareth".into()],
+            goes_by: None,
         }],
         birth_date: Some("1980-03-14".into()),
         ..Default::default()
@@ -649,6 +659,7 @@ fn swapped_names_score_at_nine_tenths() {
         names: vec![HumanName {
             family: Some("Gareth".into()),
             given: vec!["Hughes".into()],
+            goes_by: None,
         }],
         ..a.clone()
     };

@@ -3,6 +3,7 @@
   import {
     BIRTH_KINDS,
     birthOrders,
+    nameChoices,
     SEXES,
     type PatientForm,
   } from "#lib/patient.js";
@@ -19,13 +20,37 @@
     only?: (keyof PatientForm)[];
   } = $props();
   const show = (f: keyof PatientForm) => !only || only.includes(f);
+  const choices = $derived(nameChoices(form));
 </script>
 
 {#if show("family")}
   <label for="{prefix}-family">{TEXT.family}</label>
   <input id="{prefix}-family" bind:value={form.family} autocomplete="off" />
 {/if}
-{#if show("given")}
+{#if show("given") && show("middle")}
+  <label for="{prefix}-given">{TEXT.names.first}</label>
+  <input id="{prefix}-given" bind:value={form.given} autocomplete="off" />
+  <label for="{prefix}-middle">{TEXT.names.middle}</label>
+  <input
+    id="{prefix}-middle"
+    bind:value={form.middle}
+    autocomplete="off"
+    aria-describedby="{prefix}-middle-hint"
+  />
+  <small id="{prefix}-middle-hint">{TEXT.names.middleHint}</small>
+  {#if choices.length > 1}
+    <label for="{prefix}-goes-by">{TEXT.names.goesBy}</label>
+    <select
+      id="{prefix}-goes-by"
+      bind:value={form.goesBy}
+      aria-describedby="{prefix}-goes-by-hint"
+    >
+      <option value="">{TEXT.births.unset}</option>
+      {#each choices as n (n)}<option value={n}>{n}</option>{/each}
+    </select>
+    <small id="{prefix}-goes-by-hint">{TEXT.names.goesByHint}</small>
+  {/if}
+{:else if show("given")}
   <label for="{prefix}-given">{TEXT.given}</label>
   <input
     id="{prefix}-given"
