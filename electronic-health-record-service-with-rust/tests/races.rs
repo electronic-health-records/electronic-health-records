@@ -14,7 +14,7 @@ use electronic_health_record::suspicion::{Outcome, Suspicion};
 use electronic_health_record::{adjustments_store, links, referrals_store, suspicions_store};
 use electronic_health_record_matcher::{HumanName, Patient};
 use serde_json::json;
-use sqlx::PgPool;
+use sqlx::{PgPool, Row};
 use std::time::Duration;
 
 async fn db() -> PgPool {
@@ -175,6 +175,87 @@ async fn a_suspicion_ended_by_two_people_has_one_outcome() {
         Err(StoreError::BadQuery(m)) => assert!(m.contains("already has an outcome"), "{m}"),
         other => panic!("{other:?}"),
     }
+}
+
+/// One person marks the outcome in error, amends the suspicion and records a new outcome while another is reading its
+/// history. The reader sees it as it was before or as it is after, never the old versions beside the new outcome (AD-58).
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn a_suspicion_corrected_while_its_history_is_read_is_shown_as_it_was_at_one_moment() {
+    let db = db().await;
+    let (p, id, s, now) = raised(&db).await;
+    let outcome = |detail: &str| -> Outcome {
+        serde_json::from_value(json!({ "kind": "ruled-out", "by": "dr-2", "detail": detail }))
+            .unwrap()
+    };
+    suspicions_store::end(&db, &p, &id, "dr-2", 1, &outcome("a test"), now)
+        .await
+        .unwrap();
+
+    // Hold the table of errors, so that the reader stops after the versions and before the outcome.
+    let mut writer = db.begin().await.unwrap();
+    sqlx::query("LOCK TABLE referral_suspicion_outcome_errors IN ACCESS EXCLUSIVE MODE")
+        .execute(&mut *writer)
+        .await
+        .unwrap();
+    let reading = tokio::spawn({
+        let (db, p, id) = (db.clone(), p.clone(), id.clone());
+        async move { suspicions_store::history(&db, &p, &id, now).await }
+    });
+    let mut waiting = false;
+    for _ in 0..200 {
+        waiting = sqlx::query(
+            "SELECT EXISTS (SELECT 1 FROM pg_locks WHERE NOT granted
+                 AND relation = 'referral_suspicion_outcome_errors'::regclass) AS w",
+        )
+        .fetch_one(&db)
+        .await
+        .unwrap()
+        .try_get("w")
+        .unwrap();
+        if waiting {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    assert!(waiting, "the reader never reached the outcome");
+    suspicions_store::mark_outcome_in_error(&mut *writer, &p, &id, "dr-2", 1, "wrong person", now)
+        .await
+        .unwrap();
+    let changed = Suspicion {
+        condition: "another condition".into(),
+        ..s
+    };
+    suspicions_store::amend(
+        &mut *writer,
+        &p,
+        &id,
+        "dr-1",
+        1,
+        Some("seen"),
+        &changed,
+        now,
+    )
+    .await
+    .unwrap();
+    suspicions_store::end(&mut *writer, &p, &id, "dr-2", 2, &outcome("another"), now)
+        .await
+        .unwrap();
+
+    let before = waits(writer, reading).await.unwrap();
+    assert_eq!(before.versions.len(), 1);
+    let ended = before.outcome.expect("it had ended when it was read");
+    assert_eq!((ended.seq, ended.suspicion_version), (1, 1));
+    assert!(
+        before.outcomes_in_error.is_empty(),
+        "current and in error at once"
+    );
+
+    let after = suspicions_store::history(&db, &p, &id, now).await.unwrap();
+    assert_eq!(after.versions.len(), 2);
+    let ended = after.outcome.expect("the new outcome");
+    assert_eq!((ended.seq, ended.suspicion_version), (2, 2));
+    assert_eq!(after.outcomes_in_error.len(), 1);
 }
 
 fn allergy(substance: &str, status: &str) -> AllergyRecord {

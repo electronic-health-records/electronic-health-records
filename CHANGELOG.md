@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-25 - A suspicion's history is read as it stood at one moment (AD-58, H-054)
+
+- **Fixed (clinical):** `GET …/suspicion` read the versions, the outcome and the outcomes marked in error one after the other. A correction saved in between was shown in part: an outcome beside versions older than the one it ended, or as both current and in error. All of it is now read in one read-only transaction, as a list of results already was. Reading again showed the right answer, and nothing wrong was stored.
+- **Clinical risk:** it lowers H-054, whose row now names the fault, the control and the test. No score or status changed.
+- **Not done / not verified:** the browser was not tested here, and no screen changed. Finding 1 of [the audit](docs/audits/2026-12-25.md), two outcomes for one suspicion after a redirect, is still open (AD-57).
+
 ## 2026-12-25 - Two different care pathways were read as alike in four more ways (AD-56)
 
 - **Fixed (clinical, in the care pathway module):** the duplicate check took a code of accents alone for a code, two conditions whose system or code holds a colon for one, and a blank or "unknown" condition code for a shared one; and it accepted weights whose sum is no number. Three of them come from [the audit of 25 December](docs/audits/2026-12-25.md). The [module's changelog](modules/care-pathway/CHANGELOG.md) has the detail.

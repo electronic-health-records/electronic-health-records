@@ -13,7 +13,7 @@ use crate::referrals_store;
 use crate::suspicion::{self, Outcome, Suspicion};
 use serde::Serialize;
 use sqlx::postgres::PgRow;
-use sqlx::{AssertSqlSafe, Connection, Row};
+use sqlx::{AssertSqlSafe, Connection, PgPool, Row};
 
 crate::store_errors!("suspicions");
 
@@ -332,24 +332,31 @@ fn build(
     })
 }
 
-/// A referral's suspicion, every version oldest first; none is an empty history, not a miss.
+/// A referral's suspicion, every version oldest first; none is an empty history, not a miss. The versions, the outcome
+/// and the outcomes marked in error are read as they stood at one moment (AD-58), so an outcome is never both current
+/// and in error, nor of a version later than the last one shown; it therefore takes the pool and makes its own read-only
+/// transaction.
 ///
 /// # Errors
 ///
 /// [`StoreError::NotFound`] when the referral does not exist or belongs to another patient.
 pub async fn history(
-    db: impl Into<Db<'_>>,
+    pool: &PgPool,
     patient_id: &str,
     referral_id: &str,
     now: jiff::Timestamp,
 ) -> Result<SuspicionHistory, StoreError> {
-    let mut conn = db.into().acquire().await.map_err(db_err)?;
-    let db = &mut *conn;
+    let mut tx = pool
+        .begin_with("BEGIN ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+        .await
+        .map_err(db_err)?;
+    let db = &mut *tx;
     let (own, _) = referral_sent(&mut *db, patient_id, referral_id).await?;
     let sent = first_sent(&mut *db, referral_id, own).await?;
     let rows = rows(&mut *db, referral_id).await?;
     let outcome = outcome_of(&mut *db, referral_id).await?;
     let in_error = outcomes_in_error(&mut *db, referral_id).await?;
+    tx.commit().await.map_err(db_err)?;
     build(&rows, sent, now, outcome, in_error)
 }
 
