@@ -297,6 +297,8 @@ export const IS: Strings = {
   givenHint: "Aðgreindu mörg eiginnöfn með bilum.",
   identityEdit: "Breyta auðkenni",
   births: {
+    question:
+      "Sama eftirnafn og sami fæðingardagur: þetta getur verið ein manneskja, eða tvíburar eða fleiri. Ef um fjölbura er að ræða, veldu það hér að ofan undir „Fjölburafæðing“, skráðu aftur og merktu líka hina skrána.",
     label: "Fjölburafæðing",
     order: "Fæðingarröð",
     unset: "Ekki skráð",

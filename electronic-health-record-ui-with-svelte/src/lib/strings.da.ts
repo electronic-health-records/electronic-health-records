@@ -294,6 +294,8 @@ export const DA: Strings = {
   givenHint: "Adskil flere fornavne med mellemrum.",
   identityEdit: "Rediger identitet",
   births: {
+    question:
+      "Samme efternavn og fødselsdato: det kan være én person, eller tvillinger eller flere. Hvis det er en flerfoldsfødsel, skal du vælge det ovenfor under »Flerfoldsfødsel«, registrere igen og også markere den anden journal.",
     label: "Flerfoldsfødsel",
     order: "Fødselsrækkefølge",
     unset: "Ikke registreret",

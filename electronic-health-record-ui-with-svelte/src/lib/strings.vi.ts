@@ -296,6 +296,8 @@ export const VI: Strings = {
   givenHint: "Phân tách nhiều tên bằng dấu cách.",
   identityEdit: "Sửa danh tính",
   births: {
+    question:
+      "Cùng họ và ngày sinh: đây có thể là một người, hoặc là trẻ sinh đôi hay nhiều hơn. Nếu là sinh đôi hay nhiều hơn, hãy chọn ở mục “Đa thai” phía trên, đăng ký lại và đánh dấu cả hồ sơ kia.",
     label: "Đa thai",
     order: "Thứ tự sinh",
     unset: "Chưa ghi nhận",

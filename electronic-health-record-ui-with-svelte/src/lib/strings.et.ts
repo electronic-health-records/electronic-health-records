@@ -297,6 +297,8 @@ export const ET: Strings = {
   givenHint: "Eraldage mitu eesnime tühikutega.",
   identityEdit: "Muuda isikuandmeid",
   births: {
+    question:
+      "Sama perekonnanimi ja sünnikuupäev: see võib olla üks inimene või kaksikud või rohkem. Kui tegu on mitmikega, vali see ülal väljal „Mitmiksünd“, registreeri uuesti ja märgi ka teine kirje.",
     label: "Mitmiksünd",
     order: "Sünnijärjekord",
     unset: "Kirjendamata",

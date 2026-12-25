@@ -303,6 +303,8 @@ export const ES: Strings = {
   givenHint: "Separe varios nombres con espacios.",
   identityEdit: "Editar la identidad",
   births: {
+    question:
+      "Mismo apellido y misma fecha de nacimiento: puede ser una sola persona, o gemelos o más. Si son gemelos o más, indíquelo arriba en «Parto múltiple», registre de nuevo y marque también el otro registro.",
     label: "Parto múltiple",
     order: "Orden de nacimiento",
     unset: "No registrado",

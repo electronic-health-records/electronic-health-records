@@ -296,6 +296,8 @@ export const SV: Strings = {
   givenHint: "Separera flera förnamn med mellanslag.",
   identityEdit: "Redigera identitet",
   births: {
+    question:
+      "Samma efternamn och födelsedatum: det kan vara en person, eller tvillingar eller fler. Om det är en flerbörd, välj det ovan under ”Flerbörd”, registrera igen och märk även den andra journalen.",
     label: "Flerbörd",
     order: "Födelseordning",
     unset: "Inte registrerat",

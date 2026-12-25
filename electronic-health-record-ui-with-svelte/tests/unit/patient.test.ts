@@ -8,6 +8,7 @@ import {
   birthText,
   comparisonRows,
   emptyForm,
+  mayBeTwins,
   formToPatient,
   isRestricted,
   nationalNumberDigits,
@@ -109,6 +110,43 @@ describe("a multiple birth (MB-1)", () => {
       formToPatient({ ...form, birthKind: "single", birthOrder: "1" })
         .multiple_birth,
     ).toEqual({ kind: "single", order: null });
+  });
+
+  it("asks about twins only where one could be mistaken for the other (MB-2)", () => {
+    const baby: PatientRecord = {
+      ...rich,
+      names: [{ family: "Smith", given: ["Baby"] }],
+      birth_date: "2026-12-24",
+    };
+    const form = {
+      ...patientToForm(baby),
+      family: " smith ",
+      nationalNumber: "",
+    };
+    expect(mayBeTwins(form, baby)).toBe(true);
+    // One national number is one person.
+    expect(mayBeTwins({ ...form, nationalNumber: "943 476 5919" }, baby)).toBe(
+      false,
+    );
+    // A postcode written another way, or absent on one, is no difference; another postcode is.
+    expect(mayBeTwins({ ...form, postalCode: "ab12cd" }, baby)).toBe(true);
+    expect(mayBeTwins({ ...form, postalCode: "" }, baby)).toBe(true);
+    expect(mayBeTwins({ ...form, postalCode: "ZZ9 9ZZ" }, baby)).toBe(false);
+    expect(mayBeTwins({ ...form, family: "Jones" }, baby)).toBe(false);
+    expect(mayBeTwins({ ...form, birthDate: "2026-12-23" }, baby)).toBe(false);
+    // Half a birth date is not the same day.
+    expect(
+      mayBeTwins(
+        { ...form, birthDate: "2026" },
+        { ...baby, birth_date: "2026" },
+      ),
+    ).toBe(false);
+    // One is marked: the other still has to be. Both are: there is nothing to ask.
+    const marked = { ...form, birthKind: "twin" as const, birthOrder: "2" };
+    expect(mayBeTwins(marked, baby)).toBe(true);
+    expect(
+      mayBeTwins(marked, { ...baby, multiple_birth: { kind: "twin" } }),
+    ).toBe(false);
   });
 
   it("is a row when two records are compared", () => {

@@ -49,6 +49,11 @@ It is chosen from a list at registration and where identity is edited, and only 
 **The patient's own page does not show it**, until OQ-MB1 is answered. The API's answer to the patient and to somebody acting for
 them does carry it, as it carries the rest of the identity record, so this keeps it off the page and not from a program.
 
+**Registration asks (MB-2).** Beside a possible duplicate the page says that this can be one person, or twins or more, and how to mark
+them. It does so where the family name and the whole birth date are the same, the postcodes do not differ, the two share no national
+number, and at least one of the two is not marked. It assumes no answer: nothing is filled in, and registering anyway still needs a
+reason. Two records that both have a mark are not asked about.
+
 ## What it does to matching
 
 | Two records say | Registration and merge |
@@ -82,7 +87,7 @@ taken, with a warning.
 - **The birth event**, which would create the babies' records together and refuse for ever to join them (MT-2, MT-3). Two unnumbered
   babies whose marker nobody filled in can still be merged by an administrator.
 - **A mark on every list.** A worklist or a referral list names a patient without it.
-- **A question at registration.** The field is there and is not required. No warning says "this looks like a twin".
+- **A question at registration beyond the page.** A program that registers a baby is given the possible duplicates and no question.
 - **Wristbands, labels and screening cards.** The English blood spot label carries both numbers; this project prints none.
 - **Reviewed words.** The words are machine-written in every language but English, and some languages name the birth ("birth of
   triplets") where English names the child.

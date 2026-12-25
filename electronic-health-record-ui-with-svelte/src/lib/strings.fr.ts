@@ -305,6 +305,8 @@ export const FR: Strings = {
   givenHint: "Séparez plusieurs prénoms par des espaces.",
   identityEdit: "Modifier l'identité",
   births: {
+    question:
+      "Même nom de famille et même date de naissance : il peut s’agir d’une seule personne, ou de jumeaux ou plus. Si ce sont des jumeaux ou plus, indiquez-le ci-dessus sous « Naissance multiple », enregistrez de nouveau, et marquez aussi l’autre dossier.",
     label: "Naissance multiple",
     order: "Ordre de naissance",
     unset: "Non renseigné",

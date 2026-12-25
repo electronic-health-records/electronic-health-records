@@ -297,6 +297,8 @@ export const KO: Strings = {
   givenHint: "이름이 여러 개이면 공백으로 구분하십시오.",
   identityEdit: "신원 정보 수정",
   births: {
+    question:
+      "성과 생년월일이 같습니다. 한 사람일 수도 있고 쌍둥이 이상일 수도 있습니다. 쌍둥이 이상이면 위의 “다태아 출생”에서 선택한 뒤 다시 등록하고, 다른 기록에도 표시하세요.",
     label: "다태아 출생",
     order: "출생 순서",
     unset: "기록 없음",

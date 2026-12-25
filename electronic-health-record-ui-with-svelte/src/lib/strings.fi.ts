@@ -303,6 +303,8 @@ export const FI: Strings = {
   givenHint: "Erottakaa useat etunimet välilyönneillä.",
   identityEdit: "Muokkaa henkilötietoja",
   births: {
+    question:
+      "Sama sukunimi ja syntymäaika: kyseessä voi olla yksi henkilö tai kaksoset tai useampi. Jos kyseessä on monikkosyntymä, valitse se yllä kohdassa ”Monikkosyntymä”, rekisteröi uudelleen ja merkitse myös toinen tietue.",
     label: "Monikkosyntymä",
     order: "Syntymäjärjestys",
     unset: "Ei kirjattu",

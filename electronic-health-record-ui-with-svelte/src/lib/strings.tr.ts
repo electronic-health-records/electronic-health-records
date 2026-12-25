@@ -300,6 +300,8 @@ export const TR: Strings = {
   givenHint: "Birden fazla adı boşlukla ayırın.",
   identityEdit: "Kimliği düzenle",
   births: {
+    question:
+      "Aynı soyadı ve doğum tarihi: bu tek bir kişi olabilir, ya da ikiz veya daha fazlası olabilir. İkiz veya daha fazlasıysa, yukarıda “Çoğul doğum” altında seçin, yeniden kaydedin ve diğer kaydı da işaretleyin.",
     label: "Çoğul doğum",
     order: "Doğum sırası",
     unset: "Kaydedilmedi",

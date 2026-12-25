@@ -13,6 +13,7 @@
     formToPatient,
     isRestricted,
     CANDIDATES,
+    mayBeTwins,
     registerPatient,
     type Candidate,
     type PatientForm,
@@ -140,6 +141,9 @@
             {c.score.toFixed(2)})
           </h3>
           {#if c.deterministic}<p>{c.deterministic}</p>{/if}
+          {#if mayBeTwins(submitted, c.existing.patient)}
+            <p><strong>{TEXT.births.question}</strong></p>
+          {/if}
           {#if c.conflicts.length}
             <p>{TEXT.conflicts}</p>
             <ul>

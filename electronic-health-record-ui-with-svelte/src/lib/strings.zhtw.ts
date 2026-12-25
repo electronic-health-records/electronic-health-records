@@ -267,6 +267,8 @@ export const ZH_TW: Strings = {
   givenHint: "多個名字請用空格分隔。",
   identityEdit: "編輯身份資料",
   births: {
+    question:
+      "姓氏和出生日期相同：可能是同一個人，也可能是雙胞胎或多胞胎。如果是雙胞胎或多胞胎，請在上方「多胞胎」中選擇並重新登記，同時也標記另一份記錄。",
     label: "多胞胎",
     order: "出生順序",
     unset: "未記錄",

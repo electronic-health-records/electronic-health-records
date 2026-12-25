@@ -4,6 +4,13 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-25 - Registration asks whether these are twins (MB-2)
+
+- **Added (clinical, H-001):** a second newborn of one birth is shown the first as a possible duplicate. The page now says that this can be one person, or twins or more, and how to mark both. It fills in nothing, and registering anyway still needs a reason.
+- **When:** the family name and the whole birth date are the same, the postcodes do not differ, the records share no national number, and at least one is not marked.
+- **Clinical risk:** it lowers a known risk (H-001, H-020). A person entered twice sees the question too, and could be marked as a twin by mistake; a reason is then needed to undo it.
+- **Not done / not verified:** no clinician or midwife has read the words, and no speaker the 26 translations. A program or a message that registers a baby is not asked. The other record is marked by hand.
+
 ## 2026-12-25 - Publish electronic-health-record-matcher 0.12.0
 
 - **Published:** the patient matcher 0.12.0 on crates.io: which baby of a multiple birth somebody is (MB-1), and the family names of 0.11.0 (EAD-29), which was not published on its own. The service builds the same source by path, so nothing changes in it.

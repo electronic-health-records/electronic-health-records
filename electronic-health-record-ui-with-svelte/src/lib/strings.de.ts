@@ -304,6 +304,8 @@ export const DE: Strings = {
   givenHint: "Trennen Sie mehrere Vornamen durch Leerzeichen.",
   identityEdit: "Identität bearbeiten",
   births: {
+    question:
+      "Gleicher Familienname und gleiches Geburtsdatum: Das kann eine Person sein, oder es sind Zwillinge oder mehr. Wenn es Mehrlinge sind, wählen Sie das oben unter „Mehrlingsgeburt“ aus und registrieren Sie erneut. Kennzeichnen Sie auch den anderen Datensatz.",
     label: "Mehrlingsgeburt",
     order: "Geburtsreihenfolge",
     unset: "Nicht erfasst",

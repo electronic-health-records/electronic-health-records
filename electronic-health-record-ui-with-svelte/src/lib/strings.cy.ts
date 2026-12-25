@@ -316,6 +316,8 @@ export const CY: Strings = {
   givenHint: "Gwahanwch sawl enw cyntaf â bylchau.",
   identityEdit: "Golygu'r hunaniaeth",
   births: {
+    question:
+      "Yr un cyfenw a dyddiad geni: gall hyn fod yn un person, neu’n efeilliaid neu fwy. Os ydynt yn efeilliaid neu fwy, dewiswch hynny uchod o dan “Genedigaeth luosog”, cofrestrwch eto, a nodwch y cofnod arall hefyd.",
     label: "Genedigaeth luosog",
     order: "Trefn geni",
     unset: "Heb ei gofnodi",

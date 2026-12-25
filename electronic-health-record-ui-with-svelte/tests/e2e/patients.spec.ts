@@ -960,6 +960,50 @@ test("registration problems come by code, in the page's language, with the API's
   ).toHaveCount(0);
 });
 
+// MB-2: a second newborn of one birth looks like the first registered twice.
+test("registration asks about twins, assumes no answer, and sends the mark when one is chosen", async ({
+  page,
+}) => {
+  const bodies: { patient?: { multiple_birth?: unknown } }[] = [];
+  const BABY = {
+    ...ANN,
+    patient: {
+      ...ANN.patient,
+      names: [{ family: "Smith", given: ["Baby"] }],
+      birth_date: "2026-12-24",
+      identifiers: [],
+    },
+  };
+  await page.route("**/api/proxy/api/patients", async (route) => {
+    bodies.push(route.request().postDataJSON());
+    return json(route, 409, {
+      detail: "possible duplicate",
+      candidates: [{ ...CANDIDATE, deterministic: null, existing: BABY }],
+    });
+  });
+  await page.goto("/en-001/patients/new");
+  await page.getByLabel("Family name").fill("Smith");
+  await page.getByLabel("Given name").fill("Baby");
+  await page.getByLabel("Birth date").fill("2026-12-24");
+  const register = page.getByRole("button", { name: "Register", exact: true });
+  await register.click();
+  await expect(
+    page.getByText(/this can be one person, or twins or more/),
+  ).toBeVisible();
+  expect(bodies[0]?.patient).not.toHaveProperty("multiple_birth");
+  await axe(page);
+
+  await page.getByLabel("Multiple birth").selectOption("twin");
+  await page.getByLabel("Birth order").selectOption("2");
+  await register.click();
+  await expect
+    .poll(() => bodies[1]?.patient?.multiple_birth)
+    .toEqual({ kind: "twin", order: 2 });
+  await expect(
+    page.getByRole("row", { name: /Multiple birth Twin 2 of 2/ }),
+  ).toBeVisible();
+});
+
 test("a possible duplicate is shown side by side and needs a reason to override", async ({
   page,
 }) => {

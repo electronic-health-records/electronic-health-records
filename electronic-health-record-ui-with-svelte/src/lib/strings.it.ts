@@ -300,6 +300,8 @@ export const IT: Strings = {
   givenHint: "Separa più nomi con spazi.",
   identityEdit: "Modifica l'identità",
   births: {
+    question:
+      "Stesso cognome e stessa data di nascita: può essere una sola persona, oppure gemelli o più. Se sono gemelli o più, indicarlo sopra in «Parto multiplo», registrare di nuovo e contrassegnare anche l’altra scheda.",
     label: "Parto multiplo",
     order: "Ordine di nascita",
     unset: "Non registrato",

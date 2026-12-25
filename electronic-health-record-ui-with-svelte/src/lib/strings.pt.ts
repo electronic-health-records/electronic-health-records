@@ -302,6 +302,8 @@ export const PT: Strings = {
   givenHint: "Separe vários nomes com espaços.",
   identityEdit: "Editar a identidade",
   births: {
+    question:
+      "Mesmo sobrenome e mesma data de nascimento: pode ser uma só pessoa, ou gêmeos ou mais. Se forem gêmeos ou mais, indique isso acima em “Parto múltiplo”, registre novamente e marque também o outro registro.",
     label: "Parto múltiplo",
     order: "Ordem de nascimento",
     unset: "Não registrado",

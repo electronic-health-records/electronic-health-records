@@ -278,6 +278,8 @@ export const STRINGS = {
   givenHint: "Separate several given names with spaces.",
   identityEdit: "Edit identity",
   births: {
+    question:
+      "The same family name and birth date: this can be one person, or twins or more. If they are twins or more, choose it under Multiple birth above and register again, and mark the other record too.",
     label: "Multiple birth",
     order: "Birth order",
     unset: "Not recorded",

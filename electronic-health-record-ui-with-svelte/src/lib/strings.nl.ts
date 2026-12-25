@@ -298,6 +298,8 @@ export const NL: Strings = {
   givenHint: "Scheid meerdere voornamen met spaties.",
   identityEdit: "Identiteit bewerken",
   births: {
+    question:
+      "Dezelfde achternaam en geboortedatum: dit kan één persoon zijn, of een tweeling of meer. Is het een meerling, kies dat dan hierboven bij ‘Meerling’, registreer opnieuw en markeer ook het andere dossier.",
     label: "Meerling",
     order: "Geboortevolgorde",
     unset: "Niet vastgelegd",

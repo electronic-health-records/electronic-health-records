@@ -306,6 +306,8 @@ export const ID: Strings = {
   givenHint: "Pisahkan beberapa nama depan dengan spasi.",
   identityEdit: "Ubah identitas",
   births: {
+    question:
+      "Nama keluarga dan tanggal lahir yang sama: ini bisa satu orang, atau anak kembar. Jika kembar, pilih di atas pada “Kelahiran kembar”, daftarkan lagi, dan tandai juga rekam yang lain.",
     label: "Kelahiran kembar",
     order: "Urutan kelahiran",
     unset: "Tidak dicatat",

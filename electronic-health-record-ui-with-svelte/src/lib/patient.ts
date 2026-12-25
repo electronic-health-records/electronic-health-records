@@ -282,6 +282,34 @@ export function birthOrders(kind: "" | BirthKind, recorded = ""): string[] {
     : [...orders, recorded];
 }
 
+/**
+ * Whether a possible duplicate can as well be a twin (MB-2): the same family name and the same whole birth date, no
+ * postcodes that differ, no national number in common, and nobody has said which baby each one is. It answers nothing:
+ * the page asks.
+ */
+export function mayBeTwins(
+  entered: PatientForm,
+  existing: PatientRecord,
+): boolean {
+  const other = patientToForm(existing);
+  const same = (a: string, b: string) =>
+    a.trim() !== "" && a.trim().toLowerCase() === b.trim().toLowerCase();
+  const postcode = (f: PatientForm) =>
+    f.postalCode.replace(/\s/g, "").toLowerCase();
+  const born = visible(entered.birthDate).trim();
+  const number = nationalNumberDigits(visible(entered.nationalNumber));
+  return (
+    !nationalNumbers(existing).includes(number) &&
+    same(entered.family, other.family) &&
+    /^\d{4}-\d{2}-\d{2}$/.test(born) &&
+    born === other.birthDate &&
+    (!postcode(entered) ||
+      !postcode(other) ||
+      postcode(entered) === postcode(other)) &&
+    !(entered.birthKind && other.birthKind)
+  );
+}
+
 /** The form's two fields as the record has them. An order goes with several babies only. */
 function birthFrom(form: Pick<PatientForm, "birthKind" | "birthOrder">) {
   if (!form.birthKind) return null;
