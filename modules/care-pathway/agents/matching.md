@@ -27,7 +27,7 @@ Renormalised weighted average over the components both records carry
 | Component | Weight | Algorithm | Skipped when |
 |---|---:|---|---|
 | Name | 0.30 | Best Jaro-Winkler over `name` + `alternate_names` (folded); Soundex +0.05 bonus on primary names, capped at 0.95 | never (name required) |
-| Condition codes | 0.25 | Jaccard over lower-cased `"system:code"` tokens | both sides empty |
+| Condition codes | 0.25 | Jaccard over lower-cased `(system, code)` pairs | both sides empty |
 | Pathway code | 0.15 | Same provider: 1.0 if normalised codes equal, else 0.0 | differing / missing provider |
 | Care setting | 0.10 | Exact enum: 1.0 / 0.0 | either side unset |
 | Interventions | 0.10 | Jaccard over `fold_set` | both sides empty (0.0 if exactly one populated) |

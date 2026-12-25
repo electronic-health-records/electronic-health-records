@@ -1,5 +1,15 @@
 # Changelog — Care Pathway
 
+## 2026-12-25 — Four more ways that two pathways were wrongly read alike (H-001, H-002)
+
+- **Fixed:** two pathways of one provider whose code holds only an accent, with no letter under it, were a certain match. Such a code is none now.
+- **Fixed:** a condition's coding system and code were joined by a colon before they were compared, so two different ones could read the same. In the audit's example, two pathways of one title and different conditions scored 1.0.
+- **Fixed:** a blank condition code, or a word such as "unknown", counted as a condition that two pathways share.
+- **Fixed:** the check of a configuration let through weights too large to add up, and the score was then not a number.
+- **Before upgrading:** a pair may score differently from before if a condition code is blank or such a word, or a system or code holds a colon.
+- **Clinical risk:** it lowers H-001 and H-002, which name the faults and their tests. No score or status changed.
+- **Not done / not verified:** the first two were found by the audit in made-up records and no such record is known; pathways already merged are not looked for. No browser test was run here, no service test sends such records, and the project this was copied from was not looked at.
+
 ## 2026-12-25 — "N/A" is not an identifier, and no longer makes an import overwrite pathways (H-001, H-007)
 
 - **Fixed (data loss):** an import takes a pathway's identifier, or its provider and code, as the key that says which pathway a row updates. A word such as "N/A", "unknown" or a dash was taken as one too, so each row that held it overwrote the pathway of the row before, and the job ended as completed. Of four such rows, two pathways were left. Such a value is now no key: the row's next key is used, and a row with none goes through the duplicate check.

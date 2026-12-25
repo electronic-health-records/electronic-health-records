@@ -4,6 +4,13 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-25 - Two different care pathways were read as alike in four more ways (AD-56)
+
+- **Fixed (clinical, in the care pathway module):** the duplicate check took a code of accents alone for a code, two conditions whose system or code holds a colon for one, and a blank or "unknown" condition code for a shared one; and it accepted weights whose sum is no number. Three of them come from [the audit of 25 December](docs/audits/2026-12-25.md). The [module's changelog](modules/care-pathway/CHANGELOG.md) has the detail.
+- **Recorded:** the audit's other findings are AD-57 to AD-60 in [`tasks.md`](tasks.md). AD-57, two outcomes for one suspicion after a referral is redirected, needs the Clinical Safety Officer.
+- **Clinical risk:** it lowers H-001 and H-002 of the module's own hazard log. The record does not use the module, so none of its hazards changes. No score or status changed.
+- **Not done / not verified:** no real record with these faults is known, and pathways already merged are not looked for.
+
 ## 2026-12-25 - Eight more modules of pure rules, from dermatology to rheumatology
 
 - **Added,** on the maintainer's request, one small pure Rust library for each, on the terms of the other specialty modules:

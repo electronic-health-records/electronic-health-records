@@ -24,7 +24,7 @@ assert!((0.0..=1.0).contains(&r.score));
 | Component | Weight | Algorithm |
 |---|---:|---|
 | Name | 0.30 | Jaro-Winkler + Soundex bonus |
-| Condition codes | 0.25 | Jaccard over `system:code` tokens (ICD/SNOMED) |
+| Condition codes | 0.25 | Jaccard over `(system, code)` pairs (ICD/SNOMED) |
 | Pathway code | 0.15 | Same-provider equality (1.0 / 0.0) |
 | Care setting | 0.10 | Exact enum (1.0 / 0.0) |
 | Interventions | 0.10 | Jaccard |

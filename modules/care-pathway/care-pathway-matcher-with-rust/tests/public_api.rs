@@ -350,3 +350,100 @@ fn a_placeholder_is_not_an_identity() {
         assert!(r.breakdown.deterministic_match, "{code}");
     }
 }
+
+/// The audit of 2026-12-25, finding 3: a code of combining marks alone (here
+/// one acute accent) names nothing. Two of them were a certain match.
+#[test]
+fn a_code_of_marks_alone_is_no_code() {
+    let of = |name: &str, code: &str| {
+        let mut p = CarePathway::new(name);
+        p.provider_id = Some("demo".into());
+        p.pathway_code = Some(code.into());
+        p
+    };
+    let engine = MatchingEngine::default_config();
+    for code in ["\u{301}", "-\u{301}", " \u{301}\u{300} "] {
+        let r = engine.match_care_pathways(&of("Alpha", code), &of("Zulu", code));
+        assert!(!r.breakdown.deterministic_match, "{code:?}");
+        assert_eq!(r.breakdown.pathway_code_score, None, "{code:?}");
+    }
+    // A mark on a letter still tells two codes apart.
+    let r = engine.match_care_pathways(&of("Alpha", "\u{c9}-1"), &of("Zulu", "E-1"));
+    assert!(!r.breakdown.deterministic_match);
+    let r = engine.match_care_pathways(&of("Alpha", "\u{c9}-1"), &of("Zulu", "E\u{301} 1"));
+    assert!(r.breakdown.deterministic_match);
+}
+
+fn with_condition(system: CodeSystem, code: &str) -> CarePathway {
+    let mut p = CarePathway::new("Stroke pathway");
+    p.condition_codes = vec![ConditionCode {
+        system,
+        code: code.into(),
+    }];
+    p
+}
+
+/// The audit of 2026-12-25, finding 4: the system and the code of a condition
+/// are compared as two things. Joined by a colon, these two were one.
+#[test]
+fn a_colon_does_not_make_two_conditions_one() {
+    let engine = MatchingEngine::default_config();
+    let custom = |s: &str| CodeSystem::Custom(s.into());
+    let a = with_condition(custom("demo:a"), "b");
+    let b = with_condition(custom("demo"), "a:b");
+    for (x, y) in [(&a, &b), (&b, &a)] {
+        let r = engine.match_care_pathways(x, y);
+        assert_eq!(r.breakdown.condition_score, Some(0.0));
+        assert!(!r.is_match, "got {}", r.score);
+    }
+    // Case and outer spaces still do not count, and a custom system by the
+    // name of a known one is that one.
+    let score = |x, y| {
+        let r = engine.match_care_pathways(&x, &y);
+        r.breakdown.condition_score
+    };
+    let known = || with_condition(CodeSystem::Icd10, "I63");
+    assert_eq!(
+        score(known(), with_condition(custom(" ICD10 "), "i63 ")),
+        Some(1.0)
+    );
+    assert_eq!(
+        score(known(), with_condition(custom("icd10:"), "I63")),
+        Some(0.0)
+    );
+    assert_eq!(
+        score(known(), with_condition(CodeSystem::Icd11, "I63")),
+        Some(0.0)
+    );
+}
+
+/// A blank condition code, or a word for "no value", is no condition: two
+/// pathways that hold one share nothing by it.
+#[test]
+fn a_placeholder_is_no_condition() {
+    let engine = MatchingEngine::default_config();
+    for word in ["", "  ", "-", "N/A", "unknown"] {
+        let of = || with_condition(CodeSystem::Snomed, word);
+        let r = engine.match_care_pathways(&of(), &of());
+        assert_eq!(r.breakdown.condition_score, None, "{word:?}");
+    }
+}
+
+/// The audit of 2026-12-25, finding 5: weights that are each finite, and whose
+/// sum is not, gave a score that is not a number.
+#[test]
+fn weights_whose_sum_is_not_finite_are_refused() {
+    let config = |condition_weight| MatchConfig {
+        name_weight: f64::MAX,
+        condition_weight,
+        ..MatchConfig::default()
+    };
+    assert!(config(f64::MAX).validated().is_err());
+    let largest = config(0.0).validated();
+    let engine = largest
+        .map(MatchingEngine::new)
+        .expect("a sum that is finite");
+    let p = with_condition(CodeSystem::Icd10, "I63");
+    let r = engine.match_care_pathways(&p, &p.clone());
+    assert!((r.score - 1.0).abs() < 1e-9, "got {}", r.score);
+}

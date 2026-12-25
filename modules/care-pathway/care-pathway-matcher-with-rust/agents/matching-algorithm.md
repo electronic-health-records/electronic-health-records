@@ -23,7 +23,7 @@ Deterministic schemes (`IdentifierScheme::is_deterministic`): `Doi`,
 | Component | Default weight | Algorithm |
 |---|---|---|
 | Name | 0.30 | Best Jaro-Winkler over `name` + `alternate_names`, + Soundex +0.05 bonus capped at 0.95. |
-| Condition codes | 0.25 | Jaccard over `"system:code"` tokens (ICD-10 / ICD-11 / SNOMED / custom). The defining attribute. Skipped if both empty. |
+| Condition codes | 0.25 | Jaccard over `(system, code)` pairs (ICD-10 / ICD-11 / SNOMED / custom). The defining attribute. Skipped if both empty. |
 | Pathway code | 0.15 | Within same `provider_id`: 1.0 if normalised codes equal else 0.0. Across providers, or when either code has no letter or digit: `None`. |
 | Care setting | 0.10 | Exact enum match → 1.0 else 0.0. `None` if either unset. |
 | Interventions | 0.10 | Jaccard on `fold_set(interventions)`. |

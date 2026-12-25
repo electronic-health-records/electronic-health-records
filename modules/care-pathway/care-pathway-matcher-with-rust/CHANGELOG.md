@@ -10,6 +10,17 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed — four faults from the audit of 2026-12-25
+
+- A pathway code of combining marks alone (`"\u{301}"`) was a code, so two
+  such pathways of one provider were a certain match by R-1. It is none now.
+- A condition's system and code were joined by a colon, so the custom system
+  `demo:a` with `b` equalled `demo` with `a:b`. They are compared as a pair.
+- A blank condition code, or a word such as `"unknown"`, was a condition that
+  two pathways could share. It is dropped, as in every other rule.
+- `MatchConfig::validated` accepted weights that are each finite and whose sum
+  is not, which made a score `NaN`. It refuses them.
+
 ### Fixed — a placeholder was read as an identity
 
 - Two records that both held `"N/A"`, `"unknown"` or `"-"` as a guideline id

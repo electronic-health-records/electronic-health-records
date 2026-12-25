@@ -285,11 +285,8 @@ fn component_breakdown(a: &CarePathway, b: &CarePathway) -> MatchBreakdown {
     MatchBreakdown {
         name_score: Some(name_score(a, b)),
         // Condition codes are the defining attribute of a pathway; compare
-        // them as a set via Jaccard over `"system:code"` tokens.
-        condition_score: set_jaccard(
-            &condition_tokens(capped(&a.condition_codes)),
-            &condition_tokens(capped(&b.condition_codes)),
-        ),
+        // them as a set via Jaccard over `(system, code)` pairs.
+        condition_score: condition_score(capped(&a.condition_codes), capped(&b.condition_codes)),
         pathway_code_score: pathway_code_score(a, b),
         care_setting_score: care_setting_score(a, b),
         interventions_score: set_jaccard(capped(&a.interventions), capped(&b.interventions)),
@@ -406,28 +403,39 @@ fn name_score(a: &CarePathway, b: &CarePathway) -> f64 {
     best
 }
 
-/// Render condition codes as comparable `"system:code"` tokens.
+/// Condition codes as a set of comparable `(system, code)` pairs.
 ///
 /// Qualifying each code with its system prevents a code collision across
 /// systems (an ICD code that happens to equal a SNOMED code must not
-/// count as a match). Both halves are folded so case/whitespace
-/// differences don't split otherwise-equal tokens; the resulting tokens
-/// feed [`set_jaccard`].
-fn condition_tokens(codes: &[ConditionCode]) -> Vec<String> {
+/// count as a match). The two stay apart: joined into one text, the system
+/// `"a:b"` with the code `"c"` would be the system `"a"` with the code
+/// `"b:c"`. Both are folded so case/whitespace differences don't split
+/// otherwise-equal pairs. A code that names nothing
+/// ([`normalize::is_placeholder`]) is no condition and is dropped.
+fn condition_set(codes: &[ConditionCode]) -> HashSet<(String, String)> {
     codes
         .iter()
+        .filter(|c| !normalize::is_placeholder(&c.code))
         .map(|c| {
             // Map known systems to stable lowercase labels; `Custom`
-            // labels are folded so casing can't fork the token.
+            // labels are folded so casing can't fork the pair, and one by
+            // the name of a known system is that system.
             let system = match &c.system {
                 CodeSystem::Icd10 => "icd10".to_string(),
                 CodeSystem::Icd11 => "icd11".to_string(),
                 CodeSystem::Snomed => "snomed".to_string(),
                 CodeSystem::Custom(s) => normalize::fold(s),
             };
-            format!("{system}:{}", normalize::fold(&c.code))
+            (system, normalize::fold(&c.code))
         })
         .collect()
+}
+
+/// Condition-codes component: Jaccard over the [`condition_set`]s. `None`
+/// when neither side names a condition; when only one does, `0.0`.
+fn condition_score(a: &[ConditionCode], b: &[ConditionCode]) -> Option<f64> {
+    let (a, b) = (condition_set(a), condition_set(b));
+    (!a.is_empty() || !b.is_empty()).then(|| jaccard(&a, &b))
 }
 
 /// Provider-scoped pathway-code component, binary `1.0` / `0.0`, or
@@ -475,8 +483,7 @@ fn care_setting_score(a: &CarePathway, b: &CarePathway) -> Option<f64> {
 
 /// Jaccard similarity over two string sets: `|A ∩ B| / |A ∪ B|`.
 ///
-/// Used for the set-valued components (condition codes as tokens,
-/// interventions, keywords). Inputs are folded and deduplicated first via
+/// Used for the set-valued text components (interventions, keywords). Inputs are folded and deduplicated first via
 /// [`normalize::fold_set`]. Returns:
 ///
 /// - `None` — both sides are empty (nothing to compare; the component is
@@ -562,8 +569,9 @@ fn relationship_set(items: &[RelationshipRef]) -> HashSet<(RelationKind, String)
 }
 
 /// Jaccard index `|A ∩ B| / |A ∪ B|` over two hash sets. Callers are
-/// required to have already checked both inputs are non-empty (see
-/// [`relationships_score`]), so the union here is never zero-sized.
+/// required to have already checked that at least one input is non-empty
+/// (see [`condition_score`] and [`relationships_score`]), so the union here
+/// is never zero-sized.
 ///
 /// Set sizes in practice are small (a pathway's relationship list), so
 /// the `usize` counts are routed through `u32` (exact, lint-free
@@ -746,12 +754,16 @@ mod tests {
             cond(CodeSystem::Snomed, "230690007"),
         ];
         let b = vec![cond(CodeSystem::Icd10, "I63")];
-        let got = set_jaccard(&condition_tokens(&a), &condition_tokens(&b)).expect("some");
+        let got = condition_score(&a, &b).expect("some");
         assert!((got - 0.5).abs() < 1e-9, "got {got}");
-        assert_eq!(
-            set_jaccard(&condition_tokens(&[]), &condition_tokens(&[])),
-            None
-        );
+        assert_eq!(condition_score(&[], &[]), None);
+        // Only one side names a condition: a real disagreement, either way.
+        assert_eq!(condition_score(&a, &[]), Some(0.0));
+        assert_eq!(condition_score(&[], &a), Some(0.0));
+        // The same arithmetic on text sets.
+        let (x, y) = (["a".to_string(), "b".to_string()], ["B".to_string()]);
+        let got = set_jaccard(&x, &y).expect("some");
+        assert!((got - 0.5).abs() < 1e-9, "got {got}");
     }
 
     // Care-setting component across its three outcomes: equal → 1.0,

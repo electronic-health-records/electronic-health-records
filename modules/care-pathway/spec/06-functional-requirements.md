@@ -48,7 +48,7 @@ Algorithm reference:
   | Component | Weight | Algorithm |
   |---|---:|---|
   | Name | 0.30 | Best Jaro-Winkler over `name` + `alternate_names`; Soundex +0.05 bonus capped at 0.95 |
-  | Condition codes | 0.25 | Jaccard over `"system:code"` tokens |
+  | Condition codes | 0.25 | Jaccard over `(system, code)` pairs |
   | Pathway code | 0.15 | Same provider: 1.0/0.0; across providers: skipped |
   | Care setting | 0.10 | Exact enum 1.0/0.0; skipped when either unset |
   | Interventions | 0.10 | Jaccard over folded sets |

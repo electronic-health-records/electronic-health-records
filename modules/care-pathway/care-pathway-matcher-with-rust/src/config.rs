@@ -152,7 +152,8 @@ impl MatchConfig {
     /// # Errors
     ///
     /// Returns [`Error::InvalidConfig`] naming the first offending
-    /// field if any weight is negative, `NaN`, or infinite, or if
+    /// field if any weight is negative, `NaN`, or infinite, or if the
+    /// weights add up to more than an `f64` holds, or if
     /// `threshold` is outside `[0.0, 1.0]`, or if `proof_bits` is not
     /// finite and positive.
     pub fn validated(self) -> Result<Self> {
@@ -172,6 +173,18 @@ impl MatchConfig {
                     "{name} must be a finite, non-negative number, got {weight}"
                 )));
             }
+        }
+        // Each may be finite and their sum not, which would divide infinity
+        // by infinity. The sum of any of them is no larger than of all.
+        if !weights
+            .iter()
+            .map(|(_, weight)| weight)
+            .sum::<f64>()
+            .is_finite()
+        {
+            return Err(Error::InvalidConfig(
+                "the weights must add up to a finite number".to_string(),
+            ));
         }
         if !self.threshold.is_finite() || !(0.0..=1.0).contains(&self.threshold) {
             return Err(Error::InvalidConfig(format!(

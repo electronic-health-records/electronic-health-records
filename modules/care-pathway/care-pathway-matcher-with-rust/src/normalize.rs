@@ -26,7 +26,8 @@ pub fn pathway_code(s: &str) -> String {
     // letter outside A to Z is kept, with its marks: dropping it would make
     // two codes of one provider the same code, which is a certain match.
     let code = letters_and_digits(s);
-    if PLACEHOLDERS.contains(&code.as_str()) {
+    // Marks alone are no code: something has to carry them.
+    if !code.contains(char::is_alphanumeric) || PLACEHOLDERS.contains(&code.as_str()) {
         String::new()
     } else {
         code
@@ -52,7 +53,7 @@ const PLACEHOLDERS: [&str; 13] = [
 ];
 
 /// Whether an identifier, code, provider id or address names nothing: it is
-/// blank, has no letter or digit (`"-"`), or is a word for "no value"
+/// blank, has no letter or digit (`"-"`, or a mark with no letter), or is a word for "no value"
 /// (`"N/A"`, `"unknown"`). Two records that hold the same one share no
 /// identity by it.
 ///

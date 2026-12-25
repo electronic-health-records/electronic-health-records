@@ -55,7 +55,7 @@ Input: CarePathway A, CarePathway B, MatchConfig
   ├─ R-2 same_as URL overlap?                   ─yes─> 1.0
   │
   ├─ name_score          (always)   Jaro-Winkler + Soundex bonus
-  ├─ condition_score     (≥1 set)   Jaccard over "system:code" tokens
+  ├─ condition_score     (≥1 set)   Jaccard over (system, code) pairs
   ├─ pathway_code_score  (same provider)  1.0/0.0
   ├─ care_setting_score  (both set) exact enum (1.0/0.0)
   ├─ interventions_score (≥1 set)   Jaccard
@@ -147,8 +147,8 @@ the plain struct literal is still how the presets and the common case
 build a config — but a caller assembling one from untrusted input
 (e.g. deserialized config) can call the additive, opt-in
 `MatchConfig::validated(self) -> Result<Self>`, which rejects a
-negative, `NaN`, or infinite weight on any of the eight fields, or a
-threshold outside `[0.0, 1.0]`, returning `Error::InvalidConfig`
+negative, `NaN`, or infinite weight on any of the eight fields, weights
+whose sum is not finite, or a threshold outside `[0.0, 1.0]`, returning `Error::InvalidConfig`
 naming the first offending field. This exists because such a value
 reaching §17's renormaliser unchecked can push the returned score
 outside `[0.0, 1.0]` or produce `NaN`, breaking the bounded-and-finite
@@ -166,13 +166,13 @@ the evidence at or above which an uncontradicted pair is `Proven`
 
 `fold` (trim + NFKC + lowercase, diacritic-preserving); `pathway_code`
 (NFKC, then letters and digits only, of any script and with their marks,
-uppercased — so `"STROKE-01"` ≡ `"stroke 01"`, and `"É-1"` is not `"1"`);
+uppercased; marks with no letter or digit are no code — so `"STROKE-01"` ≡ `"stroke 01"`, and `"É-1"` is not `"1"`);
 `is_placeholder` (blank, no letter or digit, or by the same folding one of
 NA, NIL, NONE, NOTAPPLICABLE, NOTAVAILABLE, NOTKNOWN, NOTRECORDED, NULL,
 TBA, TBC, TBD, UNK, UNKNOWN — so `"N/A"` is one and `"NA-01"` is not), for
 which `pathway_code` gives empty;
-`fold_set` (sort + dedupe). Condition codes render to `"system:code"`
-tokens (lower-cased) for the Jaccard.
+`fold_set` (sort + dedupe). Condition codes are compared as pairs of folded
+system and folded code (§10).
 
 ## 9. Name similarity
 
@@ -181,9 +181,12 @@ Soundex +0.05 bonus on the primary names capped at 0.95.
 
 ## 10. Condition codes
 
-Jaccard over the set of `"system:code"` tokens. The defining attribute
-of a pathway, so it carries the second-highest weight. Skipped when both
-sides are empty.
+Jaccard over the set of `(system, code)` pairs, each half folded and never
+joined into one text: the system `"demo:a"` with the code `"b"` is not the
+system `"demo"` with the code `"a:b"`. A custom system by the name of a known
+one (`"ICD10"`) is that one. A code that `is_placeholder` (§8) is no condition
+and is dropped. The defining attribute of a pathway, so it carries the
+second-highest weight. Skipped when both sides are empty.
 
 ## 11. Pathway code
 

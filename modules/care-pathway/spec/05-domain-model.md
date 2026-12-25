@@ -89,9 +89,9 @@ TypeScript types (§5.4) MUST gain it in the same change cycle.
 
 ### 5.2 Condition-code sets
 
-Condition codes are the defining attribute of a pathway. They render
-to lower-cased `"system:code"` tokens (e.g. `icd10:i63`) and are
-compared by Jaccard overlap. Codes are **system-qualified**: an
+Condition codes are the defining attribute of a pathway. They are
+compared as pairs of lower-cased system and code (`icd10`, `i63`) by
+Jaccard overlap; a blank code, or a word such as "unknown", is none. Codes are **system-qualified**: an
 ICD-10 `I63` never matches a SNOMED code with the same digits.
 
 ### 5.3 Persistence model (JSONB)

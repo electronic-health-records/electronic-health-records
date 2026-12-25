@@ -33,7 +33,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | Patient administration UI tests | 271 unit, 139 browser | `it(` / `test(` lines in its UI |
 | Intensive care unit tests | 59 | `#[test]` and `#[tokio::test]` lines in the module |
 | Thirty-three pure-rule module tests (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal, paediatrics, task management, patient flow, vaccinations, nutrition, oncology, histology, pathology, gerontology, psychology, radiology, neurology, virology, haematology, gynaecology, urology, nephrology, physiology, kinesiology, immunology, dermatology, ophthalmology, gastroenterology, cardiology, endocrinology, otolaryngology, neonatology, rheumatology) | 488 | `#[test]` lines in the thirty-three modules |
-| Care pathway tests (matcher, service and three vendored libraries) | 952, plus 152 `#[ignore]`d in the service (database gated) | `#[test]` and `#[tokio::test]` lines; `#[ignore]` lines |
+| Care pathway tests (matcher, service and three vendored libraries) | 956, plus 152 `#[ignore]`d in the service (database gated) | `#[test]` and `#[tokio::test]` lines; `#[ignore]` lines |
 | Intensive care unit UI tests | 17 unit, 9 browser | `it(` / `test(` lines in its UI |
 | Front-end unit tests (vitest) | 791 | `it(` / `test(` lines in `tests/unit` |
 | Front-end end-to-end tests (Playwright) | 235 | `test(` lines in `tests/e2e` |
@@ -117,10 +117,10 @@ no network, database or compilation; counts are source lines, not test runs):
 | ER | 4 | 9 |
 | FH | 1 | 11 |
 | EHDS | 1 | 11 |
-| AD | 42 | 13 |
+| AD | 43 | 17 |
 | EAD | 0 | 0 |
 | ERV | 23 | 0 |
 | NV | 0 | 5 |
-| **Total** | **365** | **633** |
+| **Total** | **366** | **637** |
 
 <!-- generated:end -->
