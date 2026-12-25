@@ -20,6 +20,10 @@ module re-exports it and adds its `Source`.
 `check` compares system and code exactly. Outcomes: `SameCode`; `NoExactMatch`, which counts the allergies that had no code;
 and `Unknown`, when the order has no code or no allergy status is recorded. There is no "safe".
 
+A code counts only when it can name a substance (`Coding::is_comparable`): it has a system and a code, neither blank, and the
+system is not one of HL7's for why a value is absent (NullFlavor and data-absent-reason, at their present and earlier
+addresses). "Unknown" on the order and on the allergy is not the same substance.
+
 ## 4. Rules (`rule`)
 
 A rule is JSON: identity, version, status, indicator, summary (under 140 characters), detail, source and a condition. An

@@ -48,7 +48,7 @@ below. No vital sign at all gives no card.
 Compares each draft `MedicationRequest`'s `medicationCodeableConcept` with each `AllergyIntolerance` that is not refuted,
 entered in error, inactive or resolved. The same code is `critical`. No allergy status at all is `warning`, and so is a list
 whose every entry was entered in error: a mistake establishes nothing, while an allergy that was refuted or has resolved does. An order or an
-allergy without a code is `info`. Other kinds of order, and `medicationReference`, are not compared; the latter is
+allergy without a code is `info`, and a blank code or one from HL7's systems for "no value" (`UNK`, say) counts as none. Other kinds of order, and `medicationReference`, are not compared; the latter is
 reported as having no code.
 
 ## 3. Plumbing

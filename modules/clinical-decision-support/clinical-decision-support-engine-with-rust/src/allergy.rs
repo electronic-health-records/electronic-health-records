@@ -15,6 +15,25 @@ pub struct Coding {
     pub code: String,
 }
 
+/// HL7's code systems for why a value is absent, by their present and earlier addresses. Every code in them says that
+/// there is no value ("unknown", "not asked"), so none names a substance.
+const NO_VALUE: [&str; 5] = [
+    "http://terminology.hl7.org/CodeSystem/v3-NullFlavor",
+    "http://hl7.org/fhir/v3/NullFlavor",
+    "urn:oid:2.16.840.1.113883.5.1008",
+    "http://terminology.hl7.org/CodeSystem/data-absent-reason",
+    "http://hl7.org/fhir/data-absent-reason",
+];
+
+impl Coding {
+    /// Whether this can be compared: it has a system and a code, and is not a code for "there is no value".
+    #[must_use]
+    pub fn is_comparable(&self) -> bool {
+        let system = self.system.trim();
+        !system.is_empty() && !self.code.trim().is_empty() && !NO_VALUE.contains(&system)
+    }
+}
+
 /// What the comparison found.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case", tag = "outcome")]
@@ -26,7 +45,7 @@ pub enum Outcome {
     },
     /// Nothing identical. This does not mean the order is safe.
     NoExactMatch {
-        /// Allergies that carry no code and so were not compared.
+        /// Allergies that carry no code for a substance and so were not compared.
         uncoded_allergies: usize,
     },
     /// The comparison could not be made.
@@ -50,14 +69,10 @@ pub fn source() -> Source {
     }
 }
 
-fn usable(c: &Coding) -> bool {
-    !c.system.trim().is_empty() && !c.code.trim().is_empty()
-}
-
 /// Compare one order with the recorded allergies, each given as its codings.
 #[must_use]
 pub fn check(order: &[Coding], allergies: &[Vec<Coding>]) -> Outcome {
-    if !order.iter().any(usable) {
+    if !order.iter().any(Coding::is_comparable) {
         return Outcome::Unknown {
             reason: "the order has no code to compare".into(),
         };
@@ -69,12 +84,15 @@ pub fn check(order: &[Coding], allergies: &[Vec<Coding>]) -> Outcome {
     }
     let same = order
         .iter()
-        .filter(|c| usable(c))
+        .filter(|c| c.is_comparable())
         .find(|c| allergies.iter().flatten().any(|a| a == *c));
     match same {
         Some(c) => Outcome::SameCode { coding: c.clone() },
         None => Outcome::NoExactMatch {
-            uncoded_allergies: allergies.iter().filter(|a| !a.iter().any(usable)).count(),
+            uncoded_allergies: allergies
+                .iter()
+                .filter(|a| !a.iter().any(Coding::is_comparable))
+                .count(),
         },
     }
 }

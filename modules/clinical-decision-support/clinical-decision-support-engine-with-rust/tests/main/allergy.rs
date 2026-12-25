@@ -53,3 +53,41 @@ fn an_allergy_without_a_code_is_counted_as_not_compared() {
         }
     );
 }
+
+/// H-005: "unknown" on both sides is not the same substance, and an allergy recorded as unknown was not compared.
+#[test]
+fn a_code_that_says_there_is_no_value_is_no_code() {
+    for system in [
+        "http://terminology.hl7.org/CodeSystem/v3-NullFlavor",
+        "http://hl7.org/fhir/v3/NullFlavor",
+        "urn:oid:2.16.840.1.113883.5.1008",
+        "http://terminology.hl7.org/CodeSystem/data-absent-reason",
+        "http://hl7.org/fhir/data-absent-reason",
+    ] {
+        let unknown = Coding {
+            system: system.into(),
+            code: "UNK".into(),
+        };
+        assert!(!unknown.is_comparable(), "{system}");
+        assert!(
+            matches!(
+                check(std::slice::from_ref(&unknown), &[vec![unknown.clone()]]),
+                Outcome::Unknown { .. }
+            ),
+            "{system}"
+        );
+        assert_eq!(
+            check(&[c("a"), unknown.clone()], &[vec![unknown.clone()]]),
+            Outcome::NoExactMatch {
+                uncoded_allergies: 1
+            },
+            "{system}"
+        );
+        // Beside a code for a substance, it hides nothing.
+        assert_eq!(
+            check(&[unknown.clone(), c("a")], &[vec![unknown, c("a")]]),
+            Outcome::SameCode { coding: c("a") },
+            "{system}"
+        );
+    }
+}

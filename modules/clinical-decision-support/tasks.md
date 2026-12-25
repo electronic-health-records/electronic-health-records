@@ -8,6 +8,7 @@ hazard log.
 
 - [x] **EN-1** (S, M0) NEWS2, allergy check and rules.
 - [x] **EN-4** (S, M0) NEWS2 as a crate of its own, depending on serde alone.
+- [x] **EN-5** (S, M1) A code that says "unknown" is no code to compare (H-005).
 - [ ] **EN-2** (M, M2) Property tests and fuzzing: no panic, and removing evidence never lowers a risk.
 - [ ] **EN-3** (S, M2) Mutation testing of the engine.
 

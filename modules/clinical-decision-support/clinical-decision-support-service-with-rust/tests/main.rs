@@ -606,6 +606,28 @@ async fn what_could_not_be_compared_is_said() {
     assert!(summary(&body["cards"][0]).contains("no code"));
 }
 
+/// H-005: a code that says "unknown", or a blank one, is not a substance. It matches nothing, and the reader is told.
+#[tokio::test]
+async fn a_code_that_names_no_substance_is_said_to_be_not_compared() {
+    let null_flavor = "http://terminology.hl7.org/CodeSystem/v3-NullFlavor";
+    for (system, code) in [(null_flavor, "UNK"), ("http://example.org/drugs", " ")] {
+        let concept = json!({"text": "something", "coding": [{"system": system, "code": code}]});
+        let mut unnamed = allergy("b", "active", "confirmed");
+        unnamed["code"] = concept.clone();
+        let mut vague = order(None, "x");
+        vague["medicationCodeableConcept"] = concept;
+        let (_, body) = sign(&[order(Some("a"), "x"), vague], &bundle(&[unnamed])).await;
+        let cards = body["cards"].as_array().unwrap();
+        assert_eq!(cards.len(), 2, "{body}");
+        assert!(summary(&cards[0]).starts_with("Not checked"), "{body}");
+        assert!(
+            summary(&cards[1]).ends_with("not compared with the order: 1"),
+            "{body}"
+        );
+        assert!(cards.iter().all(|c| c["indicator"] == "info"), "{body}");
+    }
+}
+
 #[tokio::test]
 async fn part_of_an_allergy_list_is_refused() {
     let mut recorded = bundle(&[allergy("b", "active", "confirmed")]);

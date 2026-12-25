@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-25 - Decision support: an allergy coded "unknown" is not taken for a substance (EN-5)
+
+- **Fixed (clinical, H-005 of that module):** its allergy check took HL7's codes for "no value", such as `UNK`, for substances. An allergy with only such a code went unmentioned, and with the same code on the order it gave a false critical warning. Both are now reported as not compared. The same goes for a code of only spaces. [Details](modules/clinical-decision-support/CHANGELOG.md).
+- **Not done / not verified:** a local code that means unknown is still taken for a substance. No clinician has reviewed this. The record does not use this module.
+
 ## 2026-12-25 - The name rules were tested by breaking them (QA-2)
 
 - **Added:** three tests, for what 8 of 62 deliberate faults in the matcher's and the HL7 feed's name rules showed that no quick test noticed. All 8 are caught now ([mutation testing](docs/maintainability/mutation-testing.md)). No fault was found in the code, and nothing that runs changed.

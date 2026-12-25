@@ -2,6 +2,13 @@
 
 Each entry says what was not done or not verified.
 
+## 2026-12-25 - An allergy or order coded "unknown" is not taken for a substance (EN-5)
+
+- **Fixed (clinical, H-005):** HL7 has codes that say there is no value, such as `UNK`. The allergy check took them for substances. An allergy with only such a code was not compared with anything, and no card said so; with the same code on the order, a critical card warned of an allergy to what was ordered. Both are now reported as having no code.
+- **Fixed (clinical, H-005):** a code of only spaces, on an order or an allergy, also gave no card. It is now reported in the same way.
+- **Added:** `Coding::is_comparable` in the engine.
+- **Not done / not verified:** a local code that means unknown is still taken for a substance, because nothing says which those are. No real CDS Hooks client was tried, and no clinician has reviewed this. H-005 stays open.
+
 ## 2026-12-23 - An allergy entered in error does not count as an allergy status (AD-28)
 
 - **Fixed (clinical, H-005):** when every entry on the allergy list was entered in error (on the wrong patient, say), signing an order gave no card. It now gives the warning that no allergy status is recorded, and says that the only entries were mistakes.

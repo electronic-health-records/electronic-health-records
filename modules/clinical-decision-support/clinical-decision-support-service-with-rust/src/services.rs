@@ -230,6 +230,13 @@ fn stands(a: &Value) -> bool {
         && !has(a, "clinicalStatus", &["inactive", "resolved"])
 }
 
+/// The codes of a concept that name a substance: not a blank one, nor one that says "unknown".
+fn comparable(concept: Option<&Value>) -> Vec<allergy::Coding> {
+    let mut codes = codings(concept);
+    codes.retain(allergy::Coding::is_comparable);
+    codes
+}
+
 fn same_code(request: &Request, patient_id: &str) -> Result<Vec<Card>, Refusal> {
     let drafts = request
         .context
@@ -259,7 +266,7 @@ fn same_code(request: &Request, patient_id: &str) -> Result<Vec<Card>, Refusal> 
     let allergies: Vec<_> = recorded
         .iter()
         .filter(|a| stands(a))
-        .map(|a| codings(a.get("code")))
+        .map(|a| comparable(a.get("code")))
         .collect();
     // An entry made in error, on the wrong patient say, establishes nothing. One that was refuted or has resolved does: somebody asked.
     if recorded
@@ -282,7 +289,7 @@ fn same_code(request: &Request, patient_id: &str) -> Result<Vec<Card>, Refusal> 
     for order in &orders {
         let concept = order.get("medicationCodeableConcept");
         let name = words(concept).unwrap_or("an order with no name");
-        let codes = codings(concept);
+        let codes = comparable(concept);
         if codes.is_empty() {
             let detail = format!(
                 "{} has no code, so it was not compared with the recorded allergies.",
