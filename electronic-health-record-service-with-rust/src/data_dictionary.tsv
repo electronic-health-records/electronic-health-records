@@ -20,8 +20,8 @@ Patient.multiple_birth.kind	How many babies there were, those who died included.
 Patient.multiple_birth.order	Which of them this person was, from 1 in the order of birth.	Not recorded	DQ-55
 LateEntry.occurred_at		-	DQ-46
 LateEntry.source		-	none
-AllergyRecord.substance	What the patient reacts to.	-	DQ-33
-AllergyRecord.coding	The same substance, coded.	Not coded; the words are what is shown	DQ-34
+AllergyRecord.substance	What the patient reacts to.	-	DQ-33;DQ-57
+AllergyRecord.coding	The same substance, coded.	Not coded; the words are what is shown	DQ-34;DQ-57
 AllergyRecord.coding.system	The code system.	-	DQ-34
 AllergyRecord.coding.code	The code in that system.	-	DQ-34
 AllergyRecord.category	The kind of substance.	Not stated	none

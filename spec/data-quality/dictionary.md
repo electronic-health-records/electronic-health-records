@@ -24,8 +24,8 @@ One allergy as recorded. An absent optional field means not stated; criticality 
 
 | Field | Type or words | Needed | Meaning | When absent | Rules |
 |---|---|---|---|---|---|
-| `substance` | text, up to 200 characters | yes | What the patient reacts to. In words; required. |  | DQ-33 |
-| `coding` | group | no | The same substance, coded. | Not coded; the words are what is shown | DQ-34 |
+| `substance` | text, up to 200 characters | yes | What the patient reacts to. In words; required. |  | DQ-33, DQ-57 |
+| `coding` | group | no | The same substance, coded. | Not coded; the words are what is shown | DQ-34, DQ-57 |
 | `coding.system` | text | yes | The code system. A URI; a SNOMED CT code is checked. |  | DQ-34 |
 | `coding.code` | text, up to 64 characters | yes | The code in that system. |  | DQ-34 |
 | `category` | `food`, `medication`, `environment`, `biologic` | no | The kind of substance. | Not stated | none |

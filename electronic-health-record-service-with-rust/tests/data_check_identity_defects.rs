@@ -9,6 +9,8 @@ const REPEATS: &str =
     include_str!("../../operations/data-checks/ac-11-same-name-and-birth-date.sql");
 const ERASED: &str = include_str!("../../operations/data-checks/ac-11-erased-given-names.sql");
 const WORDS: &str = include_str!("../../operations/data-checks/h-021-words-for-numbers.sql");
+const SAY_NONE: &str =
+    include_str!("../../operations/data-checks/ad-61-allergies-that-say-none.sql");
 const NATIONAL: &str = "https://fhir.nhs.uk/Id/nhs-number";
 const FEED: &str = "HL7 ADT A31 sha256:0";
 const PERSON: &str = "corrected at the desk";
@@ -427,4 +429,66 @@ async fn a_patient_with_a_word_for_a_number_is_listed_with_the_names_the_record_
             "{word}: {found:?}"
         );
     }
+}
+
+/// AD-61: an active allergy that says there is none, or whose code names no substance.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn an_active_allergy_that_says_there_is_none_is_listed() {
+    let db = db().await;
+    let ours = patient(&db, false, &[(PERSON, numbers(&[]))]).await;
+    let drill = patient(&db, true, &[(PERSON, numbers(&[]))]).await;
+    let null_flavor = "http://terminology.hl7.org/CodeSystem/v3-NullFlavor";
+    let plain = |substance: &str| json!({ "substance": substance });
+    let coded = |system: &str, code: &str| json!({ "substance": "Latex", "coding": { "system": system, "code": code } });
+    let mut want = Vec::new();
+    for (patient, statuses, body, listed) in [
+        (&ours, &["active"][..], plain("N.K.D.A."), true),
+        (&ours, &["active"], plain("nil known"), true),
+        (&ours, &["active"], plain("--"), true),
+        (&ours, &["active"], coded(null_flavor, "UNK"), true),
+        (
+            &ours,
+            &["active"],
+            coded("http://snomed.info/sct", "716186003"),
+            true,
+        ),
+        (&ours, &["active"], plain("Unknown antibiotic"), false),
+        (
+            &ours,
+            &["active"],
+            coded("http://snomed.info/sct", "111088007"),
+            false,
+        ),
+        (&ours, &["active", "entered-in-error"], plain("NKDA"), false),
+        (&drill, &["active"], plain("NKDA"), false),
+    ] {
+        let id = uuid(&db).await;
+        for (n, status) in (1_i32..).zip(statuses) {
+            sqlx::query(
+                "INSERT INTO allergy_versions (allergy_id, version, patient_id, author, status, body) \
+                 VALUES ($1::uuid, $2, $3::uuid, 'data-check-test', $4, $5)",
+            )
+            .bind(&id)
+            .bind(n)
+            .bind(patient)
+            .bind(status)
+            .bind(&body)
+            .execute(&db)
+            .await
+            .expect("insert an allergy");
+        }
+        if listed {
+            want.push(id);
+        }
+    }
+    let columns = "allergy_id::text AS id";
+    let mut found: Vec<String> = rows(&db, SAY_NONE, columns, "patient_id", &[&ours, &drill])
+        .await
+        .iter()
+        .map(|r| r.get("id"))
+        .collect();
+    found.sort();
+    want.sort();
+    assert_eq!(found, want);
 }

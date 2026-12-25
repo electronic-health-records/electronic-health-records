@@ -156,6 +156,71 @@ pub fn prepare(r: &AllergyRecord, now: jiff::Timestamp) -> Result<AllergyRecord,
     }
 }
 
+/// What people type for "there is no allergy", in letters and digits only. English only. "Unknown" is not among them: a
+/// reaction to something that nobody could name is worth recording.
+const SAYS_NONE: [&str; 17] = [
+    "NA",
+    "NIL",
+    "NILKNOWN",
+    "NILKNOWNALLERGIES",
+    "NKA",
+    "NKDA",
+    "NOALLERGIES",
+    "NOALLERGY",
+    "NODRUGALLERGIES",
+    "NOKNOWNALLERGIES",
+    "NOKNOWNALLERGY",
+    "NOKNOWNDRUGALLERGIES",
+    "NOKNOWNDRUGALLERGY",
+    "NONE",
+    "NONEKNOWN",
+    "NOTALLERGIC",
+    "NOTAPPLICABLE",
+];
+
+/// HL7's code systems for why a value is absent, by their present and earlier addresses: no code in them is a substance.
+const NO_VALUE_SYSTEMS: [&str; 5] = [
+    "http://terminology.hl7.org/CodeSystem/v3-NullFlavor",
+    "http://hl7.org/fhir/v3/NullFlavor",
+    "urn:oid:2.16.840.1.113883.5.1008",
+    "http://terminology.hl7.org/CodeSystem/data-absent-reason",
+    "http://hl7.org/fhir/data-absent-reason",
+];
+
+/// Why an active allergy names nothing to react to, if it does not (AD-61, H-018). Only for an active one, so that an
+/// entry made before this rule can still be ended or marked entered in error.
+fn names_no_allergen(r: &AllergyRecord) -> Vec<String> {
+    let mut problems = Vec::new();
+    let said: String = r
+        .substance
+        .chars()
+        .filter(|c| c.is_alphanumeric())
+        .flat_map(char::to_uppercase)
+        .collect();
+    if said.is_empty() && !r.substance.trim().is_empty() {
+        problems.push("the substance is required, in words".into());
+    } else if SAYS_NONE.contains(&said.as_str()) {
+        problems.push(
+            "the substance says that there is no allergy, which is not an allergy: state that there are no known \
+             allergies instead, if that is what was found"
+                .into(),
+        );
+    }
+    if let Some(c) = &r.coding {
+        let (system, code) = (c.system.trim(), c.code.trim());
+        if NO_VALUE_SYSTEMS.contains(&system) {
+            problems.push("the code says that there is no value: leave it out".into());
+        } else if system == crate::interop::terminology::SNOMED_SYSTEM
+            && code == crate::interop::fhir_allergy::NO_KNOWN_ALLERGY
+        {
+            problems.push(
+                "the code says that there are no known allergies, which is not an allergy".into(),
+            );
+        }
+    }
+    problems
+}
+
 /// What is wrong with a record, in words; empty if nothing. A late entry's time is checked by [`prepare`], which
 /// knows the time of writing.
 #[must_use]
@@ -182,6 +247,9 @@ pub fn validate(r: &AllergyRecord) -> Vec<String> {
         } else if let Err(m) = crate::interop::terminology::validate_coding(&c.system, &c.code) {
             problems.push(m);
         }
+    }
+    if r.status == Status::Active {
+        problems.extend(names_no_allergen(r));
     }
     if let Some(reaction) = &r.reaction
         && (reaction.chars().count() > 500 || reaction.chars().any(|c| c.is_control() && c != '\n'))
@@ -887,6 +955,76 @@ mod tests {
             stored("Dust", Status::Inactive, None, T1),
         ];
         assert_eq!(summarise(&all, None), Summary::NoneActive { inactive: 2 });
+    }
+
+    /// AD-61, H-018: "active allergy: NKDA" reads as none, with nobody's name to it.
+    #[test]
+    fn an_active_allergy_that_says_there_is_none_is_refused_and_can_be_retracted() {
+        for none in [
+            "NKDA",
+            "nil known",
+            " None. ",
+            "N/K/A",
+            "n/a",
+            "No known drug allergies",
+            "-",
+            "?",
+        ] {
+            assert_eq!(
+                validate(&rec(none, Status::Active, None)).len(),
+                1,
+                "{none}"
+            );
+            for ended in [Status::Inactive, Status::EnteredInError] {
+                assert!(validate(&rec(none, ended, None)).is_empty(), "{none}");
+            }
+        }
+        for real in [
+            "Unknown",
+            "Unknown antibiotic",
+            "None-such cream",
+            "Nilstat",
+            "花粉",
+        ] {
+            assert!(
+                validate(&rec(real, Status::Active, None)).is_empty(),
+                "{real}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_code_that_names_no_allergen_is_refused_on_an_active_allergy() {
+        let snomed = crate::interop::terminology::SNOMED_SYSTEM;
+        let none_known = (snomed, crate::interop::fhir_allergy::NO_KNOWN_ALLERGY);
+        for (system, code) in NO_VALUE_SYSTEMS
+            .map(|s| (s, "UNK"))
+            .into_iter()
+            .chain([none_known])
+        {
+            let with = |status| AllergyRecord {
+                coding: Some(Coding {
+                    system: system.into(),
+                    code: code.into(),
+                }),
+                ..rec("Penicillin", status, None)
+            };
+            assert_eq!(validate(&with(Status::Active)).len(), 1, "{system}");
+            assert!(
+                validate(&with(Status::EnteredInError)).is_empty(),
+                "{system}"
+            );
+        }
+    }
+
+    /// Whoever adds a word or a system here adds it to the check for the entries made before.
+    #[test]
+    fn the_data_check_looks_for_every_word_and_code_system() {
+        let check = include_str!("../../operations/data-checks/ad-61-allergies-that-say-none.sql");
+        let snomed = crate::interop::fhir_allergy::NO_KNOWN_ALLERGY;
+        for word in SAYS_NONE.iter().chain(&NO_VALUE_SYSTEMS).chain([&snomed]) {
+            assert!(check.contains(&format!("'{word}'")), "{word}");
+        }
     }
 
     #[test]

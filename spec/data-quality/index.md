@@ -43,7 +43,7 @@ Data quality work normally edits data. Here it cannot. A correction is a new ver
 | --- | --- | --- |
 | Entry validation | Types and invariants in the Rust service; SNOMED identifier check; HL7 ADT parsing with accept/error/reject; a [catalogue](rules.csv) of the main rules | The catalogue is not complete |
 | Absent is not zero | Stated rule; `null` with reason | Not measured; no census of defaults |
-| Batch DQ checks | Four read-only queries run by hand ([data checks](../../operations/data-checks/README.md)) | No jobs, no rule engine, no results store |
+| Batch DQ checks | Read-only queries run by hand ([data checks](../../operations/data-checks/README.md)) | No jobs, no rule engine, no results store |
 | Duplicate and overlay monitoring | Matcher scores; duplicate check on create; merge and unmerge routes, audited | No scheduled duplicate sweep; no reversal-rate metric; no overlay detection |
 | DQ dashboard | Metrics counters (for example audit append failures) | No clinical-data quality view, no DQMI-style score |
 | Provenance | Planned on every version; audit shape is IHE BALP | Provenance not yet general; no import or transcription roles |

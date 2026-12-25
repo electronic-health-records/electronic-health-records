@@ -4,6 +4,13 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-25 - "NKDA" is no longer accepted as an active allergy (AD-61)
+
+- **Fixed (clinical, H-018):** somebody could type `NKDA` or "none" as the substance, and the banner then showed it as an active allergy: it read as "no allergies" with nobody having stated that, and it stopped anybody from stating it properly. Such a text, only signs, and a code for "no value" or "no known allergy" are now refused on an active allergy, and the answer points to the statement of no known allergies.
+- **To put right what is there:** an entry made before can still be ended or marked entered in error. [`ad-61-allergies-that-say-none.sql`](operations/data-checks/ad-61-allergies-that-say-none.sql), a read-only query, lists them. `NKDA` speaks of medicines only, so do not turn it into "no known allergies" without asking.
+- **For somebody who writes through the API:** such a write now answers with a refusal where it was accepted.
+- **Not done / not verified:** the words are English only. "Unknown" is still accepted (OQ-AD7). No clinician has reviewed the rule or its words, and the check was run on made-up records only.
+
 ## 2026-12-25 - Paediatrics: a dose is not worked out from a weight that is out of line (PED-7)
 
 - **Changed (clinical, H-006 of that module):** the dose rule now asks for the last weight. A weight far from it, such as one with a slipped decimal point, gives no dose until somebody weighs again, and every dose says whether the weight was compared. [Details](modules/paediatrics/CHANGELOG.md).
