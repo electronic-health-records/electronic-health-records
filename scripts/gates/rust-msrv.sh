@@ -38,6 +38,14 @@ for crate in electronic-health-record-matcher-with-rust modules/revenue-cycle-ma
   modules/physiology/physiology-measures-with-rust \
   modules/kinesiology/kinesiology-measures-with-rust \
   modules/immunology/immunology-safety-with-rust \
+  modules/dermatology/dermatology-safety-with-rust \
+  modules/ophthalmology/ophthalmology-safety-with-rust \
+  modules/gastroenterology/gastroenterology-safety-with-rust \
+  modules/cardiology/cardiology-safety-with-rust \
+  modules/endocrinology/endocrinology-safety-with-rust \
+  modules/otolaryngology/otolaryngology-safety-with-rust \
+  modules/neonatology/neonatology-safety-with-rust \
+  modules/rheumatology/rheumatology-safety-with-rust \
   modules/care-pathway/care-pathway-matcher-with-rust \
   modules/care-pathway/care-pathway-service-with-rust \
   modules/care-pathway/entity-ref-with-rust \

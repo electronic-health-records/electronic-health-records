@@ -7,7 +7,7 @@
 use std::{fs, path::Path, time::SystemTime};
 
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
-const FILES: [&str; 40] = [
+const FILES: [&str; 48] = [
     "deny.toml",
     "../electronic-health-record-matcher-with-rust/deny.toml",
     "../modules/revenue-cycle-management-service/revenue-cycle-management/deny.toml",
@@ -43,6 +43,14 @@ const FILES: [&str; 40] = [
     "../modules/physiology/physiology-measures-with-rust/deny.toml",
     "../modules/kinesiology/kinesiology-measures-with-rust/deny.toml",
     "../modules/immunology/immunology-safety-with-rust/deny.toml",
+    "../modules/dermatology/dermatology-safety-with-rust/deny.toml",
+    "../modules/ophthalmology/ophthalmology-safety-with-rust/deny.toml",
+    "../modules/gastroenterology/gastroenterology-safety-with-rust/deny.toml",
+    "../modules/cardiology/cardiology-safety-with-rust/deny.toml",
+    "../modules/endocrinology/endocrinology-safety-with-rust/deny.toml",
+    "../modules/otolaryngology/otolaryngology-safety-with-rust/deny.toml",
+    "../modules/neonatology/neonatology-safety-with-rust/deny.toml",
+    "../modules/rheumatology/rheumatology-safety-with-rust/deny.toml",
     "../modules/care-pathway/care-pathway-matcher-with-rust/deny.toml",
     "../modules/care-pathway/care-pathway-service-with-rust/deny.toml",
     "../modules/care-pathway/entity-ref-with-rust/deny.toml",

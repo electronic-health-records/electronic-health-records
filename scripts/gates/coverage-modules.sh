@@ -22,10 +22,14 @@ done <<'FLOORS'
 99 care-pathway/care-pathway-matcher-with-rust
 99 care-pathway/entity-ref-with-rust
 99 care-pathway/integrity-mac-with-rust
+99 cardiology/cardiology-safety-with-rust
 92 clinical-decision-support/clinical-decision-support-engine-with-rust
 99 clinical-decision-support/clinical-decision-support-news2-with-rust
 94 clinical-decision-support/clinical-decision-support-service-with-rust
+99 dermatology/dermatology-safety-with-rust
 99 emergency-department/emergency-flow-with-rust
+99 endocrinology/endocrinology-safety-with-rust
+99 gastroenterology/gastroenterology-safety-with-rust
 99 gerontology/gerontology-assessment-with-rust
 99 gynaecology/gynaecology-safety-with-rust
 99 haematology/haematology-safety-with-rust
@@ -36,11 +40,14 @@ done <<'FLOORS'
 99 kinesiology/kinesiology-measures-with-rust
 99 laboratory/laboratory-results-with-rust
 92 maternity-neonatal/maternity-observations-with-rust
+99 neonatology/neonatology-safety-with-rust
 99 nephrology/nephrology-safety-with-rust
 99 neurology/neurology-safety-with-rust
 99 nutrition/nutrition-safety-with-rust
 99 oncology/oncology-safety-with-rust
 99 operating-theatre/theatre-safety-with-rust
+99 ophthalmology/ophthalmology-safety-with-rust
+99 otolaryngology/otolaryngology-safety-with-rust
 99 paediatrics/paediatrics-safety-with-rust
 99 pathology/pathology-reports-with-rust
 99 patient-flow/patient-flow-with-rust
@@ -50,6 +57,7 @@ done <<'FLOORS'
 99 radiology/radiology-safety-with-rust
 97 revenue-cycle-management-service/revenue-cycle-management
 76 revenue-cycle-management-service/revenue-cycle-management-service-with-rust
+99 rheumatology/rheumatology-safety-with-rust
 99 task-management/ward-tasks-with-rust
 99 urology/urology-safety-with-rust
 99 vaccinations/vaccination-safety-with-rust

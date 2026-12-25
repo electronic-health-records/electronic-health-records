@@ -314,7 +314,7 @@ jobs:
         working-directory: modules/care-pathway/care-pathway-ui-with-svelte
 
   mods:
-    name: Twenty-five pure-rule modules (fmt, clippy, tests, docs)
+    name: Thirty-three pure-rule modules (fmt, clippy, tests, docs)
     needs: changes
     if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
@@ -353,6 +353,14 @@ jobs:
             modules/physiology/physiology-measures-with-rust
             modules/kinesiology/kinesiology-measures-with-rust
             modules/immunology/immunology-safety-with-rust
+            modules/dermatology/dermatology-safety-with-rust
+            modules/ophthalmology/ophthalmology-safety-with-rust
+            modules/gastroenterology/gastroenterology-safety-with-rust
+            modules/cardiology/cardiology-safety-with-rust
+            modules/endocrinology/endocrinology-safety-with-rust
+            modules/otolaryngology/otolaryngology-safety-with-rust
+            modules/neonatology/neonatology-safety-with-rust
+            modules/rheumatology/rheumatology-safety-with-rust
       - run: sh scripts/gates/mods-rust-fmt.sh
       - run: sh scripts/gates/mods-rust-clippy.sh
       - run: sh scripts/gates/mods-rust-doc.sh
@@ -1006,6 +1014,38 @@ jobs:
       # The immunology module keeps a hazard log and a reviewer list of its own.
       - if: ${{ !cancelled() }}
         working-directory: modules/immunology
+        run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
+      # The dermatology module keeps a hazard log and a reviewer list of its own.
+      - if: ${{ !cancelled() }}
+        working-directory: modules/dermatology
+        run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
+      # The ophthalmology module keeps a hazard log and a reviewer list of its own.
+      - if: ${{ !cancelled() }}
+        working-directory: modules/ophthalmology
+        run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
+      # The gastroenterology module keeps a hazard log and a reviewer list of its own.
+      - if: ${{ !cancelled() }}
+        working-directory: modules/gastroenterology
+        run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
+      # The cardiology module keeps a hazard log and a reviewer list of its own.
+      - if: ${{ !cancelled() }}
+        working-directory: modules/cardiology
+        run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
+      # The endocrinology module keeps a hazard log and a reviewer list of its own.
+      - if: ${{ !cancelled() }}
+        working-directory: modules/endocrinology
+        run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
+      # The otolaryngology module keeps a hazard log and a reviewer list of its own.
+      - if: ${{ !cancelled() }}
+        working-directory: modules/otolaryngology
+        run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
+      # The neonatology module keeps a hazard log and a reviewer list of its own.
+      - if: ${{ !cancelled() }}
+        working-directory: modules/neonatology
+        run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
+      # The rheumatology module keeps a hazard log and a reviewer list of its own.
+      - if: ${{ !cancelled() }}
+        working-directory: modules/rheumatology
         run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
       # The care pathway module keeps a hazard log and a reviewer list of its own.
       - if: ${{ !cancelled() }}

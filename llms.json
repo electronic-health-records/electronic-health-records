@@ -491,6 +491,54 @@
           "description": "Pure rules, no clinical content: an allergy label that stands until it is removed for a reason, and defences weakened by treatment."
         },
         {
+          "title": "Dermatology spec",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/dermatology/spec/index.md",
+          "path": "modules/dermatology/spec/index.md",
+          "description": "Pure rules, no clinical content: a mark on the skin compared with last time, and whether this is the place that was biopsied."
+        },
+        {
+          "title": "Ophthalmology spec",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/ophthalmology/spec/index.md",
+          "path": "modules/ophthalmology/spec/index.md",
+          "description": "Pure rules, no clinical content: sight compared with last time, and the last check of a lens before it goes into an eye."
+        },
+        {
+          "title": "Gastroenterology spec",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/gastroenterology/spec/index.md",
+          "path": "modules/gastroenterology/spec/index.md",
+          "description": "Pure rules, no clinical content: whether \"nothing found\" came from a whole examination, and whether a feeding tube may be used."
+        },
+        {
+          "title": "Cardiology spec",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/cardiology/spec/index.md",
+          "path": "modules/cardiology/spec/index.md",
+          "description": "Pure rules, no clinical content: two blood samples compared for a change, and a medicine that must go on while a stent is new."
+        },
+        {
+          "title": "Endocrinology spec",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/endocrinology/spec/index.md",
+          "path": "modules/endocrinology/spec/index.md",
+          "description": "Pure rules, no clinical content: a glucose reading and the check after a low one, and whether somebody may depend on steroid medicine."
+        },
+        {
+          "title": "Otolaryngology spec",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/otolaryngology/spec/index.md",
+          "path": "modules/otolaryngology/spec/index.md",
+          "description": "Pure rules, no clinical content: whether somebody breathes only through an opening in the neck, and hearing compared with last time."
+        },
+        {
+          "title": "Neonatology spec",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/neonatology/spec/index.md",
+          "path": "modules/neonatology/spec/index.md",
+          "description": "Pure rules, no clinical content: the age of a baby born early, and a limit that depends on the age in hours."
+        },
+        {
+          "title": "Rheumatology spec",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/rheumatology/spec/index.md",
+          "path": "modules/rheumatology/spec/index.md",
+          "description": "Pure rules, no clinical content: the time between two doses of a medicine that is not taken daily, and the blood tests before the next supply."
+        },
+        {
           "title": "Intensive care unit spec",
           "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/intensive-care-unit/spec/index.md",
           "path": "modules/intensive-care-unit/spec/index.md",

@@ -189,8 +189,8 @@ while IFS= read -r path; do
     modules/intensive-care-unit/*)
       rust=true
       l_icu=true ;;
-    # Twenty-five small modules of pure rules (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal,
-    # paediatrics, task management, patient flow, vaccinations, nutrition, oncology, histology, pathology, gerontology, psychology, radiology, neurology, virology, haematology, gynaecology, urology, nephrology, physiology, kinesiology, immunology), of which the record uses only the ones named below. As for the intensive care unit: documents to the docs job, the rest to `rust`.
+    # Thirty-three small modules of pure rules (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal,
+    # paediatrics, task management, patient flow, vaccinations, nutrition, oncology, histology, pathology, gerontology, psychology, radiology, neurology, virology, haematology, gynaecology, urology, nephrology, physiology, kinesiology, immunology, dermatology, ophthalmology, gastroenterology, cardiology, endocrinology, otolaryngology, neonatology, rheumatology), of which the record uses only the ones named below. As for the intensive care unit: documents to the docs job, the rest to `rust`.
     # The record's service uses the vaccinations and nutrition crates by path (RC-5, EM-3), so their code runs the service's jobs as well.
     modules/laboratory/*.md | \
     modules/pharmacy/*.md | \
@@ -216,6 +216,14 @@ while IFS= read -r path; do
     modules/physiology/*.md | \
     modules/kinesiology/*.md | \
     modules/immunology/*.md | \
+    modules/dermatology/*.md | \
+    modules/ophthalmology/*.md | \
+    modules/gastroenterology/*.md | \
+    modules/cardiology/*.md | \
+    modules/endocrinology/*.md | \
+    modules/otolaryngology/*.md | \
+    modules/neonatology/*.md | \
+    modules/rheumatology/*.md | \
     modules/urology/*.md)
       l_mods=true
       l_docs=true ;;
@@ -247,6 +255,14 @@ while IFS= read -r path; do
     modules/physiology/* | \
     modules/kinesiology/* | \
     modules/immunology/* | \
+    modules/dermatology/* | \
+    modules/ophthalmology/* | \
+    modules/gastroenterology/* | \
+    modules/cardiology/* | \
+    modules/endocrinology/* | \
+    modules/otolaryngology/* | \
+    modules/neonatology/* | \
+    modules/rheumatology/* | \
     modules/urology/*)
       rust=true
       l_mods=true ;;

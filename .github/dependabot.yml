@@ -278,6 +278,62 @@ updates:
       cargo-immunology:
         patterns: ["*"]
   - package-ecosystem: cargo
+    directory: /modules/dermatology/dermatology-safety-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-dermatology:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/ophthalmology/ophthalmology-safety-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-ophthalmology:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/gastroenterology/gastroenterology-safety-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-gastroenterology:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/cardiology/cardiology-safety-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-cardiology:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/endocrinology/endocrinology-safety-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-endocrinology:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/otolaryngology/otolaryngology-safety-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-otolaryngology:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/neonatology/neonatology-safety-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-neonatology:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/rheumatology/rheumatology-safety-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-rheumatology:
+        patterns: ["*"]
+  - package-ecosystem: cargo
     directory: /modules/care-pathway/care-pathway-matcher-with-rust
     schedule:
       interval: weekly

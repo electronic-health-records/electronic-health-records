@@ -4,6 +4,23 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-25 - Eight more modules of pure rules, from dermatology to rheumatology
+
+- **Added,** on the maintainer's request, one small pure Rust library for each, on the terms of the other specialty modules:
+  - [`modules/dermatology`](modules/dermatology/README.md) (`dermatology-safety`): a mark on the skin compared with last time, and whether this is the place that was biopsied.
+  - [`modules/ophthalmology`](modules/ophthalmology/README.md) (`ophthalmology-safety`): sight compared with last time, and the last check of a lens before it goes into an eye.
+  - [`modules/gastroenterology`](modules/gastroenterology/README.md) (`gastroenterology-safety`): whether "nothing found" came from a whole examination, and whether a feeding tube may be used.
+  - [`modules/cardiology`](modules/cardiology/README.md) (`cardiology-safety`): two blood samples compared for a change, and a medicine that must go on while a stent is new.
+  - [`modules/endocrinology`](modules/endocrinology/README.md) (`endocrinology-safety`): a glucose reading and the check after a low one, and whether somebody may depend on steroid medicine.
+  - [`modules/otolaryngology`](modules/otolaryngology/README.md) (`otolaryngology-safety`): whether somebody breathes only through an opening in the neck, and hearing compared with last time.
+  - [`modules/neonatology`](modules/neonatology/README.md) (`neonatology-safety`): the age of a baby born early, and a limit that depends on the age in hours.
+  - [`modules/rheumatology`](modules/rheumatology/README.md) (`rheumatology-safety`): the time between two doses of a medicine that is not taken daily, and the blood tests before the next supply.
+- **The rule they share:** what nobody recorded is unknown, never fine. A mark that nobody could find is not gone, an eye that reads no letters is worse and not blank, "nothing found" needs a whole examination, steady blood tests taken too early say nothing, and an older good result does not stand in for the latest one.
+- **Neonatology** does not repeat the maternity and neonatal module, which scores observations on a chart that the caller supplies.
+- **In the checks:** the `mods` gates, CI, Dependabot, the hooks, the coverage floors and the censuses cover thirty-three modules now. A mutation run of the eight left one fault unnoticed, in a check that was not needed and is gone.
+- **Clinical:** twenty-four hazards in the modules' own logs, none accepted or closed. The record does not call the modules, so no hazard of the record changes.
+- **Not done / not verified:** no clinical content is built in, and no guideline was read: every limit, time, gap and table is the caller's, with its source. No clinician has reviewed the rules or the hazards. There is no service, UI or storage, and nothing is published to crates.io. The line added to the skill's 27 translations is machine-written and unreviewed.
+
 ## 2026-12-25 - Four more modules of pure rules: nephrology, physiology, kinesiology, immunology
 
 - **Added,** on the maintainer's request, one small pure Rust library for each, with its own specification, hazard log and backlog, on the terms of the eleven specialty modules:

@@ -1,0 +1,25 @@
+# Build output and local state that must never be tracked, anywhere in the tree.
+target/
+node_modules/
+.svelte-kit/
+test-results/
+playwright-report/
+build/
+dist/
+.vite/
+__pycache__/
+*.pyc
+# Coverage, with paths of the machine it was made on.
+lcov.info
+*.profraw
+
+# Local environment and secrets (examples stay tracked).
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log
+
+# cargo-mutants output.
+mutants.out/
+mutants.out.old/
