@@ -1562,6 +1562,60 @@ mod tests {
         }
     }
 
+    fn called(family: Option<&str>, given: &[&str], goes_by: Option<&str>) -> HumanName {
+        HumanName {
+            family: family.map(str::to_string),
+            given: given.iter().map(|g| (*g).to_string()).collect(),
+            goes_by: goes_by.map(str::to_string),
+        }
+    }
+
+    /// AC-5, H-021: half a name that differs is no correction, and half a name that agrees takes nothing away.
+    #[test]
+    fn a_part_that_changes_with_the_other_left_out_waits_for_a_person() {
+        let held = called(Some("Smith"), &["James", "Robert"], None);
+        for differs in [
+            called(Some("Jones"), &[], None),
+            called(None, &["Robin"], None),
+        ] {
+            assert_eq!(corrected_name(&held, &differs), Err(NAME_IN_PART));
+        }
+        for agrees in [
+            called(Some("Smith"), &[], None),
+            called(None, &["James"], None),
+        ] {
+            assert_eq!(corrected_name(&held, &agrees), Ok(held.clone()));
+        }
+        // With no given name on record there is none to lose.
+        let family_only = called(Some("Smith"), &[], None);
+        let jones = called(Some("Jones"), &[], None);
+        assert_eq!(corrected_name(&family_only, &jones), Ok(jones.clone()));
+    }
+
+    /// Another name of the message's is added beside those on record, unless one of them says it all already.
+    #[test]
+    fn another_name_is_added_only_when_no_name_on_record_says_as_much() {
+        let current = called(Some("Smith"), &["James"], None);
+        let alias = called(Some("Jones"), &["Ann", "Lee"], None);
+        let with = |names: Vec<HumanName>| Patient {
+            names,
+            ..Patient::default()
+        };
+        let held = with(vec![current.clone(), alias.clone()]);
+        for (other, added) in [
+            (alias, false),
+            (called(Some("JONES"), &["ann"], None), false),
+            (called(Some("Jones"), &["Zoe"], None), true),
+            (called(Some("Brown"), &["Ann", "Lee"], None), true),
+            (called(Some("Jones"), &["Ann", "Lee"], Some("Lee")), true),
+        ] {
+            let next = merge_update(&held, &with(vec![current.clone(), other.clone()])).unwrap();
+            let names = next.map(|p| p.names);
+            let expected = added.then(|| [held.names.clone(), vec![other.clone()]].concat());
+            assert_eq!(names, expected, "{other:?}");
+        }
+    }
+
     /// GN-5, H-021: a sender that knows only the name a person uses does not take the others off the record.
     #[test]
     fn a_message_with_only_some_of_the_given_names_never_drops_the_rest() {

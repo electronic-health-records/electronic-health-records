@@ -85,6 +85,14 @@ fn a_middle_name_gone_by_that_sounds_alike_goes_to_a_person() {
     assert_eq!(result.decision, Decision::Review, "{result:?}");
 }
 
+/// A record can hold what a service would refuse; it is then no name to compare.
+#[test]
+fn a_name_gone_by_that_is_not_a_given_name_is_not_compared() {
+    let other = person(&["Lee"], None, "Woo");
+    let with = person(&["James"], Some("Li"), "Wu");
+    assert!(!compare(&with, &other).phonetic_match);
+}
+
 #[test]
 fn a_middle_name_gone_by_typed_as_the_family_name_is_seen_as_swapped() {
     let other = person(&["Taylor"], None, "Morgan");

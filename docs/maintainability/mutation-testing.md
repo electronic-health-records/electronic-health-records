@@ -123,6 +123,13 @@ unviable, none missed.**
 their random ids. The same question, asked of the screens, found that the summary showed one of two readings taken at one
 time. A count of mutants says nothing of whether the rules are the right ones: no clinician or lawyer has read them.
 
+## Names: the middle ones, and the one gone by (2026-12-25, GN)
+
+Only the functions the GN tasks touched, not the whole files. **Matcher** (`patient.rs`, `engine.rs`): 25 mutants, 23 caught, **2 missed**: nothing
+tried a name gone by that is not a given name in the check for names that sound alike. **Service**, unit tests only (`adt_feed.rs`,
+`confirm.rs`): 37 mutants, 31 caught, **6 missed**, all in rules older than GN: half a name that a message changes (AC-5), and another name that it adds.
+Three tests were written. Run again, each of the 8 is caught. No fault was found in the code.
+
 ## The small rule libraries (2026-12-25)
 
 The 21 small modules, the NEWS2 library, the rules engine and the intensive care scores, none measured before: **1,372

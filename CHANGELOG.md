@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-25 - The name rules were tested by breaking them (QA-2)
+
+- **Added:** three tests, for what 8 of 62 deliberate faults in the matcher's and the HL7 feed's name rules showed that no quick test noticed. All 8 are caught now ([mutation testing](docs/maintainability/mutation-testing.md)). No fault was found in the code, and nothing that runs changed.
+- **Not covered:** the search by a given name (GN-3) and the screens were not tested in this way.
+
 ## 2026-12-25 - A search can be narrowed by a given name (GN-3)
 
 - **Added (clinical, H-002):** the patient search has a box for a given name, first or middle, that narrows a search by family name, birth date or number. Alone it is refused, because it would list many people. `GET /api/patients`, FHIR R4 and R5 take `given`, and both phone apps' search requests can carry it.
