@@ -74,3 +74,15 @@ fn a_negative_age_limit_or_times_that_overflow_are_unknown() {
         Availability::Unknown { .. }
     ));
 }
+
+#[test]
+fn an_age_limit_of_nothing_takes_only_a_bed_confirmed_now() {
+    assert_eq!(
+        availability(&bed(Status::Free, Some(NOW)), NOW, 0),
+        Availability::Available
+    );
+    assert!(matches!(
+        availability(&bed(Status::Free, Some(NOW - 1)), NOW, 0),
+        Availability::Unknown { .. }
+    ));
+}

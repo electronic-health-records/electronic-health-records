@@ -98,3 +98,16 @@ fn times_that_overflow_are_not_comparable() {
         Delta::NotComparable { .. }
     ));
 }
+
+#[test]
+fn a_rule_that_allows_no_change_can_be_used() {
+    let none = Rule {
+        max_change: 0.0,
+        ..rule()
+    };
+    assert_eq!(delta(&prior(50.0, 0), 50.0, "u", 100, &none), Delta::Within);
+    assert!(matches!(
+        delta(&prior(50.0, 0), 50.1, "u", 100, &none),
+        Delta::Exceeded { .. }
+    ));
+}

@@ -115,6 +115,7 @@ fn a_tool_that_makes_no_sense_is_unknown_never_low() {
     assert!(with(&|t| t.bands.clear()));
     assert!(with(&|t| t.bands[0].name = String::new()));
     assert!(with(&|t| t.bands.reverse()));
+    assert!(with(&|t| t.bands[1].from_points = 4));
     assert!(with(&|t| t.bands[1].repeat_after_days = 0));
     // A total under the lowest band.
     assert!(with(&|t| t.bands[0].from_points = 1));

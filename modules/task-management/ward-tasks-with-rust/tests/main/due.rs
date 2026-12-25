@@ -76,3 +76,15 @@ fn nothing_unknown_means_the_overdue_count_is_exact() {
     assert_eq!(s.could_also_be_overdue, 0);
     assert_eq!(summarise(&[], NOW, 60).overdue, 0);
 }
+
+#[test]
+fn a_window_of_nothing_warns_only_when_it_is_due() {
+    assert_eq!(
+        due(false, Some(NOW), NOW, 0),
+        Due::DueSoon { in_seconds: 0 }
+    );
+    assert_eq!(
+        due(false, Some(NOW + 1), NOW, 0),
+        Due::OnTime { in_seconds: 1 }
+    );
+}

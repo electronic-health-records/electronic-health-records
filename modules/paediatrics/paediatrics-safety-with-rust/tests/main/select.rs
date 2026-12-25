@@ -70,3 +70,21 @@ fn an_overlap_is_no_choice() {
 fn no_charts_is_no_choice() {
     assert!(matches!(select(Some(5), &[]), Choice::None { .. }));
 }
+
+#[test]
+fn a_gap_and_an_overlap_are_told_apart() {
+    let why = |ranges: &[AgeRange]| match select(Some(5), ranges) {
+        Choice::None { reason } => reason,
+        Choice::Chart(chart) => chart,
+    };
+    let any = AgeRange {
+        chart: "a".into(),
+        from_days: 0,
+        to_days: None,
+    };
+    assert_eq!(why(&[]), "no chart covers this age");
+    assert_eq!(
+        why(&[any.clone(), any]),
+        "more than one chart covers this age"
+    );
+}

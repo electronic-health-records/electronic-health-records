@@ -116,3 +116,16 @@ fn a_handover_after_the_current_time_is_not_complete() {
     assert!(!s.complete);
     assert_eq!(s.problems.len(), 1);
 }
+
+#[test]
+fn either_person_left_blank_is_said() {
+    for (from, to) in [("alice", " "), ("", "bob"), ("", "")] {
+        let mut blank = h(vec![item("a", false, None)]);
+        (blank.from, blank.to) = (from.into(), to.into());
+        assert_eq!(
+            status(&blank, AT, AT + 10, 60).problems,
+            ["the outgoing or the incoming person is not named"],
+            "{from:?} {to:?}"
+        );
+    }
+}

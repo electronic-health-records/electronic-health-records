@@ -351,3 +351,19 @@ fn the_json_names_are_the_ones_the_service_and_the_form_use() {
     assert_eq!(r["red"], serde_json::json!(["pulse", "consciousness"]));
     assert!(serde_json::from_str::<Observations>(r#"{"puls":140}"#).is_err());
 }
+
+/// The lowest value that is believed is scored, and only what is under it is refused.
+#[test]
+fn the_lowest_plausible_value_is_scored() {
+    let mut o = normal();
+    o.respiration_rate = Some(0.0);
+    o.temperature = Some(20.0);
+    let r = score(&o);
+    assert_eq!(of(&r, "respiration rate"), Some(3));
+    assert_eq!(of(&r, "temperature"), Some(3));
+    o.respiration_rate = Some(-1.0);
+    o.temperature = Some(19.9);
+    let r = score(&o);
+    assert_eq!(of(&r, "respiration rate"), None);
+    assert_eq!(of(&r, "temperature"), None);
+}

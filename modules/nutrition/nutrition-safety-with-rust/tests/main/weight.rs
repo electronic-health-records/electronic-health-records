@@ -104,3 +104,14 @@ fn limits_that_make_no_sense_are_unknown() {
     assert!(with(&|l| l.min_kg = 201.0));
     assert!(with(&|l| l.max_change_percent = f64::INFINITY));
 }
+
+#[test]
+fn a_range_of_one_weight_can_be_used() {
+    let one = Limits {
+        min_kg: 80.0,
+        max_kg: 80.0,
+        ..limits()
+    };
+    let same = change(&at(Some(80.0), 1), &at(Some(80.0), 11), &one);
+    assert!(matches!(same, Change::Changed { .. }));
+}

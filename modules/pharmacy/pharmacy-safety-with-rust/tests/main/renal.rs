@@ -72,3 +72,19 @@ fn the_rule_order_does_not_matter() {
         }
     );
 }
+
+#[test]
+fn a_dose_limit_that_is_not_usable_is_unknown_and_a_limit_of_nothing_is_a_limit() {
+    let with = |max_daily_mg| {
+        let rule = Rule {
+            egfr_below: 60.0,
+            max_daily_mg,
+            source: "test".into(),
+        };
+        limit(Some(10.0), &[rule])
+    };
+    for bad in [f64::NAN, f64::INFINITY, -1.0] {
+        assert!(matches!(with(bad), Limit::Unknown { .. }), "{bad}");
+    }
+    assert_eq!(with(0.0), Limit::Max { max_daily_mg: 0.0 });
+}

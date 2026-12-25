@@ -4,6 +4,13 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-25 - The small rule libraries notice a fault made on purpose
+
+- **Added:** tests for 34 small faults that no test noticed, found by changing the code of 24 rule libraries in 1,372 ways, one at a time ([results](docs/maintainability/mutation-testing.md)). The code was right each time. Among them: body mass index was tried only at a height of 2 metres, where the square and the double are one number; "below" in the rules engine only at its limit; and the SOFA floor never at a pressure of 70.
+- **Added:** `sh scripts/mutants.sh modules` makes that run again, in about seven minutes.
+- **Clinical risk:** none: no rule changed.
+- **Not done / not verified:** seven faults are left that no caller could notice, each listed with its reason. Revenue cycle management, care pathway, patient administration and the services were not measured. That a test notices a change says nothing of whether the rule is the right one: no clinician has read them.
+
 ## 2026-12-25 - The shared sessions are tested on a real Redis
 
 - **Added:** the gate `ui-session-redis`, in CI and in `scripts/ci-local.sh --fast` and `--full`: several copies of the clinician UI sharing sessions through a throwaway Redis (AD-13, H-025). The test existed and nothing ran it, and it is the only one that runs the two scripts Redis carries out. With either broken on purpose it fails.

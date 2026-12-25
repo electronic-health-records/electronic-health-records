@@ -3,17 +3,62 @@
 # lines a branch changed.
 #
 #   sh scripts/mutants.sh matcher|service [--in-diff <base>] [-j N]
+#   sh scripts/mutants.sh modules [<crate directory under modules/> ...]    the small rule libraries, all when none is named
 #
 # Not a CI gate: a full run takes hours on the service (PR-8 declined a scheduled run). Run it by hand before a
 # release and after changing an examined file; `--in-diff main` tests only the mutants on lines changed since main,
 # which is minutes. Each missed mutant is killed by a new test or listed, with its reason, in
-# docs/maintainability/mutation-testing.md. Output goes to mutants.out/ in the crate (git-ignored).
+# docs/maintainability/mutation-testing.md. Output goes to mutants.out/ in the crate (git-ignored). The small libraries
+# take about seven minutes together.
 set -eu
 root="$(cd "$(dirname "$0")/.." && pwd)"
+
+small_libraries() {
+  command -v cargo-mutants >/dev/null 2>&1 || { echo "mutants: cargo install cargo-mutants" >&2; exit 69; }
+  # Every copy of a crate builds in a place of its own: a shared one lets a mutant meet another's build.
+  unset CARGO_TARGET_DIR
+  cd "$root/modules"
+  # Not the services, nor the two modules copied from other repositories, which are not small.
+  if [ $# -eq 0 ]; then
+    for crate in */*-with-rust; do
+      case "$crate" in
+        care-pathway/* | patient-administration-system/* | *-service-with-rust) ;;
+        *) set -- "$@" "$crate" ;;
+      esac
+    done
+  fi
+  copy="$(mktemp -d)"
+  trap 'rm -rf "$copy"' EXIT
+  trap 'exit 130' INT TERM
+  missed=0
+  for crate in "$@"; do
+    crate="${crate#modules/}"
+    [ -f "$crate/Cargo.toml" ] || { echo "mutants: no crate at modules/$crate" >&2; exit 64; }
+    echo "== $crate"
+    code=0
+    case "$crate" in
+      # Its tests read a file beside the crate, which cargo-mutants would leave behind: the whole module is copied.
+      clinical-decision-support/*engine*)
+        (cd clinical-decision-support && tar -cf - --exclude target --exclude node_modules --exclude mutants.out .) | (cd "$copy" && tar -xf -)
+        cargo mutants --in-place --timeout 60 -d "$copy/${crate#*/}" -o "$crate" || code=$?
+        ;;
+      *) cargo mutants -j 4 --timeout 60 -d "$crate" || code=$? ;;
+    esac
+    # 2: a mutant was missed; 3: one ran out of time, which the tests did notice. Anything else is a failure to run.
+    case "$code" in
+      0 | 3) ;;
+      2) missed=1 ;;
+      *) exit "$code" ;;
+    esac
+  done
+  [ "$missed" -eq 0 ] || echo "mutants: some were missed (mutants.out/missed.txt in each crate); docs/maintainability/mutation-testing.md lists the known ones"
+}
+
 case "${1:-}" in
+  modules) shift; small_libraries "$@"; exit 0 ;;
   matcher) crate="$root/electronic-health-record-matcher-with-rust" ;;
   service) crate="$root/electronic-health-record-service-with-rust" ;;
-  *) echo "usage: sh scripts/mutants.sh matcher|service [--in-diff <base>] [-j N]" >&2; exit 64 ;;
+  *) echo "usage: sh scripts/mutants.sh matcher|service [--in-diff <base>] [-j N], or modules [<crate> ...]" >&2; exit 64 ;;
 esac
 shift
 jobs=4

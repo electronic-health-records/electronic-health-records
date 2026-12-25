@@ -11,8 +11,8 @@
 | Engine version | 0.1.0 |
 | Service version | 0.1.0 |
 | UI version | 0.1.0 |
-| NEWS2 tests | 10 |
-| Engine tests | 15 |
+| NEWS2 tests | 11 |
+| Engine tests | 18 |
 | Service tests | 39 |
 | UI unit tests | 10 |
 | UI browser tests (each run in light and dark) | 7 |

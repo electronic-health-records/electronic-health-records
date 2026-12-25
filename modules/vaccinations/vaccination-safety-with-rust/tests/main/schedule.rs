@@ -340,3 +340,37 @@ fn a_dose_that_may_be_left_out_is_only_past_its_age() {
         Next::Due { since_day: 1200 }
     );
 }
+
+#[test]
+fn a_dose_on_the_day_of_birth_and_a_person_born_today_are_not_mistakes() {
+    // Too young for this course, and still a dose that was given.
+    assert_eq!(whys(&at(&doses(&[BORN]), 1120)), vec![Why::TooYoung]);
+    assert_eq!(
+        at(&History::NoneGiven, BORN).next,
+        Next::NotYet { from_day: 1100 }
+    );
+}
+
+#[test]
+fn the_latest_age_itself_is_not_too_late() {
+    let s = at(&doses(&[1100, 1500]), 1600);
+    assert_eq!((s.counted, s.next), (vec![1100, 1500], Next::Complete));
+    assert_eq!(whys(&at(&doses(&[1100, 1501]), 1600)), vec![Why::TooOld]);
+    // The interval ends on the last day the dose may be given, then one day after it.
+    assert_eq!(
+        at(&doses(&[1470]), 1480).next,
+        Next::NotYet { from_day: 1500 }
+    );
+    assert_eq!(at(&doses(&[1471]), 1480).next, Next::PastLatestAge);
+}
+
+#[test]
+fn only_a_dose_of_this_course_that_was_not_given_is_reported_so() {
+    assert_eq!(at(&doses(&[1100]), 1120).not_given, 0);
+    let mut other = entry(Some(1100), Evidence::Recorded);
+    other.courses = vec!["beta".into()];
+    other.outcome = Outcome::NotGiven {
+        reason: "refused".into(),
+    };
+    assert_eq!(at(&History::Entries(vec![other]), 1120).not_given, 0);
+}

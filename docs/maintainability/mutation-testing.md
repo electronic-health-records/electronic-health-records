@@ -6,7 +6,7 @@ behaviour no test pins. Every missed mutant here is killed by a new test, or lis
 
 **How to run:** `sh scripts/mutants.sh matcher` or `sh scripts/mutants.sh service` (cargo-mutants; the examined files
 are each crate's `.cargo/mutants.toml`, chosen by hazard weight); `--in-diff main` tests only the lines a branch
-changed. Not a CI gate: a full service run takes hours, and a scheduled run was declined (PR-8). Run it before a release
+changed; `sh scripts/mutants.sh modules` does the small rule libraries, all of them in about seven minutes. Not a CI gate: a full service run takes hours, and a scheduled run was declined (PR-8). Run it before a release
 and after changing an examined file.
 
 ## Matcher (2026-11-17)
@@ -122,3 +122,26 @@ unviable, none missed.**
 **One was a fault and not only a gap (ERV-19):** two opposite judgements by one person at one time counted by the order of
 their random ids. The same question, asked of the screens, found that the summary showed one of two readings taken at one
 time. A count of mutants says nothing of whether the rules are the right ones: no clinician or lawyer has read them.
+
+## The small rule libraries (2026-12-25)
+
+The 21 small modules, the NEWS2 library, the rules engine and the intensive care scores, none measured before: **1,372
+mutants, 41 missed in 15 of the 24 libraries.** The code was right each time. Tests were written for the 34 that a caller could
+notice, and a second run of all 24 missed only the seven below.
+
+| Where | Missed | What the tests lacked |
+|---|---|---|
+| `nutrition-safety` | 7 | A height other than 2 metres, where the square and the double are one number (body mass index); the figures for Asia without a low index; a figure of nothing; a check made this moment |
+| `vaccination-safety` | 6 | A dose on the day of birth; the latest age itself; that a dose given is not reported as not given; a vial opened this moment |
+| `pharmacy-safety` | 4 | Half of a cross-reaction's pair; a dose limit that is not a number, is below nothing, or is nothing |
+| `ward-tasks` | 4 | A handover with one name blank, said as such; a workflow with no done state, said as such; a warning window of nothing |
+| `clinical-decision-support-engine` | 3 | "Below" away from its limit, so `<` turned round was not noticed; the demo's two commands |
+| `intensive-care-unit-scores` | 2 | SOFA: a pressure of 70 or more when the catecholamines are not known |
+| `maternity-observations`, `patient-flow`, `laboratory-results`, `paediatrics-safety`, `theatre-safety`, `clinical-decision-support-news2` | 8 | An open band in the middle of a chart; a limit of nothing; which reason is given; the lowest value believed; "not done" with a blank reason |
+
+**Seven cannot be noticed, and stay:** in `neurology-safety` and `psychology-measures` a `>` that is reached only when the two
+values differ; in `patient-flow` a shortfall of nothing, worked out or given; in `virology-results` two edges that a single
+value has already passed, and a range never meets; in `clinical-decision-support-news2` two tolerances for rounding, at exactly
+the tolerance.
+
+**Not run:** revenue cycle management, care pathway, patient administration, and the modules' services.

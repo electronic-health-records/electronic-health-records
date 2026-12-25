@@ -104,3 +104,8 @@ fn a_rule_that_makes_no_sense_confirms_nothing() {
     };
     assert!(refused(&position(&tube(), &endless, NOW)));
 }
+
+#[test]
+fn a_check_made_this_moment_counts() {
+    assert!(!checked(|c| c.unix = NOW));
+}

@@ -174,3 +174,11 @@ fn a_state_nobody_can_reach_is_a_problem() {
             .any(|p| p.contains("orphan") && p.contains("reaches"))
     );
 }
+
+#[test]
+fn a_workflow_with_no_done_state_is_told_so() {
+    let mut w = wf();
+    w.states.retain(|s| s.category != Category::Done);
+    w.transitions.retain(|t| t.to != "done");
+    assert_eq!(validate(&w), ["there is no done state"]);
+}

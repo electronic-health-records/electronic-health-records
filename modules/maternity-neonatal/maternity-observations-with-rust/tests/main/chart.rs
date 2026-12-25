@@ -226,3 +226,25 @@ fn an_observation_with_no_value_is_not_a_score_of_zero() {
     assert_eq!(s.parameters[0].note, "no value");
     assert_eq!((s.total, s.trigger), (None, Trigger::Unknown));
 }
+
+#[test]
+fn an_open_band_in_the_middle_overlaps() {
+    let mut open_above = chart();
+    open_above.parameters[0].bands[1].max = None;
+    let mut open_below = chart();
+    open_below.parameters[0].bands[1].min = None;
+    for c in [open_above, open_below] {
+        assert!(validate(&c).iter().any(|p| p == "alpha: bands overlap"));
+    }
+}
+
+#[test]
+fn a_value_that_is_not_a_number_is_said_to_be_one() {
+    let s = score(&chart(), &both(f64::NAN, f64::INFINITY));
+    for p in &s.parameters {
+        assert_eq!(
+            (p.score, p.note.as_str()),
+            (None, "the value is not a number")
+        );
+    }
+}

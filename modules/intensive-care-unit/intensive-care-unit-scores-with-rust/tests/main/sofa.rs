@@ -399,3 +399,14 @@ fn an_impossible_urine_output_is_unknown_and_never_a_low_or_a_good_one() {
         assert_eq!(s.total, None);
     }
 }
+
+#[test]
+fn unknown_catecholamines_with_a_pressure_of_70_or_more_have_no_floor() {
+    for (pressure, at_least) in [(69.9, 1), (70.0, 0), (80.0, 0)] {
+        let mut i = full();
+        i.vasopressors = None;
+        i.mean_arterial_pressure_mmhg = Some(pressure);
+        let c = score(&i).cardiovascular;
+        assert_eq!((c.score, c.at_least), (None, at_least), "{pressure}");
+    }
+}

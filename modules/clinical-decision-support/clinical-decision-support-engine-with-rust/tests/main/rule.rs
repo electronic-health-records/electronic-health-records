@@ -120,12 +120,13 @@ fn all_any_and_not_follow_three_valued_logic() {
 }
 
 #[test]
-fn each_operator_is_right_at_its_limit() {
-    for (operator, at_limit) in [
-        (Operator::Below, Truth::False),
-        (Operator::AtMost, Truth::True),
-        (Operator::AtLeast, Truth::True),
-        (Operator::Above, Truth::False),
+fn each_operator_is_right_below_at_and_above_its_limit() {
+    use Truth::{False, True};
+    for (operator, truths) in [
+        (Operator::Below, [True, False, False]),
+        (Operator::AtMost, [True, True, False]),
+        (Operator::AtLeast, [False, True, True]),
+        (Operator::Above, [False, False, True]),
     ] {
         let when = Condition::Compare {
             fact: "example-analyte".into(),
@@ -135,12 +136,11 @@ fn each_operator_is_right_at_its_limit() {
             max_age_minutes: 60,
         };
         let rule = Rule { when, ..example() };
-        assert_eq!(
-            rule.evaluate(&facts(Some(fact(10.0, "mmol/L", 1)), None))
-                .truth,
-            at_limit,
-            "{operator:?}"
-        );
+        let at = |n| {
+            rule.evaluate(&facts(Some(fact(n, "mmol/L", 1)), None))
+                .truth
+        };
+        assert_eq!([at(9.9), at(10.0), at(10.1)], truths, "{operator:?}");
     }
 }
 

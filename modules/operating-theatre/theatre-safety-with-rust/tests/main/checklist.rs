@@ -74,3 +74,11 @@ fn an_answer_about_an_item_not_in_the_phase_is_ignored() {
 fn a_phase_with_no_items_may_not_proceed() {
     assert!(!progress(&[], &BTreeMap::new()).may_proceed);
 }
+
+#[test]
+fn not_done_with_a_blank_reason_is_unrecorded() {
+    let reason = String::from("  ");
+    let a = answers(vec![("one", Answer::NotDone { reason })]);
+    let p = progress(&items(), &a);
+    assert_eq!((p.not_done, p.unrecorded), (0, 3));
+}

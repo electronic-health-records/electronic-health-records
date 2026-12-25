@@ -230,12 +230,14 @@ fn a_child_and_an_unknown_age_have_no_answer() {
 
 #[test]
 fn criteria_that_make_no_sense_say_nothing() {
-    let changes: [fn(&mut Criteria); 7] = [
+    let changes: [fn(&mut Criteria); 9] = [
         |c| c.source = " ".into(),
         |c| c.from_age_years = -1,
         |c| c.older_from_years = 1,
         |c| c.recent_days = 0,
         |c| c.loss_recent_percent = 11.0,
+        |c| c.loss_recent_percent = 0.0,
+        |c| c.severe_bmi.younger = 0.0,
         |c| c.severe_longer_percent = f64::NAN,
         |c| {
             c.severe_bmi = LowBmi {
@@ -267,4 +269,33 @@ fn body_mass_index_needs_both_and_never_guesses() {
 fn the_source_and_its_licence_are_named() {
     assert!(glim().source.contains("tables 3 and 4"));
     assert!(GLIM_LICENCE.contains("CC BY 4.0"));
+}
+
+/// At 2 metres, which is all that was tried before, the square and the double of the height are one number.
+#[test]
+fn body_mass_index_divides_by_the_square_of_the_height() {
+    let of = |kg, cm| bmi(Some(kg), Some(cm)).unwrap();
+    assert!((of(50.0, 160.0) - 19.531_25).abs() < 1e-9);
+    assert!((of(90.0, 150.0) - 40.0).abs() < 1e-9);
+}
+
+#[test]
+fn only_the_figures_for_asia_with_a_low_index_leave_the_stage_open() {
+    let ill = Findings {
+        weight: lost(8.0, 100),
+        inflammation: Seen::Yes,
+        ..well()
+    };
+    let asia = Findings {
+        reference: Some(Reference::Asia),
+        ..ill.clone()
+    };
+    assert_eq!(assess(&asia, &glim()).low_bmi, Met::No);
+    assert_eq!(stage(&asia), Some(Stage::Moderate));
+    let general = Findings {
+        bmi: Some(19.0),
+        ..ill
+    };
+    assert_eq!(assess(&general, &glim()).low_bmi, Met::Yes);
+    assert_eq!(stage(&general), Some(Stage::Moderate));
 }

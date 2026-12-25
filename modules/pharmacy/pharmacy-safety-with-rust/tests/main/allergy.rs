@@ -90,3 +90,12 @@ fn a_medicine_with_no_name_is_unknown_never_clear() {
         ));
     }
 }
+
+#[test]
+fn a_cross_reaction_of_another_allergen_or_to_another_medicine_is_no_conflict() {
+    // The table says alpha and beta. Half of the pair is not the pair.
+    let gamma = AllergyStatus::Known(vec!["gamma".into()]);
+    assert_eq!(check(&gamma, "beta", &cross()), AllergyCheck::Clear);
+    let alpha = AllergyStatus::Known(vec!["alpha".into()]);
+    assert_eq!(check(&alpha, "gamma", &cross()), AllergyCheck::Clear);
+}
