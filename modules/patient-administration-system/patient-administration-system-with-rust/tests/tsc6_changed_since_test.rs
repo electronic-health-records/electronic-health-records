@@ -16,9 +16,7 @@ use uuid::Uuid;
 /// A day of its own for each run, in the past where no other test's rows are, so a long-used database does not
 /// add the rows of an earlier run to this one's window.
 fn window() -> (String, String) {
-    let day = Uuid::new_v4().as_u128() % 10_000;
-    let since = jiff::Timestamp::from_second(978_307_200).unwrap()
-        + jiff::SignedDuration::from_hours(i64::try_from(day).unwrap() * 24);
+    let since = common::a_past_day();
     let before = since + jiff::SignedDuration::from_hours(24);
     (since.to_string(), before.to_string())
 }

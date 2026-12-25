@@ -311,9 +311,7 @@ async fn fhir_reads_and_searches_are_audited_by_the_patients_they_name() {
     let app = fhir_router(state.clone());
     let (encounter, patient) = (Uuid::new_v4(), Uuid::new_v4());
     // A day of its own in the past, so no other test's rows are in the window.
-    let day = i64::try_from(Uuid::new_v4().as_u128() % 10_000).unwrap();
-    let since = jiff::Timestamp::from_second(946_684_800).unwrap()
-        + jiff::SignedDuration::from_hours(day * 24);
+    let since = common::a_past_day();
     let until = since + jiff::SignedDuration::from_hours(24);
     state
         .db

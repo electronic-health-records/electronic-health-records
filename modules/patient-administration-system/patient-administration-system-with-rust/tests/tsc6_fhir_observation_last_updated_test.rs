@@ -17,8 +17,7 @@ use uuid::Uuid;
 
 /// A day of its own in the past, so no other test's rows are in the window.
 fn window() -> (Timestamp, Timestamp) {
-    let day = i64::try_from(Uuid::new_v4().as_u128() % 10_000).unwrap();
-    let since = Timestamp::from_second(946_684_800).unwrap() + SignedDuration::from_hours(day * 24);
+    let since = common::a_past_day();
     (since, since + SignedDuration::from_hours(24))
 }
 

@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-25 - Eight patient administration tests could pick today as their "day in the past"
+
+- **Fixed (tests only):** each asks for what changed on a random day of its own, which could be any up to May 2027. When it was today, rows written by other tests were counted too, and CI failed on `0defae755`, a commit that did not touch the module. The failure was reproduced by forcing that day. The eight now share one helper, whose days end with 2023.
+- **Not done / not verified:** the other database tests were searched for this pattern only, not for every use of chance. Two of these tests can still pick the same day as each other, as rarely as before.
+
 ## 2026-12-25 - Three reads that did more than they needed (AD-60)
 
 - **Changed:** a chart, and a person's own records, ask the database whether there is a photo instead of fetching it. With a photo of 512 KiB that lookup went from 2.2 ms to 0.5 ms.

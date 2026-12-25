@@ -7,7 +7,7 @@ use axum::{
     body::{Body, to_bytes},
     http::{Request, StatusCode},
 };
-use jiff::{SignedDuration, Timestamp};
+use jiff::SignedDuration;
 use patient_administration_system::db::sql::{Conn, Stmt};
 use tower::ServiceExt;
 use uuid::Uuid;
@@ -32,9 +32,8 @@ async fn get(app: &axum::Router, uri: &str) -> (StatusCode, serde_json::Value) {
 async fn a_poll_lists_the_pathways_that_changed_in_the_window_oldest_first() {
     let state = common::build_state(&common::database_url().unwrap()).await;
     let db = state.db.clone();
-    // A day of its own in 2001.
-    let day = i64::try_from(Uuid::new_v4().as_u128() % 10_000).unwrap();
-    let since = Timestamp::from_second(978_307_200).unwrap() + SignedDuration::from_hours(day * 24);
+    // A day of its own, long past.
+    let since = common::a_past_day();
     let before = since + SignedDuration::from_hours(24);
     let h = |n: i64| since + SignedDuration::from_hours(n);
     let mut ids = Vec::new();

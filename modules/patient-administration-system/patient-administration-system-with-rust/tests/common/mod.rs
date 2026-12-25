@@ -11,6 +11,19 @@ use patient_administration_system::db::sql::{Conn, Stmt};
 use patient_administration_system::streaming::InMemoryEventPublisher;
 use std::sync::Arc;
 
+/// The start of a random UTC day long past, from 2000-01-01 to 2023-12-31: a window of its own for a test that asks for
+/// what changed in a day. It is never a day on which a test runs: rows written "now" by the others would be in it.
+#[allow(
+    dead_code,
+    reason = "each test file uses only some of the shared helpers"
+)]
+pub fn a_past_day() -> jiff::Timestamp {
+    const FIRST: i64 = 946_684_800;
+    const DAYS: u128 = 8_766;
+    let day = i64::try_from(uuid::Uuid::new_v4().as_u128() % DAYS).unwrap();
+    jiff::Timestamp::from_second(FIRST).unwrap() + jiff::SignedDuration::from_hours(day * 24)
+}
+
 /// The database tests are `#[ignore]`d, so reaching this means someone asked for them
 /// (`cargo test -- --ignored`). A missing database is then a failure, never a silent pass.
 pub fn database_url() -> Option<String> {
