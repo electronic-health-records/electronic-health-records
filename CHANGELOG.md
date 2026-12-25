@@ -8,6 +8,7 @@ and add its link here.
 
 - **Added:** the gate `ui-session-redis`, in CI and in `scripts/ci-local.sh --fast` and `--full`: several copies of the clinician UI sharing sessions through a throwaway Redis (AD-13, H-025). The test existed and nothing ran it, and it is the only one that runs the two scripts Redis carries out. With either broken on purpose it fails.
 - **Fixed:** `scripts/podman-redis.sh up` waited for ever when Redis did not start; it gives up after a minute, with Redis's log. The UI specification told the same rule twice, once with a script's wrong name; it is told once now.
+- **Fixed:** the gate's port, `EHR_UI_REDIS_PORT`, was not among the names that may stand beside the service's settings, so the service would have refused to start in a shell that sets it; CI said so. The test that compares the names now runs in the quick local check too, so the next one is found before a push.
 - **Not done / not verified:** two whole UI processes behind one address, and a Redis that fails over, are still not tried. The care pathway module has tests that need a message broker or an object store, which nothing here runs. The sessions themselves did not change.
 
 ## 2026-12-25 - A test that an unattended page signs out
