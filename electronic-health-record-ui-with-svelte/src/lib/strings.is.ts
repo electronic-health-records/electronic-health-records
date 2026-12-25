@@ -304,6 +304,8 @@ export const IS: Strings = {
     goesBy: "Kallast",
     goesByHint: "Eiginnafnið sem viðkomandi notar oftast, oft millinafn.",
     needFirst: "Sláðu inn fyrsta eiginnafn á undan millinafni.",
+    narrows:
+      "Þrengir leitina: fyrsta eiginnafn eða millinafn. Ef enginn finnst skaltu leita aftur án þess; gælunafn finnst ekki.",
   },
   births: {
     question:

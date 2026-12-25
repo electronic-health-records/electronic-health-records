@@ -286,6 +286,8 @@ export const STRINGS = {
     goesByHint:
       "The given name this person uses for most purposes, often a middle name.",
     needFirst: "Type the first given name before any middle name.",
+    narrows:
+      "Narrows the search: the first given name or a middle name. If nobody is found, search again without it; a nickname is not found.",
   },
   births: {
     question:

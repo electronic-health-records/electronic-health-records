@@ -324,6 +324,8 @@ export const CY: Strings = {
     goesByHint:
       "Yr enw y mae'r person hwn yn ei ddefnyddio at y rhan fwyaf o ddibenion, yn aml enw canol.",
     needFirst: "Teipiwch yr enw cyntaf cyn unrhyw enw canol.",
+    narrows:
+      "Mae'n culhau'r chwiliad: yr enw cyntaf neu enw canol. Os na cheir hyd i neb, chwiliwch eto hebddo; ni cheir hyd i lysenw.",
   },
   births: {
     question:

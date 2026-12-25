@@ -312,6 +312,8 @@ export const DE: Strings = {
     goesByHint:
       "Der Vorname, den diese Person meist verwendet, oft ein weiterer Vorname.",
     needFirst: "Geben Sie den ersten Vornamen vor weiteren Vornamen ein.",
+    narrows:
+      "Grenzt die Suche ein: der erste oder ein weiterer Vorname. Wenn niemand gefunden wird, suchen Sie erneut ohne ihn; ein Spitzname wird nicht gefunden.",
   },
   births: {
     question:

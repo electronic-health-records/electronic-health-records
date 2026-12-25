@@ -4,6 +4,14 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-25 - A search can be narrowed by a given name (GN-3)
+
+- **Added (clinical, H-002):** the patient search has a box for a given name, first or middle, that narrows a search by family name, birth date or number. Alone it is refused, because it would list many people. `GET /api/patients`, FHIR R4 and R5 take `given`, and both phone apps' search requests can carry it.
+- **So that nobody is missed:** a record with no given name is still found, except in FHIR. Where nobody is found, the page says to search again without the given name, because a nickname finds nothing.
+- **Speed:** on 50,000 made-up patients on one busy machine, searches without a given name took as long as before; one with a family name and a given name took 110 to 140 ms, against about 43 ms without.
+- **Not done:** the phone apps have no search screen yet.
+- **Not verified:** no clinician has tried it, and no speaker has read the new sentence in 26 languages.
+
 ## 2026-12-25 - Records that lost a first name to a message can be listed (GN-7)
 
 - **Changed (H-021):** the [data check for erased given names](operations/data-checks/ac-11-erased-given-names.sql) also lists a record whose first name went when a hospital message sent only a middle name, as could happen until today (GN-5). It listed only names lost from the end.
@@ -26,7 +34,7 @@ and add its link here.
 - **Changed (HL7 feed):** several names in PID-5.3 become several middle names, and were stored as one.
 - **Fixed:** a first given name of two words, "Mary Ann", typed at registration was stored as a first and a middle name.
 - **Fixed, in a fuzz target only:** the matcher's fuzzing never set a multiple birth, because its letter was already in use (MB-1).
-- **Not done:** a preferred name that is not a given name (OQ-GN1); a search by given name; a written "has no middle name".
+- **Not done:** a preferred name that is not a given name (OQ-GN1); a written "has no middle name".
 - **Not verified:** no clinician, records officer or person who goes by a middle name has read it, and no speaker the words in 26 languages. No real HL7 sender that fills in PID-5.15 was tried.
 
 ## 2026-12-25 - A released migration cannot be edited (FH-6)

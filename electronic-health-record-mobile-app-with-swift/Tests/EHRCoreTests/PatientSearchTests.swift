@@ -11,6 +11,15 @@ import Testing
         #expect(try PatientSearch.request(base: base, apiVersion: "1", family: "   ") == nil)
     }
 
+    @Test func aGivenNameNarrowsASearchAndIsNoneAlone() throws {
+        #expect(try PatientSearch.request(base: base, apiVersion: "1", given: "Robert") == nil)
+        let q = PatientSearch.query(family: "", birthDate: "1980", nationalNumber: "", given: " Robert ")
+        #expect(q.map(\.name) == ["birth_date", "given"])
+        let r = try #require(
+            try PatientSearch.request(base: base, apiVersion: "1", family: "Smith", given: "Robert"))
+        #expect(r.url.absoluteString.hasSuffix("?family=Smith&given=Robert"))
+    }
+
     @Test func allThreeInTheWebUisOrder() {
         let q = PatientSearch.query(family: " Smith ", birthDate: " 1980-02-03 ", nationalNumber: "943 476-5919")
         #expect(q.map(\.name) == ["family", "birth_date", "identifier"])

@@ -306,6 +306,8 @@ export const NL: Strings = {
     goesByHint:
       "De voornaam die deze persoon meestal gebruikt, vaak niet de eerste.",
     needFirst: "Typ de eerste voornaam vóór de overige voornamen.",
+    narrows:
+      "Beperkt de zoekopdracht: de eerste voornaam of een andere voornaam. Als niemand wordt gevonden, zoek dan opnieuw zonder deze naam; een bijnaam wordt niet gevonden.",
   },
   births: {
     question:

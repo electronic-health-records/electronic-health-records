@@ -118,6 +118,46 @@ async fn simultaneous_registrations_neither_double_a_person_nor_share_an_identif
     .await;
 }
 
+/// GN-3: a given name narrows a search here and in FHIR, and is refused alone in both.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn a_given_name_narrows_a_search_and_is_no_search_alone() {
+    request_with::<App, _, _>(&settings(), |server, _ctx| async move {
+        let family = tag("Narrowed");
+        let mut body = patient(&family, &dob());
+        body["names"][0]["given"] = serde_json::json!(["James", "Robert"]);
+        let made = server
+            .post("/api/patients")
+            .json(&serde_json::json!({ "patient": body }))
+            .await;
+        assert_eq!(made.status_code(), StatusCode::CREATED, "{}", made.text());
+        for (path, list) in [
+            ("/api/patients", "results"),
+            ("/fhir/R4/Patient", "entry"),
+            ("/fhir/R5/Patient", "entry"),
+        ] {
+            for (given, expected) in [("robert", 1), ("James", 1), ("Robin", 0)] {
+                let r = server
+                    .get(&format!("{path}?family={family}&given={given}"))
+                    .await;
+                assert_eq!(r.status_code(), StatusCode::OK, "{path}: {}", r.text());
+                let found = r.json::<serde_json::Value>()[list]
+                    .as_array()
+                    .map_or(0, Vec::len);
+                assert_eq!(found, expected, "{path} {given}");
+            }
+            let alone = server.get(&format!("{path}?given=Robert")).await;
+            assert_eq!(
+                alone.status_code(),
+                StatusCode::BAD_REQUEST,
+                "{path}: {}",
+                alone.text()
+            );
+        }
+    })
+    .await;
+}
+
 /// CQ-53: a read says the latest photo record version, so that a photo can follow a withdrawn one.
 #[tokio::test]
 #[ignore = "needs Postgres: set DB_URL"]

@@ -52,6 +52,19 @@ At registration and where identity is edited, "Goes by" is a list of the names t
   their order, with the family name, birth date and number as before (GN-6). It does not depend on `goes_by`: somebody who uses a
   middle name says it, whether or not anybody recorded that they do. A nickname, an initial or a name that is not on record is no match.
 
+## Finding somebody by it (GN-3)
+
+A given name, first or middle, narrows a search by family name, birth date or number.
+
+- **Each word typed is the start of a given name on record**, in any order, whatever the case, accents and hyphens: "rob" finds James Robert, and
+  "Maryann" finds Mary Ann. It does not depend on `goes_by`.
+- **Alone it is refused** (400), because it would list many people. The page says what else to give, and sends nothing.
+- **A record with no given name is still found.** Nobody said that it differs: a baby not yet named, or somebody who could not say. In FHIR it is not
+  found, because there a search is for what the record holds.
+- **Nobody found is not nobody here.** A nickname finds nothing, so beside "No patient matches" the page says to search again without the given name
+  (H-002). Registering still looks for a possible duplicate, whatever was searched for.
+- The audit trail says that a given name was used, and not which.
+
 ## In and out
 
 | | Written | Read |
@@ -76,7 +89,6 @@ given names. When a message replaces the given names and the one gone by is not 
 
 - **A preferred name that is not a given name**: a nickname, a chosen name, a name in another script. It needs its own rules, on
   safeguarding and on former names too ([protected information](../access-control/protected-information.md)): OQ-GN1.
-- **Finding somebody by a given name.** Search is by family name, birth date and number.
 - **A written "has no middle name"**, apart from "nobody asked".
 - **A program that does not know the field** and writes a whole record back without it takes it away. The version before keeps it, and nobody is told.
 - **The apps for patient administration and care pathways** have names of their own and are not changed.

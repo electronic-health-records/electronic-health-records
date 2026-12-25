@@ -609,8 +609,8 @@ export function formToPatient(
 }
 
 /**
- * The query string for a search, or "" when nothing was entered (the API refuses an empty
- * search, so the UI does not send one).
+ * The query string for a search, or "" when nothing was entered that a search may be made by (the API refuses that, so
+ * the UI does not send one).
  */
 export function searchQuery(form: PatientForm): string {
   const q = new URLSearchParams();
@@ -619,6 +619,9 @@ export function searchQuery(form: PatientForm): string {
   if (born) q.set("birth_date", born);
   const national = nationalNumberDigits(visible(form.nationalNumber));
   if (national) q.set("identifier", `${NATIONAL_NUMBER_SYSTEM}|${national}`);
+  // A given name alone would list many people, so it only narrows (GN-3).
+  const given = visible(form.given).trim();
+  if (given && q.size > 0) q.set("given", given);
   return q.toString();
 }
 

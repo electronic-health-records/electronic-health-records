@@ -429,6 +429,16 @@ describe("searchQuery", () => {
       "",
     );
   });
+  it("narrows by a given name, and never searches by one alone (GN-3)", () => {
+    const form = { ...emptyForm(), given: " Robert " };
+    expect(searchQuery(form)).toBe("");
+    expect(searchQuery({ ...form, birthDate: "1980" })).toBe(
+      "birth_date=1980&given=Robert",
+    );
+    expect(searchQuery({ ...form, family: "Smith" })).toBe(
+      "family=Smith&given=Robert",
+    );
+  });
   it("encodes the family name, birth date and national health number", () => {
     const q = new URLSearchParams(
       searchQuery({

@@ -307,6 +307,8 @@ export const TR: Strings = {
     goesBy: "Kullandığı ad",
     goesByHint: "Bu kişinin çoğu işte kullandığı ad; çoğu zaman ikinci addır.",
     needFirst: "Diğer adlardan önce ilk adı yazın.",
+    narrows:
+      "Aramayı daraltır: ilk ad veya ikinci ad. Kimse bulunamazsa bu ad olmadan yeniden arayın; takma ad bulunmaz.",
   },
   births: {
     question:

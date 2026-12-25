@@ -690,13 +690,17 @@ pub struct Search {
     /// Birth date: `YYYY`, `YYYY-MM` or `YYYY-MM-DD`. It finds every record whose own birth date may be the same day: a year
     /// finds the days in it, and a day finds a record that holds only its month or its year (ERV-21).
     pub birth_date: Option<String>,
+    /// Given names, first or middle (GN-3): each word is the start of one on record, folded as the family name is. It only
+    /// narrows a search that has another criterion. A record with no given name is still found: nobody said that it differs.
+    #[serde(default)]
+    pub given: Option<String>,
     /// `system|value`.
     pub identifier: Option<String>,
     /// Search drill and test records instead of real ones (`?drill=true`, EC-10). Never both.
     #[serde(default)]
     pub drill: bool,
-    /// Leave out a record whose birth date is less exact than the one asked for, as FHIR's date search does. Never read
-    /// from a request.
+    /// Leave out a record whose birth date is less exact than the one asked for, or which has no given name where one is
+    /// asked for, as FHIR's search does. Never read from a request.
     #[serde(skip)]
     pub only_as_exact: bool,
 }
@@ -705,7 +709,7 @@ pub struct Search {
 pub const SEARCH_LIMIT: i64 = 50;
 
 impl Search {
-    /// Whether any criterion is set.
+    /// Whether any criterion is set that a search may be made by. A given name alone is not one: it would list many people.
     #[must_use]
     pub fn any(&self) -> bool {
         [&self.family, &self.birth_date, &self.identifier]
@@ -737,6 +741,9 @@ fn like_prefix(s: &str) -> String {
 /// hyphens do not hide a record (ER-11). The fold only ever finds more: the plain prefix still applies, and text
 /// that folds to nothing matches by the plain prefix alone.
 ///
+/// A given name narrows what the rest finds: each word typed is the start of a given name on record, of a part of one, or
+/// of all of them written together, in any of the record's names. What has no letter or digit is passed over.
+///
 /// # Errors
 ///
 /// [`StoreError::Db`] on a database failure, or when `identifier` is not `system|value`.
@@ -763,6 +770,15 @@ pub async fn search_page(
         .map(str::trim)
         .filter(|s| !s.is_empty())
         .map(|d| crate::dates::birth_dates_that_fit(d, !q.only_as_exact));
+    let given: Option<Vec<&str>> = q
+        .given
+        .as_deref()
+        .map(|g| {
+            g.split_whitespace()
+                .filter(|w| w.chars().any(char::is_alphanumeric))
+                .collect()
+        })
+        .filter(|words: &Vec<&str>| !words.is_empty());
     let identifier = match q
         .identifier
         .as_deref()
@@ -780,6 +796,13 @@ pub async fn search_page(
     };
     let rows = sqlx::query(AssertSqlSafe(format!(
         "SELECT {COLUMNS} FROM patient_current
+                 CROSS JOIN LATERAL (SELECT ARRAY(
+                     SELECT name_key(part) FROM jsonb_array_elements(body->'names') n
+                     CROSS JOIN LATERAL (SELECT ARRAY(SELECT jsonb_array_elements_text(
+                         CASE WHEN jsonb_typeof(n->'given') = 'array' THEN n->'given' ELSE '[]'::jsonb END)) AS g) held
+                     CROSS JOIN LATERAL (SELECT array_to_string(g, ' ') AS part UNION ALL SELECT unnest(g)
+                         UNION ALL SELECT regexp_split_to_table(array_to_string(g, ' '), '[[:space:]-]+')) parts
+                     WHERE $8::text[] IS NOT NULL AND name_key(part) <> '') AS given_parts) names
                  WHERE ($1::text IS NULL OR EXISTS (
                          SELECT 1 FROM jsonb_array_elements(body->'names') n
                          WHERE lower(n->>'family') LIKE lower($1) ESCAPE '\\')
@@ -787,6 +810,9 @@ pub async fn search_page(
                              SELECT 1 FROM unnest(family_name_keys) k WHERE starts_with(k, name_key($7)))))
                    AND ($2::text[] IS NULL OR body->>'birth_date' = ANY($2::text[]))
                    AND ($3::text[] IS NULL OR id_keys @> $3::text[])
+                   AND ($8::text[] IS NULL OR ($9 AND given_parts = ARRAY[]::text[]) OR NOT EXISTS (
+                         SELECT 1 FROM unnest($8::text[]) typed WHERE NOT EXISTS (
+                             SELECT 1 FROM unnest(given_parts) k WHERE starts_with(k, name_key(typed)))))
                    AND drill = $4
                    AND {NOT_MERGED_AWAY}
                  ORDER BY lower(body->'names'->0->>'family'), patient_id
@@ -799,6 +825,8 @@ pub async fn search_page(
     .bind(limit)
     .bind(offset)
     .bind(family)
+    .bind(given)
+    .bind(!q.only_as_exact)
     .fetch_all(db)
     .await
     .map_err(db_err)?;
@@ -921,6 +949,14 @@ mod tests {
         assert!(
             !Search {
                 family: Some("  ".into()),
+                ..Default::default()
+            }
+            .any()
+        );
+        // A given name alone would list many people (GN-3).
+        assert!(
+            !Search {
+                given: Some("Robert".into()),
                 ..Default::default()
             }
             .any()

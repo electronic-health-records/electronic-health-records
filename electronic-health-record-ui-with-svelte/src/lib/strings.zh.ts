@@ -287,6 +287,8 @@ export const ZH: Strings = {
     goesBy: "常用名",
     goesByHint: "此人在大多数场合使用的名字，常常是中间名。",
     needFirst: "请先输入第一个名字，再输入中间名。",
+    narrows:
+      "缩小搜索范围：第一个名字或中间名。如果未找到任何人，请去掉此项后重新搜索；无法用昵称找到。",
   },
   births: {
     question:

@@ -14,10 +14,12 @@
     form = $bindable(),
     prefix,
     only = undefined,
+    givenHint = TEXT.givenHint,
   }: {
     form: PatientForm;
     prefix: string;
     only?: (keyof PatientForm)[];
+    givenHint?: string;
   } = $props();
   const show = (f: keyof PatientForm) => !only || only.includes(f);
   const choices = $derived(nameChoices(form));
@@ -58,7 +60,7 @@
     autocomplete="off"
     aria-describedby="{prefix}-given-hint"
   />
-  <small id="{prefix}-given-hint">{TEXT.givenHint}</small>
+  <small id="{prefix}-given-hint">{givenHint}</small>
 {/if}
 {#if show("birthDate")}
   <label for="{prefix}-birth">{TEXT.birthDate}</label>

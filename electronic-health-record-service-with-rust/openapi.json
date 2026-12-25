@@ -15691,6 +15691,14 @@
           },
           {
             "in": "query",
+            "name": "given",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
             "name": "birth_date",
             "required": false,
             "schema": {

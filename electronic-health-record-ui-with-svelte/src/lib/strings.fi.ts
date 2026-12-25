@@ -311,6 +311,8 @@ export const FI: Strings = {
     goesByHint:
       "Etunimi, jota henkilö käyttää useimmissa yhteyksissä, usein muu kuin ensimmäinen.",
     needFirst: "Kirjoita ensimmäinen etunimi ennen muita etunimiä.",
+    narrows:
+      "Rajaa hakua: ensimmäinen etunimi tai muu etunimi. Jos ketään ei löydy, hakekaa uudelleen ilman sitä; lempinimellä ei löydy.",
   },
   births: {
     question:

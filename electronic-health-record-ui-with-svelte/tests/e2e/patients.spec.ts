@@ -865,6 +865,37 @@ test("a doubted refusal can stand again with why, and one with a withdrawal hear
   });
 });
 
+test("a given name narrows a search, is no search alone, and nobody found says to try without it (GN-3)", async ({
+  page,
+}) => {
+  const asked: string[] = [];
+  await page.route("**/api/proxy/api/patients?**", (route) => {
+    asked.push(new URL(route.request().url()).search);
+    return json(route, 200, { results: [], limit: 50 });
+  });
+  await page.goto("/en-001/patients");
+  await page.getByLabel("Given name").fill("Robert");
+  await page.getByRole("button", { name: "Search" }).click();
+  await expect(page.getByRole("alert")).toContainText(
+    "Enter at least one of family name, birth date",
+  );
+  expect(asked).toEqual([]);
+  const without = page.getByText(/search again without it/);
+  await expect(without).toHaveCount(1);
+
+  await page.getByLabel("Family name").fill("Smith");
+  await page.getByRole("button", { name: "Search" }).click();
+  await expect(page.getByText("No patient matches.")).toBeVisible();
+  // Once under the box, and once where the answer is.
+  await expect(without).toHaveCount(2);
+  await axe(page);
+
+  await page.getByLabel("Given name").fill("");
+  await page.getByRole("button", { name: "Search" }).click();
+  await expect(without).toHaveCount(1);
+  expect(asked).toEqual(["?family=Smith&given=Robert", "?family=Smith"]);
+});
+
 test("a search with no match says so; a refusal is announced", async ({
   page,
 }) => {

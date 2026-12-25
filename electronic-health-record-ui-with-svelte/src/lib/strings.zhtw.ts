@@ -273,6 +273,8 @@ export const ZH_TW: Strings = {
     goesBy: "常用名",
     goesByHint: "此人在大多數場合使用的名字，常常是中間名。",
     needFirst: "請先輸入第一個名字，再輸入中間名。",
+    narrows:
+      "縮小搜尋範圍：第一個名字或中間名。如果找不到任何人，請去掉此項後重新搜尋；無法用暱稱找到。",
   },
   births: {
     question:

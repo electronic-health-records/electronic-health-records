@@ -1,8 +1,9 @@
 package org.electronichealthrecord.core
 
 /**
- * The patient search request (MP-7), the same three searches as the web UI's `searchQuery`
- * (electronic-health-record-ui-with-svelte/src/lib/patient.ts): `family`, `birth_date` and `identifier`.
+ * The patient search request (MP-7), the same searches as the web UI's `searchQuery`
+ * (electronic-health-record-ui-with-svelte/src/lib/patient.ts): `family`, `birth_date` and `identifier`, narrowed by
+ * `given`, which alone is no search (GN-3).
  *
  * Text is trimmed; a national health number is sent as its digits, with spaces and hyphens removed, under the system
  * `https://fhir.nhs.uk/Id/nhs-number`. A search with nothing entered is not sent: the service refuses it (400).
@@ -17,13 +18,19 @@ public object PatientSearch {
     /** The digits of a national health number written as "943 476 5919" or "943-476-5919". */
     public fun nationalNumberDigits(text: String): String = NationalNumber.digits(text)
 
-    /** The query items for what was entered, in the web UI's order; empty when nothing was entered. */
-    public fun query(family: String, birthDate: String, nationalNumber: String): List<Pair<String, String>> {
+    /** The query items for what was entered, in the web UI's order; empty when nothing was entered that a search may be made by. */
+    public fun query(
+        family: String,
+        birthDate: String,
+        nationalNumber: String,
+        given: String = "",
+    ): List<Pair<String, String>> {
         val items = mutableListOf<Pair<String, String>>()
         if (family.isNotBlank()) items += "family" to family.trim()
         if (birthDate.isNotBlank()) items += "birth_date" to birthDate.trim()
         val digits = nationalNumberDigits(nationalNumber)
         if (digits.isNotEmpty()) items += "identifier" to "$NATIONAL_NUMBER_SYSTEM|$digits"
+        if (given.isNotBlank() && items.isNotEmpty()) items += "given" to given.trim()
         return items
     }
 
@@ -38,9 +45,10 @@ public object PatientSearch {
         family: String = "",
         birthDate: String = "",
         nationalNumber: String = "",
+        given: String = "",
         allowLoopbackHttp: Boolean = false,
     ): ApiRequest? {
-        val items = query(family, birthDate, nationalNumber)
+        val items = query(family, birthDate, nationalNumber, given)
         if (items.isEmpty()) return null
         return ApiRequest.get(base, PATH, items, apiVersion, allowLoopbackHttp)
     }

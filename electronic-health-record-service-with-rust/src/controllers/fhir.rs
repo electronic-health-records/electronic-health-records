@@ -6,7 +6,7 @@
 //! and audit row are exactly those of `/api/patients`), and its answer is turned back into FHIR.
 //! Nothing here decides access.
 //!
-//! Supported: `read`, `search-type` (`family`, `birthdate`, `identifier`), `create`, `update`
+//! Supported: `read`, `search-type` (`family`, `given`, `birthdate`, `identifier`), `create`, `update`
 //! (`If-Match` required) and `metadata`. Not supported: history, delete (there is none), conditional
 //! create, `_include`, paging, and any search prefix other than exact dates. A Patient carrying an
 //! element the identity record cannot hold is **refused** (422), not stored with the element
@@ -315,7 +315,14 @@ fn search_from(params: &HashMap<String, String>) -> Result<Search, String> {
     // `cursor` is this server's own: the next page of a search, from the `next` link it gave.
     refuse_unknown(
         params,
-        &["family", "birthdate", "identifier", "cursor", "limit"],
+        &[
+            "family",
+            "given",
+            "birthdate",
+            "identifier",
+            "cursor",
+            "limit",
+        ],
     )?;
     let birth_date = match params.get("birthdate") {
         None => None,
@@ -329,6 +336,7 @@ fn search_from(params: &HashMap<String, String>) -> Result<Search, String> {
     };
     Ok(Search {
         family: params.get("family").cloned(),
+        given: params.get("given").cloned(),
         birth_date,
         identifier: params.get("identifier").cloned(),
         // The FHIR facade shows real patients only (EC-10).
@@ -523,7 +531,7 @@ pub(super) async fn read_patient(
     one(&ctx, &agent, &subject, &headers, r, StatusCode::OK, false).await
 }
 
-/// `GET /fhir/R4/Patient`: a search by `family`, `birthdate` or `identifier` through [`patients::search_service`], as a
+/// `GET /fhir/R4/Patient`: a search by `family`, `birthdate` or `identifier`, narrowed by `given`, through [`patients::search_service`], as a
 /// searchset `Bundle`. An unsupported parameter is a 400 `OperationOutcome`.
 pub(super) async fn search_patients(
     State(ctx): State<AppContext>,
@@ -1903,6 +1911,7 @@ fn resource_notes(kind: &str) -> serde_json::Value {
             "conditionalRead": "not-supported",
             "searchParam": [
                 { "name": "family", "type": "string" },
+                { "name": "given", "type": "string", "documentation": "Only with another parameter. Each word is the start of a first or middle given name" },
                 { "name": "birthdate", "type": "date", "documentation": "YYYY, YYYY-MM or YYYY-MM-DD, with no prefix but eq: finds the birth dates within it. A patient whose record holds only a year or a month is not found by a day in it: ask for the year too" },
                 { "name": "identifier", "type": "token" },
             ],
@@ -2679,7 +2688,7 @@ mod tests {
         let c = capability();
         assert_eq!(
             (c["date"].as_str().unwrap(), statement_digest(&c).as_str()),
-            ("2026-12-25", "813fedf89a2d407e"),
+            ("2026-12-25", "b363f48a3aadea44"),
             "the statement changed: set STATEMENT_DATE to today, and both values here"
         );
         let mut other = c.clone();
@@ -2757,12 +2766,15 @@ mod tests {
         let one = |k: &str, v: &str| HashMap::from([(k.to_string(), v.to_string())]);
 
         // Patient: each stated parameter changes the search; an unstated one changes nothing.
-        let patient = set(&["family", "birthdate", "identifier"]);
+        let patient = set(&["family", "given", "birthdate", "identifier"]);
         assert_eq!(stated("Patient"), patient);
         for name in &patient {
             let s = search_from(&one(name, "1980")).unwrap();
             assert!(
-                s.family.is_some() || s.birth_date.is_some() || s.identifier.is_some(),
+                s.family.is_some()
+                    || s.given.is_some()
+                    || s.birth_date.is_some()
+                    || s.identifier.is_some(),
                 "{name} is stated but not read"
             );
         }

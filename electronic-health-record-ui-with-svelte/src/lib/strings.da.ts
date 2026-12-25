@@ -302,6 +302,8 @@ export const DA: Strings = {
     goesByHint:
       "Det fornavn, som personen bruger i de fleste sammenhænge, ofte et mellemnavn.",
     needFirst: "Skriv det første fornavn før et mellemnavn.",
+    narrows:
+      "Indsnævrer søgningen: det første fornavn eller et mellemnavn. Hvis ingen findes, så søg igen uden det; et kaldenavn findes ikke.",
   },
   births: {
     question:

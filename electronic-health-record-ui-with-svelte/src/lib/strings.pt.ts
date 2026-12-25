@@ -310,6 +310,8 @@ export const PT: Strings = {
     goesByHint:
       "O nome que esta pessoa usa na maioria das situações, muitas vezes um nome do meio.",
     needFirst: "Escreva o primeiro nome antes de qualquer nome do meio.",
+    narrows:
+      "Restringe a pesquisa: o primeiro nome ou um nome do meio. Se ninguém for encontrado, pesquise novamente sem ele; um apelido não é encontrado.",
   },
   births: {
     question:

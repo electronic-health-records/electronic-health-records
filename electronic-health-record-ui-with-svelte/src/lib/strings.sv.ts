@@ -303,6 +303,8 @@ export const SV: Strings = {
     goesBy: "Tilltalsnamn",
     goesByHint: "Förnamnet som personen oftast använder, ofta inte det första.",
     needFirst: "Skriv det första förnamnet före övriga förnamn.",
+    narrows:
+      "Begränsar sökningen: det första förnamnet eller ett mellannamn. Om ingen hittas, sök igen utan det; ett smeknamn hittas inte.",
   },
   births: {
     question:

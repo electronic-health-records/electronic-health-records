@@ -304,6 +304,8 @@ export const VI: Strings = {
     goesByHint:
       "Tên mà người này dùng trong hầu hết trường hợp, thường là tên đệm.",
     needFirst: "Nhập tên chính trước tên đệm.",
+    narrows:
+      "Thu hẹp tìm kiếm: tên hoặc tên đệm. Nếu không tìm thấy ai, hãy tìm lại mà không nhập tên này; không tìm được bằng biệt danh.",
   },
   births: {
     question:

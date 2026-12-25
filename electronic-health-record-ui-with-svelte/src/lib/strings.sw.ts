@@ -308,6 +308,8 @@ export const SW: Strings = {
     goesByHint:
       "Jina ambalo mtu huyu hutumia kwa shughuli nyingi, mara nyingi jina la kati.",
     needFirst: "Andika jina la kwanza kabla ya jina la kati.",
+    narrows:
+      "Hupunguza utafutaji: jina la kwanza au jina la kati. Ikiwa hakuna anayepatikana, tafuta tena bila jina hili; jina la utani halipatikani.",
   },
   births: {
     question:

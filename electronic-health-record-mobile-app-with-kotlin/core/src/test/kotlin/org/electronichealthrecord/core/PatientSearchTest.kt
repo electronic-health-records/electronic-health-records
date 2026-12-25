@@ -15,6 +15,19 @@ class PatientSearchTest {
     }
 
     @Test
+    fun aGivenNameNarrowsASearchAndIsNoneAlone() {
+        assertNull(PatientSearch.request(base, "1", given = "Robert"))
+        assertEquals(
+            listOf("birth_date" to "1980", "given" to "Robert"),
+            PatientSearch.query("", "1980", "", " Robert "),
+        )
+        assertEquals(
+            "$base/api/patients?family=Smith&given=Robert",
+            PatientSearch.request(base, "1", family = "Smith", given = "Robert")!!.url,
+        )
+    }
+
+    @Test
     fun allThreeInTheWebUisOrder() {
         val q = PatientSearch.query(" Smith ", " 1980-02-03 ", "943 476-5919")
         assertEquals(

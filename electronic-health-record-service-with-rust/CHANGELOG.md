@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - **Added (clinical, H-001, H-020):** `Patient.multiple_birth`, `{kind, order}`: a twin, a triplet or one of more, and which (MB-1). New codes: `birth_order_not_possible` and `multiple_birth_reason_required` in `error_codes`, `multiple_birth_differs` in `conflict_codes`. **A program that sends a whole record back without the field is refused with a 422 once a person has recorded it.** FHIR `multipleBirth[x]` is read and written; it was refused as an element the record cannot hold.
+- **Added (clinical, H-002):** `given` narrows `GET /api/patients` and the FHIR `Patient` search, by any given name; alone it is a 400 (GN-3).
 - **Fixed (clinical, H-021):** an HL7 message with only some of the given names on record took the others off the current version. It now waits for a person, unless what it sends is how the name starts or the name the patient goes by (GN-5).
 - **Fixed (clinical, H-107):** `POST /api/patients/confirm` takes any given name on record, or several in their order. A patient who said a middle name got `no_match` (GN-6).
 - **Added (clinical, H-016, H-021):** `Patient.names[].goes_by`: which of the given names the person goes by, often a middle name (GN-1). New code: `goes_by_not_a_given_name`. FHIR: the name part qualifier `CL`. HL7 v2: PID-5.15.

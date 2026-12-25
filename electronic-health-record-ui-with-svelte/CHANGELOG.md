@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Added:** a given name, first or middle, narrows the patient search (GN-3, H-002).
 - **Added:** separate boxes for the first given name and middle names, and "Goes by" for the one the person uses, said with the name in the banner, its strip, the search results and the emergency page (GN-1, H-016).
 - **Fixed:** a first given name of two words typed at registration was stored as two names.
 - **Added:** twins, triplets and more: two lists where identity is entered, and "Twin 2 of 2" with the name in the banner, its strip, the search results and the emergency page (MB-1, H-001).

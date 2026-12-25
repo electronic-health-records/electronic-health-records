@@ -314,6 +314,8 @@ export const ID: Strings = {
     goesByHint:
       "Nama yang dipakai orang ini untuk sebagian besar keperluan, sering kali nama tengah.",
     needFirst: "Ketik nama depan pertama sebelum nama tengah.",
+    narrows:
+      "Mempersempit pencarian: nama depan pertama atau nama tengah. Jika tidak ada yang ditemukan, cari lagi tanpa nama ini; nama panggilan tidak ditemukan.",
   },
   births: {
     question:

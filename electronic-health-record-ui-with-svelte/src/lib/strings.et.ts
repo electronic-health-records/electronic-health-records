@@ -305,6 +305,8 @@ export const ET: Strings = {
     goesByHint:
       "Eesnimi, mida see inimene enamasti kasutab, sageli mõni teine eesnimi.",
     needFirst: "Sisestage esimene eesnimi enne teisi eesnimesid.",
+    narrows:
+      "Kitsendab otsingut: esimene eesnimi või keskmine nimi. Kui kedagi ei leita, otsige uuesti ilma selleta; hüüdnime järgi ei leita.",
   },
   births: {
     question:

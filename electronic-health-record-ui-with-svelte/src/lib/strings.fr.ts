@@ -313,6 +313,8 @@ export const FR: Strings = {
     goesByHint:
       "Le prénom que cette personne utilise le plus souvent, parfois un autre que le premier.",
     needFirst: "Saisissez le premier prénom avant les autres prénoms.",
+    narrows:
+      "Restreint la recherche : le premier prénom ou un deuxième prénom. Si personne n'est trouvé, recherchez à nouveau sans lui ; un surnom n'est pas trouvé.",
   },
   births: {
     question:

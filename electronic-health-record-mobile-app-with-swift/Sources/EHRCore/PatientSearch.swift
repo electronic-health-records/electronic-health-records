@@ -1,7 +1,8 @@
 import Foundation
 
-/// The patient search request (MP-7), the same three searches as the web UI's `searchQuery`
-/// (electronic-health-record-ui-with-svelte/src/lib/patient.ts): `family`, `birth_date` and `identifier`.
+/// The patient search request (MP-7), the same searches as the web UI's `searchQuery`
+/// (electronic-health-record-ui-with-svelte/src/lib/patient.ts): `family`, `birth_date` and `identifier`,
+/// narrowed by `given`, which alone is no search (GN-3).
 ///
 /// Text is trimmed; a national health number is sent as its digits, with spaces and hyphens removed, under the system
 /// `https://fhir.nhs.uk/Id/nhs-number`. A search with nothing entered is not sent: the service refuses it (400).
@@ -17,8 +18,10 @@ public enum PatientSearch {
         NationalNumber.digits(text)
     }
 
-    /// The query items for what was entered, in the web UI's order; empty when nothing was entered.
-    public static func query(family: String, birthDate: String, nationalNumber: String) -> [URLQueryItem] {
+    /// The query items for what was entered, in the web UI's order; empty when nothing was entered that a search may be made by.
+    public static func query(
+        family: String, birthDate: String, nationalNumber: String, given: String = ""
+    ) -> [URLQueryItem] {
         var items: [URLQueryItem] = []
         let familyText = family.trimmingCharacters(in: .whitespacesAndNewlines)
         let birthText = birthDate.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -28,6 +31,8 @@ public enum PatientSearch {
         if !digits.isEmpty {
             items.append(URLQueryItem(name: "identifier", value: "\(nationalNumberSystem)|\(digits)"))
         }
+        let givenText = given.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !givenText.isEmpty && !items.isEmpty { items.append(URLQueryItem(name: "given", value: givenText)) }
         return items
     }
 
@@ -38,9 +43,10 @@ public enum PatientSearch {
         family: String = "",
         birthDate: String = "",
         nationalNumber: String = "",
+        given: String = "",
         allowLoopbackHTTP: Bool = false
     ) throws(ApiRequestError) -> ApiRequest? {
-        let items = query(family: family, birthDate: birthDate, nationalNumber: nationalNumber)
+        let items = query(family: family, birthDate: birthDate, nationalNumber: nationalNumber, given: given)
         if items.isEmpty { return nil }
         return try ApiRequest.get(
             base: base, path: path, query: items, apiVersion: apiVersion, allowLoopbackHTTP: allowLoopbackHTTP)

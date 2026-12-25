@@ -621,7 +621,7 @@ pub(super) async fn search_service(
     if !query.any() {
         return Err(ApiError::new(
             StatusCode::BAD_REQUEST,
-            "give at least one of family, birth_date, identifier",
+            "give at least one of family, birth_date, identifier; given only narrows a search by one of them",
         ));
     }
     // Refused and not looked up: "nobody" for a date written another way would lead to a second record (H-002).
@@ -674,6 +674,7 @@ pub(super) async fn search_service(
     // The criteria are demographics, so only which kinds were used and how many matched.
     let used: Vec<&str> = [
         ("family", &query.family),
+        ("given", &query.given),
         ("birth_date", &query.birth_date),
         ("identifier", &query.identifier),
     ]
@@ -792,7 +793,7 @@ pub(super) async fn match_service(
     Ok((shown, cut))
 }
 
-/// `GET /api/patients`: search current versions by `family`, `birth_date` or `identifier`, a page at a time of up to
+/// `GET /api/patients`: search current versions by `family`, `birth_date` or `identifier`, narrowed by `given`, a page at a time of up to
 /// the search limit (`limit`, `cursor`), with `Link: rel="next"` when more may follow. See [`search_service`].
 pub(super) async fn search(
     State(ctx): State<AppContext>,

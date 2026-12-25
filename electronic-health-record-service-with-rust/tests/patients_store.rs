@@ -288,6 +288,82 @@ async fn a_search_finds_every_birth_date_that_may_be_the_same_day() {
     assert!(found("1982", false).await.is_empty());
 }
 
+/// GN-3: any given name narrows a search, first or middle, and one that nobody recorded hides nobody.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn a_given_name_first_or_middle_narrows_a_search() {
+    let db = db().await;
+    let family = tag("narrow");
+    let mut ids = std::collections::BTreeMap::new();
+    for (who, given) in [
+        ("james", &["James", "Robert"][..]),
+        ("rene", &["René", "Mary Ann"]),
+        ("anne", &["Anne-Marie"]),
+        ("baby", &[]),
+    ] {
+        let mut p = patient(&family, "1980-03-14");
+        p.names[0].given = given.iter().map(|g| (*g).to_string()).collect();
+        let made = store::create(&db, "a", None, &p).await.unwrap();
+        ids.insert(made.id, who);
+    }
+    let found = async |given: &str, only_as_exact: bool| {
+        let q = Search {
+            family: Some(family.clone()),
+            given: Some(given.into()),
+            only_as_exact,
+            ..Default::default()
+        };
+        let mut who: Vec<&str> = store::search(&db, &q)
+            .await
+            .unwrap()
+            .iter()
+            .map(|s| ids[&s.id])
+            .collect();
+        who.sort_unstable();
+        who
+    };
+    for (typed, expected) in [
+        ("James", &["james"][..]),
+        ("ROBERT", &["james"]),
+        ("rob", &["james"]),
+        ("Robert James", &["james"]),
+        ("James Robin", &[]),
+        ("rene", &["rene"]),
+        ("Ann", &["anne", "rene"]),
+        ("Mary Ann", &["rene"]),
+        ("Maryann", &["rene"]),
+        ("marie", &["anne"]),
+        ("Anne Marie", &["anne"]),
+        ("annemarie", &["anne"]),
+        // In the middle of a word, and a wildcard.
+        ("obert", &[]),
+        ("%ob", &[]),
+    ] {
+        assert_eq!(found(typed, true).await, expected, "{typed}");
+        let mut with_baby = [expected, &["baby"]].concat();
+        with_baby.sort_unstable();
+        assert_eq!(found(typed, false).await, with_baby, "{typed}");
+    }
+    // Nothing that could be a name is no criterion, and must not say that nobody is here.
+    for nothing in ["", "  ", "-", "'"] {
+        assert_eq!(found(nothing, true).await.len(), 4, "{nothing}");
+    }
+    let by_birth = Search {
+        birth_date: Some("1980-03-14".into()),
+        given: Some("Robert".into()),
+        identifier: None,
+        ..Default::default()
+    };
+    // The birth date is shared by other tests' people, so only that ours are treated alike.
+    let named: Vec<_> = store::search_page(&db, &by_birth, 10_000, 0)
+        .await
+        .unwrap()
+        .into_iter()
+        .filter_map(|s| ids.get(&s.id).copied())
+        .collect();
+    assert_eq!(named.len(), 2, "{named:?}");
+}
+
 #[tokio::test]
 #[ignore = "needs Postgres: set DB_URL"]
 async fn wildcards_in_a_search_are_literal_and_results_are_capped() {

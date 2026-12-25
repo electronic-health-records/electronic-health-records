@@ -311,6 +311,8 @@ export const ES: Strings = {
     goesByHint:
       "El nombre que esta persona usa para casi todo, a menudo el segundo.",
     needFirst: "Escriba el primer nombre antes de los otros nombres.",
+    narrows:
+      "Limita la búsqueda: el primer nombre o un segundo nombre. Si no se encuentra a nadie, busque de nuevo sin él; un apodo no se encuentra.",
   },
   births: {
     question:

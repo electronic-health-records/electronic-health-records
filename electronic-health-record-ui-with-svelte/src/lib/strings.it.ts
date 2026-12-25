@@ -308,6 +308,8 @@ export const IT: Strings = {
     goesByHint:
       "Il nome che questa persona usa di solito, spesso non il primo.",
     needFirst: "Scrivere il primo nome prima degli altri nomi.",
+    narrows:
+      "Restringe la ricerca: il primo nome o un secondo nome. Se non viene trovato nessuno, cerca di nuovo senza; un soprannome non viene trovato.",
   },
   births: {
     question:

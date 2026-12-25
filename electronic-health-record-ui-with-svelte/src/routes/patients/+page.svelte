@@ -27,6 +27,8 @@
   // refusal of disclosure hides them, so a short page says nothing about who is hidden.
   let next = $state<string | null>(null);
   let message = $state<string | null>(null);
+  // Whether what is shown was narrowed by a given name: nobody found is then not nobody here (GN-3, H-002).
+  let narrowed = $state(false);
 
   const busy = new Busy();
 
@@ -41,9 +43,11 @@
     const query = searchQuery(form);
     if (!query) {
       found = null;
-      message = TEXT.searchNothing;
+      // A given name alone is something entered, and not enough.
+      message = form.given.trim() ? TEXT.searchHint : TEXT.searchNothing;
       return;
     }
+    const byGiven = new URLSearchParams(query).has("given");
     const res = await searchPatients(`/api/patients?${query}`);
     const problem = commonProblem(res.status, res.body);
     if (problem) {
@@ -52,6 +56,7 @@
       message = problem === "error" ? TEXT.searchFailed : TEXT[problem];
     } else if (res.status === 200) {
       found = res.body.results;
+      narrowed = byGiven;
       next = res.next ?? null;
     } else {
       found = null;
@@ -100,7 +105,8 @@
   <PatientFields
     bind:form
     prefix="s"
-    only={["family", "birthDate", "nationalNumber"]}
+    only={["family", "given", "birthDate", "nationalNumber"]}
+    givenHint={TEXT.names.narrows}
   />
   <button type="submit" disabled={busy.on}>{TEXT.search}</button>
 </form>
@@ -120,6 +126,7 @@
     <!-- A page can be empty with more to follow, so nothing is said to be absent while there is a next page (CQ-49). -->
     {#if found.length === 0 && !next}
       <p>{TEXT.noResults}</p>
+      {#if narrowed}<p>{TEXT.names.narrows}</p>{/if}
     {:else if found.length > 0}
       <!-- The roles are kept when the layout is not a table (XP-2, `app.css`). -->
       <!-- svelte-ignore a11y_no_redundant_roles -->
