@@ -939,6 +939,15 @@ mod tests {
         );
     }
 
+    /// Whoever adds a word here adds it to the check for the records it may have mixed.
+    #[test]
+    fn the_data_check_looks_for_every_word() {
+        let check = include_str!("../../../operations/data-checks/h-021-words-for-numbers.sql");
+        for word in NO_NUMBER {
+            assert!(check.contains(&format!("'{word}'")), "{word}");
+        }
+    }
+
     #[test]
     fn a_word_in_place_of_a_number_is_skipped_with_a_warning() {
         let read = |value: &str| {

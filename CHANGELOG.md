@@ -9,10 +9,10 @@ and add its link here.
 - **Safety fix (H-021):** the HL7 feed took any text in PID-3 for the sender's number of a patient. A sender that writes `UNKNOWN` for people not yet identified, as an emergency department may, had the second person written over the first: the name replaced, and the birth date, postcode and telephone added, unless both birth dates were known and differed. A word for no number, zeros only or a sign is now passed over with a warning and not kept, so each is a record of their own.
 - **Safety fix (patient administration, FR-257, FR-259, H-23 of that module):** its HL7 v2 messages had the same fault. There a message whose only number is such a word is refused, as one with no number is.
 - **Before upgrading:** a later message about somebody registered with no number waits for a person, as a possible duplicate. In patient administration nobody can be admitted by a message that says only `UNKNOWN`: give each unidentified person a number of their own.
-- **To check on a system in use:** search the patients by identifier for `urn:hl7v2:<authority>|UNKNOWN` and the other words. A patient found may be several people; every earlier version is kept.
+- **To check on a system in use:** run [`h-021-words-for-numbers.sql`](operations/data-checks/h-021-words-for-numbers.sql), a read-only query that lists the patients who hold such a word, those whose record has had most family names first. A patient listed may be several people; every earlier version is kept.
 - **Clinical risk:** it lowers H-021, which names the fault, the tests and what is left.
 - **Run here:** the feed's database tests, one of which registers two such people and fails on the old code; patient administration's tests, with those that need a database.
-- **Not done / not verified:** the list of words is short and English only. A made-up number other than these, given to several people, is still taken for one person. Records already written over are not looked for. No real sender has been tried.
+- **Not done / not verified:** the list of words is short and English only. A made-up number other than these, given to several people, is still taken for one person. The query has run on made-up records only, and patient administration has none. No real sender has been tried.
 
 ## 2026-12-25 - An import no longer overwrites care pathways that have "N/A" for an identifier
 
