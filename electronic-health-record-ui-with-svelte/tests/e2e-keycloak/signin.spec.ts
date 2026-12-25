@@ -427,12 +427,70 @@ test("sign-in with a forged state or no login in progress fails", async ({
   await expect(page.locator("body")).not.toContainText("mismatch");
 });
 
-test("an idle session ends", async ({ page }) => {
+// CQ-8, H-025. The patient page looks again every minute by itself, which must not keep the session alive.
+test("an idle session ends on an open patient page: the page is hidden and the server refuses", async ({
+  page,
+  context,
+}) => {
+  const idle = Number(process.env.EHR_E2E_IDLE_SECONDS);
   test.skip(
-    true,
-    "idle expiry is covered by unit tests; a 900 s wait is not run here",
+    !idle || !ADMIN,
+    "set EHR_E2E_IDLE_SECONDS (124) and EHR_E2E_ADMIN_USERNAME; scripts/try-it-browser.sh does",
   );
-  void page;
+  test.setTimeout((idle + 90) * 1000);
+  const [admin, clinician] = await Promise.all([
+    devToken(ADMIN),
+    devToken(USERNAME),
+  ]);
+  const post = async (path: string, body: unknown) => {
+    const res = await fetch(`${API}${path}`, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${admin}`,
+        "content-type": "application/json",
+        "x-purpose-of-use": "operations",
+      },
+      body: JSON.stringify(body),
+    });
+    expect(res.status).toBe(201);
+    return (await res.json()) as Api;
+  };
+  const family = `Zidle${Date.now()}`;
+  const name = new RegExp(family, "i"); // the banner shows a family name in capitals
+  const made = await post("/api/patients", {
+    patient: { names: [{ family, given: ["Ida"] }], birth_date: "1957-07-07" },
+  });
+  await post(`/api/patients/${made.id}/relationships`, {
+    relationship: {
+      subject: JSON.parse(
+        Buffer.from(clinician.split(".")[1]!, "base64url").toString(),
+      ).sub as string,
+      kind: "care-team",
+      status: "active",
+    },
+    reason: "e2e",
+  });
+
+  await signIn(page);
+  await page.goto(`/en-001/patients/${made.id}`);
+  await expect(page.locator("main")).toContainText(name);
+  const looks: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/api/proxy/")) looks.push(r.url());
+  });
+  // Nobody touches the page. It says that the session has ended, and shows nothing of the patient.
+  await expect(
+    page.getByText(
+      "You may have been signed out because nothing was done for a while.",
+    ),
+  ).toBeVisible({ timeout: (idle + 45) * 1000 });
+  await expect(page.locator("main")).toBeEmpty();
+  await expect(page.locator("body")).not.toContainText(name);
+  expect(looks.length, "the page looked again by itself").toBeGreaterThan(0);
+  // The page's clock runs a little ahead of the server's, and asking counts as activity: ask once, after both.
+  await page.waitForTimeout(3_000);
+  expect((await context.cookies()).map((c) => c.name)).toContain("ehr_session");
+  expect(await compare(page)).toBe(401);
 });
 
 test("a patient sees that a clinician viewed their record, as staff without a name", async ({
@@ -1525,13 +1583,13 @@ test("break-the-glass does not override a patient's refusal of disclosure", asyn
   expect(read.body.break_glass_offer).toBeUndefined();
 });
 
-// CQ-8: needs a short idle limit, e.g. EHR_E2E_IDLE_SECONDS=140 (the warning shows 120 s before the end).
+// CQ-8: needs a short idle limit, e.g. EHR_E2E_IDLE_SECONDS=124 (the warning shows 120 s before the end).
 test("the idle warning shows, and one press on Stay signed in clears it and keeps the session", async ({
   page,
 }) => {
   test.skip(
     !process.env.EHR_E2E_IDLE_SECONDS,
-    "set EHR_E2E_IDLE_SECONDS (140) so the warning is due within seconds",
+    "set EHR_E2E_IDLE_SECONDS (124) so the warning is due within seconds; scripts/try-it-browser.sh does",
   );
   await signIn(page);
   const warning = page.getByRole("alert").filter({ hasText: "Stay signed in" });

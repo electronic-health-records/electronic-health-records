@@ -6,7 +6,7 @@ import { defineConfig, devices } from "@playwright/test";
 //   pnpm exec playwright test -c playwright.keycloak.config.ts
 // The port must be one the `ehr-web` client allows (see operations/keycloak/ehr-realm.json).
 const PORT = Number(process.env.PW_KC_PORT ?? 4310);
-// A UI already running (scripts/try-it-browser.sh, NA-3): test it, start none. Vite allows one preview per project.
+// A UI already running (scripts/try-it-browser.sh, NA-3): test it, start none.
 const RUNNING = process.env.EHR_E2E_UI_URL;
 const ORIGIN = RUNNING ?? `http://127.0.0.1:${PORT}`;
 const ISSUER = process.env.EHR_E2E_ISSUER ?? "http://127.0.0.1:8081/realms/ehr";

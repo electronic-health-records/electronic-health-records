@@ -4,6 +4,13 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-25 - A test that an unattended page signs out
+
+- **Added:** a browser test against a real Keycloak that leaves a patient's page alone until the idle limit has passed (H-025, CQ-8). The page empties itself, and the server refuses the next request, though the page looked again by itself every minute. Until now the test of that name was always skipped. With the rule broken on purpose, so that those looks count as activity, it fails.
+- **Changed:** `scripts/try-it-browser.sh` also runs the two tests of the idle limit, which nothing ran before: last, on a second UI with a limit of 124 seconds. The gate `try-it`, nightly in CI, takes nearly three minutes longer.
+- **Fixed:** the UI specification's paragraph on the idle limit, whose lines a merge had put out of order. The hazard log no longer says that no such test exists.
+- **Not done / not verified:** the limit of 900 seconds itself is not waited for, and neither is a session kept in Redis. The nightly CI job has not run with this change yet. The rule and the page did not change.
+
 ## 2026-12-25 - Every gate run on one computer, and what that found
 
 - **Run:** `scripts/ci-local.sh --full` at `63f8a20c3`, on macOS: the database, browser, mobile, FHIR validator, load and container gates among them. All but five passed; those five pass after the changes below.

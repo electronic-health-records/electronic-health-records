@@ -37,10 +37,12 @@ cross-subproject contract.
   background look (the patient page's minute poll) sends `x-ehr-background: 1`; the hook and the proxy do not count it as activity,
   and the header is not forwarded. Two minutes before the idle limit the layout shows an alert with the minutes left and "Stay
   signed in" (`POST /auth/keepalive`, same-origin, no API call: 204; 401 when there is no session; 503 when the session store cannot be
-  page (EAD-20, 2026-12-23)**, and it then stays ended: no answer within 10 s, or any other answer (a 503 when the session store
-  did not answer), keeps the page with what was typed, says that it did not work, and leaves the button to press again. The page's own clock ends it too, when the idle limit has passed; since 2026-12-24 (ERV-2) the tabs of one browser tell each other of their activity (`BroadcastChannel`, a time and nothing else, kept nowhere), so work in one no longer empties the others. `returnTo`
-  asked); hazard H-025. Only a 401, or the limit itself, takes the page away, and it then stays away; after any other answer or
-  none the page and what is typed in it stay, and the alert says that it is not known whether the reader is still signed in (AD-18). `returnTo`
+  asked); hazard H-025. Only a 401, or the limit itself, takes the page away, and it then stays away. After any other answer, or
+  none within 10 s, the page and what is typed in it stay, the alert says that it is not known whether the reader is still signed
+  in, and the button can be pressed again (AD-18, EAD-20). The tabs of one browser tell each other of their activity
+  (`BroadcastChannel`, a time and nothing else, kept nowhere), so work in one does not empty the others (ERV-2, 2026-12-24). The
+  sign-in browser tests leave a patient page alone until a limit of 124 s has passed: the page empties itself and the server
+  refuses the next request, though the page looked again every minute (`scripts/try-it-browser.sh`, nightly). `returnTo`
   is a same-site path only. Plain `http://` is accepted only for loopback. A cookie over plain HTTP is an explicit opt-in, set only when the environment is explicitly local (CQ-40, below). Environment: `EHR_OIDC_ISSUER`, `EHR_OIDC_CLIENT_ID`
   (default `ehr-web`), `EHR_PUBLIC_URL` (required with an issuer; its origin must be one the client allows).
   **Proxy resilience (CQ-31)**: the proxy gives the API 30 s (`UPSTREAM_TIMEOUT_MS`); a timeout is a 504 and any other
