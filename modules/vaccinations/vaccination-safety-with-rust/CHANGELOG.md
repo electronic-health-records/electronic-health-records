@@ -1,6 +1,6 @@
 # Changelog — vaccination-safety
 
-## Unreleased
+## 0.1.1 — 2026-12-25
 
 - **Fixed (clinical, 2026-12-25):** a person whose batch was written "unknown" or "N/A" was left out of a recall, as if the batch were another. They are listed as somebody who cannot be ruled out. A vial with such a batch was usable and is Unknown; a dose whose disease is such a word was passed over and makes the course Unknown (H-005, H-006).
 - **Not done or not verified:** the list of words is short and English only. No clinician has reviewed it.

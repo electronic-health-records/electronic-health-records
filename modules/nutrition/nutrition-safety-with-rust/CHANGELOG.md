@@ -1,6 +1,6 @@
 # Changelog — nutrition-safety
 
-## Unreleased
+## 0.1.1 — 2026-12-25
 
 - **Fixed (clinical, 2026-12-25):** food was "may serve" for a patient whose allergy list says "unknown", or when an ingredient or the texture says so. It is Unknown (H-003).
 - **Not done or not verified:** the list of words is short and English only. No clinician has reviewed it.

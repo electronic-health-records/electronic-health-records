@@ -2474,7 +2474,7 @@ dependencies = [
 
 [[package]]
 name = "nutrition-safety"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde",
 ]
@@ -4184,7 +4184,7 @@ dependencies = [
 
 [[package]]
 name = "vaccination-safety"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde",
 ]

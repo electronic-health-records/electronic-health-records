@@ -16,7 +16,7 @@ and add its link here.
 - **Clinical risk:** it lowers eight hazards in the logs of those modules, each with its test. The tests fail on the old code.
 - **What uses them:** the record uses two of these libraries, vaccinations and nutrition, but not their recall, vial or food rules.
 - **Looked at, not changed:** the decision support module's allergy check compares codes, not words.
-- **Not done / not verified:** the list of words is short and English only, and each module has its own copy. The versions of vaccination-safety and nutrition-safety on crates.io are the old ones. No clinician has reviewed it.
+- **Not done / not verified:** the list of words is short and English only, and each module has its own copy. Version 0.1.0 of vaccination-safety and of nutrition-safety on crates.io has the fault; 0.1.1 has the fix. No clinician has reviewed it.
 
 ## 2026-12-25 - Two people sent as "UNKNOWN" are not one patient
 
