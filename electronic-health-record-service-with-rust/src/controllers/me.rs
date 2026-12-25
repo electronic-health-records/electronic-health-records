@@ -66,11 +66,11 @@ async fn patients_of_caller(
         }
         match patients::current(&ctx.pool(), id).await {
             Ok(stored) => {
-                let photo_version =
-                    match crate::photos_store::current(&ctx.pool(), &stored.id).await {
-                        Ok(p) => p.filter(|p| p.bytes.is_some()).map(|p| p.version),
-                        Err(e) => return store_failure(&e),
-                    };
+                let photo_version = match crate::photos_store::newest(&ctx.pool(), &stored.id).await
+                {
+                    Ok(p) => p.and_then(crate::photos_store::Newest::photo_version),
+                    Err(e) => return store_failure(&e),
+                };
                 // Only that it was replaced, not by which record: nobody has said that one is theirs to see.
                 let replaced = match links::merged_into(&ctx.pool(), &stored.id).await {
                     Ok(into) => into.is_some(),

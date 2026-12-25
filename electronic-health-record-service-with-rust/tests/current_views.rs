@@ -276,3 +276,21 @@ async fn patient_search_by_identifier_or_birth_date_uses_an_index() {
         );
     }
 }
+
+/// The check that a referral was not replaced already reaches the index, not every referral there is (AD-60).
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn whether_a_referral_was_replaced_uses_an_index() {
+    let db = db().await;
+    let p = plan(
+        &db,
+        "SELECT 1 FROM referral_versions
+         WHERE version = 1 AND body->>'replaces' = '00000000-0000-4000-8000-000000000000' LIMIT 1",
+    )
+    .await;
+    assert!(
+        p.iter()
+            .any(|l| l.contains("referral_versions_replaces_idx")),
+        "{p:#?}"
+    );
+}

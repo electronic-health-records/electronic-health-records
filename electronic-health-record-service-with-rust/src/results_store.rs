@@ -397,6 +397,32 @@ async fn versions_of(
     Ok(out)
 }
 
+/// The signatures by the result they are of, each result's in the order given, so that a list looks each one up once
+/// instead of reading every signature for every result (AD-60).
+fn by_result(
+    sign_offs: Vec<StoredSignOff>,
+) -> std::collections::HashMap<String, Vec<StoredSignOff>> {
+    let mut out: std::collections::HashMap<String, Vec<StoredSignOff>> =
+        std::collections::HashMap::new();
+    for s in sign_offs {
+        out.entry(s.result_id.clone()).or_default().push(s);
+    }
+    out
+}
+
+/// The versions of a result that were signed, and its last signature, taken out of [`by_result`]; none and `None` when it
+/// was never signed.
+fn signatures_of(
+    signed: &mut std::collections::HashMap<String, Vec<StoredSignOff>>,
+    result_id: &str,
+) -> (Vec<i32>, Option<StoredSignOff>) {
+    signed
+        .remove(result_id)
+        .map_or((Vec::new(), None), |mut mine| {
+            (mine.iter().map(|s| s.version).collect(), mine.pop())
+        })
+}
+
 /// Every result for a patient (and records merged into it) at its current version, newest filed
 /// first, each with where it stands against sign-off. The versions and the signatures are read as they
 /// stood at one moment (CQ-56), so a signature is never of a version later than the one shown; it
@@ -439,16 +465,12 @@ pub async fn list(pool: &PgPool, patient_id: &str) -> Result<Vec<ResultView>, St
         .iter()
         .map(row_to_sign_off)
         .collect::<Result<Vec<_>, _>>()?;
+    let mut signed = by_result(sign_offs);
     let mut staged = Vec::with_capacity(currents.len());
     let mut wanted = Vec::new();
     for current in currents {
-        let mine: Vec<&StoredSignOff> = sign_offs
-            .iter()
-            .filter(|s| s.result_id == current.id)
-            .collect();
-        let versions: Vec<i32> = mine.iter().map(|s| s.version).collect();
+        let (versions, last) = signatures_of(&mut signed, &current.id);
         let state = results::sign_off_state(current.version, current.result.status, &versions);
-        let last = mine.last().map(|s| (*s).clone());
         if let (SignOff::ChangedSinceSignOff | SignOff::NotApplicable, Some(s)) = (&state, &last) {
             wanted.push((current.id.clone(), s.version));
         }
@@ -536,15 +558,14 @@ pub async fn list_at(
     .map(row_to_sign_off)
     .collect::<Result<Vec<_>, _>>()?;
     tx.commit().await.map_err(db_err)?;
+    let mut signed = by_result(signed);
     rows.iter()
         .map(|row| {
             let stored = row_to_stored(row)?;
-            let mine: Vec<&StoredSignOff> =
-                signed.iter().filter(|s| s.result_id == stored.id).collect();
-            let versions: Vec<i32> = mine.iter().map(|s| s.version).collect();
+            let (versions, last_sign_off) = signatures_of(&mut signed, &stored.id);
             Ok(ResultAt {
                 sign_off: results::sign_off_state(stored.version, stored.result.status, &versions),
-                last_sign_off: mine.last().map(|s| (*s).clone()),
+                last_sign_off,
                 changed_since: row.try_get("changed_since").map_err(db_err)?,
                 stored,
             })

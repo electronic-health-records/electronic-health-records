@@ -4,6 +4,15 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-25 - Three reads that did more than they needed (AD-60)
+
+- **Changed:** a chart, and a person's own records, ask the database whether there is a photo instead of fetching it. With a photo of 512 KiB that lookup went from 2.2 ms to 0.5 ms.
+- **Changed:** a list of results looks up each result's signatures once instead of reading all of them for every result. With 5,000 signed results on one chart: 191 ms to 78 ms. With 100 there is no gain (3.4 ms and 3.8 ms).
+- **Added:** migration `20261225000066_referral_replaces_index.sql`, an index for whether a redirected referral was replaced already, which read every referral there is. The audit measured 4.2 ms and 0.02 ms on 50,000 referrals; that was not measured again.
+- **Tests:** the answers are the same for results that are signed, changed, withdrawn and unsigned; two people who replace one referral at once make one replacement; the check uses the index.
+- **Not done / not verified:** the times are from an unoptimised build on a busy developer's machine, one patient, one reader. The full database suite was not run here. The index does not itself refuse a second replacement; a lock does, as before.
+- **Clinical risk:** no change in what anyone sees, so no hazard changes.
+
 ## 2026-12-25 - A suspicion's history is read as it stood at one moment (AD-58, H-054)
 
 - **Fixed (clinical):** `GET …/suspicion` read the versions, the outcome and the outcomes marked in error one after the other. A correction saved in between was shown in part: an outcome beside versions older than the one it ended, or as both current and in error. All of it is now read in one read-only transaction, as a list of results already was. Reading again showed the right answer, and nothing wrong was stored.

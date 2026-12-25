@@ -113,3 +113,75 @@ async fn a_signature_made_while_the_list_is_read_is_not_shown_above_the_version_
     assert_eq!(now.current.version, 2);
     assert_eq!(now.sign_off, SignOff::Signed);
 }
+
+/// Each result is judged by its own signatures, whatever else is on the list (AD-60): one signed again after a correction,
+/// one corrected and not signed again, one withdrawn after it was signed, and one never signed.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn each_result_on_a_list_has_its_own_signatures_and_the_last_of_them() {
+    let db = db().await;
+    let person = Patient {
+        names: vec![HumanName {
+            family: Some(format!("Zzresult{}", uuid::Uuid::new_v4().simple())),
+            given: vec!["Many".into()],
+        }],
+        birth_date: Some("1971-07-07".into()),
+        ..Default::default()
+    };
+    let p = patients_store::create(&db, "t", None, &person)
+        .await
+        .unwrap()
+        .id;
+    let mut ids = Vec::new();
+    // (signed at version 1, what version 2 is, signed at version 2)
+    let cases = [
+        (true, Some("corrected"), true),
+        (true, Some("corrected"), false),
+        (true, Some("entered-in-error"), false),
+        (false, None, false),
+    ];
+    for (first, second, again) in cases {
+        let id = results::create(&db, &p, "lab", &record("4.0", "final"))
+            .await
+            .unwrap()
+            .id;
+        if first {
+            results::sign_off(&db, &p, &id, 1, "dr-1").await.unwrap();
+        }
+        if let Some(status) = second {
+            let next = record("6.9", status);
+            results::update(&db, &p, &id, 1, "lab", Some("recalibrated"), &next)
+                .await
+                .unwrap();
+        }
+        if again {
+            results::sign_off(&db, &p, &id, 2, "dr-2").await.unwrap();
+        }
+        ids.push(id);
+    }
+    let expected = [
+        (SignOff::Signed, Some((2, "dr-2")), None),
+        (SignOff::ChangedSinceSignOff, Some((1, "dr-1")), Some(1)),
+        (SignOff::NotApplicable, Some((1, "dr-1")), Some(1)),
+        (SignOff::Unsigned, None, None),
+    ];
+    let now = results::list(&db, &p).await.unwrap();
+    let past = results::list_at(&db, &p, jiff::Timestamp::now() + Duration::from_secs(60))
+        .await
+        .unwrap();
+    assert_eq!((now.len(), past.len()), (4, 4));
+    for (id, (state, last, signed_version)) in ids.iter().zip(expected) {
+        let one = now.iter().find(|r| &r.current.id == id).unwrap();
+        let of = |s: &results::StoredSignOff| (s.result_id.clone(), s.version, s.signed_by.clone());
+        let last = last.map(|(version, by)| (id.clone(), version, by.to_string()));
+        assert_eq!(one.sign_off, state);
+        assert_eq!(one.last_sign_off.as_ref().map(of), last);
+        assert_eq!(
+            one.signed_version.as_ref().map(|v| v.version),
+            signed_version
+        );
+        let then = past.iter().find(|r| &r.stored.id == id).unwrap();
+        assert_eq!(then.sign_off, state);
+        assert_eq!(then.last_sign_off.as_ref().map(of), last);
+    }
+}

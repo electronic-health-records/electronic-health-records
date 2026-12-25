@@ -48,6 +48,12 @@ async fn a_photo_is_versioned_replaced_and_withdrawn_without_losing_history() {
     let db = db().await;
     let id = patient(&db).await;
     assert_eq!(photos::current(&db, &id).await.unwrap(), None);
+    // What a chart asks: the newest record's version, and whether there is a photo to fetch (AD-60).
+    let newest = async || {
+        let n = photos::newest(&db, &id).await.unwrap();
+        n.map(|n| (n.version, n.present, n.photo_version()))
+    };
+    assert_eq!(newest().await, None);
 
     let v1 = photos::put(&db, &id, 0, "alice", Some("first"), Some(PNG))
         .await
@@ -73,6 +79,8 @@ async fn a_photo_is_versioned_replaced_and_withdrawn_without_losing_history() {
         Some(JPG)
     );
 
+    assert_eq!(newest().await, Some((2, true, Some(2))));
+
     // Withdrawal is a new version with no bytes.
     let v3 = photos::put(&db, &id, 2, "bob", Some("wrong person"), None)
         .await
@@ -86,6 +94,8 @@ async fn a_photo_is_versioned_replaced_and_withdrawn_without_losing_history() {
             .bytes
             .is_none()
     );
+    // It still gives the version that the next write must name.
+    assert_eq!(newest().await, Some((3, false, None)));
     // Nothing to withdraw twice.
     assert!(matches!(
         photos::put(&db, &id, 3, "bob", None, None).await,

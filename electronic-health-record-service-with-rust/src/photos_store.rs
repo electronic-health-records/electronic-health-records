@@ -116,6 +116,49 @@ pub async fn current(
     row.as_ref().map(row_to_photo).transpose()
 }
 
+/// What a patient's newest photo record is, without the photo itself.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Newest {
+    /// Its version, a withdrawal included: what the next write must say it saw.
+    pub version: i32,
+    /// Whether it holds a photo; `false` when it withdraws one.
+    pub present: bool,
+}
+
+impl Newest {
+    /// The version there is a photo to fetch at, or `None` when it was withdrawn.
+    #[must_use]
+    pub fn photo_version(self) -> Option<i32> {
+        self.present.then_some(self.version)
+    }
+}
+
+/// The newest photo record of the patient with this id, or `None` if there never was one. The photo stays in the
+/// database: it can be half a megabyte, and a chart asks only whether there is one to fetch (AD-60). For a record already
+/// read: whether the patient exists is not looked at.
+///
+/// # Errors
+///
+/// [`StoreError::NotFound`] when `patient_id` is not an id; [`StoreError::Db`].
+pub async fn newest(db: impl Into<Db<'_>>, patient_id: &str) -> Result<Option<Newest>, StoreError> {
+    let mut conn = db.into().acquire().await.map_err(db_err)?;
+    let id = crate::ids::uuid(patient_id).ok_or(StoreError::NotFound)?;
+    let row = sqlx::query(
+        "SELECT version, bytes IS NOT NULL AS present FROM patient_photo_current WHERE patient_id = $1::uuid",
+    )
+    .bind(id)
+    .fetch_optional(&mut *conn)
+    .await
+    .map_err(db_err)?;
+    row.map(|r| {
+        Ok(Newest {
+            version: r.try_get("version").map_err(db_err)?,
+            present: r.try_get("present").map_err(db_err)?,
+        })
+    })
+    .transpose()
+}
+
 /// Append a photo version. `expected_version` is the photo version the caller last saw (0 for
 /// none); anything else is a [`StoreError::Conflict`]. `bytes` of `None` withdraws the photo.
 ///

@@ -10,6 +10,7 @@
 use electronic_health_record::adjustments::{Adjustment, Status};
 use electronic_health_record::allergies::{self, AllergyRecord, Summary};
 use electronic_health_record::patients_store::{self, StoreError};
+use electronic_health_record::referral::{Actor, Event};
 use electronic_health_record::suspicion::{Outcome, Suspicion};
 use electronic_health_record::{adjustments_store, links, referrals_store, suspicions_store};
 use electronic_health_record_matcher::{HumanName, Patient};
@@ -256,6 +257,48 @@ async fn a_suspicion_corrected_while_its_history_is_read_is_shown_as_it_was_at_o
     let ended = after.outcome.expect("the new outcome");
     assert_eq!((ended.seq, ended.suspicion_version), (2, 2));
     assert_eq!(after.outcomes_in_error.len(), 1);
+}
+
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn a_redirected_referral_replaced_by_two_people_is_replaced_once() {
+    let db = db().await;
+    let (p, old, _, now) = raised(&db).await;
+    let redirect = referrals_store::Step {
+        actor: Actor::Recipient,
+        by: "clinic-1",
+        event: Event::Redirect,
+        note: Some("not ours"),
+        missed: None,
+    };
+    referrals_store::advance(&db, &old, 1, redirect, now)
+        .await
+        .unwrap();
+    let replacement: referrals_store::Referral = serde_json::from_value(json!({
+        "recipient": "Surgery", "reason": "r", "question": "q", "priority": "urgent",
+        "replaces": old
+    }))
+    .unwrap();
+    let mut first = db.begin().await.unwrap();
+    let made = referrals_store::request(&mut *first, "dr-1", &p, &replacement, now)
+        .await
+        .unwrap();
+    let (other, pp, same) = (db.clone(), p.clone(), replacement.clone());
+    let second =
+        tokio::spawn(
+            async move { referrals_store::request(&other, "dr-2", &pp, &same, now).await },
+        );
+    match waits(first, second).await {
+        Err(StoreError::BadQuery(m)) => assert!(m.contains("already been replaced"), "{m}"),
+        other => panic!("{other:?}"),
+    }
+    let all = referrals_store::for_patient(&db, &p).await.unwrap();
+    let replacing: Vec<&str> = all
+        .iter()
+        .filter(|r| r.referral.replaces.is_some())
+        .map(|r| r.id.as_str())
+        .collect();
+    assert_eq!(replacing, [made.id.as_str()]);
 }
 
 fn allergy(substance: &str, status: &str) -> AllergyRecord {
