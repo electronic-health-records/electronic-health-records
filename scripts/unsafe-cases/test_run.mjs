@@ -77,3 +77,24 @@ test("a national number made here has a valid check digit and is in the range ke
     assert.equal([...n].reduce((sum, d, k) => sum + Number(d) * (10 - k), 0) % 11, 0);
   }
 });
+
+test("no two patients made in one run share a birth date", async () => {
+  // By chance two would in about one run in a hundred, so many runs are made: enough that no luck hides it. The clashes are counted and looked at after,
+  // because the runner takes an error thrown in here for a service that failed.
+  const clashes = [];
+  for (let i = 0; i < 2000; i++) {
+    const born = new Map();
+    let n = 0;
+    await against((url, o) => {
+      if (url.pathname === "/api/patients" && o.method === "POST") {
+        const { names, birth_date } = JSON.parse(o.body).patient;
+        const given = names[0].given[0]; // the same person, registered again or misspelt, keeps it
+        if ((born.get(birth_date) ?? given) !== given) clashes.push(birth_date);
+        born.set(birth_date, given);
+      }
+      return [o.method === "GET" ? 200 : 201, { id: `id-${n++}` }];
+    });
+    assert.ok(born.size >= 10, String(born.size));
+  }
+  assert.deepEqual(clashes, []);
+});

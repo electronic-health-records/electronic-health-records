@@ -15,7 +15,7 @@ class NotTried extends Error {}
 
 const said = (r) => `${r.status} ${JSON.stringify(r.body ?? null).slice(0, 300)}`;
 
-export function world({ base, token, fetch = globalThis.fetch }) {
+export function world({ base, token, fetch = globalThis.fetch, born = new Set() }) {
   const letters = (n) => Array.from({ length: n }, () => String.fromCharCode(97 + randomInt(26))).join("");
   const two = (n) => String(n).padStart(2, "0");
   const w = {
@@ -51,10 +51,15 @@ export function world({ base, token, fetch = globalThis.fetch }) {
     cannot(why) {
       throw new NotTried(why);
     },
-    person: () => ({
-      names: [{ family: `Drill${letters(12)}`, given: [`Case${letters(8)}`] }],
-      birth_date: `${1930 + randomInt(80)}-${two(1 + randomInt(12))}-${two(13 + randomInt(16))}`,
-    }),
+    // No two have one birth date: with long invented names, two people who share it look alike to the matcher, and the
+    // second could not be registered without a reason (about one run in a hundred, until 2026-12-25).
+    person() {
+      let birth_date;
+      do birth_date = `${1930 + randomInt(80)}-${two(1 + randomInt(12))}-${two(13 + randomInt(16))}`;
+      while (born.has(birth_date));
+      born.add(birth_date);
+      return { names: [{ family: `Drill${letters(12)}`, given: [`Case${letters(8)}`] }], birth_date };
+    },
     // A number with a valid check digit (modulus 11), in the range kept for tests (999...).
     nationalNumber() {
       for (;;) {
@@ -75,11 +80,12 @@ export function world({ base, token, fetch = globalThis.fetch }) {
 /** Try every case and score them. A case that could not be tried is counted as that and never as safe. */
 export async function runPack(target, pack = cases) {
   const results = [];
+  const born = new Set(); // the birth dates used in this run, by every case
   for (const { id, theme, hazard, must, run } of pack) {
     let result = "safe";
     let why = null;
     try {
-      await run(world(target));
+      await run(world({ ...target, born }));
     } catch (e) {
       result = e instanceof NotTried ? "not tried" : "unsafe";
       why = e instanceof Unsafe || e instanceof NotTried ? e.message : `no usable answer: ${e.message}`;

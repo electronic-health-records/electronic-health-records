@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-25 - The unsafe case pack does not trip over its own patients
+
+- **Fixed:** the pack (SM-4) made up patients at random, and when two in a run shared a birth date the service rightly asked whether they were one person, so the case could not be set up and counted as unsafe. CI hit it on 2026-12-25 (AL-5); about one run in a hundred would. No two in a run share a birth date now, and a test makes 2,000 runs against a fake to show it.
+- **Looked at, not changed:** whether the matcher asks too often about people who share a birth date. Of 66 pairs of ordinary, different names, 3 went to review with no sex recorded and 4 with the same sex; the long invented names of the pack score much higher.
+- **Not done / not verified:** a pack run again and again against one lasting service can still meet its own earlier patients. The 66 pairs are 12 names chosen by hand, not a validation of the thresholds.
+
 ## 2026-12-24 - fhir 5 and snomed 0.63
 
 - **Changed:** the service and `modules/patient-administration-system` build with `fhir` 5.0.1 (its code generator left the library; its notes say that the FHIR model is unchanged), and the service with `snomed` 0.63.0. Dependabot's request for the service (#16) moved the lock file and not the manifest, so it could not build; this takes its place and that of #17.
