@@ -2,7 +2,8 @@
 
 The API accepts two kinds of bearer token: a PASETO (`v4.…`) from the authentication service, and an access token
 from a **Keycloak** realm. This page says how to run Keycloak under Podman for development, point the API at it, and
-what is and is not built. **Development only**: a production Keycloak sits behind TLS and is not set up here.
+what is and is not built. **Development only**: a production Keycloak sits behind TLS and is not set up here. One behind TLS,
+with a second factor and its console shut in, is in the [example deployment](../example-deployment/README.md).
 
 ## What the API checks
 

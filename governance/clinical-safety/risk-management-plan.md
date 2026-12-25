@@ -39,5 +39,7 @@ content" until 2026-11-25; the audit of that day found it.) What is built is in 
 
 ## Not done
 
+What DCB0129 asks of a plan and this one lacks, the criteria for an acceptable risk first: [the gap table](dcb0129-gap.md).
+
 No clinical risk assessment workshop, no external review, no CSO, no safety case report beyond the
 [template](safety-case-report-template.md), no link to a clinical advisory group, no post-market surveillance process.

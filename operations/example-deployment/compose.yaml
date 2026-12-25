@@ -1,0 +1,347 @@
+# An example of a deployment on one machine, with the separations and the encryption that compose.yaml leaves out.
+# NOT FOR CLINICAL USE, and not a hosting design: README.md beside this file says what it shows and what it does not.
+#
+#   sh operations/example-deployment/example.sh up
+#
+# Each service sees only the networks and the secret files it needs. The edge is the only one with a published port.
+# Every network but `outside` is internal: nothing on it reaches the internet, or is reached from this machine.
+#
+#   browser --TLS 1.3--> edge --front--> ui --app--> api --clinical (TLS 1.3)--> clinical-db
+#                          |              +--session (TLS 1.3)--> session-store
+#                          +--front--> identity --identity (TLS 1.3)--> identity-db
+
+name: ${EHR_EXAMPLE_NAME:-ehr-example}
+
+x-hardened: &hardened
+  restart: unless-stopped
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+
+# PostgreSQL starts as root to give its key and its files to the `postgres` user, then becomes that user.
+x-postgres: &postgres
+  <<: *hardened
+  image: docker.io/library/postgres:19
+  cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+  # The key must belong to the database's user and to nobody else, which a mounted file cannot promise.
+  entrypoint:
+    - sh
+    - -ec
+    - |
+      install -d -o postgres -g postgres -m 700 /run/tls
+      install -o postgres -g postgres -m 600 /run/secrets/tls.key /run/tls/tls.key
+      exec docker-entrypoint.sh postgres \
+        -c hba_file=/etc/ehr/pg_hba.conf -c password_encryption=scram-sha-256 \
+        -c ssl=on -c ssl_min_protocol_version=TLSv1.3 \
+        -c ssl_cert_file=/run/secrets/tls.crt -c ssl_key_file=/run/tls/tls.key \
+        -c log_connections=on -c log_disconnections=on
+  tmpfs:
+    - /run/tls:size=1m
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U postgres -h 127.0.0.1"]
+    interval: 2s
+    timeout: 3s
+    retries: 45
+    start_period: 5s
+
+x-api: &api
+  <<: *hardened
+  image: ${EHR_EXAMPLE_API_IMAGE:-localhost/electronic-health-record-service:example}
+  # Read-only root filesystem, /tmp the one writable place (CQ-27).
+  read_only: true
+  tmpfs:
+    - /tmp:size=16m
+
+services:
+  edge:
+    <<: *hardened
+    image: docker.io/library/caddy:2.11.9-alpine
+    read_only: true
+    cap_add: [NET_BIND_SERVICE]
+    environment:
+      EHR_EXAMPLE_RECORD_HOST: ${EHR_EXAMPLE_RECORD_HOST:?run example.sh}
+      EHR_EXAMPLE_SIGN_IN_HOST: ${EHR_EXAMPLE_SIGN_IN_HOST:?run example.sh}
+      EHR_EXAMPLE_PORT: ${EHR_EXAMPLE_PORT:?run example.sh}
+    tmpfs:
+      - /tmp:size=16m
+      - /data:size=16m
+      - /config:size=16m
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro,z
+    secrets:
+      - { source: edge_crt, target: tls.crt }
+      - { source: edge_key, target: tls.key }
+    ports:
+      - "${EHR_EXAMPLE_BIND:-127.0.0.1}:${EHR_EXAMPLE_PORT}:${EHR_EXAMPLE_PORT}"
+    networks:
+      outside: {}
+      # The record and the sign-in service reach each other by the same names and port that a browser uses.
+      front:
+        aliases:
+          - ${EHR_EXAMPLE_SIGN_IN_HOST}
+      app:
+        aliases:
+          - ${EHR_EXAMPLE_SIGN_IN_HOST}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2020/"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  ui:
+    <<: *hardened
+    image: ${EHR_EXAMPLE_UI_IMAGE:-localhost/electronic-health-record-ui:example}
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+    # The UI reads these two from its environment only, so they are put there inside the container: written here, they
+    # would be shown to anyone who can run `podman inspect`.
+    command:
+      - sh
+      - -ec
+      - |
+        EHR_SESSION_REDIS_URL="$$(cat /run/secrets/session_url)"
+        EHR_SESSION_ENCRYPTION_KEY="$$(cat /run/secrets/session_key)"
+        export EHR_SESSION_REDIS_URL EHR_SESSION_ENCRYPTION_KEY
+        exec node container-server.mjs
+    environment:
+      EHR_API_URL: http://api:1241
+      EHR_OIDC_ISSUER: https://${EHR_EXAMPLE_SIGN_IN_HOST}:${EHR_EXAMPLE_PORT}/realms/ehr
+      EHR_OIDC_CLIENT_ID: ehr-web
+      EHR_PUBLIC_URL: https://${EHR_EXAMPLE_RECORD_HOST}:${EHR_EXAMPLE_PORT}
+      # The edge sets both headers itself and drops what a browser sent, and nothing else can reach this service.
+      EHR_TRUST_FORWARDED_PROTO: "true"
+      ADDRESS_HEADER: x-forwarded-for
+      XFF_DEPTH: "1"
+      NODE_EXTRA_CA_CERTS: /run/secrets/ca.crt
+    secrets:
+      - { source: ca_crt, target: ca.crt }
+      - session_url
+      - session_key
+    networks:
+      front: {}
+      session: {}
+      app:
+        # The one address the API's TRUSTED_PROXIES lists. Keep the two the same.
+        ipv4_address: ${EHR_EXAMPLE_APP_NET:-10.89.241}.250
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.status<500?0:1),()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    depends_on:
+      api: { condition: service_healthy }
+      session-store: { condition: service_healthy }
+
+  # One-shot: applies the migrations compiled into the binary, then exits.
+  migrate:
+    <<: *api
+    restart: "no"
+    command: ["/app/electronic-health-record", "db", "migrate"]
+    environment:
+      DB_URL_FILE: /run/secrets/db_url
+      EHR_INTEGRITY_MAC_KEY_FILE: /run/secrets/audit_key
+    secrets:
+      - { source: ca_crt, target: ca.crt }
+      - { source: clinical_url, target: db_url }
+      - audit_key
+    networks:
+      clinical: {}
+    depends_on:
+      clinical-db: { condition: service_healthy }
+
+  api:
+    <<: *api
+    environment:
+      # DB_URL names `sslmode=verify-full`, and DB_ALLOW_INSECURE is not set, so the service would not start otherwise.
+      DB_URL_FILE: /run/secrets/db_url
+      EHR_INTEGRITY_MAC_KEY_FILE: /run/secrets/audit_key
+      EHR_REQUIRE_AUTH: "true"
+      EHR_KEYCLOAK_URL: https://${EHR_EXAMPLE_SIGN_IN_HOST}:${EHR_EXAMPLE_PORT}
+      EHR_KEYCLOAK_REALM: ehr
+      EHR_KEYCLOAK_AUDIENCES: ehr-api
+      EHR_KEYCLOAK_ROLE_MAP_FILE: /etc/ehr/role-map.json
+      EHR_PUBLIC_BASE_URL: https://${EHR_EXAMPLE_RECORD_HOST}:${EHR_EXAMPLE_PORT}
+      EHR_SITE_TIME_ZONE: ${EHR_SITE_TIME_ZONE:-Europe/London}
+      # The authority that signed the edge's certificate, which this container then believes beside the public ones. A real
+      # site that has its own authority does the same with its own file.
+      SSL_CERT_FILE: /run/secrets/ca.crt
+      TRUSTED_PROXIES: ${EHR_EXAMPLE_APP_NET:-10.89.241}.250
+    volumes:
+      - ../keycloak/role-map.json:/etc/ehr/role-map.json:ro,z
+    secrets:
+      - { source: ca_crt, target: ca.crt }
+      - { source: clinical_url, target: db_url }
+      - audit_key
+    networks:
+      app: {}
+      clinical: {}
+    healthcheck:
+      # No curl in the image (CQ-27): the binary's own `health` command asks the server on this machine (axa).
+      test: ["CMD", "/app/electronic-health-record", "health"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 10s
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      identity: { condition: service_healthy }
+      edge: { condition: service_healthy }
+
+  clinical-db:
+    <<: *postgres
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/admin_password
+      EHR_EXAMPLE_DB_NAME: electronic_health_record
+      EHR_EXAMPLE_DB_USER: ehr
+    volumes:
+      - clinical-data:/var/lib/postgresql
+      - ./pg_hba.conf:/etc/ehr/pg_hba.conf:ro,z
+      - ./create-roles.sh:/docker-entrypoint-initdb.d/10-create-roles.sh:ro,z
+    secrets:
+      - { source: clinical_crt, target: tls.crt }
+      - { source: clinical_key, target: tls.key }
+      - { source: clinical_admin_password, target: admin_password }
+      - { source: clinical_password, target: user_password }
+      - { source: backup_password, target: backup_password }
+    networks:
+      clinical: {}
+
+  # A copy of the clinical database, encrypted for a key that is not on this machine: `example.sh backup`.
+  backup:
+    <<: *hardened
+    profiles: [backup]
+    restart: "no"
+    image: docker.io/library/postgres:19
+    user: postgres
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+    entrypoint: ["bash", "/etc/ehr/backup.sh"]
+    volumes:
+      - ./backup.sh:/etc/ehr/backup.sh:ro,z
+    secrets:
+      - { source: ca_crt, target: ca.crt }
+      - { source: backup_crt, target: backup.crt }
+      - { source: backup_url, target: backup_url }
+    networks:
+      clinical: {}
+
+  identity:
+    <<: *hardened
+    image: quay.io/keycloak/keycloak:26.8.3
+    entrypoint:
+      - bash
+      - -ec
+      - |
+        KC_DB_PASSWORD="$$(cat /run/secrets/db_password)"
+        KC_BOOTSTRAP_ADMIN_PASSWORD="$$(cat /run/secrets/admin_password)"
+        export KC_DB_PASSWORD KC_BOOTSTRAP_ADMIN_PASSWORD
+        exec /opt/keycloak/bin/kc.sh start --import-realm
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://identity-db:5432/keycloak?sslmode=verify-full&sslrootcert=/run/secrets/ca.crt
+      KC_DB_USERNAME: keycloak
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_HOSTNAME: https://${EHR_EXAMPLE_SIGN_IN_HOST}:${EHR_EXAMPLE_PORT}
+      KC_PROXY_HEADERS: xforwarded
+      KC_HTTP_ENABLED: "true"
+      KC_HEALTH_ENABLED: "true"
+    secrets:
+      - { source: ca_crt, target: ca.crt }
+      - { source: identity_password, target: db_password }
+      - { source: identity_admin_password, target: admin_password }
+    volumes:
+      - ${EHR_EXAMPLE_STATE:?run example.sh}/server/realm.json:/opt/keycloak/data/import/ehr-realm.json:ro,z
+    networks:
+      front: {}
+      identity: {}
+    healthcheck:
+      # Asks for the realm itself: the server says that it is ready before it has read the realm in.
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /realms/ehr HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && head -1 <&3 | grep -q ' 200 '"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 30s
+    depends_on:
+      identity-db: { condition: service_healthy }
+
+  identity-db:
+    <<: *postgres
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/admin_password
+      EHR_EXAMPLE_DB_NAME: keycloak
+      EHR_EXAMPLE_DB_USER: keycloak
+    volumes:
+      - identity-data:/var/lib/postgresql
+      - ./pg_hba.conf:/etc/ehr/pg_hba.conf:ro,z
+      - ./create-roles.sh:/docker-entrypoint-initdb.d/10-create-roles.sh:ro,z
+    secrets:
+      - { source: identity_crt, target: tls.crt }
+      - { source: identity_key, target: tls.key }
+      - { source: identity_admin_db_password, target: admin_password }
+      - { source: identity_password, target: user_password }
+    networks:
+      identity: {}
+
+  # Who is signed in. The UI encrypts each session before it writes it here, and nothing is kept on disk.
+  session-store:
+    <<: *hardened
+    image: docker.io/library/redis:7-alpine
+    user: redis
+    read_only: true
+    entrypoint: ["redis-server", "/run/secrets/redis.conf"]
+    secrets:
+      - redis.conf
+      - { source: ca_crt, target: ca.crt }
+      - { source: session_crt, target: tls.crt }
+      - { source: session_tls_key, target: tls.key }
+    networks:
+      session: {}
+    healthcheck:
+      # Any answer over TLS, a demand for the password included, means that it is up.
+      test: ["CMD-SHELL", "redis-cli --tls --cacert /run/secrets/ca.crt -h session-store ping 2>&1 | grep -qE 'PONG|NOAUTH'"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+networks:
+  outside: {}
+  front: { internal: true }
+  app:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${EHR_EXAMPLE_APP_NET:-10.89.241}.0/24
+  session: { internal: true }
+  clinical: { internal: true }
+  identity: { internal: true }
+
+volumes:
+  clinical-data:
+  identity-data:
+
+secrets:
+  ca_crt: { file: "${EHR_EXAMPLE_STATE}/server/ca.crt" }
+  edge_crt: { file: "${EHR_EXAMPLE_STATE}/server/edge.crt" }
+  edge_key: { file: "${EHR_EXAMPLE_STATE}/server/edge.key" }
+  clinical_crt: { file: "${EHR_EXAMPLE_STATE}/server/clinical-db.crt" }
+  clinical_key: { file: "${EHR_EXAMPLE_STATE}/server/clinical-db.key" }
+  identity_crt: { file: "${EHR_EXAMPLE_STATE}/server/identity-db.crt" }
+  identity_key: { file: "${EHR_EXAMPLE_STATE}/server/identity-db.key" }
+  session_crt: { file: "${EHR_EXAMPLE_STATE}/server/session-store.crt" }
+  session_tls_key: { file: "${EHR_EXAMPLE_STATE}/server/session-store.key" }
+  backup_crt: { file: "${EHR_EXAMPLE_STATE}/server/backup.crt" }
+  clinical_admin_password: { file: "${EHR_EXAMPLE_STATE}/server/clinical-admin-password" }
+  clinical_password: { file: "${EHR_EXAMPLE_STATE}/server/clinical-password" }
+  clinical_url: { file: "${EHR_EXAMPLE_STATE}/server/clinical-url" }
+  backup_password: { file: "${EHR_EXAMPLE_STATE}/server/backup-password" }
+  backup_url: { file: "${EHR_EXAMPLE_STATE}/server/backup-url" }
+  identity_admin_db_password: { file: "${EHR_EXAMPLE_STATE}/server/identity-db-admin-password" }
+  identity_password: { file: "${EHR_EXAMPLE_STATE}/server/identity-password" }
+  identity_admin_password: { file: "${EHR_EXAMPLE_STATE}/server/identity-admin-password" }
+  audit_key: { file: "${EHR_EXAMPLE_STATE}/server/audit-key" }
+  session_key: { file: "${EHR_EXAMPLE_STATE}/server/session-key" }
+  session_url: { file: "${EHR_EXAMPLE_STATE}/server/session-url" }
+  redis.conf: { file: "${EHR_EXAMPLE_STATE}/server/redis.conf" }

@@ -28,6 +28,8 @@ none (H-018, H-076), a result nobody has signed (H-050), and an outage (H-102).
 
 1. Which hazards are missing? The log was written by its author and not by a group of clinicians.
 2. Does each test named as evidence show what the control claims?
-3. Is any standard claimed? None is. DCB0129 and ISO 14971 shaped the files and neither has been assessed.
+3. Is any standard claimed? None is. DCB0129 and ISO 14971 shaped the files and neither has been assessed. What DCB0129
+   asks for and what is here: [the gap table](../../governance/clinical-safety/dcb0129-gap.md).
+4. Which officer would you be: the manufacturer's or a site's? The rules ask for both ([the UK roadmap](../../spec/adoption/uk-roadmap.md)).
 
 The other pages: [index](index.md). What every site must show before real use: [path to production](../../governance/production-readiness.md).

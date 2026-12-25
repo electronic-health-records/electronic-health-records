@@ -87,6 +87,9 @@ POSTGRES_PASSWORD=change-me EHR_PASETO_KEYS_URL=https://auth.example.com/.well-k
 curl -fsS http://localhost:1241/_health/live
 ```
 
+A whole deployment on one machine, with TLS 1.3, private networks, a second factor and encrypted copies, and a script that
+tries each of those: [`operations/example-deployment`](operations/example-deployment/README.md). Also not for clinical use.
+
 Keycloak (development) and standalone PostgreSQL/Redis under Podman: [`operations/keycloak/README.md`](operations/keycloak/README.md).
 
 ## How the parts fit

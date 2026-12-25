@@ -580,6 +580,13 @@ else
     else
       skip try-it "podman is not answering, or a try-it stack is already up"
     fi
+    # The example deployment (UR-7): both images, TLS throughout, private networks, a second factor, encrypted copies.
+    # Port 8543.
+    if [ "$list_only" = yes ] || podman info >/dev/null 2>&1; then
+      gate_script example-deployment
+    else
+      skip example-deployment "podman is not answering"
+    fi
     # Each crate on the oldest Rust it claims (QA-8): another toolchain's build, so --full only.
     if [ "$list_only" = yes ] || command -v rustup >/dev/null 2>&1; then
       gate_script rust-msrv

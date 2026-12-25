@@ -861,6 +861,28 @@ jobs:
           path: ${{ env.UI }}/test-results/
           if-no-files-found: ignore
 
+  # The example deployment (UR-7): both images built, started with TLS throughout, and every claim that
+  # operations/example-deployment/README.md makes tried, twice. Nightly or by hand only: it builds both images.
+  example-deployment:
+    name: Example deployment (TLS, networks, second factor, encrypted copies)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # `podman compose` hands off to Compose v2, which the runner has only as a Docker CLI plugin (no
+      # `docker-compose` on PATH: the first nightly run failed there), pointed at Podman's socket, not Docker's.
+      - name: Podman's socket for compose
+        run: |
+          set -eu
+          systemctl --user start podman.socket
+          echo "DOCKER_HOST=unix://$XDG_RUNTIME_DIR/podman/podman.sock" >> "$GITHUB_ENV"
+          for p in /usr/libexec/docker/cli-plugins/docker-compose /usr/local/lib/docker/cli-plugins/docker-compose; do
+            if [ -x "$p" ]; then echo "PODMAN_COMPOSE_PROVIDER=$p" >> "$GITHUB_ENV"; exit 0; fi
+          done
+          echo "::error::no Compose v2 binary found"; exit 1
+      - run: sh scripts/gates/example-deployment.sh
+
   # A pull request labelled `clinical-impact` must change the hazard log (task AS-1).
   hazard-log:
     name: Hazard log (clinical-impact PRs)
@@ -1265,7 +1287,7 @@ jobs:
     if: always()
     # A job the `changes` job left out is `skipped`, which passes; a failed `changes` fails this. Only `success` and
     # `skipped` pass, whatever else GitHub answers: a job no runner ever took is `abandoned`, and is untested.
-    needs: [changes, matcher, rcm, rcm-ui, cds, cds-ui, pas, pas-db, pas-ui, icu, icu-ui, mods, cpw, cpw-db, cpw-ui, api, msrv, api-db, fhir-validator, deny, coverage, codeql, pnpm-audit, secrets, ui, mobile-swift, mobile-kotlin, docs, hazard-log, hazard-signoff, container, fresh-clone, performance, coverage-db, fuzz, try-it]
+    needs: [changes, matcher, rcm, rcm-ui, cds, cds-ui, pas, pas-db, pas-ui, icu, icu-ui, mods, cpw, cpw-db, cpw-ui, api, msrv, api-db, fhir-validator, deny, coverage, codeql, pnpm-audit, secrets, ui, mobile-swift, mobile-kotlin, docs, hazard-log, hazard-signoff, container, fresh-clone, performance, coverage-db, fuzz, try-it, example-deployment]
     runs-on: ubuntu-latest
     steps:
       - env:

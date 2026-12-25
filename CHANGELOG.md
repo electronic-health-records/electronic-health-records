@@ -4,6 +4,15 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-25 - The United Kingdom's safety rules, and an example deployment (UR-7, UR-8)
+
+- **Added:** [the UK roadmap](spec/adoption/uk-roadmap.md): which rules apply, to whom, in what order, and who has to sign at each step. Beside it, [DCB0129 line by line](governance/clinical-safety/dcb0129-gap.md), from the standard's own text: of its 61 requirements this repository holds 2, has part of 21 and has nothing for 38. Most of what is missing is a person's or an organisation's to do.
+- **Found:** DCB0129 asks the **manufacturer** for a Clinical Safety Officer of its own. The decision that each site names its own (OQ-2) answers only the site's standard, DCB0160. Who the manufacturer is, is OQ-UR1.
+- **Added:** [an example deployment](operations/example-deployment/README.md) on one machine: TLS 1.3 from the browser and to every database, networks that do not reach the internet or each other's databases, secrets in files, a second factor for everybody, and copies encrypted for a key kept elsewhere. `example.sh check` signs in as a person would and tries each of those claims, beside things that have to work. Nightly in CI.
+- **Fixed (UR-8):** the API can use a sign-in service whose certificate comes from a site's own authority. It trusted only public ones when it fetched the realm's keys, whatever the machine trusted, so every request was a 401 and no log line said why. The example found it. It now trusts the machine's authorities as well, or those in the file that `SSL_CERT_FILE` names.
+- **Clinical risk:** none found in the fix. The roadmap says plainly that no hazard can be accepted until an officer is appointed; no hazard changed.
+- **Not done / not verified:** no Clinical Safety Officer, data protection officer, regulatory adviser or security tester has read any of this. The rules of Wales, Scotland and Northern Ireland were not read. No feature has been judged as a medical device. The example does not encrypt the disk, does not keep identity apart from clinical content, runs on one machine, and has plain HTTP between the containers on it; its README lists the rest. The nightly job has not yet run on GitHub. The API still writes no log line when it cannot fetch the keys.
+
 ## 2026-12-25 - Matcher: branches that nothing could reach are gone
 
 - **Changed, with no change in what it does:** two functions of the patient matcher, the check digit of a national number and the bracketed trunk zero of a phone number (`+33 (0)6 …`), had early exits that no input could reach, so no test could cover them. Both are shorter now. The old and the new phone rule were run side by side on 5,978,710 made-up strings and agreed on all; that comparison is not kept in the repository.

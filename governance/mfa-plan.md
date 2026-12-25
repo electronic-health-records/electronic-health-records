@@ -12,7 +12,7 @@
 
 - `bruteForceProtected` is on in `ehr-realm.json`.
 - A search of that file for one-time-password, WebAuthn, passkey, required-action and browser-flow settings found **none**: the development realm does not require a second factor.
-- A production realm is not in this repository ("A production Keycloak sits behind TLS and is not built here").
+- A production realm is not in this repository ("A production Keycloak sits behind TLS and is not built here"). The [example deployment](../operations/example-deployment/README.md) has a realm that asks everybody for a code from their own device at each sign-in, and tests that a password alone does not get in (2026-12-25).
 
 ## What is left to the deployment
 
@@ -39,5 +39,5 @@ Not built, not tested here: sign-in, the Keychain and Keystore storage, the idle
 ## Not built, not tested
 
 - Reading `acr`/`amr` to refuse a token without a second factor is **not built**. Until it is, MFA depends wholly on the realm and an operator can switch it off unseen.
-- No test signs in with a second factor.
+- One test signs in with a second factor, a code from an app, in the example deployment, nightly (since 2026-12-25). None uses a passkey.
 - Patient and proxy sign-in is not covered by any realm here.

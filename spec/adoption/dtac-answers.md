@@ -13,7 +13,7 @@ any use. The form says to download it at the point of use.
 **Who fills it in.** DTAC is completed by the *manufacturer* of a digital health technology, or by the seller with the
 manufacturer. This repository is open-source software that nobody places on the market as it stands; whoever adapts it
 and puts it into service in England would be the manufacturer for DTAC, DCB0129 and the medical-device boundary.
-So every answer here is **what the software can support**, for that organisation to adopt, change or refuse.
+Whether that stays so is OQ-UR1 ([the UK roadmap](uk-roadmap.md)). So every answer here is **what the software can support**, for that organisation to adopt, change or refuse.
 
 **Rule.** No answer is "Yes" without a file in this repository behind it. "Theirs" marks a question only the
 manufacturer or the deploying organisation can answer.

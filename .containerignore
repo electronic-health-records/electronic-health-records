@@ -16,3 +16,6 @@
 **/mutants.out.old
 **/fuzz/corpus
 **/fuzz/artifacts
+# Made-up keys and passwords, never to be sent to a build.
+.try-it
+.example-deployment

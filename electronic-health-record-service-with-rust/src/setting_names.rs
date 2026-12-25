@@ -111,6 +111,7 @@ pub const ELSEWHERE_PREFIXES: &[&str] = &[
     "EHR_CHAOS_",
     "EHR_CI_",
     "EHR_E2E_",
+    "EHR_EXAMPLE_",
     "EHR_LOAD_",
     "EHR_LOW_",
     "EHR_OIDC_",
@@ -427,6 +428,8 @@ mod tests {
         for file in [
             "compose.yaml",
             "compose.dev.yaml",
+            "operations/example-deployment/compose.yaml",
+            "operations/example-deployment/example.sh",
             "electronic-health-record-ui-with-svelte/src/env.ts",
         ] {
             held.push(std::fs::read_to_string(root.join(file)).unwrap());

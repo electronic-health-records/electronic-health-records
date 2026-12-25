@@ -20,7 +20,7 @@ software has reviewed it (OQ-NA2).
 | A security assessor | [Security policy](../../SECURITY.md), [security as a quality](../../docs/security/index.md) | [Crypto inventory](../../governance/crypto-inventory.csv), [second factor plan](../../governance/mfa-plan.md), [post-quantum cryptography](../post-quantum-cryptography/project.md) |
 | An integration lead | [Interoperability](../interoperability/index.md), [API surface](../09-api-surface.md) | `openapi.json` in the service, `/fhir/R4/metadata` on a running service |
 | A procurement or programme lead | [The path to production](../../governance/production-readiness.md) | [Implementation status](../14-implementation-status.md), [compliance](../12-compliance.md), [licences](../../LICENSE.md) |
-| An operations lead | [The path to production](../../governance/production-readiness.md), "Operations" and "Data" | [Performance testing](../performance-testing.md), [backup](../../operations/backup) |
+| An operations lead | [The path to production](../../governance/production-readiness.md), "Operations" and "Data"; the [example deployment](../../operations/example-deployment/README.md) | [Performance testing](../performance-testing.md), [backup](../../operations/backup) |
 
 ## The questions
 
@@ -30,11 +30,11 @@ job it is), **planned** (a task exists), **none** (nothing yet). "Built" never m
 | Area | A buyer asks | Where | State |
 |---|---|---|---|
 | Clinical safety | Is there a hazard log, and who reviewed it? | [hazard-log.csv](../../governance/clinical-safety/hazard-log.csv), `reviewers.txt` | drafted: no hazard is accepted or closed, and no reviewer is named |
-| Clinical safety | Is there a manufacturer's clinical risk management file (England: DCB0129)? | [risk management plan](../../governance/clinical-safety/risk-management-plan.md), [safety case template](../../governance/clinical-safety/safety-case-report-template.md) | drafted: no Clinical Safety Officer is appointed |
+| Clinical safety | Is there a manufacturer's clinical risk management file (England: DCB0129)? | [risk management plan](../../governance/clinical-safety/risk-management-plan.md), [safety case template](../../governance/clinical-safety/safety-case-report-template.md), [DCB0129 line by line](../../governance/clinical-safety/dcb0129-gap.md), [the UK roadmap](uk-roadmap.md) | drafted: 2 of 61 requirements held, 21 in part, and no Clinical Safety Officer is appointed |
 | Clinical safety | Is the software a medical device? | [compliance](../12-compliance.md) | none: the boundary is named, no determination is made |
 | Privacy | DPIA, record of processing, retention | [governance](../../governance/dpia.md) | drafted |
 | Privacy | Can a patient see who looked at their record, and what was shared outside? | service spec (access log, disclosures) | built, in part |
-| Security | Authentication and second factor | [mfa-plan](../../governance/mfa-plan.md), [Keycloak](../../operations/keycloak/README.md) | sign-in built; a second factor is not enforced |
+| Security | Authentication and second factor | [mfa-plan](../../governance/mfa-plan.md), [Keycloak](../../operations/keycloak/README.md) | sign-in built; the [example deployment](../../operations/example-deployment/README.md) requires a second factor, and the API does not check that one was used |
 | Security | Authorisation, and emergency access with review | service spec (policy, break-the-glass) | built |
 | Security | Audit that cannot be altered | [persistence](../10-persistence.md), service spec (audit chain) | built; no scheduled verification |
 | Security | Vulnerability handling and disclosure | [SECURITY.md](../../SECURITY.md) | built for the project; a deployer needs its own |

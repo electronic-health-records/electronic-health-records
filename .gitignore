@@ -30,6 +30,8 @@ chaos-report.json
 
 # The local try-it stack's state: made-up passwords, logs, process ids (scripts/try-it.sh).
 .try-it/
+# The example deployment's made-up keys and passwords (operations/example-deployment/example.sh).
+.example-deployment/
 
 # Downloaded tools (scripts/fhir-validator.sh).
 .cache/
