@@ -8701,6 +8701,7 @@ test("a referral shows its suspicion: draft pathway, not told, due days, overdue
         versions: [],
         open: true,
         outcome: null,
+        carried_forward: false,
         outcomes_in_error: [],
       }),
   );
@@ -8808,6 +8809,7 @@ test.describe("typed point of suspicion", () => {
           versions: [],
           open: current !== null,
           outcome: null,
+          carried_forward: false,
           outcomes_in_error: [],
           pathways: [
             {
@@ -9044,6 +9046,7 @@ test("a clinician records a suspicion's outcome, then marks it entered in error 
         versions: [],
         open: outcome === null,
         outcome,
+        carried_forward: false,
         outcomes_in_error: inError,
         pathways: [],
       }),
@@ -9193,6 +9196,7 @@ test.describe("typed point of suspicion, corrected", () => {
           versions: [],
           open: true,
           outcome: null,
+          carried_forward: false,
           outcomes_in_error: [],
           pathways: [],
         });

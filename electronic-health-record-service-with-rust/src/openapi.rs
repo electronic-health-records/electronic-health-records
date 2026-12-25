@@ -1130,11 +1130,12 @@ fn suspicion_schemas() -> Value {
             }
         },
         "SuspicionHistory": {
-            "type": "object", "required": ["current", "versions", "open", "outcome", "outcomes_in_error"],
+            "type": "object", "required": ["current", "versions", "open", "carried_forward", "outcome", "outcomes_in_error"],
             "properties": {
                 "current": {"oneOf": [{"$ref": "#/components/schemas/StoredSuspicion"}, {"type": "null"}]},
                 "versions": {"type": "array", "items": {"$ref": "#/components/schemas/StoredSuspicion"}},
-                "open": {"type": "boolean", "description": "A suspicion with no outcome."},
+                "open": {"type": "boolean", "description": "This referral owns a suspicion with no outcome."},
+                "carried_forward": {"type": "boolean", "description": "This copy is read-only history. Record changes on the replacement referral."},
                 "outcome": {"oneOf": [{"$ref": "#/components/schemas/StoredSuspicionOutcome"}, {"type": "null"}],
                     "description": "How it ended (RS-3). Once ended, each plan's overdue is judged at the outcome, not now."},
                 "outcomes_in_error": {"type": "array", "description": "Earlier outcomes marked entered in error (RS-7), oldest first; kept, never removed.",

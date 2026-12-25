@@ -503,6 +503,8 @@ export const PT: Strings = {
   suspicionPassedAtOutcome:
     "o dia já tinha passado quando o desfecho foi registrado",
   suspicionNoTarget: "Sem dia-alvo: {reason}",
+  suspicionCarried:
+    "Cópia histórica. Consulte a suspeita atual no encaminhamento que substitui este e registe aí as alterações.",
   suspicionOpen:
     "Aberta: nenhum desfecho registrado. Continua aberta até haver um.",
   suspicionOutcomes: {

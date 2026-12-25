@@ -75,6 +75,7 @@ export interface Outcome {
 export interface SuspicionHistory {
   current: StoredSuspicion | null;
   open: boolean;
+  carried_forward: boolean;
   outcome: { seq: number; outcome: Outcome } | null;
   outcomes_in_error: unknown[];
 }
@@ -125,6 +126,7 @@ const HISTORY = object<SuspicionHistory & { pathways?: Pathway[] }>({
     }),
   ) as Shape<StoredSuspicion | null>,
   open: flag,
+  carried_forward: flag,
   outcome: maybe(
     object<NonNullable<SuspicionHistory["outcome"]>>({
       seq: count,

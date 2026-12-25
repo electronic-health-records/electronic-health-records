@@ -467,6 +467,8 @@ export const TH: Strings = {
   suspicionOverdue: "เกินกำหนด",
   suspicionPassedAtOutcome: "เลยวันดังกล่าวแล้วเมื่อบันทึกผลลัพธ์",
   suspicionNoTarget: "ไม่มีวันเป้าหมาย: {reason}",
+  suspicionCarried:
+    "สำเนาเดิม ตรวจสอบข้อสงสัยปัจจุบันในใบส่งต่อฉบับใหม่และบันทึกการเปลี่ยนแปลงที่นั่น",
   suspicionOpen: "ยังเปิดอยู่: ไม่ได้บันทึกผลลัพธ์ จะเปิดอยู่จนกว่าจะมีการบันทึก",
   suspicionOutcomes: {
     confirmed: "ยืนยันแล้ว: {diagnosis}",

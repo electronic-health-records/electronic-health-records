@@ -478,6 +478,8 @@ export const AR: Strings = {
   suspicionOverdue: "متأخر",
   suspicionPassedAtOutcome: "كان اليوم قد فات عند تسجيل النتيجة",
   suspicionNoTarget: "لا يوجد يوم هدف: {reason}",
+  suspicionCarried:
+    "نسخة سابقة. راجع الإحالة البديلة للاطلاع على الاشتباه الحالي وسجّل التغييرات هناك.",
   suspicionOpen: "مفتوح: لا توجد نتيجة مسجَّلة. يبقى مفتوحاً حتى تُسجَّل نتيجة.",
   suspicionOutcomes: {
     confirmed: "مؤكَّد: {diagnosis}",

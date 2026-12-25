@@ -499,6 +499,8 @@ export const NL: Strings = {
   suspicionPassedAtOutcome:
     "de dag was verstreken toen de uitkomst werd vastgelegd",
   suspicionNoTarget: "Geen streefdag: {reason}",
+  suspicionCarried:
+    "Historische kopie. Bekijk de huidige verdenking in de vervangende verwijzing en leg wijzigingen daar vast.",
   suspicionOpen:
     "Open: er is geen uitkomst vastgelegd. Het blijft open totdat die er is.",
   suspicionOutcomes: {

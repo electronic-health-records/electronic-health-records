@@ -490,6 +490,8 @@ export const KO: Strings = {
   suspicionOverdue: "기한 경과",
   suspicionPassedAtOutcome: "결과가 기록되었을 때 이미 그날이 지나 있었음",
   suspicionNoTarget: "목표일 없음: {reason}",
+  suspicionCarried:
+    "이전 기록입니다. 현재 의심 질환은 새 의뢰서에서 확인하고 변경 사항도 그곳에 기록하세요.",
   suspicionOpen:
     "진행 중: 기록된 결과가 없습니다. 결과가 기록될 때까지 열려 있습니다.",
   suspicionOutcomes: {

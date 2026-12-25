@@ -415,6 +415,46 @@ async fn a_suspicion_keeps_its_point_of_suspicion_and_follows_its_pathway() {
             "carried to its replacement"
         );
 
+        // AD-57. Acknowledge both replies so an open suspicion is the only worklist reason.
+        step(new_id.clone(), "decline", 1, Some("other site")).await;
+        for id in [&rid, &new_id] {
+            let ack = server.post(&format!("/api/referrals/{id}/acknowledge"))
+                .add_header(dh.clone(), dv.clone()).json(&json!({"version": 2})).await;
+            assert!(ack.status_code().is_success(), "{}", ack.text());
+        }
+        let target = format!("/api/patients/{pid}/referrals/{new_id}/suspicion");
+        assert_eq!(carried["carried_forward"], false);
+        assert_eq!(listed(new_id.clone()).await, ["open-suspicion"]);
+        let withdraw = json!({"kind": "withdrawn", "detail": "reviewed"});
+        let ended = server.post(&format!("{target}/outcome"))
+            .add_header(dh.clone(), dv.clone())
+            .json(&json!({"outcome": withdraw, "expected_version": 1})).await;
+        assert_eq!(ended.status_code(), StatusCode::CREATED, "{}", ended.text());
+        assert!(listed(new_id.clone()).await.is_empty());
+        for response in [
+            server.post(&format!("{url}/outcome")).add_header(dh.clone(), dv.clone())
+                .json(&json!({"outcome": withdraw, "expected_version": 2})).await,
+            server.put(&url).add_header(dh.clone(), dv.clone())
+                .json(&json!({"suspicion": cancer, "reason": "checked", "expected_version": 2})).await,
+            server.post(&format!("{url}/outcome/entered-in-error")).add_header(dh.clone(), dv.clone())
+                .json(&json!({"seq": 1, "reason": "checked"})).await,
+        ] {
+            assert_eq!(response.status_code(), StatusCode::UNPROCESSABLE_ENTITY, "{}", response.text());
+            assert!(response.text().contains("replacement referral"));
+        }
+        let reopened = server.post(&format!("{target}/outcome/entered-in-error"))
+            .add_header(dh.clone(), dv.clone())
+            .json(&json!({"seq": 1, "reason": "checked"})).await;
+        assert_eq!(reopened.status_code(), StatusCode::OK, "{}", reopened.text());
+        assert_eq!(reopened.json::<Value>()["open"], true);
+        let original: Value = server.get(&url).add_header(dh.clone(), dv.clone()).await.json();
+        assert_eq!(original["carried_forward"], true);
+        assert_eq!(original["open"], false);
+        assert_eq!(original["current"]["version"], 2);
+        assert_eq!(original["outcome"], Value::Null);
+        assert!(listed(rid.clone()).await.is_empty());
+        assert_eq!(listed(new_id.clone()).await, ["open-suspicion"]);
+
         // Ended only by an outcome, once, with what it needs; then it is closed to amendment.
         let end_url = format!("{url2}/outcome");
         for (body, status) in [

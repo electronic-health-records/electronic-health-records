@@ -494,6 +494,8 @@ export const TR: Strings = {
   suspicionOverdue: "gecikmiş",
   suspicionPassedAtOutcome: "sonuç kaydedildiğinde bu gün geçmişti",
   suspicionNoTarget: "Hedef gün yok: {reason}",
+  suspicionCarried:
+    "Geçmiş kayıt. Güncel şüpheyi yeni sevkte kontrol edin ve değişiklikleri oraya kaydedin.",
   suspicionOpen:
     "Açık: kayıtlı bir sonuç yok. Sonuç kaydedilene kadar açık kalır.",
   suspicionOutcomes: {

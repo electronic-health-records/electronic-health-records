@@ -127,6 +127,7 @@ describe("amendments and suspicions", () => {
       current: null,
       open: false,
       outcome: null,
+      carried_forward: false,
       outcomes_in_error: [],
     };
     answer(200, { ...none, pathways: [] });

@@ -495,6 +495,8 @@ export const JA: Strings = {
   suspicionPassedAtOutcome:
     "結果が記録された時点で、すでに期日を過ぎていました",
   suspicionNoTarget: "目標日なし：{reason}",
+  suspicionCarried:
+    "過去の記録です。現在の疑いは新しい紹介状で確認し、変更もそちらに記録してください。",
   suspicionOpen:
     "未解決：結果は記録されていません。記録されるまで未解決のままです。",
   suspicionOutcomes: {

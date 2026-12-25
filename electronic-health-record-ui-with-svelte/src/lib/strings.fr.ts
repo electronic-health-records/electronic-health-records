@@ -506,6 +506,8 @@ export const FR: Strings = {
   suspicionPassedAtOutcome:
     "la date était dépassée lorsque le résultat a été enregistré",
   suspicionNoTarget: "Aucune date cible : {reason}",
+  suspicionCarried:
+    "Copie historique. Consultez la nouvelle demande d’avis pour connaître la suspicion actuelle et consignez les modifications dans cette demande.",
   suspicionOpen:
     "Ouverte : aucun résultat n'est enregistré. Elle reste ouverte jusqu'à ce qu'il y en ait un.",
   suspicionOutcomes: {

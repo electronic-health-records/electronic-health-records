@@ -503,6 +503,8 @@ export const ES: Strings = {
   suspicionPassedAtOutcome:
     "el día ya había pasado cuando se registró el resultado",
   suspicionNoTarget: "Sin día objetivo: {reason}",
+  suspicionCarried:
+    "Copia histórica. Consulte la sospecha actual en la derivación que sustituye a esta y registre allí los cambios.",
   suspicionOpen:
     "Abierta: no se ha registrado ningún resultado. Sigue abierta hasta que se registre uno.",
   suspicionOutcomes: {

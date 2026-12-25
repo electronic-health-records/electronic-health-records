@@ -13,6 +13,7 @@ PGOPTIONS='-c default_transaction_read_only=on' psql "$DATABASE_URL" -v ON_ERROR
 
 | Check | Looks for | Test |
 | --- | --- | --- |
+| [`ad-57-carried-suspicions.sql`](ad-57-carried-suspicions.sql) | A source suspicion differs from the copy made at transfer or has a current outcome. Review both histories before use (H-054). | `tests/races.rs` in the service |
 | [`outbox-stuck.sql`](outbox-stuck.sql) | Outbox events left `failed` for a person after five failed deliveries, oldest first, with what each was for and the last reason; no payload (EhrOutboxStuck in the [runbook](../monitoring/runbook.md)) | `outbox_store::depth_counts_owed_and_stuck_events` in the service |
 | [`ac-11-shared-identifiers.sql`](ac-11-shared-identifiers.sql) | An identifier held by more than one current patient, with the version that added it to each and whether an HL7 message did: what the feed could leave before 2026-12-18 (AC-1, H-021) | `electronic-health-record-service-with-rust/tests/data_check_identity_defects.rs` |
 | [`ac-11-same-name-and-birth-date.sql`](ac-11-same-name-and-birth-date.sql) | Two current patients with one family name, first given name and birth date: a repeat the duplicate check could hide before 2026-12-18 (AC-2, H-002), or two people | `electronic-health-record-service-with-rust/tests/data_check_identity_defects.rs` |

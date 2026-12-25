@@ -495,6 +495,8 @@ export const SW: Strings = {
   suspicionOverdue: "imechelewa",
   suspicionPassedAtOutcome: "siku ilikuwa imepita matokeo yaliporekodiwa",
   suspicionNoTarget: "Hakuna siku lengwa: {reason}",
+  suspicionCarried:
+    "Nakala ya awali. Angalia hali inayoshukiwa sasa kwenye rufaa mpya na uandike mabadiliko huko.",
   suspicionOpen:
     "Iko wazi: hakuna matokeo yaliyorekodiwa. Inabaki wazi hadi yarekodiwe.",
   suspicionOutcomes: {

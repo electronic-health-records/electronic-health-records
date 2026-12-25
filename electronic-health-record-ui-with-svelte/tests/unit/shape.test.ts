@@ -468,6 +468,8 @@ describe("what a clinical read must be (CQ-32)", () => {
     for (const change of [
       { current: {} },
       { current: "x" },
+      { carried_forward: undefined },
+      { carried_forward: "no" },
       { open: "yes" },
       { open: undefined },
       { outcome: { seq: 1, outcome: { kind: "a new word", detail: "x" } } },

@@ -4,6 +4,13 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-25 - A carried suspicion has one place for changes (AD-57, H-054)
+
+- When a replacement takes a suspicion, its source becomes read-only history. The chart points to the replacement when it is uniquely visible. A message to a patient or proxy can no longer rely on the old copy to say the patient was told.
+- Deploy the service before the UI. The UI requires `carried_forward` on suspicion histories. On a historical copy, `open` is false without an outcome and writes return 422. A redirect alone leaves the suspicion in place.
+- The rule follows the existing worklist provisionally. Clinical Safety Officer review is outstanding. The new translations are machine-written and unreviewed.
+- No older records were changed or reconciled. Run the [read-only check](operations/data-checks/ad-57-carried-suspicions.sql) to find discrepancies. No screen creates a linked replacement yet.
+
 ## 2026-12-25 - The log says why nobody can sign in (UR-9)
 
 - **Fixed:** when the API cannot fetch the sign-in service's keys, its log says so and why, an untrusted certificate for example. The library that fetches them always warned, and our log filter dropped the line, so every request was a 401 with no reason anywhere.

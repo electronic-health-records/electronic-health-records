@@ -493,6 +493,8 @@ export const DA: Strings = {
   suspicionPassedAtOutcome:
     "dagen var overskredet, da udfaldet blev registreret",
   suspicionNoTarget: "Ingen måldag: {reason}",
+  suspicionCarried:
+    "Historisk kopi. Se den aktuelle mistanke i den nye henvisning, og registrer ændringer dér.",
   suspicionOpen:
     "Åben: intet udfald er registreret. Den forbliver åben, indtil et er.",
   suspicionOutcomes: {

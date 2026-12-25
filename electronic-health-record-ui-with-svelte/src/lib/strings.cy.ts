@@ -516,6 +516,8 @@ export const CY: Strings = {
   suspicionPassedAtOutcome:
     "roedd y diwrnod wedi mynd heibio pan gofnodwyd y canlyniad",
   suspicionNoTarget: "Dim diwrnod targed: {reason}",
+  suspicionCarried:
+    "Copi hanesyddol. Gwiriwch yr atgyfeiriad newydd am yr amheuaeth gyfredol a chofnodwch newidiadau yno.",
   suspicionOpen:
     "Ar agor: nid oes canlyniad wedi'i gofnodi. Mae'n aros ar agor hyd nes bydd un.",
   suspicionOutcomes: {

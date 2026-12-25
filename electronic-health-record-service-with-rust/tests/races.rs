@@ -301,6 +301,96 @@ async fn a_redirected_referral_replaced_by_two_people_is_replaced_once() {
     assert_eq!(replacing, [made.id.as_str()]);
 }
 
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn a_carry_waits_for_an_amendment_and_freezes_the_source() {
+    let db = db().await;
+    let (p, old, mut s, now) = raised(&db).await;
+    let redirect = referrals_store::Step {
+        actor: Actor::Recipient,
+        by: "clinic-1",
+        event: Event::Redirect,
+        note: Some("not ours"),
+        missed: None,
+    };
+    referrals_store::advance(&db, &old, 1, redirect, now)
+        .await
+        .unwrap();
+    let replacement = serde_json::from_value(json!({
+        "recipient": "Surgery", "reason": "r", "question": "q", "priority": "urgent",
+        "replaces": old
+    }))
+    .unwrap();
+    let mut first = db.begin().await.unwrap();
+    s.condition = "amended before transfer".into();
+    suspicions_store::amend(&mut *first, &p, &old, "dr-1", 1, Some("checked"), &s, now)
+        .await
+        .unwrap();
+    let (other, pp, rr) = (db.clone(), p.clone(), old.clone());
+    let second = tokio::spawn(async move {
+        let mut tx = other.begin().await.unwrap();
+        let new = referrals_store::request(&mut *tx, "dr-1", &pp, &replacement, now)
+            .await
+            .unwrap();
+        let copy = suspicions_store::carry(&mut *tx, &pp, &rr, &new.id, "dr-1", now)
+            .await
+            .unwrap()
+            .unwrap();
+        tx.commit().await.unwrap();
+        copy
+    });
+    let copy = waits(first, second).await;
+    assert_eq!(copy.suspicion, s);
+    let new = copy.referral_id;
+    assert_eq!(suspicions_store::told(&db, &p, &old).await.unwrap(), None);
+    assert_eq!(
+        suspicions_store::told(&db, &p, &new).await.unwrap(),
+        Some(true)
+    );
+    s.condition = "amended after transfer".into();
+    suspicions_store::amend(&db, &p, &new, "dr-1", 1, Some("checked"), &s, now)
+        .await
+        .unwrap();
+    let history = suspicions_store::history(&db, &p, &old, now).await.unwrap();
+    assert!(history.carried_forward && !history.open);
+    assert!(matches!(
+        suspicions_store::amend(&db, &p, &old, "dr-1", 2, Some("checked"), &s, now).await,
+        Err(StoreError::BadQuery(_))
+    ));
+
+    // Simulate an outcome on the original from before AD-57. The data check must flag it,
+    // but a legitimate amendment on the replacement alone is not a discrepancy.
+    const CHECK: &str = include_str!("../../operations/data-checks/ad-57-carried-suspicions.sql");
+    let flagged = || async {
+        sqlx::query(CHECK)
+            .fetch_all(&db)
+            .await
+            .unwrap()
+            .iter()
+            .any(|row| {
+                row.get::<String, _>("original") == old
+                    && row.get::<String, _>("replacement") == new
+            })
+    };
+    assert!(!flagged().await);
+    sqlx::query(
+        "INSERT INTO referral_suspicion_outcomes
+        (referral_id, suspicion_version, patient_id, author, kind, body)
+        VALUES ($1::uuid, 2, $2::uuid, 'dr-1', 'withdrawn', $3)",
+    )
+    .bind(&old)
+    .bind(&p)
+    .bind(json!({"kind":"withdrawn","detail":"old entry"}))
+    .execute(&db)
+    .await
+    .unwrap();
+    assert!(flagged().await);
+    assert!(matches!(
+        suspicions_store::mark_outcome_in_error(&db, &p, &old, "dr-1", 1, "checked", now).await,
+        Err(StoreError::BadQuery(_))
+    ));
+}
+
 fn allergy(substance: &str, status: &str) -> AllergyRecord {
     serde_json::from_value(json!({ "substance": substance, "status": status })).unwrap()
 }

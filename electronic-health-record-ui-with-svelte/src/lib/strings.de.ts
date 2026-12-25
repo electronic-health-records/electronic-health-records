@@ -510,6 +510,8 @@ export const DE: Strings = {
   suspicionPassedAtOutcome:
     "der Tag war verstrichen, als das Ergebnis erfasst wurde",
   suspicionNoTarget: "Kein Zieltag: {reason}",
+  suspicionCarried:
+    "Historische Kopie. Prüfen Sie den aktuellen Verdacht in der neuen Überweisung und erfassen Sie Änderungen dort.",
   suspicionOpen:
     "Offen: Es ist kein Ergebnis erfasst. Es bleibt offen, bis eines erfasst ist.",
   suspicionOutcomes: {

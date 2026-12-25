@@ -429,6 +429,17 @@ pub(super) async fn create(
         Ok(t) => t,
         Err(r) => return r.into_response(),
     };
+    // A replacement can raise tasks (and audit them) before it copies the suspicion. Lock the
+    // source first, in the same order as a concurrent amendment, outcome or correction.
+    if let Some(old) = request
+        .referral
+        .replaces
+        .as_deref()
+        .and_then(crate::ids::uuid)
+        && let Err(e) = crate::suspicions_store::lock_source(&mut tx, &old).await
+    {
+        return failure(e).into_response();
+    }
     match store::request(
         &mut *tx,
         &agent.0,

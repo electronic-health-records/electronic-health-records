@@ -494,6 +494,8 @@ export const SV: Strings = {
   suspicionOverdue: "försenad",
   suspicionPassedAtOutcome: "dagen hade passerat när utfallet registrerades",
   suspicionNoTarget: "Ingen måldag: {reason}",
+  suspicionCarried:
+    "Historisk kopia. Kontrollera den aktuella misstanken i den nya remissen och registrera ändringar där.",
   suspicionOpen:
     "Öppen: inget utfall är registrerat. Den förblir öppen tills ett finns.",
   suspicionOutcomes: {

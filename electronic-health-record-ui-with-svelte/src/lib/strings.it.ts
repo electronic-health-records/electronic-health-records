@@ -507,6 +507,8 @@ export const IT: Strings = {
   suspicionPassedAtOutcome:
     "il giorno era già passato quando l'esito è stato registrato",
   suspicionNoTarget: "Nessun giorno obiettivo: {reason}",
+  suspicionCarried:
+    "Copia storica. Consultare la nuova richiesta per il sospetto attuale e registrare lì le modifiche.",
   suspicionOpen:
     "Aperto: non è registrato alcun esito. Resta aperto finché non ne viene registrato uno.",
   suspicionOutcomes: {

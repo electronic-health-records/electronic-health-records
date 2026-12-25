@@ -51,6 +51,7 @@ export interface StoredReferral {
   state: ReferralState;
   referral: {
     recipient: string;
+    replaces?: string | null;
     reason: string;
     question: string;
     priority: Priority;
@@ -60,6 +61,18 @@ export interface StoredReferral {
   /** What happened last. `missed` is why an appointment was missed; absent on one recorded before it was asked for. */
   last_event?: { missed?: { code: string; words: string } | null };
   next: NextEvent[];
+}
+
+/** Link only to a unique replacement already visible on this chart. */
+export function replacementsBySource(
+  rows: readonly StoredReferral[],
+): ReadonlyMap<string, StoredReferral | null> {
+  const bySource = new Map<string, StoredReferral | null>();
+  for (const row of rows) {
+    const source = row.referral.replaces;
+    if (source) bySource.set(source, bySource.has(source) ? null : row);
+  }
+  return bySource;
 }
 
 /** States whose words come from one unreviewed source (spec/interoperability/closed-loop-referral.md). */
@@ -96,6 +109,7 @@ const FIELDS = {
   ),
   referral: object<StoredReferral["referral"]>({
     recipient: text,
+    replaces: maybe(text),
     reason: text,
     question: text,
     priority: PRIORITY,

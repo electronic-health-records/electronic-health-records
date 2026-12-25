@@ -10500,6 +10500,10 @@
       },
       "SuspicionHistory": {
         "properties": {
+          "carried_forward": {
+            "description": "This copy is read-only history. Record changes on the replacement referral.",
+            "type": "boolean"
+          },
           "current": {
             "oneOf": [
               {
@@ -10511,7 +10515,7 @@
             ]
           },
           "open": {
-            "description": "A suspicion with no outcome.",
+            "description": "This referral owns a suspicion with no outcome.",
             "type": "boolean"
           },
           "outcome": {
@@ -10565,6 +10569,7 @@
           "current",
           "versions",
           "open",
+          "carried_forward",
           "outcome",
           "outcomes_in_error"
         ],

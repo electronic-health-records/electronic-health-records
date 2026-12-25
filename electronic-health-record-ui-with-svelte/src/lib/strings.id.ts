@@ -506,6 +506,8 @@ export const ID: Strings = {
   suspicionOverdue: "terlambat",
   suspicionPassedAtOutcome: "harinya sudah lewat saat hasil dicatat",
   suspicionNoTarget: "Tidak ada hari target: {reason}",
+  suspicionCarried:
+    "Salinan lama. Periksa dugaan terkini pada rujukan pengganti dan catat perubahan di sana.",
   suspicionOpen:
     "Terbuka: belum ada hasil yang dicatat. Tetap terbuka sampai ada hasil.",
   suspicionOutcomes: {

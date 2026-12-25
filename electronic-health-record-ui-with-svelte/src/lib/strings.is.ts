@@ -495,6 +495,8 @@ export const IS: Strings = {
   suspicionOverdue: "fram yfir tíma",
   suspicionPassedAtOutcome: "dagurinn var liðinn þegar niðurstaðan var skráð",
   suspicionNoTarget: "Enginn markdagur: {reason}",
+  suspicionCarried:
+    "Eldra afrit. Athugaðu gildandi grun í nýju tilvísuninni og skráðu breytingar þar.",
   suspicionOpen:
     "Opinn: engin niðurstaða er skráð. Hann er opinn þar til ein er skráð.",
   suspicionOutcomes: {

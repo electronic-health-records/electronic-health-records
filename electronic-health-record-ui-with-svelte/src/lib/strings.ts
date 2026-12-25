@@ -477,6 +477,8 @@ export const STRINGS = {
   suspicionOverdue: "overdue",
   suspicionPassedAtOutcome: "the day had passed when the outcome was recorded",
   suspicionNoTarget: "No target day: {reason}",
+  suspicionCarried:
+    "Historical copy. Check the replacement referral for the current suspicion and record changes there.",
   suspicionOpen: "Open: no outcome is recorded. It stays open until one is.",
   suspicionOutcomes: {
     confirmed: "Confirmed: {diagnosis}",

@@ -497,6 +497,8 @@ export const BN: Strings = {
   suspicionOverdue: "মেয়াদোত্তীর্ণ",
   suspicionPassedAtOutcome: "ফল নথিভুক্ত হওয়ার সময় দিনটি পেরিয়ে গিয়েছিল",
   suspicionNoTarget: "কোনো লক্ষ্য দিন নেই: {reason}",
+  suspicionCarried:
+    "পুরোনো অনুলিপি। বর্তমান সন্দেহের জন্য নতুন রেফারেল দেখুন এবং সেখানেই পরিবর্তন নথিভুক্ত করুন।",
   suspicionOpen: "খোলা: কোনো ফল নথিভুক্ত নেই। একটি না হওয়া পর্যন্ত এটি খোলা থাকে।",
   suspicionOutcomes: {
     confirmed: "নিশ্চিত: {diagnosis}",

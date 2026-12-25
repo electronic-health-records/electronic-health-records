@@ -493,6 +493,8 @@ export const VI: Strings = {
   suspicionOverdue: "quá hạn",
   suspicionPassedAtOutcome: "ngày đó đã qua khi kết quả được ghi nhận",
   suspicionNoTarget: "Không có ngày mục tiêu: {reason}",
+  suspicionCarried:
+    "Bản sao cũ. Xem nghi ngờ hiện tại trong giấy chuyển tuyến thay thế và ghi các thay đổi vào đó.",
   suspicionOpen:
     "Đang mở: chưa ghi nhận kết quả. Nó vẫn mở cho đến khi có kết quả.",
   suspicionOutcomes: {

@@ -495,6 +495,8 @@ export const UR: Strings = {
   suspicionOverdue: "تاخیر شدہ",
   suspicionPassedAtOutcome: "نتیجہ درج ہونے کے وقت وہ دن گزر چکا تھا",
   suspicionNoTarget: "کوئی ہدفی دن نہیں: {reason}",
+  suspicionCarried:
+    "پرانا نسخہ۔ موجودہ شبہے کے لیے نیا ریفرل دیکھیں اور تبدیلیاں وہیں درج کریں۔",
   suspicionOpen:
     "کھلا: کوئی نتیجہ درج نہیں۔ یہ اس وقت تک کھلا رہتا ہے جب تک کوئی درج نہ ہو۔",
   suspicionOutcomes: {

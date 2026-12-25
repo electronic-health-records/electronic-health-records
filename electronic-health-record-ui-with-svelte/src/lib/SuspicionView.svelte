@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The suspicion on one referral (RS-1 to RS-7), read only. It says plainly when the pathway is a draft,
+  // The suspicion on one referral (RS-1 to RS-8). It says plainly when the pathway is a draft,
   // when the patient has not been told (so no one names the condition to them), whether a target day has
   // passed, and that the suspicion is open until an outcome is recorded. Text from the record is shown as
   // text. A referral with no suspicion offers the form to record one.
@@ -11,6 +11,7 @@
     type SuspicionLoad,
   } from "./suspicions.js";
   import { ltr, TEXT } from "./i18n.js";
+  import type { StoredReferral } from "./referrals.js";
   import RuleSource from "./RuleSource.svelte";
   import SuspicionRaise from "./SuspicionRaise.svelte";
   import SuspicionEnd from "./SuspicionEnd.svelte";
@@ -19,11 +20,13 @@
   let {
     patientId,
     referralId,
+    replacement,
     siteZone = "UTC",
     entryZone = undefined,
   }: {
     patientId: string;
     referralId: string;
+    replacement?: StoredReferral | null;
     siteZone?: string;
     entryZone?: string;
   } = $props();
@@ -51,6 +54,39 @@
   <p>{TEXT.suspicionNotShown}</p>
 {:else if res.status !== 200 || !res.history}
   <p>{TEXT.suspicionCouldNot}</p>
+{:else if res.history.carried_forward}
+  <!-- The source can predate a correction to who was told, the plan or the outcome.
+       Never present its old instructions as current or offer a write against it. -->
+  <div role="note">
+    <p><strong>{TEXT.suspicionCarried}</strong></p>
+    {#if replacement}
+      <a href="#referral-{replacement.id}">
+        {TEXT.referralTo.replace("{recipient}", replacement.referral.recipient)}
+      </a>
+    {/if}
+    {#if res.history.current}
+      <p>
+        {TEXT.suspicionTitle.replace(
+          "{condition}",
+          res.history.current.suspicion.condition,
+        )}
+      </p>
+    {/if}
+    {#if res.history.current?.suspicion.patient_told === "not-told"}
+      <p><strong>{TEXT.suspicionToldNo}</strong></p>
+    {/if}
+    {#if res.history.outcome}
+      <p>{outcomeText(res.history.outcome.outcome, TEXT.suspicionOutcomes)}</p>
+    {/if}
+    {#if res.history.outcomes_in_error.length > 0}
+      <p>
+        {TEXT.suspicionInError.replace(
+          "{n}",
+          String(res.history.outcomes_in_error.length),
+        )}
+      </p>
+    {/if}
+  </div>
 {:else if res.history.current}
   {const h = $derived(res.history)}
   {const c = $derived(h.current!)}

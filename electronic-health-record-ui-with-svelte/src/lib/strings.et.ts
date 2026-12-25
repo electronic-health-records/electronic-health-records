@@ -495,6 +495,8 @@ export const ET: Strings = {
   suspicionPassedAtOutcome:
     "lõpptulemuse kirjapanemise ajaks oli päev möödunud",
   suspicionNoTarget: "Sihtpäeva ei ole: {reason}",
+  suspicionCarried:
+    "Varasem koopia. Vaadake praegust kahtlust asendavalt saatekirjalt ja registreerige muudatused seal.",
   suspicionOpen:
     "Avatud: lõpptulemust pole kirja pandud. Jääb avatuks, kuni see kirja pannakse.",
   suspicionOutcomes: {

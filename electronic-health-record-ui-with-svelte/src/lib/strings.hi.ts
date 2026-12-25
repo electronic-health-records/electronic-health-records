@@ -491,6 +491,8 @@ export const HI: Strings = {
   suspicionOverdue: "विलंबित",
   suspicionPassedAtOutcome: "परिणाम दर्ज होने पर वह दिन बीत चुका था",
   suspicionNoTarget: "कोई लक्ष्य दिन नहीं: {reason}",
+  suspicionCarried:
+    "पुरानी प्रति। मौजूदा संदेह के लिए नया रेफ़रल देखें और बदलाव वहीं दर्ज करें।",
   suspicionOpen:
     "खुला: कोई परिणाम दर्ज नहीं है। जब तक कोई दर्ज न हो, यह खुला रहता है।",
   suspicionOutcomes: {

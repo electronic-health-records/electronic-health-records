@@ -18,6 +18,7 @@
     PROVISIONAL,
     loadReferrals,
     missedText,
+    replacementsBySource,
     type NextEvent,
     type Priority,
     type StoredReferral,
@@ -44,6 +45,7 @@
 
   let status = $state<number | null>(null);
   let rows = $state<StoredReferral[]>([]);
+  const replacements = $derived(replacementsBySource(rows));
   // The patient's refusal closes the list, and this reader may still record (OQ-DR14).
   let unseen = $state(false);
   let message = $state<string | null>(null);
@@ -184,7 +186,7 @@
     {:else}
       <ul>
         {#each rows as r (r.id)}
-          <li>
+          <li id="referral-{r.id}">
             <strong>
               {TEXT.referralTo.replace("{recipient}", r.referral.recipient)}
             </strong>
@@ -208,6 +210,7 @@
             <SuspicionView
               {patientId}
               referralId={r.id}
+              replacement={replacements.get(r.id)}
               {siteZone}
               {entryZone}
             />

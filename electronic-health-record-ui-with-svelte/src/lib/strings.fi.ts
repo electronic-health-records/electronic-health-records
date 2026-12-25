@@ -510,6 +510,8 @@ export const FI: Strings = {
   suspicionOverdue: "myöhässä",
   suspicionPassedAtOutcome: "päivä oli mennyt, kun lopputulos kirjattiin",
   suspicionNoTarget: "Ei tavoitepäivää: {reason}",
+  suspicionCarried:
+    "Aiempi kopio. Tarkista nykyinen epäily korvaavasta lähetteestä ja kirjaa muutokset sinne.",
   suspicionOpen:
     "Avoin: lopputulosta ei ole kirjattu. Se pysyy avoimena, kunnes sellainen kirjataan.",
   suspicionOutcomes: {

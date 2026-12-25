@@ -126,6 +126,16 @@ unchanged, `carried_from` naming the old referral. A pathway whose clock runs fr
 first referral in the chain, not the replacement, and for a referral typed later (`late_entry`, CA-9) from when it was
 made, not when it was typed.
 
+**After a carry (AD-57, H-054, provisional pending Clinical Safety Officer review).** Only the replacement
+can change a carried suspicion, following the same rule as the referrer's worklist. A redirect alone does
+not transfer it. Each actual carry makes the source history read-only, including through further redirects.
+The source keeps its versions and any earlier outcomes, reports `carried_forward: true` and `open: false`,
+and refuses changes with 422. This does not record an outcome. An outbound message naming the old referral
+cannot rely on its historical statement that the patient was told. A suspicion already ended when the
+replacement is made is not copied and keeps its own correction route. The carry and changes on the source
+take turns in the same transaction as their audit rows. Never infer ownership from timestamps.
+Review older chains with [the data checks](../../operations/data-checks/README.md) before use.
+
 **It ends only by an outcome (RS-3).** `POST …/suspicion/outcome {outcome, expected_version}` records `confirmed`
 (with the diagnosis, and a code if given), `ruled-out` (with who ruled it out, and on what) or `withdrawn` (with the
 reason), against the current version, once. After it the suspicion cannot be amended, and each plan's `overdue` is

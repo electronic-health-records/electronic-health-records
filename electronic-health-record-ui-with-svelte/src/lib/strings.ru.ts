@@ -500,6 +500,8 @@ export const RU: Strings = {
   suspicionOverdue: "просрочено",
   suspicionPassedAtOutcome: "день уже прошёл, когда был записан исход",
   suspicionNoTarget: "Целевого дня нет: {reason}",
+  suspicionCarried:
+    "Архивная копия. Проверьте текущее подозрение в новом направлении и вносите изменения там.",
   suspicionOpen:
     "Открыто: исход не записан. Остаётся открытым, пока он не записан.",
   suspicionOutcomes: {

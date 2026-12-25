@@ -49,7 +49,9 @@ pub struct SuspicionHistory {
     pub current: Option<StoredSuspicion>,
     /// Every version, oldest first.
     pub versions: Vec<StoredSuspicion>,
-    /// Whether there is a suspicion with no outcome.
+    /// This referral's copy is history. Subsequent decisions belong on the replacement.
+    pub carried_forward: bool,
+    /// Whether this referral owns a suspicion with no outcome.
     pub open: bool,
     /// How it ended, once it has (RS-3). While it is open each plan's `overdue` is judged at the time
     /// of reading; once it has ended, at the time of the outcome.
@@ -305,7 +307,43 @@ async fn outcomes_in_error(
         .collect()
 }
 
+/// A carry is recorded only on version one. Looking at the current version would reopen a source
+/// whenever the replacement was amended. Do not reveal the destination ID across a later unmerge.
+async fn carried_forward(db: &mut sqlx::PgConnection, source: &str) -> Result<bool, StoreError> {
+    sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM referral_suspicion_versions WHERE carried_from = $1::uuid)",
+    )
+    .bind(source)
+    .fetch_one(db)
+    .await
+    .map_err(db_err)
+}
+
+/// Lock before the referral request can raise tasks and take the audit lock. Other suspicion
+/// writers take the same locks in that order. The caller supplies a canonical referral ID.
+pub(crate) async fn lock_source(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    source: &str,
+) -> Result<(), StoreError> {
+    crate::store::one_at_a_time(tx, STORE, source).await
+}
+
+/// Read the carry after waiting for the previous writer, in a fresh statement snapshot.
+async fn writable(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    referral_id: &str,
+) -> Result<(), StoreError> {
+    lock_source(tx, referral_id).await?;
+    if carried_forward(tx, referral_id).await? {
+        return Err(refuse(
+            "the suspicion has moved to the replacement referral",
+        ));
+    }
+    Ok(())
+}
+
 fn build(
+    carried_forward: bool,
     rows: &[PgRow],
     sent: jiff::Timestamp,
     now: jiff::Timestamp,
@@ -325,7 +363,8 @@ fn build(
     }
     Ok(SuspicionHistory {
         current: versions.last().cloned(),
-        open: !versions.is_empty() && outcome.is_none(),
+        carried_forward,
+        open: !carried_forward && !versions.is_empty() && outcome.is_none(),
         versions,
         outcome,
         outcomes_in_error,
@@ -356,8 +395,9 @@ pub async fn history(
     let rows = rows(&mut *db, referral_id).await?;
     let outcome = outcome_of(&mut *db, referral_id).await?;
     let in_error = outcomes_in_error(&mut *db, referral_id).await?;
+    let carried = carried_forward(db, referral_id).await?;
     tx.commit().await.map_err(db_err)?;
-    build(&rows, sent, now, outcome, in_error)
+    build(carried, &rows, sent, now, outcome, in_error)
 }
 
 #[expect(
@@ -415,6 +455,9 @@ pub async fn raise(
     let db = &mut *conn;
     let (sent, owner) = referral_sent(&mut *db, patient_id, referral_id).await?;
     let referral_id = ids::uuid(referral_id).ok_or(StoreError::NotFound)?;
+    let mut tx = conn.begin().await.map_err(db_err)?;
+    writable(&mut tx, &referral_id).await?;
+    let db = &mut *tx;
     if let Some(last) = rows(&mut *db, &referral_id).await?.last() {
         return Err(StoreError::Conflict {
             current: last.try_get("version").map_err(db_err)?,
@@ -422,7 +465,11 @@ pub async fn raise(
     }
     check(&mut *db, patient_id, s, now).await?;
     match insert(&mut *db, &referral_id, 1, &owner, author, None, None, s).await? {
-        crate::store::Appended::Row(row) => row_to_stored(&row, None, sent, now),
+        crate::store::Appended::Row(row) => {
+            let stored = row_to_stored(&row, None, sent, now)?;
+            tx.commit().await.map_err(db_err)?;
+            Ok(stored)
+        }
         crate::store::Appended::Taken => Err(StoreError::Conflict { current: 1_i32 }),
     }
 }
@@ -451,16 +498,15 @@ pub async fn amend(
     let mut conn = db.into().acquire().await.map_err(db_err)?;
     let (own, owner) = referral_sent(&mut conn, patient_id, referral_id).await?;
     let referral_id = ids::uuid(referral_id).ok_or(StoreError::NotFound)?;
-    // An amendment, an outcome and its withdrawal take turns on the referral, so that none passes on what another is
-    // about to change.
     let mut tx = conn.begin().await.map_err(db_err)?;
-    crate::store::one_at_a_time(&mut tx, STORE, &referral_id).await?;
+    writable(&mut tx, &referral_id).await?;
     let db = &mut *tx;
     let sent = first_sent(&mut *db, &referral_id, own).await?;
     if outcome_of(&mut *db, &referral_id).await?.is_some() {
         return Err(refuse("the suspicion has an outcome and cannot be amended"));
     }
     let history = build(
+        false,
         &rows(&mut *db, &referral_id).await?,
         sent,
         now,
@@ -531,6 +577,9 @@ pub async fn carry(
         ids::uuid(from).ok_or(StoreError::NotFound)?,
         ids::uuid(to).ok_or(StoreError::NotFound)?,
     );
+    let mut tx = conn.begin().await.map_err(db_err)?;
+    writable(&mut tx, &from).await?;
+    let db = &mut *tx;
     // A suspicion that has ended is not carried: the replacement starts with none.
     if outcome_of(&mut *db, &from).await?.is_some() {
         return Ok(None);
@@ -543,7 +592,9 @@ pub async fn carry(
     match insert(&mut *db, &to, 1, &owner, author, None, Some(&from), &s).await? {
         crate::store::Appended::Row(row) => {
             let sent = first_sent(&mut *db, &to, own).await?;
-            row_to_stored(&row, None, sent, now).map(Some)
+            let stored = row_to_stored(&row, None, sent, now)?;
+            tx.commit().await.map_err(db_err)?;
+            Ok(Some(stored))
         }
         crate::store::Appended::Taken => Err(StoreError::Conflict { current: 1_i32 }),
     }
@@ -572,10 +623,8 @@ pub async fn end(
     let mut conn = db.into().acquire().await.map_err(db_err)?;
     let (own, owner) = referral_sent(&mut conn, patient_id, referral_id).await?;
     let referral_id = ids::uuid(referral_id).ok_or(StoreError::NotFound)?;
-    // An amendment, an outcome and its withdrawal take turns on the referral, so that none passes on what another is
-    // about to change.
     let mut tx = conn.begin().await.map_err(db_err)?;
-    crate::store::one_at_a_time(&mut tx, STORE, &referral_id).await?;
+    writable(&mut tx, &referral_id).await?;
     let db = &mut *tx;
     let rows_now = rows(&mut *db, &referral_id).await?;
     let current: i32 = rows_now
@@ -615,7 +664,7 @@ pub async fn end(
     let sent = first_sent(&mut *db, &referral_id, own).await?;
     let ended = outcome_of(&mut *db, &referral_id).await?;
     let in_error = outcomes_in_error(&mut *db, &referral_id).await?;
-    let history = build(&rows_now, sent, now, ended, in_error)?;
+    let history = build(false, &rows_now, sent, now, ended, in_error)?;
     tx.commit().await.map_err(db_err)?;
     Ok(history)
 }
@@ -647,10 +696,8 @@ pub async fn mark_outcome_in_error(
     let mut conn = db.into().acquire().await.map_err(db_err)?;
     let (own, owner) = referral_sent(&mut conn, patient_id, referral_id).await?;
     let referral_id = ids::uuid(referral_id).ok_or(StoreError::NotFound)?;
-    // An amendment, an outcome and its withdrawal take turns on the referral, so that none passes on what another is
-    // about to change.
     let mut tx = conn.begin().await.map_err(db_err)?;
-    crate::store::one_at_a_time(&mut tx, STORE, &referral_id).await?;
+    writable(&mut tx, &referral_id).await?;
     let db = &mut *tx;
     let rows_now = rows(&mut *db, &referral_id).await?;
     if rows_now.is_empty() {
@@ -682,14 +729,14 @@ pub async fn mark_outcome_in_error(
     }
     let sent = first_sent(&mut *db, &referral_id, own).await?;
     let in_error = outcomes_in_error(&mut *db, &referral_id).await?;
-    let history = build(&rows_now, sent, now, None, in_error)?;
+    let history = build(false, &rows_now, sent, now, None, in_error)?;
     tx.commit().await.map_err(db_err)?;
     Ok(history)
 }
 
 /// Whether the record says the patient was told of a referral's suspected condition (RS-4): `None` when
 /// the referral is not on this patient's chart ([`referrals_store::on_chart`]: their own record, or one merged into it
-/// now) or carries no suspicion. Read by the outbound gate
+/// now), carries no suspicion or has passed it to a replacement. Read by the outbound gate
 /// (`outbox::decide`), so a message naming the condition reaches the patient only once they were told.
 ///
 /// # Errors
@@ -708,7 +755,8 @@ pub async fn told(
     let records = ids::uuids(&links::linked_ids(&mut *db, patient_id).await?);
     let row = sqlx::query(
         "SELECT body->>'patient_told' AS told FROM referral_suspicion_current
-         WHERE referral_id = $1::uuid AND patient_id = ANY($2::uuid[])",
+         WHERE referral_id = $1::uuid AND patient_id = ANY($2::uuid[])
+           AND NOT EXISTS (SELECT 1 FROM referral_suspicion_versions WHERE carried_from = $1::uuid)",
     )
     .bind(referral)
     .bind(records)

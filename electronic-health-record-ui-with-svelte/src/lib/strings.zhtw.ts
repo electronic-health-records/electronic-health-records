@@ -443,6 +443,8 @@ export const ZH_TW: Strings = {
   suspicionOverdue: "已逾期",
   suspicionPassedAtOutcome: "記錄結果時該日已過",
   suspicionNoTarget: "無目標日：{reason}",
+  suspicionCarried:
+    "這是歷史副本。請在取代原轉診單的新轉診單中查看目前疑診並記錄變更。",
   suspicionOpen: "未結：尚未記錄結果。在記錄之前一直保持未結。",
   suspicionOutcomes: {
     confirmed: "已確診：{diagnosis}",
