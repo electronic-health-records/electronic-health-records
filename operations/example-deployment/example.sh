@@ -56,7 +56,7 @@ certificate() {
   openssl ecparam -name prime256v1 -genkey -noout -out "$state/server/$name.key"
   printf '[req]\nprompt=no\ndistinguished_name=dn\n[dn]\nCN=%s\n' "$1" >"$state/work.cnf"
   openssl req -new -key "$state/server/$name.key" -config "$state/work.cnf" -out "$state/work.csr"
-  printf 'basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=serverAuth\nsubjectAltName=%s\n' \
+  printf 'basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=serverAuth\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid\nsubjectAltName=%s\n' \
     "$names" >"$state/work.ext"
   openssl x509 -req -in "$state/work.csr" -CA "$state/server/ca.crt" -CAkey "$state/offline/ca.key" -CAcreateserial \
     -CAserial "$state/offline/ca.srl" -sha256 -days 90 -extfile "$state/work.ext" -out "$state/server/$name.crt" 2>/dev/null
@@ -121,6 +121,8 @@ maxmemory-policy noeviction
 EOF
   python3 "$here/realm.py" "$root/operations/keycloak/ehr-realm.json" "https://$EHR_EXAMPLE_RECORD_HOST:$EHR_EXAMPLE_PORT" \
     >"$state/server/realm.json"
+  # openssl gives a private key to its owner alone, whatever the umask, and Redis would then not be able to read its own.
+  chmod 644 "$state"/server/*
   # Last, so that a run that stopped half-way is not taken for a finished one.
   mv "$state/work.settings" "$state/settings"
 }

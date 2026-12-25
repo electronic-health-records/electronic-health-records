@@ -1251,8 +1251,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.swift == 'true'
     runs-on: macos-latest
-    # It takes 1 to 3 minutes. A hang ends as a failure with its log, not a cancellation with none (HO-11: the nightly
-    # run of 2026-12-10 shows this job cancelled after 15 minutes, and GitHub keeps no log of it).
+    # It takes 1 to 3 minutes, and a hang ends as a failure with its log. Cancelled after 15 to 20 minutes with no step
+    # and no log is GitHub finding no macOS machine for it ("The job was not acquired by Runner of type hosted"; HO-11).
+    # The app is then untested and `ci-ok` fails, rightly: run the failed jobs again.
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

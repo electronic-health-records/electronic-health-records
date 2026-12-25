@@ -4,6 +4,15 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-25 - The example deployment works on Linux (UR-7)
+
+- **Fixed:** the example did not start on Linux. Its session store could not read its own key, because openssl gives a private key to its owner alone, and a Mac's shared folders let a container read it all the same. The nightly job's first run on GitHub found it.
+- **Fixed:** the example's certificates did not name the authority that signed them, and a strict client, Python 3.13 or later among them, refused every connection. The check is now that strict with any Python.
+- **Added:** `example.sh check` also looks at who can open the secrets, so that a Mac shows what Linux would refuse. When it cannot find the disk that holds the data, it says so, and no longer says that it "does NOT look encrypted".
+- **Found (HO-11):** when the iOS job is cancelled with no log, GitHub had no macOS machine to give it. It happened on three of the last five nights. The app is then untested and the run fails, as it should.
+- **Clinical risk:** none; the example is not for clinical use.
+- **Not done / not verified:** tried on Linux inside Podman's own virtual machine, with images built on a Mac. The nightly job on GitHub has not yet passed. Nothing runs the iOS job again by itself.
+
 ## 2026-12-25 - The United Kingdom's safety rules, and an example deployment (UR-7, UR-8)
 
 - **Added:** [the UK roadmap](spec/adoption/uk-roadmap.md): which rules apply, to whom, in what order, and who has to sign at each step. Beside it, [DCB0129 line by line](governance/clinical-safety/dcb0129-gap.md), from the standard's own text: of its 61 requirements this repository holds 2, has part of 21 and has nothing for 38. Most of what is missing is a person's or an organisation's to do.

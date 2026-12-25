@@ -55,6 +55,7 @@ def inside(service, *command):
 
 def tls(version=None, authority=True):
     context = ssl.create_default_context(cafile=os.path.join(SERVER, "ca.crt") if authority else None)
+    context.verify_flags |= ssl.VERIFY_X509_STRICT  # as Python 3.13 does by itself: an older one would let a poor certificate by
     if version:
         context.minimum_version = context.maximum_version = version
     return context
@@ -306,6 +307,10 @@ def secrets():
     held = [f for f in os.listdir(SERVER) if f.endswith(("password", "-key", "-url")) or f == "session-key"]
     leaks = [f"{f} in {n}" for f in held for n, text in shown.items() if secret(f) in text]
     claim(f"none of {len(held)} passwords and keys is in a container's settings", len(held) >= 11 and len(names) >= 8 and not leaks, str(leaks))
+    # A Mac's shared folders let a container read a file whatever its mode, so what Linux would refuse is looked for here.
+    shut = [f for f in os.listdir(SERVER) if not os.stat(os.path.join(SERVER, f)).st_mode & 0o004]
+    kept = [d for d in (STATE, SERVER, os.path.join(STATE, "offline")) if os.path.isdir(d) and os.stat(d).st_mode & 0o077]
+    claim("only you can open the directory that holds them, and in it each container can read its own", not shut and not kept, f"{shut} {kept}")
     given = {n: text for n, text in shown.items() if "/offline/" in text}
     claim("no container is given the offline keys", not given, str(list(given)))
 
@@ -337,8 +342,11 @@ def disk():
     where = run("podman", "volume", "inspect", f"{PROJECT}_clinical-data", "--format", "{{.Mountpoint}}").stdout.strip()
     if sys.platform == "linux" and shutil.which("lsblk") and shutil.which("findmnt"):
         device = run("findmnt", "-no", "SOURCE", "--target", where).stdout.strip().split("[")[0]
-        kinds = run("lsblk", "-sno", "TYPE", device).stdout.split()
-        print(f"note    the data is on {device or 'a disk that could not be found'}, which "
+        kinds = run("lsblk", "-sno", "TYPE", device).stdout.split() if device else []
+        if not kinds:
+            print("note    whether the disk is encrypted is not known: the one that holds the data was not found")
+            return
+        print(f"note    the data is on {device}, which "
               + ("is encrypted (dm-crypt)" if "crypt" in kinds else "does NOT look encrypted: this example cannot do that for you"))
     else:
         print("note    whether the disk is encrypted was not looked at: only a Linux host's own disk can be, from here")
