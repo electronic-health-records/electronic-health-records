@@ -403,6 +403,83 @@ async fn the_key_fetch_is_counted_by_its_key_exchange() {
     }
 }
 
+/// UR-9: when the sign-in service's keys cannot be fetched, the log says so and why. Every request is then a 401, and
+/// until 2026-12-25 the log filter dropped the one line that said it. The certificate here is not one the machine trusts.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn the_log_says_why_the_sign_in_keys_cannot_be_fetched() {
+    let url = std::env::var("DB_URL").expect("DB_URL must be set for --ignored tests");
+    let (base, _) = url.rsplit_once('/').expect("a database URL");
+    let name = format!("ehr_ur9_{}", std::process::id());
+    let admin = PgPool::connect(&url).await.expect("connect admin");
+    let drop = format!("DROP DATABASE IF EXISTS {name} WITH (FORCE)");
+    for sql in [drop.clone(), format!("CREATE DATABASE {name}")] {
+        sqlx::raw_sql(AssertSqlSafe(sql))
+            .execute(&admin)
+            .await
+            .unwrap();
+    }
+    let certs = crate::mllp_feed::Certs::make();
+    let tls = crate::mllp_feed::tls_server_taking(
+        &certs,
+        vec![rustls::crypto::aws_lc_rs::kx_group::X25519],
+        &[&rustls::version::TLS13],
+    );
+    let realm = TcpListener::bind("127.0.0.1:0").unwrap();
+    let keycloak = format!("https://{}", realm.local_addr().unwrap());
+    // Ends with the test's process. Each fetch is refused by the client at the certificate.
+    std::thread::spawn(move || {
+        for mut stream in realm.incoming().flatten() {
+            let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
+            if let Ok(mut connection) = rustls::ServerConnection::new(tls.clone()) {
+                let _ = connection.complete_io(&mut stream);
+            }
+        }
+    });
+    let log_path = std::env::temp_dir().join(format!("{name}.log"));
+    let log = std::fs::File::create(&log_path).unwrap();
+    let mut command = Command::new(BINARY);
+    command
+        .args(["start", "--binding", "127.0.0.1", "--port"])
+        .arg(free_port().to_string())
+        .env_clear()
+        .env("APP_ENV", "test")
+        .env("DB_URL", format!("{base}/{name}"))
+        .env("DB_AUTO_MIGRATE", "true")
+        .env("EHR_REQUIRE_AUTH", "true")
+        .env("EHR_KEYCLOAK_URL", keycloak)
+        .env("EHR_KEYCLOAK_REALM", "ehr")
+        .env("EHR_KEYCLOAK_AUDIENCES", "ehr-api")
+        .env("LOG_ENABLE", "true")
+        .env("LOG_LEVEL", "info")
+        .stdout(Stdio::from(log.try_clone().unwrap()))
+        .stderr(Stdio::from(log));
+    if let Some(profile) = std::env::var_os("LLVM_PROFILE_FILE") {
+        command.env("LLVM_PROFILE_FILE", profile);
+    }
+    let mut child = command.spawn().expect("the binary starts");
+    let deadline = Instant::now() + Duration::from_secs(60);
+    let mut text = String::new();
+    while Instant::now() < deadline && child.try_wait().unwrap().is_none() {
+        text = std::fs::read_to_string(&log_path).unwrap_or_default();
+        if text.contains("OIDC refresh failed") {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(250)).await;
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+    let _ = std::fs::remove_file(&log_path);
+    sqlx::raw_sql(AssertSqlSafe(drop))
+        .execute(&admin)
+        .await
+        .unwrap();
+    assert!(
+        text.contains("OIDC refresh failed") && text.contains("certificate"),
+        "{text}"
+    );
+}
+
 /// PQ-3: the real binary offers the hybrid when it fetches the sign-in keys, so `axa` or the verifier installing ring
 /// first would fail here. The database connection is not seen here; `service-pq-tls-db` covers it (PQ-11).
 #[tokio::test]

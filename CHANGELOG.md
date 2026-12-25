@@ -4,6 +4,13 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-25 - The log says why nobody can sign in (UR-9)
+
+- **Fixed:** when the API cannot fetch the sign-in service's keys, its log says so and why, an untrusted certificate for example. The library that fetches them always warned, and our log filter dropped the line, so every request was a 401 with no reason anywhere.
+- **For operators:** if you set `RUST_LOG` or a filter of your own, add `axum_keycloak_auth=warn` to it.
+- **Clinical risk:** none found; it shortens an outage in which nobody can open a record.
+- **Not done / not verified:** no alert watches for the line. Tried with a real start of the service against a server whose certificate is not trusted, not against Keycloak itself.
+
 ## 2026-12-25 - Corrected: worklists need no mark for twins (MB-3)
 
 - **Corrected:** the entry for MB-1 below says that worklists do not show which twin a patient is, as something still to do. Worklists name no patient: each gives a link or an id, so nobody can take one twin for the other there. The task is closed with nothing built, and the specifications say so.

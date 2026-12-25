@@ -19,6 +19,20 @@ use crate::{MIGRATOR, auth, authz, controllers, mllp, pool::Pool};
 /// The application.
 pub struct App;
 
+/// What the log shows beside this service's own lines: why the sign-in service's keys could not be fetched (UR-9). Without
+/// it every request is a 401 and nothing says why. Nothing is added when the log is off. An operator's own `RUST_LOG` or
+/// filter stays as they wrote it (`axa`).
+fn log_directives(level: axa::logger::LogLevel) -> &'static [&'static str] {
+    use axa::logger::LogLevel;
+    match level {
+        LogLevel::Off => &[],
+        LogLevel::Error => &["axum_keycloak_auth=error"],
+        LogLevel::Warn | LogLevel::Info | LogLevel::Debug | LogLevel::Trace => {
+            &["axum_keycloak_auth=warn"]
+        }
+    }
+}
+
 /// What differs from `axa`'s defaults for this service.
 fn defaults() -> Defaults {
     Defaults {
@@ -213,7 +227,12 @@ impl App {
         // The `start` flags (`--binding`, `--port`) are applied by axa (`Config::apply_cli`).
         let config = cli.config(&environment, &defaults())?;
         let ctx = Self::context(environment, config).await?;
-        axa::logger::init(env!("CARGO_CRATE_NAME"), &ctx.config.logger);
+        axa::logger::init_with(
+            env!("CARGO_CRATE_NAME"),
+            &ctx.config.logger,
+            Vec::new(),
+            log_directives(ctx.config.logger.level),
+        );
         if ctx.config.database.auto_migrate && !matches!(cli.command, Command::Db { .. }) {
             Self::migrate(&ctx).await?;
         }
