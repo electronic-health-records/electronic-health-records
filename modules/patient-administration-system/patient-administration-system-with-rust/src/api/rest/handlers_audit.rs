@@ -483,7 +483,7 @@ pub(crate) fn export_window(
     let settled = crate::time::minus(now, jiff::SignedDuration::from_mins(EXPORT_SETTLE_MINUTES))?;
     if to > settled {
         return Err(crate::Error::validation(
-            "the window must have ended at least five minutes ago, so that no row can still arrive in it",
+            "the window must have ended at least five minutes ago, so that no row can still arrive in it (yesterday, from 00:05 UTC)",
         ));
     }
     Ok((from, to))
@@ -627,6 +627,15 @@ mod export_tests {
         let (from, to) = export_window(&q(None, None), now).unwrap();
         assert_eq!(from, utc(2026, 12, 10, 0, 0, 0));
         assert_eq!(to, utc(2026, 12, 11, 0, 0, 0));
+    }
+
+    /// Never the day before instead: a caller who names the file after yesterday would keep the wrong day.
+    #[test]
+    fn yesterday_is_refused_until_five_past_midnight() {
+        let at = |m, s| export_window(&q(None, None), utc(2026, 12, 11, 0, m, s));
+        let refused = at(4, 59).unwrap_err().to_string();
+        assert!(refused.contains("from 00:05 UTC"), "{refused}");
+        assert_eq!(at(5, 0).unwrap().1, utc(2026, 12, 11, 0, 0, 0));
     }
 
     #[test]

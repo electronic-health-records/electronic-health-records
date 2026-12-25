@@ -148,6 +148,11 @@ const QUERIES: &[(&str, &str)] = &[
     ),
     ("/api/audit/actor", "user_id=someone"),
     ("/api/audit/entity", "entity_type=appointment&entity_id=ID"),
+    // With no window it is yesterday, which is refused in the first five minutes of a day.
+    (
+        "/api/audit/export",
+        "from=2026-06-01T00:00:00Z&to=2026-06-02T00:00:00Z",
+    ),
     ("/api/capacity/report", "service_type=cardiology"),
     ("/api/identity-proofings/{subject}/check", "person_id=ID"),
     ("/api/noshow/for-appointments", "ids=ID"),
