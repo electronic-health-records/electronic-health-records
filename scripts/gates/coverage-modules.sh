@@ -7,9 +7,11 @@
 # Under 99, and why: a program's `main` (the engine's demo and the three services) is run by no test; the care pathway's
 # authentication verifier carries a test issuer that only the service's tests use.
 #
-# With Homebrew's Rust, which has no llvm-profdata, set LLVM_COV and LLVM_PROFDATA to those of an LLVM as new as rustc's.
+# With Homebrew's Rust, which has no llvm-profdata, the tools come from rustup's pinned toolchain (rust-llvm-tools.sh), or
+# set LLVM_COV and LLVM_PROFDATA to those of an LLVM as new as rustc's.
 set -eu
 modules="$(cd "$(dirname "$0")/../../modules" && pwd)"
+. "$modules/../scripts/rust-llvm-tools.sh"
 failed=""
 while read -r floor crate; do
   echo "== $crate (floor $floor)"

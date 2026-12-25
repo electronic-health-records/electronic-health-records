@@ -49,5 +49,6 @@ for crate in electronic-health-record-matcher-with-rust modules/revenue-cycle-ma
     rustup toolchain install "$version" --profile minimal --no-self-update
   fi
   echo "rust-msrv: $crate on Rust $version"
-  (cd "$root/$crate" && cargo "+$version" check --locked --workspace --all-targets)
+  # Not `cargo +$version`: a cargo that is not rustup's (Homebrew's, say) does not know that form.
+  (cd "$root/$crate" && rustup run "$version" cargo check --locked --workspace --all-targets)
 done

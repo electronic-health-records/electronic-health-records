@@ -4,6 +4,13 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-25 - Every gate run on one computer, and what that found
+
+- **Run:** `scripts/ci-local.sh --full` at `63f8a20c3`, on macOS: the database, browser, mobile, FHIR validator, load and container gates among them. All but five passed; those five pass after the changes below.
+- **Fixed:** a sign-in browser test (gate `try-it`, which CI runs only at night) pressed "Withdraw" twice to withdraw a consent, as the sibling project's page asks; the page here asks to confirm. The test changed, not the page.
+- **Fixed:** the coverage gates find `llvm-cov` and `llvm-profdata` in rustup's pinned toolchain when the Rust in use has none (Homebrew's), through `scripts/rust-llvm-tools.sh`; and `rust-msrv` runs the oldest Rust with `rustup run`, which does not need cargo to be rustup's own.
+- **Not done / not verified:** the first run left out the sign-in test for a refused HL7 message, which needs the listener (`EHR_MLLP_BIND`); the second had the listener on. The gates that passed the first time were not run again after the changes.
+
 ## 2026-12-25 - The unsafe case pack does not trip over its own patients
 
 - **Fixed:** the pack (SM-4) made up patients at random, and when two in a run shared a birth date the service rightly asked whether they were one person, so the case could not be set up and counted as unsafe. CI hit it on 2026-12-25 (AL-5); about one run in a hundred would. No two in a run share a birth date now, and a test makes 2,000 runs against a fake to show it.

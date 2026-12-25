@@ -911,11 +911,6 @@ test("an administrator grants, ends and restricts access through the page, and t
   expect(await read()).toBe(403);
   const denied = page.locator("li", { hasText: "Deny: clinician" });
   await denied.getByRole("button", { name: "Withdraw" }).click();
-  // The second press, in the form that asks why (EAD-24).
-  await denied
-    .getByRole("form", { name: "Withdraw" })
-    .getByRole("button", { name: "Withdraw" })
-    .click();
   await page.getByRole("button", { name: "Confirm" }).click();
   await expect(page.locator("li", { hasText: "Withdrawn" })).toBeVisible();
   expect(await read()).toBe(200);
