@@ -539,6 +539,24 @@
           "description": "Pure rules, no clinical content: the time between two doses of a medicine that is not taken daily, and the blood tests before the next supply."
         },
         {
+          "title": "Anaesthetics spec",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/anaesthetics/spec/index.md",
+          "path": "modules/anaesthetics/spec/index.md",
+          "description": "Pure rules, no clinical content: how long somebody has gone without food and drink, and how much local anaesthetic they have had from everyone."
+        },
+        {
+          "title": "Obstetrics spec",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/obstetrics/spec/index.md",
+          "path": "modules/obstetrics/spec/index.md",
+          "description": "Pure rules, no clinical content: the blood that a woman has lost, added up, and how far a pregnancy is from the one agreed due date."
+        },
+        {
+          "title": "Geriatrics spec",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/geriatrics/spec/index.md",
+          "path": "modules/geriatrics/spec/index.md",
+          "description": "Pure rules, no clinical content: whether blood pressure falls on standing, and how much the medicines somebody takes add up to."
+        },
+        {
           "title": "Intensive care unit spec",
           "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/intensive-care-unit/spec/index.md",
           "path": "modules/intensive-care-unit/spec/index.md",

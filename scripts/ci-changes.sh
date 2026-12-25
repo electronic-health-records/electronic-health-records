@@ -196,8 +196,8 @@ while IFS= read -r path; do
     modules/intensive-care-unit/*)
       rust=true
       l_icu=true ;;
-    # Thirty-three small modules of pure rules (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal,
-    # paediatrics, task management, patient flow, vaccinations, nutrition, oncology, histology, pathology, gerontology, psychology, radiology, neurology, virology, haematology, gynaecology, urology, nephrology, physiology, kinesiology, immunology, dermatology, ophthalmology, gastroenterology, cardiology, endocrinology, otolaryngology, neonatology, rheumatology), of which the record uses only the ones named below. As for the intensive care unit: documents to the docs job, the rest to `rust`.
+    # Thirty-six small modules of pure rules (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal,
+    # paediatrics, task management, patient flow, vaccinations, nutrition, oncology, histology, pathology, gerontology, psychology, radiology, neurology, virology, haematology, gynaecology, urology, nephrology, physiology, kinesiology, immunology, dermatology, ophthalmology, gastroenterology, cardiology, endocrinology, otolaryngology, neonatology, rheumatology, anaesthetics, obstetrics, geriatrics), of which the record uses only the ones named below. As for the intensive care unit: documents to the docs job, the rest to `rust`.
     # The record's service uses the vaccinations and nutrition crates by path (RC-5, EM-3), so their code runs the service's jobs as well.
     modules/laboratory/*.md | \
     modules/pharmacy/*.md | \
@@ -231,6 +231,9 @@ while IFS= read -r path; do
     modules/otolaryngology/*.md | \
     modules/neonatology/*.md | \
     modules/rheumatology/*.md | \
+    modules/anaesthetics/*.md | \
+    modules/obstetrics/*.md | \
+    modules/geriatrics/*.md | \
     modules/urology/*.md)
       l_mods=true
       l_docs=true ;;
@@ -270,6 +273,9 @@ while IFS= read -r path; do
     modules/otolaryngology/* | \
     modules/neonatology/* | \
     modules/rheumatology/* | \
+    modules/anaesthetics/* | \
+    modules/obstetrics/* | \
+    modules/geriatrics/* | \
     modules/urology/*)
       rust=true
       l_mods=true ;;

@@ -314,7 +314,7 @@ jobs:
         working-directory: modules/care-pathway/care-pathway-ui-with-svelte
 
   mods:
-    name: Thirty-three pure-rule modules (fmt, clippy, tests, docs)
+    name: Thirty-six pure-rule modules (fmt, clippy, tests, docs)
     needs: changes
     if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
@@ -361,6 +361,9 @@ jobs:
             modules/otolaryngology/otolaryngology-safety-with-rust
             modules/neonatology/neonatology-safety-with-rust
             modules/rheumatology/rheumatology-safety-with-rust
+            modules/anaesthetics/anaesthetics-safety-with-rust
+            modules/obstetrics/obstetrics-safety-with-rust
+            modules/geriatrics/geriatrics-safety-with-rust
       - run: sh scripts/gates/mods-rust-fmt.sh
       - run: sh scripts/gates/mods-rust-clippy.sh
       - run: sh scripts/gates/mods-rust-doc.sh
@@ -1068,6 +1071,18 @@ jobs:
       # The rheumatology module keeps a hazard log and a reviewer list of its own.
       - if: ${{ !cancelled() }}
         working-directory: modules/rheumatology
+        run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
+      # The anaesthetics module keeps a hazard log and a reviewer list of its own.
+      - if: ${{ !cancelled() }}
+        working-directory: modules/anaesthetics
+        run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
+      # The obstetrics module keeps a hazard log and a reviewer list of its own.
+      - if: ${{ !cancelled() }}
+        working-directory: modules/obstetrics
+        run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
+      # The geriatrics module keeps a hazard log and a reviewer list of its own.
+      - if: ${{ !cancelled() }}
+        working-directory: modules/geriatrics
         run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
       # The care pathway module keeps a hazard log and a reviewer list of its own.
       - if: ${{ !cancelled() }}

@@ -334,6 +334,27 @@ updates:
       cargo-rheumatology:
         patterns: ["*"]
   - package-ecosystem: cargo
+    directory: /modules/anaesthetics/anaesthetics-safety-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-anaesthetics:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/obstetrics/obstetrics-safety-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-obstetrics:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/geriatrics/geriatrics-safety-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-geriatrics:
+        patterns: ["*"]
+  - package-ecosystem: cargo
     directory: /modules/care-pathway/care-pathway-matcher-with-rust
     schedule:
       interval: weekly

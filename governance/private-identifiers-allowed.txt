@@ -60,6 +60,9 @@ modules/endocrinology/LICENSE.md | joel@joelparkerhenderson.com | the copyright 
 modules/otolaryngology/LICENSE.md | joel@joelparkerhenderson.com | the copyright holder's contact address, published on purpose | 2026-12-25
 modules/neonatology/LICENSE.md | joel@joelparkerhenderson.com | the copyright holder's contact address, published on purpose | 2026-12-25
 modules/rheumatology/LICENSE.md | joel@joelparkerhenderson.com | the copyright holder's contact address, published on purpose | 2026-12-25
+modules/anaesthetics/LICENSE.md | joel@joelparkerhenderson.com | the copyright holder's contact address, published on purpose | 2026-12-25
+modules/obstetrics/LICENSE.md | joel@joelparkerhenderson.com | the copyright holder's contact address, published on purpose | 2026-12-25
+modules/geriatrics/LICENSE.md | joel@joelparkerhenderson.com | the copyright holder's contact address, published on purpose | 2026-12-25
 modules/clinical-decision-support/MAINTAINERS.md | joel@joelparkerhenderson.com | the maintainer's contact address, published on purpose | 2026-12-20
 modules/clinical-decision-support/RFC.md | joel@joelparkerhenderson.com | the maintainer's contact address, published on purpose | 2026-12-20
 modules/clinical-decision-support/SECURITY.md | joel@joelparkerhenderson.com | the security contact, published on purpose | 2026-12-20

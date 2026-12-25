@@ -1,4 +1,4 @@
-//! Paediatric safety: a weight-based dose and the choice of an age-banded chart.
+//! Paediatric safety: a weight-based dose, whether a new weight is in line with the last one, and the choice of an age-banded chart.
 //!
 //! Not for clinical use. No IO, no clock, no randomness: a rule that needs the time takes it as an argument. **No clinical
 //! content is built in**: every threshold, range, rule and table is data the caller supplies, with its source.
@@ -33,3 +33,4 @@
 
 pub mod dose;
 pub mod select;
+pub mod weight;

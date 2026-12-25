@@ -1,5 +1,10 @@
 # Changelog — paediatrics-safety
 
+## Unreleased
+
+- **Added:** `weight`: whether a new weight is in line with the last one (PED-6).
+- **Not done or not verified:** `dose` does not call it; no clinician has reviewed it.
+
 ## 0.1.0 — 2026-12-21
 
 - **Added:** the safety crate (`dose`, `select`).

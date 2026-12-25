@@ -168,4 +168,6 @@ showed that a dash counted as a code, and that a code's letters outside A to Z w
 two pathways a certain match (H-001 and H-002 of that module). The four that stay cannot be noticed: a bonus at exactly the
 ceiling that caps it, and three early returns that a later line gives anyway.
 
+**Anaesthetics, obstetrics, geriatrics and paediatrics, the same day:** 220 mutants, 208 caught, 12 unviable, **none missed** (six minutes).
+
 **Not run:** the modules' services.

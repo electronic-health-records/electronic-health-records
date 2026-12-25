@@ -46,6 +46,9 @@ for crate in electronic-health-record-matcher-with-rust modules/revenue-cycle-ma
   modules/otolaryngology/otolaryngology-safety-with-rust \
   modules/neonatology/neonatology-safety-with-rust \
   modules/rheumatology/rheumatology-safety-with-rust \
+  modules/anaesthetics/anaesthetics-safety-with-rust \
+  modules/obstetrics/obstetrics-safety-with-rust \
+  modules/geriatrics/geriatrics-safety-with-rust \
   modules/care-pathway/care-pathway-matcher-with-rust \
   modules/care-pathway/care-pathway-service-with-rust \
   modules/care-pathway/entity-ref-with-rust \

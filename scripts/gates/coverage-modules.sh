@@ -18,6 +18,7 @@ while read -r floor crate; do
   (cd "$modules/$crate" && cargo llvm-cov --locked --all-features --summary-only --fail-under-lines "$floor" \
     --ignore-filename-regex '(\.cargo/registry|/tests/|/benches/)' </dev/null) || failed="$failed $crate"
 done <<'FLOORS'
+99 anaesthetics/anaesthetics-safety-with-rust
 92 care-pathway/authentication-verifier-with-rust
 99 care-pathway/care-pathway-matcher-with-rust
 99 care-pathway/entity-ref-with-rust
@@ -30,6 +31,7 @@ done <<'FLOORS'
 99 emergency-department/emergency-flow-with-rust
 99 endocrinology/endocrinology-safety-with-rust
 99 gastroenterology/gastroenterology-safety-with-rust
+99 geriatrics/geriatrics-safety-with-rust
 99 gerontology/gerontology-assessment-with-rust
 99 gynaecology/gynaecology-safety-with-rust
 99 haematology/haematology-safety-with-rust
@@ -44,6 +46,7 @@ done <<'FLOORS'
 99 nephrology/nephrology-safety-with-rust
 99 neurology/neurology-safety-with-rust
 99 nutrition/nutrition-safety-with-rust
+99 obstetrics/obstetrics-safety-with-rust
 99 oncology/oncology-safety-with-rust
 99 operating-theatre/theatre-safety-with-rust
 99 ophthalmology/ophthalmology-safety-with-rust

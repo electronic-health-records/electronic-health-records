@@ -4,6 +4,18 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-25 - Three more modules of pure rules: anaesthetics, obstetrics and geriatrics; and a weight check in paediatrics
+
+- **Added:** three small libraries on the terms of the other specialty modules: no clinical content, and what nobody asked or measured is Unknown.
+  - [`modules/anaesthetics`](modules/anaesthetics/README.md) (`anaesthetics-safety`): how long somebody has gone without food and drink, and how much local anaesthetic they have had from everyone.
+  - [`modules/obstetrics`](modules/obstetrics/README.md) (`obstetrics-safety`): the blood that a woman has lost, added up, and how far a pregnancy is from the one agreed due date.
+  - [`modules/geriatrics`](modules/geriatrics/README.md) (`geriatrics-safety`): whether blood pressure falls on standing, and how much the medicines somebody takes add up to.
+- **Added:** paediatrics was there already, so no second module was made. It has a new rule, `weight`: whether a child's new weight is in line with the last one, so that a slip of the decimal point is seen before a dose is worked out from it (PED-6, H-006).
+- **Beside what was there:** obstetrics stands beside the maternity and neonatal module (early-warning charts), geriatrics beside gerontology (shares of deficits, what somebody can do), and anaesthetics beside the operating theatre module (checklist, counts).
+- **Safety:** ten new hazards, none accepted or closed.
+- **Checked:** 220 deliberate faults in the four libraries, 208 caught by a test and 12 that do not compile; none missed.
+- **Not done / not verified:** no source was read, no clinician has reviewed any rule, and the record does not call them. The caller supplies every threshold, time, dose and table. The paediatric dose rule does not ask for the weight check. There is no service, UI or storage. The new line in the 27 translations of the skill is machine-written and no speaker has reviewed it.
+
 ## 2026-12-25 - Decision support: an allergy coded "unknown" is not taken for a substance (EN-5)
 
 - **Fixed (clinical, H-005 of that module):** its allergy check took HL7's codes for "no value", such as `UNK`, for substances. An allergy with only such a code went unmentioned, and with the same code on the order it gave a false critical warning. Both are now reported as not compared. The same goes for a code of only spaces. [Details](modules/clinical-decision-support/CHANGELOG.md).
