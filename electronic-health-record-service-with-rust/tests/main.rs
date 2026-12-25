@@ -285,6 +285,8 @@ mod refusal_writes;
 mod relationships_store;
 #[path = "relative_history_census.rs"]
 mod relative_history_census;
+#[path = "released_migrations.rs"]
+mod released_migrations;
 #[path = "report_identity_measures.rs"]
 mod report_identity_measures;
 #[path = "report_referral_steps.rs"]

@@ -4,6 +4,13 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-25 - A released migration cannot be edited (FH-6)
+
+- **Added:** a test that fails when a database migration that a release carried is edited, removed, or has a new one numbered before it. A site's database would refuse every later upgrade. None had been: the 61 in service 0.3.0 on crates.io are the same here. It found one written before that release, left out of it, and numbered before its last one (`20261223000061`, faster views). A site upgrading from 0.3.0 runs it later than a new site does; both orders were run and gave the same schema, so it is a named exception.
+- **Added:** raising the service's version fails that test until its new migrations are listed. The [release checklist](operations/release/checklist.md) says how.
+- **Clinical risk:** none; nothing that runs changed.
+- **Not done / not verified:** the list can still be edited by hand in the same commit, which a reviewer has to see. Patient administration, care pathway and the intensive care unit have no such test.
+
 ## 2026-12-25 - A carried suspicion has one place for changes (AD-57, H-054)
 
 - When a replacement takes a suspicion, its source becomes read-only history. The chart points to the replacement when it is uniquely visible. A message to a patient or proxy can no longer rely on the old copy to say the patient was told.

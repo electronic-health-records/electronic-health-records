@@ -9,6 +9,8 @@ list. See also [when a release is bad](bad-release.md) and [a release by hand](b
 1. CI passed on the commit.
 2. The changelogs have an entry for the version, with what was not done or not tested. `scripts/release-notes.sh` fails without.
 3. The migrations in it were read. A release with one cannot be undone by going back, so its notes say that it holds one.
+   With the new version in `Cargo.toml`, list them: `EHR_BLESS=released-migrations cargo test --test main released_migrations::`
+   in the service. A test fails until that is done, and fails whenever a listed one is edited, removed or numbered over (FH-6).
 4. The [hazard log](../../governance/clinical-safety/hazard-log.csv) covers every clinical change in it, and the notes name the
    hazards that changed. The Clinical Safety Officer decides whether it may be used with patients, and nobody has been named.
 5. The notes for trainers are written (below), from the same changelog entries.
