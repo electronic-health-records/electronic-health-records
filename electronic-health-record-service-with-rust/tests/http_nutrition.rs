@@ -133,8 +133,8 @@ async fn an_assessment_is_recorded_whole_and_the_criteria_say_only_what_was_look
             .collect();
         assert!(rows.len() > 5, "{rows:?}");
         let all = rows.join("\n");
-        for secret in ["QUOKKA", "WOMBAT", "61.37", "171.3", "at-risk", "wrong person"] {
-            assert!(!all.contains(secret), "{secret}: {all}");
+        for private in ["QUOKKA", "WOMBAT", "61.37", "171.3", "at-risk", "wrong person"] {
+            assert!(!all.contains(private), "{private}: {all}");
         }
     })
     .await;

@@ -149,8 +149,8 @@ async fn an_amount_is_recorded_whole_and_a_gap_is_never_a_zero() {
             .collect();
         assert!(rows.len() > 5, "{rows:?}");
         let all = rows.join("\n");
-        for secret in ["QUOKKA", "WOMBAT", "200.5", "150.2", "urine", "wrong person"] {
-            assert!(!all.contains(secret), "{secret}: {all}");
+        for private in ["QUOKKA", "WOMBAT", "200.5", "150.2", "urine", "wrong person"] {
+            assert!(!all.contains(private), "{private}: {all}");
         }
     })
     .await;
