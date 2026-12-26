@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 — The five module UIs install in CI again: four same-day packages put back
+
+- **Fixed:** the dependency refresh below locked four packages published less than a day before (`fast-deep-equal` 3.1.5, `lru-cache` 11.6.8, `minimatch` 11.0.27, `uri-js-replace` 1.0.4). The refresh skipped the cooldown with a flag on one machine's install, so pnpm in CI refused the lockfiles and no UI check ran. In the UIs of revenue cycle management, clinical decision support, intensive care, care pathway and patient administration they are back at versions from before the refresh (3.1.3, 11.6.4, 11.0.21, 1.0.3). The clinician UI keeps the newer ones, under the dated exception in its `pnpm-workspace.yaml`. All are development tools; none is in what is shipped. The rest of the refresh stands, and the cooldown rule was not changed.
+- **Checked:** each of the five installs from its lockfile with the rule on, and passes lint (where it has one), type checks, unit tests and a build. Migration `20261226000068_axa_outbox_0_6.sql`, which the refresh had not run on a database, ran on PostgreSQL 19 and the outbox database tests pass.
+- **Not done / not verified:** browser tests were left to CI. Nothing yet stops a lockfile that CI will refuse from being pushed: the hooks do not check the age of a locked package.
+
 ## 2026-12-26 — Release v0.4.0 (domain 0.5.0, service and UI 0.4.0)
 
 - **Released:** `electronic-health-record-domain` `0.5.0`, `electronic-health-record` `0.4.0`, and `electronic-health-record-ui-with-svelte` `0.4.0` (aligned `vaccination-safety` and `nutrition-safety` workspace requirements to `0.1.1`; matcher `0.13.0` and `revenue-cycle-management` `0.2.0` had no unpublished `src/` changes). Blessed `openapi.json` and `tests/released_migrations.rs` (`FH-6`) for `0.4.0`.
