@@ -261,6 +261,8 @@ export const PT: Strings = {
   compareFailed: "A comparação falhou.",
   forbidden: "O seu papel não permite isto.",
   signInRequired: "Entre para continuar.",
+  secondFactor:
+    "Entrou sem um segundo fator, que este serviço exige. Saia e entre novamente com o seu código ou a sua chave de segurança.",
   keyReused:
     "Este formulário já foi enviado com outros dados, e esse primeiro envio pode ter sido guardado. Recarregue a página para ver o que foi registado antes de o enviar de novo.",
   rateLimited:

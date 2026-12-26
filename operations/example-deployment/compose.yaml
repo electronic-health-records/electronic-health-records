@@ -162,6 +162,8 @@ services:
       EHR_KEYCLOAK_REALM: ehr
       EHR_KEYCLOAK_AUDIENCES: ehr-api
       EHR_KEYCLOAK_ROLE_MAP_FILE: /etc/ehr/role-map.json
+      # A sign-in whose token does not name a code is refused, so that a realm that stops asking for one is seen (realm.py).
+      EHR_SECOND_FACTOR: amr=otp
       EHR_PUBLIC_BASE_URL: https://${EHR_EXAMPLE_RECORD_HOST}:${EHR_EXAMPLE_PORT}
       EHR_SITE_TIME_ZONE: ${EHR_SITE_TIME_ZONE:-Europe/London}
       # The authority that signed the edge's certificate, which this container then believes beside the public ones. A real

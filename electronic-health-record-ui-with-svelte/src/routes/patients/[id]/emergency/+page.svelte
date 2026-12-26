@@ -78,7 +78,7 @@
       return;
     }
     clear();
-    const common = commonProblem(p.status);
+    const common = commonProblem(p.status, p.body);
     if (common) message = TEXT[common];
     else if (p.status === 404) message = TEXT.notFound;
     else if (p.status !== 200) message = TEXT.error;

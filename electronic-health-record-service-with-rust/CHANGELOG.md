@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **Added (UR-6, H-005, H-008):** `EHR_SECOND_FACTOR` refuses a sign-in whose Keycloak token does not say that a second factor was used: 403 `second_factor_required`, audited as `no-second-factor`. Off by default. New direct dependency: `base64`, already in the tree.
+
 - **Changed (AD-68, H-001, H-021)** The HL7 ADT merge function checks the combined patient before returning a change. It now refuses birth order 3 for a recorded twin. The listener already rejected that update before writing, as confirmed over TCP with PostgreSQL.
 - **Not verified** Only synthetic records and a local listener were tested. No partner feed, historical data review or clinical validation.
 

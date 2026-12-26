@@ -181,7 +181,8 @@ add_user() {
   kcadm set-password -r ehr --username "$name" --new-password "$first" --temporary >/dev/null
   kcadm add-roles -r ehr --uusername "$name" --rolename "$role" >/dev/null
   compose exec -T identity rm -f /tmp/kcadm.config
-  echo "$name may sign in once with this password, and is then asked for a new one and for a second factor:"
+  echo "$name may sign in once with this password, and is then asked for a new one and for a second factor."
+  echo "The record opens at the next sign-in, the first that asks for a code: sign out, and sign in again."
   echo "$first"
 }
 

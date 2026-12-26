@@ -137,6 +137,7 @@ Every refusal and failure is built by `api_error::ApiError`, never by hand (`tes
 - On `/fhir/`: an `OperationOutcome` with one issue, served as `application/fhir+json`. The issue codes are `login`,
   `forbidden`, `not-found`, `conflict`, `invalid` and `exception`.
 - The authentication (401) and route-gate (403) middleware answer the same way, by path, and never as plain text.
+- Where `EHR_SECOND_FACTOR` is set (UR-6), a caller whose token does not say what it names is refused before their roles are looked at: 403 with `detail` saying to sign in again with the code and, on `/api`, `code: second_factor_required`; audited as `denied: no-second-factor`. It is not the 401 that RFC 9470 describes: the token is valid, and only a 401 counts towards the lockout by address. Integration tokens and public paths are not asked (`tests/http_second_factor.rs`).
 - A criterion of the wrong type on the audit routes (`outcome=x`, `checkpoint_id=x`) is the same problem 400 as a bad date, not the framework's plain text.
 - A body or path value the handler cannot read on `/api` is answered by `axa::extract`: 400 `bad_request` for a body that is not JSON, 415 `unsupported_media_type` for one not sent as JSON, 422 `unprocessable_entity` for one of the wrong shape, each with a `detail` saying what was wrong and quoting nothing the caller sent (`tests/http_patients.rs`). The FHIR routes do not use these: a FHIR refusal is an `OperationOutcome`.
 - A 500 says `internal error`. The cause is logged and never sent.

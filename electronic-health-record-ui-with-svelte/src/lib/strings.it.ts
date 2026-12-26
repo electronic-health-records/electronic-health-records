@@ -259,6 +259,8 @@ export const IT: Strings = {
   compareFailed: "Il confronto non è riuscito.",
   forbidden: "Il tuo ruolo non lo consente.",
   signInRequired: "Accedi per continuare.",
+  secondFactor:
+    "Ha effettuato l'accesso senza un secondo fattore, che questo servizio richiede. Esca, poi acceda di nuovo con il codice o la chiave di sicurezza.",
   keyReused:
     "Questo modulo è già stato inviato con dati diversi, e quel primo invio potrebbe essere stato salvato. Ricaricate la pagina per vedere che cosa è stato registrato prima di inviarlo di nuovo.",
   rateLimited:

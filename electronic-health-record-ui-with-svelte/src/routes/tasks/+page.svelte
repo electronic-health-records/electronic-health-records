@@ -45,7 +45,8 @@
     const res = await loadTasks(forTeam);
     if (forTeam !== team || mine !== ticket) return;
     if (read.keeps(res.status, items !== null)) return;
-    if (res.status === 403) {
+    const problem = commonProblem(res.status, res.body);
+    if (problem === "forbidden") {
       // The list is only for those who hold the team's role: never read as "no tasks".
       items = null;
       message = TEXT.tkNotYours.replace(
@@ -54,7 +55,6 @@
       );
       return;
     }
-    const problem = commonProblem(res.status, res.body);
     if (problem) {
       items = null;
       message = TEXT[problem];

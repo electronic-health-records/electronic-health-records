@@ -261,6 +261,8 @@ export const ET: Strings = {
   compareFailed: "Võrdlemine ebaõnnestus.",
   forbidden: "Teie roll ei luba seda.",
   signInRequired: "Jätkamiseks logige sisse.",
+  secondFactor:
+    "Logisite sisse ilma teise tegurita, mida see teenus nõuab. Logige välja ja seejärel uuesti sisse oma koodi või turvavõtmega.",
   keyReused:
     "See vorm on juba saadetud teistsuguste andmetega ja see esimene saatmine võis salvestuda. Enne uuesti saatmist laadige leht uuesti, et näha, mis kirja pandi.",
   rateLimited:

@@ -262,6 +262,8 @@ export const ES: Strings = {
   compareFailed: "La comparación falló.",
   forbidden: "Su rol no permite esto.",
   signInRequired: "Inicie sesión para continuar.",
+  secondFactor:
+    "Ha iniciado sesión sin un segundo factor, que este servicio exige. Cierre la sesión y vuelva a iniciarla con su código o su llave de seguridad.",
   keyReused:
     "Este formulario ya se envió con otros datos, y ese primer envío puede haberse guardado. Vuelva a cargar la página para ver qué se registró antes de enviarlo de nuevo.",
   rateLimited:

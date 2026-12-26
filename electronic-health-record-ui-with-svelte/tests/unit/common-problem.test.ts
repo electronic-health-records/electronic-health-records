@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { commonProblem, KEY_REUSED } from "../../src/lib/api";
+import { commonProblem, KEY_REUSED, SECOND_FACTOR } from "../../src/lib/api";
 
 describe("commonProblem", () => {
   it("names a key sent again with a different form, and only that 422 (HO-6)", () => {
@@ -10,6 +10,12 @@ describe("commonProblem", () => {
     expect(commonProblem(422, null)).toBeNull();
     expect(commonProblem(422)).toBeNull();
     expect(commonProblem(409, { code: KEY_REUSED })).toBeNull();
+  });
+
+  it("tells a half-finished sign-in from a role that does not allow it (UR-6)", () => {
+    expect(commonProblem(403, { code: SECOND_FACTOR })).toBe("secondFactor");
+    expect(commonProblem(403, { code: "forbidden" })).toBe("forbidden");
+    expect(commonProblem(401, { code: SECOND_FACTOR })).toBe("signInRequired");
   });
 
   it("keeps the statuses every page treats alike", () => {

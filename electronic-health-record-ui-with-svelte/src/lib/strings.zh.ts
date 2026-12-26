@@ -248,6 +248,8 @@ export const ZH: Strings = {
   compareFailed: "比较失败。",
   forbidden: "您的角色不允许此操作。",
   signInRequired: "请登录后继续。",
+  secondFactor:
+    "您登录时未使用第二重验证，而本服务要求使用。请先退出登录，然后使用验证码或安全密钥重新登录。",
   keyReused:
     "此表单之前已用不同的内容发送过，第一次发送可能已被保存。再次发送前，请重新加载页面，查看已记录的内容。",
   rateLimited: "刚才请求过多。此项未执行，也没有任何更改。请稍候再试。",

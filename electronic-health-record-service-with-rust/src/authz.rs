@@ -9,11 +9,14 @@
 //! This is the coarse layer. Record-level decisions (care relationship, labels, consent,
 //! break-the-glass) are [`crate::policy::evaluate`], called by a handler once it holds a record.
 
+use crate::api_error::ApiError;
 use crate::audit::{self, Action as AuditAction, Event};
 use crate::auth::{self, Agent};
 use crate::policy::{Subject, gate};
 use crate::routes;
+use crate::second_factor;
 use axum::extract::{Request, State};
+use axum::http::StatusCode;
 use axum::middleware::Next;
 use axum::response::Response;
 use sqlx::PgPool;
@@ -34,6 +37,8 @@ pub enum Refusal {
     NotPermitted,
     /// Login is on but the request carries no subject (a wiring error; refused).
     NoSubject,
+    /// The caller's token does not say that they used a second factor, and this service asks for one (UR-6).
+    NoSecondFactor,
 }
 
 impl Refusal {
@@ -43,6 +48,7 @@ impl Refusal {
             Refusal::NoPolicy => "no-policy-for-route",
             Refusal::NotPermitted => "role-not-permitted",
             Refusal::NoSubject => "no-subject",
+            Refusal::NoSecondFactor => "no-second-factor",
         }
     }
 }
@@ -190,12 +196,19 @@ async fn authorize_inner(authz: Authz, req: Request, next: Next) -> Response {
         .extensions()
         .get::<Agent>()
         .map_or_else(|| auth::ANONYMOUS.to_string(), |a| a.0.clone());
-    match check(
-        auth::authentication_enforced(),
-        &method,
-        &path,
-        subject.as_ref(),
-    ) {
+    // Before the roles: what a caller may do is not said to one who has not finished signing in.
+    let decision = if req.extensions().get::<second_factor::Missing>().is_some() {
+        let template = routes::lookup(&method, &path).map(|(template, _)| template);
+        Err((Refusal::NoSecondFactor, template))
+    } else {
+        check(
+            auth::authentication_enforced(),
+            &method,
+            &path,
+            subject.as_ref(),
+        )
+    };
+    match decision {
         Ok(()) => next.run(req).await,
         Err((refusal, template)) => {
             audit_refusal(
@@ -208,7 +221,14 @@ async fn authorize_inner(authz: Authz, req: Request, next: Next) -> Response {
             )
             .await;
             // JSON on /api, an OperationOutcome on /fhir (CQ-11).
-            crate::api_error::ApiError::forbidden().for_path(&path)
+            // 403 and not 401: the token is valid, and only a 401 counts towards the lockout by address (H-049).
+            if refusal == Refusal::NoSecondFactor {
+                ApiError::new(StatusCode::FORBIDDEN, second_factor::REFUSED)
+                    .with("code", second_factor::CODE)
+            } else {
+                ApiError::forbidden()
+            }
+            .for_path(&path)
         }
     }
 }

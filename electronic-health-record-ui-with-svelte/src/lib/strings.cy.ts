@@ -275,6 +275,8 @@ export const CY: Strings = {
   compareFailed: "Methodd y gymhariaeth.",
   forbidden: "Nid yw eich rôl yn caniatáu hyn.",
   signInRequired: "Mewngofnodwch i barhau.",
+  secondFactor:
+    "Fe wnaethoch fewngofnodi heb ail ffactor, sy'n ofynnol gan y gwasanaeth hwn. Allgofnodwch, yna mewngofnodwch eto gyda'ch cod neu'ch allwedd ddiogelwch.",
   keyReused:
     "Anfonwyd y ffurflen hon o'r blaen gyda manylion gwahanol, ac efallai bod yr anfon cyntaf wedi'i gadw. Ail-lwythwch y dudalen i weld beth a gofnodwyd cyn i chi ei hanfon eto.",
   rateLimited:

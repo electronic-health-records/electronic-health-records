@@ -214,10 +214,10 @@ def person(record, identity, name, first):
         bool(session) and all("Secure" in c and "HttpOnly" in c for c in session),
         f"{url} {answer.status}; {page(text)}",
     )
+    # They set up a device and were not asked for a code, so their token names a password only, as every token would if the
+    # sign-in service were changed to stop asking.
     url, answer, text = browser.ask(record + "/api/proxy/api/audit/verify")
-    verified = answer.status == 200 and json.loads(text)
-    claim("the record accepts the sign-in service's word, over TLS", bool(verified), f"{answer.status} {text[:300]}")
-    claim("its audit trail is intact, and has a key", bool(verified) and verified.get("intact") is True and verified.get("keyed") is True, text[:300])
+    claim("the record refuses a sign-in that used no code, and says what to do", answer.status == 403 and "sign in again with your code" in text, f"{answer.status} {text[:300]}")
 
     second = Browser()
     _, _, text = second.ask(record + "/auth/login")
@@ -232,6 +232,10 @@ def person(record, identity, name, first):
             time.sleep(1)
         url, answer, text = second.ask(form_of(text), {"otp": code(key, int(time.time()) // 30)})
         claim("and it does with the right one", urllib.parse.urlsplit(url).hostname == RECORD and answer.status == 200, f"{url} {page(text)}")
+        url, answer, text = second.ask(record + "/api/proxy/api/audit/verify")
+        verified = answer.status == 200 and json.loads(text)
+        claim("the record then accepts the sign-in service's word, over TLS", bool(verified), f"{answer.status} {text[:300]}")
+        claim("its audit trail is intact, and has a key", bool(verified) and verified.get("intact") is True and verified.get("keyed") is True, text[:300])
 
     listing = inside("session-store", "sh", "-c", """export REDISCLI_AUTH="$(sed -n 's/^requirepass //p' /run/secrets/redis.conf)"
 r="redis-cli --tls --cacert /run/secrets/ca.crt -h session-store"

@@ -145,6 +145,7 @@ pub use electronic_health_record_domain::role_views;
 pub mod rest_versions;
 pub mod routes;
 pub mod schema_match;
+pub mod second_factor;
 pub mod setting_names;
 pub mod site;
 pub mod speakers_store;

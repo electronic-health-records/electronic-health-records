@@ -35,6 +35,9 @@ databases, on networks that do not touch.
   the clear, and whose certificates each caller checks by name. The API would not start with less (`sslmode=verify-full`).
 - **Signing in.** A password and then a code from the person's own device, always. A password alone can be exchanged for nothing.
   The realm is made from the [development one](../keycloak/ehr-realm.json) by [realm.py](realm.py), so the roles are written down once.
+  The API looks too (`EHR_SECOND_FACTOR: amr=otp`): a token that does not name a code is refused, so if somebody changes the realm to
+  stop asking, nobody gets in until it is put right. **A new person signs in twice**: at the first sign-in they set up their device and are asked
+  for no code, so the record tells them to sign out and sign in again.
 - **Secrets.** Made on the first `up`, in a directory that only you can open. Each container is given its own as files, and none is in
   its settings, where `podman inspect` would show it.
 - **Rights.** The API's database user owns its tables and is no administrator. The backup's user can read and not write. Containers have no
@@ -56,8 +59,8 @@ request is answered 401, "There were no decoding keys available": the API could 
   database has both. Splitting them is a change to the record's design, and nobody has decided it (OQ-UR3).
 - **One machine.** Between the edge, the screens, the API and Keycloak there is plain HTTP, on networks that exist only inside this
   machine. Across machines that would need encrypting too. There is no second copy of anything to take over.
-- **The API takes the sign-in service's word** that a second factor was used: it does not look (UR-6). Whoever can change the realm can
-  turn it off.
+- **The API takes the sign-in service's word** for what a token says. Whoever can change the realm can make it write `otp` where no code
+  was asked for, or give a person a new device.
 - **The one database user also migrates**, so the running API could change its own tables. A user for each is not built.
 - **Certificates last 90 days and nothing renews them.** Your own authority, or a public one, replaces the one made here.
 - **A copy is not a backup plan.** There is no schedule, nothing kept off the machine and no recovery to a point in time. A copy is opened in memory,

@@ -262,6 +262,8 @@ export const NL: Strings = {
   compareFailed: "De vergelijking is mislukt.",
   forbidden: "Uw rol staat dit niet toe.",
   signInRequired: "Log in om door te gaan.",
+  secondFactor:
+    "U bent ingelogd zonder tweede factor, die deze dienst vereist. Log uit en log daarna opnieuw in met uw code of beveiligingssleutel.",
   keyReused:
     "Dit formulier is eerder met andere gegevens verstuurd, en die eerste verzending is misschien opgeslagen. Laad de pagina opnieuw om te zien wat is vastgelegd voordat u het opnieuw verstuurt.",
   rateLimited:

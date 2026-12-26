@@ -263,6 +263,8 @@ export const DE: Strings = {
   compareFailed: "Der Vergleich ist fehlgeschlagen.",
   forbidden: "Ihre Rolle erlaubt dies nicht.",
   signInRequired: "Melden Sie sich an, um fortzufahren.",
+  secondFactor:
+    "Sie haben sich ohne zweiten Faktor angemeldet, den dieser Dienst verlangt. Melden Sie sich ab und dann mit Ihrem Code oder Sicherheitsschlüssel erneut an.",
   keyReused:
     "Dieses Formular wurde schon einmal mit anderen Angaben gesendet, und diese erste Sendung ist vielleicht gespeichert. Laden Sie die Seite neu, um zu sehen, was erfasst wurde, bevor Sie es erneut senden.",
   rateLimited:

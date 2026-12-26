@@ -90,6 +90,8 @@ pub struct Runtime {
     pub(crate) auth_keycloak: OnceLock<authentication_verifier::keycloak::KeycloakVerifier>,
     /// Whether login is required, decided at start (`auth::init`).
     pub(crate) auth_require: OnceLock<bool>,
+    /// What a token has to say about a second factor, read at start (`auth::init`); `None` when nothing is asked (UR-6).
+    pub(crate) second_factor: OnceLock<Option<crate::second_factor::Rule>>,
     /// The database integration tokens sign in against (`auth::init_tokens`).
     pub(crate) auth_token_db: OnceLock<sqlx::PgPool>,
     /// Whether a permission basis is required for a clinical read (`permission::init`).
@@ -140,6 +142,7 @@ impl Runtime {
             auth_keys: OnceLock::new(),
             auth_keycloak: OnceLock::new(),
             auth_require: OnceLock::new(),
+            second_factor: OnceLock::new(),
             auth_token_db: OnceLock::new(),
             permission_required: OnceLock::new(),
             site_zone: OnceLock::new(),

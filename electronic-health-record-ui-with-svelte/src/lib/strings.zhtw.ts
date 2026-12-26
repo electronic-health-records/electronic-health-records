@@ -234,6 +234,8 @@ export const ZH_TW: Strings = {
   compareFailed: "比較失敗。",
   forbidden: "您的角色不允許此操作。",
   signInRequired: "請登入後繼續。",
+  secondFactor:
+    "您登入時未使用第二重驗證，而本服務要求使用。請先登出，然後使用驗證碼或安全金鑰重新登入。",
   keyReused:
     "此表單之前已用不同的內容送出過，第一次送出可能已被儲存。再次送出前，請重新載入頁面，查看已記錄的內容。",
   rateLimited: "剛才請求過多。此項未執行，也沒有任何更改。請稍候再試。",

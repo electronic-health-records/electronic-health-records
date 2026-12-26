@@ -197,6 +197,9 @@ export const KEY_REUSED = "idempotency_key_reused";
 /** The code of a 409 to a request whose first sending, under the same key, still runs: nobody else changed anything. */
 export const KEY_IN_PROGRESS = "idempotency_in_progress";
 
+/** The code of a 403 to somebody whose sign-in used no second factor, where the service asks for one (UR-6). */
+export const SECOND_FACTOR = "second_factor_required";
+
 /** Whether an answer says that the first sending of this request still runs. */
 export const stillRuns = (status: number, body: unknown): boolean =>
   status === 409 && field(body, "code") === KEY_IN_PROGRESS;
@@ -212,12 +215,16 @@ export function commonProblem(
 ):
   | "signInRequired"
   | "forbidden"
+  | "secondFactor"
   | "rateLimited"
   | "keyReused"
   | "error"
   | null {
   if (status === 422 && field(body, "code") === KEY_REUSED) return "keyReused";
   if (status === 401) return "signInRequired";
+  // Their role is not the trouble, so do not say that it is: the sign-in was half finished (UR-6).
+  if (status === 403 && field(body, "code") === SECOND_FACTOR)
+    return "secondFactor";
   if (status === 403) return "forbidden";
   // The service refused before doing anything (a request limit): never an empty result.
   if (status === 429) return "rateLimited";

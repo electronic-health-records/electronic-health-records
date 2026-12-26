@@ -265,6 +265,8 @@ export const ID: Strings = {
   compareFailed: "Perbandingan gagal.",
   forbidden: "Peran Anda tidak mengizinkan hal ini.",
   signInRequired: "Masuk untuk melanjutkan.",
+  secondFactor:
+    "Anda masuk tanpa faktor kedua, yang diwajibkan layanan ini. Keluar, lalu masuk lagi dengan kode atau kunci keamanan Anda.",
   keyReused:
     "Formulir ini sudah pernah dikirim dengan rincian berbeda, dan kiriman pertama itu mungkin sudah tersimpan. Muat ulang halaman untuk melihat apa yang tercatat sebelum mengirimnya lagi.",
   rateLimited:

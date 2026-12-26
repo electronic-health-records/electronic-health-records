@@ -258,6 +258,8 @@ export const DA: Strings = {
   compareFailed: "Sammenligningen mislykkedes.",
   forbidden: "Din rolle tillader ikke dette.",
   signInRequired: "Log ind for at fortsætte.",
+  secondFactor:
+    "Du loggede ind uden en ekstra faktor, som denne tjeneste kræver. Log ud, og log derefter ind igen med din kode eller sikkerhedsnøgle.",
   keyReused:
     "Denne formular blev sendt før med andre oplysninger, og den første afsendelse kan være gemt. Genindlæs siden for at se, hvad der blev registreret, før du sender den igen.",
   rateLimited:

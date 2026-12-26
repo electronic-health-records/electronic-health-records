@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Busy } from "#lib/busy.svelte.js";
   import { page } from "$app/state";
+  import { commonProblem } from "#lib/api.js";
   import { conflictList } from "#lib/conflicts.js";
   import { comparePatients, type MatchResult } from "#lib/patient.js";
   import { DEFAULT_LOCALE } from "#lib/locales.js";
@@ -12,8 +13,7 @@
   let b = $state({ family: "", given: "", birth: "" });
   let result = $state<MatchResult | null>(null);
   let failed = $state(false);
-  let signInRequired = $state(false);
-  let forbidden = $state(false);
+  let refused = $state<ReturnType<typeof commonProblem>>(null);
 
   const patient = (p: { family: string; given: string; birth: string }) => ({
     names: [{ family: p.family || null, given: p.given ? [p.given] : [] }],
@@ -29,16 +29,10 @@
 
   async function compareNow() {
     failed = false;
-    signInRequired = false;
-    forbidden = false;
+    refused = null;
     const res = await comparePatients(patient(a), patient(b));
-    if (res.status === 401) {
-      signInRequired = true;
-      result = null;
-      return;
-    }
-    if (res.status === 403) {
-      forbidden = true;
+    if (res.status === 401 || res.status === 403) {
+      refused = commonProblem(res.status, res.body);
       result = null;
       return;
     }
@@ -85,12 +79,8 @@
   <button type="submit" disabled={busy.on}>{TEXT.compare}</button>
 </form>
 
-{#if forbidden}
-  <p role="alert">{TEXT.forbidden}</p>
-{/if}
-
-{#if signInRequired}
-  <p role="alert">{TEXT.signInRequired}</p>
+{#if refused}
+  <p role="alert">{TEXT[refused]}</p>
 {/if}
 
 {#if failed}

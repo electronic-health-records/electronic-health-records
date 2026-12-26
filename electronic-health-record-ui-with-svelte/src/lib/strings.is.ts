@@ -261,6 +261,8 @@ export const IS: Strings = {
   compareFailed: "Samanburðurinn mistókst.",
   forbidden: "Hlutverkið þitt leyfir þetta ekki.",
   signInRequired: "Skráðu þig inn til að halda áfram.",
+  secondFactor:
+    "Þú skráðir þig inn án annars auðkenningarþáttar, sem þessi þjónusta krefst. Skráðu þig út og síðan aftur inn með kóðanum þínum eða öryggislykli.",
   keyReused:
     "Þetta eyðublað var áður sent með öðrum upplýsingum og sú fyrri sending kann að hafa verið vistuð. Endurhlaððu síðuna til að sjá hvað var skráð áður en þú sendir það aftur.",
   rateLimited:

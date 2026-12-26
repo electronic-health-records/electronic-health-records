@@ -213,6 +213,8 @@ mod http_results;
 mod http_role_views;
 #[path = "http_roles.rs"]
 mod http_roles;
+#[path = "http_second_factor.rs"]
+mod http_second_factor;
 #[path = "http_speakers.rs"]
 mod http_speakers;
 #[path = "http_suspicions.rs"]

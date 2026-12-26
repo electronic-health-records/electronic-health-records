@@ -262,6 +262,8 @@ export const FI: Strings = {
   compareFailed: "Vertailu epäonnistui.",
   forbidden: "Roolinne ei salli tätä.",
   signInRequired: "Jatkakaa kirjautumalla sisään.",
+  secondFactor:
+    "Kirjauduitte sisään ilman toista tunnistustapaa, jota tämä palvelu edellyttää. Kirjautukaa ulos ja sitten uudelleen sisään koodilla tai suojausavaimella.",
   keyReused:
     "Tämä lomake on lähetetty aiemmin eri tiedoilla, ja ensimmäinen lähetys on voinut tallentua. Ladatkaa sivu uudelleen nähdäksenne, mitä kirjattiin, ennen kuin lähetätte uudelleen.",
   rateLimited:

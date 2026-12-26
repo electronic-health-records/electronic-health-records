@@ -4,6 +4,13 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 — The API can refuse a sign-in that had no second factor (UR-6)
+
+- **Added (clinical, H-005, H-008):** `EHR_SECOND_FACTOR` names what a Keycloak token must say about how the person signed in, such as `amr=otp`. One that does not say it is refused with a 403 that says to sign out and sign in again with the code (`code: second_factor_required`), and the refusal is an audit row. **Off by default.** It stops the service starting with login off, without Keycloak, or with a value that a password alone meets. Integration tokens are not asked.
+- **Added (UI):** the screens say so too, where they would have said that the role does not allow it. One new sentence in 27 languages, machine-written but for English and read by no speaker.
+- **Changed (example deployment):** it is on. The realm writes what each step was, and a realm that stops asking for a code now lets nobody in. **A new person signs in twice:** setting up a device asks for no code, so that first sign-in is refused.
+- **Not done / not verified:** the service believes what the realm writes. Not tried: a passkey, a sign-in service other than Keycloak 26.8.3, the phone apps' wording (they do not sign in yet). The development realm does not set it. A section of a page that fails by itself can still say "not shown to you". Nobody has reviewed whether it should be on by default.
+
 ## 2026-12-26 — A stored file and the row that names it go together (ER-6)
 
 - **Checked:** the record writes no file. Exports and photographs are rows, stored with what names them in one transaction; a test now fails that second step for an export and finds no file, and another fails when the service's code writes a file.

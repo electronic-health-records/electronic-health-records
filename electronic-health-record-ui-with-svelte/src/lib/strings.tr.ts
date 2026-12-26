@@ -259,6 +259,8 @@ export const TR: Strings = {
   compareFailed: "Karşılaştırma başarısız oldu.",
   forbidden: "Rolünüz buna izin vermiyor.",
   signInRequired: "Devam etmek için oturum açın.",
+  secondFactor:
+    "Bu hizmetin gerektirdiği ikinci doğrulama adımı olmadan oturum açtınız. Oturumu kapatın, ardından kodunuzla veya güvenlik anahtarınızla yeniden oturum açın.",
   keyReused:
     "Bu form daha önce farklı ayrıntılarla gönderildi ve o ilk gönderim kaydedilmiş olabilir. Yeniden göndermeden önce neyin kaydedildiğini görmek için sayfayı yeniden yükleyin.",
   rateLimited:

@@ -38,6 +38,7 @@ pub struct Agent(pub String);
 pub const ANONYMOUS: &str = "anonymous";
 
 use crate::runtime::Runtime;
+use crate::second_factor;
 
 /// What every refused integration token is told: nothing about why (revoked, expired, unknown), which is logged.
 const TOKEN_REFUSED: &str = "the integration token was refused";
@@ -199,6 +200,13 @@ pub async fn init(production: bool, config_require_auth: Option<bool>) -> Result
     let held = keys.current().key_count();
     let keycloak = init_keycloak()?;
     check_startup(production, require, held, source.is_some(), keycloak)?;
+    let second_factor =
+        second_factor::Rule::parse(crate::runtime::setting(second_factor::SETTING).as_deref())?;
+    second_factor::check_startup(second_factor.as_ref(), require, keycloak)?;
+    tracing::info!(
+        asked = second_factor.is_some(),
+        "auth: whether a sign-in must say that it had a second factor (EHR_SECOND_FACTOR)"
+    );
     if source.is_some() || held > 0 {
         keys.show_count();
     }
@@ -213,6 +221,7 @@ pub async fn init(production: bool, config_require_auth: Option<bool>) -> Result
     let runtime = Runtime::current();
     let _ = runtime.auth_keys.set(keys);
     let _ = runtime.auth_require.set(require);
+    let _ = runtime.second_factor.set(second_factor);
     Ok(())
 }
 
@@ -330,6 +339,23 @@ pub async fn authenticate(
     Ok((Agent(claims.sub), subject))
 }
 
+/// Whether a verified caller's token leaves out what `EHR_SECOND_FACTOR` asks for (UR-6). Ask it only after
+/// [`authenticate`] has accepted the request: it reads the token and verifies nothing. An integration token has no person
+/// behind it and is not asked.
+fn lacks_second_factor(path: &str, headers: &HeaderMap) -> bool {
+    let runtime = Runtime::current();
+    let Some(rule) = runtime.second_factor.get().and_then(Option::as_ref) else {
+        return false;
+    };
+    if is_public_path(path) {
+        return false;
+    }
+    !bearer_token(headers).is_ok_and(|token| {
+        token.starts_with(&format!("{}_", crate::api_tokens_store::PREFIX))
+            || rule.met_by_token(token)
+    })
+}
+
 /// Axum middleware over the process-wide guard. Fails closed: before `init`
 /// has run, every non-public request is rejected.
 pub async fn require_auth_mw(
@@ -360,6 +386,10 @@ pub async fn require_auth_mw(
     match decision {
         Ok((agent, subject)) => {
             let mut req = req;
+            // Marked here and refused at the gate, which can audit it: the caller is known by now.
+            if lacks_second_factor(&path, req.headers()) {
+                req.extensions_mut().insert(second_factor::Missing);
+            }
             req.extensions_mut().insert(agent);
             req.extensions_mut().insert(subject);
             next.run(req).await

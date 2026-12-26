@@ -264,6 +264,8 @@ export const FR: Strings = {
   compareFailed: "La comparaison a échoué.",
   forbidden: "Votre rôle ne le permet pas.",
   signInRequired: "Connectez-vous pour continuer.",
+  secondFactor:
+    "Vous vous êtes connecté sans second facteur, que ce service exige. Déconnectez-vous, puis reconnectez-vous avec votre code ou votre clé de sécurité.",
   keyReused:
     "Ce formulaire a déjà été envoyé avec d'autres informations, et ce premier envoi a peut-être été enregistré. Rechargez la page pour voir ce qui a été enregistré avant de l'envoyer à nouveau.",
   rateLimited:

@@ -260,6 +260,8 @@ export const VI: Strings = {
   compareFailed: "So sánh không thành công.",
   forbidden: "Vai trò của quý vị không cho phép việc này.",
   signInRequired: "Hãy đăng nhập để tiếp tục.",
+  secondFactor:
+    "Bạn đã đăng nhập mà không có yếu tố xác thực thứ hai, là yêu cầu của dịch vụ này. Hãy đăng xuất rồi đăng nhập lại bằng mã hoặc khóa bảo mật của bạn.",
   keyReused:
     "Biểu mẫu này đã được gửi trước đó với thông tin khác, và lần gửi đầu tiên có thể đã được lưu. Hãy tải lại trang để xem những gì đã được ghi trước khi gửi lại.",
   rateLimited:

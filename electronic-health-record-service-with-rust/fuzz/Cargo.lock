@@ -942,6 +942,7 @@ dependencies = [
  "aws-lc-rs",
  "axa",
  "axum",
+ "base64 0.22.1",
  "electronic-health-record-domain",
  "electronic-health-record-matcher",
  "encoding_rs",

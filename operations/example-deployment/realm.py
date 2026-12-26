@@ -10,8 +10,14 @@ import json
 import sys
 
 
-def execution(priority, requirement, authenticator=None, flow=None):
+# As long as a session may last: after it, a token would no longer say what the person did.
+SESSION = 36000
+
+
+def execution(priority, requirement, authenticator=None, flow=None, says=None):
     made = {"requirement": requirement, "priority": priority, "userSetupAllowed": False}
+    if says:
+        made["authenticatorConfig"] = says
     if flow:
         made.update({"flowAlias": flow, "authenticatorFlow": True})
     else:
@@ -44,13 +50,21 @@ def main():
             client["redirectUris"] = [record + "/*"]
             client["webOrigins"] = [record]
             client["attributes"]["post.logout.redirect.uris"] = record + "/*"
+            client["protocolMappers"].append(
+                {
+                    "name": "how-they-signed-in",
+                    "protocol": "openid-connect",
+                    "protocolMapper": "oidc-amr-mapper",
+                    "config": {"access.token.claim": "true", "id.token.claim": "true"},
+                }
+            )
     realm.update(
         {
             "passwordPolicy": "length(14) and notUsername and notEmail and passwordHistory(5)",
             "permanentLockout": False,
             "failureFactor": 10,
             "ssoSessionIdleTimeout": 1800,
-            "ssoSessionMaxLifespan": 36000,
+            "ssoSessionMaxLifespan": SESSION,
             "revokeRefreshToken": True,
             "refreshTokenMaxReuse": 0,
             "eventsEnabled": True,
@@ -77,10 +91,15 @@ def main():
                     "A password, then a code from the person's own device.",
                     False,
                     [
-                        execution(10, "REQUIRED", "auth-username-password-form"),
-                        execution(20, "REQUIRED", "auth-otp-form"),
+                        execution(10, "REQUIRED", "auth-username-password-form", says="pwd"),
+                        execution(20, "REQUIRED", "auth-otp-form", says="otp"),
                     ],
                 ),
+            ],
+            # What each step puts in the token's `amr` (RFC 8176), which the API reads (EHR_SECOND_FACTOR).
+            "authenticatorConfig": [
+                {"alias": word, "config": {"default.reference.value": word, "default.reference.maxAge": str(SESSION)}}
+                for word in ("pwd", "otp")
             ],
         }
     )

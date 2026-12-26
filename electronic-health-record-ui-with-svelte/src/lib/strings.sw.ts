@@ -259,6 +259,8 @@ export const SW: Strings = {
   compareFailed: "Ulinganisho umeshindikana.",
   forbidden: "Jukumu lako haliruhusu hili.",
   signInRequired: "Ingia ili kuendelea.",
+  secondFactor:
+    "Uliingia bila kipengele cha pili cha uthibitisho, ambacho huduma hii inahitaji. Toka, kisha ingia tena kwa msimbo wako au ufunguo wa usalama.",
   keyReused:
     "Fomu hii ilitumwa awali ikiwa na maelezo tofauti, na utumaji huo wa kwanza huenda ulihifadhiwa. Pakia upya ukurasa uone kilichorekodiwa kabla ya kuituma tena.",
   rateLimited:

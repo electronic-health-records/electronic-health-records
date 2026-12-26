@@ -28,6 +28,21 @@ that is not loopback, or a malformed role map. The URL must be `https` except fo
 | `EHR_KEYCLOAK_AUDIENCES` | Comma-separated accepted `aud` values (`ehr-api`) |
 | `EHR_KEYCLOAK_ROLE_MAP` / `_ROLE_MAP_FILE` | JSON role → attributes map, consulted by the route and record-level authorization gates |
 | `EHR_KEYCLOAK_REQUIRE_VERIFIED_EMAIL` | `false`/`0`/`no`/`off` to disable the email check |
+| `EHR_SECOND_FACTOR` | What a token must say about a second factor, such as `amr=otp` or `amr=otp,amr=hwk`. Unset = not asked ([below](#asking-for-a-second-factor)) |
+
+### Asking for a second factor
+
+Keycloak says nothing in a token about how a person signed in until the realm is told to. In the `auth-otp-form` step's settings, give an
+authenticator reference (`default.reference.value`: `otp`, and `default.reference.maxAge`: as long as a session may last), and add the
+"Authentication Method Reference (AMR)" mapper (`oidc-amr-mapper`) to the client, for the access token.
+[realm.py](../example-deployment/realm.py) does both. Then set `EHR_SECOND_FACTOR=amr=otp`. Tried with Keycloak 26.8.3 on 2026-12-26: the
+word stays in the token when it is refreshed and when the person comes back with the sign-in cookie, and is absent when the step is taken out.
+
+- Do the realm first. With the setting on and a realm that says nothing, **every person is refused**.
+- The sign-in at which a person sets up their device asks for no code, so it is refused; the next one is not.
+- `acr=2` asks for that exact level instead. It is the weaker witness: a level is a number beside a step in the realm, and stays when the step goes.
+- Integration tokens (`ehr_…`) are not asked. A Keycloak service account and a PASETO are, and cannot say it: they are refused.
+- The development realm sets none of this.
 
 ## Run it (Podman)
 

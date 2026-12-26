@@ -86,7 +86,7 @@ DSPT category 2 is mostly about an organisation: its staff, contracts, training,
 
 | Item (version 9) | Asks | The software today |
 |---|---|---|
-| 4.5.6 | Software for health and care supports identity federation or multi-factor sign-in, or there is an approved, resourced plan to do so by 30 June 2027 | Sign-in is by OpenID Connect, so a site's own identity service can be used through Keycloak. The [example deployment](../../operations/example-deployment/README.md) requires a second factor and tests it. NHS Care Identity Service and Entra ID have **not** been tried. The API cannot tell whether a second factor was used (UR-6) |
+| 4.5.6 | Software for health and care supports identity federation or multi-factor sign-in, or there is an approved, resourced plan to do so by 30 June 2027 | Sign-in is by OpenID Connect, so a site's own identity service can be used through Keycloak. The [example deployment](../../operations/example-deployment/README.md) requires a second factor and tests it. NHS Care Identity Service and Entra ID have **not** been tried. The API can refuse a sign-in whose token does not say that a second factor was used (`EHR_SECOND_FACTOR`, off by default; UR-6, 2026-12-26) |
 | 4.2.3, 4.4.1 | Logs are kept, protected from tampering and can be searched | A hash-chained audit trail with a key. Reviewing it is the site's work |
 | 4.5.2 | Password rules, and protection against guessing | The identity service's: the example sets a length and a lock-out |
 | 7.3.4 to 7.3.6 | Backups are made, tested, kept offline and secured | The example makes one copy, encrypted for a key held elsewhere, and restores it. No schedule and no recovery to a point in time ([backup](../../operations/backup/README.md)) |
@@ -111,7 +111,7 @@ The site's version has the same shape: its own officer, plan, hazard log, safety
 
 These need nobody's appointment. Each ends as a draft for the officer or the manufacturer: UR-1 a statement of intended use, UR-2
 criteria for an acceptable risk, UR-3 a route and a log for safety concerns, UR-4 the third-party parts judged for clinical risk,
-UR-5 the feature-by-feature device questions, UR-6 the API refusing a sign-in without a second factor. They are in
+UR-5 the feature-by-feature device questions, UR-6 the API refusing a sign-in without a second factor (built 2026-12-26). They are in
 [tasks.md](../../tasks.md).
 
 ## Sources, read 2026-12-25

@@ -260,6 +260,8 @@ export const SV: Strings = {
   compareFailed: "Jämförelsen misslyckades.",
   forbidden: "Din roll tillåter inte detta.",
   signInRequired: "Logga in för att fortsätta.",
+  secondFactor:
+    "Du loggade in utan en andra faktor, vilket den här tjänsten kräver. Logga ut och logga sedan in igen med din kod eller säkerhetsnyckel.",
   keyReused:
     "Formuläret har skickats tidigare med andra uppgifter, och den första sändningen kan ha sparats. Ladda om sidan för att se vad som registrerades innan du skickar det igen.",
   rateLimited:
