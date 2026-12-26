@@ -68,6 +68,73 @@ async fn fhir_search_by_name_resolves_through_the_index() {
     .await;
 }
 
+/// AD-53: the same update instant is used for a scan, an id lookup and an index hit.
+#[tokio::test]
+#[serial]
+#[ignore = "requires PostgreSQL (config/test.yaml); run with: cargo test -- --ignored"]
+async fn fhir_search_applies_last_updated_before_counting() {
+    super::isolate_search_index();
+    request::<App, _, _>(|request, ctx| async move {
+        let mut ids = Vec::new();
+        for (name, date) in [
+            ("Zephyrine Alpha", "2024-02-29"),
+            ("Zephyrine Beta", "2024-03-01"),
+        ] {
+            let row: Value = request
+                .post("/api/care-pathways")
+                .json(&json!({"name": name}))
+                .await
+                .json();
+            let id = row["pid"].as_str().unwrap().to_owned();
+            sqlx::query(
+                "UPDATE care_pathways SET updated_at = $1::timestamptz WHERE pid = $2::uuid",
+            )
+            .bind(format!("{date}T00:00:00Z"))
+            .bind(&id)
+            .execute(&ctx.db)
+            .await
+            .unwrap();
+            ids.push(id);
+        }
+        let get = async |query: &str| -> Value {
+            let response = request.get(&format!("/fhir/PlanDefinition?{query}")).await;
+            assert_eq!(response.status_code(), 200, "{}", response.text());
+            response.json()
+        };
+        let feb = get("_lastUpdated=2024-02&_count=1").await;
+        assert_eq!(entry_ids(&feb), vec![ids[0].as_str()]);
+        assert_eq!(feb["total"], 1);
+        let march = get("name=Zephyrine&_lastUpdated=ge2024-03-01&_lastUpdated=lt2024-04").await;
+        assert_eq!(entry_ids(&march), vec![ids[1].as_str()]);
+        assert_eq!(march["total"], 1);
+        let empty = get("_lastUpdated=ge2024-03-01&_lastUpdated=lt2024-03-01").await;
+        assert_eq!(empty["total"], 0);
+        let stale = get(&format!("_id={}&_lastUpdated=gt2024-02-29", ids[0])).await;
+        assert_eq!(stale["total"], 0);
+        let same = get(&format!(
+            "_id={}&_lastUpdated=2024-02-29T01:00:00%2B01:00",
+            ids[0]
+        ))
+        .await;
+        assert_eq!(same["total"], 1);
+        for invalid in [
+            "_lastUpdated=",
+            "_lastUpdated=2023-02-29",
+            "_lastUpdated=ap2024",
+            "_lastUpdated=ge2024&_lastUpdated=bad",
+            "_count=bad",
+            "_id=first&_id=second",
+        ] {
+            let response = request
+                .get(&format!("/fhir/PlanDefinition?{invalid}"))
+                .await;
+            assert_eq!(response.status_code(), 400);
+            assert_eq!(response.json::<Value>()["resourceType"], "OperationOutcome");
+        }
+    })
+    .await;
+}
+
 /// A request with no text-bearing param (bare `_id`) is looked up by the id.
 #[tokio::test]
 #[serial]

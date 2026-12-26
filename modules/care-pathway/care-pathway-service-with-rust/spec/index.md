@@ -1930,7 +1930,18 @@ the evidence bundle.
   `src/validation.rs`, the event/audit path, and the blanket auth + ABAC
   guard (§8; `/fhir/*` guarded, action from HTTP method). Supported search
   params: `_id`, `_lastUpdated`, `_count`, `identifier`, `name`, `status`.
-  `_lastUpdated` is accepted and not applied.
+  Since 2026-12-26 (AD-53) `_lastUpdated` compares the stored instant
+  shown as `meta.lastUpdated` on every retrieval path, before the page
+  limit and total. Repeated bounds must all match. Following the
+  [R5 date search rules](https://hl7.org/fhir/R5/search.html#date),
+  a year, month or day covers that UTC calendar period. A date and
+  time requires `Z` or an explicit offset (encode `+` as `%2B`) and
+  covers the given minute, second or fraction (1 to 9 digits).
+  No prefix or `eq` means within that period, `ne` outside it,
+  `lt`/`eb` before it, `gt`/`sa` after it. `ge` includes the start and
+  `le` includes the whole period. Bad dates and unsupported forms
+  (including `ap` and comma lists) return a 400 `OperationOutcome`.
+  The text index still supplies at most 1,000 candidates.
   Since 2026-12-23 (AD-47) an `_id` is looked up, a query with neither an
   `_id` nor text walks the whole registry until its page is full (at most
   1,000), and `Bundle.total` is there only when every match is in the answer.

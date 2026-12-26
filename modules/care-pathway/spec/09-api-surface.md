@@ -49,6 +49,15 @@ validation failure (blank `name` on create/update — family
 convention, OQ-1 resolved via T-2); `400` for a malformed body. No
 authentication yet (roadmap §15).
 
+#### FHIR R5 search
+
+`GET /fhir/PlanDefinition` applies every `_lastUpdated` bound to the
+update instant of each visible pathway before counting matches (AD-53).
+An unsupported or invalid bound returns a 400 `OperationOutcome`.
+The [service specification](../care-pathway-service-with-rust/spec/index.md)
+defines the supported dates and prefixes. An indexed text query still
+examines at most 1,000 hits.
+
 ### 9.2 Front-end routes
 
 | Route | Purpose | Endpoints consumed |

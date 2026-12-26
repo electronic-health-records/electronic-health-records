@@ -30,7 +30,7 @@ use crate::compliance::{bulk, smart};
 use crate::controllers::access;
 use crate::fhir::profile;
 use crate::fhir::resources::{FhirBundle, FhirOperationOutcome, FhirPlanDefinition};
-use crate::fhir::search::FhirPlanSearchParams;
+use crate::fhir::search::PlanSearch;
 use crate::fhir::{from_fhir_plan_definition, status_for, to_fhir_plan_definition};
 use crate::metrics::Metrics;
 use crate::models::ModelError;
@@ -346,23 +346,28 @@ async fn remove(
 /// `identifier`) resolves its candidates through the Tantivy index, as
 /// `/api/care-pathways/search` does (CP-T4). A query with neither walks the
 /// registry, newest first, until the page is full. Whichever it is,
-/// [`FhirPlanSearchParams::matches`] stays the authoritative, field-precise
+/// [`PlanSearch`] supplies the same field and update-time
 /// filter. `total` is said only when every match is in the answer (AD-47).
-/// Supported params: see [`FhirPlanSearchParams`].
+/// Supported params: see [`PlanSearch`].
 async fn search(
-    Query(params): Query<FhirPlanSearchParams>,
+    Query(pairs): Query<Vec<(String, String)>>,
     State(ctx): State<AppContext>,
     caller: MaybeAuthUser,
     access: AccessContext,
 ) -> Response {
     let failed = |e: String| fhir_error(StatusCode::INTERNAL_SERVER_ERROR, "exception", e);
-    let limit = params.limit().min(FHIR_SEARCH_CAP);
+    let params = match PlanSearch::parse(pairs) {
+        Ok(params) => params,
+        Err(message) => return fhir_error(StatusCode::BAD_REQUEST, "invalid", message),
+    };
+    let fields = &params.fields;
+    let limit = fields.limit().min(FHIR_SEARCH_CAP);
     let mut found = Found {
         resources: Vec::new(),
         more: false,
     };
-    let query_text = params.name.as_deref().or(params.identifier.as_deref());
-    if let Some(id) = &params.id {
+    let query_text = fields.name.as_deref().or(fields.identifier.as_deref());
+    if let Some(id) = &fields.id {
         let pids = uuid::Uuid::parse_str(id).map_or_else(|_| Vec::new(), |pid| vec![pid]);
         match PathwayModel::find_by_pids(&ctx.db, &pids).await {
             Ok(rows) => found.take(&rows, &params, &caller, limit),
@@ -427,7 +432,7 @@ impl Found {
     fn take(
         &mut self,
         rows: &[PathwayModel],
-        params: &FhirPlanSearchParams,
+        params: &PlanSearch,
         caller: &MaybeAuthUser,
         limit: usize,
     ) {
@@ -440,7 +445,7 @@ impl Found {
                 continue;
             };
             let pid = model.pid.to_string();
-            if !params.matches(&pathway, &pid, status_for(model.active)) {
+            if !params.matches(&pathway, &pid, status_for(model.active), model.updated_at) {
                 continue;
             }
             if self.resources.len() >= limit {

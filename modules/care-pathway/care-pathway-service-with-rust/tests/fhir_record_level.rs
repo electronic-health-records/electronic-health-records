@@ -186,6 +186,17 @@ async fn fhir_read_and_search_take_the_rest_reads_decision() {
             "allowed pathway missing: {bundle}"
         );
         assert_eq!(bundle["total"].as_u64(), Some(ids.len() as u64), "{bundle}");
+
+        // A matching date must never bring a denied row into the page or total.
+        let dated: Value = request
+            .get(&format!(
+                "/fhir/PlanDefinition?name={tag}&_lastUpdated=ge2000"
+            ))
+            .add_header(out_k.clone(), out_v.clone())
+            .await
+            .json();
+        assert_eq!(dated["entry"], bundle["entry"]);
+        assert_eq!(dated["total"], bundle["total"]);
     })
     .await;
 }

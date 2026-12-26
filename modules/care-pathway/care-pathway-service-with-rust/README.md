@@ -390,6 +390,13 @@ checks the key without ever logging it.
 | GET | `/fhir/.well-known/smart-configuration` | SMART discovery — only when a SMART authorization server is configured, else `404` (public) |
 | GET | `/fhir/$export` → `/$export-status/{id}` → `/$export-file/{id}/{file}` | Bulk Data Access (NDJSON); `DELETE /$export-status/{id}` cancels |
 
+To find pathways updated in February 2024, use
+`GET /fhir/PlanDefinition?_lastUpdated=ge2024-02-01&_lastUpdated=lt2024-03-01`.
+Calendar dates use UTC. For a time, include `Z` or an offset and encode
+the plus sign as `%2B`. Invalid bounds return a 400 `OperationOutcome`.
+Text searches examine at most 1,000 index hits. An absent `Bundle.total`
+means the result may be incomplete.
+
 > **Not claimed:** ONC certification (this serves FHIR R5; certification
 > targets R4 + US Core, and `PlanDefinition` has no US Core profile),
 > SMART App Launch itself (the credential is PASETO, not OAuth 2.0), or

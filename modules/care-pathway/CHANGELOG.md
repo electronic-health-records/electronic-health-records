@@ -1,5 +1,9 @@
 # Changelog — Care Pathway
 
+## 2026-12-26 — Search by last update (AD-53, H-003)
+
+- FHIR searches now filter visible pathways by `meta.lastUpdated` before the page fills. A bad date stops the search. Text searches still examine at most 1,000 index hits. No external client or clinical workflow was tested.
+
 ## 2026-12-26 — A file that no job names is deleted (ER-6)
 
 - **Fixed (privacy):** an upload, an export or an error report was left in the store, with no job that names it, when its job's row could not be written or the job was cancelled while the file was being written. The file is now deleted. One whose row may name it stays, and is logged.

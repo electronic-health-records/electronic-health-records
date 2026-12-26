@@ -4,6 +4,10 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 — Care pathway searches respect the requested dates (AD-53 in part, care pathway H-003)
+
+- The standalone registry advertised `_lastUpdated` but ignored it. FHIR searches now use the update time shown on each pathway, including for repeated bounds. Invalid dates return 400. Text searches still examine at most 1,000 index hits. No clinical review or external interoperability test was performed.
+
 ## 2026-12-26 — The check of the audit trail says what is wrong with a row (EH-20)
 
 - **Changed (H-009):** when the chain is broken, `GET /api/audit/verify` says whether the row was changed, was made without the key, or holds half a digest. A chain that is keyed only in part never verified; that is now tested against the database, both ways round.

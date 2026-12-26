@@ -2,13 +2,16 @@
 //!
 //! The supported subset ([`agents/share/fhir.md`](../../../../agents/share/fhir.md)
 //! §6): `_id`, `_count`, `identifier` (token), `name` (over title +
-//! alternate names), `status`. `_lastUpdated` is accepted and ignored (no
-//! `_history`). Unknown parameters are ignored, not rejected (v1).
+//! alternate names), `status`, `_lastUpdated`. Unknown parameters are ignored (v1).
 //! Filtering is in-memory over the active rows the handler loads, matching
 //! the native `check-duplicates` scan model.
 
+mod updated;
+
+use crate::time::Stamp;
 use care_pathway_matcher::CarePathway;
 use serde::Deserialize;
+use updated::Updated;
 
 use super::scheme_to_system;
 
@@ -23,7 +26,7 @@ pub struct FhirPlanSearchParams {
     /// `_id` — exact match on the resource id (`pid`).
     #[serde(rename = "_id", default)]
     pub id: Option<String>,
-    /// `_lastUpdated` — accepted for compatibility, currently ignored.
+    /// `_lastUpdated` — a single raw date criterion. The HTTP handler compiles all occurrences separately.
     #[serde(rename = "_lastUpdated", default)]
     pub last_updated: Option<String>,
     /// `_count` — page size (result cap).
@@ -45,6 +48,59 @@ fn contains_ci(haystack: &str, needle: &str) -> bool {
     haystack.to_lowercase().contains(&needle.to_lowercase())
 }
 
+/// A request ready to evaluate. The wire DTO represents one value per
+/// field, so split out every date bound before matching the other fields.
+pub(crate) struct PlanSearch {
+    pub(crate) fields: FhirPlanSearchParams,
+    updates: Vec<Updated>,
+}
+
+impl PlanSearch {
+    /// Keep repeated date bounds, while retaining the one-value rule for
+    /// other supported parameters. Never put caller text in an error.
+    pub(crate) fn parse(pairs: Vec<(String, String)>) -> Result<Self, &'static str> {
+        let mut params = FhirPlanSearchParams::default();
+        let mut updates = Vec::new();
+        for (key, value) in pairs {
+            let duplicate = match key.as_str() {
+                "_lastUpdated" => {
+                    updates
+                        .push(Updated::parse(&value).ok_or("invalid _lastUpdated date or prefix")?);
+                    continue;
+                }
+                "_count" => params
+                    .count
+                    .replace(value.parse().map_err(|_| "invalid _count")?)
+                    .is_some(),
+                "_id" => params.id.replace(value).is_some(),
+                "identifier" => params.identifier.replace(value).is_some(),
+                "name" => params.name.replace(value).is_some(),
+                "status" => params.status.replace(value).is_some(),
+                _ => continue,
+            };
+            if duplicate {
+                return Err("only _lastUpdated can be repeated");
+            }
+        }
+        Ok(Self {
+            fields: params,
+            updates,
+        })
+    }
+
+    /// Match every bound and the fields the caller can see.
+    pub(crate) fn matches(
+        &self,
+        pathway: &CarePathway,
+        pid: &str,
+        status: &str,
+        updated: Stamp,
+    ) -> bool {
+        self.updates.iter().all(|bound| bound.matches(updated))
+            && self.fields.matches(pathway, pid, status)
+    }
+}
+
 impl FhirPlanSearchParams {
     /// The effective result cap (`_count`, else [`DEFAULT_COUNT`]).
     #[must_use]
@@ -53,7 +109,7 @@ impl FhirPlanSearchParams {
     }
 
     /// Whether the stored `pathway` (with public id `pid` and derived
-    /// `status`) matches every supplied parameter (conjunction; absent
+    /// `status`) matches the non-date parameters (conjunction; absent
     /// parameters don't constrain).
     #[must_use]
     pub fn matches(&self, pathway: &CarePathway, pid: &str, status: &str) -> bool {

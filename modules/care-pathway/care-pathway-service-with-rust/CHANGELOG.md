@@ -9,6 +9,13 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed — PlanDefinition searches apply `_lastUpdated` (AD-53)
+
+- Previously the service ignored this advertised parameter. It now applies
+  all date bounds before counting visible matches. Unsupported or malformed
+  dates give a 400 `OperationOutcome`. Text searches still examine at most
+  1,000 index hits. No history endpoint or pagination was added.
+
 ### Fixed — a file that no job names was left in the store (ER-6)
 
 - An upload, an export or an error report whose job's row could not be
