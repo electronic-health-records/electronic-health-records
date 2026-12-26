@@ -120,6 +120,9 @@ exists, or be listed in the check with its reason:
   database;
 - **GitHub only:** the secret scan, the two pull-request checks, `ci-ok`, the toolchain pin and pnpm audit;
 - **CI only:** the two `podman compose` start-up checks, which need a clean runner's free ports.
+  With keys set, check the API's liveness, unauthenticated 401 and built-in health command first. Then start
+  the UI alone with `--no-deps`. Revisiting the healthy API's dependencies can require the completed migration
+  container to be running. Keep the UI page and runtime user checks.
 
 It also fails when a gate script has no local twin, or a listed step no longer exists, so the list stays true. And it fails when a
 workflow names an action by a tag or a branch: each is pinned to a commit, with its version in a comment (AD-46).

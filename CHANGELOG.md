@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 — Start the UI independently after the API passes its checks
+
+- **Fixed** The Podman CI job starts only the UI at its second Compose call. The API is already healthy and the migration has finished.
+- **Not verified** Reproduced with local stand-in containers. The full image startup check runs on GitHub.
+
 ## 2026-12-26 — Keep full names when an ADT message sends initials
 
 - **Fixed (AD-66, H-016, H-021)** Matching initials and different field boundaries in a feed update preserve stored given names and the name gone by. An ambiguous explicit called-by value requires review. The read-only AC-11 check now lists earlier cases.

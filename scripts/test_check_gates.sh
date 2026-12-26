@@ -32,6 +32,17 @@ expect "a commit with no version beside it fails" 1 "$work/bare.yml"
 grep -v 'pipx install podman-compose' "$wf" >"$work/stale.yml"
 expect "a listed step that is gone fails (the list stays true)" 1 "$work/stale.yml"
 
+# A completed migration is stopped. Start the UI alone only after checking the API in the same step.
+awk '
+  /run: [|]/ { healthy = 0 }
+  /podman exec .*electronic-health-record health$/ { healthy = 1 }
+  /podman compose --profile ui up / {
+    if (!healthy || $0 !~ / --no-deps /) exit 1
+    found = 1
+  }
+  END { if (!found) exit 1 }
+' "$wf" || { echo "FAIL: start the UI with --no-deps after the API health check" >&2; exit 1; }
+
 # --- ci-ok: the workflow's own command, run on sample results. Only `success` and `skipped` pass; GitHub answered
 # `abandoned` for a job no runner took (2026-12-18), and the aggregate passed it.
 ci_ok_command="$(python3 - "${CI_OK_WORKFLOW:-$(dirname "$0")/../.github/workflows/ci.yml}" "$(dirname "$0")/check-gates.py" <<'EOF'

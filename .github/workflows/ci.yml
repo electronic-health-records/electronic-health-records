@@ -1143,7 +1143,8 @@ jobs:
           # The image's own health check, read-only and with no curl inside (CQ-27).
           podman exec electronic-health-record_api_1 /app/electronic-health-record health
           # The UI, read-only as UID 1000 (CQ-27): its root answers, and a public page renders.
-          podman compose --profile ui up -d ui
+          # The API is already healthy. Starting its dependencies again can require the completed migration to be running.
+          podman compose --profile ui up -d --no-deps ui
           for i in $(seq 1 60); do curl -fsS -o /dev/null http://127.0.0.1:3000/en-001/accessibility && break; sleep 2; done
           curl -fsS -o /dev/null http://127.0.0.1:3000/en-001/accessibility
           test "$(podman exec electronic-health-record_ui_1 id -u)" = 1000
