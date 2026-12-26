@@ -31,6 +31,12 @@ count_rs() {
   pat=$1; shift
   find "$@" -name '*.rs' -not -path '*/target/*' -print0 | xargs -0 cat | grep -cE "$pat" || true
 }
+# Use the same roots for both counts, including libraries alongside a service.
+rust_test_counts() (
+  total=$(count_rs '^[[:space:]]*#\[(tokio::)?test([[:space:]]|\]|\()' "$@")
+  ignored=$(count_rs '^[[:space:]]*#\[ignore([[:space:]]|\]|=)' "$@")
+  printf '%s total, including %s ignored\n' "$total" "$ignored"
+)
 count_ts() {
   pat=$1; shift
   find "$@" -name '*.ts' -not -path '*/node_modules/*' -not -path '*/.svelte-kit/*' -print0 | xargs -0 cat | grep -cE "$pat" || true
@@ -42,22 +48,18 @@ cargo_version() { sed -n 's/^version *= *"\([^"]*\)".*/\1/p' "$1" | sed -n 1p; }
 generate() {
   migrations=$(find "$API/migrations" -name '*.sql' | wc -l | tr -d ' ')
   routes=$(find "$API/src/controllers" -name '*.rs' -print0 | xargs -0 cat | grep -cE '\.add\(' || true)
-  svc_tests=$(count_rs '^[[:space:]]*#\[(tokio::)?test' "$API/src" "$API/electronic-health-record-domain/src" "$API/tests")
-  svc_ignored=$(count_rs '^[[:space:]]*#\[ignore' "$API/src" "$API/electronic-health-record-domain/src" "$API/tests")
-  mat_tests=$(count_rs '^[[:space:]]*#\[(tokio::)?test' "$MATCHER/src" "$MATCHER/tests")
-  mat_ignored=$(count_rs '^[[:space:]]*#\[ignore' "$MATCHER/src" "$MATCHER/tests")
+  svc_tests=$(rust_test_counts "$API/src" "$API/electronic-health-record-domain/src" "$API/tests")
+  mat_tests=$(rust_test_counts "$MATCHER/src" "$MATCHER/tests")
   rcm_tests=$(count_rs '^[[:space:]]*#\[test' "$RCM/src" "$RCM/tests")
   rcm_service_tests=$(count_rs '^[[:space:]]*#\[(tokio::)?test' "$RCM_SERVICE/src" "$RCM_SERVICE/tests")
   rcm_vitest=$(count_ts '^[[:space:]]*(it|test)(\.each)?[(`]' "$RCM_UI/tests/unit")
   rcm_playwright=$(count_ts '^[[:space:]]*test(\.each)?\(' "$RCM_UI/tests/e2e")
   cds_tests=$(count_rs '^[[:space:]]*#\[(tokio::)?test' "$CDS")
-  pas_tests=$(count_rs '^[[:space:]]*#\[(tokio::)?test' "$PAS")
-  pas_ignored=$(count_rs '^[[:space:]]*#\[ignore' "$PAS")
+  pas_tests=$(rust_test_counts "$PAS")
   pas_vitest=$(count_ts '^[[:space:]]*(it|test)(\.each)?[(`]' "$PAS_UI/tests/unit")
   pas_playwright=$(count_ts '^[[:space:]]*test(\.each)?\(' "$PAS_UI/tests/e2e")
   mods_tests=$(count_rs '^[[:space:]]*#\[(tokio::)?test' "$ROOT/modules/laboratory" "$ROOT/modules/pharmacy" "$ROOT/modules/emergency-department" "$ROOT/modules/operating-theatre" "$ROOT/modules/maternity-neonatal" "$ROOT/modules/paediatrics" "$ROOT/modules/task-management" "$ROOT/modules/patient-flow" "$ROOT/modules/vaccinations" "$ROOT/modules/nutrition" "$ROOT/modules/oncology" "$ROOT/modules/histology" "$ROOT/modules/pathology" "$ROOT/modules/gerontology" "$ROOT/modules/psychology" "$ROOT/modules/radiology" "$ROOT/modules/neurology" "$ROOT/modules/virology" "$ROOT/modules/haematology" "$ROOT/modules/gynaecology" "$ROOT/modules/urology" "$ROOT/modules/nephrology" "$ROOT/modules/physiology" "$ROOT/modules/kinesiology" "$ROOT/modules/immunology" "$ROOT/modules/dermatology" "$ROOT/modules/ophthalmology" "$ROOT/modules/gastroenterology" "$ROOT/modules/cardiology" "$ROOT/modules/endocrinology" "$ROOT/modules/otolaryngology" "$ROOT/modules/neonatology" "$ROOT/modules/rheumatology" "$ROOT/modules/anaesthetics" "$ROOT/modules/obstetrics" "$ROOT/modules/geriatrics" "$ROOT/modules/physical-therapy" "$ROOT/modules/hormone-therapy" "$ROOT/modules/occupational-therapy" "$ROOT/modules/speech-therapy" "$ROOT/modules/respiratory-therapy" "$ROOT/modules/cognitive-behaviour-therapy" "$ROOT/modules/chemotherapy" "$ROOT/modules/radiotherapy" "$ROOT/modules/immunotherapy" "$ROOT/modules/acupuncture" "$ROOT/modules/decimal_difference.rs")
-  cpw_tests=$(count_rs '^[[:space:]]*#\[(tokio::)?test' "$ROOT/modules/care-pathway")
-  cpw_ignored=$(count_rs '^[[:space:]]*#\[ignore' "$ROOT/modules/care-pathway/care-pathway-service-with-rust")
+  cpw_tests=$(rust_test_counts "$ROOT/modules/care-pathway")
   icu_tests=$(count_rs '^[[:space:]]*#\[(tokio::)?test' "$ICU")
   icu_vitest=$(count_ts '^[[:space:]]*(it|test)(\.each)?[(`]' "$ICU/intensive-care-unit-ui-with-svelte/tests/unit")
   icu_playwright=$(count_ts '^[[:space:]]*test(\.each)?\(' "$ICU/intensive-care-unit-ui-with-svelte/tests/e2e")
@@ -81,17 +83,17 @@ generate() {
   echo "| Front-end version | $ui_version | \`version\` in the front-end \`package.json\` |"
   echo "| Migrations | $migrations | files named \`*.sql\` in \`migrations\` |"
   echo "| Route registrations | $routes | \`.add(\` calls in \`src/controllers/*.rs\` |"
-  echo "| Service tests | $svc_tests, plus $svc_ignored \`#[ignore]\`d (database gated) | \`#[test]\` and \`#[tokio::test]\` lines; \`#[ignore]\` lines |"
-  echo "| Matcher tests | $mat_tests, plus $mat_ignored \`#[ignore]\`d | the same patterns in the matcher |"
+  echo "| Service tests | $svc_tests | \`#[test]\`, \`#[tokio::test]\` and \`#[ignore]\` lines |"
+  echo "| Matcher tests | $mat_tests | \`#[test]\`, \`#[tokio::test]\` and \`#[ignore]\` lines |"
   echo "| Revenue cycle management tests | $rcm_tests | \`#[test]\` lines in the module |"
   echo "| Revenue cycle management service tests | $rcm_service_tests | the same patterns in its service |"
   echo "| Revenue cycle management UI tests | $rcm_vitest unit, $rcm_playwright browser | \`it(\` / \`test(\` lines in its UI |"
   echo "| Clinical decision support tests | $cds_tests | \`#[test]\` and \`#[tokio::test]\` lines in the module |"
-  echo "| Patient administration tests | $pas_tests, plus $pas_ignored \`#[ignore]\`d (database gated) | the same patterns in the module |"
+  echo "| Patient administration tests | $pas_tests | \`#[test]\`, \`#[tokio::test]\` and \`#[ignore]\` lines |"
   echo "| Patient administration UI tests | $pas_vitest unit, $pas_playwright browser | \`it(\` / \`test(\` lines in its UI |"
   echo "| Intensive care unit tests | $icu_tests | \`#[test]\` and \`#[tokio::test]\` lines in the module |"
   echo "| Forty-six pure-rule module tests (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal, paediatrics, task management, patient flow, vaccinations, nutrition, oncology, histology, pathology, gerontology, psychology, radiology, neurology, virology, haematology, gynaecology, urology, nephrology, physiology, kinesiology, immunology, dermatology, ophthalmology, gastroenterology, cardiology, endocrinology, otolaryngology, neonatology, rheumatology, anaesthetics, obstetrics, geriatrics, physical therapy, hormone therapy, occupational therapy, speech therapy, respiratory therapy, cognitive behaviour therapy, chemotherapy, radiotherapy, immunotherapy, acupuncture) | $mods_tests | \`#[test]\` lines in the forty-six modules, counting shared source once |"
-  echo "| Care pathway tests (matcher, service and three vendored libraries) | $cpw_tests, plus $cpw_ignored \`#[ignore]\`d in the service (database gated) | \`#[test]\` and \`#[tokio::test]\` lines; \`#[ignore]\` lines |"
+  echo "| Care pathway tests (matcher, service and three vendored libraries) | $cpw_tests | \`#[test]\`, \`#[tokio::test]\` and \`#[ignore]\` lines |"
   echo "| Intensive care unit UI tests | $icu_vitest unit, $icu_playwright browser | \`it(\` / \`test(\` lines in its UI |"
   echo "| Front-end unit tests (vitest) | $vitest | \`it(\` / \`test(\` lines in \`tests/unit\` |"
   echo "| Front-end end-to-end tests (Playwright) | $playwright | \`test(\` lines in \`tests/e2e\` |"
@@ -144,6 +146,17 @@ unknown=$(grep -oE '^- \[[ x]\] \*\*[A-Z]+-[0-9]' "$TASKS" | sed -E 's/.*\*\*([A
   grep -vxF -e "$(echo "$PREFIXES" | tr ' ' '\n')" || true)
 [ -z "$unknown" ] || { echo "tasks.md uses prefix(es) not in PREFIXES: $unknown" >&2; exit 2; }
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+# An ignored test still has a test attribute. Include ignores outside the service too.
+if [ "${1:-}" = --check ]; then
+  mkdir -p "$tmp/service/target" "$tmp/matcher"
+  printf '%s\n' '#[test]' 'fn plain() {}' '#[tokio::test(flavor = "current_thread")]' \
+    '#[ignore = "fixture"]' 'async fn gated() {}' > "$tmp/service/tests.rs"
+  printf '%s\n' '#[test]' '#[ignore]' 'fn slow() {}' > "$tmp/matcher/tests.rs"
+  printf '%s\n' '#[test_case(1)]' '#[ignore_me]' > "$tmp/matcher/other.rs"
+  cp "$tmp/service/tests.rs" "$tmp/service/target/generated.rs"
+  actual=$(rust_test_counts "$tmp/service" "$tmp/matcher")
+  [ "$actual" = "3 total, including 2 ignored" ] || { echo "wrong Rust test counts: $actual" >&2; exit 1; }
+fi
 generate > "$tmp/block"
 splice "$STATUS" "$tmp/block" > "$tmp/new"
 

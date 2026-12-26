@@ -4,6 +4,13 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 — Count ignored Rust tests within each reported total
+
+- **Fixed** — The generated status table now shows ignored tests as part of each total. The care pathway count
+  includes the two ignored tests outside its service. The table no longer assumes every ignored test needs a database.
+- **Checked** — The generator checks a synthetic service and matcher together, including ignored tests in both.
+  This counts source attributes only. No application tests were run for this reporting change.
+
 ## 2026-12-26 — A cancellation answered with an outcome reaches the sender (PC-4, H-106)
 
 - **Tested:** when a service has already seen a patient whose referral the sender asked to cancel, the outcome is on the sender's worklist at once as a reply, never as a cancellation, and the cancellation can no longer be confirmed. **No fault was found, and nothing that the service does has changed.** PC-4 is ticked: the rest was built on 2026-12-19.

@@ -9,6 +9,10 @@ unmerge, break-the-glass, an HL7 ADT feed and a hash-chained audit trail. What i
 which also say what was not run. The table that stood here was hand-written and went stale; the counts below are generated.
 CI runs on GitHub on each push; a run's result is on the repository's Actions page, not here.
 
+Where a Rust test row reports ignored tests, the total includes them. Both counts cover the same source
+directories. An ignored test may need PostgreSQL, the Java FHIR validator or another prerequisite.
+The [local CI guide](local-ci.md) describes which suites run at each stage.
+
 <!-- generated:start -->
 <!-- This block is written by scripts/generate-status.sh; do not edit it by hand. -->
 
@@ -23,17 +27,17 @@ no network, database or compilation; counts are source lines, not test runs):
 | Front-end version | 0.4.0 | `version` in the front-end `package.json` |
 | Migrations | 68 | files named `*.sql` in `migrations` |
 | Route registrations | 199 | `.add(` calls in `src/controllers/*.rs` |
-| Service tests | 1595, plus 435 `#[ignore]`d (database gated) | `#[test]` and `#[tokio::test]` lines; `#[ignore]` lines |
-| Matcher tests | 176, plus 0 `#[ignore]`d | the same patterns in the matcher |
+| Service tests | 1595 total, including 435 ignored | `#[test]`, `#[tokio::test]` and `#[ignore]` lines |
+| Matcher tests | 176 total, including 0 ignored | `#[test]`, `#[tokio::test]` and `#[ignore]` lines |
 | Revenue cycle management tests | 40 | `#[test]` lines in the module |
 | Revenue cycle management service tests | 8 | the same patterns in its service |
 | Revenue cycle management UI tests | 14 unit, 7 browser | `it(` / `test(` lines in its UI |
 | Clinical decision support tests | 70 | `#[test]` and `#[tokio::test]` lines in the module |
-| Patient administration tests | 2179, plus 901 `#[ignore]`d (database gated) | the same patterns in the module |
+| Patient administration tests | 2179 total, including 901 ignored | `#[test]`, `#[tokio::test]` and `#[ignore]` lines |
 | Patient administration UI tests | 273 unit, 139 browser | `it(` / `test(` lines in its UI |
 | Intensive care unit tests | 61 | `#[test]` and `#[tokio::test]` lines in the module |
 | Forty-six pure-rule module tests (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal, paediatrics, task management, patient flow, vaccinations, nutrition, oncology, histology, pathology, gerontology, psychology, radiology, neurology, virology, haematology, gynaecology, urology, nephrology, physiology, kinesiology, immunology, dermatology, ophthalmology, gastroenterology, cardiology, endocrinology, otolaryngology, neonatology, rheumatology, anaesthetics, obstetrics, geriatrics, physical therapy, hormone therapy, occupational therapy, speech therapy, respiratory therapy, cognitive behaviour therapy, chemotherapy, radiotherapy, immunotherapy, acupuncture) | 636 | `#[test]` lines in the forty-six modules, counting shared source once |
-| Care pathway tests (matcher, service and three vendored libraries) | 961, plus 154 `#[ignore]`d in the service (database gated) | `#[test]` and `#[tokio::test]` lines; `#[ignore]` lines |
+| Care pathway tests (matcher, service and three vendored libraries) | 961 total, including 156 ignored | `#[test]`, `#[tokio::test]` and `#[ignore]` lines |
 | Intensive care unit UI tests | 17 unit, 9 browser | `it(` / `test(` lines in its UI |
 | Front-end unit tests (vitest) | 816 | `it(` / `test(` lines in `tests/unit` |
 | Front-end end-to-end tests (Playwright) | 242 | `test(` lines in `tests/e2e` |
