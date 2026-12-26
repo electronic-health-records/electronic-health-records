@@ -2,9 +2,12 @@
 //! it, and a new one fails here until it is listed. The database test then signs in, reads each route of a patient, has
 //! the patient refuse, and reads them all again. Every route that writes is driven too: a
 //! refusal does not stop a write, and no answer to one gives out what a read would not (decided by the maintainer 2026-12-23).
+//! The patient then withdraws the refusal, refuses again and withdraws again, and every read is walked each time. The
+//! national data opt-out stops no care, and no route gives anybody a patient for research.
 //!
 //! What leaves without being asked for goes through the outbox, whose runner makes the same decision for the recipient:
-//! `tests/outbox_store.rs::a_patients_refusal_stops_the_delivery_and_is_audited_once`. An HL7 message is only received, and
+//! `tests/outbox_store.rs::a_patients_refusal_stops_the_delivery_and_is_audited_once`, and
+//! `::a_message_follows_the_refusal_as_it_stands_when_it_is_sent` for one that was waiting. An HL7 message is only received, and
 //! its answer holds nothing of the record.
 //!
 //! ```text
@@ -590,7 +593,7 @@ async fn a_refusal_closes_every_route_of_the_patient_and_takes_them_out_of_every
         }
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 
-        make(&admin, &format!("{p}/consents"), json!({ "consent": { "kind": "general", "status": "active", "provisions": [{ "effect": "deny" }] } })).await;
+        let refusal_of_all = make(&admin, &format!("{p}/consents"), json!({ "consent": { "kind": "general", "status": "active", "provisions": [{ "effect": "deny" }] } })).await;
         // Words that only this record holds, stored before the refusal.
         let secret = format!("SECRET{family}");
         let need = make(&clinician, &format!("/api/patients/{w}/adjustments"), json!({ "code": "large-print", "note": secret, "reason": "they asked" })).await;
@@ -775,6 +778,62 @@ async fn a_refusal_closes_every_route_of_the_patient_and_takes_them_out_of_every
                 wrong.push(format!("after: the patient's own {path}: {} {}", own.status_code(), own.text()));
             }
         }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+        // They change their mind, and change it back: each answer follows the refusal as it stands now (VC-6).
+        let general = |status: &str| json!({ "kind": "general", "status": status, "provisions": [{ "effect": "deny" }] });
+        for (version, closed) in [(1, false), (2, true), (3, false)] {
+            let consent = general(if closed { "active" } else { "inactive" });
+            let (status, text) = call(&admin, "PUT", &format!("{p}/consents/{refusal_of_all}"), Some(json!({ "consent": consent, "expected_version": version, "reason": "they changed their mind" }))).await;
+            assert_eq!(status, StatusCode::OK, "{text}");
+            for path in &routes {
+                let who = if path.ends_with("/relationships") { &admin } else { &clinician };
+                let (status, text) = call(who, "GET", path, None).await;
+                let open = !closed || STAYS_OPEN.iter().any(|(end, _)| *path == format!("{p}{end}"));
+                if status != (if open { StatusCode::OK } else { StatusCode::FORBIDDEN }) {
+                    wrong.push(format!("changed, version {version}, closed {closed}: {status} {path} {text}"));
+                }
+            }
+            for (method, path, body) in &searches {
+                let (status, text) = call(&clinician, method, path, body.clone()).await;
+                if !status.is_success() || text.contains(&id) == closed {
+                    wrong.push(format!("changed, version {version}, closed {closed}: {status} {path} {text}"));
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+        // The national data opt-out is about research, and care goes on. No route gives anybody a patient for research, so there
+        // is nothing for it to stop yet: a route that does must ask about it, and fails here first.
+        make(&admin, &format!("{p}/consents"), json!({ "consent": { "kind": "national-data-opt-out", "status": "active" } })).await;
+        let mut for_research = 0_u32;
+        for path in &routes {
+            let who = if path.ends_with("/relationships") { &admin } else { &clinician };
+            let (status, text) = call(who, "GET", path, None).await;
+            if status != StatusCode::OK {
+                wrong.push(format!("opted out of research, for care: {status} {path} {text}"));
+            }
+        }
+        let lists = ACROSS
+            .iter()
+            .filter(|(m, p, what)| *m == "GET" && !p.contains('{') && matches!(what, LeftOut | Pointers(_)))
+            .map(|(_, path, _)| ("GET", (*path).to_string(), None));
+        let asked = routes.iter().map(|path| ("GET", path.clone(), None)).chain(searches.iter().cloned()).chain(lists);
+        for (method, path, body) in asked {
+            for who in [&admin, &clinician, &on_duty, &patient] {
+                let mut r = server
+                    .method(Method::from_bytes(method.as_bytes()).unwrap(), &path)
+                    .add_header(HeaderName::from_static("authorization"), who.clone())
+                    .add_header(HeaderName::from_static("x-purpose-of-use"), HeaderValue::from_static("research"));
+                if let Some(body) = &body {
+                    r = r.json(body);
+                }
+                let answer = r.await;
+                for_research += 1;
+                if answer.status_code() != StatusCode::FORBIDDEN {
+                    wrong.push(format!("for research: {} {path} {}", answer.status_code(), answer.text()));
+                }
+            }
+        }
+        assert!(for_research > 160, "only {for_research} reads were tried");
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     })
     .await;

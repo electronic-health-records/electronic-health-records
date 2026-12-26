@@ -8,6 +8,12 @@ and add its link here.
 
 - The standalone registry advertised `_lastUpdated` but ignored it. FHIR searches now use the update time shown on each pathway, including for repeated bounds. Invalid dates return 400. Text searches still examine at most 1,000 index hits. No clinical review or external interoperability test was performed.
 
+## 2026-12-26 — A changed preference holds on every way out (VC-6)
+
+- **Added (tests only, H-006):** the census of refusals now withdraws a patient's refusal, makes it again and withdraws it again, and reads every route and search each time. A message waiting in the outbox follows the refusal as it stands when it is sent. **No fault was found, and nothing that the service does has changed.**
+- **Added:** proof that no route gives anybody a patient for the purpose of research, so an opt-out from research has nothing to stop yet. The first route that does fails the test until it asks about the opt-out.
+- **Not done / not verified:** England's own opt-out service is not asked. Whether counts of patients should honour an opt-out is open (OQ-RD5). The reminders of the patient administration system were not looked at.
+
 ## 2026-12-26 — The check of the audit trail says what is wrong with a row (EH-20)
 
 - **Changed (H-009):** when the chain is broken, `GET /api/audit/verify` says whether the row was changed, was made without the key, or holds half a digest. A chain that is keyed only in part never verified; that is now tested against the database, both ways round.

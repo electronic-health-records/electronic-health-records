@@ -297,6 +297,70 @@ async fn a_patients_refusal_stops_the_delivery_and_is_audited_once() {
     assert_eq!(audited(&db, &id, 4).await, 1, "the refusal is audited");
 }
 
+/// VC-6: what counts is the refusal as it stands when the message would leave, not when it was written.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn a_message_follows_the_refusal_as_it_stands_when_it_is_sent() {
+    let db = db().await;
+    let recipient = format!("sink-{}", nanos());
+    let p = patient(&db).await;
+    let payload = serde_json::json!({"n": 3});
+    let mut refusal = ConsentRecord {
+        kind: Kind::General,
+        status: Status::Active,
+        provisions: vec![Provision {
+            effect: Effect::Deny,
+            actors: vec![],
+            purposes: vec![],
+            resources: vec![],
+            labels: vec![],
+            period: None,
+        }],
+        period: None,
+        in_emergency: electronic_health_record::consent::InEmergency::NotSaid,
+        in_private: electronic_health_record::consent::InPrivate::NotSaid,
+        writing_explained: electronic_health_record::consent::WritingExplained::NotSaid,
+    };
+
+    // Written before the patient refuses, and still owed when they do.
+    let before = enqueue(&db, event(&recipient, Some(&p), &payload)).await;
+    let held = consents_store::create(&db, &p, "t", None, &refusal)
+        .await
+        .unwrap();
+    let (all, calls) = sinks(&recipient, false);
+    let relay = Relay::start(all).await;
+    assert_eq!(wait_for(&db, &before, "refused", 1).await, 1);
+    settle().await;
+    relay.stop().await;
+    assert_eq!(calls.load(Ordering::SeqCst), 0, "the sink was never called");
+
+    // Written while they refuse, and still owed when they withdraw it.
+    let during = enqueue(&db, event(&recipient, Some(&p), &payload)).await;
+    refusal.status = Status::Inactive;
+    consents_store::update(
+        &db,
+        &p,
+        &held.id,
+        held.version,
+        "t",
+        Some("they changed their mind"),
+        &refusal,
+    )
+    .await
+    .unwrap();
+    let (all, calls) = sinks(&recipient, false);
+    let relay = Relay::start(all).await;
+    assert_eq!(wait_for(&db, &during, "delivered", 1).await, 1);
+    settle().await;
+    relay.stop().await;
+    assert_eq!(calls.load(Ordering::SeqCst), 1, "the new one alone");
+    assert_eq!(
+        attempts(&db, &before, "delivered").await,
+        0,
+        "a refusal is final"
+    );
+}
+
 /// BV-3: any report holds an event, whoever made it; a person confirming it keeps the hold; a
 /// withdrawal releases it, and the event is then delivered once. Another patient's event goes.
 #[tokio::test]
