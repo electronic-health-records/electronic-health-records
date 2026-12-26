@@ -22,7 +22,7 @@ x-hardened: &hardened
 # PostgreSQL starts as root to give its key and its files to the `postgres` user, then becomes that user.
 x-postgres: &postgres
   <<: *hardened
-  image: docker.io/library/postgres:19
+  image: docker.io/library/postgres:19@sha256:a3b48114862b375a73475637947e96ac529f8833eb805f85e9b3c7257e5f03e8
   cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
   # The key must belong to the database's user and to nobody else, which a mounted file cannot promise.
   entrypoint:
@@ -56,7 +56,7 @@ x-api: &api
 services:
   edge:
     <<: *hardened
-    image: docker.io/library/caddy:2.11.9-alpine
+    image: docker.io/library/caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     read_only: true
     cap_add: [NET_BIND_SERVICE]
     environment:
@@ -213,7 +213,7 @@ services:
     <<: *hardened
     profiles: [backup]
     restart: "no"
-    image: docker.io/library/postgres:19
+    image: docker.io/library/postgres:19@sha256:a3b48114862b375a73475637947e96ac529f8833eb805f85e9b3c7257e5f03e8
     user: postgres
     read_only: true
     tmpfs:
@@ -230,7 +230,7 @@ services:
 
   identity:
     <<: *hardened
-    image: quay.io/keycloak/keycloak:26.8.3
+    image: quay.io/keycloak/keycloak:26.8.3@sha256:d4b6ba7b426d96b94d4b47d631d6eaa435c86a4857785491522aec92c51bc222
     entrypoint:
       - bash
       - -ec
@@ -288,7 +288,7 @@ services:
   # Who is signed in. The UI encrypts each session before it writes it here, and nothing is kept on disk.
   session-store:
     <<: *hardened
-    image: docker.io/library/redis:7-alpine
+    image: docker.io/library/redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
     user: redis
     read_only: true
     entrypoint: ["redis-server", "/run/secrets/redis.conf"]

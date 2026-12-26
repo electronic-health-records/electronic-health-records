@@ -25,10 +25,11 @@ db="postgres://ehr:smoke-only@$run-db:5432/electronic_health_record"
 # As compose.yaml runs them (CQ-27): a read-only root, /tmp the one writable place, no capabilities.
 locked="--read-only --tmpfs /tmp:size=16m --cap-drop ALL --security-opt no-new-privileges"
 
+db_image="$(sh "$root/scripts/image.sh" postgres)"
 podman network create "$run" >/dev/null
 podman run -d --name "$run-db" --network "$run" -e POSTGRES_USER=ehr -e POSTGRES_PASSWORD=smoke-only \
   -e POSTGRES_DB=electronic_health_record -v "$root/ci/postgres-init:/docker-entrypoint-initdb.d:ro,z" \
-  docker.io/library/postgres:19-alpine >/dev/null
+  "$db_image" >/dev/null
 i=0
 # Over TCP: the server that runs the init scripts listens on the socket only.
 until podman exec "$run-db" pg_isready -q -h 127.0.0.1 -U ehr -d electronic_health_record; do

@@ -18,9 +18,11 @@ cleanup() {
 }
 trap cleanup EXIT
 
+here="$(cd "$(dirname "$0")" && pwd)"
+db_image="$(sh "$here/../../../scripts/image.sh" postgres "$here/../podman/compose.yml")"
 "$cmd" network create "$name" >/dev/null
 "$cmd" run -d --name "$name-db" --network "$name" \
-  -e POSTGRES_USER=pas -e POSTGRES_PASSWORD=test_only -e POSTGRES_DB=pas docker.io/library/postgres:19 >/dev/null
+  -e POSTGRES_USER=pas -e POSTGRES_PASSWORD=test_only -e POSTGRES_DB=pas "$db_image" >/dev/null
 
 # Over TCP: while the image sets the database up, it answers on its socket only.
 ready=0

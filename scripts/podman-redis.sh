@@ -15,9 +15,10 @@ port=${EHR_REDIS_PORT:-6379}
 case "${1:-}" in
   up)
     : "${EHR_REDIS_PASSWORD:?set EHR_REDIS_PASSWORD (any value for local use)}"
+    image=$(sh "$(dirname "$0")/image.sh" redis)
     podman run -d --name "$name" -e REDIS_PASS="$EHR_REDIS_PASSWORD" -p "127.0.0.1:$port:6379" \
       --health-cmd 'redis-cli -a "$REDIS_PASS" --no-auth-warning ping | grep -q PONG' --health-interval 2s --health-retries 30 \
-      docker.io/library/redis:7-alpine \
+      "$image" \
       redis-server --requirepass "$EHR_REDIS_PASSWORD" --save "" --appendonly no --maxmemory 128mb --maxmemory-policy allkeys-lru >/dev/null
     tries=0
     until [ "$(podman inspect -f '{{.State.Health.Status}}' "$name")" = healthy ]; do

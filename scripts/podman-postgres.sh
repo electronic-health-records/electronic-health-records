@@ -21,6 +21,7 @@ here=$(cd "$(dirname "$0")/.." && pwd)
 case "${1:-}" in
   up)
     : "${EHR_PG_PASSWORD:?set EHR_PG_PASSWORD (any value for local use)}"
+    image=$(sh "$here/scripts/image.sh" postgres)
     podman volume exists "$name-data" || podman volume create "$name-data" >/dev/null
     podman run -d --name "$name" \
       -e POSTGRES_USER="$user" -e POSTGRES_PASSWORD="$EHR_PG_PASSWORD" -e POSTGRES_DB="$db" \
@@ -28,7 +29,7 @@ case "${1:-}" in
       -v "$name-data:/var/lib/postgresql" \
       -v "$here/ci/postgres-init:/docker-entrypoint-initdb.d:ro,z" \
       --health-cmd "pg_isready -U $user -d $db" --health-interval 2s --health-retries 30 \
-      docker.io/library/postgres:19-alpine >/dev/null
+      "$image" >/dev/null
     until [ "$(podman inspect -f '{{.State.Health.Status}}' "$name")" = healthy ]; do sleep 1; done
     echo "PostgreSQL 19 is up: postgres://$user:<password>@127.0.0.1:$port/$db"
     ;;

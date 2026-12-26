@@ -18,6 +18,7 @@ image="${EHR_LOW_IMAGE:-}"
 cpus="${EHR_LOW_CPUS:-1}"
 memory="${EHR_LOW_MEMORY:-2g}"
 pod="ehr-low-$$"
+db_image="$(sh "$root/scripts/image.sh" postgres)"
 link_pid=""
 
 if [ -z "$image" ]; then
@@ -46,7 +47,7 @@ bring_up() { # sets port
   port="$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')"
   podman pod create --name "$pod" --cpus "$cpus" --memory "$memory" --memory-swap "$memory" -p "127.0.0.1:$port:1241" >/dev/null || fail "no pod"
   podman run -d --pod "$pod" --name "$pod-db" -e POSTGRES_USER=loco -e POSTGRES_PASSWORD=loco -e POSTGRES_DB=ehr_low_test \
-    docker.io/library/postgres:19-alpine >/dev/null || fail "no database"
+    "$db_image" >/dev/null || fail "no database"
   tries=0
   # Over TCP: the server that sets the database up listens on its socket only, and is then stopped.
   until podman exec "$pod-db" pg_isready -q -h 127.0.0.1 -U loco -d ehr_low_test; do

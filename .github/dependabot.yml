@@ -470,6 +470,32 @@ updates:
     directory: /modules/patient-administration-system/patient-administration-system-with-rust
     schedule:
       interval: weekly
+  # The images the compose files run (ER-8); scripts take theirs from there (scripts/image.sh). A new major of PostgreSQL
+  # cannot read the old one's data directory: do not merge one as a routine update.
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker-compose
+    directory: /electronic-health-record-service-with-rust
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker-compose
+    directory: /modules/care-pathway/care-pathway-service-with-rust
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker-compose
+    directory: /modules/patient-administration-system/patient-administration-system-with-rust
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker-compose
+    directory: /modules/patient-administration-system/podman
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker-compose
+    directory: /operations/example-deployment
+    schedule:
+      interval: weekly
   - package-ecosystem: gradle
     directory: /electronic-health-record-mobile-app-with-kotlin
     schedule:

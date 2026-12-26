@@ -201,10 +201,11 @@ restore_check() {
   [ -s "$1" ] || die "there is no copy at $1"
   [ -f "$state/offline/backup.key" ] || die "the key that opens copies is not at $state/offline/backup.key"
   scratch="$EHR_EXAMPLE_NAME-restore-check"
+  image=$(sh "$root/scripts/image.sh" postgres "$here/compose.yaml")
   trap 'podman rm -f "$scratch" >/dev/null 2>&1 || true' EXIT INT TERM
   # A database of its own, with no network, whose data goes when it stops.
   podman run -d --rm --name "$scratch" --network none --tmpfs /var/lib/postgresql \
-    -e POSTGRES_PASSWORD="$(openssl rand -hex 16)" -e POSTGRES_USER=ehr docker.io/library/postgres:19 >/dev/null
+    -e POSTGRES_PASSWORD="$(openssl rand -hex 16)" -e POSTGRES_USER=ehr "$image" >/dev/null
   i=0
   # The image starts the server twice; only the second listens on an address.
   until podman exec "$scratch" pg_isready -q -h 127.0.0.1 -U ehr; do

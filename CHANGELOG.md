@@ -4,6 +4,13 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 — The images that compose files and scripts run are pinned by digest (ER-8)
+
+- **Changed (security):** PostgreSQL, Redis, Keycloak, Caddy and Fluvio are named by tag and digest in all nine compose files. Eleven scripts that named an image by tag no longer do: ten take it from a compose file (`scripts/image.sh`), and the alert-rules gate names Prometheus by digest. `scripts/check-image-pins.py` now holds this too, and Dependabot has a `docker-compose` entry for each directory.
+- **Careful:** a new major version of PostgreSQL cannot read the old one's data directory, so such an update is not a routine merge.
+- **Not done:** the databases of CI jobs (`ci.yml` and the patient administration module's workflows) and the staging registry in `release.yml` are still named by tag, and so are commands in documents. The Prometheus digest is moved by hand.
+- **Verified:** each digest was pulled on the Podman VM (arm64), and the Redis, PostgreSQL TLS and alert-rules gates, `podman-postgres.sh` and the module's `check-pg-tls-groups.sh` ran on them. **Not verified:** the full stacks were not started, `smoke-image.sh`, `low-resource.sh`, `example.sh` and the module's container and Keycloak drills were not run, and Dependabot has not yet moved a digest here.
+
 ## 2026-12-26 — Container base images are pinned by digest (NV-4)
 
 - **Changed (security):** every `FROM` in the seven container files names its image by tag and digest, so a tag that is moved no longer changes what is built. Dependabot now also watches the four module directories it did not. `scripts/check-image-pins.py` fails a `FROM` with no digest and a container file that Dependabot does not watch.

@@ -39,4 +39,40 @@ assert "no FROM line" in said("RUN true\n")[0]
 for watch in ("version: 2\nupdates:\n", WATCH.replace("/app", "/apps"), WATCH.replace("docker", "docker-compose")):
     found = said(good, watch)
     assert len(found) == 1 and "no docker entry for /app" in found[0], (watch, found)
+
+
+def tree(files, look):
+    with tempfile.TemporaryDirectory() as root:
+        subprocess.run(["git", "init", "-q", root], check=True)
+        for path, body in files.items():
+            os.makedirs(os.path.dirname(os.path.join(root, path)), exist_ok=True)
+            with open(os.path.join(root, path), "w", encoding="utf-8") as f:
+                f.write(body)
+        return look(root)[1]
+
+
+WATCH_COMPOSE = WATCH.replace("docker", "docker-compose")
+stack = f"x-db: &db\n  image: docker.io/library/postgres:19{D}\nservices:\n  a:\n    image: ours:local\n  b:\n    image: localhost/x:1\n  c:\n    image: ${{X:-y}}\n"
+for name in ("compose.yaml", "compose.test.yml", "docker-compose.yml"):
+    composed = lambda text, watch=WATCH_COMPOSE: tree({f"app/{name}": text, ".github/dependabot.yml": watch}, pins.compose_problems)
+    assert composed(stack) == [], composed(stack)
+    assert "no docker-compose entry for /app" in composed(stack, WATCH)[0]
+    found = composed(stack.replace(D, ""))
+    assert len(found) == 1 and f"app/{name}:2: docker.io/library/postgres:19 is not pinned" in found[0], found
+assert "look again" in composed("services:\n  a:\n    image: ours:local\n")[0]
+
+scripted = lambda text, name="run.sh": tree({f"app/{name}": text, ".github/dependabot.yml": WATCH}, pins.script_problems)
+assert scripted(f"# docker.io/library/a:1\npodman run docker.io/library/a:1{D} x\n") == []
+assert "a:1 has no digest" in scripted("podman run \"${I:-docker.io/library/a:1}\"\n")[0]
+assert scripted("echo quay.io/a/b\n") and not scripted("echo quay.io/a/b\n", "test_run.sh")
+
+# scripts/image.sh: the one image of a name, with its digest; none or two different ones is an error.
+image = lambda text, name="postgres": tree(
+    {"compose.yaml": text},
+    lambda root: (0, subprocess.run(["sh", os.path.join(HERE, "image.sh"), name, os.path.join(root, "compose.yaml")], capture_output=True, text=True)),
+)
+two = f"    image: docker.io/library/postgres:19{D}\n    image: docker.io/library/redis:7{D}\n"
+assert image(two + two).stdout == f"docker.io/library/postgres:19{D}\n"
+for wrong in (image(two, "caddy"), image(two + f"    image: docker.io/library/postgres:18{D}\n")):
+    assert wrong.returncode == 1 and wrong.stdout == "" and "image.sh" in wrong.stderr, wrong
 print("check-image-pins: all tests passed")

@@ -33,10 +33,11 @@ trap 'clean_up; exit 130' INT TERM
 # The certificate and key go in as environment values, not a mount (a Podman VM may not share the temporary
 # directory); the entrypoint's root step writes them for the postgres user. Only TLS 1.3 with X25519MLKEM768; local
 # socket connections (the image's own set-up) are trusted, TCP without TLS is rejected.
+image="$(sh "$root/scripts/image.sh" postgres)"
 podman run -d --name "$name" -p "127.0.0.1:$port:5432" \
   -e POSTGRES_USER=loco -e POSTGRES_PASSWORD=loco -e POSTGRES_DB=ehr_pq_tls \
   -e "EHR_TLS_CERT=$(cat "$work/server.pem")" -e "EHR_TLS_KEY=$(cat "$work/server.key")" \
-  docker.io/library/postgres:19-alpine sh -c '
+  "$image" sh -c '
     printf "%s\n" "$EHR_TLS_CERT" >/tmp/server.pem
     printf "%s\n" "$EHR_TLS_KEY" >/tmp/server.key
     printf "local all all trust\nhostssl all all all scram-sha-256\nhostnossl all all all reject\n" >/tmp/pg_hba.conf

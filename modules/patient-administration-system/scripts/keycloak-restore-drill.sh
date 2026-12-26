@@ -17,7 +17,7 @@
 #   KC_ADMIN_USER=admin KC_ADMIN_PASSWORD_FILE=~/.kc-admin scripts/keycloak-restore-drill.sh
 #
 # Settings: KC_SOURCE_CONTAINER (podman-postgres-1), KC_DB (keycloak), KC_DB_USER (keycloak), KC_REALM (pas),
-# KC_IMAGE (the compose file's), PG_IMAGE (postgres:19), CONTAINER_CMD (podman), KC_READY_SECONDS (240).
+# KC_IMAGE and PG_IMAGE (the ones in podman/compose.yml), CONTAINER_CMD (podman), KC_READY_SECONDS (240).
 set -uo pipefail
 umask 077
 
@@ -26,8 +26,10 @@ source_container="${KC_SOURCE_CONTAINER:-podman-postgres-1}"
 kc_db="${KC_DB:-keycloak}"
 kc_db_user="${KC_DB_USER:-keycloak}"
 realm="${KC_REALM:-pas}"
-kc_image="${KC_IMAGE:-quay.io/keycloak/keycloak:26.8.3}"
-pg_image="${PG_IMAGE:-docker.io/library/postgres:19}"
+here="$(cd "$(dirname "$0")" && pwd)"
+compose_image() { sh "$here/../../../scripts/image.sh" "$1" "$here/../podman/compose.yml"; }
+kc_image="${KC_IMAGE:-$(compose_image keycloak)}"
+pg_image="${PG_IMAGE:-$(compose_image postgres)}"
 ready_seconds="${KC_READY_SECONDS:-240}"
 admin_user="${KC_ADMIN_USER:-}"
 
