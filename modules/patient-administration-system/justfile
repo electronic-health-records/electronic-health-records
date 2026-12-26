@@ -255,7 +255,7 @@ alert-rules:
     set -euo pipefail
     run="$(command -v podman || command -v docker)"
     "$run" run --rm -v "$PWD/operations/alerts:/r:ro" --entrypoint promtool \
-      docker.io/prom/prometheus:v3.16.0 test rules /r/pas.rules.test.yml
+      quay.io/prometheus/prometheus:v3.16.0@sha256:9332054523223e2ddc18d8101799d54a4a8d823b030c53216f063a6c117773cd test rules /r/pas.rules.test.yml
 
 # The conformance evidence for a release, naming its commit (OEMR-10): target/conformance/evidence-<commit>.md.
 conformance-release:
@@ -344,7 +344,7 @@ restore-up name="pg" port="5432":
     #!/usr/bin/env bash
     set -euo pipefail
     podman run -d --name "{{ name }}" -e POSTGRES_USER=pas -e POSTGRES_PASSWORD=pas_dev_password \
-      -e POSTGRES_DB=pas -p "127.0.0.1:{{ port }}:5432" docker.io/library/postgres:19
+      -e POSTGRES_DB=pas -p "127.0.0.1:{{ port }}:5432" docker.io/library/postgres:19@sha256:a3b48114862b375a73475637947e96ac529f8833eb805f85e9b3c7257e5f03e8
     for _ in $(seq 1 30); do
       if podman exec "{{ name }}" pg_isready -U pas; then exit 0; fi
       sleep 2
@@ -361,7 +361,7 @@ container image:
       ui) file={{ ui_dir }}/Containerfile; context={{ ui_dir }} ;;
       *) echo "unknown image: {{ image }} (server or ui)" >&2; exit 1 ;;
     esac
-    podman build --format docker -f "$file" -t "pas-{{ image }}" "$context"
+    podman build --format oci -f "$file" -t "pas-{{ image }}" "$context"
     # The server image migrates an empty database and serves a request from it (FND-65).
     if [ "{{ image }}" = server ]; then CONTAINER_CMD=podman scripts/container-test.sh pas-server; fi
 

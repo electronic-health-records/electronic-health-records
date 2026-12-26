@@ -69,9 +69,11 @@ bring_up() { # sets port
 }
 
 # The most memory each container held, page cache included, and how often the kernel killed something in it.
+# Uses a helper container sharing the target's cgroup namespace so shell-free FROM scratch images need no sh (PD-2).
 memory_used() {
   for c in db api; do
-    podman exec "$pod-$c" sh -c 'printf "%s %s\n" "$(cat /sys/fs/cgroup/memory.peak)" "$(sed -n "s/^oom_kill //p" /sys/fs/cgroup/memory.events)"' |
+    podman run --rm --cgroupns "container:$pod-$c" --entrypoint sh "$db_image" \
+      -c 'printf "%s %s\n" "$(cat /sys/fs/cgroup/memory.peak)" "$(sed -n "s/^oom_kill //p" /sys/fs/cgroup/memory.events)"' |
       awk -v c="$c" '{ printf "low-resource: %s held at most %d MiB; killed for memory %d times\n", c, $1 / 1048576, $2 }'
   done
 }

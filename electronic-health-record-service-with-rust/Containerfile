@@ -1,20 +1,34 @@
-# Multi-stage container build for the Electronic Health Record service.
+# Multi-stage container build for the Electronic Health Record service (FROM scratch runtime, PD-2).
 #
-# BUILD CONTEXT IS THE REPOSITORY ROOT (the root rust-toolchain.toml is read from it). `authentication-verifier`
-# and the rest come from crates.io, so the build needs registry access:
+# BUILD CONTEXT IS THE REPOSITORY ROOT (the root rust-toolchain.toml and scripts/build-minimal-rootfs.sh
+# are read from it):
 #
-#   podman build -f electronic-health-record-service-with-rust/Containerfile \
+#   podman build --format oci -f electronic-health-record-service-with-rust/Containerfile \
 #     -t electronic-health-record-service .
 #
+# Offline builds pass `--build-context offline=/path/to/cache --network=none` where the cache holds
+# `debs/*.deb` and `vendor/` (see scripts/cache-container-inputs.sh).
 # VERSION: pass `--build-arg VERSION=<x.y.z>` (the release workflow does, from the tag); the build
 # fails unless it equals the crate's `version`. The base image tag must equal `channel` in the root
 # rust-toolchain.toml; the first RUN step fails the build if they drift.
 
+FROM scratch AS offline
+
+# Rust 1.100.1-slim
 FROM docker.io/library/rust:1.100.1-slim@sha256:ad7ede69a91f2774ba938f9beeb7971568f056854f269b7be7b27cfb4d72062e AS builder
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-        ca-certificates pkg-config libssl-dev libpq-dev perl make gcc \
-    && rm -rf /var/lib/apt/lists/*
+COPY --from=offline / /offline-cache/
+COPY scripts/build-minimal-rootfs.sh /usr/local/bin/build-minimal-rootfs.sh
+RUN chmod +x /usr/local/bin/build-minimal-rootfs.sh
+
+# Pure-Rust sqlx + aws-lc-rs need C build tools for aws-lc-sys, not libpq-dev or libssl-dev.
+RUN if [ -d /offline-cache/debs ] && [ -n "$(find /offline-cache/debs -maxdepth 1 -name '*.deb' -print -quit)" ]; then \
+        echo "offline build: skipping apt-get install of builder tools"; \
+    else \
+        apt-get update && apt-get install -y --no-install-recommends \
+            ca-certificates pkg-config perl make gcc cmake \
+        && rm -rf /var/lib/apt/lists/*; \
+    fi
 
 COPY rust-toolchain.toml /tmp/rust-toolchain.toml
 RUN want="$(sed -n 's/^channel *= *"\(.*\)"/\1/p' /tmp/rust-toolchain.toml)" \
@@ -45,10 +59,27 @@ RUN crate="$(sed -n 's/^version *= *"\(.*\)"/\1/p' Cargo.toml | head -1)" \
     && { [ -z "${VERSION}" ] || [ "${VERSION}" = "${crate}" ]; }
 
 # Migrations are compiled into the binary; the same binary runs them (`... db migrate`).
-RUN cargo build --release --locked --bin electronic-health-record
+RUN set -eu; \
+    if [ -d /offline-cache/vendor ]; then \
+        mkdir -p .cargo; \
+        printf '[source.crates-io]\nreplace-with = "vendored-sources"\n[source.vendored-sources]\ndirectory = "/offline-cache/vendor"\n' > .cargo/config.toml; \
+        cargo build --release --locked --offline --bin electronic-health-record; \
+    else \
+        cargo build --release --locked --bin electronic-health-record; \
+    fi
 
-# ---- runtime ---------------------------------------------------------------
-FROM docker.io/library/debian:13-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
+# Assemble minimal Debian 13 runtime rootfs (no shells, no package managers, no libpq/libssl).
+RUN /usr/local/bin/build-minimal-rootfs.sh /rootfs base-files ca-certificates libc6 libgcc-s1 \
+    && mkdir -p /rootfs/app /rootfs/usr/share/doc/electronic-health-record \
+    && cp /app/electronic-health-record-service-with-rust/target/release/electronic-health-record /rootfs/app/electronic-health-record \
+    && chmod 0555 /rootfs/app/electronic-health-record \
+    && cp /app/electronic-health-record-service-with-rust/Cargo.lock /rootfs/usr/share/doc/electronic-health-record/Cargo.lock \
+    && chmod 0444 /rootfs/usr/share/doc/electronic-health-record/Cargo.lock \
+    && ldd /rootfs/app/electronic-health-record \
+    && chroot --userspec=10001:10001 /rootfs /app/electronic-health-record --version
+
+# ---- runtime (FROM scratch) ------------------------------------------------
+FROM scratch
 
 ARG VERSION=""
 ARG REVISION=""
@@ -59,29 +90,21 @@ LABEL org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.licenses="MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR OGL-UK-3.0 OR CC-BY-SA-4.0 OR CECILL-B" \
       org.opencontainers.image.revision="${REVISION}"
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-        libpq5 libssl3 ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
-
-RUN useradd --create-home --uid 1000 --shell /usr/sbin/nologin ehr
+COPY --from=builder /rootfs /
+# Country packs (OS-10): root-owned read-only data the service reads at start from EHR_PACKS_DIR (default packs).
+COPY packs /app/packs
 
 WORKDIR /app
-COPY --from=builder --chown=ehr:ehr \
-    /app/electronic-health-record-service-with-rust/target/release/electronic-health-record \
-    /app/electronic-health-record
-# Country packs (OS-10): data the service reads at start from EHR_PACKS_DIR (default packs). None is enabled unless EHR_PACKS names it.
-COPY --chown=ehr:ehr packs ./packs
-RUN chown -R ehr:ehr /app
-
-USER ehr
+USER 10001:10001
 EXPOSE 1241
 
-# No curl in the image (CQ-27): the binary's own `health` command asks the server on this machine (axa).
+# No curl or shell in the image (CQ-27, PD-2): the binary's own `health` command asks the server on this machine (axa).
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
     CMD ["/app/electronic-health-record", "health"]
 
 # Production settings; requires DB_URL, and refuses to start without it. See /compose.yaml.
 ENV APP_ENV=production \
-    PORT=1241
+    PORT=1241 \
+    SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
 
 CMD ["/app/electronic-health-record", "start"]

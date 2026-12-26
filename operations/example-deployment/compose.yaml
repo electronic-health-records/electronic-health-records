@@ -18,6 +18,9 @@ x-hardened: &hardened
     - ALL
   security_opt:
     - no-new-privileges:true
+  pids_limit: 256
+  mem_limit: 512m
+  cpus: "1.0"
 
 # PostgreSQL starts as root to give its key and its files to the `postgres` user, then becomes that user.
 x-postgres: &postgres
@@ -95,18 +98,11 @@ services:
     read_only: true
     tmpfs:
       - /tmp:size=16m
-    # The UI reads these two from its environment only, so they are put there inside the container: written here, they
-    # would be shown to anyone who can run `podman inspect`.
-    command:
-      - sh
-      - -ec
-      - |
-        EHR_SESSION_REDIS_URL="$$(cat /run/secrets/session_url)"
-        EHR_SESSION_ENCRYPTION_KEY="$$(cat /run/secrets/session_key)"
-        export EHR_SESSION_REDIS_URL EHR_SESSION_ENCRYPTION_KEY
-        exec node container-server.mjs
+    # Shell-free FROM scratch image: container-server.mjs loads EHR_*_FILE secret mounts before starting (PD-3).
     environment:
       EHR_API_URL: http://api:1241
+      EHR_SESSION_REDIS_URL_FILE: /run/secrets/session_url
+      EHR_SESSION_ENCRYPTION_KEY_FILE: /run/secrets/session_key
       EHR_OIDC_ISSUER: https://${EHR_EXAMPLE_SIGN_IN_HOST}:${EHR_EXAMPLE_PORT}/realms/ehr
       EHR_OIDC_CLIENT_ID: ehr-web
       EHR_PUBLIC_URL: https://${EHR_EXAMPLE_RECORD_HOST}:${EHR_EXAMPLE_PORT}
@@ -126,7 +122,7 @@ services:
         # The one address the API's TRUSTED_PROXIES lists. Keep the two the same.
         ipv4_address: ${EHR_EXAMPLE_APP_NET:-10.89.241}.250
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.status<500?0:1),()=>process.exit(1))"]
+      test: ["CMD", "/usr/local/bin/node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.status<500?0:1),()=>process.exit(1))"]
       interval: 5s
       timeout: 3s
       retries: 30

@@ -35,7 +35,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | Forty-six pure-rule module tests (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal, paediatrics, task management, patient flow, vaccinations, nutrition, oncology, histology, pathology, gerontology, psychology, radiology, neurology, virology, haematology, gynaecology, urology, nephrology, physiology, kinesiology, immunology, dermatology, ophthalmology, gastroenterology, cardiology, endocrinology, otolaryngology, neonatology, rheumatology, anaesthetics, obstetrics, geriatrics, physical therapy, hormone therapy, occupational therapy, speech therapy, respiratory therapy, cognitive behaviour therapy, chemotherapy, radiotherapy, immunotherapy, acupuncture) | 636 | `#[test]` lines in the forty-six modules, counting shared source once |
 | Care pathway tests (matcher, service and three vendored libraries) | 961, plus 154 `#[ignore]`d in the service (database gated) | `#[test]` and `#[tokio::test]` lines; `#[ignore]` lines |
 | Intensive care unit UI tests | 17 unit, 9 browser | `it(` / `test(` lines in its UI |
-| Front-end unit tests (vitest) | 814 | `it(` / `test(` lines in `tests/unit` |
+| Front-end unit tests (vitest) | 816 | `it(` / `test(` lines in `tests/unit` |
 | Front-end end-to-end tests (Playwright) | 242 | `test(` lines in `tests/e2e` |
 | Hazards | 111, of which 87 open and 0 accepted or closed; 89 name a test | `scripts/check-hazard-log.py --counts` |
 | Locales | 66 | entries of `LOCALES` in `src/lib/locales.ts` |
@@ -124,6 +124,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | UR | 4 | 5 |
 | MB | 3 | 0 |
 | GN | 5 | 2 |
-| **Total** | **409** | **629** |
+| PD | 5 | 1 |
+| **Total** | **414** | **630** |
 
 <!-- generated:end -->

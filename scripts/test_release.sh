@@ -178,5 +178,26 @@ check "and says so" 1 "$(grep -c 'not evidence of conformance' "$work/empty.md")
 check "note with a report" 1 "$(sh "$root/scripts/release-conformance-note.sh" "$work/report.md" | grep -c 'attached as .report.md.')"
 check "note with none" 1 "$(sh "$root/scripts/release-conformance-note.sh" "$work/missing.md" | grep -c 'no conformance report is attached')"
 
+# --- check-image-vulns.py and oci-release-archive.sh (PD-4, PD-6)
+check "vuln policy self-test" 0 "$(python3 "$root/scripts/check-image-vulns.py" --self-test >/dev/null && echo 0 || echo 1)"
+oci_dir="$work/oci"
+mkdir -p "$oci_dir/src/blobs/sha256" "$oci_dir/keys"
+printf '{"imageLayoutVersion":"1.0.0"}' >"$oci_dir/src/oci-layout"
+printf '{"schemaVersion":2,"manifests":[]}' >"$oci_dir/src/index.json"
+printf 'synthetic-layer-data' >"$oci_dir/src/layer.bin"
+layer_sha="$(python3 -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$oci_dir/src/layer.bin")"
+mv "$oci_dir/src/layer.bin" "$oci_dir/src/blobs/sha256/$layer_sha"
+tar -cf "$oci_dir/image.oci.tar" -C "$oci_dir/src" oci-layout index.json "blobs/sha256/$layer_sha"
+archive_sha="$(python3 -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$oci_dir/image.oci.tar")"
+printf '{"predicateType":"https://slsa.dev/provenance/v1","archive":"image.oci.tar","archive_sha256":"%s","revision":"abc"}\n' "$archive_sha" >"$oci_dir/provenance.json"
+ssh-keygen -q -t ed25519 -N "" -C "release@electronic-health-records.invalid" -f "$oci_dir/keys/signer"
+printf 'release@electronic-health-records.invalid %s\n' "$(cat "$oci_dir/keys/signer.pub")" >"$oci_dir/keys/allowed_signers"
+ssh-keygen -q -Y sign -f "$oci_dir/keys/signer" -n ehr-oci-release "$oci_dir/provenance.json"
+code=0; sh "$root/scripts/oci-release-archive.sh" verify "$oci_dir" "$oci_dir/keys/allowed_signers" >/dev/null 2>&1 || code=$?
+check "signed OCI archive verifies" 0 "$code"
+printf 'x' >>"$oci_dir/image.oci.tar"
+code=0; sh "$root/scripts/oci-release-archive.sh" verify "$oci_dir" "$oci_dir/keys/allowed_signers" >/dev/null 2>&1 || code=$?
+check "tampered OCI archive is refused" 1 "$code"
+
 [ "$fails" -eq 0 ] || { echo "$fails release check(s) failed"; exit 1; }
 echo "release checks passed"

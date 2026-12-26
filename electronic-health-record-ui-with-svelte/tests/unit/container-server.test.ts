@@ -73,3 +73,56 @@ it("believes a forwarded protocol only when it is told to", async () => {
   const behind = await start({ EHR_TRUST_FORWARDED_PROTO: "true" });
   expect(await (await fetch(behind.url, asked)).text()).toBe("https");
 });
+
+it("loads EHR_*_FILE secrets before importing the handler", async () => {
+  const secretDir = mkdtempSync(join(tmpdir(), "ehr-ui-secret-"));
+  const secretFile = join(secretDir, "session_key");
+  writeFileSync(secretFile, "super-secret-value\n");
+  try {
+    const sDir = mkdtempSync(join(tmpdir(), "ehr-ui-server-"));
+    mkdirSync(join(sDir, "build"));
+    writeFileSync(join(sDir, "package.json"), '{"type":"module"}');
+    writeFileSync(
+      join(sDir, "build/handler.js"),
+      `export const handler = (_req, res) => res.end(process.env.EHR_SESSION_ENCRYPTION_KEY ?? "");`,
+    );
+    cpSync("container-server.mjs", join(sDir, "container-server.mjs"));
+    dir = sDir;
+    const port = await freePort();
+    const child = spawn(process.execPath, ["container-server.mjs"], {
+      cwd: sDir,
+      env: {
+        PATH: process.env.PATH,
+        HOST: "127.0.0.1",
+        PORT: `${port}`,
+        EHR_SESSION_ENCRYPTION_KEY_FILE: secretFile,
+      },
+    });
+    running = child;
+    await new Promise<void>((up, failed) => {
+      child.stdout!.once("data", () => up());
+      child.once("exit", () => failed(new Error("it did not start")));
+    });
+    expect(await (await fetch(`http://127.0.0.1:${port}`)).text()).toBe(
+      "super-secret-value",
+    );
+    child.kill("SIGKILL");
+    await new Promise((r) => child.once("exit", r));
+  } finally {
+    rmSync(secretDir, { recursive: true, force: true });
+  }
+});
+
+it("refuses to start when both EHR_X and EHR_X_FILE are set or the file is unreadable", async () => {
+  await expect(
+    start({
+      EHR_SESSION_ENCRYPTION_KEY: "inline",
+      EHR_SESSION_ENCRYPTION_KEY_FILE: "/nonexistent/secret",
+    }),
+  ).rejects.toThrow("it did not start");
+  await expect(
+    start({
+      EHR_SESSION_ENCRYPTION_KEY_FILE: "/nonexistent/secret",
+    }),
+  ).rejects.toThrow("it did not start");
+});

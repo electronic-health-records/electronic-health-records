@@ -165,11 +165,11 @@ jobs:
           VERSION: ${{ needs.verify.outputs.version }}
         run: |
           set -euo pipefail
-          # Nothing here is public: the image gets its digest in a registry only this runner can reach.
-          podman run -d --name staging -p 127.0.0.1:5000:5000 docker.io/library/registry:2
-          # `--format docker` keeps the HEALTHCHECK, which the OCI format drops.
+          # Nothing here is public: the image gets its digest in a local zot OCI registry only this runner can reach.
+          podman run -d --name staging -p 127.0.0.1:5000:5000 ghcr.io/project-zot/zot-minimal:v2.1.15@sha256:346cefc8dd90c6ffe1e714460ba4bb5f867eacae9b40ca87da3c2e7e034ad31a
+          # Build as portable OCI format (compose/k8s probes are authoritative; HEALTHCHECK metadata is docker-format only).
           # The build fails unless VERSION equals the crate's version (see the Containerfile).
-          podman build --format docker \
+          podman build --format oci \
             --platform linux/amd64,linux/arm64 \
             --manifest "ehr-release:$VERSION" \
             --build-arg "VERSION=$VERSION" --build-arg "REVISION=${{ github.sha }}" \
@@ -197,12 +197,17 @@ jobs:
       - name: Image SBOM
         env:
           DIGEST: ${{ steps.build.outputs.digest }}
+          TRIVY_DB_REPOSITORY: ghcr.io/aquasecurity/trivy-db:2
+          TRIVY_JAVA_DB_REPOSITORY: ghcr.io/aquasecurity/trivy-java-db:1
         run: |
           set -euo pipefail
           mkdir -p image-sbom
           ./trivy image --insecure --platform linux/amd64 --format cyclonedx \
             --output image-sbom/electronic-health-record-image.cdx.json "127.0.0.1:5000/ehr@$DIGEST"
           python3 scripts/check-image-sbom.py image-sbom/electronic-health-record-image.cdx.json
+          ./trivy image --insecure --platform linux/amd64 --scanners vuln --list-all-pkgs --format json \
+            --output image-sbom/electronic-health-record-image.trivy.json "127.0.0.1:5000/ehr@$DIGEST"
+          python3 scripts/check-image-vulns.py image-sbom/electronic-health-record-image.trivy.json --image-name electronic-health-record-service
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: image-sbom

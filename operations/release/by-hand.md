@@ -102,8 +102,8 @@ Build into a registry on your own machine, so that the image has its digest befo
 that image and ask it two things:
 
 ```sh
-podman run -d --name staging -p 127.0.0.1:5000:5000 docker.io/library/registry:2
-podman build --format docker --platform linux/amd64,linux/arm64 --manifest "ehr-release:$VERSION" \
+podman run -d --name staging -p 127.0.0.1:5000:5000 ghcr.io/project-zot/zot-minimal:v2.1.15@sha256:346cefc8dd90c6ffe1e714460ba4bb5f867eacae9b40ca87da3c2e7e034ad31a
+podman build --format oci --platform linux/amd64,linux/arm64 --manifest "ehr-release:$VERSION" \
   --build-arg "VERSION=$VERSION" --build-arg "REVISION=$SHA" -f "$API/Containerfile" .
 podman manifest push --all --tls-verify=false --digestfile digest.txt "ehr-release:$VERSION" docker://127.0.0.1:5000/ehr:candidate
 DIGEST=$(cat digest.txt)

@@ -60,7 +60,7 @@ RUN apt-get update \
         curl \
     && rm -rf /var/lib/apt/lists/* \
     && useradd -m -u 10001 pas
-USER pas
+USER 10001:10001
 WORKDIR /app
 COPY --from=builder /out/patient-administration-system /usr/local/bin/pas
 # The token issuer ships in the same image so one image can run both roles (see operations/deployment.md).
@@ -69,6 +69,6 @@ COPY --from=builder /out/pas-token-issuer /usr/local/bin/pas-token-issuer
 COPY --from=builder /out/pas-migrate /usr/local/bin/pas-migrate
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD curl -fsS http://localhost:8080/api/health || exit 1
+  CMD ["curl", "-fsS", "http://127.0.0.1:8080/api/health"]
 ENV RUST_LOG=info
 ENTRYPOINT ["/usr/local/bin/pas"]

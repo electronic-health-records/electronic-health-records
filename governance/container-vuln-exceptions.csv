@@ -1,0 +1,2 @@
+id,cve,package,installed_version,severity,fixable,kev,image_scope,reason,owner,mitigation,expiry
+CV-01,CVE-2026-146838,libc6,2.41-12+deb13u6,HIGH,no,no,electronic-health-record-service;electronic-health-record-ui,No fixed Debian 13 (trixie) package published yet; affects CP1255 wcrtomb/wcsrtombs character conversion,maintainer,Service and UI operate strictly in UTF-8 with no CP1255 locale installed in minimal FROM scratch rootfs; rebuild when Debian publishes patched libc6,2027-06-25

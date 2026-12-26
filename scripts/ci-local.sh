@@ -199,7 +199,7 @@ project_of() { # gate name -> the project it checks
     icu-*) echo icu ;;
     mods-* | coverage-modules) echo mods ;;
     cpw-*) echo cpw ;;
-    service-* | scratch-* | fhir-* | container-api | coverage-service | rust-msrv) echo service ;;
+    service-* | scratch-* | fhir-* | container-api | container-scan | coverage-service | rust-msrv) echo service ;;
     ui-* | container-ui) echo ui ;;
     mobile-swift-*) echo swift ;;
     mobile-kotlin-*) echo kotlin ;;
@@ -340,6 +340,7 @@ if [ "$mode" = "--smoke" ]; then
   gate docs-hazard-log "$root" "python3 scripts/check-hazard-log.py --report ."
   gate docs-private-identifiers "$root" "python3 scripts/check-private-identifiers.py --all"
   gate_script docs-crypto-providers
+  gate_script docs-containers
   gate_script docs-locale-sitemaps
   gate docs-gates "$root" "python3 scripts/check-gates.py"
   if [ "$script_docs" = true ]; then
@@ -501,6 +502,7 @@ else
   gate_script docs-hooks
   gate_script docs-private-identifiers
   gate_script docs-crypto-providers
+  gate_script docs-containers
   gate_script docs-locale-sitemaps
   gate_script docs-preflight
   gate_script docs-ci-changes
@@ -651,9 +653,15 @@ else
     if [ "$list_only" = yes ] || podman info >/dev/null 2>&1; then
       gate_script container-api
       gate_script container-ui
+      if [ "$list_only" = yes ] || command -v trivy >/dev/null 2>&1; then
+        gate_script container-scan
+      else
+        skip container-scan "no trivy on PATH"
+      fi
     else
       skip container-api "podman is not answering"
       skip container-ui "podman is not answering"
+      skip container-scan "podman is not answering"
     fi
   fi
 fi

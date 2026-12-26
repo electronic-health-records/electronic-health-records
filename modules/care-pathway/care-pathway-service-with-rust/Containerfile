@@ -102,7 +102,7 @@ COPY --from=builder --chown=carepathway:carepathway \
 # `data/search-index` relative to CWD — see src/search/mod.rs).
 RUN mkdir -p /app/data/search-index && chown -R carepathway:carepathway /app
 
-USER carepathway
+USER 1000:1000
 
 EXPOSE 5150
 
@@ -115,7 +115,7 @@ EXPOSE 5150
 # so this instruction is kept for direct `docker build`/`docker run`
 # users rather than relied on as the only health signal.
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
-    CMD curl --silent --fail http://localhost:5150/_health/live || exit 1
+    CMD ["curl", "--silent", "--fail", "http://127.0.0.1:5150/_health/live"]
 
 # Runtime defaults; override at `podman run -e …`. APP_ENV=production
 # means a container with no override boots in production mode rather

@@ -3,6 +3,10 @@ allowBuilds:
 minimumReleaseAgeExclude:
   # 2026-12-18: the maintainer approved an exception for every Lily Design System package (their own project).
   - "@lilydesignsystem/*"
+  # 2026-12-26: temporary exception for maintainer-approved cooldown bypass (remove after 2026-12-27).
+  - "fast-deep-equal@3.1.5"
+  - "lru-cache@11.6.8"
+  - "minimatch@11.0.27"
 auditConfig:
   ignoreGhsas:
     # 2026-11-17: picomatch <=4.0.7, ReDoS on repeated extglobs, no patched version. Dev only: Vite and fdir match the

@@ -1,8 +1,11 @@
-# Container build for the Electronic Health Record UI (SvelteKit, adapter-node).
+# Container build for the Electronic Health Record UI (SvelteKit, adapter-node, FROM scratch runtime, PD-2).
 #
 # BUILD CONTEXT IS THE REPOSITORY ROOT, as for the service image (compose.yaml builds both):
 #
-#   podman build -f electronic-health-record-ui-with-svelte/Containerfile -t electronic-health-record-ui .
+#   podman build --format oci -f electronic-health-record-ui-with-svelte/Containerfile -t electronic-health-record-ui .
+#
+# Offline builds pass `--build-context offline=/path/to/cache --network=none` where the cache holds
+# `debs/*.deb`, `pnpm-bin/` (optional), and `pnpm-store/` (see scripts/cache-container-inputs.sh).
 #
 # The server side of the UI is a back-end for the browser (sign-in, session cookie, a proxy to the API),
 # so it needs to know where the API is: EHR_API_URL.
@@ -10,16 +13,52 @@
 # (container-server.mjs explains why); otherwise that header is ignored and requests are taken as plain http.
 # The Node version equals `engines.node` in package.json.
 
+FROM scratch AS offline
+
+# Node 26-slim
 FROM docker.io/library/node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS builder
-RUN npm install --global pnpm@11.21.0
+COPY --from=offline / /offline-cache/
+COPY scripts/build-minimal-rootfs.sh /usr/local/bin/build-minimal-rootfs.sh
+RUN chmod +x /usr/local/bin/build-minimal-rootfs.sh
+
+RUN set -eu; \
+    if [ -x /offline-cache/pnpm-bin/pnpm ]; then \
+        ln -sf /offline-cache/pnpm-bin/pnpm /usr/local/bin/pnpm; \
+    elif [ -f /offline-cache/pnpm.tgz ]; then \
+        npm install --global --offline /offline-cache/pnpm.tgz; \
+    else \
+        npm install --global pnpm@11.21.0; \
+    fi
+
 WORKDIR /ui
 COPY electronic-health-record-ui-with-svelte/package.json electronic-health-record-ui-with-svelte/pnpm-lock.yaml electronic-health-record-ui-with-svelte/pnpm-workspace.yaml electronic-health-record-ui-with-svelte/.npmrc ./
-RUN pnpm install --frozen-lockfile
+RUN set -eu; \
+    if [ -d /offline-cache/pnpm-store ]; then \
+        pnpm install --frozen-lockfile --offline --store-dir /offline-cache/pnpm-store --config.cache-dir=/offline-cache/pnpm-cache; \
+    else \
+        pnpm install --frozen-lockfile; \
+    fi
 COPY electronic-health-record-ui-with-svelte/ ./
-RUN pnpm run build \
- && pnpm install --frozen-lockfile --prod
+RUN set -eu; \
+    pnpm run build; \
+    if [ -d /offline-cache/pnpm-store ]; then \
+        pnpm install --frozen-lockfile --prod --offline --store-dir /offline-cache/pnpm-store --config.cache-dir=/offline-cache/pnpm-cache; \
+    else \
+        pnpm install --frozen-lockfile --prod; \
+    fi
 
-FROM docker.io/library/node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e
+# Assemble minimal Debian 13 runtime rootfs carrying only /usr/local/bin/node (no npm, corepack, tar, or shells).
+RUN /usr/local/bin/build-minimal-rootfs.sh /rootfs base-files ca-certificates tzdata libc6 libgcc-s1 libstdc++6 libatomic1 \
+    && mkdir -p /rootfs/usr/local/bin /rootfs/app /rootfs/usr/share/doc/electronic-health-record-ui \
+    && cp /usr/local/bin/node /rootfs/usr/local/bin/node \
+    && chmod 0555 /rootfs/usr/local/bin/node \
+    && cp /ui/pnpm-lock.yaml /rootfs/usr/share/doc/electronic-health-record-ui/pnpm-lock.yaml \
+    && chmod 0444 /rootfs/usr/share/doc/electronic-health-record-ui/pnpm-lock.yaml \
+    && ldd /rootfs/usr/local/bin/node \
+    && chroot --userspec=1000:1000 /rootfs /usr/local/bin/node -v
+
+# ---- runtime (FROM scratch) ------------------------------------------------
+FROM scratch
 ARG VERSION=""
 ARG REVISION=""
 LABEL org.opencontainers.image.version="${VERSION}" \
@@ -28,16 +67,20 @@ LABEL org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.source="https://github.com/electronic-health-records/electronic-health-records" \
       org.opencontainers.image.licenses="MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR OGL-UK-3.0 OR CC-BY-SA-4.0 OR CECILL-B" \
       org.opencontainers.image.revision="${REVISION}"
-ENV NODE_ENV=production PORT=3000 HOST=0.0.0.0 PROTOCOL_HEADER=x-forwarded-proto
+ENV NODE_ENV=production \
+    PORT=3000 \
+    HOST=0.0.0.0 \
+    PROTOCOL_HEADER=x-forwarded-proto \
+    SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
+COPY --from=builder /rootfs /
 WORKDIR /app
 COPY --from=builder /ui/build ./build
 COPY --from=builder /ui/node_modules ./node_modules
 COPY --from=builder /ui/package.json ./package.json
 COPY electronic-health-record-ui-with-svelte/container-server.mjs ./container-server.mjs
-# Numeric (the image's `node` user), so a platform that requires a non-root user can check it without reading /etc/passwd
-# (CQ-27).
+# Explicit numeric non-root UID:GID (CQ-27, PD-3).
 USER 1000:1000
 EXPOSE 3000
 HEALTHCHECK --interval=5s --timeout=3s --retries=20 --start-period=5s \
-  CMD ["node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.status<500?0:1),()=>process.exit(1))"]
-CMD ["node", "container-server.mjs"]
+  CMD ["/usr/local/bin/node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.status<500?0:1),()=>process.exit(1))"]
+CMD ["/usr/local/bin/node", "container-server.mjs"]

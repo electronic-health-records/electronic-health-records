@@ -545,7 +545,8 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:19-alpine
+        # PostgreSQL 19-alpine
+        image: docker.io/library/postgres:19-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8
         env:
           POSTGRES_USER: loco
           POSTGRES_PASSWORD: loco
@@ -679,6 +680,7 @@ jobs:
       - run: sh scripts/gates/docs-backup-drill.sh
       - run: sh scripts/gates/docs-gate-record.sh
       - run: sh scripts/gates/docs-gates.sh
+      - run: sh scripts/gates/docs-containers.sh
       - run: sh scripts/gates/docs-load-harness.sh
       - run: sh scripts/gates/docs-alert-rules.sh
       # Here, not in the modules' jobs: a hazard log that changes alone starts none of those (AD-46).
@@ -698,7 +700,8 @@ jobs:
     timeout-minutes: 75
     services:
       postgres:
-        image: postgres:19-alpine
+        # PostgreSQL 19-alpine
+        image: docker.io/library/postgres:19-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8
         env:
           POSTGRES_USER: loco
           POSTGRES_PASSWORD: loco
@@ -750,7 +753,8 @@ jobs:
     services:
       # For the record service; the other two gates start their own, in Podman, on other ports.
       postgres:
-        image: postgres:19-alpine
+        # PostgreSQL 19-alpine
+        image: docker.io/library/postgres:19-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8
         env:
           POSTGRES_USER: loco
           POSTGRES_PASSWORD: loco
@@ -1162,6 +1166,21 @@ jobs:
         run: sh scripts/gates/container-api.sh ehr-api:ci
       - name: UI image
         run: sh scripts/gates/container-ui.sh ehr-ui:ci
+      - name: Install trivy (pinned by checksum)
+        env:
+          TRIVY_VERSION: "0.77.0"
+          TRIVY_SHA256: "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6"
+        run: |
+          set -euo pipefail
+          curl -sSfL -o trivy.tgz "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          echo "${TRIVY_SHA256}  trivy.tgz" | sha256sum -c -
+          tar -xzf trivy.tgz trivy
+          sudo install -m 0755 trivy /usr/local/bin/trivy
+      - name: Scan API and UI images
+        env:
+          EHR_CONTAINER_API_IMAGE: ehr-api:ci
+          EHR_CONTAINER_UI_IMAGE: ehr-ui:ci
+        run: sh scripts/gates/container-scan.sh
       - name: The API refuses to start with login on and no keys
         run: |
           set -u
@@ -1197,7 +1216,7 @@ jobs:
           podman compose --profile ui up -d --no-deps ui
           for i in $(seq 1 60); do curl -fsS -o /dev/null http://127.0.0.1:3000/en-001/accessibility && break; sleep 2; done
           curl -fsS -o /dev/null http://127.0.0.1:3000/en-001/accessibility
-          test "$(podman exec electronic-health-record_ui_1 id -u)" = 1000
+          test "$(podman exec electronic-health-record_ui_1 /usr/local/bin/node -e 'process.stdout.write(String(process.getuid()))')" = 1000
           podman compose --profile ui down -v
 
   fresh-clone:

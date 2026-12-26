@@ -43,6 +43,7 @@ NOT_GATES = {
     ("try-it", "pnpm install --frozen-lockfile"): "setup: installs the UI's packages, for Playwright",
     ("try-it", "pnpm exec playwright install"): "setup: installs the browser",
     ("container", "pipx install podman-compose"): "setup: installs podman-compose",
+    ("container", "set -euo pipefail"): "setup: installs trivy, pinned by checksum",
     ("secrets", "curl -sSfL -o gitleaks.tgz"): "setup: installs gitleaks, pinned by checksum",
     ("secrets", "./gitleaks git"): "GitHub only: the secret scan of the full history",
     ("hazard-log", "sh scripts/check-clinical-impact.sh"): "GitHub only: reads the pull request's label",

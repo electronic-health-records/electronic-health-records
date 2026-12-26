@@ -16,4 +16,4 @@ Contributors on Docker alone must install Podman. Some macOS set-ups need `DOCKE
 
 ## Source
 
-`AGENTS.md`.
+`AGENTS.md`. See also [Containerization with Podman](../containerization-with-podman/index.md) and [project.md](../containerization-with-podman/project.md).

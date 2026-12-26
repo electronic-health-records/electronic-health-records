@@ -11,6 +11,8 @@ RUN apt-get update \
         ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 COPY . .
+RUN chown -R 1000:1000 /app /usr/local/cargo
+USER 1000:1000
 # The tests need a time zone; the server has no default (NFR-41).
 ENV PAS_TIMEZONE=Europe/London
 CMD ["cargo", "test", "--lib"]
