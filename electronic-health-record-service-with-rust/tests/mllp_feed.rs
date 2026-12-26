@@ -246,6 +246,9 @@ async fn a_name_with_a_part_left_out_keeps_what_is_held_or_waits_for_a_person() 
     // The PID-5 sent, the answer, and then the version, family and given names on record.
     for (pid5, answer, version, held_family, held) in [
         (format!("{family}^{given}^Marie"), "AA", 1, &family, both),
+        (format!("{family}^{given}^M"), "AA", 1, &family, both),
+        (format!("{family}^{given}^M."), "AA", 1, &family, both),
+        (format!("{family}^{given} Marie"), "AA", 1, &family, both),
         // Left out: kept, and a message with nothing new writes no version.
         (family.clone(), "AA", 1, &family, both),
         (format!("{family}^{given}"), "AA", 1, &family, both),

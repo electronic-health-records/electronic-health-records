@@ -381,6 +381,21 @@ fn given_words(name: &HumanName) -> Vec<String> {
         .collect()
 }
 
+/// A shorter rendering of the same given words, even across PID-5 fields. Only
+/// compare words in place on a record already identified by the feed.
+fn given_word_prefix(held: &HumanName, sent: &HumanName) -> bool {
+    let held = given_words(held);
+    let sent = given_words(sent);
+    sent.len() <= held.len()
+        && held.iter().zip(&sent).all(|(full, word)| {
+            let letter = word.strip_suffix('.').unwrap_or(word);
+            full == word
+                || (letter.chars().count() == 1
+                    && letter.starts_with(char::is_alphabetic)
+                    && full.starts_with(letter))
+        })
+}
+
 /// Whether `sent` leaves out given names on record and has none that is not there.
 fn leaves_given_names_out(held: &HumanName, sent: &HumanName) -> bool {
     let mut left = given_words(held);
@@ -393,14 +408,11 @@ fn leaves_given_names_out(held: &HumanName, sent: &HumanName) -> bool {
     !left.is_empty()
 }
 
-/// Whether `sent`, which leaves given names out, is still a way of giving the name on record: it is how that name
-/// starts, or it starts with the name that the person is recorded as going by.
-fn gives_the_name_in_short(held: &HumanName, sent: &HumanName) -> bool {
-    let first_is_gone_by = held
-        .goes_by
+/// Whether the message starts with the name the person uses.
+fn starts_with_gone_by(held: &HumanName, sent: &HumanName) -> bool {
+    held.goes_by
         .as_ref()
-        .is_some_and(|g| sent.given.first().is_some_and(|s| same_part(g, s)));
-    first_is_gone_by || given_words(held).starts_with(&given_words(sent))
+        .is_some_and(|g| sent.given.first().is_some_and(|s| same_part(g, s)))
 }
 
 /// The record's name as the message corrects it (AC-5, H-021). A part the message leaves out is kept when the rest says
@@ -420,16 +432,27 @@ fn corrected_name(held: &HumanName, sent: &HumanName) -> Result<HumanName, &'sta
     if sent.given.is_empty() && !held.given.is_empty() && !family_kept {
         return Err(NAME_IN_PART);
     }
-    let given_kept = given_start_alike(held, sent);
-    if sent.family.is_none() && held.family.is_some() && !given_kept {
+    let same_parts = given_start_alike(held, sent);
+    let abbreviated = !same_parts && given_word_prefix(held, sent);
+    if sent.family.is_none() && held.family.is_some() && !same_parts && !abbreviated {
         return Err(NAME_IN_PART);
     }
-    let given = if given_kept {
+    let given = if abbreviated {
+        // Never infer which full name a called-by initial or fragment means.
+        if sent
+            .goes_by
+            .as_ref()
+            .is_some_and(|name| !held.given.iter().any(|g| same_part(g, name)))
+        {
+            return Err(NAME_IN_PART);
+        }
+        held.given.clone()
+    } else if same_parts {
         let rest = held.given.iter().skip(sent.given.len());
         sent.given.iter().chain(rest).cloned().collect()
     } else if !leaves_given_names_out(held, sent) {
         sent.given.clone()
-    } else if gives_the_name_in_short(held, sent) {
+    } else if starts_with_gone_by(held, sent) {
         held.given.clone()
     } else {
         return Err(NAMES_LEFT_OUT);
@@ -1568,6 +1591,44 @@ mod tests {
             given: given.iter().map(|g| (*g).to_string()).collect(),
             goes_by: goes_by.map(str::to_string),
         }
+    }
+
+    #[test]
+    fn matching_initials_and_changed_word_boundaries_keep_the_full_given_names() {
+        let held = called(Some("Smith"), &["James", "Robert", "Lee"], Some("Robert"));
+        for given in [
+            &["JAMES", "R"][..],
+            &["JAMES", "R."],
+            &["J", "ROBERT"],
+            &["J. R. L."],
+            &["James Robert", "Lee"],
+            &["James Robert"],
+        ] {
+            let sent = called(Some("Smith"), given, None);
+            assert_eq!(corrected_name(&held, &sent), Ok(held.clone()), "{given:?}");
+        }
+        let joined = called(Some("Smith"), &["Mary Ann", "Lee"], Some("Mary Ann"));
+        let split = called(Some("Smith"), &["Mary", "Ann", "Lee"], None);
+        assert_eq!(corrected_name(&joined, &split), Ok(joined.clone()));
+        let initial = called(None, &["É."], None);
+        let full = called(Some("Smith"), &["Élodie"], None);
+        assert_eq!(corrected_name(&full, &initial), Ok(full.clone()));
+        for word in ["T", "R..", "Ro"] {
+            let changed = called(Some("Smith"), &["James", word], None);
+            assert_eq!(corrected_name(&held, &changed), Ok(changed.clone()));
+        }
+    }
+
+    #[test]
+    fn an_initial_cannot_choose_a_name_gone_by() {
+        let held = called(Some("Smith"), &["James", "Robert"], Some("Robert"));
+        let sent = called(Some("Smith"), &["James", "R"], Some("R"));
+        assert_eq!(corrected_name(&held, &sent), Err(NAME_IN_PART));
+        let sent = called(Some("Jones"), &["James", "R"], Some("James"));
+        assert_eq!(
+            corrected_name(&held, &sent),
+            Ok(called(Some("Jones"), &["James", "Robert"], Some("James")))
+        );
     }
 
     /// AC-5, H-021: half a name that differs is no correction, and half a name that agrees takes nothing away.

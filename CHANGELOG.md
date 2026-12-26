@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 — Keep full names when an ADT message sends initials
+
+- **Fixed (AD-66, H-016, H-021)** Matching initials and different field boundaries in a feed update preserve stored given names and the name gone by. An ambiguous explicit called-by value requires review. The read-only AC-11 check now lists earlier cases.
+- **Not verified** Synthetic records only. No clinical review, live feed, production database check or repair of existing records. A different initial still counts as a correction.
+
 ## 2026-12-26 — Keep stored middle names intact in the identity editor
 
 - **Fixed (AD-65, H-016)** The identity editor offers a stored middle name such as Mary Jane as one “Goes by” choice while the field is unchanged.

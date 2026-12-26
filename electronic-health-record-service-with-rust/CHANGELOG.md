@@ -2,12 +2,15 @@
 
 ## [Unreleased]
 
+- **Fixed (AD-66, H-016, H-021)** Matching initials and different field boundaries in a feed update preserve stored given names and the name gone by. An ambiguous explicit called-by value requires review. The read-only AC-11 check now lists earlier cases.
+- **Not verified** Synthetic records only. No clinical review, live feed, production database check or repair of existing records. A different initial still counts as a correction.
+
 - **Added (clinical, H-001, H-020):** `Patient.multiple_birth`, `{kind, order}`: a twin, a triplet or one of more, and which (MB-1). New codes: `birth_order_not_possible` and `multiple_birth_reason_required` in `error_codes`, `multiple_birth_differs` in `conflict_codes`. **A program that sends a whole record back without the field is refused with a 422 once a person has recorded it.** FHIR `multipleBirth[x]` is read and written; it was refused as an element the record cannot hold.
 - **Added (clinical, H-002):** `given` narrows `GET /api/patients` and the FHIR `Patient` search, by any given name; alone it is a 400 (GN-3).
 - **Fixed (clinical, H-021):** an HL7 message with only some of the given names on record took the others off the current version. It now waits for a person, unless what it sends is how the name starts or the name the patient goes by (GN-5).
 - **Fixed (clinical, H-107):** `POST /api/patients/confirm` takes any given name on record, or several in their order. A patient who said a middle name got `no_match` (GN-6).
 - **Added (clinical, H-016, H-021):** `Patient.names[].goes_by`: which of the given names the person goes by, often a middle name (GN-1). New code: `goes_by_not_a_given_name`. FHIR: the name part qualifier `CL`. HL7 v2: PID-5.15.
-- **Changed (HL7 feed):** several names in PID-5.3 are stored as several middle names, and were one. The next message for a patient stored the old way writes one new version.
+- **Changed (HL7 feed):** New records store several names in PID-5.3 as separate middle names. When the same words are already on record, the feed keeps their grouping (AD-66).
 - **Changed:** `electronic-health-record-matcher` 0.13.0.
 - **Fixed (UR-9):** the log says when and why Keycloak's keys cannot be fetched. With `RUST_LOG` or a filter of your own, add `axum_keycloak_auth=warn`.
 - **Changed:** `electronic-health-record-matcher` 0.12.0, built from the repository by path. It was 0.10.1 from crates.io, so 0.11.0's family names (EAD-29) reach the service too: more pairs that share a verified identifier may be linked automatically by the matcher's word, which nothing in the service acts on by itself.

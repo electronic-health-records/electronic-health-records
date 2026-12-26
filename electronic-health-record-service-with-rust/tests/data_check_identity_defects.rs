@@ -277,6 +277,32 @@ async fn given_names_a_feed_message_took_off_are_listed_with_what_is_held_now() 
         ],
     )
     .await;
+    let initial = patient(
+        &db,
+        false,
+        &[
+            (PERSON, named(&["James", "Robert"])),
+            (FEED, named(&["JAMES", "R."])),
+        ],
+    )
+    .await;
+    let different = patient(
+        &db,
+        false,
+        &[
+            (PERSON, named(&["James", "Robert"])),
+            (FEED, named(&["JAMES", "T"])),
+        ],
+    )
+    .await;
+    let mut known = named(&["Mary Ann", "Lee"]);
+    known["names"][0]["goes_by"] = json!("Mary Ann");
+    let regrouped = patient(
+        &db,
+        false,
+        &[(PERSON, known), (FEED, named(&["Mary", "Ann", "Lee"]))],
+    )
+    .await;
     // Not listed: a person's edit, a name corrected in full, one gained, one split in two, two in another order, and a
     // record with no name.
     let split = patient(
@@ -323,8 +349,8 @@ async fn given_names_a_feed_message_took_off_are_listed_with_what_is_held_now() 
     .await;
 
     let ours = [
-        &all, &middle, &mended, &first, &part, &split, &turned, &person, &corrected, &gained,
-        &nameless,
+        &all, &middle, &mended, &first, &part, &initial, &different, &regrouped, &split, &turned,
+        &person, &corrected, &gained, &nameless,
     ];
     let mut found: Vec<(String, i32, Vec<String>, Vec<String>)> = rows(
         &db,
@@ -347,6 +373,18 @@ async fn given_names_a_feed_message_took_off_are_listed_with_what_is_held_now() 
     found.sort();
     let list = |names: &[&str]| names.iter().map(ToString::to_string).collect::<Vec<_>>();
     let mut want = vec![
+        (
+            initial.clone(),
+            2,
+            list(&["James", "Robert"]),
+            list(&["JAMES", "R."]),
+        ),
+        (
+            regrouped.clone(),
+            2,
+            list(&["Mary Ann", "Lee"]),
+            list(&["Mary", "Ann", "Lee"]),
+        ),
         (all.clone(), 2, list(&["Ann", "Marie"]), list(&[])),
         (middle.clone(), 2, list(&["Ann", "Marie"]), list(&["Ann"])),
         (mended.clone(), 2, list(&["Ann"]), list(&["Ann"])),

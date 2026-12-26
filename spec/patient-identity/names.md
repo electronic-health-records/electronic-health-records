@@ -83,10 +83,19 @@ given names. When a message replaces the given names and the one gone by is not 
 | Sent | What happens |
 |---|---|
 | James | It is how the name starts, so it says nothing new. Nothing changes |
+| James R, James R. or J Robert | A matching initial at the same word position preserves the full names and the name gone by |
+| James Robert in one field | The same words in the same order preserve the original grouping and the name gone by |
+| James T | The initial differs. This remains a correction |
 | Robert, where the record says he goes by Robert | The same: it is the name he uses. The rest of the message is applied |
 | Robert, where nobody recorded that | **Nothing is changed, and the message waits for a person.** They can record that he goes by Robert, and the next one is taken |
 | Robert James | Every name is there, in another order: corrected, as before |
 | Robin | Another name: corrected, as before. The version before keeps the old one |
+
+For updates to an identified record, compare a prefix of the stored given words in order, without regard to case.
+A single letter with an optional full stop may stand for the start of the word at that position. This never
+identifies a patient or selects a name gone by. If the message explicitly names a new name gone by that cannot
+be represented with the stored grouping, the message waits for a person. The read-only GN-7 check lists earlier
+shortenings and regroupings that lost the name gone by.
 
 ## Not built, and open
 
