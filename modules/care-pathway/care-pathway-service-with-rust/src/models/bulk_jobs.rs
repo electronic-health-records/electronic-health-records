@@ -506,8 +506,8 @@ impl Model {
     /// Cancel a job. `None`, and nothing written, when it has already ended.
     ///
     /// A cancelled job has no output reference, so what an export wrote is
-    /// not served. Nothing deletes the stored file itself, here or when the
-    /// job expires.
+    /// not served, and its worker deletes it (ER-6). Nothing deletes the
+    /// files of a job that finished, also not when it expires (AD-53).
     ///
     /// # Errors
     ///

@@ -66,6 +66,15 @@ pub trait ArtifactStore: Send + Sync {
     /// Returns an error if the artifact is missing or unreadable.
     async fn get(&self, reference: &str) -> Result<Vec<u8>>;
 
+    /// Delete the artifact a reference names. One that is already gone is
+    /// not an error.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the reference is not this store's, or the
+    /// artifact cannot be deleted.
+    async fn delete(&self, reference: &str) -> Result<()>;
+
     /// A short-lived URL a client may fetch the artifact from directly,
     /// when the backend supports one.
     ///
@@ -252,8 +261,11 @@ impl ArtifactStore for LocalFsArtifactStore {
             std::fs::create_dir_all(parent)
                 .map_err(|e| Error::Message(format!("create artifact dir: {e}")))?;
         }
-        std::fs::write(&path, bytes)
-            .map_err(|e| Error::Message(format!("write artifact {key}: {e}")))?;
+        if let Err(e) = std::fs::write(&path, bytes) {
+            // No row will name what was written before it failed (ER-6).
+            let _ = std::fs::remove_file(&path);
+            return Err(Error::Message(format!("write artifact {key}: {e}")));
+        }
         let abs = std::fs::canonicalize(&path).unwrap_or(path);
         Ok(format!("file://{}", abs.display()))
     }
@@ -261,6 +273,16 @@ impl ArtifactStore for LocalFsArtifactStore {
     async fn get(&self, reference: &str) -> Result<Vec<u8>> {
         let path = self.resolve_get_path(reference)?;
         std::fs::read(&path).map_err(|e| Error::Message(format!("read artifact {reference}: {e}")))
+    }
+
+    async fn delete(&self, reference: &str) -> Result<()> {
+        let path = self.resolve_get_path(reference)?;
+        match std::fs::remove_file(&path) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+                Err(Error::Message(format!("delete artifact {reference}: {e}")))
+            }
+            _ => Ok(()),
+        }
     }
 }
 
@@ -430,6 +452,18 @@ impl ArtifactStore for S3ArtifactStore {
         Ok(data.into_bytes().to_vec())
     }
 
+    async fn delete(&self, reference: &str) -> Result<()> {
+        let (_, key) = self.split_reference(reference)?;
+        self.client
+            .delete_object()
+            .bucket(&self.bucket)
+            .key(key)
+            .send()
+            .await
+            .map_err(|e| Error::Message(format!("delete artifact {reference}: {e}")))?;
+        Ok(())
+    }
+
     async fn presigned_get(&self, reference: &str, ttl_secs: u64) -> Result<Option<String>> {
         let (_, key) = self.split_reference(reference)?;
         // Bounded: an unbounded TTL on a URL to a clinical export is a
@@ -522,9 +556,17 @@ mod tests {
             "a file:// reference outside the base must be refused"
         );
 
+        assert!(store.delete(&outside_ref).await.is_err());
+        assert!(outside.path().exists(), "nor deleted");
+
         // A legitimately stored artifact still round-trips.
         let ok_ref = store.put("jobs/x/out.jsonl", b"mine").await.unwrap();
         assert_eq!(store.get(&ok_ref).await.unwrap(), b"mine");
+
+        // And is deleted once; a second time there is nothing to do.
+        store.delete(&ok_ref).await.unwrap();
+        assert!(store.get(&ok_ref).await.is_err());
+        store.delete(&ok_ref).await.unwrap();
     }
 
     /// Asking for `s3` without the feature is an error, not a silent
@@ -620,6 +662,9 @@ mod tests {
             .expect("presign")
             .expect("the S3 backend issues presigned URLs");
         assert!(url.starts_with("http"), "presigned URL: {url}");
+
+        store.delete(&reference).await.expect("delete");
+        assert!(store.get(&reference).await.is_err());
     }
 
     /// A reference naming a different bucket is refused rather than

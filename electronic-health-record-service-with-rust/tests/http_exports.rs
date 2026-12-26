@@ -174,6 +174,24 @@ async fn an_export_is_queued_sealed_fetched_by_its_asker_alone_expires_and_each_
             .unwrap()
             .get("n");
         assert_eq!(files, 0);
+        // A file whose job cannot be marked ready goes with it: neither is stored without the other (ER-6).
+        let taken = exports::Taken {
+            id: id.clone(),
+            kind: "audit".into(),
+            format: "ndjson".into(),
+            criteria: json!({}),
+            requested_by: asker_sub.clone(),
+            purpose: "operations".into(),
+        };
+        let written = exports::Written { body: b"{}".to_vec(), rows: 1, truncated: false, next_before: None };
+        let refused = exports::finish(&ctx.pool(), &[7; 32], &taken, written).await;
+        assert!(refused.unwrap_err().contains("expired"), "the job has expired");
+        let files: i64 = sqlx::query_scalar("SELECT count(*) FROM export_files WHERE job_id = $1::uuid")
+            .bind(&id)
+            .fetch_one(&ctx.pool())
+            .await
+            .unwrap();
+        assert_eq!(files, 0, "a file with no job to serve it");
         // A job is never deleted.
         assert!(sqlx::query("DELETE FROM export_jobs WHERE id = $1::uuid").bind(&id).execute(&ctx.pool()).await.is_err());
 

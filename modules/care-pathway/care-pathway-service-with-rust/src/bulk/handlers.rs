@@ -293,7 +293,10 @@ async fn import_pathways(
             let input_url = store
                 .put(&format!("jobs/{job_id}/input.{}", format.as_str()), &bytes)
                 .await?;
-            job.set_input_url(&ctx.db, input_url).await?;
+            if let Err(e) = job.set_input_url(&ctx.db, input_url.clone()).await {
+                super::worker::take_back(&ctx.db, store.as_ref(), job_id, &input_url).await;
+                return Err(e.into());
+            }
             BulkJobWorker::perform_later(&ctx, BulkJobArgs { job_id }).await?;
             Ok(())
         }

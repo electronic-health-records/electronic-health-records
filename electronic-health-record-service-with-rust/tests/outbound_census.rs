@@ -64,6 +64,38 @@ fn every_delivery_goes_through_a_listed_way_out() {
     );
 }
 
+/// An export, a photograph and a printed page are rows, so each commits with what names it (ER-6). A path that writes a file
+/// would need a way to take it back when the row is refused: this fails until it has one and is listed.
+#[test]
+fn the_service_writes_no_file() {
+    let mut files = Vec::new();
+    rust_files(&root().join("src"), &mut files);
+    rust_files(
+        &root().join("electronic-health-record-domain/src"),
+        &mut files,
+    );
+    assert!(files.len() > 100, "the source was not read");
+    let mut found = Vec::new();
+    for path in &files {
+        let text = std::fs::read_to_string(path).unwrap();
+        // The tests of a file are the last thing in it, and may write what they like.
+        let code = text.split("#[cfg(test)]\nmod ").next().unwrap();
+        for call in [
+            "fs::write(",
+            "fs::rename(",
+            "fs::copy(",
+            "fs::create_dir",
+            "File::create",
+            "OpenOptions",
+        ] {
+            if code.contains(call) {
+                found.push(format!("{}: {call}", path.display()));
+            }
+        }
+    }
+    assert!(found.is_empty(), "{found:?}");
+}
+
 #[test]
 fn the_delivery_runner_checks_for_a_death_before_it_delivers() {
     let text = std::fs::read_to_string(root().join("src/outbox.rs")).unwrap();

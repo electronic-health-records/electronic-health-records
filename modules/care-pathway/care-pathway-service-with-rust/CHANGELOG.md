@@ -9,6 +9,13 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed — a file that no job names was left in the store (ER-6)
+
+- An upload, an export or an error report whose job's row could not be
+  written, or whose job was cancelled meanwhile, is deleted. `ArtifactStore`
+  has a `delete` for it, in both backends; the S3 one was compiled and not
+  run.
+
 ### Fixed — import rows with "N/A" for a key overwrote each other
 
 - The bulk import took a placeholder (`"N/A"`, `"unknown"`, `"-"`) in an

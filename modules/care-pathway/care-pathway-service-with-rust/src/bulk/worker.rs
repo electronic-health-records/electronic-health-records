@@ -101,6 +101,36 @@ pub async fn run_bulk_job(ctx: &AppContext, job_id: Uuid) -> Result<()> {
     result
 }
 
+/// Delete an artifact whose job did not record it: the write of the row
+/// failed, or the job was cancelled meanwhile. No row would point at it, so
+/// nothing would ever find it (ER-6).
+///
+/// The row is read again first, since a write that came back as an error may
+/// have been made: when the row does name the artifact, or cannot be read, the
+/// artifact stays. A stray file is the smaller fault of the two, and it is
+/// logged.
+pub(crate) async fn take_back(
+    db: &PgPool,
+    store: &dyn ArtifactStore,
+    job_id: Uuid,
+    reference: &str,
+) {
+    match bulk_jobs::Model::find_by_id(db, job_id).await {
+        Ok(Some(job))
+            if [&job.input_url, &job.result_url, &job.error_report_url]
+                .into_iter()
+                .any(|url| url.as_deref() == Some(reference)) => {}
+        Ok(_) => {
+            if let Err(error) = store.delete(reference).await {
+                tracing::error!(%job_id, reference, %error, "a file that no job names was left");
+            }
+        }
+        Err(error) => {
+            tracing::error!(%job_id, reference, %error, "a file that may have no job was left");
+        }
+    }
+}
+
 /// Run an import job: read the input artifact, run the pipeline, persist
 /// the error report (if any), and record the counts.
 async fn run_import(db: &PgPool, store: &dyn ArtifactStore, job: &bulk_jobs::Model) -> Result<()> {
@@ -146,19 +176,28 @@ async fn run_import(db: &PgPool, store: &dyn ArtifactStore, job: &bulk_jobs::Mod
 
     // A cancelled import stays cancelled: its rows are in, and the audit row
     // below says how many.
-    let _finished = bulk_jobs::Model::find_by_id(db, job.id)
-        .await?
-        .ok_or_else(|| Error::Message(format!("bulk job {} vanished mid-run", job.id)))?
-        .finish_import(
-            db,
-            outcome.rows_total,
-            outcome.rows_created,
-            outcome.rows_upserted,
-            outcome.rows_to_review,
-            outcome.rows_errored,
-            error_report_url,
+    let finished = async {
+        let job = bulk_jobs::Model::find_by_id(db, job.id)
+            .await?
+            .ok_or_else(|| Error::Message(format!("bulk job {} vanished mid-run", job.id)))?;
+        Ok::<_, Error>(
+            job.finish_import(
+                db,
+                outcome.rows_total,
+                outcome.rows_created,
+                outcome.rows_upserted,
+                outcome.rows_to_review,
+                outcome.rows_errored,
+                error_report_url.clone(),
+            )
+            .await?,
         )
-        .await?;
+    }
+    .await;
+    if let (Ok(None) | Err(_), Some(reference)) = (&finished, &error_report_url) {
+        take_back(db, store, job.id, reference).await;
+    }
+    finished?;
 
     // SEC-B8: a bulk load is itself an audited event — write a job-level
     // import audit row carrying the acting operator and the reconciled
@@ -223,12 +262,17 @@ async fn run_export(db: &PgPool, store: &dyn ArtifactStore, job: &bulk_jobs::Mod
         .await?;
 
     let rows_total_i64 = i64::try_from(rows_total).unwrap_or(i64::MAX);
-    let completed = bulk_jobs::Model::find_by_id(db, job.id)
-        .await?
-        .ok_or_else(|| Error::Message(format!("bulk job {} vanished mid-run", job.id)))?
-        .complete(db, &result_url, rows_total_i64)
-        .await?;
-    if completed.is_none() {
+    let completed = async {
+        let job = bulk_jobs::Model::find_by_id(db, job.id)
+            .await?
+            .ok_or_else(|| Error::Message(format!("bulk job {} vanished mid-run", job.id)))?;
+        Ok::<_, Error>(job.complete(db, &result_url, rows_total_i64).await?)
+    }
+    .await;
+    if !matches!(completed, Ok(Some(_))) {
+        take_back(db, store, job.id, &result_url).await;
+    }
+    if completed?.is_none() {
         tracing::info!(job_id = %job.id, "export was cancelled; its output is not served");
     }
     Ok(())

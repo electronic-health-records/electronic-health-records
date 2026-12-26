@@ -115,3 +115,9 @@ is queued). Both workers count: `BulkJobWorker` for native jobs and
 `BulkExportWorker` for FHIR `$export`. `error` records `lost by the job queue`.
 See bulk import/export §3.
 
+**A file and its row (ER-6).** A file is stored first and named by the job's row second. When the row is not written, or the job was
+cancelled meanwhile, the file is deleted (`take_back` in `src/bulk/worker.rs`). The row is read again before that: a write that came
+back as an error may have been made, and then the file stays, as it does when the row cannot be read. What is left is logged. A process
+that dies between the two steps leaves its file, and nothing deletes the files of a job that finished, also when it expires (AD-53).
+`tests/requests/bulk.rs::a_file_that_no_job_names_is_not_left` fails the second step of each of the four writes.
+

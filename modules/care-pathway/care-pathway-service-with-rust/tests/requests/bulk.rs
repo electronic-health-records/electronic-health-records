@@ -574,6 +574,118 @@ async fn a_retry_after_an_import_that_never_started_starts_a_new_one() {
     .await;
 }
 
+/// The files the local store holds for a job, whichever kind it is.
+fn stored_files(job_id: uuid::Uuid) -> Vec<String> {
+    let base = std::env::var("CARE_PATHWAY_BULK_ARTIFACT_DIR").map_or_else(
+        |_| std::env::temp_dir().join("care-pathway-bulk-artifacts"),
+        std::path::PathBuf::from,
+    );
+    let mut found = Vec::new();
+    for kind in ["jobs", "exports"] {
+        let dir = base.join(kind).join(job_id.to_string());
+        if dir.exists() {
+            for entry in std::fs::read_dir(dir).unwrap() {
+                found.push(entry.unwrap().file_name().into_string().unwrap());
+            }
+        }
+    }
+    found.sort();
+    found
+}
+
+/// The files that the job's row names.
+async fn named_files(db: &sqlx::PgPool, job_id: uuid::Uuid) -> Vec<String> {
+    let job = care_pathway_service::models::bulk_jobs::Model::find_by_id(db, job_id)
+        .await
+        .unwrap()
+        .expect("the job's row");
+    let mut named: Vec<String> = [job.input_url, job.result_url, job.error_report_url]
+        .into_iter()
+        .flatten()
+        .map(|url| url.rsplit('/').next().unwrap().to_string())
+        .collect();
+    named.sort();
+    named
+}
+
+/// ER-6: a file is written before its job's row names it. When the row
+/// cannot be written, or the job was cancelled meanwhile, the file is deleted:
+/// what is stored for a job is what its row names. The triggers stand in for a
+/// database that fails, and for a person who cancels while the file is written.
+#[tokio::test]
+#[serial]
+#[ignore = "requires PostgreSQL (config/test.yaml); run with: cargo test -- --ignored"]
+async fn a_file_that_no_job_names_is_not_left() {
+    super::isolate_search_index();
+    request::<App, _, _>(|request, ctx| async move {
+        let refuse = |column: &str| {
+            format!(
+                "CREATE TRIGGER second_step BEFORE UPDATE ON bulk_jobs FOR EACH ROW \
+                 WHEN (NEW.{column} IS DISTINCT FROM OLD.{column}) EXECUTE FUNCTION second_step_refused()"
+            )
+        };
+        let cancel = "CREATE TRIGGER second_step AFTER INSERT ON audit_logs FOR EACH ROW \
+                      WHEN (NEW.action = 'bulk_exported') EXECUTE FUNCTION second_step_cancelled()";
+        for function in [
+            "CREATE FUNCTION second_step_refused() RETURNS trigger LANGUAGE plpgsql AS \
+             $$ BEGIN RAISE EXCEPTION 'the database is down'; END $$",
+            "CREATE FUNCTION second_step_cancelled() RETURNS trigger LANGUAGE plpgsql AS \
+             $$ BEGIN UPDATE bulk_jobs SET status = 'cancelled' WHERE id = NEW.entity_pid; RETURN NULL; END $$",
+        ] {
+            sqlx::query(function).execute(&ctx.db).await.unwrap();
+        }
+        let good = jsonl::encode(&[(None, None, CarePathway::new("Acme Kept Pathway"))]).unwrap();
+        // (what, the trigger and its table, the call, the files left, the job's status)
+        let cases = [
+            ("an upload", Some((refuse("input_url"), "bulk_jobs")), "import", vec![], "failed"),
+            ("an error report", Some((refuse("error_report_url"), "bulk_jobs")), "bad import", vec!["input.jsonl"], "failed"),
+            ("an export", Some((refuse("result_url"), "bulk_jobs")), "export", vec![], "failed"),
+            ("a cancelled export", Some((cancel.to_string(), "audit_logs")), "export", vec![], "cancelled"),
+            ("a FHIR export", Some((refuse("result_url"), "bulk_jobs")), "fhir", vec![], "failed"),
+            // The controls: with nothing in the way, each file is kept.
+            ("a kept upload and report", None, "bad import", vec!["errors.csv", "input.jsonl"], "completed_with_errors"),
+            ("a kept export", None, "export", vec!["export.jsonl"], "completed"),
+            ("a kept FHIR export", None, "fhir", vec!["PlanDefinition.ndjson"], "completed"),
+        ];
+        for (what, trigger, call, expected, status) in cases {
+            if let Some((create, _)) = &trigger {
+                sqlx::query(sqlx::AssertSqlSafe(create.clone())).execute(&ctx.db).await.unwrap();
+            }
+            let bytes = if call == "import" { good.clone() } else { b"{ not a row\n".to_vec() };
+            let import = MultipartForm::new().add_text("format", "jsonl").add_part(
+                "file",
+                Part::bytes(bytes).file_name("import.jsonl").mime_type("application/octet-stream"),
+            );
+            match call {
+                "export" => request.post("/api/care-pathways/export").json(&json!({"format": "jsonl"})).await,
+                "fhir" => request.get("/fhir/$export").await,
+                _ => request.post("/api/care-pathways/import").multipart(import).await,
+            };
+            if let Some((_, table)) = &trigger {
+                sqlx::query(sqlx::AssertSqlSafe(format!("DROP TRIGGER second_step ON {table}")))
+                    .execute(&ctx.db)
+                    .await
+                    .unwrap();
+            }
+            let (id, now): (uuid::Uuid, String) =
+                sqlx::query_as("SELECT id, status FROM bulk_jobs ORDER BY created_at DESC LIMIT 1")
+                    .fetch_one(&ctx.db)
+                    .await
+                    .unwrap();
+            assert_eq!(now, status, "{what}");
+            assert_eq!(stored_files(id), expected, "{what}: the files stored");
+            assert_eq!(named_files(&ctx.db, id).await, expected, "{what}: the files its row names");
+        }
+        for function in ["second_step_refused", "second_step_cancelled"] {
+            sqlx::query(sqlx::AssertSqlSafe(format!("DROP FUNCTION {function}()")))
+                .execute(&ctx.db)
+                .await
+                .unwrap();
+        }
+    })
+    .await;
+}
+
 /// Rows that hold a word such as "N/A" where an identifier or a code goes
 /// are different pathways. Read as a key, the word made each row overwrite
 /// the pathway of the row before it.

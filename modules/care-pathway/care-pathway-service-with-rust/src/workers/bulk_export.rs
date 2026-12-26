@@ -126,8 +126,17 @@ impl BackgroundWorker<BulkExportArgs> for BulkExportWorker {
         match store.put(&key, ndjson.as_bytes()).await {
             Ok(reference) => {
                 let rows_written = i64::try_from(count).unwrap_or(i64::MAX);
-                let completed = job.complete(&self.ctx.db, &reference, rows_written).await?;
-                if completed.is_none() {
+                let completed = job.complete(&self.ctx.db, &reference, rows_written).await;
+                if !matches!(completed, Ok(Some(_))) {
+                    crate::bulk::worker::take_back(
+                        &self.ctx.db,
+                        store.as_ref(),
+                        args.job_id,
+                        &reference,
+                    )
+                    .await;
+                }
+                if completed?.is_none() {
                     tracing::info!(
                         job_id = %args.job_id,
                         "export was cancelled; its output is not served"

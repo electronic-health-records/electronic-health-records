@@ -1,5 +1,11 @@
 # Changelog — Care Pathway
 
+## 2026-12-26 — A file that no job names is deleted (ER-6)
+
+- **Fixed (privacy):** an upload, an export or an error report was left in the store, with no job that names it, when its job's row could not be written or the job was cancelled while the file was being written. The file is now deleted. One whose row may name it stays, and is logged.
+- **Changed:** a file that could not be written in full is removed from the local store.
+- **Not done / not verified:** files left before this are not looked for, and a process that dies between the two steps still leaves one. The files of a finished job are never deleted (AD-53). Deleting from an S3 store was compiled and not run.
+
 ## 2026-12-26 — The Share menu no longer passes on a sign-in link (FH-10, H-003)
 
 - **Fixed (security):** in the care pathway UI, the page an emailed sign-in link opens put the link's token into its Share menu: the LinkedIn, Reddit, Bluesky, Mastodon and email links, and "Copy link". When the sign-in service was unreachable the token was not used up, so whoever received such a link could have signed in as that person. The menu on that page now gives the sign-in page's address.

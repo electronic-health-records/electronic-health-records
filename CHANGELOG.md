@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 — A stored file and the row that names it go together (ER-6)
+
+- **Checked:** the record writes no file. Exports and photographs are rows, stored with what names them in one transaction; a test now fails that second step for an export and finds no file, and another fails when the service's code writes a file.
+- **Fixed (privacy, care pathway):** an upload, an export or an error report was left in the store, with no job that names it, when its job's row could not be written or the job was cancelled meanwhile. The file is now deleted.
+- **Not done / not verified:** files left before this are not looked for, and a process that dies between the two steps still leaves one. The files of a finished job are never deleted (AD-53). Deleting from an S3 store was compiled and not run. The files hold pathways and no patient's care, so no hazard changed.
+
 ## 2026-12-26 — Tests that walk a list no longer pass anything over in silence (ER-7)
 
 - **Changed (tests only):** a file in `spec/features/` or `operations/hl7/samples/` that is misnamed, or that the page beside it does not list, fails by name. A `Scenario Outline:` at the top of a feature file was read as part of the description, and its steps were never run; it is refused.
