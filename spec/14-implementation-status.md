@@ -37,7 +37,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | Intensive care unit UI tests | 17 unit, 9 browser | `it(` / `test(` lines in its UI |
 | Front-end unit tests (vitest) | 809 | `it(` / `test(` lines in `tests/unit` |
 | Front-end end-to-end tests (Playwright) | 241 | `test(` lines in `tests/e2e` |
-| Hazards | 111, of which 87 open and 0 accepted or closed; 87 name a test | `scripts/check-hazard-log.py --counts` |
+| Hazards | 111, of which 87 open and 0 accepted or closed; 88 name a test | `scripts/check-hazard-log.py --counts` |
 | Locales | 66 | entries of `LOCALES` in `src/lib/locales.ts` |
 
 **Task boxes in [`tasks.md`](../tasks.md)** (ticked / open, by prefix):
@@ -120,10 +120,10 @@ no network, database or compilation; counts are source lines, not test runs):
 | AD | 54 | 12 |
 | EAD | 0 | 0 |
 | ERV | 23 | 0 |
-| NV | 1 | 4 |
+| NV | 2 | 3 |
 | UR | 3 | 6 |
 | MB | 3 | 0 |
 | GN | 5 | 2 |
-| **Total** | **391** | **638** |
+| **Total** | **392** | **637** |
 
 <!-- generated:end -->

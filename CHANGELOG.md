@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 — Hazard rows that described an earlier system say what is true now (NV-2)
+
+- **Fixed:** H-001 said there was no merge, H-012 that HL7 had no listener and H-016 that there was no photo and that the allergy line was a placeholder. All have been built since. H-002 (no merge), H-015 (no clinical content exists) and H-044 (no queue or worklist) were stale in the same way and are corrected too.
+- **Not changed:** no severity, likelihood, score or status, compared row by row; H-019 still says that an allergy's history has no screen, which is true.
+- **Not done / not verified:** the other rows were searched for "no … yet" and the like, not read against the code one by one, so another may be stale. Nothing stops a row going stale again. No Clinical Safety Officer has read the new words.
+
 ## 2026-12-26 — The phone apps take the national number's identifier system from a setting (NV-5)
 
 - **Changed (H-061):** both apps' banner and patient search had one country's system built in. It is now the deployment's setting: `EHRNationalNumberSystem` in the iOS `Info.plist`, `national_number_system` in the Android `deployment.xml`; absent or blank is the one used before. A number of another system is shown, compared and searched for exactly as written. Five new shared cases use a second country's system.
