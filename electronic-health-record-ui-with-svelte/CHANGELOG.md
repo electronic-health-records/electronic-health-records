@@ -5,6 +5,7 @@
 - **Fixed (H-046)** — The chart checks death reports alongside the banner every visible minute and on return to the tab. A new warning hides the old claim that there are no reports. A failed check marks retained rows as stale, and a refusal clears them. A draft stays in place, but staff must review a changed report before acting on it.
 - **Limits** — The two reads can still see different points in time. Service permissions and clinical rules are unchanged. Tests used synthetic responses only, with no clinical validation.
 
+- **Added (PC-10, H-106):** a referral whose cancellation nobody has confirmed says that the patient may still be seen and that any appointment stands. One new sentence in 27 languages, machine-written but for English and read by no speaker.
 - **Changed (FH-15, H-107):** a search that names exactly a patient who cannot be shown says that a record that matches exists, and no longer that nobody matches. One new sentence in 27 languages, machine-written but for English and read by no speaker.
 
 - **Fixed (H-016)** — A delayed emergency access reply could put a success notice on another patient's chart and start fresh reads there. The form now discards the reply if it has closed or the patient has changed.

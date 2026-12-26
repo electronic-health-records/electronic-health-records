@@ -447,6 +447,8 @@ export const JA: Strings = {
     "理由：記録なし。本人が来ないことを選んだという意味ではありません。",
   referralProvisional:
     "この状態の名称は暫定で、標準に照らした確認は行われていません。",
+  referralCancelPending:
+    "担当部門が確認するまでは、患者が診察を受ける可能性があり、予約も有効なままです。",
   referralBy: "{by}が送信",
   referralPriorities: {
     routine: "通常",

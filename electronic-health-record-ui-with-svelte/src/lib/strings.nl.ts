@@ -450,6 +450,8 @@ export const NL: Strings = {
     "Waarom: niet vastgelegd. Dit betekent niet dat de persoon ervoor koos niet te komen.",
   referralProvisional:
     "De naam van deze status is voorlopig en is niet getoetst aan een standaard.",
+  referralCancelPending:
+    "Totdat de dienst dit bevestigt, kan de patiënt nog worden gezien en blijft een afspraak staan.",
   referralBy: "verstuurd door de {by}",
   referralPriorities: {
     routine: "Routine",

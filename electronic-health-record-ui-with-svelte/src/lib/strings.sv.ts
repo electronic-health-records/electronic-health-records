@@ -446,6 +446,8 @@ export const SV: Strings = {
     "Varför: inte registrerat. Det betyder inte att personen valde att inte komma.",
   referralProvisional:
     "Namnet på det här tillståndet är preliminärt och har inte kontrollerats mot en standard.",
+  referralCancelPending:
+    "Tills verksamheten bekräftar detta kan patienten fortfarande tas emot, och en bokad tid gäller.",
   referralBy: "skickad av {by}",
   referralPriorities: {
     routine: "Rutin",

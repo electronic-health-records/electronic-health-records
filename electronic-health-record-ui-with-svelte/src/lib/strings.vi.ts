@@ -445,6 +445,8 @@ export const VI: Strings = {
     "Vì sao: chưa ghi nhận. Điều này không có nghĩa là người đó chọn không đến.",
   referralProvisional:
     "Tên của trạng thái này là tạm thời và chưa được đối chiếu với một tiêu chuẩn.",
+  referralCancelPending:
+    "Cho đến khi dịch vụ xác nhận, bệnh nhân vẫn có thể được khám và mọi lịch hẹn vẫn giữ nguyên.",
   referralBy: "do {by} gửi",
   referralPriorities: {
     routine: "Thường quy",

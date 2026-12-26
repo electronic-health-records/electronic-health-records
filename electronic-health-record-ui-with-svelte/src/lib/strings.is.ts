@@ -446,6 +446,8 @@ export const IS: Strings = {
     "Ástæða: ekki skráð. Það merkir ekki að viðkomandi hafi valið að mæta ekki.",
   referralProvisional:
     "Heiti þessarar stöðu er til bráðabirgða og hefur ekki verið borið saman við staðal.",
+  referralCancelPending:
+    "Þar til þjónustan staðfestir þetta getur sjúklingurinn enn fengið þjónustu og bókaður tími stendur.",
   referralBy: "sent af {by}",
   referralPriorities: {
     routine: "Hefðbundinn",

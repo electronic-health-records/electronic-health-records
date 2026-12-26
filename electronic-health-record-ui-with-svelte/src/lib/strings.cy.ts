@@ -467,6 +467,8 @@ export const CY: Strings = {
     "Pam: heb ei gofnodi. Nid yw hyn yn golygu bod y person wedi dewis peidio â dod.",
   referralProvisional:
     "Mae enw'r cyflwr hwn dros dro ac nid yw wedi'i wirio yn erbyn safon.",
+  referralCancelPending:
+    "Nes i'r gwasanaeth gadarnhau hyn, gall y claf gael ei weld o hyd, ac mae unrhyw apwyntiad yn sefyll.",
   referralBy: "anfonwyd gan y {by}",
   referralPriorities: {
     routine: "Arferol",

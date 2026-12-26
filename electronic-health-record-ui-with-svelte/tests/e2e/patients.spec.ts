@@ -8655,6 +8655,12 @@ test("a clinician sends a referral and takes a step; the service's list of next 
   await expect(
     page.getByText("Cancellation requested, not yet confirmed"),
   ).toBeVisible();
+  // It is not cancelled, so nobody is left to think that the patient will not be seen (H-106, PC-10).
+  await expect(
+    page.getByText(
+      "Until the service confirms it, the patient may still be seen, and any appointment stands.",
+    ),
+  ).toBeVisible();
   // An end-state-like list with no next steps offers no buttons.
   await expect(page.getByRole("button", { name: /^Accept/ })).toHaveCount(0);
 });

@@ -447,6 +447,8 @@ export const ET: Strings = {
     "Põhjus: pole kirja pandud. See ei tähenda, et inimene otsustas mitte tulla.",
   referralProvisional:
     "Selle oleku nimetus on esialgne ja seda pole võrreldud ühegi standardiga.",
+  referralCancelPending:
+    "Kuni teenus seda ei kinnita, võidakse patsient siiski vastu võtta ja iga kokkulepitud aeg jääb kehtima.",
   referralBy: "saatja: {by}",
   referralPriorities: {
     routine: "Plaaniline",

@@ -432,6 +432,8 @@ export const AR: Strings = {
   referralMissedNotRecorded:
     "السبب: غير مسجَّل. هذا لا يعني أن الشخص اختار عدم الحضور.",
   referralProvisional: "اسم هذه الحالة مؤقت ولم يُتحقق منه بمعيار.",
+  referralCancelPending:
+    "إلى أن تؤكد الخدمة الإلغاء، قد تجري معاينة المريض، ويظل أي موعد قائمًا.",
   referralBy: "أرسلها {by}",
   referralPriorities: {
     routine: "روتينية",

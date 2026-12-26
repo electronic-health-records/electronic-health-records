@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 — A referrer may ask to cancel after an appointment is booked (PC-10, H-106)
+
+- **Decided by the maintainer, and changed (clinical):** the sender of a referral may ask to cancel it after an appointment is booked or missed. It is still only a request: the service confirms it, or answers with an outcome. After an interim report, when care has begun, it cannot be asked.
+- **Added:** while a cancellation waits, the chart says that the patient may still be seen and that any appointment stands.
+- **Not done / not verified:** nothing tells the patient, and nothing frees the appointment: the service has to. The new sentence in 26 languages is machine-written and no speaker has reviewed it. No clinical review.
+
 ## 2026-12-26 — Refresh death reports with the chart warning (H-046)
 
 - **Fixed (H-046)** — The chart checks death reports alongside the banner every visible minute and on return to the tab. A new warning hides the old claim that there are no reports. A failed check marks retained rows as stale, and a refusal clears them. A draft stays in place, but staff must review a changed report before acting on it.

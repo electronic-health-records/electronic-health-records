@@ -458,6 +458,8 @@ export const ID: Strings = {
     "Mengapa: tidak dicatat. Ini tidak berarti orang tersebut memilih untuk tidak datang.",
   referralProvisional:
     "Nama status ini bersifat sementara dan belum diperiksa terhadap suatu standar.",
+  referralCancelPending:
+    "Sampai layanan mengonfirmasinya, pasien masih dapat diperiksa dan setiap janji temu tetap berlaku.",
   referralBy: "dikirim oleh {by}",
   referralPriorities: {
     routine: "Rutin",

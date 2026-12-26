@@ -420,6 +420,8 @@ export const TH: Strings = {
   referralMissedReason: "เหตุผล: {reason}",
   referralMissedNotRecorded: "เหตุผล: ไม่ได้บันทึก นี่ไม่ได้หมายความว่าบุคคลนั้นเลือกที่จะไม่มา",
   referralProvisional: "ชื่อสถานะนี้เป็นชื่อชั่วคราวและยังไม่ได้ตรวจเทียบกับมาตรฐาน",
+  referralCancelPending:
+    "จนกว่าหน่วยบริการจะยืนยัน ผู้ป่วยอาจยังได้รับการตรวจ และนัดหมายใด ๆ ยังคงมีผล",
   referralBy: "ส่งโดย{by}",
   referralPriorities: {
     routine: "ปกติ",

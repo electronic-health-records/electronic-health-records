@@ -13,7 +13,8 @@
 //!   after acceptance.
 //! - A **cancellation is a request**. The referrer asks ([`Event::RequestCancel`]); only the recipient's
 //!   confirmation ([`Event::ConfirmCancel`]) reaches [`State::Cancelled`]. The recipient may instead answer
-//!   with an outcome, which completes the referral.
+//!   with an outcome, which completes the referral. The referrer may ask after a booking too, and until the
+//!   recipient confirms, the appointment stands; not after an interim report, when care has begun (OQ-PC7).
 //! - A **redirect** ends the referral; the replacement is a new referral with a new id, made elsewhere.
 //! - The loop is closed only by a decline or an outcome ([`State::closes_loop`]).
 //!
@@ -243,7 +244,11 @@ pub fn next(state: State, event: Event) -> Result<State, Refused> {
         (S::Requested, E::Decline) => S::Declined,
         (S::Requested, E::RequestInformation) => S::InformationRequested,
         (S::Requested, E::Redirect) => S::Redirected,
-        (S::Requested | S::Accepted | S::Deferred, E::RequestCancel) => S::CancelRequested,
+        // Until care has begun: not after an interim report (OQ-PC7, decided by the maintainer 2026-12-26).
+        (
+            S::Requested | S::Accepted | S::Deferred | S::AppointmentBooked | S::NoShow,
+            E::RequestCancel,
+        ) => S::CancelRequested,
         (S::Accepted, E::Book) => S::AppointmentBooked,
         (S::Accepted | S::AppointmentBooked, E::InterimNote) => S::InterimReport,
         (
@@ -347,8 +352,14 @@ mod tests {
             State::InterimReport,
         ),
         (State::AppointmentBooked, Event::Outcome, State::Completed),
+        (
+            State::AppointmentBooked,
+            Event::RequestCancel,
+            State::CancelRequested,
+        ),
         (State::NoShow, Event::Book, State::AppointmentBooked),
         (State::NoShow, Event::Decline, State::Declined),
+        (State::NoShow, Event::RequestCancel, State::CancelRequested),
         (
             State::InterimReport,
             Event::InterimNote,
@@ -431,6 +442,22 @@ mod tests {
                 assert_eq!(to, State::CancelRequested);
             }
         }
+        // Asked for from these states and no others: never once care has begun.
+        let from: Vec<_> = State::ALL
+            .into_iter()
+            .filter(|s| next(*s, Event::RequestCancel).is_ok())
+            .map(State::as_str)
+            .collect();
+        assert_eq!(
+            from,
+            [
+                "requested",
+                "accepted",
+                "appointment-booked",
+                "no-show",
+                "deferred"
+            ]
+        );
         // The recipient may answer a request with an outcome instead.
         assert_eq!(
             next(State::CancelRequested, Event::Outcome),

@@ -398,6 +398,8 @@ export const ZH_TW: Strings = {
   referralMissedReason: "原因：{reason}",
   referralMissedNotRecorded: "原因：未記錄。這並不表示此人選擇不來。",
   referralProvisional: "此狀態的名稱是暫定的，尚未對照標準核對。",
+  referralCancelPending:
+    "在服務單位確認之前，病人仍可能被接診，任何預約仍然有效。",
   referralBy: "由{by}傳送",
   referralPriorities: {
     routine: "常規",

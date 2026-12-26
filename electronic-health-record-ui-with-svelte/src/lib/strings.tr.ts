@@ -446,6 +446,8 @@ export const TR: Strings = {
     "Neden: kaydedilmemiş. Bu, kişinin gelmemeyi seçtiği anlamına gelmez.",
   referralProvisional:
     "Bu durumun adı geçicidir ve bir standarda göre kontrol edilmemiştir.",
+  referralCancelPending:
+    "Hizmet bunu onaylayana kadar hasta yine de görülebilir ve varsa randevu geçerliliğini korur.",
   referralBy: "gönderen: {by}",
   referralPriorities: {
     routine: "Rutin",

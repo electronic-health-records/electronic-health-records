@@ -200,6 +200,9 @@
             {#if PROVISIONAL.includes(r.state)}
               <p role="note">{TEXT.referralProvisional}</p>
             {/if}
+            {#if r.state === "cancel-requested"}
+              <p role="note">{TEXT.referralCancelPending}</p>
+            {/if}
             {#if r.state === "no-show"}
               <p>{missedText(r)}</p>
             {/if}

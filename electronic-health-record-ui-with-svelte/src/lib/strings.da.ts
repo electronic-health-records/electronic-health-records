@@ -445,6 +445,8 @@ export const DA: Strings = {
     "Hvorfor: ikke registreret. Det betyder ikke, at personen valgte ikke at komme.",
   referralProvisional:
     "Navnet på denne tilstand er foreløbigt og er ikke kontrolleret mod en standard.",
+  referralCancelPending:
+    "Indtil tjenesten bekræfter det, kan patienten stadig blive set, og enhver aftale gælder fortsat.",
   referralBy: "sendt af {by}",
   referralPriorities: {
     routine: "Rutine",

@@ -457,6 +457,8 @@ export const IT: Strings = {
     "Perché: non registrato. Questo non significa che la persona abbia scelto di non venire.",
   referralProvisional:
     "Il nome di questo stato è provvisorio e non è stato confrontato con uno standard.",
+  referralCancelPending:
+    "Finché il servizio non lo conferma, il paziente può ancora essere visitato e ogni appuntamento resta valido.",
   referralBy: "inviata da {by}",
   referralPriorities: {
     routine: "Di routine",

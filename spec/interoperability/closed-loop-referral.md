@@ -15,8 +15,8 @@ A clinician (the **referrer**) sends a request; a service (the **recipient**) ac
 | `requested` | the referrer sends the request | accept, decline, `information-requested`, `redirected`, a cancel request |
 | `accepted` | the recipient accepts | `appointment-booked`, `interim-report`, `completed`, `declined`, `deferred`, a cancel request |
 | `declined` | the recipient declines, **at any time, including after acceptance** | (end) |
-| `appointment-booked` | the recipient books | `no-show`, `interim-report`, `completed` |
-| `no-show` | the recipient records a missed appointment | `appointment-booked` (rebooked), `declined` |
+| `appointment-booked` | the recipient books | `no-show`, `interim-report`, `completed`, a cancel request |
+| `no-show` | the recipient records a missed appointment | `appointment-booked` (rebooked), `declined`, a cancel request |
 | `interim-report` | the recipient sends a note while care continues; **repeatable** | `interim-report`, `completed` |
 | `completed` | the recipient sends the outcome | (end) |
 | `cancel-requested` | the referrer asks to cancel | `cancelled` (the recipient confirms), `completed` (the recipient reports an outcome instead) |
@@ -30,7 +30,7 @@ The three provisional states are marked "To confirm" in the source, as is who ra
 ## Rules (each from the source, to be checked against 360X)
 
 1. **One referral id, set by the referrer, never changed.** Every later message and every report carries it. A local second id (England's UBRN is one) is a pack's identifier system, not core ([`../02-scope.md`](../02-scope.md) equity rule).
-2. **A cancellation is a request.** The recipient may not honour it and may report an outcome instead. The referrer's screen must say "cancellation requested" and never "cancelled" before confirmation (H-106). One that nobody confirms goes on the sender's worklist after the same period as a referral nobody answers, in the words "Cancellation requested, not yet confirmed", and leaves it only when the recipient confirms or reports an outcome (PC-4). An outcome reported instead is a reply like any other: it is on the list at once, as "Completed, outcome received", and the cancellation can no longer be confirmed. After a booking the referrer cannot ask to cancel (OQ-PC7).
+2. **A cancellation is a request.** The recipient may not honour it and may report an outcome instead. The referrer's screen must say "cancellation requested" and never "cancelled" before confirmation (H-106). One that nobody confirms goes on the sender's worklist after the same period as a referral nobody answers, in the words "Cancellation requested, not yet confirmed", and leaves it only when the recipient confirms or reports an outcome (PC-4). An outcome reported instead is a reply like any other: it is on the list at once, as "Completed, outcome received", and the cancellation can no longer be confirmed. **After a booking, or a missed appointment, the referrer may ask too (OQ-PC7, decided by the maintainer 2026-12-26; the source does not allow it).** The appointment stands until the recipient confirms, and the screen says so: nothing here tells the patient, frees the appointment or tells a patient administration system, so that is the recipient's to do. After an interim report care has begun, and the referrer cannot ask.
 3. **A decline can arrive after acceptance.** The referrer's worklist must show it.
 4. **Status is explicit.** The source faults a national standard for inferring status from combinations of resource statuses; store one status and refuse a transition the table above does not list.
 5. **An outcome that names no referral is not filed silently.** The source's most common gap is a letter that does not say which referral it answers. It goes to a queue of unmatched outcomes for a person, like a refused feed message.

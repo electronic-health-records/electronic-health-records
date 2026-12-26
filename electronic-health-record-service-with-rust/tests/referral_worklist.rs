@@ -530,6 +530,72 @@ async fn a_cancellation_nobody_confirmed_is_listed_for_its_sender_until_it_is_an
 
 #[tokio::test]
 #[ignore = "needs Postgres: set DB_URL"]
+async fn a_referrer_asks_to_cancel_after_a_booking_and_not_once_care_has_begun() {
+    // PC-10, hazard H-106: the appointment stands until the service answers, so nobody answering is listed as before.
+    let db = db().await;
+    let sender = format!("dr-booked-{}", uuid::Uuid::new_v4());
+    let periods = Timeouts::parse(Some(
+        r#"{"no_response_days":{"routine":2,"urgent":2,"asap":2,"stat":2}}"#,
+    ))
+    .unwrap();
+    let now = jiff::Timestamp::now();
+    let mut asked = Vec::new();
+    for begun in [false, true] {
+        let r = referral_by(&db, &sender).await;
+        let recipient = [Event::Accept, Event::Book, Event::InterimNote];
+        let steps = if begun { 3 } else { 2 };
+        let mut version = 1;
+        for event in recipient.into_iter().take(steps) {
+            let note = (event == Event::InterimNote).then_some("seen once");
+            step(
+                &db,
+                &r.id,
+                version,
+                Actor::Recipient,
+                "cardio-1",
+                event,
+                note,
+            )
+            .await;
+            version += 1;
+        }
+        let answer = store::advance(
+            &db,
+            &r.id,
+            version,
+            Step {
+                actor: Actor::Referrer,
+                by: &sender,
+                event: Event::RequestCancel,
+                note: Some("no longer needed"),
+                missed: None,
+            },
+            now,
+        )
+        .await;
+        if begun {
+            assert!(answer.is_err(), "care has begun: {answer:?}");
+        } else {
+            let answer = answer.unwrap();
+            assert_eq!(answer.state, State::CancelRequested);
+            asked.push((r.id.clone(), version + 1));
+        }
+    }
+    let later = now
+        .checked_add(electronic_health_record::clock::days(3).unwrap())
+        .unwrap();
+    let waiting: Vec<_> = wl::list_at(&db, &sender, &periods, later)
+        .await
+        .unwrap()
+        .iter()
+        .filter(|i| i.why == Why::NoResponse)
+        .map(|i| (i.referral_id.clone(), i.version))
+        .collect();
+    assert_eq!(waiting, asked, "nobody has confirmed it");
+}
+
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
 async fn a_cancellation_answered_with_an_outcome_is_a_reply_and_never_a_cancellation() {
     // PC-4, hazard H-106: the service saw the patient after all. The sender must be told that, not left to think that
     // the referral was cancelled, and not only when the period for an unanswered referral runs out.

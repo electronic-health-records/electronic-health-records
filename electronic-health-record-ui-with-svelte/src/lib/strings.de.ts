@@ -459,6 +459,8 @@ export const DE: Strings = {
     "Warum: nicht erfasst. Das heißt nicht, dass die Person sich gegen das Kommen entschieden hat.",
   referralProvisional:
     "Der Name dieses Zustands ist vorläufig und wurde nicht mit einem Standard abgeglichen.",
+  referralCancelPending:
+    "Bis der Dienst dies bestätigt, kann der Patient weiterhin behandelt werden, und ein vereinbarter Termin bleibt bestehen.",
   referralBy: "gesendet von der Stelle: {by}",
   referralPriorities: {
     routine: "Regulär",

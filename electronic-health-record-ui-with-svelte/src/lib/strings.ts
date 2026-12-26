@@ -429,6 +429,8 @@ export const STRINGS = {
     "Why: not recorded. This does not mean the person chose not to come.",
   referralProvisional:
     "This state's name is provisional and has not been checked against a standard.",
+  referralCancelPending:
+    "Until the service confirms it, the patient may still be seen, and any appointment stands.",
   referralBy: "sent by the {by}",
   referralPriorities: {
     routine: "Routine",

@@ -460,6 +460,8 @@ export const FI: Strings = {
     "Syy: ei kirjattu. Tämä ei tarkoita, että henkilö olisi päättänyt jäädä tulematta.",
   referralProvisional:
     "Tämän tilan nimi on alustava, eikä sitä ole tarkistettu standardia vasten.",
+  referralCancelPending:
+    "Kunnes palvelu vahvistaa tämän, potilas voidaan yhä ottaa vastaan ja mahdollinen ajanvaraus on voimassa.",
   referralBy: "lähettäjänä {by}",
   referralPriorities: {
     routine: "Kiireetön",

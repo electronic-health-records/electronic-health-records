@@ -449,6 +449,8 @@ export const SW: Strings = {
     "Kwa nini: haijarekodiwa. Hii haimaanishi kwamba mtu huyo alichagua kutokuja.",
   referralProvisional:
     "Jina la hali hii ni la muda na halijakaguliwa dhidi ya kiwango.",
+  referralCancelPending:
+    "Hadi huduma ithibitishe, mgonjwa bado anaweza kuonwa, na miadi yoyote inabaki.",
   referralBy: "imetumwa na {by}",
   referralPriorities: {
     routine: "Ya kawaida",

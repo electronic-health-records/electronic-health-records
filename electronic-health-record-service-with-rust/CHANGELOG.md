@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- **Changed (PC-10, H-106):** `request-cancel` is allowed from `appointment-booked` and `no-show` too, and is among their `next` steps. It still leads only to `cancel-requested`.
 - **Added (FH-15, H-107):** `GET /api/patients` answers staff `not_viewable: true` beside `results` when the search names exactly a patient who refuses disclosure: by a number, or by a whole family name, given name and birth date. A FHIR search and `$match` carry an `OperationOutcome` entry (`suppressed`) that says the same, which `total` does not count. Its absence says nothing.
 - **Changed (FH-14, H-107):** `GET /api/patients/{id}/consents` is a 403 `not_viewable` to a clinician or a nurse whom one of the consents refuses anything, for any purpose of theirs. The patient and clinical administrators are given the list as before.
 

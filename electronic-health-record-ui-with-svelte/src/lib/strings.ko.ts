@@ -443,6 +443,8 @@ export const KO: Strings = {
     "이유: 기록되지 않음. 본인이 오지 않기로 했다는 뜻은 아닙니다.",
   referralProvisional:
     "이 상태의 이름은 잠정적이며 표준과 대조되지 않았습니다.",
+  referralCancelPending:
+    "담당 부서가 확정할 때까지 환자는 여전히 진료를 받을 수 있으며 예약도 유지됩니다.",
   referralBy: "{by}이(가) 보냄",
   referralPriorities: {
     routine: "일반",
