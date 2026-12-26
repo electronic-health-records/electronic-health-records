@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **Fixed (FH-17, H-009):** `EHR_INTEGRITY_MAC_KEY_ID` was read by nothing, so after the audit key was changed as documented every earlier row was reported as altered. It is used now, and `start` and `check` refuse a key name used twice and a former key that is not `id:hex`. **If you had set it, your rows are signed as `k1`:** add `k1:<the same key>` to `EHR_INTEGRITY_MAC_KEYS_RETIRED`.
+
 - **Changed (FH-12, H-009): production does not start without an audit key.** `start` and `check` refuse, in every environment but development and test, unless `EHR_INTEGRITY_MAC_KEY_FILE` or `EHR_INTEGRITY_MAC_KEY` is usable. **To upgrade a deployment that ran without a key, set `EHR_ALLOW_UNKEYED_AUDIT=true` and not a key:** its earlier rows would not verify under one (FH-16).
 
 - **Changed (OQ-FH2, H-107):** a read that only a patient's refusal closes answers staff with 403 `code: not_viewable`, "the patient's record exists, but it cannot be viewed for legal reasons", and FHIR with the same `diagnostics`. **`withheld` in a cut answer to a write is `legal-reasons`, not `refusal-of-disclosure`.** The sentence is in the 27 languages of the catalogue, machine-written but for English.

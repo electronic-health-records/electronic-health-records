@@ -298,8 +298,15 @@ pub fn chain() -> std::sync::Arc<Chain> {
         if let Some(e) = &source.error {
             tracing::error!("{e}");
         }
-        let retired = settings.get(&KEY_CONFIG.retired_keys_env());
-        let chain = Chain::new(KeySet::load(&KEY_CONFIG, source.key.as_deref(), retired.as_deref()));
+        // Read by name, and checked at the start (`audit_key`): `KeySet::load` takes no key id, and until 2026-12-26 the
+        // setting went unread, so a new key signed under the old one's name and every earlier row read as altered (FH-17).
+        let chain = Chain::new(KeySet::load_with_domains(
+            &KEY_CONFIG,
+            source.key.as_deref(),
+            settings.get(crate::audit_key::RETIRED).as_deref(),
+            settings.get(crate::audit_key::KEY_ID).as_deref(),
+            &[],
+        ));
         if !chain.keyed() {
             tracing::warn!(
                 "audit chain is UNKEYED (no usable {}): it detects accidents, not someone who can write SQL",
@@ -1752,6 +1759,8 @@ mod tests {
     fn the_key_variables_are_the_documented_ones() {
         assert_eq!(KEY_CONFIG.key_env(), "EHR_INTEGRITY_MAC_KEY");
         assert_eq!(KEY_CONFIG.key_file_env(), "EHR_INTEGRITY_MAC_KEY_FILE");
+        assert_eq!(KEY_CONFIG.key_id_env(), crate::audit_key::KEY_ID);
+        assert_eq!(KEY_CONFIG.retired_keys_env(), crate::audit_key::RETIRED);
     }
 
     fn actor() -> Actor {
@@ -1926,6 +1935,42 @@ mod tests {
             Some(id),
             &[],
         ))
+    }
+
+    /// The chain a service with these settings has.
+    async fn chain_with(settings: &[(&str, &str)]) -> Arc<Chain> {
+        let runtime =
+            crate::runtime::Runtime::with_settings(crate::runtime::Settings::from_pairs(settings));
+        crate::runtime::Runtime::scope(Arc::new(runtime), async { chain() }).await
+    }
+
+    #[tokio::test]
+    async fn after_the_key_is_changed_the_rows_of_the_old_one_still_verify() {
+        const NEW: &str = "3b1f0c5de29a47886d14c9f07a52be630f8e1d2c4b5a69788796a5b4c3d2e1f0";
+        let (e, at) = (ev(), "2026-01-01T00:00:00.000000Z");
+        let before = chain_with(&[("EHR_INTEGRITY_MAC_KEY", KEY)]).await;
+        let old_row = before.digest(None, at, &e);
+        assert!(old_row.starts_with("d1.k1:"), "{old_row}");
+        let after = chain_with(&[
+            ("EHR_INTEGRITY_MAC_KEY", NEW),
+            ("EHR_INTEGRITY_MAC_KEY_ID", "k2"),
+            ("EHR_INTEGRITY_MAC_KEYS_RETIRED", &format!("k1:{KEY}")),
+        ])
+        .await;
+        let new_row = after.digest(Some(&old_row), at, &e);
+        assert!(new_row.starts_with("d1.k2:"), "{new_row}");
+        assert_eq!(after.check(&old_row, None, at, &e), RowCheck::Valid);
+        assert_eq!(
+            after.check(&new_row, Some(&old_row), at, &e),
+            RowCheck::Valid
+        );
+        // And an altered old row is still found.
+        let mut altered = e.clone();
+        altered.agent = "someone-else".into();
+        assert_eq!(
+            after.check(&old_row, None, at, &altered),
+            RowCheck::Mismatch
+        );
     }
 
     #[test]

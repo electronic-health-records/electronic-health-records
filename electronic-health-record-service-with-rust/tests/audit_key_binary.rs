@@ -71,6 +71,27 @@ fn a_key_that_cannot_be_used_is_not_passed_over() {
 }
 
 #[test]
+fn a_new_key_under_the_old_keys_name_is_refused() {
+    let retired = format!("k1:{KEY}");
+    let vars = [
+        ("EHR_INTEGRITY_MAC_KEY", KEY),
+        ("EHR_INTEGRITY_MAC_KEYS_RETIRED", retired.as_str()),
+    ];
+    for command in ["check", "start"] {
+        let (out, text) = run("production", &[command], &vars);
+        assert!(!out.status.success(), "{command}: {text}");
+        assert!(
+            text.contains("EHR_INTEGRITY_MAC_KEY_ID"),
+            "{command}: {text}"
+        );
+        assert!(!text.contains(KEY), "{command}: {text}");
+    }
+    let named = [vars[0], vars[1], ("EHR_INTEGRITY_MAC_KEY_ID", "k2")];
+    let (out, text) = run("production", &["check"], &named);
+    assert!(out.status.success(), "{text}");
+}
+
+#[test]
 fn a_database_command_needs_no_audit_key() {
     let (out, text) = run("production", &["db", "status"], &[]);
     // It fails for want of a database, and not for want of a key.

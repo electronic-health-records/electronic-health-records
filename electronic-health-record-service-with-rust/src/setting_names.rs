@@ -353,8 +353,6 @@ mod tests {
 
     /// Read by a library from the prefix `EHR`, so the whole name is nowhere in this source as a string.
     const BY_A_LIBRARY: &[&str] = &[
-        "EHR_INTEGRITY_MAC_KEYS_RETIRED",
-        "EHR_INTEGRITY_MAC_KEY_ID",
         "EHR_KEYCLOAK_REQUIRE_VERIFIED_EMAIL",
         "EHR_KEYCLOAK_ROLE_MAP",
         "EHR_KEYCLOAK_ROLE_MAP_FILE",

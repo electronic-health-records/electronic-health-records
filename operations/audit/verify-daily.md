@@ -34,6 +34,25 @@ and the answer, which has row counts, audit row ids and digests, and no patient 
 
 Alert on every exit but 0. Two days of exit 3 in a row means the chain has gone unchecked for two days.
 
+## Changing the key
+
+Every row holds the name of the key that signed it. The first key is `k1` unless `EHR_INTEGRITY_MAC_KEY_ID` named it. To change it:
+
+1. Run the check above, and keep its answer: it shows that the trail was sound under the old key.
+2. Give the new key a new name, and keep the old one to check with:
+   `EHR_INTEGRITY_MAC_KEY_FILE` (or `EHR_INTEGRITY_MAC_KEY`) is the new key, `EHR_INTEGRITY_MAC_KEY_ID=k2` its name, and
+   `EHR_INTEGRITY_MAC_KEYS_RETIRED=k1:<the old key>`. Several former keys have commas between them.
+3. Run `electronic-health-record check` with these settings. It refuses a former key that is not whole, and a name used twice.
+4. Restart every replica together: one that still has the old settings cannot check what the others write.
+5. Run the check again. It must answer 200.
+
+Never take a former key away while rows that it signed are kept. **If the new key has no new name and the old one is not listed,
+nothing can refuse it, and every earlier row is reported as altered** (exit 1): look here before you look for an intruder.
+Until 2026-12-26 the name was read by nothing, so this procedure had that result however it was followed (FH-17).
+
+**Not tried** on a running deployment. `EHR_INTEGRITY_MAC_KEYS_RETIRED` has no form that names a file, and `compose.yaml` and the
+example deployment do not pass it or the name.
+
 ## Scheduling it
 
 With systemd, a service and a timer (paths are examples):

@@ -4,6 +4,13 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 — The audit key can be changed without every earlier row reading as altered (FH-17)
+
+- **Fixed (H-009):** the setting that names the audit key, `EHR_INTEGRITY_MAC_KEY_ID`, was documented and read by nothing. After the key was changed, the new one signed under the old one's name, and the check reported every earlier row as altered, which the [runbook](operations/audit/verify-daily.md) says to treat as a security incident. The name is used now, and former keys verify the rows they signed.
+- **Added:** the service refuses to start with a key name used twice or a former key that is not whole; both were passed over in silence. The runbook says how to change the key.
+- **If you had set `EHR_INTEGRITY_MAC_KEY_ID`:** your rows were signed as `k1` all the same. Add `k1:<the same key>` to `EHR_INTEGRITY_MAC_KEYS_RETIRED`, or they cannot be checked.
+- **Not done / not verified:** a key changed with no new name and without listing the old one is still accepted, since the settings alone do not show it. The steps were not tried on a running deployment. A trail whose key was already changed under one name holds rows of two keys as `k1`, and no setting makes both verify.
+
 ## 2026-12-26 — Production does not start without an audit key (FH-12)
 
 - **Changed (H-009), decided by the maintainer:** without a key, whoever can write to the database can change the audit trail and nothing shows. That was a warning in a log; now `start` and `check` refuse, in every environment but development and test. A key that is too short, a placeholder, or in a file that cannot be read is refused too.

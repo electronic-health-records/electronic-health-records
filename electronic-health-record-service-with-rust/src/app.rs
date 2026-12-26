@@ -221,14 +221,8 @@ impl App {
         }
         // FH-12: the two commands that serve, or say whether serving would work. The others write no audit row.
         if matches!(cli.command, Command::Check | Command::Start { .. }) {
-            let setting = crate::runtime::setting;
-            crate::audit_key::check(
-                &environment,
-                setting(crate::audit_key::ALLOW_UNKEYED).as_deref(),
-                setting("EHR_INTEGRITY_MAC_KEY").as_deref(),
-                setting("EHR_INTEGRITY_MAC_KEY_FILE").as_deref(),
-            )
-            .map_err(Error::Message)?;
+            crate::audit_key::check(&environment, crate::runtime::setting)
+                .map_err(Error::Message)?;
         }
         // `check` and `health` are answered before anything connects (axa 0.24): `check` reads the settings and must
         // work with the database down, and `health` asks the running server on this machine, for an image with no `curl`.

@@ -14,7 +14,7 @@
 
 1. **PostgreSQL cluster** (base backups + WAL archive, or logical `pg_dump --format=custom` for a drill).
 2. **External secrets in the deployment secret store** (never stored inside the database or container image):
-   - `EHR_INTEGRITY_MAC_KEY` (required to verify existing audit chain MACs after restore; losing it prevents verifying historical audit anchors, and production does not start without one);
+   - `EHR_INTEGRITY_MAC_KEY` (required to verify existing audit chain MACs after restore; losing it prevents verifying historical audit anchors, and production does not start without one), with `EHR_INTEGRITY_MAC_KEY_ID` and `EHR_INTEGRITY_MAC_KEYS_RETIRED` if the key was ever [changed](../audit/verify-daily.md#changing-the-key);
    - `EHR_CURSOR_KEY` (rotating on restore is safe — active pagination cursors return `400` and callers re-query);
    - Keycloak realm export / IdP configuration and client secrets;
    - TLS certificates / trust bundles for database, API, UI, and MLLP ingress.

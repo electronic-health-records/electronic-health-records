@@ -23,7 +23,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | Front-end version | 0.3.0 | `version` in the front-end `package.json` |
 | Migrations | 67 | files named `*.sql` in `migrations` |
 | Route registrations | 199 | `.add(` calls in `src/controllers/*.rs` |
-| Service tests | 1586, plus 429 `#[ignore]`d (database gated) | `#[test]` and `#[tokio::test]` lines; `#[ignore]` lines |
+| Service tests | 1589, plus 429 `#[ignore]`d (database gated) | `#[test]` and `#[tokio::test]` lines; `#[ignore]` lines |
 | Matcher tests | 176, plus 0 `#[ignore]`d | the same patterns in the matcher |
 | Revenue cycle management tests | 40 | `#[test]` lines in the module |
 | Revenue cycle management service tests | 8 | the same patterns in its service |
@@ -115,7 +115,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | AC | 14 | 2 |
 | RV | 3 | 4 |
 | ER | 7 | 6 |
-| FH | 6 | 10 |
+| FH | 7 | 10 |
 | EHDS | 1 | 11 |
 | AD | 59 | 12 |
 | EAD | 0 | 0 |
@@ -124,6 +124,6 @@ no network, database or compilation; counts are source lines, not test runs):
 | UR | 4 | 5 |
 | MB | 3 | 0 |
 | GN | 5 | 2 |
-| **Total** | **406** | **631** |
+| **Total** | **407** | **631** |
 
 <!-- generated:end -->
