@@ -1110,7 +1110,7 @@ dependencies = [
  "axa",
  "axa-test",
  "axum",
- "base64 0.22.1",
+ "base64 0.23.1",
  "criterion",
  "electronic-health-record-domain",
  "electronic-health-record-matcher",
