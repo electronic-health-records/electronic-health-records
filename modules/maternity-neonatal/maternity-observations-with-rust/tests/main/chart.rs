@@ -248,3 +248,36 @@ fn a_value_that_is_not_a_number_is_said_to_be_one() {
         );
     }
 }
+
+#[test]
+fn unmatched_names_withhold_the_total_in_any_order_without_hiding_a_trigger() {
+    for (alpha, trigger, floor) in [(15.0, Trigger::Unknown, 0), (25.0, Trigger::Yes, 3)] {
+        let mut readings = both(alpha, 6.0);
+        readings.push(obs("alpha ", Some(25.0), "u"));
+        readings.push(obs("Alpha", Some(25.0), "u"));
+        readings.push(obs("Alpha", Some(15.0), "u"));
+        let s = score(&chart(), &readings);
+        assert_eq!((s.total, s.trigger, s.at_least), (None, trigger, floor));
+        assert_eq!(s.parameters.len(), 4);
+        assert_eq!(s.parameters[2].name, "Alpha");
+        assert_eq!(s.parameters[3].name, "alpha ");
+        for p in &s.parameters[2..] {
+            assert_eq!(p.score, None);
+            assert_eq!(p.note, "name absent from the chart");
+        }
+        readings.reverse();
+        assert_eq!(score(&chart(), &readings), s);
+    }
+}
+
+#[test]
+fn a_chart_cannot_use_a_blank_name_or_count_a_parameter_twice() {
+    for name in [" ", "alpha"] {
+        let mut c = chart();
+        c.parameters[1].name = name.into();
+        let s = score(&c, &both(15.0, 6.0));
+        assert!(!s.chart_problems.is_empty());
+        assert!(s.parameters.is_empty());
+        assert_eq!((s.total, s.trigger), (None, Trigger::Unknown));
+    }
+}

@@ -10,7 +10,7 @@
 | TM-2 | A move the workflow does not list, to an unknown state, or into a state at its limit is refused and changes nothing; a move into a waiting state needs a non-blank reason. |
 | TM-3 | A task with no due time is NoDueTime, never on time; the overdue count says how many more could be overdue. |
 | TM-4 | A task due exactly now is not overdue; one second later it is. |
-| TM-5 | A handover is complete only when the named incoming person, who is not the outgoing person, acknowledged every item; an empty list is complete only when declared empty. An acknowledgement at a time still to come does not count, and a handover at one is not complete. |
+| TM-5 | A handover requires distinct named people and a handover time no later than now. Only acknowledgements by the incoming person from handover through now, including both endpoints, count. Completion requires every item acknowledged or a declared empty list. |
 | TM-6 | An urgent item not acknowledged after the deadline is counted on its own. |
 | TM-7 | No workflow or handover content is built in. |
 

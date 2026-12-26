@@ -117,7 +117,22 @@ fn a_one_sided_range_still_flags_that_side() {
         critical_high: None,
         source: "test".into(),
     };
-    assert_eq!(interpret(&m(Some(-100.0), "u"), &only_high), Flag::Normal);
+    let only_low = Range {
+        low: Some(10.0),
+        high: None,
+        ..only_high.clone()
+    };
+    for (r, v) in [
+        (&only_high, -100.0),
+        (&only_high, 20.0),
+        (&only_low, 100.0),
+        (&only_low, 10.0),
+    ] {
+        assert!(
+            matches!(interpret(&m(Some(v), "u"), r), Flag::Unknown { reason } if !reason.is_empty())
+        );
+    }
+    assert_eq!(interpret(&m(Some(9.0), "u"), &only_low), Flag::Low);
     assert_eq!(interpret(&m(Some(21.0), "u"), &only_high), Flag::High);
 }
 
@@ -155,4 +170,22 @@ fn it_round_trips_through_json() {
     let f = flag(31.0);
     let json = serde_json::to_string(&f).unwrap();
     assert_eq!(serde_json::from_str::<Flag>(&json).unwrap(), f);
+}
+
+#[test]
+fn a_critical_limit_does_not_supply_a_missing_ordinary_limit() {
+    let no_low = Range {
+        low: None,
+        ..range()
+    };
+    let no_high = Range {
+        high: None,
+        ..range()
+    };
+    for r in [no_low, no_high] {
+        let flag = |v| interpret(&m(Some(v), "u"), &r);
+        assert_eq!(flag(5.0), Flag::CriticalLow);
+        assert_eq!(flag(30.0), Flag::CriticalHigh);
+        assert!(matches!(flag(15.0), Flag::Unknown { .. }));
+    }
 }

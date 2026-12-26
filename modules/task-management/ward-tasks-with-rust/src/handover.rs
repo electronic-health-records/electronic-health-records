@@ -1,7 +1,7 @@
 //! A handover from one person to another: complete only when the named incoming person has acknowledged every item.
 //!
 //! An item nobody acknowledged is **unacknowledged**, never handed over. An acknowledgement by anyone but the named incoming
-//! person, or by nobody (a blank name), or at a time still to come, does not count. A handover to oneself is no handover. A list with no items is complete
+//! person, or by nobody (a blank name), or outside the interval from handover through now, does not count. A handover to oneself is no handover. A list with no items is complete
 //! only when the outgoing person **declared** that there is nothing to hand over; an empty list that nobody declared is not.
 //! An urgent item that stays unacknowledged past a deadline is counted on its own.
 
@@ -45,7 +45,7 @@ pub struct Handover {
 pub struct Status {
     /// Items acknowledged by the named incoming person.
     pub acknowledged: usize,
-    /// Items not acknowledged, or acknowledged by someone else, by nobody or at a time still to come.
+    /// Items not acknowledged, or acknowledged by someone else, by nobody or outside the handover interval.
     pub unacknowledged: usize,
     /// Urgent items unacknowledged and past the deadline.
     pub urgent_overdue: usize,
@@ -81,9 +81,11 @@ pub fn status(
         problems.push("the handover is after the current time".to_string());
     }
     let acknowledged_by_to = |i: &Item| {
-        i.acknowledged
-            .as_ref()
-            .is_some_and(|a| !blank(&a.by) && a.by.trim() == h.to.trim() && a.at_unix <= now)
+        i.acknowledged.as_ref().is_some_and(|a| {
+            !blank(&a.by)
+                && a.by.trim() == h.to.trim()
+                && (handed_over_unix..=now).contains(&a.at_unix)
+        })
     };
     let acknowledged = h.items.iter().filter(|i| acknowledged_by_to(i)).count();
     let unacknowledged = h.items.iter().filter(|i| !acknowledged_by_to(i)).count();

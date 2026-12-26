@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 — Three standalone rules handle incomplete evidence (AD-50)
+
+- Laboratory results require both ordinary limits for Normal. Maternity charts report unmatched observations and refuse ambiguous parameter names. An early acknowledgement leaves a handover item outstanding.
+- **Not verified** Synthetic tests only. No clinical review or integration with the record.
+
 ## 2026-12-26 - Keep a voice choice tied to the times read out (AD-63)
 
 Patient administration now repeats the available times when the offer changes or expires. It keeps the original appointment until the caller chooses from the new list. The reply link and the move commit together. Carriers must echo the full menu state.

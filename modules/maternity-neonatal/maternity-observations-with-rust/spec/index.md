@@ -6,8 +6,8 @@
 
 | Id | Requirement |
 |---|---|
-| MAT-1 | A chart whose bands have a gap, overlap, run backwards or leave an end open is unusable and scores nothing. |
-| MAT-2 | A missing observation, a value that is not a number one in another unit or one of two with the same name scores nothing; the total is then absent and only a floor is given. |
+| MAT-1 | A chart with blank or repeated parameter names, missing bands, gaps, overlaps, backwards bands or uncovered ends is unusable and scores nothing. |
+| MAT-2 | Missing, non-finite, wrong-unit and duplicate observations score nothing. Names match exactly. List each unmatched name once, unscored with a reason, in name order after the chart parameters. Any unscored entry withholds the total. The floor and any trigger it establishes still stand. |
 | MAT-3 | A missing observation never makes a chart quiet: the trigger is Yes if the floor already triggers, No only when the total is known and below, and Unknown otherwise. |
 | MAT-4 | A band includes its lower limit and excludes its upper limit. |
 | MAT-5 | No chart is built in. |

@@ -1,10 +1,9 @@
 //! A result against a reference range. The range is data the caller supplies, with its source; none is built in.
 //!
 //! A result with no value, a different unit, a range that does not make sense, or no range at all is **Unknown**. So is one
-//! that reaches no critical limit when critical limits are all there is. It is never
-//! Normal. Units are never converted: a result in another unit is the caller's to convert, in view of a person.
+//! that crosses no supplied limit when either ordinary limit is missing. Units are never converted.
 //!
-//! The low and high limits are inclusive of normal (a value equal to one is Normal). The critical limits are the other way:
+//! When both are given, the low and high limits are inclusive of normal. The critical limits are the other way:
 //! a value equal to a critical limit is Critical, which is the alarming side. That is an engineer's choice, not a clinical
 //! one (LAB-OQ-1).
 
@@ -106,6 +105,8 @@ pub fn interpret(measurement: &Measurement, range: &Range) -> Flag {
         Flag::Low
     } else if range.high.is_some_and(|h| value > h) {
         Flag::High
+    } else if range.low.is_none() || range.high.is_none() {
+        unknown("both low and high limits are needed to establish a normal result")
     } else {
         Flag::Normal
     }

@@ -10,6 +10,8 @@
 //! already triggers, No only when the total is known and does not, and Unknown otherwise: a missing value never makes a
 //! chart quiet.
 
+use std::collections::{BTreeMap, BTreeSet};
+
 use serde::{Deserialize, Serialize};
 
 /// A band: from `min` (inclusive) up to `max` (exclusive). An absent limit is open on that side.
@@ -89,9 +91,9 @@ pub enum Trigger {
 pub struct Scored {
     /// Problems with the chart itself. When there are any nothing was scored.
     pub chart_problems: Vec<String>,
-    /// Each parameter.
+    /// Chart parameters in chart order, then unrecognised observation names in name order.
     pub parameters: Vec<ParameterScore>,
-    /// The total, only when every parameter has a score.
+    /// The total, only when every parameter has a score and every name matches.
     pub total: Option<u32>,
     /// The total or the floor: the sum of the scores there are.
     pub at_least: u32,
@@ -111,7 +113,13 @@ pub fn validate(chart: &Chart) -> Vec<String> {
     if chart.parameters.is_empty() {
         problems.push("the chart has no parameters".to_string());
     }
+    let mut names = BTreeSet::new();
     for p in &chart.parameters {
+        if p.name.trim().is_empty() {
+            problems.push("a parameter has no name".to_string());
+        } else if !names.insert(&p.name) {
+            problems.push(format!("{}: repeated parameter name", p.name));
+        }
         if p.bands.is_empty() {
             problems.push(format!("{}: no bands", p.name));
             continue;
@@ -176,18 +184,23 @@ pub fn score(chart: &Chart, observations: &[Observation]) -> Scored {
             trigger: Trigger::Unknown,
         };
     }
-    let parameters: Vec<ParameterScore> = chart
+    // A repeated name has no unambiguous reading. Keep the name so an unmatched
+    // observation is still reported even when it occurs more than once.
+    let mut by_name = BTreeMap::new();
+    for observation in observations {
+        by_name
+            .entry(observation.name.as_str())
+            .and_modify(|reading| *reading = None)
+            .or_insert(Some(observation));
+    }
+    let mut parameters: Vec<ParameterScore> = chart
         .parameters
         .iter()
         .map(|p| {
-            let mut named = observations.iter().filter(|o| o.name == p.name);
-            let (score, note) = match (named.next(), named.next()) {
-                (None, _) => (None, "not recorded".to_string()),
-                // Nothing says which is right or which is newer, and the order they came in must not decide.
-                (Some(_), Some(_)) => {
-                    (None, "recorded more than once: none was chosen".to_string())
-                }
-                (Some(o), None) => match o.value {
+            let (score, note) = match by_name.remove(p.name.as_str()) {
+                None => (None, "not recorded".to_string()),
+                Some(None) => (None, "recorded more than once: none was chosen".to_string()),
+                Some(Some(o)) => match o.value {
                     None => (None, "no value".to_string()),
                     Some(v) if !v.is_finite() => (None, "the value is not a number".to_string()),
                     Some(_) if o.unit.trim() != p.unit.trim() => {
@@ -206,6 +219,11 @@ pub fn score(chart: &Chart, observations: &[Observation]) -> Scored {
             }
         })
         .collect();
+    parameters.extend(by_name.into_keys().map(|name| ParameterScore {
+        name: name.to_string(),
+        score: None,
+        note: "name absent from the chart".to_string(),
+    }));
     let Some(at_least) = parameters
         .iter()
         .filter_map(|p| p.score)

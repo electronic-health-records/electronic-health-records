@@ -90,7 +90,7 @@ fn a_deadline_that_overflows_counts_nothing_overdue() {
 
 #[test]
 fn it_arrives_through_serde_and_still_needs_the_named_person() {
-    let json = r#"{"from":"alice","to":"bob","items":[{"id":"a","urgent":false,"acknowledged":{"by":"","at_unix":1}}],"declared_empty":false}"#;
+    let json = r#"{"from":"alice","to":"bob","items":[{"id":"a","urgent":false,"acknowledged":{"by":"","at_unix":1000}}],"declared_empty":false}"#;
     let parsed: Handover = serde_json::from_str(json).unwrap();
     assert!(!status(&parsed, AT, AT, 60).complete);
 }
@@ -128,4 +128,16 @@ fn either_person_left_blank_is_said() {
             "{from:?} {to:?}"
         );
     }
+}
+
+#[test]
+fn an_acknowledgement_before_handover_cannot_clear_an_urgent_item() {
+    let list = h(vec![item("a", true, Some("bob"))]); // acknowledged at AT + 5
+    let s = status(&list, AT + 6, AT + 10, 2);
+    assert_eq!(
+        (s.acknowledged, s.unacknowledged, s.urgent_overdue),
+        (0, 1, 1)
+    );
+    assert!(!s.complete);
+    assert!(status(&list, AT + 5, AT + 5, 2).complete);
 }

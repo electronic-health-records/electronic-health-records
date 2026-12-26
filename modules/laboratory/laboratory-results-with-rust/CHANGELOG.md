@@ -1,5 +1,10 @@
 # Changelog — laboratory-results
 
+## Unreleased — 2026-12-26 — Normal requires both ordinary limits (AD-50)
+
+- **Fixed (clinical, H-001)** A one-sided range can still flag Low, High or a critical result. Otherwise the flag is Unknown, including at the lone ordinary limit.
+- **Not verified** No clinician has reviewed this change. The record does not call this crate.
+
 ## Unreleased — 2026-12-23: Critical limits alone are no reference range (AD-26)
 
 - **Fixed (clinical, H-001):** with critical limits and no low or high limit, any value between them was flagged Normal. It is now Unknown, with the reason. A value that reaches a critical limit is still Critical.
