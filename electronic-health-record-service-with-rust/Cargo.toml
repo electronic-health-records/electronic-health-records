@@ -108,6 +108,8 @@ hl7 = "0.6.0"
 er7 = "0.5.3"
 fhir = { version = "5.0.0", default-features = false, features = ["r4", "r5"] }
 snomed = "0.63.0"
+# The ISO 8859 sets an HL7 v2 message can say it is in (FH-11). Already in the tree through axum.
+encoding_rs = "0.8"
 
 [dev-dependencies]
 authentication-verifier = { version = "0.10.0", default-features = false, features = ["test-idp"] }

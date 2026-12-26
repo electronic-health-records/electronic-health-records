@@ -944,6 +944,7 @@ dependencies = [
  "axum",
  "electronic-health-record-domain",
  "electronic-health-record-matcher",
+ "encoding_rs",
  "er7",
  "fhir",
  "hl7",

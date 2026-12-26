@@ -11,6 +11,7 @@ const ERASED: &str = include_str!("../../operations/data-checks/ac-11-erased-giv
 const WORDS: &str = include_str!("../../operations/data-checks/h-021-words-for-numbers.sql");
 const SAY_NONE: &str =
     include_str!("../../operations/data-checks/ad-61-allergies-that-say-none.sql");
+const LOST: &str = include_str!("../../operations/data-checks/fh-11-lost-characters.sql");
 const NATIONAL: &str = "https://fhir.nhs.uk/Id/nhs-number";
 const FEED: &str = "HL7 ADT A31 sha256:0";
 const PERSON: &str = "corrected at the desk";
@@ -470,6 +471,67 @@ async fn a_patient_with_a_word_for_a_number_is_listed_with_the_names_the_record_
 }
 
 /// AD-61: an active allergy that says there is none, or whose code names no substance.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn a_patient_with_a_character_that_was_lost_is_listed_with_the_names_before() {
+    let db = db().await;
+    let named = |family: &str| json!({ "names": [{ "family": family, "given": ["Ann"] }] });
+    let (whole, lost) = (named("Müller"), named("M\u{fffd}ller"));
+    let over = patient(
+        &db,
+        false,
+        &[
+            (PERSON, whole.clone()),
+            (FEED, lost.clone()),
+            (PERSON, lost.clone()),
+        ],
+    )
+    .await;
+    // Put right once, and lost again: the later loss.
+    let again = patient(
+        &db,
+        false,
+        &[
+            (FEED, lost.clone()),
+            (PERSON, whole.clone()),
+            (FEED, lost.clone()),
+        ],
+    )
+    .await;
+    let first = patient(&db, false, &[(FEED, lost.clone())]).await;
+    // Not listed: whole, put right since, and a drill record.
+    let fine = patient(&db, false, &[(FEED, whole.clone())]).await;
+    let righted = patient(&db, false, &[(FEED, lost.clone()), (PERSON, whole.clone())]).await;
+    let drill = patient(&db, true, &[(FEED, lost.clone())]).await;
+
+    let mut found: Vec<(String, i32, i32, Option<String>)> = rows(
+        &db,
+        LOST,
+        "patient_id::text AS id, version_now, lost_in_version, names_before -> 0 ->> 'family' AS before",
+        "patient_id",
+        &[&over, &again, &first, &fine, &righted, &drill],
+    )
+    .await
+    .iter()
+    .map(|r| {
+        (
+            r.get("id"),
+            r.get("version_now"),
+            r.get("lost_in_version"),
+            r.get("before"),
+        )
+    })
+    .collect();
+    found.sort();
+    let mut want = vec![
+        (over, 3, 2, Some("Müller".to_string())),
+        (again, 3, 3, Some("Müller".to_string())),
+        (first, 1, 1, None),
+    ];
+    want.sort();
+    assert_eq!(found, want);
+}
+
 #[tokio::test]
 #[ignore = "needs Postgres: set DB_URL"]
 async fn an_active_allergy_that_says_there_is_none_is_listed() {

@@ -255,6 +255,11 @@ fn get(message: &er7::Message, path: &str) -> String {
 /// Why a message with a control character in the patient's details is refused. Time-free and with no value, like every reason.
 pub const CONTROL_CHARACTER: &str = "a name, number, address or contact holds a control character (a NUL, say), which cannot be right and may be impossible to store";
 
+/// Why a message is refused when a character of the patient's details did not survive the way here: it holds U+FFFD, or an
+/// escape (`\XFC\`) whose bytes are not UTF-8, which the parser replaces with one. Applied, it would put a broken name
+/// over a right one (FH-11). With no value, like every reason.
+pub const LOST_CHARACTER: &str = "a character in a name, number, address or contact could not be read, so nothing was applied: the sender must send it whole";
+
 /// What HL7 sends for "this has no value", as against leaving the field out.
 const CLEARED: &str = "\"\"";
 
@@ -264,9 +269,9 @@ fn is_cleared(message: &er7::Message, path: &str) -> bool {
         .is_ok_and(|p| message.query_path_raw(&p).iter().any(|v| v == CLEARED))
 }
 
-/// Whether anything read into the patient holds a control character. A sender can write one as an escape (`\X00\`), so
+/// Whether anything read into the patient holds a character of a kind. A sender can write one as an escape (`\X00\`), so
 /// looking at the message's own bytes is not enough.
-fn holds_a_control_character(patient: &Patient) -> bool {
+fn holds_a(patient: &Patient, kind: fn(char) -> bool) -> bool {
     let names = patient
         .names
         .iter()
@@ -284,7 +289,7 @@ fn holds_a_control_character(patient: &Patient) -> bool {
         .chain(identifiers)
         .chain(addresses)
         .chain(telecom)
-        .any(|v| v.chars().any(char::is_control))
+        .any(|v| v.chars().any(kind))
 }
 
 /// The name types (PID-5.7, HL7 table 0200) that say a name is not the one the patient goes by now: an alias, a name at
@@ -506,7 +511,10 @@ pub fn patient_from_adt(text: &str) -> Result<Inbound, Rejection> {
         warnings.push("PID-8 is not a known sex code; left blank".to_string());
     }
     let mut problems = patients_store::validate(&patient);
-    if holds_a_control_character(&patient) {
+    if holds_a(&patient, |c| c == char::REPLACEMENT_CHARACTER) {
+        problems.push(LOST_CHARACTER.to_string());
+    }
+    if holds_a(&patient, char::is_control) {
         problems.push(CONTROL_CHARACTER.to_string());
     }
     let death = reports_a_death(&get(&message, "PID-29"), &get(&message, "PID-30"))
@@ -1140,6 +1148,22 @@ mod tests {
                 other => panic!("{to}: {other:?}"),
             }
         }
+    }
+
+    #[test]
+    fn a_character_that_was_lost_on_the_way_is_refused_not_stored() {
+        // FH-11: `\XFC\` is a byte of the sender's own set, which the parser reads as UTF-8 and so replaces.
+        for to in ["M\\XFC\\LLER^ANN", "M\u{fffd}LLER^ANN", "SMITH^REN\\XE9\\E"] {
+            match patient_from_adt(&ADT.replace("SMITH^ANN^MARIE", to)) {
+                Err(Rejection::Invalid(why)) => {
+                    assert!(why.contains(&LOST_CHARACTER.to_string()), "{why:?}");
+                }
+                other => panic!("{to}: {other:?}"),
+            }
+        }
+        // The same escape in UTF-8 is whole.
+        let i = patient_from_adt(&ADT.replace("SMITH^ANN^MARIE", "M\\XC3BC\\LLER^ANN")).unwrap();
+        assert_eq!(i.patient.names[0].family.as_deref(), Some("M\u{fc}LLER"));
     }
 
     #[test]

@@ -37,6 +37,7 @@ use crate::death::{self, Actor, Assertion, Occurred, Source, Status};
 use crate::death_store;
 use crate::feed_queue;
 use crate::interop::hl7_adt::{self, Inbound, Rejection};
+use crate::interop::hl7_charset;
 use crate::patients_store::{self as store, StoreError};
 use crate::policy::{self, Consent, Purpose, Relationship, Resource, Role, Subject};
 use electronic_health_record_matcher::{
@@ -1214,30 +1215,25 @@ fn answer_for(rejection: Rejection, kept: bool, who: &FeedIdentity) -> Rejection
     }
 }
 
-/// Why a message whose bytes are not UTF-8 is refused (EAD-11).
-pub const NOT_UTF8: &str =
-    "the message is not UTF-8, the only character set this feed reads: the sender must correct it";
-
-/// The whole path for one frame as it came off the wire. A message that could never be read or stored, because its
-/// bytes are not UTF-8 or it holds a NUL, is kept for a person and answered like any other refusal, so that a sender
-/// that waits its turn does not send it for ever (EAD-11). It is kept as near to what was sent as text can be: the
-/// replacement character for what is not UTF-8, and `␀` for a NUL. `None` as for [`process`].
+/// The whole path for one frame as it came off the wire, read in the character set it names in MSH-18 and answered in the
+/// same one ([`hl7_charset`], FH-11). A message that could never be read or stored, because its bytes are not in that set
+/// or it holds a NUL, is kept for a person and answered like any other refusal, so that a sender that waits its turn does
+/// not send it for ever (EAD-11). It is kept as near to what was sent as text can be: the replacement character for what
+/// is no character, and `␀` for a NUL. `None` as for [`process`].
 pub async fn process_bytes(
     db: &PgPool,
     payload: &[u8],
     who: &FeedIdentity,
     ack_id: &str,
     timestamp: &str,
-) -> Option<String> {
-    let (text, why) = match std::str::from_utf8(payload) {
-        Ok(text) if !text.contains('\0') => {
-            return process(db, text, who, ack_id, timestamp).await;
+) -> Option<Vec<u8>> {
+    let (text, why) = match hl7_charset::decode(payload) {
+        Ok(read) if !read.text.contains('\0') => {
+            let ack = process(db, &read.text, who, ack_id, timestamp).await?;
+            return Some(hl7_charset::encode(&ack, &read.set));
         }
-        Ok(text) => (text.replace('\0', "␀"), hl7_adt::HOLDS_NUL),
-        Err(_) => (
-            String::from_utf8_lossy(payload).replace('\0', "␀"),
-            NOT_UTF8,
-        ),
+        Ok(read) => (read.text.replace('\0', "␀"), hl7_adt::HOLDS_NUL),
+        Err(unreadable) => (unreadable.shown.replace('\0', "␀"), unreadable.why),
     };
     if !text.starts_with("MSH") {
         return None;
@@ -1254,7 +1250,7 @@ pub async fn process_bytes(
     let outcome = Err(answer_for(Rejection::Invalid(reasons), kept, who));
     let ack = hl7_adt::acknowledgement(&text, &outcome, ack_id, timestamp);
     count(who, &text, ack.as_deref());
-    ack
+    ack.map(String::into_bytes)
 }
 
 /// The whole path for one message text: read, apply, audit, and build the acknowledgement. Returns

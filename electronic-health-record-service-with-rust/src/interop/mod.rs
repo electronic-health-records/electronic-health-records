@@ -9,6 +9,7 @@
 //! - [`fhir_audit`]: an audit row as a FHIR R4 `AuditEvent`, claiming a BALP profile only when it meets it.
 //! - [`fhir_patient`]: FHIR R4 `Patient` (crate `fhir`).
 //! - [`hl7_adt`]: HL7 v2 ADT patient feeds and their acknowledgements (crates `er7`, `hl7`).
+//! - [`hl7_charset`]: the character set an HL7 v2 message says it is in (crate `encoding_rs`).
 //! - [`redact`]: an HL7 v2 message with its values masked, for a log line (IH-4).
 //! - [`terminology`]: SNOMED CT identifier checks (crate `snomed`).
 //!
@@ -24,5 +25,6 @@ pub mod fhir_immunization;
 pub mod fhir_observation;
 pub mod fhir_patient;
 pub mod hl7_adt;
+pub mod hl7_charset;
 pub mod redact;
 pub mod terminology;

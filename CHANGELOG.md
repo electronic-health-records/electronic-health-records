@@ -4,6 +4,14 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 — The HL7 feed reads the character set a message names (FH-11)
+
+- **Fixed (clinical, H-012):** an accent sent as an escape in the sender's own set, such as `M\XFC\ller`, was accepted and stored as `M�ller`, over a right name too. Such a message now waits for a person and changes nothing.
+- **Added:** messages in ISO 8859 (`8859/1` to `8859/16` in MSH-18) are read, and answered in the same set. They were all kept for a person before if they had an accent.
+- **For whoever runs a feed:** a sender whose MSH-18 is wrong now has its messages with an accent refused (`AR`, kept), where UTF-8 text was read whatever MSH-18 said. [What to check](operations/hl7/README.md#the-character-set-fh-11).
+- **To find what is there:** [`fh-11-lost-characters.sql`](operations/data-checks/fh-11-lost-characters.sql), a read-only query.
+- **Not done / not verified:** East Asian sets, UTF-16 and text that switches set are not read. Patient administration follows a different rule (FH-13). Made-up messages only: no real sender, no real database and no clinical review.
+
 ## 2026-12-26 — Start the UI independently after the API passes its checks
 
 - **Fixed** The Podman CI job starts only the UI at its second Compose call. The API is already healthy and the migration has finished.

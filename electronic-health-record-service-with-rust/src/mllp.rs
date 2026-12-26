@@ -22,7 +22,7 @@
 //! Limits: one frame is at most 1 MiB; a connection that is silent for `EHR_MLLP_IDLE_SECONDS` (60)
 //! is closed; at most `EHR_MLLP_MAX_CONNECTIONS` (8) are served at once and the rest are closed on
 //! accept. A byte stream that does not start a frame with `<VT>`, a frame that never ends, a stray
-//! `<VT>` inside a frame and text that is not UTF-8 each close the connection: nothing is guessed.
+//! `<VT>` inside a frame and text that is not HL7 each close the connection: nothing is guessed.
 
 // RCA-ENF-3: this module is converted, so the arithmetic lints are denied here; the rest of the crate follows.
 #![deny(
@@ -704,7 +704,7 @@ async fn connection<S: AsyncRead + AsyncWrite + Unpin>(
             };
             match adt_feed::process_bytes(db, &payload, &who, &id, &stamp).await {
                 Some(ack) => {
-                    let answer = frame(ack.as_bytes());
+                    let answer = frame(&ack);
                     match tokio::time::timeout(config.idle, stream.write_all(&answer)).await {
                         Ok(Ok(())) => {}
                         Ok(Err(_)) => return,

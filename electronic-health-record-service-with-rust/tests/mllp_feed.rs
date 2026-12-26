@@ -109,6 +109,12 @@ fn adt(event: &str, control: &str, mrn: &str, family: &str, dob: &str, extra_pid
 
 /// Read one framed answer.
 async fn read_ack<S: tokio::io::AsyncRead + Unpin>(stream: &mut S) -> Option<String> {
+    let bytes = read_ack_bytes(stream).await?;
+    Some(String::from_utf8(bytes).unwrap())
+}
+
+/// Read one framed answer as it came, in whatever character set it is in.
+async fn read_ack_bytes<S: tokio::io::AsyncRead + Unpin>(stream: &mut S) -> Option<Vec<u8>> {
     let mut got = Vec::new();
     let mut byte = [0u8; 1];
     loop {
@@ -116,8 +122,7 @@ async fn read_ack<S: tokio::io::AsyncRead + Unpin>(stream: &mut S) -> Option<Str
             Ok(Ok(1)) => {
                 got.push(byte[0]);
                 if got.len() >= 2 && got[got.len() - 2] == FS && got[got.len() - 1] == CR {
-                    let text = String::from_utf8(got[1..got.len() - 2].to_vec()).unwrap();
-                    return Some(text);
+                    return Some(got[1..got.len() - 2].to_vec());
                 }
             }
             _ => return None,
@@ -2221,6 +2226,93 @@ async fn a_message_that_can_never_be_stored_is_kept_once_and_holds_nothing_up() 
         .await
         .unwrap();
     assert_eq!(read_ack(&mut s).await, None);
+}
+
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn a_message_is_read_in_the_character_set_it_declares_or_kept_for_a_person() {
+    // FH-11: only UTF-8 was read, whatever MSH-18 said, and an escaped byte became a replacement character in the name.
+    let db = db().await;
+    let addr = start(&db, |_| {}).await;
+    let mut s = TcpStream::connect(addr).await.unwrap();
+    let (mrn, family, d) = (tag("mrn"), tag("M\u{fc}ller"), dob());
+    let latin_1 = |text: &str| -> Vec<u8> {
+        text.chars()
+            .map(|c| u8::try_from(u32::from(c)).unwrap())
+            .collect()
+    };
+    let declared = |event: &str, control: &str, set: &str| {
+        adt(event, control, &mrn, &family, &d, "")
+            .replace("|P|2.5\r", &format!("|P|2.5||||||{set}\r"))
+    };
+
+    // The sender's own name has an accent too, and comes back to it as it was sent, in the set it reads.
+    let register = declared("A28", &tag("C"), "8859/1").replace("|REG|", "|R\u{e9}G|");
+    s.write_all(&mllp::frame(&latin_1(&register)))
+        .await
+        .unwrap();
+    let ack = read_ack_bytes(&mut s).await.expect("answered");
+    assert!(
+        ack.windows(4).any(|w| w == b"R\xe9G|"),
+        "not in the sender's set: {ack:?}"
+    );
+    let ack: String = ack.iter().map(|b| char::from(*b)).collect();
+    assert_eq!(code(&ack), "AA", "{ack}");
+    assert_eq!(
+        ack.split('\r').next().unwrap().split('|').nth(17),
+        Some("8859/1"),
+        "{ack}"
+    );
+    let made = by_mrn(&db, &mrn).await;
+    assert_eq!(made.len(), 1);
+    assert_eq!(
+        made[0].patient.names[0].family.as_deref(),
+        Some(&*family),
+        "the name as it was sent"
+    );
+
+    // None of these may touch the right name that is held: a byte that is no character in the set (Windows' curly
+    // apostrophe), text that could be read two ways, a set that is not read, and an escape or a character that is broken.
+    let broken = |control: &str, set: &str, from: &str, to: &str| {
+        declared("A08", control, set).replace(from, to)
+    };
+    let c: Vec<String> = (0..5).map(|_| tag("C")).collect();
+    for (bytes, control, says) in [
+        (
+            latin_1(&broken(&c[0], "8859/1", "M\u{fc}ller", "O\u{92}Neill")),
+            &c[0],
+            "no character in the set",
+        ),
+        (
+            broken(&c[1], "8859/1", "", "").into_bytes(),
+            &c[1],
+            "also reads as UTF-8",
+        ),
+        (
+            latin_1(&broken(&c[2], "ISO IR87", "", "")),
+            &c[2],
+            "does not read",
+        ),
+        (
+            broken(&c[3], "8859/1", "M\u{fc}ller", "M\\XFC\\ller").into_bytes(),
+            &c[3],
+            "could not be read",
+        ),
+        (
+            broken(&c[4], "", "M\u{fc}ller", "M\u{fffd}ller").into_bytes(),
+            &c[4],
+            "could not be read",
+        ),
+    ] {
+        s.write_all(&mllp::frame(&bytes)).await.unwrap();
+        let ack = read_ack(&mut s).await.expect("answered");
+        assert_eq!(code(&ack), "AR", "{says}: {ack}");
+        let kept = kept(&db, control).await;
+        assert_eq!(kept.len(), 1, "{says}: {kept:?}");
+        assert!(kept[0].0.contains(says), "{says}: {kept:?}");
+        let now = by_mrn(&db, &mrn).await;
+        assert_eq!(now[0].version, made[0].version, "{says}: changed");
+    }
 }
 
 #[tokio::test]

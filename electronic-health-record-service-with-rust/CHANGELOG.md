@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- **Fixed (clinical, H-012), HL7 feed (FH-11):** a message with an accent as an escape in another set (`M\XFC\ller`) was applied with a replacement character in the name. It is refused and kept for a person.
+- **Added and changed (HL7 feed):** the character set in MSH-18 is used: UTF-8, ASCII and ISO 8859 are read, and the answer is in the same set. **A sender that names a set its text is not in is now refused**; UTF-8 was read whatever MSH-18 said. New direct dependency: `encoding_rs`, already in the tree.
+
 - **Fixed (AD-66, H-016, H-021)** Matching initials and different field boundaries in a feed update preserve stored given names and the name gone by. An ambiguous explicit called-by value requires review. The read-only AC-11 check now lists earlier cases.
 - **Not verified** Synthetic records only. No clinical review, live feed, production database check or repair of existing records. A different initial still counts as a correction.
 

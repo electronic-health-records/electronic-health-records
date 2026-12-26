@@ -83,11 +83,27 @@ a renewed certificate needs a restart.
   person; do not resend", then the reasons. A message type that is not handled is `AR` too. `AE` only when a resend can
   help: the database unavailable, or the refusal could not be stored. `EHR_MLLP_KEPT_ANSWER=AE` answers kept refusals `AE`
   instead (with the same words), for a sender that must have it; a type not handled stays `AR`. A message whose text is not
-  UTF-8, or that holds a NUL character, can never be stored as it is: it is kept with those characters marked and answered
-  `AR`, so the sender goes on to the next (EAD-11). Only UTF-8 is read: `MSH-18` is not used. A stream that is not
+  in the character set it names, or that holds a NUL character, can never be stored as it is: it is kept with those
+  characters marked and answered `AR`, so the sender goes on to the next (EAD-11). A stream that is not
   MLLP and a frame that is not HL7 close the connection, except a frame that starts as an `MSH`
   but does not read, which gets an `AE` echoing its MSH-10. Every acknowledgement copies MSH-11 (`P` when there is
   none), and `MSA-3` is one line of at most 199 characters with HL7's delimiters escaped (IH-2).
+
+### The character set (FH-11)
+
+A message is read in the set that MSH-18 names, and answered in it. The feed reads `UNICODE UTF-8`, `ASCII` and `8859/1` to
+`8859/16`; with nothing in MSH-18 it reads UTF-8. No character is ever replaced. **Check MSH-18 before a sender goes live:**
+these are kept for a person (`AR`), and with a wrong MSH-18 that is every message with an accent in it:
+
+- a byte that is no character in the set, most often a curly apostrophe (O’Neill) from a Windows system that says
+  `8859/1`;
+- text that says `8859/n` and also reads as UTF-8, because one of the two is wrong. A true 8859 name can look like this by
+  chance, rarely: PÓŁTORAK in capitals in `8859/2` does, and somebody has to enter that change by hand;
+- any other set, unless the whole message is ASCII;
+- a name, number, address or contact in which a character was already lost (`�`), or is written as an escape whose bytes
+  are not UTF-8 (`M\XFC\ller`). Escapes are read as UTF-8 whatever MSH-18 says.
+
+[This check](../data-checks/fh-11-lost-characters.sql) lists records that took such a name before 2026-12-26.
 
 A sender has `EHR_MLLP_IDLE_SECONDS` to finish a message it has begun and to read its answer; after that the connection is
 closed, so one that sends a byte at a time or never reads cannot hold a place (EAD-33).

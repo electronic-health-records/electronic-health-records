@@ -57,7 +57,7 @@ the plan is corrected.
 | 9 | Sender-constrained tokens decided before SMART launch is built | IO-2 does not mention them | FH-9 |
 | 10 | A submitted secret never comes back in a page | Not checked | FH-10 |
 | 11 | A released migration can never be edited | No check found | FH-6 |
-| 12 | HL7 v2 is decoded by the character set it declares (MSH-18) | Not built: non-UTF-8 closes the connection | FH-11 |
+| 12 | HL7 v2 is decoded by the character set it declares (MSH-18) | Built 2026-12-26 for the record's own feed | FH-11, FH-13 |
 
 Already covered here, so no task: audit failure refuses the request; a skipped gate fails; the database connection
 verifies the server's name (ER-2); actions pinned by commit is already CQ-23 and images by digest ER-8; errors not
