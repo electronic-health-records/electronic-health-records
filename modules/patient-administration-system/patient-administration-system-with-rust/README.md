@@ -164,7 +164,7 @@ The table lists the main routes. [`spec/openapi.json`](../spec/openapi.json) has
 |-------|--------|------|
 | Health | GET | `/api/health` |
 | Patient CRUD | POST · GET | `/api/patients` (`?limit=N`) |
-| | GET · PUT · DELETE | `/api/patients/:id` (v0.40: DELETE refuses 409 if patient has open admission; writes outbox `PatientDeleted` that fans out as ADT^A23) |
+| | GET · PUT · DELETE | `/api/patients/:id` (DELETE returns 409 during an open admission. Deletion belongs to person-service.) |
 | | GET | `/api/patients/search?q=…&limit=N` |
 | | GET | `/api/patients/:id/masked` |
 | | GET | `/api/patients/:id/export` |
@@ -241,7 +241,7 @@ The table lists the main routes. [`spec/openapi.json`](../spec/openapi.json) has
 | | POST | `/api/hl7/v2/cancel-pre-admit` (ingest ADT^A38; releases the bed reservation and cancels the Planned inpatient encounter; v0.34) |
 | | POST | `/api/hl7/v2/leave-start` (ingest ADT^A21; encounter InProgress → OnLeave; bed remains Occupied; v0.36) |
 | | POST | `/api/hl7/v2/leave-end` (ingest ADT^A22; encounter OnLeave → InProgress; v0.36) |
-| | POST | `/api/hl7/v2/delete-patient` (ingest ADT^A23; soft-deletes patient + drops from search; refuses if patient has any open admission; v0.39) |
+| | POST | `/api/hl7/v2/delete-patient` (ADT^A29 only, existing patient with no open admission. A23 is unsupported.) |
 | | POST | `/api/hl7/v2/register` (ingest ADT^A04; dedup-or-create patient, open Outpatient or Emergency encounter in Arrived status — no bed; v0.28) |
 | | POST | `/api/hl7/v2/transfer` (ingest ADT^A02; finds open admission by MRN, transfers to bed from PV1-3.3) |
 | | POST | `/api/hl7/v2/discharge` (ingest ADT^A03; finds open admission by MRN and discharges) |
@@ -250,7 +250,7 @@ The table lists the main routes. [`spec/openapi.json`](../spec/openapi.json) has
 | | POST | `/api/hl7/v2/cancel-admit` (ingest ADT^A11; releases bed, flips bed to Cleaning, cancels encounter) |
 | | POST | `/api/hl7/v2/cancel-transfer` (ingest ADT^A12; reverses the most-recent transfer; restores patient to origin bed; v0.30) |
 | | POST | `/api/hl7/v2/cancel-discharge` (ingest ADT^A13; reinstates the most-recent discharge to the original bed) |
-| | POST | `/api/hl7/v2/merge` (ingest ADT^A40 — merge source patient identified by MRG-1 MRN into survivor identified by PID; v0.18) |
+| | POST | `/api/hl7/v2/merge` (ingest ADT^A40 — merge exactly one PID and MRG pair, with PID the survivor; v0.18) |
 | | POST | `/api/hl7/v2/dft` (ingest DFT^P03 — post one or many charges from FT1 segments; v0.20 makes all-or-nothing across multi-FT1 messages; auto-creates an open billing account when none exists; v0.19) |
 | | POST | `/api/hl7/v2/mfn-staff` (ingest MFN^M02 — master file notification for practitioner roster; MAD/MUP/MDL via MFE+STF pairs, atomic per message; v0.24) |
 | | POST | `/api/hl7/v2/mfn-location` (ingest MFN^M05 — master file notification for bed roster; MAD/MUP/MDL via MFE+LOC pairs, LOC-1 PL-typed `<room>^^<bed>`, atomic per message; v0.26) |

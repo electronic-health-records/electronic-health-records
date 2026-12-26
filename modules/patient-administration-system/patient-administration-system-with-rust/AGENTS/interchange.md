@@ -147,7 +147,8 @@ For interop with legacy clinical systems, v0.3 added a pipe-delimited HL7 v2 sur
 | POST   | `/api/hl7/v2/discharge`        | ADT^A03: find open admission by MRN and discharge, at PV1-45, else EVN-6, else now. |
 | POST   | `/api/hl7/v2/cancel-admit`     | ADT^A11: cancel the currently-open admission — bed → Cleaning, encounter → Cancelled. (*v0.4*) |
 | POST   | `/api/hl7/v2/cancel-discharge` | ADT^A13: reinstate the most-recently-discharged admission to its original bed. (*v0.4*) |
-| POST   | `/api/hl7/v2/merge`            | ADT^A40: merge source patient identified by MRG-1.1 MRN into survivor identified by PID. (*v0.18*) |
+| POST   | `/api/hl7/v2/delete-patient` | ADT^A29 only. Refuse an unknown or admitted person. A23 is unsupported. |
+| POST   | `/api/hl7/v2/merge`            | ADT^A40: exactly one PID followed by one MRG. Merge source patient identified by MRG-1.1 MRN into survivor identified by PID. (*v0.18*) |
 | POST   | `/api/hl7/v2/dft`              | DFT^P03: post one or more charges from FT1 segments. Dedup-or-creates patient from PID; auto-creates an open account in the FT1-11.2 currency when none exists. Only `FT1-6 = CG` accepted (PY / AJ AE-ACK). v0.20 makes multi-FT1 messages all-or-nothing in one DB transaction; mixed FT1-11.2 currencies → 400. (*v0.19 + v0.20*) |
 | POST   | `/api/hl7/v2/mfn-staff`        | MFN^M02: master file notification for the practitioner roster. One or more MFE+STF pairs per message; each pair drives `MAD` (create), `MUP` (replace), or `MDL` (soft-delete via `active=false`). Atomic per message. EMR staff id (MFE-4 / STF-1) stored as `Identifier { type: Other, system: "urn:hl7v2:staff:id" }` for stable round-trip. (*v0.24*) |
 | POST   | `/api/hl7/v2/mfn-location`     | MFN^M05: master file notification for the bed roster. One or more MFE+LOC pairs per message; LOC-1 is `PL`-typed (LOC-1.1 = parent room code, LOC-1.3 = bed code), LOC-2 = bed name. `MAD` / `MUP` / `MDL` semantics mirror MFN^M02. `MDL` flips the bed to `OutOfService` via the same operator-bypass used for ADT^A13. Atomic per message. (*v0.26*) |
@@ -351,7 +352,6 @@ When `HL7V2_OUTBOUND_PEER` is set, the publisher relays:
 | `EncounterTransferCancelled` (no `source` tag, OR source ≠ `hl7v2_a12`) | `ADT^A12` (PV1-3 = origin bed code) |
 | `EncounterLeaveStarted` (no `source` tag, OR source ≠ `hl7v2_a21`) | `ADT^A21` (PID-only; no PV1) |
 | `EncounterLeaveEnded` (no `source` tag, OR source ≠ `hl7v2_a22`) | `ADT^A22` (PID-only; no PV1) |
-| `PatientDeleted` (no `source` tag, OR source ≠ `hl7v2_a23`) | `ADT^A23` (PID-only; no PV1) |
 | `EncounterDischargeCancelled`     | `ADT^A13`        |
 | `PatientMerged` (no `source` tag, OR source ≠ `hl7v2_a40`)            | `ADT^A40`        |
 | `ChargePosted` (no `source` tag, OR source ≠ `hl7v2_p03`)             | `DFT^P03`        |

@@ -468,14 +468,34 @@ pub async fn delete_patient(
     headers: HeaderMap,
     body: String,
 ) -> impl IntoResponse {
-    let r = match resolve_person_or_ack(&state, &headers, &body).await {
-        Ok(r) => r,
-        Err(ack_resp) => return ack_resp,
+    let msg = match parse_message(&body) {
+        Ok(msg) => msg,
+        Err(e) => return ar(&Inbound::unknown(), &e.to_string()),
     };
-    let client = r.client.as_ref();
-    match client.delete(r.person_id, &r.upstream).await {
-        Ok(()) => aa(&r.inbound, Some(&format!("deleted person={}", r.person_id))),
-        Err(e) => ae(&r.inbound, &client_text(&e)),
+    let inbound = Inbound::of(&msg);
+    let Some(pid) = msg.segment("PID") else {
+        return ae(&inbound, "PID segment missing");
+    };
+    let Some(id) = MessageId::read(&pid.raw(3)) else {
+        return ae(&inbound, "PID-3.1 (MRN) is required");
+    };
+    let Some(client) = need_person_client(&state) else {
+        return ae(&inbound, "PERSON_SERVICE_URL unset");
+    };
+    // Deletion must never take the dedup-or-create path.
+    let ctx = upstream_ctx(&request_audit_ctx(&headers));
+    let person = match find_person(client, &id, birth_date_of(pid).as_deref(), &ctx).await {
+        Ok(Some(person)) => person,
+        Ok(None) => return ae(&inbound, "patient in PID-3 not found"),
+        Err(e) => return ae(&inbound, &client_text(&e)),
+    };
+    match state
+        .adt
+        .delete_unadmitted_person(client, person, &ctx)
+        .await
+    {
+        Ok(()) => aa(&inbound, Some("person deleted")),
+        Err(e) => ae(&inbound, &client_text(&e)),
     }
 }
 

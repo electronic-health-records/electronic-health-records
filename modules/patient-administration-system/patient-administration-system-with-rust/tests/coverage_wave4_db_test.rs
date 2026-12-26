@@ -2132,7 +2132,7 @@ async fn hl7v2_adt_changes_no_client_and_upstream_errors_edge_cases() {
     let (_, ack) = call_hl7(&app_none, "/api/hl7/v2/update", &a08).await;
     assert!(ack.contains("MSA|AE|"), "{ack}");
     let a29 = format!(
-        "MSH|^~\\&|SYS|FAC|PAS|FAC|20270501120000||ADT^A23|A29N-{tag}|P|2.5\r\
+        "MSH|^~\\&|SYS|FAC|PAS|FAC|20270501120000||ADT^A29|A29N-{tag}|P|2.5\r\
          PID|1||{pid}^^^PAS||Del^Pat||19850505|F\r"
     );
     let (_, ack) = call_hl7(&app_none, "/api/hl7/v2/delete-patient", &a29).await;
@@ -2162,7 +2162,7 @@ async fn hl7v2_adt_changes_no_client_and_upstream_errors_edge_cases() {
         (
             "/api/hl7/v2/delete-patient",
             format!("A29E-{tag}"),
-            "ADT^A23",
+            "ADT^A29",
             "",
         ),
         (
@@ -2942,7 +2942,7 @@ async fn hl7v2_adt_upstream_errors_siu_s13_and_mllp_timeout_edge_cases() {
         ("/api/hl7/v2/update", "ADT^A08", format!("W8A08-{tag}"), ""),
         (
             "/api/hl7/v2/delete-patient",
-            "ADT^A23",
+            "ADT^A29",
             format!("W8A29-{tag}"),
             "",
         ),

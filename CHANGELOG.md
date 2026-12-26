@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 - Guard patient deletion and merge in patient administration (AD-62)
+
+A23 visit messages are rejected. Only A29 can request deletion of an existing person by message. REST, FHIR and A29 refuse deletion during an open admission. An A40 with multiple pairs is refused before the first merge. Send one pair per message. Unsettled contact differences survive later merges. Staff review the combined profile, and the audit retains the earlier reviews.
+
+The PAS has no outbound deletion publisher. Earlier deletions and partial merges have not been reconciled. Tests use a synthetic person service.
+
 ## 2026-12-25 - "NKDA" is no longer accepted as an active allergy (AD-61)
 
 - **Fixed (clinical, H-018):** somebody could type `NKDA` or "none" as the substance, and the banner then showed it as an active allergy: it read as "no allergies" with nobody having stated that, and it stopped anybody from stating it properly. Such a text, only signs, and a code for "no value" or "no known allergy" are now refused on an active allergy, and the answer points to the statement of no known allergies.

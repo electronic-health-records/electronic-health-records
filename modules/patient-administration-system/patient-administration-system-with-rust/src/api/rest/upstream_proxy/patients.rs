@@ -135,7 +135,7 @@ pub async fn delete_patient(
         Err(e) => return error_to_response(e),
     };
     let ctx = user_context_from_headers(&headers);
-    match client.delete(id, &ctx).await {
+    match state.adt.delete_unadmitted_person(client, id, &ctx).await {
         Ok(()) => ok(Value::Null),
         Err(e) => error_to_response(e),
     }

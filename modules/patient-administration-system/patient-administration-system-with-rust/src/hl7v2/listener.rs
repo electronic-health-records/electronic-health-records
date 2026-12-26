@@ -535,7 +535,11 @@ mod tests {
     #[test]
     fn test_route_for_payload_a23() {
         let body = "MSH|^~\\&|S|F|R|F|20260523120000||ADT^A23|X|P|2.5\r";
-        assert_eq!(route_for_payload(body), Some("/api/hl7/v2/delete-patient"));
+        assert_eq!(route_for_payload(body), None);
+        assert_eq!(
+            route_for_payload(&body.replace("A23", "A29")),
+            Some("/api/hl7/v2/delete-patient")
+        );
     }
 
     #[test]

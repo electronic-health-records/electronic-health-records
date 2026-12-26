@@ -1205,7 +1205,7 @@ async fn failing_upstream_clients_return_safe_errors_on_proxy_and_hl7_routes() {
     let msh = "MSH|^~\\&|HIS|H|PAS|P|20260601120000||ADT^A08|M1|P|2.5\r";
     let pid_uuid = format!("PID|1||{id}^^^PAS^MR||Doe^Jane\r");
     // Each path takes only its own message type (FR-236).
-    let delete_body = format!("{}{pid_uuid}", msh.replace("ADT^A08", "ADT^A23"));
+    let delete_body = format!("{}{pid_uuid}", msh.replace("ADT^A08", "ADT^A29"));
     let mrg_body = format!(
         "{}{pid_uuid}MRG|MRN-OLD\r",
         msh.replace("ADT^A08", "ADT^A40")

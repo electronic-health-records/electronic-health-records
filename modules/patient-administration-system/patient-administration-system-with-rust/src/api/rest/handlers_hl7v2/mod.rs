@@ -284,7 +284,7 @@ struct ResolvedHeader {
 
 // ─── /api/hl7/v2/leave-end (ADT^A22) ───────────────────────────────────
 
-// ─── /api/hl7/v2/delete-patient (ADT^A23) ──────────────────────────────
+// ─── /api/hl7/v2/delete-patient (ADT^A29) ──────────────────────────────
 
 // ─── /api/hl7/v2/merge (ADT^A40) ───────────────────────────────────────
 
@@ -879,7 +879,7 @@ mod tests {
         let batch_ack = batches::dispatch_inner_to_ack_body(&state, &headers, &empty_msg).await;
         assert!(batch_ack.contains("MSA|AR|"), "{batch_ack}");
 
-        // A08 update and A23 delete with StubPersonClient succeed; A40 merge hits closed DB propagation error.
+        // A40 merge hits a closed database during local propagation.
         let stub = Arc::new(StubPersonClient::new());
         let src_id = Uuid::new_v4();
         stub.insert(Person {

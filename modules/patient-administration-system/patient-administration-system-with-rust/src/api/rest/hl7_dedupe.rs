@@ -46,6 +46,12 @@ pub async fn hl7_dedupe_middleware(
         let ack = ack_to(&Inbound::of(m), AckCode::Reject, Some(&why));
         return (StatusCode::OK, [(CONTENT_TYPE, "text/plain")], ack).into_response();
     }
+    if let Some(m) = &parsed
+        && let Some(why) = crate::hl7v2::routing::identity_error(m)
+    {
+        let ack = ack_to(&Inbound::of(m), AckCode::AppError, Some(why));
+        return (StatusCode::OK, [(CONTENT_TYPE, "text/plain")], ack).into_response();
+    }
     let Some(inbound) = parsed.map(|m| Inbound::of(&m)) else {
         return next
             .run(Request::from_parts(parts, Body::from(bytes)))

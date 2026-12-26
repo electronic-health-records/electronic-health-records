@@ -1006,3 +1006,45 @@ async fn a_merge_keeps_letter_only_interpreter_needs_and_refusals_and_asks_a_per
         std::env::remove_var("PERSON_SERVICE_WEBHOOK_SECRET");
     }
 }
+
+#[tokio::test]
+#[ignore = "needs PostgreSQL"]
+async fn a_second_merge_preserves_unreviewed_differences_from_both_profiles() {
+    use patient_administration_system::db::repositories::audit::UserContext;
+    use patient_administration_system::needs_review::NeedsReviewService;
+    let _guard = ENV_LOCK.lock().await;
+    let p = Pair::new().await;
+    let (third, fourth) = (Uuid::new_v4(), Uuid::new_v4());
+    p.run(
+        "INSERT INTO patient_communication_profiles (person_id, mobile_e164, merged_at, merge_differences) VALUES
+         ($1, '+447700900111', NULL, '{}'), ($2, '+447700900222', NULL, '{}'),
+         ($3, '+447700900222', now(), '{interpreter}'), ($4, '+447700900222', NULL, '{}')",
+        vec![p.old.into(), p.new.into(), third.into(), fourth.into()],
+    ).await;
+    p.by_webhook().await;
+    webhook(&p.s, "person", p.new, third).await;
+    let reviews = NeedsReviewService::new(p.s.db.clone());
+    let due = async |id| {
+        common::every_page(|r| reviews.due(jiff::Timestamp::now(), 12, r))
+            .await
+            .into_iter()
+            .find(|d| d.person_id == id)
+    };
+    let mut pending = due(third).await.unwrap().merge_differences;
+    pending.sort();
+    assert_eq!(pending, ["interpreter", "mobile"]);
+    reviews
+        .record_review(
+            third,
+            "Nurse",
+            jiff::Timestamp::now(),
+            &UserContext::system(),
+        )
+        .await
+        .unwrap();
+    webhook(&p.s, "person", third, fourth).await;
+    assert!(
+        due(fourth).await.is_none(),
+        "a completed review stays complete"
+    );
+}

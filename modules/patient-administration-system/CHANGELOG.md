@@ -7,6 +7,12 @@ the member crates at a point in time. For per-crate detail, see:
 - [`patient-administration-system-frontend/CHANGELOG.md`](patient-administration-system-frontend/CHANGELOG.md)
 - [`patient-administration-system-ui-with-svelte/CHANGELOG.md`](patient-administration-system-ui-with-svelte/CHANGELOG.md)
 
+## 2026-12-26 - Guard patient deletion and merge in patient administration (AD-62)
+
+A23 visit messages are rejected. Only A29 can request deletion of an existing person by message. REST, FHIR and A29 refuse deletion during an open admission. An A40 with multiple pairs is refused before the first merge. Send one pair per message. Unsettled contact differences survive later merges. Staff review the combined profile, and the audit retains the earlier reviews.
+
+The PAS has no outbound deletion publisher. Earlier deletions and partial merges have not been reconciled. Tests use a synthetic person service.
+
 ## 2026-12-19 - Specify test and local CI optimizations (TO)
 
 - **Test and local CI optimization specification ([`spec/tests/optimizations/index.md`](spec/tests/optimizations/index.md)):** added the normative `TO-*` specification covering [`scripts/ci-local.sh`](scripts/ci-local.sh) dual modes (`--smoke`, `--changed`, `--quick`, and classic isolated worktree + scratch Postgres + `check_clock`), environment knobs (`PAS_CI_ONLY`, `PAS_SMOKE_SCRIPT_TESTS`, `PAS_CI_ALLOW_SKIP`, `PAS_CI_KEEP_CACHE`, `PAS_PRE_PUSH_MODE`), crate/profile/lint boundaries (`kache` stripping without `CC` invalidation, `[workspace.lints]` + `just rca`, `[profile.dev.package."*"] debug = false`, folded `tests/main.rs`), unconditional GitHub CI (`ci-ok` + `check-ci-entry-points.py`), `TST-4` database runner findings and `just rust-db-fresh`, UI Vitest `node` opt-in (26 of 28 files), the 20-entry external-read census in [`scripts/ci-changes-test.sh`](scripts/ci-changes-test.sh), 4-mirror SHA-256 `pre-push` stamp deduplication, and observed slice timings (`docs` 1.40 s, `rust` 6.47 s / 984 lib tests, `ui` 7.71 s, `--changed` 37.71 s, `--smoke` 56.01 s). Linked from [`spec/index.md`](spec/index.md), [`spec/11-testing-strategy.md`](spec/11-testing-strategy.md), and [`scripts/generate-llms.py`](scripts/generate-llms.py).

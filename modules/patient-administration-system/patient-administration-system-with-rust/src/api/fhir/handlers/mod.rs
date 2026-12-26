@@ -329,8 +329,9 @@ mod tests {
         assert_eq!(
             delete_patient(State(state.clone()), Path(pid), headers.clone())
                 .await
-                .expect("delete patient"),
-            StatusCode::NO_CONTENT
+                .expect_err("a closed database cannot rule out an admission")
+                .0,
+            StatusCode::INTERNAL_SERVER_ERROR
         );
 
         let created_w = create_practitioner(

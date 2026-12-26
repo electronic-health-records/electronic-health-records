@@ -13,15 +13,18 @@ use patient_administration_system_domain::contact::merging::{Row, merged};
 use serde_json::Value;
 use uuid::Uuid;
 
-async fn lock(txn: &Txn, person_id: Uuid) -> Result<Option<Row>> {
+async fn lock(txn: &Txn, person_id: Uuid) -> Result<Option<(Row, Vec<String>)>> {
     let row = txn
         .one(Stmt::new(
-            "SELECT to_jsonb(p) AS profile FROM patient_communication_profiles p WHERE p.person_id = $1 FOR UPDATE",
+            "SELECT to_jsonb(p) AS profile,
+                    CASE WHEN merged_at > COALESCE(needs_reviewed_at, '-infinity')
+                         THEN merge_differences ELSE '{}' END AS pending
+             FROM patient_communication_profiles p WHERE p.person_id = $1 FOR UPDATE",
             [person_id.into()],
         ))
         .await?;
     row.map(|r| match r.col::<Value>("profile")? {
-        Value::Object(row) => Ok(row),
+        Value::Object(profile) => Ok((profile, r.col("pending")?)),
         _ => Err(Error::internal("a profile that is not a row")),
     })
     .transpose()
@@ -43,12 +46,21 @@ pub(crate) async fn merge_profiles(
         let kept = lock(txn, kept_id).await?;
         (lock(txn, retired_id).await?, kept)
     };
-    let (Some(retired), Some(kept)) = (retired, kept) else {
+    let (Some((retired, retired_pending)), Some((kept, kept_pending))) = (retired, kept) else {
         return Ok(());
     };
-    let (mut profile, differ) = merged(&kept, &retired);
+    let (mut profile, mut differ) = merged(&kept, &retired);
+    for field in kept_pending.into_iter().chain(retired_pending) {
+        if !differ.contains(&field) {
+            differ.push(field);
+        }
+    }
     let now = Value::from(Timestamp::now().to_string());
     if !differ.is_empty() {
+        // Neither earlier review covers this combination, even when its clock runs ahead.
+        // Both original profiles, including who reviewed them and when, go into the audit below.
+        profile.insert("needs_reviewed_at".to_string(), Value::Null);
+        profile.insert("needs_reviewed_by".to_string(), Value::Null);
         profile.insert("merged_at".to_string(), now.clone());
         profile.insert("merge_differences".to_string(), differ.clone().into());
     }

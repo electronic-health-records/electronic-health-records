@@ -23,7 +23,7 @@ pub const ROUTES: [(&str, &str, &str); 27] = [
     ("ADT", "A13", "/api/hl7/v2/cancel-discharge"),
     ("ADT", "A21", "/api/hl7/v2/leave-start"),
     ("ADT", "A22", "/api/hl7/v2/leave-end"),
-    ("ADT", "A23", "/api/hl7/v2/delete-patient"),
+    ("ADT", "A29", "/api/hl7/v2/delete-patient"),
     ("ADT", "A31", "/api/hl7/v2/update-person"),
     ("ADT", "A38", "/api/hl7/v2/cancel-pre-admit"),
     ("ADT", "A40", "/api/hl7/v2/merge"),
@@ -83,6 +83,35 @@ pub fn refusal(path: &str, msg: &Message) -> Option<String> {
     Some(format!(
         "MSH-9 does not match this path, which takes {accepted}"
     ))
+}
+
+/// Reject an ambiguous identity change before even looking up a previous ACK (FR-283, FR-284).
+/// Otherwise a repeated group could be silently ignored, or a survivor created on a refusal.
+pub(crate) fn identity_error(msg: &Message) -> Option<&'static str> {
+    let (code, event) = message_type(msg);
+    if code != "ADT" || !matches!(event.as_str(), "A29" | "A40") {
+        return None;
+    }
+    let mut groups = msg
+        .segments
+        .iter()
+        .filter(|s| matches!(s.name.as_str(), "PID" | "MRG"));
+    if groups.next().is_none_or(|s| s.name != "PID") {
+        return Some("expected one PID segment");
+    }
+    if event == "A29" {
+        return groups.next().map(|_| "expected only one PID and no MRG");
+    }
+    let Some(mrg) = groups.next().filter(|s| s.name == "MRG") else {
+        return Some("expected one MRG after PID");
+    };
+    if groups.next().is_some() {
+        return Some("send each PID and MRG pair in a separate message");
+    }
+    if super::person_match::MessageId::read(&mrg.raw(1)).is_none() {
+        return Some("MRG-1.1 (source MRN) is required");
+    }
+    None
 }
 
 #[cfg(test)]

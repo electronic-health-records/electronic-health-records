@@ -77,6 +77,23 @@ impl AdtService {
         Ok(())
     }
 
+    /// Keep the same patient lock as admission while requesting deletion (FR-283).
+    /// The upstream service owns the deletion. The local transaction only holds the lock.
+    pub(crate) async fn delete_unadmitted_person(
+        &self,
+        client: &dyn crate::upstream::PersonClient,
+        person_id: Uuid,
+        ctx: &crate::upstream::UserContext,
+    ) -> Result<()> {
+        use crate::db::sql::Transact;
+        let txn = self.db.begin_txn().await?;
+        Self::hold_unadmitted_patient(&txn, person_id).await?;
+        let result = client.delete(person_id, ctx).await;
+        // There are no local writes. A rollback also releases the lock on error.
+        drop(txn);
+        result
+    }
+
     /// When something happened (FR-281): the time `said` by the system that tells us, when it can be right. One still
     /// to come, or before `after`, which it must follow, cannot be, and the time it is recorded is used.
     pub(super) fn happened_at(

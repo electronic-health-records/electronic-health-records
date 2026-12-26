@@ -5,6 +5,12 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### 2026-12-26 - Guard patient deletion and merge in patient administration (AD-62)
+
+A23 visit messages are rejected. Only A29 can request deletion of an existing person by message. REST, FHIR and A29 refuse deletion during an open admission. An A40 with multiple pairs is refused before the first merge. Send one pair per message. Unsettled contact differences survive later merges. Staff review the combined profile, and the audit retains the earlier reviews.
+
+The PAS has no outbound deletion publisher. Earlier deletions and partial merges have not been reconciled. Tests use a synthetic person service.
+
 ## [0.56.0] - 2026-12-24
 
 ### Upgrade notes

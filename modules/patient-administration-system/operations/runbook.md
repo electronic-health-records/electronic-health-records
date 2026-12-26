@@ -1,5 +1,7 @@
 # Runbook
 
+**HL7 v2 identity messages (FR-283, FR-284).** Check sender mappings before upgrade. Send A29 only for an intentional person deletion. Never relabel a visit purge as A29. PAS rejects A23 and sends no outbound deletion. Send each A40 pair separately with its own control ID. Reconcile earlier A23 deletions and multi-pair A40 acknowledgements against person-service before resending anything.
+
 | Symptom | Likely cause | Check / action |
 |---|---|---|
 | Sign-in redirects to "not available" | Keycloak down, or `OIDC_ISSUER` wrong | `curl $OIDC_ISSUER/.well-known/openid-configuration` |

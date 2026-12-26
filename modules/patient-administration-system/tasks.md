@@ -21,6 +21,10 @@ The [patient, carer and staff FAQ](docs/faq/index.md) answers questions drawn fr
 
 ## Open
 
+### Audit of 25 December
+
+- [ ] **AD-62 (M), Reconcile earlier HL7 identity changes.** FR-283 and FR-284 now reject visit purges and multiple merges. **Acceptance:** compare earlier A23 and multi-pair A40 messages with person-service and record discrepancies for manual review. Requires the sender’s records.
+
 ### Findings of the audit of 2026-12-22 (FND)
 
 Each number is the finding of the same number in [`docs/audits/2026-12-22.md`](docs/audits/2026-12-22.md), which says where the fault is and what happens. The audit says how far each was checked: 23 were reproduced by running the code, the rest read. Either way, **write the failing test first**. The order below is the order to do them in; the reasons are in `plan.md` §24. **Before a pilot:** all 17 high ones (FND-1 to FND-14, FND-73, FND-74 and FND-115). **Needs the owner:** FND-22, FND-35, part of FND-31, and FND-86 (`spec/16-open-questions.md` 27 to 30), and turning on Dependabot alerts in FND-71. **Needs a clinician:** how many tries in FND-84 (question 31).

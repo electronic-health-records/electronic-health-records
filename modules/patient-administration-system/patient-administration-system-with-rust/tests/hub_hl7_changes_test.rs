@@ -26,7 +26,7 @@ const CHANGES: [(&str, &str); 13] = [
     ("cancel-discharge", "A13"),
     ("leave-start", "A21"),
     ("leave-end", "A22"),
-    ("delete-patient", "A23"),
+    ("delete-patient", "A29"),
     ("merge", "A40"),
 ];
 
@@ -321,7 +321,7 @@ async fn deleting_a_patient_and_merging_two_records() {
     let gone = post(
         &w,
         "/api/hl7/v2/delete-patient",
-        &message(&w, "A23", true, false),
+        &message(&w, "A29", true, false),
     )
     .await;
     assert_eq!(code(&gone), "AA", "{gone:?}");
@@ -395,15 +395,6 @@ async fn without_a_person_service_the_endpoints_say_so() {
     let mut w = world().await;
     // A state with no person client: nothing can be resolved from a PID.
     w.s = common::build_state(&common::database_url().unwrap()).await;
-    let pid = format!("PID|1||{}^^^HOSP^MR||Lovelace^Ada||19900115|F\r", w.mrn);
-    let msg = |event: &str| {
-        format!(
-            "MSH|^~\\&|{}|WARDS|PAS|HOSP|20261116120000||ADT^{event}|{}|P|2.5\r{pid}PV1|1|I|^^{}\r",
-            w.sender,
-            Uuid::new_v4().simple(),
-            w.bed_code
-        )
-    };
     // Every endpoint that resolves a PID, the movements and each change.
     let movements = [
         ("patient", "A28"),
@@ -413,7 +404,12 @@ async fn without_a_person_service_the_endpoints_say_so() {
         ("register", "A04"),
     ];
     for (path, event) in movements.iter().chain(CHANGES.iter()) {
-        let ack = post(&w, &format!("/api/hl7/v2/{path}"), &msg(event)).await;
+        let ack = post(
+            &w,
+            &format!("/api/hl7/v2/{path}"),
+            &message(&w, event, true, true),
+        )
+        .await;
         assert_eq!(code(&ack), "AE", "{path}: {ack:?}");
         assert!(
             ack.contains("PERSON_SERVICE_URL") || ack.contains("person"),
@@ -442,7 +438,7 @@ async fn a_batch_routes_every_supported_type_and_refuses_the_rest() {
         ("ADT", "A13"),
         ("ADT", "A21"),
         ("ADT", "A22"),
-        ("ADT", "A23"),
+        ("ADT", "A29"),
         ("ADT", "A28"),
         ("ADT", "A31"),
         ("ADT", "A38"),
@@ -641,4 +637,96 @@ async fn an_update_keeps_what_the_message_does_not_say() {
         assert_eq!(now["identifiers"], held["identifiers"], "{event}");
         assert_eq!(now["telecom"], held["telecom"], "{event}");
     }
+}
+
+async fn delete_status(w: &World, path: &str) -> axum::http::StatusCode {
+    patient_administration_system::api::rest::router(w.s.clone())
+        .merge(patient_administration_system::api::fhir::routes::router(
+            w.s.clone(),
+        ))
+        .oneshot(Request::delete(path).body(Body::empty()).unwrap())
+        .await
+        .unwrap()
+        .status()
+}
+
+#[tokio::test]
+#[ignore = "needs PostgreSQL"]
+async fn only_a29_can_delete_an_existing_unadmitted_person() {
+    let mut w = world().await;
+    let people = Arc::new(StubPersonClient::new());
+    w.s = w.s.with_person_client(people.clone());
+    let path = "/api/hl7/v2/delete-patient";
+    let unknown = post(&w, path, &message(&w, "A29", true, false)).await;
+    assert_eq!(code(&unknown), "AE", "{unknown}");
+    assert!(people.is_empty());
+    let add = post(&w, "/api/hl7/v2/patient", &message(&w, "A28", true, false)).await;
+    assert_eq!(code(&add), "AA");
+    let visit = message(&w, "A23", true, true);
+    assert_eq!(code(&post(&w, path, &visit).await), "AR");
+    let batch = format!("BHS|^~\\&|SYS|HOSP\r{visit}BTS|1\r");
+    assert_eq!(code(&post(&w, "/api/hl7/v2/batch", &batch).await), "AR");
+    let two = message(&w, "A29", true, false) + "PID|2||OTHER\r";
+    assert_eq!(code(&post(&w, path, &two).await), "AE");
+    assert_eq!(people.len(), 1);
+    let gone = post(&w, path, &message(&w, "A29", true, false)).await;
+    assert_eq!(code(&gone), "AA", "{gone}");
+    assert!(people.is_empty());
+}
+
+#[tokio::test]
+#[ignore = "needs PostgreSQL"]
+async fn an_admission_blocks_deletion_on_every_path() {
+    let w = world().await;
+    let add = post(&w, "/api/hl7/v2/patient", &message(&w, "A28", true, false)).await;
+    let id = add
+        .split_once("created person ")
+        .unwrap()
+        .1
+        .get(..36)
+        .unwrap();
+    let admit = post(&w, "/api/hl7/v2/admit", &message(&w, "A01", true, true)).await;
+    assert_eq!(code(&admit), "AA", "{admit}");
+    let refusal = post(
+        &w,
+        "/api/hl7/v2/delete-patient",
+        &message(&w, "A29", true, false),
+    )
+    .await;
+    assert_eq!(code(&refusal), "AE", "{refusal}");
+    for path in [format!("/api/patients/{id}"), format!("/fhir/Patient/{id}")] {
+        assert_eq!(delete_status(&w, &path).await, 409, "{path}");
+    }
+    let discharge = post(&w, "/api/hl7/v2/discharge", &message(&w, "A03", true, true)).await;
+    assert_eq!(code(&discharge), "AA", "{discharge}");
+    assert_eq!(delete_status(&w, &format!("/fhir/Patient/{id}")).await, 204);
+}
+
+#[tokio::test]
+#[ignore = "needs PostgreSQL"]
+async fn a_merge_with_extra_groups_changes_nothing() {
+    let mut w = world().await;
+    let people = Arc::new(StubPersonClient::new());
+    w.s = w.s.with_person_client(people.clone());
+    let source = message(&w, "A28", true, false).replace(&w.mrn, &format!("OLD-{}", w.mrn));
+    assert_eq!(code(&post(&w, "/api/hl7/v2/patient", &source).await), "AA");
+    for extra in [
+        "PID|2||SECOND\rMRG|OTHER\r",
+        "PID|2||SECOND\r",
+        "MRG|OTHER\r",
+    ] {
+        let pair = message(&w, "A40", true, false) + extra;
+        let ack = post(&w, "/api/hl7/v2/merge", &pair).await;
+        assert_eq!(code(&ack), "AE", "{ack}");
+        let batch = format!("BHS|^~\\&|SYS|HOSP\r{pair}BTS|1\r");
+        assert_eq!(code(&post(&w, "/api/hl7/v2/batch", &batch).await), "AE");
+        assert_eq!(people.len(), 1);
+    }
+    let still = post(
+        &w,
+        "/api/hl7/v2/patient",
+        &message(&w, "A28", true, false).replace(&w.mrn, &format!("OLD-{}", w.mrn)),
+    )
+    .await;
+    assert!(still.contains("matched existing person"), "{still}");
 }

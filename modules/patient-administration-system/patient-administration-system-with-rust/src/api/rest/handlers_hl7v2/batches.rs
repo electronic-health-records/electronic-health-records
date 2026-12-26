@@ -12,6 +12,9 @@ pub(super) async fn dispatch_inner_to_ack_body(
     let (code, event) = crate::hl7v2::routing::message_type(msg);
     // Each message in a batch is recognised on its own, as it would be sent alone (NFR-31, HUB-2).
     let inbound = Inbound::of(msg);
+    if let Some(why) = crate::hl7v2::routing::identity_error(msg) {
+        return ack_to(&inbound, AckCode::AppError, Some(why));
+    }
     macro_rules! call {
         ($handler:ident) => {{
             crate::hl7v2::dedupe::guarded(&state.db, &inbound, async {
@@ -49,7 +52,7 @@ pub(super) async fn dispatch_inner_to_ack_body(
         ("ADT", "A13") => call!(cancel_discharge),
         ("ADT", "A21") => call!(leave_start),
         ("ADT", "A22") => call!(leave_end),
-        ("ADT", "A23") => call!(delete_patient),
+        ("ADT", "A29") => call!(delete_patient),
         ("ADT", "A28") => call!(add_person),
         ("ADT", "A31") => call!(update_person),
         ("ADT", "A38") => call!(cancel_pre_admit),
