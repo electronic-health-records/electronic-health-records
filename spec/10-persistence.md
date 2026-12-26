@@ -5,7 +5,11 @@ PostgreSQL 19 (moved from 18 on 2026-12-05). CI, the compose files and the local
 **Built**: `audit_events` (append-only; triggers refuse UPDATE/DELETE/TRUNCATE; action in C/R/U/D/E;
 outcome in 0/4/8/12; `prev_digest`/`digest` reserved for the hash chain).
 
-**Built (OS-3, migration 28):** the outbox record of `axa-outbox` 0.2, `axa_outbox_events`, `axa_outbox_payloads` and `axa_outbox_attempts`, insert-only under triggers, with the working tables `axa_outbox_owed` and `axa_outbox_leases`; migration 17's `outbox_events` and `outbox_attempts` are kept and closed to new rows ([08](08-architecture.md), "Outbox").
+**Built (OS-3, migrations 28 through 68):** the outbox uses `axa-transactional-outbox` 0.6.
+The database protects `axa_outbox_events`, `axa_outbox_payloads` and `axa_outbox_attempts` against edits.
+The one exception is blanking a payload after a recorded erasure. Migration 68 rebuilds the ordering index
+and updates the guards on payloads and the working tables `axa_outbox_owed` and `axa_outbox_leases`.
+Migration 17's `outbox_events` and `outbox_attempts` remain closed to new rows ([08](08-architecture.md), "Outbox").
 
 **Planned**: `resource_version` (type, id, version_id, tenant_id, patient_id, recorded_at, author_ref, provenance_id,
 status, `data` JSONB, security labels) and `resource_current`; typed search index tables (token, string, date,

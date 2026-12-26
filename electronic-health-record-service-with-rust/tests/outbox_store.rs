@@ -976,15 +976,18 @@ async fn a_suspicion_message_for_the_patient_that_names_no_patient_is_refused() 
 /// The first migration of the move to `axa-transactional-outbox` 0.5.0 (`sending_since`, new functions and guard).
 const OUTBOX_SENDING: i64 = 20_261_206_000_054;
 
-/// A new database migrated to just before [`OUTBOX_SENDING`], dropped when the test ends (best effort).
-struct BeforeSending {
+/// The move to axa-transactional-outbox 0.6, with a new ordering index and three changed guards.
+const OUTBOX_0_6: i64 = 20_261_226_000_068;
+
+/// A scratch database migrated to just before the selected version.
+struct BeforeMigration<const VERSION: i64> {
     db: PgPool,
     admin: PgPool,
     name: String,
     url: String,
 }
 
-impl BeforeSending {
+impl<const VERSION: i64> BeforeMigration<VERSION> {
     async fn new() -> Self {
         let (base, _) = url()
             .rsplit_once('/')
@@ -1000,7 +1003,7 @@ impl BeforeSending {
         let db = PgPool::connect(&url).await.expect("connect scratch");
         for m in electronic_health_record::MIGRATOR
             .iter()
-            .filter(|m| m.version < OUTBOX_SENDING)
+            .filter(|m| m.version < VERSION)
         {
             sqlx::raw_sql(AssertSqlSafe(m.sql.as_str().to_string()))
                 .execute(&db)
@@ -1015,11 +1018,11 @@ impl BeforeSending {
         }
     }
 
-    /// Run [`OUTBOX_SENDING`] and every migration after it, each in a transaction unless it says otherwise.
+    /// Run the selected migration and every one after it, respecting transaction boundaries.
     async fn upgrade(&self) {
         for m in electronic_health_record::MIGRATOR
             .iter()
-            .filter(|m| m.version >= OUTBOX_SENDING)
+            .filter(|m| m.version >= VERSION)
         {
             let sql = AssertSqlSafe(m.sql.as_str().to_string());
             if m.no_tx {
@@ -1055,6 +1058,149 @@ impl BeforeSending {
     }
 }
 
+/// The ordering index already exists before migration 68. Checking its name alone would miss a stale definition.
+async fn tenant_index_key(db: &PgPool) -> String {
+    sqlx::query_scalar("SELECT pg_get_indexdef('axa_outbox_owed_line'::regclass, 3, true)")
+        .fetch_one(db)
+        .await
+        .unwrap()
+}
+
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn upgrading_the_outbox_keeps_a_hold_and_rebuilds_the_tenant_index() {
+    let before = BeforeMigration::<OUTBOX_0_6>::new().await;
+    let db = &before.db;
+    assert_eq!(tenant_index_key(db).await, "tenant");
+    let id = enqueue(db, event("synthetic", None, &serde_json::json!({"n": 8}))).await;
+    let held: serde_json::Value = sqlx::query_scalar(
+        "UPDATE axa_outbox_owed AS o SET held_since = now(), recheck_at = now() + interval '2 hours'
+         WHERE event_id = $1::uuid RETURNING to_jsonb(o)",
+    )
+    .bind(&id)
+    .fetch_one(db)
+    .await
+    .unwrap();
+
+    before.upgrade().await;
+    assert_eq!(tenant_index_key(db).await, "COALESCE(tenant, ''::text)");
+    let after: serde_json::Value =
+        sqlx::query_scalar("SELECT to_jsonb(o) FROM axa_outbox_owed o WHERE event_id = $1::uuid")
+            .bind(&id)
+            .fetch_one(db)
+            .await
+            .unwrap();
+    assert_eq!(after, held);
+
+    // PostgreSQL's now() is fixed for the transaction. Exercise the exact limit on both sides.
+    let mut tx = db.begin().await.unwrap();
+    let recheck = "UPDATE axa_outbox_owed SET recheck_at = now() + interval '24 hours'
+                   + $2 * interval '1 microsecond' WHERE event_id = $1::uuid";
+    let changed = sqlx::query(recheck)
+        .bind(&id)
+        .bind(0_f64)
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    assert_eq!(changed.rows_affected(), 1);
+    let err = sqlx::query(recheck)
+        .bind(&id)
+        .bind(1_f64)
+        .execute(&mut *tx)
+        .await
+        .unwrap_err();
+    assert!(
+        err.to_string()
+            .contains("UPDATE on axa_outbox_owed is refused"),
+        "{err}"
+    );
+    tx.rollback().await.unwrap();
+    before.finish().await;
+}
+
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn a_lease_accepts_a_live_heartbeat_but_not_a_future_one() {
+    let db = db().await;
+    let mut tx = db.begin().await.unwrap();
+    let claim: String = sqlx::query_scalar(
+        "INSERT INTO axa_outbox_leases (claim, relay) VALUES (gen_random_uuid(), gen_random_uuid())
+         RETURNING claim::text",
+    )
+    .fetch_one(&mut *tx)
+    .await
+    .unwrap();
+    // The relay uses the wall clock, which has advanced since the transaction began.
+    let advanced: bool = sqlx::query_scalar(
+        "UPDATE axa_outbox_leases SET heard_at = clock_timestamp()
+         WHERE claim = $1::uuid RETURNING heard_at > now()",
+    )
+    .bind(&claim)
+    .fetch_one(&mut *tx)
+    .await
+    .unwrap();
+    assert!(advanced);
+    let err = sqlx::query(
+        "UPDATE axa_outbox_leases SET heard_at = clock_timestamp() + interval '1 hour'
+         WHERE claim = $1::uuid",
+    )
+    .bind(&claim)
+    .execute(&mut *tx)
+    .await
+    .unwrap_err();
+    assert!(
+        err.to_string()
+            .contains("cannot be heard from in the future"),
+        "{err}"
+    );
+    tx.rollback().await.unwrap();
+}
+
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn blanking_a_payload_requires_erasure_in_the_outbox_schema() {
+    let db = db().await;
+    let payload = serde_json::json!({"n": 9});
+    for erased in [false, true] {
+        let mut tx = db.begin().await.unwrap();
+        let id = outbox::enqueue(&mut tx, event("synthetic", None, &payload))
+            .await
+            .unwrap();
+        if erased {
+            sqlx::query(
+                "INSERT INTO axa_outbox_attempts (event_id, outcome, relay, claim, by, reason)
+                 VALUES ($1::uuid, 'erased', gen_random_uuid(), gen_random_uuid(), 'test', 'synthetic')",
+            )
+            .bind(&id)
+            .execute(&mut *tx)
+            .await
+            .unwrap();
+        }
+        // The trigger must find its own attempts table regardless of the caller's search path.
+        sqlx::query("SET LOCAL search_path = pg_catalog")
+            .execute(&mut *tx)
+            .await
+            .unwrap();
+        let result = sqlx::query(
+            "UPDATE public.axa_outbox_payloads SET payload = NULL WHERE event_id = $1::uuid",
+        )
+        .bind(&id)
+        .execute(&mut *tx)
+        .await;
+        if erased {
+            assert_eq!(result.unwrap().rows_affected(), 1);
+        } else {
+            let err = result.unwrap_err();
+            assert!(
+                err.to_string()
+                    .contains("a payload is only blanked, once erased"),
+                "{err}"
+            );
+        }
+        tx.rollback().await.unwrap();
+    }
+}
+
 /// HO-5: migration 54 had only run on empty outboxes. Here the database holds an event still owed and one already
 /// delivered when it is upgraded; afterwards the owed one is delivered once and audited, and the delivered one is not
 /// sent again. The rows are written on the old schema by today's `outbox::enqueue` (the event and payload tables did
@@ -1062,7 +1208,7 @@ impl BeforeSending {
 #[tokio::test]
 #[ignore = "needs Postgres: set DB_URL"]
 async fn an_upgrade_with_events_owed_delivers_them_once_and_sends_no_delivered_event_again() {
-    let before = BeforeSending::new().await;
+    let before = BeforeMigration::<OUTBOX_SENDING>::new().await;
     assert!(!before.has_sending_since().await, "the schema before it");
     let recipient = format!("sink-{}", nanos());
     let payload = serde_json::json!({"n": 1});

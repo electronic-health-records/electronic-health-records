@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 — Verify the outbox upgrade on PostgreSQL 19 (OS-3, H-038)
+
+- **Tested** — A held event keeps its recheck time across migration 68. The tests also verify the rebuilt index, the 24-hour recheck limit, heartbeat timing and the requirement for a recorded erasure before blanking a payload.
+- **Scope** — Synthetic records in disposable databases only. No change to the migration or delivery rules. No real recipient or production deployment was tested.
+
 ## 2026-12-26 — The five module UIs install in CI again: four same-day packages put back
 
 - **Fixed:** the dependency refresh below locked four packages published less than a day before (`fast-deep-equal` 3.1.5, `lru-cache` 11.6.8, `minimatch` 11.0.27, `uri-js-replace` 1.0.4). The refresh skipped the cooldown with a flag on one machine's install, so pnpm in CI refused the lockfiles and no UI check ran. In the UIs of revenue cycle management, clinical decision support, intensive care, care pathway and patient administration they are back at versions from before the refresh (3.1.3, 11.6.4, 11.0.21, 1.0.3). The clinician UI keeps the newer ones, under the dated exception in its `pnpm-workspace.yaml`. All are development tools; none is in what is shipped. The rest of the refresh stands, and the cooldown rule was not changed.

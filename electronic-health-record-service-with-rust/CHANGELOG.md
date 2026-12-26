@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-Nothing yet.
+- **Tested (OS-3, H-038)** — On PostgreSQL 19, migration 68 preserves a held event and rebuilds the tenant ordering index. Database tests check the 24-hour recheck limit, lease heartbeats and the recorded erasure needed to blank a payload. Only synthetic events were used. No external delivery or clinical review took place.
 
 ## [0.4.0] - 2026-12-26
 

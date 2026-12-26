@@ -30,7 +30,7 @@ and row-level security; none is in `Cargo.toml` or a migration. The diagram show
 PASETO v4.public verified offline; SMART scopes map onto the same policy engine (OQ-3). Detail and rationale:
 [`../plan.md`](../plan.md) §6. Built (checked against `src/` on 2026-10-30): the UI, the service with the auth guard, the policy engine, consent, break-glass, the audit chain, the FHIR R4 facade and read-only R5 view, the ADT feed, the matcher.
 
-### Outbox (OS-3, first slice; run by `axa-outbox` 0.2 since 2026-11-08)
+### Outbox (OS-3, first slice, now on `axa-transactional-outbox` 0.6)
 
 An event that must leave the service (a subscription notice, a webhook, a CDS Hook, an HL7 v2 message) is first written
 with `outbox::enqueue` **in the same transaction as the change and its audit row**; it takes a transaction, not a pool.
@@ -41,6 +41,13 @@ the triggers allow is blanking a payload after an `erased` attempt has recorded 
 calls it yet. An event's state is its latest attempt. `axa_outbox_owed` and `axa_outbox_leases` are working state that
 the database derives from the record or that a live relay reports into. A payload over 64 KiB is refused, and the
 caller's transaction with it. The service does not start a relay unless every table, index and trigger is there.
+
+Migration 68 upgrades a populated outbox in place. It keeps a held event and its recheck time while rebuilding
+the ordering index on topic, key, tenant (empty for a missing tenant) and id. A recheck may be at most 24 hours
+after the transaction started. A relay heartbeat can arrive after its transaction started, up to the actual
+database clock when the guard runs. The payload guard looks for a recorded erasure in the outbox's own schema.
+The PostgreSQL tests in [outbox_store.rs](../electronic-health-record-service-with-rust/tests/outbox_store.rs)
+cover the upgrade and these limits with synthetic events.
 
 An event names its **recipient** (the topic: a registered sink), the **roles and purpose of use** that recipient acts
 under, the **resource kind**, and the **patient** if any (the key, so one patient's events go in order and a hold on
