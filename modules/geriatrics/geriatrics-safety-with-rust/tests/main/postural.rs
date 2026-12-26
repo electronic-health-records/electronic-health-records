@@ -150,3 +150,23 @@ fn a_rule_that_makes_no_sense_is_unknown() {
     let answer = check(Some(&lay), &standing, &at_once, 1100);
     assert_eq!(answer, Postural::NoFallSeen);
 }
+
+#[test]
+fn either_decimal_fall_counts_at_its_limit() {
+    let rule = Rule {
+        systolic_fall: 0.1,
+        diastolic_fall: 0.1,
+        ..rule()
+    };
+    for n in 1..=36 {
+        let high = f64::from(n + 101) / 10.0;
+        let low = f64::from(n + 1) / 10.0;
+        let resting = reading(high, low, 950);
+        let check_one = |s, d| check(Some(&resting), &up(&[reading(s, d, 1010)]), &rule, 1100);
+        let s = f64::from(n + 100) / 10.0;
+        let d = f64::from(n) / 10.0;
+        assert_eq!(check_one(s, low), falls(0.1, 0.0));
+        assert_eq!(check_one(high, d), falls(0.0, 0.1));
+        assert_eq!(check_one(s.next_up(), d.next_up()), Postural::NoFallSeen);
+    }
+}

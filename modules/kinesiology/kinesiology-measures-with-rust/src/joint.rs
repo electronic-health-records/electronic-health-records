@@ -2,6 +2,7 @@
 //! is not "nothing found".
 
 use crate::blank::says_nothing;
+use crate::decimal_difference::difference;
 use serde::{Deserialize, Serialize};
 
 /// A side of the body.
@@ -117,18 +118,14 @@ pub fn compare(a: &Measure, b: &Measure, rule: &Rule) -> Compared {
     if !(x.abs() <= 360.0_f64 && y.abs() <= 360.0_f64) {
         return unknown("an angle cannot be right");
     }
-    let (a_less, b_less) = (y - x, x - y);
-    if a_less >= rule.least_difference {
-        Compared::Less {
-            side: side_a,
-            by: a_less,
-        }
-    } else if b_less >= rule.least_difference {
-        Compared::Less {
-            side: side_b,
-            by: b_less,
-        }
+    let (less, more, side) = if x < y {
+        (*x, *y, side_a)
     } else {
-        Compared::Alike
+        (*y, *x, side_b)
+    };
+    match difference(more, less, rule.least_difference) {
+        Some(gap) if gap.reaches => Compared::Less { side, by: gap.by },
+        Some(_) => Compared::Alike,
+        None => unknown("the angle difference cannot be represented"),
     }
 }

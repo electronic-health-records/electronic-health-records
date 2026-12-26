@@ -26,7 +26,7 @@ A joint that hurt too much to test is easily written down as nothing found, and 
 
 | Id | Requirement |
 |---|---|
-| KIN-1 | Two sides are compared only when the joint, the movement and the way of moving it are the same, the sides are named and differ, and both were measured within the time the caller allows. |
+| KIN-1 | Two sides are compared only when the joint, the movement and the way of moving it are the same, the sides are named and differ, and both were measured within the time the caller allows. Compare the absolute decimal difference before rounding. Equality with the limit counts in either order. An unusable difference is Unknown. |
 | KIN-2 | A joint that could not be tested, or an angle that cannot be, is Unknown, never "alike". |
 | KIN-3 | A restriction holds until a named person lifts it, not before it began. A review date that has passed does not lift it, and is on a list of its own. |
 | KIN-4 | Restrictions that nobody recorded, an exercise that does not say how it moves, and a restriction that names no movement are Unknown, unless one that is known is against the exercise. |

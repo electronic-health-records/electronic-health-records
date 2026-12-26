@@ -32,6 +32,8 @@
 )]
 
 mod blank;
+#[path = "../../../decimal_difference.rs"]
+mod decimal_difference;
 
 pub mod joint;
 pub mod restriction;

@@ -95,3 +95,25 @@ fn a_rule_that_makes_no_sense_is_unknown() {
         assert!(unknown(&compare(&a, &b, &r)), "{r:?}");
     }
 }
+
+#[test]
+fn decimal_differences_identify_the_same_side_in_either_order() {
+    let rule = Rule {
+        least_difference: 0.2,
+        ..rule()
+    };
+    for n in -36..=36 {
+        let left = measure(Side::Left, f64::from(n) / 10.0);
+        let next = f64::from(n + 2) / 10.0;
+        let at_limit = measure(Side::Right, next);
+        let short = measure(Side::Right, next.next_down());
+        let less = Compared::Less {
+            side: Side::Left,
+            by: 0.2,
+        };
+        assert_eq!(compare(&left, &at_limit, &rule), less);
+        assert_eq!(compare(&at_limit, &left, &rule), less);
+        assert_eq!(compare(&left, &short, &rule), Compared::Alike);
+        assert_eq!(compare(&short, &left, &rule), Compared::Alike);
+    }
+}

@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 — Check four more decimal limits before rounding (AD-71)
+
+- **Fixed** Dermatology, kinesiology, physiology and geriatrics use one decimal comparison for growth, differences between sides and falls on standing. A limit is inclusive. Tests cover exact changes and the nearest smaller ones.
+- **Not verified** No clinical validation or review of the caller's limits. The record does not use these modules. Copying one of these four crates separately now requires the shared source file `modules/decimal_difference.rs`.
+
 ## 2026-12-26 — Ten more modules of pure rules, for therapies
 
 - **Added:** ten small libraries on the terms of the specialty modules: no clinical content, and what nobody asked, counted or measured is Unknown.

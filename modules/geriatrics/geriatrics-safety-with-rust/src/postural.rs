@@ -1,6 +1,7 @@
 //! Does blood pressure fall when somebody stands up? Somebody who could not stand is not known, and never "no fall".
 
 use crate::blank::says_nothing;
+use crate::decimal_difference::difference;
 use serde::{Deserialize, Serialize};
 
 /// A blood pressure.
@@ -100,18 +101,25 @@ pub fn check(lying: Option<&Reading>, stood: &Stood, rule: &Rule, now: i64) -> P
         return unknown("the reading lying down was not taken shortly before standing");
     }
     let while_standing = |r: &Reading| can_be(r) && r.at_unix >= up && r.at_unix <= now;
-    let fall = readings
-        .iter()
-        .filter(|r| while_standing(r))
-        .map(|r| (lying.systolic - r.systolic, lying.diastolic - r.diastolic))
-        .find(|(s, d)| *s >= rule.systolic_fall || *d >= rule.diastolic_fall);
-    if let Some((systolic_by, diastolic_by)) = fall {
-        return Postural::Falls {
-            systolic_by,
-            diastolic_by,
+    let mut unusable = false;
+    for reading in readings {
+        let changes = || {
+            let upper = difference(lying.systolic, reading.systolic, rule.systolic_fall)?;
+            let lower = difference(lying.diastolic, reading.diastolic, rule.diastolic_fall)?;
+            Some((upper, lower))
         };
+        let Some((upper, lower)) = while_standing(reading).then(changes).flatten() else {
+            unusable = true;
+            continue;
+        };
+        if upper.reaches || lower.reaches {
+            return Postural::Falls {
+                systolic_by: upper.by,
+                diastolic_by: lower.by,
+            };
+        }
     }
-    if !readings.iter().all(while_standing) {
+    if unusable {
         return unknown("a standing reading, or its time, cannot be right");
     }
     let long_enough = |r: &Reading| {

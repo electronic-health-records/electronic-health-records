@@ -118,3 +118,35 @@ fn an_unrepresentable_difference_or_interval_is_unusable() {
         assert!(unknown(&fall(Some(taken(at, f64::MAX)), &stood, &rule())));
     }
 }
+
+#[test]
+fn decimal_falls_count_at_the_limit_and_keep_the_largest_fall() {
+    let rule = Rule {
+        least_fall: 0.1,
+        ..rule()
+    };
+    for n in 1..=36 {
+        let rest = Some(taken(70, f64::from(n + 1) / 10.0));
+        let low = f64::from(n) / 10.0;
+        let check = |readings: Vec<Taken>| {
+            fall(
+                rest,
+                &Stood::Up {
+                    at_unix: 100,
+                    readings,
+                },
+                &rule,
+            )
+        };
+        assert_eq!(check(vec![taken(160, low)]), Fall::Fell { by: 0.1 });
+        assert_eq!(check(vec![taken(160, low.next_up())]), Fall::DidNot);
+        assert_eq!(
+            check(vec![
+                taken(110, low),
+                taken(120, f64::NAN),
+                taken(160, f64::from(n - 1) / 10.0)
+            ]),
+            Fall::Fell { by: 0.2 }
+        );
+    }
+}

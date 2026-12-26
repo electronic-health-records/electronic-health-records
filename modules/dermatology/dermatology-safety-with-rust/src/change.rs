@@ -1,6 +1,7 @@
 //! Did a mark on the skin change since last time? "Nobody could find it" is not "it is gone".
 
 use crate::blank::says_nothing;
+use crate::decimal_difference::difference;
 use serde::{Deserialize, Serialize};
 
 /// What a look found.
@@ -99,9 +100,9 @@ pub fn compare(before: &Look, after: &Look, rule: &Rule) -> Change {
     let growth = size(&before.seen)
         .zip(size(&after.seen))
         .filter(|_| rule_is_usable)
-        .map(|(was, is)| is - was);
+        .and_then(|(was, is)| difference(is, was, rule.least_growth_mm));
     match (growth, after.looks_different) {
-        (Some(by_mm), _) if by_mm >= rule.least_growth_mm => Change::Grew { by_mm },
+        (Some(change), _) if change.reaches => Change::Grew { by_mm: change.by },
         (_, Some(true)) => Change::LooksDifferent,
         (Some(_), Some(false)) => Change::NoneSeen,
         (None, _) => unknown("a size, or the rule, is missing or cannot be right"),

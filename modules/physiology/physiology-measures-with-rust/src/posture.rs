@@ -1,6 +1,7 @@
 //! Does a value fall when somebody stands up? One reading taken lying down cannot say, and nor can one taken too soon.
 
 use crate::blank::says_nothing;
+use crate::decimal_difference::difference;
 use serde::{Deserialize, Serialize};
 
 /// One reading.
@@ -88,22 +89,25 @@ pub fn fall(rest: Option<Taken>, stood: &Stood, rule: &Rule) -> Fall {
         return unknown("there is no reading at rest from just before");
     };
     let mut unusable = false;
-    let mut greatest: Option<f64> = None;
+    let mut greatest_fall: Option<f64> = None;
     let mut long_enough = false;
     for reading in readings {
-        let difference = rest.value - reading.value;
-        let Some(seconds) = since(up, reading.at_unix).filter(|_| difference.is_finite()) else {
+        let Some((seconds, change)) =
+            since(up, reading.at_unix).zip(difference(rest.value, reading.value, rule.least_fall))
+        else {
             unusable = true;
             continue;
         };
-        greatest = Some(greatest.map_or(difference, |old| old.max(difference)));
+        if change.reaches {
+            greatest_fall = Some(greatest_fall.map_or(change.by, |old| old.max(change.by)));
+        }
         long_enough |= seconds >= rule.stand_seconds;
     }
-    match greatest {
-        Some(by) if by >= rule.least_fall => Fall::Fell { by },
+    match greatest_fall {
+        Some(by) => Fall::Fell { by },
         _ if unusable => unknown("a standing reading has an unusable value or time"),
-        Some(_) if long_enough => Fall::DidNot,
-        Some(_) => unknown("they did not stand for long enough to say"),
+        None if long_enough => Fall::DidNot,
+        None if !readings.is_empty() => unknown("they did not stand for long enough to say"),
         None => unknown("no reading was taken standing"),
     }
 }

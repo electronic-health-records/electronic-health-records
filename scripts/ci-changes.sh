@@ -253,6 +253,7 @@ while IFS= read -r path; do
       service=true
       l_service=true
       l_mods=true ;;
+    modules/decimal_difference.rs | \
     modules/laboratory/* | \
     modules/pharmacy/* | \
     modules/emergency-department/* | \

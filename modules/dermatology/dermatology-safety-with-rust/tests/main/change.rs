@@ -96,3 +96,21 @@ fn a_size_or_a_rule_that_makes_no_sense_is_unknown() {
         assert!(unknown(&compare(&look(100, 5.0), &look(200, 9.0), &r)));
     }
 }
+
+#[test]
+fn decimal_growth_counts_at_the_limit_and_preserves_a_change_in_appearance() {
+    let rule = Rule {
+        least_growth_mm: 0.1,
+        ..rule()
+    };
+    for n in 1..=36 {
+        let before = look(100, f64::from(n) / 10.0);
+        let next = f64::from(n + 1) / 10.0;
+        let check = |after: &Look| compare(&before, after, &rule);
+        assert_eq!(check(&look(200, next)), Change::Grew { by_mm: 0.1 });
+        let mut short = look(200, next.next_down());
+        assert_eq!(check(&short), Change::NoneSeen);
+        short.looks_different = Some(true);
+        assert_eq!(check(&short), Change::LooksDifferent);
+    }
+}

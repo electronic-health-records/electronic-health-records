@@ -26,7 +26,7 @@ A mark that nobody could find again is not a mark that is gone, and a biopsy tha
 
 | Id | Requirement |
 |---|---|
-| DER-1 | Two looks are compared only when both name the same mark and the second came later. Growth that reaches the caller's least growth is told, and so is a mark that looks different at any size. |
+| DER-1 | Two looks are compared only when both name the same mark and the second came later. Growth that reaches the caller's least growth is told, and so is a mark that looks different at any size. Compare decimal sizes before rounding. Equality counts. An unusable difference cannot rule out growth or hide a known change in appearance. |
 | DER-2 | A mark that was looked for and not found is told as not found, never as gone or unchanged. A mark that nobody looked at, or whose look nobody described, is Unknown. |
 | DER-3 | A place is confirmed only when the body site and side agree, a photograph from the biopsy was compared by a named person, and the patient does not disagree. |
 | DER-4 | Every reason against a place is told, not only the first. A patient whom nobody asked is a reason; one who cannot say is not. |

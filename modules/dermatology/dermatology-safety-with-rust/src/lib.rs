@@ -32,6 +32,8 @@
 )]
 
 mod blank;
+#[path = "../../../decimal_difference.rs"]
+mod decimal_difference;
 
 pub mod change;
 pub mod site;

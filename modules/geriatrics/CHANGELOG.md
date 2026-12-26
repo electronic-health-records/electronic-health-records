@@ -1,5 +1,10 @@
 # Changelog — Geriatrics
 
+## 2026-12-26 — Compare the change before rounding (AD-71)
+
+- **Fixed (H-001)** A fall in either figure at its decimal limit counts and both changes are reported. The crate compiles the repository's `modules/decimal_difference.rs` directly. Include it when copying the crate.
+- **Not verified** Only invented values were tested. No clinical review or integration with the record. Earlier rounding by the caller cannot be undone.
+
 ## 2026-12-25 — The module starts
 
 - **Added:** `geriatrics-safety` (`postural`: whether blood pressure falls when somebody stands up; `burden`: the points of the medicines somebody takes, added up from the caller's table). Three hazards, none accepted or closed.
