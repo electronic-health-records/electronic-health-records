@@ -1629,11 +1629,16 @@ impl Certs {
                 String::from_utf8_lossy(&out.stderr)
             );
         };
+        // macOS LibreSSL can default to explicit curve parameters and SHA-1 signatures.
+        // Specify the named curve and digest for the CA, requests and issued certificates.
         let ec = [
+            "-sha256",
             "-newkey",
             "ec",
             "-pkeyopt",
             "ec_paramgen_curve:P-256",
+            "-pkeyopt",
+            "ec_param_enc:named_curve",
             "-nodes",
         ];
         run(&[
@@ -1680,6 +1685,7 @@ impl Certs {
             run(&[
                 "x509",
                 "-req",
+                "-sha256",
                 "-in",
                 &format!("{name}.csr"),
                 "-CA",

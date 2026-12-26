@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **Fixed in tests** — The shared TLS fixture now asks for named P-256 parameters and SHA-256 signatures. The macOS LibreSSL defaults caused Rustls to reject the generated credentials. The MLLP, sign-in and outbound TLS tests use temporary keys and loopback connections. Production TLS settings are unchanged. No external identity provider was tested.
+
 - **Changed:** upgraded `axa` to `0.31.0` (locked `0.31.1`), `axa-test` to `0.22.0` (locked `0.22.1`), and `rust-version` to `1.99`; added migration `20261226000068_axa_outbox_0_6.sql` for `axa-transactional-outbox` 0.6.0 (`axa_outbox_owed_line` expression index, `SET search_path = pg_catalog` on `axa_outbox_payloads_guard()`, 24-hour hold bound in `axa_outbox_owed_guard()`, and `clock_timestamp()` in `axa_outbox_leases_guard()`). Refreshed `Cargo.lock` skipping the 2-day publish-age cooldown at the maintainer's request.
 
 - **Changed (EH-20, H-009):** the `reason` of a broken audit chain says whether a row does not match its content, was made without the key, or is not a whole digest. **Half a digest is a 409**; a service with no key answered 424, "key not held". The 424's text says to treat a key name that the site never used as tampering.

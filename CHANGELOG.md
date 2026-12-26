@@ -4,6 +4,10 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 — Make the service TLS tests portable across LibreSSL and OpenSSL
+
+- **Fixed** — Ten tests failed on macOS with the system `openssl` command. The shared certificate fixture now requests the named P-256 curve and SHA-256 signatures explicitly. The database-free TLS tests passed with LibreSSL 3.3.6 and OpenSSL 3. No production code changed and no external peer was tested.
+
 ## 2026-12-26 — Rootless Podman FROM scratch runtimes and supply-chain gates (PD-1 to PD-6)
 
 - **Added:** [`spec/containerization-with-podman/project.md`](spec/containerization-with-podman/project.md), [`governance/container-supply-chain.csv`](governance/container-supply-chain.csv), [`governance/container-vuln-exceptions.csv`](governance/container-vuln-exceptions.csv) (`CV-01`: unfixed Debian 13 `libc6` `CVE-2026-146838`, expires `2027-06-25`), [`operations/containers/base-images.sh`](operations/containers/base-images.sh), `scripts/build-minimal-rootfs.sh`, `scripts/check-image-vulns.py`, `scripts/scan-container-image.sh`, `scripts/oci-release-archive.sh`, `scripts/cache-container-inputs.sh`, `scripts/test-container-independence.sh`, `scripts/check-containers.py`, and gates `docs-containers` and `container-scan` (110 canonical gates in `scripts/ci-local.sh`).

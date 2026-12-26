@@ -134,6 +134,11 @@ merge refusals, and the FHIR refusals (428, 412, 409, 422, 404, 400). **Still un
 token (self-service routes), the access-log route, audit export, HL7 feed refusals, the Keycloak-expiry 401 path, and
 the audit row written for each refused write.
 
+The TLS tests for MLLP, Keycloak and outbound connections share the temporary certificates made in
+`tests/mllp_feed.rs`. The fixture requests the named P-256 curve and SHA-256 signatures explicitly so
+macOS LibreSSL and OpenSSL generate certificates Rustls can use. The tests keep normal certificate
+and peer-name verification enabled.
+
 ## 2b. Messages in the 66 locales (WL-9, two slices built)
 
 The service says things to a person in one place: the `detail` of a problem+json body and the `diagnostics` of a FHIR
