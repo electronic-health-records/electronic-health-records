@@ -2,6 +2,9 @@
   // Report that a patient has died, and act on a report (BV-1, H-046). Any member of staff may report;
   // who may read the reasons and take a step is the service's to decide (OQ-BV2), so a role that may
   // not sees the report form and a sentence saying the rest is not shown. Who acts is the token.
+  import { onDestroy } from "svelte";
+  import { siteWhenText } from "./access-log.js";
+  import { ListRead } from "./list-read.svelte.js";
   import { Busy } from "#lib/busy.svelte.js";
   import { call } from "./api.js";
   import { handle } from "./answers.js";
@@ -26,13 +29,22 @@
   let {
     patientId,
     siteZone = "UTC",
+    asserted = false,
     onchange,
   }: {
     patientId: string;
     siteZone?: string;
+    asserted?: boolean;
     onchange: () => void | Promise<void>;
   } = $props();
 
+  const reading = new ListRead();
+  let pending = $state(false);
+  const staleAt = $derived(
+    reading.failed && reading.at
+      ? siteWhenText(reading.at.toISOString(), siteZone)
+      : null,
+  );
   let status = $state<number | null>(null);
   // The record exists and cannot be viewed, for legal reasons (OQ-FH2).
   let closed = $state(false);
@@ -43,16 +55,31 @@
   // One report: sent again after its answer was lost, it is the same sending (OF-1, H-043).
   let idempotencyKey = newIdempotencyKey();
   // The one step being filled in, on one assertion.
-  let open = $state<{ id: string; to: Status } | null>(null);
+  let open = $state<{ id: string; version: number; to: Status } | null>(null);
   let reason = $state("");
 
   // A late answer for the patient the page has moved away from is dropped.
   let ticket = 0;
-  async function load() {
+  let gone = false;
+  onDestroy(() => (gone = true));
+
+  // The chart calls this on the same visible looks as the banner. Keep unfinished forms.
+  export function refresh() {
+    return load(true);
+  }
+
+  async function load(background = false) {
+    pending = true;
     const mine = ++ticket;
     const forId = patientId;
-    const res = await loadAssertions(forId);
-    if (mine !== ticket || forId !== patientId) return;
+    const res = await loadAssertions(forId, { background });
+    if (gone || mine !== ticket || forId !== patientId) return;
+    pending = false;
+    if (reading.keeps(res.status, background && status === 200)) return;
+    if (open && !res.assertions.some((row) => row.id === open?.id)) {
+      open = null;
+      reason = "";
+    }
     status = res.status;
     closed = res.not_viewable === true;
     rows = res.assertions;
@@ -85,6 +112,7 @@
         undefined,
         { idempotencyKey },
       );
+      if (gone) return;
       await handle(res, (m) => (message = m), {
         ok: {
           say: TEXT.deathReported,
@@ -102,7 +130,7 @@
 
   async function step(event: SubmitEvent, a: StoredAssertion) {
     event.preventDefault();
-    if (!open) return;
+    if (!open || open.version !== a.version) return;
     const to = open.to;
     await busy.run(async () => {
       message = null;
@@ -116,6 +144,7 @@
         `/api/patients/${patientId}/death/assertions/${a.id}`,
         built.body,
       );
+      if (gone) return;
       await handle(res, (m) => (message = m), {
         ok: {
           say: TEXT.deathDone,
@@ -132,6 +161,11 @@
 
 <section aria-labelledby="death-h">
   <h2 id="death-h">{TEXT.deathTitle}</h2>
+  {#if staleAt}
+    <p role="alert">
+      {TEXT.listMayBeOld.replace("{time}", () => staleAt ?? "")}
+    </p>
+  {/if}
   {#if status === null}
     <p>{TEXT.loading}</p>
   {:else if status === 403}
@@ -139,7 +173,12 @@
   {:else if status !== 200}
     <p>{TEXT.deathCouldNot}</p>
   {:else if rows.length === 0}
-    <p>{TEXT.deathNone}</p>
+    <!-- An older empty list cannot contradict a new warning, even while its refresh is pending. -->
+    {#if asserted || reading.failed}
+      <p role="status">{pending ? TEXT.loading : TEXT.deathCouldNot}</p>
+    {:else}
+      <p>{TEXT.deathNone}</p>
+    {/if}
   {:else}
     <ul>
       {#each rows as a (a.id)}
@@ -158,7 +197,13 @@
                 bind:value={reason}
                 autocomplete="off"
               />
-              <button type="submit" disabled={busy.on}>
+              {#if open.version !== a.version}
+                <p role="alert">{TEXT.deathConflict}</p>
+              {/if}
+              <button
+                type="submit"
+                disabled={busy.on || open.version !== a.version}
+              >
                 {TEXT.deathConfirm}
               </button>
               <button type="button" onclick={() => (open = null)}>
@@ -170,7 +215,7 @@
               <button
                 type="button"
                 onclick={() => {
-                  open = { id: a.id, to };
+                  open = { id: a.id, version: a.version, to };
                   reason = "";
                   message = null;
                 }}

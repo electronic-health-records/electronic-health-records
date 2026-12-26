@@ -83,6 +83,7 @@
   // What the banner says about a death, read for the patient on screen.
   let death = $state<DeathLoad | null>(null);
   let deathTicket = 0;
+  let reports = $state<ReturnType<typeof DeathSection> | undefined>();
   // What this person needs, read once for the banner and the section.
   let adjustments = $state<AdjustmentLoad | null>(null);
   let adjustmentsTicket = 0;
@@ -240,6 +241,7 @@
     void reloadAllergies(true);
     void reloadRefusals(true);
     void reloadDeath(true);
+    void reports?.refresh();
     void reloadAdjustments(true);
     const res = await readPatient(forId, { background: true });
     if (
@@ -522,6 +524,8 @@
       onchange={reloadAdjustments}
     />
     <DeathSection
+      bind:this={reports}
+      asserted={death?.answer?.answer === "asserted"}
       patientId={storedId}
       siteZone={stored.site_time_zone ?? "UTC"}
       onchange={reloadDeath}

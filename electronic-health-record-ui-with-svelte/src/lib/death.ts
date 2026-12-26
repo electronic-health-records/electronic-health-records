@@ -159,7 +159,10 @@ export async function loadDeath(
   };
 }
 
-export async function loadAssertions(patientId: string): Promise<
+export async function loadAssertions(
+  patientId: string,
+  { background = false } = {},
+): Promise<
   {
     status: number;
     assertions: StoredAssertion[];
@@ -170,7 +173,7 @@ export async function loadAssertions(patientId: string): Promise<
     `/api/patients/${patientId}/death/assertions`,
     undefined,
     undefined,
-    { shape: ASSERTIONS },
+    { background, shape: ASSERTIONS },
   );
   return {
     status: res.status,

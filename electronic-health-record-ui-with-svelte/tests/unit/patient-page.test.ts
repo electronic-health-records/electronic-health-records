@@ -291,3 +291,172 @@ describe("emergency access belongs to the visit that requested it", () => {
     expect(reads().length).toBe(before + 2);
   });
 });
+
+// H-046. Other staff can record or withdraw a report while this chart is open.
+describe("background checks of death reports", () => {
+  const row = {
+    id: "d1",
+    patient_id: "p1",
+    version: 1,
+    author: "desk",
+    recorded_at: "2026-11-02T09:00:00Z",
+    assertion: {
+      source: "hospital",
+      reported_by: { kind: "person", id: "desk" },
+      occurred: { kind: "known", at: "2026-11-01" },
+      status: "reported",
+      reason: "Synthetic report",
+    },
+  };
+  const withdrawn = {
+    ...row,
+    version: 2,
+    assertion: {
+      ...row.assertion,
+      status: "withdrawn-in-error",
+      reason: "Synthetic withdrawal",
+    },
+  };
+  const reported = {
+    answer: "asserted",
+    status: "reported",
+    confirmed: false,
+    occurred: "2026-11-01",
+    dates_differ: false,
+    holds_contact: true,
+  };
+  const none = { answer: "not-known-to-have-died", holds_contact: false };
+  const visible = () => document.dispatchEvent(new Event("visibilitychange"));
+  const contains = (text: string) => document.body.textContent?.includes(text);
+  const stale = STRINGS.listMayBeOld.split("{time}")[0]!;
+
+  function chart(active = false) {
+    const fallback = fetch;
+    const bg: (string | null)[] = [];
+    const replies = {
+      summary: active ? reported : none,
+      list: (): Response | Promise<Response> =>
+        Response.json({ assertions: active ? [row] : [] }),
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string, init: RequestInit) => {
+        if (url.endsWith("/p1/death")) return Response.json(replies.summary);
+        if (url.endsWith("/p1/death/assertions")) {
+          bg.push(new Headers(init.headers).get("x-ehr-background"));
+          return replies.list();
+        }
+        return fallback(url, init);
+      }),
+    );
+    render(PatientPage);
+    return { replies, bg };
+  }
+
+  it("updates the warning and list on refocus without resetting a draft, even if the list arrives last", async () => {
+    const { replies, bg } = chart();
+    await screen.findByText(STRINGS.deathNone);
+    await fireEvent.click(
+      screen.getByRole("button", { name: STRINGS.deathReport }),
+    );
+    const input = screen.getByLabelText(
+      STRINGS.deathReason,
+    ) as HTMLInputElement;
+    await fireEvent.input(input, { target: { value: "Draft reason" } });
+    const pending = Promise.withResolvers<Response>();
+    replies.summary = reported;
+    replies.list = () => pending.promise;
+    visible();
+    await waitFor(() =>
+      expect(contains(STRINGS.bannerDeathReported)).toBe(true),
+    );
+    expect(contains(STRINGS.deathNone)).toBe(false);
+    expect(contains(STRINGS.deathCouldNot)).toBe(false);
+    pending.resolve(Response.json({ assertions: [row] }));
+    await waitFor(() => expect(contains(row.assertion.reason)).toBe(true));
+    expect(bg).toEqual([null, "1"]);
+    expect(screen.getByLabelText(STRINGS.deathReason)).toBe(input);
+    expect(input.value).toBe("Draft reason");
+  });
+
+  it("refreshes a withdrawal on the minute and never submits a step against a replacement version", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    try {
+      const { replies, bg } = chart(true);
+      await fireEvent.click(
+        await screen.findByRole("button", {
+          name: STRINGS.deathStatuses.verified,
+        }),
+      );
+      const reason = screen.getByLabelText(
+        STRINGS.deathReason,
+      ) as HTMLInputElement;
+      await fireEvent.input(reason, { target: { value: "Draft step" } });
+      replies.summary = none;
+      replies.list = () => Response.json({ assertions: [withdrawn] });
+      await vi.advanceTimersByTimeAsync(60_000);
+      await waitFor(() =>
+        expect(contains(withdrawn.assertion.reason)).toBe(true),
+      );
+      expect(bg).toEqual([null, "1"]);
+      expect(contains(STRINGS.bannerDeathReported)).toBe(false);
+      expect(contains(STRINGS.deathConflict)).toBe(true);
+      expect(reason.value).toBe("Draft step");
+      expect(
+        (
+          screen.getByRole("button", {
+            name: STRINGS.deathConfirm,
+          }) as HTMLButtonElement
+        ).disabled,
+      ).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("does not restore hidden details when a prior refresh completes after a refusal", async () => {
+    const { replies } = chart(true);
+    await waitFor(() => expect(contains(row.assertion.reason)).toBe(true));
+    const pending = Promise.withResolvers<Response>();
+    replies.list = () => pending.promise;
+    visible();
+    replies.list = () => Response.json({}, { status: 403 });
+    visible();
+    await screen.findByText(STRINGS.deathNotShown);
+    pending.resolve(Response.json({ assertions: [row] }));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(contains(row.assertion.reason)).toBe(false);
+    expect(contains(STRINGS.deathNotShown)).toBe(true);
+  });
+
+  it("warns on failure, keeps previous details, and clears them on a refusal", async () => {
+    const { replies } = chart(true);
+    await waitFor(() => expect(contains(row.assertion.reason)).toBe(true));
+    replies.list = () => Response.json({}, { status: 503 });
+    visible();
+    await waitFor(() => expect(contains(stale)).toBe(true));
+    expect(contains(row.assertion.reason)).toBe(true);
+    replies.list = () => Response.json({}, { status: 403 });
+    visible();
+    await screen.findByText(STRINGS.deathNotShown);
+    expect(contains(row.assertion.reason)).toBe(false);
+    expect(contains(stale)).toBe(false);
+  });
+
+  it("does not claim an empty list when the new warning stands and the details fail", async () => {
+    const { replies } = chart();
+    await screen.findByText(STRINGS.deathNone);
+    replies.summary = reported;
+    replies.list = () => Response.json({}, { status: 500 });
+    visible();
+    await waitFor(() =>
+      expect(contains(STRINGS.bannerDeathReported)).toBe(true),
+    );
+    expect(contains(STRINGS.deathNone)).toBe(false);
+    expect(contains(stale)).toBe(true);
+    replies.list = () => Response.json({ assertions: [row] });
+    visible();
+    await waitFor(() => expect(contains(row.assertion.reason)).toBe(true));
+    expect(contains(stale)).toBe(false);
+  });
+});

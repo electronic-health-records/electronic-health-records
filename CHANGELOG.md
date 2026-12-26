@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 — Refresh death reports with the chart warning (H-046)
+
+- **Fixed (H-046)** — The chart checks death reports alongside the banner every visible minute and on return to the tab. A new warning hides the old claim that there are no reports. A failed check marks retained rows as stale, and a refusal clears them. A draft stays in place, but staff must review a changed report before acting on it.
+- **Limits** — The two reads can still see different points in time. Service permissions and clinical rules are unchanged. Tests used synthetic responses only, with no clinical validation.
+
 ## 2026-12-26 — A search says that it left somebody out, on an exact match only (FH-15, H-107)
 
 - **Changed (clinical):** staff whose search names exactly a patient who refuses disclosure are told that a record that matches exists and cannot be viewed for legal reasons. Exactly is by a patient number, or by a whole family name, a given name and a whole birth date. It holds for the search page, `/api`, FHIR and `$match`. Until now the answer was that nobody matched, which was untrue and could lead to a second record.
