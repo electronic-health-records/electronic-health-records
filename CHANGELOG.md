@@ -4,6 +4,14 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 — A date of zeros is a missing date, and not a death (ER-12, H-021, H-046)
+
+- **Decided by the maintainer:** placeholder dates are `0000-*` and no others. 1 January 1900, 1 January 1970 and 31 December 9999 are the dates they say. It is in the spec ([5.3.3](spec/05-domain-model.md)).
+- **Fixed (clinical):** a system that sent zeros as the date of death of a living patient put a report of their death on the record and held contact with them. Zeros now report nothing, unless the message also says that the patient has died; then it is a death on a day that is not known. The fault was reproduced on the old code.
+- **Changed:** in an HL7 message zeros for a birth date (`00000000`, any date in the year 0000) are a missing date: the field is left blank with a warning and the rest of the message is used. Until now the whole message was refused. A real date on record is never taken away.
+- **Changed:** the shared functions that read a day and a time no longer take the year 0000 as a real year. The API and FHIR refuse such a date, as they do any date that is not one.
+- **Not done / not verified:** a report of a death already made from zeros stays until a clinician withdraws it, and nothing lists them. A sender that knows of a death but not the day, and sends only zeros, reports nothing: the warning is counted and not shown to anybody. The patient administration system and the modules read dates with their own code, which was not looked at. No real sender was tried, and there has been no clinical review.
+
 ## 2026-12-26 — Count ignored Rust tests within each reported total
 
 - **Fixed** — The generated status table now shows ignored tests as part of each total. The care pathway count

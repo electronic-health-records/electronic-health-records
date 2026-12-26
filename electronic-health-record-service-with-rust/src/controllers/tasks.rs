@@ -34,7 +34,6 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use electronic_health_record_domain::source_attributes::RuleSource;
-use jiff::civil::Date;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
@@ -445,7 +444,7 @@ async fn dry_run(
     let day = match request.day.as_deref() {
         None => Some(crate::site::today()),
         Some(d) => {
-            let parsed = (d.len() == 10).then(|| d.parse::<Date>().ok()).flatten();
+            let parsed = crate::clock::parse_day(d);
             if parsed.is_none() {
                 problems.push(format!("day `{d}` is not a calendar day (YYYY-MM-DD)"));
             }

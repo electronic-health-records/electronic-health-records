@@ -360,6 +360,68 @@ async fn a_maiden_name_or_an_alias_does_not_replace_the_name_on_record() {
     }
 }
 
+/// ER-12, H-021, H-046: a sender with no date can send zeros. They are no birth date and no report of a death.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn a_date_of_zeros_is_a_missing_date_and_never_a_death() {
+    let db = db().await;
+    let mut s = TcpStream::connect(start(&db, |_| {}).await).await.unwrap();
+    let (mrn, family, d) = (tag("mrn"), tag("Zeros"), dob());
+    let zeros = format!("{}00000000", "|".repeat(21));
+
+    // Registered without a birth date, and alive.
+    let ack = send(
+        &mut s,
+        &adt("A28", &tag("C"), &mrn, &family, "00000000", &zeros),
+    )
+    .await
+    .unwrap();
+    assert_eq!(code(&ack), "AA", "{ack}");
+    let held = by_mrn(&db, &mrn).await.remove(0);
+    assert_eq!(held.patient.birth_date, None);
+    let nothing_said_of_death = async || {
+        assert!(death_store::list(&db, &held.id).await.unwrap().is_empty());
+        assert!(
+            !death_store::answer(&db, &held.id)
+                .await
+                .unwrap()
+                .holds_contact()
+        );
+    };
+    nothing_said_of_death().await;
+
+    // The real date fills the gap, and zeros afterwards do not take it away.
+    for born in [d.as_str(), "00000000"] {
+        let ack = send(&mut s, &adt("A08", &tag("C"), &mrn, &family, born, &zeros))
+            .await
+            .unwrap();
+        assert_eq!(code(&ack), "AA", "{born}: {ack}");
+        let now = by_mrn(&db, &mrn).await.remove(0);
+        assert_eq!(now.version, 2, "{born}");
+        assert_eq!(
+            now.patient.birth_date.map(|b| b.replace('-', "")),
+            Some(d.clone())
+        );
+        nothing_said_of_death().await;
+    }
+
+    // With the indicator it is a death, on a day that is not known.
+    let ack = send(
+        &mut s,
+        &adt("A08", &tag("C"), &mrn, &family, &d, &format!("{zeros}|Y")),
+    )
+    .await
+    .unwrap();
+    assert_eq!(code(&ack), "AA", "{ack}");
+    let reports = death_store::list(&db, &held.id).await.unwrap();
+    assert_eq!(reports.len(), 1);
+    assert!(
+        matches!(reports[0].assertion.occurred, Occurred::NotKnown { .. }),
+        "{:?}",
+        reports[0]
+    );
+}
+
 /// AD-68: PID-25 must fit the number of babies recorded by a person.
 #[tokio::test]
 #[ignore = "needs Postgres: set DB_URL"]

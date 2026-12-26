@@ -168,7 +168,8 @@ pub mod utc_option {
 
 /// An RFC 3339 time with any offset, as an instant; `None` when it is not one. As strict as chrono's
 /// `parse_from_rfc3339` was: a date, `T` (or `t` or a space), hours, minutes and seconds, then a fraction if any and
-/// `Z` or an offset. jiff alone would also take a time without seconds, or a bracketed zone name.
+/// `Z` or an offset. jiff alone would also take a time without seconds, or a bracketed zone name. A time in the year 0000 is
+/// a placeholder ([`crate::dates::is_placeholder`]) and not a time, though jiff has such a year.
 #[must_use]
 pub fn parse_rfc3339(text: &str) -> Option<Timestamp> {
     let b = text.as_bytes();
@@ -187,7 +188,7 @@ pub fn parse_rfc3339(text: &str) -> Option<Timestamp> {
         && b.get(16) == Some(&b':')
         && digits(17..19)
         && !text.contains('[');
-    if !shape {
+    if !shape || crate::dates::is_placeholder(text) {
         return None;
     }
     text.parse::<Timestamp>().ok()
@@ -211,12 +212,13 @@ pub fn utc_date(t: Timestamp) -> jiff::civil::Date {
 }
 
 /// A `YYYY-MM-DD` day, or `None`. Exactly that: a day is stored as it was given and compared as text, so `2026-9-1`,
-/// which `strptime` alone would take, would sort after every day of the year (EAD-27).
+/// which `strptime` alone would take, would sort after every day of the year (EAD-27). A day in the year 0000 is a
+/// placeholder ([`crate::dates::is_placeholder`]) and not a day.
 #[must_use]
 pub fn parse_day(text: &str) -> Option<jiff::civil::Date> {
     jiff::civil::Date::strptime("%Y-%m-%d", text)
         .ok()
-        .filter(|day| day.to_string() == text)
+        .filter(|day| day.to_string() == text && !crate::dates::is_placeholder(text))
 }
 
 /// The day `year`-`month`-`day`, or `None` when there is no such day (chrono's `NaiveDate::from_ymd_opt`).
@@ -326,6 +328,12 @@ mod tests {
             "+2026-09-01",
         ] {
             assert_eq!(parse_day(loose), None, "{loose:?}");
+        }
+        // The year 0000 is a placeholder (ER-12), though jiff has one; the days other systems use are days.
+        assert_eq!(parse_day("0000-01-01"), None);
+        assert_eq!(parse_rfc3339("0000-01-01T00:00:00Z"), None);
+        for day in ["1900-01-01", "1970-01-01", "9999-12-31"] {
+            assert_eq!(parse_day(day).map(|d| d.to_string()).as_deref(), Some(day));
         }
         assert_eq!(ymd(2026, 2, 30), None);
         assert_eq!(ymd(2026, 11, 17), parse_day("2026-11-17"));

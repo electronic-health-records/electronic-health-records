@@ -2583,7 +2583,7 @@ Its aim differs from this project's: parity with one product, against an oracle,
 | 1 | Check that production refuses a database connection that does not verify the server's name | M | no | ER-2 |
 | 2 | A test of two simultaneous registrations, and one transaction for the patient and its identifiers | S | yes | ER-5 |
 | 3 | Name search that ignores case and accents, specified and tested | M | yes | ER-11 |
-| 4 | A sentinel date is absent with a reason, counted, never coerced | S | yes | ER-12 |
+| 4 | A sentinel date (the year 0000 and no other, decided 2026-12-26) is absent with a reason, counted, never coerced | S | yes | ER-12 |
 | 5 | Rules for any import: compare the real inventory, refuse an unmapped column, verify from a different source | M | no | ER-4 |
 | 6 | No credential in a report or log; no silent skip in a replay loop; file and row commit or clean together | S | no | ER-10, ER-7, ER-6 |
 | 7 | Pin images by digest; optimise the crypto crates in the test profile | S | no | ER-8, ER-9 |

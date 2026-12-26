@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **Fixed (ER-12, H-046):** zeros in the date of death of an HL7 message (PID-29) reported a death of a living patient and held contact with them. They report nothing unless PID-30 says that the patient has died.
+- **Changed (ER-12, H-021):** in an HL7 message zeros for a birth date (`00000000`, any date in the year 0000) are a missing date: the field is left blank with a warning and the rest of the message is used. Until now the whole message was refused. `clock::parse_day` and `clock::parse_rfc3339` take no year 0000. No other date is a placeholder.
 - **Tested (OS-3, H-038)** — On PostgreSQL 19, migration 68 preserves a held event and rebuilds the tenant ordering index. Database tests check the 24-hour recheck limit, lease heartbeats and the recorded erasure needed to blank a payload. Only synthetic events were used. No external delivery or clinical review took place.
 
 ## [0.4.0] - 2026-12-26

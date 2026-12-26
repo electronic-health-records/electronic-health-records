@@ -23,6 +23,7 @@
     clippy::string_slice
 )]
 
+use crate::dates::is_placeholder;
 use crate::death::Occurred;
 use crate::patients_store;
 use electronic_health_record_matcher::{
@@ -77,6 +78,9 @@ pub fn message_time(ts: &str) -> Option<jiff::Timestamp> {
         None => (ts, None),
     };
     let main = main.split('.').next()?;
+    if is_placeholder(main) {
+        return None;
+    }
     if !main.chars().all(|c| c.is_ascii_digit()) {
         return None;
     }
@@ -161,8 +165,12 @@ fn sex(code: &str) -> Option<AdministrativeSex> {
     }
 }
 
-/// `YYYY`, `YYYYMM` or `YYYYMMDD` (anything after, such as a time, is ignored) as ISO 8601.
+/// `YYYY`, `YYYYMM` or `YYYYMMDD` (anything after, such as a time, is ignored) as ISO 8601. A placeholder (the year 0000) is
+/// no date (ER-12).
 fn birth_date(ts: &str) -> Option<String> {
+    if is_placeholder(ts) {
+        return None;
+    }
     let digits: String = ts.chars().take_while(char::is_ascii_digit).collect();
     // The digits are ASCII, so `get` finds each part; `?` is for the compiler.
     let year = digits.get(..4)?;
@@ -192,10 +200,21 @@ pub const UNREADABLE_DEATH_DATE: &str = "the message gave a date that could not 
 /// The same, when the date could be read and is after today at the site (EAD-8).
 pub const FUTURE_DEATH_DATE: &str = "the message gave a date in the future";
 
+/// The same, when the date it gave is a placeholder (the year 0000, ER-12) and PID-30 says that the patient has died.
+pub const PLACEHOLDER_DEATH_DATE: &str = "the message gave a placeholder and not a date";
+
+/// The warning for a birth date that is a placeholder (ER-12).
+pub const PLACEHOLDER_BIRTH_DATE_LEFT_OUT: &str =
+    "PID-7 is a placeholder (the year 0000) and not a date; birth date left blank";
+
+/// The warning for a date of death that is a placeholder, with nothing else that reports a death (ER-12).
+pub const PLACEHOLDER_IS_NO_DEATH: &str = "PID-29 is a placeholder (the year 0000) and not a date, and PID-30 does not say that the patient has died; no death was reported";
+
 /// Whether PID-29 (date of death) or PID-30 (death indicator) reports a death. Any date counts, even
-/// beside an indicator of `N`, as any report does (OQ-BV1). `""` is HL7's explicit null, not a report.
+/// beside an indicator of `N`, as any report does (OQ-BV1). `""` is HL7's explicit null, not a report, and nor is a
+/// placeholder: a system with no date of death can send one for everybody who is alive (ER-12).
 fn reports_a_death(date: &str, indicator: &str) -> bool {
-    let given = |s: &str| !s.trim().is_empty() && s.trim() != "\"\"";
+    let given = |s: &str| !s.trim().is_empty() && s.trim() != "\"\"" && !is_placeholder(s);
     given(date) || indicator.trim().eq_ignore_ascii_case("Y")
 }
 
@@ -214,6 +233,11 @@ fn death_occurred(date: &str) -> Occurred {
     if date.is_empty() || date == "\"\"" {
         return Occurred::NotKnown {
             reason: "the message gave no date".into(),
+        };
+    }
+    if is_placeholder(date) {
+        return Occurred::NotKnown {
+            reason: PLACEHOLDER_DEATH_DATE.into(),
         };
     }
     match birth_date(date) {
@@ -504,7 +528,9 @@ pub fn patient_from_adt(text: &str) -> Result<Inbound, Rejection> {
             &mut warnings,
         ),
     };
-    if !raw_birth.is_empty() && patient.birth_date.is_none() {
+    if is_placeholder(&raw_birth) {
+        warnings.push(PLACEHOLDER_BIRTH_DATE_LEFT_OUT.to_string());
+    } else if !raw_birth.is_empty() && patient.birth_date.is_none() {
         warnings.push("PID-7 is not a date; birth date left blank".to_string());
     }
     if !raw_sex.is_empty() && patient.sex.is_none() {
@@ -519,6 +545,9 @@ pub fn patient_from_adt(text: &str) -> Result<Inbound, Rejection> {
     }
     let death = reports_a_death(&get(&message, "PID-29"), &get(&message, "PID-30"))
         .then(|| death_occurred(&get(&message, "PID-29")));
+    if death.is_none() && is_placeholder(&get(&message, "PID-29")) {
+        warnings.push(PLACEHOLDER_IS_NO_DEATH.to_string());
+    }
     if !problems.is_empty() {
         if death.is_some() {
             problems.push(DEATH_NOT_APPLIED.to_string());
@@ -972,6 +1001,74 @@ mod tests {
         assert_eq!(birth_date("198003141230+0100"), Some("1980-03-14".into()));
         assert_eq!(birth_date("80"), None);
         assert_eq!(birth_date(""), None);
+    }
+
+    /// `ADT` with these in PID-7, PID-29 and PID-30.
+    fn with_dates(born: &str, died: &str, dead: &str) -> Inbound {
+        let pid = |s: &str| s.replace("||19800314|F|", &format!("||{born}|F|"));
+        let tail = format!("example.org{}{died}|{dead}\r", "|".repeat(16));
+        let text = pid(ADT).replace("example.org\r", &tail);
+        patient_from_adt(&text).unwrap()
+    }
+
+    #[test]
+    fn a_placeholder_birth_date_is_absent_with_its_own_warning_and_the_rest_is_read() {
+        for placeholder in ["00000000", "0000", "000001", "00000101", "0000-00-00"] {
+            let i = with_dates(placeholder, "", "");
+            assert_eq!(i.patient.birth_date, None, "{placeholder}");
+            assert_eq!(i.patient.names[0].family.as_deref(), Some("SMITH"));
+            assert!(
+                i.warnings
+                    .iter()
+                    .any(|w| w == PLACEHOLDER_BIRTH_DATE_LEFT_OUT),
+                "{placeholder}: {:?}",
+                i.warnings
+            );
+            assert!(i.warnings.iter().all(|w| !w.contains("is not a date;")));
+        }
+        // No other date is a placeholder.
+        for (sent, read) in [("19000101", "1900-01-01"), ("19700101", "1970-01-01")] {
+            let i = with_dates(sent, "", "");
+            assert_eq!(i.patient.birth_date.as_deref(), Some(read));
+            assert!(i.warnings.iter().all(|w| !w.contains("PID-7")));
+        }
+    }
+
+    #[test]
+    fn a_placeholder_date_of_death_reports_no_death_unless_the_indicator_does() {
+        for placeholder in ["00000000", "0000", "00000000000000", "0000-00-00"] {
+            for dead in ["", "N", "\"\""] {
+                let i = with_dates("19800314", placeholder, dead);
+                assert_eq!(i.death, None, "{placeholder} {dead}");
+                assert!(i.warnings.iter().any(|w| w == PLACEHOLDER_IS_NO_DEATH));
+            }
+            let i = with_dates("19800314", placeholder, "Y");
+            assert_eq!(
+                i.death,
+                Some(Occurred::NotKnown {
+                    reason: PLACEHOLDER_DEATH_DATE.into()
+                })
+            );
+            assert!(i.warnings.iter().all(|w| w != PLACEHOLDER_IS_NO_DEATH));
+        }
+        // Any other date still reports one, whatever the indicator says (OQ-BV1).
+        for (sent, read) in [("19000101", "1900-01-01"), ("19700101", "1970-01-01")] {
+            assert_eq!(
+                with_dates("", sent, "N").death,
+                Some(Occurred::Known { at: read.into() })
+            );
+        }
+    }
+
+    #[test]
+    fn a_placeholder_message_time_is_no_time_and_the_next_one_is_read() {
+        assert_eq!(message_time("00000101120000"), None);
+        assert_eq!(message_time("00000000000000"), None);
+        let text = ADT.replace("EVN|A28|20261021090000", "EVN|A28|00000101000000");
+        assert_eq!(
+            patient_from_adt(&text).unwrap().message_time,
+            message_time("20261021090000")
+        );
     }
 
     #[test]

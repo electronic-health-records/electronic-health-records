@@ -114,6 +114,27 @@ scribe's note, a summary, a drafted letter, a suggested code. Text filled in by 
 on whether the product is a medical device (OQ-6's neighbour); and a privacy assessment. Sending a patient's words to a model run
 by someone else is a disclosure, and is decided as one. DO-6 is the task that would build the boundary.
 
+#### 5.3.3 Placeholder dates (ER-12)
+
+**Decided by the maintainer 2026-12-26.** Other systems put a placeholder where they hold no date. **A placeholder is a date whose
+year is `0000`, whatever the month and day (`0000-*`), and there are no others.**
+
+1. **It is an absent date.** It is never stored, shown or compared as a date, and never turned into the nearest one or into an epoch.
+2. **Every other date is the date it says.** 1 January 1900, 1 January 1970 and 31 December 9999 are not placeholders: people were
+   born on the first two, and guessing that a real date is missing loses it. A rule of a field's own still applies (a birth date is
+   from 1800, a measured time from 1900 and not in the future), and refuses a date as wrong, not as absent.
+3. **A message is read without it.** In an HL7 message the field is left blank with a warning that says why, counted with the other
+   warnings, and the rest of the message is used. A real date already on record stays.
+4. **A placeholder date of death reports no death** by itself, because a system can send one for everybody who is alive. When the
+   message also says that the patient has died (PID-30 is `Y`), it is a death on a day that is not known.
+5. **A placeholder for the time of a message** is no time, and the next field that gives one is read.
+6. **A person or a program that sends one to the API or as FHIR is refused** (as for any date that is not one) and leaves the field
+   out instead: unlike a message, the request can be corrected at once.
+7. **A new import follows the same rule**, with a count of the fields left blank. No import exists yet.
+
+One function decides (`dates::is_placeholder` in the domain crate), and the two that read a day and a time use it. The patient
+administration system and the other modules read dates with their own code and are not covered.
+
 ### 5.4 Partition
 
 Thin matchable `Patient` identity vs the high-volume clinical resources; only identity takes part in matching.

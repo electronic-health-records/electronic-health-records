@@ -1,5 +1,15 @@
 //! Calendar days as people write them: a birth date of a year, a month or a day.
 
+/// Whether `d` is a placeholder for a date that nobody gave: its year is `0000`, whatever follows, with or without hyphens
+/// (`0000-00-00`, `0000-01-01`, `00000000`). There are no others (ER-12, decided by the maintainer 2026-12-26): 1 January
+/// 1900 or 1970 and 31 December 9999 are the dates they say, because real people have been born on such days.
+///
+/// A placeholder is an absent date, never a date and never the nearest one.
+#[must_use]
+pub fn is_placeholder(d: &str) -> bool {
+    d.trim_start().starts_with("0000")
+}
+
 /// Whether `d` is a plausible birth date written `YYYY`, `YYYY-MM` or `YYYY-MM-DD`, from the year 1800.
 pub fn valid_birth_date(d: &str) -> bool {
     let parts: Vec<&str> = d.split('-').collect();
@@ -133,6 +143,39 @@ mod tests {
         );
         assert_eq!(birth_dates_that_fit("1980-03-14", false), ["1980-03-14"]);
         assert_eq!(birth_dates_that_fit("14/03/1980", true), ["14/03/1980"]);
+    }
+
+    #[test]
+    fn a_date_is_a_placeholder_when_its_year_is_0000_and_only_then() {
+        for placeholder in [
+            "0000",
+            "0000-00",
+            "0000-00-00",
+            "0000-01-01",
+            "0000-12-31T23:59:59Z",
+            "00000000",
+            "00000101120000",
+            " 0000-00-00",
+        ] {
+            assert!(is_placeholder(placeholder), "{placeholder}");
+            assert!(!valid_birth_date(placeholder), "{placeholder}");
+        }
+        for not in [
+            "",
+            "0001-01-01",
+            "000",
+            "1000-00-00",
+            "1900-01-01",
+            "1970-01-01",
+            "2000-01-01",
+            "9999-12-31",
+            "19000101",
+        ] {
+            assert!(!is_placeholder(not), "{not}");
+        }
+        // These are dates like any other: people were born on them.
+        assert!(valid_birth_date("1900-01-01"));
+        assert!(valid_birth_date("1970-01-01"));
     }
 
     #[test]
