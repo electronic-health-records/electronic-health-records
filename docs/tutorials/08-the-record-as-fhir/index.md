@@ -38,14 +38,17 @@ curl -s -H "authorization: Bearer $TOKEN" "$API/fhir/R4/metadata" | node -e 'let
 CapabilityStatement 4.0.1 draft
 AllergyIntolerance: search-type [patient,verification-status]
 AuditEvent: search-type [agent,patient,action,outcome,date]
+Condition: read,search-type [patient,verification-status]
 Device: read,search-type [patient]
 Flag: search-type [patient]
+Immunization: search-type [patient]
 Observation: search-type [patient,status]
-Patient: read,search-type,create,update [family,birthdate,identifier]
+Patient: read,search-type,create,update [family,given,birthdate,identifier]
 ```
 
 `4.0.1` is FHIR R4. `draft` is honest: this is a scaffold, and the statement is not a conformance claim. Only
-`Patient` can be written here.
+`Patient` can be written here. Use `given` to narrow a search by `family`, `birthdate` or `identifier`. It matches
+the start of a first or middle name. A search by `given` alone is refused.
 
 ## Step 2: a search is a Bundle, a read is a resource
 
@@ -210,7 +213,7 @@ curl -s -H "authorization: Bearer $TOKEN" "$API/fhir/R4/AllergyIntolerance?patie
 - **Conformance.** The resources were not checked against the FHIR validator or any profile here (UK Core, US Core);
   the service's tests check each one against the typed R4 model, and `scripts/gates/fhir-validator.sh` runs the
   HL7 validator on samples ([interoperability](../../../spec/interoperability/index.md)).
-- **R5.** `/fhir/R5` serves devices only.
+- **R5.** The R5 interface is read-only. See `/fhir/R5/metadata` for its resources and search parameters.
 - **The audit trail as FHIR.** `/fhir/R4/AuditEvent` is for the auditor role; [tutorial 3](../03-a-duplicate-and-a-merge/index.md)
   reads the trail through `/api`.
 - **Paging.** A long search answers a page and a `next` link (`_count` sets the page size).
