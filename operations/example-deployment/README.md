@@ -32,7 +32,8 @@ Every network but the edge's is internal: nothing on one reaches the internet. S
 databases, on networks that do not touch.
 
 - **In transit.** The edge refuses anything older than TLS 1.3. So do both databases and the session store, which refuse a connection in
-  the clear, and whose certificates each caller checks by name. The API would not start with less (`sslmode=verify-full`).
+  the clear, and whose certificates each caller checks by name. The API would not start with less (`sslmode=verify-full`),
+  nor without a key for its audit trail.
 - **Signing in.** A password and then a code from the person's own device, always. A password alone can be exchanged for nothing.
   The realm is made from the [development one](../keycloak/ehr-realm.json) by [realm.py](realm.py), so the roles are written down once.
   The API looks too (`EHR_SECOND_FACTOR: amr=otp`): a token that does not name a code is refused, so if somebody changes the realm to

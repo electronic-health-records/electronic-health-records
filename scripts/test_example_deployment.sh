@@ -72,6 +72,7 @@ shut = re.findall(r"^  ([a-z]+): \{ internal: true \}|^  ([a-z]+):\n    internal
 assert set(names) - {a or b for a, b in shut} == {"outside"}, (names, shut)
 assert re.findall(r"^      outside:", text, re.M) == ["      outside:"]
 assert "DB_ALLOW_INSECURE:" not in text
+assert "EHR_ALLOW_UNKEYED_AUDIT" not in text
 print("as it should be")
 EOF
 

@@ -14,6 +14,11 @@ fn printed(command: &[&str], app_env: &str, url: &str) -> String {
         .env_clear()
         .env("APP_ENV", app_env)
         .env("DB_URL", url)
+        // With no audit key a `start` in production is refused before the driver sees the address (FH-12).
+        .env(
+            "EHR_INTEGRITY_MAC_KEY",
+            "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        )
         .env("DB_CONNECT_TIMEOUT", "2000")
         .env("LOG_ENABLE", "true")
         .env("LOG_LEVEL", "trace")

@@ -4,6 +4,13 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 — Production does not start without an audit key (FH-12)
+
+- **Changed (H-009), decided by the maintainer:** without a key, whoever can write to the database can change the audit trail and nothing shows. That was a warning in a log; now `start` and `check` refuse, in every environment but development and test. A key that is too short, a placeholder, or in a file that cannot be read is refused too.
+- **To accept it by name:** `EHR_ALLOW_UNKEYED_AUDIT=true`, as `DB_ALLOW_INSECURE` is for the database connection. The local `compose.yaml` and the load and unsafe-case scripts set it; the example deployment has a key, a test fails if it takes the exemption, and its own check now asks that the API refuses without one. The release script that starts the image makes a key for its run.
+- **A deployment that already ran without a key must set the exemption, and not a key:** its earlier audit rows would not verify under one, and there is no way yet to say where a key began (FH-16).
+- **Not done / not verified:** no screen shows that the exemption is in use; the log and the answer of `GET /api/audit/verify` say that the chain has no key. An unusable key in development is still only a warning.
+
 ## 2026-12-26 — Reject unknown SOFA fields (AD-25 in part, ICU H-001)
 
 - **Changed** — The standalone intensive care service used to discard misspelt measurements and could still return a total. `POST /api/sofa` now returns 422 without a score for any unknown field, including one inside `vasopressors`. Clients sending extra keys must remove them.

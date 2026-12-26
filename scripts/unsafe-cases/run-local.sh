@@ -35,7 +35,7 @@ if ! { scratch_server && create_scratch; }; then
 fi
 port="$(free_port)"
 # A time limit for each priority, so that the case of a referral nobody answered can be tried.
-export APP_ENV=container-dev PORT="$port" BINDING=127.0.0.1 DB_ALLOW_INSECURE=true LOG_LEVEL=warn \
+export APP_ENV=container-dev PORT="$port" BINDING=127.0.0.1 DB_ALLOW_INSECURE=true EHR_ALLOW_UNKEYED_AUDIT=true LOG_LEVEL=warn \
   EHR_REFERRAL_TIMEOUTS='{"no_response_days":{"routine":14,"urgent":2,"asap":1,"stat":1}}'
 "$binary" db migrate >"$logs/migrate.log" 2>&1 || {
   echo "unsafe-cases: the migration failed: see $logs/migrate.log" >&2

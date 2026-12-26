@@ -50,6 +50,7 @@ pub mod asking_now_store;
 pub use electronic_health_record_domain::assessments;
 pub mod assessments_store;
 pub mod audit;
+pub mod audit_key;
 pub mod audit_retention;
 pub mod auth;
 pub mod authz;

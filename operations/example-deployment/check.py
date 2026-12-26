@@ -297,12 +297,19 @@ def database():
         role = psql("sslmode=require", "SELECT rolsuper OR rolcreaterole OR rolcreatedb OR rolbypassrls FROM pg_roles WHERE rolname = current_user")
         claim(f"{user} is not an administrator of {service}", role.stdout.strip() == "f", role.stdout + role.stderr[-200:])
 
-    for mode, starts in (("verify-full", True), ("require", False), ("disable", False)):
+    def settings_checked(mode, *more):
         url = f"postgres://ehr:x@clinical-db:5432/e?sslmode={mode}"
         out = run("podman", "run", "--rm", "--network", "none", "-e", f"DB_URL={url}", "-e", "EHR_KEYCLOAK_URL=https://i.example.test", "-e", "EHR_KEYCLOAK_REALM=ehr",
-                  "-e", "EHR_KEYCLOAK_AUDIENCES=ehr-api", API_IMAGE, "/app/electronic-health-record", "check")
-        said = out.stdout + out.stderr
+                  "-e", "EHR_KEYCLOAK_AUDIENCES=ehr-api", *more, API_IMAGE, "/app/electronic-health-record", "check")
+        return out, out.stdout + out.stderr
+
+    # A key for this check alone, not the deployment's: this container's settings can be read.
+    throwaway = ("-e", f"EHR_INTEGRITY_MAC_KEY={os.urandom(32).hex()}")
+    for mode, starts in (("verify-full", True), ("require", False), ("disable", False)):
+        out, said = settings_checked(mode, *throwaway)
         claim(f"the API {'accepts' if starts else 'will not start with'} sslmode={mode}", (out.returncode == 0) is starts and (starts or "verify-full" in said), said[-400:])
+    out, said = settings_checked("verify-full")
+    claim("the API will not start without an audit key", out.returncode != 0 and "EHR_INTEGRITY_MAC_KEY" in said, said[-400:])
 
 
 def secrets():

@@ -13,6 +13,7 @@
 /// Every `EHR_` name the service reads, in order. Those read inside `authentication-verifier` and `integrity-chain` code
 /// from a prefix are here too.
 pub const READ: &[&str] = &[
+    "EHR_ALLOW_UNKEYED_AUDIT",
     "EHR_AUDIT_ARCHIVE_AFTER_MONTHS",
     "EHR_AUDIT_SERVER_ADDRESS",
     "EHR_BREAK_GLASS_REVIEW_HOURS",

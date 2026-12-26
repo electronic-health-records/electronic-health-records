@@ -3,7 +3,8 @@
 #
 # It runs the service as `production` so that the same refusals apply, and then allows what a deployment must not:
 #   - the database and the cache are spoken to in the clear (DB_ALLOW_INSECURE);
-#   - with no EHR_INTEGRITY_MAC_KEY the audit rows are not keyed, so whoever can write to the database can forge them;
+#   - with no EHR_INTEGRITY_MAC_KEY the audit rows are not keyed, so whoever can write to the database can forge them
+#     (EHR_ALLOW_UNKEYED_AUDIT);
 #   - POSTGRES_PASSWORD is also the cache's and the Keycloak administrator's unless each is given its own
 #     (EHR_REDIS_PASSWORD, KEYCLOAK_ADMIN_PASSWORD).
 # So every port is published on 127.0.0.1, and no setting changes that.
@@ -55,6 +56,8 @@ x-api-environment: &api-environment
   # Audit hash-chain key (32+ bytes of hex). Set it BEFORE the first write: rows written without one
   # are unkeyed SHA-256 and cannot be verified under a key later (a downgrade would otherwise be possible).
   EHR_INTEGRITY_MAC_KEY: ${EHR_INTEGRITY_MAC_KEY:-}
+  # Production does not start without that key (FH-12). This stack does, for made-up data. A real deployment must not copy this.
+  EHR_ALLOW_UNKEYED_AUDIT: "true"
   EHR_TOKEN_ISSUER: ${EHR_TOKEN_ISSUER:-authentication-service}
   EHR_TOKEN_AUDIENCE: ${EHR_TOKEN_AUDIENCE:-electronic-health-record}
   # The site's IANA time zone, whose calendar day a patient's age is counted on; blank means UTC, and then

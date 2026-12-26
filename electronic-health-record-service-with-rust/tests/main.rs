@@ -43,6 +43,8 @@ mod audit_chain;
 mod audit_coverage;
 #[path = "audit_immutable.rs"]
 mod audit_immutable;
+#[path = "audit_key_binary.rs"]
+mod audit_key_binary;
 #[path = "audit_partitions.rs"]
 mod audit_partitions;
 #[path = "audit_search_coverage.rs"]

@@ -47,7 +47,7 @@ the plan is corrected.
 | # | Idea | Here today | Task |
 |---|---|---|---|
 | 1 | Every patient whose data a search returns is in that patient's access log | Built 2026-12-22; until then search and `$match` wrote one row that named no patient | EHDS-1 |
-| 2 | An unknown setting stops start-up, with the closest name suggested | Built 2026-12-22; until then a misspelt `EHR_INTEGRITY_MAC_KEY` left the audit chain unkeyed, with only a warning | FH-1 |
+| 2 | An unknown setting stops start-up, with the closest name suggested | Built 2026-12-22; until then a misspelt `EHR_INTEGRITY_MAC_KEY` left the audit chain unkeyed, with only a warning; since 2026-12-26 production refuses to start without the key | FH-1, FH-12 |
 | 3 | A sex conflict on a shared identifier goes to a person | Not present: sex is a 0.05 term in the score | FH-2 |
 | 4 | "Not the same person" is remembered | No mechanism found | FH-3 |
 | 5 | A result held back from a patient does not appear in their access log either | Not checked | FH-4 |

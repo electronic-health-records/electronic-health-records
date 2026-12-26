@@ -60,7 +60,7 @@ if [ "${EHR_LOAD_MLLP:-1}" = 1 ]; then
   export EHR_MLLP_BIND="127.0.0.1:$mllp_port" EHR_MLLP_AGENT=mllp:load EHR_MLLP_MAX_CONNECTIONS=64
   mllp_args="--mllp 127.0.0.1:$mllp_port"
 fi
-export APP_ENV=container-dev PORT="$port" BINDING=127.0.0.1 DB_ALLOW_INSECURE=true \
+export APP_ENV=container-dev PORT="$port" BINDING=127.0.0.1 DB_ALLOW_INSECURE=true EHR_ALLOW_UNKEYED_AUDIT=true \
   DB_MAX_CONNECTIONS="${EHR_LOAD_POOL:-20}" DB_MIN_CONNECTIONS=2 LOG_LEVEL="${EHR_LOAD_LOG_LEVEL:-warn}"
 "$binary" db migrate >"$logs/migrate.log" 2>&1 || {
   echo "load: the migration failed: see $logs/migrate.log" >&2

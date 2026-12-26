@@ -27,7 +27,7 @@ Cross-checks used here: OWASP ASVS for verification requirements ([OWASP ASVS](h
 - Where the project stands against OWASP ASVS 5.0, chapter by chapter, with no compliance claimed: [ASVS reading](asvs.md) (QA-9).
 - The rules the project holds itself to, each with what enforces it, are the [security policy](policy.md); how a report is handled is [`SECURITY.md`](../../SECURITY.md).
 - Known weak points: HL7 MLLP is off unless configured, and has no authentication unless TLS with client certificates is set (IH-10, IH-6); `/metrics` is public when on; TLS and disk encryption are the deployer's job (`governance/dpia.md`, `governance/data-flow.md`).
-- Integrity: audit table triggers refuse UPDATE, DELETE and TRUNCATE; hash chain with keyed MAC (`EHR_INTEGRITY_MAC_KEY`); no SQL delete path for clinical data; a seeded chaos test sends hostile input to every route.
+- Integrity: audit table triggers refuse UPDATE, DELETE and TRUNCATE; hash chain with keyed MAC (`EHR_INTEGRITY_MAC_KEY`, without which production does not start unless `EHR_ALLOW_UNKEYED_AUDIT` is set); no SQL delete path for clinical data; a seeded chaos test sends hostile input to every route.
 - Not done: penetration test, third-party audit, any certification. `SECURITY.md` is a disclosure policy (stages with targets, CVSS v4.0 severity raised for clinical harm, fix targets, 90-day coordinated disclosure, safe harbour) with `/.well-known/security.txt` served by the UI; one maintainer.
 
 ## Measures

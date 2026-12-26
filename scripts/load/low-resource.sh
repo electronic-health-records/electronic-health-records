@@ -56,7 +56,7 @@ bring_up() { # sets port
     sleep 0.5
   done
   podman exec -i "$pod-db" psql -q -v ON_ERROR_STOP=1 -U loco -d ehr_low_test <"$root/ci/postgres-init/00-extensions.sql" >/dev/null || fail "no extensions"
-  set -- -e APP_ENV=container-dev -e PORT=1241 -e BINDING=0.0.0.0 -e DB_ALLOW_INSECURE=true -e LOG_LEVEL=warn \
+  set -- -e APP_ENV=container-dev -e PORT=1241 -e BINDING=0.0.0.0 -e DB_ALLOW_INSECURE=true -e EHR_ALLOW_UNKEYED_AUDIT=true -e LOG_LEVEL=warn \
     -e DB_MAX_CONNECTIONS="${EHR_LOAD_POOL:-20}" -e DB_MIN_CONNECTIONS=2 -e DB_URL=postgres://loco:loco@127.0.0.1:5432/ehr_low_test
   podman run --rm --pod "$pod" "$@" "$image" /app/electronic-health-record db migrate >"$out/low-resource-migrate.log" 2>&1 || fail "the migration failed: see $out/low-resource-migrate.log"
   podman run -d --pod "$pod" --name "$pod-api" "$@" "$image" >/dev/null || fail "no service"

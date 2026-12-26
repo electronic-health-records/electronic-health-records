@@ -22,6 +22,8 @@ fail() {
 # A public key for tests, the one CI starts the stack with: it verifies tokens and cannot make one.
 keys='{"keys":[{"kty":"OKP","crv":"Ed25519","use":"sig","kid":"sUcFiI9KaDkaCapZaN0l0Ww7unuzttFb81TY3KroWkc","x":"11l5O7wTooGagnx2rbb7qKSa7gB_SfLQmS2ZuCWtLEg"}]}'
 db="postgres://ehr:smoke-only@$run-db:5432/electronic_health_record"
+# Made for this run: production does not start without one (FH-12).
+audit_key="$(openssl rand -hex 32)"
 # As compose.yaml runs them (CQ-27): a read-only root, /tmp the one writable place, no capabilities.
 locked="--read-only --tmpfs /tmp:size=16m --cap-drop ALL --security-opt no-new-privileges"
 
@@ -42,7 +44,7 @@ podman run --rm ${pull} $locked --network "$run" -e DB_URL="$db" -e DB_ALLOW_INS
   "$image" /app/electronic-health-record db migrate || fail "db migrate failed"
 # shellcheck disable=SC2086 # $locked is several flags
 podman run -d --name "$run-api" $locked --network "$run" -p 127.0.0.1::1241 -e DB_URL="$db" -e DB_ALLOW_INSECURE=true \
-  -e EHR_PASETO_KEYS="$keys" -e EHR_REQUIRE_AUTH=true "$image" >/dev/null
+  -e EHR_PASETO_KEYS="$keys" -e EHR_INTEGRITY_MAC_KEY="$audit_key" -e EHR_REQUIRE_AUTH=true "$image" >/dev/null
 address="$(podman port "$run-api" 1241/tcp | head -n 1)"
 i=0
 until curl -fsS -o /dev/null "http://$address/_health/live" 2>/dev/null; do

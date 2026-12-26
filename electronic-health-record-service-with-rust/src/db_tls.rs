@@ -44,7 +44,7 @@ pub fn check(
 }
 
 /// The spellings `axa` reads as true. Any other value is not a yes.
-fn allows(value: Option<&str>) -> bool {
+pub(crate) fn allows(value: Option<&str>) -> bool {
     value.is_some_and(|v| {
         matches!(
             v.trim().to_ascii_lowercase().as_str(),
