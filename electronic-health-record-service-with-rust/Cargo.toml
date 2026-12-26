@@ -4,7 +4,7 @@ members = [".", "electronic-health-record-domain"]
 
 [package]
 name = "electronic-health-record"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2024"
 # The integration tests are listed below: most share one program (LC-15), so an edit relinks one, not eighty.
 autotests = false
@@ -53,15 +53,15 @@ sha2 = "0.11"
 toml = "1"
 # By path, as the other crates of this repository are, so that a change to the identity record is one change.
 electronic-health-record-matcher = { version = "0.13.0", path = "../electronic-health-record-matcher-with-rust" }
-vaccination-safety = { version = "0.1.0", path = "../modules/vaccinations/vaccination-safety-with-rust" }
-nutrition-safety = { version = "0.1.0", path = "../modules/nutrition/nutrition-safety-with-rust" }
+vaccination-safety = { version = "0.1.1", path = "../modules/vaccinations/vaccination-safety-with-rust" }
+nutrition-safety = { version = "0.1.1", path = "../modules/nutrition/nutrition-safety-with-rust" }
 # The shared service plumbing.
 axa = { version = "0.31.0", features = ["api-tokens", "cursor-pagination", "idempotency", "outbox", "postgres-sqlx", "problem", "ratelimit"] }
 
 [dependencies]
 axa = { workspace = true }
 # The domain rules: no database, no web (electronic-health-record-domain/).
-electronic-health-record-domain = { version = "0.4.0", path = "electronic-health-record-domain" }
+electronic-health-record-domain = { version = "0.5.0", path = "electronic-health-record-domain" }
 # The published vaccination schedule, whose documents the API names (RC-5). On crates.io since 2026-12-24.
 vaccination-safety = { workspace = true }
 serde = { workspace = true }

@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+Nothing yet.
+
+## [0.4.0] - 2026-12-26
+
+Goes with `electronic-health-record` 0.4.0. Not for clinical use. Detail, and what was not done or run, is in the [repository changelog](../CHANGELOG.md).
+
+- **Added (`PD-2`, `PD-3`):** `FROM scratch` OCI container runtime (Debian 13.8, 7 system packages, `/usr/local/bin/node` only, UID `1000:1000`) and `EHR_*_FILE` secret loading in `container-server.mjs`.
+- **Changed:** refreshed `pnpm-lock.yaml` (skipping cooldown at the maintainer's request; temporary `minimumReleaseAgeExclude` entries expire `2026-12-27`).
+
 - **Changed (OQ-FH2, H-107):** where a patient's refusal closes a record or a part of it, the screens say that it cannot be viewed for legal reasons, and never that the patient refused or that the role does not allow it. Two new sentences and two changed in 27 languages, machine-written but for English and read by no speaker.
 
 - **Added (UR-6, H-008):** a sign-in that the service refuses for want of a second factor is told to sign out and sign in again, not that the role does not allow it. One new sentence in 27 languages, machine-written but for English and read by no speaker.
