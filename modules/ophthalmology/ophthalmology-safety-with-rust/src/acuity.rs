@@ -79,6 +79,39 @@ pub enum Sight {
     },
 }
 
+/// The shortest round-trip decimal as a signed coefficient times a power of ten.
+/// A finite f64 needs at most 17 significant digits, including for subnormal values.
+fn decimal(value: f64) -> Option<(i128, i32)> {
+    let text = format!("{value:e}");
+    let (digits, exponent) = text.split_once('e')?;
+    let places = digits.split_once('.').map_or(0, |(_, tail)| tail.len());
+    let power = exponent
+        .parse::<i32>()
+        .ok()?
+        .checked_sub(i32::try_from(places).ok()?)?;
+    Some((digits.replace('.', "").parse().ok()?, power))
+}
+
+/// Put all inputs in the same decimal units before subtracting. Zero fits any scale.
+fn common_units<const N: usize>(values: [f64; N]) -> Option<([i128; N], i32)> {
+    let parts = values.map(decimal);
+    let power = parts
+        .iter()
+        .flatten()
+        .filter(|(n, _)| *n != 0)
+        .map(|(_, p)| *p)
+        .min()
+        .unwrap_or(0_i32);
+    let mut result = [0_i128; N];
+    for (slot, part) in result.iter_mut().zip(parts) {
+        let (n, p) = part?;
+        if n != 0 {
+            *slot = n.checked_mul(10_i128.checked_pow(p.abs_diff(power))?)?;
+        }
+    }
+    Some((result, power))
+}
+
 /// Compare a test with the one before it. Pure.
 #[must_use]
 pub fn compare(before: &Test, after: &Test, rule: &Rule) -> Sight {
@@ -108,11 +141,22 @@ pub fn compare(before: &Test, after: &Test, rule: &Rule) -> Sight {
         (Found::LogMar(was), Found::LogMar(is)) => {
             let usable = rule.least_loss.is_finite() && rule.least_loss > 0.0_f64;
             if says_nothing(&rule.source) || !usable {
-                unknown("the rule has no source, or makes no sense")
-            } else if is - was >= rule.least_loss {
-                Sight::Worse { by: Some(is - was) }
-            } else {
-                Sight::NotWorse
+                return unknown("the rule has no source, or makes no sense");
+            }
+            let unavailable =
+                || unknown("the loss cannot be represented at the required precision");
+            let Some(([was, is, limit], power)) = common_units([*was, *is, rule.least_loss]) else {
+                return unavailable();
+            };
+            let Some(loss) = is.checked_sub(was) else {
+                return unavailable();
+            };
+            if loss < limit {
+                return Sight::NotWorse;
+            }
+            match format!("{loss}e{power}").parse::<f64>() {
+                Ok(by) if by.is_finite() => Sight::Worse { by: Some(by) },
+                _ => unavailable(),
             }
         }
     }

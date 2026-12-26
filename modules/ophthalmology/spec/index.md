@@ -26,7 +26,7 @@ An eye that can no longer read any letter has no number, and a blank is easily r
 
 | Id | Requirement |
 |---|---|
-| OPH-1 | Sight is compared only between two tests of the same eye made with the same help (none, own glasses, a pinhole), the second later. On the scale used (logMAR), a higher number is worse. |
+| OPH-1 | Sight is compared only between two tests of the same eye made with the same help (none, own glasses, a pinhole), the second later. On the scale used (logMAR), a higher number is worse. A decimal loss equal to the least loss counts. Report the decimal difference rounded once to the output type. |
 | OPH-2 | An eye that read letters and now reads none is worse, with no amount. Two tests that both read no letters, and a test that could not be done, are Unknown. |
 | OPH-3 | A lens matches only when the patient, the eye, the model and the power are those of a plan that a named person checked, and it has not expired. Power is a whole number of hundredths, so that no rounding hides a difference. |
 | OPH-4 | Every difference is told, not only the first. |

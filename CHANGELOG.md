@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 — Count exact decimal changes in three standalone modules
+
+- **Fixed (AD-69)** An exact decimal change can no longer round away in the cardiology sample comparison, ophthalmology sight comparison or nephrology stage comparison. Tests cover tenths and values immediately below the limits.
+- **Not verified** No clinical validation or review of caller thresholds. The record does not use these three modules. Other decimal comparisons mentioned in the audit remain to be checked.
+
 ## 2026-12-26 — Check the combined patient in the HL7 merge function
 
 - **Changed (AD-68, H-001, H-021)** The HL7 ADT merge function checks the combined patient before returning a change. It now refuses birth order 3 for a recorded twin. The listener already rejected that update before writing, as confirmed over TCP with PostgreSQL.

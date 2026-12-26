@@ -64,7 +64,7 @@ pub enum Why {
     NotAlike,
     /// They were not taken in this order, far enough apart.
     TooClose,
-    /// A result is not back, or cannot be right.
+    /// A result is not back, cannot be right or cannot be compared at the required precision.
     NoResult,
     /// A result is too low to measure, so the change may count or not.
     TooLowToTell,
@@ -86,6 +86,39 @@ fn range(value: Value) -> Option<(f64, f64)> {
         Value::NotBack => return None,
     };
     (low >= 0.0_f64 && high.is_finite()).then_some((low, high))
+}
+
+/// The shortest round-trip decimal as a signed coefficient times a power of ten.
+/// A finite f64 needs at most 17 significant digits, including for subnormal values.
+fn decimal(value: f64) -> Option<(i128, i32)> {
+    let text = format!("{value:e}");
+    let (digits, exponent) = text.split_once('e')?;
+    let places = digits.split_once('.').map_or(0, |(_, tail)| tail.len());
+    let power = exponent
+        .parse::<i32>()
+        .ok()?
+        .checked_sub(i32::try_from(places).ok()?)?;
+    Some((digits.replace('.', "").parse().ok()?, power))
+}
+
+/// Put all inputs in the same decimal units before subtracting. Zero fits any scale.
+fn common_units<const N: usize>(values: [f64; N]) -> Option<([i128; N], i32)> {
+    let parts = values.map(decimal);
+    let power = parts
+        .iter()
+        .flatten()
+        .filter(|(n, _)| *n != 0)
+        .map(|(_, p)| *p)
+        .min()
+        .unwrap_or(0_i32);
+    let mut result = [0_i128; N];
+    for (slot, part) in result.iter_mut().zip(parts) {
+        let (n, p) = part?;
+        if n != 0 {
+            *slot = n.checked_mul(10_i128.checked_pow(p.abs_diff(power))?)?;
+        }
+    }
+    Some((result, power))
 }
 
 /// Compare two samples. The start of the pain is absent when nobody knows it. Pure.
@@ -112,13 +145,20 @@ pub fn compare(first: &Sample, second: &Sample, start_unix: Option<i64>, rule: &
     else {
         return Serial::Unknown(Why::NoResult);
     };
-    if low2 - high1 >= least {
+    let Some(([low1, high1, low2, high2, least], _)) =
+        common_units([low1, high1, low2, high2, least])
+    else {
+        return Serial::Unknown(Why::NoResult);
+    };
+    // All bounds are non-negative, so a signed difference always fits.
+    let changed = |a: i128, b| a.checked_sub(b).is_some_and(|d| d >= least);
+    if changed(low2, high1) {
         return Serial::Rose;
     }
-    if low1 - high2 >= least {
+    if changed(low1, high2) {
         return Serial::Fell;
     }
-    if high2 - low1 >= least || high1 - low2 >= least {
+    if changed(high2, low1) || changed(high1, low2) {
         return Serial::Unknown(Why::TooLowToTell);
     }
     match start_unix {

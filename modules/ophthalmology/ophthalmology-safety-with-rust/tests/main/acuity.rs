@@ -95,3 +95,53 @@ fn what_makes_no_sense_is_unknown() {
         assert!(unknown(&compare(&a, &b, &r)));
     }
 }
+
+#[test]
+fn decimal_loss_counts_at_the_limit_and_reports_the_same_amount() {
+    let rule = Rule {
+        least_loss: 0.2,
+        ..rule()
+    };
+    let check = |a, b| {
+        compare(
+            &test(100, Found::LogMar(a)),
+            &test(200, Found::LogMar(b)),
+            &rule,
+        )
+    };
+    for n in -10..=36 {
+        let before = f64::from(n) / 10.0;
+        let after = f64::from(n + 2) / 10.0;
+        assert_eq!(
+            check(before, after),
+            Sight::Worse { by: Some(0.2) },
+            "{before} to {after}"
+        );
+        if after != 0.0 {
+            assert_eq!(check(before, after.next_down()), Sight::NotWorse);
+        }
+        assert_eq!(check(after, before), Sight::NotWorse);
+    }
+}
+
+#[test]
+fn a_loss_that_cannot_be_represented_is_unknown() {
+    let check = |before, after, least_loss| {
+        compare(
+            &test(100, Found::LogMar(before)),
+            &test(200, Found::LogMar(after)),
+            &Rule {
+                least_loss,
+                ..rule()
+            },
+        )
+    };
+    // The scale, the signed difference and the returned amount can each be too large.
+    assert!(unknown(&check(1e-200, 1e200, 1.0)));
+    assert!(unknown(&check(-1e38, 1e38, 1.0)));
+    assert!(unknown(&check(-f64::MAX, f64::MAX, f64::MAX)));
+    assert_eq!(
+        check(-1e-200, 1e-200, 2e-200),
+        Sight::Worse { by: Some(2e-200) }
+    );
+}

@@ -117,3 +117,50 @@ fn what_is_missing_or_makes_no_sense_is_unknown() {
         assert_eq!(compare(&a, &b, Some(600), &r), Serial::Unknown(Why::Rule));
     }
 }
+
+#[test]
+fn decimal_changes_count_at_the_limit_in_both_directions() {
+    let rule = Rule {
+        least_change: 0.1,
+        ..rule()
+    };
+    let classify = |a, b| compare(&sample(1000, a), &sample(1100, b), Some(600), &rule);
+    for n in 0..=36 {
+        let low = f64::from(n) / 10.0;
+        let high = f64::from(n + 1) / 10.0;
+        let a = Value::Is(low);
+        let b = Value::Is(high);
+        let just_short = Value::Is(high.next_down());
+        assert_eq!(classify(a, b), Serial::Rose, "{low} to {high}");
+        assert_eq!(classify(b, a), Serial::Fell);
+        assert_eq!(classify(a, just_short), Serial::Steady);
+        assert_eq!(classify(just_short, a), Serial::Steady);
+        assert_eq!(classify(Value::Below(low), b), Serial::Rose);
+        assert_eq!(classify(b, Value::Below(low)), Serial::Fell);
+    }
+    assert_eq!(
+        classify(Value::Below(0.2), Value::Is(0.3_f64.next_down())),
+        Serial::Unknown(Why::TooLowToTell)
+    );
+}
+
+#[test]
+fn a_change_that_cannot_be_aligned_is_unknown() {
+    assert_eq!(
+        of(Value::Is(f64::MIN_POSITIVE), Value::Is(f64::MAX)),
+        Serial::Unknown(Why::NoResult)
+    );
+    let rule = Rule {
+        least_change: 1e-200,
+        ..rule()
+    };
+    assert_eq!(
+        compare(
+            &sample(1000, Value::Is(0.0)),
+            &sample(1100, Value::Is(1e-200)),
+            None,
+            &rule
+        ),
+        Serial::Rose
+    );
+}

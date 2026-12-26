@@ -106,3 +106,60 @@ fn a_rule_that_makes_no_sense_is_unknown() {
     assert!(with(&|r| r.stages = vec![stage("a", f64::INFINITY)]));
     assert!(with(&|r| r.stages = vec![stage("N/A", 4.0)]));
 }
+
+#[test]
+fn a_decimal_multiple_reaches_the_highest_matching_stage() {
+    let rule = Rule {
+        stages: vec![stage("low", 1.5), stage("high", 3.0)],
+        ..rule()
+    };
+    for n in 1..=36 {
+        let usual = f64::from(n) / 10.0;
+        let check = |latest| rise(&[at(950, usual), at(1000, latest)], &rule, 1000);
+        let high = f64::from(n * 3) / 10.0;
+        let low = f64::from(n * 15) / 100.0;
+        assert_eq!(check(high), reached("high", usual, high));
+        assert_eq!(
+            check(high.next_down()),
+            reached("low", usual, high.next_down())
+        );
+        assert_eq!(check(low), reached("low", usual, low));
+        assert_eq!(
+            check(low.next_down()),
+            Rise::NotReached {
+                usual,
+                latest: low.next_down()
+            }
+        );
+    }
+}
+
+#[test]
+fn comparing_distant_decimal_powers_does_not_overflow() {
+    let high = f64::MAX;
+    let low = f64::MIN_POSITIVE;
+    assert_eq!(
+        of(&[at(950, low), at(1000, high)]),
+        reached("high", low, high)
+    );
+    assert_eq!(
+        of(&[at(950, high), at(1000, low)]),
+        Rise::NotReached {
+            usual: high,
+            latest: low
+        }
+    );
+    // At subnormal magnitudes multiplying in binary can round a stage down to the baseline.
+    let tiny = f64::from_bits(1);
+    let rule = Rule {
+        stages: vec![stage("low", 1.1)],
+        ..rule()
+    };
+    assert_eq!(
+        rise(&[at(950, tiny), at(1000, tiny)], &rule, 1000),
+        Rise::NotReached {
+            usual: tiny,
+            latest: tiny
+        }
+    );
+}

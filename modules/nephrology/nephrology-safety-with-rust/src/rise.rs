@@ -83,6 +83,35 @@ fn usable(rule: &Rule) -> bool {
         && whole
 }
 
+/// The shortest round-trip decimal as a signed coefficient times a power of ten.
+/// A finite f64 needs at most 17 significant digits, including for subnormal values.
+fn decimal(value: f64) -> Option<(i128, i32)> {
+    let text = format!("{value:e}");
+    let (digits, exponent) = text.split_once('e')?;
+    let places = digits.split_once('.').map_or(0, |(_, tail)| tail.len());
+    let power = exponent
+        .parse::<i32>()
+        .ok()?
+        .checked_sub(i32::try_from(places).ok()?)?;
+    Some((digits.replace('.', "").parse().ok()?, power))
+}
+
+/// Compare positive decimals. Only the side with the larger power is scaled up.
+/// If that overflows it necessarily exceeds the other side (at most 34 digits).
+fn reaches(latest: (i128, i32), usual: (i128, i32), times: f64) -> Option<bool> {
+    let (factor, power) = decimal(times)?;
+    let target = usual.0.checked_mul(factor)?;
+    let target_power = usual.1.checked_add(power)?;
+    let (value, value_power) = latest;
+    let shift = value_power.abs_diff(target_power);
+    let scale = |n: i128| n.checked_mul(10_i128.checked_pow(shift)?);
+    Some(if value_power >= target_power {
+        scale(value).is_none_or(|n| n >= target)
+    } else {
+        scale(target).is_some_and(|n| value >= n)
+    })
+}
+
 /// Compare the latest result with the lowest of the patient's own before it. Pure.
 #[must_use]
 pub fn rise(readings: &[Reading], rule: &Rule, now: i64) -> Rise {
@@ -122,18 +151,22 @@ pub fn rise(readings: &[Reading], rule: &Rule, now: i64) -> Rise {
     else {
         return unknown("there is no earlier result of this patient to compare with");
     };
-    let latest = latest.value;
-    match rule
-        .stages
-        .iter()
-        .rev()
-        .find(|s| latest >= usual * s.times_usual)
-    {
-        Some(stage) => Rise::Reached {
-            stage: stage.name.trim().to_string(),
-            usual,
-            latest,
-        },
-        None => Rise::NotReached { usual, latest },
+    classify(usual, latest.value, &rule.stages)
+        .unwrap_or_else(|| unknown("the stage cannot be compared at the required precision"))
+}
+
+/// No answer on a conversion failure, even if a lower stage could be checked.
+fn classify(usual: f64, latest: f64, stages: &[Stage]) -> Option<Rise> {
+    let current = decimal(latest)?;
+    let baseline = decimal(usual)?;
+    for stage in stages.iter().rev() {
+        if reaches(current, baseline, stage.times_usual)? {
+            return Some(Rise::Reached {
+                stage: stage.name.trim().to_string(),
+                usual,
+                latest,
+            });
+        }
     }
+    Some(Rise::NotReached { usual, latest })
 }
