@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 — Determine the blood loss level before rounding (AD-70)
+
+- **Fixed (obstetrics H-001, H-003)** The standalone obstetrics library sums known losses and estimates separately in decimal. The level no longer depends on entry order or display rounding.
+- **Rust API change** `Lost.at_least_ml` and `Lost.estimated_ml` now use `Option<f64>`. Missing totals are null with `amount_error` explaining why. Ordinary numeric JSON is unchanged. A recorded zero remains zero.
+- **Not verified** Synthetic inputs only. No clinical review or integration with the record. The calculation cannot recover precision already lost by a caller.
+
 ## 2026-12-26 — A patient or proxy cannot tell a record they may not see from none (FH-5)
 
 - **Fixed (privacy):** a patient or a proxy who asked for a FHIR `Condition` or `Device` by its id was answered 403 when it was on somebody else's record and 404 when there was none, so the answer said that it existed. Both are 404 now. The refusal is still audited. Staff, and a patient or proxy who asks about their own record, are answered as before.

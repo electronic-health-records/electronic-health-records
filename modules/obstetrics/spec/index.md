@@ -26,9 +26,9 @@ Blood loss after a birth is written down in pieces, some of them never measured,
 
 | Id | Requirement |
 |---|---|
-| OBS-1 | Every loss that has a usable amount is added up. One that has none is listed, and is never counted as nothing. |
-| OBS-2 | The level is the highest one that the total has reached. With a loss that was not measured, the true level may be higher; below every level it is then Unknown. |
-| OBS-3 | What was only estimated is told apart from what was measured. No loss on record is Unknown, never no loss. |
+| OBS-1 | Add every usable amount in decimal millilitres, independent of the order of entry. List each unusable loss. With no usable amount the totals are absent with a reason. A recorded zero is a usable amount. |
+| OBS-2 | Report the highest level reached by the decimal sum before rounding. Equality counts. With an unmeasured loss the true level may be higher, and below every level the answer is then Unknown. |
+| OBS-3 | Report the estimated subtotal separately. Round each output once. If an amount cannot be represented, return it absent with a reason and retain any known level. |
 | OBS-4 | A length of pregnancy is counted only from a due date that a named person agreed. None, or two that differ, is Unknown, and so is a length that cannot be. |
 | OBS-5 | No clinical content is built in. |
 

@@ -32,7 +32,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | Patient administration tests | 2178, plus 901 `#[ignore]`d (database gated) | the same patterns in the module |
 | Patient administration UI tests | 273 unit, 139 browser | `it(` / `test(` lines in its UI |
 | Intensive care unit tests | 59 | `#[test]` and `#[tokio::test]` lines in the module |
-| Thirty-six pure-rule module tests (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal, paediatrics, task management, patient flow, vaccinations, nutrition, oncology, histology, pathology, gerontology, psychology, radiology, neurology, virology, haematology, gynaecology, urology, nephrology, physiology, kinesiology, immunology, dermatology, ophthalmology, gastroenterology, cardiology, endocrinology, otolaryngology, neonatology, rheumatology, anaesthetics, obstetrics, geriatrics) | 538 | `#[test]` lines in the thirty-six modules |
+| Thirty-six pure-rule module tests (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal, paediatrics, task management, patient flow, vaccinations, nutrition, oncology, histology, pathology, gerontology, psychology, radiology, neurology, virology, haematology, gynaecology, urology, nephrology, physiology, kinesiology, immunology, dermatology, ophthalmology, gastroenterology, cardiology, endocrinology, otolaryngology, neonatology, rheumatology, anaesthetics, obstetrics, geriatrics) | 544 | `#[test]` lines in the thirty-six modules |
 | Care pathway tests (matcher, service and three vendored libraries) | 956, plus 152 `#[ignore]`d in the service (database gated) | `#[test]` and `#[tokio::test]` lines; `#[ignore]` lines |
 | Intensive care unit UI tests | 17 unit, 9 browser | `it(` / `test(` lines in its UI |
 | Front-end unit tests (vitest) | 810 | `it(` / `test(` lines in `tests/unit` |
@@ -117,13 +117,13 @@ no network, database or compilation; counts are source lines, not test runs):
 | ER | 5 | 8 |
 | FH | 4 | 9 |
 | EHDS | 1 | 11 |
-| AD | 57 | 12 |
+| AD | 58 | 12 |
 | EAD | 0 | 0 |
 | ERV | 23 | 0 |
 | NV | 4 | 1 |
 | UR | 3 | 6 |
 | MB | 3 | 0 |
 | GN | 5 | 2 |
-| **Total** | **399** | **633** |
+| **Total** | **400** | **633** |
 
 <!-- generated:end -->
