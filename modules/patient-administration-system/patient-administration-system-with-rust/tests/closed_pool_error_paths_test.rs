@@ -2,7 +2,7 @@
 //! safe, structured RFC 9457 / OperationOutcome error response (never a panic, never leaked SQL
 //! or connection strings) when the database pool is unavailable.
 //!
-//! Runs with a closed lazy `PgPool` — zero network I/O and zero live PostgreSQL needed.
+//! Uses a closed lazy pool except for the explicitly database-gated upstream deletion test.
 
 use axum::body::Body;
 use axum::http::{Method, Request, StatusCode};
@@ -1182,10 +1182,20 @@ async fn failing_upstream_clients_return_safe_errors_on_proxy_and_hl7_routes() {
         assert_eq!(st, StatusCode::BAD_REQUEST, "{path}");
     }
 
-    // Failing upstream returns 502 on every patient/practitioner proxy route.
+    // Deletion stops at the admission check before contacting the failing upstream (FR-283).
+    let (st, _) = send(
+        &app,
+        Method::DELETE,
+        &format!("/api/patients/{id}"),
+        None,
+        false,
+    )
+    .await;
+    assert_eq!(st, StatusCode::INTERNAL_SERVER_ERROR);
+
+    // A failing upstream returns 503 on the routes that reach it.
     for (method, path, body) in [
         (Method::POST, "/api/patients".to_string(), Some("{}")),
-        (Method::DELETE, format!("/api/patients/{id}"), None),
         (Method::GET, "/api/patients?q=smith".to_string(), None),
         (Method::GET, format!("/api/patients/{id}/audit"), None),
         (Method::GET, "/api/patients/export.json".to_string(), None),
@@ -1649,4 +1659,21 @@ async fn a_fhir_request_refused_before_its_handler_is_an_operation_outcome() {
     let req = Request::patch("/fhir/Slot").body(Body::empty()).unwrap();
     let res = app.oneshot(req).await.unwrap();
     assert_eq!(res.headers()["allow"], "POST");
+}
+
+/// With a working admission check the proxy still reports an upstream failure as 503.
+#[tokio::test]
+#[ignore = "needs PostgreSQL"]
+async fn deletion_reports_a_failed_person_service_after_the_admission_check() {
+    let state = crate::common::build_state(&crate::common::database_url().unwrap())
+        .await
+        .with_person_client(Arc::new(FailingUpstreams {
+            allow_dedupe: false,
+        }));
+    let app = router(state.clone()).merge(fhir_router(state));
+    let id = Uuid::new_v4();
+    for path in [format!("/api/patients/{id}"), format!("/fhir/Patient/{id}")] {
+        let (st, _) = send(&app, Method::DELETE, &path, None, false).await;
+        assert_eq!(st, StatusCode::SERVICE_UNAVAILABLE, "{path}");
+    }
 }

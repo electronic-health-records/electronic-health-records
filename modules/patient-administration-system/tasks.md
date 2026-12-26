@@ -23,7 +23,7 @@ The [patient, carer and staff FAQ](docs/faq/index.md) answers questions drawn fr
 
 ### Audit of 25 December
 
-- [ ] **AD-62 (M), Reconcile earlier HL7 identity changes.** FR-283 and FR-284 now reject visit purges and multiple merges. **Acceptance:** compare earlier A23 and multi-pair A40 messages with person-service and record discrepancies for manual review. Requires the sender’s records.
+- [ ] **AD-62 (M), Reconcile earlier HL7 identity changes.** FR-283 and FR-284 now reject visit purges and multiple merges. Separate tests cover an unavailable admission check and an unavailable person service. **Acceptance:** compare earlier A23 and multi-pair A40 messages with person-service and record discrepancies for manual review. Requires the sender’s records.
 
 ### Findings of the audit of 2026-12-22 (FND)
 
