@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 — The compose file says it is for this machine only, and is (NV-3)
+
+- **Changed (security):** `compose.yaml` runs as `production` but speaks to its database in the clear, may leave audit rows unkeyed and shares one password. Its first lines now say it is a local stack, name those three things and point to `operations/example-deployment`.
+- **Removed:** `EHR_BIND_HOST`, which no page mentioned and which could publish that stack on a network. Every port is on `127.0.0.1` and no setting changes it; a check on every push holds the label and the ports. A machine that has the name set gets an unknown-setting refusal from the service run on the host.
+- **Not done / not verified:** the three defaults are as they were, so that a first try still needs one password. A reverse proxy on the same machine can still put the stack on a network. The file and the compose project keep their names, since a new project name would leave an existing database volume behind. Whether production should start without an audit key is FH-12, not decided. The stack was not started; its settings were read back with `podman compose config`.
+
 ## 2026-12-26 — Hazard rows that described an earlier system say what is true now (NV-2)
 
 - **Fixed:** H-001 said there was no merge, H-012 that HL7 had no listener and H-016 that there was no photo and that the allergy line was a placeholder. All have been built since. H-002 (no merge), H-015 (no clinical content exists) and H-044 (no queue or worklist) were stale in the same way and are corrected too.

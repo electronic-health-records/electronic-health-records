@@ -80,7 +80,6 @@ pub const ELSEWHERE: &[&str] = &[
     "EHR_API",
     "EHR_API_URL",
     "EHR_AUDIT_TOKEN_COMMAND",
-    "EHR_BIND_HOST",
     "EHR_BLESS",
     "EHR_DB_RUNNER",
     "EHR_DB_SHARDS",

@@ -81,7 +81,8 @@ Development only, on `127.0.0.1` only, with made-up people.
 
 ## Run the API from a fresh clone
 
-`compose.yaml` runs the API with its database and cache. Login is enforced, so the API needs the public keys of
+`compose.yaml` runs the API with its database and cache, **for this machine only**: nothing in it is encrypted between the
+containers, and it listens on `127.0.0.1` alone. Login is enforced, so the API needs the public keys of
 whatever issues your tokens; without them it refuses to start.
 
 ```sh

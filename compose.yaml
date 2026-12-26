@@ -1,11 +1,19 @@
-# Run the Electronic Health Record API with its database.
+# LOCAL STACK ONLY: the Electronic Health Record API with its database, on one machine, with made-up data.
+# Do not deploy this file or copy its settings. operations/example-deployment shows how a deployment is put together.
+#
+# It runs the service as `production` so that the same refusals apply, and then allows what a deployment must not:
+#   - the database and the cache are spoken to in the clear (DB_ALLOW_INSECURE);
+#   - with no EHR_INTEGRITY_MAC_KEY the audit rows are not keyed, so whoever can write to the database can forge them;
+#   - POSTGRES_PASSWORD is also the cache's and the Keycloak administrator's unless each is given its own
+#     (EHR_REDIS_PASSWORD, KEYCLOAK_ADMIN_PASSWORD).
+# So every port is published on 127.0.0.1, and no setting changes that.
 #
 #   POSTGRES_PASSWORD=change-me EHR_PASETO_KEYS_URL=https://auth.example.com/.well-known/paseto-keys \
 #     podman compose up -d --build --wait
 #   curl -fsS http://localhost:1241/_health/live
 #   podman compose down -v                     # stop and delete the database volume
 #
-# SAFE BY DEFAULT: login enforcement is ON. Every route except /_health/live, /_health/ready and /_health/startup
+# Login enforcement is ON. Every route except /_health/live, /_health/ready and /_health/startup
 # demands a valid PASETO v4.public bearer token, so the API needs the public keys of whatever
 # issues your tokens (EHR_PASETO_KEYS_URL, or EHR_PASETO_KEYS inline). With neither set the
 # service REFUSES TO START, which is the safe failure. It also refuses to start in `production`
@@ -149,7 +157,7 @@ services:
     security_opt:
       - no-new-privileges:true
     ports:
-      - "${EHR_BIND_HOST:-127.0.0.1}:1241:1241"
+      - "127.0.0.1:1241:1241"
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -183,7 +191,7 @@ services:
         # The one address the API's TRUSTED_PROXIES lists. Keep the two the same.
         ipv4_address: 10.89.240.250
     ports:
-      - "${EHR_BIND_HOST:-127.0.0.1}:3000:3000"
+      - "127.0.0.1:3000:3000"
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.status<500?0:1),()=>process.exit(1))"]
       interval: 5s

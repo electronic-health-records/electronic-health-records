@@ -75,5 +75,26 @@ assert "DB_ALLOW_INSECURE:" not in text
 print("as it should be")
 EOF
 
+# compose.yaml is the other one: for this machine only (NV-3). It says so first, and nothing can publish it further.
+cat >"$tmp/local.py" <<'EOF'
+import re
+import sys
+
+text = open(sys.argv[1], encoding="utf-8").read()
+assert text.startswith("# LOCAL STACK ONLY"), "the first line does not say that this is a local stack"
+assert "operations/example-deployment" in text[: text.index("\nname:")], "the header does not name the example deployment"
+ports = re.findall(r"^    ports:\n((?:      .*\n)+)", text, re.M)
+published = [p for block in ports for p in re.findall(r"^      - (.+)$", block, re.M)]
+assert published, "no published port was found: look again"
+open_to_others = [p for p in published if not re.fullmatch(r'"127\.0\.0\.1:[0-9]+:[0-9]+"', p)]
+assert not open_to_others, f"published beyond this machine: {open_to_others}"
+print("as it should be")
+EOF
+check "compose.yaml says it is a local stack and listens on this machine only" 0 "as it should be" \
+  python3 "$tmp/local.py" compose.yaml
+# shellcheck disable=SC2016
+sed 's/"127.0.0.1:1241:1241"/"${ANY_HOST:-127.0.0.1}:1241:1241"/' compose.yaml >"$tmp/open.yaml"
+check "a port that a setting can open is found" 1 "published beyond this machine" python3 "$tmp/local.py" "$tmp/open.yaml"
+
 [ "$fails" -eq 0 ] || exit 1
 echo "example-deployment: all checks passed"
