@@ -457,8 +457,15 @@ const firstGiven = (s: string): string[] => {
 /** The given names to choose the one gone by from; one already recorded is always among them. */
 export function nameChoices(
   form: Pick<PatientForm, "given" | "middle" | "goesBy">,
+  recorded: readonly string[] = [],
 ): string[] {
-  const names = [...firstGiven(form.given), ...words(form.middle)];
+  // Joining the middle names for display loses their boundaries. An unchanged
+  // field must offer the same names that patchToPatient will send.
+  const middle = recorded.slice(1);
+  const names = [
+    ...(form.given === recorded[0] ? [form.given] : firstGiven(form.given)),
+    ...(form.middle === middle.join(" ") ? middle : words(form.middle)),
+  ];
   return [...new Set(form.goesBy ? [...names, form.goesBy] : names)];
 }
 

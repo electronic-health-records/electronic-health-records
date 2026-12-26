@@ -67,6 +67,26 @@ describe("middle names and the name gone by (GN-1)", () => {
     expect(nameChoices(emptyForm())).toEqual([]);
   });
 
+  it("offers stored middle names intact until the middle names text changes", () => {
+    const given = ["John", "Mary Jane", "Lee"];
+    const base = { ...rich, names: [{ family: "Smith", given }] };
+    const form = patientToForm(base);
+    expect(nameChoices(form, given)).toEqual(given);
+    const renamed = { ...form, given: "Jo", goesBy: "Mary Jane" };
+    expect(nameChoices(renamed, given)).toEqual(["Jo", "Mary Jane", "Lee"]);
+    expect(formToPatient(renamed, base).names[0]).toEqual({
+      family: "Smith",
+      given: ["Jo", "Mary Jane", "Lee"],
+      goes_by: "Mary Jane",
+    });
+    expect(nameChoices({ ...form, middle: "Mary Ann" }, given)).toEqual([
+      "John",
+      "Mary",
+      "Ann",
+    ]);
+    expect(nameChoices({ ...form, middle: "" }, given)).toEqual(["John"]);
+  });
+
   it("keeps it through an edit, changes it, and takes it away", () => {
     const form = patientToForm(james);
     expect(form).toMatchObject({

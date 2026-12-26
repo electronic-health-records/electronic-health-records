@@ -613,6 +613,7 @@
         {draft}
         bind:reason
         numbers={nationalNumbers(stored.patient)}
+        recordedGiven={stored.patient.names[0]?.given ?? []}
         {saving}
         onsave={() => void save()}
       />

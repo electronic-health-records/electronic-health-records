@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Fixed (AD-65, H-016)** The identity editor offers a stored middle name such as Mary Jane as one “Goes by” choice while the field is unchanged.
+- **Not verified** The browser test stubs the API. No live service or clinical review. Registration and edited middle names still split at spaces.
+
 - **Added:** a given name, first or middle, narrows the patient search (GN-3, H-002).
 - **Added:** separate boxes for the first given name and middle names, and "Goes by" for the one the person uses, said with the name in the banner, its strip, the search results and the emergency page (GN-1, H-016).
 - **Fixed:** a first given name of two words typed at registration was stored as two names.

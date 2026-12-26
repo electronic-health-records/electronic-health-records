@@ -16,6 +16,7 @@
     draft,
     reason = $bindable(),
     numbers,
+    recordedGiven,
     saving,
     onsave,
   }: {
@@ -23,6 +24,7 @@
     reason: string;
     /** The record's different national numbers: with more than one, the person says which to correct. */
     numbers: string[];
+    recordedGiven: readonly string[];
     saving: boolean;
     onsave: () => void;
   } = $props();
@@ -42,7 +44,7 @@
   $effect(() => draft.subscribe(() => (version += 1)));
   const names = $derived.by(() => {
     void version;
-    return nameChoices(draft.snapshot().draft);
+    return nameChoices(draft.snapshot().draft, recordedGiven);
   });
   const orders = $derived.by(() => {
     void version;

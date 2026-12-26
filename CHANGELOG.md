@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 — Keep stored middle names intact in the identity editor
+
+- **Fixed (AD-65, H-016)** The identity editor offers a stored middle name such as Mary Jane as one “Goes by” choice while the field is unchanged.
+- **Not verified** The browser test stubs the API. No live service or clinical review. Registration and edited middle names still split at spaces.
+
 ## 2026-12-26 — Account for future and unusable readings (AD-64)
 
 - Future entries block reassurance in glucose follow-up, medicine monitoring and feeding tube checks. An invalid standing reading prevents ruling out a fall. Known warnings still stand. Rheumatology adds `Problem::Future`.

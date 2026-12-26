@@ -31,6 +31,9 @@ One name, in `names` on the `Patient`:
 4. **It is not another identity.** The full name stays the heading, and goes on whatever needs the legal name.
 5. **A middle name needs a first one.** The page refuses a middle name alone, because it would be stored as the first. An empty
    "Middle names" does not say whether there are none or nobody asked.
+6. **A stored name can contain spaces.** While the middle names box matches the text the editor opened with,
+   offer each stored middle name as one choice in "Goes by". This includes changing only the first name and
+   restoring the original middle names text. New middle names typed into the box are split at spaces.
 
 ## Where it is shown
 

@@ -3394,6 +3394,46 @@ test("a temporary identity says so in the banner and in search, and an edit keep
 });
 
 // GN-1: many people use a middle name for most purposes, and answer to no other.
+test("Goes by keeps a stored two-word middle name intact on edit", async ({
+  page,
+}) => {
+  const name = { family: "Smith", given: ["John", "Mary Jane", "Lee"] };
+  const record = { ...ANN, patient: { ...ANN.patient, names: [name] } };
+  let put: { patient?: { names?: unknown[] } } = {};
+  await stubAllergies(page);
+  await page.route(`**/api/proxy/api/patients/${ANN.id}`, (route) => {
+    if (route.request().method() === "PUT") {
+      put = route.request().postDataJSON();
+      return json(route, 200, {
+        ...record,
+        patient: put.patient,
+        version: record.version + 1,
+      });
+    }
+    return json(route, 200, record);
+  });
+  await page.goto(`/en-001/patients/${ANN.id}`);
+  const choices = page.getByLabel("Goes by");
+  const options = choices.getByRole("option");
+  await expect(options).toHaveText(["Not recorded", ...name.given]);
+  const middle = page.getByLabel("Middle names");
+  await middle.fill("Rose Lee");
+  await expect(options).toHaveText(["Not recorded", "John", "Rose", "Lee"]);
+  await middle.fill("Mary Jane Lee");
+  await expect(options).toHaveText(["Not recorded", ...name.given]);
+  await choices.selectOption("Mary Jane");
+  await page
+    .getByLabel("Reason (kept in the version history)")
+    .fill("preferred given name");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect
+    .poll(() => put.patient?.names)
+    .toEqual([{ ...name, goes_by: "Mary Jane" }]);
+  await expect(
+    page.getByRole("region", { name: "Patient banner" }),
+  ).toContainText("Goes by: Mary Jane");
+});
+
 test("a person who goes by a middle name is registered, shown and corrected as one", async ({
   page,
 }) => {
