@@ -128,7 +128,7 @@ pub async fn verify_audited(
                 "causes": causes,
                 "keyed": chain.keyed(),
                 "head": head,
-                "assurance": "No row was found altered, but the rows listed could not be checked because this service does not hold the key that made their digest. This is a key problem, not evidence of tampering: configure the missing key (EHR_INTEGRITY_MAC_KEY, or EHR_INTEGRITY_MAC_KEYS_RETIRED for an old one) or upgrade the service, then verify again.",
+                "assurance": "No row was found altered, but the rows listed could not be checked because this service does not hold the key that `causes` names. If this site has used a key of that name, this is a key problem, not evidence of tampering: configure the missing key (EHR_INTEGRITY_MAC_KEY, or EHR_INTEGRITY_MAC_KEYS_RETIRED for an old one) or upgrade the service, then verify again. If it has not, treat it as tampering: whoever can write to the database can write any name.",
             }),
         ),
         Verdict::Broken { id, reason } => (

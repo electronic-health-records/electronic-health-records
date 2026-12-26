@@ -178,9 +178,10 @@ impl Chain {
     /// "this service cannot check it": a row MACed under a key (or by a scheme) that this process
     /// does not hold is neither confirmed nor refuted, and is not evidence of tampering.
     ///
-    /// A `sha256:` row in a keyed chain is a [`RowCheck::Mismatch`]: someone without the key can
+    /// A `sha256:` row in a keyed chain is [`RowCheck::WithoutKey`]: someone without the key can
     /// write one, so accepting it would defeat the key. That also means rows written before a key
-    /// was configured read as broken; see the audit spec.
+    /// was configured read as broken; see the audit spec. Text that is not a whole digest is
+    /// [`RowCheck::Malformed`] whether or not a key is held: nothing here writes one (EH-20).
     #[must_use]
     pub fn check(
         &self,
@@ -189,13 +190,16 @@ impl Chain {
         recorded_at: &str,
         event: &Event,
     ) -> RowCheck {
+        if !whole(stored) {
+            return RowCheck::Malformed;
+        }
         let preimage = preimage(prev, recorded_at, event);
         if stored.starts_with("sha256:") {
             let same = stored == format!("sha256:{}", hex(&Sha256::digest(&preimage)));
-            return if !self.keyed() && same {
-                RowCheck::Valid
-            } else {
-                RowCheck::Mismatch
+            return match (self.keyed(), same) {
+                (true, _) => RowCheck::WithoutKey,
+                (false, true) => RowCheck::Valid,
+                (false, false) => RowCheck::Mismatch,
             };
         }
         match &self.keys {
@@ -230,8 +234,13 @@ impl Chain {
 pub enum RowCheck {
     /// The digest is right.
     Valid,
-    /// The digest is wrong: the row's content changed (or the digest was written without the key).
+    /// The digest is wrong: the row's content changed.
     Mismatch,
+    /// The chain is keyed and this digest was made without a key: before one was set, or by somebody who does not
+    /// hold it. Which of the two cannot be told, so it breaks the chain.
+    WithoutKey,
+    /// The text is not a whole digest: a key's name with no MAC, a MAC with no name, or one cut short.
+    Malformed,
     /// The digest was made with a key this process does not hold. Not a mismatch: it can be neither
     /// confirmed nor refuted. The fix is the key (`EHR_INTEGRITY_MAC_KEY`, or the old one in
     /// `EHR_INTEGRITY_MAC_KEYS_RETIRED`), not an investigation of the data.
@@ -239,6 +248,39 @@ pub enum RowCheck {
     /// The digest names a key-derivation scheme this build does not implement: the binary is older
     /// than the row. The fix is to upgrade it.
     SchemeUnknown(String),
+}
+
+impl RowCheck {
+    /// What is wrong with a row that breaks the chain, to follow "digest of row n"; `None` when it does not.
+    fn breaks(&self) -> Option<&'static str> {
+        match self {
+            Self::Mismatch => Some("does not match its content"),
+            Self::WithoutKey => Some(
+                "was made without the key: the row was written before a key was set, or by somebody who does not hold it",
+            ),
+            Self::Malformed => {
+                Some("is not a whole digest, and nothing in this service writes such a one")
+            }
+            Self::Valid | Self::KeyNotHeld(_) | Self::SchemeUnknown(_) => None,
+        }
+    }
+}
+
+/// Whether `stored` has the parts of a digest: `sha256:<hex>`, `<scheme>.<key id>:<hex>` or the older `<key id>:<hex>`,
+/// with a SHA-256's 64 characters. How long the digest of a scheme this build does not know should be is not known either.
+fn whole(stored: &str) -> bool {
+    let Some((name, digest)) = stored.split_once(':') else {
+        return false;
+    };
+    let (scheme, id) = name
+        .split_once('.')
+        .unwrap_or((integrity_mac::SCHEME, name));
+    let length = if scheme == integrity_mac::SCHEME {
+        digest.len() == 64
+    } else {
+        !digest.is_empty()
+    };
+    !scheme.is_empty() && !id.is_empty() && length && digest.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
 /// Lower-case hexadecimal text of `bytes`, as the digests are written.
@@ -1405,17 +1447,21 @@ async fn verify_from(
             }
             let event = event_from_row(r)?;
             let ts: String = r.try_get("ts").map_err(err)?;
-            match chain.check(&digest, previous.as_deref(), &ts, &event) {
-                RowCheck::Valid => {}
-                RowCheck::Mismatch => {
-                    return Ok((
-                        Verdict::Broken {
-                            id,
-                            reason: format!("digest of row {checked} does not match its content"),
-                        },
-                        head,
-                    ));
-                }
+            let found = chain.check(&digest, previous.as_deref(), &ts, &event);
+            if let Some(wrong) = found.breaks() {
+                return Ok((
+                    Verdict::Broken {
+                        id,
+                        reason: format!("digest of row {checked} {wrong}"),
+                    },
+                    head,
+                ));
+            }
+            match found {
+                RowCheck::Valid
+                | RowCheck::Mismatch
+                | RowCheck::WithoutKey
+                | RowCheck::Malformed => {}
                 // The link to the previous row was already checked from the stored digests, so
                 // the scan goes on: a break further down is still found.
                 RowCheck::KeyNotHeld(key) => {
@@ -1561,16 +1607,18 @@ pub async fn verify_archive(db: &PgPool, chain: &Chain, batch: i64) -> Result<Ve
                     });
                 }
                 let ts: String = r.try_get("ts").map_err(err)?;
-                match chain.check(&digest, previous.as_deref(), &ts, &event_from_row(r)?) {
-                    RowCheck::Valid => {}
-                    RowCheck::Mismatch => {
-                        return Ok(Verdict::Broken {
-                            id,
-                            reason: format!(
-                                "archived partition {partition}: digest does not match its content"
-                            ),
-                        });
-                    }
+                let found = chain.check(&digest, previous.as_deref(), &ts, &event_from_row(r)?);
+                if let Some(wrong) = found.breaks() {
+                    return Ok(Verdict::Broken {
+                        id,
+                        reason: format!("archived partition {partition}: digest {wrong}"),
+                    });
+                }
+                match found {
+                    RowCheck::Valid
+                    | RowCheck::Mismatch
+                    | RowCheck::WithoutKey
+                    | RowCheck::Malformed => {}
                     RowCheck::KeyNotHeld(key) => {
                         bump(&mut unchecked)?;
                         first_unchecked.get_or_insert(id);
@@ -1876,14 +1924,14 @@ mod tests {
     /// A stored digest with half of a key's name or half of a digest names no key: it does not match, and is not excused
     /// as a key that is not held.
     #[test]
-    fn half_a_keyed_digest_is_a_mismatch() {
+    fn half_a_keyed_digest_is_malformed() {
         let event = ev();
         let at = "2026-11-25T00:00:00.000000Z";
         for half in [":ab", "k1:", ":"] {
             assert!(
                 matches!(
                     Chain::unkeyed().check(half, None, at, &event),
-                    RowCheck::Mismatch
+                    RowCheck::Malformed
                 ),
                 "{half}"
             );
@@ -2011,16 +2059,36 @@ mod tests {
         let mut other = e.clone();
         other.agent = "someone-else".into();
         assert_eq!(c.check(&digest, None, at, &other), RowCheck::Mismatch);
-        for junk in ["", "nonsense", "d1.k1:", ":abcd", "d1.k1:zz"] {
-            assert_eq!(c.check(junk, None, at, &e), RowCheck::Mismatch, "{junk:?}");
+        // Half a digest, with and without a key held: never "the key is not held", which reads as harmless (EH-20).
+        let mac = digest.rsplit(':').next().unwrap();
+        let halves = [
+            String::new(),
+            "nonsense".into(),
+            mac.into(),
+            "d1.k1".into(),
+            "d1.k1:".into(),
+            "d9.k1:".into(),
+            "sha256:".into(),
+            format!(":{mac}"),
+            format!("d1.:{mac}"),
+            format!(".k1:{mac}"),
+            "d1.k1:zz".into(),
+            format!("d1.k7:{}", mac.get(..62).unwrap()),
+            format!("d1.k7:{mac}ab"),
+            format!("k7:{}", mac.replacen(char::is_alphanumeric, "z", 1)),
+        ];
+        for half in &halves {
+            for chain in [&c, &Chain::unkeyed()] {
+                assert_eq!(
+                    chain.check(half, None, at, &e),
+                    RowCheck::Malformed,
+                    "{half:?}"
+                );
+            }
         }
-        assert_eq!(
-            Chain::unkeyed().check("nonsense", None, at, &e),
-            RowCheck::Mismatch
-        );
         // An unkeyed digest in a keyed chain is a downgrade someone without the key can write.
         let plain = Chain::unkeyed().digest(None, at, &e);
-        assert_eq!(c.check(&plain, None, at, &e), RowCheck::Mismatch);
+        assert_eq!(c.check(&plain, None, at, &e), RowCheck::WithoutKey);
     }
 
     #[test]

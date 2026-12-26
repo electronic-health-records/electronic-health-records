@@ -28,8 +28,8 @@ and the answer, which has row counts, audit row ids and digests, and no patient 
 | Exit | Answer | Meaning | Do |
 |---|---|---|---|
 | 0 | 200 | The chain is intact | Nothing. Keep the `head` from the log line (below) |
-| 1 | 409 | A row was altered, removed or added: `first_broken_id` and `reason` say where | A security incident: [incident response](../security/incident-response.md). Do not restore over the database; keep it as evidence |
-| 2 | 424 | Some rows could not be checked: their key is not held (`key-not-held`) | A key problem, not tampering. Configure the missing key (`EHR_INTEGRITY_MAC_KEY`, or `EHR_INTEGRITY_MAC_KEYS_RETIRED` for an old one), then run again |
+| 1 | 409 | A row was altered, removed or added: `first_broken_id` and `reason` say where | A security incident: [incident response](../security/incident-response.md). Do not restore over the database; keep it as evidence. Rule out two mistakes first: a key [changed](#changing-the-key) without a new name, and "made without the key", which is also what rows from before a key was set say |
+| 2 | 424 | Some rows could not be checked: their key is not held (`key-not-held`) | `causes` names the key. **If this site never used a key of that name, treat it as exit 1**: whoever can write to the database can write any name. Otherwise it is a key problem, not tampering: configure the missing key (`EHR_INTEGRITY_MAC_KEY`, or `EHR_INTEGRITY_MAC_KEYS_RETIRED` for an old one), then run again |
 | 3 | anything else, or none | No verdict: no token, the service unreachable, a refusal (401, 403), or a failure (5xx) | Find out why the check could not run. An unchecked day is not a clean day |
 
 Alert on every exit but 0. Two days of exit 3 in a row means the chain has gone unchecked for two days.

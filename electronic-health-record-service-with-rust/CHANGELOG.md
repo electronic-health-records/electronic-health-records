@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **Changed (EH-20, H-009):** the `reason` of a broken audit chain says whether a row does not match its content, was made without the key, or is not a whole digest. **Half a digest is a 409**; a service with no key answered 424, "key not held". The 424's text says to treat a key name that the site never used as tampering.
+
 - **Fixed (FH-17, H-009):** `EHR_INTEGRITY_MAC_KEY_ID` was read by nothing, so after the audit key was changed as documented every earlier row was reported as altered. It is used now, and `start` and `check` refuse a key name used twice and a former key that is not `id:hex`. **If you had set it, your rows are signed as `k1`:** add `k1:<the same key>` to `EHR_INTEGRITY_MAC_KEYS_RETIRED`.
 
 - **Changed (FH-12, H-009): production does not start without an audit key.** `start` and `check` refuse, in every environment but development and test, unless `EHR_INTEGRITY_MAC_KEY_FILE` or `EHR_INTEGRITY_MAC_KEY` is usable. **To upgrade a deployment that ran without a key, set `EHR_ALLOW_UNKEYED_AUDIT=true` and not a key:** its earlier rows would not verify under one (FH-16).

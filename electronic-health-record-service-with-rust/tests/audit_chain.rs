@@ -221,6 +221,60 @@ async fn recomputing_digests_without_the_key_is_detected() {
     s2.finish().await;
 }
 
+/// EH-20: whoever holds only the database takes the keys' tags off the newest rows, and computes plain digests that link.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn a_chain_that_is_part_keyed_never_verifies_and_the_answer_says_which_row() {
+    let (chain, plain) = (keyed(KEY), Chain::unkeyed());
+    let s = Scratch::new().await;
+    let mut ids = vec![];
+    for n in 0..2 {
+        ids.push(audit::append(&s.db, &chain, &event(n)).await.unwrap());
+    }
+    // A service with no key appends to the same chain: the rows link, and each plain digest is right.
+    for n in 2..4 {
+        ids.push(audit::append(&s.db, &plain, &event(n)).await.unwrap());
+    }
+    match audit::verify(&s.db, &chain).await.unwrap() {
+        Verdict::Broken { id, reason } => {
+            assert_eq!(id, ids[2]);
+            assert!(reason.contains("without the key"), "{reason}");
+        }
+        other => panic!("expected Broken, got {other:?}"),
+    }
+    // Without a key it is not intact either: the first two rows could not be checked.
+    assert!(matches!(
+        audit::verify(&s.db, &plain).await.unwrap(),
+        Verdict::Unchecked { unchecked: 2, first_id, .. } if first_id == ids[0]
+    ));
+    // The same the other way round: rows from before the key do not verify under it.
+    let s2 = Scratch::new().await;
+    let first = audit::append(&s2.db, &plain, &event(0)).await.unwrap();
+    audit::append(&s2.db, &chain, &event(1)).await.unwrap();
+    assert!(matches!(
+        audit::verify(&s2.db, &chain).await.unwrap(),
+        Verdict::Broken { id, reason } if id == first && reason.contains("before a key was set")
+    ));
+    // Half a digest, with or without a key held.
+    for half in ["d1.k1:", "d1.k9", "k9:abcd"] {
+        s2.tamper(&format!(
+            "UPDATE audit_events SET digest = '{half}' WHERE id = {first}"
+        ))
+        .await;
+        for held in [&chain, &plain] {
+            assert!(
+                matches!(
+                    audit::verify(&s2.db, held).await.unwrap(),
+                    Verdict::Broken { id, reason } if id == first && reason.contains("not a whole digest")
+                ),
+                "{half}"
+            );
+        }
+    }
+    s.finish().await;
+    s2.finish().await;
+}
+
 #[tokio::test]
 #[ignore = "needs Postgres: set DB_URL"]
 async fn concurrent_appends_do_not_fork_the_chain() {

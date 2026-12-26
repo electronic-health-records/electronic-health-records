@@ -4,6 +4,13 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 — The check of the audit trail says what is wrong with a row (EH-20)
+
+- **Changed (H-009):** when the chain is broken, `GET /api/audit/verify` says whether the row was changed, was made without the key, or holds half a digest. A chain that is keyed only in part never verified; that is now tested against the database, both ways round.
+- **Fixed:** a service with no key read half a digest as one made with a key it did not hold, a 424 and "not evidence of tampering". It is a 409.
+- **Changed:** the 424 said that a missing key is not evidence of tampering, whatever name the row gave. Whoever can write to the database can write any name, so the answer and the [runbook](operations/audit/verify-daily.md) now say to treat a name that the site never used as tampering.
+- **Not done / not verified:** the service keeps no list of the key names it has used, so a person must judge that. Tried on made-up rows only.
+
 ## 2026-12-26 — The audit key can be changed without every earlier row reading as altered (FH-17)
 
 - **Fixed (H-009):** the setting that names the audit key, `EHR_INTEGRITY_MAC_KEY_ID`, was documented and read by nothing. After the key was changed, the new one signed under the old one's name, and the check reported every earlier row as altered, which the [runbook](operations/audit/verify-daily.md) says to treat as a security incident. The name is used now, and former keys verify the rows they signed.
