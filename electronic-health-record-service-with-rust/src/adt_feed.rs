@@ -223,7 +223,8 @@ fn is_local(i: &Identifier) -> bool {
 }
 
 /// Combine what the record holds with what a message carries, for an update. Returns `Ok(None)` when
-/// the message adds nothing, so no version is written for a repeat.
+/// the message adds nothing, so no version is written for a repeat. Any proposed change must pass
+/// patient validation after the message and record have been combined.
 ///
 /// Fields the message lacks are kept. Names: the message's first name corrects the record's first (`corrected_name`),
 /// and its other names are added unless one on record already says as much. A different birth date or national health
@@ -336,7 +337,15 @@ pub fn merge_update(
             out.telecom.push(t.clone());
         }
     }
-    Ok((out != *existing).then_some(out))
+    if out == *existing {
+        return Ok(None);
+    }
+    // The message can give a birth order without knowing the total on record (AD-68).
+    let problems = store::validate(&out);
+    if !problems.is_empty() {
+        return Err(problems);
+    }
+    Ok(Some(out))
 }
 
 const NAME_IN_PART: &str = "the message changes part of the name and leaves the rest out: a person must correct it, with a reason";
@@ -834,18 +843,12 @@ async fn apply_message(
                     id: current.id,
                     version: current.version,
                 },
-                Some(next) => {
-                    let problems = store::validate(&next);
-                    if !problems.is_empty() {
-                        return Err(Refusal::Conflict(problems));
-                    }
-                    Plan::Update {
-                        id: current.id,
-                        version: current.version,
-                        renumbers: current.patient.identifiers != next.identifiers,
-                        next,
-                    }
-                }
+                Some(next) => Plan::Update {
+                    id: current.id,
+                    version: current.version,
+                    renumbers: current.patient.identifiers != next.identifiers,
+                    next,
+                },
             }
         }
         // A new patient the matcher thinks may already exist waits for a person; that check runs in
@@ -1578,6 +1581,30 @@ mod tests {
         ] {
             let e = after(&held, &sent).unwrap_err();
             assert!(e[0].contains("birth order"), "{e:?}");
+        }
+    }
+
+    #[test]
+    fn a_message_cannot_add_a_birth_order_beyond_the_recorded_total() {
+        let born = |kind, order| Patient {
+            multiple_birth: Some(MultipleBirth { kind, order }),
+            ..person()
+        };
+        for kind in BirthKind::ALL {
+            let Some(total) = kind.count().filter(|&n| n > 1) else {
+                continue;
+            };
+            let held = born(kind, None);
+            let sent = |order| born(BirthKind::Multiple, Some(order));
+            assert_eq!(
+                merge_update(&held, &sent(total)),
+                Ok(Some(born(kind, Some(total))))
+            );
+            let errors = merge_update(&held, &sent(total + 1)).unwrap_err();
+            assert!(
+                errors.iter().any(|e| e.contains("birth order")),
+                "{kind:?}: {errors:?}"
+            );
         }
     }
 

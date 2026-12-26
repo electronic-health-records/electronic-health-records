@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- **Changed (AD-68, H-001, H-021)** The HL7 ADT merge function checks the combined patient before returning a change. It now refuses birth order 3 for a recorded twin. The listener already rejected that update before writing, as confirmed over TCP with PostgreSQL.
+- **Not verified** Only synthetic records and a local listener were tested. No partner feed, historical data review or clinical validation.
+
 - **Fixed (AD-67, H-034, H-037)** FHIR next links for patients, observations and audit events retain the configured public base and path prefix. R5 self links use the same base. Without a public base the links remain relative.
 - **Not verified** Tests simulate prefix removal at the router with synthetic data. No live reverse proxy, partner system or clinical review.
 

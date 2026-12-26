@@ -360,6 +360,70 @@ async fn a_maiden_name_or_an_alias_does_not_replace_the_name_on_record() {
     }
 }
 
+/// AD-68: PID-25 must fit the number of babies recorded by a person.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn a_twin_rejects_order_three_then_accepts_two() {
+    use electronic_health_record_matcher::{BirthKind, MultipleBirth};
+
+    let db = db().await;
+    let mut stream = TcpStream::connect(start(&db, |_| {}).await).await.unwrap();
+    let (mrn, family, d) = (tag("mrn"), tag("Twin"), dob());
+    let register = adt("A28", &tag("Register"), &mrn, &family, &d, "");
+    let ack = send(&mut stream, &register).await.unwrap();
+    assert_eq!(code(&ack), "AA", "{ack}");
+    let mut held = by_mrn(&db, &mrn).await.remove(0);
+    let twin = |order| {
+        Some(MultipleBirth {
+            kind: BirthKind::Twin,
+            order,
+        })
+    };
+    held.patient.multiple_birth = twin(None);
+    let held = patients_store::update(
+        &db,
+        &held.id,
+        held.version,
+        "staff",
+        Some("record twin"),
+        &held.patient,
+    )
+    .await
+    .unwrap();
+
+    // PID-13 also changes. A bad order must leave the entire version untouched.
+    let update = |control: &str, order: u8| {
+        let extra = format!("|||||01632 960001{}Y|{order}", "|".repeat(11));
+        adt("A08", control, &mrn, &family, &d, &extra)
+    };
+    let control = tag("Refuse");
+    let ack = send(&mut stream, &update(&control, 3)).await.unwrap();
+    assert_eq!(code(&ack), "AR", "{ack}");
+    assert!(ack.contains("birth order"), "{ack}");
+    let after = by_mrn(&db, &mrn).await.remove(0);
+    assert_eq!(after.version, held.version);
+    assert_eq!(after.patient, held.patient);
+    let kind: String = sqlx::query_scalar("SELECT kind FROM feed_refusals WHERE control_id = $1")
+        .bind(control_digest(FEED_AGENT, &control))
+        .fetch_one(&db)
+        .await
+        .unwrap();
+    assert_eq!(kind, "conflict");
+
+    let ack = send(&mut stream, &update(&tag("Accept"), 2)).await.unwrap();
+    assert_eq!(code(&ack), "AA", "{ack}");
+    let after = by_mrn(&db, &mrn).await.remove(0);
+    assert_eq!(after.version, held.version + 1);
+    assert_eq!(after.patient.multiple_birth, twin(Some(2)));
+    assert!(
+        after
+            .patient
+            .telecom
+            .iter()
+            .any(|t| t.value == "01632 960001")
+    );
+}
+
 #[tokio::test]
 #[ignore = "needs Postgres: set DB_URL"]
 async fn conflicts_duplicates_unsupported_and_invalid_messages_are_refused_and_change_nothing() {

@@ -85,6 +85,10 @@ as `single`: many systems may send it for everybody, so it adds nothing where th
 order of 1 with no `Y` beside it is not taken either, for the same reason, and a birth order beside `N` contradicts itself and is not
 taken, with a warning.
 
+**Adding a birth order from the feed (AD-68).** Check the proposed patient after combining PID-25 with the number of babies
+already on record. For a twin with no order, 2 fills the gap and keeps the twin marker. An order of 3 sends the whole
+message for review. No part of the update is written to the patient, even if it also carried a valid change.
+
 ## Not built, and open
 
 - **The birth event**, which would create the babies' records together and refuse for ever to join them (MT-2, MT-3). Two unnumbered

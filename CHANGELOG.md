@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 — Check the combined patient in the HL7 merge function
+
+- **Changed (AD-68, H-001, H-021)** The HL7 ADT merge function checks the combined patient before returning a change. It now refuses birth order 3 for a recorded twin. The listener already rejected that update before writing, as confirmed over TCP with PostgreSQL.
+- **Not verified** Only synthetic records and a local listener were tested. No partner feed, historical data review or clinical validation.
+
 ## 2026-12-26 — The images that compose files and scripts run are pinned by digest (ER-8)
 
 - **Changed (security):** PostgreSQL, Redis, Keycloak, Caddy and Fluvio are named by tag and digest in all nine compose files. Eleven scripts that named an image by tag no longer do: ten take it from a compose file (`scripts/image.sh`), and the alert-rules gate names Prometheus by digest. `scripts/check-image-pins.py` now holds this too, and Dependabot has a `docker-compose` entry for each directory.
