@@ -29,7 +29,10 @@ export const actions: Actions = {
     }
     // Return to this app's own origin so the emailed link lands on our
     // /verify (the auth service honours it only if allow-listed).
-    const ok = await requestMagicLink(fetch, email, url.origin, locale);
+    // An unreachable service makes `fetch` throw: say so on the form, not on the generic 500 page.
+    const ok = await requestMagicLink(fetch, email, url.origin, locale).catch(
+      () => false,
+    );
     return ok ? { sent: true, error: null } : { sent: false, error: "failed" };
   },
 };

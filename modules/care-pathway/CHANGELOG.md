@@ -1,5 +1,12 @@
 # Changelog — Care Pathway
 
+## 2026-12-26 — The Share menu no longer passes on a sign-in link (FH-10, H-003)
+
+- **Fixed (security):** in the care pathway UI, the page an emailed sign-in link opens put the link's token into its Share menu: the LinkedIn, Reddit, Bluesky, Mastodon and email links, and "Copy link". When the sign-in service was unreachable the token was not used up, so whoever received such a link could have signed in as that person. The menu on that page now gives the sign-in page's address.
+- **Fixed:** the same UI's sign-in form showed a general error page when the sign-in service was unreachable. It now says that the link could not be sent.
+- **Clinical risk:** H-003 names the fault and its test. No score or status changed.
+- **Not done / not verified:** the token stays in the browser's address bar and history. Whether a link was ever shared this way is not known.
+
 ## 2026-12-25 — Four more ways that two pathways were wrongly read alike (H-001, H-002)
 
 - **Fixed:** two pathways of one provider whose code holds only an accent, with no letter under it, were a certain match. Such a code is none now.

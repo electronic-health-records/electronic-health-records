@@ -341,6 +341,8 @@ fields (incl. `in_language` as "Languages").
   is this app's own; otherwise it answers `403`. So a signed-out visitor
   cannot make a mutating request.
 - A session signed in before this was kept has no token: sign in again.
+- **A submitted secret does not come back** (FH-10): no answer, page or link on `/verify` holds its token. The Share menu there gives
+  the address of `/signin`. `/signin` says on the form that the link could not be sent, also when the service is unreachable.
 
 ## 10. Persistence
 

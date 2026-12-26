@@ -30,13 +30,13 @@ no network, database or compilation; counts are source lines, not test runs):
 | Revenue cycle management UI tests | 14 unit, 7 browser | `it(` / `test(` lines in its UI |
 | Clinical decision support tests | 70 | `#[test]` and `#[tokio::test]` lines in the module |
 | Patient administration tests | 2178, plus 901 `#[ignore]`d (database gated) | the same patterns in the module |
-| Patient administration UI tests | 271 unit, 139 browser | `it(` / `test(` lines in its UI |
+| Patient administration UI tests | 273 unit, 139 browser | `it(` / `test(` lines in its UI |
 | Intensive care unit tests | 59 | `#[test]` and `#[tokio::test]` lines in the module |
 | Thirty-six pure-rule module tests (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal, paediatrics, task management, patient flow, vaccinations, nutrition, oncology, histology, pathology, gerontology, psychology, radiology, neurology, virology, haematology, gynaecology, urology, nephrology, physiology, kinesiology, immunology, dermatology, ophthalmology, gastroenterology, cardiology, endocrinology, otolaryngology, neonatology, rheumatology, anaesthetics, obstetrics, geriatrics) | 538 | `#[test]` lines in the thirty-six modules |
 | Care pathway tests (matcher, service and three vendored libraries) | 956, plus 152 `#[ignore]`d in the service (database gated) | `#[test]` and `#[tokio::test]` lines; `#[ignore]` lines |
 | Intensive care unit UI tests | 17 unit, 9 browser | `it(` / `test(` lines in its UI |
-| Front-end unit tests (vitest) | 809 | `it(` / `test(` lines in `tests/unit` |
-| Front-end end-to-end tests (Playwright) | 241 | `test(` lines in `tests/e2e` |
+| Front-end unit tests (vitest) | 810 | `it(` / `test(` lines in `tests/unit` |
+| Front-end end-to-end tests (Playwright) | 242 | `test(` lines in `tests/e2e` |
 | Hazards | 111, of which 87 open and 0 accepted or closed; 89 name a test | `scripts/check-hazard-log.py --counts` |
 | Locales | 66 | entries of `LOCALES` in `src/lib/locales.ts` |
 
@@ -115,7 +115,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | AC | 14 | 2 |
 | RV | 3 | 4 |
 | ER | 5 | 8 |
-| FH | 3 | 10 |
+| FH | 4 | 9 |
 | EHDS | 1 | 11 |
 | AD | 57 | 12 |
 | EAD | 0 | 0 |
@@ -124,6 +124,6 @@ no network, database or compilation; counts are source lines, not test runs):
 | UR | 3 | 6 |
 | MB | 3 | 0 |
 | GN | 5 | 2 |
-| **Total** | **398** | **634** |
+| **Total** | **399** | **633** |
 
 <!-- generated:end -->

@@ -4,6 +4,14 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 — No submitted secret comes back in a page (FH-10)
+
+- **Fixed (security):** in the care pathway UI, the page an emailed sign-in link opens put the link's token into its Share menu: the LinkedIn, Reddit, Bluesky, Mastodon and email links, and "Copy link". When the sign-in service was unreachable the token was not used up, so whoever received such a link could have signed in as that person. The menu on that page now gives the sign-in page's address.
+- **Fixed:** the same UI's sign-in form showed a general error page when the sign-in service was unreachable. It now says that the link could not be sent.
+- **Checked, nothing found:** a failed sign-in in the clinician and patient administration UIs repeats neither the one-time code nor the state, in the page or the log; nor do the answers of the reply and offer links' buttons repeat the token. New tests hold this.
+- **Clinical risk:** the care pathway's H-003 names the fault and its test. No score or status changed.
+- **Not done / not verified:** the reply and offer pages' own links still hold the token of their address, which they need. The token stays in the browser's address bar and history. Nothing finds a new form that takes a secret. Whether a link was ever shared this way is not known. The patient administration UI was tested without a browser.
+
 ## 2026-12-26 — Count exact decimal changes in three standalone modules
 
 - **Fixed (AD-69)** An exact decimal change can no longer round away in the cardiology sample comparison, ophthalmology sight comparison or nephrology stage comparison. Tests cover tenths and values immediately below the limits.

@@ -76,6 +76,12 @@
   // back to the brand name for the rare route that sets none.
   const pageTitle = $derived(page.data?.title ?? t("brand.full"));
 
+  // The address of the emailed link's page holds the token that signs a person in, and the token is not used up when the
+  // service could not be reached. The share links and "Copy link" there give the sign-in page instead (FH-10).
+  const shareUrl = $derived(
+    page.url.pathname === "/verify" ? `${page.url.origin}/signin` : undefined,
+  );
+
   // Hamburger toggle state for the top navigation bar (narrow viewports).
   let menuOpen = $state(false);
 
@@ -181,6 +187,7 @@
         shareTargets={SHARE_TARGETS}
         shareProps={{
           title: pageTitle,
+          url: shareUrl,
           copyLabel: t("share.copyLink"),
           copiedLabel: t("share.linkCopied"),
           copyFailedLabel: t("share.copyFailed"),

@@ -29,7 +29,8 @@ cross-subproject contract.
 - **BFF**: `/api/proxy/<path>` forwards GET/POST to `EHR_API_URL` only when the path starts with `api/` and has no
   empty, `.`, `..`, `%` or backslash segment. The browser holds no token.
 - **Sign-in (SE-9)**: with `EHR_OIDC_ISSUER` set, `/auth/login` starts the authorization code flow with PKCE (S256, state, nonce)
-  against the Keycloak realm; `/auth/callback` checks the state and the ID token's issuer, audience and nonce, and creates a
+  against the Keycloak realm; `/auth/callback` checks the state and the ID token's issuer, audience and nonce (a failure repeats
+  neither the code, the state nor the reason, FH-10), and creates a
   session with a fresh random id; `/auth/logout` (POST, same-origin only) ends it here and at Keycloak. The browser holds only the
   `httpOnly`, `SameSite=Lax` cookie `ehr_session` (`__Host-ehr_session` over HTTPS); tokens stay in the server's in-memory store
   (`src/lib/session.ts`). The proxy adds `Authorization: Bearer`, refreshes within 30 s of expiry, and answers 401 when there is no

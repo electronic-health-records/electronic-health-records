@@ -195,6 +195,20 @@ test("security.txt is served at /.well-known/security.txt", async ({
   expect(await answer.text()).toMatch(/^Contact: mailto:/m);
 });
 
+// FH-10: sign-in is off here, so this is the error page itself; tests/unit/callback-secret.test.ts has the failed sign-in.
+test("the page after a sign-in repeats neither its code nor its state", async ({
+  request,
+}) => {
+  const answer = await request.get(
+    "/auth/callback?code=MARKER-code&state=MARKER-state",
+    { headers: { accept: "text/html" } },
+  );
+  expect(answer.status()).toBe(404);
+  const html = await answer.text();
+  expect(html).toContain("<html");
+  expect(html).not.toContain("MARKER");
+});
+
 test("the proxy refuses paths outside /api", async ({ request }) => {
   expect((await request.get("/api/proxy/fhir/R4/Patient")).status()).toBe(404);
   expect((await request.get("/api/proxy/_health/live")).status()).toBe(404);

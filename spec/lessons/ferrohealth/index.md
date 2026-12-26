@@ -55,7 +55,7 @@ the plan is corrected.
 | 7 | A terminology adapter over the FHIR terminology operations, so the deployer picks the server | A test fixture only | FH-7 |
 | 8 | An idle server's processor and database use are budgeted | No such budget found | FH-8 |
 | 9 | Sender-constrained tokens decided before SMART launch is built | IO-2 does not mention them | FH-9 |
-| 10 | A submitted secret never comes back in a page | Not checked | FH-10 |
+| 10 | A submitted secret never comes back in a page | Checked 2026-12-26: one did, in the care pathway UI's Share menu; fixed | FH-10 |
 | 11 | A released migration can never be edited | No check found | FH-6 |
 | 12 | HL7 v2 is decoded by the character set it declares (MSH-18) | Built 2026-12-26 for the record's own feed | FH-11, FH-13 |
 
