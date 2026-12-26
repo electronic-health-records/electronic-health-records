@@ -173,8 +173,8 @@ to such a read holds the words refusal, consent or disclosure. The cut answer to
 audit row keeps the true reason. An integration is told nothing: its 403 is the plain one.
 
 **What still lets staff work it out.** Emergency access is not offered, since it does not lift a refusal. The code and the words are used
-for nothing else. A clinician and a nurse may read the list of consents (FH-14). A search leaves the patient out and says
-nothing about it (FH-15). A write reaches the record, and for nobody it is a 404. `tests/restricted_or_none.rs` asks every such route as
+for nothing else. A clinician may read a refusal that the site did not accept (FH-18). A search leaves the patient out and says
+nothing about it (FH-15). The list of consents is itself `not_viewable` to a clinician or a nurse whom one of them refuses anything (FH-14). A write reaches the record, and for nobody it is a 404. `tests/restricted_or_none.rs` asks every such route as
 every role, and fails for a new role until somebody says which it is.
 How long an answer takes is not compared.
 

@@ -558,9 +558,156 @@ pub fn decide<'a>(
     }
 }
 
+/// Whether a provision is about a subject with these roles now, for any purpose that one of the roles may declare and any
+/// kind of record or label. `None` when the provision does not parse.
+fn reaches(p: &Provision, roles: &BTreeSet<Role>, now: i64) -> Option<bool> {
+    if !in_period(p.period.as_ref(), now)? {
+        return Some(false);
+    }
+    let actors = p
+        .actors
+        .iter()
+        .map(|a| Role::parse(a))
+        .collect::<Option<Vec<_>>>()?;
+    let purposes = p
+        .purposes
+        .iter()
+        .map(|a| Purpose::parse(a))
+        .collect::<Option<Vec<_>>>()?;
+    let readable = p.resources.iter().all(|r| Resource::parse(r).is_some())
+        && p.labels.iter().all(|l| Label::parse(l).is_some());
+    if !readable {
+        return None;
+    }
+    let actor_ok = actors.is_empty() || actors.iter().any(|a| roles.contains(a));
+    let purpose_ok = purposes.is_empty()
+        || purposes
+            .iter()
+            .any(|p| roles.iter().any(|r| policy::purpose_fits(*r, *p)));
+    Some(actor_ok && purpose_ok)
+}
+
+/// The ids of the consents that refuse something now to a subject with these roles: any kind of record or label, for any
+/// purpose one of the roles may declare, so that another purpose does not show what this one hides (FH-14). As in
+/// [`decide`], what cannot be read refuses. The opt-out of research refuses nobody who gives care, since no role declares
+/// research.
+#[must_use]
+pub fn refusing<'a>(
+    records: impl IntoIterator<Item = (&'a str, &'a ConsentRecord)>,
+    roles: &BTreeSet<Role>,
+    now: i64,
+) -> Vec<String> {
+    records
+        .into_iter()
+        .filter(|(_, record)| {
+            record.status == Status::Active
+                && match in_period(record.period.as_ref(), now) {
+                    Some(true) => effective(record).iter().any(|p| {
+                        reaches(p, roles, now).is_none_or(|yes| yes && p.effect == Effect::Deny)
+                    }),
+                    Some(false) => false,
+                    None => true,
+                }
+        })
+        .map(|(id, _)| id.to_string())
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn whoever_a_consent_refuses_for_any_purpose_of_theirs_is_known_to_be_refused() {
+        let words = |w: &[&str]| w.iter().map(ToString::to_string).collect::<Vec<_>>();
+        let period = |start: &str, end: &str| Period {
+            start: Some(start.into()),
+            end: Some(end.into()),
+            time_zone: Some("UTC".into()),
+        };
+        let mut provisions = vec![provision(Effect::Deny), provision(Effect::Permit)];
+        for effect in [Effect::Deny, Effect::Permit] {
+            for actors in [&[][..], &["nurse"], &["no-such-role"]] {
+                for purposes in [&[][..], &["treatment"], &["payment"], &["nonsense"]] {
+                    for resources in [&[][..], &["Observation"], &["Nothing"]] {
+                        for days in [
+                            None,
+                            Some(period("2020-01-01", "2090-01-01")),
+                            Some(period("2020-01-01", "2020-01-02")),
+                            Some(period("not a day", "2020-01-02")),
+                        ] {
+                            provisions.push(Provision {
+                                effect,
+                                actors: words(actors),
+                                purposes: words(purposes),
+                                resources: words(resources),
+                                labels: vec![],
+                                period: days,
+                            });
+                        }
+                    }
+                }
+            }
+        }
+        let purposes_declared = [
+            Purpose::Treatment,
+            Purpose::Emergency,
+            Purpose::Operations,
+            Purpose::Payment,
+            Purpose::Research,
+            Purpose::PatientAccess,
+            Purpose::Audit,
+            Purpose::Reporting,
+        ];
+        let mut refused = 0_u32;
+        for p in provisions {
+            let one = record(vec![p]);
+            for role in [Role::Clinician, Role::Nurse, Role::Receptionist] {
+                let roles = BTreeSet::from([role]);
+                // The long way round: every purpose the role may declare, and every kind of record.
+                let closed = purposes_declared.into_iter().any(|purpose| {
+                    policy::purpose_fits(role, purpose)
+                        && Resource::ALL.into_iter().any(|resource| {
+                            let ctx = Context {
+                                roles: roles.clone(),
+                                purpose,
+                                resource,
+                                labels: BTreeSet::new(),
+                                now: NOW,
+                            };
+                            decide([("a", &one)], &ctx).consent == policy::Consent::Deny
+                        })
+                });
+                let said = refusing([("a", &one)], &roles, NOW);
+                assert_eq!(!said.is_empty(), closed, "{role:?}: {one:?}");
+                refused += u32::from(closed);
+            }
+        }
+        assert!(refused > 100, "only {refused} were refused");
+
+        // A refusal of what carries a label is one, though a record with no label is open.
+        let clinician = BTreeSet::from([Role::Clinician]);
+        let mut labelled = provision(Effect::Deny);
+        labelled.labels = words(&["HIV"]);
+        let mut withdrawn = record(vec![provision(Effect::Deny)]);
+        withdrawn.status = Status::Inactive;
+        let opted_out = ConsentRecord {
+            kind: Kind::NationalDataOptOut,
+            ..record(vec![])
+        };
+        assert_eq!(
+            refusing(
+                [
+                    ("labelled", &record(vec![labelled])),
+                    ("withdrawn", &withdrawn),
+                    ("opted out", &opted_out)
+                ],
+                &clinician,
+                NOW
+            ),
+            ["labelled"]
+        );
+    }
 
     const NOW: i64 = 1_790_000_000; // 2026-09-21
 

@@ -468,6 +468,13 @@ async fn roles_consent_and_break_glass_through_the_router() {
             let [one] = listed["consents"].as_array().expect("consents").as_slice() else {
                 panic!("one refusal, on either record: {listed}");
             };
+            // Not to the staff it is against, on either record (FH-14).
+            let closed = server
+                .get(&format!("/api/patients/{opened}/consents"))
+                .add_header(ch.clone(), cv.clone())
+                .await;
+            assert_eq!(closed.status_code(), StatusCode::FORBIDDEN);
+            assert_eq!(closed.json::<Value>()["code"], "not_viewable");
             assert!(one["patient_id"].as_str().unwrap().eq_ignore_ascii_case(&away), "{one}");
             assert_eq!(one["from_merged_record"], elsewhere, "{opened}");
         }

@@ -133,7 +133,7 @@ const ACROSS: &[(&str, &str, OnRefusal)] = &[
 pub(crate) const STAYS_OPEN: &[(&str, &str)] = &[
     (
         "/consents",
-        "the refusal itself, so that it can be shown and withdrawn",
+        "the refusal itself, so that it can be shown and withdrawn; not to the staff it is against (FH-14)",
     ),
     (
         "/declined-refusals",
@@ -738,12 +738,16 @@ async fn a_refusal_closes_every_route_of_the_patient_and_takes_them_out_of_every
         for path in &routes {
             let who = if path.ends_with("/relationships") { &admin } else { &clinician };
             let (status, text) = call(who, "GET", path, None).await;
-            let open = STAYS_OPEN.iter().any(|(end, _)| *path == format!("{p}{end}"));
+            // The refusal is not shown to the staff it is against (FH-14).
+            let open = STAYS_OPEN.iter().any(|(end, _)| *path == format!("{p}{end}")) && !path.ends_with("/consents");
             let expected = if open { StatusCode::OK } else { StatusCode::FORBIDDEN };
             if status != expected || text.contains(&family) {
                 wrong.push(format!("after: {status} {path} {text}"));
             }
         }
+        let (status, text) = call(&admin, "GET", &format!("{p}/consents"), None).await;
+        assert_eq!(status, StatusCode::OK, "whoever can withdraw it sees it: {text}");
+        assert!(text.contains(&refusal_of_all), "{text}");
         for (method, path, body) in &searches {
             let (status, text) = call(&clinician, method, path, body.clone()).await;
             if !status.is_success() || text.contains(&id) {
@@ -788,7 +792,8 @@ async fn a_refusal_closes_every_route_of_the_patient_and_takes_them_out_of_every
             for path in &routes {
                 let who = if path.ends_with("/relationships") { &admin } else { &clinician };
                 let (status, text) = call(who, "GET", path, None).await;
-                let open = !closed || STAYS_OPEN.iter().any(|(end, _)| *path == format!("{p}{end}"));
+                let open = !closed
+                    || (STAYS_OPEN.iter().any(|(end, _)| *path == format!("{p}{end}")) && !path.ends_with("/consents"));
                 if status != (if open { StatusCode::OK } else { StatusCode::FORBIDDEN }) {
                     wrong.push(format!("changed, version {version}, closed {closed}: {status} {path} {text}"));
                 }

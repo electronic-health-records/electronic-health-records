@@ -5,7 +5,10 @@
 //! withdrawing a consent is an update to `status: inactive`. Audit rows carry ids, versions and
 //! counts, never the provisions.
 
-use super::common::{Access, audit_resource, authorize, begin, commit, purpose_of, store_failure};
+use super::common::{
+    Access, audit_resource, authorize, begin, commit, consents_may_be_read, purpose_of,
+    store_failure,
+};
 use crate::api_error::ApiError;
 use crate::audit::Action;
 use crate::auth::Agent;
@@ -139,7 +142,8 @@ pub(super) async fn create(
 }
 
 /// `GET /api/patients/{id}/consents`: every consent record with its current version, those on records joined to this one
-/// by a merge included. Audited with the count.
+/// by a merge included. Audited with the count. Staff whom one of them refuses, and who cannot change consent, are told that
+/// it cannot be viewed (FH-14).
 pub(super) async fn list(
     State(ctx): State<AppContext>,
     Extension(agent): Extension<Agent>,
@@ -190,6 +194,12 @@ pub(super) async fn list(
     };
     match store::list_of(&ctx.pool(), &records).await {
         Ok(consents) => {
+            if let Err(r) =
+                consents_may_be_read(&ctx.pool(), &agent, &subject, purpose, &known.id, &consents)
+                    .await
+            {
+                return r.into_response();
+            }
             if let Err(r) = audit_resource(
                 &ctx.pool(),
                 &agent,

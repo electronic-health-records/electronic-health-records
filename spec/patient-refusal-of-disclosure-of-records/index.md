@@ -121,9 +121,16 @@ The words: "The patient's record exists, but it cannot be viewed for legal reaso
 reasons. There may be something in it." The other 26 languages are machine-written and no speaker has reviewed them.
 
 **What this does not hide.** Somebody who knows the system can work the reason out: emergency access is not offered, and these words are used
-for nothing else. Clinicians and nurses can also read the list of consents, where the refusal stands (FH-14), against the rule below that a
-refusal is never shown to the person it is against. A search leaves the patient out without a word, so staff who search are not
-told that a record exists (FH-15).
+for nothing else. A clinician can read a refusal that the site did not accept (FH-18). A search leaves the patient out without a word, so staff
+who search are not told that a record exists; that it is to say so on an exact match was decided 2026-12-26 and is not built (FH-15).
+
+**Who sees the refusal itself (FH-14, decided by the maintainer 2026-12-26, and built the same day).** The patient, and the clinical
+administrators, who record and withdraw consent. A clinician or a nurse may read the list of consents while nothing in it is against them. As soon
+as one consent refuses them something, for any purpose of theirs and any kind of record or label, the whole list is closed to them in the same
+words, on every record that a merge joins. The purpose they give now does not matter, or another purpose would show it. A refusal against
+another role, one that is withdrawn or has lapsed, and the opt-out of research close nothing. Somebody who treats patients and is an
+administrator too sees it. **The cost:** a nurse who wants to talk with the patient about their choice goes through an administrator; and a clinician who
+could read the list yesterday and cannot today may guess why.
 
 ## What is built here today
 

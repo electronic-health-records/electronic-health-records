@@ -4,6 +4,13 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 — A refusal is not shown to the staff it is against (FH-14, H-107)
+
+- **Decided by the maintainer:** clinicians and nurses do not see a refusal of disclosure that applies to them in the patient's list of consents.
+- **Changed (clinical):** as soon as a consent refuses a clinician or a nurse anything, the whole list answers them 403 `not_viewable`, "cannot be viewed for legal reasons", and the access page says so of that part. The purpose they give does not matter. The patient sees the list, and so does a clinical administrator, who can withdraw a refusal. The audit trail names the consents that decided.
+- **Decided, not built:** a search says that it left somebody out, on an exact match only (FH-15); text from a hospital that could be read two ways waits for a person, in both feeds (FH-13); a referrer may ask to cancel after an appointment is booked (PC-10); names that are the same in two languages, such as David and Dafydd, are offered for review and never linked for it (GN-8).
+- **Not done / not verified:** a nurse who wants to talk with the patient about their choice has to go through an administrator. A clinician who could read the list yesterday and cannot today may guess why. A clinician can still read a refusal that the site did not accept (FH-18). No Clinical Safety Officer, Caldicott guardian or lawyer has reviewed it.
+
 ## 2026-12-26 — A check that lists deaths reported from zeros (ER-12, H-046)
 
 - **Added:** a read-only [data check](operations/data-checks/README.md) that lists the reports of a death an HL7 feed made with a date it could not read, and that still stand. Before today's fix, zeros sent for a living patient made one. Those that a person has confirmed come first, because they lock the patient and their proxy out.

@@ -27,7 +27,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | Front-end version | 0.4.0 | `version` in the front-end `package.json` |
 | Migrations | 68 | files named `*.sql` in `migrations` |
 | Route registrations | 199 | `.add(` calls in `src/controllers/*.rs` |
-| Service tests | 1601 total, including 437 ignored | `#[test]`, `#[tokio::test]` and `#[ignore]` lines |
+| Service tests | 1603 total, including 438 ignored | `#[test]`, `#[tokio::test]` and `#[ignore]` lines |
 | Matcher tests | 176 total, including 0 ignored | `#[test]`, `#[tokio::test]` and `#[ignore]` lines |
 | Revenue cycle management tests | 40 | `#[test]` lines in the module |
 | Revenue cycle management service tests | 8 | the same patterns in its service |
@@ -40,7 +40,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | Care pathway tests (matcher, service and three vendored libraries) | 961 total, including 156 ignored | `#[test]`, `#[tokio::test]` and `#[ignore]` lines |
 | Intensive care unit UI tests | 17 unit, 9 browser | `it(` / `test(` lines in its UI |
 | Front-end unit tests (vitest) | 816 | `it(` / `test(` lines in `tests/unit` |
-| Front-end end-to-end tests (Playwright) | 242 | `test(` lines in `tests/e2e` |
+| Front-end end-to-end tests (Playwright) | 243 | `test(` lines in `tests/e2e` |
 | Hazards | 111, of which 87 open and 0 accepted or closed; 90 name a test | `scripts/check-hazard-log.py --counts` |
 | Locales | 66 | entries of `LOCALES` in `src/lib/locales.ts` |
 
@@ -66,7 +66,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | EC | 1 | 12 |
 | OS | 4 | 10 |
 | OF | 3 | 4 |
-| PC | 2 | 7 |
+| PC | 2 | 8 |
 | PR | 9 | 0 |
 | LC | 20 | 7 |
 | XP | 8 | 10 |
@@ -119,7 +119,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | AC | 14 | 2 |
 | RV | 3 | 4 |
 | ER | 8 | 5 |
-| FH | 7 | 10 |
+| FH | 8 | 10 |
 | EHDS | 1 | 11 |
 | AD | 59 | 12 |
 | EAD | 0 | 0 |
@@ -127,8 +127,8 @@ no network, database or compilation; counts are source lines, not test runs):
 | NV | 4 | 1 |
 | UR | 4 | 5 |
 | MB | 3 | 0 |
-| GN | 5 | 2 |
+| GN | 5 | 3 |
 | PD | 5 | 1 |
-| **Total** | **416** | **628** |
+| **Total** | **417** | **630** |
 
 <!-- generated:end -->

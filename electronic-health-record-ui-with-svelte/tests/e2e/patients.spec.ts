@@ -3046,6 +3046,32 @@ test("a role that may not manage access is told so instead of seeing forms", asy
   await axe(page);
 });
 
+test("staff who may not see the choices about consent are told that this part cannot be viewed (FH-14)", async ({
+  page,
+}) => {
+  await stubAllergies(page);
+  await page.route(`**/api/proxy/api/patients/${ANN.id}`, (route) =>
+    json(route, 200, ANN),
+  );
+  await page.route("**/api/proxy/api/patients/*/relationships", (r) =>
+    json(r, 403, { detail: "forbidden" }),
+  );
+  await page.route("**/api/proxy/api/patients/*/consents", (r) =>
+    json(r, 403, { detail: "x", code: "not_viewable" }),
+  );
+  await page.goto(`/en-001/patients/${ANN.id}/access`);
+  const section = page.getByRole("region", { name: "Consent" });
+  await expect(section.getByRole("status")).toHaveText(
+    "This part of the record cannot be viewed for legal reasons. There may be something in it.",
+  );
+  // Not that there is none, and no form.
+  await expect(section).not.toContainText("No consent recorded");
+  await expect(
+    page.getByRole("button", { name: "Record consent" }),
+  ).toHaveCount(0);
+  await axe(page);
+});
+
 test("a drill record says so at the top of its banner, and a real one does not", async ({
   page,
 }) => {

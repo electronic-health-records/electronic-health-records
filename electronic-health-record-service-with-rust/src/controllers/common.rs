@@ -281,7 +281,8 @@ impl Decider {
 /// Whether a patient's refusal of disclosure closes reads of this kind of record. It closes their identity, everything
 /// clinical, their needs and the answer about a death (`spec/reasonable-adjustments`, `spec/bereavement`). It does not
 /// close the records a refusal is managed with (consents, relationships, links, declined refusals, disclosures), or
-/// nobody could withdraw it; `tests/refusal_census.rs` lists those.
+/// nobody could withdraw it; `tests/refusal_census.rs` lists those. The list of consents has a rule of its own:
+/// [`consents_may_be_read`].
 fn refusal_closes(resource: Resource) -> bool {
     resource.clinical()
         || matches!(
@@ -526,6 +527,73 @@ fn told_it_exists(subject: &Subject, relationship: Relationship) -> bool {
     })
 }
 
+/// Whether the caller may be given a patient's consents (FH-14, decided by the maintainer 2026-12-26). A refusal is never
+/// shown to the staff it is against: they are told that this cannot be viewed for legal reasons, as they are of the rest.
+/// The patient sees it, and so does whoever can withdraw it. A refusal is audited, naming the consents that decided.
+///
+/// # Errors
+///
+/// The refusal.
+pub(super) async fn consents_may_be_read(
+    db: &PgPool,
+    agent: &Agent,
+    subject: &Subject,
+    purpose: Purpose,
+    patient_id: &str,
+    consents: &[consents_store::StoredConsent],
+) -> Result<(), ApiError> {
+    let manages = subject.roles.iter().any(|r| {
+        *r != policy::Role::Patient
+            && policy::permitted_actions(*r, Resource::Consent).contains(&policy::Action::Update)
+    });
+    if !auth::authentication_enforced() || manages || speaks_as_patient(subject, purpose) {
+        return Ok(());
+    }
+    let decided_by = consent::refusing(
+        consents.iter().map(|c| (c.id.as_str(), &c.consent)),
+        &subject.roles,
+        time_now(),
+    );
+    if decided_by.is_empty() {
+        return Ok(());
+    }
+    audit_consent_denied(
+        db,
+        agent,
+        Resource::Consent,
+        purpose,
+        patient_id,
+        &decided_by,
+    )
+    .await;
+    Err(ApiError::not_viewable())
+}
+
+/// Audit that a patient's refusal stopped a read, with the ids of the consents that decided and nothing of what they say.
+async fn audit_consent_denied(
+    db: &PgPool,
+    agent: &Agent,
+    resource: Resource,
+    purpose: Purpose,
+    patient_id: &str,
+    decided_by: &[String],
+) {
+    let mut event = Event::new(Action::Execute, agent.0.clone());
+    event.outcome = 4;
+    event.patient_ref = Some(format!("Patient/{patient_id}"));
+    event.resource_ref = Some(format!(
+        "{}/{}",
+        resource.name(),
+        policy::Action::Read.name()
+    ));
+    event.purpose_of_use = Some(purpose.code().to_string());
+    event.detail = Some(serde_json::json!({ "denied": "ConsentDenied", "consent": decided_by }));
+    if let Err(e) = audit::append(db, &audit::chain(), &event).await {
+        crate::metrics::UNAUDITED_REFUSALS.inc();
+        tracing::error!(error = %e, "a refusal could not be audited");
+    }
+}
+
 /// Whether an answer kept under an idempotency key may be given again about `patient_id` (CQ-55): the record
 /// decision as it stands now. Giving it again discloses it, so the decision is the one to **read** the resource,
 /// which applies the relationship, a refusal of disclosure and break-the-glass; where no role of the caller may
@@ -593,21 +661,15 @@ pub(crate) async fn authorize_task_replay(
     else {
         return Ok(());
     };
-    let mut event = Event::new(Action::Execute, agent.0.clone());
-    event.outcome = 4;
-    event.patient_ref = Some(format!("Patient/{patient_id}"));
-    event.resource_ref = Some(format!(
-        "{}/{}",
-        Resource::Tasks.name(),
-        policy::Action::Read.name()
-    ));
-    event.purpose_of_use = Some(purpose.code().to_string());
-    event.detail =
-        Some(serde_json::json!({ "denied": "ConsentDenied", "consent": verdict.decided_by }));
-    if let Err(e) = audit::append(db, &audit::chain(), &event).await {
-        crate::metrics::UNAUDITED_REFUSALS.inc();
-        tracing::error!(error = %e, "a refusal could not be audited");
-    }
+    audit_consent_denied(
+        db,
+        agent,
+        Resource::Tasks,
+        purpose,
+        patient_id,
+        &verdict.decided_by,
+    )
+    .await;
     Err(if told_it_exists(subject, Relationship::None) {
         ApiError::not_viewable()
     } else {

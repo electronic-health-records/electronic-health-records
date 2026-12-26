@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-Nothing yet.
+- **Changed (FH-14, H-107):** the access page tells staff who may not see the choices about consent that this part of the record cannot be viewed for legal reasons.
 
 ## [0.4.0] - 2026-12-26
 

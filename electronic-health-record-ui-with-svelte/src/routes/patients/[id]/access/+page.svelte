@@ -139,7 +139,9 @@
     const problem = commonProblem(res.status, res.body);
     if (problem) {
       consents = null;
-      consentMessage = TEXT[problem];
+      // Only this part is closed; the rest of the record may be open (FH-14).
+      consentMessage =
+        TEXT[problem === "notViewable" ? "partNotViewable" : problem];
     } else if (res.status === 200) {
       consents = res.body.consents;
     } else consentMessage = res.status === 404 ? TEXT.notFound : TEXT.error;

@@ -993,7 +993,7 @@ fn permitted(role: Role, resource: Resource) -> &'static [Action] {
 }
 
 /// Which purposes of use fit a role.
-fn purpose_fits(role: Role, purpose: Purpose) -> bool {
+pub(crate) fn purpose_fits(role: Role, purpose: Purpose) -> bool {
     use Purpose::{Audit, Emergency, Operations, PatientAccess, Treatment};
     match role {
         Role::Clinician
