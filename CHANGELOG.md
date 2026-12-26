@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 — A check that lists deaths reported from zeros (ER-12, H-046)
+
+- **Added:** a read-only [data check](operations/data-checks/README.md) that lists the reports of a death an HL7 feed made with a date it could not read, and that still stand. Before today's fix, zeros sent for a living patient made one. Those that a person has confirmed come first, because they lock the patient and their proxy out.
+- **Not done / not verified:** the report does not keep what the message said, so one made from another unreadable date is listed too, and may be true: a clinician decides each. No real database has been checked, and nothing runs the check by itself.
+
 ## 2026-12-26 — List multiple active beds for one person (AD-49, PAS H-27)
 
 - **Added** — A read-only PostgreSQL check groups active bed assignments by person across encounters.

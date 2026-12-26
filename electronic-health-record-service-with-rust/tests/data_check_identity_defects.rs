@@ -12,6 +12,7 @@ const WORDS: &str = include_str!("../../operations/data-checks/h-021-words-for-n
 const SAY_NONE: &str =
     include_str!("../../operations/data-checks/ad-61-allergies-that-say-none.sql");
 const LOST: &str = include_str!("../../operations/data-checks/fh-11-lost-characters.sql");
+const ZEROS: &str = include_str!("../../operations/data-checks/er-12-deaths-from-zeros.sql");
 const NATIONAL: &str = "https://fhir.nhs.uk/Id/nhs-number";
 const FEED: &str = "HL7 ADT A31 sha256:0";
 const PERSON: &str = "corrected at the desk";
@@ -530,6 +531,88 @@ async fn a_patient_with_a_character_that_was_lost_is_listed_with_the_names_befor
     ];
     want.sort();
     assert_eq!(found, want);
+}
+
+/// ER-12, H-046: zeros for a date of death reported one for a living patient. The words are the feed's own, so the check
+/// cannot drift from what the feed writes.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn a_death_a_feed_reported_with_an_unreadable_date_is_listed_until_it_is_withdrawn() {
+    use electronic_health_record::death::{Actor, Assertion, Occurred, Source, Status, Step};
+    use electronic_health_record::death_store;
+    use electronic_health_record::interop::hl7_adt::{
+        FUTURE_DEATH_DATE, PLACEHOLDER_DEATH_DATE, UNREADABLE_DEATH_DATE,
+    };
+
+    let db = db().await;
+    let feed = || Actor::Feed("mllp:data-check".into());
+    let person = || Actor::Person("data-check-test".into());
+    let not_known = |reason: &str| Occurred::NotKnown {
+        reason: reason.into(),
+    };
+    let reported = async |drill: bool, by: Actor, occurred: Occurred| {
+        let id = patient(&db, drill, &[(PERSON, numbers(&[]))]).await;
+        let assertion = Assertion {
+            source: Source::OtherSystem,
+            reported_by: by,
+            occurred,
+            status: Status::Reported,
+            reason: "data-check-test".into(),
+        };
+        let stored = death_store::report(&db, &id, &assertion).await.unwrap();
+        (id, stored)
+    };
+    let step = async |id: &str, stored: &death_store::StoredAssertion, to: Status| {
+        let step = Step {
+            to,
+            by: person(),
+            reason: "data-check-test".into(),
+        };
+        death_store::advance(&db, id, &stored.id, stored.version, &step)
+            .await
+            .unwrap();
+    };
+
+    let (waits, _) = reported(false, feed(), not_known(UNREADABLE_DEATH_DATE)).await;
+    let (confirmed, stored) = reported(false, feed(), not_known(UNREADABLE_DEATH_DATE)).await;
+    step(&confirmed, &stored, Status::Verified).await;
+    // Not listed: withdrawn, a person's report, a date that was read, another reason for having none, and a drill record.
+    let (withdrawn, stored) = reported(false, feed(), not_known(UNREADABLE_DEATH_DATE)).await;
+    step(&withdrawn, &stored, Status::WithdrawnInError).await;
+    let (by_hand, _) = reported(false, person(), not_known(UNREADABLE_DEATH_DATE)).await;
+    let known = Occurred::Known {
+        at: "2026-11-04".into(),
+    };
+    let (dated, _) = reported(false, feed(), known).await;
+    let (future, _) = reported(false, feed(), not_known(FUTURE_DEATH_DATE)).await;
+    let (said_dead, _) = reported(false, feed(), not_known(PLACEHOLDER_DEATH_DATE)).await;
+    let (drill, _) = reported(true, feed(), not_known(UNREADABLE_DEATH_DATE)).await;
+
+    let ours = [
+        &waits, &confirmed, &withdrawn, &by_hand, &dated, &future, &said_dead, &drill,
+    ];
+    let columns = "patient_id::text AS id, status_now, confirmed_by_a_person, reported_by";
+    let found: Vec<(String, String, bool, String)> = rows(&db, ZEROS, columns, "patient_id", &ours)
+        .await
+        .iter()
+        .map(|r| {
+            (
+                r.get("id"),
+                r.get("status_now"),
+                r.get("confirmed_by_a_person"),
+                r.get("reported_by"),
+            )
+        })
+        .collect();
+    let by = "mllp:data-check".to_string();
+    // The confirmed one first: it has locked the patient out.
+    assert_eq!(
+        found,
+        [
+            (confirmed, "verified".to_string(), true, by.clone()),
+            (waits, "reported".to_string(), false, by),
+        ]
+    );
 }
 
 #[tokio::test]
