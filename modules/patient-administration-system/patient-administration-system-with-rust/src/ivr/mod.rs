@@ -12,7 +12,7 @@
 //!   person phones.
 //! - **Safe, because it is the link**: the token is single use, a held cancel on an urgent pathway is held, and
 //!   an expired or used token says so and ends the call.
-//! - **Stateless.** The carrier sends back the `state` it was last given (`menu`, `times`, `cancel_sure`), so
+//! - **Stateless.** The carrier echoes the complete state. A time menu identifies the offer and ordered times, so
 //!   a repeated or retried press changes nothing the token has not already settled.
 //!
 //! Not here: placing the call, text to speech, and the carrier contract (NOT-3).
@@ -34,7 +34,7 @@ pub struct IvrReply {
     #[schema(value_type = Vec<String>)]
     pub accepts: Vec<char>,
     /// Send this back with the next key press.
-    pub state: &'static str,
+    pub state: String,
     /// True when the call has done what it was for and should end.
     pub done: bool,
 }
@@ -68,7 +68,7 @@ impl IvrService {
         Ok(IvrReply {
             say: messages::ivr_menu(lang, &when),
             accepts: vec!['1', '2', '3', '9'],
-            state: "menu",
+            state: "menu".into(),
             done: false,
         })
     }
@@ -77,7 +77,7 @@ impl IvrService {
         IvrReply {
             say,
             accepts: vec![],
-            state: "done",
+            state: "done".into(),
             done: true,
         }
     }
@@ -97,7 +97,7 @@ impl IvrService {
         let menu = || IvrReply {
             say: messages::ivr_menu(lang, &when),
             accepts: vec!['1', '2', '3', '9'],
-            state: "menu",
+            state: "menu".into(),
             done: false,
         };
         match (state, digit) {
@@ -108,31 +108,19 @@ impl IvrService {
                     .await?;
                 Ok(Self::finish(o.message))
             }
-            ("menu", '2') => self.times(token, lang, ctx).await,
+            ("menu", '2') => self.times(token, lang, None, ctx).await,
             ("menu", '3') => Ok(IvrReply {
                 say: messages::ivr_cancel_sure(lang),
                 accepts: vec!['1', '2'],
-                state: "cancel_sure",
+                state: "cancel_sure".into(),
                 done: false,
             }),
             ("menu", '9') => Ok(menu()),
-            ("times", '0') => Ok(menu()),
-            ("times", d) if d.is_ascii_digit() => {
-                let o = self
-                    .links
-                    .act(token, LinkAction::Reschedule, false, ctx)
-                    .await?;
-                // `d` is a digit (the guard above), so this reads it; a failure would read as the 0 key.
-                let idx = d
-                    .to_digit(10)
-                    .and_then(|n| usize::try_from(n).ok())
-                    .unwrap_or(0);
-                match idx.checked_sub(1).and_then(|i| o.options.get(i)) {
-                    Some(opt) => {
-                        let done = self.links.choose(token, opt.slot_id, ctx).await?;
-                        Ok(Self::finish(done.message))
-                    }
-                    _ => Ok(self.retry_times(lang, &o.options)),
+            (menu_state, d) if menu_state == "times" || menu_state.starts_with("times:") => {
+                if d == '0' {
+                    Ok(menu())
+                } else {
+                    self.times(token, lang, Some((menu_state, d)), ctx).await
                 }
             }
             ("cancel_sure", '1') => {
@@ -151,7 +139,7 @@ impl IvrService {
                     messages::ivr_cancel_sure(lang)
                 ),
                 accepts: vec!['1', '2'],
-                state: "cancel_sure",
+                state: "cancel_sure".into(),
                 done: false,
             }),
             ("menu", _) => {
@@ -165,42 +153,68 @@ impl IvrService {
         }
     }
 
-    fn retry_times(&self, lang: Lang, options: &[crate::reply_links::LinkOption]) -> IvrReply {
-        let whens: Vec<String> = options.iter().map(|o| o.when.clone()).collect();
-        IvrReply {
-            say: format!(
-                "{} {}",
-                messages::ivr_retry(lang),
-                messages::ivr_times(lang, &whens)
-            ),
-            accepts: (1..=options.len())
-                .filter_map(|n| u32::try_from(n).ok().and_then(|d| char::from_digit(d, 10)))
-                .chain(['0'])
-                .collect(),
-            state: "times",
-            done: false,
+    /// Read the current menu. Only a choice made against that exact menu can move the booking.
+    async fn times(
+        &self,
+        token: &str,
+        lang: Lang,
+        mut choice: Option<(&str, char)>,
+        ctx: &UserContext,
+    ) -> Result<IvrReply> {
+        let selecting = choice.is_some();
+        loop {
+            let o = self
+                .links
+                .act(token, LinkAction::Reschedule, false, ctx)
+                .await?;
+            if o.options.is_empty() {
+                // No alternatives remain. The link has handed the request to staff.
+                return Ok(Self::finish(o.message));
+            }
+            let offer = o
+                .offer_id
+                .ok_or_else(|| Error::internal("times without an offer"))?;
+            let mut key = offer.to_string();
+            for option in &o.options {
+                key.push_str(&format!("/{}/{}", option.slot_id, option.starts_at));
+            }
+            let state = format!("times:{}", crate::link_token::hash(&key));
+            let mut accepts: Vec<char> = ('1'..='9').take(o.options.len()).collect();
+            if let Some((previous, digit)) = choice
+                && previous == state
+                && let Some((_, slot)) = accepts.iter().zip(&o.options).find(|(d, _)| **d == digit)
+            {
+                match self
+                    .links
+                    .choose_from(token, slot.slot_id, Some((offer, slot.starts_at)), ctx)
+                    .await
+                {
+                    Ok(done) => return Ok(Self::finish(done.message)),
+                    Err(Error::Conflict(_) | Error::Validation(_)) => {
+                        // Lost the slot between reading and booking. Refresh once without applying the key.
+                        choice = None;
+                        continue;
+                    }
+                    Err(e) => return Err(e),
+                }
+            }
+            let whens: Vec<_> = o.options.into_iter().map(|opt| opt.when).collect();
+            let mut say = messages::ivr_times(lang, &whens);
+            if selecting {
+                let prefix = if choice.is_some_and(|(previous, _)| previous == state) {
+                    messages::ivr_retry(lang)
+                } else {
+                    messages::ivr_kept(lang)
+                };
+                say = format!("{prefix} {say}");
+            }
+            accepts.push('0');
+            return Ok(IvrReply {
+                say,
+                accepts,
+                state,
+                done: false,
+            });
         }
-    }
-
-    /// Key 2: offer the real alternative times, or hand over to a person when there are none.
-    async fn times(&self, token: &str, lang: Lang, ctx: &UserContext) -> Result<IvrReply> {
-        let o = self
-            .links
-            .act(token, LinkAction::Reschedule, false, ctx)
-            .await?;
-        if o.options.is_empty() {
-            // Nothing to offer: `act` has put the patient on the staff call list and used the link.
-            return Ok(Self::finish(o.message));
-        }
-        let whens: Vec<String> = o.options.iter().map(|x| x.when.clone()).collect();
-        Ok(IvrReply {
-            say: messages::ivr_times(lang, &whens),
-            accepts: (1..=o.options.len())
-                .filter_map(|n| u32::try_from(n).ok().and_then(|d| char::from_digit(d, 10)))
-                .chain(['0'])
-                .collect(),
-            state: "times",
-            done: false,
-        })
     }
 }

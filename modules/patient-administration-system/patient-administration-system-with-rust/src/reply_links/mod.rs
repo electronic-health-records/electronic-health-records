@@ -19,7 +19,7 @@
 
 use crate::communication::ladder::CallReason;
 use crate::db::row::RowExt;
-use crate::db::sql::{Conn, Pool, Stmt};
+use crate::db::sql::{Conn, Pool, Stmt, Transact};
 use std::sync::Arc;
 
 use jiff::Timestamp;
@@ -165,6 +165,9 @@ pub struct LinkOutcome {
     /// For `rebook_options`: the times on offer. Choose one with `POST /api/reply-links/{token}/rebook`.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub options: Vec<LinkOption>,
+    /// Internal identity of the time menu. A carrier sees only the opaque state.
+    #[serde(skip)]
+    pub(crate) offer_id: Option<Uuid>,
     /// For a cancel that came with a reason (CAS-2): help that fits it, saying cancelling will not affect care.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schema(nullable = false)]
@@ -217,6 +220,7 @@ impl View {
             language: self.lang.code(),
             message,
             options: vec![],
+            offer_id: None,
             signpost: None,
             starts_at: None,
             time_zone: crate::time::zone_name(&self.tz),
@@ -229,7 +233,7 @@ impl View {
 /// between the claim and the change), so the link counts as unused and may be claimed again. Running the
 /// action again is safe: a confirm or a cancel goes through the write-back under the link's own message id
 /// (`link-<hash>`), which applies at most once, and a reschedule request adds no second call while one is waiting. A
-/// rebooking choice is not recovered this way (its claim stays used; see `choose`).
+/// rebooking choice commits its claim and booking together (see `choose`).
 const USED_UP: &str = "consumed_at IS NOT NULL AND NOT ( \
      consumed_at < now() - interval '2 minutes' \
      AND ((consumed_action IN ('confirm', 'cancel') \
@@ -409,6 +413,7 @@ impl ReplyLinks {
             return None;
         }
         let mut o = view.out(LinkStatus::RebookOptions, String::new());
+        o.offer_id = offer.offer_id;
         o.options = offer
             .options
             .iter()
@@ -533,6 +538,17 @@ impl ReplyLinks {
         slot_id: Uuid,
         ctx: &UserContext,
     ) -> Result<LinkOutcome> {
+        self.choose_from(token, slot_id, None, ctx).await
+    }
+
+    /// A voice choice must still have the offer and start time the patient heard (FR-59).
+    pub(crate) async fn choose_from(
+        &self,
+        token: &str,
+        slot_id: Uuid,
+        spoken: Option<(Uuid, Timestamp)>,
+        ctx: &UserContext,
+    ) -> Result<LinkOutcome> {
         let row = self.row(token).await?;
         let lang = self.lang(row.person_id).await?;
         let tz = messages::timezone()?;
@@ -550,50 +566,42 @@ impl ReplyLinks {
                 Error::conflict("there are no times on offer; ask for other times again")
             })?;
 
-        let hash = hash(token);
-        let claimed = self
-            .db
+        if spoken.is_some_and(|(id, _)| id != offer_id) {
+            return Err(Error::conflict("the offer has changed"));
+        }
+        // Claim and move together. A refusal or lost connection before commit leaves the link usable.
+        let txn = self.db.begin_txn().await?;
+        let claimed = txn
             .run(Stmt::new(
                 format!(
                     "UPDATE reply_tokens SET consumed_at = now(), consumed_action = 'rebook' \
                      WHERE token_hash = $1 AND NOT ({USED_UP}) AND expires_at > now()"
                 ),
-                [hash.clone().into()],
+                [hash(token).into()],
             ))
             .await?;
         if claimed.rows_affected() == 0 {
             return Err(Error::conflict("this link has already been used"));
         }
-        match self
-            .rebook
-            .choose(row.appointment_id, offer_id, slot_id, ctx)
-            .await
-        {
-            Ok((_, new)) => Ok(LinkOutcome {
-                status: LinkStatus::Rebooked,
-                language: lang.code(),
-                message: messages::text(
-                    lang,
-                    Kind::Rebooked,
-                    &messages::when(new.start_datetime, lang, tz.clone()),
-                    None,
-                ),
-                options: vec![],
-                signpost: None,
-                starts_at: Some(new.start_datetime),
-                time_zone: crate::time::zone_name(&tz),
-            }),
-            Err(e) => {
-                self
-                    .db
-                    .run(Stmt::new("UPDATE reply_tokens SET consumed_at = NULL, consumed_action = NULL WHERE token_hash = $1",
-                        [hash.into()],
-                    ))
-                    .await
-.log_error("giving a reply link back");
-                Err(e)
-            }
+        let (old, new) =
+            RebookService::choose_tx(&txn, row.appointment_id, offer_id, slot_id, None, ctx)
+                .await?;
+        // The slot could have changed between presenting the menu and locking it.
+        if spoken.is_some_and(|(_, start)| start != new.start_datetime) {
+            return Err(Error::conflict("the offered time has changed"));
         }
+        txn.commit().await.map_err(Error::Database)?;
+        self.rebook.publish_rebooked(&old, &new).await;
+        let view = View { lang, tz };
+        let message = messages::text(
+            lang,
+            Kind::Rebooked,
+            &messages::when(new.start_datetime, lang, view.tz.clone()),
+            None,
+        );
+        let mut outcome = view.out(LinkStatus::Rebooked, message);
+        outcome.starts_at = Some(new.start_datetime);
+        Ok(outcome)
     }
 }
 

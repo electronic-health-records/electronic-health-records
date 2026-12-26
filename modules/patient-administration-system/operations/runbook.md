@@ -2,6 +2,8 @@
 
 **HL7 v2 identity messages (FR-283, FR-284).** Check sender mappings before upgrade. Send A29 only for an intentional person deletion. Never relabel a visit purge as A29. PAS rejects A23 and sends no outbound deletion. Send each A40 pair separately with its own control ID. Reconcile earlier A23 deletions and multi-pair A40 acknowledgements against person-service before resending anything.
 
+**Voice reminder integrations (FR-59).** Return the complete opaque `state` with each key. A carrier that sends the old literal `times` can hear a new menu but cannot book. On a refreshed menu, read the new times before taking a new key.
+
 | Symptom | Likely cause | Check / action |
 |---|---|---|
 | Sign-in redirects to "not available" | Keycloak down, or `OIDC_ISSUER` wrong | `curl $OIDC_ISSUER/.well-known/openid-configuration` |

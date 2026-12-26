@@ -5,6 +5,12 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### 2026-12-26 - Keep a voice choice tied to the times read out (AD-63)
+
+Patient administration now repeats the available times when the offer changes or expires. It keeps the original appointment until the caller chooses from the new list. The reply link and the move commit together. Carriers must echo the full menu state.
+
+Tested with synthetic key presses. No live carrier call or review by a Welsh speaker.
+
 ### 2026-12-26 - Guard patient deletion and merge in patient administration (AD-62)
 
 A23 visit messages are rejected. Only A29 can request deletion of an existing person by message. REST, FHIR and A29 refuse deletion during an open admission. An A40 with multiple pairs is refused before the first merge. Send one pair per message. Unsettled contact differences survive later merges. Staff review the combined profile, and the audit retains the earlier reviews.

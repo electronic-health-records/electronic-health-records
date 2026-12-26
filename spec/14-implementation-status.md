@@ -29,7 +29,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | Revenue cycle management service tests | 8 | the same patterns in its service |
 | Revenue cycle management UI tests | 14 unit, 7 browser | `it(` / `test(` lines in its UI |
 | Clinical decision support tests | 70 | `#[test]` and `#[tokio::test]` lines in the module |
-| Patient administration tests | 2174, plus 898 `#[ignore]`d (database gated) | the same patterns in the module |
+| Patient administration tests | 2177, plus 901 `#[ignore]`d (database gated) | the same patterns in the module |
 | Patient administration UI tests | 271 unit, 139 browser | `it(` / `test(` lines in its UI |
 | Intensive care unit tests | 59 | `#[test]` and `#[tokio::test]` lines in the module |
 | Thirty-six pure-rule module tests (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal, paediatrics, task management, patient flow, vaccinations, nutrition, oncology, histology, pathology, gerontology, psychology, radiology, neurology, virology, haematology, gynaecology, urology, nephrology, physiology, kinesiology, immunology, dermatology, ophthalmology, gastroenterology, cardiology, endocrinology, otolaryngology, neonatology, rheumatology, anaesthetics, obstetrics, geriatrics) | 523 | `#[test]` lines in the thirty-six modules |
@@ -37,7 +37,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | Intensive care unit UI tests | 17 unit, 9 browser | `it(` / `test(` lines in its UI |
 | Front-end unit tests (vitest) | 808 | `it(` / `test(` lines in `tests/unit` |
 | Front-end end-to-end tests (Playwright) | 239 | `test(` lines in `tests/e2e` |
-| Hazards | 111, of which 87 open and 0 accepted or closed; 86 name a test | `scripts/check-hazard-log.py --counts` |
+| Hazards | 111, of which 87 open and 0 accepted or closed; 87 name a test | `scripts/check-hazard-log.py --counts` |
 | Locales | 66 | entries of `LOCALES` in `src/lib/locales.ts` |
 
 **Task boxes in [`tasks.md`](../tasks.md)** (ticked / open, by prefix):
@@ -117,13 +117,13 @@ no network, database or compilation; counts are source lines, not test runs):
 | ER | 4 | 9 |
 | FH | 2 | 10 |
 | EHDS | 1 | 11 |
-| AD | 48 | 14 |
+| AD | 49 | 14 |
 | EAD | 0 | 0 |
 | ERV | 23 | 0 |
 | NV | 0 | 5 |
 | UR | 3 | 6 |
 | MB | 3 | 0 |
 | GN | 5 | 2 |
-| **Total** | **383** | **641** |
+| **Total** | **384** | **641** |
 
 <!-- generated:end -->

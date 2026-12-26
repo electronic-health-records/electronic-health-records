@@ -94,7 +94,7 @@ impl W {
 async fn the_call_opens_with_one_choice_per_key_in_the_patients_language() {
     let w = world(false, false).await;
     let m = w.s.ivr.menu(&w.token).await.unwrap();
-    assert_eq!((m.state, m.done), ("menu", false));
+    assert_eq!((m.state.as_str(), m.done), ("menu", false));
     assert_eq!(m.accepts, vec!['1', '2', '3', '9']);
     for want in [
         "Press 1 to confirm",
@@ -145,7 +145,7 @@ async fn cancel_asks_twice_and_keeping_changes_nothing() {
     let w = world(false, false).await;
     let sure = w.press("menu", '3').await;
     assert_eq!(
-        (sure.state, sure.accepts.clone()),
+        (sure.state.as_str(), sure.accepts.clone()),
         ("cancel_sure", vec!['1', '2'])
     );
     assert!(sure.say.contains("Are you sure"), "{}", sure.say);
@@ -195,7 +195,7 @@ async fn a_cancel_on_an_urgent_pathway_is_held_for_a_person_whatever_key_is_pres
 async fn key_2_offers_real_times_and_one_key_books_one() {
     let w = world(true, false).await;
     let t = w.press("menu", '2').await;
-    assert_eq!(t.state, "times");
+    assert!(t.state.starts_with("times:"));
     assert!(
         t.say.contains("Press 1 for")
             && t.say.contains("Press 2 for")
@@ -210,12 +210,12 @@ async fn key_2_offers_real_times_and_one_key_books_one() {
         "listing times changes nothing"
     );
     // 0 goes back; a key that is not a time asks again.
-    assert_eq!(w.press("times", '0').await.state, "menu");
-    let bad = w.press("times", '9').await;
-    assert!(bad.say.contains("not one of the choices") && bad.state == "times");
+    assert_eq!(w.press(&t.state, '0').await.state, "menu");
+    let bad = w.press(&t.state, '9').await;
+    assert!(bad.say.contains("not one of the choices") && bad.state == t.state);
     assert_eq!(w.status().await, AppointmentStatus::Booked);
     // 1 books the first.
-    let done = w.press("times", '1').await;
+    let done = w.press(&bad.state, '1').await;
     assert!(done.done && done.say.contains("moved to"), "{}", done.say);
     assert_eq!(
         w.status().await,
@@ -330,4 +330,63 @@ async fn the_http_endpoints_work_and_a_bad_token_or_key_is_refused() {
         (StatusCode::OK, Some(true))
     );
     let _ = SignedDuration::ZERO;
+}
+
+#[tokio::test]
+#[ignore = "needs PostgreSQL"]
+async fn a_key_cannot_book_from_a_changed_menu() {
+    let w = world(true, false).await;
+    let menu = w.press("menu", '2').await;
+    let offered = w.s.rebooking.offer(w.appt.id).await.unwrap();
+    assert_eq!(offered.options.len(), 3);
+    w.s.scheduling
+        .book_slot(offered.options[0].slot_id, Uuid::new_v4(), &sys())
+        .await
+        .unwrap();
+    let refreshed = w.press(&menu.state, '2').await;
+    assert!(!refreshed.done, "{}", refreshed.say);
+    assert_ne!(menu.state, refreshed.state);
+    assert!(
+        refreshed
+            .say
+            .starts_with("Your appointment has not been changed.")
+    );
+    assert_eq!(w.status().await, AppointmentStatus::Booked);
+    assert_eq!(refreshed.accepts, ['1', '2', '0']);
+    let repeated = w.press("times", '2').await;
+    assert_eq!(repeated.state, refreshed.state);
+    assert_eq!(w.status().await, AppointmentStatus::Booked);
+    let done = w.press(&repeated.state, '1').await;
+    assert!(done.done);
+    let chosen = w.s.db.count(patient_administration_system::db::sql::Stmt::new(
+        "SELECT count(*) AS n FROM rebook_offers WHERE appointment_id = $1 AND chosen_slot_id = $2",
+        [w.appt.id.into(), offered.options[1].slot_id.into()],
+    )).await.unwrap();
+    assert_eq!(chosen, 1, "key one now means the second original slot");
+}
+
+#[tokio::test]
+#[ignore = "needs PostgreSQL"]
+async fn an_expired_voice_offer_needs_a_new_key_even_for_the_same_times() {
+    let w = world(true, true).await;
+    let menu = w.press("menu", '2').await;
+    w.s.db.run(patient_administration_system::db::sql::Stmt::new(
+        "UPDATE rebook_offers SET expires_at = now() - interval '1 minute' WHERE appointment_id = $1",
+        [w.appt.id.into()],
+    )).await.unwrap();
+    let next = w.press(&menu.state, '1').await;
+    assert!(!next.done);
+    assert_ne!(menu.state, next.state);
+    assert!(next.say.starts_with("Nid yw eich apwyntiad"));
+    assert_eq!(w.status().await, AppointmentStatus::Booked);
+    let offer = w.s.rebooking.offer(w.appt.id).await.unwrap();
+    for slot in offer.options {
+        w.s.scheduling
+            .book_slot(slot.slot_id, Uuid::new_v4(), &sys())
+            .await
+            .unwrap();
+    }
+    let handover = w.press(&next.state, '1').await;
+    assert!(handover.done && handover.accepts.is_empty());
+    assert_eq!(w.status().await, AppointmentStatus::Booked);
 }

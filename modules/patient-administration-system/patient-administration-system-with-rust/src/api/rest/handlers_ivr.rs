@@ -38,7 +38,7 @@ pub async fn menu(State(state): State<AppState>, Json(b): Json<MenuBody>) -> Han
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 pub struct PressBody {
     pub token: String,
-    /// The `state` the last reply gave (`menu`, `times`, `cancel_sure`).
+    /// Echo the complete state from the last reply. Each time menu identifies its own offer.
     pub state: String,
     /// One key: 0 to 9.
     pub digit: String,

@@ -602,3 +602,40 @@ async fn a_suspicion_stopped_meanwhile_is_not_corrected() {
     let kept = "SELECT count(*) AS n FROM suspected_conditions WHERE id = $1 AND suspected_by = 'Dr Rhian Evans'";
     assert_eq!(how_many(&s.db, kept, x.id).await, 1);
 }
+
+/// FR-59: both keys arrive before a slot edit commits, so both read the old time.
+#[tokio::test]
+#[ignore = "needs PostgreSQL"]
+async fn moving_a_slot_while_the_voice_key_waits_rolls_back_the_choice_and_token() {
+    let s = state().await;
+    let (schedule, ctx) = (common::new_schedule(&s.db).await.id, sys());
+    let person = Uuid::new_v4();
+    let own = common::free_slot(&s.db, schedule, 5).await;
+    let other = common::free_slot(&s.db, schedule, 8).await;
+    let appt = s.scheduling.book_slot(own.id, person, &ctx).await.unwrap();
+    let token = reply_links::mint(&s.db, appt.id, person, appt.start_datetime)
+        .await
+        .unwrap();
+    let menu = s.ivr.press(&token, "menu", '2', &ctx).await.unwrap();
+    let change = Stmt::new(
+        "UPDATE slots SET start_datetime = start_datetime + interval '1 hour',
+             end_datetime = end_datetime + interval '1 hour' WHERE id = $1",
+        [other.id.into()],
+    );
+    let (a, b) = together_after(
+        &s.db,
+        row("slots", other.id),
+        Some(change),
+        s.ivr.press(&token, &menu.state, '1', &ctx),
+        s.ivr.press(&token, &menu.state, '1', &ctx),
+    )
+    .await;
+    for answer in [a, b] {
+        let refreshed = answer.unwrap();
+        assert!(!refreshed.done);
+        assert_ne!(refreshed.state, menu.state);
+    }
+    assert_eq!(s.reply_links.info(&token).await.unwrap().state, "open");
+    let kept = "SELECT count(*) AS n FROM appointments WHERE id = $1 AND status = 'booked'";
+    assert_eq!(how_many(&s.db, kept, appt.id).await, 1);
+}

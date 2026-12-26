@@ -18672,7 +18672,7 @@
             "type": "string"
           },
           "state": {
-            "description": "The `state` the last reply gave (`menu`, `times`, `cancel_sure`).",
+            "description": "Echo the complete state from the last reply. Each time menu identifies its own offer.",
             "type": "string"
           },
           "token": {
