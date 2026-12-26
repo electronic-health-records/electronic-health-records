@@ -156,9 +156,9 @@ dependencies = [
 
 [[package]]
 name = "axa"
-version = "0.27.1"
+version = "0.28.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c72b2e0dd38cb663a7666d62d339e68209d672f76ee83f6afdd45c5250112e57"
+checksum = "9611d73a8f729c444f518f828b134f4a66bdab2de62ef67f253b0d1d0ff60431"
 dependencies = [
  "async-trait",
  "axa-environment",
@@ -201,9 +201,9 @@ dependencies = [
 
 [[package]]
 name = "axa-test"
-version = "0.18.1"
+version = "0.19.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cf445b5d773ee79ef4b2e4eca2a8592f6ba16c59a1b0a9da206aff73d3831c36"
+checksum = "7c2a9dcd04a80eb1567448306d135233fc13d9a0ded2ead19fafd9759a51927d"
 dependencies = [
  "axa",
  "axum-test",
