@@ -7,7 +7,7 @@
 //!   cargo test --test main fhir_audit_paging:: -- --ignored --test-threads=1
 //! ```
 
-use axa_test::prelude::request;
+use axa_test::prelude::request_with;
 use electronic_health_record::app::App;
 use electronic_health_record::audit::{self, Action, Event};
 use electronic_health_record::pool::Pool;
@@ -33,7 +33,19 @@ fn next(page: &Value) -> Option<String> {
 #[tokio::test]
 #[ignore = "needs Postgres: set DB_URL"]
 async fn a_search_with_more_than_a_page_of_matches_links_to_the_rest() {
-    request::<App, _, _>(|server, ctx| async move {
+    for public in ["", "https://ehr.example.org/site/records"] {
+        check_pages(public).await;
+    }
+}
+
+async fn check_pages(public: &str) {
+    let db_url = std::env::var("DB_URL").unwrap();
+    let settings = [
+        ("DB_URL", db_url.as_str()),
+        ("EHR_REQUIRE_AUTH", "false"),
+        ("EHR_PUBLIC_BASE_URL", public),
+    ];
+    request_with::<App, _, _>(&settings, |server, ctx| async move {
         let agent = format!(
             "paging-{}",
             std::time::SystemTime::now()
@@ -61,9 +73,10 @@ async fn a_search_with_more_than_a_page_of_matches_links_to_the_rest() {
         assert!(link.contains("_before="), "{link}");
 
         let path = link
-            .split_once("/fhir/R4")
-            .map_or(link.as_str(), |(_, p)| p);
-        let second: Value = server.get(&format!("/fhir/R4{path}")).await.json();
+            .strip_prefix(public)
+            .expect("the configured public base");
+        assert!(path.starts_with("/fhir/R4/AuditEvent?"), "{link}");
+        let second: Value = server.get(path).await.json();
         let second_ids = ids(&second);
         assert_eq!(second_ids.len(), 7, "{second}");
         assert!(second_ids.iter().all(|i| !first_ids.contains(i)));

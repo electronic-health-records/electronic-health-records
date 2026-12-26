@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 — Preserve the public path in FHIR search links
+
+- **Fixed (AD-67, H-034, H-037)** FHIR next links for patients, observations and audit events retain the configured public base and path prefix. R5 self links use the same base. Without a public base the links remain relative.
+- **Not verified** Tests simulate prefix removal at the router with synthetic data. No live reverse proxy, partner system or clinical review.
+
 ## 2026-12-26 — The compose file says it is for this machine only, and is (NV-3)
 
 - **Changed (security):** `compose.yaml` runs as `production` but speaks to its database in the clear, may leave audit rows unkeyed and shares one password. Its first lines now say it is a local stack, name those three things and point to `operations/example-deployment`.

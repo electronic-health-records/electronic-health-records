@@ -1160,3 +1160,69 @@ async fn a_long_history_is_read_whole_a_page_at_a_time_in_both_releases() {
     })
     .await;
 }
+
+/// AD-67: a proxy forwards the part after the configured base, including the signed cursor.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn follow_fhir_search_links_through_a_public_path_prefix() {
+    let db_url = std::env::var("DB_URL").unwrap();
+    let public = "https://ehr.example.org/site/records";
+    let settings = [
+        ("DB_URL", db_url.as_str()),
+        ("EHR_REQUIRE_AUTH", "false"),
+        (
+            "EHR_PUBLIC_BASE_URL",
+            "https://ehr.example.org/site/records/",
+        ),
+    ];
+    request_with::<App, _, _>(&settings, |server, _ctx| async move {
+        let family = format!("Paging{}", nanos());
+        let mut people = Vec::new();
+        for given in ["Alex", "Robin"] {
+            let made = server.post("/api/patients").json(&json!({
+                "patient": { "names": [{ "family": family, "given": [given] }], "birth_date": dob() },
+                "override_reason": "paging test"
+            })).await;
+            assert_eq!(made.status_code(), StatusCode::CREATED, "{}", made.text());
+            people.push(made.json::<Value>()["id"].as_str().unwrap().to_owned());
+        }
+        let patient = &people[0];
+        for value in [71.0, 72.0] {
+            let made = server.post(&format!("/api/patients/{patient}/observations"))
+                .json(&json!({ "observation": observation(value, "/min", "final") })).await;
+            assert_eq!(made.status_code(), StatusCode::CREATED, "{}", made.text());
+        }
+        for release in ["R4", "R5"] {
+            for (kind, filter) in [
+                ("Patient", format!("family={family}")),
+                ("Observation", format!("patient={patient}")),
+            ] {
+                let path = format!("/fhir/{release}/{kind}?{filter}");
+                let mut url = format!("{public}{path}&_count=1");
+                let mut ids = Vec::new();
+                for page in 1..=2 {
+                    let local = url.strip_prefix(public).expect("the configured proxy prefix");
+                    let response = server.get(local).await;
+                    assert_eq!(response.status_code(), StatusCode::OK, "{}", response.text());
+                    let bundle = response.json::<Value>();
+                    let link = |rel: &str| bundle["link"].as_array()?.iter()
+                        .find(|l| l["relation"] == rel)?["url"].as_str();
+                    let matches: Vec<_> = bundle["entry"].as_array().unwrap().iter()
+                        .filter(|e| e["resource"]["resourceType"] == kind).collect();
+                    assert_eq!(matches.len(), 1);
+                    ids.push(matches[0]["resource"]["id"].as_str().unwrap().to_owned());
+                    if release == "R5" {
+                        assert_eq!(link("self"), Some(url.as_str()));
+                    }
+                    if page == 1 {
+                        url = link("next").expect("second page").to_owned();
+                        assert!(url.starts_with(&format!("{public}{path}&limit=1&cursor=")), "{url}");
+                    } else {
+                        assert_eq!(link("next"), None);
+                    }
+                }
+                assert_ne!(ids[0], ids[1]);
+            }
+        }
+    }).await;
+}

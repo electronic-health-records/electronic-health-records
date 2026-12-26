@@ -23,7 +23,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | Front-end version | 0.3.0 | `version` in the front-end `package.json` |
 | Migrations | 67 | files named `*.sql` in `migrations` |
 | Route registrations | 199 | `.add(` calls in `src/controllers/*.rs` |
-| Service tests | 1567, plus 425 `#[ignore]`d (database gated) | `#[test]` and `#[tokio::test]` lines; `#[ignore]` lines |
+| Service tests | 1569, plus 426 `#[ignore]`d (database gated) | `#[test]` and `#[tokio::test]` lines; `#[ignore]` lines |
 | Matcher tests | 176, plus 0 `#[ignore]`d | the same patterns in the matcher |
 | Revenue cycle management tests | 40 | `#[test]` lines in the module |
 | Revenue cycle management service tests | 8 | the same patterns in its service |
@@ -37,7 +37,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | Intensive care unit UI tests | 17 unit, 9 browser | `it(` / `test(` lines in its UI |
 | Front-end unit tests (vitest) | 809 | `it(` / `test(` lines in `tests/unit` |
 | Front-end end-to-end tests (Playwright) | 241 | `test(` lines in `tests/e2e` |
-| Hazards | 111, of which 87 open and 0 accepted or closed; 88 name a test | `scripts/check-hazard-log.py --counts` |
+| Hazards | 111, of which 87 open and 0 accepted or closed; 89 name a test | `scripts/check-hazard-log.py --counts` |
 | Locales | 66 | entries of `LOCALES` in `src/lib/locales.ts` |
 
 **Task boxes in [`tasks.md`](../tasks.md)** (ticked / open, by prefix):
@@ -117,13 +117,13 @@ no network, database or compilation; counts are source lines, not test runs):
 | ER | 4 | 9 |
 | FH | 3 | 10 |
 | EHDS | 1 | 11 |
-| AD | 54 | 12 |
+| AD | 55 | 12 |
 | EAD | 0 | 0 |
 | ERV | 23 | 0 |
 | NV | 3 | 2 |
 | UR | 3 | 6 |
 | MB | 3 | 0 |
 | GN | 5 | 2 |
-| **Total** | **393** | **636** |
+| **Total** | **394** | **636** |
 
 <!-- generated:end -->

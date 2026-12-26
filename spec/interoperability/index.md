@@ -220,6 +220,8 @@ not every change.
 
 **`fullUrl` (2026-12-09).** Base FHIR requires each search set entry's `fullUrl` to be absolute. The service cannot know the address its clients reach it at, so the operator sets `EHR_PUBLIC_BASE_URL` and every search set, R4 and R5, writes `fullUrl` on it; unset, it stays relative to the server, which base FHIR refuses, and start-up warns.
 
+**Search links (AD-67).** Use the same public base, including its path prefix, for `next` on Patient and Observation in R4 and R5, AuditEvent in R4, and for R5 `self`. Without a configured base these links start at `/fhir/`. The release, filters, page size and cursor travel with the link. A proxy strips the prefix before forwarding the path and query to the service. The public address never comes from request headers.
+
 **`fhirVersion`.** The HTTP page defines it as a MIME parameter (`Accept: application/fhir+json; fhirVersion=5.0`) naming
 major and minor version, valid on `Accept`, `Content-Type` or both, and an `Accept` that disagrees with `Content-Type` is an
 error unless the call is a conversion operation. It states **no status code for an unsupported version** (406 and 415 are

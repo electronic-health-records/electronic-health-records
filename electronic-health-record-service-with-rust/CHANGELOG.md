@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- **Fixed (AD-67, H-034, H-037)** FHIR next links for patients, observations and audit events retain the configured public base and path prefix. R5 self links use the same base. Without a public base the links remain relative.
+- **Not verified** Tests simulate prefix removal at the router with synthetic data. No live reverse proxy, partner system or clinical review.
+
 - **Added (AD-52, H-020):** the answer to `POST /api/patients/{id}/merge` has `access_not_moved`: `self`, `proxy` or both when such a link to the record merged away does not reach the survivor.
 
 - **Fixed (clinical, H-012), HL7 feed (FH-11):** a message with an accent as an escape in another set (`M\XFC\ller`) was applied with a replacement character in the name. It is refused and kept for a person.

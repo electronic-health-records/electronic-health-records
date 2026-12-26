@@ -25,7 +25,7 @@ const R5_BASE: &str = "/fhir/R5/";
 #[derive(Debug, PartialEq, Eq)]
 pub struct Lossy(pub String);
 
-/// An R4 body as R5 JSON, answering `request` (path and query). A resource other than `OperationOutcome` must convert with no loss and no
+/// An R4 body as R5 JSON, answering `request` (the public search URL). A resource other than `OperationOutcome` must convert with no loss and no
 /// warning (`strict`), including every resource inside a `Bundle`; otherwise the paths that lost
 /// something are returned. The paths in the report are element paths, not values.
 ///
@@ -180,10 +180,10 @@ async fn derive(response: Response, request: &str) -> Response {
     }
 }
 
-/// The path and query as the client sent them.
+/// The R5 self link uses the configured public base and the original path and query.
+/// Never copy a request authority or forwarded host into a search link.
 fn request_of(uri: &axum::http::Uri) -> String {
-    uri.path_and_query()
-        .map_or_else(|| uri.path().to_string(), ToString::to_string)
+    crate::public_base::full_url(uri.path_and_query().map_or(uri.path(), |p| p.as_str()))
 }
 
 /// A conversion failure as a 500 `OperationOutcome` saying why.
@@ -630,6 +630,28 @@ mod tests {
         let out = derive(r4, "/fhir/R5/Patient/p1").await;
         assert_eq!(out.status(), StatusCode::OK);
         assert_eq!(out.headers()[header::ETAG], "W/\"2\"");
+    }
+
+    #[tokio::test]
+    async fn a_self_link_keeps_the_encoded_query_but_never_the_request_host() {
+        use crate::runtime::{Runtime, Settings};
+        use std::sync::Arc;
+
+        let path = "/fhir/R5/Patient?family=A%26B&given=C%2BD&_count=1";
+        let uri = format!("https://internal.example.org{path}")
+            .parse()
+            .unwrap();
+        for base in ["", "https://ehr.example.org/records"] {
+            let runtime = Arc::new(Runtime::with_settings(Settings::from_pairs(&[(
+                "EHR_PUBLIC_BASE_URL",
+                base,
+            )])));
+            Runtime::scope(runtime, async {
+                crate::public_base::init().unwrap();
+                assert_eq!(request_of(&uri), format!("{base}{path}"));
+            })
+            .await;
+        }
     }
 
     #[test]

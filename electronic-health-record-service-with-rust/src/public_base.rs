@@ -54,7 +54,7 @@ pub fn base() -> Option<String> {
     Runtime::current().public_base.get().cloned().flatten()
 }
 
-/// `path` (`/fhir/R4/Patient/…`) as a `fullUrl`: on the public base when one is set, else as it is.
+/// A server path and optional query for a FHIR entry or search link, prefixed by the public base when set.
 #[must_use]
 pub fn full_url(path: &str) -> String {
     match base() {

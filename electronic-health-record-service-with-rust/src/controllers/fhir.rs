@@ -389,11 +389,12 @@ fn with_count(uri: &axum::http::Uri, max: u64) -> Result<axum::http::Uri, String
         .map_err(|_| "the query could not be read".to_string())
 }
 
-/// The path in a `Link: <path>; rel="next"` that `CursorPage` wrote, for `Bundle.link`.
+/// The FHIR path from `CursorPage` on the configured public base, preserving the query verbatim.
 fn next_url(link: &axum::http::HeaderValue) -> Option<String> {
     let text = link.to_str().ok()?;
     let path = text.strip_prefix('<')?.split_once('>')?.0;
-    path.starts_with("/fhir/").then(|| path.to_string())
+    path.starts_with("/fhir/")
+        .then(|| crate::public_base::full_url(path))
 }
 
 /// A `searchset` bundle of the patients. `next` is the URL of the next page, when more may follow; `total` is given only
@@ -929,7 +930,7 @@ async fn search_audit_events(
                     "link",
                     serde_json::json!([{
                         "relation": "next",
-                        "url": format!("{BASE}/AuditEvent?{qs}_before={id}"),
+                        "url": crate::public_base::full_url(&format!("{BASE}/AuditEvent?{qs}_before={id}")),
                     }]),
                 );
             }
