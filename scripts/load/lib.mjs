@@ -166,13 +166,14 @@ export function checkBudgets(steps, budgets, { latency = true } = {}) {
       });
     }
   }
-  return { checks, passed: checks.every((c) => c.result !== "FAIL") };
+  // Nothing measured is not a pass (ER-7).
+  return { checks, passed: steps.length > 0 && checks.every((c) => c.result !== "FAIL") };
 }
 
 /**
  * This run's steps against a baseline run's: a step is a regression when its p95 grew, or its rate fell, by more
  * than `tolerance` (0.15 is 15 percent, about the noise of one laptop run). Steps in only one run are listed, not
- * judged.
+ * judged. A step in both with no measurement counts as a regression, and so does a comparison in which no step was judged.
  */
 export function compareRuns(baseline, current, { tolerance = 0.15 } = {}) {
   const key = (s) => `${s.scenario}@${s.concurrency}`;
@@ -185,6 +186,11 @@ export function compareRuns(baseline, current, { tolerance = 0.15 } = {}) {
       continue;
     }
     before.delete(key(s));
+    // A step with no measurement on either side cannot be compared, and null would count as faster (ER-7).
+    if ([b.p95_ms, s.p95_ms, b.per_second, s.per_second].some((v) => !Number.isFinite(v))) {
+      rows.push({ step: key(s), result: "NOT MEASURED" });
+      continue;
+    }
     const p95 = b.p95_ms ? s.p95_ms / b.p95_ms - 1 : 0;
     const rate = b.per_second ? s.per_second / b.per_second - 1 : 0;
     const regressed = p95 > tolerance || rate < -tolerance;
@@ -196,7 +202,8 @@ export function compareRuns(baseline, current, { tolerance = 0.15 } = {}) {
     });
   }
   for (const k of before.keys()) rows.push({ step: k, result: "missing" });
-  return { rows, regressed: rows.some((r) => r.result === "REGRESSED") };
+  const judged = rows.filter((r) => r.result === "ok" || r.result === "REGRESSED").length;
+  return { rows, regressed: judged === 0 || rows.some((r) => r.result === "REGRESSED" || r.result === "NOT MEASURED") };
 }
 
 /** A fixed-width text table of `rows` (objects) with the given columns. */

@@ -10,6 +10,7 @@ Two rules written as Given, When, Then, and run against the code by one small ru
 
 **The file is the rule.** If the file and the code differ, the test fails. Then either the code is wrong, or the file is changed on
 purpose and reviewed. A sentence the runner does not know fails too, so nothing can be written there that is not checked.
+The table above is held against what ran: a file or a number of scenarios that differs fails, and so does any other file here.
 
 ## What it cost
 

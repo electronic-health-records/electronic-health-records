@@ -79,15 +79,24 @@ fn routes() -> Vec<Route> {
         rest = &rest[i + 7..];
         let end = rest.find(".route(").unwrap_or(rest.len());
         let stmt = &rest[..end];
-        let Some(q1) = stmt.find('"') else { continue };
-        let Some(q2) = stmt[q1 + 1..].find('"') else {
-            continue;
+        // A route this cannot read would never be sent anything, so it is not passed over (ER-7).
+        let unread = || -> ! {
+            let shown: String = stmt.chars().take(120).collect();
+            panic!(
+                "chaos: a route in {} is not a path in quotes: .route({shown}",
+                dir.display()
+            )
         };
-        let path = stmt[q1 + 1..q1 + 1 + q2].to_string();
+        let Some(path) = stmt.trim_start().strip_prefix('"') else {
+            unread()
+        };
+        let Some((path, tail)) = path.split_once('"') else {
+            unread()
+        };
         if !path.starts_with('/') {
-            continue;
+            unread()
         }
-        let tail = &stmt[q1 + 2 + q2..];
+        let path = path.to_string();
         let mut methods = Vec::new();
         for (name, m) in [
             ("get(", "GET"),
@@ -326,8 +335,8 @@ async fn send(app: &Router, req: &Req) -> Result<(StatusCode, String), String> {
     }
     let request = match b.body(Body::from(req.body.clone())) {
         Ok(r) => r,
-        // The monkey built something that is not even a valid HTTP request line: nothing for the API to do.
-        Err(_) => return Ok((StatusCode::BAD_REQUEST, String::new())),
+        // Everything hostile is escaped, so this is a fault of the monkey: counted as sent, it would hide that it was not.
+        Err(e) => return Err(format!("not sent, it is no HTTP request: {e}")),
     };
     let app = app.clone();
     let handle = tokio::spawn(async move {
@@ -335,7 +344,7 @@ async fn send(app: &Router, req: &Req) -> Result<(StatusCode, String), String> {
         let st = resp.status();
         let bytes = to_bytes(resp.into_body(), 16 << 20)
             .await
-            .unwrap_or_default();
+            .expect("a whole answer under 16 MB");
         (st, String::from_utf8_lossy(&bytes).to_string())
     });
     handle
@@ -343,17 +352,40 @@ async fn send(app: &Router, req: &Req) -> Result<(StatusCode, String), String> {
         .map_err(|e| format!("the request task panicked: {e}"))
 }
 
+/// A setting of the monkey, or none when it is not set. One that is not a number from 1 up is refused by name: a mistyped seed
+/// would repeat another run, and a length of 0 would pass with nothing sent (ER-7).
+pub fn whole_number(name: &str, value: Option<&str>) -> Option<u64> {
+    let value = value?;
+    match value.parse() {
+        Ok(n) if n > 0 => Some(n),
+        _ => panic!("{name}={value:?} is not a whole number from 1 up"),
+    }
+}
+
+#[test]
+fn test_a_mistyped_seed_or_length_is_refused() {
+    assert_eq!(whole_number("X", None), None);
+    assert_eq!(whole_number("X", Some("7")), Some(7));
+    for bad in ["", "0", "-1", "42x", "2e3"] {
+        assert!(
+            std::panic::catch_unwind(|| whole_number("X", Some(bad))).is_err(),
+            "{bad:?}"
+        );
+    }
+}
+
 fn seed() -> u64 {
-    std::env::var("PAS_CHAOS_SEED")
-        .ok()
-        .and_then(|s| s.parse().ok())
-        .unwrap_or_else(|| {
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map(|d| d.as_nanos() as u64)
-                .unwrap_or(1)
-                | 1
-        })
+    whole_number(
+        "PAS_CHAOS_SEED",
+        std::env::var("PAS_CHAOS_SEED").ok().as_deref(),
+    )
+    .unwrap_or_else(|| {
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos() as u64)
+            .unwrap_or(1)
+            | 1
+    })
 }
 
 #[tokio::test]
@@ -384,10 +416,11 @@ async fn no_route_panics_answers_500_or_leaks_internals_whatever_it_is_sent() {
 async fn monkey(url: &str) -> (u64, Vec<String>) {
     migration::up(&connect(url).await.unwrap()).await.unwrap();
     let seed = seed();
-    let iterations: usize = std::env::var("PAS_CHAOS_ITERATIONS")
-        .ok()
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(2000);
+    let iterations = whole_number(
+        "PAS_CHAOS_ITERATIONS",
+        std::env::var("PAS_CHAOS_ITERATIONS").ok().as_deref(),
+    )
+    .unwrap_or(2000) as usize;
     let routes = routes();
     assert!(
         routes.len() > 150,

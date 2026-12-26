@@ -77,7 +77,12 @@ for (const mode of MODES) {
 
 test("with the API failing at random, no page leaks, hangs or crashes (seeded)", async ({ page, request }) => {
   test.setTimeout(180_000);
-  const seed = Number(process.env.CHAOS_SEED ?? 1) || 1;
+  // A mistyped seed is refused: another run would be repeated in its place (ER-7).
+  const seed = Number(process.env.CHAOS_SEED ?? 1);
+  expect(
+    Number.isInteger(seed) && seed > 0,
+    `CHAOS_SEED=${process.env.CHAOS_SEED} is not a whole number from 1 up`,
+  ).toBe(true);
   const uncaught: string[] = [];
   page.on("pageerror", (e) => uncaught.push(e.message));
   await keycloakLogin(page, "admin");

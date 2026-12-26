@@ -508,6 +508,46 @@ fn keep(name: &str, files: &[PathBuf], ok: bool, text: &str) {
     std::fs::write(Path::new(&dir).join(format!("{name}.txt")), body).unwrap();
 }
 
+/// Every file has a heading of its own in the report and "Success" under it: one the validator left out, or two written to one
+/// path, is named and not passed over (ER-7).
+fn assert_every_file_passed(files: &[PathBuf], ok: bool, text: &str) {
+    let wrong = not_passed(files, text);
+    assert!(
+        ok && wrong.is_empty() && !text.contains("Error @"),
+        "the validator reported errors, or did not pass {wrong:?}:\n{text}"
+    );
+}
+
+/// The files with no "Success", or not exactly one. The validator writes no heading for a file on its own.
+fn not_passed(files: &[PathBuf], text: &str) -> Vec<PathBuf> {
+    assert!(
+        files.len() > 1,
+        "the report names no file when there is one"
+    );
+    let lines: Vec<&str> = text.lines().collect();
+    let passed = |file: &Path| {
+        let heading = format!("-- {} -", file.display());
+        lines
+            .iter()
+            .zip(lines.iter().skip(1))
+            .filter(|(a, b)| a.starts_with(&heading) && b.starts_with("Success: 0 errors"))
+            .count()
+    };
+    files
+        .iter()
+        .filter(|f| passed(f) != 1 || files.iter().filter(|g| g == f).count() != 1)
+        .cloned()
+        .collect()
+}
+
+#[test]
+fn a_file_the_report_does_not_pass_is_named() {
+    let [a, b, c] = ["/t/a.json", "/t/b.json", "/t/c.json"].map(PathBuf::from);
+    let text = "-- /t/a.json ---\nSuccess: 0 errors, 1 warnings, 0 notes\n\n-- /t/b.json ---\n*FAILURE*: 1 errors, 0 warnings, 0 notes\n";
+    assert_eq!(not_passed(&[a.clone(), b.clone(), c.clone()], text), [b, c]);
+    assert_eq!(not_passed(&[a.clone(), a.clone()], text), [a.clone(), a]);
+}
+
 fn jar() -> PathBuf {
     let jar = std::env::var("FHIR_VALIDATOR_JAR")
         .expect("set FHIR_VALIDATOR_JAR (sh scripts/fhir-validator.sh prints the path)");
@@ -620,11 +660,7 @@ fn fhir_validator_accepts_every_event_that_claims_a_balp_profile() {
     .collect();
     let (ok, text) = validate_balp(&jar, &files);
     keep("r4-audit-event-balp", &files, ok, &text);
-    assert!(ok, "the validator refused a claim:\n{text}");
-    assert!(
-        !text.contains("Error @"),
-        "the validator reported errors:\n{text}"
-    );
+    assert_every_file_passed(&files, ok, &text);
     assert!(
         text.contains("IHE.BasicAudit.Patient"),
         "the validator did not check the profile:\n{text}"
@@ -662,11 +698,7 @@ fn fhir_validator_accepts_every_resource_the_service_writes() {
     }
     let (ok, text) = validate(&jar, &files);
     keep("r4-base", &files, ok, &text);
-    assert!(ok, "the validator reported errors:\n{text}");
-    assert!(
-        !text.contains("Error @"),
-        "the validator reported errors:\n{text}"
-    );
+    assert_every_file_passed(&files, ok, &text);
 }
 
 /// A control: the oracle must be able to fail. A Patient with an invalid `gender` code and a stray
@@ -702,11 +734,13 @@ fn fhir_validator_accepts_every_resource_the_r5_facade_serves() {
             .all(|(_, path, ..)| !path.starts_with("/fhir/R5/Immunization"))
     );
     let mut files = Vec::new();
+    let mut left_out = Vec::new();
     for (name, v) in resources() {
         // `AuditEvent` is not served in R5, by design; the R4 `Device` is not converted, implants are written below; and
         // `Immunization` is served in R4 only (RC-5): R5 has no `recorded` in it, so the converter would refuse it.
         if name == "audit-event" || name.starts_with("device-") || name.starts_with("immunization-")
         {
+            left_out.push(name);
             continue;
         }
         let converted = electronic_health_record::controllers::fhir_r5::to_r5(
@@ -718,6 +752,19 @@ fn fhir_validator_accepts_every_resource_the_r5_facade_serves() {
         std::fs::write(&path, serde_json::to_string_pretty(&converted).unwrap()).unwrap();
         files.push(path);
     }
+    assert_eq!(
+        left_out,
+        [
+            "audit-event",
+            "immunization-given",
+            "immunization-not-done",
+            "immunization-reported",
+            "device-in-place",
+            "device-removed",
+            "device-entered-in-error",
+        ],
+        "a resource is left out of the R5 check that nobody listed"
+    );
     // Implants are written as R5 directly (OM-8, decided 2026-12-09): the search set of each association with its
     // device, in place, removed and entered in error, and the warning when none is recorded.
     use electronic_health_record::implant::MriSafety;
@@ -766,11 +813,7 @@ fn fhir_validator_accepts_every_resource_the_r5_facade_serves() {
     }
     let (ok, text) = validate_as(&jar, "5.0.0", true, &files);
     keep("r5-base", &files, ok, &text);
-    assert!(ok, "the validator reported errors:\n{text}");
-    assert!(
-        !text.contains("Error @"),
-        "the validator reported errors:\n{text}"
-    );
+    assert_every_file_passed(&files, ok, &text);
 }
 
 /// A control for the late-entry definition: it is read, so an entry that does not say when it happened is refused.

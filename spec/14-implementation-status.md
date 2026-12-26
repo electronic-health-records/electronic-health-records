@@ -23,13 +23,13 @@ no network, database or compilation; counts are source lines, not test runs):
 | Front-end version | 0.3.0 | `version` in the front-end `package.json` |
 | Migrations | 67 | files named `*.sql` in `migrations` |
 | Route registrations | 199 | `.add(` calls in `src/controllers/*.rs` |
-| Service tests | 1572, plus 428 `#[ignore]`d (database gated) | `#[test]` and `#[tokio::test]` lines; `#[ignore]` lines |
+| Service tests | 1574, plus 428 `#[ignore]`d (database gated) | `#[test]` and `#[tokio::test]` lines; `#[ignore]` lines |
 | Matcher tests | 176, plus 0 `#[ignore]`d | the same patterns in the matcher |
 | Revenue cycle management tests | 40 | `#[test]` lines in the module |
 | Revenue cycle management service tests | 8 | the same patterns in its service |
 | Revenue cycle management UI tests | 14 unit, 7 browser | `it(` / `test(` lines in its UI |
 | Clinical decision support tests | 70 | `#[test]` and `#[tokio::test]` lines in the module |
-| Patient administration tests | 2178, plus 901 `#[ignore]`d (database gated) | the same patterns in the module |
+| Patient administration tests | 2179, plus 901 `#[ignore]`d (database gated) | the same patterns in the module |
 | Patient administration UI tests | 273 unit, 139 browser | `it(` / `test(` lines in its UI |
 | Intensive care unit tests | 59 | `#[test]` and `#[tokio::test]` lines in the module |
 | Thirty-six pure-rule module tests (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal, paediatrics, task management, patient flow, vaccinations, nutrition, oncology, histology, pathology, gerontology, psychology, radiology, neurology, virology, haematology, gynaecology, urology, nephrology, physiology, kinesiology, immunology, dermatology, ophthalmology, gastroenterology, cardiology, endocrinology, otolaryngology, neonatology, rheumatology, anaesthetics, obstetrics, geriatrics) | 544 | `#[test]` lines in the thirty-six modules |
@@ -114,7 +114,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | NA | 16 | 6 |
 | AC | 14 | 2 |
 | RV | 3 | 4 |
-| ER | 5 | 8 |
+| ER | 6 | 7 |
 | FH | 4 | 9 |
 | EHDS | 1 | 11 |
 | AD | 58 | 12 |
@@ -124,6 +124,6 @@ no network, database or compilation; counts are source lines, not test runs):
 | UR | 3 | 6 |
 | MB | 3 | 0 |
 | GN | 5 | 2 |
-| **Total** | **400** | **633** |
+| **Total** | **401** | **632** |
 
 <!-- generated:end -->

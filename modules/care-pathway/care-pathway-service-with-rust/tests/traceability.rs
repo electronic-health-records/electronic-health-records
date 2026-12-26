@@ -59,11 +59,13 @@ fn requirements() -> Vec<Requirement> {
 
 /// Every `.rs` file under a directory, recursively.
 fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
+    // What cannot be read is named, not passed over (ER-7).
+    let entries =
+        std::fs::read_dir(dir).unwrap_or_else(|e| panic!("traceability: {}: {e}", dir.display()));
+    for entry in entries {
+        let path = entry
+            .unwrap_or_else(|e| panic!("traceability: {}: {e}", dir.display()))
+            .path();
         if path.is_dir() {
             rust_files(&path, out);
         } else if path.extension().is_some_and(|e| e == "rs") {
@@ -88,9 +90,8 @@ fn defined_functions() -> HashSet<String> {
 
     let mut names = HashSet::new();
     for file in files {
-        let Ok(text) = std::fs::read_to_string(&file) else {
-            continue;
-        };
+        let text = std::fs::read_to_string(&file)
+            .unwrap_or_else(|e| panic!("traceability: {}: {e}", file.display()));
         for line in text.lines() {
             let trimmed = line.trim_start();
             let Some(rest) = trimmed

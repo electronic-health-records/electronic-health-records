@@ -1,6 +1,6 @@
 # Chaos testing
 
-Tests that deliberately misuse the PAS and the things it depends on, to find what ordinary tests do not think of. Everything is **seeded**: a failure prints its seed, and the same seed repeats it.
+Tests that deliberately misuse the PAS and the things it depends on, to find what ordinary tests do not think of. Everything is **seeded**: a failure prints its seed, and the same seed repeats it. A seed or a length that is not a whole number from 1 up is refused, and so is a route that the API monkey cannot read.
 
 | Layer | What the monkey does | What must hold | Where |
 |---|---|---|---|

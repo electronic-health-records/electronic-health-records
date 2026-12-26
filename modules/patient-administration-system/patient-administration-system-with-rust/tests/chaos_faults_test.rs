@@ -28,16 +28,17 @@ use std::sync::{Arc, Mutex};
 use uuid::Uuid;
 
 fn seed() -> u64 {
-    std::env::var("PAS_CHAOS_SEED")
-        .ok()
-        .and_then(|s| s.parse().ok())
-        .unwrap_or_else(|| {
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map(|d| d.as_nanos() as u64)
-                .unwrap_or(1)
-                | 1
-        })
+    crate::chaos_api_test::whole_number(
+        "PAS_CHAOS_SEED",
+        std::env::var("PAS_CHAOS_SEED").ok().as_deref(),
+    )
+    .unwrap_or_else(|| {
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos() as u64)
+            .unwrap_or(1)
+            | 1
+    })
 }
 
 /// xorshift64*, behind an atomic so a shared sender can use it.

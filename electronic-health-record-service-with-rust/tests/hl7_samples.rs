@@ -28,8 +28,19 @@ fn message(text: &str) -> String {
 fn names() -> Vec<String> {
     let mut names: Vec<String> = fs::read_dir(samples())
         .unwrap()
-        .filter_map(|e| e.ok()?.file_name().into_string().ok())
-        .filter_map(|n| n.strip_suffix(".hl7").map(str::to_string))
+        .map(|e| e.unwrap().file_name().into_string().unwrap())
+        .filter(|n| n != "README.md")
+        .map(|n| {
+            // Anything else would be passed over in silence (ER-7).
+            n.strip_suffix(".hl7")
+                .unwrap_or_else(|| {
+                    panic!(
+                        "hl7_samples: {n} in {} is not a .hl7 file",
+                        samples().display()
+                    )
+                })
+                .to_string()
+        })
         .collect();
     names.sort();
     names
@@ -39,7 +50,18 @@ fn names() -> Vec<String> {
 fn every_sample_reads_and_is_answered_as_its_golden_file_says() {
     let bless = std::env::var("EHR_BLESS").is_ok_and(|v| v == "1");
     let names = names();
-    assert!(names.len() >= 10, "the sample set is there: {names:?}");
+    // The README lists each sample: what is read is what is listed.
+    let readme = fs::read_to_string(samples().join("README.md")).unwrap();
+    let mut listed: Vec<String> = readme
+        .lines()
+        .filter(|l| l.starts_with("| `"))
+        .filter_map(|l| l.split('|').nth(1))
+        .flat_map(|files| files.split('`'))
+        .filter_map(|f| f.strip_suffix(".hl7").map(str::to_string))
+        .collect();
+    listed.sort();
+    assert_eq!(names, listed, "the samples are not those README.md lists");
+    assert!(!names.is_empty(), "no sample is listed");
     fs::create_dir_all(golden()).unwrap();
     let mut differ = Vec::new();
     for name in &names {

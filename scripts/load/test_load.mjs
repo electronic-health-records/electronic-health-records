@@ -142,6 +142,16 @@ test("a baseline comparison flags a slower p95 or a lower rate past the toleranc
   assert.equal(compareRuns(base, base).regressed, false);
 });
 
+test("a run that measured nothing does not pass, and a step with no measurement is named", () => {
+  assert.equal(checkBudgets([], {}).passed, false);
+  const step = (scenario, p95_ms, per_second = 100) => ({ scenario, concurrency: 1, p95_ms, per_second });
+  const base = { steps: [step("read", 10), step("search", 10)] };
+  const c = compareRuns(base, { steps: [step("read", 10), step("search", null, null)] });
+  assert.deepEqual(c.rows.map((r) => [r.step, r.result]), [["read@1", "ok"], ["search@1", "NOT MEASURED"]]);
+  assert.equal(c.regressed, true);
+  assert.equal(compareRuns(base, { steps: [step("other", 10)] }).regressed, true, "no step in common");
+});
+
 test("options: profiles, overrides and refusals", () => {
   assert.equal(parse([]).profile, "standard");
   assert.deepEqual(parse(["--profile", "stress"]).scenarios, ["mixed"]);

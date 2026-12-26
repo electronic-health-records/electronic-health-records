@@ -10,7 +10,11 @@ use electronic_health_record::policy::{
     Resource, Role, Subject, evaluate,
 };
 use serde_json::json;
-use std::{collections::BTreeSet, fs, path::Path};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs,
+    path::Path,
+};
 
 struct Scenario {
     name: String,
@@ -51,6 +55,13 @@ fn parse(text: &str) -> Result<(String, Vec<Scenario>), String> {
             scenario.steps.push((kind, rest.into()));
         } else if !feature {
             return Err(format!("before the feature: {line}"));
+        } else if line.starts_with("Scenario")
+            || ["Background:", "Example:", "Examples:", "Rule:", "Feature:"]
+                .iter()
+                .any(|w| line.starts_with(w))
+        {
+            // Read as a line of the description, it would take the steps under it along.
+            return Err(format!("not a scenario this runner reads: {line}"));
         }
     }
     if let Some(s) = out
@@ -219,19 +230,46 @@ impl World {
     }
 }
 
+/// The files the index lists, each with its hazard and its number of scenarios.
+fn listed(index: &str) -> BTreeMap<String, (String, usize)> {
+    index
+        .lines()
+        .filter(|l| l.starts_with("| [`"))
+        .map(|line| {
+            let cells: Vec<&str> = line.split('|').map(str::trim).collect();
+            let [_, file, hazard, count, _] = cells[..] else {
+                panic!("index.md: not file, hazard and scenarios: {line}")
+            };
+            let file = file.split('`').nth(1).unwrap_or("");
+            let count = count
+                .parse()
+                .unwrap_or_else(|e| panic!("index.md: {file}: {e}"));
+            (file.to_string(), (hazard.to_string(), count))
+        })
+        .collect()
+}
+
+/// What ran is what `spec/features/index.md` lists: a file that is not there, or that nobody listed, is not passed over (ER-7).
 #[test]
 fn every_scenario_in_every_feature_file_holds() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
-    let (mut files, mut failures) = (0_u32, Vec::new());
-    for entry in fs::read_dir(root.join("spec/features")).unwrap() {
+    let dir = root.join("spec/features");
+    let (mut ran, mut failures) = (BTreeMap::new(), Vec::new());
+    for entry in fs::read_dir(&dir).unwrap() {
         let path = entry.unwrap().path();
-        if path.extension().is_none_or(|e| e != "feature") {
+        let file = path.file_name().unwrap().to_string_lossy().into_owned();
+        if file == "index.md" {
             continue;
         }
-        files = files.saturating_add(1);
-        let file = path.file_name().unwrap().to_string_lossy().into_owned();
-        let (_, scenarios) =
-            parse(&fs::read_to_string(&path).unwrap()).unwrap_or_else(|e| panic!("{file}: {e}"));
+        assert!(
+            path.extension().is_some_and(|e| e == "feature"),
+            "features: {} is not a .feature file, so it would not run",
+            path.display()
+        );
+        let text = fs::read_to_string(&path).unwrap_or_else(|e| panic!("features: {file}: {e}"));
+        let (hazard, scenarios) =
+            parse(&text).unwrap_or_else(|e| panic!("features: {}: {e}", path.display()));
+        ran.insert(file.clone(), (hazard, scenarios.len()));
         for s in scenarios {
             let mut world = World::default();
             for (kind, step) in &s.steps {
@@ -247,8 +285,10 @@ fn every_scenario_in_every_feature_file_holds() {
             }
         }
     }
-    assert!(files >= 2, "the feature files were not found");
     assert!(failures.is_empty(), "{}", failures.join("\n"));
+    let index = fs::read_to_string(dir.join("index.md")).unwrap();
+    assert_eq!(ran, listed(&index), "what ran is not what index.md lists");
+    assert!(!ran.is_empty(), "no feature file is listed");
 }
 
 #[test]
@@ -269,6 +309,14 @@ fn a_file_that_would_check_nothing_is_refused() {
         (
             "no When",
             "@H-001\nFeature: f\nScenario: s\nGiven a\nThen c\n",
+        ),
+        (
+            "an outline, read as the description",
+            "@H-001\nFeature: f\nScenario Outline: o\nGiven a\nWhen b\nThen c\nScenario: s\nGiven a\nWhen b\nThen c\n",
+        ),
+        (
+            "a scenario with no space",
+            "@H-001\nFeature: f\nScenario:o\nGiven a\nWhen b\nThen c\nScenario: s\nGiven a\nWhen b\nThen c\n",
         ),
         (
             "a stray line",

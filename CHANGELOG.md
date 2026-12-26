@@ -4,6 +4,13 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 — Tests that walk a list no longer pass anything over in silence (ER-7)
+
+- **Changed (tests only):** a file in `spec/features/` or `operations/hl7/samples/` that is misnamed, or that the page beside it does not list, fails by name. A `Scenario Outline:` at the top of a feature file was read as part of the description, and its steps were never run; it is refused.
+- **Changed (tests only):** the FHIR validator tests want a "Success" for each file they send, and name what they leave out of R5. The hostile-input tests of the service and of patient administration refuse a mistyped seed or length, where they used to take another; patient administration's fails on a route that it cannot read. The care pathway's trace check names a file it cannot read.
+- **Changed:** `scripts/load/run.mjs` fails a run with no steps, a step that has no measurement in the run or its baseline, and a comparison with no step in common. The last two used to count as no slower.
+- **Not done / not verified:** no test had passed anything over: every suite found what its list says. The load harness was tested with its own tests and not with a load run. Patient administration's browser test also refuses a mistyped `CHAOS_SEED` now; it needs a Keycloak and was not run. No behaviour of a service changed, so no hazard changed.
+
 ## 2026-12-26 — Determine the blood loss level before rounding (AD-70)
 
 - **Fixed (obstetrics H-001, H-003)** The standalone obstetrics library sums known losses and estimates separately in decimal. The level no longer depends on entry order or display rounding.

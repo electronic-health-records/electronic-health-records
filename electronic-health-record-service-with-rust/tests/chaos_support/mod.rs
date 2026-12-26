@@ -244,22 +244,39 @@ pub fn database_is_throwaway() {
     );
 }
 
+/// A setting of the monkey, or none when it is not set. One that is not a number from 1 up is refused by name: a mistyped seed
+/// would repeat another run, and a length of 0 would pass with nothing sent (ER-7).
+pub fn whole_number(name: &str, value: Option<&str>) -> Option<u64> {
+    let value = value?;
+    match value.parse() {
+        Ok(n) if n > 0 => Some(n),
+        _ => panic!("{name}={value:?} is not a whole number from 1 up"),
+    }
+}
+
+#[test]
+fn a_mistyped_seed_or_length_is_refused() {
+    assert_eq!(whole_number("X", None), None);
+    assert_eq!(whole_number("X", Some("7")), Some(7));
+    for bad in ["", "0", "-1", "20261028x", "2e3"] {
+        assert!(
+            std::panic::catch_unwind(|| whole_number("X", Some(bad))).is_err(),
+            "{bad:?}"
+        );
+    }
+}
+
 /// The seed (`EHR_CHAOS_SEED`, else the clock) and the length (`EHR_CHAOS_ITERATIONS`, default 2000).
 pub fn seed_and_iterations() -> (u64, usize) {
-    let seed: u64 = std::env::var("EHR_CHAOS_SEED")
-        .ok()
-        .and_then(|s| s.parse().ok())
-        .unwrap_or_else(|| {
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .as_nanos() as u64
-                | 1
-        });
-    let iterations: usize = std::env::var("EHR_CHAOS_ITERATIONS")
-        .ok()
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(2000);
+    let set = |name| whole_number(name, std::env::var(name).ok().as_deref());
+    let seed = set("EHR_CHAOS_SEED").unwrap_or_else(|| {
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos() as u64
+            | 1
+    });
+    let iterations = set("EHR_CHAOS_ITERATIONS").unwrap_or(2000) as usize;
     println!("EHR_CHAOS_SEED={seed} EHR_CHAOS_ITERATIONS={iterations}");
     (seed, iterations)
 }
@@ -351,6 +368,12 @@ pub async fn monkey(
             ));
         }
     }
+    assert_eq!(
+        seen.values()
+            .try_fold(0_usize, |all, n| all.checked_add(*n)),
+        Some(iterations),
+        "EHR_CHAOS_SEED={seed}: some requests have no answer"
+    );
     (seen, failures)
 }
 
