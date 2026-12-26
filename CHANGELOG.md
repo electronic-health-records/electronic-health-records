@@ -4,6 +4,13 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 — A patient or proxy cannot tell a record they may not see from none (FH-5)
+
+- **Fixed (privacy):** a patient or a proxy who asked for a FHIR `Condition` or `Device` by its id was answered 403 when it was on somebody else's record and 404 when there was none, so the answer said that it existed. Both are 404 now. The refusal is still audited. Staff, and a patient or proxy who asks about their own record, are answered as before.
+- **Added:** a test that asks every route about one patient as every role, for a patient who refuses disclosure and for an id nobody has. Only staff who may look a patient up, or write for one, and an integration that writes, can tell them apart.
+- **Before upgrading:** a client of a patient or proxy that expects 403 for these two reads of somebody else's record gets 404.
+- **Not done / not verified:** whether staff should be able to tell is a decision (OQ-FH2). How long an answer takes was not compared. The routes that search across patients were not part of this. No hazard changed.
+
 ## 2026-12-26 — No submitted secret comes back in a page (FH-10)
 
 - **Fixed (security):** in the care pathway UI, the page an emailed sign-in link opens put the link's token into its Share menu: the LinkedIn, Reddit, Bluesky, Mastodon and email links, and "Copy link". When the sign-in service was unreachable the token was not used up, so whoever received such a link could have signed in as that person. The menu on that page now gives the sign-in page's address.

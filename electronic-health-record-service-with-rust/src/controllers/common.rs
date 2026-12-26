@@ -314,6 +314,15 @@ async fn refuse_merged_away(
     Ok(())
 }
 
+/// Whether the caller is only a patient or a proxy, who acts for one person and not as staff.
+pub(super) fn on_their_own_behalf(subject: &Subject) -> bool {
+    !subject.roles.is_empty()
+        && subject
+            .roles
+            .iter()
+            .all(|r| matches!(r, policy::Role::Patient | policy::Role::Proxy))
+}
+
 /// [`authorize`], for a route that is a narrower part of a resource than the resource itself (the photo
 /// and the access log are identity data to the policy, and their own scope to a proxy).
 #[expect(
@@ -335,16 +344,11 @@ pub(super) async fn authorize_scoped(
     }
     // Permission at the point of care (WL-4): where the setting requires it, a staff read of one patient's
     // clinical content needs a basis. The patient and a proxy act on their own behalf and need none.
-    let on_their_own_behalf = !subject.roles.is_empty()
-        && subject
-            .roles
-            .iter()
-            .all(|r| matches!(r, policy::Role::Patient | policy::Role::Proxy));
     if crate::permission::required()
         && action.reads()
         && resource.clinical()
         && patient_id.is_some()
-        && !on_their_own_behalf
+        && !on_their_own_behalf(subject)
         && audit::ORIGIN
             .try_with(|o| o.permission.is_none())
             .unwrap_or(true)

@@ -16,7 +16,7 @@
 //! report has an author and a reason (`spec/bereavement/death-assertion.md`).
 
 use super::audit::search_audited;
-use super::common::authorize;
+use super::common::{authorize, on_their_own_behalf};
 use super::patients::{self, CreateRequest, UpdateRequest};
 use crate::allergies::{StoredAllergy, Summary};
 use crate::api_error::ApiError;
@@ -1380,9 +1380,32 @@ async fn audit_miss(
     .await
 }
 
+/// Whether a refused caller, who is only a patient or a proxy, has nothing to do with this record (FH-5). They are then answered
+/// as for an id that is on no record. A failed look fails the request.
+async fn not_theirs(
+    ctx: &AppContext,
+    agent: &Agent,
+    subject: &Subject,
+    patient: &str,
+) -> Result<bool, ApiError> {
+    if !on_their_own_behalf(subject) {
+        return Ok(false);
+    }
+    let theirs = crate::relationships::is_patient_or_proxy(
+        &ctx.pool(),
+        &agent.0,
+        &[patient.to_string()],
+        super::common::time_now(),
+    )
+    .await
+    .map_err(|e| ApiError::from(&e))?;
+    Ok(!theirs)
+}
+
 /// `GET /fhir/R4/Condition/{id}` (EH-15): one problem. The surviving record it is on is looked up by its id, then the list
 /// service function decides, withholds and audits as for the search. One entered in error says only that it is withdrawn:
-/// a receiver that holds the reference is told so. An id on no record, and one withheld from this reader, are the same 404.
+/// a receiver that holds the reference is told so. An id on no record, and one withheld from this reader, are the same 404;
+/// for a patient or a proxy so is one on somebody else's record, where staff are told 403 (FH-5).
 pub(super) async fn read_condition(
     State(ctx): State<AppContext>,
     Extension(agent): Extension<Agent>,
@@ -1405,8 +1428,13 @@ pub(super) async fn read_condition(
     let list: Problems =
         match super::entries::list_service(&ctx, &agent, &subject, &headers, &patient).await {
             Ok(list) => list,
+            // A patient or a proxy is not told that the id is on somebody else's record (FH-5). The refusal is audited.
             Err(e) if e.status() == StatusCode::FORBIDDEN => {
-                return outcome(e.status(), "forbidden", "forbidden");
+                return match not_theirs(&ctx, &agent, &subject, &patient).await {
+                    Ok(true) => not_found(),
+                    Ok(false) => outcome(e.status(), "forbidden", "forbidden"),
+                    Err(e) => refusal(&e, false),
+                };
             }
             Err(e) => return refusal(&e, false),
         };
@@ -1571,7 +1599,12 @@ async fn implant_as(
         Ok(found) => found,
         Err(e) => {
             if e.status() == StatusCode::FORBIDDEN {
-                return outcome(e.status(), "forbidden", "forbidden");
+                // As for a problem: somebody else's is no such Device to a patient or a proxy (FH-5).
+                return match not_theirs(ctx, agent, subject, &patient).await {
+                    Ok(true) => not_found(),
+                    Ok(false) => outcome(e.status(), "forbidden", "forbidden"),
+                    Err(e) => refusal(&e, false),
+                };
             }
             return refusal(&e, false);
         }

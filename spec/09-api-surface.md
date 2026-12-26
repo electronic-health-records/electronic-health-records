@@ -158,6 +158,19 @@ same path, chosen by the header.
 - `/fhir/R4` is not this API's version: `R4` is the FHIR release the endpoints implement, fixed by that standard's
   base-URL convention. A different FHIR release would be a separate mount, not an API version.
 
+### A patient who refuses, and nobody (FH-5)
+
+A patient, a proxy, an auditor and every other role that may not look a patient up get the same status and body for a patient who
+refuses disclosure and for an id that nobody has, on every route about one patient, to read and to write. A FHIR `Condition` or
+`Device` asked for by its own id is a 404 to a patient or a proxy when it is on somebody else's record, as when there is none; on their own, or one they are a proxy for,
+a refusal is a 403.
+
+Staff who may look a patient up, or write for one, can tell, and so can an integration that writes: a read that the refusal closes is
+a 403 where an unknown id is a 404; where they do not treat the patient, the 403 has no `break_glass_offer`, since emergency access
+does not lift a refusal; the records a refusal leaves open are shown; and a write reaches the record. Whether they should is not decided
+(OQ-FH2). `tests/restricted_or_none.rs` asks every such route as every role, and fails for a new role until somebody says which it is.
+How long an answer takes is not compared.
+
 **Not built:** reading the header, the list of versions, and the refusal of an unknown one. This is the rule, not code.
 
 ### OpenAPI document (OS-7)

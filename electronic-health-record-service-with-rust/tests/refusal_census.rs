@@ -127,7 +127,7 @@ const ACROSS: &[(&str, &str, OnRefusal)] = &[
 ];
 
 /// Routes of one patient that a refusal does not close, with why. The text after the patient's id.
-const STAYS_OPEN: &[(&str, &str)] = &[
+pub(crate) const STAYS_OPEN: &[(&str, &str)] = &[
     (
         "/consents",
         "the refusal itself, so that it can be shown and withdrawn",
@@ -148,7 +148,7 @@ const STAYS_OPEN: &[(&str, &str)] = &[
 ];
 
 /// Writes to one patient's record that a refusal does not stop, with why. The text after the patient's id.
-const STAYS_WRITABLE: &[(&str, &str)] = &[
+pub(crate) const STAYS_WRITABLE: &[(&str, &str)] = &[
     (
         "/consents",
         "the refusal itself, or nobody could withdraw it",
@@ -165,7 +165,7 @@ const STAYS_WRITABLE: &[(&str, &str)] = &[
 ];
 
 /// A body each write to a closed record can read. No route here is let off: a new one fails until it has a body.
-fn write_body(method: &str, template: &str) -> Value {
+pub(crate) fn write_body(method: &str, template: &str) -> Value {
     let mistake = json!({ "expected_version": 99, "reason": "wrong patient" });
     let end = template
         .strip_prefix("/api/patients/{id}")
@@ -299,10 +299,10 @@ fn write_body(method: &str, template: &str) -> Value {
 }
 
 /// An id that nothing has.
-const NOWHERE: &str = "0c4f1e2a-0000-4000-8000-00000000dead";
+pub(crate) const NOWHERE: &str = "0c4f1e2a-0000-4000-8000-00000000dead";
 
 /// Whether a route is about one named patient: by the path, or in FHIR by `?patient=` or the resource's own id.
-fn of_one_patient(path: &str) -> bool {
+pub(crate) fn of_one_patient(path: &str) -> bool {
     path.starts_with("/api/patients/{id}")
         || (path.starts_with("/fhir/")
             && !path.ends_with("/Patient")

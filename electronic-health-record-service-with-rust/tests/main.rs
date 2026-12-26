@@ -291,6 +291,8 @@ mod released_migrations;
 mod report_identity_measures;
 #[path = "report_referral_steps.rs"]
 mod report_referral_steps;
+#[path = "restricted_or_none.rs"]
+mod restricted_or_none;
 #[path = "results_store.rs"]
 mod results_store;
 #[path = "risk_field_census.rs"]
