@@ -111,7 +111,9 @@ pub fn open(readings: &[Reading], limits: &Limits, now: i64) -> Open {
             .filter(|r| r.at_unix <= now)
             .map(|r| (r.at_unix, level(r.shown, limits)))
     };
-    let Some(latest) = levels().map(|(at, _)| at).max() else {
+    // Only readings through now can establish or close a low. A later timestamp
+    // still prevents No, so compare the usable time with the entire history.
+    let Some(latest) = readings.iter().map(|r| r.at_unix).max() else {
         return Open::Unknown;
     };
     let known = levels()

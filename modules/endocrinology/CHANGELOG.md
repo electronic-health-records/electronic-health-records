@@ -1,5 +1,10 @@
 # Changelog — Endocrinology
 
+## 2026-12-26 — A later clock cannot clear a low (AD-64)
+
+- **Fixed (clinical, H-001)** A glucose reading dated after now blocks No. A known open low keeps its deadline. Otherwise the answer is Unknown.
+- **Not verified** Synthetic tests only. No clinical review or integration with the record.
+
 ## 2026-12-25 — The module starts
 
 - **Added:** `endocrinology-safety` (`glucose`: a glucose reading and the check after a low one; `steroid`: whether somebody may depend on steroid medicine). Three hazards, none accepted or closed.

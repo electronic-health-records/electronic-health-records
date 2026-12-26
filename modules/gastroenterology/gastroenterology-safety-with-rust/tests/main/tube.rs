@@ -102,3 +102,16 @@ fn a_check_that_does_not_count_needs_another() {
     };
     assert!(first(&may_use(&tube, &no_source, 1200)));
 }
+
+#[test]
+fn a_check_after_now_cannot_authorise_use_or_clear_a_refusal() {
+    for end in [End::Elsewhere, End::InPlace, End::NotClear] {
+        let mut checks = [check(1200, End::InPlace), check(1201, end)];
+        let answer = of(&[], &checks);
+        assert!(matches!(&answer, Use::CheckFirst { reason } if reason.contains("after now")));
+        checks.reverse();
+        assert_eq!(of(&[], &checks), answer);
+        checks[1].end = End::Elsewhere;
+        assert_eq!(of(&[], &checks), Use::No);
+    }
+}

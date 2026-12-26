@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 — Account for future and unusable readings (AD-64)
+
+- Future entries block reassurance in glucose follow-up, medicine monitoring and feeding tube checks. An invalid standing reading prevents ruling out a fall. Known warnings still stand. Rheumatology adds `Problem::Future`.
+- **Not verified** No clinical review or integration with the record. Decimal thresholds, airway signatures and acuity limits remain open in audit finding 26.
+
 ## 2026-12-26 — Three standalone rules handle incomplete evidence (AD-50)
 
 - Laboratory results require both ordinary limits for Normal. Maternity charts report unmatched observations and refuse ambiguous parameter names. An early acknowledgement leaves a handover item outstanding.

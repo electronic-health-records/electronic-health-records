@@ -52,7 +52,7 @@ fn recent_and_acceptable_tests_are_in_order() {
 #[test]
 fn each_problem_is_told() {
     assert_eq!(of(&[]), problem(Problem::None));
-    assert_eq!(of(&[(1001, looked("ann", true))]), problem(Problem::None));
+    assert_eq!(of(&[(1001, looked("ann", true))]), problem(Problem::Future));
     assert_eq!(of(&[(899, looked("ann", true))]), problem(Problem::TooOld));
     assert_eq!(of(&[(950, Outcome::NotBack)]), problem(Problem::NotBack));
     assert_eq!(
@@ -113,4 +113,23 @@ fn a_rule_that_makes_no_sense_is_unknown() {
     assert_eq!(with("test", vec![]), Tests::Unknown);
     let nameless = vec![asked("alpha", 100), asked("?", 100)];
     assert_eq!(with("test", nameless), Tests::Unknown);
+}
+
+#[test]
+fn a_future_test_prevents_an_older_pass_and_preserves_other_problems() {
+    for outcome in [looked("ann", false), looked("ann", true), Outcome::NotBack] {
+        let mut tests = [(1000, looked("ann", true)), (1001, outcome)];
+        let answer = of(&tests);
+        assert_eq!(answer, problem(Problem::Future));
+        tests.reverse();
+        assert_eq!(of(&tests), answer);
+        tests[1].1 = looked("ann", false);
+        assert_eq!(of(&tests), problem(Problem::NotAcceptable));
+    }
+    let valid = [
+        test("alpha", 1000, looked("ann", true)),
+        test("beta", 1000, looked("ann", true)),
+        test("other", 1001, Outcome::NotBack),
+    ];
+    assert_eq!(check(&valid, &rule(), 1000), Tests::InOrder);
 }

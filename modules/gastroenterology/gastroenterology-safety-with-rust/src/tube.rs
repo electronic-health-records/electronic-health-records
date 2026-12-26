@@ -73,18 +73,22 @@ pub fn may_use(tube: &Tube, rule: &Rule, now: i64) -> Use {
     let first = |reason: &str| Use::CheckFirst {
         reason: reason.to_string(),
     };
+    let after_now = tube.checks.iter().any(|c| c.at_unix > now);
     let since = || {
         tube.checks
             .iter()
             .filter(|c| c.at_unix >= tube.put_in_unix && c.at_unix <= now)
     };
-    let Some(last) = since().map(|c| c.at_unix).max() else {
-        return first("nobody checked it since it was put in");
-    };
-    let latest = || since().filter(|c| c.at_unix == last);
-    if latest().any(|c| c.end == End::Elsewhere) {
+    let last = since().map(|c| c.at_unix).max();
+    if since().any(|c| Some(c.at_unix) == last && c.end == End::Elsewhere) {
         return Use::No;
     }
+    if after_now {
+        return first("a check is dated after now");
+    }
+    let Some(last) = last else {
+        return first("nobody checked it since it was put in");
+    };
     if says_nothing(&rule.source) {
         return first("the rule has no source");
     }
@@ -93,7 +97,7 @@ pub fn may_use(tube: &Tube, rule: &Rule, now: i64) -> Use {
             && !says_nothing(&c.by)
             && rule.ways.iter().any(|way| same(way, &c.way))
     };
-    if !latest().all(counts) {
+    if !since().filter(|c| c.at_unix == last).all(counts) {
         return first("its latest check did not tell, or does not count");
     }
     if tube.moved.iter().any(|at| at.is_none_or(|at| at >= last)) {

@@ -87,18 +87,21 @@ pub fn fall(rest: Option<Taken>, stood: &Stood, rule: &Rule) -> Fall {
     }) else {
         return unknown("there is no reading at rest from just before");
     };
-    let standing = |r: &&Taken| r.value.is_finite() && since(up, r.at_unix).is_some();
-    let greatest = readings
-        .iter()
-        .filter(standing)
-        .map(|r| rest.value - r.value)
-        .max_by(f64::total_cmp);
-    let long_enough = readings
-        .iter()
-        .filter(standing)
-        .any(|r| since(up, r.at_unix).is_some_and(|s| s >= rule.stand_seconds));
+    let mut unusable = false;
+    let mut greatest: Option<f64> = None;
+    let mut long_enough = false;
+    for reading in readings {
+        let difference = rest.value - reading.value;
+        let Some(seconds) = since(up, reading.at_unix).filter(|_| difference.is_finite()) else {
+            unusable = true;
+            continue;
+        };
+        greatest = Some(greatest.map_or(difference, |old| old.max(difference)));
+        long_enough |= seconds >= rule.stand_seconds;
+    }
     match greatest {
         Some(by) if by >= rule.least_fall => Fall::Fell { by },
+        _ if unusable => unknown("a standing reading has an unusable value or time"),
         Some(_) if long_enough => Fall::DidNot,
         Some(_) => unknown("they did not stand for long enough to say"),
         None => unknown("no reading was taken standing"),

@@ -118,3 +118,15 @@ fn a_reading_that_cannot_be_used_closes_nothing() {
     };
     assert_eq!(open(&list, &l, 1000), never);
 }
+
+#[test]
+fn a_future_reading_prevents_no_and_never_clears_a_known_low() {
+    for future in [Shown::TooLow, Shown::TooHigh, Shown::Fault, number(25.0)] {
+        let mut readings = [(1000, number(25.0)), (1001, future)];
+        assert_eq!(of(&readings), Open::Unknown);
+        readings.reverse();
+        assert_eq!(of(&readings), Open::Unknown);
+        assert_eq!(of(&[(1001, future), (899, Shown::TooLow)]), by(999, true));
+    }
+    assert_eq!(of(&[(1000, Shown::TooLow)]), by(1100, false));
+}

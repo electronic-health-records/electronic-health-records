@@ -9,7 +9,7 @@
 | GAS-1 | Nothing found is told as such only when the whole was reached and the view was clear. Otherwise what was missing is told with it. |
 | GAS-2 | What was found is told, and whether the examination was whole. Findings that nobody recorded are Unknown. |
 | GAS-3 | A tube may be used only when its latest check, by a named person and by a way that the caller accepts, found it in place, after it was put in and after it last moved, and not too long ago. |
-| GAS-4 | A check that found the tube elsewhere stops its use, whoever made it and however. A move at a time nobody knows needs a new check. |
+| GAS-4 | A latest check through now that found the tube elsewhere stops use, whoever made it and however. A move at an unknown time or any check after now requires a new check and cannot clear that refusal. |
 | GAS-5 | No clinical content is built in. |
 
 ## Design

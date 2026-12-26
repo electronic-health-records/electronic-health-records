@@ -59,6 +59,8 @@ pub enum Problem {
     NotBack,
     /// It is too old.
     TooOld,
+    /// A matching test is dated after now.
+    Future,
     /// None is recorded.
     None,
 }
@@ -82,16 +84,21 @@ fn same(a: &str, b: &str) -> bool {
 }
 
 fn problem(asked: &Asked, tests: &[Test], now: i64) -> Option<Problem> {
-    let of_it = || {
-        tests
-            .iter()
-            .filter(|t| same(&t.name, &asked.name) && t.taken_unix <= now)
+    let mut future = None;
+    let mut latest = None;
+    for test in tests.iter().filter(|t| same(&t.name, &asked.name)) {
+        if test.taken_unix > now {
+            future = Some(Problem::Future);
+        } else {
+            latest = latest.max(Some(test.taken_unix));
+        }
+    }
+    let Some(last) = latest else {
+        return future.or(Some(Problem::None));
     };
-    let Some(last) = of_it().map(|t| t.taken_unix).max() else {
-        return Some(Problem::None);
-    };
-    let outcome = of_it()
-        .filter(|t| t.taken_unix == last)
+    let outcome = tests
+        .iter()
+        .filter(|t| t.taken_unix == last && same(&t.name, &asked.name))
         .filter_map(|t| match &t.outcome {
             Outcome::NotBack => Some(Problem::NotBack),
             Outcome::LookedAt { acceptable, .. } if !acceptable => Some(Problem::NotAcceptable),
@@ -102,7 +109,7 @@ fn problem(asked: &Asked, tests: &[Test], now: i64) -> Option<Problem> {
     let too_old = now
         .checked_sub(last)
         .is_none_or(|old| old > asked.within_seconds);
-    outcome.or(too_old.then_some(Problem::TooOld))
+    outcome.or(too_old.then_some(Problem::TooOld)).or(future)
 }
 
 /// Are the tests in order? Pure.

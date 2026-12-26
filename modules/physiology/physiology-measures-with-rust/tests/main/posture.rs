@@ -90,3 +90,31 @@ fn a_rule_that_makes_no_sense_is_unknown() {
     assert!(with(&|r| r.rest_within_seconds = 0));
     assert!(with(&|r| r.stand_seconds = 0));
 }
+
+#[test]
+fn an_unusable_reading_prevents_did_not_but_preserves_a_fall() {
+    for bad in [
+        taken(99, 42.0),
+        taken(110, f64::NAN),
+        taken(110, f64::INFINITY),
+    ] {
+        let mut readings = [bad, taken(160, 49.0)];
+        let answer = up(&readings);
+        assert!(matches!(&answer, Fall::Unknown { reason } if !reason.is_empty()));
+        readings.reverse();
+        assert_eq!(up(&readings), answer);
+        assert_eq!(up(&[bad, taken(110, 43.0)]), Fall::Fell { by: 7.0 });
+    }
+}
+
+#[test]
+fn an_unrepresentable_difference_or_interval_is_unusable() {
+    let at = i64::MIN;
+    for bad in [taken(at, -f64::MAX), taken(i64::MAX, f64::MAX)] {
+        let stood = Stood::Up {
+            at_unix: at,
+            readings: vec![bad, taken(at + 60, f64::MAX)],
+        };
+        assert!(unknown(&fall(Some(taken(at, f64::MAX)), &stood, &rule())));
+    }
+}
