@@ -20,6 +20,8 @@ An ICU is a place of high-frequency data, continuous drug infusions that are cha
 
 **Standalone.** The record does not call this module and it does not call the record. Whether it ever reads observations from the record, or the record calls it, is ICU-OQ-4.
 
+**SOFA input (AD-25).** A field the calculator does not recognise in the request or its `vasopressors` object stops the calculation. The service returns HTTP 422. A caller may still omit an optional field or send null. The current calculation can give a total without urine output. Whether it should do so remains open for clinical review ([OQ-AD4](../../../spec/16-open-questions.md)).
+
 ## Sources, and what was not read
 
 - SOFA: the table as reproduced in Singer et al., JAMA 2016 (Sepsis-3), from Vincent et al., Intensive Care Med 1996. Checked on 2026-12-21 against the Merck Manual's reproduction and journal reproductions found by search. **The primary papers were not read.** The 2025 revision, SOFA-2, changes several thresholds and is not implemented.

@@ -100,20 +100,39 @@ async fn sofa_scores_what_it_is_given_and_keeps_a_floor_for_the_rest() {
     assert_eq!(body["at_least"], 7);
 }
 
+fn full_sofa_input() -> Value {
+    json!({
+        "pao2_fio2_mmhg": 450.0, "respiratory_support": false,
+        "platelets_10e9_per_l": 200.0, "bilirubin_umol_per_l": 10.0,
+        "mean_arterial_pressure_mmhg": 80.0,
+        "vasopressors": {"dopamine": 0.0, "dobutamine": 0.0, "epinephrine": 0.0, "norepinephrine": 0.0},
+        "glasgow_coma_scale": 15, "creatinine_umol_per_l": 80.0, "urine_ml_per_day": 1500.0
+    })
+}
+
 #[tokio::test]
 async fn sofa_gives_a_total_when_everything_is_known() {
-    let (_, body) = post(
-        "/api/sofa",
-        &json!({
-            "pao2_fio2_mmhg": 450.0, "respiratory_support": false,
-            "platelets_10e9_per_l": 200.0, "bilirubin_umol_per_l": 10.0,
-            "mean_arterial_pressure_mmhg": 80.0,
-            "vasopressors": {"dopamine": 0.0, "dobutamine": 0.0, "epinephrine": 0.0, "norepinephrine": 0.0},
-            "glasgow_coma_scale": 15, "creatinine_umol_per_l": 80.0, "urine_ml_per_day": 1500.0
-        }),
-    )
-    .await;
+    let (status, body) = post("/api/sofa", &full_sofa_input()).await;
+    assert_eq!(status, StatusCode::OK);
     assert_eq!(body["total"], 0);
+}
+
+#[tokio::test]
+async fn unknown_sofa_fields_return_422_without_a_score() {
+    let mut typo = full_sofa_input();
+    typo.as_object_mut().unwrap().remove("urine_ml_per_day");
+    typo["urine_ml_per_dya"] = json!(150.0);
+    let mut extra = full_sofa_input();
+    extra["vasopressors"]["dopamin"] = json!("synthetic-value");
+
+    for input in [typo, extra] {
+        let (status, problem) = post("/api/sofa", &input).await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{problem}");
+        assert_eq!(problem["status"], 422);
+        assert!(problem.get("total").is_none());
+        assert!(problem.get("at_least").is_none());
+        assert!(!problem.to_string().contains("synthetic-value"));
+    }
 }
 
 #[tokio::test]

@@ -17,6 +17,7 @@ Each is built unless it says otherwise, and cites the test that proves it (`test
 - **ICU-S7** Catecholamines decide the cardiovascular score before the pressure does; the pressure decides only between 0 and 1. *Tests:* `cardiovascular_drugs_decide_before_the_pressure`, `no_catecholamine_and_a_missing_pressure_is_not_normal`.
 - **ICU-S8** Bands begin at the first whole number of each published SI range. A bilirubin of 204.5 is in the band that starts at 102 (ICU-OQ-2). *Test:* `bilirubin_bands_have_both_edges`.
 - **ICU-S9** Pure: the same input gives the same answer, and the answer round-trips through JSON. *Tests:* `the_same_input_always_gives_the_same_answer`, `the_answer_round_trips_through_json`, `the_worst_patient_scores_24`.
+- **ICU-S10** Deserialisation rejects unknown fields in both `SofaInput` and `Vasopressors`. Optional inputs may still be absent or null. *Test:* `sofa_input_rejects_unknown_fields_but_allows_missing_values`.
 
 ### CAM-ICU (`cam_icu.rs`)
 

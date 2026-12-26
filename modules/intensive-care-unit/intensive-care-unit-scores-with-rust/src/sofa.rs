@@ -12,8 +12,8 @@
 //! Bands begin at the first whole number of each published range (the SI columns list whole numbers), so a value such as
 //! 204.5 micromoles per litre of bilirubin is in the band that starts at or below it.
 //!
-//! An organ with a missing or impossible input has no score, and then there is no total: only `at_least`, a floor the true
-//! total cannot be below. A missing value is never counted as normal.
+//! When an organ cannot be scored there is no total, only `at_least`, a floor the true total cannot be below.
+//! The current calculation can give a total without urine output. This remains under clinical review (AD-25).
 
 use serde::{Deserialize, Serialize};
 
@@ -22,6 +22,7 @@ pub const TABLE: &str = "SOFA original (Vincent 1996; Singer 2016, Sepsis-3)";
 
 /// Catecholamine infusion rates in micrograms per kilogram per minute. A rate of 0.0 means known not to be running.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Vasopressors {
     /// Dopamine.
     pub dopamine: f64,
@@ -34,7 +35,9 @@ pub struct Vasopressors {
 }
 
 /// What the chart says about one patient. Every field may be absent.
+/// Unknown fields are rejected so a misspelt measurement cannot silently disappear.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct SofaInput {
     /// Arterial oxygen over inspired oxygen fraction (PaO2/FiO2), mmHg.
     pub pao2_fio2_mmhg: Option<f64>,

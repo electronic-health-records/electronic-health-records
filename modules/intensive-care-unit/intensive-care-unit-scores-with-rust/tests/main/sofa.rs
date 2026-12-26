@@ -24,6 +24,23 @@ fn none() -> Vasopressors {
 }
 
 #[test]
+fn sofa_input_rejects_unknown_fields_but_allows_missing_values() {
+    use serde_json::{from_value, json, to_value};
+
+    for input in [json!({}), json!({"urine_ml_per_day": null})] {
+        assert_eq!(
+            from_value::<SofaInput>(input).unwrap(),
+            SofaInput::default()
+        );
+    }
+    let mut input = to_value(full()).unwrap();
+    assert_eq!(from_value::<SofaInput>(input.clone()).unwrap(), full());
+    input["vasopressors"]["dopamin"] = json!(1.0);
+    assert!(from_value::<SofaInput>(input).is_err());
+    assert!(from_value::<SofaInput>(json!({"urine_ml_per_dya": null})).is_err());
+}
+
+#[test]
 fn the_table_is_named_and_is_not_sofa_2() {
     assert!(intensive_care_unit_scores::sofa::TABLE.contains("original"));
     assert!(!intensive_care_unit_scores::sofa::TABLE.contains("SOFA-2"));

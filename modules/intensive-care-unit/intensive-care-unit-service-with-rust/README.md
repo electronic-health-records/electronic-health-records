@@ -8,7 +8,7 @@ It stores nothing and logs nothing about a patient: every answer is computed fro
 |---|---|
 | `GET /api/site` | The site's Clinical Safety Officer (`ICU_CLINICAL_SAFETY_OFFICER`) or null |
 | `GET /api/tables` | Which SOFA table the answers follow, and what is not built |
-| `POST /api/sofa` | Score the organ systems; a missing or impossible input gives no score and no total, and a floor |
+| `POST /api/sofa` | Score the organ systems. Unknown fields, including extra keys in `vasopressors`, return 422. A total is still possible without urine output (AD-25, awaiting clinical review) |
 | `POST /api/cam-icu` | Screen for delirium; RASS -4 and -5 are `"Unassessable"`, never negative |
 | `POST /api/bundle` | Count one day of the ICU Liberation bundle; a blank, or a blank reason, is unrecorded |
 | `POST /api/flowsheet/charted` | The charted value for each hour: only validated readings, at most 10,000 a request |

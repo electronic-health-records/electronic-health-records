@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-Nothing yet. Changes are recorded, with what was not done or run, in the [repository changelog](../../../CHANGELOG.md).
+- SOFA input decoding rejects unknown fields, including those in `vasopressors` (AD-25). The calculation for omitted urine output is unchanged and awaits clinical review.
 
 ## 0.1.0 - 2026-12-21 (not published)
 

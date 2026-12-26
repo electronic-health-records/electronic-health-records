@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 — Reject unknown SOFA fields (AD-25 in part, ICU H-001)
+
+- **Changed** — The standalone intensive care service used to discard misspelt measurements and could still return a total. `POST /api/sofa` now returns 422 without a score for any unknown field, including one inside `vasopressors`. Clients sending extra keys must remove them.
+- **Still open** — Omitted or null urine output can still give a total. The scoring rule is unchanged and awaits a clinician and the Clinical Safety Officer (OQ-AD4).
+
 ## 2026-12-26 — Staff are told that a record exists and cannot be viewed, and not that the patient refused (OQ-FH2)
 
 - **Decided by the maintainer, and in the [specification](spec/patient-refusal-of-disclosure-of-records/index.md#what-staff-are-told):** when a patient has refused disclosure, staff are told that the record exists but cannot be viewed for legal reasons. They are not told that the patient refused.
