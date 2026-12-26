@@ -1,8 +1,12 @@
 //! The character set of an inbound message (FND-27, FR-271).
 //!
-//! A message that is valid UTF-8 is read as UTF-8, whatever MSH-18 says: text in an older set that also happens to be
-//! valid UTF-8 is, in practice, UTF-8 with a wrong MSH-18. Any other message is read in the ISO 8859 set its MSH-18
-//! names, or refused. A byte is never replaced: a name with a replacement character in it is a wrong name. So a message
+//! A message is read in the set MSH-18 names, or refused: UTF-8 (also when it names none) or a part of ISO 8859. One that
+//! is all ASCII is the same in every set. One that names ISO 8859 and is valid UTF-8 as well could be read two ways, so it
+//! is refused. So is one with a byte from `0x80` to `0x9F`, a control code in ISO 8859 and a letter in the sets of DOS and
+//! the Mac, but for `0x92` in `8859/1`: Windows' set has all of that part and writes the curly apostrophe of O’Neill so.
+//! The electronic health record reads its feed by the same rule: `operations/hl7/character-sets.csv` is tested in both.
+//!
+//! A byte is never replaced: a name with a replacement character in it is a wrong name. So a message
 //! is refused too when it came with one, or when an escape (`\XE2\`) holds bytes that are not UTF-8, because the escape is
 //! read as UTF-8 whatever the set is, and the reader would put a replacement character there (FH-13).
 
@@ -10,6 +14,15 @@ use super::ack::{AckCode, Inbound, ack_to};
 use super::{Message, SegmentRead, parse_message, unescape_value};
 use encoding_rs::Encoding;
 use std::borrow::Cow;
+
+/// Why a message that is not in the set it names is refused.
+const NOT_IN_ITS_SET: &str = "the text is not in the character set MSH-18 names (UNICODE UTF-8, also when it names none, or 8859/1 to 8859/16)";
+
+/// Why a message that names ISO 8859 and is valid UTF-8 as well is refused.
+const TWO_READINGS: &str = "MSH-18 names an ISO 8859 set and the text also reads as UTF-8, so which is meant cannot be told";
+
+/// Windows' curly apostrophe.
+const APOSTROPHE: u8 = 0x92;
 
 /// A message whose text cannot be read, with the acknowledgement that says so: an AE, because nothing was stored and the
 /// sender can send it again in a set we read.
@@ -19,7 +32,10 @@ pub struct Unreadable {
 
 /// The text of `bytes`, in the character set the message is in.
 pub fn decode(bytes: &[u8]) -> Result<Cow<'_, str>, Unreadable> {
-    if let Ok(text) = std::str::from_utf8(bytes) {
+    let utf8 = std::str::from_utf8(bytes);
+    if let Ok(text) = utf8
+        && text.is_ascii()
+    {
         return whole(Cow::Borrowed(text));
     }
     // Only for the header, which is plain letters and digits. A batch has its messages after its own header.
@@ -32,15 +48,25 @@ pub fn decode(bytes: &[u8]) -> Result<Cow<'_, str>, Unreadable> {
         .as_ref()
         .and_then(|m| m.segment("MSH"))
         .map(|msh| msh.raw(18))
-        .and_then(|sets| sets.split('~').next().map(|s| s.trim().to_string()))
-        .filter(|s| !s.is_empty());
-    if let Some(text) = named.as_deref().and_then(|name| in_set(bytes, name)) {
-        return whole(Cow::Owned(text));
+        .and_then(|sets| {
+            sets.split('~')
+                .next()
+                .map(|s| s.trim().to_ascii_uppercase())
+        })
+        .unwrap_or_else(String::new);
+    match (utf8, named.as_str()) {
+        (Ok(text), "" | "UNICODE UTF-8" | "UNICODE" | "UTF-8" | "UTF8") => {
+            whole(Cow::Borrowed(text))
+        }
+        (Ok(_), name) if part_of_8859(name).is_some() => {
+            Err(refused(header.as_ref(), TWO_READINGS))
+        }
+        (Ok(_), _) => Err(refused(header.as_ref(), NOT_IN_ITS_SET)),
+        (Err(_), name) => match in_set(bytes, name) {
+            Some(text) => whole(Cow::Owned(text)),
+            None => Err(refused(header.as_ref(), NOT_IN_ITS_SET)),
+        },
     }
-    Err(refused(
-        header.as_ref(),
-        "the text is not UTF-8 and not in the character set MSH-18 names (UNICODE UTF-8, or 8859/1 to 8859/15)",
-    ))
 }
 
 /// `text`, unless a character of it was lost on the way here or would be when its escapes are read.
@@ -71,13 +97,27 @@ fn refused(header: Option<&Message>, why: &str) -> Unreadable {
     }
 }
 
+/// The ISO 8859 set HL7 table 0211 calls `name`.
+fn part_of_8859(name: &str) -> Option<&'static Encoding> {
+    let part = name.strip_prefix("8859/")?;
+    if part.starts_with('0') || !part.chars().all(|c| c.is_ascii_digit()) {
+        return None;
+    }
+    Encoding::for_label(format!("iso-8859-{part}").as_bytes())
+}
+
 /// `bytes` in the set HL7 table 0211 calls `name`, when that is an ISO 8859 set and every byte has a meaning in it.
 fn in_set(bytes: &[u8], name: &str) -> Option<String> {
-    let part: u8 = name.strip_prefix("8859/")?.parse().ok()?;
-    let set = Encoding::for_label(format!("iso-8859-{part}").as_bytes())?;
-    let text = set.decode_without_bom_handling_and_without_replacement(bytes)?;
-    // A byte that is only a control code in the set is not text: the message is in some other set.
-    (!text.chars().any(|c| ('\u{80}'..='\u{9f}').contains(&c))).then(|| text.into_owned())
+    let set = part_of_8859(name)?;
+    // The library's `8859/1` is Windows' set, whose other characters in this range are refused: see the top.
+    let control = |b: &u8| {
+        (0x80..=0x9f).contains(b) && !(*b == APOSTROPHE && set == encoding_rs::WINDOWS_1252)
+    };
+    if bytes.iter().any(control) {
+        return None;
+    }
+    set.decode_without_bom_handling_and_without_replacement(bytes)
+        .map(Cow::into_owned)
 }
 
 #[cfg(test)]
@@ -94,24 +134,42 @@ mod tests {
     }
 
     #[test]
-    fn utf8_is_read_whatever_is_declared() {
-        for set in ["", "UNICODE UTF-8", "8859/1"] {
-            let m = message(set, "Siân".as_bytes());
-            assert!(decode(&m).is_ok_and(|t| t.contains("Siân")), "{set}");
+    fn the_messages_both_feeds_are_tested_with_are_read_as_the_table_says() {
+        // OQ-FH1: `hl7_charset.rs` of the electronic health record has this test too.
+        let table = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../../operations/hl7/character-sets.csv"
+        ))
+        .unwrap();
+        let mut seen = 0;
+        for line in table.lines().skip(1) {
+            let [set, bytes, name] = line.split(',').collect::<Vec<_>>()[..] else {
+                panic!("{line}");
+            };
+            let bytes: Vec<u8> = bytes
+                .split(' ')
+                .map(|b| u8::from_str_radix(b, 16).unwrap())
+                .collect();
+            match decode(&message(set, &bytes)) {
+                Ok(text) => assert_eq!(text.trim_end().rsplit('|').next(), Some(name), "{line}"),
+                Err(no) => {
+                    assert_eq!(name, "refused", "{line}: {}", no.ack);
+                    assert!(no.ack.contains("MSA|AE|M-1"), "{line}: {}", no.ack);
+                }
+            }
+            seen += 1;
         }
+        assert!(seen > 20, "{seen}");
     }
 
     #[test]
-    fn a_declared_older_set_is_read() {
-        for (set, bytes, name) in [
-            ("8859/1", &b"Si\xe2n"[..], "Siân"),
-            ("8859/1", b"O\x92Neill", "O\u{2019}Neill"),
-            ("8859/2", b"\xa3uk", "Łuk"),
-            ("8859/15", b"B\xbduf", "Bœuf"),
-            ("8859/1~UNICODE", b"Si\xe2n", "Siân"),
-        ] {
-            let m = message(set, bytes);
-            assert!(decode(&m).is_ok_and(|t| t.contains(name)), "{set} {name}");
+    fn what_could_be_read_two_ways_says_so() {
+        // PÓŁTORAK in 8859/2 is valid UTF-8 by chance, and was stored as PӣTORAK.
+        for (set, bytes) in [("8859/1", "Siân".as_bytes()), ("8859/2", b"P\xd3\xa3TORAK")] {
+            let Err(no) = decode(&message(set, bytes)) else {
+                panic!("{set} was read");
+            };
+            assert!(no.ack.contains("also reads as UTF-8"), "{}", no.ack);
         }
     }
 

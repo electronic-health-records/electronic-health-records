@@ -4,6 +4,13 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 — Both HL7 feeds read character sets by one rule (FH-13, H-012)
+
+- **Decided by the maintainer, and changed (clinical), patient administration:** a message that names an ISO 8859 set and also reads as UTF-8 is refused with an `AE`. It was read as UTF-8, so PÓŁTORAK in `8859/2` was stored as PӣTORAK. So is UTF-8 text that names ASCII or a set that is not read.
+- **Changed, the record's feed:** the curly apostrophe of a Windows sender that says `8859/1` is read, so O’Neill no longer waits for a person.
+- **Check before upgrading patient administration:** a sender of UTF-8 whose MSH-18 says `8859/1` has every message with an accent refused until its MSH-18 is corrected. The other Windows characters in `8859/1`, such as a long dash or `Š`, are refused too: they were read, but DOS and Mac letters have the same bytes.
+- **Not done / not verified:** names stored wrongly before are not looked for. No real sender was tried. No clinical review.
+
 ## 2026-12-26 — A referrer may ask to cancel after an appointment is booked (PC-10, H-106)
 
 - **Decided by the maintainer, and changed (clinical):** the sender of a referral may ask to cancel it after an appointment is booked or missed. It is still only a request: the service confirms it, or answers with an outcome. After an interim report, when care has begun, it cannot be asked.

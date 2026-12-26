@@ -2403,15 +2403,29 @@ async fn a_message_is_read_in_the_character_set_it_declares_or_kept_for_a_person
         "the name as it was sent"
     );
 
-    // None of these may touch the right name that is held: a byte that is no character in the set (Windows' curly
-    // apostrophe), text that could be read two ways, a set that is not read, and an escape or a character that is broken.
+    // Windows' curly apostrophe is taken in `8859/1` (OQ-FH1): it waited for a person before.
+    let (other, oneill) = (tag("mrn"), tag("O\u{2019}Neill"));
+    let windows = adt("A28", &tag("C"), &other, &oneill, &dob(), "")
+        .replace("|P|2.5\r", "|P|2.5||||||8859/1\r")
+        .replace('\u{2019}', "\u{92}");
+    s.write_all(&mllp::frame(&latin_1(&windows))).await.unwrap();
+    let ack = read_ack_bytes(&mut s).await.expect("answered");
+    assert!(ack.windows(6).any(|w| w == b"MSA|AA"), "{ack:?}");
+    let made_too = by_mrn(&db, &other).await;
+    assert_eq!(made_too.len(), 1);
+    assert_eq!(
+        made_too[0].patient.names[0].family.as_deref(),
+        Some(&*oneill)
+    );
+
+    // None of these may touch the right name that is held: a byte that is no character in the set (the ü of DOS), text that could be read two ways, a set that is not read, and an escape or a character that is broken.
     let broken = |control: &str, set: &str, from: &str, to: &str| {
         declared("A08", control, set).replace(from, to)
     };
     let c: Vec<String> = (0..5).map(|_| tag("C")).collect();
     for (bytes, control, says) in [
         (
-            latin_1(&broken(&c[0], "8859/1", "M\u{fc}ller", "O\u{92}Neill")),
+            latin_1(&broken(&c[0], "8859/1", "M\u{fc}ller", "M\u{81}ller")),
             &c[0],
             "no character in the set",
         ),

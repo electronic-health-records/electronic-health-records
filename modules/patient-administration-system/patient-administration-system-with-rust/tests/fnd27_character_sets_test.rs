@@ -70,23 +70,30 @@ async fn a_name_in_an_older_character_set_is_stored_whole_or_the_message_is_refu
         user_agent: None,
     };
     for mllp in [false, true] {
-        // The last three are ASCII or UTF-8 as they stand. An escape is a byte of UTF-8, or it is refused: it was stored
+        // One that names ISO 8859 and reads as UTF-8 too was taken as UTF-8 (OQ-FH1). An escape is a byte of UTF-8, or it is refused: it was stored
         // as a replacement character (FH-13).
         type Build = fn(&str) -> Vec<u8>;
-        let cases: [(&str, Build, bool); 6] = [
-            ("8859/1", |mrn| sian(mrn, "8859/1"), true),
-            ("no set", |mrn| sian(mrn, ""), false),
-            ("UTF-8", |mrn| sian(mrn, "UNICODE UTF-8"), false),
-            ("escape", |mrn| named(mrn, "8859/1", b"Si\\XE2\\n"), false),
+        let cases: [(&str, Build, Option<&str>); 9] = [
+            ("8859/1", |mrn| sian(mrn, "8859/1"), Some("Siân")),
             (
-                "lost",
-                |mrn| named(mrn, "", "Si\u{fffd}n".as_bytes()),
-                false,
+                "Windows' apostrophe",
+                |mrn| named(mrn, "8859/1", b"D\x92Arcy"),
+                Some("D\u{2019}Arcy"),
             ),
+            (
+                "two readings",
+                |mrn| named(mrn, "8859/1", "Siân".as_bytes()),
+                None,
+            ),
+            ("DOS", |mrn| named(mrn, "8859/1", b"J\x94rg"), None),
+            ("no set", |mrn| sian(mrn, ""), None),
+            ("UTF-8", |mrn| sian(mrn, "UNICODE UTF-8"), None),
+            ("escape", |mrn| named(mrn, "8859/1", b"Si\\XE2\\n"), None),
+            ("lost", |mrn| named(mrn, "", "Si\u{fffd}n".as_bytes()), None),
             (
                 "escape in UTF-8",
                 |mrn| named(mrn, "", b"Si\\XC3A2\\n"),
-                true,
+                Some("Siân"),
             ),
         ];
         for (set, build, taken) in cases {
@@ -99,7 +106,7 @@ async fn a_name_in_an_older_character_set_is_stored_whole_or_the_message_is_refu
             };
             let ack = String::from_utf8(ack).unwrap();
             assert!(
-                ack.contains(if taken { "MSA|AA" } else { "MSA|AE" }),
+                ack.contains(if taken.is_some() { "MSA|AA" } else { "MSA|AE" }),
                 "{set}: {ack}"
             );
             // The stand-in's search gives everyone it has.
@@ -109,9 +116,9 @@ async fn a_name_in_an_older_character_set_is_stored_whole_or_the_message_is_refu
                     .to_string()
                     .contains(&mrn)
             });
-            assert_eq!(found.len(), usize::from(taken), "{set}");
-            if taken {
-                assert_eq!(found[0].data["name"]["given"][0], "Siân");
+            assert_eq!(found.len(), usize::from(taken.is_some()), "{set}");
+            if let Some(name) = taken {
+                assert_eq!(found[0].data["name"]["given"][0], name);
             }
         }
     }

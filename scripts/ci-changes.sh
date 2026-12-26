@@ -107,6 +107,12 @@ while IFS= read -r path; do
       l_service=true
       l_docs=true
       l_script_docs=true ;;
+    # Read by the character-set tests of the service and of patient administration (FH-13).
+    operations/hl7/character-sets.csv)
+      rust=true
+      l_service=true
+      l_pas=true
+      l_docs=true ;;
     # Read by the service's licence census (tests/licence_files.rs).
     LICENSE.md | LICENSES/*)
       rust=true

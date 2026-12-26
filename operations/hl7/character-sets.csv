@@ -1,0 +1,36 @@
+MSH-18,bytes,read as
+,53 69 c3 a2 6e,Siân
+UNICODE UTF-8,53 69 c3 a2 6e,Siân
+UNICODE,c5 81 75 6b,Łuk
+UTF-8,53 69 c3 a2 6e,Siân
+UTF8,4f e2 80 99 4e 65 69 6c 6c,O’Neill
+ASCII,53 69 61 6e,Sian
+8859/1,53 69 61 6e,Sian
+8859/1,53 69 e2 6e,Siân
+8859/1~UNICODE,53 69 e2 6e,Siân
+8859/1,4f 92 4e 65 69 6c 6c,O’Neill
+8859/2,a3 75 6b,Łuk
+8859/5,b8 d2 d0 dd,Иван
+8859/9,49 fe fd 6b,Işık
+8859/14,48 79 77 f0 6e,Hywŵn
+8859/15,42 bd 75 66,Bœuf
+8859/16,aa 74 65 66 61 6e,Ștefan
+ISO IR87,53 69 61 6e,Sian
+,53 69 e2 6e,refused
+UNICODE UTF-8,53 69 e2 6e,refused
+ASCII,53 69 e2 6e,refused
+ASCII,53 69 c3 a2 6e,refused
+8859/1,53 69 c3 a2 6e,refused
+8859/2,50 d3 a3 54 4f 52 41 4b,refused
+8859/1,4d 81 6c 6c 65 72,refused
+8859/1,4a 94 72 67,refused
+8859/1,53 69 85 6e,refused
+8859/2,4f 92 4e 65 69 6c 6c,refused
+8859/9,4f 92 4e 65 69 6c 6c,refused
+8859/3,61 a5,refused
+8859/12,53 69 e2 6e,refused
+8859/99,53 69 e2 6e,refused
+8859/01,53 69 e2 6e,refused
+8859/x,53 69 e2 6e,refused
+ISO IR87,53 69 e2 6e,refused
+ISO IR87,53 69 c3 a2 6e,refused

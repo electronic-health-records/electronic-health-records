@@ -95,13 +95,17 @@ A message is read in the set that MSH-18 names, and answered in it. The feed rea
 `8859/16`; with nothing in MSH-18 it reads UTF-8. No character is ever replaced. **Check MSH-18 before a sender goes live:**
 these are kept for a person (`AR`), and with a wrong MSH-18 that is every message with an accent in it:
 
-- a byte that is no character in the set, most often a curly apostrophe (O’Neill) from a Windows system that says
-  `8859/1`;
+- a byte that is no character in the set, most often a letter from an old DOS or Mac system that says `8859/1`. The curly
+  apostrophe (O’Neill) of a Windows system that says `8859/1` is read; its other characters that ISO 8859 lacks, such as a
+  long dash or `Š`, are not, and nor is its apostrophe in another `8859/n`;
 - text that says `8859/n` and also reads as UTF-8, because one of the two is wrong. A true 8859 name can look like this by
   chance, rarely: PÓŁTORAK in capitals in `8859/2` does, and somebody has to enter that change by hand;
 - any other set, unless the whole message is ASCII;
 - a name, number, address or contact in which a character was already lost (`�`), or is written as an escape whose bytes
   are not UTF-8 (`M\XFC\ller`). Escapes are read as UTF-8 whatever MSH-18 says.
+
+Patient administration reads its own feed by the same rule, and answers `AE`. Both are tested with the messages in
+[`character-sets.csv`](character-sets.csv): the set, the bytes of a name, and the name they are read as or `refused`.
 
 [This check](../data-checks/fh-11-lost-characters.sql) lists records that took such a name before 2026-12-26.
 

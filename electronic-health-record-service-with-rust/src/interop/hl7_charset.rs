@@ -8,17 +8,21 @@
 //! | empty | UTF-8. HL7 says ASCII, which is part of it |
 //! | `UNICODE UTF-8`, `UNICODE`, `UTF-8`, `UTF8` | UTF-8 |
 //! | `ASCII` | ASCII |
-//! | `8859/1` to `8859/16` (there is no 12) | that part of ISO 8859 |
+//! | `8859/1` to `8859/16` (there is no 12) | that part of ISO 8859; in `8859/1`, `0x92` is the curly apostrophe |
 //! | anything else | refused, unless every byte is ASCII |
 //!
 //! Two messages that name ISO 8859 are refused as well. One holds a byte from `0x80` to `0x9F`, which is a control code
-//! in every part: it is most often the curly apostrophe of a Windows set, in a name such as O'Neill. The other is also
-//! valid UTF-8, so either the name of the set or the text is wrong, and nothing here can tell which.
+//! in every part. Only `0x92` in `8859/1` is taken: Windows' set has all of that part and writes its curly apostrophe so,
+//! in a name such as O’Neill (OQ-FH1). The other bytes are letters in the sets of DOS and the Mac, so they could be read
+//! two ways. The other message is also valid UTF-8, so either the name of the set or the text is wrong, and nothing here
+//! can tell which.
+//!
+//! Patient administration reads its feed by the same rule: `operations/hl7/character-sets.csv` is tested in both.
 //!
 //! Only the first set is used when MSH-18 repeats. The others are for text that switches set by an escape (`\C..\`,
 //! `\M..\`), which is not read.
 
-use encoding_rs::Encoding;
+use encoding_rs::{Encoding, WINDOWS_1252};
 use std::borrow::Cow;
 
 /// Why a message that names no character set, and is not UTF-8, is refused (EAD-11). Every reason here is a sentence
@@ -155,14 +159,18 @@ fn iso_8859(name: &str) -> Option<&'static Encoding> {
     Encoding::for_label(format!("iso-8859-{part}").as_bytes())
 }
 
-/// A byte that is a control code in every part of ISO 8859.
-fn is_c1(byte: u8) -> bool {
-    (0x80..=0x9f).contains(&byte)
+/// Windows' curly apostrophe.
+const APOSTROPHE: u8 = 0x92;
+
+/// A byte that is a control code in every part of ISO 8859, but for the apostrophe that Windows puts in part 1 (which is
+/// `WINDOWS_1252` in the library).
+fn is_control(encoding: &'static Encoding, byte: u8) -> bool {
+    (0x80..=0x9f).contains(&byte) && !(byte == APOSTROPHE && encoding == WINDOWS_1252)
 }
 
 /// `bytes` as text when every one is a character in the set.
 fn characters(encoding: &'static Encoding, bytes: &[u8]) -> Option<String> {
-    if bytes.iter().any(|b| is_c1(*b)) {
+    if bytes.iter().any(|b| is_control(encoding, *b)) {
         return None;
     }
     encoding
@@ -243,8 +251,11 @@ mod tests {
             ("UNICODE UTF-8", b"Si\xe2n", NOT_AS_DECLARED),
             ("ASCII", b"Si\xe2n", NOT_AS_DECLARED),
             ("ASCII", "Siân".as_bytes(), NOT_AS_DECLARED),
-            // Windows' apostrophe, the two ends of the control codes, and places that parts 3 and 7 leave empty.
-            ("8859/1", b"O\x92Neill", NOT_A_CHARACTER),
+            // DOS's ü and ö, the two ends of the control codes, Windows' apostrophe where the other letters of its set
+            // would differ, and places that parts 3 and 7 leave empty.
+            ("8859/1", b"M\x81ller", NOT_A_CHARACTER),
+            ("8859/1", b"J\x94rg", NOT_A_CHARACTER),
+            ("8859/2", b"O\x92Neill", NOT_A_CHARACTER),
             ("8859/9", b"a\x80", NOT_A_CHARACTER),
             ("8859/2", b"a\x9f", NOT_A_CHARACTER),
             ("8859/3", b"a\xa5", NOT_A_CHARACTER),
@@ -261,13 +272,44 @@ mod tests {
         ] {
             assert_eq!(read(set, bytes), Err(why), "{set}");
         }
-        let shown = decode(&message("8859/1", b"M\xfcller O\x92Neill"))
+        let shown = decode(&message("8859/1", b"M\xfcller O\x92Neill J\x94rg"))
             .unwrap_err()
             .shown;
-        assert!(shown.contains("Müller O\u{fffd}Neill"), "{shown}");
+        assert!(
+            shown.contains("Müller O\u{2019}Neill J\u{fffd}rg"),
+            "{shown}"
+        );
         // No header, so no set: as when none is named.
         assert_eq!(decode(b"\xff\xfe").unwrap_err().why, NOT_UTF8);
         assert!(decode(b"").is_ok() && decode(b"MSH").is_ok());
+    }
+
+    #[test]
+    fn the_messages_both_feeds_are_tested_with_are_read_as_the_table_says() {
+        // OQ-FH1: `charset.rs` of patient administration has this test too.
+        let table = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../operations/hl7/character-sets.csv"
+        ))
+        .unwrap();
+        let mut seen = 0;
+        for line in table.lines().skip(1) {
+            let [set, bytes, name] = line.split(',').collect::<Vec<_>>()[..] else {
+                panic!("{line}");
+            };
+            let bytes: Vec<u8> = bytes
+                .split(' ')
+                .map(|b| u8::from_str_radix(b, 16).unwrap())
+                .collect();
+            let read = read(set, &bytes).ok();
+            assert_eq!(
+                read.as_deref(),
+                (name != "refused").then_some(name),
+                "{line}"
+            );
+            seen += 1;
+        }
+        assert!(seen > 20, "{seen}");
     }
 
     #[test]

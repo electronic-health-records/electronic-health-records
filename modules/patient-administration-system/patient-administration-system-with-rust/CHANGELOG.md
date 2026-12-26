@@ -5,6 +5,12 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### 2026-12-26 - Read a character set as named, or refuse it (FH-13, FR-271, DEV-11)
+
+An HL7 v2 message is read in the set MSH-18 names. One that names an ISO 8859 set and also reads as UTF-8 is refused with an AE, where it was read as UTF-8: which is meant cannot be told. In `8859/1` the curly apostrophe of Windows is still read, and its other characters that ISO 8859 lacks are refused. The electronic health record's feed has the same rule. **Not in the PAS project.**
+
+**On upgrade,** check MSH-18 of each sender: one that sends UTF-8 and says `8859/1` has every message with an accent refused. Names stored wrongly before are not looked for, and no real sender was tried.
+
 ### 2026-12-26 — List multiple active beds for one person (AD-49, PAS H-27)
 
 - **Added** — A read-only PostgreSQL check groups active bed assignments by person across encounters.

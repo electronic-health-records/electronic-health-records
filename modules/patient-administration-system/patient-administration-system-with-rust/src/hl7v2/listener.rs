@@ -393,7 +393,8 @@ async fn dispatch_frame(router: &Router, frame: &[u8]) -> String {
         .uri(path)
         .header("content-type", "application/hl7-v2")
         .header("x-user-id", "mllp")
-        .body(Body::from(body_str.clone()));
+        // As it came: the route reads its character set again, and MSH-18 would not be true of UTF-8 made from it.
+        .body(Body::from(frame.to_vec()));
     // A failure here is ours, not the sender's: AE, so it is sent again, and no internal text in MSA-3.
     let internal = |what: &str| {
         tracing::error!(target: "pas::hl7v2::mllp", "{what} for {path}");
