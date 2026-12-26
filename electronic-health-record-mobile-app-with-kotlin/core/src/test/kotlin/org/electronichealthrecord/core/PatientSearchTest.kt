@@ -41,6 +41,12 @@ class PatientSearchTest {
     }
 
     @Test
+    fun aSecondCountrysNumberIsSentAsTypedUnderItsOwnSystem() {
+        val q = PatientSearch.query("", "", " 19121212-1212 ", nationalSystem = "urn:oid:1.2.3")
+        assertEquals(listOf("identifier" to "urn:oid:1.2.3|19121212-1212"), q)
+    }
+
+    @Test
     fun theRequestIsAnApiGetWithTheVersionHeaderAndEncodedValues() {
         val r = PatientSearch.request(base, "1", family = "O'Brien", nationalNumber = "9434765919")!!
         assertEquals("GET", r.method)

@@ -55,6 +55,16 @@ class HomeScreenTest {
         rule.onNodeWithContentDescription("Important\nNot for clinical use. Do not enter real patient data.").assertExists()
     }
 
+    /** The banner reads its number from the system it is given (NV-5): the sample has none in this one, and says so. */
+    @Test fun theDeploymentsIdentifierSystemReachesTheBanner() {
+        val system = mutableStateOf<String?>(null)
+        rule.setContent { system.value?.let { HomeScreen(nationalSystem = it) } ?: HomeScreen() }
+        val none = "${Strings.ENGLISH.bannerNationalNumber}: ${Strings.ENGLISH.bannerNone}"
+        rule.onNodeWithText(none).assertDoesNotExist()
+        system.value = "urn:oid:1.2.3"
+        rule.onNodeWithText(none).assertExists()
+    }
+
     /** In Arabic the title starts at the right edge, and in English at the left, whatever the device is set to. */
     @Test fun arabicIsLaidOutRightToLeft() {
         val locale = mutableStateOf("ar-001")

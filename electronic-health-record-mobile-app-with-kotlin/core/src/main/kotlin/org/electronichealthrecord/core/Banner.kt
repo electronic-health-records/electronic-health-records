@@ -1,25 +1,36 @@
 package org.electronichealthrecord.core
 
-/** The national health number system (UI `NATIONAL_NUMBER_SYSTEM`). */
+/**
+ * The national health number: which identifier system it is in, and how it is written.
+ *
+ * The system is a deployment's setting (NV-5). Only a number of the default system is stripped, joined and grouped; any
+ * other is shown and compared exactly as stored, as the service looks it up (`identifier_key`).
+ */
 public object NationalNumber {
-    /** The identifier system URI. */
+    /** The identifier system URI where a deployment sets none (UI `NATIONAL_NUMBER_SYSTEM`). */
     public const val SYSTEM: String = "https://fhir.nhs.uk/Id/nhs-number"
+
+    /** The system a deployment's [setting] names; the default for an absent or blank one. */
+    public fun configured(setting: String?): String = setting?.trim()?.takeIf { it.isNotEmpty() } ?: SYSTEM
+
+    /** What makes two values of [system] the same number, and what a search sends. */
+    internal fun key(value: String, system: String): String = if (system == SYSTEM) digits(value) else value
 
     /** A number as written ("943 476 5919", "943-476-5919") without its spaces and hyphens (UI `nationalNumberDigits`). */
     public fun digits(text: String): String = text.filterNot { it.isWhitespace() || it == '-' }
 
     /**
-     * Every different national health number among [identifiers], in record order, as digits (UI `nationalNumbers`). A
-     * number written twice, with or without spaces, is one number.
+     * Every different national health number among [identifiers], in record order (UI `nationalNumbers`). In the default
+     * system they are digits, and a number written twice, with or without spaces, is one number.
      */
-    public fun all(identifiers: List<Identifier>): List<String> =
-        identifiers.filter { it.system == SYSTEM }.map { digits(it.value) }.distinct()
+    public fun all(identifiers: List<Identifier>, system: String = SYSTEM): List<String> =
+        identifiers.filter { it.system == system }.map { key(it.value, system) }.distinct()
 
     /** What a reader is shown: every different number, never only the first (CQ-47, CQ-65); `null` for none. */
-    public fun text(identifiers: List<Identifier>): String? =
-        all(identifiers).takeIf { it.isNotEmpty() }?.joinToString(", ") { display(it) }
+    public fun text(identifiers: List<Identifier>, system: String = SYSTEM): String? =
+        all(identifiers, system).takeIf { it.isNotEmpty() }?.joinToString(", ") { if (system == SYSTEM) display(it) else it }
 
-    /** Ten digits as `3 3 4` groups; anything else as stored (UI `nationalNumberDisplay`). */
+    /** A number of the default system: ten digits as `3 3 4` groups; anything else as stored (UI `nationalNumberDisplay`). */
     public fun display(value: String): String =
         if (value.length == 10 && value.all { it in '0'..'9' }) {
             "${value.substring(0, 3)} ${value.substring(3, 6)} ${value.substring(6)}"
@@ -55,8 +66,12 @@ public data class BannerText(
     val lines: List<String> get() = alerts + listOfNotNull(name, goesBy, multipleBirth, born, nationalNumber, otherIdentifier)
 
     public companion object {
-        /** The banner for [stored], in [strings]. */
-        public fun of(stored: StoredPatient, strings: Strings = Strings.ENGLISH): BannerText {
+        /** The banner for [stored], in [strings]; [nationalSystem] is the deployment's ([NationalNumber.configured]). */
+        public fun of(
+            stored: StoredPatient,
+            strings: Strings = Strings.ENGLISH,
+            nationalSystem: String = NationalNumber.SYSTEM,
+        ): BannerText {
             val p = stored.patient
             val alerts = buildList {
                 if (stored.drill) add(strings.bannerDrill)
@@ -66,8 +81,8 @@ public data class BannerText(
             val parts = listOfNotNull(first?.family?.uppercase(java.util.Locale.ROOT), first?.given?.joinToString(" ")).filter { it.isNotEmpty() }
             val name = if (parts.isEmpty()) strings.notAvailable else parts.joinToString(", ")
             val birth = p.birthDate?.takeIf { it.isNotEmpty() } ?: strings.bannerNoBirthDate
-            val national = NationalNumber.text(p.identifiers)
-            val other = p.identifiers.firstOrNull { it.system != NationalNumber.SYSTEM }
+            val national = NationalNumber.text(p.identifiers, nationalSystem)
+            val other = p.identifiers.firstOrNull { it.system != nationalSystem }
             return BannerText(
                 alerts = alerts,
                 name = name,

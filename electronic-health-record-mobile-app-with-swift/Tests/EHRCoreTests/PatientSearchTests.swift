@@ -28,6 +28,14 @@ import Testing
         ])
     }
 
+    @Test func aSecondCountrysNumberIsSentAsTypedUnderItsOwnSystem() throws {
+        let r = try #require(
+            try PatientSearch.request(
+                base: base, apiVersion: "1", nationalNumber: " 19121212-1212 ", nationalSystem: "urn:oid:1.2.3"))
+        let items = URLComponents(url: r.url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        #expect(items.map { $0.value ?? "" } == ["urn:oid:1.2.3|19121212-1212"])
+    }
+
     @Test func theRequestIsAnApiGetWithTheVersionHeader() throws {
         let r = try #require(
             try PatientSearch.request(base: base, apiVersion: "1", family: "O'Brien", nationalNumber: "9434765919"))

@@ -16,6 +16,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
@@ -25,6 +26,7 @@ import io.github.lilydesignsystem.compose.LilyCard
 import io.github.lilydesignsystem.compose.LocalLilyTextStyles
 import io.github.lilydesignsystem.compose.WarningText
 import org.electronichealthrecord.core.Locales
+import org.electronichealthrecord.core.NationalNumber
 import org.electronichealthrecord.core.Strings
 
 /**
@@ -32,12 +34,16 @@ import org.electronichealthrecord.core.Strings
  * Nothing here calls the service; sign-in and search are MP-5 and MP-7.
  */
 @Composable
-fun HomeScreen(locale: String = deviceLocale()) {
+fun HomeScreen(locale: String = deviceLocale(), nationalSystem: String = deploymentNationalSystem()) {
     val strings = Locales.strings(locale)
     CompositionLocalProvider(
         LocalLayoutDirection provides if (Locales.isRightToLeft(locale)) LayoutDirection.Rtl else LayoutDirection.Ltr,
-    ) { HomeContent(strings) }
+    ) { HomeContent(strings, nationalSystem) }
 }
+
+/** The deployment's identifier system for the national health number (NV-5), from `res/values/deployment.xml`. */
+@Composable
+private fun deploymentNationalSystem(): String = NationalNumber.configured(stringResource(R.string.national_number_system))
 
 /**
  * The locale for the person's preferred languages, first one the app has (WL-9). The app's own language (Android 13 and
@@ -57,7 +63,7 @@ private fun deviceLocale(): String {
 }
 
 @Composable
-private fun HomeContent(strings: Strings) {
+private fun HomeContent(strings: Strings, nationalSystem: String) {
     val styles = LocalLilyTextStyles.current
     Column(
         modifier = Modifier
@@ -74,7 +80,7 @@ private fun HomeContent(strings: Strings) {
         )
         WarningText(prefix = strings.warningPrefix, text = strings.notClinical)
         LilyCard(heading = strings.sampleHeading) {
-            PatientBanner(SyntheticPatients.SAMPLE, strings = strings)
+            PatientBanner(SyntheticPatients.SAMPLE, strings = strings, nationalSystem = nationalSystem)
         }
     }
 }

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- The identifier system URI of this deployment's national health number (NV-5). Xcode adds the generated keys. -->
+	<key>EHRNationalNumberSystem</key>
+	<string>https://fhir.nhs.uk/Id/nhs-number</string>
+</dict>
+</plist>

@@ -9,9 +9,9 @@ public struct PatientBannerView: View {
     private let banner: BannerText
     private let label: String
 
-    /// The banner for `stored`.
-    public init(stored: StoredPatient, strings: Strings = .english) {
-        banner = BannerText(stored: stored, strings: strings)
+    /// The banner for `stored`; `nationalSystem` is the deployment's identifier system.
+    public init(stored: StoredPatient, strings: Strings = .english, nationalSystem: String = NationalNumber.system) {
+        banner = BannerText(stored: stored, strings: strings, nationalSystem: nationalSystem)
         label = strings.bannerLabel
     }
 

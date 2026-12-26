@@ -1,5 +1,6 @@
 package org.electronichealthrecord.core
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -13,7 +14,10 @@ class NationalNumbersFixtureTest {
     private data class Case(val name: String, val identifiers: List<Identifier>, val national: String?, val other: String?)
 
     @Serializable
-    private data class Fixture(val cases: List<Case>)
+    private data class SecondCountry(val system: String, val cases: List<Case>)
+
+    @Serializable
+    private data class Fixture(val cases: List<Case>, @SerialName("second_country") val secondCountry: SecondCountry)
 
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -37,6 +41,23 @@ class NationalNumbersFixtureTest {
             assertEquals("${strings.bannerNationalNumber}: ${c.national ?: strings.bannerNone}", b.nationalNumber, c.name)
             assertEquals("${strings.bannerOtherId}: ${c.other ?: strings.bannerNone}", b.otherIdentifier, c.name)
         }
+    }
+
+    @Test fun aSecondCountrysSystemIsShownAsStored() {
+        val second = load().secondCountry
+        assertTrue(second.system != NationalNumber.SYSTEM && second.cases.size > 3)
+        val strings = Strings.ENGLISH
+        for (c in second.cases) {
+            val stored = StoredPatient("p1", 1, "u1", Patient(identifiers = c.identifiers), false)
+            val b = BannerText.of(stored, nationalSystem = second.system)
+            assertEquals("${strings.bannerNationalNumber}: ${c.national ?: strings.bannerNone}", b.nationalNumber, c.name)
+            assertEquals("${strings.bannerOtherId}: ${c.other ?: strings.bannerNone}", b.otherIdentifier, c.name)
+        }
+    }
+
+    @Test fun theSettingNamesTheSystemAndABlankOneIsTheDefault() {
+        assertEquals("urn:oid:1.2.3", NationalNumber.configured(" urn:oid:1.2.3 "))
+        for (none in listOf(null, "", "  ")) assertEquals(NationalNumber.SYSTEM, NationalNumber.configured(none))
     }
 
     @Test fun digitsDropsSpacesAndHyphensOnly() {

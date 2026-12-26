@@ -61,7 +61,11 @@ The same rules as [the UI's spec](../../electronic-health-record-ui-with-svelte/
    CQ-47): in record order, a number written twice counted once, each in `3 3 4` groups, separated by ", "; never only the
    first, since a record with two is a record someone must look at. One set of cases,
    [`fixtures/national-numbers.json`](fixtures/national-numbers.json), is run by the web UI, the iOS app and the Android
-   app, so the three banners cannot drift apart on this line. **The given name a person goes by**, where it is not the
+   app, so the three banners cannot drift apart on this line. **Which identifier system that number is in is the
+   deployment's setting** in both apps (NV-5): `EHRNationalNumberSystem` in the iOS app's `Info.plist` and
+   `national_number_system` in the Android app's `res/values/deployment.xml`; absent or blank is the default. In any
+   system but the default a value is shown, compared and searched for exactly as stored or typed, as the service looks it
+   up, and never grouped. The web UI, the matcher and the service still have the one system built in (IO-19). **The given name a person goes by**, where it is not the
    first, stands under the name, "Goes by: Robert" ([the rules](../patient-identity/names.md), GN-1). **Which baby of a multiple birth** this is stands under the name,
    "Twin 2 of 2" ([the rules](../patient-identity/multiple-births.md), MB-1); a kind the app does not know is an error.
 3. **Safety information is not the first thing dropped.** Allergies, alerts and unreviewed results are never behind a

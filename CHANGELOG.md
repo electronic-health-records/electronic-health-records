@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 — The phone apps take the national number's identifier system from a setting (NV-5)
+
+- **Changed (H-061):** both apps' banner and patient search had one country's system built in. It is now the deployment's setting: `EHRNationalNumberSystem` in the iOS `Info.plist`, `national_number_system` in the Android `deployment.xml`; absent or blank is the one used before. A number of another system is shown, compared and searched for exactly as written. Five new shared cases use a second country's system.
+- **Not done / not verified:** the web UI, the matcher and the service still have one system built in (IO-19), and nothing checks an app's setting against the service. The iOS app reading its `Info.plist` has no test; the key was seen in the built app. No other country's check digit or way of grouping is known to the apps. No device, no clinical review.
+
 ## 2026-12-26 — Whoever merges two records is told who stays behind with the old one (AD-52)
 
 - **Added (safety, H-020):** a patient's or a proxy's link does not follow a merge, and only they were told. The answer to a merge now has `access_not_moved`, and the merge page says it in words with a link to the page where they are linked to the record that stays. Nobody is named.

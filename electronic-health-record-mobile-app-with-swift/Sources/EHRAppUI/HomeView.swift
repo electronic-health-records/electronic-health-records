@@ -7,10 +7,15 @@ import SwiftUI
 public struct HomeView: View {
     private let strings: Strings
     private let direction: LayoutDirection
+    private let nationalSystem: String
 
     /// The home screen in `locale` (one of `Locales.all`), by default the person's first preferred language the app has
     /// words for. A right-to-left locale lays the screen out right to left even when the device is set otherwise.
-    public init(locale: String = Locales.negotiate(Locale.preferredLanguages)) {
+    /// `nationalSystem` is the deployment's identifier system for the national health number.
+    public init(
+        locale: String = Locales.negotiate(Locale.preferredLanguages), nationalSystem: String = NationalNumber.system
+    ) {
+        self.nationalSystem = nationalSystem
         strings = Strings.for(locale: locale)
         direction = Locales.isRightToLeft(locale) ? .rightToLeft : .leftToRight
     }
@@ -24,7 +29,7 @@ public struct HomeView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 WarningText(prefix: strings.warningPrefix, text: strings.notClinical)
                 Card(heading: strings.sampleHeading, headingLevel: .h2) {
-                    PatientBannerView(stored: SyntheticPatients.sample, strings: strings)
+                    PatientBannerView(stored: SyntheticPatients.sample, strings: strings, nationalSystem: nationalSystem)
                 }
             }
             .padding()

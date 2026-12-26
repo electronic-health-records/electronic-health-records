@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.lilydesignsystem.compose.LocalLilyTextStyles
 import org.electronichealthrecord.core.BannerText
+import org.electronichealthrecord.core.NationalNumber
 import org.electronichealthrecord.core.StoredPatient
 import org.electronichealthrecord.core.Strings
 
@@ -26,8 +27,13 @@ import org.electronichealthrecord.core.Strings
  * `maxLines` or ellipsis anywhere. TalkBack reads it as one group named by [Strings.bannerLabel], alerts first.
  */
 @Composable
-fun PatientBanner(stored: StoredPatient, modifier: Modifier = Modifier, strings: Strings = Strings.ENGLISH) {
-    val banner = BannerText.of(stored, strings)
+fun PatientBanner(
+    stored: StoredPatient,
+    modifier: Modifier = Modifier,
+    strings: Strings = Strings.ENGLISH,
+    nationalSystem: String = NationalNumber.SYSTEM,
+) {
+    val banner = BannerText.of(stored, strings, nationalSystem)
     val styles = LocalLilyTextStyles.current
     Column(
         modifier = modifier

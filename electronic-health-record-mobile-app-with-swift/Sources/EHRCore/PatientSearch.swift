@@ -4,14 +4,11 @@ import Foundation
 /// (electronic-health-record-ui-with-svelte/src/lib/patient.ts): `family`, `birth_date` and `identifier`,
 /// narrowed by `given`, which alone is no search (GN-3).
 ///
-/// Text is trimmed; a national health number is sent as its digits, with spaces and hyphens removed, under the system
-/// `https://fhir.nhs.uk/Id/nhs-number`. A search with nothing entered is not sent: the service refuses it (400).
+/// Text is trimmed; a national health number is sent under the deployment's system (`NationalNumber.configured`): in the
+/// default one as its digits, with spaces and hyphens removed, and in any other as typed. A search with nothing entered is not sent: the service refuses it (400).
 public enum PatientSearch {
     /// The path of the search.
     public static let path = "/api/patients"
-
-    /// The identifier system of the national health number.
-    public static let nationalNumberSystem = "https://fhir.nhs.uk/Id/nhs-number"
 
     /// The digits of a national health number written as "943 476 5919" or "943-476-5919".
     public static func nationalNumberDigits(_ text: String) -> String {
@@ -20,16 +17,18 @@ public enum PatientSearch {
 
     /// The query items for what was entered, in the web UI's order; empty when nothing was entered that a search may be made by.
     public static func query(
-        family: String, birthDate: String, nationalNumber: String, given: String = ""
+        family: String, birthDate: String, nationalNumber: String, given: String = "",
+        nationalSystem: String = NationalNumber.system
     ) -> [URLQueryItem] {
         var items: [URLQueryItem] = []
         let familyText = family.trimmingCharacters(in: .whitespacesAndNewlines)
         let birthText = birthDate.trimmingCharacters(in: .whitespacesAndNewlines)
         if !familyText.isEmpty { items.append(URLQueryItem(name: "family", value: familyText)) }
         if !birthText.isEmpty { items.append(URLQueryItem(name: "birth_date", value: birthText)) }
-        let digits = nationalNumberDigits(nationalNumber)
-        if !digits.isEmpty {
-            items.append(URLQueryItem(name: "identifier", value: "\(nationalNumberSystem)|\(digits)"))
+        let number = NationalNumber.key(
+            nationalNumber.trimmingCharacters(in: .whitespacesAndNewlines), system: nationalSystem)
+        if !number.isEmpty {
+            items.append(URLQueryItem(name: "identifier", value: "\(nationalSystem)|\(number)"))
         }
         let givenText = given.trimmingCharacters(in: .whitespacesAndNewlines)
         if !givenText.isEmpty && !items.isEmpty { items.append(URLQueryItem(name: "given", value: givenText)) }
@@ -44,9 +43,12 @@ public enum PatientSearch {
         birthDate: String = "",
         nationalNumber: String = "",
         given: String = "",
+        nationalSystem: String = NationalNumber.system,
         allowLoopbackHTTP: Bool = false
     ) throws(ApiRequestError) -> ApiRequest? {
-        let items = query(family: family, birthDate: birthDate, nationalNumber: nationalNumber, given: given)
+        let items = query(
+            family: family, birthDate: birthDate, nationalNumber: nationalNumber, given: given,
+            nationalSystem: nationalSystem)
         if items.isEmpty { return nil }
         return try ApiRequest.get(
             base: base, path: path, query: items, apiVersion: apiVersion, allowLoopbackHTTP: allowLoopbackHTTP)

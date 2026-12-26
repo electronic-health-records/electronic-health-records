@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What a deployment sets. Not words: nothing here is translated. -->
+<resources>
+    <!-- The identifier system URI of this deployment's national health number (NV-5). -->
+    <string name="national_number_system" translatable="false">https://fhir.nhs.uk/Id/nhs-number</string>
+</resources>

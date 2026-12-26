@@ -21,7 +21,9 @@ wins where the two disagree.
     health number in `3 3 4` groups (or "none recorded") and the first other identifier. Nothing is shortened. Every
     different national health number is shown, in record order, separated by ", " (`NationalNumber.all`, `.text`, `.digits`;
     CQ-65); `NationalNumbersFixtureTests` runs the cases shared with the web UI and the Android app
-    (`spec/mobile-apps/fixtures/national-numbers.json`). `HumanName.goesBy` gives a line under the
+    (`spec/mobile-apps/fixtures/national-numbers.json`). The identifier system is the deployment's, from
+    `EHRNationalNumberSystem` in `App/Info.plist` (`NationalNumber.configured`, NV-5); a number of another system is
+    shown, compared and searched for as written. `HumanName.goesBy` gives a line under the
     name, "Goes by: Robert" (GN-1), where it is not the first given name. `MultipleBirth` gives a line under the name, "Twin 2 of 2" (MB-1); none for a
     person born alone or where nobody recorded it, and an unknown `kind` is a decoding error.
   - `Strings.english`: the words above, named as the web UI's keys where the meaning is the same.

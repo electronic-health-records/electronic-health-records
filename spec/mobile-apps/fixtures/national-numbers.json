@@ -1,5 +1,5 @@
 {
-  "_about": "Shared by the web UI, the iOS app and the Android app (CQ-65): what the patient banner shows for a record's identifiers. `national` is the text after the label, null when the banner says none is recorded; `other` is the one other identifier shown, null for none. Synthetic numbers.",
+  "_about": "Shared by the web UI, the iOS app and the Android app (CQ-65): what the patient banner shows for a record's identifiers. `national` is the text after the label, null when the banner says none is recorded; `other` is the one other identifier shown, null for none. Synthetic numbers. `second_country` is run by the two apps only (NV-5): the same banner where the deployment's setting names another country's system. Its values are shown as stored and only an exact repeat is one number, as the service looks them up.",
   "cases": [
     {
       "name": "one number, grouped 3 3 4",
@@ -108,7 +108,7 @@
       "identifiers": [
         {
           "system": "https://fhir.nhs.uk/Id/nhs-number",
-          "value": "943\u00a0476\u00a05919"
+          "value": "943 476 5919"
         },
         {
           "system": "https://fhir.nhs.uk/Id/nhs-number",
@@ -135,5 +135,77 @@
       "national": null,
       "other": null
     }
-  ]
+  ],
+  "second_country": {
+    "system": "urn:oid:1.2.752.129.2.1.3.1",
+    "cases": [
+      {
+        "name": "shown as stored, never grouped or stripped",
+        "identifiers": [
+          {
+            "system": "urn:oid:1.2.752.129.2.1.3.1",
+            "value": "19121212-1212"
+          }
+        ],
+        "national": "19121212-1212",
+        "other": null
+      },
+      {
+        "name": "ten digits are not grouped as 3 3 4",
+        "identifiers": [
+          {
+            "system": "urn:oid:1.2.752.129.2.1.3.1",
+            "value": "1212121212"
+          }
+        ],
+        "national": "1212121212",
+        "other": null
+      },
+      {
+        "name": "two ways of writing it are two values, an exact repeat is one",
+        "identifiers": [
+          {
+            "system": "urn:oid:1.2.752.129.2.1.3.1",
+            "value": "19121212-1212"
+          },
+          {
+            "system": "urn:oid:1.2.752.129.2.1.3.1",
+            "value": "191212121212"
+          },
+          {
+            "system": "urn:oid:1.2.752.129.2.1.3.1",
+            "value": "19121212-1212"
+          }
+        ],
+        "national": "19121212-1212, 191212121212",
+        "other": null
+      },
+      {
+        "name": "the first country's number is an other identifier here",
+        "identifiers": [
+          {
+            "system": "https://fhir.nhs.uk/Id/nhs-number",
+            "value": "9434765919"
+          },
+          {
+            "system": "urn:oid:1.2.752.129.2.1.3.1",
+            "value": "19121212-1212"
+          }
+        ],
+        "national": "19121212-1212",
+        "other": "https://fhir.nhs.uk/Id/nhs-number 9434765919"
+      },
+      {
+        "name": "only the first country's number: none recorded, and the number is still shown",
+        "identifiers": [
+          {
+            "system": "https://fhir.nhs.uk/Id/nhs-number",
+            "value": "9434765919"
+          }
+        ],
+        "national": null,
+        "other": "https://fhir.nhs.uk/Id/nhs-number 9434765919"
+      }
+    ]
+  }
 }
