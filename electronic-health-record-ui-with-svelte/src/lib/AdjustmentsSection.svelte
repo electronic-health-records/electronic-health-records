@@ -147,7 +147,7 @@
   {:else if load.may_write && !readOnly}
     <WriteUnseen />
   {:else if load.status === 403}
-    <p>{TEXT.bannerNeedsNotShown}</p>
+    <p>{load.not_viewable ? TEXT.partNotViewable : TEXT.bannerNeedsNotShown}</p>
   {:else if load.status !== 200}
     <p>{TEXT.bannerNeedsFailed}</p>
   {:else if standing.length === 0}

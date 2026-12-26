@@ -1,8 +1,9 @@
 //! Whether an answer tells a patient who refuses disclosure from one who does not exist (FH-5). Every route about one patient
 //! is asked by every role, with no relationship to the patient, for two records: one that refuses, and one that is not there.
 //!
-//! The roles in [`MAY_TELL`] can tell, and how is listed in `spec/09-api-surface.md`; whether they should is OQ-FH2. No other
-//! role can, from any status or body. That is what this holds: a new role fails here until somebody says which it is.
+//! The roles in [`MAY_TELL`] can tell, and how is listed in `spec/09-api-surface.md`. Staff among them are told that the record
+//! exists and cannot be viewed for legal reasons, and never that the patient refused (OQ-FH2, decided 2026-12-26). No other
+//! role can tell, from any status or body. That is what this holds: a new role fails here until somebody says which it is.
 //!
 //! ```text
 //! DB_URL=postgres://loco:loco@localhost:5543/electronic_health_record_test \
@@ -14,6 +15,7 @@ use crate::refusal_census::{NOWHERE, STAYS_OPEN, STAYS_WRITABLE, of_one_patient,
 use authentication_verifier::test_idp::{AUDIENCE, REALM, TestIdp};
 use axa_test::prelude::request_with;
 use axum::http::{HeaderName, HeaderValue, Method, StatusCode};
+use electronic_health_record::api_error::NOT_VIEWABLE;
 use electronic_health_record::app::App;
 use electronic_health_record::policy::Role;
 use electronic_health_record::routes::TABLE;
@@ -65,8 +67,17 @@ fn fill(method: &str, template: &str, record: &Record) -> String {
     }
 }
 
+/// Whether an answer to staff keeps to itself that the patient refused.
+pub(crate) fn says_no_reason(text: &str) -> bool {
+    let text = text.to_lowercase();
+    !["refus", "consent", "disclos"]
+        .iter()
+        .any(|word| text.contains(word))
+}
+
 /// How one answer differs from the other, in the words of the specification, or why it should not.
 fn how(
+    role: Role,
     method: &str,
     template: &str,
     refuses: &(StatusCode, String),
@@ -75,11 +86,14 @@ fn how(
     let end = template
         .strip_prefix("/api/patients/{id}")
         .unwrap_or(template);
-    let no_offer = nobody.1.replace(r#","break_glass_offer":true"#, "") == refuses.1;
     let known = if method == "GET" {
-        // Refused, where nobody is not found; or refused, with no offer of emergency access; or a record that a refusal leaves open.
+        // Told that the record exists and not why it is closed; or a record that a refusal leaves open.
         (refuses.0 == StatusCode::FORBIDDEN
-            && (nobody.0 == StatusCode::NOT_FOUND || (nobody.0 == refuses.0 && no_offer)))
+            && role != Role::Integrator
+            && refuses.1.contains(NOT_VIEWABLE)
+            && says_no_reason(&refuses.1)
+            && matches!(nobody.0, StatusCode::NOT_FOUND | StatusCode::FORBIDDEN)
+            && !nobody.1.contains(NOT_VIEWABLE))
             || STAYS_OPEN.iter().any(|(p, _)| end.starts_with(p))
     } else {
         // A refusal does not stop a write, and there is nothing to write to for nobody.
@@ -200,7 +214,7 @@ async fn only_staff_can_tell_a_patient_who_refuses_from_nobody() {
                 told.insert(role.as_str());
                 if !MAY_TELL.contains(role) {
                     wrong.push(format!("{}: {method} {template}: {one:?}, and for nobody {none:?}", role.as_str()));
-                } else if let Err(e) = how(method, template, &one, &none) {
+                } else if let Err(e) = how(*role, method, template, &one, &none) {
                     wrong.push(format!("{}: {e}", role.as_str()));
                 }
             }

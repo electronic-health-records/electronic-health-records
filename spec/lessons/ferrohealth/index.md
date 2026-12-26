@@ -51,7 +51,7 @@ the plan is corrected.
 | 3 | A sex conflict on a shared identifier goes to a person | Not present: sex is a 0.05 term in the score | FH-2 |
 | 4 | "Not the same person" is remembered | No mechanism found | FH-3 |
 | 5 | A result held back from a patient does not appear in their access log either | Not checked | FH-4 |
-| 6 | An unknown record and a restricted one answer alike | Checked 2026-12-26: alike for every role but staff who may look a patient up (OQ-FH2); a FHIR id told a patient or proxy, fixed | FH-5 |
+| 6 | An unknown record and a restricted one answer alike | Checked 2026-12-26: alike for every role but staff, who are told that the record exists and cannot be viewed for legal reasons (OQ-FH2); a FHIR id told a patient or proxy, fixed | FH-5 |
 | 7 | A terminology adapter over the FHIR terminology operations, so the deployer picks the server | A test fixture only | FH-7 |
 | 8 | An idle server's processor and database use are budgeted | No such budget found | FH-8 |
 | 9 | Sender-constrained tokens decided before SMART launch is built | IO-2 does not mention them | FH-9 |

@@ -85,7 +85,12 @@
     if (forId !== patientId || mine !== ticket) return;
     unseen = res.mayWrite;
     loaded = res.data;
-    loadProblem = res.data || res.status === 403 ? null : TEXT.nuLoadFailed;
+    loadProblem =
+      res.notViewable && !unseen
+        ? TEXT.partNotViewable
+        : res.data || res.status === 403
+          ? null
+          : TEXT.nuLoadFailed;
     if (criteriaOpen) await readCriteria();
   }
 

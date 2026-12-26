@@ -816,8 +816,12 @@ export const IS: Strings = {
   ownRefusalTitle: "Þú hefur neitað að leyfa sumu fólki að sjá skrána þína",
   ownRefusal:
     "Þetta kemur í veg fyrir að það fólk skoði. Starfsfólk sem meðhöndlar þig getur enn skrifað í skrána þína og það sem það skrifar er lokað sama fólkinu.",
+  notViewable:
+    "Sjúkraskrá sjúklingsins er til, en ekki er hægt að skoða hana af lagalegum ástæðum.",
+  partNotViewable:
+    "Ekki er hægt að skoða þennan hluta sjúkraskrárinnar af lagalegum ástæðum. Eitthvað kann að vera í honum.",
   writeUnseen:
-    "Sjúklingurinn hefur neitað því að þetta sé sýnt þér. Þú getur samt skráð. Eitthvað sem þú sérð ekki kann þegar að vera skráð.",
+    "Ekki er hægt að skoða þennan hluta sjúkraskrárinnar af lagalegum ástæðum. Þú getur samt skráð. Eitthvað sem þú sérð ekki kann þegar að vera skráð.",
   vitalsNotShown:
     "Lífsmörk eru ekki sýnd þínu hlutverki. Það merkir ekki að engin séu skráð.",
   vitalsCouldNot:
@@ -1071,7 +1075,7 @@ export const IS: Strings = {
   accessWhoFailed:
     "Ekki tókst að lesa hver sjúklingurinn er, svo engu er hægt að breyta hér.",
   accessWhoWithheld:
-    "Ekki er hægt að sýna þér hver sjúklingurinn er; hann kann að hafa neitað því. Áður en þú breytir nokkru skaltu bera skráarnúmerið saman við það sem þér var gefið: {id}",
+    "Ekki er hægt að sýna þér hver sjúklingurinn er. Áður en þú breytir nokkru skaltu bera skráarnúmerið saman við það sem þér var gefið: {id}",
   accessWhoChecked: "Ég hef gengið úr skugga um að þetta sé réttur sjúklingur",
   accessChangeWhy: "Ástæða breytingarinnar (valkvætt)",
   accessIntro:

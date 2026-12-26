@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **Changed (OQ-FH2, H-107):** a read that only a patient's refusal closes answers staff with 403 `code: not_viewable`, "the patient's record exists, but it cannot be viewed for legal reasons", and FHIR with the same `diagnostics`. **`withheld` in a cut answer to a write is `legal-reasons`, not `refusal-of-disclosure`.** The sentence is in the 27 languages of the catalogue, machine-written but for English.
+
 - **Added (UR-6, H-005, H-008):** `EHR_SECOND_FACTOR` refuses a sign-in whose Keycloak token does not say that a second factor was used: 403 `second_factor_required`, audited as `no-second-factor`. Off by default. New direct dependency: `base64`, already in the tree.
 
 - **Changed (AD-68, H-001, H-021)** The HL7 ADT merge function checks the combined patient before returning a change. It now refuses birth order 3 for a recorded twin. The listener already rejected that update before writing, as confirmed over TCP with PostgreSQL.

@@ -102,14 +102,14 @@ A patient's refusal of disclosure closes a kind of record to reading and does no
 this is the record of the organisation that gives the care. Whoever could write still can, under `/api` and `/fhir`, and the
 refusal opens nothing: role, purpose and care relationship are asked as before. After a write that succeeded, the service decides
 whether the caller could **read** that kind of record. If the refusal closes it, the answer under `/api` has only `id`,
-`patient_id`, `version`, `state`, `status`, `author` and `recorded_at`, those it had, and `"withheld": "refusal-of-disclosure"`.
+`patient_id`, `version`, `state`, `status`, `author` and `recorded_at`, those it had, and `"withheld": "legal-reasons"`.
 Under `/fhir` it has no body, and the `ETag` says the version. The status is the same, so a client knows that the write was made.
 When the decision cannot be made, the answer is cut in the same way. A FHIR update that sends `deceased` is refused whether or not
 it is right, so that a death cannot be learnt by guessing. `POST …/printed` says what somebody had on the screen, so it is refused
 as a read is. An entry is changed by the id its writer gives, and one that a security label hides from their role is still a
 404. Closing a task answers its id, version and status only. A keyed create sent again is a 403 with `already_written: true`, and so is a keyed closing of a task that was done before the refusal (ERV-17).
-A read that only the refusal closes is a 403 with `may_write: true` for staff who treat the patient and may record that kind, so that
-a screen can keep its form; anyone else gets the plain 403. Where the patient's identity is refused, it is for whoever may record an entry.
+A read that only the refusal closes is a 403 with `may_write: true`, beside the words below, for staff who treat the patient and may record that kind, so that
+a screen can keep its form; anyone else gets it without. Where the patient's identity is refused, it is for whoever may record an entry.
 **Telling the patient (DR-13).** A consent that refuses something may say `writing_explained`: `yes`, `no` or `not-said` (when absent, as
 for every record from before): whether the patient was told that it closes looking, and that staff who treat them can still write. It
 decides nothing. On a consent that refuses nothing it is a 422.
@@ -131,7 +131,7 @@ A shared record, where the patient's choice about additions would apply, does no
 
 Every refusal and failure is built by `api_error::ApiError`, never by hand (`tests/error_census.rs`):
 
-- On `/api`: an [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem, served as `application/problem+json` and built with `axa::problem::Problem`: `{"type": "about:blank", "title": reason, "status": code, "detail": message}`. `title` is the status's standard reason; the service's own wording is in `detail`. A field a client acts on sits beside them as an extension (`current_version`, `replaced_by`, `break_glass_offer`, `may_write`, `already_written`, `candidates`, `candidates_cut`, `retry_after_seconds`). An extension may not be named `type`, `title`, `status`, `detail` or `instance`: `Problem` drops it. `instance` is not sent.
+- On `/api`: an [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem, served as `application/problem+json` and built with `axa::problem::Problem`: `{"type": "about:blank", "title": reason, "status": code, "detail": message}`. `title` is the status's standard reason; the service's own wording is in `detail`. A field a client acts on sits beside them as an extension (`current_version`, `replaced_by`, `break_glass_offer`, `code`, `may_write`, `already_written`, `candidates`, `candidates_cut`, `retry_after_seconds`). An extension may not be named `type`, `title`, `status`, `detail` or `instance`: `Problem` drops it. `instance` is not sent.
 - A refused record is a 422 problem with `detail` `the record was refused` and the extension `errors`: `[reason, …]`. A refused patient (create or update) also carries `error_codes`, one stable code per reason in the same order (`family_name_required`, `birth_date_invalid`, `national_number_placeholder`, `national_number_check_digit`, `identifier_incomplete`, `birth_order_not_possible`, `goes_by_not_a_given_name`, and on update `temporary_identity_reason_required` and `multiple_birth_reason_required`), so a client can say it in the reader's language; `errors` stays the English text.
 - `GET /api/audit/verify` is not an error answer: its 424 is a report whose `error` member is `key-not-held`, and it stays `application/json`.
 - On `/fhir/`: an `OperationOutcome` with one issue, served as `application/fhir+json`. The issue codes are `login`,
@@ -166,10 +166,16 @@ refuses disclosure and for an id that nobody has, on every route about one patie
 `Device` asked for by its own id is a 404 to a patient or a proxy when it is on somebody else's record, as when there is none; on their own, or one they are a proxy for,
 a refusal is a 403.
 
-Staff who may look a patient up, or write for one, can tell, and so can an integration that writes: a read that the refusal closes is
-a 403 where an unknown id is a 404; where they do not treat the patient, the 403 has no `break_glass_offer`, since emergency access
-does not lift a refusal; the records a refusal leaves open are shown; and a write reaches the record. Whether they should is not decided
-(OQ-FH2). `tests/restricted_or_none.rs` asks every such route as every role, and fails for a new role until somebody says which it is.
+**Staff are told that the record exists and cannot be viewed for legal reasons, and not that the patient refused** (decided by the
+maintainer 2026-12-26, OQ-FH2). A read that only the refusal closes is a 403 to them, never a 404, with `detail` `the patient's record
+exists, but it cannot be viewed for legal reasons` and `code: not_viewable`; under `/fhir` the `diagnostics` say the same. No answer
+to such a read holds the words refusal, consent or disclosure. The cut answer to a write says `"withheld": "legal-reasons"`. The
+audit row keeps the true reason. An integration is told nothing: its 403 is the plain one.
+
+**What still lets staff work it out.** Emergency access is not offered, since it does not lift a refusal. The code and the words are used
+for nothing else. A clinician and a nurse may read the list of consents (FH-14). A search leaves the patient out and says
+nothing about it (FH-15). A write reaches the record, and for nobody it is a 404. `tests/restricted_or_none.rs` asks every such route as
+every role, and fails for a new role until somebody says which it is.
 How long an answer takes is not compared.
 
 **Not built:** reading the header, the list of versions, and the refusal of an unknown one. This is the rule, not code.
@@ -179,7 +185,7 @@ How long an answer takes is not compared.
 **What a write answers under a refusal (OQ-DR14, H-108).** A patient's refusal of disclosure closes a kind of record to reading
 and does not stop a write. After a write that succeeded, the service decides whether the caller could **read** that kind of
 record. If the refusal closes it, the answer under `/api` has only `id`, `patient_id`, `version`, `state`, `status`, `author` and
-`recorded_at`, those it had, and `"withheld": "refusal-of-disclosure"`. Under `/fhir` it has no body, and the `ETag` says the
+`recorded_at`, those it had, and `"withheld": "legal-reasons"`. Under `/fhir` it has no body, and the `ETag` says the
 version. The status is the same, so a client knows that the write was made. When the decision cannot be made, the answer is
 cut in the same way. It is one layer over every route (`src/write_answers.rs`), and `tests/refusal_writes.rs` drives every
 write. **Not covered:** a change that is turned down can still hint at what is there, such as the version number of a

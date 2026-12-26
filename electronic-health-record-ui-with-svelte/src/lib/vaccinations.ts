@@ -1,7 +1,7 @@
 // Vaccinations (RC-5): a dose given, one not given, or that somebody established there was none before; and where the person
 // stands in the schedule that is switched on. The rules are the service's (`vaccination.rs`) and it decides. "Not given" is
 // said before the vaccine, so that no line can be read as a dose that was given (H-109).
-import { mayWrite, read } from "./api.js";
+import { mayWrite, notViewable, read } from "./api.js";
 import { ltr, TEXT } from "./i18n.js";
 import {
   count,
@@ -259,8 +259,10 @@ export const SCHEDULE = object<Schedule>({
 export async function loadVaccinations(patientId: string): Promise<{
   status: number;
   data: VaccinationList | null;
-  /** On a 403: only the patient's refusal closes the list, and the reader may still record. */
+  /** On a 403: the reader may still record. */
   mayWrite: boolean;
+  /** On a 403: the record exists and cannot be viewed, for legal reasons. */
+  notViewable: boolean;
 }> {
   const res = await read(
     `/api/patients/${patientId}/vaccinations`,
@@ -270,6 +272,7 @@ export async function loadVaccinations(patientId: string): Promise<{
     status: res.status,
     data: res.status === 200 ? res.body : null,
     mayWrite: mayWrite(res.status, res.body),
+    notViewable: notViewable(res.status, res.body),
   };
 }
 

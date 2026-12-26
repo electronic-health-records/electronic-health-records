@@ -80,7 +80,7 @@
     if (forId !== patientId || mine !== ticket) return;
     loaded = res.status === 200 ? res.body : null;
     unseen = mayWrite(res.status, res.body);
-    loadProblem = loaded || unseen ? null : listProblem(res.status);
+    loadProblem = loaded || unseen ? null : listProblem(res.status, res.body);
     glass = res.status === 403 && offersBreakGlass(res.body);
   }
 

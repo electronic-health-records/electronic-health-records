@@ -1,7 +1,7 @@
 // Nutrition assessments (EM-3): what somebody weighed, measured, saw and judged on one day, and what the published criteria
 // say of each. The rules are the service's (`nutrition.rs`) and it decides. What nobody looked at is said to be not known,
 // before anything else about it, and nothing here says "well nourished" or names a diagnosis (H-110).
-import { mayWrite, read } from "./api.js";
+import { mayWrite, notViewable, read } from "./api.js";
 import { ltr, TEXT } from "./i18n.js";
 import {
   count,
@@ -183,8 +183,10 @@ export const CRITERIA = object<Criteria>({
 export async function loadNutrition(patientId: string): Promise<{
   status: number;
   data: NutritionList | null;
-  /** On a 403: only the patient's refusal closes the list, and the reader may still record. */
+  /** On a 403: the reader may still record. */
   mayWrite: boolean;
+  /** On a 403: the record exists and cannot be viewed, for legal reasons. */
+  notViewable: boolean;
 }> {
   const res = await read(
     `/api/patients/${patientId}/nutrition-assessments`,
@@ -194,6 +196,7 @@ export async function loadNutrition(patientId: string): Promise<{
     status: res.status,
     data: res.status === 200 ? res.body : null,
     mayWrite: mayWrite(res.status, res.body),
+    notViewable: notViewable(res.status, res.body),
   };
 }
 

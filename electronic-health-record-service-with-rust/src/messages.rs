@@ -5,7 +5,7 @@
 //! repository root. The codes beside a message (`error_codes`, `conflict_codes`, `code`) are
 //! language-neutral and are never translated.
 //!
-//! The catalogue holds 52 sentences the service builds from fixed wording ([`ENGLISH`]). A
+//! The catalogue holds 53 sentences the service builds from fixed wording ([`ENGLISH`]). A
 //! sentence that carries patient data or a database message is not in it and is never translated, so
 //! the rule "fixed wording, never a database message or patient data" holds in every language.
 //! [`translate_mw`] reads `Accept-Language` and, on an error answer that is exactly one of these
@@ -38,7 +38,7 @@ pub const LOCALES: [&str; 66] = [
 ];
 
 /// How many sentences the catalogue holds.
-pub const COUNT: usize = 52;
+pub const COUNT: usize = 53;
 
 /// One language's sentences, in the order of [`ENGLISH`].
 pub(crate) type Table = [&'static str; COUNT];
@@ -97,6 +97,7 @@ pub const ENGLISH: Table = [
     "how is matched or dismissed",
     "already reviewed",
     "already resolved",
+    "the patient's record exists, but it cannot be viewed for legal reasons",
 ];
 
 const ZH: Table = [
@@ -152,6 +153,7 @@ const ZH: Table = [
     "how 必须是 matched 或 dismissed",
     "已审核",
     "已处理",
+    "该患者的病历存在，但因法律原因无法查看",
 ];
 
 const ZH_TW: Table = [
@@ -207,6 +209,7 @@ const ZH_TW: Table = [
     "how 必須是 matched 或 dismissed",
     "已審核",
     "已處理",
+    "該病人的病歷存在，但因法律原因無法檢視",
 ];
 
 const HI: Table = [
@@ -262,6 +265,7 @@ const HI: Table = [
     "how matched या dismissed होना चाहिए",
     "पहले ही समीक्षा हो चुकी है",
     "पहले ही सुलझाया जा चुका है",
+    "मरीज़ का रिकॉर्ड मौजूद है, लेकिन कानूनी कारणों से उसे देखा नहीं जा सकता",
 ];
 
 const CY: Table = [
@@ -317,6 +321,7 @@ const CY: Table = [
     "rhaid i how fod yn matched neu dismissed",
     "adolygwyd eisoes",
     "datryswyd eisoes",
+    "mae cofnod y claf yn bodoli, ond ni ellir ei weld am resymau cyfreithiol",
 ];
 
 const AR: Table = [
@@ -372,6 +377,7 @@ const AR: Table = [
     "يجب أن يكون how هو matched أو dismissed",
     "روجع من قبل",
     "حُلّ من قبل",
+    "سجل المريض موجود، لكن لا يمكن عرضه لأسباب قانونية",
 ];
 
 const ES: Table = [
@@ -427,6 +433,7 @@ const ES: Table = [
     "how debe ser matched o dismissed",
     "ya revisado",
     "ya resuelto",
+    "la historia clínica del paciente existe, pero no se puede ver por motivos legales",
 ];
 
 const FR: Table = [
@@ -482,6 +489,7 @@ const FR: Table = [
     "how doit être matched ou dismissed",
     "déjà examiné",
     "déjà résolu",
+    "le dossier du patient existe, mais il ne peut pas être consulté pour des raisons juridiques",
 ];
 
 const RU: Table = [
@@ -537,6 +545,7 @@ const RU: Table = [
     "how должен быть matched или dismissed",
     "уже рассмотрено",
     "уже решено",
+    "запись пациента существует, но её нельзя просмотреть по юридическим причинам",
 ];
 
 const BN: Table = [
@@ -592,6 +601,7 @@ const BN: Table = [
     "how অবশ্যই matched বা dismissed হতে হবে",
     "ইতিমধ্যে পর্যালোচিত",
     "ইতিমধ্যে সমাধান হয়েছে",
+    "রোগীর রেকর্ড আছে, কিন্তু আইনি কারণে তা দেখা যাবে না",
 ];
 
 const ID: Table = [
@@ -647,6 +657,7 @@ const ID: Table = [
     "how harus matched atau dismissed",
     "sudah ditinjau",
     "sudah diselesaikan",
+    "rekam medis pasien ada, tetapi tidak dapat dilihat karena alasan hukum",
 ];
 
 const JA: Table = [
@@ -702,6 +713,7 @@ const JA: Table = [
     "how は matched または dismissed でなければなりません",
     "すでに確認済みです",
     "すでに解決済みです",
+    "この患者の記録は存在しますが、法的な理由により閲覧できません",
 ];
 
 const KO: Table = [
@@ -757,6 +769,7 @@ const KO: Table = [
     "how는 matched 또는 dismissed여야 합니다",
     "이미 검토됨",
     "이미 해결됨",
+    "환자의 기록이 존재하지만 법적인 이유로 볼 수 없습니다",
 ];
 
 const SW: Table = [
@@ -812,6 +825,7 @@ const SW: Table = [
     "how lazima iwe matched au dismissed",
     "imekaguliwa tayari",
     "imetatuliwa tayari",
+    "rekodi ya mgonjwa ipo, lakini haiwezi kutazamwa kwa sababu za kisheria",
 ];
 
 const SV: Table = [
@@ -867,6 +881,7 @@ const SV: Table = [
     "how måste vara matched eller dismissed",
     "redan granskad",
     "redan löst",
+    "patientens journal finns, men den kan inte visas av juridiska skäl",
 ];
 
 const NL: Table = [
@@ -922,6 +937,7 @@ const NL: Table = [
     "how moet matched of dismissed zijn",
     "al beoordeeld",
     "al opgelost",
+    "het dossier van de patiënt bestaat, maar kan om juridische redenen niet worden ingezien",
 ];
 
 const VI: Table = [
@@ -977,6 +993,7 @@ const VI: Table = [
     "how phải là matched hoặc dismissed",
     "đã được xem xét",
     "đã được giải quyết",
+    "hồ sơ của bệnh nhân có tồn tại, nhưng không thể xem vì lý do pháp lý",
 ];
 
 const DE: Table = [
@@ -1032,6 +1049,7 @@ const DE: Table = [
     "how muss matched oder dismissed sein",
     "bereits geprüft",
     "bereits gelöst",
+    "die Patientenakte existiert, kann aber aus rechtlichen Gründen nicht eingesehen werden",
 ];
 
 const PT: Table = [
@@ -1087,6 +1105,7 @@ const PT: Table = [
     "how deve ser matched ou dismissed",
     "já revisado",
     "já resolvido",
+    "o registro do paciente existe, mas não pode ser visualizado por motivos legais",
 ];
 
 const PT_PT: Table = [
@@ -1142,6 +1161,7 @@ const PT_PT: Table = [
     "how deve ser matched ou dismissed",
     "já revisto",
     "já resolvido",
+    "o registo do doente existe, mas não pode ser consultado por motivos legais",
 ];
 
 const UR: Table = [
@@ -1197,6 +1217,7 @@ const UR: Table = [
     "how matched یا dismissed ہونا چاہیے",
     "پہلے ہی جائزہ لیا جا چکا ہے",
     "پہلے ہی حل ہو چکا ہے",
+    "مریض کا ریکارڈ موجود ہے، لیکن قانونی وجوہات کی بنا پر اسے دیکھا نہیں جا سکتا",
 ];
 
 const DA: Table = [
@@ -1252,6 +1273,7 @@ const DA: Table = [
     "how skal være matched eller dismissed",
     "allerede gennemgået",
     "allerede løst",
+    "patientens journal findes, men den kan ikke vises af juridiske årsager",
 ];
 
 const IT: Table = [
@@ -1307,6 +1329,7 @@ const IT: Table = [
     "how deve essere matched o dismissed",
     "già esaminato",
     "già risolto",
+    "la cartella del paziente esiste, ma non può essere visualizzata per motivi legali",
 ];
 
 const TR: Table = [
@@ -1362,6 +1385,7 @@ const TR: Table = [
     "how değeri matched veya dismissed olmalıdır",
     "zaten incelendi",
     "zaten çözüldü",
+    "hastanın kaydı mevcut, ancak yasal nedenlerle görüntülenemiyor",
 ];
 
 const TH: Table = [
@@ -1417,6 +1441,7 @@ const TH: Table = [
     "how ต้องเป็น matched หรือ dismissed",
     "ทบทวนแล้ว",
     "แก้ไขแล้ว",
+    "มีเวชระเบียนของผู้ป่วยรายนี้อยู่ แต่ไม่สามารถเปิดดูได้ด้วยเหตุผลทางกฎหมาย",
 ];
 
 const ET: Table = [
@@ -1472,6 +1497,7 @@ const ET: Table = [
     "how on matched või dismissed",
     "juba üle vaadatud",
     "juba lahendatud",
+    "patsiendi terviselugu on olemas, kuid seda ei saa õiguslikel põhjustel vaadata",
 ];
 
 const FI: Table = [
@@ -1527,6 +1553,7 @@ const FI: Table = [
     "how-arvon on oltava matched tai dismissed",
     "jo tarkistettu",
     "jo ratkaistu",
+    "potilaan potilaskertomus on olemassa, mutta sitä ei voi katsella oikeudellisista syistä",
 ];
 
 const IS: Table = [
@@ -1582,6 +1609,7 @@ const IS: Table = [
     "how er matched eða dismissed",
     "þegar yfirfarið",
     "þegar leyst",
+    "sjúkraskrá sjúklingsins er til, en ekki er hægt að skoða hana af lagalegum ástæðum",
 ];
 
 /// The table for `locale`: its own if it has one, else its language's. `None` for English and for a

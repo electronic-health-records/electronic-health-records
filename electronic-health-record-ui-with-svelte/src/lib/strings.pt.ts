@@ -829,8 +829,12 @@ export const PT: Strings = {
   ownRefusalTitle: "Você recusou que algumas pessoas vejam o seu prontuário",
   ownRefusal:
     "Isto impede que essas pessoas o consultem. A equipe que trata você ainda pode escrever no seu prontuário, e o que escrever fica fechado para as mesmas pessoas.",
+  notViewable:
+    "O registro do paciente existe, mas não pode ser visualizado por motivos legais.",
+  partNotViewable:
+    "Esta parte do registro não pode ser visualizada por motivos legais. Pode haver algo nela.",
   writeUnseen:
-    "O paciente recusou que isto lhe seja mostrado. Ainda assim, pode registar. Pode já estar registado algo que não consegue ver.",
+    "Esta parte do registro não pode ser visualizada por motivos legais. Ainda assim, pode registar. Pode já estar registado algo que não consegue ver.",
   vitalsNotShown:
     "Os sinais vitais não são mostrados ao seu papel. Isto não significa que nenhum esteja registrado.",
   vitalsCouldNot:
@@ -1089,7 +1093,7 @@ export const PT: Strings = {
   accessWhoFailed:
     "Não foi possível ler quem é este paciente, por isso nada pode ser alterado aqui.",
   accessWhoWithheld:
-    "Não é possível mostrar a você quem é este paciente; o paciente pode ter recusado. Antes de alterar qualquer coisa, confira o número do registro com o que lhe foi dado: {id}",
+    "Não é possível mostrar a você quem é este paciente. Antes de alterar qualquer coisa, confira o número do registro com o que lhe foi dado: {id}",
   accessWhoChecked: "Verifiquei que este é o paciente certo",
   accessChangeWhy: "Motivo desta alteração (opcional)",
   accessIntro:

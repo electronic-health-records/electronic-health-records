@@ -22,7 +22,9 @@
   {#if implants === null}
     <p role="status">{TEXT.loading}</p>
   {:else if implants.status === 403}
-    <p>{TEXT.implantsNotShown}</p>
+    <p>
+      {implants.not_viewable ? TEXT.partNotViewable : TEXT.implantsNotShown}
+    </p>
   {:else if implants.status !== 200 || !implants.data}
     <p class={{ loud }} role="alert">{TEXT.implantsLoadFailed}</p>
   {:else if implants.data.summary.state === "none-recorded"}

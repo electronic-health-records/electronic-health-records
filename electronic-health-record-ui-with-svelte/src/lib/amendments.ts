@@ -3,7 +3,7 @@
 // where a request stands, and sends nothing without the words the service requires. Who is acting is
 // the token: nothing here names a person.
 import { siteWhenText } from "./access-log.js";
-import { call } from "./api.js";
+import { call, closedBy, type Closed } from "./api.js";
 import {
   count,
   either,
@@ -235,7 +235,7 @@ const AMENDMENTS = object<{ amendments: AmendmentView[] }>({
   ),
 });
 
-export interface AmendmentsLoad {
+export interface AmendmentsLoad extends Closed {
   status: number;
   amendments: AmendmentView[] | null;
 }
@@ -254,6 +254,7 @@ export async function loadAmendments(
   return {
     status: res.status,
     amendments: res.status === 200 ? res.body.amendments : null,
+    ...closedBy(res.status, res.body),
   };
 }
 

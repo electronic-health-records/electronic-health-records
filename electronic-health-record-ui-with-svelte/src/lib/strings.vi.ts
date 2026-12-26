@@ -814,8 +814,12 @@ export const VI: Strings = {
   ownRefusalTitle: "Bạn đã từ chối cho một số người xem hồ sơ của mình",
   ownRefusal:
     "Điều này ngăn những người đó xem. Nhân viên điều trị cho bạn vẫn có thể ghi vào hồ sơ của bạn, và những gì họ ghi cũng đóng đối với chính những người đó.",
+  notViewable:
+    "Hồ sơ của bệnh nhân có tồn tại, nhưng không thể xem vì lý do pháp lý.",
+  partNotViewable:
+    "Không thể xem phần này của hồ sơ vì lý do pháp lý. Có thể có nội dung trong đó.",
   writeUnseen:
-    "Bệnh nhân đã từ chối cho quý vị xem nội dung này. Quý vị vẫn có thể ghi nhận. Có thể đã có nội dung được ghi nhận mà quý vị không thấy được.",
+    "Không thể xem phần này của hồ sơ vì lý do pháp lý. Quý vị vẫn có thể ghi nhận. Có thể đã có nội dung được ghi nhận mà quý vị không thấy được.",
   vitalsNotShown:
     "Dấu hiệu sinh tồn không được hiển thị cho vai trò của quý vị. Điều này không có nghĩa là chưa có ghi nhận nào.",
   vitalsCouldNot:
@@ -1065,7 +1069,7 @@ export const VI: Strings = {
   accessWhoFailed:
     "Không đọc được bệnh nhân này là ai, nên không thể thay đổi gì ở đây.",
   accessWhoWithheld:
-    "Không thể cho bạn biết bệnh nhân này là ai; có thể bệnh nhân đã từ chối. Trước khi thay đổi bất cứ điều gì, hãy đối chiếu số hồ sơ với số bạn được cung cấp: {id}",
+    "Không thể cho bạn biết bệnh nhân này là ai. Trước khi thay đổi bất cứ điều gì, hãy đối chiếu số hồ sơ với số bạn được cung cấp: {id}",
   accessWhoChecked: "Tôi đã kiểm tra đây là đúng bệnh nhân",
   accessChangeWhy: "Lý do của thay đổi này (không bắt buộc)",
   accessIntro:

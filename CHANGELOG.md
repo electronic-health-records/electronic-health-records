@@ -4,6 +4,13 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 — Staff are told that a record exists and cannot be viewed, and not that the patient refused (OQ-FH2)
+
+- **Decided by the maintainer, and in the [specification](spec/patient-refusal-of-disclosure-of-records/index.md#what-staff-are-told):** when a patient has refused disclosure, staff are told that the record exists but cannot be viewed for legal reasons. They are not told that the patient refused.
+- **Changed (API, clinical, H-107):** a read that only a refusal closes answers staff with a 403 that says so, with `code: not_viewable`; it said "forbidden". FHIR says the same. **The `withheld` of a cut answer to a write is now `legal-reasons`**, where it was `refusal-of-disclosure`: a program that reads that word must change. A patient, a proxy, an auditor and an integration get what they got. The audit row keeps the true reason.
+- **Changed (screens, H-107):** the sections of the patient page, the summary, the emergency sheet and the banner say "This part of the record cannot be viewed for legal reasons. There may be something in it." Some said that the patient had refused, some that the reader's role did not allow it, which was untrue, and some said nothing. The banner now also says it of refusals of treatment, where it was silent.
+- **Not done / not verified:** staff who know the system can still work the reason out: emergency access is not offered, and these words are used for nothing else. Clinicians and nurses can read the refusal in the list of consents (FH-14). A search leaves the patient out and says nothing (FH-15). The words in 26 languages are machine-written and no speaker has reviewed them. No Clinical Safety Officer, Caldicott guardian or lawyer has reviewed the decision.
+
 ## 2026-12-26 — Check four more decimal limits before rounding (AD-71)
 
 - **Fixed** Dermatology, kinesiology, physiology and geriatrics use one decimal comparison for growth, differences between sides and falls on standing. A limit is inclusive. Tests cover exact changes and the nearest smaller ones.

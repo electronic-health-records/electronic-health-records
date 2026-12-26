@@ -60,7 +60,7 @@
       loadProblem = null;
     } else if (res.status === 403) {
       loaded = null;
-      loadProblem = null;
+      loadProblem = res.not_viewable && !unseen ? TEXT.partNotViewable : null;
     } else {
       loaded = null;
       loadProblem = TEXT.implantsLoadFailed;

@@ -193,7 +193,11 @@
         {#if allergies === null}
           <p role="status">{TEXT.loading}</p>
         {:else if allergies.status === 403}
-          <p>{TEXT.allergyNotShown}</p>
+          <p>
+            {allergies.not_viewable
+              ? TEXT.partNotViewable
+              : TEXT.allergyNotShown}
+          </p>
         {:else if allergies.status !== 200 || !allergies.data}
           <p role="alert">{TEXT.allergyLoadFailed}</p>
         {:else}
@@ -233,7 +237,11 @@
         {#if vitals === null}
           <p role="status">{TEXT.loading}</p>
         {:else if vitals.status === 403}
-          <p>{TEXT.summaryVitalsNotShown}</p>
+          <p>
+            {vitals.not_viewable
+              ? TEXT.partNotViewable
+              : TEXT.summaryVitalsNotShown}
+          </p>
         {:else if vitals.status !== 200 || !vitals.observations}
           <p role="alert">{TEXT.summaryVitalsFailed}</p>
         {:else if latest.length === 0}

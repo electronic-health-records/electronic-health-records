@@ -796,8 +796,12 @@ export const STRINGS = {
   ownRefusalTitle: "You have refused to let some people see your record",
   ownRefusal:
     "This stops those people from looking. Staff who treat you can still write in your record, and what they write is closed to the same people.",
+  notViewable:
+    "The patient's record exists, but it cannot be viewed for legal reasons.",
+  partNotViewable:
+    "This part of the record cannot be viewed for legal reasons. There may be something in it.",
   writeUnseen:
-    "The patient has refused that this is shown to you. You can still record. Something you cannot see may already be recorded.",
+    "This part of the record cannot be viewed for legal reasons. You can still record. Something you cannot see may already be recorded.",
   vitalsNotShown:
     "Vital signs are not shown to your role. This does not mean none are recorded.",
   vitalsCouldNot:
@@ -1048,7 +1052,7 @@ export const STRINGS = {
   accessWhoFailed:
     "Who this patient is could not be read, so nothing can be changed here.",
   accessWhoWithheld:
-    "Who this patient is cannot be shown to you; the patient may have refused it. Before you change anything, check the record number against the one you were given: {id}",
+    "Who this patient is cannot be shown to you. Before you change anything, check the record number against the one you were given: {id}",
   accessWhoChecked: "I have checked that this is the right patient",
   accessChangeWhy: "Reason for this change (optional)",
   accessIntro:

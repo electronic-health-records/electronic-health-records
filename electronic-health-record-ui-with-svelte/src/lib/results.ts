@@ -1,6 +1,6 @@
 // Results and their sign-off (OR-4, WL-1, H-050). The service decides what is signed: a signature is on a version, and a
 // result changed since is not signed. This file only orders and words what it says. No flag is never "normal".
-import { call } from "./api.js";
+import { call, closedBy } from "./api.js";
 import { ltr, TEXT } from "./i18n.js";
 import { count, list, maybe, object, text, word, type Shape } from "./shape.js";
 
@@ -94,6 +94,7 @@ export const loadResults = async (patientId: string) => {
   return {
     status: res.status,
     data: res.status === 200 ? res.body.results : null,
+    ...closedBy(res.status, res.body),
   };
 };
 

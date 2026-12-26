@@ -4206,7 +4206,7 @@ const READS: &[(&str, &str, &str, &[&str])] = &[
 fn error_schemas() -> Value {
     json!({
         "Error": problem_schema(
-            "api_error.rs: RFC 9457; `detail` is fixed wording, and extra fields such as current_version or break_glass_offer may follow.",
+            "api_error.rs: RFC 9457; `detail` is fixed wording, and extra fields such as current_version or break_glass_offer may follow. A 403 with `code: not_viewable` says that the patient's record exists and cannot be viewed for legal reasons.",
             &[],
             &json!({}),
         ),

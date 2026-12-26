@@ -816,8 +816,12 @@ export const SV: Strings = {
   ownRefusalTitle: "Du har sagt nej till att vissa personer ser din journal",
   ownRefusal:
     "Detta hindrar de personerna från att läsa. Personal som behandlar dig kan fortfarande skriva i din journal, och det de skriver är stängt för samma personer.",
+  notViewable:
+    "Patientens journal finns, men den kan inte visas av juridiska skäl.",
+  partNotViewable:
+    "Den här delen av journalen kan inte visas av juridiska skäl. Det kan finnas något i den.",
   writeUnseen:
-    "Patienten har motsatt sig att detta visas för dig. Du kan ändå dokumentera. Något som du inte kan se kan redan vara dokumenterat.",
+    "Den här delen av journalen kan inte visas av juridiska skäl. Du kan ändå dokumentera. Något som du inte kan se kan redan vara dokumenterat.",
   vitalsNotShown:
     "Vitala värden visas inte för din roll. Det betyder inte att inga är registrerade.",
   vitalsCouldNot:
@@ -1071,7 +1075,7 @@ export const SV: Strings = {
   accessWhoFailed:
     "Det gick inte att läsa vem den här patienten är, så inget kan ändras här.",
   accessWhoWithheld:
-    "Vem den här patienten är kan inte visas för dig; patienten kan ha nekat det. Innan du ändrar något ska du jämföra journalnumret med det du har fått: {id}",
+    "Vem den här patienten är kan inte visas för dig. Innan du ändrar något ska du jämföra journalnumret med det du har fått: {id}",
   accessWhoChecked: "Jag har kontrollerat att detta är rätt patient",
   accessChangeWhy: "Orsak till ändringen (valfritt)",
   accessIntro:

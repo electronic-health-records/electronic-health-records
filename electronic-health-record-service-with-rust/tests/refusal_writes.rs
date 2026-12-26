@@ -8,9 +8,11 @@
 //! ```
 
 use crate::birth_dates::unshared as dob;
+use crate::restricted_or_none::says_no_reason;
 use authentication_verifier::test_idp::{AUDIENCE, REALM, TestIdp};
 use axa_test::prelude::request_with;
 use axum::http::{HeaderName, HeaderValue, Method, StatusCode};
+use electronic_health_record::api_error::NOT_VIEWABLE;
 use electronic_health_record::app::App;
 use electronic_health_record::pool::Pool;
 use electronic_health_record::routes::TABLE;
@@ -810,6 +812,7 @@ async fn staff_write_every_kind_of_entry_for_a_patient_who_refuses_disclosure() 
                 let (status, text) = call(&clinician, "GET", &path, None, None).await;
                 assert_eq!(status, StatusCode::FORBIDDEN, "{path} can be read: {text}");
                 assert!(text.contains("\"may_write\":true"), "{path} does not say that they may still record: {text}");
+                assert!(text.contains(NOT_VIEWABLE) && says_no_reason(&text), "{path}: {text}");
             }
         };
         closed().await;
@@ -818,7 +821,7 @@ async fn staff_write_every_kind_of_entry_for_a_patient_who_refuses_disclosure() 
         let path = format!("{p}/adjustments/{need}");
         let (status, text) = call(&clinician, "PUT", &path, Some(json!({ "expected_version": 1, "action": "review", "reason": "still needed" })), None).await;
         assert_eq!(status, StatusCode::OK, "{text}");
-        assert!(text.contains(r#""version":2"#) && text.contains(r#""withheld":"refusal-of-disclosure""#), "{text}");
+        assert!(text.contains(r#""version":2"#) && text.contains(r#""withheld":"legal-reasons""#), "{text}");
         assert!(!text.contains(&secret), "{text}");
 
         let (mut wrong, mut cut) = (Vec::new(), 0_u32);
@@ -865,7 +868,7 @@ async fn staff_write_every_kind_of_entry_for_a_patient_who_refuses_disclosure() 
             if text.contains(&family) || text.contains(&secret) {
                 wrong.push(format!("{method} {route} gives out what the refusal closes: {text}"));
             }
-            cut += u32::from(text.is_empty() || text.contains(r#""withheld":"refusal-of-disclosure""#));
+            cut += u32::from(text.is_empty() || text.contains(r#""withheld":"legal-reasons""#));
             let route_name = format!("{method} {route}");
             if (marks().await > before) == NOT_MARKED.iter().any(|(r, _)| *r == route_name) {
                 unmarked.push(route_name);
@@ -885,7 +888,7 @@ async fn staff_write_every_kind_of_entry_for_a_patient_who_refuses_disclosure() 
         let none = json!({ "none_known": true, "expected_version": 1 });
         let (status, text) = call(&clinician, "PUT", &format!("{p}/allergy-statement"), Some(none), None).await;
         assert_eq!(status, StatusCode::OK, "{text}");
-        assert!(text.contains(r#""withheld":"refusal-of-disclosure""#) && !text.contains("allerg") && !text.contains("latex"), "{text}");
+        assert!(text.contains(r#""withheld":"legal-reasons""#) && !text.contains("allerg") && !text.contains("latex"), "{text}");
 
         // The one closed before is told to be closed, and is not given out again (ERV-17).
         let (status, text) = close_early().await;

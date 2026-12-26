@@ -32,8 +32,8 @@ pub const KEPT: &[&str] = &[
     "recorded_at",
 ];
 
-/// The word in `withheld` that says why the rest is not there.
-pub const WITHHELD: &str = "refusal-of-disclosure";
+/// What `withheld` says of the rest. Not that the patient refused: staff are not told that (OQ-FH2).
+pub const WITHHELD: &str = "legal-reasons";
 
 /// The most of an answer that is read. One that is longer is not given.
 const MAX_ANSWER: usize = 4 << 20;

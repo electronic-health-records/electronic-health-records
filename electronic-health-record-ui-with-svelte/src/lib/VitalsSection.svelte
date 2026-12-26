@@ -58,6 +58,8 @@
   let rows = $state<StoredObservation[]>([]);
   // The patient's refusal closes the list, and this reader may still record (OQ-DR14).
   let unseen = $state(false);
+  // The record exists and cannot be viewed, for legal reasons (OQ-FH2).
+  let closed = $state(false);
   let notices = $state<Record<string, Notice[]>>({});
   let message = $state<string | null>(null);
 
@@ -156,6 +158,7 @@
     if (mine !== ticket || forId !== patientId) return;
     status = res.status;
     unseen = res.may_write === true;
+    closed = res.not_viewable === true;
     rows = res.observations ?? [];
     notices = res.notices;
     // A change makes an open history stale: close it rather than show an old list.
@@ -402,7 +405,7 @@
   {:else if unseen}
     <WriteUnseen />
   {:else if status === 403}
-    <p>{TEXT.vitalsNotShown}</p>
+    <p>{closed ? TEXT.partNotViewable : TEXT.vitalsNotShown}</p>
   {:else if status !== 200}
     <p>{TEXT.vitalsCouldNot}</p>
   {:else}

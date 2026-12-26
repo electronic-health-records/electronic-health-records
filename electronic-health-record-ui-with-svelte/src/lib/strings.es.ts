@@ -832,8 +832,12 @@ export const ES: Strings = {
   ownRefusalTitle: "Usted ha rechazado que algunas personas vean su historia",
   ownRefusal:
     "Esto impide que esas personas la consulten. El personal que le trata puede seguir escribiendo en su historia, y lo que escriba queda cerrado a las mismas personas.",
+  notViewable:
+    "La historia clínica del paciente existe, pero no se puede ver por motivos legales.",
+  partNotViewable:
+    "Esta parte de la historia clínica no se puede ver por motivos legales. Puede que contenga algo.",
   writeUnseen:
-    "El paciente ha rechazado que se le muestre esto a usted. Aun así, puede registrar. Es posible que ya haya algo registrado que usted no puede ver.",
+    "Esta parte de la historia clínica no se puede ver por motivos legales. Aun así, puede registrar. Es posible que ya haya algo registrado que usted no puede ver.",
   vitalsNotShown:
     "Los signos vitales no se muestran a su rol. Esto no significa que no haya ninguno registrado.",
   vitalsCouldNot:
@@ -1093,7 +1097,7 @@ export const ES: Strings = {
   accessWhoFailed:
     "No se pudo leer quién es este paciente, así que aquí no se puede cambiar nada.",
   accessWhoWithheld:
-    "No se le puede mostrar quién es este paciente; es posible que el paciente lo haya rechazado. Antes de cambiar nada, compare el número de historia con el que le dieron: {id}",
+    "No se le puede mostrar quién es este paciente. Antes de cambiar nada, compare el número de historia con el que le dieron: {id}",
   accessWhoChecked: "He comprobado que este es el paciente correcto",
   accessChangeWhy: "Motivo de este cambio (opcional)",
   accessIntro:

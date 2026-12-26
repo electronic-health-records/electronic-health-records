@@ -33,6 +33,8 @@
   }: { patientId: string; siteZone?: string; refresh?: unknown } = $props();
 
   let status = $state<number | null>(null);
+  // The record exists and cannot be viewed, for legal reasons (OQ-FH2).
+  let closed = $state(false);
   let rows = $state<AmendmentView[]>([]);
   let observations = $state<StoredObservation[]>([]);
   let allergies = $state<StoredAllergy[]>([]);
@@ -60,6 +62,7 @@
     const res = await loadAmendments(forId);
     if (mine !== ticket || forId !== patientId) return;
     status = res.status;
+    closed = res.not_viewable === true;
     rows = res.amendments ?? [];
     if (rows.length === 0) {
       observations = [];
@@ -131,7 +134,7 @@
   {#if status === null}
     <p>{TEXT.loading}</p>
   {:else if status === 403}
-    <p>{TEXT.amendNotShown}</p>
+    <p>{closed ? TEXT.partNotViewable : TEXT.amendNotShown}</p>
   {:else if status !== 200}
     <p>{TEXT.amendCouldNot}</p>
   {:else if rows.length === 0}

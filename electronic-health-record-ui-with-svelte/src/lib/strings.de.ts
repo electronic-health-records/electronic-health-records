@@ -846,8 +846,12 @@ export const DE: Strings = {
     "Sie haben abgelehnt, dass bestimmte Personen Ihre Akte sehen",
   ownRefusal:
     "Dies verhindert, dass diese Personen sie einsehen. Personal, das Sie behandelt, kann weiterhin in Ihre Akte schreiben, und was es schreibt, bleibt für dieselben Personen gesperrt.",
+  notViewable:
+    "Die Patientenakte existiert, kann aber aus rechtlichen Gründen nicht eingesehen werden.",
+  partNotViewable:
+    "Dieser Teil der Akte kann aus rechtlichen Gründen nicht eingesehen werden. Es kann etwas darin stehen.",
   writeUnseen:
-    "Die Patientin oder der Patient hat abgelehnt, dass Ihnen dies gezeigt wird. Sie können trotzdem dokumentieren. Möglicherweise ist bereits etwas dokumentiert, das Sie nicht sehen können.",
+    "Dieser Teil der Akte kann aus rechtlichen Gründen nicht eingesehen werden. Sie können trotzdem dokumentieren. Möglicherweise ist bereits etwas dokumentiert, das Sie nicht sehen können.",
   vitalsNotShown:
     "Vitalwerte werden Ihrer Rolle nicht angezeigt. Das heißt nicht, dass keine erfasst sind.",
   vitalsCouldNot:
@@ -1113,7 +1117,7 @@ export const DE: Strings = {
   accessWhoFailed:
     "Es konnte nicht gelesen werden, wer dieser Patient ist, daher kann hier nichts geändert werden.",
   accessWhoWithheld:
-    "Ihnen kann nicht angezeigt werden, wer dieser Patient ist; möglicherweise hat der Patient dies abgelehnt. Vergleichen Sie vor jeder Änderung die Aktennummer mit der Ihnen genannten: {id}",
+    "Ihnen kann nicht angezeigt werden, wer dieser Patient ist. Vergleichen Sie vor jeder Änderung die Aktennummer mit der Ihnen genannten: {id}",
   accessWhoChecked: "Ich habe geprüft, dass dies der richtige Patient ist",
   accessChangeWhy: "Grund für diese Änderung (optional)",
   accessIntro:

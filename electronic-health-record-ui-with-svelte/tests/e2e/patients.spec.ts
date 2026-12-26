@@ -13391,7 +13391,7 @@ test("an entry is added for a patient whom no search finds, and nothing of the r
       : json(route, 201, {
           id: "a1",
           version: 1,
-          withheld: "refusal-of-disclosure",
+          withheld: "legal-reasons",
         });
   });
   await page.goto("/en-001/patients");

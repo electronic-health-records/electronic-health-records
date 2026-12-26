@@ -52,7 +52,7 @@ beforeEach(() => {
         ? reply(confirmed)
         : reply({
             status: 201,
-            body: { id: "e1", version: 1, withheld: "refusal-of-disclosure" },
+            body: { id: "e1", version: 1, withheld: "legal-reasons" },
           });
     }),
   );

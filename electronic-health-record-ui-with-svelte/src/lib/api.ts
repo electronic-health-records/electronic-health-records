@@ -175,9 +175,28 @@ export function reasonsIn(body: unknown): string[] | null {
 export const errorsIn = (body: unknown): string | null =>
   reasonsIn(body)?.join(" ") ?? null;
 
-/** Whether a 403 says that only the patient's refusal of disclosure closes this, and that the reader may still record (OQ-DR14). */
+/** Whether a 403 to a read says that the reader may still record (OQ-DR14). */
 export const mayWrite = (status: number, body: unknown): boolean =>
   status === 403 && field(body, "may_write") === true;
+
+/** The code of a 403 to staff for a record that exists and cannot be viewed for legal reasons (OQ-FH2). */
+export const NOT_VIEWABLE = "not_viewable";
+
+/** Whether a 403 says that the record exists and cannot be viewed. The service does not say more, and nor does a screen. */
+export const notViewable = (status: number, body: unknown): boolean =>
+  status === 403 && field(body, "code") === NOT_VIEWABLE;
+
+/** What a loader keeps of a 403 to a read: that the reader may still record, and that the record cannot be viewed. */
+export interface Closed {
+  /** The reader may still record. */
+  may_write?: boolean;
+  /** The record exists and cannot be viewed, for legal reasons. */
+  not_viewable?: boolean;
+}
+export const closedBy = (status: number, body: unknown): Closed => ({
+  ...(mayWrite(status, body) ? { may_write: true } : {}),
+  ...(notViewable(status, body) ? { not_viewable: true } : {}),
+});
 
 /** Whether an entry says that its current version was written by somebody who could not see the record (H-108). */
 export const writtenUnseen = (entry: unknown): boolean =>
@@ -215,6 +234,7 @@ export function commonProblem(
 ):
   | "signInRequired"
   | "forbidden"
+  | "notViewable"
   | "secondFactor"
   | "rateLimited"
   | "keyReused"
@@ -225,6 +245,8 @@ export function commonProblem(
   // Their role is not the trouble, so do not say that it is: the sign-in was half finished (UR-6).
   if (status === 403 && field(body, "code") === SECOND_FACTOR)
     return "secondFactor";
+  // Nor here: the record exists and cannot be viewed (OQ-FH2).
+  if (notViewable(status, body)) return "notViewable";
   if (status === 403) return "forbidden";
   // The service refused before doing anything (a request limit): never an empty result.
   if (status === 429) return "rateLimited";

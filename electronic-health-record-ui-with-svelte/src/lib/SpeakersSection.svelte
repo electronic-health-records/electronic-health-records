@@ -11,7 +11,7 @@
     lateEntryText,
     type LateSource,
   } from "./allergies.js";
-  import { call, mayWrite } from "./api.js";
+  import { call, mayWrite, notViewable } from "./api.js";
   import { handle } from "./answers.js";
   import { newIdempotencyKey } from "./idempotency.js";
   import { TEXT } from "./i18n.js";
@@ -91,7 +91,10 @@
       loadProblem = null;
     } else if (res.status === 403) {
       loaded = null;
-      loadProblem = null;
+      loadProblem =
+        notViewable(res.status, res.body) && !unseen
+          ? TEXT.partNotViewable
+          : null;
     } else {
       loaded = null;
       loadProblem = TEXT.wsUnreadable;

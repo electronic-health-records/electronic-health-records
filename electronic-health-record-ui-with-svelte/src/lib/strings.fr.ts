@@ -835,8 +835,12 @@ export const FR: Strings = {
     "Vous avez refusé que certaines personnes voient votre dossier",
   ownRefusal:
     "Cela empêche ces personnes de le consulter. Le personnel qui vous soigne peut toujours écrire dans votre dossier, et ce qu’il écrit reste fermé aux mêmes personnes.",
+  notViewable:
+    "Le dossier du patient existe, mais il ne peut pas être consulté pour des raisons juridiques.",
+  partNotViewable:
+    "Cette partie du dossier ne peut pas être consultée pour des raisons juridiques. Elle peut contenir quelque chose.",
   writeUnseen:
-    "Le patient a refusé que ceci vous soit montré. Vous pouvez tout de même enregistrer. Il se peut qu’un élément que vous ne voyez pas soit déjà enregistré.",
+    "Cette partie du dossier ne peut pas être consultée pour des raisons juridiques. Vous pouvez tout de même enregistrer. Il se peut qu’un élément que vous ne voyez pas soit déjà enregistré.",
   vitalsNotShown:
     "Les signes vitaux ne sont pas affichés pour votre rôle. Cela ne signifie pas qu'aucun n'est enregistré.",
   vitalsCouldNot:
@@ -1098,7 +1102,7 @@ export const FR: Strings = {
   accessWhoFailed:
     "L'identité de ce patient n'a pas pu être lue : rien ne peut être modifié ici.",
   accessWhoWithheld:
-    "L'identité de ce patient ne peut pas vous être montrée ; le patient l'a peut-être refusé. Avant toute modification, comparez le numéro de dossier avec celui qui vous a été donné : {id}",
+    "L'identité de ce patient ne peut pas vous être montrée. Avant toute modification, comparez le numéro de dossier avec celui qui vous a été donné : {id}",
   accessWhoChecked: "J'ai vérifié qu'il s'agit du bon patient",
   accessChangeWhy: "Motif de cette modification (facultatif)",
   accessIntro:

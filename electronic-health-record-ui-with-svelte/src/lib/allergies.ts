@@ -4,7 +4,7 @@
 // not KNOW says so in words ("not recorded", "not shown to your role", "could not be loaded"), and
 // each of them adds that this does not mean there are none.
 import { readerZone, siteWhenText } from "./access-log.js";
-import { call, mayWrite, offersBreakGlass } from "./api.js";
+import { call, closedBy, offersBreakGlass, type Closed } from "./api.js";
 import {
   anyWord,
   byKey,
@@ -187,13 +187,11 @@ export function allergyLine(a: StoredAllergy): string {
 }
 
 /** What the API said: the status, and the data when it was 200. */
-export interface AllergyLoad {
+export interface AllergyLoad extends Closed {
   status: number;
   data: AllergyData | null;
   /** On a 403: the API says break-the-glass could lift the refusal. */
   offer?: boolean;
-  /** On a 403: only the patient's refusal closes the list, and the reader may still record. */
-  may_write?: boolean;
 }
 
 export async function loadAllergies(
@@ -213,7 +211,7 @@ export async function loadAllergies(
     status: res.status,
     data: res.status === 200 ? res.body : null,
     ...(offer ? { offer: true } : {}),
-    ...(mayWrite(res.status, res.body) ? { may_write: true } : {}),
+    ...closedBy(res.status, res.body),
   };
 }
 
@@ -287,7 +285,10 @@ export function bannerAllergies(
 } {
   if (load === null) return { text: TEXT.allergyChecking, high: false };
   if (load.status === 403) {
-    return { text: TEXT.allergyNotShown, high: false };
+    return {
+      text: load.not_viewable ? TEXT.partNotViewable : TEXT.allergyNotShown,
+      high: false,
+    };
   }
   if (load.status !== 200 || !load.data) {
     return { text: TEXT.allergyLoadFailed, high: false };

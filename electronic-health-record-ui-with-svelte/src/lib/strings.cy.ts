@@ -841,8 +841,12 @@ export const CY: Strings = {
   ownRefusalTitle: "Rydych wedi gwrthod gadael i rai pobl weld eich cofnod",
   ownRefusal:
     "Mae hyn yn atal y bobl hynny rhag edrych. Gall staff sy'n eich trin ysgrifennu yn eich cofnod o hyd, ac mae'r hyn y maent yn ei ysgrifennu ar gau i'r un bobl.",
+  notViewable:
+    "Mae cofnod y claf yn bodoli, ond ni ellir ei weld am resymau cyfreithiol.",
+  partNotViewable:
+    "Ni ellir gweld y rhan hon o'r cofnod am resymau cyfreithiol. Efallai fod rhywbeth ynddi.",
   writeUnseen:
-    "Mae'r claf wedi gwrthod i hyn gael ei ddangos i chi. Gallwch gofnodi o hyd. Efallai fod rhywbeth na allwch ei weld eisoes wedi'i gofnodi.",
+    "Ni ellir gweld y rhan hon o'r cofnod am resymau cyfreithiol. Gallwch gofnodi o hyd. Efallai fod rhywbeth na allwch ei weld eisoes wedi'i gofnodi.",
   vitalsNotShown:
     "Nid yw arwyddion hanfodol yn cael eu dangos i'ch rôl. Nid yw hyn yn golygu nad oes rhai wedi'u cofnodi.",
   vitalsCouldNot:
@@ -1100,7 +1104,7 @@ export const CY: Strings = {
   accessWhoFailed:
     "Ni ellid darllen pwy yw'r claf hwn, felly ni ellir newid dim yma.",
   accessWhoWithheld:
-    "Ni ellir dangos i chi pwy yw'r claf hwn; efallai bod y claf wedi gwrthod hynny. Cyn newid dim, gwiriwch rif y cofnod yn erbyn yr un a roddwyd i chi: {id}",
+    "Ni ellir dangos i chi pwy yw'r claf hwn. Cyn newid dim, gwiriwch rif y cofnod yn erbyn yr un a roddwyd i chi: {id}",
   accessWhoChecked: "Rwyf wedi gwirio mai hwn yw'r claf cywir",
   accessChangeWhy: "Rheswm dros y newid hwn (dewisol)",
   accessIntro:

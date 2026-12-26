@@ -833,8 +833,12 @@ export const FI: Strings = {
   ownRefusalTitle: "Olette kieltänyt joitakuita näkemästä tietojanne",
   ownRefusal:
     "Tämä estää kyseisiä henkilöitä katsomasta. Teitä hoitava henkilöstö voi edelleen kirjoittaa potilaskertomukseenne, ja kirjoitettu on suljettu samoilta henkilöiltä.",
+  notViewable:
+    "Potilaan potilaskertomus on olemassa, mutta sitä ei voi katsella oikeudellisista syistä.",
+  partNotViewable:
+    "Tätä potilaskertomuksen osaa ei voi katsella oikeudellisista syistä. Siinä voi olla jotakin.",
   writeUnseen:
-    "Potilas on kieltänyt näyttämästä tätä teille. Voitte silti kirjata. Jotakin, mitä ette näe, voi olla jo kirjattu.",
+    "Tätä potilaskertomuksen osaa ei voi katsella oikeudellisista syistä. Voitte silti kirjata. Jotakin, mitä ette näe, voi olla jo kirjattu.",
   vitalsNotShown:
     "Peruselintoimintoja ei näytetä teidän roolillenne. Tämä ei tarkoita, ettei niitä ole kirjattu.",
   vitalsCouldNot:
@@ -1088,7 +1092,7 @@ export const FI: Strings = {
   accessWhoFailed:
     "Potilaan henkilöllisyyttä ei voitu lukea, joten tässä ei voi muuttaa mitään.",
   accessWhoWithheld:
-    "Potilaan henkilöllisyyttä ei voida näyttää teille; potilas on ehkä kieltänyt sen. Ennen kuin muutatte mitään, verratkaa potilaskertomuksen numeroa teille annettuun: {id}",
+    "Potilaan henkilöllisyyttä ei voida näyttää teille. Ennen kuin muutatte mitään, verratkaa potilaskertomuksen numeroa teille annettuun: {id}",
   accessWhoChecked: "Olen tarkistanut, että tämä on oikea potilas",
   accessChangeWhy: "Muutoksen perustelu (valinnainen)",
   accessIntro:

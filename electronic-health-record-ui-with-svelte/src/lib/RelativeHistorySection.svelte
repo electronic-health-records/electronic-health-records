@@ -10,7 +10,7 @@
     lateEntryText,
     type LateSource,
   } from "./allergies.js";
-  import { call, commonProblem, mayWrite } from "./api.js";
+  import { call, commonProblem, mayWrite, notViewable } from "./api.js";
   import { handle } from "./answers.js";
   import EntryHistory from "./EntryHistory.svelte";
   import EntryLabels from "./EntryLabels.svelte";
@@ -109,7 +109,9 @@
       loaded = null;
       loadProblem =
         res.status === 403 || res.status === 401
-          ? TEXT[commonProblem(res.status) ?? "error"]
+          ? notViewable(res.status, res.body)
+            ? TEXT.partNotViewable
+            : TEXT[commonProblem(res.status) ?? "error"]
           : TEXT.wsUnreadable;
     }
   }

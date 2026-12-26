@@ -9,7 +9,7 @@ import {
   type LateEntry,
   type LateSource,
 } from "./allergies.js";
-import { call, mayWrite, read } from "./api.js";
+import { call, closedBy, read, type Closed } from "./api.js";
 import {
   count,
   flag,
@@ -112,11 +112,9 @@ export const ADJUSTMENTS = object<AdjustmentList>({
   ),
 });
 
-export interface AdjustmentLoad {
+export interface AdjustmentLoad extends Closed {
   status: number;
   adjustments: StoredAdjustment[] | null;
-  /** On a 403: only the patient's refusal closes the list, and the reader may still record. */
-  may_write?: boolean;
 }
 
 /** Every adjustment. Any status but 200 is a look that failed, never "none recorded". */
@@ -134,7 +132,7 @@ export async function loadAdjustments(
   return {
     status: res.status,
     adjustments: res.status === 200 ? res.body.adjustments : null,
-    ...(mayWrite(res.status, res.body) ? { may_write: true } : {}),
+    ...closedBy(res.status, res.body),
   };
 }
 
@@ -163,7 +161,10 @@ export function bannerAdjustments(
 ): BannerAdjustments {
   if (!load) return { kind: "none" };
   if (load.status === 403)
-    return { kind: "status", text: TEXT.bannerNeedsNotShown };
+    return {
+      kind: "status",
+      text: load.not_viewable ? TEXT.partNotViewable : TEXT.bannerNeedsNotShown,
+    };
   if (!load.adjustments)
     return { kind: "status", text: TEXT.bannerNeedsFailed };
   const standing = active(load.adjustments);

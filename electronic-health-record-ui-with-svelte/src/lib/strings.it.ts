@@ -834,8 +834,12 @@ export const IT: Strings = {
   ownRefusalTitle: "Ha rifiutato che alcune persone vedano la Sua cartella",
   ownRefusal:
     "Questo impedisce a quelle persone di consultarla. Il personale che La cura può comunque scrivere nella Sua cartella, e ciò che scrive resta chiuso alle stesse persone.",
+  notViewable:
+    "La cartella del paziente esiste, ma non può essere visualizzata per motivi legali.",
+  partNotViewable:
+    "Questa parte della cartella non può essere visualizzata per motivi legali. Potrebbe contenere qualcosa.",
   writeUnseen:
-    "Il paziente ha rifiutato che questo le sia mostrato. Può comunque registrare. Potrebbe essere già registrato qualcosa che lei non può vedere.",
+    "Questa parte della cartella non può essere visualizzata per motivi legali. Può comunque registrare. Potrebbe essere già registrato qualcosa che lei non può vedere.",
   vitalsNotShown:
     "I parametri vitali non sono mostrati al tuo ruolo. Questo non significa che non ne siano registrati.",
   vitalsCouldNot:
@@ -1097,7 +1101,7 @@ export const IT: Strings = {
   accessWhoFailed:
     "Non è stato possibile leggere chi è questo paziente, quindi qui non si può modificare nulla.",
   accessWhoWithheld:
-    "Non è possibile mostrarle chi è questo paziente; il paziente potrebbe averlo rifiutato. Prima di modificare qualsiasi cosa, confronti il numero della cartella con quello che le è stato dato: {id}",
+    "Non è possibile mostrarle chi è questo paziente. Prima di modificare qualsiasi cosa, confronti il numero della cartella con quello che le è stato dato: {id}",
   accessWhoChecked: "Ho verificato che questo è il paziente giusto",
   accessChangeWhy: "Motivo di questa modifica (facoltativo)",
   accessIntro:

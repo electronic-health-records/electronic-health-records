@@ -744,8 +744,10 @@ export const ZH_TW: Strings = {
   ownRefusalTitle: "您已拒絕讓某些人查看您的紀錄",
   ownRefusal:
     "這會阻止這些人查看。為您治療的工作人員仍可在您的紀錄中填寫，所填寫的內容對同樣的人保持關閉。",
+  notViewable: "該病人的病歷存在，但因法律原因無法檢視。",
+  partNotViewable: "因法律原因，無法檢視病歷的這一部分。其中可能有內容。",
   writeUnseen:
-    "患者已拒絕向您顯示此內容。您仍可以記錄。可能已有您看不到的記錄。",
+    "因法律原因，無法檢視病歷的這一部分。您仍可以記錄。可能已有您看不到的記錄。",
   vitalsNotShown: "生命體徵不向您的角色顯示。這並不表示沒有記錄。",
   vitalsCouldNot: "無法載入生命體徵。這並不表示沒有記錄。",
   vitalConflict: "此記錄已更改或已合併到另一條記錄。請重新載入頁面後再試。",
@@ -986,7 +988,7 @@ export const ZH_TW: Strings = {
   accessBack: "返回患者",
   accessWhoFailed: "無法讀取此病人的身分，因此無法在此進行任何變更。",
   accessWhoWithheld:
-    "無法向您顯示此病人的身分；病人可能已拒絕。變更任何內容之前，請將紀錄編號與您收到的編號核對：{id}",
+    "無法向您顯示此病人的身分。變更任何內容之前，請將紀錄編號與您收到的編號核對：{id}",
   accessWhoChecked: "我已核對這是正確的病人",
   accessChangeWhy: "此變更的原因（選填）",
   accessIntro:

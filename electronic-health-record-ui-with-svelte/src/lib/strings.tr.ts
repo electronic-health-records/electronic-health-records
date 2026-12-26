@@ -813,8 +813,12 @@ export const TR: Strings = {
   ownRefusalTitle: "Bazı kişilerin kaydınızı görmesini reddettiniz",
   ownRefusal:
     "Bu, o kişilerin bakmasını engeller. Sizi tedavi eden personel kaydınıza yine de yazabilir ve yazdıkları aynı kişilere kapalıdır.",
+  notViewable:
+    "Hastanın kaydı mevcut, ancak yasal nedenlerle görüntülenemiyor.",
+  partNotViewable:
+    "Kaydın bu bölümü yasal nedenlerle görüntülenemiyor. İçinde bir şey olabilir.",
   writeUnseen:
-    "Hasta bunun size gösterilmesini reddetti. Yine de kayıt yapabilirsiniz. Göremediğiniz bir şey zaten kaydedilmiş olabilir.",
+    "Kaydın bu bölümü yasal nedenlerle görüntülenemiyor. Yine de kayıt yapabilirsiniz. Göremediğiniz bir şey zaten kaydedilmiş olabilir.",
   vitalsNotShown:
     "Yaşam bulguları sizin rolünüze gösterilmez. Bu, kayıtlı bulgu olmadığı anlamına gelmez.",
   vitalsCouldNot:
@@ -1066,7 +1070,7 @@ export const TR: Strings = {
   accessWhoFailed:
     "Bu hastanın kim olduğu okunamadı, bu nedenle burada hiçbir şey değiştirilemez.",
   accessWhoWithheld:
-    "Bu hastanın kim olduğu size gösterilemiyor; hasta bunu reddetmiş olabilir. Herhangi bir şeyi değiştirmeden önce kayıt numarasını size verilenle karşılaştırın: {id}",
+    "Bu hastanın kim olduğu size gösterilemiyor. Herhangi bir şeyi değiştirmeden önce kayıt numarasını size verilenle karşılaştırın: {id}",
   accessWhoChecked: "Bunun doğru hasta olduğunu kontrol ettim",
   accessChangeWhy: "Bu değişikliğin gerekçesi (isteğe bağlı)",
   accessIntro:

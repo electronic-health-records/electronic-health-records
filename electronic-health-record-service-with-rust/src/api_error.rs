@@ -15,6 +15,13 @@ use serde_json::{Map, Value};
 /// The `detail` of a refused record: the reasons themselves are in `errors`.
 const REFUSED: &str = "the record was refused";
 
+/// What staff are told of a record that a patient's refusal closes to them (decided by the maintainer 2026-12-26).
+pub const NOT_VIEWABLE: &str =
+    "the patient's record exists, but it cannot be viewed for legal reasons";
+
+/// The machine-readable form of [`NOT_VIEWABLE`].
+pub const NOT_VIEWABLE_CODE: &str = "not_viewable";
+
 /// A refused or failed request.
 #[derive(Debug, Clone, PartialEq)]
 pub enum ApiError {
@@ -69,6 +76,19 @@ impl ApiError {
     #[must_use]
     pub fn forbidden() -> Self {
         Self::new(StatusCode::FORBIDDEN, "forbidden")
+    }
+
+    /// 403 for staff whom a patient's refusal of disclosure closes a read to (OQ-FH2): the record exists and cannot be
+    /// viewed, for legal reasons. It never says that the patient refused; the audit row does.
+    #[must_use]
+    pub fn not_viewable() -> Self {
+        Self::new(StatusCode::FORBIDDEN, NOT_VIEWABLE).with("code", NOT_VIEWABLE_CODE)
+    }
+
+    /// Whether this is [`ApiError::not_viewable`], for an answer that is built in another shape.
+    #[must_use]
+    pub fn is_not_viewable(&self) -> bool {
+        matches!(self, Self::Error { message, .. } if message == NOT_VIEWABLE)
     }
 
     /// 404 "not found".

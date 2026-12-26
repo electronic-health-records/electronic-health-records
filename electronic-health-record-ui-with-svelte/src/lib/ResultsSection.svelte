@@ -34,6 +34,8 @@
   let ticket = 0;
   let loaded = $state<ResultView[] | null>(null);
   let failed = $state(false);
+  // The record exists and cannot be viewed, for legal reasons (OQ-FH2).
+  let closed = $state(false);
   let message = $state<string | null>(null);
   let signing = $state<string | null>(null);
 
@@ -44,6 +46,7 @@
     if (forId !== patientId || mine !== ticket) return;
     loaded = res.data;
     failed = !res.data && res.status !== 403;
+    closed = res.not_viewable === true;
   }
   $effect(() => {
     void patientId;
@@ -145,11 +148,13 @@
   </li>
 {/snippet}
 
-{#if loaded || failed}
+{#if loaded || failed || closed}
   <section aria-labelledby="results-h">
     <h2 id="results-h">{TEXT.resTitle}</h2>
     <p role="note">{TEXT.resIntro}</p>
-    {#if failed}
+    {#if closed}
+      <p><strong>{TEXT.partNotViewable}</strong></p>
+    {:else if failed}
       <p><strong>{TEXT.resLoadFailed}</strong></p>
     {:else if loaded?.length === 0}
       <p>{TEXT.resNone}</p>

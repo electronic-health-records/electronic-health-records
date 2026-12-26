@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Changed (OQ-FH2, H-107):** where a patient's refusal closes a record or a part of it, the screens say that it cannot be viewed for legal reasons, and never that the patient refused or that the role does not allow it. Two new sentences and two changed in 27 languages, machine-written but for English and read by no speaker.
+
 - **Added (UR-6, H-008):** a sign-in that the service refuses for want of a second factor is told to sign out and sign in again, not that the role does not allow it. One new sentence in 27 languages, machine-written but for English and read by no speaker.
 
 - **Added (AD-52, H-020):** after a merge, the page says when the patient or a proxy is linked only to the record that went, with a link to the page where that is put right. One new sentence in 27 languages, machine-written but for English and read by no speaker.

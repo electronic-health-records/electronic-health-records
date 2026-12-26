@@ -141,7 +141,7 @@
   {:else if res.may_write}
     <WriteUnseen />
   {:else if res.status === 403}
-    <p>{TEXT.watchNotShown}</p>
+    <p>{res.not_viewable ? TEXT.partNotViewable : TEXT.watchNotShown}</p>
   {:else if res.status !== 200 || !res.entries}
     <p>{TEXT.watchCouldNot}</p>
   {:else}

@@ -3,7 +3,7 @@
 // copies none of that. Nothing here names a person: who is acting is the token.
 import { siteWhenText } from "./access-log.js";
 import { LATE_ENTRY, lateEntryText, type LateEntry } from "./allergies.js";
-import { call, mayWrite } from "./api.js";
+import { call, closedBy, type Closed } from "./api.js";
 import { TEXT } from "./i18n.js";
 import {
   count,
@@ -170,11 +170,9 @@ export const referralFullLine = (r: ReferralFacts, siteZone?: string): string =>
     .filter(Boolean)
     .join(" · ");
 
-export interface ReferralsLoad {
+export interface ReferralsLoad extends Closed {
   status: number;
   referrals: StoredReferral[] | null;
-  /** On a 403: only the patient's refusal closes the list, and the reader may still record. */
-  may_write?: boolean;
 }
 
 export async function loadReferrals(
@@ -191,6 +189,6 @@ export async function loadReferrals(
   return {
     status: res.status,
     referrals: res.status === 200 ? res.body.referrals : null,
-    ...(mayWrite(res.status, res.body) ? { may_write: true } : {}),
+    ...closedBy(res.status, res.body),
   };
 }

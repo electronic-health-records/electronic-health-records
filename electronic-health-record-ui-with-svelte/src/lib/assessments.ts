@@ -2,7 +2,7 @@
 // question is asked, with nothing chosen beforehand, and each is answered or has the reason it was not: a blank is never
 // sent as a "no". An assessment is always shown with the questions of the form version it was made on.
 import { LATE_ENTRY, type LateEntry } from "./allergies.js";
-import { call } from "./api.js";
+import { call, closedBy, type Closed } from "./api.js";
 import { TEXT } from "./i18n.js";
 import {
   anyWord,
@@ -123,7 +123,7 @@ export const ASSESSMENTS = object<AssessmentList>({
   ),
 });
 
-export interface AssessmentLoad {
+export interface AssessmentLoad extends Closed {
   status: number;
   data: AssessmentList | null;
 }
@@ -139,7 +139,11 @@ export async function loadAssessments(
     undefined,
     { shape: ASSESSMENTS },
   );
-  return { status: res.status, data: res.status === 200 ? res.body : null };
+  return {
+    status: res.status,
+    data: res.status === 200 ? res.body : null,
+    ...closedBy(res.status, res.body),
+  };
 }
 
 /** The newest version of each form: the only one a new assessment is made on. */

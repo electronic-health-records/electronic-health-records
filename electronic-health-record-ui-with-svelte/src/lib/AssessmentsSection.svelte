@@ -182,7 +182,7 @@
   {#if res === null}
     <p>{TEXT.loading}</p>
   {:else if res.status === 403}
-    <p>{TEXT.assessNotShown}</p>
+    <p>{res.not_viewable ? TEXT.partNotViewable : TEXT.assessNotShown}</p>
   {:else if !res.data}
     <p>{TEXT.assessCouldNot}</p>
   {:else}

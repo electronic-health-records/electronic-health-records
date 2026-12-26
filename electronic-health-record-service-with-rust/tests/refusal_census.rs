@@ -609,7 +609,7 @@ async fn a_refusal_closes_every_route_of_the_patient_and_takes_them_out_of_every
                 assert_eq!(status, StatusCode::FORBIDDEN, "{text}");
                 continue;
             }
-            let cut = text.is_empty() || text.contains(r#""withheld":"refusal-of-disclosure""#);
+            let cut = text.is_empty() || text.contains(r#""withheld":"legal-reasons""#);
             if status == StatusCode::FORBIDDEN || gives_out(&text) || (status.is_success() && !cut) {
                 wrong.push(format!("after: {status} {method} {template} {text}"));
             }
@@ -621,7 +621,7 @@ async fn a_refusal_closes_every_route_of_the_patient_and_takes_them_out_of_every
             ("POST", format!("/api/patients/{w}/referrals/{letter}/events"), json!({ "expected_version": 1, "event": "request-cancel", "note": "not needed" })),
         ] {
             let (status, text) = call(&clinician, method, &path, Some(body)).await;
-            if !status.is_success() || gives_out(&text) || !text.contains(r#""withheld":"refusal-of-disclosure""#) || !text.contains(r#""version":2"#) {
+            if !status.is_success() || gives_out(&text) || !text.contains(r#""withheld":"legal-reasons""#) || !text.contains(r#""version":2"#) {
                 wrong.push(format!("after: {status} {path} answers {text}"));
             }
         }

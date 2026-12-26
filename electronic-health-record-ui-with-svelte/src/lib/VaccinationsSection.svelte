@@ -84,7 +84,12 @@
     if (forId !== patientId || mine !== ticket) return;
     unseen = res.mayWrite;
     loaded = res.data;
-    loadProblem = res.data || res.status === 403 ? null : TEXT.vxLoadFailed;
+    loadProblem =
+      res.notViewable && !unseen
+        ? TEXT.partNotViewable
+        : res.data || res.status === 403
+          ? null
+          : TEXT.vxLoadFailed;
     // What was worked out is from the list as it was.
     if (schedule || standingOpen) await readSchedule();
   }

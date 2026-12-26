@@ -421,13 +421,14 @@ pub(super) async fn authorize_scoped(
         now: time_now(),
     };
     let decision = policy::evaluate(&asked);
-    let refused_only = matches!(
+    let consent_denied = matches!(
         decision,
         policy::Decision::Deny {
             reason: policy::DenyReason::ConsentDenied,
             ..
         }
-    ) && crate::masking::told(&subject.roles, relationship);
+    );
+    let refused_only = consent_denied && crate::masking::told(&subject.roles, relationship);
     if let (Some(g), policy::Decision::Allow(obligations)) = (&grant, &decision)
         && obligations
             .iter()
@@ -478,6 +479,14 @@ pub(super) async fn authorize_scoped(
         crate::metrics::UNAUDITED_REFUSALS.inc();
         tracing::error!(error = %e, "a refusal could not be audited");
     }
+    // Staff are told that the record exists and cannot be viewed, and not that the patient refused (OQ-FH2).
+    let plain = || {
+        if consent_denied && told_it_exists(subject, relationship) {
+            ApiError::not_viewable()
+        } else {
+            ApiError::forbidden()
+        }
+    };
     // A refusal that break-the-glass could lift says so, so the screen can offer it.
     let refusal = if offer {
         ApiError::forbidden().with("break_glass_offer", true)
@@ -495,11 +504,26 @@ pub(super) async fn authorize_scoped(
         .allowed()
     {
         // Staff who treat the patient are told that they may still record here, so that the screen can offer it (OQ-DR14).
-        ApiError::forbidden().with("may_write", true)
+        plain().with("may_write", true)
     } else {
-        ApiError::forbidden()
+        plain()
     };
     Err(refusal)
+}
+
+/// Whether a caller whom a patient's refusal stops is told that the record exists: staff. Not the patient, a proxy or a
+/// program. A role that may not read this kind of record was refused before the patient's choice was looked at, so to it a
+/// refusing patient and an unknown id still answer alike (FH-5, `tests/restricted_or_none.rs`).
+fn told_it_exists(subject: &Subject, relationship: Relationship) -> bool {
+    !matches!(
+        relationship,
+        Relationship::SelfPatient | Relationship::Proxy
+    ) && subject.roles.iter().any(|r| {
+        !matches!(
+            r,
+            policy::Role::Patient | policy::Role::Proxy | policy::Role::Integrator
+        )
+    })
 }
 
 /// Whether an answer kept under an idempotency key may be given again about `patient_id` (CQ-55): the record
@@ -584,7 +608,11 @@ pub(crate) async fn authorize_task_replay(
         crate::metrics::UNAUDITED_REFUSALS.inc();
         tracing::error!(error = %e, "a refusal could not be audited");
     }
-    Err(ApiError::forbidden())
+    Err(if told_it_exists(subject, Relationship::None) {
+        ApiError::not_viewable()
+    } else {
+        ApiError::forbidden()
+    })
 }
 
 /// A database failure at the start of a request: 503 when the database cannot serve for now (the rule the stores

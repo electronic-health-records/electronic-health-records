@@ -34,6 +34,8 @@
   } = $props();
 
   let status = $state<number | null>(null);
+  // The record exists and cannot be viewed, for legal reasons (OQ-FH2).
+  let closed = $state(false);
   let rows = $state<StoredAssertion[]>([]);
   let message = $state<string | null>(null);
   let form = $state(emptyReport());
@@ -52,6 +54,7 @@
     const res = await loadAssertions(forId);
     if (mine !== ticket || forId !== patientId) return;
     status = res.status;
+    closed = res.not_viewable === true;
     rows = res.assertions;
   }
   $effect(() => {
@@ -132,7 +135,7 @@
   {#if status === null}
     <p>{TEXT.loading}</p>
   {:else if status === 403}
-    <p>{TEXT.deathNotShown}</p>
+    <p>{closed ? TEXT.partNotViewable : TEXT.deathNotShown}</p>
   {:else if status !== 200}
     <p>{TEXT.deathCouldNot}</p>
   {:else if rows.length === 0}

@@ -828,8 +828,12 @@ export const ID: Strings = {
   ownRefusalTitle: "Anda telah menolak sebagian orang melihat rekam medis Anda",
   ownRefusal:
     "Ini mencegah orang-orang tersebut melihat. Staf yang merawat Anda tetap dapat menulis di rekam medis Anda, dan yang mereka tulis tertutup bagi orang-orang yang sama.",
+  notViewable:
+    "Rekam medis pasien ada, tetapi tidak dapat dilihat karena alasan hukum.",
+  partNotViewable:
+    "Bagian rekam medis ini tidak dapat dilihat karena alasan hukum. Mungkin ada sesuatu di dalamnya.",
   writeUnseen:
-    "Pasien menolak hal ini ditampilkan kepada Anda. Anda tetap dapat mencatat. Mungkin sudah ada catatan yang tidak dapat Anda lihat.",
+    "Bagian rekam medis ini tidak dapat dilihat karena alasan hukum. Anda tetap dapat mencatat. Mungkin sudah ada catatan yang tidak dapat Anda lihat.",
   vitalsNotShown:
     "Tanda vital tidak ditampilkan kepada peran Anda. Ini tidak berarti tidak ada yang dicatat.",
   vitalsCouldNot:
@@ -1087,7 +1091,7 @@ export const ID: Strings = {
   accessWhoFailed:
     "Identitas pasien ini tidak dapat dibaca, jadi tidak ada yang dapat diubah di sini.",
   accessWhoWithheld:
-    "Identitas pasien ini tidak dapat ditampilkan kepada Anda; pasien mungkin menolaknya. Sebelum mengubah apa pun, cocokkan nomor rekam dengan yang diberikan kepada Anda: {id}",
+    "Identitas pasien ini tidak dapat ditampilkan kepada Anda. Sebelum mengubah apa pun, cocokkan nomor rekam dengan yang diberikan kepada Anda: {id}",
   accessWhoChecked: "Saya sudah memeriksa bahwa ini pasien yang benar",
   accessChangeWhy: "Alasan perubahan ini (opsional)",
   accessIntro:

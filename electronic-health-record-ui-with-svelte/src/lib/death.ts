@@ -3,7 +3,7 @@
 // assertion stands, and sends nothing without the words the service requires. Who is acting is the
 // token: nothing here names a person. "Not known to have died" never means alive, so no text here says so.
 import { siteWhenText } from "./access-log.js";
-import { call, read } from "./api.js";
+import { call, closedBy, read, type Closed } from "./api.js";
 import {
   anyWord,
   count,
@@ -159,10 +159,12 @@ export async function loadDeath(
   };
 }
 
-export async function loadAssertions(patientId: string): Promise<{
-  status: number;
-  assertions: StoredAssertion[];
-}> {
+export async function loadAssertions(patientId: string): Promise<
+  {
+    status: number;
+    assertions: StoredAssertion[];
+  } & Closed
+> {
   const res = await call(
     "GET",
     `/api/patients/${patientId}/death/assertions`,
@@ -173,6 +175,7 @@ export async function loadAssertions(patientId: string): Promise<{
   return {
     status: res.status,
     assertions: res.status === 200 ? res.body.assertions : [],
+    ...closedBy(res.status, res.body),
   };
 }
 

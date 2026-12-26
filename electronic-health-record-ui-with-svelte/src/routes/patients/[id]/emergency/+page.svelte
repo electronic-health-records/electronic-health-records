@@ -216,7 +216,9 @@
           </a>
         </p>
       {:else if refusals.status === 403}
-        <p role="alert">{TEXT.emNotShown}</p>
+        <p role="alert">
+          {refusals.not_viewable ? TEXT.partNotViewable : TEXT.emNotShown}
+        </p>
       {:else if refusals.status !== 200 || !refusals.data}
         <p class="loud" role="alert">{TEXT.emLoadFailed}</p>
       {:else if refusals.data.summary.state === "none-recorded"}

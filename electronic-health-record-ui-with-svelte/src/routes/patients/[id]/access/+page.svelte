@@ -2,7 +2,7 @@
   import { untrack } from "svelte";
   import { Busy } from "#lib/busy.svelte.js";
   import { page } from "$app/state";
-  import { call, commonProblem } from "#lib/api.js";
+  import { call, commonProblem, notViewable } from "#lib/api.js";
   import { handle } from "#lib/answers.js";
   import { newIdempotencyKey } from "#lib/idempotency.js";
   import { loadAdjustments, type AdjustmentLoad } from "#lib/adjustments.js";
@@ -58,6 +58,8 @@
   // Nothing is changed for a patient who is not known (AD-20). One whose identity is withheld (403) may be the one who
   // refused it, and the refusal must still be withdrawable here: then the reader says that they have checked who it is.
   let whoStatus = $state<number | null>(null);
+  // Their record exists and cannot be viewed, for legal reasons (OQ-FH2).
+  let whoClosed = $state(false);
   let whoChecked = $state(false);
   const mayChange = $derived(
     stored !== null || (whoStatus === 403 && whoChecked),
@@ -102,6 +104,7 @@
     const res = await readPatient(forId);
     if (forId !== id || mine !== patientTicket) return;
     whoStatus = res.status;
+    whoClosed = notViewable(res.status, res.body);
     stored = res.status === 200 ? res.body : null;
     if (!stored) return;
     const all = await Promise.all([
@@ -362,6 +365,7 @@
   <PatientBanner {stored} {allergies} {death} {adjustments} {refusals} />
 {:else if whoStatus === 403}
   <div role="alert">
+    {#if whoClosed}<p>{TEXT.notViewable}</p>{/if}
     <p>{TEXT.accessWhoWithheld.replace("{id}", ltr(id))}</p>
   </div>
   <label>

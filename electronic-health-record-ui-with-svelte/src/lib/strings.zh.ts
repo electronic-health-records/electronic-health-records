@@ -758,8 +758,10 @@ export const ZH: Strings = {
   ownRefusalTitle: "您已拒绝让某些人查看您的记录",
   ownRefusal:
     "这会阻止这些人查看。为您治疗的工作人员仍可在您的记录中填写，所填写的内容对同样的人保持关闭。",
+  notViewable: "该患者的病历存在，但因法律原因无法查看。",
+  partNotViewable: "因法律原因，无法查看病历的这一部分。其中可能有内容。",
   writeUnseen:
-    "患者已拒绝向您显示此内容。您仍可以记录。可能已有您看不到的记录。",
+    "因法律原因，无法查看病历的这一部分。您仍可以记录。可能已有您看不到的记录。",
   vitalsNotShown: "生命体征不向您的角色显示。这并不表示没有记录。",
   vitalsCouldNot: "无法加载生命体征。这并不表示没有记录。",
   vitalConflict: "此记录已更改或已合并到另一条记录。请重新加载页面后再试。",
@@ -1000,7 +1002,7 @@ export const ZH: Strings = {
   accessBack: "返回患者",
   accessWhoFailed: "无法读取此患者的身份，因此无法在此进行任何更改。",
   accessWhoWithheld:
-    "无法向您显示此患者的身份；患者可能已拒绝。在更改任何内容之前，请将记录编号与您收到的编号核对：{id}",
+    "无法向您显示此患者的身份。在更改任何内容之前，请将记录编号与您收到的编号核对：{id}",
   accessWhoChecked: "我已核对这是正确的患者",
   accessChangeWhy: "此更改的原因（可选）",
   accessIntro:

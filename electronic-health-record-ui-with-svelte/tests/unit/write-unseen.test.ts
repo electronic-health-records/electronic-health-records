@@ -123,6 +123,31 @@ describe("a section that the patient's refusal closes", () => {
     },
   );
 
+  it.each(SECTIONS)(
+    "%s says that it cannot be viewed for legal reasons, and nothing of a role or a refusal (OQ-FH2)",
+    async (_, draw, opener) => {
+      refusal = { code: "not_viewable" };
+      await draw();
+      const button = opener && screen.queryByRole("button", { name: opener });
+      if (button) await fireEvent.click(button);
+      await screen.findByText(STRINGS.partNotViewable);
+      expect(document.querySelectorAll("form")).toHaveLength(0);
+      expect(document.body.textContent).not.toMatch(
+        /your role|patient (has |may have )?refused/i,
+      );
+    },
+  );
+
+  it("no sentence for staff says that the patient refused to be shown (OQ-FH2)", () => {
+    for (const said of [
+      STRINGS.writeUnseen,
+      STRINGS.partNotViewable,
+      STRINGS.notViewable,
+      STRINGS.accessWhoWithheld,
+    ])
+      expect(said).not.toMatch(/refus|consent/i);
+  });
+
   it("allergies and refusals of treatment say on their load that they can still be recorded", async () => {
     const allergies = await loadAllergies("p1");
     expect(allergies).toEqual({ status: 403, data: null, may_write: true });

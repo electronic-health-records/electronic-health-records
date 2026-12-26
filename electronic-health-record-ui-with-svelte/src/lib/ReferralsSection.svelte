@@ -48,6 +48,8 @@
   const replacements = $derived(replacementsBySource(rows));
   // The patient's refusal closes the list, and this reader may still record (OQ-DR14).
   let unseen = $state(false);
+  // The record exists and cannot be viewed, for legal reasons (OQ-FH2).
+  let closed = $state(false);
   let message = $state<string | null>(null);
   let recipient = $state("");
   let reason = $state("");
@@ -75,6 +77,7 @@
     if (mine !== ticket || forId !== patientId) return;
     status = res.status;
     unseen = res.may_write === true;
+    closed = res.not_viewable === true;
     rows = res.referrals ?? [];
   }
   $effect(() => {
@@ -177,7 +180,7 @@
   {:else if unseen}
     <WriteUnseen />
   {:else if status === 403}
-    <p>{TEXT.referralsNotShown}</p>
+    <p>{closed ? TEXT.partNotViewable : TEXT.referralsNotShown}</p>
   {:else if status !== 200}
     <p>{TEXT.referralsCouldNot}</p>
   {:else}

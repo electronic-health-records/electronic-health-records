@@ -38,7 +38,7 @@
   {#if problems === null}
     <p role="status">{TEXT.loading}</p>
   {:else if !list}
-    <p role="alert">{listProblem(problems.status)}</p>
+    <p role="alert">{listProblem(problems.status, problems.body)}</p>
   {:else}
     {const hidden = $derived(withheldText(list))}
     <p role="note">{TEXT.plIntro}</p>

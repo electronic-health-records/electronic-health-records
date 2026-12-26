@@ -6,7 +6,7 @@
   // else). What a judgement does not record is shown beside it, and is not a verdict either. Where the latest views of two
   // people differ about one decision, the page says so and takes no side. Shown only when the API lets the reader list them.
   import { Busy } from "#lib/busy.svelte.js";
-  import { call, mayWrite } from "./api.js";
+  import { call, mayWrite, notViewable } from "./api.js";
   import { handle } from "./answers.js";
   import { newIdempotencyKey, SentNow } from "./idempotency.js";
   import { TEXT } from "./i18n.js";
@@ -96,7 +96,10 @@
       loadProblem = null;
     } else if (res.status === 403) {
       loaded = null;
-      loadProblem = null;
+      loadProblem =
+        notViewable(res.status, res.body) && !unseen
+          ? TEXT.partNotViewable
+          : null;
     } else {
       loaded = null;
       loadProblem = TEXT.daUnreadable;

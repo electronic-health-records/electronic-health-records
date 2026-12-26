@@ -825,8 +825,12 @@ export const NL: Strings = {
   ownRefusalTitle: "U hebt geweigerd dat sommige mensen uw dossier zien",
   ownRefusal:
     "Dit voorkomt dat die mensen kijken. Medewerkers die u behandelen kunnen nog steeds in uw dossier schrijven, en wat zij schrijven is gesloten voor dezelfde mensen.",
+  notViewable:
+    "Het dossier van de patiënt bestaat, maar kan om juridische redenen niet worden ingezien.",
+  partNotViewable:
+    "Dit deel van het dossier kan om juridische redenen niet worden ingezien. Er kan iets in staan.",
   writeUnseen:
-    "De patiënt heeft geweigerd dat dit aan u wordt getoond. U kunt nog steeds vastleggen. Er kan al iets zijn vastgelegd dat u niet kunt zien.",
+    "Dit deel van het dossier kan om juridische redenen niet worden ingezien. U kunt nog steeds vastleggen. Er kan al iets zijn vastgelegd dat u niet kunt zien.",
   vitalsNotShown:
     "Vitale waarden worden niet aan uw rol getoond. Dit betekent niet dat er geen zijn vastgelegd.",
   vitalsCouldNot:
@@ -1084,7 +1088,7 @@ export const NL: Strings = {
   accessWhoFailed:
     "Er kon niet worden gelezen wie deze patiënt is, dus hier kan niets worden gewijzigd.",
   accessWhoWithheld:
-    "Wie deze patiënt is, kan u niet worden getoond; mogelijk heeft de patiënt dat geweigerd. Vergelijk het dossiernummer met het nummer dat u hebt gekregen voordat u iets wijzigt: {id}",
+    "Wie deze patiënt is, kan u niet worden getoond. Vergelijk het dossiernummer met het nummer dat u hebt gekregen voordat u iets wijzigt: {id}",
   accessWhoChecked: "Ik heb gecontroleerd dat dit de juiste patiënt is",
   accessChangeWhy: "Reden voor deze wijziging (optioneel)",
   accessIntro:

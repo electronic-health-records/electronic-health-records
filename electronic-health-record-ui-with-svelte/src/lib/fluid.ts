@@ -2,7 +2,7 @@
 // and every sum are the service's (`fluid.rs`): nothing is added up here. An amount that nobody knows is never zero, a period
 // with nothing in it has no balance, and no period is called complete (H-111).
 import { siteWhenText } from "./access-log.js";
-import { mayWrite, read } from "./api.js";
+import { mayWrite, notViewable, read } from "./api.js";
 import { ltr, TEXT } from "./i18n.js";
 import { withheldText } from "./relative-history.js";
 import { count, list, maybe, object, text, word, type Shape } from "./shape.js";
@@ -137,8 +137,10 @@ export function newestFirst(entries: StoredFluid[]): StoredFluid[] {
 export async function loadFluids(patientId: string): Promise<{
   status: number;
   data: FluidList | null;
-  /** On a 403: only the patient's refusal closes the list, and the reader may still record. */
+  /** On a 403: the reader may still record. */
   mayWrite: boolean;
+  /** On a 403: the record exists and cannot be viewed, for legal reasons. */
+  notViewable: boolean;
 }> {
   const res = await read(`/api/patients/${patientId}/fluid-entries`, FLUIDS);
   return {
@@ -148,6 +150,7 @@ export async function loadFluids(patientId: string): Promise<{
         ? { ...res.body, entries: newestFirst(res.body.entries) }
         : null,
     mayWrite: mayWrite(res.status, res.body),
+    notViewable: notViewable(res.status, res.body),
   };
 }
 

@@ -818,8 +818,12 @@ export const SW: Strings = {
   ownRefusalTitle: "Umekataa baadhi ya watu kuona rekodi yako",
   ownRefusal:
     "Hili linazuia watu hao kutazama. Wafanyakazi wanaokutibu bado wanaweza kuandika kwenye rekodi yako, na wanachoandika kimefungwa kwa watu wale wale.",
+  notViewable:
+    "Rekodi ya mgonjwa ipo, lakini haiwezi kutazamwa kwa sababu za kisheria.",
+  partNotViewable:
+    "Sehemu hii ya rekodi haiwezi kutazamwa kwa sababu za kisheria. Huenda kuna kitu ndani yake.",
   writeUnseen:
-    "Mgonjwa amekataa hili lionyeshwe kwako. Bado unaweza kurekodi. Huenda tayari kuna jambo lililorekodiwa ambalo huwezi kuliona.",
+    "Sehemu hii ya rekodi haiwezi kutazamwa kwa sababu za kisheria. Bado unaweza kurekodi. Huenda tayari kuna jambo lililorekodiwa ambalo huwezi kuliona.",
   vitalsNotShown:
     "Dalili muhimu za mwili hazionyeshwi kwa jukumu lako. Hii haimaanishi kwamba hakuna zilizorekodiwa.",
   vitalsCouldNot:
@@ -1077,7 +1081,7 @@ export const SW: Strings = {
   accessWhoFailed:
     "Haikuweza kusomwa mgonjwa huyu ni nani, kwa hivyo hakuna kinachoweza kubadilishwa hapa.",
   accessWhoWithheld:
-    "Huwezi kuonyeshwa mgonjwa huyu ni nani; huenda mgonjwa alikataa. Kabla ya kubadilisha chochote, linganisha nambari ya rekodi na ile uliyopewa: {id}",
+    "Huwezi kuonyeshwa mgonjwa huyu ni nani. Kabla ya kubadilisha chochote, linganisha nambari ya rekodi na ile uliyopewa: {id}",
   accessWhoChecked: "Nimehakikisha kwamba huyu ndiye mgonjwa sahihi",
   accessChangeWhy: "Sababu ya badiliko hili (si lazima)",
   accessIntro:

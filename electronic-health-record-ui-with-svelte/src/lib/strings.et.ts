@@ -815,8 +815,12 @@ export const ET: Strings = {
   ownRefusalTitle: "Olete keelanud mõnel inimesel oma tervisekaarti vaadata",
   ownRefusal:
     "See keelab neil inimestel vaadata. Teid ravivad töötajad saavad endiselt teie tervisekaardile kirjutada ja nende kirjutatu on samade inimeste eest suletud.",
+  notViewable:
+    "Patsiendi terviselugu on olemas, kuid seda ei saa õiguslikel põhjustel vaadata.",
+  partNotViewable:
+    "Seda terviseloo osa ei saa õiguslikel põhjustel vaadata. Selles võib midagi olla.",
   writeUnseen:
-    "Patsient on keelanud seda teile näidata. Kirja panna saate siiski. Midagi, mida te ei näe, võib olla juba kirja pandud.",
+    "Seda terviseloo osa ei saa õiguslikel põhjustel vaadata. Kirja panna saate siiski. Midagi, mida te ei näe, võib olla juba kirja pandud.",
   vitalsNotShown:
     "Teie rollile elulisi näitajaid ei näidata. See ei tähenda, et neid pole kirja pandud.",
   vitalsCouldNot:
@@ -1070,7 +1074,7 @@ export const ET: Strings = {
   accessWhoFailed:
     "Ei õnnestunud lugeda, kes see patsient on, seega siin ei saa midagi muuta.",
   accessWhoWithheld:
-    "Seda, kes see patsient on, ei saa teile näidata; patsient võis seda keelata. Enne muutmist võrrelge kirje numbrit teile antud numbriga: {id}",
+    "Seda, kes see patsient on, ei saa teile näidata. Enne muutmist võrrelge kirje numbrit teile antud numbriga: {id}",
   accessWhoChecked: "Olen kontrollinud, et see on õige patsient",
   accessChangeWhy: "Selle muudatuse põhjus (valikuline)",
   accessIntro:

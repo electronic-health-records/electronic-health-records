@@ -19,7 +19,7 @@ use super::audit::search_audited;
 use super::common::{authorize, on_their_own_behalf};
 use super::patients::{self, CreateRequest, UpdateRequest};
 use crate::allergies::{StoredAllergy, Summary};
-use crate::api_error::ApiError;
+use crate::api_error::{ApiError, NOT_VIEWABLE};
 use crate::auth::{self, Agent};
 use crate::death::Answer;
 use crate::death_store;
@@ -151,6 +151,9 @@ fn error_outcome(problem: &Problem, update: bool) -> Response {
             )
         }
         StatusCode::BAD_REQUEST => outcome(status, "invalid", text.unwrap_or("bad request")),
+        StatusCode::FORBIDDEN if text == Some(NOT_VIEWABLE) => {
+            outcome(status, "forbidden", NOT_VIEWABLE)
+        }
         StatusCode::FORBIDDEN => outcome(status, "forbidden", "forbidden"),
         StatusCode::NOT_FOUND => outcome(status, "not-found", "not found"),
         StatusCode::UNPROCESSABLE_ENTITY => {
@@ -164,6 +167,21 @@ fn error_outcome(problem: &Problem, update: bool) -> Response {
         s if s.is_server_error() => outcome(s, "exception", "internal error"),
         s => outcome(s, "processing", text.unwrap_or("not accepted")),
     }
+}
+
+/// A 403 to a read, with what it does not mean. Staff are told of a record that cannot be viewed as under `/api` (OQ-FH2).
+fn refused(e: &ApiError, note: &str) -> Response {
+    let words = if e.is_not_viewable() {
+        NOT_VIEWABLE
+    } else {
+        "forbidden"
+    };
+    let said = if note.is_empty() {
+        words.to_string()
+    } else {
+        format!("{words}. {note}")
+    };
+    outcome(e.status(), "forbidden", &said)
 }
 
 /// A stored patient as FHIR JSON.
@@ -1159,11 +1177,7 @@ pub(super) async fn search_allergies(
             Err(e) => {
                 // A refusal, a consent refusal or a failure: say that this is not an empty list.
                 if e.status() == StatusCode::FORBIDDEN {
-                    return outcome(
-                        e.status(),
-                        "forbidden",
-                        "forbidden. This does not mean the patient has no allergies.",
-                    );
+                    return refused(&e, "This does not mean the patient has no allergies.");
                 }
                 return refusal(&e, false);
             }
@@ -1343,11 +1357,7 @@ pub(super) async fn search_conditions(
         match super::entries::list_service(&ctx, &agent, &subject, &headers, patient).await {
             Ok(list) => list,
             Err(e) if e.status() == StatusCode::FORBIDDEN => {
-                return outcome(
-                    e.status(),
-                    "forbidden",
-                    "forbidden. This does not mean the patient has no problems.",
-                );
+                return refused(&e, "This does not mean the patient has no problems.");
             }
             Err(e) => return refusal(&e, false),
         };
@@ -1432,7 +1442,7 @@ pub(super) async fn read_condition(
             Err(e) if e.status() == StatusCode::FORBIDDEN => {
                 return match not_theirs(&ctx, &agent, &subject, &patient).await {
                     Ok(true) => not_found(),
-                    Ok(false) => outcome(e.status(), "forbidden", "forbidden"),
+                    Ok(false) => refused(&e, ""),
                     Err(e) => refusal(&e, false),
                 };
             }
@@ -1602,7 +1612,7 @@ async fn implant_as(
                 // As for a problem: somebody else's is no such Device to a patient or a proxy (FH-5).
                 return match not_theirs(ctx, agent, subject, &patient).await {
                     Ok(true) => not_found(),
-                    Ok(false) => outcome(e.status(), "forbidden", "forbidden"),
+                    Ok(false) => refused(&e, ""),
                     Err(e) => refusal(&e, false),
                 };
             }
@@ -1652,11 +1662,7 @@ async fn implants_as(
         Ok(found) => found,
         Err(e) => {
             if e.status() == StatusCode::FORBIDDEN {
-                return outcome(
-                    e.status(),
-                    "forbidden",
-                    "forbidden. This does not mean the patient has no implants.",
-                );
+                return refused(&e, "This does not mean the patient has no implants.");
             }
             return refusal(&e, false);
         }
@@ -1731,10 +1737,9 @@ pub(super) async fn search_immunizations(
     {
         Ok(list) => list,
         Err(e) if e.status() == StatusCode::FORBIDDEN => {
-            return outcome(
-                e.status(),
-                "forbidden",
-                "forbidden. This does not mean the patient has had no vaccinations.",
+            return refused(
+                &e,
+                "This does not mean the patient has had no vaccinations.",
             );
         }
         Err(e) => return refusal(&e, false),
@@ -1773,11 +1778,7 @@ pub(super) async fn search_flags(
             Ok(list) => list,
             Err(e) => {
                 if e.status() == StatusCode::FORBIDDEN {
-                    return outcome(
-                        e.status(),
-                        "forbidden",
-                        "forbidden. This does not mean the person has no needs recorded.",
-                    );
+                    return refused(&e, "This does not mean the person has no needs recorded.");
                 }
                 return refusal(&e, false);
             }
@@ -1834,10 +1835,9 @@ pub(super) async fn search_observations(
         },
         Err(e) => {
             if e.status() == StatusCode::FORBIDDEN {
-                return outcome(
-                    e.status(),
-                    "forbidden",
-                    "forbidden. This does not mean the patient has no vital signs recorded.",
+                return refused(
+                    &e,
+                    "This does not mean the patient has no vital signs recorded.",
                 );
             }
             return refusal(&e, false);

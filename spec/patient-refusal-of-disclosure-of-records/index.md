@@ -104,13 +104,34 @@ patient without being shown who it is, so the patient says it (DR-20). Built fir
 another person's details. Emergency access and the register's own duplicate check stand beside it. The time the answer takes
 is not made equal: a caller who could measure it finely might tell a number that is on no record from one that is.
 
+## What staff are told
+
+**Decided by the maintainer 2026-12-26 (OQ-FH2), and built the same day.** When a patient has refused disclosure:
+
+1. **Staff are told that the record exists, and that it cannot be viewed for legal reasons.** Never "not found", which would be untrue, could
+   lead to a second record, and in an emergency would hide that there is something to ask the patient about.
+2. **They are not told that it is because the patient refused**, in the API, in FHIR or on a screen: not "the patient refused", not "may have
+   refused", and not "your role does not allow this", which would be untrue. Where one part of a record is closed, the screen says so of that part,
+   and that there may be something in it.
+3. **The reason is kept** in the audit trail, and for the patient, and for whoever manages consent.
+4. A patient, a proxy, an auditor and a program are told nothing new: for them a patient who refuses and an unknown id still answer alike (FH-5).
+5. Staff who may still record are told that they may, as before (OQ-DR14).
+
+The words: "The patient's record exists, but it cannot be viewed for legal reasons." and "This part of the record cannot be viewed for legal
+reasons. There may be something in it." The other 26 languages are machine-written and no speaker has reviewed them.
+
+**What this does not hide.** Somebody who knows the system can work the reason out: emergency access is not offered, and these words are used
+for nothing else. Clinicians and nurses can also read the list of consents, where the refusal stands (FH-14), against the rule below that a
+refusal is never shown to the person it is against. A search leaves the patient out without a word, so staff who search are not
+told that a record exists (FH-15).
+
 ## What is built here today
 
 | | Now | Gap |
 |---|---|---|
 | Refuse by | Role, purpose, kind of record, label, period (`consent.rs`) | **A named person, an organisation, one entry, one visit** |
 | Strength | Binds; a deny beats a permit; unreadable is a deny | No "considered"; no reason kept for declining |
-| What is told | The care team a count; others `unstated` (`masking.rs`) | By setting |
+| What is told | Of a label, the care team a count; others `unstated` (`masking.rs`). Of a refusal, staff: the record exists and cannot be viewed for legal reasons ([above](#what-staff-are-told)) | By setting; in a search (FH-15) |
 | Emergency | Break-glass lifts no refusal; it lifts labels | By setting; who cannot be asked (PI-10) |
 | Writes | **Not stopped: this is the provider's own record** (decided by the maintainer 2026-12-23, OQ-DR14). The answer to one holds nothing that a read would not give, and whoever reads the entry later is told that it was written unseen. The patient is told so when they refuse, and on their own page (DR-13) | On the page that adds unseen: another number than the national one, assessments and corrections (DR-20); an example for the kinds of record chosen (DR-13); [asking the patient](additions.md), for a shared record (H-107, H-108) |
 | Merge | Refusals follow, permissions do not (OQ-AG14) | |
