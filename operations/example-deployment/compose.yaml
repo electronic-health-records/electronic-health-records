@@ -232,7 +232,7 @@ services:
 
   identity:
     <<: *hardened
-    image: quay.io/keycloak/keycloak:26.8.3@sha256:d4b6ba7b426d96b94d4b47d631d6eaa435c86a4857785491522aec92c51bc222
+    image: quay.io/keycloak/keycloak:26.8.4-2@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165
     entrypoint:
       - bash
       - -ec
@@ -290,7 +290,7 @@ services:
   # Who is signed in. The UI encrypts each session before it writes it here, and nothing is kept on disk.
   session-store:
     <<: *hardened
-    image: docker.io/library/redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    image: docker.io/library/redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
     user: redis
     read_only: true
     entrypoint: ["redis-server", "/run/secrets/redis.conf"]

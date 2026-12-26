@@ -11,9 +11,9 @@ members = [
 # The fuzz targets are their own workspace (nightly, sanitizers): see patient-administration-system-with-rust/fuzz.
 exclude = ["patient-administration-system-with-rust/fuzz"]
 
-# Read by scripts/gates/rust-msrv.sh, which wants one rust-version at the root; the members state the same 1.98.
+# Read by scripts/gates/rust-msrv.sh, which wants one rust-version at the root; the members state the same 1.99.
 [workspace.package]
-rust-version = "1.98"
+rust-version = "1.99"
 
 # Hoisted to the workspace root because per-member [profile.*] blocks are
 # silently ignored by Cargo. One shared `target/`, one shared `Cargo.lock`.

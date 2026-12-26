@@ -8,7 +8,7 @@ version = "0.3.0"
 edition = "2024"
 # The integration tests are listed below: most share one program (LC-15), so an edit relinks one, not eighty.
 autotests = false
-rust-version = "1.98"
+rust-version = "1.99"
 publish = true
 default-run = "electronic-health-record"
 authors = ["Joel Parker Henderson <joel@joelparkerhenderson.com>"]
@@ -56,7 +56,7 @@ electronic-health-record-matcher = { version = "0.13.0", path = "../electronic-h
 vaccination-safety = { version = "0.1.0", path = "../modules/vaccinations/vaccination-safety-with-rust" }
 nutrition-safety = { version = "0.1.0", path = "../modules/nutrition/nutrition-safety-with-rust" }
 # The shared service plumbing.
-axa = { version = "0.27.0", features = ["api-tokens", "cursor-pagination", "idempotency", "outbox", "postgres-sqlx", "problem", "ratelimit"] }
+axa = { version = "0.31.0", features = ["api-tokens", "cursor-pagination", "idempotency", "outbox", "postgres-sqlx", "problem", "ratelimit"] }
 
 [dependencies]
 axa = { workspace = true }
@@ -115,7 +115,7 @@ encoding_rs = "0.8"
 
 [dev-dependencies]
 authentication-verifier = { version = "0.10.0", default-features = false, features = ["test-idp"] }
-axa-test = "0.18.0"
+axa-test = "0.22.0"
 criterion = { workspace = true }
 tower = { version = "0.5", features = ["util"] }
 # Captures log lines in tests, so a test can check that no message value reaches one (IH-4). Already in the tree.

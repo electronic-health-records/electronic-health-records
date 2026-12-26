@@ -2,8 +2,8 @@
 name = "patient-administration-system"
 version = "0.56.0"
 edition = "2024"
-# MSRV: two releases behind the pinned toolchain (rust-toolchain.toml); `cargo +1.98 check` proves it.
-rust-version = "1.98"
+# MSRV: two releases behind the pinned toolchain (rust-toolchain.toml); `cargo +1.99 check` proves it.
+rust-version = "1.99"
 default-run = "patient-administration-system"
 # The integration tests are one binary, `tests/main.rs`, plus two that need a process of their own (see there).
 autotests = false
@@ -35,7 +35,7 @@ serde_json = "1.0"
 csv = "1.4"
 
 # Database (PostgreSQL, through src/db/sql.rs)
-axa-postgres-sqlx = "0.2.2"
+axa-postgres-sqlx = "0.2.5"
 sqlx = { version = "0.9", default-features = false, features = ["postgres", "runtime-tokio", "tls-rustls-aws-lc-rs", "migrate", "uuid", "json"] }
 
 # Templating
@@ -73,15 +73,15 @@ base64 = "0.23"
 aws-lc-rs = { version = "1.19", default-features = false, features = ["alloc", "aws-lc-sys", "prebuilt-nasm"] }
 
 # Utilities
-axa-problem = "0.2"
+axa-problem = "0.2.2"
 # Json, Path and Query that refuse a bad request with a problem quoting nothing sent (`axa::extract`).
-axa = { version = "0.27.0", default-features = false }
+axa = { version = "0.31.0", default-features = false }
 # Requests per client, and the lockout after repeated 401s (`api::rest::rate_limit`).
-axa-request-rate-limit = "0.3"
+axa-request-rate-limit = "0.3.9"
 # Which environment this is, so that `pas-seed` refuses outside development and test.
-axa-environment = "0.2"
+axa-environment = "0.2.2"
 # Signed cursors to the next page of a list (`paging`).
-axa-cursor-pagination = "0.1"
+axa-cursor-pagination = "0.1.7"
 uuid = { version = "1.29", features = ["v4", "v5", "serde"] }
 # Time (JIFF-1): instants are `jiff::Timestamp`, dates `jiff::civil::Date`; the time zone database is
 # bundled so a minimal container image needs none. `jiff-sqlx` binds and decodes them (through `db::sql`).

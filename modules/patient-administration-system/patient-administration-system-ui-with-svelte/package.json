@@ -30,7 +30,7 @@
     "@lilydesignsystem/svelte-kanban-board": "0.9.0",
     "@lilydesignsystem/svelte-record-editor": "0.3.0",
     "@lilydesignsystem/svelte-theme-picker": "0.7.0",
-    "@sveltia/i18n": "^1.5.0"
+    "@sveltia/i18n": "^1.6.1"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
@@ -54,7 +54,7 @@
     "syncpack": "^15.6.0",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.77.0",
-    "vite": "^8.4.5",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   },
   "imports": {

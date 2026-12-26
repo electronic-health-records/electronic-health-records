@@ -4,6 +4,15 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 — Upgrade axa to 0.31.1 and refresh dependencies
+
+- **Changed:** upgraded `axa` from `0.27.0` to `0.31.0` (locked `0.31.1`), `axa-test` from `0.18.0` to `0.22.0` (locked `0.22.1`), the Patient Administration System's direct `axa-*` dependencies (`axa-postgres-sqlx` 0.2.5, `axa-problem` 0.2.2, `axa-request-rate-limit` 0.3.9, `axa-environment` 0.2.2, `axa-cursor-pagination` 0.1.7), and `rust-version` from `1.98` to `1.99` across all five services (API, revenue cycle management, clinical decision support, intensive care unit, care pathway, and Patient Administration System).
+- **Added:** migration `electronic-health-record-service-with-rust/migrations/20261226000068_axa_outbox_0_6.sql` bringing `axa_outbox_owed_line`, `axa_outbox_payloads_guard()` (`SET search_path = pg_catalog`), `axa_outbox_owed_guard()` (24-hour hold bound), and `axa_outbox_leases_guard()` (`clock_timestamp()`) in line with `axa-transactional-outbox` 0.6.0.
+- **Changed:** updated `modules/care-pathway/care-pathway-service-with-rust/tests/import_timeout.rs` to expect `504` instead of `408` for write request timeouts under `axa` 0.29+.
+- **Changed:** refreshed all 63 tracked `Cargo.lock` files and all 6 SvelteKit UI `pnpm-lock.yaml` files (keeping `typescript` at `^6.0.3` and existing `.github/dependabot.yml` ignore pins), and updated pinned container digests for Dependabot PRs #40–#46 (`redis:8-alpine`, `keycloak:26.8.4-2`, `ubuntu:26.04`).
+- **Cooldown exception (`docs/security/policy.md` §5 & §9):** the maintainer explicitly asked to skip the 2-day release-age cooldown for this upgrade, so Cargo ran with `--config 'registry.global-min-publish-age="0 seconds"'` and pnpm with `--config.minimum-release-age=0` (pulling `axa` 0.31.1 and same-day releases).
+- **Not done / not verified:** migration `20261226000068_axa_outbox_0_6.sql` was verified against `axa::outbox::SETUP_STATEMENTS` by unit test, not executed against a live PostgreSQL instance locally. Standalone UIs for care pathway (16), intensive care unit (1), and revenue cycle management (4) show Svelte 5.63 deprecation warnings (`use:`, `{@const}`) with zero errors; Patient Administration System UI reports one peer-dependency notice for `typescript`. All 65 smoke gates in `sh scripts/ci-local.sh --changed` passed (`mobile-kotlin-test` ran with Homebrew OpenJDK 21 via `JAVA_HOME`).
+
 ## 2026-12-26 — Care pathway searches respect the requested dates (AD-53 in part, care pathway H-003)
 
 - The standalone registry advertised `_lastUpdated` but ignored it. FHIR searches now use the update time shown on each pathway, including for repeated bounds. Invalid dates return 400. Text searches still examine at most 1,000 index hits. No clinical review or external interoperability test was performed.

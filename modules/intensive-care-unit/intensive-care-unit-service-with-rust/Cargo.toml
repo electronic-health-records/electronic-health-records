@@ -2,7 +2,7 @@
 name = "intensive-care-unit"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.98"
+rust-version = "1.99"
 publish = false
 authors = ["Joel Parker Henderson <joel@joelparkerhenderson.com>"]
 description = "Intensive care unit service: SOFA, CAM-ICU, the ICU Liberation bundle and validated flowsheet readings over HTTP"
@@ -16,7 +16,7 @@ path = "src/bin/main.rs"
 
 [dependencies]
 # The plumbing around the routes, as in the record's service: middleware, problems, versions, logs, shutdown.
-axa = { version = "0.27.0", features = ["problem", "versioning"] }
+axa = { version = "0.31.0", features = ["problem", "versioning"] }
 axum = "0.8"
 intensive-care-unit-scores = { version = "0.1.0", path = "../intensive-care-unit-scores-with-rust" }
 serde = { version = "1.0", features = ["derive"] }

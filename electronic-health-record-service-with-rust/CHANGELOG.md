@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **Changed:** upgraded `axa` to `0.31.0` (locked `0.31.1`), `axa-test` to `0.22.0` (locked `0.22.1`), and `rust-version` to `1.99`; added migration `20261226000068_axa_outbox_0_6.sql` for `axa-transactional-outbox` 0.6.0 (`axa_outbox_owed_line` expression index, `SET search_path = pg_catalog` on `axa_outbox_payloads_guard()`, 24-hour hold bound in `axa_outbox_owed_guard()`, and `clock_timestamp()` in `axa_outbox_leases_guard()`). Refreshed `Cargo.lock` skipping the 2-day publish-age cooldown at the maintainer's request.
+
 - **Changed (EH-20, H-009):** the `reason` of a broken audit chain says whether a row does not match its content, was made without the key, or is not a whole digest. **Half a digest is a 409**; a service with no key answered 424, "key not held". The 424's text says to treat a key name that the site never used as tampering.
 
 - **Fixed (FH-17, H-009):** `EHR_INTEGRITY_MAC_KEY_ID` was read by nothing, so after the audit key was changed as documented every earlier row was reported as altered. It is used now, and `start` and `check` refuse a key name used twice and a former key that is not `id:hex`. **If you had set it, your rows are signed as `k1`:** add `k1:<the same key>` to `EHR_INTEGRITY_MAC_KEYS_RETIRED`.

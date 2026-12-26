@@ -594,7 +594,7 @@ jobs:
       - name: Database connection with the hybrid key exchange only
         run: sh scripts/gates/service-pq-tls-db.sh
 
-  # Each crate builds on the oldest Rust its `rust-version` claims (QA-8): both 1.98 (axa 0.17 for the service).
+  # Each crate builds on the oldest Rust its `rust-version` claims (QA-8): 1.99 for the services (axa 0.31), 1.98 for the libraries.
   msrv:
     name: Minimum Rust (cargo check)
     needs: changes
