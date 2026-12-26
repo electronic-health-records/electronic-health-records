@@ -527,3 +527,71 @@ async fn a_cancellation_nobody_confirmed_is_listed_for_its_sender_until_it_is_an
     .await;
     assert_eq!(listed().await, [], "confirmed");
 }
+
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn a_cancellation_answered_with_an_outcome_is_a_reply_and_never_a_cancellation() {
+    // PC-4, hazard H-106: the service saw the patient after all. The sender must be told that, not left to think that
+    // the referral was cancelled, and not only when the period for an unanswered referral runs out.
+    let db = db().await;
+    let sender = format!(
+        "dr-seen-{}",
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    );
+    let r = referral_by(&db, &sender).await;
+    step(
+        &db,
+        &r.id,
+        1,
+        Actor::Referrer,
+        &sender,
+        Event::RequestCancel,
+        Some("no longer needed"),
+    )
+    .await;
+    step(
+        &db,
+        &r.id,
+        2,
+        Actor::Recipient,
+        "cardio-1",
+        Event::Outcome,
+        Some("seen before the request was read"),
+    )
+    .await;
+    // No period is set for any priority: a reply does not wait for one.
+    let now = jiff::Timestamp::now();
+    let listed = async || {
+        wl::list_at(&db, &sender, &Timeouts::default(), now)
+            .await
+            .unwrap()
+            .iter()
+            .map(|i| (i.referral_id.clone(), i.version, i.state, i.why))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        listed().await,
+        [(r.id.clone(), 3, State::Completed, Why::Reply)]
+    );
+    // It ended with the outcome: the cancellation cannot be confirmed afterwards.
+    let late = store::advance(
+        &db,
+        &r.id,
+        3,
+        Step {
+            actor: Actor::Recipient,
+            by: "cardio-1",
+            event: Event::ConfirmCancel,
+            note: None,
+            missed: None,
+        },
+        now,
+    )
+    .await;
+    assert!(late.is_err(), "{late:?}");
+    wl::acknowledge(&db, &r.id, 3, &sender).await.unwrap();
+    assert_eq!(listed().await, [], "seen by the sender");
+}

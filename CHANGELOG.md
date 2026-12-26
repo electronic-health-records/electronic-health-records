@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 — A cancellation answered with an outcome reaches the sender (PC-4, H-106)
+
+- **Tested:** when a service has already seen a patient whose referral the sender asked to cancel, the outcome is on the sender's worklist at once as a reply, never as a cancellation, and the cancellation can no longer be confirmed. **No fault was found, and nothing that the service does has changed.** PC-4 is ticked: the rest was built on 2026-12-19.
+- **Found, not changed:** once an appointment is booked, the sender cannot ask to cancel in the record at all, and the screen does not say what to do instead. That follows the source's table; whether to allow it is a question for the maintainer (OQ-PC7), and it is in the hazard's residual risk.
+- **Not done / not verified:** no clinical review. A priority with no waiting period never times out, and a colleague who covers for the sender sees nothing.
+
 ## 2026-12-26 — Verify the outbox upgrade on PostgreSQL 19 (OS-3, H-038)
 
 - **Tested** — A held event keeps its recheck time across migration 68. The tests also verify the rebuilt index, the 24-hour recheck limit, heartbeat timing and the requirement for a recorded erasure before blanking a payload.
