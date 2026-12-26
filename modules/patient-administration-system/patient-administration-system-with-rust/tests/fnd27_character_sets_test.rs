@@ -17,12 +17,18 @@ use uuid::Uuid;
 
 /// An ADT^A28 for a new patient called Siân, in ISO 8859-1, with `set` in MSH-18.
 fn sian(mrn: &str, set: &str) -> Vec<u8> {
+    named(mrn, set, b"Si\xe2n")
+}
+
+/// An ADT^A28 for a new patient whose first name is these bytes.
+fn named(mrn: &str, set: &str, given: &[u8]) -> Vec<u8> {
     let mut m = format!(
-        "MSH|^~\\&|EMR|CLINIC|PAS|HOSP|20260105||ADT^A28|{}|P|2.5||||||{set}\rPID|1||{mrn}^^^HOSP^MR||Jones^Si",
+        "MSH|^~\\&|EMR|CLINIC|PAS|HOSP|20260105||ADT^A28|{}|P|2.5||||||{set}\rPID|1||{mrn}^^^HOSP^MR||Jones^",
         Uuid::new_v4().simple()
     )
     .into_bytes();
-    m.extend_from_slice(b"\xe2n||19900115|F\r");
+    m.extend_from_slice(given);
+    m.extend_from_slice(b"||19900115|F\r");
     m
 }
 
@@ -64,9 +70,28 @@ async fn a_name_in_an_older_character_set_is_stored_whole_or_the_message_is_refu
         user_agent: None,
     };
     for mllp in [false, true] {
-        for (set, taken) in [("8859/1", true), ("", false), ("UNICODE UTF-8", false)] {
+        // The last three are ASCII or UTF-8 as they stand. An escape is a byte of UTF-8, or it is refused: it was stored
+        // as a replacement character (FH-13).
+        type Build = fn(&str) -> Vec<u8>;
+        let cases: [(&str, Build, bool); 6] = [
+            ("8859/1", |mrn| sian(mrn, "8859/1"), true),
+            ("no set", |mrn| sian(mrn, ""), false),
+            ("UTF-8", |mrn| sian(mrn, "UNICODE UTF-8"), false),
+            ("escape", |mrn| named(mrn, "8859/1", b"Si\\XE2\\n"), false),
+            (
+                "lost",
+                |mrn| named(mrn, "", "Si\u{fffd}n".as_bytes()),
+                false,
+            ),
+            (
+                "escape in UTF-8",
+                |mrn| named(mrn, "", b"Si\\XC3A2\\n"),
+                true,
+            ),
+        ];
+        for (set, build, taken) in cases {
             let mrn = format!("M{}", Uuid::new_v4().simple());
-            let message = sian(&mrn, set);
+            let message = build(&mrn);
             let ack = if mllp {
                 by_mllp(message).await
             } else {

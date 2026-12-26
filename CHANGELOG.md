@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 — Patient administration refuses a name with a lost character (FH-13, in part)
+
+- **Fixed (clinical, H-012):** an accent sent as an escape in another set (`Si\XE2\n`) was accepted and stored as `Si�n`. The message is now answered `AE` and nothing is stored. [Details](modules/patient-administration-system/CHANGELOG.md).
+- **Not done / not verified:** the record and patient administration still read a wrongly declared set by different rules (OQ-FH1). Names stored before are not looked for. Made-up messages only; no clinical review.
+
 ## 2026-12-26 — The HL7 feed reads the character set a message names (FH-11)
 
 - **Fixed (clinical, H-012):** an accent sent as an escape in the sender's own set, such as `M\XFC\ller`, was accepted and stored as `M�ller`, over a right name too. Such a message now waits for a person and changes nothing.

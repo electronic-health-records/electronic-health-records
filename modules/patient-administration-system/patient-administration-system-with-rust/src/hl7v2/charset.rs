@@ -2,10 +2,12 @@
 //!
 //! A message that is valid UTF-8 is read as UTF-8, whatever MSH-18 says: text in an older set that also happens to be
 //! valid UTF-8 is, in practice, UTF-8 with a wrong MSH-18. Any other message is read in the ISO 8859 set its MSH-18
-//! names, or refused. A byte is never replaced: a name with a replacement character in it is a wrong name.
+//! names, or refused. A byte is never replaced: a name with a replacement character in it is a wrong name. So a message
+//! is refused too when it came with one, or when an escape (`\XE2\`) holds bytes that are not UTF-8, because the escape is
+//! read as UTF-8 whatever the set is, and the reader would put a replacement character there (FH-13).
 
 use super::ack::{AckCode, Inbound, ack_to};
-use super::{SegmentRead, parse_message};
+use super::{Message, SegmentRead, parse_message, unescape_value};
 use encoding_rs::Encoding;
 use std::borrow::Cow;
 
@@ -18,7 +20,7 @@ pub struct Unreadable {
 /// The text of `bytes`, in the character set the message is in.
 pub fn decode(bytes: &[u8]) -> Result<Cow<'_, str>, Unreadable> {
     if let Ok(text) = std::str::from_utf8(bytes) {
-        return Ok(Cow::Borrowed(text));
+        return whole(Cow::Borrowed(text));
     }
     // Only for the header, which is plain letters and digits. A batch has its messages after its own header.
     let rough = String::from_utf8_lossy(bytes);
@@ -33,18 +35,40 @@ pub fn decode(bytes: &[u8]) -> Result<Cow<'_, str>, Unreadable> {
         .and_then(|sets| sets.split('~').next().map(|s| s.trim().to_string()))
         .filter(|s| !s.is_empty());
     if let Some(text) = named.as_deref().and_then(|name| in_set(bytes, name)) {
-        return Ok(Cow::Owned(text));
+        return whole(Cow::Owned(text));
     }
-    let inbound = header.as_ref().map_or_else(Inbound::unknown, Inbound::of);
-    Err(Unreadable {
-        ack: ack_to(
-            &inbound,
-            AckCode::AppError,
-            Some(
-                "the text is not UTF-8 and not in the character set MSH-18 names (UNICODE UTF-8, or 8859/1 to 8859/15)",
-            ),
-        ),
-    })
+    Err(refused(
+        header.as_ref(),
+        "the text is not UTF-8 and not in the character set MSH-18 names (UNICODE UTF-8, or 8859/1 to 8859/15)",
+    ))
+}
+
+/// `text`, unless a character of it was lost on the way here or would be when its escapes are read.
+fn whole(text: Cow<'_, str>) -> Result<Cow<'_, str>, Unreadable> {
+    // Value by value: an escape never crosses a separator, and the `\` of MSH-2 opens none.
+    let lost = text
+        .split(['\r', '\n', '|', '^', '~', '&'])
+        .filter(|value| value.contains(['\\', char::REPLACEMENT_CHARACTER]))
+        .any(|value| unescape_value(value).contains(char::REPLACEMENT_CHARACTER));
+    if !lost {
+        return Ok(text);
+    }
+    let header = text
+        .find("MSH|")
+        .and_then(|at| text.get(at..))
+        .and_then(|message| parse_message(message).ok());
+    Err(refused(
+        header.as_ref(),
+        "a character of the text was lost, or is an escape that is not UTF-8: send it whole",
+    ))
+}
+
+/// The AE that says why, to the message whose header this is.
+fn refused(header: Option<&Message>, why: &str) -> Unreadable {
+    let inbound = header.map_or_else(Inbound::unknown, Inbound::of);
+    Unreadable {
+        ack: ack_to(&inbound, AckCode::AppError, Some(why)),
+    }
 }
 
 /// `bytes` in the set HL7 table 0211 calls `name`, when that is an ISO 8859 set and every byte has a meaning in it.
@@ -88,6 +112,32 @@ mod tests {
         ] {
             let m = message(set, bytes);
             assert!(decode(&m).is_ok_and(|t| t.contains(name)), "{set} {name}");
+        }
+    }
+
+    #[test]
+    fn a_character_that_was_lost_is_refused_and_a_whole_escape_is_not() {
+        // FH-13: `Si\XE2\n` was accepted, and read with a replacement character in it.
+        for (set, name) in [
+            ("8859/1", &b"Si\\XE2\\n"[..]),
+            ("", b"Si\\XE2\\n"),
+            ("", "Si\u{fffd}n".as_bytes()),
+            ("8859/1", b"Zo\xeb Si\\XE2\\n"),
+        ] {
+            let Err(no) = decode(&message(set, name)) else {
+                panic!("{set} was read");
+            };
+            assert!(no.ack.contains("MSA|AE|M-1|a character"), "{}", no.ack);
+        }
+        for name in [
+            "Si\\XC3A2\\n",
+            "a\\T\\b",
+            "\\.br\\",
+            "\\XZZ\\",
+            "C:\\XE2",
+            "\\XE2^\\",
+        ] {
+            assert!(decode(&message("", name.as_bytes())).is_ok(), "{name}");
         }
     }
 
