@@ -7,6 +7,13 @@ the member crates at a point in time. For per-crate detail, see:
 - [`patient-administration-system-frontend/CHANGELOG.md`](patient-administration-system-frontend/CHANGELOG.md)
 - [`patient-administration-system-ui-with-svelte/CHANGELOG.md`](patient-administration-system-ui-with-svelte/CHANGELOG.md)
 
+## 2026-12-26 — List multiple active beds for one person (AD-49, PAS H-27)
+
+- **Added** — A read-only PostgreSQL check groups active bed assignments by person across encounters.
+  The test uses synthetic admissions and excludes released beds after readmission.
+- **Limits** — No records were corrected. The check cannot tell which bed is occupied, find a person
+  under different IDs or prevent two admissions surviving a merge. No clinical review took place.
+
 ## 2026-12-26 - Keep a voice choice tied to the times read out (AD-63)
 
 Patient administration now repeats the available times when the offer changes or expires. It keeps the original appointment until the caller chooses from the new list. The reply link and the move commit together. Carriers must echo the full menu state.

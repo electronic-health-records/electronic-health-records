@@ -279,6 +279,61 @@ async fn promotion_and_cancelling_a_discharge_do_not_give_a_second_bed() {
 
 #[tokio::test]
 #[ignore = "needs PostgreSQL"]
+async fn the_bed_report_lists_every_active_assignment_for_a_person_with_two() {
+    let s = state().await;
+    let (person, other, control) = (Uuid::new_v4(), Uuid::new_v4(), Uuid::new_v4());
+    let ctx = clerk();
+    let (bed1, bed2) = (any_bed(&s).await, any_bed(&s).await);
+    let admit = |who, bed| s.adt.admit(who, bed, &ctx);
+    // Both have a released assignment. Only one will have two active beds.
+    for who in [person, control] {
+        let old = admit(who, any_bed(&s).await).await.unwrap();
+        s.adt.discharge(old.admission.id, &ctx).await.unwrap();
+    }
+    let first = admit(person, bed1).await.unwrap();
+    let second = admit(other, bed2).await.unwrap();
+    admit(control, any_bed(&s).await).await.unwrap();
+
+    // Simulate two admissions brought together by a merge, then roll it back.
+    let tx = s.db.begin_txn().await.unwrap();
+    tx.run(Stmt::new(
+        "UPDATE encounters SET person_id = $1 WHERE id = $2",
+        [person.into(), second.encounter.id.into()],
+    ))
+    .await
+    .unwrap();
+    tx.run(Stmt::text("SET TRANSACTION READ ONLY"))
+        .await
+        .unwrap();
+    let rows = tx
+        .all(Stmt::text(include_str!(
+            "../../operations/ad-49-active-beds.sql"
+        )))
+        .await
+        .unwrap();
+    let mut found = Vec::new();
+    for row in rows {
+        let who = row.col::<Uuid>("person_id").unwrap();
+        assert_ne!(who, control);
+        assert_ne!(who, other);
+        if who == person {
+            assert_eq!(row.col::<i64>("active_assignments").unwrap(), 2);
+            found.push((
+                row.col::<Uuid>("encounter_id").unwrap(),
+                row.col::<Uuid>("bed_id").unwrap(),
+            ));
+        }
+    }
+    tx.rollback().await.unwrap();
+    let mut expected = vec![(first.encounter.id, bed1), (second.encounter.id, bed2)];
+    expected.sort_unstable();
+    found.sort_unstable();
+    assert_eq!(found, expected);
+    assert_eq!(count(&s, ACTIVE_BEDS, person).await, 1);
+}
+
+#[tokio::test]
+#[ignore = "needs PostgreSQL"]
 async fn the_database_refuses_a_second_active_bed_and_the_migration_names_old_duplicates() {
     let s = state().await;
     let (b1, b2) = (any_bed(&s).await, any_bed(&s).await);

@@ -4,6 +4,13 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 — List multiple active beds for one person (AD-49, PAS H-27)
+
+- **Added** — A read-only PostgreSQL check groups active bed assignments by person across encounters.
+  The test uses synthetic admissions and excludes released beds after readmission.
+- **Limits** — No records were corrected. The check cannot tell which bed is occupied, find a person
+  under different IDs or prevent two admissions surviving a merge. No clinical review took place.
+
 ## 2026-12-26 — A date of zeros is a missing date, and not a death (ER-12, H-021, H-046)
 
 - **Decided by the maintainer:** placeholder dates are `0000-*` and no others. 1 January 1900, 1 January 1970 and 31 December 9999 are the dates they say. It is in the spec ([5.3.3](spec/05-domain-model.md)).

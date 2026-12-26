@@ -1,5 +1,21 @@
 # Runbook
 
+**More than one active bed for one person (FR-262, H-27).** Earlier admissions and merges of two
+admitted records can leave separate encounters holding beds for one person. An authorised operator
+can run the [bed check](ad-49-active-beds.sql) from the patient administration directory against
+the PAS database. Use a read-only account. This scaffold is for synthetic data only.
+
+```sh
+PGOPTIONS='-c default_transaction_read_only=on' psql -X -v ON_ERROR_STOP=1 "${DATABASE_URL:?Set the PAS database URL}" \
+  -f operations/ad-49-active-beds.sql
+```
+
+The rows for each person appear together. Compare the encounter, bed and assignment time with the
+ward's records. Keep these identifiers within the authorised review. A later assignment alone cannot
+tell you which is correct. Never discharge a patient or edit a row on the strength of this report.
+A successful empty result means no person ID currently has multiple active assignments. Separate
+person IDs for the same individual cannot be detected this way.
+
 **HL7 v2 identity messages (FR-283, FR-284).** Check sender mappings before upgrade. Send A29 only for an intentional person deletion. Never relabel a visit purge as A29. PAS rejects A23 and sends no outbound deletion. Send each A40 pair separately with its own control ID. Reconcile earlier A23 deletions and multi-pair A40 acknowledgements against person-service before resending anything.
 
 **Voice reminder integrations (FR-59).** Return the complete opaque `state` with each key. A carrier that sends the old literal `times` can hear a new menu but cannot book. On a refreshed menu, read the new times before taking a new key.

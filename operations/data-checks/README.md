@@ -23,4 +23,11 @@ PGOPTIONS='-c default_transaction_read_only=on' psql "$DATABASE_URL" -v ON_ERROR
 | [`fh-11-lost-characters.sql`](fh-11-lost-characters.sql) | Patients whose details hold the replacement character, `�`, with the version that brought it and the names before: what the HL7 feed could store from an escaped accent before 2026-12-26 (FH-11, H-012) | `electronic-health-record-service-with-rust/tests/data_check_identity_defects.rs` |
 | [`cq-47-lost-national-numbers.sql`](cq-47-lost-national-numbers.sql) | Patient versions that dropped a national health number when the version before held more than one: the shape left by the edit form and the HL7 feed before 2026-12-04 (CQ-47, H-085) | `electronic-health-record-service-with-rust/tests/data_check_lost_national_numbers.rs` |
 
+### Patient administration
+
+The [active bed check](../../modules/patient-administration-system/operations/ad-49-active-beds.sql)
+uses the separate PAS database. Follow the [PAS runbook](../../modules/patient-administration-system/operations/runbook.md).
+It lists all active assignments for each person with more than one (AD-49, AD-11, PAS H-27).
+The PostgreSQL test is `tests/fnd3_beds_test.rs::the_bed_report_lists_every_active_assignment_for_a_person_with_two` in the PAS service.
+
 **Not built:** running a check on a schedule, or anything that corrects a record.
