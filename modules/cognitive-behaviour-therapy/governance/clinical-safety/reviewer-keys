@@ -1,0 +1,6 @@
+# SSH public keys whose signature a hazard sign-off commit must carry, in git's allowed-signers
+# format: `<principal> namespaces="git" <key-type> <key>`, one per line. Read by scripts/check-hazard-log.py --base
+# from the base revision, so a change cannot add its own key.
+#
+# Only the Clinical Safety Officer's key belongs here, and none is named yet (OQ-1), so the file is empty and every
+# sign-off fails CI. Adding a key is a governance decision, not an engineering one.

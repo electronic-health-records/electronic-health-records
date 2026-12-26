@@ -1,0 +1,6 @@
+# Changelog — Physical therapy
+
+## 2026-12-26 — The module starts
+
+- **Added:** `physical-therapy-safety` (`warning`: whether the warning signs were asked about before treatment starts; `moving`: whether the people and the equipment that somebody needs to be moved are there). Three hazards, none accepted or closed.
+- **Not done or not verified:** any list of warning signs, how long an answer or an assessment lasts, how to assess what help somebody needs, exercises and their doses, walking aids, the movement of a joint and what is restricted (the kinesiology module holds them); storage, a service, a UI. No clinician has reviewed anything and no source was read. Not for clinical use.

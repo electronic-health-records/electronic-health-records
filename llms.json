@@ -557,6 +557,66 @@
           "description": "Pure rules, no clinical content: whether blood pressure falls on standing, and how much the medicines somebody takes add up to."
         },
         {
+          "title": "Physical therapy spec",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/physical-therapy/spec/index.md",
+          "path": "modules/physical-therapy/spec/index.md",
+          "description": "Pure rules, no clinical content: the warning signs asked about before treatment, and whether there is enough help to move somebody."
+        },
+        {
+          "title": "Hormone therapy spec",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/hormone-therapy/spec/index.md",
+          "path": "modules/hormone-therapy/spec/index.md",
+          "description": "Pure rules, no clinical content: whether a hormone that must not be taken alone has its companion, and whether a blood sample was taken at the right time."
+        },
+        {
+          "title": "Occupational therapy spec",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/occupational-therapy/spec/index.md",
+          "path": "modules/occupational-therapy/spec/index.md",
+          "description": "Pure rules, no clinical content: whether the equipment that somebody needs at home is there before they go, and whether a splint may stay on."
+        },
+        {
+          "title": "Speech therapy spec",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/speech-therapy/spec/index.md",
+          "path": "modules/speech-therapy/spec/index.md",
+          "description": "Pure rules, no clinical content: what a trial of swallowing showed, and whether somebody's yes and no can be relied on."
+        },
+        {
+          "title": "Respiratory therapy spec",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/respiratory-therapy/spec/index.md",
+          "path": "modules/respiratory-therapy/spec/index.md",
+          "description": "Pure rules, no clinical content: oxygen saturation against the range prescribed for this person, and whether an oxygen cylinder lasts the journey."
+        },
+        {
+          "title": "Cognitive behaviour therapy spec",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/cognitive-behaviour-therapy/spec/index.md",
+          "path": "modules/cognitive-behaviour-therapy/spec/index.md",
+          "description": "Pure rules, no clinical content: whether somebody was asked about harming themselves and what came of it, and sessions missed in a row."
+        },
+        {
+          "title": "Chemotherapy spec",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/chemotherapy/spec/index.md",
+          "path": "modules/chemotherapy/spec/index.md",
+          "description": "Pure rules, no clinical content: an ordered dose against the one worked out from weight or body surface, and whether a medicine may be given this way."
+        },
+        {
+          "title": "Radiotherapy spec",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/radiotherapy/spec/index.md",
+          "path": "modules/radiotherapy/spec/index.md",
+          "description": "Pure rules, no clinical content: whether the next treatment of a course may be given, and radiation that a part of the body has had before."
+        },
+        {
+          "title": "Immunotherapy spec",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/immunotherapy/spec/index.md",
+          "path": "modules/immunotherapy/spec/index.md",
+          "description": "Pure rules, no clinical content: whether a new symptom can come from immunotherapy months ago, and whether somebody may leave after an injection."
+        },
+        {
+          "title": "Acupuncture spec",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/acupuncture/spec/index.md",
+          "path": "modules/acupuncture/spec/index.md",
+          "description": "Pure rules, no clinical content: whether every needle that went in came out, and points to leave alone for this person."
+        },
+        {
           "title": "Intensive care unit spec",
           "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/intensive-care-unit/spec/index.md",
           "path": "modules/intensive-care-unit/spec/index.md",

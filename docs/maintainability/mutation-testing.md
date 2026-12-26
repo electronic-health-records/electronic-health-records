@@ -170,4 +170,7 @@ ceiling that caps it, and three early returns that a later line gives anyway.
 
 **Anaesthetics, obstetrics, geriatrics and paediatrics, the same day:** 220 mutants, 208 caught, 12 unviable, **none missed** (six minutes).
 
+**The ten therapy modules, 2026-12-26:** 403 mutants, 379 caught, 21 unviable, **3 missed** (three minutes). None of the three can be noticed: each
+loosens a check in `respiratory-therapy`, `speech-therapy` or `chemotherapy` whose answer a later line gives anyway.
+
 **Not run:** the modules' services.

@@ -355,6 +355,76 @@ updates:
       cargo-geriatrics:
         patterns: ["*"]
   - package-ecosystem: cargo
+    directory: /modules/physical-therapy/physical-therapy-safety-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-physical-therapy:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/hormone-therapy/hormone-therapy-safety-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-hormone-therapy:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/occupational-therapy/occupational-therapy-safety-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-occupational-therapy:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/speech-therapy/speech-therapy-safety-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-speech-therapy:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/respiratory-therapy/respiratory-therapy-safety-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-respiratory-therapy:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/cognitive-behaviour-therapy/cognitive-behaviour-therapy-safety-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-cognitive-behaviour-therapy:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/chemotherapy/chemotherapy-safety-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-chemotherapy:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/radiotherapy/radiotherapy-safety-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-radiotherapy:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/immunotherapy/immunotherapy-safety-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-immunotherapy:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /modules/acupuncture/acupuncture-safety-with-rust
+    schedule:
+      interval: weekly
+    groups:
+      cargo-acupuncture:
+        patterns: ["*"]
+  - package-ecosystem: cargo
     directory: /modules/care-pathway/care-pathway-matcher-with-rust
     schedule:
       interval: weekly

@@ -314,7 +314,7 @@ jobs:
         working-directory: modules/care-pathway/care-pathway-ui-with-svelte
 
   mods:
-    name: Thirty-six pure-rule modules (fmt, clippy, tests, docs)
+    name: Forty-six pure-rule modules (fmt, clippy, tests, docs)
     needs: changes
     if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
@@ -364,6 +364,16 @@ jobs:
             modules/anaesthetics/anaesthetics-safety-with-rust
             modules/obstetrics/obstetrics-safety-with-rust
             modules/geriatrics/geriatrics-safety-with-rust
+            modules/physical-therapy/physical-therapy-safety-with-rust
+            modules/hormone-therapy/hormone-therapy-safety-with-rust
+            modules/occupational-therapy/occupational-therapy-safety-with-rust
+            modules/speech-therapy/speech-therapy-safety-with-rust
+            modules/respiratory-therapy/respiratory-therapy-safety-with-rust
+            modules/cognitive-behaviour-therapy/cognitive-behaviour-therapy-safety-with-rust
+            modules/chemotherapy/chemotherapy-safety-with-rust
+            modules/radiotherapy/radiotherapy-safety-with-rust
+            modules/immunotherapy/immunotherapy-safety-with-rust
+            modules/acupuncture/acupuncture-safety-with-rust
       - run: sh scripts/gates/mods-rust-fmt.sh
       - run: sh scripts/gates/mods-rust-clippy.sh
       - run: sh scripts/gates/mods-rust-doc.sh
@@ -1083,6 +1093,46 @@ jobs:
       # The geriatrics module keeps a hazard log and a reviewer list of its own.
       - if: ${{ !cancelled() }}
         working-directory: modules/geriatrics
+        run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
+      # The physical therapy module keeps a hazard log and a reviewer list of its own.
+      - if: ${{ !cancelled() }}
+        working-directory: modules/physical-therapy
+        run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
+      # The hormone therapy module keeps a hazard log and a reviewer list of its own.
+      - if: ${{ !cancelled() }}
+        working-directory: modules/hormone-therapy
+        run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
+      # The occupational therapy module keeps a hazard log and a reviewer list of its own.
+      - if: ${{ !cancelled() }}
+        working-directory: modules/occupational-therapy
+        run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
+      # The speech therapy module keeps a hazard log and a reviewer list of its own.
+      - if: ${{ !cancelled() }}
+        working-directory: modules/speech-therapy
+        run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
+      # The respiratory therapy module keeps a hazard log and a reviewer list of its own.
+      - if: ${{ !cancelled() }}
+        working-directory: modules/respiratory-therapy
+        run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
+      # The cognitive behaviour therapy module keeps a hazard log and a reviewer list of its own.
+      - if: ${{ !cancelled() }}
+        working-directory: modules/cognitive-behaviour-therapy
+        run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
+      # The chemotherapy module keeps a hazard log and a reviewer list of its own.
+      - if: ${{ !cancelled() }}
+        working-directory: modules/chemotherapy
+        run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
+      # The radiotherapy module keeps a hazard log and a reviewer list of its own.
+      - if: ${{ !cancelled() }}
+        working-directory: modules/radiotherapy
+        run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
+      # The immunotherapy module keeps a hazard log and a reviewer list of its own.
+      - if: ${{ !cancelled() }}
+        working-directory: modules/immunotherapy
+        run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
+      # The acupuncture module keeps a hazard log and a reviewer list of its own.
+      - if: ${{ !cancelled() }}
+        working-directory: modules/acupuncture
         run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
       # The care pathway module keeps a hazard log and a reviewer list of its own.
       - if: ${{ !cancelled() }}

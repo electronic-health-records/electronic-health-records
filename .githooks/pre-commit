@@ -82,6 +82,16 @@ for dir in electronic-health-record-service-with-rust electronic-health-record-m
   modules/anaesthetics/anaesthetics-safety-with-rust \
   modules/obstetrics/obstetrics-safety-with-rust \
   modules/geriatrics/geriatrics-safety-with-rust \
+  modules/physical-therapy/physical-therapy-safety-with-rust \
+  modules/hormone-therapy/hormone-therapy-safety-with-rust \
+  modules/occupational-therapy/occupational-therapy-safety-with-rust \
+  modules/speech-therapy/speech-therapy-safety-with-rust \
+  modules/respiratory-therapy/respiratory-therapy-safety-with-rust \
+  modules/cognitive-behaviour-therapy/cognitive-behaviour-therapy-safety-with-rust \
+  modules/chemotherapy/chemotherapy-safety-with-rust \
+  modules/radiotherapy/radiotherapy-safety-with-rust \
+  modules/immunotherapy/immunotherapy-safety-with-rust \
+  modules/acupuncture/acupuncture-safety-with-rust \
   modules/care-pathway/care-pathway-matcher-with-rust \
   modules/care-pathway/care-pathway-service-with-rust \
   modules/care-pathway/entity-ref-with-rust \

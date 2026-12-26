@@ -24,6 +24,7 @@
 | `modules/nephrology/`, `modules/physiology/`, `modules/kinesiology/`, `modules/immunology/` | 另外四個(腎臟病學、生理學、運動學、免疫學);未內建任何臨床內容;病歷紀錄不使用它們;尚無臨床醫師審閱 |
 | `modules/dermatology/`, `modules/ophthalmology/`, `modules/gastroenterology/`, `modules/cardiology/`, `modules/endocrinology/`, `modules/otolaryngology/`, `modules/neonatology/`, `modules/rheumatology/` | 另外八個(皮膚科學、眼科學、腸胃病學、心臟病學、內分泌學、耳鼻喉科學、新生兒學、風濕病學);未內建任何臨床內容;病歷紀錄不使用它們;尚無臨床醫師審閱 |
 | `modules/anaesthetics/`, `modules/obstetrics/`, `modules/geriatrics/` | 另外三個(麻醉、產科、老年醫學);未內建任何臨床內容;病歷紀錄不使用它們;尚無臨床醫師審閱 |
+| `modules/physical-therapy/`, `modules/hormone-therapy/`, `modules/occupational-therapy/`, `modules/speech-therapy/`, `modules/respiratory-therapy/`, `modules/cognitive-behaviour-therapy/`, `modules/chemotherapy/`, `modules/radiotherapy/`, `modules/immunotherapy/`, `modules/acupuncture/` | 另外十個(物理治療、荷爾蒙治療、職能治療、語言治療、呼吸治療、認知行為治療、化學治療、放射治療、免疫治療、針灸);未內建任何臨床內容;病歷紀錄不使用它們;尚無臨床醫師審閱 |
 | `modules/patient-administration-system/` | 病患管理:預約、候診名單和提醒;一個 Axum 服務、一個介面和兩個病患應用程式;屬行政用途,非臨床;獨立運作,記錄不使用它;尚無臨床安全官審閱 |
 | `electronic-health-record-mobile-app-with-swift/`, `...-with-kotlin/` | 基於 Lily Design System 的 iOS 和 Android 腳手架 |
 

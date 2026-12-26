@@ -196,8 +196,8 @@ while IFS= read -r path; do
     modules/intensive-care-unit/*)
       rust=true
       l_icu=true ;;
-    # Thirty-six small modules of pure rules (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal,
-    # paediatrics, task management, patient flow, vaccinations, nutrition, oncology, histology, pathology, gerontology, psychology, radiology, neurology, virology, haematology, gynaecology, urology, nephrology, physiology, kinesiology, immunology, dermatology, ophthalmology, gastroenterology, cardiology, endocrinology, otolaryngology, neonatology, rheumatology, anaesthetics, obstetrics, geriatrics), of which the record uses only the ones named below. As for the intensive care unit: documents to the docs job, the rest to `rust`.
+    # Forty-six small modules of pure rules (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal,
+    # paediatrics, task management, patient flow, vaccinations, nutrition, oncology, histology, pathology, gerontology, psychology, radiology, neurology, virology, haematology, gynaecology, urology, nephrology, physiology, kinesiology, immunology, dermatology, ophthalmology, gastroenterology, cardiology, endocrinology, otolaryngology, neonatology, rheumatology, anaesthetics, obstetrics, geriatrics, physical therapy, hormone therapy, occupational therapy, speech therapy, respiratory therapy, cognitive behaviour therapy, chemotherapy, radiotherapy, immunotherapy, acupuncture), of which the record uses only the ones named below. As for the intensive care unit: documents to the docs job, the rest to `rust`.
     # The record's service uses the vaccinations and nutrition crates by path (RC-5, EM-3), so their code runs the service's jobs as well.
     modules/laboratory/*.md | \
     modules/pharmacy/*.md | \
@@ -234,6 +234,16 @@ while IFS= read -r path; do
     modules/anaesthetics/*.md | \
     modules/obstetrics/*.md | \
     modules/geriatrics/*.md | \
+    modules/physical-therapy/*.md | \
+    modules/hormone-therapy/*.md | \
+    modules/occupational-therapy/*.md | \
+    modules/speech-therapy/*.md | \
+    modules/respiratory-therapy/*.md | \
+    modules/cognitive-behaviour-therapy/*.md | \
+    modules/chemotherapy/*.md | \
+    modules/radiotherapy/*.md | \
+    modules/immunotherapy/*.md | \
+    modules/acupuncture/*.md | \
     modules/urology/*.md)
       l_mods=true
       l_docs=true ;;
@@ -276,6 +286,16 @@ while IFS= read -r path; do
     modules/anaesthetics/* | \
     modules/obstetrics/* | \
     modules/geriatrics/* | \
+    modules/physical-therapy/* | \
+    modules/hormone-therapy/* | \
+    modules/occupational-therapy/* | \
+    modules/speech-therapy/* | \
+    modules/respiratory-therapy/* | \
+    modules/cognitive-behaviour-therapy/* | \
+    modules/chemotherapy/* | \
+    modules/radiotherapy/* | \
+    modules/immunotherapy/* | \
+    modules/acupuncture/* | \
     modules/urology/*)
       rust=true
       l_mods=true ;;

@@ -32,6 +32,16 @@ done <<'FLOORS'
 99 endocrinology/endocrinology-safety-with-rust
 99 gastroenterology/gastroenterology-safety-with-rust
 99 geriatrics/geriatrics-safety-with-rust
+99 physical-therapy/physical-therapy-safety-with-rust
+99 hormone-therapy/hormone-therapy-safety-with-rust
+99 occupational-therapy/occupational-therapy-safety-with-rust
+99 speech-therapy/speech-therapy-safety-with-rust
+99 respiratory-therapy/respiratory-therapy-safety-with-rust
+99 cognitive-behaviour-therapy/cognitive-behaviour-therapy-safety-with-rust
+99 chemotherapy/chemotherapy-safety-with-rust
+99 radiotherapy/radiotherapy-safety-with-rust
+99 immunotherapy/immunotherapy-safety-with-rust
+99 acupuncture/acupuncture-safety-with-rust
 99 gerontology/gerontology-assessment-with-rust
 99 gynaecology/gynaecology-safety-with-rust
 99 haematology/haematology-safety-with-rust

@@ -4,6 +4,24 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 — Ten more modules of pure rules, for therapies
+
+- **Added:** ten small libraries on the terms of the specialty modules: no clinical content, and what nobody asked, counted or measured is Unknown.
+  - [`modules/physical-therapy`](modules/physical-therapy/README.md) (`physical-therapy-safety`): the warning signs asked about before treatment, and whether there is enough help to move somebody.
+  - [`modules/hormone-therapy`](modules/hormone-therapy/README.md) (`hormone-therapy-safety`): whether a hormone that must not be taken alone has its companion, and whether a blood sample was taken at the right time.
+  - [`modules/occupational-therapy`](modules/occupational-therapy/README.md) (`occupational-therapy-safety`): whether the equipment that somebody needs at home is there before they go, and whether a splint may stay on.
+  - [`modules/speech-therapy`](modules/speech-therapy/README.md) (`speech-therapy-safety`): what a trial of swallowing showed, and whether somebody's yes and no can be relied on.
+  - [`modules/respiratory-therapy`](modules/respiratory-therapy/README.md) (`respiratory-therapy-safety`): oxygen saturation against the range prescribed for this person, and whether an oxygen cylinder lasts the journey.
+  - [`modules/cognitive-behaviour-therapy`](modules/cognitive-behaviour-therapy/README.md) (`cognitive-behaviour-therapy-safety`): whether somebody was asked about harming themselves and what came of it, and sessions missed in a row.
+  - [`modules/chemotherapy`](modules/chemotherapy/README.md) (`chemotherapy-safety`): an ordered dose against the one worked out from weight or body surface, and whether a medicine may be given this way.
+  - [`modules/radiotherapy`](modules/radiotherapy/README.md) (`radiotherapy-safety`): whether the next treatment of a course may be given, and radiation that a part of the body has had before.
+  - [`modules/immunotherapy`](modules/immunotherapy/README.md) (`immunotherapy-safety`): whether a new symptom can come from immunotherapy months ago, and whether somebody may leave after an injection.
+  - [`modules/acupuncture`](modules/acupuncture/README.md) (`acupuncture-safety`): whether every needle that went in came out, and points to leave alone for this person.
+- **Beside what was there:** each holds rules that no other module has. Chemotherapy stands beside oncology (cycles, lifetime doses), physical therapy beside kinesiology (joints, restrictions), hormone therapy beside endocrinology (sugar, steroids), immunotherapy beside immunology (allergy labels, weakened defences), cognitive behaviour therapy beside psychology (scores), speech therapy beside nutrition (what may be served). Each specification says so.
+- **Safety:** thirty new hazards, none accepted or closed. The two that weigh most are a session where nobody asked about self-harm, and a yes that nobody took on.
+- **Checked:** 403 deliberate faults, 379 caught by a test, 21 that do not compile, 3 missed that change no answer.
+- **Not done / not verified:** no source was read, no clinician has reviewed any rule, and the record does not call them. The caller supplies every threshold, time, dose and table. Medicines, conditions and parts of the body are matched by name, not by meaning. There is no service, UI or storage. The acupuncture module says nothing about whether acupuncture works. The new line in the 27 translations of the skill is machine-written and no speaker has reviewed it.
+
 ## 2026-12-26 — The API can refuse a sign-in that had no second factor (UR-6)
 
 - **Added (clinical, H-005, H-008):** `EHR_SECOND_FACTOR` names what a Keycloak token must say about how the person signed in, such as `amr=otp`. One that does not say it is refused with a 403 that says to sign out and sign in again with the code (`code: second_factor_required`), and the refusal is an audit row. **Off by default.** It stops the service starting with login off, without Keycloak, or with a value that a password alone meets. Integration tokens are not asked.
