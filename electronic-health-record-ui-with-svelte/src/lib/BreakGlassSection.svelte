@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onDestroy } from "svelte";
   import { Busy } from "#lib/busy.svelte.js";
   // Break-the-glass (SE-3): offered only when the API refused clinical content for want of a care
   // relationship and said break-the-glass could lift it. A reason, an answer to each question about
@@ -27,6 +28,10 @@
     onopened: (expiresAt: string) => void | Promise<void>;
   } = $props();
 
+  // H-016. The chart creates a new form on return, even for the same patient.
+  let gone = false;
+  onDestroy(() => (gone = true));
+
   let reason = $state("");
   // Nothing is chosen for the opener: an answer left unchosen blocks the form.
   let threat = $state<Threat | null>(null);
@@ -51,9 +56,10 @@
       message = TEXT.glassNeeded;
       return;
     }
+    const forId = patientId;
     const res = await call(
       "POST",
-      `/api/patients/${patientId}/break-glass`,
+      `/api/patients/${forId}/break-glass`,
       {
         reason: reason.trim(),
         emergency: {
@@ -66,6 +72,7 @@
       undefined,
       { shape: object<{ expires_at: string }>({ expires_at: text }) },
     );
+    if (gone || forId !== patientId) return;
     const problem = commonProblem(res.status, res.body);
     const reasons = errorsIn(res.body);
     if (problem) message = TEXT[problem];

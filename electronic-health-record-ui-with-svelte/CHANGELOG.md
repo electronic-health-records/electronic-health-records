@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Fixed (H-016)** — A delayed emergency access reply could put a success notice on another patient's chart and start fresh reads there. The form now discards the reply if it has closed or the patient has changed.
+- **Scope** — Synthetic tests cover navigation, returning to the same patient, leaving the page and a timely grant. The server's access rules are unchanged. No live grants or clinical validation were involved.
+
 - **Changed (FH-14, H-107):** the access page tells staff who may not see the choices about consent that this part of the record cannot be viewed for legal reasons.
 
 ## [0.4.0] - 2026-12-26

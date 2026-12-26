@@ -1,3 +1,4 @@
+import { page } from "$app/state";
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import PatientPage from "../../src/routes/patients/[id]/+page.svelte";
@@ -5,13 +6,19 @@ import { STRINGS } from "../../src/lib/strings";
 
 // CQ-35. The whole page for one patient, with only the network and the address replaced. The lists on it are not
 // answered here (404): each has its own tests.
-vi.mock("$app/state", () => ({
-  page: {
-    params: { id: "p1" },
-    data: { locale: "en-001" },
-    url: new URL("http://x/en-001/patients/p1"),
-  },
-}));
+vi.mock("$app/state", async () => {
+  const { SvelteURL } = await import("svelte/reactivity");
+  const url = new SvelteURL("http://x/en-001/patients/p1");
+  return {
+    page: {
+      get params() {
+        return { id: url.pathname.split("/").at(-1) };
+      },
+      data: { locale: "en-001" },
+      url,
+    },
+  };
+});
 
 const PATIENT = {
   id: "p1",
@@ -37,7 +44,10 @@ let allergies: { status: number; body: unknown };
 let asked: string[];
 let saves: Record<string, unknown>[];
 let saveStatus: number;
+let grant: Promise<Response> | undefined;
 beforeEach(() => {
+  page.url.pathname = "/en-001/patients/p1";
+  grant = undefined;
   answer = { status: 200, body: PATIENT };
   allergies = { status: 404, body: {} };
   asked = [];
@@ -51,6 +61,16 @@ beforeEach(() => {
       const reply = (status: number, body: unknown) =>
         new Response(JSON.stringify(body), { status });
       asked.push(url);
+      if (url.endsWith("/p1/break-glass") && grant) return grant;
+      if (url.endsWith("/patients/p2"))
+        return reply(200, {
+          ...PATIENT,
+          id: "p2",
+          patient: {
+            ...PATIENT.patient,
+            names: [{ family: "Hills", given: ["Sam"] }],
+          },
+        });
       if (url.endsWith("/p1/allergies"))
         return reply(allergies.status, allergies.body);
       if (url !== "/api/proxy/api/patients/p1") return reply(404, {});
@@ -197,5 +217,77 @@ describe("the patient page (CQ-35)", () => {
     const old = STRINGS.dataMayBeOld.split("{time}")[0]!.trim();
     await waitFor(() => expect(alerts().join(" ")).toContain(old));
     expect(banner()).not.toBeNull();
+  });
+});
+
+// H-016. Delay the grant until the same page instance has changed charts.
+describe("emergency access belongs to the visit that requested it", () => {
+  async function requestAccess() {
+    allergies = { status: 403, body: { break_glass_offer: true } };
+    const pending = Promise.withResolvers<Response>();
+    grant = pending.promise;
+    const view = render(PatientPage);
+    await fireEvent.input(await screen.findByLabelText(STRINGS.glassReason), {
+      target: { value: "Synthetic emergency" },
+    });
+    for (const label of [
+      STRINGS.glassThreats.life,
+      STRINGS.glassTimes.minutes,
+      STRINGS.glassAsks.no,
+      STRINGS.glassAck,
+    ])
+      await fireEvent.click(screen.getByLabelText(label));
+    await fireEvent.click(
+      screen.getByRole("button", { name: STRINGS.glassOpen }),
+    );
+    expect(asked.some((url) => url.endsWith("/p1/break-glass"))).toBe(true);
+    return {
+      unmount: view.unmount,
+      async finish() {
+        pending.resolve(
+          Response.json(
+            { expires_at: "2099-01-01T00:00:00Z" },
+            { status: 201 },
+          ),
+        );
+        // Settle the fetch, JSON decoding and any reads started by the callback.
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      },
+    };
+  }
+
+  const notice = STRINGS.glassOpened.split("{until}")[0]!;
+  const reads = () =>
+    asked.filter(
+      (url) =>
+        url.endsWith("/allergies") || url.endsWith("/treatment-refusals"),
+    );
+
+  it.each(["another patient", "return", "unmount"])(
+    "drops a late grant after %s",
+    async (destination) => {
+      const access = await requestAccess();
+      if (destination === "unmount") access.unmount();
+      else {
+        page.url.pathname = "/en-001/patients/p2";
+        await screen.findByRole("heading", { name: /HILLS/ });
+        if (destination === "return") {
+          page.url.pathname = "/en-001/patients/p1";
+          await screen.findByLabelText(STRINGS.glassReason);
+        }
+      }
+      const before = reads();
+      await access.finish();
+      expect(document.body.textContent).not.toContain(notice);
+      expect(reads()).toEqual(before);
+    },
+  );
+
+  it("announces a timely grant and reads again", async () => {
+    const access = await requestAccess();
+    const before = reads().length;
+    await access.finish();
+    expect(document.body.textContent).toContain(notice);
+    expect(reads().length).toBe(before + 2);
   });
 });

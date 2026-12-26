@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 — Keep an emergency access notice on the chart that requested it (H-016)
+
+- **Fixed (H-016)** — A delayed emergency access reply could put a success notice on another patient's chart and start fresh reads there. The form now discards the reply if it has closed or the patient has changed.
+- **Scope** — Synthetic tests cover navigation, returning to the same patient, leaving the page and a timely grant. The server's access rules are unchanged. No live grants or clinical validation were involved.
+
 ## 2026-12-26 — A refusal is not shown to the staff it is against (FH-14, H-107)
 
 - **Decided by the maintainer:** clinicians and nurses do not see a refusal of disclosure that applies to them in the patient's list of consents.
