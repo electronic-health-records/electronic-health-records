@@ -1,6 +1,6 @@
 # The `fluvio` CLI for every compose.fluvio.yaml's one-shot `sc-setup` step.
 # Its version matches the broker image those files pin.
-FROM docker.io/library/ubuntu:24.04
+FROM docker.io/library/ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
 RUN apt-get update && apt-get install -y --no-install-recommends curl unzip ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 # The CLI from the broker's own release, pinned and checked by digest.

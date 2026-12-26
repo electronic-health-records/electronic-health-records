@@ -78,6 +78,7 @@ on purpose and seeing it fail (a mutation check), and say so in the changelog. T
 | Each crate builds on the oldest Rust it claims | `rust-msrv` gate (QA-8) |
 | Releases carry build provenance and CycloneDX SBOMs | `.github/workflows/release.yml` |
 | Dependabot proposes updates | `.github/dependabot.yml` |
+| Base images are named by tag and digest, and Dependabot watches each container file (NV-4) | `scripts/check-image-pins.py`, in the `docs-gates` gate |
 
 Prefer a dependency already in the tree over a new one; a new direct dependency is named, with why, in the commit
 that adds it.

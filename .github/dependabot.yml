@@ -445,12 +445,29 @@ updates:
       # version. The pin lives in rust-toolchain.toml and the "Toolchain pin matches CI" job checks the
       # two agree, so a bump here would install a Rust the project has not adopted.
       - dependency-name: dtolnay/rust-toolchain
+  # The base images, pinned by digest (NV-4): scripts/check-image-pins.py fails a container file with no entry here.
   - package-ecosystem: docker
     directory: /electronic-health-record-service-with-rust
     schedule:
       interval: weekly
   - package-ecosystem: docker
     directory: /electronic-health-record-ui-with-svelte
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker
+    directory: /modules/care-pathway/care-pathway-service-with-rust
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker
+    directory: /modules/care-pathway/ci/fluvio
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker
+    directory: /modules/patient-administration-system/patient-administration-system-ui-with-svelte
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker
+    directory: /modules/patient-administration-system/patient-administration-system-with-rust
     schedule:
       interval: weekly
   - package-ecosystem: gradle

@@ -4,3 +4,5 @@ set -eu
 cd "$(dirname "$0")/../.."
 python3 scripts/check-gates.py
 sh scripts/test_check_gates.sh
+python3 scripts/check-image-pins.py
+python3 scripts/test_check_image_pins.py

@@ -114,6 +114,8 @@ it runs the same from anywhere, and both `ci.yml` (`run: sh scripts/gates/<name>
 scripts. What a gate does can no longer differ between here and CI, though the machine, the tools installed (nextest,
 for one) and the environment still can.
 
+The `docs-gates` gate also runs `scripts/check-image-pins.py` (NV-4): each `FROM` names its image by tag and digest, and each container file's directory has a `docker` entry in `.github/dependabot.yml`.
+
 `scripts/check-gates.py` (the `docs-gates` gate) reads every `run:` step in `ci.yml`. Each one must call a gate script that
 exists, or be listed in the check with its reason:
 - **setup:** installing packages, the browser, podman-compose and gitleaks, deciding which jobs run, preparing CI's

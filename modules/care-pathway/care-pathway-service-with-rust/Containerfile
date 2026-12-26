@@ -16,7 +16,7 @@
 # The context is this module's directory; modules/care-pathway/.containerignore
 # keeps `target/` and `node_modules/` out of it.
 
-FROM rust:1.100-slim AS builder
+FROM docker.io/library/rust:1.100-slim@sha256:ad7ede69a91f2774ba938f9beeb7971568f056854f269b7be7b27cfb4d72062e AS builder
 
 # Build dependencies — `libssl-dev` for openssl-sys, `libpq-dev` for
 # the PostgreSQL C client headers (sqlx itself is pure Rust), `make`
@@ -74,7 +74,7 @@ ENV SQLX_OFFLINE=true
 RUN cargo build --release --locked --bin care-pathway-service
 
 # Stage 2: runtime — minimal Debian 13 slim base.
-FROM debian:13-slim
+FROM docker.io/library/debian:13-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 
 # Runtime libraries. libpq5 for the PostgreSQL connector,
 # libssl3 for openssl, ca-certificates for HTTPS chains (PASETO

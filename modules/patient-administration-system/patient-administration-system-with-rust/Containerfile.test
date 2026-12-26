@@ -2,7 +2,7 @@
 # Test image: single-stage Rust toolchain used by CI/CD to run the unit-test
 # suite. Builds and runs `cargo test --lib` against the workspace.
 
-FROM docker.io/library/rust:1-slim
+FROM docker.io/library/rust:1-slim@sha256:ad7ede69a91f2774ba938f9beeb7971568f056854f269b7be7b27cfb4d72062e
 WORKDIR /app
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \

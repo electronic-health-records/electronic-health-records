@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 — Container base images are pinned by digest (NV-4)
+
+- **Changed (security):** every `FROM` in the seven container files names its image by tag and digest, so a tag that is moved no longer changes what is built. Dependabot now also watches the four module directories it did not. `scripts/check-image-pins.py` fails a `FROM` with no digest and a container file that Dependabot does not watch.
+- **A cost:** a pinned base gets no security fix until somebody takes the update, and [the security policy](docs/security/policy.md) says that updates have been left waiting. The `apt-get` packages in the images are not pinned.
+- **Not done / not verified:** the images that compose files, scripts and CI run by tag (PostgreSQL, Redis, Keycloak) are ER-8. Each digest was pulled and run on arm64, and the clinician UI's image was built; the other images were not built here. Dependabot has not yet moved a digest here.
+
 ## 2026-12-26 — Preserve the public path in FHIR search links
 
 - **Fixed (AD-67, H-034, H-037)** FHIR next links for patients, observations and audit events retain the configured public base and path prefix. R5 self links use the same base. Without a public base the links remain relative.
