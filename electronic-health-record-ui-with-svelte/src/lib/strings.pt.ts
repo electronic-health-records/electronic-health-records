@@ -281,6 +281,8 @@ export const PT: Strings = {
   search: "Pesquisar",
   searchNothing: "Insira pelo menos um termo de pesquisa.",
   noResults: "Nenhum paciente encontrado.",
+  searchLeftOut:
+    "Existe um registro que corresponde a esta pesquisa, mas não pode ser visualizado por motivos legais. Cadastrar o paciente novamente pode criar um segundo registro.",
   resultsCapped:
     "Mais registros podem corresponder do que os mostrados. Mostre mais ou restrinja a pesquisa.",
   searchMore: "Mostrar mais resultados",

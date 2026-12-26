@@ -282,6 +282,8 @@ export const NL: Strings = {
   search: "Zoeken",
   searchNothing: "Voer ten minste één zoekterm in.",
   noResults: "Geen enkele patiënt komt overeen.",
+  searchLeftOut:
+    "Er bestaat een dossier dat met deze zoekopdracht overeenkomt, maar het kan om juridische redenen niet worden ingezien. Als u de patiënt opnieuw registreert, kan er een tweede dossier ontstaan.",
   resultsCapped:
     "Er kunnen meer overeenkomsten zijn dan getoond. Toon er meer, of verfijn de zoekopdracht.",
   searchMore: "Toon meer resultaten",

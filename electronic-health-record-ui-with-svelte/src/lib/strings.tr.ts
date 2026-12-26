@@ -279,6 +279,8 @@ export const TR: Strings = {
   search: "Ara",
   searchNothing: "En az bir arama terimi girin.",
   noResults: "Eşleşen hasta yok.",
+  searchLeftOut:
+    "Bu aramayla eşleşen bir kayıt mevcut, ancak yasal nedenlerle görüntülenemiyor. Hastayı yeniden kaydetmek ikinci bir kayıt oluşturabilir.",
   resultsCapped:
     "Gösterilenden daha fazla eşleşme olabilir. Daha fazlasını gösterin veya aramayı daraltın.",
   searchMore: "Daha fazla sonuç göster",

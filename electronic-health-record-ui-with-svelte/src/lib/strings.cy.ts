@@ -295,6 +295,8 @@ export const CY: Strings = {
   search: "Chwilio",
   searchNothing: "Rhowch o leiaf un term chwilio.",
   noResults: "Nid oes claf yn cyfateb.",
+  searchLeftOut:
+    "Mae cofnod sy'n cyfateb i'r chwiliad hwn yn bodoli, ond ni ellir ei weld am resymau cyfreithiol. Gall cofrestru'r claf eto greu ail gofnod.",
   resultsCapped:
     "Efallai bod mwy yn cyfateb nag a ddangosir. Dangoswch fwy, neu culhewch y chwiliad.",
   searchMore: "Dangos mwy o ganlyniadau",

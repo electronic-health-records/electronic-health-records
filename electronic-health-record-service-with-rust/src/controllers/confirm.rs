@@ -97,12 +97,18 @@ fn given_agrees(on_record: &[String], said: &str) -> bool {
 
 /// Whether `patient` has the birth date and one name with both the family and the given name.
 fn agrees(patient: &Patient, said: &Said) -> bool {
-    patient.birth_date.as_deref() == Some(said.birth_date.trim())
+    is_exactly(patient, &said.family, &said.given, &said.birth_date)
+}
+
+/// Whether `patient` has this whole birth date and one name with both this family and this given name, each of them whole:
+/// not the start of a name, and not a year alone. A search is as exact as this before it says that it left somebody out
+/// (FH-15).
+pub(super) fn is_exactly(patient: &Patient, family: &str, given: &str, birth_date: &str) -> bool {
+    clock::parse_day(birth_date.trim()).is_some()
+        && patient.birth_date.as_deref() == Some(birth_date.trim())
         && patient.names.iter().any(|name| {
-            name.family
-                .as_deref()
-                .is_some_and(|f| same_name(f, &said.family))
-                && given_agrees(&name.given, &said.given)
+            name.family.as_deref().is_some_and(|f| same_name(f, family))
+                && given_agrees(&name.given, given)
         })
 }
 

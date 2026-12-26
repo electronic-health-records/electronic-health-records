@@ -280,6 +280,8 @@ export const SV: Strings = {
   search: "Sök",
   searchNothing: "Ange minst en sökterm.",
   noResults: "Ingen patient matchar.",
+  searchLeftOut:
+    "Det finns en journal som matchar sökningen, men den kan inte visas av juridiska skäl. Om patienten registreras igen kan en andra journal skapas.",
   resultsCapped:
     "Fler kan matcha än de som visas. Visa fler eller avgränsa sökningen.",
   searchMore: "Visa fler resultat",

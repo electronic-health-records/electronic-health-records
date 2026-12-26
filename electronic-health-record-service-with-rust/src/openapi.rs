@@ -198,7 +198,8 @@ fn identity_schemas() -> Value {
             "description": "One page, filled past patients whose refusal of disclosure hides them from the caller, so that a short page does not say how many were hidden. limit (1 to 50) and cursor are query parameters; Link: rel=\"next\" names the next page when more may follow, holds only for the same caller and purpose of use, and a cursor from anywhere else is a 400. There is no total.",
             "properties": {
                 "results": {"type": "array", "items": {"$ref": "#/components/schemas/Stored"}},
-                "limit": {"type": "integer", "description": "The most results returned."}
+                "limit": {"type": "integer", "description": "The most results returned."},
+                "not_viewable": {"const": true, "description": "Staff only: a record that this search names exactly exists, and cannot be viewed for legal reasons. Exactly is by a number, or by a whole family name, given name and birth date. Its absence says nothing: a looser search that left somebody out does not say so."}
             }
         },
         "DuplicateConflict": problem_schema(
@@ -4931,7 +4932,9 @@ mod tests {
         })
         .unwrap();
         assert_eq!(keys(&view), properties("PatientView"));
-        let results = serde_json::json!({"results": [stored], "limit": SEARCH_LIMIT});
+        // With `not_viewable`, which is sent only when it is so (FH-15): every key that can be written is compared.
+        let results =
+            serde_json::json!({"results": [stored], "limit": SEARCH_LIMIT, "not_viewable": true});
         assert_eq!(keys(&results), properties("PatientSearchResults"));
         // Every documented query parameter is one `Search` reads, and each is accepted.
         let (_, _, _, query) = READS.iter().find(|r| r.1 == "/api/patients").unwrap();

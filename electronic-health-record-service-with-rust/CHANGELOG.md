@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- **Added (FH-15, H-107):** `GET /api/patients` answers staff `not_viewable: true` beside `results` when the search names exactly a patient who refuses disclosure: by a number, or by a whole family name, given name and birth date. A FHIR search and `$match` carry an `OperationOutcome` entry (`suppressed`) that says the same, which `total` does not count. Its absence says nothing.
 - **Changed (FH-14, H-107):** `GET /api/patients/{id}/consents` is a 403 `not_viewable` to a clinician or a nurse whom one of the consents refuses anything, for any purpose of theirs. The patient and clinical administrators are given the list as before.
 
 - **Fixed (ER-12, H-046):** zeros in the date of death of an HL7 message (PID-29) reported a death of a living patient and held contact with them. They report nothing unless PID-30 says that the patient has died.

@@ -281,6 +281,8 @@ export const IS: Strings = {
   search: "Leita",
   searchNothing: "Sláðu inn að minnsta kosti eitt leitarorð.",
   noResults: "Enginn sjúklingur passar.",
+  searchLeftOut:
+    "Sjúkraskrá sem passar við þessa leit er til, en ekki er hægt að skoða hana af lagalegum ástæðum. Ef sjúklingurinn er skráður aftur gæti orðið til önnur sjúkraskrá.",
   resultsCapped:
     "Fleiri gætu passað en sýndir eru. Sýndu fleiri eða þrengdu leitina.",
   searchMore: "Sýna fleiri niðurstöður",

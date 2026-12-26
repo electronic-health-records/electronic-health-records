@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Changed (FH-15, H-107):** a search that names exactly a patient who cannot be shown says that a record that matches exists, and no longer that nobody matches. One new sentence in 27 languages, machine-written but for English and read by no speaker.
+
 - **Fixed (H-016)** — A delayed emergency access reply could put a success notice on another patient's chart and start fresh reads there. The form now discards the reply if it has closed or the patient has changed.
 - **Scope** — Synthetic tests cover navigation, returning to the same patient, leaving the page and a timely grant. The server's access rules are unchanged. No live grants or clinical validation were involved.
 

@@ -283,6 +283,8 @@ export const DE: Strings = {
   search: "Suchen",
   searchNothing: "Geben Sie mindestens einen Suchbegriff ein.",
   noResults: "Keine Patientin und kein Patient passt.",
+  searchLeftOut:
+    "Eine Akte, die dieser Suche entspricht, existiert, kann aber aus rechtlichen Gründen nicht eingesehen werden. Eine erneute Registrierung könnte eine zweite Akte erzeugen.",
   resultsCapped:
     "Es können mehr passen, als angezeigt werden. Zeigen Sie mehr an, oder grenzen Sie die Suche ein.",
   searchMore: "Mehr Ergebnisse anzeigen",

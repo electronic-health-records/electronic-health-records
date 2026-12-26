@@ -281,6 +281,8 @@ export const ET: Strings = {
   search: "Otsi",
   searchNothing: "Sisestage vähemalt üks otsingusõna.",
   noResults: "Ükski patsient ei vasta.",
+  searchLeftOut:
+    "Sellele otsingule vastav terviselugu on olemas, kuid seda ei saa õiguslikel põhjustel vaadata. Patsiendi uuesti registreerimine võib tekitada teise terviseloo.",
   resultsCapped:
     "Vasteid võib olla rohkem, kui näidatakse. Näidake rohkem või täpsustage otsingut.",
   searchMore: "Näita rohkem tulemusi",

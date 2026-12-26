@@ -282,6 +282,8 @@ export const FI: Strings = {
   search: "Hae",
   searchNothing: "Antakaa vähintään yksi hakuehto.",
   noResults: "Yksikään potilas ei vastaa hakua.",
+  searchLeftOut:
+    "Tätä hakua vastaava potilaskertomus on olemassa, mutta sitä ei voi katsella oikeudellisista syistä. Potilaan rekisteröinti uudelleen voi luoda toisen potilaskertomuksen.",
   resultsCapped:
     "Vastaavia voi olla enemmän kuin näytetään. Näyttäkää lisää tai tarkentakaa hakua.",
   searchMore: "Näytä lisää tuloksia",

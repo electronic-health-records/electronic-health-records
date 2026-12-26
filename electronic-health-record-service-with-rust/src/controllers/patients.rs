@@ -2,9 +2,10 @@
 //! matcher's own types: there is no adapter layer.
 
 use super::common::{
-    Access, access_event, audit_resource, audit_shown, authorize, begin, commit, consent_verdicts,
-    purpose_of,
+    Access, access_event, audit_consent_denied, audit_resource, audit_shown, authorize, begin,
+    commit, consent_verdicts, purpose_of, told_of_who_is_left_out,
 };
+use super::confirm::is_exactly;
 use crate::api_error::ApiError;
 use crate::audit::{self, Action, AuditError, Chain, Event};
 use crate::auth::Agent;
@@ -584,10 +585,61 @@ pub(super) async fn update(
     }
 }
 
+/// Whether a search names exactly this patient, who is among what it found: by a number, which is only ever found whole, or by
+/// the whole family name, given name and birth date (FH-15, decided by the maintainer 2026-12-26). Anything looser would
+/// tell whoever types a common name that somebody of that name is a patient here.
+fn names_exactly(query: &Search, patient: &Patient) -> bool {
+    let said = |part: &Option<String>| part.as_deref().unwrap_or("").trim().to_string();
+    !said(&query.identifier).is_empty()
+        || is_exactly(
+            patient,
+            &said(&query.family),
+            &said(&query.given),
+            &said(&query.birth_date),
+        )
+}
+
+/// The same for `$match`: the patients share a number, or a whole name and birth date.
+fn is_the_same(supplied: &Patient, stored: &Patient) -> bool {
+    let keys = |p: &Patient| -> Vec<String> {
+        p.identifiers
+            .iter()
+            .filter(|i| !i.system.trim().is_empty() && !i.value.trim().is_empty())
+            .map(|i| store::identifier_key(&i.system, &i.value))
+            .collect()
+    };
+    let held = keys(stored);
+    keys(supplied).iter().any(|k| held.contains(k))
+        || supplied.birth_date.as_deref().is_some_and(|born| {
+            supplied.names.iter().any(|n| {
+                n.family
+                    .as_deref()
+                    .is_some_and(|f| is_exactly(stored, f, &n.given.join(" "), born))
+            })
+        })
+}
+
+/// A patient that a search came to, with the consents that hide them from the caller when their refusal of disclosure does.
+type Seen = (store::Stored, Option<Vec<String>>);
+
+/// What a search found.
+pub(super) struct Found {
+    /// The patients of this page that the caller may see.
+    pub rows: Vec<store::Stored>,
+    /// The link to the next page, when more may follow.
+    pub next: Option<axum::http::HeaderValue>,
+    /// The most patients a page holds.
+    pub limit: u64,
+    /// Whether the search names exactly somebody whose record exists and cannot be viewed. `false` says nothing: a looser
+    /// search that left somebody out does not say so.
+    pub not_viewable: bool,
+}
+
 /// The search behind `GET /api/patients`, shared with the FHIR route: authorise the search, then fill a page of up to
 /// the search limit with what a patient's refusal of disclosure lets this subject see, reading on in batches past what it
 /// hides (`CursorPage::fill`, up to [`crate::cursor::SEARCH_MAX_SCAN`] rows), so that a short page does not say how
-/// many were hidden. Audit which criteria were used, how many were returned and how many hidden ones were read, not
+/// many were hidden. Staff are told that somebody was left out only where the search names them exactly ([`Found`]), and
+/// that is audited for each of those patients. Audit which criteria were used, how many were returned and how many hidden ones were read, not
 /// their values. `uri` is the request's, for the page's `limit` and `cursor` and its next link, which holds only for
 /// this subject and purpose.
 ///
@@ -603,7 +655,7 @@ pub(super) async fn search_service(
     headers: &HeaderMap,
     query: &Search,
     uri: &axum::http::Uri,
-) -> Result<(Vec<store::Stored>, Option<axum::http::HeaderValue>, u64), ApiError> {
+) -> Result<Found, ApiError> {
     let purpose = match purpose_of(headers) {
         Ok(p) => p,
         Err(r) => return Err(r),
@@ -644,32 +696,58 @@ pub(super) async fn search_service(
     .map_err(|e| ApiError::bad_request(e.to_string()))?;
     let pool = ctx.pool();
     let hidden = std::sync::atomic::AtomicUsize::new(0);
-    // Each batch with whether the patient's refusal of disclosure hides them from this subject.
-    let fetch = async |limit: i64, offset: i64| -> Result<Vec<(store::Stored, bool)>, ApiError> {
+    // Those among them whom the search names exactly, each with the consents that hide them.
+    let named: std::sync::Mutex<Vec<(String, Vec<String>)>> = std::sync::Mutex::default();
+    let tells = told_of_who_is_left_out(subject, purpose);
+    // Each batch with the consents that hide the patient from this subject, if their refusal of disclosure does.
+    let fetch = async |limit: i64, offset: i64| -> Result<Vec<Seen>, ApiError> {
         let rows = store::search_page(&pool, query, limit, offset)
             .await
             .map_err(|e| ApiError::from(&e))?;
         let ids: Vec<String> = rows.iter().map(|s| s.id.clone()).collect();
-        let verdicts =
+        let mut verdicts =
             consent_verdicts(&pool, subject, purpose, Resource::PatientIdentity, &ids).await?;
         Ok(rows
             .into_iter()
             .map(|s| {
                 let refused = verdicts
-                    .get(&s.id.to_lowercase())
-                    .is_some_and(|v| v.consent == Consent::Deny);
+                    .remove(&s.id.to_lowercase())
+                    .filter(|v| v.consent == Consent::Deny)
+                    .map(|v| v.decided_by);
                 (s, refused)
             })
             .collect())
     };
     let filled = page
-        .fill(crate::cursor::SEARCH_MAX_SCAN, fetch, |(_, refused)| {
-            if *refused {
-                hidden.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        .fill(crate::cursor::SEARCH_MAX_SCAN, fetch, |(s, refused)| {
+            let Some(decided_by) = refused else {
+                return true;
+            };
+            hidden.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            if tells && names_exactly(query, &s.patient) {
+                named
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .push((s.id.clone(), decided_by.clone()));
             }
-            !refused
+            false
         })
         .await?;
+    let named = named
+        .into_inner()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    // Telling the caller that the record exists is on the patient's own trail, as a refused read is.
+    for (id, decided_by) in &named {
+        audit_consent_denied(
+            &pool,
+            agent,
+            Resource::PatientIdentity,
+            purpose,
+            id,
+            decided_by,
+        )
+        .await;
+    }
     let found: Vec<store::Stored> = filled.rows.into_iter().map(|(s, _)| s).collect();
     // The criteria are demographics, so only which kinds were used and how many matched.
     let used: Vec<&str> = [
@@ -696,6 +774,7 @@ pub(super) async fn search_service(
             "results": found.len(),
             // Hidden rows this request read, some perhaps read again by the next page: a count of reads, not of people.
             "hidden_by_consent": hidden.load(std::sync::atomic::Ordering::Relaxed),
+            "told_not_viewable": named.len(),
             "next": filled.next.is_some(),
         }),
     );
@@ -708,7 +787,12 @@ pub(super) async fn search_service(
         found.iter().map(|s| s.id.as_str()),
     )
     .await?;
-    Ok((found, filled.next, page.limit()))
+    Ok(Found {
+        rows: found,
+        next: filled.next,
+        limit: page.limit(),
+        not_viewable: !named.is_empty(),
+    })
 }
 
 /// The most candidates `$match` answers, and how many it answers when `count` is not given (ID-6).
@@ -716,10 +800,12 @@ pub const MATCH_LIMIT: usize = 20;
 
 /// `Patient/$match` (ID-6): compare a supplied patient with the stored ones, read-only, through the duplicate
 /// check's candidate search and matcher. Gated as a search of patient identity. A candidate whose refusal of
-/// disclosure hides them from this subject is left out, as from a search. `only`, when given, keeps only the
+/// disclosure hides them from this subject is left out, as from a search, and staff are told so in the same way: where the
+/// supplied patient is exactly that one. `only`, when given, keeps only the
 /// candidates it accepts (the FHIR route's `onlyCertainMatches`); nothing is linked.
 /// One audit row says how many were answered, by id, and never the demographics supplied. Returns the candidates,
-/// strongest first, at most `count`, and whether the candidate pool was cut at its limit.
+/// strongest first, at most `count`, whether the candidate pool was cut at its limit, and whether staff are to be told that
+/// somebody was left out.
 pub(super) async fn match_service(
     ctx: &AppContext,
     agent: &Agent,
@@ -728,7 +814,7 @@ pub(super) async fn match_service(
     patient: &Patient,
     only: Option<fn(&Candidate) -> bool>,
     count: usize,
-) -> Result<(Vec<Candidate>, bool), ApiError> {
+) -> Result<(Vec<Candidate>, bool, bool), ApiError> {
     if count == 0 || count > MATCH_LIMIT {
         return Err(ApiError::bad_request(format!(
             "count must be from 1 to {MATCH_LIMIT}"
@@ -758,6 +844,26 @@ pub(super) async fn match_service(
             .get(&c.existing.id.to_lowercase())
             .is_some_and(|v| v.consent == Consent::Deny)
     });
+    let tells = told_of_who_is_left_out(subject, purpose);
+    let named: Vec<&Candidate> = hidden
+        .iter()
+        .filter(|c| tells && is_the_same(patient, &c.existing.patient))
+        .collect();
+    for c in &named {
+        let decided_by = verdicts
+            .get(&c.existing.id.to_lowercase())
+            .map_or(&[][..], |v| &v.decided_by);
+        audit_consent_denied(
+            &pool,
+            agent,
+            Resource::PatientIdentity,
+            purpose,
+            &c.existing.id,
+            decided_by,
+        )
+        .await;
+    }
+    let named = named.len();
     let hidden = hidden.len();
     if let Some(keep) = only {
         shown.retain(keep);
@@ -778,6 +884,7 @@ pub(super) async fn match_service(
             "candidates": answered,
             "candidates_cut": cut,
             "hidden_by_consent": hidden,
+            "told_not_viewable": named,
             "only_certain": only.is_some(),
         }),
     );
@@ -790,11 +897,12 @@ pub(super) async fn match_service(
         answered.iter().copied(),
     )
     .await?;
-    Ok((shown, cut))
+    Ok((shown, cut, named > 0))
 }
 
 /// `GET /api/patients`: search current versions by `family`, `birth_date` or `identifier`, narrowed by `given`, a page at a time of up to
-/// the search limit (`limit`, `cursor`), with `Link: rel="next"` when more may follow. See [`search_service`].
+/// the search limit (`limit`, `cursor`), with `Link: rel="next"` when more may follow, and `not_viewable` when it names exactly somebody who cannot be shown. See
+/// [`search_service`].
 pub(super) async fn search(
     State(ctx): State<AppContext>,
     Extension(agent): Extension<Agent>,
@@ -804,10 +912,14 @@ pub(super) async fn search(
     Query(query): Query<Search>,
 ) -> Response {
     match search_service(&ctx, &agent, &subject, &headers, &query, &uri).await {
-        Ok((found, next, limit)) => {
-            let mut response =
-                Json(serde_json::json!({"results": found, "limit": limit})).into_response();
-            if let Some(link) = next {
+        Ok(found) => {
+            let mut body = serde_json::json!({"results": found.rows, "limit": found.limit});
+            // Only when it is so: its absence says nothing, and the description of the API says that.
+            if found.not_viewable {
+                crate::json::set(&mut body, "not_viewable", serde_json::json!(true));
+            }
+            let mut response = Json(body).into_response();
+            if let Some(link) = found.next {
                 response
                     .headers_mut()
                     .insert(axum::http::header::LINK, link);

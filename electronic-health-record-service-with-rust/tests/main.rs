@@ -305,6 +305,8 @@ mod risk_field_census;
 mod route_census;
 #[path = "runtime_boot.rs"]
 mod runtime_boot;
+#[path = "search_left_out.rs"]
+mod search_left_out;
 #[path = "sent_twice.rs"]
 mod sent_twice;
 #[path = "shared_place.rs"]

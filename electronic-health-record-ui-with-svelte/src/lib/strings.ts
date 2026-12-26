@@ -262,6 +262,8 @@ export const STRINGS = {
   search: "Search",
   searchNothing: "Enter at least one search term.",
   noResults: "No patient matches.",
+  searchLeftOut:
+    "A record that matches this search exists, but it cannot be viewed for legal reasons. Registering the patient again may make a second record.",
   resultsCapped:
     "More may match than are shown. Show more, or narrow the search.",
   searchMore: "Show more results",

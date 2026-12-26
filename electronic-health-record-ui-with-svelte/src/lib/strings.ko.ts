@@ -281,6 +281,8 @@ export const KO: Strings = {
   search: "검색",
   searchNothing: "검색어를 하나 이상 입력하십시오.",
   noResults: "일치하는 환자가 없습니다.",
+  searchLeftOut:
+    "이 검색과 일치하는 기록이 존재하지만 법적인 이유로 볼 수 없습니다. 환자를 다시 등록하면 두 번째 기록이 만들어질 수 있습니다.",
   resultsCapped:
     "표시된 것보다 더 많이 일치할 수 있습니다. 더 보거나 검색 범위를 좁히십시오.",
   searchMore: "결과 더 보기",

@@ -6669,6 +6669,10 @@
             "description": "The most results returned.",
             "type": "integer"
           },
+          "not_viewable": {
+            "const": true,
+            "description": "Staff only: a record that this search names exactly exists, and cannot be viewed for legal reasons. Exactly is by a number, or by a whole family name, given name and birth date. Its absence says nothing: a looser search that left somebody out does not say so."
+          },
           "results": {
             "items": {
               "$ref": "#/components/schemas/Stored"

@@ -282,6 +282,8 @@ export const ES: Strings = {
   search: "Buscar",
   searchNothing: "Introduzca al menos un término de búsqueda.",
   noResults: "Ningún paciente coincide.",
+  searchLeftOut:
+    "Existe una historia clínica que coincide con esta búsqueda, pero no se puede ver por motivos legales. Registrar de nuevo al paciente puede crear una segunda historia clínica.",
   resultsCapped:
     "Pueden coincidir más de los que se muestran. Muestre más o acote la búsqueda.",
   searchMore: "Mostrar más resultados",

@@ -278,6 +278,8 @@ export const DA: Strings = {
   search: "Søg",
   searchNothing: "Indtast mindst ét søgeord.",
   noResults: "Ingen patient matcher.",
+  searchLeftOut:
+    "Der findes en journal, der matcher denne søgning, men den kan ikke vises af juridiske årsager. Hvis patienten registreres igen, kan der opstå en ekstra journal.",
   resultsCapped:
     "Flere kan matche, end der vises. Vis flere, eller indsnævr søgningen.",
   searchMore: "Vis flere resultater",

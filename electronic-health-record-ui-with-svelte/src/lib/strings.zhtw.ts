@@ -253,6 +253,8 @@ export const ZH_TW: Strings = {
   search: "搜尋",
   searchNothing: "請至少輸入一個搜尋詞。",
   noResults: "沒有匹配的患者。",
+  searchLeftOut:
+    "存在與此搜尋相符的病歷，但因法律原因無法檢視。重新登記該病人可能會產生第二份病歷。",
   resultsCapped: "匹配的可能比顯示的更多。請顯示更多，或縮小搜尋範圍。",
   searchMore: "顯示更多結果",
   results: "結果",

@@ -284,6 +284,8 @@ export const FR: Strings = {
   search: "Rechercher",
   searchNothing: "Saisissez au moins un terme de recherche.",
   noResults: "Aucun patient ne correspond.",
+  searchLeftOut:
+    "Un dossier correspondant à cette recherche existe, mais il ne peut pas être consulté pour des raisons juridiques. Enregistrer à nouveau le patient pourrait créer un second dossier.",
   resultsCapped:
     "Il peut y avoir plus de correspondances que celles affichées. Affichez-en davantage ou affinez la recherche.",
   searchMore: "Afficher plus de résultats",

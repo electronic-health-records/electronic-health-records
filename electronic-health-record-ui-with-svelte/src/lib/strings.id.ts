@@ -285,6 +285,8 @@ export const ID: Strings = {
   search: "Cari",
   searchNothing: "Masukkan setidaknya satu kata pencarian.",
   noResults: "Tidak ada pasien yang cocok.",
+  searchLeftOut:
+    "Ada rekam medis yang cocok dengan pencarian ini, tetapi tidak dapat dilihat karena alasan hukum. Mendaftarkan pasien lagi dapat membuat rekam medis kedua.",
   resultsCapped:
     "Mungkin lebih banyak yang cocok daripada yang ditampilkan. Tampilkan lebih banyak, atau persempit pencarian.",
   searchMore: "Tampilkan hasil lainnya",

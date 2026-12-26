@@ -267,6 +267,8 @@ export const ZH: Strings = {
   search: "搜索",
   searchNothing: "请至少输入一个搜索词。",
   noResults: "没有匹配的患者。",
+  searchLeftOut:
+    "存在与此搜索匹配的病历，但因法律原因无法查看。重新登记该患者可能会产生第二份病历。",
   resultsCapped: "匹配的可能比显示的更多。请显示更多，或缩小搜索范围。",
   searchMore: "显示更多结果",
   results: "结果",

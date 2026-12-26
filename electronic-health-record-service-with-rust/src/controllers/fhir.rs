@@ -454,6 +454,25 @@ fn bundle(
     Ok(b)
 }
 
+/// The bundle with, where a search names exactly somebody who cannot be shown (FH-15), an `OperationOutcome` entry that says
+/// so. It is no match, so `total` does not count it.
+fn saying_who_is_left_out(mut bundle: serde_json::Value, left_out: bool) -> serde_json::Value {
+    if left_out && let Some(entries) = bundle.get_mut("entry").and_then(|e| e.as_array_mut()) {
+        entries.push(serde_json::json!({
+            "resource": {
+                "resourceType": "OperationOutcome",
+                "issue": [{
+                    "severity": "warning",
+                    "code": "suppressed",
+                    "diagnostics": "a record that matches exists, but it cannot be viewed for legal reasons",
+                }],
+            },
+            "search": { "mode": "outcome" },
+        }));
+    }
+    bundle
+}
+
 /// The version in an `If-Match` header: `W/"3"` or `"3"`.
 fn if_match_version(headers: &HeaderMap) -> Result<i32, Box<Response>> {
     let Some(raw) = headers.get(header::IF_MATCH) else {
@@ -569,9 +588,9 @@ pub(super) async fn search_patients(
         Err(m) => return outcome(StatusCode::BAD_REQUEST, "not-supported", &m),
     };
     // One page, filled past what a refusal of disclosure hides, with the next page as `Bundle.link`.
-    let (found, next) =
+    let (found, next, left_out) =
         match patients::search_service(&ctx, &agent, &subject, &headers, &search, &uri).await {
-            Ok((found, next, _)) => (found, next.as_ref().and_then(next_url)),
+            Ok(f) => (f.rows, f.next.as_ref().and_then(next_url), f.not_viewable),
             Err(e) => return refusal(&e, false),
         };
     let ids = found.iter().map(|s| s.id.clone()).collect();
@@ -585,7 +604,7 @@ pub(super) async fn search_patients(
         !params.contains_key("cursor"),
         &deaths,
     ) {
-        Ok(b) => fhir(StatusCode::OK, &b, None),
+        Ok(b) => fhir(StatusCode::OK, &saying_who_is_left_out(b, left_out), None),
         Err(e) => internal(&e),
     }
 }
@@ -733,7 +752,7 @@ async fn match_patient(
         Ok(p) => p,
         Err(r) => return *r,
     };
-    let found = match patients::match_service(
+    let (found, left_out) = match patients::match_service(
         &ctx,
         &agent,
         &subject,
@@ -744,7 +763,7 @@ async fn match_patient(
     )
     .await
     {
-        Ok((found, _)) => found,
+        Ok((found, _, left_out)) => (found, left_out),
         Err(e) => return refusal(&e, false),
     };
     let ids = found.iter().map(|c| c.existing.id.clone()).collect();
@@ -753,7 +772,7 @@ async fn match_patient(
         Err(e) => return internal(&e),
     };
     match match_bundle(&found, &deaths) {
-        Ok(b) => fhir(StatusCode::OK, &b, None),
+        Ok(b) => fhir(StatusCode::OK, &saying_who_is_left_out(b, left_out), None),
         Err(e) => internal(&e),
     }
 }

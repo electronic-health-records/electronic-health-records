@@ -280,6 +280,8 @@ export const VI: Strings = {
   search: "Tìm kiếm",
   searchNothing: "Hãy nhập ít nhất một từ khóa tìm kiếm.",
   noResults: "Không có bệnh nhân nào khớp.",
+  searchLeftOut:
+    "Có hồ sơ khớp với tìm kiếm này, nhưng không thể xem vì lý do pháp lý. Đăng ký lại bệnh nhân có thể tạo ra hồ sơ thứ hai.",
   resultsCapped:
     "Có thể có nhiều kết quả khớp hơn số được hiển thị. Hãy hiển thị thêm, hoặc thu hẹp tìm kiếm.",
   searchMore: "Hiển thị thêm kết quả",

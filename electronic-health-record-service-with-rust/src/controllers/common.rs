@@ -570,7 +570,7 @@ pub(super) async fn consents_may_be_read(
 }
 
 /// Audit that a patient's refusal stopped a read, with the ids of the consents that decided and nothing of what they say.
-async fn audit_consent_denied(
+pub(super) async fn audit_consent_denied(
     db: &PgPool,
     agent: &Agent,
     resource: Resource,
@@ -592,6 +592,12 @@ async fn audit_consent_denied(
         crate::metrics::UNAUDITED_REFUSALS.inc();
         tracing::error!(error = %e, "a refusal could not be audited");
     }
+}
+
+/// Whether a search by this caller says that it left somebody out (FH-15): whoever is told of a refused read that the record
+/// exists, which is staff.
+pub(super) fn told_of_who_is_left_out(subject: &Subject, purpose: Purpose) -> bool {
+    !speaks_as_patient(subject, purpose) && told_it_exists(subject, Relationship::None)
 }
 
 /// Whether an answer kept under an idempotency key may be given again about `patient_id` (CQ-55): the record

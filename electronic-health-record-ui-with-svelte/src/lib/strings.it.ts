@@ -279,6 +279,8 @@ export const IT: Strings = {
   search: "Cerca",
   searchNothing: "Inserisci almeno un termine di ricerca.",
   noResults: "Nessun paziente corrisponde.",
+  searchLeftOut:
+    "Esiste una cartella che corrisponde a questa ricerca, ma non può essere visualizzata per motivi legali. Registrare di nuovo il paziente potrebbe creare una seconda cartella.",
   resultsCapped:
     "Potrebbero corrispondere più pazienti di quelli mostrati. Mostra di più, oppure restringi la ricerca.",
   searchMore: "Mostra altri risultati",

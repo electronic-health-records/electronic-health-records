@@ -3046,6 +3046,39 @@ test("a role that may not manage access is told so instead of seeing forms", asy
   await axe(page);
 });
 
+test("a search that names exactly a patient who cannot be shown says so, and never that nobody matches (FH-15)", async ({
+  page,
+}) => {
+  let results: unknown[] = [];
+  await page.route("**/api/proxy/api/patients?**", (route) =>
+    json(route, 200, { results, limit: 50, not_viewable: true }),
+  );
+  await page.goto("/en-001/patients");
+  const says =
+    "A record that matches this search exists, but it cannot be viewed for legal reasons. Registering the patient again may make a second record.";
+  const search = async () => {
+    await page.getByLabel(/^Family name/).fill("Jones");
+    await page.getByRole("button", { name: "Search", exact: true }).click();
+  };
+  await search();
+  await expect(page.getByText(says)).toBeVisible();
+  await expect(page.getByText("No patient matches.")).toHaveCount(0);
+  await axe(page);
+  // Beside somebody who can be shown, both are.
+  results = [ANN];
+  await search();
+  await expect(page.getByRole("cell").first()).toBeVisible();
+  await expect(page.getByText(says)).toBeVisible();
+  // Another search that says nothing of the kind takes it away.
+  await page.unroute("**/api/proxy/api/patients?**");
+  await page.route("**/api/proxy/api/patients?**", (route) =>
+    json(route, 200, { results: [], limit: 50 }),
+  );
+  await search();
+  await expect(page.getByText("No patient matches.")).toBeVisible();
+  await expect(page.getByText(says)).toHaveCount(0);
+});
+
 test("staff who may not see the choices about consent are told that this part cannot be viewed (FH-14)", async ({
   page,
 }) => {
@@ -12515,7 +12548,7 @@ test("a garbled patient, search or vital sign is said to have failed, never show
     page.getByRole("region", { name: "Patient banner" }),
   ).toHaveCount(0);
 
-  await page.route("**/api/proxy/api/patients?*", (route) =>
+  await page.route("**/api/proxy/api/patients?**", (route) =>
     json(route, 200, { limit: 50 }),
   );
   await page.goto("/en-001/patients");
@@ -12733,7 +12766,7 @@ test("a search that failed never reads as nobody found, and a save with no answe
     "This does not mean that the person has no record here.",
   );
   let how: "fault" | "nothing" | "garbled" | "empty" = "fault";
-  await page.route("**/api/proxy/api/patients?*", (route) => {
+  await page.route("**/api/proxy/api/patients?**", (route) => {
     if (how === "nothing") return route.abort();
     if (how === "fault") return json(route, 503, {});
     return json(route, 200, how === "empty" ? { results: [] } : {});

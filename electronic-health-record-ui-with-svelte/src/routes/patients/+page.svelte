@@ -29,6 +29,8 @@
   let message = $state<string | null>(null);
   // Whether what is shown was narrowed by a given name: nobody found is then not nobody here (GN-3, H-002).
   let narrowed = $state(false);
+  // A record that the search names exactly exists and cannot be shown (FH-15): "no patient matches" would be untrue.
+  let leftOut = $state(false);
 
   const busy = new Busy();
 
@@ -56,6 +58,7 @@
       message = problem === "error" ? TEXT.searchFailed : TEXT[problem];
     } else if (res.status === 200) {
       found = res.body.results;
+      leftOut = res.body.not_viewable === true;
       narrowed = byGiven;
       next = res.next ?? null;
     } else {
@@ -83,6 +86,7 @@
     else if (res.status === 200) {
       const shown = new Set(found.map((s) => s.id));
       found = [...found, ...res.body.results.filter((s) => !shown.has(s.id))];
+      leftOut ||= res.body.not_viewable === true;
       next = res.next ?? null;
     } else message = TEXT.error;
   }
@@ -124,7 +128,10 @@
   <section aria-live="polite">
     <h2>{TEXT.results}</h2>
     <!-- A page can be empty with more to follow, so nothing is said to be absent while there is a next page (CQ-49). -->
-    {#if found.length === 0 && !next}
+    {#if leftOut}
+      <p><strong>{TEXT.searchLeftOut}</strong></p>
+    {/if}
+    {#if found.length === 0 && !next && !leftOut}
       <p>{TEXT.noResults}</p>
       {#if narrowed}<p>{TEXT.names.narrows}</p>{/if}
     {:else if found.length > 0}

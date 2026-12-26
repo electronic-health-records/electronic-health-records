@@ -121,8 +121,16 @@ The words: "The patient's record exists, but it cannot be viewed for legal reaso
 reasons. There may be something in it." The other 26 languages are machine-written and no speaker has reviewed them.
 
 **What this does not hide.** Somebody who knows the system can work the reason out: emergency access is not offered, and these words are used
-for nothing else. A clinician can read a refusal that the site did not accept (FH-18). A search leaves the patient out without a word, so staff
-who search are not told that a record exists; that it is to say so on an exact match was decided 2026-12-26 and is not built (FH-15).
+for nothing else. A clinician can read a refusal that the site did not accept (FH-18). 
+
+**What a search says (FH-15, decided by the maintainer 2026-12-26, and built the same day).** A search leaves the patient out. It tells staff that a
+record exists and cannot be viewed for legal reasons only when it names that patient exactly: by a patient number, or by a whole family name, a
+whole given name and a whole birth date, whatever the case or the accents. Any given name on record will do, or several in their order. A looser
+search leaves the patient out without a word, or whoever types a common name would learn who is a patient here; so **no notice does not mean that
+nobody was left out**. The same holds in FHIR, where it is an `OperationOutcome` beside the matches, and for `$match`. A program, a patient
+and a proxy are told nothing. Each telling is on the patient's own trail, as a refused read is. The search page then does not say that nobody
+matches, and says that registering the patient again may make a second record. Two people can share a name and a birth date, so it says "a record that
+matches", and not "the patient's record".
 
 **Who sees the refusal itself (FH-14, decided by the maintainer 2026-12-26, and built the same day).** The patient, and the clinical
 administrators, who record and withdraw consent. A clinician or a nurse may read the list of consents while nothing in it is against them. As soon
@@ -138,7 +146,7 @@ could read the list yesterday and cannot today may guess why.
 |---|---|---|
 | Refuse by | Role, purpose, kind of record, label, period (`consent.rs`) | **A named person, an organisation, one entry, one visit** |
 | Strength | Binds; a deny beats a permit; unreadable is a deny | No "considered"; no reason kept for declining |
-| What is told | Of a label, the care team a count; others `unstated` (`masking.rs`). Of a refusal, staff: the record exists and cannot be viewed for legal reasons ([above](#what-staff-are-told)) | By setting; in a search (FH-15) |
+| What is told | Of a label, the care team a count; others `unstated` (`masking.rs`). Of a refusal, staff: the record exists and cannot be viewed for legal reasons ([above](#what-staff-are-told)) | By setting |
 | Emergency | Break-glass lifts no refusal; it lifts labels | By setting; who cannot be asked (PI-10) |
 | Writes | **Not stopped: this is the provider's own record** (decided by the maintainer 2026-12-23, OQ-DR14). The answer to one holds nothing that a read would not give, and whoever reads the entry later is told that it was written unseen. The patient is told so when they refuse, and on their own page (DR-13) | On the page that adds unseen: another number than the national one, assessments and corrections (DR-20); an example for the kinds of record chosen (DR-13); [asking the patient](additions.md), for a shared record (H-107, H-108) |
 | Merge | Refusals follow, permissions do not (OQ-AG14) | |

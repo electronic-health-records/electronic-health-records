@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-26 — A search says that it left somebody out, on an exact match only (FH-15, H-107)
+
+- **Changed (clinical):** staff whose search names exactly a patient who refuses disclosure are told that a record that matches exists and cannot be viewed for legal reasons. Exactly is by a patient number, or by a whole family name, a given name and a whole birth date. It holds for the search page, `/api`, FHIR and `$match`. Until now the answer was that nobody matched, which was untrue and could lead to a second record.
+- A looser search still leaves the patient out without a word, so that typing a common name does not tell who is a patient here. A program, a patient and a proxy are told nothing. Each telling is on the patient's own audit trail.
+- **Not done / not verified:** no notice does not mean that nobody was left out, and only the documents say so. Two people can share a name and a birth date, so the notice may be about somebody else. The phone apps have no search screen. The new sentence in 26 languages is machine-written and no speaker has reviewed it. No clinical, privacy or legal review.
+
 ## 2026-12-26 — Keep an emergency access notice on the chart that requested it (H-016)
 
 - **Fixed (H-016)** — A delayed emergency access reply could put a success notice on another patient's chart and start fresh reads there. The form now discards the reply if it has closed or the patient has changed.

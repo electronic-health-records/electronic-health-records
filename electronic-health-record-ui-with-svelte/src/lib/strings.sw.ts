@@ -279,6 +279,8 @@ export const SW: Strings = {
   search: "Tafuta",
   searchNothing: "Weka angalau neno moja la kutafuta.",
   noResults: "Hakuna mgonjwa anayelingana.",
+  searchLeftOut:
+    "Rekodi inayolingana na utafutaji huu ipo, lakini haiwezi kutazamwa kwa sababu za kisheria. Kumsajili mgonjwa tena kunaweza kuunda rekodi ya pili.",
   resultsCapped:
     "Huenda zaidi zinalingana kuliko zinazoonyeshwa. Onyesha zaidi, au punguza utafutaji.",
   searchMore: "Onyesha matokeo zaidi",

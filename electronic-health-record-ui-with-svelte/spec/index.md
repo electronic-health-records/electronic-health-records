@@ -77,7 +77,7 @@ cross-subproject contract.
   believes it only from addresses in its `TRUSTED_PROXIES`, which must then list the UI server's address (in `compose.yaml`, the UI container's fixed `10.89.240.250`) and nothing a
   browser can reach the API from. The address is personal data: the API records it in `audit_events.network_address`
   and may count it toward a lockout.
-- **Pages**: home; `/patients` searches (family-name prefix, birth date, national health number; an empty search is never sent) and lists up to 50
+- **Pages**: home; `/patients` searches (family-name prefix, birth date, national health number; an empty search is never sent; when the API says `not_viewable`, the page says that a record that matches exists and cannot be viewed for legal reasons, and never that nobody matches, FH-15) and lists up to 50
   matches, with "Show more results" while the API gives a next link, also when a page came back empty; "No patient
   matches." is said only when nothing is shown and there is no next link (CQ-49); `/patients/new` registers, and on a 409 shows each possible duplicate beside the entered record with the matcher's score and
   reasons, registering anyway only with a typed reason (when the 409 says `candidates_cut`, the page adds that only the closest 200 were compared and to search first); `/patients/[id]` shows and edits a record, sending the version it was read at

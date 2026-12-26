@@ -161,7 +161,11 @@ export const readPatient = (
 /** One page of a search: `path` is the first, or the next that the one before named. */
 export const searchPatients = (path: string) =>
   call("GET", path, undefined, undefined, {
-    shape: object<{ results: Stored[] }>({ results: list(PATIENT) }),
+    shape: object<{ results: Stored[]; not_viewable?: boolean }>({
+      results: list(PATIENT),
+      // Somebody whom the search names exactly was left out (FH-15). Absent, nothing is said about who was.
+      not_viewable: maybe(flag),
+    }),
   });
 
 /** Whether what a patient says of themselves is one record that the caller treats (DR-20). */
