@@ -5361,6 +5361,49 @@ test("a merge stopped for refusals of treatment says how many, and goes on only 
   });
 });
 
+test("whoever merges is told that the patient or a proxy is still linked to the record that goes (AD-52)", async ({
+  page,
+}) => {
+  const OLD = "44444444-4444-4444-8444-444444444444";
+  const answers = [["self", "proxy"], []];
+  await stubAllergies(page);
+  await page.route(`**/api/proxy/api/patients/${ANN.id}`, (route) =>
+    json(route, 200, { ...ANN, replaced_by: null, replaces: [] }),
+  );
+  await page.route(`**/api/proxy/api/patients/${ANN.id}/merge`, (route) =>
+    json(route, 201, {
+      id: "l1",
+      version: 1,
+      status: "active",
+      access_not_moved: answers.shift(),
+    }),
+  );
+  await page.goto(`/en-001/patients/${ANN.id}`);
+  const section = page.getByRole("region", { name: "Merge records" });
+  const merge = async () => {
+    await section.getByLabel(/^Id of the record/).fill(OLD);
+    await section.getByLabel(/^Why are these the same person/).fill("twice");
+    await section
+      .getByRole("button", { name: "Merge into this record" })
+      .click();
+  };
+  await merge();
+  const told = section.getByRole("alert");
+  await expect(told).toContainText(
+    "The patient themself · Proxy for the patient",
+  );
+  await expect(told).toContainText("still see only the old record");
+  await expect(section.getByRole("status")).toHaveText("Merged.");
+  await expect(
+    told.getByRole("link", { name: "Access and consent" }),
+  ).toHaveAttribute("href", `/en-001/patients/${ANN.id}/access`);
+  await axe(page);
+  // The next merge leaves nobody behind, so the words about the last one go.
+  await merge();
+  await expect(section.getByRole("status")).toHaveText("Merged.");
+  await expect(told).toHaveCount(0);
+});
+
 test("an unmerge stopped for refusals of treatment recorded since says so, and goes on once a clinician has looked", async ({
   page,
 }) => {

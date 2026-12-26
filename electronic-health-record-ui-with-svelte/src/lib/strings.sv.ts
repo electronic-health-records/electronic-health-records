@@ -1299,6 +1299,8 @@ export const SV: Strings = {
   mergeLink: "{source} sammanslagen med {target}",
   mergeUndo: "Ångra den här sammanslagningen",
   mergeDone: "Sammanslagen.",
+  mergeNotMoved:
+    "Kopplad till journalen som slogs samman med den här: {who}. Den kopplingen följer inte med, så de ser fortfarande bara den gamla journalen. Om de ska se den här journalen, koppla dem till den här:",
   mergeUndone: "Sammanslagningen ångrades.",
   bannerLabel: "Patientbanderoll",
   bannerBorn: "Född",

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Added (AD-52, H-020):** after a merge, the page says when the patient or a proxy is linked only to the record that went, with a link to the page where that is put right. One new sentence in 27 languages, machine-written but for English and read by no speaker.
+
 - **Fixed (AD-65, H-016)** The identity editor offers a stored middle name such as Mary Jane as one “Goes by” choice while the field is unchanged.
 - **Not verified** The browser test stubs the API. No live service or clinical review. Registration and edited middle names still split at spaces.
 

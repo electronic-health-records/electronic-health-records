@@ -10,8 +10,8 @@
     notSamePersonText,
     refusalText,
   } from "./conflicts.js";
-  import { list, text } from "./shape.js";
-  import { DEFAULT_LOCALE } from "./locales.js";
+  import { list, text, word } from "./shape.js";
+  import { DEFAULT_LOCALE, localizePath } from "./locales.js";
   import { TEXT } from "./i18n.js";
   import Said from "./Said.svelte";
 
@@ -44,6 +44,9 @@
     ids: string[];
   } | null>(null);
   let looked = $state(false);
+  // Who is linked to the record just merged away and not to this one (AD-52): the patient, a proxy or both. Such a link
+  // does not follow a merge, and the person merging is the one who can make the new one.
+  let notMoved = $state<("self" | "proxy")[]>([]);
   let message = $state<string | null>(null);
   let busy = $state(false);
 
@@ -61,6 +64,7 @@
       return;
     }
     busy = true;
+    notMoved = [];
     let res;
     try {
       res = await call("POST", `/api/patients/${targetId}/${path}`, {
@@ -82,6 +86,8 @@
       source = why = "";
       unseen = null;
       looked = false;
+      notMoved =
+        part(res.body, "access_not_moved", list(word("self", "proxy"))) ?? [];
       await onchange();
     } else if (res.status === 404) message = TEXT.notFound;
     else if (
@@ -171,4 +177,22 @@
     </div>
   {/if}
   <Said bind:message />
+  {#if notMoved.length > 0}
+    <div role="alert">
+      <p>
+        {TEXT.mergeNotMoved.replace(
+          "{who}",
+          notMoved.map((kind) => TEXT.relKinds[kind]).join(" · "),
+        )}
+        <a
+          href={localizePath(
+            `/patients/${patientId}/access`,
+            page.data.locale ?? DEFAULT_LOCALE,
+          )}
+        >
+          {TEXT.accessTitle}
+        </a>
+      </p>
+    </div>
+  {/if}
 </section>

@@ -1300,6 +1300,8 @@ export const IS: Strings = {
   mergeLink: "{source} sameinuð {target}",
   mergeUndo: "Afturkalla þessa sameiningu",
   mergeDone: "Sameinað.",
+  mergeNotMoved:
+    "Tengt skránni sem var sameinuð þessari: {who}. Sú tenging flyst ekki með, svo þau sjá áfram aðeins gömlu skrána. Ef þau eiga að sjá þessa skrá skaltu tengja þau við hana hér:",
   mergeUndone: "Sameining afturkölluð.",
   bannerLabel: "Sjúklingaborði",
   bannerBorn: "Fæddur",

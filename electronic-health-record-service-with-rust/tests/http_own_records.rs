@@ -79,7 +79,7 @@ async fn my_records_says_which_was_replaced_and_never_leaves_one_out_in_silence(
         let family = format!("or{}", letters());
         let born = crate::birth_dates::unshared();
         let mut ids = Vec::new();
-        for _ in 0..4 {
+        for _ in 0..6 {
             ids.push(
                 send(
                     "/api/patients".into(),
@@ -118,6 +118,64 @@ async fn my_records_says_which_was_replaced_and_never_leaves_one_out_in_silence(
             "{}",
             merged.text()
         );
+        // AD-52: the administrator is told who stays behind with the old record.
+        assert_eq!(
+            merged.json::<Value>()["access_not_moved"],
+            json!(["proxy"]),
+            "{}",
+            merged.text()
+        );
+        // Nobody stays behind: a proxy of the survivor too, one whose access has ended, and staff.
+        let (left, into) = (&ids[4], &ids[5]);
+        for (id, relationship) in [
+            (left, json!({ "subject": format!("both-{carer}"), "kind": "proxy", "status": "active", "proxy": {
+                "basis": "patient-request", "scopes": ["identity"], "expires_at": until } })),
+            (into, json!({ "subject": format!("both-{carer}"), "kind": "proxy", "status": "active", "proxy": {
+                "basis": "patient-request", "scopes": ["identity"], "expires_at": until } })),
+            (left, json!({ "subject": format!("was-{carer}"), "kind": "self", "status": "ended" })),
+            (left, json!({ "subject": format!("nurse-{carer}"), "kind": "care-team", "status": "active" })),
+        ] {
+            send(
+                format!("/api/patients/{id}/relationships"),
+                json!({ "relationship": relationship, "reason": "asked in person" }),
+            )
+            .await;
+        }
+        let act = |path: String, source: String| {
+            let (server, admin) = (&server, admin.clone());
+            async move {
+                server
+                    .post(&path)
+                    .add_header(admin.0, admin.1)
+                    .json(&json!({ "source": source, "reason": "same person" }))
+                    .await
+                    .json::<Value>()
+            }
+        };
+        let none = act(format!("/api/patients/{into}/merge"), left.clone()).await;
+        assert_eq!(none["access_not_moved"], json!([]), "{none}");
+        // An unmerge has nothing to say about it. The patient's own link is named first.
+        let undone = act(format!("/api/patients/{into}/unmerge"), left.clone()).await;
+        assert_eq!(undone["status"], "reversed", "{undone}");
+        assert!(undone.get("access_not_moved").is_none(), "{undone}");
+        for (subject, kind) in [("other", "proxy"), ("patient", "self")] {
+            let mut relationship =
+                json!({ "subject": format!("{subject}-{carer}"), "kind": kind, "status": "active" });
+            if kind == "proxy" {
+                relationship["proxy"] = json!({
+                    "basis": "patient-request", "scopes": ["identity"], "expires_at": until });
+            }
+            send(
+                format!("/api/patients/{left}/relationships"),
+                json!({ "relationship": relationship, "reason": "asked in person" }),
+            )
+            .await;
+        }
+        let both = act(format!("/api/patients/{into}/merge"), left.clone()).await;
+        assert_eq!(both["access_not_moved"], json!(["self", "proxy"]), "{both}");
+        for word in [&carer, "patient-", "other-"] {
+            assert!(!both.to_string().contains(word), "says who: {both}");
+        }
 
         let mine = || {
             let (server, proxy) = (&server, proxy.clone());

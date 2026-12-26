@@ -24,7 +24,7 @@ use axum::{
     http::{HeaderMap, StatusCode},
     response::{IntoResponse, Response},
 };
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 /// Merge or unmerge another record with this one.
 #[derive(Debug, Deserialize)]
@@ -37,6 +37,16 @@ pub struct LinkRequest {
     /// merged away, and an unmerge every refusal recorded on the survivor since the merge; one not named stops it.
     #[serde(default)]
     pub refusals_seen: Vec<String>,
+}
+
+/// The answer to a merge or an unmerge: the link, and after a merge what did not move with it.
+#[derive(Debug, Serialize)]
+struct Changed {
+    #[serde(flatten)]
+    link: store::StoredLink,
+    /// [`crate::relationships::left_behind`]; only after a merge.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    access_not_moved: Option<Vec<crate::relationships::Kind>>,
 }
 
 /// A store error as a response: a refused merge is a 422 that also carries the machine-readable `refusal` code (and
@@ -157,6 +167,21 @@ async fn change(
     };
     match done {
         Ok(link) => {
+            // A link of the patient's own sign-in, or a proxy's, does not follow a merge: whoever merges is told (AD-52).
+            let access_not_moved = if merging {
+                let now = jiff::Timestamp::now().as_second();
+                match crate::relationships::left_behind(&mut tx, &link.source, &link.target, now)
+                    .await
+                {
+                    Ok(kinds) => Some(kinds),
+                    Err(e) => {
+                        let _ = tx.rollback().await;
+                        return failure(e);
+                    }
+                }
+            } else {
+                None
+            };
             if let Err(r) = audit_resource(
                 &mut *tx,
                 agent,
@@ -191,7 +216,10 @@ async fn change(
                 } else {
                     StatusCode::OK
                 },
-                Json(link),
+                Json(Changed {
+                    link,
+                    access_not_moved,
+                }),
             )
                 .into_response()
         }

@@ -1329,6 +1329,8 @@ export const CY: Strings = {
   mergeLink: "{source} wedi'i uno i {target}",
   mergeUndo: "Dadwneud yr uno hwn",
   mergeDone: "Unwyd.",
+  mergeNotMoved:
+    "Wedi'i gysylltu â'r cofnod a unwyd i'r un hwn: {who}. Nid yw'r cysylltiad hwnnw'n symud, felly dim ond yr hen gofnod y maent yn ei weld o hyd. Os dylent weld y cofnod hwn, cysylltwch nhw ag ef yma:",
   mergeUndone: "Dadwnaed yr uno.",
   bannerLabel: "Baner y claf",
   bannerBorn: "Ganwyd",

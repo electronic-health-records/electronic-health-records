@@ -1293,6 +1293,8 @@ export const JA: Strings = {
   mergeLink: "{source} を {target} に統合",
   mergeUndo: "この統合を元に戻す",
   mergeDone: "統合しました。",
+  mergeNotMoved:
+    "この記録に統合された記録に紐づいている人：{who}。この紐づけは移らないため、今も古い記録しか見られません。この記録を見る必要がある場合は、ここで紐づけてください：",
   mergeUndone: "統合を元に戻しました。",
   bannerLabel: "患者バナー",
   bannerBorn: "生年月日",

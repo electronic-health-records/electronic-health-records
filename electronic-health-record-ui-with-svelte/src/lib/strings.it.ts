@@ -1329,6 +1329,8 @@ export const IT: Strings = {
   mergeLink: "{source} unito in {target}",
   mergeUndo: "Annulla questa unione",
   mergeDone: "Unite.",
+  mergeNotMoved:
+    "Collegato alla cartella unita a questa: {who}. Il collegamento non si trasferisce, quindi vedono ancora solo la vecchia cartella. Se devono vedere questa, li colleghi qui:",
   mergeUndone: "Unione annullata.",
   bannerLabel: "Banner del paziente",
   bannerBorn: "Nato",

@@ -3006,9 +3006,9 @@ fn break_glass_schemas() -> Value {
     all
 }
 
-/// The schemas for merge and unmerge: the request, a link and the list of links.
+/// The schemas for merge and unmerge: the request, a link, the answer to a merge and the list of links.
 fn link_schemas() -> Value {
-    json!({
+    let mut all = json!({
         "LinkRequest": {
             "type": "object", "required": ["source", "reason"],
             "description": "Merge, or unmerge, another record with the one in the path (which survives). The reason is the provenance of the change and is required. A refusal is a 422 ErrorList that may also carry `refusal` (a stable code), `refusal_into` and `conflict_codes`.",
@@ -3046,7 +3046,7 @@ fn link_schemas() -> Value {
                     "type": "object", "required": ["survivor", "records", "conflict_codes"],
                     "properties": {
                         "survivor": {"type": "string", "description": "The record the group is read through."},
-                        "records": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "string"}, "description": "The two records whose identifiers differ."},
+                        "records": {"type": "array", "minItems": 2_u64, "maxItems": 2_u64, "items": {"type": "string"}, "description": "The two records whose identifiers differ."},
                         "conflict_codes": {"type": "array", "items": {"type": "object", "required": ["code"], "properties": {"code": {"type": "string"}}}}
                     }
                 }},
@@ -3055,7 +3055,17 @@ fn link_schemas() -> Value {
                 "next": {"type": ["string", "null"], "description": "Pass as `after` to look at the groups this call did not reach; null when every group has been looked at."}
             }
         }
-    })
+    });
+    // The answer to a merge is the link and who stays behind with the old record (AD-52).
+    let mut merge = all.get("PatientLink").cloned().unwrap_or(Value::Null);
+    crate::json::push_at(&mut merge, "required", json!("access_not_moved"));
+    crate::json::set_at(
+        &mut merge,
+        &["properties", "access_not_moved"],
+        json!({"type": "array", "items": {"type": "string", "enum": ["self", "proxy"]}, "description": "The patient's own sign-in (self), or a proxy's, is linked to the record merged away and not to the survivor. Such a link does not follow a merge, so an administrator links the person to the survivor. Empty when nobody is left behind; it does not say who."}),
+    );
+    crate::json::set(&mut all, "PatientMerge", merge);
+    all
 }
 
 /// Every body schema the service describes, joined from the parts above in order (a name used by two parts would
@@ -3728,7 +3738,7 @@ const BODIES: &[(&str, &str, &str, &str, &str, &str)] = &[
         "/api/patients/{id}/merge",
         "LinkRequest",
         "201",
-        "PatientLink",
+        "PatientMerge",
         "",
     ),
     (

@@ -1293,6 +1293,8 @@ export const TR: Strings = {
   mergeLink: "{source}, şu kayda birleştirildi: {target}",
   mergeUndo: "Bu birleştirmeyi geri al",
   mergeDone: "Birleştirildi.",
+  mergeNotMoved:
+    "Bu kayda birleştirilen kayda bağlı: {who}. Bu bağlantı taşınmaz; bu nedenle hâlâ yalnızca eski kaydı görürler. Bu kaydı görmeleri gerekiyorsa onları buradan bağlayın:",
   mergeUndone: "Birleştirme geri alındı.",
   bannerLabel: "Hasta bandı",
   bannerBorn: "Doğum",

@@ -1200,6 +1200,8 @@ export const ZH_TW: Strings = {
   mergeLink: "{source} 已合併到 {target}",
   mergeUndo: "撤銷此合併",
   mergeDone: "已合併。",
+  mergeNotMoved:
+    "已連結到併入此記錄的那份記錄：{who}。該連結不會隨之轉移，因此他們仍只能看到舊記錄。如果他們應當看到此記錄，請在此處連結：",
   mergeUndone: "已撤銷合併。",
   bannerLabel: "患者橫幅",
   bannerBorn: "出生",

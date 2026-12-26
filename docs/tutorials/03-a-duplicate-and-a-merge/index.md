@@ -89,8 +89,11 @@ curl -s -H "authorization: Bearer $ADMIN" -H 'content-type: application/json' \
 ```
 
 ```text
-{"id":"…","version":1,"author":"…","reason":"Tutorial: the same person registered twice","source":"…","target":"…","status":"active","match_score":1.0,"match_decision":"review","recorded_at":"…"}
+{"id":"…","version":1,"author":"…","reason":"Tutorial: the same person registered twice","source":"…","target":"…","status":"active","match_score":1.0,"match_decision":"review","recorded_at":"…","access_not_moved":[]}
 ```
+
+`access_not_moved` is empty because no patient or proxy signs in to see the record that went. When one does, it says
+`self`, `proxy` or both: such a link does not follow a merge, so an administrator links them to the record that stays.
 
 Read the record that was merged away:
 

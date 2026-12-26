@@ -1255,6 +1255,8 @@ export const AR: Strings = {
   mergeLink: "{source} مدمج في {target}",
   mergeUndo: "تراجع عن هذا الدمج",
   mergeDone: "تم الدمج.",
+  mergeNotMoved:
+    "مرتبط بالسجل الذي دُمج: {who}. لا ينتقل هذا الارتباط، لذا لا يزالون يرون السجل القديم فقط. إذا كان ينبغي أن يروا هذا السجل، فاربطهم به هنا:",
   mergeUndone: "جرى التراجع عن الدمج.",
   bannerLabel: "لافتة المريض",
   bannerBorn: "تاريخ الميلاد",

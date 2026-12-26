@@ -1286,6 +1286,8 @@ export const KO: Strings = {
   mergeLink: "{source} → {target}에 병합됨",
   mergeUndo: "이 병합 취소",
   mergeDone: "병합되었습니다.",
+  mergeNotMoved:
+    "이 기록에 병합된 기록과 연결된 사람: {who}. 이 연결은 옮겨지지 않으므로 여전히 이전 기록만 볼 수 있습니다. 이 기록을 보아야 한다면 여기에서 연결하세요:",
   mergeUndone: "병합이 취소되었습니다.",
   bannerLabel: "환자 배너",
   bannerBorn: "출생",

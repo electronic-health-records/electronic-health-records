@@ -1293,6 +1293,8 @@ export const VI: Strings = {
   mergeLink: "{source} đã gộp vào {target}",
   mergeUndo: "Hoàn tác việc gộp này",
   mergeDone: "Đã gộp.",
+  mergeNotMoved:
+    "Đã liên kết với hồ sơ được gộp vào hồ sơ này: {who}. Liên kết đó không chuyển theo, nên họ vẫn chỉ thấy hồ sơ cũ. Nếu họ cần thấy hồ sơ này, hãy liên kết họ tại đây:",
   mergeUndone: "Đã hoàn tác việc gộp.",
   bannerLabel: "Biểu ngữ bệnh nhân",
   bannerBorn: "Sinh",

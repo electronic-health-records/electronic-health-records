@@ -196,17 +196,6 @@ fn proxy_allows(r: &RelationshipRecord, scope: Option<Scope>, now: i64) -> bool 
 /// read may be any date, so it overlaps.
 #[must_use]
 pub fn overlap(a: &RelationshipRecord, b: &RelationshipRecord, now: i64) -> bool {
-    // Only an end that is past is over; a start to come is not.
-    let ended_by = |r: &RelationshipRecord, at: i64| {
-        r.proxy.as_ref().is_some_and(|t| t.expires_at <= at)
-            || r.period.as_ref().is_some_and(|p| {
-                let end = Period {
-                    start: None,
-                    ..p.clone()
-                };
-                in_period(Some(&end), at) == Some(false)
-            })
-    };
     // The two may give their days in different zones, so it is asked at the moment the other starts.
     let before = |first: &RelationshipRecord, second: &RelationshipRecord| {
         second
@@ -217,6 +206,19 @@ pub fn overlap(a: &RelationshipRecord, b: &RelationshipRecord, now: i64) -> bool
             .is_some_and(|start| ended_by(first, start))
     };
     !ended_by(a, now) && !ended_by(b, now) && !before(a, b) && !before(b, a)
+}
+
+/// Whether a relationship's period is over at `at`, or its proxy terms have run out. Only an end that is past is over; a
+/// start to come is not.
+fn ended_by(r: &RelationshipRecord, at: i64) -> bool {
+    r.proxy.as_ref().is_some_and(|t| t.expires_at <= at)
+        || r.period.as_ref().is_some_and(|p| {
+            let end = Period {
+                start: None,
+                ..p.clone()
+            };
+            in_period(Some(&end), at) == Some(false)
+        })
 }
 
 /// Refuse a relationship that would stand beside another of the same person and kind: ending one would leave the other,
@@ -560,6 +562,49 @@ pub async fn own_patients(
         }
     }
     Ok(out)
+}
+
+/// What a merge of `source` into `target` leaves behind (AD-52): of `self` and `proxy`, in that order, each kind that
+/// somebody has on `source`, not over at `now`, and does not have on `target`. These links do not follow a merge, so those
+/// people see only the old record until a person links them to the other. Who they are is not said.
+///
+/// # Errors
+///
+/// [`StoreError::Db`] on a database failure.
+pub async fn left_behind(
+    db: &mut PgConnection,
+    source: &str,
+    target: &str,
+    now: i64,
+) -> Result<Vec<Kind>, StoreError> {
+    let rows = sqlx::query(AssertSqlSafe(format!(
+        "SELECT {COLUMNS} FROM relationship_current
+             WHERE patient_id IN ($1::uuid, $2::uuid) AND status = 'active' AND kind IN ('self', 'proxy')"
+    )))
+    .bind(source)
+    .bind(target)
+    .fetch_all(db)
+    .await
+    .map_err(db_err)?;
+    let (old, new): (Vec<_>, Vec<_>) = rows
+        .iter()
+        .map(row_to_stored)
+        .collect::<Result<Vec<_>, _>>()?
+        .into_iter()
+        .filter(|r| !ended_by(&r.relationship, now))
+        .partition(|r| r.patient_id == source);
+    let stays = |kind: Kind| {
+        old.iter().map(|r| &r.relationship).any(|r| {
+            r.kind == kind
+                && !new
+                    .iter()
+                    .any(|n| n.relationship.kind == kind && n.relationship.subject == r.subject)
+        })
+    };
+    Ok([Kind::SelfPatient, Kind::Proxy]
+        .into_iter()
+        .filter(|kind| stays(*kind))
+        .collect())
 }
 
 #[cfg(test)]

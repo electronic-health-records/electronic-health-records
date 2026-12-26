@@ -1305,6 +1305,8 @@ export const SW: Strings = {
   mergeLink: "{source} imeunganishwa na {target}",
   mergeUndo: "Tengua uunganishaji huu",
   mergeDone: "Imeunganishwa.",
+  mergeNotMoved:
+    "Wameunganishwa na rekodi iliyounganishwa na hii: {who}. Kiungo hicho hakihami, kwa hiyo bado wanaona rekodi ya zamani tu. Ikiwa wanapaswa kuona rekodi hii, waunganishe nayo hapa:",
   mergeUndone: "Uunganishaji umetenguliwa.",
   bannerLabel: "Bango la mgonjwa",
   bannerBorn: "Alizaliwa",

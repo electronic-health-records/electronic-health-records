@@ -1326,6 +1326,8 @@ export const ES: Strings = {
   mergeLink: "{source} fusionado en {target}",
   mergeUndo: "Deshacer esta fusión",
   mergeDone: "Fusionadas.",
+  mergeNotMoved:
+    "Con acceso a la historia que se fusionó con esta: {who}. Ese vínculo no se traslada, así que siguen viendo solo la historia antigua. Si deben ver esta, vincúlelos a ella aquí:",
   mergeUndone: "Fusión deshecha.",
   bannerLabel: "Banner del paciente",
   bannerBorn: "Nacimiento",

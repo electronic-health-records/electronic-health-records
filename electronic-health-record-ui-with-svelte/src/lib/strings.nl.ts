@@ -1316,6 +1316,8 @@ export const NL: Strings = {
   mergeLink: "{source} samengevoegd in {target}",
   mergeUndo: "Maak deze samenvoeging ongedaan",
   mergeDone: "Samengevoegd.",
+  mergeNotMoved:
+    "Gekoppeld aan het dossier dat met dit dossier is samengevoegd: {who}. Die koppeling gaat niet mee, dus zij zien nog steeds alleen het oude dossier. Als zij dit dossier moeten zien, koppel hen er dan hier aan:",
   mergeUndone: "Samenvoeging ongedaan gemaakt.",
   bannerLabel: "Patiëntbanner",
   bannerBorn: "Geboren",

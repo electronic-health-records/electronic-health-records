@@ -1315,6 +1315,8 @@ export const ID: Strings = {
   mergeLink: "{source} digabungkan ke {target}",
   mergeUndo: "Batalkan penggabungan ini",
   mergeDone: "Digabungkan.",
+  mergeNotMoved:
+    "Tertaut ke rekam yang digabungkan ke rekam ini: {who}. Tautan itu tidak ikut pindah, jadi mereka masih hanya melihat rekam lama. Jika mereka harus melihat rekam ini, tautkan mereka di sini:",
   mergeUndone: "Penggabungan dibatalkan.",
   bannerLabel: "Spanduk pasien",
   bannerBorn: "Lahir",

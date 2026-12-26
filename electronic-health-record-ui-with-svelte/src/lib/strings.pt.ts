@@ -1317,6 +1317,8 @@ export const PT: Strings = {
   mergeLink: "{source} fundido em {target}",
   mergeUndo: "Desfazer esta união",
   mergeDone: "Unidos.",
+  mergeNotMoved:
+    "Vinculado ao registro que foi unido a este: {who}. Esse vínculo não é transferido, portanto continuam vendo apenas o registro antigo. Se devem ver este, vincule-os a ele aqui:",
   mergeUndone: "União desfeita.",
   bannerLabel: "Faixa do paciente",
   bannerBorn: "Nascimento",

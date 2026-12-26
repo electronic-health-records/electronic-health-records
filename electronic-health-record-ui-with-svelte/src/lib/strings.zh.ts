@@ -1214,6 +1214,8 @@ export const ZH: Strings = {
   mergeLink: "{source} 已合并到 {target}",
   mergeUndo: "撤销此合并",
   mergeDone: "已合并。",
+  mergeNotMoved:
+    "已关联到并入此记录的那份记录：{who}。该关联不会随之转移，因此他们仍只能看到旧记录。如果他们应当看到此记录，请在此处关联：",
   mergeUndone: "已撤销合并。",
   bannerLabel: "患者横幅",
   bannerBorn: "出生",

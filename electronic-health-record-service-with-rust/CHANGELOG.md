@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **Added (AD-52, H-020):** the answer to `POST /api/patients/{id}/merge` has `access_not_moved`: `self`, `proxy` or both when such a link to the record merged away does not reach the survivor.
+
 - **Fixed (clinical, H-012), HL7 feed (FH-11):** a message with an accent as an escape in another set (`M\XFC\ller`) was applied with a replacement character in the name. It is refused and kept for a person.
 - **Added and changed (HL7 feed):** the character set in MSH-18 is used: UTF-8, ASCII and ISO 8859 are read, and the answer is in the same set. **A sender that names a set its text is not in is now refused**; UTF-8 was read whatever MSH-18 said. New direct dependency: `encoding_rs`, already in the tree.
 

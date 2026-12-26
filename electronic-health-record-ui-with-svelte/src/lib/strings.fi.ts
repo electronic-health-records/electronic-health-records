@@ -1317,6 +1317,8 @@ export const FI: Strings = {
   mergeLink: "{source} yhdistetty kohteeseen {target}",
   mergeUndo: "Kumoa tämä yhdistäminen",
   mergeDone: "Yhdistetty.",
+  mergeNotMoved:
+    "Liitetty potilaskertomukseen, joka yhdistettiin tähän: {who}. Liitos ei siirry, joten he näkevät yhä vain vanhan potilaskertomuksen. Jos heidän kuuluu nähdä tämä, liittäkää heidät siihen täällä:",
   mergeUndone: "Yhdistäminen kumottu.",
   bannerLabel: "Potilasbanneri",
   bannerBorn: "Syntynyt",

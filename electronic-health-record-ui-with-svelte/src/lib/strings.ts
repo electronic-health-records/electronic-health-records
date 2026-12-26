@@ -1272,6 +1272,8 @@ export const STRINGS = {
   mergeLink: "{source} merged into {target}",
   mergeUndo: "Undo this merge",
   mergeDone: "Merged.",
+  mergeNotMoved:
+    "Linked to the record that was merged away: {who}. That link does not move, so they still see only the old record. If they should see this one, link them to it here:",
   mergeUndone: "Merge undone.",
   bannerLabel: "Patient banner",
   bannerBorn: "Born",

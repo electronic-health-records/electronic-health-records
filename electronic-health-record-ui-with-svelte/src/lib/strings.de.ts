@@ -1348,6 +1348,8 @@ export const DE: Strings = {
   mergeLink: "{source} zusammengeführt in {target}",
   mergeUndo: "Diese Zusammenführung rückgängig machen",
   mergeDone: "Zusammengeführt.",
+  mergeNotMoved:
+    "Mit der Akte verknüpft, die in diese überführt wurde: {who}. Diese Verknüpfung geht nicht mit über; zu sehen ist dort weiterhin nur die alte Akte. Wenn diese Akte sichtbar sein soll, verknüpfen Sie sie hier:",
   mergeUndone: "Zusammenführung rückgängig gemacht.",
   bannerLabel: "Patientenbanner",
   bannerBorn: "Geboren",

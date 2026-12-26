@@ -1331,6 +1331,8 @@ export const FR: Strings = {
   mergeLink: "{source} fusionné dans {target}",
   mergeUndo: "Annuler cette fusion",
   mergeDone: "Fusionné.",
+  mergeNotMoved:
+    "Relié au dossier fusionné dans celui-ci : {who}. Ce lien ne suit pas la fusion : seul l'ancien dossier reste visible pour ces personnes. Si elles doivent voir celui-ci, reliez-les ici :",
   mergeUndone: "Fusion annulée.",
   bannerLabel: "Bandeau du patient",
   bannerBorn: "Naissance",

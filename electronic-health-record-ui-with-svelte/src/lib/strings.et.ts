@@ -1296,6 +1296,8 @@ export const ET: Strings = {
   mergeLink: "{source} ühendatud kirjega {target}",
   mergeUndo: "Võta see ühendamine tagasi",
   mergeDone: "Ühendatud.",
+  mergeNotMoved:
+    "Seotud kirjega, mis liideti sellega: {who}. See seos ei liigu kaasa, seega näevad nad endiselt ainult vana kirjet. Kui nad peaksid nägema seda kirjet, siduge nad sellega siin:",
   mergeUndone: "Ühendamine on tagasi võetud.",
   bannerLabel: "Patsiendi riba",
   bannerBorn: "Sündinud",

@@ -1299,6 +1299,8 @@ export const DA: Strings = {
   mergeLink: "{source} lagt sammen med {target}",
   mergeUndo: "Fortryd denne sammenlægning",
   mergeDone: "Sammenlagt.",
+  mergeNotMoved:
+    "Knyttet til den journal, der blev lagt ind i denne: {who}. Den tilknytning flytter ikke med, så de ser stadig kun den gamle journal. Hvis de skal se denne, så knyt dem til den her:",
   mergeUndone: "Sammenlægningen er fortrudt.",
   bannerLabel: "Patientbanner",
   bannerBorn: "Født",
