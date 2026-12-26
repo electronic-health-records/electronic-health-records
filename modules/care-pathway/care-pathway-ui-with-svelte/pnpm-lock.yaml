@@ -39,11 +39,11 @@ importers:
         specifier: ^2.6.3
         version: 2.6.3(svelte@5.63.0)
       '@svar-ui/svelte-gantt':
-        specifier: ^2.8.4
-        version: 2.8.4(svelte@5.63.0)
+        specifier: ^2.8.5
+        version: 2.8.5(svelte@5.63.0)
       '@svar-ui/svelte-grid':
-        specifier: ^2.7.7
-        version: 2.7.7(svelte@5.63.0)
+        specifier: ^2.7.8
+        version: 2.7.8(svelte@5.63.0)
       '@svar-ui/svelte-kanban':
         specifier: ^2.7.0
         version: 2.7.0(picomatch@4.0.7)(svelte@5.63.0)(typescript@6.0.3)
@@ -53,10 +53,10 @@ importers:
         version: 1.66.1
       '@sveltejs/adapter-auto':
         specifier: ^10.0.0
-        version: 10.0.0(@sveltejs/kit@3.5.3(@sveltejs/vite-plugin-svelte@7.4.0(svelte@5.63.0)(vite@8.4.5(@types/node@26.6.12)))(svelte@5.63.0)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)))
+        version: 10.0.0(@sveltejs/kit@3.7.0(@sveltejs/vite-plugin-svelte@7.4.0(svelte@5.63.0)(vite@8.4.5(@types/node@26.6.12)))(svelte@5.63.0)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)))
       '@sveltejs/kit':
-        specifier: ^3.5.3
-        version: 3.5.3(@sveltejs/vite-plugin-svelte@7.4.0(svelte@5.63.0)(vite@8.4.5(@types/node@26.6.12)))(svelte@5.63.0)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12))
+        specifier: ^3.7.0
+        version: 3.7.0(@sveltejs/vite-plugin-svelte@7.4.0(svelte@5.63.0)(vite@8.4.5(@types/node@26.6.12)))(svelte@5.63.0)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12))
       '@sveltejs/vite-plugin-svelte':
         specifier: ^7.4.0
         version: 7.4.0(svelte@5.63.0)(vite@8.4.5(@types/node@26.6.12))
@@ -376,32 +376,32 @@ packages:
   '@svar-ui/filter-store@2.6.3':
     resolution: {integrity: sha512-GQL+DxoZh8dye9qmv6xz1ZfeKHZZiVeCHKWuEnnG7NfRSKNtjn1EQhXbZpn2qC/30++HCZQr6nj7lKejW1/k3Q==}
 
-  '@svar-ui/gantt-data-provider@2.8.4':
-    resolution: {integrity: sha512-LJNr6fPGjG4h7ecOrrHY8pm3rp5KYaOx1YHA3fCSKMHdc6Y2xOUAVSzSx/eWE99wM/Jifb8NQPk7/mdBX/bNAw==}
+  '@svar-ui/gantt-data-provider@2.8.5':
+    resolution: {integrity: sha512-QzYWHeYOepd58rO3K/Awb5pa26EUVI6RqEO8BfXlqDj7l2Pyer6lKLGUDiQTnGwa79WI14qpiEQY0crhX7m3ng==}
 
-  '@svar-ui/gantt-locales@2.8.4':
-    resolution: {integrity: sha512-6+1B9gGW76PRJIUBD8GMYYcpK09JuziWcwefkd3g+hwXwFYyAfKlZZ+CPu91wrpbGoG0rydKB35yWS51xVIQSA==}
+  '@svar-ui/gantt-locales@2.8.5':
+    resolution: {integrity: sha512-RtcYjVHyZtXOgm03F2gfZv4vT/QkbfVzfp43Z8Q7n1B/pOFatE/yE//cR5gPy2hOms5dXuwS8sH7yf0HA3Ko2g==}
 
-  '@svar-ui/gantt-store@2.8.4':
-    resolution: {integrity: sha512-3NbJq47phgqa1QyU/AwAusNCcbt58BW0IlfVFrZYD/i+yUGBbYJ+mrgl9vo+fwEyH170qVvgHOtqxU+NgOd+9Q==}
+  '@svar-ui/gantt-store@2.8.5':
+    resolution: {integrity: sha512-9v4pMjPebZhdsprcud0CZiIBrlS97XFKFe5Mqu6CreiRGE0c9lO82W5HYH+4eSLmfXKOXi3ArjVqAqJzwYFSUg==}
 
   '@svar-ui/grid-data-provider@2.7.0':
     resolution: {integrity: sha512-bLhxYwGVjWnC3NbvGeYoOJ3Kv7/qhbEIJeXZhwGQZLYEYUaYrkgmz2pCVmzSt2EfPLG4YlUMf3y+Afz0EoE86g==}
 
-  '@svar-ui/grid-data-provider@2.7.7':
-    resolution: {integrity: sha512-8zOhrrlrGNW10TyWQDK6ewNULaNgID0KSdAu/RS2p+otmgsoiJmSTr6+593POJZICm67m+0246U++0FO4DAh+A==}
+  '@svar-ui/grid-data-provider@2.7.8':
+    resolution: {integrity: sha512-ut3YdtC4zUP4Y3gQuyLkhBezao9ykSrDl9uNC/P1y56+cWDO6+lGkbja+8nehNmF+aFkuQsLfY7kU2HRz12pjw==}
 
   '@svar-ui/grid-locales@2.7.0':
     resolution: {integrity: sha512-/y4aR6CEbIAsV2YTeLRPfGXTIKYBWqrKc485LN2xkT6jPilT5i1QST1BRn+S2ANC9p83MXCNVLJxAoR+3glsBw==}
 
-  '@svar-ui/grid-locales@2.7.7':
-    resolution: {integrity: sha512-0GM8hpDRhnSupS5s+rVpUQ/I/ZjmwK+v93MdbVAanPqsxj5MXkyQ72hO9C+/vXW4dyXeKF/6Uyq3mlB3eLHzHg==}
+  '@svar-ui/grid-locales@2.7.8':
+    resolution: {integrity: sha512-ZZUO15CPsgFjDLtupjW2vZa2JAIz/HGvRVko3Ye2GZ9t/xKPZYdsNj+H+mhtKUWu1HeI+RtIJ9dj1PxDT4PcOA==}
 
   '@svar-ui/grid-store@2.7.0':
     resolution: {integrity: sha512-m23KKQPuEyDfXiD+nLe7LCGX2+zRhbGUxIUzjAnInqhtjAM0HyhWsQpuZzzXhSdUyFYje5haStffUoK6rrpq6Q==}
 
-  '@svar-ui/grid-store@2.7.7':
-    resolution: {integrity: sha512-uLO+ipcPEXGXBKwvPmuTshvfIZqufrrJrRWilT4gafqb51h/ziNMVquY1V6Xj1pMTV3858FMXTfsSSbVlT76iw==}
+  '@svar-ui/grid-store@2.7.8':
+    resolution: {integrity: sha512-FNBbefYfwx3yNUg9YwjUwaVmpSR5kO8REd8TvQXPK6Ru+71GXeFyiMLjqPVwMlicUErM6MmQOahM6+RkJ2Cd8A==}
 
   '@svar-ui/kanban-locales@2.7.0':
     resolution: {integrity: sha512-EbTv/q7BIHy+0CTaqOQwNxi+FUZeX9maf+nAwJBYVogpgJPpzWL5K13yywOXXjT0qGH8sgM07RG2oZu7AzBIGw==}
@@ -482,16 +482,16 @@ packages:
     peerDependencies:
       svelte: ^5.0.0
 
-  '@svar-ui/svelte-gantt@2.8.4':
-    resolution: {integrity: sha512-QBH9vI12Kxu2pdgTsEY2NUYKE1cwcNwnNDCTPm7nMLKvA0H44Pq+43s1aXEqfPURY7kEHfdxMt83GErugnK9Fg==}
+  '@svar-ui/svelte-gantt@2.8.5':
+    resolution: {integrity: sha512-ZNn3xyecIqBbAc5XgVzsGuSIYcWOHNtb+egu+/nPsvPPtbV4NO5KKoJnYxfEjU3C8PYZsgahZ9RTz44dzCDXUg==}
     peerDependencies:
       svelte: ^5.0.0
 
   '@svar-ui/svelte-grid@2.7.0':
     resolution: {integrity: sha512-kgPIwNi8JxdQRgmgDn5SmfZFGg7kp/L0jQPXpIpsXZ9Yun/E6XeYRpfduG9DRchzP714dHGxJ50UEW4p7+/b9w==}
 
-  '@svar-ui/svelte-grid@2.7.7':
-    resolution: {integrity: sha512-8QtOCNN3UDbr1TMAu+6bXUfDM2i+uE10U/eXM0CrM78p1PYdx049KBCB7L+i8F0UTP0pP0qw9WBXBIr0XlhXLQ==}
+  '@svar-ui/svelte-grid@2.7.8':
+    resolution: {integrity: sha512-FL4HVRkXiGS+q0nAO7BDBbg+DQiPXiSmr6E0p4YHbFSOoxMlsoVvBHDFfjg8X0yDdnH2QJLuwNKGSP0UdXStpw==}
     peerDependencies:
       svelte: ^5.0.0
 
@@ -538,8 +538,8 @@ packages:
     peerDependencies:
       '@sveltejs/kit': ^3.4.0
 
-  '@sveltejs/kit@3.5.3':
-    resolution: {integrity: sha512-87dwvu2YMLSnrlwycC0m1wvWYVzeToRJMQ0w7KUWslGYHIS7MD/B/hRirbh5W2BshyAwT0OO3ul3F9QgDQED3Q==}
+  '@sveltejs/kit@3.7.0':
+    resolution: {integrity: sha512-b7RdZz/kVnJNUv1RmX1T1hCaiz9nZ0COPhIHmWS7RFTWhRJ0fV9QnqRU3pv+F65bO6fOhE8IRoBE0/8TazMdAg==}
     engines: {node: '>=22.17'}
     hasBin: true
     peerDependencies:
@@ -1359,17 +1359,17 @@ snapshots:
     dependencies:
       '@svar-ui/lib-state': 1.10.1
 
-  '@svar-ui/gantt-data-provider@2.8.4':
+  '@svar-ui/gantt-data-provider@2.8.5':
     dependencies:
-      '@svar-ui/gantt-store': 2.8.4
+      '@svar-ui/gantt-store': 2.8.5
       '@svar-ui/lib-data-provider': 1.7.4
       date-fns: 3.6.0
 
-  '@svar-ui/gantt-locales@2.8.4': {}
+  '@svar-ui/gantt-locales@2.8.5': {}
 
-  '@svar-ui/gantt-store@2.8.4':
+  '@svar-ui/gantt-store@2.8.5':
     dependencies:
-      '@svar-ui/grid-store': 2.7.7
+      '@svar-ui/grid-store': 2.7.8
       '@svar-ui/lib-dom': 0.14.2
       '@svar-ui/lib-state': 1.10.1
       date-fns: 3.6.0
@@ -1378,20 +1378,20 @@ snapshots:
     dependencies:
       '@svar-ui/lib-data-provider': 1.7.2
 
-  '@svar-ui/grid-data-provider@2.7.7':
+  '@svar-ui/grid-data-provider@2.7.8':
     dependencies:
       '@svar-ui/lib-data-provider': 1.7.4
 
   '@svar-ui/grid-locales@2.7.0': {}
 
-  '@svar-ui/grid-locales@2.7.7': {}
+  '@svar-ui/grid-locales@2.7.8': {}
 
   '@svar-ui/grid-store@2.7.0':
     dependencies:
       '@svar-ui/lib-dom': 0.12.1
       '@svar-ui/lib-state': 1.9.6
 
-  '@svar-ui/grid-store@2.7.7':
+  '@svar-ui/grid-store@2.7.8':
     dependencies:
       '@svar-ui/lib-dom': 0.14.2
       '@svar-ui/lib-state': 1.10.1
@@ -1525,19 +1525,19 @@ snapshots:
       '@svar-ui/svelte-menu': 2.6.3(svelte@5.63.0)
       svelte: 5.63.0
 
-  '@svar-ui/svelte-gantt@2.8.4(svelte@5.63.0)':
+  '@svar-ui/svelte-gantt@2.8.5(svelte@5.63.0)':
     dependencies:
       '@svar-ui/core-locales': 2.6.3
-      '@svar-ui/gantt-data-provider': 2.8.4
-      '@svar-ui/gantt-locales': 2.8.4
-      '@svar-ui/gantt-store': 2.8.4
-      '@svar-ui/grid-store': 2.7.7
+      '@svar-ui/gantt-data-provider': 2.8.5
+      '@svar-ui/gantt-locales': 2.8.5
+      '@svar-ui/gantt-store': 2.8.5
+      '@svar-ui/grid-store': 2.7.8
       '@svar-ui/lib-dom': 0.14.2
       '@svar-ui/lib-state': 1.10.1
       '@svar-ui/lib-svelte': 0.5.3
       '@svar-ui/svelte-core': 2.6.3(svelte@5.63.0)
       '@svar-ui/svelte-editor': 2.7.2(svelte@5.63.0)
-      '@svar-ui/svelte-grid': 2.7.7(svelte@5.63.0)
+      '@svar-ui/svelte-grid': 2.7.8(svelte@5.63.0)
       '@svar-ui/svelte-menu': 2.6.3(svelte@5.63.0)
       '@svar-ui/svelte-toolbar': 2.6.3(svelte@5.63.0)
       svelte: 5.63.0
@@ -1554,11 +1554,11 @@ snapshots:
       '@svar-ui/svelte-menu': 2.6.0
       '@svar-ui/svelte-toolbar': 2.6.0
 
-  '@svar-ui/svelte-grid@2.7.7(svelte@5.63.0)':
+  '@svar-ui/svelte-grid@2.7.8(svelte@5.63.0)':
     dependencies:
-      '@svar-ui/grid-data-provider': 2.7.7
-      '@svar-ui/grid-locales': 2.7.7
-      '@svar-ui/grid-store': 2.7.7
+      '@svar-ui/grid-data-provider': 2.7.8
+      '@svar-ui/grid-locales': 2.7.8
+      '@svar-ui/grid-store': 2.7.8
       '@svar-ui/lib-dom': 0.14.2
       '@svar-ui/lib-state': 1.10.1
       '@svar-ui/lib-svelte': 0.5.3
@@ -1629,11 +1629,11 @@ snapshots:
     dependencies:
       acorn: 8.19.2
 
-  '@sveltejs/adapter-auto@10.0.0(@sveltejs/kit@3.5.3(@sveltejs/vite-plugin-svelte@7.4.0(svelte@5.63.0)(vite@8.4.5(@types/node@26.6.12)))(svelte@5.63.0)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)))':
+  '@sveltejs/adapter-auto@10.0.0(@sveltejs/kit@3.7.0(@sveltejs/vite-plugin-svelte@7.4.0(svelte@5.63.0)(vite@8.4.5(@types/node@26.6.12)))(svelte@5.63.0)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)))':
     dependencies:
-      '@sveltejs/kit': 3.5.3(@sveltejs/vite-plugin-svelte@7.4.0(svelte@5.63.0)(vite@8.4.5(@types/node@26.6.12)))(svelte@5.63.0)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12))
+      '@sveltejs/kit': 3.7.0(@sveltejs/vite-plugin-svelte@7.4.0(svelte@5.63.0)(vite@8.4.5(@types/node@26.6.12)))(svelte@5.63.0)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12))
 
-  '@sveltejs/kit@3.5.3(@sveltejs/vite-plugin-svelte@7.4.0(svelte@5.63.0)(vite@8.4.5(@types/node@26.6.12)))(svelte@5.63.0)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12))':
+  '@sveltejs/kit@3.7.0(@sveltejs/vite-plugin-svelte@7.4.0(svelte@5.63.0)(vite@8.4.5(@types/node@26.6.12)))(svelte@5.63.0)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12))':
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       '@rolldown/pluginutils': 1.1.2
