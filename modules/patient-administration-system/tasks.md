@@ -126,6 +126,10 @@ Each number is the finding of the same number in [`docs/audits/2026-12-22.md`](d
 
 ### Review 2026-10-21: defects and code quality (BUG, QUAL)
 
+The [QUAL-19 reconnect test](patient-administration-system-ui-with-svelte/tests/unit/redis-client.test.ts)
+now uses the arrival of the replacement command to time the old socket's events (2026-12-27).
+Keep the real command timeout when changing this fixture.
+
 From three read-only audits; reasoning and counts in [`plan.md`](plan.md#8-code-quality-review-2026-10-21). The high-impact claims were re-checked against the code. Order: [`plan.md` §9](plan.md#9-suggested-order-for-sections-7-and-8).
 
   **Coverage follow-up 2026-11-20:** load-generator tests exercise every CLI value/error branch, soak-window drift, closed/open report rendering, pass/fail verdicts, fixture distribution, and database reconciliation of HTTP contention wins against slot holders, audit rows and outbox events. Deterministic local HTTP servers now drive every scenario's complete wire flow and its 409, 500, empty-IHE and transport-error paths; socket-level runner tests cover closed and open phases, shedding, worker failure and stress knees; a small end-to-end run covers start-up failures and writes and reads a passing report. The fixture test found and fixed cycle sizes not divisible by 50 creating too many slots (and zero creating 50 empty schedules). A targeted LLVM tarpaulin run with all 24 tests and PostgreSQL reports 665 of 694 lines, **95.82%**: budgets 25/25, fixtures 107/108, main 200/220, runner 86/86, scenarios 195/203, stats 52/52. The prior full-workspace run remains 83.7% overall and reported 27.9% for this crate; its differently scoped denominator means the workspace must be rerun before claiming an exact overall delta or adding a workspace threshold.

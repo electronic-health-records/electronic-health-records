@@ -27,11 +27,8 @@ afterEach(async () => {
   for (const s of servers.splice(0)) await s.close();
 });
 
-/** A server that answers with `answer(command)`: `undefined` never answers, "drop" closes the socket, and
- * `{ delayMs, value }` answers late. */
-async function fakeRedis(
-  answer: (cmd: string[]) => Resp | undefined | "drop" | { delayMs: number; value: Resp },
-): Promise<Fake> {
+/** The server stays silent for `undefined` and closes the socket for "drop". */
+async function fakeRedis(answer: (cmd: string[]) => Resp | undefined): Promise<Fake> {
   const seen: string[][] = [];
   const sockets = new Set<net.Socket>();
   let connections = 0;
@@ -46,10 +43,7 @@ async function fakeRedis(
         seen.push(cmd);
         const a = answer(cmd);
         if (a === "drop") socket.destroy();
-        else if (a !== null && typeof a === "object" && "delayMs" in a) {
-          const { delayMs, value } = a;
-          setTimeout(() => socket.writable && socket.write(reply(value)), delayMs);
-        } else if (a !== undefined) socket.write(reply(a));
+        else if (a !== undefined) socket.write(reply(a));
       }
     });
   });
@@ -124,19 +118,21 @@ describe("RedisClient", () => {
     c.close();
   });
 
-  it("ignores a late event from a connection it has already dropped", async () => {
-    // Found by CI: after a timeout, the dropped socket's `close` arrived while the next command was waiting on
-    // a new connection, and dropped that one too. Made certain here by emitting it during the wait.
-    const r = await fakeRedis((cmd) => (cmd[0] === "SLOW" ? { delayMs: 80, value: "late" } : kv(cmd)));
+  it("ignores late events from a dropped connection while its replacement awaits a reply", async () => {
+    const r = await fakeRedis((cmd) => {
+      if (cmd[0] !== "FRESH") return kv(cmd);
+      // The replacement has sent its command and cannot have received our reply yet.
+      dropped.emit("close");
+      dropped.emit("error", new Error("ECONNRESET on the old socket"));
+      dropped.emit("data", reply("stale"));
+      return "fresh";
+    });
     const c = new RedisClient({ url: r.url, timeoutMs: 100 });
     await c.command("SET", "a", "1");
     const dropped = (c as unknown as { socket: net.Socket }).socket;
     await expect(c.command("HANG")).rejects.toThrow(/timed out/);
-    const waiting = c.command("SLOW");
-    await new Promise((res) => setTimeout(res, 30)); // connected again, waiting for the reply
-    dropped.emit("close");
-    dropped.emit("error", new Error("ECONNRESET on the old socket"));
-    await expect(waiting).resolves.toBe("late");
+    await expect(c.command("FRESH")).resolves.toBe("fresh");
+    expect(r.connections).toBe(2);
     c.close();
   });
 

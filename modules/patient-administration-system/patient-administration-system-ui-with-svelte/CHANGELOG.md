@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Tests
+
+- The Redis reconnect test now injects late socket events when the replacement command arrives.
+  It checks that a stale reply cannot answer the new command. The client and its deadlines are unchanged.
+  The test uses a local server. No deployed Redis instance was exercised.
+
 - **Fourteen more locales, 66 in all:** Turkish, Thai, Estonian, Finnish and Icelandic (`-001` and a regional code each), `da-dk`, `da-gl`, `ur-in` and `ur-pk` (right to left). Machine-written first drafts, unreviewed. Not verified: Playwright and the bundle budget were not run.
 ### Changed
 - Svelte's deprecated `use:` actions and `{@const}` tags are attachments and declaration tags (DEP-12). `pnpm run check` fails on a warning.

@@ -30,6 +30,11 @@ Backend-for-frontend. OIDC code flow with PKCE; ID token verified (RS256, issuer
 
 Vitest (`tests/unit`, pure unit tests opt into `// @vitest-environment node` per `TO-UI-1`), Playwright with axe and a real Keycloak (`tests/e2e`, one worker), a 390x844 project (`mobile.spec.ts`). See [`../../spec/11-testing-strategy.md`](../../spec/11-testing-strategy.md) and [`../../spec/locales.md`](../../spec/locales.md).
 
+The Redis reconnect test (QUAL-19, `tests/unit/redis-client.test.ts`) must deliver late close,
+error and data events from the expired connection while its replacement is awaiting a reply.
+The local server triggers them on receipt of the new command, before replying. Only the new
+connection's reply may complete that command.
+
 ## Not done
 
 Manual accessibility audit; fluent translation review (`governance/translation-review.md`); Lily widget label translation; `sitemap.xml` with `hreflang`.
