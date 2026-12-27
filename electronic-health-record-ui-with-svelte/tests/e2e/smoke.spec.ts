@@ -178,6 +178,59 @@ test("compare shows the explainable result and 'not available', never zero", asy
   ).toBeVisible();
 });
 
+test("editing either identity clears the comparison before the next request (H-001)", async ({
+  page,
+}) => {
+  let requests = 0;
+  await page.route("**/api/proxy/api/patients/compare", (route) => {
+    requests++;
+    return route.fulfill({ json: RESULT });
+  });
+  await page.goto("/en-001/patients/compare");
+  const compare = page.getByRole("button", { name: "Compare" });
+  const names = page.getByLabel("Family name");
+  await names.first().fill("Smith");
+  await names.last().fill("Smith");
+  for (const [index, name] of ["Jones", "Other"].entries()) {
+    await compare.click();
+    const decision = page.getByRole("heading", { name: /Needs human review/ });
+    await expect(decision).toBeVisible();
+    await names.nth(index).fill(name);
+    await expect(decision).toHaveCount(0);
+    await expect(page.getByText("Score: 0.50")).toHaveCount(0);
+    await expect(page.getByRole("table")).toHaveCount(0);
+    await expect(
+      page.getByText("given name not available to confirm the link"),
+    ).toHaveCount(0);
+    expect(requests).toBe(index + 1);
+  }
+});
+
+test("comparison distinguishes an omitted similarity from a reported zero", async ({
+  page,
+}) => {
+  await page.route("**/api/proxy/api/patients/compare", (route) =>
+    route.fulfill({
+      json: {
+        ...RESULT,
+        fields: [
+          { field: "given_name", weight: 0.2, note: "Missing given name" },
+          {
+            field: "family_name",
+            weight: 0.3,
+            note: "Different names",
+            similarity: 0,
+          },
+        ],
+      },
+    }),
+  );
+  await page.goto("/en-001/patients/compare");
+  await page.getByRole("button", { name: "Compare" }).click();
+  await expect(page.getByRole("cell", { name: "not available" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "0.00" })).toBeVisible();
+});
+
 test("a failed comparison is announced", async ({ page }) => {
   await page.route("**/api/proxy/api/patients/compare", (route) =>
     route.fulfill({ status: 500, body: "x" }),

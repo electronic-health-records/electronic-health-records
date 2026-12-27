@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Fixed (clinical, H-001)** — Editing either identity or comparing again clears the old score, decision, conflicts and notices. Late answers cannot replace a newer comparison. A missing similarity no longer breaks the table, and a measured zero still reads 0.00.
+- **Limits** — Requests already sent may still run. No change to the matcher or automatic linking rules. Tested with synthetic responses only, without a live service or clinical validation.
+
 - **Fixed (clinical, H-002)** — The reason for registering anyway could carry over to a different duplicate review. Editing the registration or checking it again clears the old comparison, chart links and override reason. A late duplicate response cannot restore them.
 - **Limits** — An earlier request can still save a record. The page still reports an uncertain save and keeps its retry key. No change to matching or service rules. Tested with synthetic responses only, without a live service or clinical validation.
 

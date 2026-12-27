@@ -20,7 +20,20 @@
     birth_date: p.birth || null,
   });
 
-  const busy = new Busy();
+  // As on patient search, an edit frees the new inputs for submission.
+  // The previous request can finish but cannot answer for this pair.
+  let busy = $state.raw(new Busy());
+
+  function clearAnswer() {
+    result = null;
+    failed = false;
+    refused = null;
+  }
+
+  function edited() {
+    if (busy.on) busy = new Busy();
+    clearAnswer();
+  }
 
   async function submit(event: SubmitEvent) {
     event.preventDefault();
@@ -28,20 +41,14 @@
   }
 
   async function compareNow() {
-    failed = false;
-    refused = null;
+    clearAnswer();
+    const mine = busy;
     const res = await comparePatients(patient(a), patient(b));
-    if (res.status === 401 || res.status === 403) {
+    if (mine !== busy) return;
+    if (res.status === 401 || res.status === 403)
       refused = commonProblem(res.status, res.body);
-      result = null;
-      return;
-    }
-    if (res.status !== 200 || !res.body) {
-      result = null;
-      failed = true;
-      return;
-    }
-    result = res.body;
+    else if (res.status !== 200 || !res.body) failed = true;
+    else result = res.body;
   }
 </script>
 
@@ -49,7 +56,7 @@
 
 <h1>{TEXT.compareTitle}</h1>
 
-<form onsubmit={submit}>
+<form onsubmit={submit} oninput={edited}>
   <div class="pair">
     {#each [{ id: "a", label: TEXT.patientA, model: a }, { id: "b", label: TEXT.patientB, model: b }] as p (p.id)}
       <fieldset>
@@ -118,9 +125,7 @@
           <tr role="row">
             <td role="cell" data-label={TEXT.field}>{f.field}</td>
             <td role="cell" data-label={TEXT.similarity}>
-              {f.similarity === null
-                ? TEXT.notAvailable
-                : f.similarity.toFixed(2)}
+              {f.similarity?.toFixed(2) ?? TEXT.notAvailable}
             </td>
             <td role="cell">{f.note}</td>
           </tr>

@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-27 — Keep a patient comparison with the pair submitted (H-001)
+
+- **Fixed (clinical, H-001)** — Editing either identity or comparing again clears the old score, decision, conflicts and notices. Late answers cannot replace a newer comparison. A missing similarity no longer breaks the table, and a measured zero still reads 0.00.
+- **Limits** — Requests already sent may still run. No change to the matcher or automatic linking rules. Tested with synthetic responses only, without a live service or clinical validation.
+
 ## 2026-12-27 — Keep a duplicate override with the registration it explains (H-002)
 
 - **Fixed (clinical, H-002)** — The reason for registering anyway could carry over to a different duplicate review. Editing the registration or checking it again clears the old comparison, chart links and override reason. A late duplicate response cannot restore them.

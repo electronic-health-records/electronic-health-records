@@ -210,7 +210,7 @@ export interface MatchResult {
   decision: "auto_link" | "review" | "non_match";
   fields: {
     field: string;
-    similarity: number | null;
+    similarity?: number | null;
     weight: number;
     note: string;
   }[];
@@ -713,7 +713,7 @@ const MATCH = {
   fields: list(
     object<MatchResult["fields"][number]>({
       field: text,
-      similarity: maybe(count) as Shape<number | null>,
+      similarity: maybe(count),
       weight: count,
       note: text,
     }),
