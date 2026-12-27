@@ -113,8 +113,14 @@ SELECT format('SELECT %L || count(*) || '' '' || coalesce(md5(string_agg(md5(t::
  WHERE c.relkind = 'r' AND n.nspname NOT IN ('pg_catalog', 'information_schema')
  ORDER BY n.nspname, c.relname
 \gexec
-SELECT 'sequence ' || schemaname || '.' || sequencename || ' ' || coalesce(last_value::text, '-')
-  FROM pg_sequences ORDER BY schemaname, sequencename;
+-- pg_sequences.last_value is null before the first call, even after RESTART WITH.
+-- Read the stored value and is_called from the sequence itself without advancing it.
+SELECT format('SELECT %L, last_value, is_called FROM %I.%I;',
+              format('sequence %I.%I %s', schemaname, sequencename,
+                     ROW(data_type, start_value, min_value, max_value, increment_by, cycle, cache_size)),
+              schemaname, sequencename)
+  FROM pg_sequences ORDER BY schemaname, sequencename
+\gexec
 SELECT 'trigger ' || n.nspname || '.' || c.relname || '.' || t.tgname || ' ' || t.tgenabled::text || ' ' || md5(pg_get_triggerdef(t.oid))
   FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid JOIN pg_namespace n ON n.oid = c.relnamespace
  WHERE NOT t.tgisinternal ORDER BY 1;

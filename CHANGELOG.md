@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-27 — Check sequence settings and restart values after a restore (H-086)
+
+- **Fixed** — The drill could report identical sequences even though the next insert would get a different ID. It now compares sequence settings, stored values and call flags without allocating IDs. The drill role needs read access to the sequences.
+- **Limits** — Tested on synthetic PostgreSQL 19 databases. No live deployment, witnessed recovery or keyed audit-chain drill was attempted. This does not test point-in-time recovery.
+
 ## 2026-12-27 — Keep identity confirmation with the details checked (H-108)
 
 - **Fixed (clinical, H-108)** — On `/patients/add`, an old identity or access check could open forms for the previous details after an edit. Staff can now check corrected details immediately. A late response cannot open forms, restore a warning or show a link for the previous check. Choosing another patient also discards pending list answers, even on a return to the same record.

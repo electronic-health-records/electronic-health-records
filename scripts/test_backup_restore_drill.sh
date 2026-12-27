@@ -85,6 +85,7 @@ sql source_db "CREATE TABLE patient_versions (id serial PRIMARY KEY, body text);
   CREATE TABLE audit_events (id bigserial, what text) PARTITION BY RANGE (id);
   CREATE TABLE audit_events_1 PARTITION OF audit_events FOR VALUES FROM (MINVALUE) TO (MAXVALUE);
   CREATE SCHEMA audit_archive; CREATE TABLE audit_archive.old (n int);
+  CREATE SEQUENCE audit_archive.\"Spare Id\" AS integer INCREMENT BY 3 START WITH 7 CACHE 4;
   CREATE FUNCTION no_change() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RAISE EXCEPTION ''append only''; END';
   CREATE TRIGGER audit_stays BEFORE UPDATE OR DELETE ON audit_events FOR EACH ROW EXECUTE FUNCTION no_change();
   INSERT INTO patient_versions (body) VALUES ('a'), ('b'); INSERT INTO audit_events (what) VALUES ('read');
@@ -111,6 +112,7 @@ expect() { # <what> <exit> <words in the output>
 drill t1 ""
 expect "a good restore passes" 0 "trigger and function: the same"
 expect "and says what it did not show" 0 "NOT SHOWN"
+expect "a partitioned table is counted" 0 "| \`audit_events\` | 1 | 1 | OK |"
 drill t2 "UPDATE patient_versions SET body = 'x' WHERE id = 1"
 expect "an altered row, the counts unchanged, fails" 1 "DIFFERENT"
 drill t3 "DELETE FROM audit_archive.old"
@@ -119,12 +121,16 @@ drill t4 "ALTER TABLE audit_events DISABLE TRIGGER audit_stays"
 expect "a disabled trigger fails" 1 "DIFFERENT"
 drill t5 "SELECT setval('patient_versions_id_seq', 1)"
 expect "a sequence behind fails" 1 "DIFFERENT"
-case "$(drill t0 ""; echo "$out")" in
-  *'| `audit_events` | 1 | 1 | OK |'*) echo "ok: a partitioned table is counted" ;;
-  *) echo "FAIL: the partitioned audit table was not counted" >&2; exit 1 ;;
-esac
 drill t6 "DELETE FROM patient_versions WHERE id = 2"
 expect "a lost patient version is named" 1 "| 2 | 1 | FAIL |"
+
+# The last value alone does not say which id the next insert will get.
+drill t7 "ALTER SEQUENCE patient_versions_id_seq INCREMENT BY 2"
+expect "a changed increment with the same last value fails" 1 "DIFFERENT"
+drill t8 'ALTER SEQUENCE audit_archive."Spare Id" RESTART WITH 1'
+expect "a changed restart value on an unused sequence fails" 1 "DIFFERENT"
+drill t9 "SELECT setval('patient_versions_id_seq', 2, false)"
+expect "reusing the last issued id fails" 1 "DIFFERENT"
 
 # 8. A target with anything in it, the source under another spelling among them, is not written to.
 code=0

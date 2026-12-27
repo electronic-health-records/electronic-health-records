@@ -83,6 +83,7 @@ A restore is not complete until every check below passes and is recorded by both
 3. Non-internal triggers on `audit_events` are present (`UPDATE` / `DELETE` still fail at the database level).
 4. `GET /api/audit/verify` returns `200 OK` with `"intact": true` using the deployment's `EHR_INTEGRITY_MAC_KEY`.
 5. Measured restore elapsed time is compared against the 4-hour RTO target and any bottleneck is logged.
+6. The drill reports matching sequences. It compares the type, start, bounds, increment, cycle and cache settings, the stored value and whether it has been called. It reads each sequence without allocating an ID. Use a role with `SELECT` on every sequence in each database. An unreadable sequence stops the drill.
 
 ## Witnessed restore record template
 
@@ -102,6 +103,6 @@ Save each drill's stdout from `scripts/backup-restore-drill.sh` with the fields 
 
 ## Not done / Not verified
 
-- `scripts/backup-restore-drill.sh` is tested on a throwaway PostgreSQL where one is installed (`sh scripts/test_backup_restore_drill.sh`; on GitHub only the checks that need none run), and was run once on synthetic data on 2026-12-05. A drill whose audit chain has a key has **not** passed yet.
+- `scripts/backup-restore-drill.sh` is tested on a throwaway PostgreSQL where one is installed (`sh scripts/test_backup_restore_drill.sh`; on GitHub the `api-db` job runs the database cases in the pinned PostgreSQL 19 container), and was run once on synthetic data on 2026-12-05. A drill whose audit chain has a key has **not** passed yet.
 - Continuous WAL archiving (`archive_mode=on`, `archive_timeout=300`) and PITR recovery are deployment-infrastructure responsibilities and are not provisioned by `compose.yaml`.
 - No restore has been witnessed on a real deployment.
