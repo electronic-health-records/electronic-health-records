@@ -12148,6 +12148,94 @@ test("the chart follows the browser's text size, forced colours and contrast pre
   await axe(page);
 });
 
+test("vaccination answers and retry key survive a loss of allergy access (H-109)", async ({
+  page,
+}) => {
+  await page.route(`**/api/proxy/api/patients/${ANN.id}`, (route) =>
+    json(route, 200, ANN),
+  );
+  await stubAllergies(page, PENICILLIN);
+  const sent: { key: string | undefined; body: Json }[] = [];
+  let reads = 0;
+  await page.route("**/api/proxy/api/patients/*/vaccinations", (route) => {
+    const req = route.request();
+    if (req.method() === "GET") {
+      reads++;
+      return json(route, 200, { entries: [], completeness: "whole" });
+    }
+    sent.push({
+      key: req.headers()["idempotency-key"],
+      body: req.postDataJSON() as Json,
+    });
+    return json(route, sent.length === 1 ? 503 : 201, {});
+  });
+  await page.route(
+    "**/api/proxy/api/patients/*/vaccinations/schedule",
+    (route) =>
+      json(route, 200, {
+        worked_out_on: "2026-12-23",
+        schedule: {
+          id: "s1",
+          title: "Synthetic",
+          publisher: "Example",
+          read_on: "2026-12-23",
+          licence: "Example",
+          reviewed_by: null,
+          not_covered: [],
+          documents: [],
+          questions: [
+            {
+              id: "q1",
+              text: "Synthetic question?",
+              live_only: false,
+              source: "Example",
+            },
+          ],
+        },
+        stopped: null,
+        standing: [],
+        questions_found: [],
+      }),
+  );
+  await page.goto(`/en-001/patients/${ANN.id}`);
+  await expect(page.getByText(/Penicillin/).first()).toBeVisible();
+  const section = page.getByRole("region", { name: "Vaccinations" });
+  await section.getByLabel("What happened").selectOption("given");
+  await section
+    .getByLabel("Vaccine, as its packet says")
+    .fill("Synthetic vaccine");
+  await section.getByLabel("Polio", { exact: true }).check();
+  await section.getByLabel("Day", { exact: true }).fill("2026-12-23");
+  await section
+    .getByLabel("Where this is known from")
+    .selectOption("given-here");
+  const batch = section.getByLabel("Batch number", { exact: true });
+  await batch.fill("AB12");
+  await section.getByLabel("Questions asked before the dose").check();
+  await section.getByLabel("It is a live vaccine").selectOption("no");
+  const question = section.getByLabel("Synthetic question?");
+  await question.selectOption("not-sure");
+  const save = section.getByRole("button", { name: "Record a vaccination" });
+  await save.click();
+  const status = section.getByRole("status");
+  await expect(status).toContainText("It is not known whether this was saved");
+  expect(sent[0].key).toBeTruthy();
+  expect(sent[0].body).toMatchObject({
+    record: { asked: { set: "s1", live: false, answers: { q1: "not-sure" } } },
+  });
+  await stubAllergies(page, {}, 403);
+  await lookAgain(page);
+  await expect.poll(() => reads).toBe(2);
+  await expect(batch).toHaveValue("AB12");
+  await expect(question).toHaveValue("not-sure");
+  await expect(status).toContainText("It is not known whether this was saved");
+  await save.click();
+  await expect(status).toHaveText("Recorded.");
+  expect(sent).toHaveLength(2);
+  expect(sent[1]).toEqual(sent[0]);
+  await expect(section.getByLabel("What happened")).toHaveValue("");
+});
+
 test("vaccinations: the section says what is recorded and never none, records one with its questions, and shows a schedule with its source (RC-5, H-109)", async ({
   page,
 }) => {

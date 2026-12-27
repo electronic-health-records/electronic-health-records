@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Fixed (clinical, H-109)** — A new vaccination on the same chart keeps its draft, retry key and uncertain-save warning when access to another list changes. Answers stay with the same schedule and questions. If selected questions are unavailable, staff can wait or deselect them before saving. Changing patient or losing permission to record clears the draft.
+- **Limits** — A recheck still closes corrections and error marks. A full page reload loses unsaved work. No change to clinical rules or service permissions. Tests used synthetic data only, with no clinical validation.
+
 - **Added (GN-8, H-001):** the reason "the given names may be one name in different languages", naming them in the reader's language. Machine-written in every language but English and read by no speaker.
 
 - **Fixed (AD-92, H-111)** — A new fluid entry keeps its fields, retry key and previously sent time through an access recheck for the same patient. A patient switch or loss of access clears the draft. Corrections to stored entries are discarded on recheck.

@@ -67,6 +67,11 @@
   let idempotencyKey = newIdempotencyKey();
 
   const set = $derived(schedule?.schedule ?? null);
+  const questionsUnavailable = $derived(
+    form.asking && form.outcome !== "none-before" && (!loaded || !set),
+  );
+  // Only the definition of the questions, never the patient's standing or findings.
+  let previousQuestions: string | undefined;
   const found = (id: string) =>
     schedule?.questions_found.find((f) => f.id === id)?.finding;
 
@@ -84,6 +89,10 @@
     if (forId !== patientId || mine !== ticket) return;
     unseen = res.mayWrite;
     loaded = res.data;
+    if (!unseen && [401, 403, 404].includes(res.status)) {
+      settle();
+      message = null;
+    }
     loadProblem =
       res.notViewable && !unseen
         ? TEXT.partNotViewable
@@ -91,7 +100,8 @@
           ? null
           : TEXT.vxLoadFailed;
     // What was worked out is from the list as it was.
-    if (schedule || standingOpen) await readSchedule();
+    if (loaded && (schedule || standingOpen || form.asking))
+      await readSchedule();
   }
 
   async function readSchedule() {
@@ -101,23 +111,51 @@
     if (forId !== patientId || mine !== scheduleTicket) return;
     schedule = res.status === 200 ? res.body : null;
     scheduleProblem = schedule ? null : TEXT.wsUnreadable;
+    if (set) {
+      const questions = JSON.stringify([
+        set.id,
+        set.questions
+          .toSorted((a, b) => a.id.localeCompare(b.id))
+          .map((q) => [q.id, q.text, q.live_only, q.source]),
+      ]);
+      // Even a reused question ID can carry new wording. Require a new live
+      // choice before saving, and never attach an old answer to a new question.
+      if (previousQuestions !== undefined && previousQuestions !== questions) {
+        form.answers = {};
+        form.live = "";
+      }
+      previousQuestions = questions;
+    }
   }
 
+  let draftPatient: string | undefined;
   $effect(() => {
-    void patientId;
+    const forId = patientId;
     void refresh;
     untrack(() => {
       scheduleTicket++;
       loaded = schedule = null;
-      loadProblem = scheduleProblem = message = null;
+      loadProblem = scheduleProblem = null;
       standingOpen = unseen = false;
-      settle();
+      // An unrelated list can close. A new entry and its retry key still belong
+      // to this patient, but a correction or error mark depends on a visible row.
+      if (draftPatient !== forId || changing || marking) {
+        settle();
+        previousQuestions = undefined;
+        message = null;
+      } else if (message !== TEXT.saveUnknown) {
+        message = null;
+      }
+      draftPatient = forId;
       void load();
     });
   });
 
   /** Say what came of a write. Saved, or changed by someone else meanwhile: nothing of it stays, and the list is read. */
-  async function answered(res: { status: number; body: unknown }) {
+  async function answered(pending: Promise<{ status: number; body: unknown }>) {
+    const draft = form;
+    const res = await pending;
+    if (draft !== form) return;
     const then = async () => {
       settle();
       await load();
@@ -129,6 +167,7 @@
   }
 
   async function record() {
+    if (questionsUnavailable) return;
     message = null;
     const built = buildVaccination(form, set);
     if ("problem" in built) {
@@ -136,7 +175,7 @@
       return;
     }
     await answered(
-      await call(
+      call(
         "POST",
         `/api/patients/${patientId}/vaccinations`,
         { record: built.record },
@@ -161,7 +200,7 @@
       return;
     }
     await answered(
-      await call("PUT", `/api/patients/${patientId}/vaccinations/${s.id}`, {
+      call("PUT", `/api/patients/${patientId}/vaccinations/${s.id}`, {
         record: built.record,
         expected_version: s.version,
         reason: why.trim(),
@@ -267,18 +306,18 @@
       bind:value={form.site}
     />
   {/if}
-  {#if asks && form.outcome !== "none-before"}
+  {#if (asks || form.asking) && form.outcome !== "none-before"}
     <label>
       <input
         type="checkbox"
         bind:checked={form.asking}
         onchange={() => {
-          if (form.asking && !schedule) void readSchedule();
+          if (asks && form.asking && !schedule) void readSchedule();
         }}
       />
       {TEXT.vxAsk}
     </label>
-    {#if form.asking && set}
+    {#if asks && form.asking && set}
       <label for="{id}-live">{TEXT.vxLive}</label>
       <select id="{id}-live" bind:value={form.live}>
         <option value="" disabled>{TEXT.anChoose}</option>
@@ -303,7 +342,9 @@
       {/each}
     {:else if form.asking}
       <p role="status">
-        {scheduleProblem ?? (schedule ? TEXT.vxNoSchedule : TEXT.loading)}
+        {asks
+          ? (scheduleProblem ?? (schedule ? TEXT.vxNoSchedule : TEXT.loading))
+          : TEXT.wsUnreadable}
       </p>
     {/if}
   {/if}
@@ -464,7 +505,9 @@
         }}
       >
         {@render fields("vx", loaded !== null)}
-        <button type="submit" disabled={busy.on}>{TEXT.vxRecord}</button>
+        <button type="submit" disabled={busy.on || questionsUnavailable}>
+          {TEXT.vxRecord}
+        </button>
       </form>
     {/if}
     <Said bind:message />

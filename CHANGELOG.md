@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-27 — Keep vaccination drafts through an access recheck (H-109)
+
+- **Fixed (clinical, H-109)** — A new vaccination on the same chart keeps its draft, retry key and uncertain-save warning when access to another list changes. Answers stay with the same schedule and questions. If selected questions are unavailable, staff can wait or deselect them before saving. Changing patient or losing permission to record clears the draft.
+- **Limits** — A recheck still closes corrections and error marks. A full page reload loses unsaved work. No change to clinical rules or service permissions. Tests used synthetic data only, with no clinical validation.
+
 ## 2026-12-27 — Follow-up to the engineering audit
 
 - **Patient administration (AD-74 to AD-79, AD-85)** — No-show approvals and scores now depend on the effective weights. The hourly job reports failures and works through stale bookings. Evaluation separates earlier predictions and live periods from the comparison group. Before enabling scoring again, see [the upgrade notes](modules/patient-administration-system/operations/runbook.md).

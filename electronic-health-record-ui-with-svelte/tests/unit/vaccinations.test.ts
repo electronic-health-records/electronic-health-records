@@ -340,12 +340,181 @@ describe("the section", () => {
     await waitFor(() => screen.getByLabelText("Q-LIVE"));
   });
 
+  const vaccine = async () =>
+    (await screen.findByLabelText(STRINGS.vxVaccine)) as HTMLInputElement;
+  const typeVaccine = async (value: string) =>
+    fireEvent.input(await vaccine(), { target: { value } });
+  const saveButton = () =>
+    screen.getByRole("button", { name: STRINGS.vxRecord }) as HTMLButtonElement;
+  async function answerQuestion() {
+    await typeVaccine("Synthetic draft");
+    await fireEvent.click(screen.getByLabelText(STRINGS.vxAsk));
+    await fireEvent.change(await screen.findByLabelText(STRINGS.vxLive), {
+      target: { value: "no" },
+    });
+    await fireEvent.change(screen.getByLabelText("Q-ALL"), {
+      target: { value: "not-sure" },
+    });
+  }
+
+  it("blocks submission while the selected questions are loading or unavailable", async () => {
+    const pending = Promise.withResolvers<Response>();
+    render(VaccinationsSection, { patientId: "p1" });
+    const box = await screen.findByLabelText(STRINGS.vxAsk);
+    vi.mocked(fetch).mockReturnValueOnce(pending.promise);
+    await fireEvent.click(box);
+    expect(saveButton().disabled).toBe(true);
+    pending.resolve(Response.json({}, { status: 503 }));
+    await screen.findByText(STRINGS.wsUnreadable);
+    expect(saveButton().disabled).toBe(true);
+    await fireEvent.click(box);
+    expect(saveButton().disabled).toBe(false);
+  });
+
+  it("keeps answers when the same questions return in a different order", async () => {
+    const { rerender } = render(VaccinationsSection, { patientId: "p1" });
+    await answerQuestion();
+    const old = SCHEDULE.schedule!;
+    schedule = {
+      ...SCHEDULE,
+      schedule: { ...old, questions: old.questions.toReversed() },
+    };
+    await rerender({ refresh: "again" });
+    expect(
+      ((await screen.findByLabelText("Q-ALL")) as HTMLSelectElement).value,
+    ).toBe("not-sure");
+  });
+
+  it("hides the old standing and ignores a late schedule after access closes", async () => {
+    const { rerender } = render(VaccinationsSection, { patientId: "p1" });
+    const pending = Promise.withResolvers<Response>();
+    const box = await screen.findByLabelText(STRINGS.vxAsk);
+    vi.mocked(fetch).mockReturnValueOnce(pending.promise);
+    await fireEvent.click(box);
+    vi.mocked(fetch).mockResolvedValueOnce(
+      Response.json({ may_write: true }, { status: 403 }),
+    );
+    await rerender({ refresh: "closed" });
+    await screen.findByText(STRINGS.writeUnseen);
+    pending.resolve(Response.json(SCHEDULE));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.queryByLabelText("Q-ALL")).toBeNull();
+    expect(screen.queryByText(STRINGS.vxStanding)).toBeNull();
+    expect(saveButton().disabled).toBe(true);
+    await fireEvent.click(screen.getByLabelText(STRINGS.vxAsk));
+    expect(saveButton().disabled).toBe(false);
+    expect(screen.queryByLabelText(STRINGS.vxAsk)).toBeNull();
+  });
+
+  it.each(["id", "wording"])(
+    "never reuses answers when the schedule changes its %s",
+    async (change) => {
+      const { rerender } = render(VaccinationsSection, { patientId: "p1" });
+      await answerQuestion();
+      const old = SCHEDULE.schedule!;
+      const text = change === "wording" ? "NEW QUESTION" : "Q-ALL";
+      schedule = {
+        ...SCHEDULE,
+        schedule: {
+          ...old,
+          id: change === "id" ? "s2" : old.id,
+          questions: old.questions.map((q) =>
+            q.id === "q-all" ? { ...q, text } : q,
+          ),
+        },
+      };
+      await rerender({ refresh: "again" });
+      expect((await vaccine()).value).toBe("Synthetic draft");
+      expect(
+        ((await screen.findByLabelText(text)) as HTMLSelectElement).value,
+      ).toBe("");
+      expect(
+        (screen.getByLabelText(STRINGS.vxLive) as HTMLSelectElement).value,
+      ).toBe("");
+    },
+  );
+
+  it("keeps the new draft but hides old rows and questions through a failed and a write-only recheck", async () => {
+    const { rerender } = render(VaccinationsSection, { patientId: "p1" });
+    await answerQuestion();
+    vi.mocked(fetch).mockResolvedValueOnce(Response.json({}, { status: 503 }));
+    await rerender({ refresh: "one" });
+    await screen.findByText(STRINGS.vxLoadFailed);
+    vi.mocked(fetch).mockResolvedValueOnce(
+      Response.json({ may_write: true }, { status: 403 }),
+    );
+    await rerender({ refresh: "two" });
+    await screen.findByText(STRINGS.writeUnseen);
+    expect((await vaccine()).value).toBe("Synthetic draft");
+    expect(document.body.textContent).not.toContain("six-in-one");
+    expect(screen.queryByLabelText("Q-ALL")).toBeNull();
+    expect(saveButton().disabled).toBe(true);
+    expect(asked.filter((url) => url.endsWith("/schedule"))).toHaveLength(1);
+    await rerender({ refresh: "three" });
+    expect(
+      ((await screen.findByLabelText("Q-ALL")) as HTMLSelectElement).value,
+    ).toBe("not-sure");
+    expect(saveButton().disabled).toBe(false);
+  });
+
+  it.each([401, 403, 404])(
+    "clears the new draft after refusal (%i)",
+    async (status) => {
+      const { rerender } = render(VaccinationsSection, { patientId: "p1" });
+      await answerQuestion();
+      vi.mocked(fetch).mockResolvedValueOnce(
+        Response.json(status === 403 ? { code: "not_viewable" } : {}, {
+          status,
+        }),
+      );
+      await rerender({ refresh: "closed" });
+      await screen.findByText(
+        status === 403 ? STRINGS.partNotViewable : STRINGS.vxLoadFailed,
+      );
+      await rerender({ refresh: "again" });
+      expect((await vaccine()).value).toBe("");
+      expect(screen.queryByLabelText("Q-ALL")).toBeNull();
+    },
+  );
+
+  it.each([
+    [STRINGS.plChange, STRINGS.plWhy],
+    [STRINGS.rfError, STRINGS.rfErrorWhy],
+  ] as const)(
+    "ignores a late response to a discarded row action (%s)",
+    async (action, reason) => {
+      const { rerender } = render(VaccinationsSection, { patientId: "p1" });
+      await fireEvent.click(
+        await screen.findByRole("button", { name: action }),
+      );
+      await fireEvent.input(screen.getByLabelText(reason), {
+        target: { value: "Synthetic reason" },
+      });
+      const pending = Promise.withResolvers<Response>();
+      vi.mocked(fetch).mockReturnValueOnce(pending.promise);
+      await fireEvent.click(
+        screen.getByRole("button", { name: STRINGS.rfSaveChange }),
+      );
+      expect(vi.mocked(fetch).mock.calls.at(-1)?.[1]?.method).toBe("PUT");
+      await rerender({ refresh: "again" });
+      expect((await vaccine()).value).toBe("");
+      await typeVaccine("New draft");
+      pending.resolve(Response.json({}, { status: 200 }));
+      await waitFor(() => expect(saveButton().disabled).toBe(false));
+      expect((await vaccine()).value).toBe("New draft");
+      expect(screen.queryByText(STRINGS.rfSaved)).toBeNull();
+    },
+  );
+
   it("keeps nothing of the last patient", async () => {
     const { rerender } = render(VaccinationsSection, { patientId: "p1" });
     await open();
     await screen.findByText(STRINGS.vxNotReviewed);
     list = { entries: [], completeness: "whole" };
+    await answerQuestion();
     await rerender({ patientId: "p2" });
+    expect((await vaccine()).value).toBe("");
+    expect(screen.queryByLabelText("Q-ALL")).toBeNull();
     await screen.findByText(STRINGS.vxNone);
     expect(document.body.textContent).not.toContain("six-in-one");
     expect(document.body.textContent).not.toContain(STRINGS.vxNotReviewed);

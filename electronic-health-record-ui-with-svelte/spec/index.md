@@ -369,6 +369,17 @@ on an earlier version cannot be applied to a newer one without reviewing it agai
 
 **Vaccinations (RC-5, H-109).** `/patients/[id]` has a section after the implants (`VaccinationsSection.svelte`, `lib/vaccinations.ts`), and `/patients/add` its form. Every line starts with given, not given or none before, never with the vaccine. An empty list says that this does not mean none, and a list with entries withheld says only that. Where the person stands in the schedule is read when it is opened, with its documents, what it does not cover, that no clinician has reviewed it and that due does not mean safe; with no schedule switched on, or after a death, it says that nothing is worked out. The questions before a dose come from the schedule; one that is not answered is not sent. The route and the amount of a dose can be read and not typed. Disease names and the schedule's own words are in English in every language, and marked so. The past-time page leaves vaccinations out.
 
+**Rechecking vaccination access (H-109).** A recheck hides the previous list and schedule. A new
+vaccination draft on the same chart keeps its fields, retry key and any warning that the save outcome
+is unknown. Changing patient or losing access to record clears it. Corrections and error marks close on
+recheck. An answer to a discarded form cannot clear its replacement or announce success there.
+
+If questions before the dose were selected, read them again only when list access permits it. Keep
+answers only for the same schedule and questions, regardless of order. Changed questions require a
+fresh choice of whether the vaccine is live. While selected questions are unavailable, prevent saving
+without them. The user can explicitly deselect them. A write-only answer must reveal neither previous
+entries nor questions.
+
 **Nutrition assessments (EM-3, H-110).** `/patients/[id]` has a section after the vaccinations (`NutritionSection.svelte`, `lib/nutrition.ts`), and `/patients/add` its form. An empty list says that this does not mean none, and a list with entries withheld says only that. A weight or a height that is not known asks why; a number that is not plainly one is no answer; an earlier weight or a screening result begun is finished or named, never dropped. Muscle, eating less and inflammation must each be answered, `not assessed` among the answers, with the report's own definition beside each, in English in every language and marked so (a test holds them to the service's). What the criteria say is read when it is opened, and is shown only beside the version it is of: the answer first, then what could not be told, then the numbers, with the source, that no clinician has reviewed it and that it is not a diagnosis. The past-time page leaves these out.
 
 **Rechecking nutrition access (H-110).** While the same chart stays open, rechecking access hides
