@@ -549,6 +549,11 @@ async fn the_call_list_is_the_top_few_matched_to_capacity_not_a_probability_cut_
             .await
             .unwrap()
     );
+    assert_eq!(
+        band_of(&ids[2]).await,
+        "high",
+        "a handled call retains the band"
+    );
     assert_eq!(s.noshow.refresh_call_list().await.unwrap(), 1);
     let list = common::every_page(|r| s.noshow.priority_list(r)).await;
     assert!(
@@ -559,6 +564,8 @@ async fn the_call_list_is_the_top_few_matched_to_capacity_not_a_probability_cut_
         list.iter().all(|x| x.appointment_id.to_string() != ids[3]),
         "beyond the horizon"
     );
+
+    assert!(list.iter().all(|x| x.task_id != task));
 
     // FND-30: two calls left open for appointments that are over, or cancelled, do not take the place of two patients.
     for (what, id) in [

@@ -14,6 +14,8 @@ A **transparent weighted sum**, not a trained model. For each booked appointment
 | Age band | the coarse band from `person_demographics` | **not an input by default** (no age weights). A deployment may add bands, but a fairness approval must then say why using age is justified; the server refuses it otherwise |
 | Day of week, part of day | clinic-local | **zero by default**: the factors most open to steering unreliable slots to particular groups |
 
+**High** means the appointment was selected for a call under the capacity and horizon rules. Handling the call frees a place and removes it from the queue. The appointment retains its high band and cannot be selected twice. For other appointments, only a value strictly above the medium threshold is medium.
+
 Every number is stored with its factors, so the front desk sees *why*. Weights are configuration (`PAS_NOSHOW_WEIGHTS`, JSON); the medium line is configuration (`PAS_NOSHOW_MEDIUM`, 0.40). **Staff see the band word and the reasons, not a percentage:** the weights are hand-set and uncalibrated, so the number is hidden (not even sent) until someone has calibrated them on real outcomes and sets `PAS_NOSHOW_SHOW_PERCENT=true`. `GET /api/noshow/model-card` returns this description with the live weights.
 
 ## What it may and may not do (NFR-11)

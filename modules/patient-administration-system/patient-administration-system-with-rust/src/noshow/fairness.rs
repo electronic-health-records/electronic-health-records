@@ -182,7 +182,7 @@ impl NoShowService {
             weights: Weights::from_env_for_card()?,
             bands: ModelBands {
                 medium_above: medium,
-                high: "on today's call list: the top few by probability, as many as the clinic can phone (PAS_NOSHOW_CALL_CAPACITY, default 10) among appointments in the next PAS_NOSHOW_CALL_HORIZON_DAYS (7); not a probability cut-off".into(),
+                high: "selected for a call, including a handled call: the top few by probability, as many as the clinic can phone (PAS_NOSHOW_CALL_CAPACITY, default 10) among appointments in the next PAS_NOSHOW_CALL_HORIZON_DAYS (7); not a probability cut-off".into(),
             },
             percentage: "hidden from staff until the weights are calibrated on real outcomes and PAS_NOSHOW_SHOW_PERCENT=true; staff see the band word and the reasons".into(),
             never: words(&["remove, reorder away or withhold a slot", "overbook", "delay a contact", "act without a person deciding"]),

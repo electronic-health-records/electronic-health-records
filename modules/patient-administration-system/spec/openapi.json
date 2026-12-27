@@ -31316,7 +31316,7 @@
             "bearer": []
           }
         ],
-        "summary": "`GET /api/noshow/priority-list`: appointments above the high threshold that nobody has dealt with yet,\nsoonest first, with the factors. Clear one by recording an outcome on its task\n(`POST /api/staff-call-tasks/{task_id}/outcome`).",
+        "summary": "`GET /api/noshow/priority-list`: appointments selected by capacity with a call still open,\nhighest probability first, then soonest appointment, with the factors. Clear one by recording an outcome on its task\n(`POST /api/staff-call-tasks/{task_id}/outcome`).",
         "tags": [
           "Noshow"
         ]

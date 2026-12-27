@@ -226,8 +226,8 @@ pub async fn recalculate(State(state): State<AppState>, headers: HeaderMap) -> H
     }
 }
 
-/// `GET /api/noshow/priority-list`: appointments above the high threshold that nobody has dealt with yet,
-/// soonest first, with the factors. Clear one by recording an outcome on its task
+/// `GET /api/noshow/priority-list`: appointments selected by capacity with a call still open,
+/// highest probability first, then soonest appointment, with the factors. Clear one by recording an outcome on its task
 /// (`POST /api/staff-call-tasks/{task_id}/outcome`).
 #[utoipa::path(
     get,
