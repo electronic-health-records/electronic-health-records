@@ -7,3 +7,6 @@ python3 scripts/test_check_hazard_log.py
 # The log of safety concerns (UR-3).
 python3 scripts/check-safety-log.py .
 python3 scripts/test_check_safety_log.py
+# What a patient would meet if a third-party part failed (UR-4).
+python3 scripts/check-third-party.py .
+python3 scripts/test_check_third_party.py

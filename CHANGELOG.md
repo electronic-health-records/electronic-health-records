@@ -14,6 +14,11 @@ and add its link here.
 - **Fixed (clinical, H-043, H-107)** — When a retry confirmed a save but the reader could no longer see the entry, the allergy and referral forms kept the completed draft and its key. The next entry could then be refused. Both forms now clear on confirmation and give the next entry a fresh key. A refusal without confirmation or a lost answer keeps the draft and key.
 - **Limits** — No change to permissions or service behaviour. Tested with synthetic responses only, without a live record service or clinical validation.
 
+## 2026-12-27 — What a patient would meet if a third-party part failed (UR-4)
+
+- **Added:** `governance/clinical-safety/third-party-parts.csv`, 53 lines: for each service, platform, published source and direct dependency of the record, what it is used for, what would happen if it were wrong or away, and the hazards it bears on. The docs job now fails when a direct dependency of the service, the matcher or the web screens has no line. **Adding a dependency now means adding its line.**
+- **Not done / not verified:** judged by nobody. The effects were reasoned from how each part is used, not tried. Indirect dependencies, the phone apps and the standalone modules are not covered. DCB0129 2.5.1 is "part", and 2.5.2 (in a safety case report) stays "none".
+
 ## 2026-12-27 — A draft statement of intended use (UR-1)
 
 - **Added:** `governance/clinical-safety/intended-use.md`, one page for a manufacturer to change: the software is not for use in the care of anyone today; a proposed use, settings and users for a first release; eight uses it must not be put to; and that which patients it is for is not decided. The risk management plan, the DTAC answers, the DCB0129 gap table (4.2.2 now "part") and OQ-UR2 point to it. The plan's service version was out of date and is now 0.4.0.

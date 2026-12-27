@@ -28,7 +28,7 @@ what is here is material for whoever does. The states:
 | 2.3.4 | The officer makes sure that the process is followed | none | Nobody appointed. Scripts refuse some departures from it, such as closing a hazard with no named reviewer |
 | 2.4.1 | People competent for the risk work given to them | none | The hazards and ratings were written by a developer and an AI assistant |
 | 2.4.2 | Records of that competence | none | |
-| 2.5.1 | Each third-party product in a release is assessed for clinical risk | none | Dependencies are checked for vulnerabilities, licences and age. That is not this: nobody has asked what happens to a patient when one is wrong (UR-4) |
+| 2.5.1 | Each third-party product in a release is assessed for clinical risk | part | [A table](third-party-parts.csv) says for each direct part what a patient would meet if it were wrong or away, and the hazards it bears on. Written by an AI assistant and judged by nobody; indirect dependencies, the phone apps and the separate modules are not in it |
 | 2.5.2 | That assessment is in the safety case report | none | |
 | 2.6.1 | The process is formally reviewed at planned intervals | none | No interval is set |
 | 3.1.1 | A clinical risk management file, from the start | part | This directory, since 2026-10-21, with its history in git. The code is about as old; the plan came with the log, not before it |
