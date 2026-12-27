@@ -81,12 +81,12 @@ done
 
 # What the busy sessions wait on, by kind; "CPU" is a session running, not waiting.
 if [ "${EHR_LOAD_SAMPLE_WAITS:-1}" = 1 ]; then
+  . "$root/scripts/load/waits.sh"
   : >"$logs/waits.tsv"
+  : >"$logs/wait-samples.txt"
   (
     while :; do
-      "$psql" -At -F "$(printf '\t')" -d "$DB_URL" -c "SELECT coalesce(wait_event_type, 'CPU'), coalesce(wait_event, 'running')
-        FROM pg_stat_activity WHERE datname = current_database() AND state = 'active' AND pid <> pg_backend_pid()" \
-        >>"$logs/waits.tsv" 2>/dev/null || true
+      sample_waits
       sleep 0.2
     done
   ) &
@@ -100,11 +100,7 @@ if [ -n "$sampler" ]; then
   kill "$sampler" 2>/dev/null || true
   wait "$sampler" 2>/dev/null || true
   sampler=""
-  {
-    echo "Database waits while the harness ran: samples of busy sessions, five a second, by what each waited on."
-    echo "\`Lock advisory\` is a request waiting for the audit chain's lock (CQ-18); CPU is a session running."
-    sort "$logs/waits.tsv" | uniq -c | sort -rn
-  } >"$logs/waits.txt"
+  report_waits >"$logs/waits.txt"
   cat "$logs/waits.txt" >&2
 fi
 exit "$status"

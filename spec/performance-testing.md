@@ -50,6 +50,8 @@ carry depends on its hardware, its database, its network and its users, none of 
 
 ### Load tests
 
+With wait sampling enabled, `target/load/waits.txt` shows attempted, successful and failed queries. A successful empty sample means no busy sessions were observed. No successful sample means unavailable. Partial reports count only complete answers. Query text and connection errors are not included.
+
 `scripts/load/run.mjs` drives the service; `scripts/load/run-local.sh` builds a release binary, makes a scratch
 database (`scripts/scratch-db.sh`), migrates it, starts the service with login off (`APP_ENV=container-dev`) on a
 free port with log level `warn` and a pool of 20, runs the harness, and removes it all after.

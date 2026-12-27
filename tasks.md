@@ -2794,7 +2794,7 @@ AD-72 through AD-87 follow findings 1–16 of [the engineering audit](docs/audit
 - [ ] **AD-84 (S, P1) — Detect missing memory counters.** Validate and retain both raw counters. Test absent, empty, malformed and genuine zero values.
 - [ ] **AD-85 (S, P2) — Reconcile the no-show high band.** Align PAS FR-39 and FR-134, the model card, API and tests on capacity, thresholds and handled calls.
 - [ ] **AD-86 (S, P2) — Describe the actual CLI commands.** State what `check` validates and reject unsupported tasks before connecting. Exercise the binary with an invalid reminder interval and an unavailable database.
-- [ ] **AD-87 (S, P2) — Distinguish unavailable wait sampling from idle sessions.** Count successful samples and report query failures. Test an empty successful query and a rejected one.
+- [x] **AD-87 (S, P2) — Distinguish unavailable wait sampling from idle sessions.** Count successful samples and report query failures. Test an empty successful query and a rejected one.
 
 ### Changes reviewed from 12 to 26 December
 
