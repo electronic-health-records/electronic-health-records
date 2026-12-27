@@ -30,7 +30,7 @@ impl NoShowService {
             .db
             .one(Stmt::new("SELECT outcome, reviewed_at > now() - make_interval(days => $3::int) AS fresh FROM noshow_reviews \
                  WHERE kind = $1 AND model_version = $2 ORDER BY reviewed_at DESC LIMIT 1",
-                [kind.as_str().into(), MODEL_VERSION.into(), crate::arith::narrow::<i32, _>("valid_days", valid_days)?.into()],
+                [kind.as_str().into(), model_version()?.into(), crate::arith::narrow::<i32, _>("valid_days", valid_days)?.into()],
             ))
 .await?
             .map(|r| {
@@ -73,7 +73,7 @@ impl NoShowService {
             missing.join("; ")
         });
         Ok(Status {
-            model_version: MODEL_VERSION,
+            model_version: model_version()?,
             switched_on,
             fairness_approved: fairness,
             clinical_safety_approved: safety,
@@ -150,17 +150,17 @@ impl NoShowService {
                 reviewer.into(),
                 outcome.as_str().into(),
                 notes.into(),
-                MODEL_VERSION.into(),
+                model_version()?.into(),
             ],
         ))
         .await?;
         AuditLogRepository::log_with(
             &txn,
             "noshow_model",
-            Uuid::new_v5(&Uuid::NAMESPACE_OID, MODEL_VERSION.as_bytes()),
+            Uuid::new_v5(&Uuid::NAMESPACE_OID, model_version()?.as_bytes()),
             &format!("review_{outcome}"),
             None,
-            Some(serde_json::json!({ "kind": kind, "reviewer": reviewer })),
+            Some(serde_json::json!({ "kind": kind, "reviewer": reviewer, "model_version": model_version()? })),
             Some(kind.as_str()),
             None,
             ctx,

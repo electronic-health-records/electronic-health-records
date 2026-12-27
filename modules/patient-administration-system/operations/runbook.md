@@ -49,6 +49,10 @@ person IDs for the same individual cannot be detected this way.
 | Every request is 401 after enabling per-user auth | Keys not fetched (log: "could not fetch PASETO keys"), wrong issuer/audience, or an expired token | Check the keys URL is reachable; keys refresh on a timer |
 | `cargo test` shows tests "ignored" | DB tests need PostgreSQL | `DATABASE_URL=… cargo test -- --ignored` |
 
+## No-show approval after upgrade (AD-74)
+
+Existing reviews and scores without a weight identifier cannot establish which configuration was approved. Keep scoring off until named reviewers approve the effective model. Repeat both reviews after changing weights. Run the assessment pass to refresh future appointments. Existing phone tasks remain for staff to handle.
+
 ## Referrals lost by an earlier move (once, after upgrading to migration 76)
 
 Appointments moved before a move kept its referral were repaired where the move was recorded (FR-237). Count both outcomes:

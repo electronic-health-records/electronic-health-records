@@ -93,7 +93,7 @@ impl NoShowService {
                     a.probability.into(),
                     patient_administration_system_domain::jsonx::snapshot(&a.factors).into(),
                     crate::arith::narrow::<i32, _>("sample size", a.sample_size)?.into(),
-                    MODEL_VERSION.into(),
+                    model_version()?.into(),
                     now.into(),
                     now.to_zoned_datetime(jiff::tz::TimeZone::UTC).date().into(),
                 ],
@@ -111,8 +111,8 @@ impl NoShowService {
         self.db
             .one(Stmt::new("SELECT probability, factors, sample_size, model_version, computed_at, \
                    EXISTS (SELECT 1 FROM staff_call_tasks t WHERE t.appointment_id = noshow_assessments.appointment_id AND t.reason = 'high_risk') AS listed \
-                 FROM noshow_assessments WHERE appointment_id = $1",
-                [appointment_id.into()],
+                 FROM noshow_assessments WHERE appointment_id = $1 AND model_version = $2",
+                [appointment_id.into(),model_version()?.into()],
             ))
 .await?
             .map(|r| {

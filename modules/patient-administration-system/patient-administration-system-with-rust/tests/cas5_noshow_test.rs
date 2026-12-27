@@ -53,6 +53,44 @@ async fn approve_both(s: &AppState) {
     }
 }
 
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL)"]
+async fn reviews_and_assessments_follow_the_effective_weights() {
+    let s = state().await;
+    reset(&s).await;
+    set("PAS_NOSHOW_SCORE", "true");
+    approve_both(&s).await;
+    go_live(&s).await;
+    let a = booked(&s, Uuid::new_v4(), 3).await;
+    let first = s.noshow.assess(a.id).await.unwrap();
+    set("PAS_NOSHOW_WEIGHTS", r#"{"lead":0.06,"base":0.1}"#);
+    assert!(s.noshow.status().await.unwrap().active);
+    set("PAS_NOSHOW_WEIGHTS", r#"{"age":{"16-24":0.03}}"#);
+    let changed = s.noshow.status().await.unwrap();
+    assert!(!changed.active && !changed.fairness_approved && !changed.clinical_safety_approved);
+    assert!(s.noshow.assess(a.id).await.is_err());
+    set("PAS_NOSHOW_WEIGHTS", r#"{"history":0.8,"base":0.5}"#);
+    approve_both(&s).await;
+    set("PAS_NOSHOW_WEIGHTS", r#"{"base":0.5,"history":0.8}"#);
+    assert!(s.noshow.status().await.unwrap().active);
+    assert!(
+        s.noshow
+            .for_appointments(&[a.id])
+            .await
+            .unwrap()
+            .1
+            .is_empty()
+    );
+    assert_eq!(s.noshow.refresh_call_list().await.unwrap(), 0);
+    let second = s.noshow.assess(a.id).await.unwrap();
+    assert_ne!(first.model_version, second.model_version);
+    assert_eq!(
+        second.model_version,
+        s.noshow.status().await.unwrap().model_version
+    );
+    reset(&s).await;
+}
+
 /// Everything the tests set, put back.
 async fn reset(s: &AppState) {
     for k in [
@@ -221,7 +259,10 @@ async fn it_is_off_until_it_is_switched_on_and_a_named_person_has_approved_fairn
     assert!(
         common::audit_count(
             &s.db,
-            Uuid::new_v5(&Uuid::NAMESPACE_OID, b"weighted-sum-1"),
+            Uuid::new_v5(
+                &Uuid::NAMESPACE_OID,
+                s.noshow.status().await.unwrap().model_version.as_bytes()
+            ),
             "review_approved"
         )
         .await
@@ -366,19 +407,27 @@ async fn the_call_list_is_the_top_few_matched_to_capacity_not_a_probability_cut_
     let s = state().await;
     reset(&s).await;
     set("PAS_NOSHOW_SCORE", "true");
+    // Every later booking uses this approved model. The first four rows get known ranks below.
+    set(
+        "PAS_NOSHOW_WEIGHTS",
+        r#"{"base":0.95,"history":0,"lead":0,"age":{}}"#,
+    );
     approve_both(&s).await;
     set("PAS_NOSHOW_CALL_CAPACITY", "2");
     go_live(&s).await;
 
     // Three in the coming week with different probabilities, and one far beyond the horizon.
     let mut ids = Vec::new();
-    for (base, days) in [(0.30, 3), (0.50, 4), (0.80, 5), (0.95, 30)] {
-        set(
-            "PAS_NOSHOW_WEIGHTS",
-            &format!(r#"{{"base":{base},"history":0,"lead":0,"age":{{}}}}"#),
-        );
+    for (base, days) in [(0.30_f64, 3), (0.50, 4), (0.80, 5), (0.95, 30)] {
         let a = booked(&s, Uuid::new_v4(), days).await;
         s.noshow.for_appointment(a.id).await.unwrap();
+        // Seed known ranks under one approved configuration.
+        s.db.run(Stmt::new(
+            "UPDATE noshow_assessments SET probability=$2 WHERE appointment_id=$1",
+            [a.id.into(), base.into()],
+        ))
+        .await
+        .unwrap();
         ids.push(a.id.to_string());
     }
     assert_eq!(s.noshow.refresh_call_list().await.unwrap(), 2);

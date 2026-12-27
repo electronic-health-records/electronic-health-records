@@ -35,7 +35,7 @@ pub fn medium_threshold() -> Result<f64, crate::error::Error> {
     env::float("PAS_NOSHOW_MEDIUM")
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(default)]
 pub struct Weights {
     /// The no-show rate assumed with no information.

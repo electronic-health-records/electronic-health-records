@@ -52,6 +52,18 @@ pub use rollout::{
 const FAIRNESS_VALID_DAYS: i64 = 180;
 const SAFETY_VALID_DAYS: i64 = 365;
 
+/// The parsed weights have explicit defaults and sorted age keys. Keep unqualified
+/// legacy versions separate because the weights behind those records are unknown.
+fn model_version() -> Result<String> {
+    let weights = Weights::from_env()?;
+    let bytes = serde_json::to_vec(&weights)
+        .map_err(|e| Error::internal(format!("cannot identify no-show weights: {e}")))?;
+    Ok(format!(
+        "{MODEL_VERSION}-{}",
+        Uuid::new_v5(&Uuid::NAMESPACE_OID, &bytes)
+    ))
+}
+
 pub struct NoShowService {
     db: Pool,
 }

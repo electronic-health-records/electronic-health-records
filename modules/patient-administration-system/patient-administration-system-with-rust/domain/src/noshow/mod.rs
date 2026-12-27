@@ -27,7 +27,7 @@ pub enum Band {
 #[schema(as = noshow::Status)]
 pub struct Status {
     #[schema(value_type = String)]
-    pub model_version: &'static str,
+    pub model_version: String,
     pub switched_on: bool,
     pub fairness_approved: bool,
     pub clinical_safety_approved: bool,

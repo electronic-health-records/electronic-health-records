@@ -33,12 +33,11 @@ impl NoShowService {
     pub async fn rollout(&self) -> Result<Vec<RolloutRow>> {
         let rows = self
             .db
-            .all(Stmt::text("SELECT s.svc, COALESCE(r.stage, 'shadow') AS stage, r.changed_by, r.live_since, s.first_at, s.n \
+            .all(Stmt::new("SELECT s.svc, COALESCE(r.stage, 'shadow') AS stage, r.changed_by, r.live_since, s.first_at, s.n \
                  FROM (SELECT sc.service_type AS svc, min(n.computed_at) AS first_at, count(*) AS n \
                        FROM noshow_assessments n JOIN appointments a ON a.id = n.appointment_id \
-                       JOIN slots sl ON sl.id = a.slot_id JOIN schedules sc ON sc.id = sl.schedule_id GROUP BY 1) s \
-                 LEFT JOIN noshow_rollout r ON r.service_type = s.svc ORDER BY s.svc"
-                    .to_string(),
+                       JOIN slots sl ON sl.id = a.slot_id JOIN schedules sc ON sc.id = sl.schedule_id WHERE n.model_version = $1 GROUP BY 1) s \
+                 LEFT JOIN noshow_rollout r ON r.service_type = s.svc ORDER BY s.svc", [model_version()?.into()],
             ))
 .await?;
         let min = shadow_min_days()?;
@@ -91,8 +90,8 @@ impl NoShowService {
                 .db
                 .one(Stmt::new("SELECT min(n.computed_at) AS first_at FROM noshow_assessments n \
                      JOIN appointments a ON a.id = n.appointment_id JOIN slots sl ON sl.id = a.slot_id \
-                     JOIN schedules sc ON sc.id = sl.schedule_id WHERE sc.service_type = $1",
-                    [svc.into()],
+                     JOIN schedules sc ON sc.id = sl.schedule_id WHERE sc.service_type = $1 AND n.model_version = $2",
+                    [svc.into(),model_version()?.into()],
                 ))
 .await?;
             // `min` of no rows is NULL: no assessment yet is `None`; an unreadable column is an error.
@@ -158,9 +157,9 @@ impl NoShowService {
             .all(Stmt::new("SELECT floor(n.probability * 10)::int AS tenth, count(*)::bigint AS n, avg(n.probability)::float8 AS predicted, \
                    avg((a.status = 'no_show')::int)::float8 AS observed \
                  FROM noshow_assessments n JOIN appointments a ON a.id = n.appointment_id \
-                 WHERE a.status IN ('fulfilled','arrived','no_show') AND a.start_datetime > now() - make_interval(days => $1) \
+                 WHERE n.model_version = $2 AND a.status IN ('fulfilled','arrived','no_show') AND a.start_datetime > now() - make_interval(days => $1) \
                  GROUP BY 1 ORDER BY 1",
-                [days.into()],
+                [days.into(),model_version()?.into()],
             ))
 .await?;
         let counts: Vec<(Vec<(String, String)>, i64)> = rows
@@ -256,7 +255,7 @@ impl NoShowService {
             })
             .collect::<Result<_>>()?;
         Ok(Evaluation {
-            model_version: MODEL_VERSION.into(),
+            model_version: model_version()?,
             days: i64::from(days),
             k,
             calibration,

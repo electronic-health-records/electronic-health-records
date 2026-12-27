@@ -154,7 +154,7 @@ impl NoShowService {
             })
             .collect();
         Ok(FairnessAudit {
-            model_version: MODEL_VERSION.into(),
+            model_version: model_version()?,
             days,
             k,
             truncated: cut.truncated,
@@ -175,7 +175,7 @@ impl NoShowService {
         let medium = medium_threshold()?;
         let words = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
         Ok(ModelCard {
-            model_version: MODEL_VERSION.into(),
+            model_version: model_version()?,
             kind: "transparent weighted sum (not trained, not a black box)".into(),
             purpose: "to tell staff which upcoming appointments may need a supportive phone call; it never changes a booking".into(),
             factors: words(&["past completed visits missed (shrunk towards the base rate)", "lead time", "age band (zero by default: not an input unless a fairness reviewer justifies it)", "day of week and part of day (zero by default)"]),

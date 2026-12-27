@@ -2778,7 +2778,7 @@ AD-72 through AD-87 follow findings 1–16 of [the engineering audit](docs/audit
 
 ### Patient administration
 
-- [ ] **AD-74 (M, P1) — Bind approvals and scores to the effective model.** Changing a weight, including enabling age, must require matching current reviews. Reordering equivalent settings must preserve approval.
+- [x] **AD-74 (M, P1) — Bind approvals and scores to the effective model.** Changing a weight, including enabling age, must require matching current reviews. Reordering equivalent settings must preserve approval.
 - [ ] **AD-75 (M, P1) — Keep predictions made before the visit.** Correct the backdated fixture first. Reading a completed visit must leave its prediction intact. Exclude late, deleted and wrong-version examples from calibration.
 - [ ] **AD-76 (M, P1) — Keep exposed visits out of the shadow comparison.** Record rollout periods. Test rollback and reopening, using a separate shadow clinic and exact cohort counts.
 - [ ] **AD-77 (M, P1) — Make retrospective fairness evidence reproducible.** Use information available at prediction time or identify missing history. Test late outcomes and subsequent changes of language and age band.

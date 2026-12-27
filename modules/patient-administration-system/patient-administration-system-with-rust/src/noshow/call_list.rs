@@ -41,7 +41,7 @@ impl NoShowService {
                  FROM noshow_assessments n JOIN appointments a ON a.id = n.appointment_id \
                  JOIN slots sl ON sl.id = a.slot_id JOIN schedules sc ON sc.id = sl.schedule_id \
                  JOIN noshow_rollout r ON r.service_type = sc.service_type AND r.stage = 'live' \
-                 WHERE a.status = 'booked' AND a.deleted_at IS NULL AND a.start_datetime > now() \
+                 WHERE n.model_version = $3 AND a.status = 'booked' AND a.deleted_at IS NULL AND a.start_datetime > now() \
                    AND a.start_datetime < now() + make_interval(days => $1::int) \
                    AND NOT EXISTS (SELECT 1 FROM staff_call_tasks t WHERE t.appointment_id = a.id AND t.reason = 'high_risk') \
                  ORDER BY n.probability DESC, a.start_datetime \
@@ -51,7 +51,7 @@ impl NoShowService {
                     i32::try_from(call_horizon_days()?)
                         .map_err(|_| Error::internal("PAS_NOSHOW_CALL_HORIZON_DAYS does not fit"))?
                         .into(),
-                    call_capacity()?.into(),
+                    call_capacity()?.into(), model_version()?.into(),
                 ],
             ))
 .await?;
@@ -71,9 +71,9 @@ impl NoShowService {
             .all(Stmt::new("SELECT n.appointment_id, n.probability, n.factors, n.sample_size, a.start_datetime, t.id AS task_id \
                  FROM noshow_assessments n JOIN appointments a ON a.id = n.appointment_id \
                  JOIN staff_call_tasks t ON t.appointment_id = n.appointment_id AND t.reason = 'high_risk' \
-                 WHERE a.status = 'booked' AND a.start_datetime > now() AND t.handled_at IS NULL \
+                 WHERE n.model_version = $3 AND a.status = 'booked' AND a.start_datetime > now() AND t.handled_at IS NULL \
                  ORDER BY n.probability DESC, a.start_datetime, n.appointment_id LIMIT $1 OFFSET $2",
-                [rows.fetch()?.into(), rows.offset()?.into()],
+                [rows.fetch()?.into(), rows.offset()?.into(),model_version()?.into()],
             ))
 .await?;
         rows.iter()
