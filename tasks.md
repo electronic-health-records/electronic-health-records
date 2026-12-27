@@ -2783,7 +2783,7 @@ AD-72 through AD-87 follow findings 1–16 of [the engineering audit](docs/audit
 - [x] **AD-76 (M, P1) — Keep exposed visits out of the shadow comparison.** Record rollout periods. Test rollback and reopening, using a separate shadow clinic and exact cohort counts.
 - [x] **AD-77 (M, P1) — Make retrospective fairness evidence reproducible.** Use information available at prediction time or identify missing history. Test late outcomes and subsequent changes of language and age band.
 - [x] **AD-78 (S, P1) — Report failed no-show jobs.** Distinguish an inactive model from an assessment or storage error. Verify the failure counter and last successful time with a writable lease store.
-- [ ] **AD-79 (M, P1) — Reach appointments beyond the first 20,000.** Page through bookings or select stale assessments first. With three unchanged bookings and a batch size of two, reach the third on the next pass.
+- [x] **AD-79 (M, P1) — Reach appointments beyond the first 20,000.** Page through bookings or select stale assessments first. With three unchanged bookings and a batch size of two, reach the third on the next pass.
 
 ### Benchmarks and operations
 

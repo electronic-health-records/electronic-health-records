@@ -4,7 +4,7 @@ The live work queue for the monorepo: open work only. Finished tasks are in [`ta
 
 The [patient, carer and staff FAQ](docs/faq/index.md) answers questions drawn from the project and international appointment services, with links to the relevant requirements and source guides.
 
-The parent backlog tracks the December no-show review under AD-74 to AD-79 and AD-85. AD-74 binds approvals to the effective weights. AD-75 protects pre-visit predictions. AD-76 separates live and shadow periods. AD-77 dates the fairness inputs. AD-78 reports job failures.
+The parent backlog tracks the December no-show review under AD-74 to AD-79 and AD-85. AD-74 binds approvals to the effective weights. AD-75 protects pre-visit predictions. AD-76 separates live and shadow periods. AD-77 dates the fairness inputs. AD-78 reports job failures. AD-79 limits the batch to stale assessments.
 
 ## Conventions
 

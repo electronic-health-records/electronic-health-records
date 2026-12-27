@@ -4,9 +4,7 @@ use super::*;
 use crate::db::row::RowExt;
 use crate::db::sql::{Conn, Stmt};
 
-/// The most appointments one daily assessment run covers, soonest first. Each is several reads and a write, so
-/// a run must end. Stopping here loses nothing that matters: the call list looks days ahead, and an appointment
-/// beyond the limit is assessed by a later run as it comes closer.
+/// Limit the number of stale assessments per pass. Current rows take no places.
 const DAILY_ASSESSMENTS: i64 = 20_000;
 
 impl NoShowService {
@@ -210,11 +208,15 @@ impl NoShowService {
 
     /// The daily job: assess the booked appointments still to come, soonest first and up to
     /// `DAILY_ASSESSMENTS`. Idempotent within a day. Who asked is audited before anything is assessed.
-    #[expect(
-        clippy::arithmetic_side_effects,
-        reason = "RCA-EXC-2: each counter here rises by one per item of a collection already in memory, or per event handled, so it cannot reach the maximum of its type"
-    )]
     pub async fn recalculate_all(&self, ctx: &UserContext) -> Result<usize> {
+        self.recalculate_batch(ctx, DAILY_ASSESSMENTS).await
+    }
+
+    /// Recalculate at most one batch. The next tick selects the remaining stale rows.
+    pub async fn recalculate_batch(&self, ctx: &UserContext, limit: i64) -> Result<usize> {
+        if !(1..=DAILY_ASSESSMENTS).contains(&limit) {
+            return Err(Error::validation("invalid assessment batch size"));
+        }
         self.require_active().await?;
         AuditLogRepository::log(
             &self.db,
@@ -228,22 +230,30 @@ impl NoShowService {
         .await?;
         let ids = self
             .db
-            .all(Stmt::new("SELECT id FROM appointments WHERE status = 'booked' AND deleted_at IS NULL AND start_datetime > now() \
-                 ORDER BY start_datetime LIMIT $1",
-                [DAILY_ASSESSMENTS.into()],
-            ))
-.await?;
-        if i64::try_from(ids.len()).is_ok_and(|n| n == DAILY_ASSESSMENTS) {
-            tracing::warn!(
-                limit = DAILY_ASSESSMENTS,
-                "no-show assessment stopped at its limit: later appointments wait for a later run"
-            );
+            .all(Stmt::new("SELECT a.id, count(*) OVER () AS pending
+                 FROM appointments a LEFT JOIN noshow_assessments n ON n.appointment_id=a.id
+                 WHERE a.status='booked' AND a.deleted_at IS NULL AND a.start_datetime > now()
+                   AND (n.appointment_id IS NULL OR n.model_version <> $2 OR n.computed_on <> (now() AT TIME ZONE 'UTC')::date
+                        OR n.computed_at < a.updated_at OR n.computed_at >= a.start_datetime)
+                 ORDER BY a.start_datetime,a.id LIMIT $1",
+                [limit.into(),model_version()?.into()],
+            )).await?;
+        let n = ids.len();
+        if let Some(row) = ids.first() {
+            let pending: i64 = row.col("pending")?;
+            if pending > limit {
+                let outstanding = pending.checked_sub(limit).ok_or_else(|| {
+                    Error::internal("invalid count of outstanding no-show assessments")
+                })?;
+                tracing::warn!(
+                    limit,
+                    outstanding,
+                    "no-show assessments waiting for the next pass"
+                );
+            }
         }
-        let mut n: usize = 0;
         for r in ids {
-            let id: Uuid = r.col("id")?;
-            self.assess(id).await?;
-            n += 1;
+            self.assess(r.col::<Uuid>("id")?).await?;
         }
         self.refresh_call_list().await?;
         Ok(n)

@@ -138,6 +138,39 @@ async fn scheduled_errors_are_recorded_and_inactivity_is_a_noop() {
     reset(&s).await;
 }
 
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL)"]
+async fn a_second_batch_reaches_the_next_stale_booking() {
+    let s = state().await;
+    reset(&s).await;
+    set("PAS_NOSHOW_SCORE", "true");
+    approve_both(&s).await;
+    s.noshow.recalculate_all(&sys()).await.unwrap();
+    let mut ids = Vec::new();
+    for day in [3, 4, 5] {
+        let a = booked(&s, Uuid::new_v4(), day).await;
+        s.noshow.assess(a.id).await.unwrap();
+        ids.push(a.id);
+    }
+    s.db.run(Stmt::new(
+        "UPDATE noshow_assessments SET computed_on=computed_on-1 WHERE appointment_id=ANY($1)",
+        [ids.clone().into()],
+    ))
+    .await
+    .unwrap();
+    let stale = || {
+        s.db.all(Stmt::new("SELECT appointment_id FROM noshow_assessments WHERE appointment_id=ANY($1) AND computed_on < (now() AT TIME ZONE 'UTC')::date",[ids.clone().into()]))
+    };
+    assert_eq!(s.noshow.recalculate_batch(&sys(), 2).await.unwrap(), 2);
+    let waiting = stale().await.unwrap();
+    assert_eq!(waiting.len(), 1);
+    assert_eq!(waiting[0].col::<Uuid>("appointment_id").unwrap(), ids[2]);
+    assert_eq!(s.noshow.recalculate_batch(&sys(), 2).await.unwrap(), 1);
+    assert!(stale().await.unwrap().is_empty());
+    assert_eq!(s.noshow.recalculate_batch(&sys(), 2).await.unwrap(), 0);
+    reset(&s).await;
+}
+
 /// Everything the tests set, put back.
 async fn reset(s: &AppState) {
     for k in [
@@ -387,7 +420,10 @@ async fn a_new_booking_gets_a_probability_with_its_factors_and_a_rerun_the_same_
         .recalculate_all(&UserContext::system())
         .await
         .unwrap();
-    assert!(n1 >= 1 && n1 == n2);
+    assert_eq!(
+        n2, 0,
+        "all stale bookings were refreshed on the first pass ({n1})"
+    );
     assert_eq!(
         s.noshow.for_appointment(a.id).await.unwrap().computed_at,
         shown.computed_at,
