@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-27 — Keep both sign-off presses on the same result version (H-050)
+
+- **Fixed (clinical, H-050)** — A corrected result could inherit an open confirmation from the previous version. Changing patient or rechecking access now clears the old list and confirmation. A late reply cannot announce a signature or trigger a read on the new chart.
+- **Limits** — A request already sent can still complete at the service. Sign-off rules and permissions are unchanged. Tests used synthetic responses only, with no clinical validation.
+
 ## 2026-12-27 — A page, made from the code, of what the server does and who may ask (VC-3)
 
 - **Added (not clinical behaviour; no hazard changed):** [conformance](spec/conformance.md): the resources and interactions of the R4 and R5 capability statements, and, for each kind of record, the roles that may ever read, change, retract or export it. A service test keeps it equal to the code.

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Fixed (clinical, H-050)** — A corrected result could inherit an open confirmation from the previous version. Changing patient or rechecking access now clears the old list and confirmation. A late reply cannot announce a signature or trigger a read on the new chart.
+- **Limits** — A request already sent can still complete at the service. Sign-off rules and permissions are unchanged. Tests used synthetic responses only, with no clinical validation.
+
 - **Fixed (clinical, H-109)** — A new vaccination on the same chart keeps its draft, retry key and uncertain-save warning when access to another list changes. Answers stay with the same schedule and questions. If selected questions are unavailable, staff can wait or deselect them before saving. Changing patient or losing permission to record clears the draft.
 - **Limits** — A recheck still closes corrections and error marks. A full page reload loses unsaved work. No change to clinical rules or service permissions. Tests used synthetic data only, with no clinical validation.
 

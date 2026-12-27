@@ -32,12 +32,13 @@
   } = $props();
   const busy = new Busy();
   let ticket = 0;
-  let loaded = $state<ResultView[] | null>(null);
+  let loaded = $state.raw<ResultView[] | null>(null);
   let failed = $state(false);
   // The record exists and cannot be viewed, for legal reasons (OQ-FH2).
   let closed = $state(false);
   let message = $state<string | null>(null);
-  let signing = $state<string | null>(null);
+  // The first press selects this exact row from this read, including its version.
+  let signing = $state.raw<ResultView | null>(null);
 
   async function load() {
     const forId = patientId;
@@ -51,13 +52,24 @@
   $effect(() => {
     void patientId;
     void refresh;
+    // Access may have ended. Hide the previous read and its controls immediately.
+    loaded = null;
+    signing = null;
+    message = null;
+    failed = closed = false;
     void load();
+    return () => {
+      // Invalidate both reads and sign-offs, even on leaving and returning to this patient.
+      ticket++;
+    };
   });
 
   const groups = $derived(inOrder(loaded ?? []));
 
   async function sign(r: ResultView) {
+    if (signing !== r) return;
     await busy.run(async () => {
+      const mine = ticket;
       message = null;
       const again = async () => {
         signing = null;
@@ -68,6 +80,7 @@
         `/api/patients/${patientId}/results/${r.current.id}/sign-off`,
         { version: r.current.version },
       );
+      if (mine !== ticket) return;
       await handle(res, (m) => (message = m), {
         ok: { say: TEXT.resSaved, then: again },
         conflict: { say: TEXT.rfChanged, then: again },
@@ -128,18 +141,23 @@
       <p>
         <button
           type="button"
+          disabled={busy.on}
           onclick={() => {
-            signing = r.current.id;
+            signing = r;
             message = null;
           }}
         >
           {TEXT.resSign}
         </button>
-        {#if signing === r.current.id}
+        {#if signing === r}
           <button type="button" disabled={busy.on} onclick={() => sign(r)}>
             {TEXT.resConfirm}
           </button>
-          <button type="button" onclick={() => (signing = null)}>
+          <button
+            type="button"
+            disabled={busy.on}
+            onclick={() => (signing = null)}
+          >
             {TEXT.rfCancel}
           </button>
         {/if}

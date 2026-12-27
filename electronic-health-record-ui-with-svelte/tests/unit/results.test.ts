@@ -1,4 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import ResultsSection from "../../src/lib/ResultsSection.svelte";
+import { STRINGS } from "../../src/lib/strings.js";
 import {
   flagText,
   inOrder,
@@ -97,4 +100,107 @@ describe("results and their sign-off (OR-4, H-050)", () => {
       RESULTS({ results: [{ ...view("a", null), sign_off: "maybe" }] }),
     ).toBe(false);
   });
+});
+
+describe("a sign-off belongs to the result as read (H-050)", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  const list = () => Response.json({ results: [view("r1", null)] });
+  const start = async () => {
+    const fetcher = vi.fn(async (_url: string, _init: RequestInit) => list());
+    vi.stubGlobal("fetch", fetcher);
+    const chart = render(ResultsSection, { patientId: "p" });
+    await fireEvent.click(
+      await screen.findByRole("button", { name: STRINGS.resSign }),
+    );
+    const confirm = screen.getByRole("button", { name: STRINGS.resConfirm });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    return { ...chart, fetcher, confirm };
+  };
+
+  it("removes the old result and controls before an access recheck returns", async () => {
+    const { rerender, fetcher } = await start();
+    const pending = Promise.withResolvers<Response>();
+    fetcher.mockReturnValueOnce(pending.promise);
+    await rerender({ refresh: "expired" });
+    expect(document.body.textContent).not.toContain("Serum potassium");
+    expect(
+      screen.queryByRole("button", { name: STRINGS.resConfirm }),
+    ).toBeNull();
+    pending.resolve(Response.json({ code: "not_viewable" }, { status: 403 }));
+    await screen.findByText(STRINGS.partNotViewable);
+    await rerender({ refresh: "reopened" });
+    await screen.findByRole("button", { name: STRINGS.resSign });
+    expect(
+      screen.queryByRole("button", { name: STRINGS.resConfirm }),
+    ).toBeNull();
+    expect(fetcher.mock.calls.map(([, init]) => init.method)).toEqual([
+      "GET",
+      "GET",
+      "GET",
+    ]);
+  });
+
+  it("never lets a later read inherit the first press, even for an unchanged result", async () => {
+    const { rerender } = await start();
+    await rerender({ refresh: "again" });
+    await screen.findByRole("button", { name: STRINGS.resSign });
+    expect(
+      screen.queryByRole("button", { name: STRINGS.resConfirm }),
+    ).toBeNull();
+  });
+
+  it("shows a timely signature only until the next access check", async () => {
+    const { rerender, fetcher, confirm } = await start();
+    const pending = Promise.withResolvers<Response>();
+    fetcher
+      .mockReturnValueOnce(pending.promise)
+      .mockResolvedValueOnce(
+        Response.json({ results: [view("r1", null, "signed")] }),
+      );
+    await fireEvent.click(confirm);
+    for (const button of screen.getAllByRole("button"))
+      expect((button as HTMLButtonElement).disabled).toBe(true);
+    pending.resolve(Response.json({}, { status: 201 }));
+    await screen.findByText(STRINGS.resSaved);
+    expect(fetcher.mock.calls.map(([, init]) => init.method)).toEqual([
+      "GET",
+      "POST",
+      "GET",
+    ]);
+    await rerender({ refresh: "again" });
+    await screen.findByRole("button", { name: STRINGS.resSign });
+    expect(screen.queryByText(STRINGS.resSaved)).toBeNull();
+  });
+
+  it.each(["recheck", "another patient", "return", "unmount"])(
+    "ignores a late signature after %s",
+    async (leave) => {
+      const { rerender, unmount, fetcher, confirm } = await start();
+      const pending = Promise.withResolvers<Response>();
+      fetcher.mockReturnValueOnce(pending.promise);
+      await fireEvent.click(confirm);
+      expect(fetcher.mock.calls[1]?.[0]).toMatch(
+        /patients\/p\/results\/r1\/sign-off$/,
+      );
+      expect(fetcher.mock.calls[1]?.[1].method).toBe("POST");
+      if (leave === "unmount") unmount();
+      else {
+        if (leave === "recheck") await rerender({ refresh: "again" });
+        else {
+          await rerender({ patientId: "q" });
+          if (leave === "return") await rerender({ patientId: "p" });
+        }
+        await screen.findByRole("button", { name: STRINGS.resSign });
+      }
+      const calls = fetcher.mock.calls.length;
+      pending.resolve(Response.json({}, { status: 201 }));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(screen.queryByText(STRINGS.resSaved)).toBeNull();
+      expect(fetcher).toHaveBeenCalledTimes(calls);
+    },
+  );
 });

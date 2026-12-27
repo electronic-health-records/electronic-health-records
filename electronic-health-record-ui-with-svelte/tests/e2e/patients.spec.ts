@@ -4734,6 +4734,73 @@ test("results: what waits for a signature comes first, one changed since shows w
   ]);
 });
 
+test("a corrected result needs its own two presses after an access recheck (H-050)", async ({
+  page,
+}) => {
+  await page.route(`**/api/proxy/api/patients/${ANN.id}`, (route) =>
+    json(route, 200, ANN),
+  );
+  await stubAllergies(page, PENICILLIN);
+  let version = 1;
+  const sent: Json[] = [];
+  await page.route("**/api/proxy/api/patients/*/results", (route) =>
+    json(route, 200, {
+      results: [
+        {
+          current: {
+            id: "r1",
+            patient_id: ANN.id,
+            version,
+            reason: version === 1 ? null : "Synthetic correction",
+            result: {
+              test: "Synthetic test",
+              value: version === 1 ? "original" : "replacement",
+              unit: null,
+              reference_range: null,
+              interpretation: null,
+              status: version === 1 ? "final" : "corrected",
+              issued: "2026-12-01T08:00:00Z",
+              performer: null,
+            },
+          },
+          sign_off: sent.length ? "signed" : "unsigned",
+          last_sign_off: null,
+          signed_version: null,
+        },
+      ],
+    }),
+  );
+  await page.route(
+    "**/api/proxy/api/patients/*/results/r1/sign-off",
+    (route) => {
+      sent.push(route.request().postDataJSON() as Json);
+      return json(route, 201, {});
+    },
+  );
+  await page.goto(`/en-001/patients/${ANN.id}`);
+  await expect(page.getByText(/Penicillin/).first()).toBeVisible();
+  const section = page.getByRole("region", { name: "Test results" });
+  const sign = section.getByRole("button", { name: "Sign off", exact: true });
+  const confirm = section.getByRole("button", {
+    name: /^I have read this result/,
+  });
+  await expect(section).toContainText("original");
+  await sign.click();
+  await expect(confirm).toBeVisible();
+
+  version = 2;
+  await stubAllergies(page, {}, 403);
+  await lookAgain(page);
+  await expect(section).toContainText("replacement");
+  await expect(confirm).toHaveCount(0);
+  await sign.click();
+  await expect(confirm).toBeVisible();
+  expect(sent).toHaveLength(0);
+  await confirm.click();
+  await expect(section.getByRole("status")).toHaveText("Signed off.");
+  expect(sent).toEqual([{ version: 2 }]);
+});
+
 test("results: none here, a failure and a refusal are three different things, and it reads in Arabic (OR-4)", async ({
   page,
 }) => {
