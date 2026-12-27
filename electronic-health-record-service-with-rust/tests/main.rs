@@ -129,6 +129,8 @@ mod http_aggregates;
 mod http_amendments;
 #[path = "http_api_tokens.rs"]
 mod http_api_tokens;
+#[path = "http_as_at_clock.rs"]
+mod http_as_at_clock;
 #[path = "http_asking_now.rs"]
 mod http_asking_now;
 #[path = "http_assessments.rs"]

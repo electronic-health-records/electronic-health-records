@@ -13,7 +13,13 @@
 3. **Merges are those that stood then** (`links::linked_ids_at`), so a merge made later is not followed and one reversed since is.
 4. **Access is decided as it stands today**: role, relationship, purpose, consent. Someone who may not see the list now may not see it as at a time.
 5. The answer carries `as_at` and `read_at`, and the audit row holds the time asked for.
-6. **It says what it is** (AG-7): `basis` is `reconstruction-of-stored-versions`, and `left_out` lists what could have changed what was seen: amendment notices, the access rules and the identity at the time, what a screen showed, and whether a write in progress had finished. It never says what a clinician saw or knew.
+6. **Of two versions, the later one wins** (EH-19, 2026-12-27). The entry shown is the one with the highest version
+   number among those written at or before the time, so two versions with one instant, or a later version carrying an
+   earlier time (the database's clock stepped back), show the later version. Between its time and the earlier
+   version's, the later one is then what is shown. A time is never guessed: every stored version has one, and one that
+   had none would be skipped. `tests/http_as_at_clock.rs` holds this for every list's as-at route; it does not cover
+   the allergy statement, sign-offs or merges, whose queries are written the same way or by time alone.
+7. **It says what it is** (AG-7): `basis` is `reconstruction-of-stored-versions`, and `left_out` lists what could have changed what was seen: amendment notices, the access rules and the identity at the time, what a screen showed, and whether a write in progress had finished. It never says what a clinician saw or knew.
 
 ## Refusals of treatment (EH-15, 2026-12-18)
 

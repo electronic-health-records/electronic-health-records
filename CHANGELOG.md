@@ -9,6 +9,12 @@ and add its link here.
 - **Added** — The [patient administration report](modules/patient-administration-system/operations/ad-49-free-slots.sql) lists free slots during recorded clinician or room absences for rota review.
 - **Limits** — Synthetic data only. No deployment was checked. The report cannot detect unrecorded leave or double bookings and changes no records.
 
+## 2026-12-27 — A clock that steps back, and the record as at a past time
+
+- **Added:** a test (`http_as_at_clock.rs`) that every list's as-at read shows the later of two versions when both carry one time or the later one carries an earlier time, and that each as-at route has a case. The queries already did this; no behaviour changed. The rule is written in `spec/as-at` and in H-068, and EH-19 is ticked.
+- **Seen while testing:** on this machine the database clock ran a fraction of a millisecond ahead of the service's, so a read asked for the instant of a write just made was refused as in the future. That is the limit already recorded (HO-3).
+- **Not done / not verified:** the test does not cover the allergy statement, sign-offs or merges. No clinician or Clinical Safety Officer has reviewed the rule.
+
 ## 2026-12-27 — H-035, H-044 and H-061 name more of their tests
 
 - **Changed:** `hazard-log.csv`: the three name the tests behind their "tested" claims, which were found and held. With this, each hazard whose controls say "tested" has been looked at once for a test to back it.
