@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- **Added (breaking for code that matches every `ConflictCode`):** `name_forms`: 241 pairs of given names that are one name in English and in Welsh, Irish, French, German, Spanish, Italian, Portuguese or Polish, from Wikidata (CC0), with `NameLanguage`, `NameLanguages` and `ConflictCode::OneNameInLanguages`, in the words of every locale (GN-8).
+- **Changed decision, towards a person:** such a pair, `David` and `Dafydd`, scores what a nickname scores, so it can turn `NonMatch` into `Review`. It cannot give `AutoLink`: the checks before one use the names as spelled. The reason names the languages.
+- **Not done / not verified:** no speaker of any of the languages has read the list or the sentences, and no records officer the rule. The list is short, joins each form with the English one only, and holds no other languages. How many more pairs a real register would put before a person was not measured.
+
 ## [0.13.0] - 2026-12-25
 
 - **Added (breaking for code that builds a `HumanName` field by field):** `HumanName::goes_by`: which of the given names the person goes by, a middle name often. It is absent from the JSON until recorded. `HumanName::middle` gives the names after the first, and `goes_by_is_a_given_name` says whether the name gone by is one of them.

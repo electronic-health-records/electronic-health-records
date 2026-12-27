@@ -97,6 +97,21 @@ identifies a patient or selects a name gone by. If the message explicitly names 
 be represented with the stored grouping, the message waits for a person. The read-only GN-7 check lists earlier
 shortenings and regroupings that lost the name gone by.
 
+## One name in two languages (GN-8)
+
+**Asked for by the maintainer on 2026-12-26.** A person can be David in English and Dafydd in Welsh. The two did not match, so
+the person could be registered twice and a duplicate would not be offered.
+
+1. **It is a reason to ask a person, and never to link.** The pair scores what a nickname scores, and every check before an
+   automatic link is made on the names as they are spelled ([matcher](../../electronic-health-record-matcher-with-rust/spec/index.md)).
+2. **The person who is asked is told why**, with both languages: "the given names may be one name in different languages
+   (English, Welsh)".
+3. **The name on record is not changed**, and nothing records that somebody uses the other form. Dafydd is a name of its own.
+4. **The list** is in the matcher (`name_forms`), from Wikidata, with the item of each name. **It is not to be called read or
+   reviewed** until a speaker of each language has read it.
+5. **It does not widen the search.** Candidates are found by family name, birth date and number, as before; a search by given
+   name finds the name as it is on record.
+
 ## Not built, and open
 
 - **A preferred name that is not a given name**: a nickname, a chosen name, a name in another script. It needs its own rules, on

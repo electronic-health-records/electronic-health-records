@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- **Changed (GN-8, H-001):** a comparison may carry the reason `one_name_in_languages` with a `languages` list, and two given names that are one name in two languages score as a nickname does, so more possible duplicates can be offered. No link is made by it.
 - **Changed (FH-13, H-012):** the MLLP feed reads `0x92` in `8859/1` as the curly apostrophe of Windows, where the message was kept for a person.
 - **Changed (PC-10, H-106):** `request-cancel` is allowed from `appointment-booked` and `no-show` too, and is among their `next` steps. It still leads only to `cancel-requested`.
 - **Added (FH-15, H-107):** `GET /api/patients` answers staff `not_viewable: true` beside `results` when the search names exactly a patient who refuses disclosure: by a number, or by a whole family name, given name and birth date. A FHIR search and `$match` carry an `OperationOutcome` entry (`suppressed`) that says the same, which `total` does not count. Its absence says nothing.

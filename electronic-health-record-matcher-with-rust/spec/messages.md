@@ -7,8 +7,9 @@ translate. For a caller that has only the matcher to show a person, `ConflictCod
 - A locale is `<language>-<region>`, lowercase and hyphenated; case and `_` are forgiven. A region reads its language's
   table, except `zh-tw` (Traditional characters) and `pt-pt` (European Portuguese), which have their own. A locale of no
   known language reads English, never an empty word.
-- Each table holds the three field names (given name, family name, birth date) and the fourteen sentences, in the order of
-  `ConflictCode`'s variants, with `{field}`, `{similarity}`, `{minimum}` and `{percent}` slots. Numbers keep Western digits
+- Each table holds the three field names (given name, family name, birth date) and the sixteen sentences, in the order of
+  `ConflictCode`'s variants, with `{field}`, `{similarity}`, `{minimum}`, `{percent}` and `{languages}` slots. A language is
+  written by its own name for itself (`Cymraeg`), and in English by its English name (GN-8). Numbers keep Western digits
   and a point for the decimal, as `message()` does.
 - English is `message()` itself: a test requires `message_in("en-001") == message()` for every code.
 - **Machine-written, not reviewed by a speaker.** Nothing here may be called reviewed; the register is

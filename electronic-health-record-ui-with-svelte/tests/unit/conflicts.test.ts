@@ -62,6 +62,11 @@ const CODES: [ConflictCode, string][] = [
     { code: "multiple_birth_differs" },
     "the records differ on multiple birth or on birth order",
   ],
+  // GN-8.
+  [
+    { code: "one_name_in_languages", languages: ["en", "cy"] },
+    "the given names may be one name in different languages (English, Welsh)",
+  ],
   // Matcher 0.9.0 (AG-13).
   [
     { code: "no_shared_identifier" },
@@ -103,6 +108,17 @@ describe("conflict codes in every locale (CQ-38; translations machine-written, u
       );
     });
   }
+  it("names both languages in the reader's own, and leaves none out in silence (GN-8)", () => {
+    const say = (languages: unknown, locale: "de-001" | "cy-001") =>
+      conflictText(
+        { code: "one_name_in_languages", languages } as ConflictCode,
+        locale,
+      );
+    expect(say(["en", "cy"], "de-001")).toContain("(Englisch, Walisisch)");
+    expect(say(["en", "cy"], "cy-001")).toContain("(Saesneg, Cymraeg)");
+    for (const unknown of [["en", "qqq"], ["en", "not a code"], ["en"], "en"])
+      expect(say(unknown, "de-001")).toBeNull();
+  });
   it("falls back to the English text for a code, a field or a number it does not know, never to nothing", () => {
     const english = ["a reason from a newer matcher", "another"];
     expect(

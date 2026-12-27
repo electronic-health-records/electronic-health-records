@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Added (GN-8, H-001):** the reason "the given names may be one name in different languages", naming them in the reader's language. Machine-written in every language but English and read by no speaker.
+
 - **Fixed (AD-92, H-111)** — A new fluid entry keeps its fields, retry key and previously sent time through an access recheck for the same patient. A patient switch or loss of access clears the draft. Corrections to stored entries are discarded on recheck.
 - **Limits** — Reloading the page still loses unsaved work. Tests used synthetic responses only. No clinical review took place.
 

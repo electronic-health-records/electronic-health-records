@@ -11,6 +11,7 @@
 //! keep Western digits and a point for the decimal, as `message()` does.
 
 use crate::engine::{ConflictCode, GuardField};
+use crate::name_forms::NameLanguage;
 
 /// The 66 locales the repository supports, the same list as `LOCALES` in the clinician UI.
 pub const LOCALES: [&str; 66] = [
@@ -23,13 +24,14 @@ pub const LOCALES: [&str; 66] = [
     "ru-001", "ru-by", "ru-ru", "zh-001", "zh-cn", "zh-tw",
 ];
 
-/// One language's words: the three field names, then the fifteen sentences in the order of
-/// [`ConflictCode`]'s variants. `{field}`, `{similarity}`, `{minimum}` and `{percent}` are slots.
+/// One language's words: the three field names, then the sixteen sentences in the order of
+/// [`ConflictCode`]'s variants. `{field}`, `{similarity}`, `{minimum}`,
+/// `{percent}` and `{languages}` are slots.
 pub(crate) struct Words {
     /// Given name, family name, birth date.
     fields: [&'static str; 3],
     /// One sentence per variant.
-    texts: [&'static str; 15],
+    texts: [&'static str; 16],
 }
 
 const EN: Words = Words {
@@ -50,6 +52,7 @@ const EN: Words = Words {
         "no verified identifier is shared, so a person must decide",
         "only {percent}% of the evidence is present",
         "the records differ on multiple birth or on birth order",
+        "the given names may be one name in different languages ({languages})",
     ],
 };
 
@@ -71,6 +74,7 @@ const ZH: Words = Words {
         "没有共同的已核实标识符，因此必须由人来决定",
         "只有 {percent}% 的证据存在",
         "两条记录的多胞胎信息或出生顺序不同",
+        "两个名可能是同一个名字在不同语言中的写法（{languages}）",
     ],
 };
 
@@ -92,6 +96,7 @@ const ZH_TW: Words = Words {
         "沒有共同的已核實識別碼，因此必須由人來決定",
         "只有 {percent}% 的證據存在",
         "兩筆紀錄的多胞胎資訊或出生順序不同",
+        "兩個名可能是同一個名字在不同語言中的寫法（{languages}）",
     ],
 };
 
@@ -113,6 +118,7 @@ const HI: Words = Words {
         "कोई सत्यापित पहचानकर्ता साझा नहीं है, इसलिए किसी व्यक्ति को निर्णय लेना होगा",
         "केवल {percent}% प्रमाण मौजूद हैं",
         "दोनों अभिलेखों में बहु-जन्म या जन्म क्रम अलग है",
+        "पहले नाम अलग-अलग भाषाओं में एक ही नाम हो सकते हैं ({languages})",
     ],
 };
 
@@ -134,6 +140,7 @@ const CY: Words = Words {
         "nid oes dynodwr wedi'i wirio ar y cyd, felly rhaid i berson benderfynu",
         "dim ond {percent}% o'r dystiolaeth sy'n bresennol",
         "mae'r cofnodion yn wahanol o ran genedigaeth luosog neu drefn geni",
+        "gall yr enwau cyntaf fod yr un enw mewn ieithoedd gwahanol ({languages})",
     ],
 };
 
@@ -155,6 +162,7 @@ const AR: Words = Words {
         "لا يوجد معرّف موثّق مشترك، لذلك يجب أن يقرر شخص",
         "نسبة الأدلة الموجودة {percent}% فقط",
         "يختلف السجلان في الولادة المتعددة أو في ترتيب الولادة",
+        "قد يكون الاسمان الأولان اسمًا واحدًا بلغات مختلفة ({languages})",
     ],
 };
 
@@ -176,6 +184,7 @@ const ES: Words = Words {
         "no se comparte ningún identificador verificado, así que debe decidir una persona",
         "solo el {percent}% de las pruebas está presente",
         "los registros difieren en el parto múltiple o en el orden de nacimiento",
+        "los nombres pueden ser un mismo nombre en distintos idiomas ({languages})",
     ],
 };
 
@@ -197,6 +206,7 @@ const FR: Words = Words {
         "aucun identifiant vérifié n'est partagé ; une personne doit donc décider",
         "seulement {percent} % des éléments de preuve sont présents",
         "les dossiers diffèrent sur la naissance multiple ou l'ordre de naissance",
+        "les prénoms peuvent être un même prénom dans des langues différentes ({languages})",
     ],
 };
 
@@ -218,6 +228,7 @@ const RU: Words = Words {
         "нет общего проверенного идентификатора, поэтому решать должен человек",
         "присутствует только {percent}% доказательств",
         "в записях различаются сведения о многоплодном рождении или порядок рождения",
+        "имена могут быть одним и тем же именем на разных языках ({languages})",
     ],
 };
 
@@ -239,6 +250,7 @@ const BN: Words = Words {
         "কোনো যাচাই করা শনাক্তকারী একই নয়, তাই একজন ব্যক্তিকে সিদ্ধান্ত নিতে হবে",
         "প্রমাণের মাত্র {percent}% উপস্থিত আছে",
         "দুই নথিতে একাধিক শিশুর জন্ম বা জন্মের ক্রম আলাদা",
+        "প্রদত্ত নাম দুটি ভিন্ন ভাষায় একই নাম হতে পারে ({languages})",
     ],
 };
 
@@ -260,6 +272,7 @@ const ID: Words = Words {
         "tidak ada pengenal terverifikasi yang sama, jadi seseorang harus memutuskan",
         "hanya {percent}% bukti yang ada",
         "kedua rekaman berbeda pada kelahiran kembar atau urutan kelahiran",
+        "nama depan mungkin merupakan satu nama dalam bahasa yang berbeda ({languages})",
     ],
 };
 
@@ -281,6 +294,7 @@ const JA: Words = Words {
         "確認済みの共通の識別子がないため、人が判断する必要があります",
         "証拠のうち存在するのは {percent}% だけです",
         "多胎出生または出生順が記録間で異なります",
+        "名が、異なる言語での同じ名前である可能性があります（{languages}）",
     ],
 };
 
@@ -302,6 +316,7 @@ const KO: Words = Words {
         "공통으로 확인된 식별자가 없으므로 사람이 결정해야 합니다",
         "증거의 {percent}%만 있습니다",
         "두 기록의 다태아 출생 정보 또는 출생 순서가 다릅니다",
+        "이름이 서로 다른 언어로 쓴 같은 이름일 수 있습니다({languages})",
     ],
 };
 
@@ -323,6 +338,7 @@ const SW: Words = Words {
         "hakuna kitambulisho kilichothibitishwa kinachoshirikiwa, kwa hiyo mtu lazima aamue",
         "ni {percent}% tu ya ushahidi uliopo",
         "rekodi zinatofautiana kuhusu uzazi wa zaidi ya mtoto mmoja au mpangilio wa kuzaliwa",
+        "majina ya kwanza yanaweza kuwa jina moja katika lugha tofauti ({languages})",
     ],
 };
 
@@ -344,6 +360,7 @@ const SV: Words = Words {
         "ingen verifierad identifierare delas, så en person måste avgöra",
         "bara {percent} % av underlaget finns",
         "uppgifterna skiljer sig om flerbörd eller födelseordning",
+        "förnamnen kan vara samma namn på olika språk ({languages})",
     ],
 };
 
@@ -365,6 +382,7 @@ const NL: Words = Words {
         "er is geen geverifieerde identificatie gedeeld, dus een persoon moet beslissen",
         "slechts {percent}% van het bewijs is aanwezig",
         "de dossiers verschillen in meerling of geboortevolgorde",
+        "de voornamen kunnen dezelfde naam in verschillende talen zijn ({languages})",
     ],
 };
 
@@ -386,6 +404,7 @@ const VI: Words = Words {
         "không có định danh đã xác minh nào dùng chung, nên phải do một người quyết định",
         "chỉ có {percent}% bằng chứng",
         "hai hồ sơ khác nhau về đa thai hoặc thứ tự sinh",
+        "các tên có thể là cùng một tên trong những ngôn ngữ khác nhau ({languages})",
     ],
 };
 
@@ -407,6 +426,7 @@ const DE: Words = Words {
         "keine verifizierte Kennung wird geteilt, daher muss eine Person entscheiden",
         "nur {percent} % der Belege sind vorhanden",
         "die Datensätze unterscheiden sich bei Mehrlingsgeburt oder Geburtsreihenfolge",
+        "die Vornamen können derselbe Name in verschiedenen Sprachen sein ({languages})",
     ],
 };
 
@@ -428,6 +448,7 @@ const PT: Words = Words {
         "nenhum identificador verificado é compartilhado, então uma pessoa precisa decidir",
         "apenas {percent}% das evidências estão presentes",
         "os registros diferem no nascimento múltiplo ou na ordem de nascimento",
+        "os nomes próprios podem ser o mesmo nome em línguas diferentes ({languages})",
     ],
 };
 
@@ -449,6 +470,7 @@ const PT_PT: Words = Words {
         "nenhum identificador verificado é partilhado, pelo que uma pessoa tem de decidir",
         "apenas {percent}% das provas estão presentes",
         "os registos diferem no nascimento múltiplo ou na ordem de nascimento",
+        "os nomes próprios podem ser o mesmo nome em línguas diferentes ({languages})",
     ],
 };
 
@@ -470,6 +492,7 @@ const UR: Words = Words {
         "کوئی تصدیق شدہ شناخت کنندہ مشترک نہیں، اس لیے کسی شخص کو فیصلہ کرنا ہوگا",
         "ثبوت کا صرف {percent}% موجود ہے",
         "دونوں ریکارڈ میں ایک سے زیادہ بچوں کی پیدائش یا پیدائش کی ترتیب مختلف ہے",
+        "پہلے نام مختلف زبانوں میں ایک ہی نام ہو سکتے ہیں ({languages})",
     ],
 };
 
@@ -491,6 +514,7 @@ const DA: Words = Words {
         "ingen verificeret identifikator er fælles, så en person må afgøre det",
         "kun {percent} % af beviserne er til stede",
         "journalerne er uenige om flerfoldsfødsel eller fødselsrækkefølge",
+        "fornavnene kan være det samme navn på forskellige sprog ({languages})",
     ],
 };
 
@@ -512,6 +536,7 @@ const IT: Words = Words {
         "nessun identificativo verificato è condiviso, quindi deve decidere una persona",
         "è presente solo il {percent}% delle prove",
         "i record differiscono sul parto multiplo o sull'ordine di nascita",
+        "i nomi possono essere lo stesso nome in lingue diverse ({languages})",
     ],
 };
 
@@ -533,6 +558,7 @@ const TR: Words = Words {
         "ortak bir doğrulanmış tanımlayıcı yok, bu yüzden bir kişinin karar vermesi gerekir",
         "kanıtın yalnızca %{percent} kadarı mevcut",
         "kayıtlar çoğul doğum veya doğum sırası bakımından farklı",
+        "adlar, farklı dillerde aynı ad olabilir ({languages})",
     ],
 };
 
@@ -554,6 +580,7 @@ const TH: Words = Words {
         "ไม่มีตัวระบุที่ยืนยันแล้วซึ่งตรงกัน จึงต้องให้บุคคลเป็นผู้ตัดสิน",
         "มีหลักฐานอยู่เพียง {percent}%",
         "ระเบียนทั้งสองต่างกันเรื่องการเกิดแฝดหรือลำดับการเกิด",
+        "ชื่ออาจเป็นชื่อเดียวกันในภาษาที่ต่างกัน ({languages})",
     ],
 };
 
@@ -575,6 +602,7 @@ const ET: Words = Words {
         "ühist kontrollitud identifikaatorit ei ole, seega peab otsustama inimene",
         "olemas on ainult {percent}% tõenditest",
         "kirjed erinevad mitmikusünni või sünnijärjekorra poolest",
+        "eesnimed võivad olla sama nimi eri keeltes ({languages})",
     ],
 };
 
@@ -596,6 +624,7 @@ const FI: Words = Words {
         "yhteistä vahvistettua tunnistetta ei ole, joten ihmisen on päätettävä",
         "näytöstä on saatavilla vain {percent} %",
         "tiedot eroavat monikkosyntymän tai syntymäjärjestyksen osalta",
+        "etunimet voivat olla sama nimi eri kielillä ({languages})",
     ],
 };
 
@@ -617,6 +646,7 @@ const IS: Words = Words {
         "ekkert staðfest auðkennisnúmer er sameiginlegt, svo manneskja verður að ákveða",
         "aðeins {percent}% sönnunargagnanna liggja fyrir",
         "færslunum ber ekki saman um fjölburafæðingu eða fæðingarröð",
+        "eiginnöfnin geta verið sama nafnið á ólíkum tungumálum ({languages})",
     ],
 };
 
@@ -701,6 +731,16 @@ impl ConflictCode {
                 (13, vec![("{percent}", format!("{percent_present:.0}"))])
             }
             Self::MultipleBirthDiffers => (14, vec![]),
+            Self::OneNameInLanguages { languages } => {
+                // Each language by its own name for itself, which needs no translating; in English, as `message` has it.
+                let name = if w.fields == EN.fields {
+                    NameLanguage::in_english
+                } else {
+                    NameLanguage::in_itself
+                };
+                let names: Vec<_> = languages.iter().map(name).collect();
+                (15, vec![("{languages}", names.join(", "))])
+            }
         };
         let mut text = w.texts[i].to_string();
         for (slot, value) in slots {
@@ -713,6 +753,7 @@ impl ConflictCode {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::name_forms::one_name_in;
 
     /// One of each variant, so every sentence is reached.
     fn every_code() -> Vec<ConflictCode> {
@@ -740,6 +781,9 @@ mod tests {
                 percent_present: 40.0,
             },
             ConflictCode::MultipleBirthDiffers,
+            ConflictCode::OneNameInLanguages {
+                languages: one_name_in("david", "dafydd"),
+            },
         ]
     }
 

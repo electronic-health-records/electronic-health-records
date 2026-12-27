@@ -35,6 +35,7 @@
 pub mod engine;
 pub mod ihi;
 pub mod messages;
+pub mod name_forms;
 pub mod national_number;
 pub mod normalize;
 pub mod patient;
@@ -44,6 +45,7 @@ pub use engine::{
     MatchingEngine, Weights,
 };
 pub use ihi::{IHI_SYSTEM, is_valid_ihi};
+pub use name_forms::{NameLanguage, NameLanguages};
 pub use national_number::{
     NATIONAL_NUMBER_SYSTEM, is_placeholder_national_number, is_valid_national_number,
 };

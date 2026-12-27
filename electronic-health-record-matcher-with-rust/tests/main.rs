@@ -24,6 +24,8 @@ mod marks;
 mod matching;
 #[path = "main/multiple_birth.rs"]
 mod multiple_birth;
+#[path = "main/name_forms.rs"]
+mod name_forms;
 #[path = "main/names.rs"]
 mod names;
 #[path = "main/nicknames.rs"]

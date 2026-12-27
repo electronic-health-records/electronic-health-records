@@ -2,6 +2,7 @@
 //! patients to an explainable result. No clocks, no randomness, no IO.
 
 use crate::ihi::{IHI_SYSTEM, is_valid_ihi};
+use crate::name_forms::{NameLanguage, NameLanguages, one_name_in};
 use crate::national_number::{
     NATIONAL_NUMBER_SYSTEM, canonical_identifier, is_valid_national_number,
 };
@@ -226,6 +227,12 @@ pub enum ConflictCode {
     },
     /// The records differ on whether the person was a twin or one of more, on how many there were, or on which one they were.
     MultipleBirthDiffers,
+    /// The given names are spelled differently and may be one name in two languages, as David and Dafydd are (GN-8). It is
+    /// why a person is asked, and never evidence for a link.
+    OneNameInLanguages {
+        /// The languages, English first. More than two when the other name is used in several.
+        languages: NameLanguages,
+    },
 }
 
 impl ConflictCode {
@@ -268,6 +275,14 @@ impl ConflictCode {
             Self::MultipleBirthDiffers => {
                 "the records differ on multiple birth or on birth order".into()
             }
+            Self::OneNameInLanguages { languages } => format!(
+                "the given names may be one name in different languages ({})",
+                languages
+                    .iter()
+                    .map(NameLanguage::in_english)
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
         }
     }
 }
@@ -368,7 +383,7 @@ impl MatchingEngine {
     fn compare_evidence(&self, a: &Patient, b: &Patient) -> MatchResult {
         let w = &self.config.weights;
         let mut family = family_similarity(a, b);
-        let (mut given, given_extra) = match given_similarity(a, b) {
+        let (mut given, given_extra) = match given_similarity(a, b, given_token_sim) {
             Some((s, e)) => (Some(s), e),
             None => (None, false),
         };
@@ -382,6 +397,19 @@ impl MatchingEngine {
             family = Some(s * SWAP_PENALTY);
             given = Some(s * SWAP_PENALTY);
         }
+        // One name in two languages counts in the score, which can put a pair before a person. `given` stays as it is
+        // spelled, so that is what every check before an automatic link sees (GN-8).
+        let languages = match given {
+            Some(s) if swapped.is_none() && s < self.config.min_given_for_auto => {
+                languages_of_given_names(a, b)
+            }
+            _ => NameLanguages::default(),
+        };
+        let scored_given = if languages.is_empty() {
+            given
+        } else {
+            given_similarity(a, b, given_token_sim_in_languages).map(|(s, _)| s)
+        };
         let dob = birth_date_similarity(a, b);
         let death = date_similarity(a.death_date.as_deref(), b.death_date.as_deref());
         let sex = sex_similarity(a, b);
@@ -409,7 +437,7 @@ impl MatchingEngine {
             ),
             field(
                 "given_name",
-                given,
+                scored_given,
                 w.given,
                 "no given name on one or both records",
             ),
@@ -648,6 +676,10 @@ impl MatchingEngine {
                 decision = Decision::Review;
             }
         }
+        // It explains why a person is asked. It is no reason to ask where nothing else is.
+        if decision == Decision::Review && !languages.is_empty() {
+            conflicts.push(ConflictCode::OneNameInLanguages { languages });
+        }
 
         MatchResult {
             score,
@@ -863,33 +895,62 @@ fn given_token_sim(x: &str, y: &str) -> f64 {
     }
 }
 
+/// As [`given_token_sim`], and one name in two languages scores what a nickname does.
+fn given_token_sim_in_languages(x: &str, y: &str) -> f64 {
+    let spelled = given_token_sim(x, y);
+    if languages_of(x, y).is_empty() {
+        spelled
+    } else {
+        spelled.max(NICKNAME_SIMILARITY)
+    }
+}
+
+/// The languages in which two given names as written are one name.
+fn languages_of(x: &str, y: &str) -> NameLanguages {
+    let letters = |s: &str| transliterate(&fold_name(s));
+    one_name_in(&letters(x), &letters(y))
+}
+
+/// The languages in which a given name of one record is a given name of the other.
+fn languages_of_given_names(a: &Patient, b: &Patient) -> NameLanguages {
+    let mut all = NameLanguages::default();
+    for x in a.names.iter().flat_map(|n| given_tokens(&n.given)) {
+        for y in b.names.iter().flat_map(|n| given_tokens(&n.given)) {
+            all = all.and(languages_of(&x, &y));
+        }
+    }
+    all
+}
+
+/// Given names word by word: feeds often pack "Mary Ann" into one entry. A word that folds to nothing (`-`, spaces) or is a
+/// placeholder (`unknown`) is absent, not a name that disagrees.
+fn given_tokens(given: &[String]) -> Vec<String> {
+    given
+        .iter()
+        .flat_map(|t| t.split_whitespace())
+        .filter(|t| is_usable_name(t))
+        .map(str::to_string)
+        .collect()
+}
+
 /// Given-name similarity, and whether the best-matching pair of lists leaves a name unmatched on
 /// the longer side (`John` against `John Paul`: the average over the shorter list cannot see it).
-fn given_similarity(a: &Patient, b: &Patient) -> Option<(f64, bool)> {
+fn given_similarity(a: &Patient, b: &Patient, sim: fn(&str, &str) -> f64) -> Option<(f64, bool)> {
     let mut best: Option<(f64, bool)> = None;
-    // Split multi-word given elements on whitespace (feeds often pack "Mary Ann" into one entry);
-    // a token that folds to nothing (`-`, spaces) or is a placeholder (`unknown`) is absent, not a name that disagrees.
-    let tokens = |given: &[String]| -> Vec<String> {
-        given
-            .iter()
-            .flat_map(|t| t.split_whitespace())
-            .filter(|t| is_usable_name(t))
-            .map(str::to_string)
-            .collect()
-    };
-    for na in a.names.iter().map(|n| tokens(&n.given)) {
-        for nb in b.names.iter().map(|n| tokens(&n.given)) {
+    for na in a.names.iter().map(|n| given_tokens(&n.given)) {
+        for nb in b.names.iter().map(|n| given_tokens(&n.given)) {
             if na.is_empty() || nb.is_empty() {
                 continue;
             }
             // Average over the shorter list; with equal lengths, average both ways and keep the
             // lower, so the order of the records never raises the score.
             let (s, extra) = match na.len().cmp(&nb.len()) {
-                std::cmp::Ordering::Less => (given_average(&na, &nb), unmatched(&na, &nb)),
-                std::cmp::Ordering::Greater => (given_average(&nb, &na), unmatched(&nb, &na)),
-                std::cmp::Ordering::Equal => {
-                    (given_average(&na, &nb).min(given_average(&nb, &na)), false)
-                }
+                std::cmp::Ordering::Less => (given_average(&na, &nb, sim), unmatched(&na, &nb)),
+                std::cmp::Ordering::Greater => (given_average(&nb, &na, sim), unmatched(&nb, &na)),
+                std::cmp::Ordering::Equal => (
+                    given_average(&na, &nb, sim).min(given_average(&nb, &na, sim)),
+                    false,
+                ),
             };
             // The better pair wins; on a tie the one with nothing unmatched.
             best = match best {
@@ -914,12 +975,12 @@ fn unmatched(short: &[String], long: &[String]) -> bool {
 const UNMATCHED_BELOW: f64 = 0.85;
 
 /// Each token of `short` takes its best match in `long`; the mean of those.
-fn given_average(short: &[String], long: &[String]) -> f64 {
-    let sum = total(short.iter().map(|s| {
-        long.iter()
-            .map(|l| given_token_sim(s, l))
-            .fold(0.0_f64, f64::max)
-    }));
+fn given_average(short: &[String], long: &[String], sim: fn(&str, &str) -> f64) -> f64 {
+    let sum = total(
+        short
+            .iter()
+            .map(|s| long.iter().map(|l| sim(s, l)).fold(0.0_f64, f64::max)),
+    );
     sum / count(short.iter())
 }
 

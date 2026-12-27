@@ -32,6 +32,7 @@ export type ConflictCode =
   | { code: "temporary_identity" }
   | { code: "no_shared_identifier" }
   | { code: "multiple_birth_differs" }
+  | { code: "one_name_in_languages"; languages: string[] }
   | { code: string; [more: string]: unknown };
 
 const FIELD: Record<string, keyof ConflictWords> = {
@@ -39,6 +40,23 @@ const FIELD: Record<string, keyof ConflictWords> = {
   family_name: "familyName",
   birth_date: "birthDate",
 };
+
+/** Languages by their codes, in the words of `locale`; null when one has no name there, or there are fewer than two. */
+function languageNames(codes: unknown, locale: Locale): string | null {
+  if (!Array.isArray(codes) || codes.length < 2) return null;
+  const words = new Intl.DisplayNames(locale, {
+    type: "language",
+    fallback: "none",
+  });
+  const names = codes.map((code) => {
+    try {
+      return typeof code === "string" ? words.of(code) : undefined;
+    } catch {
+      return undefined;
+    }
+  });
+  return names.every(Boolean) ? names.join(", ") : null;
+}
 
 /** One code as a sentence in `locale`, or null when it is a code, a field or a number this does not know. */
 export function conflictText(c: ConflictCode, locale: Locale): string | null {
@@ -94,6 +112,10 @@ export function conflictText(c: ConflictCode, locale: Locale): string | null {
       return w.noSharedIdentifier;
     case "multiple_birth_differs":
       return w.multipleBirthDiffers;
+    case "one_name_in_languages": {
+      const names = languageNames(c.languages, locale);
+      return names ? w.oneNameInLanguages.replace("{languages}", names) : null;
+    }
     case "evidence_thin": {
       const p = num(c.percent_present, 0);
       return p ? w.evidenceThin.replace("{percent}", p) : null;

@@ -815,6 +815,7 @@ export const CONFLICT_KEYS = [
   "noSharedIdentifier",
   "temporaryIdentity",
   "multipleBirthDiffers",
+  "oneNameInLanguages",
   "givenName",
   "familyName",
   "birthDate",
@@ -843,6 +844,8 @@ export const CONFLICT_ENGLISH: ConflictWords = {
     "a temporary identity's names and birth date are not evidence",
   multipleBirthDiffers:
     "the records differ on multiple birth or on birth order",
+  oneNameInLanguages:
+    "the given names may be one name in different languages ({languages})",
   givenName: "given name",
   familyName: "family name",
   birthDate: "birth date",
@@ -876,6 +879,8 @@ const conflict_de: ConflictWords = {
   notSamePerson: "Das scheinen nicht dieselben Personen zu sein:",
   multipleBirthDiffers:
     "die Datensätze unterscheiden sich bei Mehrlingsgeburt oder Geburtsreihenfolge",
+  oneNameInLanguages:
+    "die Vornamen können derselbe Name in verschiedenen Sprachen sein ({languages})",
 };
 
 const conflict_es: ConflictWords = {
@@ -904,6 +909,8 @@ const conflict_es: ConflictWords = {
   notSamePerson: "No parecen ser la misma persona:",
   multipleBirthDiffers:
     "los registros difieren en el parto múltiple o en el orden de nacimiento",
+  oneNameInLanguages:
+    "los nombres pueden ser un mismo nombre en distintos idiomas ({languages})",
 };
 
 const conflict_fr: ConflictWords = {
@@ -932,6 +939,8 @@ const conflict_fr: ConflictWords = {
   notSamePerson: "Ce ne semble pas être la même personne :",
   multipleBirthDiffers:
     "les dossiers diffèrent sur la naissance multiple ou l'ordre de naissance",
+  oneNameInLanguages:
+    "les prénoms peuvent être un même prénom dans des langues différentes ({languages})",
 };
 
 const conflict_ru: ConflictWords = {
@@ -960,6 +969,8 @@ const conflict_ru: ConflictWords = {
   notSamePerson: "Это не похоже на одного и того же человека:",
   multipleBirthDiffers:
     "в записях различаются сведения о многоплодном рождении или порядок рождения",
+  oneNameInLanguages:
+    "имена могут быть одним и тем же именем на разных языках ({languages})",
 };
 
 const conflict_bn: ConflictWords = {
@@ -984,6 +995,7 @@ const conflict_bn: ConflictWords = {
   birthDate: "জন্মতারিখ",
   notSamePerson: "এঁদের একই ব্যক্তি বলে মনে হচ্ছে না:",
   multipleBirthDiffers: "দুই নথিতে একাধিক শিশুর জন্ম বা জন্মের ক্রম আলাদা",
+  oneNameInLanguages: "প্রদত্ত নাম দুটি ভিন্ন ভাষায় একই নাম হতে পারে ({languages})",
 };
 
 const conflict_id: ConflictWords = {
@@ -1012,6 +1024,8 @@ const conflict_id: ConflictWords = {
   notSamePerson: "Keduanya tampaknya bukan orang yang sama:",
   multipleBirthDiffers:
     "kedua rekaman berbeda pada kelahiran kembar atau urutan kelahiran",
+  oneNameInLanguages:
+    "nama depan mungkin merupakan satu nama dalam bahasa yang berbeda ({languages})",
 };
 
 const conflict_ja: ConflictWords = {
@@ -1037,6 +1051,8 @@ const conflict_ja: ConflictWords = {
   birthDate: "生年月日",
   notSamePerson: "同一人物ではないようです：",
   multipleBirthDiffers: "多胎出生または出生順が記録間で異なります",
+  oneNameInLanguages:
+    "名が、異なる言語での同じ名前である可能性があります（{languages}）",
 };
 
 const conflict_ko: ConflictWords = {
@@ -1061,6 +1077,8 @@ const conflict_ko: ConflictWords = {
   birthDate: "생년월일",
   notSamePerson: "같은 사람이 아닌 것으로 보입니다:",
   multipleBirthDiffers: "두 기록의 다태아 출생 정보 또는 출생 순서가 다릅니다",
+  oneNameInLanguages:
+    "이름이 서로 다른 언어로 쓴 같은 이름일 수 있습니다({languages})",
 };
 
 const conflict_sw: ConflictWords = {
@@ -1090,6 +1108,8 @@ const conflict_sw: ConflictWords = {
   notSamePerson: "Inaonekana si mtu yule yule:",
   multipleBirthDiffers:
     "rekodi zinatofautiana kuhusu uzazi wa zaidi ya mtoto mmoja au mpangilio wa kuzaliwa",
+  oneNameInLanguages:
+    "majina ya kwanza yanaweza kuwa jina moja katika lugha tofauti ({languages})",
 };
 
 const conflict_sv: ConflictWords = {
@@ -1118,6 +1138,8 @@ const conflict_sv: ConflictWords = {
   notSamePerson: "Verkar inte vara samma person:",
   multipleBirthDiffers:
     "uppgifterna skiljer sig om flerbörd eller födelseordning",
+  oneNameInLanguages:
+    "förnamnen kan vara samma namn på olika språk ({languages})",
 };
 
 const conflict_nl: ConflictWords = {
@@ -1146,6 +1168,8 @@ const conflict_nl: ConflictWords = {
   notSamePerson: "Lijkt niet dezelfde persoon:",
   multipleBirthDiffers:
     "de dossiers verschillen in meerling of geboortevolgorde",
+  oneNameInLanguages:
+    "de voornamen kunnen dezelfde naam in verschillende talen zijn ({languages})",
 };
 
 const conflict_vi: ConflictWords = {
@@ -1172,6 +1196,8 @@ const conflict_vi: ConflictWords = {
   birthDate: "ngày sinh",
   notSamePerson: "Có vẻ không phải cùng một người:",
   multipleBirthDiffers: "hai hồ sơ khác nhau về đa thai hoặc thứ tự sinh",
+  oneNameInLanguages:
+    "các tên có thể là cùng một tên trong những ngôn ngữ khác nhau ({languages})",
 };
 
 const conflict_pt: ConflictWords = {
@@ -1199,6 +1225,8 @@ const conflict_pt: ConflictWords = {
   notSamePerson: "Parecem não ser a mesma pessoa:",
   multipleBirthDiffers:
     "os registros diferem no nascimento múltiplo ou na ordem de nascimento",
+  oneNameInLanguages:
+    "os nomes próprios podem ser o mesmo nome em línguas diferentes ({languages})",
 };
 
 const conflict_zh: ConflictWords = {
@@ -1221,6 +1249,7 @@ const conflict_zh: ConflictWords = {
   birthDate: "出生日期",
   notSamePerson: "这看起来不是同一个人:",
   multipleBirthDiffers: "两条记录的多胞胎信息或出生顺序不同",
+  oneNameInLanguages: "两个名可能是同一个名字在不同语言中的写法（{languages}）",
 };
 
 const conflict_zhtw: ConflictWords = {
@@ -1243,6 +1272,7 @@ const conflict_zhtw: ConflictWords = {
   birthDate: "出生日期",
   notSamePerson: "這看起來不是同一個人:",
   multipleBirthDiffers: "兩筆紀錄的多胞胎資訊或出生順序不同",
+  oneNameInLanguages: "兩個名可能是同一個名字在不同語言中的寫法（{languages}）",
 };
 
 const conflict_hi: ConflictWords = {
@@ -1267,6 +1297,8 @@ const conflict_hi: ConflictWords = {
   birthDate: "जन्म तिथि",
   notSamePerson: "ये एक ही व्यक्ति नहीं लगते:",
   multipleBirthDiffers: "दोनों अभिलेखों में बहु-जन्म या जन्म क्रम अलग है",
+  oneNameInLanguages:
+    "पहले नाम अलग-अलग भाषाओं में एक ही नाम हो सकते हैं ({languages})",
 };
 
 const conflict_ar: ConflictWords = {
@@ -1290,6 +1322,8 @@ const conflict_ar: ConflictWords = {
   birthDate: "تاريخ الميلاد",
   notSamePerson: "لا يبدو أنهما الشخص نفسه:",
   multipleBirthDiffers: "يختلف السجلان في الولادة المتعددة أو في ترتيب الولادة",
+  oneNameInLanguages:
+    "قد يكون الاسمان الأولان اسمًا واحدًا بلغات مختلفة ({languages})",
 };
 
 const conflict_cy: ConflictWords = {
@@ -1317,6 +1351,8 @@ const conflict_cy: ConflictWords = {
   notSamePerson: "Nid yw'r rhain yn edrych fel yr un person:",
   multipleBirthDiffers:
     "mae'r cofnodion yn wahanol o ran genedigaeth luosog neu drefn geni",
+  oneNameInLanguages:
+    "gall yr enwau cyntaf fod yr un enw mewn ieithoedd gwahanol ({languages})",
 };
 
 /** Machine-written, not reviewed. `de-de` reads as `de-001`, and `zh-cn` as `zh-001` (simplified); `zh-tw` has its own (traditional). */
@@ -1346,6 +1382,8 @@ const conflict_da: ConflictWords = {
   notSamePerson: "Ser ikke ud til at være den samme person:",
   multipleBirthDiffers:
     "journalerne er uenige om flerfoldsfødsel eller fødselsrækkefølge",
+  oneNameInLanguages:
+    "fornavnene kan være det samme navn på forskellige sprog ({languages})",
 };
 
 const conflict_it: ConflictWords = {
@@ -1375,6 +1413,8 @@ const conflict_it: ConflictWords = {
   notSamePerson: "Non sembra essere la stessa persona:",
   multipleBirthDiffers:
     "i record differiscono sul parto multiplo o sull'ordine di nascita",
+  oneNameInLanguages:
+    "i nomi possono essere lo stesso nome in lingue diverse ({languages})",
 };
 
 const conflict_ur: ConflictWords = {
@@ -1400,6 +1440,8 @@ const conflict_ur: ConflictWords = {
   notSamePerson: "ایسا لگتا ہے کہ یہ ایک ہی شخص نہیں ہیں:",
   multipleBirthDiffers:
     "دونوں ریکارڈ میں ایک سے زیادہ بچوں کی پیدائش یا پیدائش کی ترتیب مختلف ہے",
+  oneNameInLanguages:
+    "پہلے نام مختلف زبانوں میں ایک ہی نام ہو سکتے ہیں ({languages})",
 };
 
 const conflict_tr: ConflictWords = {
@@ -1428,6 +1470,7 @@ const conflict_tr: ConflictWords = {
   notSamePerson: "Bunlar aynı kişi gibi görünmüyor:",
   multipleBirthDiffers:
     "kayıtlar çoğul doğum veya doğum sırası bakımından farklı",
+  oneNameInLanguages: "adlar, farklı dillerde aynı ad olabilir ({languages})",
 };
 
 const conflict_th: ConflictWords = {
@@ -1451,6 +1494,7 @@ const conflict_th: ConflictWords = {
   birthDate: "วันเกิด",
   notSamePerson: "ดูเหมือนไม่ใช่บุคคลเดียวกัน:",
   multipleBirthDiffers: "ระเบียนทั้งสองต่างกันเรื่องการเกิดแฝดหรือลำดับการเกิด",
+  oneNameInLanguages: "ชื่ออาจเป็นชื่อเดียวกันในภาษาที่ต่างกัน ({languages})",
 };
 
 const conflict_et: ConflictWords = {
@@ -1478,6 +1522,8 @@ const conflict_et: ConflictWords = {
   notSamePerson: "Need ei näi olevat sama inimene:",
   multipleBirthDiffers:
     "kirjed erinevad mitmikusünni või sünnijärjekorra poolest",
+  oneNameInLanguages:
+    "eesnimed võivad olla sama nimi eri keeltes ({languages})",
 };
 
 const conflict_fi: ConflictWords = {
@@ -1506,6 +1552,8 @@ const conflict_fi: ConflictWords = {
   notSamePerson: "Nämä eivät näytä olevan sama henkilö:",
   multipleBirthDiffers:
     "tiedot eroavat monikkosyntymän tai syntymäjärjestyksen osalta",
+  oneNameInLanguages:
+    "etunimet voivat olla sama nimi eri kielillä ({languages})",
 };
 
 const conflict_is: ConflictWords = {
@@ -1532,6 +1580,8 @@ const conflict_is: ConflictWords = {
   notSamePerson: "Þetta virðist ekki vera sami einstaklingurinn:",
   multipleBirthDiffers:
     "færslunum ber ekki saman um fjölburafæðingu eða fæðingarröð",
+  oneNameInLanguages:
+    "eiginnöfnin geta verið sama nafnið á ólíkum tungumálum ({languages})",
 };
 
 export const CONFLICT_WORDS: Partial<Record<Locale, ConflictWords>> = {

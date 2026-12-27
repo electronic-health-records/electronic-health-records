@@ -4,6 +4,13 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-27 — A name in another language puts a possible duplicate before a person (GN-8, H-001, H-002)
+
+- **Asked for by the maintainer, and changed (clinical):** David and Dafydd, and 240 other pairs of given names, now count as alike when two records are compared. Such a pair can be offered at registration or before a merge where it was not, and the person is told "the given names may be one name in different languages", with the languages.
+- **It never links records by itself.** Every check before an automatic link uses the names as spelled, and the name on record is not changed.
+- **The list:** Welsh, Irish, French, German, Spanish, Italian, Portuguese and Polish forms of common English names, chosen by the author from Wikidata (CC0). About half were already spelled alike enough to agree.
+- **Not done / not verified:** no speaker of these languages has read the list, which the task needs before it is done, so GN-8 stays open. The new sentence is machine-written in every language but English. How many more pairs a real register would show was not measured. No clinical review.
+
 ## 2026-12-27 — Keep a new nutrition assessment through an access recheck (H-110)
 
 - **Fixed (clinical, H-110)** — When access to another list changes, a new nutrition assessment on the same chart keeps its values, retry key and any warning that the save outcome is unknown. Switching patient or losing permission to record clears it. A late reply to a discarded form cannot erase a new entry.
