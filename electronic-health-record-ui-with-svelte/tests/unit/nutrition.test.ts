@@ -352,12 +352,96 @@ describe("the section", () => {
     expect(document.body.textContent).not.toContain(STRINGS.nuOutcomes.met);
   });
 
+  const note = async () =>
+    (await screen.findByLabelText(STRINGS.nuNote)) as HTMLInputElement;
+  const typeNote = async (value: string) =>
+    fireEvent.input(await note(), { target: { value } });
+
+  it("keeps only the new draft across a failed recheck and a write-only answer", async () => {
+    const { rerender } = render(NutritionSection, { patientId: "p1" });
+    await open();
+    await screen.findByText(STRINGS.vxNotReviewed);
+    await typeNote("Synthetic draft");
+    vi.mocked(fetch).mockResolvedValueOnce(Response.json({}, { status: 503 }));
+    await rerender({ refresh: "one" });
+    await screen.findByText(STRINGS.nuLoadFailed);
+    expect(document.body.textContent).not.toContain("a tool");
+    expect(document.body.textContent).not.toContain(STRINGS.vxNotReviewed);
+    vi.mocked(fetch).mockResolvedValueOnce(
+      Response.json({ may_write: true }, { status: 403 }),
+    );
+    await rerender({ refresh: "two" });
+    await screen.findByText(STRINGS.writeUnseen);
+    expect((await note()).value).toBe("Synthetic draft");
+    expect(document.body.textContent).not.toContain("a tool");
+    expect(asked.filter((url) => url.endsWith("/criteria"))).toHaveLength(1);
+  });
+
+  it.each([401, 403, 404])(
+    "discards the draft after a %i without permission to record",
+    async (status) => {
+      const { rerender } = render(NutritionSection, { patientId: "p1" });
+      await typeNote("Discarded");
+      const body = status === 403 ? { code: "not_viewable" } : {};
+      vi.mocked(fetch).mockResolvedValueOnce(Response.json(body, { status }));
+      await rerender({ refresh: "refused" });
+      // The form also disappears while the read is pending. Wait for the refusal itself.
+      await screen.findByText(
+        status === 403 ? STRINGS.partNotViewable : STRINGS.nuLoadFailed,
+      );
+      expect(screen.queryByLabelText(STRINGS.nuNote)).toBeNull();
+      await rerender({ refresh: "again" });
+      expect((await note()).value).toBe("");
+    },
+  );
+
+  it.each([STRINGS.plChange, STRINGS.rfError])(
+    "closes a row action on recheck (%s)",
+    async (action) => {
+      const { rerender } = render(NutritionSection, { patientId: "p1" });
+      await fireEvent.click(
+        await screen.findByRole("button", { name: action }),
+      );
+      await screen.findByRole("button", { name: STRINGS.rfSaveChange });
+      await rerender({ refresh: "again" });
+      await screen.findByRole("button", { name: STRINGS.nuRecord });
+      expect((await note()).value).toBe("");
+      expect(
+        screen.queryByRole("button", { name: STRINGS.rfSaveChange }),
+      ).toBeNull();
+    },
+  );
+
+  it("ignores a late correction after a recheck opened a new draft", async () => {
+    const { rerender } = render(NutritionSection, { patientId: "p1" });
+    await fireEvent.click(
+      await screen.findByRole("button", { name: STRINGS.plChange }),
+    );
+    await fireEvent.input(screen.getByLabelText(STRINGS.plWhy), {
+      target: { value: "Synthetic reason" },
+    });
+    const pending = Promise.withResolvers<Response>();
+    vi.mocked(fetch).mockReturnValueOnce(pending.promise);
+    await fireEvent.click(
+      screen.getByRole("button", { name: STRINGS.rfSaveChange }),
+    );
+    expect(vi.mocked(fetch).mock.calls.at(-1)?.[1]?.method).toBe("PUT");
+    await rerender({ refresh: "again" });
+    await typeNote("New draft");
+    pending.resolve(Response.json({}, { status: 200 }));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect((await note()).value).toBe("New draft");
+    expect(screen.queryByText(STRINGS.rfSaved)).toBeNull();
+  });
+
   it("keeps nothing of the last patient", async () => {
     const { rerender } = render(NutritionSection, { patientId: "p1" });
     await open();
     await screen.findByText(STRINGS.vxNotReviewed);
     list = { entries: [], completeness: "whole" };
+    await typeNote("Only on p1");
     await rerender({ patientId: "p2" });
+    expect((await note()).value).toBe("");
     await screen.findByText(STRINGS.nuNone);
     expect(document.body.textContent).not.toContain("a tool");
     expect(document.body.textContent).not.toContain(STRINGS.vxNotReviewed);

@@ -85,6 +85,10 @@
     if (forId !== patientId || mine !== ticket) return;
     unseen = res.mayWrite;
     loaded = res.data;
+    if (!unseen && [401, 403, 404].includes(res.status)) {
+      settle();
+      message = null;
+    }
     loadProblem =
       res.notViewable && !unseen
         ? TEXT.partNotViewable
@@ -103,21 +107,34 @@
     criteriaProblem = criteria ? null : TEXT.wsUnreadable;
   }
 
+  let draftPatient: string | undefined;
   $effect(() => {
-    void patientId;
+    const forId = patientId;
     void refresh;
     untrack(() => {
       criteriaTicket++;
       loaded = criteria = null;
-      loadProblem = criteriaProblem = message = null;
+      loadProblem = criteriaProblem = null;
       criteriaOpen = unseen = false;
-      settle();
+      // Another list may have closed. Keep only a new assessment for this patient,
+      // including its retry key. A correction or error mark belongs to a particular row.
+      if (draftPatient !== forId || changing || marking) {
+        settle();
+        message = null;
+      } else if (message !== TEXT.saveUnknown) {
+        message = null;
+      }
+      draftPatient = forId;
       void load();
     });
   });
 
   /** Say what came of a write. Saved, or changed by someone else meanwhile: nothing of it stays, and the list is read. */
-  async function answered(res: { status: number; body: unknown }) {
+  async function answered(pending: Promise<{ status: number; body: unknown }>) {
+    const draft = form;
+    const res = await pending;
+    // A reply from a discarded form must not clear or announce success on its replacement.
+    if (draft !== form) return;
     const then = async () => {
       settle();
       await load();
@@ -136,7 +153,7 @@
       return;
     }
     await answered(
-      await call(
+      call(
         "POST",
         `/api/patients/${patientId}/nutrition-assessments`,
         { record: built.record },
@@ -161,15 +178,11 @@
       return;
     }
     await answered(
-      await call(
-        "PUT",
-        `/api/patients/${patientId}/nutrition-assessments/${s.id}`,
-        {
-          record: built.record,
-          expected_version: s.version,
-          reason: why.trim(),
-        },
-      ),
+      call("PUT", `/api/patients/${patientId}/nutrition-assessments/${s.id}`, {
+        record: built.record,
+        expected_version: s.version,
+        reason: why.trim(),
+      }),
     );
   }
 </script>
