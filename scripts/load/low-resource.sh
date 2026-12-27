@@ -9,7 +9,7 @@
 # service and PostgreSQL share them. The client runs outside the pod. EHR_LOW_LINKS (near 3g) chooses the runs; each starts
 # with a new pod and a new database. Results go to target/load/low-resource-<link>.json.
 #
-# Exit status: 0 both passed, 1 a request failed or a process was killed for memory, 3 the pod could not be brought up.
+# Exit status: 0 both passed, 1 a request failed or a process was killed for memory or a counter was unavailable, 3 the pod could not be brought up.
 set -eu
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 out="$root/target/load"
@@ -71,11 +71,17 @@ bring_up() { # sets port
 # The most memory each container held, page cache included, and how often the kernel killed something in it.
 # Uses a helper container sharing the target's cgroup namespace so shell-free FROM scratch images need no sh (PD-2).
 memory_used() {
+  result=0
   for c in db api; do
-    podman run --rm --cgroupns "container:$pod-$c" --entrypoint sh "$db_image" \
-      -c 'printf "%s %s\n" "$(cat /sys/fs/cgroup/memory.peak)" "$(sed -n "s/^oom_kill //p" /sys/fs/cgroup/memory.events)"' |
-      awk -v c="$c" '{ printf "low-resource: %s held at most %d MiB; killed for memory %d times\n", c, $1 / 1048576, $2 }'
+    raw="$out/low-resource-$link-$c.txt"
+    if ! podman run --rm --cgroupns "container:$pod-$c" --entrypoint sh "$db_image" \
+      -c 'cat /sys/fs/cgroup/memory.peak && sed -n "s/^oom_kill //p" /sys/fs/cgroup/memory.events' >"$raw" ||
+      ! awk -v container="$c" -f "$root/scripts/load/memory.awk" "$raw"; then
+      echo "low-resource: $c memory check failed, see $raw" >&2
+      result=1
+    fi
   done
+  return "$result"
 }
 
 [ $# -gt 0 ] || set -- --profile low-resource
@@ -103,9 +109,7 @@ for link in ${EHR_LOW_LINKS:-near 3g}; do
   echo "low-resource: $link ($what), $cpus CPU and $memory for the service and PostgreSQL together" >&2
   LOAD_NOTE="$image in a pod of $cpus CPU and $memory with PostgreSQL 19, container-dev (login off), pool ${EHR_LOAD_POOL:-20}, log warn; link $link: $what" \
     BASE="$base" node "$root/scripts/load/run.mjs" "$@" --out "$out/low-resource-$link.json" || status=1
-  used="$(memory_used)"
-  echo "$used"
-  case "$used" in *"killed for memory 0 times"*"killed for memory 0 times"*) ;; *) status=1 ;; esac
+  memory_used || status=1
   clean_up
 done
 exit "$status"

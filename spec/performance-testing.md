@@ -115,7 +115,7 @@ Invalid settings exit with status 2 before the first health check or registratio
 Podman pod held to one CPU and 2 GiB for the two together, and runs the `low-resource` profile twice, each time on a new database: `near`, with no added
 delay, and `3g`, through `scripts/load/slow-link.mjs`. That is a relay that holds all connections to one shared link of 1,600 kbit/s down, 768 up and 300 ms for
 a round trip, the figures WebPageTest has used for "3G". It needs no change to the machine's network, and does not model lost packets, jitter, TCP's
-slow start or TLS. The target fails when a request fails or the kernel kills a process for memory; it prints the most memory each container held.
+slow start or TLS. The target fails when a request fails or the kernel kills a process for memory; it also fails when either counter is missing or malformed. Each run keeps both raw counters per container under `target/load/low-resource-<link>-<container>.txt` and prints the most memory held.
 `EHR_LOW_IMAGE` uses an image already built. The figures are in [`BENCHMARKS.md`](../BENCHMARKS.md).
 
 **Budgets** (`scripts/load/budgets.json`). From NFR-2: `chart-open` p95 ≤ 1 s, `search` and `fhir-search` p95

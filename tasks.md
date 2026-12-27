@@ -2791,7 +2791,7 @@ AD-72 through AD-87 follow findings 1–16 of [the engineering audit](docs/audit
 - [ ] **AD-81 (M, P1) — Measure the current chart open.** Keep the historic eight-read workload separately named. Compare the harness against an independent trace of the UI requests and their order. Removing a required read must fail the comparison.
 - [x] **AD-82 (S, P1) — Honour the stress latency option throughout.** Fixed in `5b9553a92`. With latency disabled, slow successes must exercise every requested worker count.
 - [x] **AD-83 (S, P1) — Reject a zero-length soak window before seeding.** Fixed in `f1382af61`. The harness checks rate, durations and repeat count, exits with usage status 2 for bad input and allows zero warm-up.
-- [ ] **AD-84 (S, P1) — Detect missing memory counters.** Validate and retain both raw counters. Test absent, empty, malformed and genuine zero values.
+- [x] **AD-84 (S, P1) — Detect missing memory counters.** Validate and retain both raw counters. Test absent, empty, malformed and genuine zero values.
 - [ ] **AD-85 (S, P2) — Reconcile the no-show high band.** Align PAS FR-39 and FR-134, the model card, API and tests on capacity, thresholds and handled calls.
 - [ ] **AD-86 (S, P2) — Describe the actual CLI commands.** State what `check` validates and reject unsupported tasks before connecting. Exercise the binary with an invalid reminder interval and an unavailable database.
 - [x] **AD-87 (S, P2) — Distinguish unavailable wait sampling from idle sessions.** Count successful samples and report query failures. Test an empty successful query and a rejected one.
