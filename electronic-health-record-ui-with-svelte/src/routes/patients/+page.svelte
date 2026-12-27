@@ -27,6 +27,8 @@
   // refusal of disclosure hides them, so a short page says nothing about who is hidden.
   let next = $state<string | null>(null);
   let message = $state<string | null>(null);
+  // Why the next page did not come, said beside the button that asked for it: the top of a long list is out of sight.
+  let moreFailed = $state<string | null>(null);
   // Whether what is shown was narrowed by a given name: nobody found is then not nobody here (GN-3, H-002).
   let narrowed = $state(false);
   // A record that the search names exactly exists and cannot be shown (FH-15): "no patient matches" would be untrue.
@@ -41,6 +43,7 @@
 
   async function searchNow() {
     message = null;
+    moreFailed = null;
     next = null;
     const query = searchQuery(form);
     if (!query) {
@@ -80,15 +83,18 @@
   // The next page is added below the ones shown. A failure leaves them, and says so.
   async function moreNow() {
     if (!next || !found) return;
+    moreFailed = null;
     const res = await searchPatients(next);
     const problem = commonProblem(res.status, res.body);
-    if (problem) message = TEXT[problem];
+    // A list that stopped short is a search that did not finish: not finding someone in it means nothing (H-002).
+    if (problem)
+      moreFailed = problem === "error" ? TEXT.searchFailed : TEXT[problem];
     else if (res.status === 200) {
       const shown = new Set(found.map((s) => s.id));
       found = [...found, ...res.body.results.filter((s) => !shown.has(s.id))];
       leftOut ||= res.body.not_viewable === true;
       next = res.next ?? null;
-    } else message = TEXT.error;
+    } else moreFailed = TEXT.searchFailed;
   }
 
   const label = (s: Stored) => {
@@ -189,6 +195,9 @@
       <button type="button" onclick={more} disabled={busy.on}>
         {TEXT.searchMore}
       </button>
+      {#if moreFailed}
+        <p role="alert">{moreFailed}</p>
+      {/if}
     {/if}
   </section>
 {/if}

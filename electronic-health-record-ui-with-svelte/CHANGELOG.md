@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Fixed (clinical, H-002):** a failed *Show more results* in patient search is said under the button, in the search's own words, and no longer stays after a retry works (CQ-44).
+
 - **Fixed (H-056):** the home page no longer says that no clinical record exists (CQ-79). Machine-written in every language but English.
 
 - **Fixed (clinical, H-043, H-107)** — When a retry confirmed a save but the reader could no longer see the entry, the allergy and referral forms kept the completed draft and its key. The next entry could then be refused. Both forms now clear on confirmation and give the next entry a fresh key. A refusal without confirmation or a lost answer keeps the draft and key.

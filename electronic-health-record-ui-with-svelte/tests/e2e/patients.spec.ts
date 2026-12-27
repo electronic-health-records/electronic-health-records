@@ -222,11 +222,15 @@ test("a search follows the API's next link with Show more, and stops when there 
     patient: { ...ANN.patient, names: [{ family: "Smith", given: ["Bob"] }] },
   };
   const asked: string[] = [];
+  let fail = true;
   await page.route("**/api/proxy/api/patients?**", (route) => {
     const url = new URL(route.request().url());
     asked.push(url.search);
-    if (url.searchParams.get("cursor") === "c1")
-      return json(route, 200, { results: [BOB], limit: 50 });
+    if (url.searchParams.get("cursor") === "c1") {
+      if (!fail) return json(route, 200, { results: [BOB], limit: 50 });
+      fail = false;
+      return json(route, 500, {});
+    }
     return route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -242,7 +246,23 @@ test("a search follows the API's next link with Show more, and stops when there 
   ).toBeVisible();
   await expect(page.getByText(/More may match than are shown/)).toBeVisible();
   await axe(page);
-  await page.getByRole("button", { name: "Show more results" }).click();
+  // A next page that does not come is said under the button, and the rows already shown stay (H-002).
+  const showMore = page.getByRole("button", { name: "Show more results" });
+  await showMore.click();
+  const failed = page.getByRole("alert").filter({
+    hasText: "This does not mean that the person has no record here.",
+  });
+  await expect(failed).toBeVisible();
+  const [button, said] = await Promise.all([
+    showMore.boundingBox(),
+    failed.boundingBox(),
+  ]);
+  expect(said!.y).toBeGreaterThan(button!.y);
+  await expect(
+    page.getByRole("cell", { name: "Smith, Ann", exact: true }),
+  ).toBeVisible();
+  await showMore.click();
+  await expect(failed).toHaveCount(0);
   // The next page is added below; the first stays.
   await expect(
     page.getByRole("cell", { name: "Smith, Bob", exact: true }),
@@ -254,7 +274,11 @@ test("a search follows the API's next link with Show more, and stops when there 
     page.getByRole("button", { name: "Show more results" }),
   ).toHaveCount(0);
   await expect(page.getByText(/More may match than are shown/)).toHaveCount(0);
-  expect(asked).toEqual(["?family=Smi", "?family=Smi&cursor=c1"]);
+  expect(asked).toEqual([
+    "?family=Smi",
+    "?family=Smi&cursor=c1",
+    "?family=Smi&cursor=c1",
+  ]);
 });
 
 // CQ-49: a page can be empty with more to follow (the API stops after so many rows it may not show).

@@ -9,6 +9,11 @@ and add its link here.
 - **Fixed (clinical, H-043, H-107)** — When a retry confirmed a save but the reader could no longer see the entry, the allergy and referral forms kept the completed draft and its key. The next entry could then be refused. Both forms now clear on confirmation and give the next entry a fresh key. A refusal without confirmation or a lost answer keeps the draft and key.
 - **Limits** — No change to permissions or service behaviour. Tested with synthetic responses only, without a live record service or clinical validation.
 
+## 2026-12-27 — Say beside the button that more search results did not come (CQ-44, H-002)
+
+- **Fixed (clinical, H-002):** when *Show more results* failed, a general sentence appeared at the top of the page, which can be far out of sight, and it stayed after a retry had worked. The search's own words ("this does not mean that the person has no record here") now stand under the button and go when it is pressed again. No new words to translate.
+- **Not done / not verified:** no clinician has read it. Only patient search was looked at; other lists with a "show more" were not.
+
 ## 2026-12-27 — The home page no longer says there is no clinical record (CQ-79, H-056)
 
 - **Fixed:** the home page said "No clinical record exists yet", which has been untrue for some time. It now says the record is still being built, is not validated for clinical use, and that neither what it shows nor what it leaves out is to be relied on.
