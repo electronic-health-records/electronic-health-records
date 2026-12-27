@@ -2788,7 +2788,7 @@ AD-72 through AD-87 follow findings 1–16 of [the engineering audit](docs/audit
 ### Benchmarks and operations
 
 - [x] **AD-80 (S, P1) — Check failure budgets before rounding.** Fixed in `5b9553a92`. The gate counts failures across repeats and windows, and fails when a budget is missing.
-- [ ] **AD-81 (M, P1) — Measure the current chart open.** Keep the historic eight-read workload separately named. Compare the harness against an independent trace of the UI requests and their order. Removing a required read must fail the comparison.
+- [x] **AD-81 (M, P1) — Measure the current chart open.** Keep the historic eight-read workload separately named. Compare the harness against an independent trace of the UI requests and their order. Removing a required read must fail the comparison.
 - [x] **AD-82 (S, P1) — Honour the stress latency option throughout.** Fixed in `5b9553a92`. With latency disabled, slow successes must exercise every requested worker count.
 - [x] **AD-83 (S, P1) — Reject a zero-length soak window before seeding.** Fixed in `f1382af61`. The harness checks rate, durations and repeat count, exits with usage status 2 for bad input and allows zero warm-up.
 - [x] **AD-84 (S, P1) — Detect missing memory counters.** Validate and retain both raw counters. Test absent, empty, malformed and genuine zero values.

@@ -56,6 +56,7 @@ check "the UI's source (read by the service's censuses, skips DB/FHIR)" "rust=tr
   electronic-health-record-ui-with-svelte/src/lib/strings.ts
 check "the workflow itself" "rust=true service=true ui=true swift=true kotlin=true" .github/workflows/ci.yml
 check "a script" "rust=true service=true ui=true swift=true kotlin=true" scripts/ci-local.sh
+check "chart fixture runs service and UI jobs" "rust=true service=true ui=true swift=false kotlin=false" scripts/load/chart-open.json
 check "load harness runs service jobs without mobile" "rust=true service=true ui=false swift=false kotlin=false" scripts/load/scenarios.mjs
 check "the HL7 character sets run the Rust tests of both feeds" "rust=true service=false ui=false swift=false kotlin=false" operations/hl7/character-sets.csv
 check_local "the HL7 character sets" "pas service docs" operations/hl7/character-sets.csv

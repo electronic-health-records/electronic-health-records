@@ -8,7 +8,7 @@
 //
 // Options:
 //   --profile NAME        smoke | standard | stress | soak | low-resource (default standard); the other options override it
-//   --scenarios a,b       which scenarios (--list shows them); default all but `mixed`, or `mixed` for stress/soak
+//   --scenarios a,b       which scenarios (--list shows them); default excludes chart-eight and `mixed`, or `mixed` for stress/soak
 //   --concurrency 1,8,32  closed-loop workers per step
 //   --seconds N           counted seconds per step;  --warmup N  uncounted seconds before each step
 //   --repeat N            run each step N times and report the median, with the spread of p95
@@ -95,7 +95,7 @@ function parse(argv) {
   if (!profile) throw new Error(`unknown profile ${o.profile}: ${Object.keys(PROFILES).join(", ")}`);
   const settings = { ...profile, ...o, profile: o.profile ?? "standard" };
   // By default every scenario but the mix, and the HL7 ones only when there is a listener to send to.
-  settings.scenarios ??= Object.keys(SCENARIOS).filter((s) => s !== "mixed" && (!SCENARIOS[s].needs || settings[SCENARIOS[s].needs]));
+  settings.scenarios ??= Object.keys(SCENARIOS).filter((s) => s !== "mixed" && s !== "chart-eight" && (!SCENARIOS[s].needs || settings[SCENARIOS[s].needs]));
   for (const s of settings.scenarios) {
     if (!SCENARIOS[s]) throw new Error(`unknown scenario ${s}`);
     if (SCENARIOS[s].needs && !settings[SCENARIOS[s].needs]) throw new Error(`scenario ${s} needs --${SCENARIOS[s].needs}`);

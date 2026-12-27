@@ -61,6 +61,15 @@ while IFS= read -r path; do
     scripts/generate-*.sh | scripts/generate-*.py | scripts/*split[-_]changelog.py | scripts/gates/docs-*)
       l_docs=true
       l_script_docs=true ;;
+    # The chart fixture is read by both the load driver and the clinician page test (AD-81).
+    scripts/load/chart-open.json)
+      rust=true
+      service=true
+      ui=true
+      l_service=true
+      l_ui=true
+      l_docs=true
+      l_script_docs=true ;;
     # Load harness (spec/performance-testing.md) and unsafe case pack (SM-4): service jobs in CI, no mobile runners (HO-1 / tasks.md).
     scripts/load/* | scripts/unsafe-cases/*)
       rust=true

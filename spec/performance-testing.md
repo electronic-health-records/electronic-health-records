@@ -64,7 +64,8 @@ audited, so every scenario also measures the audit chain.
 | `register` | `POST /api/patients`: validation, the duplicate check, the write, the audit row |
 | `read` | `GET /api/patients/{id}` |
 | `search` | `GET /api/patients?family=` by prefix, at most 50 back |
-| `chart-open` | The reads the chart page makes, side by side as the page makes them: the patient, allergies, observations, results, referrals, adjustments, watch list and death status (8 requests); the time is the slowest |
+| `chart-open` | The 21 initial reads for an ordinary synthetic chart. Identity, death, adjustments and treatment refusals start together. A successful identity releases the other 17 reads immediately. The time includes all responses. A patient page test independently records both groups. |
+| `chart-eight` | Opt-in historical comparison with eight simultaneous reads. Earlier results labelled `chart-open` and mixed loads using it measured this smaller workload. |
 | `fhir-read` | `GET /fhir/R4/Patient/{id}` |
 | `fhir-search` | `GET /fhir/R4/Patient?family=` |
 | `compare` | `POST /api/patients/compare`: the matcher and an audit row |

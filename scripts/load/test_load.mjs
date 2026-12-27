@@ -13,7 +13,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { checkBudgets, closedLoop, compareRuns, openLoop, quantile, summarise } from "./lib.mjs";
 import { combine, parse } from "./run.mjs";
-import { adtMessage, CHART_PARTS, context, hl7Now, nationalNumber, newPatient, SCENARIOS, word } from "./scenarios.mjs";
+import { adtMessage, context, hl7Now, nationalNumber, newPatient, SCENARIOS, word } from "./scenarios.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -314,7 +314,7 @@ test("a whole run against a service that answers well passes, writes its JSON, a
     assert.match(result.statement, /Not a capacity claim/);
     assert.ok(result.host.cpus > 0);
     assert.equal(result.steps.length, 9);
-    for (const part of CHART_PARTS) assert.ok(seen.includes(`GET /api/patients/{id}${part}`), `chart reads ${part || "the patient"}`);
+    for (const part of ["/death/assertions", "/treatment-refusals", "/fluid-entries", "/disclosures"]) assert.ok(seen.includes(`GET /api/patients/{id}${part}`), `chart reads ${part || "the patient"}`);
     for (const route of ["POST /api/patients/compare", "GET /fhir/R4/Patient/{id}", "GET /fhir/R4/Patient", "POST /api/patients/{id}/observations"]) {
       assert.ok(seen.includes(route), route);
     }
@@ -485,4 +485,31 @@ test("a refused seed is exit 3: numbers about refusals would mean nothing", asyn
   } finally {
     server.close();
   }
+});
+
+test("identity gates the chart but a slow adjustment does not block it", async () => {
+  const identity = Promise.withResolvers();
+  const adjustment = Promise.withResolvers();
+  const seen = [];
+  const get = async (path) => {
+    const part = path.slice("/api/patients/p1".length);
+    seen.push(part);
+    if (!part) return identity.promise;
+    if (part === "/adjustments") return adjustment.promise;
+    return { status: 200 };
+  };
+  const ctx = { pick: () => "p1", get };
+  const open = SCENARIOS["chart-open"].op(ctx);
+  assert.deepEqual(seen.toSorted(), ["", "/adjustments", "/death", "/treatment-refusals"]);
+  identity.resolve({ status: 200 });
+  await new Promise(setImmediate);
+  assert.equal(new Set(seen).size, 21);
+  adjustment.resolve({ status: 503 });
+  assert.equal((await open).status, 503);
+  seen.length = 0;
+  await SCENARIOS["chart-eight"].op(ctx);
+  assert.equal(seen.length, 8);
+  seen.length = 0;
+  await SCENARIOS["chart-open"].op({ ...ctx, get: async (path) => { seen.push(path); return { status: 403 }; } });
+  assert.equal(seen.length, 4);
 });

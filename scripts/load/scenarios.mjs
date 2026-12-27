@@ -5,6 +5,7 @@
 // The data is synthetic: names are `Load<stamp><letters>`, birth dates are spread so the duplicate check finds
 // nothing to refuse, and no identifier is real.
 
+import chart from "./chart-open.json" with { type: "json" };
 import { answer, open } from "../hl7/send.mjs";
 
 const JSON_HEADERS = { "content-type": "application/json" };
@@ -193,8 +194,8 @@ export function closeFeed(ctx) {
   for (const send of ctx.feed.idle.splice(0)) send.close();
 }
 
-/** The reads the chart page makes for one patient, side by side as the page does; the time is the slowest. */
-export const CHART_PARTS = [
+// Historical eight parallel reads.
+const EIGHT = [
   "",
   "/allergies",
   "/observations",
@@ -205,10 +206,23 @@ export const CHART_PARTS = [
   "/death",
 ];
 
-async function chartOpen(ctx) {
+async function chartEight(ctx) {
   const id = ctx.pick();
-  const parts = await Promise.all(CHART_PARTS.map((p) => ctx.get(`/api/patients/${id}${p}`)));
+  const parts = await Promise.all(EIGHT.map((p) => ctx.get(`/api/patients/${id}${p}`)));
   return { status: Math.max(...parts.map((p) => p.status)) };
+}
+
+async function chartOpen(ctx) {
+  const patient = "/api/patients/" + ctx.pick();
+  const read = (part) => ctx.get(patient + part);
+  const initial = chart.initial.map(read);
+  const page = read("").then(async (identity) => {
+    if (identity.status !== 200) return identity.status;
+    const rest = await Promise.all(chart.afterIdentity.map(read));
+    return Math.max(identity.status, ...rest.map((r) => r.status));
+  });
+  const [status, ...others] = await Promise.all([page, ...initial]);
+  return { status: Math.max(status, ...others.map((r) => r.status)) };
 }
 
 export const SCENARIOS = {
@@ -224,8 +238,9 @@ export const SCENARIOS = {
     what: "Search by family-name prefix (GET /api/patients?family=), at most 50 back",
     op: (ctx) => ctx.get(`/api/patients?family=Load${ctx.stamp}${letters[Math.floor(Math.random() * 26)]}`),
   },
+  "chart-eight": { what: "Historical eight simultaneous chart reads", op: chartEight },
   "chart-open": {
-    what: `Open a chart: the ${CHART_PARTS.length} reads the chart page makes, side by side`,
+    what: "Open the current patient chart, gating section reads on identity",
     op: chartOpen,
   },
   "fhir-read": {

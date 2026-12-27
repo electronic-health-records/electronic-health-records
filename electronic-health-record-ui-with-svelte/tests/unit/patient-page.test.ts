@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { page } from "$app/state";
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -94,6 +95,28 @@ const alerts = () =>
 const shown = () => waitFor(() => expect(banner()).not.toBeNull());
 
 describe("the patient page (CQ-35)", () => {
+  it("matches both stages of the chart load scenario (AD-81)", async () => {
+    const expected = JSON.parse(
+      readFileSync("../scripts/load/chart-open.json", "utf8"),
+    ) as { initial: string[]; afterIdentity: string[] };
+    const identity = Promise.withResolvers<Response>();
+    const fallback = fetch;
+    const patient = "/api/proxy/api/patients/p1";
+    vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
+      if (url !== patient) return fallback(url, init);
+      asked.push(url);
+      return identity.promise;
+    });
+    render(PatientPage);
+    await waitFor(() => expect(asked).toContain(patient));
+    const paths = () => asked.map((url) => url.replace(patient, "")).sort();
+    expect(paths()).toEqual(["", ...expected.initial].sort());
+    asked.length = 0;
+    identity.resolve(Response.json(PATIENT));
+    await shown();
+    expect(paths()).toEqual(expected.afterIdentity.sort());
+  });
+
   it("shows who it is, and the forms to change the record", async () => {
     render(PatientPage);
     await shown();
