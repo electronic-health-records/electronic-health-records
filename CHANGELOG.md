@@ -4,9 +4,14 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-27 — Service and clinician UI 0.5.0
+
+- Prepared matcher 0.14.0, domain 0.6.0 and service and UI 0.5.0, with [notes for trainers](operations/release/trainer-notes-0.5.0.md). The standalone care pathway matcher moves to 0.2.0 for its changed public types. The Keycloak TLS test no longer prints captured request bytes on failure.
+- No new record service migrations since 0.4.0. The scaffold has no clinical sign-off, verified production deployment or reviewed translations.
+
 ## 2026-12-27 — Dependency refresh (H-012, supersedes #48)
 
-- Updated the service to HL7 0.11 with one ER7 parser, SNOMED 0.68 with concept ID checks and Base64 0.23.1. Refreshed Rust lockfiles and Lily components across six UIs. The maintainer requested this refresh without the Cargo and pnpm age delays. The normal policy remains in place.
+- Updated the service to HL7 0.11 with one ER7 parser, SNOMED 0.68 with concept ID checks and Base64 0.23.1. Refreshed Rust lockfiles and Lily components across six UIs. The maintainer requested this refresh without the Cargo and pnpm age delays. The exception covers the 0.5.0 refresh and publication through 2026-12-27 only. The normal policy remains in place.
 - TypeScript stays on 6.0.3 to satisfy the linter peer requirement. No external feed, clinical validation or translation review was performed.
 
 ## 2026-12-27 — Check availability before offering appointment times (AD-8, AD-48, PAS H-24, H-33)

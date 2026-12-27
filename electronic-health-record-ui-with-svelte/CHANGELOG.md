@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## [0.5.0] - 2026-12-27
+
+**NOT FOR CLINICAL USE.** See the [trainer notes](../operations/release/trainer-notes-0.5.0.md) before teaching with synthetic data. Nobody has validated these workflows with patients.
+
 - **Fixed (clinical, H-108)** — On `/patients/add`, an old identity or access check could open forms for the previous details after an edit. Staff can now check corrected details immediately. A late response cannot open forms, restore a warning or show a link for the previous check. Choosing another patient also discards pending list answers, even on a return to the same record.
 - **Limits** — Requests already sent may still complete. Permissions and matching rules are unchanged. Tested with synthetic responses only, without a live record service or clinical validation.
 

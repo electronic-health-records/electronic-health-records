@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-27
+
+**NOT FOR CLINICAL USE.** This version uses domain 0.6.0 and matcher 0.14.0. No service migration was added since 0.4.0. The new consent checks, name matching and referral transitions have no clinical sign-off.
+
+The [trainer notes](../operations/release/trainer-notes-0.5.0.md) cover UI 0.5.0. Its changes affect identity and access (H-001, H-002, H-013, H-016, H-107, H-108), warnings and confirmations (H-043, H-046, H-050, H-056, H-076, H-102, H-106) and drafts (H-109, H-110, H-111).
+
+- Updated HL7 to 0.11 with a shared ER7 parser (H-012), SNOMED to 0.68 and Base64 to 0.23.1. No external feed was tested.
+
 - **Added (VC-3):** `spec/conformance.md`, written from the two FHIR capability statements and the permission table and compared with them by a test. No behaviour changed.
 - **Fixed (AD-86)** — Help names the settings checked offline. A malformed reminder interval fails both checking and startup. The service refuses the framework task command before opening a database connection.
 - **Limit** — Some service settings are still checked only during startup. The offline command cannot confirm database connectivity.

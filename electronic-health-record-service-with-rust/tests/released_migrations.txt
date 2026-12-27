@@ -1,6 +1,6 @@
 # Each migration that a release of the service has carried, with the SHA-384 of its file, as sqlx keeps it in a database.
 # Lines are only added: see released_migrations.rs (FH-6).
-through 0.4.0
+through 0.5.0
 20261020000001 cac0e1024395229206fe08b96eea57b1b657b850172cce20ddf91034bd61bae941d72034bed5adf41d193c45b1bfa8ad
 20261021000002 7eac2eb17f6b15ce2ed0d66d63efa92cd29cb00bac8f52df63f2fde9a531840265cc4672c603649f8007c294aabc3037
 20261021000003 9bdd9f24258317f85039c67adf97a6b0fb49ed921b82f230e388e540f326b1296fc50aed87c2f4a7ecd4c4b70bef3096

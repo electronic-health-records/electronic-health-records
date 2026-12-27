@@ -2769,6 +2769,12 @@ From the audit of 2026-12-22 at `0afbc8138`, assessed here and deleted on 2026-1
 - [x] **AD-70 (S, clinical) — Add obstetric losses before rounding.** **Done 2026-12-26.** Part of finding 26 of [the audit](docs/audits/2026-12-25.md). Reproduced both missed and premature levels. Tests cover entry order, estimates, equality, missing amounts and overflow. Decimal comparisons in dermatology, kinesiology, physiology and geriatrics are covered by AD-71.
 - [x] **AD-71 (S, clinical) — Compare decimal changes before rounding in the remaining four rules.** **Done 2026-12-26.** From finding 26 of [the audit](docs/audits/2026-12-25.md). The tests failed on the old code in dermatology, kinesiology, physiology and geriatrics. The shared comparison covers both signs and preserves the distinction between equality and a change immediately below the limit. Unsigned airway entries and acuity plausibility limits still need review.
 
+## Release handoff for 0.5.0
+
+- [x] **AD-93 (S) — Refresh dependencies for the release.** The maintainer approved skipping the Cargo and pnpm age delays for this refresh and publication only, through 2026-12-27, to include current packages and publish the dependent crates together. Normal age settings remain in place. This supersedes the incomplete lockfile change in #48.
+- [ ] **AD-94 (S) — Recheck TypeScript 7 compatibility across the six UIs.** The installed TypeScript ESLint tooling requires a version below 6.1. Keep 6.0.3 until the peer ranges agree, then run the type checks, lint and browser suites together.
+- [ ] **AD-95 (M) — Arrange a teaching deployment with synthetic records.** Identify the teaching host and trainer, verify the released image by digest, and walk through the [trainer notes](operations/release/trainer-notes-0.5.0.md) before lessons resume. The public website hosts documentation only. UI image publication remains CQ-22. Clinical use remains out of scope.
+
 ## Audit of 26 December and review of the preceding fortnight (AD-72 to AD-92)
 
 AD-72 through AD-87 follow findings 1–16 of [the engineering audit](docs/audits/2026-12-26.md) in order. The report gives reproduction steps and tests. AD-88 through AD-92 follow the review of Claude-credited commits. A co-author credit identifies the change, not who wrote each line. Both original chart faults predate the fortnight.

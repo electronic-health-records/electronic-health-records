@@ -10,6 +10,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-27
+
+This standalone matcher compares pathway identities only. The changes to public configuration and results require downstream review. Neither its rules nor its thresholds have clinical approval.
+
 ### Fixed — four faults from the audit of 2026-12-25
 
 - A pathway code of combining marks alone (`"\u{301}"`) was a code, so two

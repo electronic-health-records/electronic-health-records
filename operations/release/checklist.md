@@ -52,5 +52,4 @@ the changelog alone.
 
 ## Not done
 
-There is no trainers' page for any release so far, no trainer to send one to, and no teaching copy kept up to date. Nothing
-checks that a trainers' page was written.
+The [0.5.0 trainer notes](trainer-notes-0.5.0.md) cover the first teaching handoff. No trainer or teaching host has been identified. No automated check enforces this step.
