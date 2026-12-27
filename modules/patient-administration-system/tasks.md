@@ -33,6 +33,9 @@ The parent backlog tracks the December no-show review under AD-74 to AD-79 and A
   now lists multiple active beds for one person (FR-262, H-27). The ward must still decide which is right.
   The [slot check](operations/ad-49-free-slots.sql) lists free slots during recorded absences for the
   rota team (FR-267, H-24). Both checks are read-only.
+  Since 2026-12-27, IHE `$find`, rebooking and referral searches exclude recorded absences before
+  limiting results. IHE also excludes other schedules' bookings and series (FR-191, H-33). These
+  guards do not repair earlier bookings or change the raw slot list.
   The remaining reports in the repository's AD-49 include double bookings, series, group cancellations
   and needs lost in a merge.
 

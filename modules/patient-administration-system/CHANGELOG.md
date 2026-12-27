@@ -7,6 +7,11 @@ the member crates at a point in time. For per-crate detail, see:
 - [`patient-administration-system-frontend/CHANGELOG.md`](patient-administration-system-frontend/CHANGELOG.md)
 - [`patient-administration-system-ui-with-svelte/CHANGELOG.md`](patient-administration-system-ui-with-svelte/CHANGELOG.md)
 
+## 2026-12-27 — Check availability before offering appointment times (AD-8, AD-48, PAS H-24, H-33)
+
+- **Fixed** — IHE `$find` skips times taken by another schedule or a clinician’s series. It also checks recorded absences, as do rebooking offers and the first available referral booking, even for older slots still marked free.
+- **Limits** — Synthetic tests only. A slot can still be taken after a search. No past bookings were corrected, and the raw slot list is unchanged.
+
 ## 2026-12-27 — Free slots during recorded absences (AD-49, FR-267, PAS H-24)
 
 - **Added** — The [runbook](operations/runbook.md) explains how to review free slots left inside recorded absences. A slot appears once for each overlapping absence of its clinician or room.

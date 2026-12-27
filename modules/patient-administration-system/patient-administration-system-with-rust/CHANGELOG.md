@@ -8,6 +8,11 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **Changed (AD-74 to AD-79, AD-85)** — Weight changes invalidate both approvals and cached scores. Only future bookings can be scored. Calibration excludes late, deleted and mismatched predictions. Rollbacks preserve live periods. The fairness report excludes later inputs and identifies unavailable history. Hourly passes skip current scores and report failures.
 - **Limits** — Legacy reviews cannot establish which weights were active. Rollout history depends on surviving audit events. No clinical review or real-world calibration took place.
 
+### 2026-12-27 — Check availability before offering appointment times (AD-8, AD-48, PAS H-24, H-33)
+
+- **Fixed** — The three slot searches now share an owner availability check before their SQL limits. The database tests exercise a one-result FHIR search, a standing offer and more unavailable slots than the referral search limit.
+- **Limits** — Synthetic tests only. A slot can still be taken after a search. No past bookings were corrected, and the raw slot list is unchanged.
+
 ### 2026-12-27 — Free slots during recorded absences (AD-49, FR-267, PAS H-24)
 
 - **Added** — The PostgreSQL test runs the [slot report](../operations/ad-49-free-slots.sql) in a read-only transaction. It checks partial overlaps, shared endpoints, overlapping and withdrawn absences, slot status and schedule ownership.

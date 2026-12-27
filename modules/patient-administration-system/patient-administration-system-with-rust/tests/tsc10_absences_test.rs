@@ -932,3 +932,44 @@ async fn the_free_slot_report_lists_each_overlapping_absence_for_the_same_owner(
     found.sort_unstable();
     assert_eq!(found, expected);
 }
+
+/// FR-62, FR-267. Recheck a standing offer against the rota even if a slot still reads free.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL)"]
+async fn a_standing_offer_drops_a_slot_that_reads_free_during_an_absence() {
+    let state = common::build_state(&common::database_url().unwrap()).await;
+    let db = &state.db;
+    let room = Uuid::new_v4();
+    let clinic = schedule(db, "room", room).await;
+    let t = Timestamp::now() + SignedDuration::from_hours(240);
+    let original = slot(db, clinic, t, "free").await;
+    let appt = state
+        .scheduling
+        .book_slot(original, Uuid::new_v4(), &ctx())
+        .await
+        .unwrap();
+    let start = t + SignedDuration::from_hours(24);
+    let offered = slot(db, clinic, start, "free").await;
+    let options = async || state.rebooking.offer(appt.id).await.unwrap().options;
+    assert_eq!(options().await[0].slot_id, offered);
+    let absence = away(
+        db,
+        AbsentKind::Room,
+        room,
+        start,
+        start + SignedDuration::from_mins(30),
+    )
+    .await;
+    db.run(Stmt::new(
+        "UPDATE slots SET status = 'free' WHERE id = $1",
+        [offered.into()],
+    ))
+    .await
+    .unwrap();
+    assert!(options().await.is_empty());
+    AbsenceService::new(db.clone())
+        .withdraw(absence, "Rota", &ctx())
+        .await
+        .unwrap();
+    assert_eq!(options().await[0].slot_id, offered);
+}

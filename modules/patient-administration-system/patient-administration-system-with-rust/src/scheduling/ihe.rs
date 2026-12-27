@@ -52,8 +52,8 @@ fn gone() -> Error {
 
 impl SchedulingService {
     /// Free one-to-one slots in the window that the patient can take, earliest first, each recorded as a
-    /// proposal. Slots held for someone else and slots that overlap the patient's own appointments are left
-    /// out; the owner clash is checked again at `$hold` and `$book`.
+    /// proposal. Exclude holds, patient clashes and owner conflicts before the count limit.
+    /// Check again at `$hold` and `$book`.
     pub async fn find_proposals(
         &self,
         q: &FindQuery,
@@ -64,7 +64,7 @@ impl SchedulingService {
         let from = q.start.max(now);
         let txn = self.db.begin_txn().await?;
         let rows = txn
-            .all(Stmt::new("SELECT s.id AS slot_id FROM slots s JOIN schedules sc ON sc.id = s.schedule_id \
+            .all(Stmt::new(format!("SELECT s.id AS slot_id FROM slots s JOIN schedules sc ON sc.id = s.schedule_id \
                  WHERE s.status = 'free' AND sc.active AND s.capacity = 1 AND NOT s.ring_fenced \
                    AND s.start_datetime >= $1 AND s.start_datetime < $2 \
                    AND ($3::uuid IS NULL OR (sc.owner_kind = 'practitioner' AND sc.owner_id = $3)) \
@@ -74,7 +74,8 @@ impl SchedulingService {
                          AND a.start_datetime < s.end_datetime AND a.end_datetime > s.start_datetime) \
                    AND NOT EXISTS (SELECT 1 FROM slot_proposals h WHERE h.slot_id = s.id \
                          AND h.status = 'held' AND h.expires_at > $6) \
-                 ORDER BY s.start_datetime, s.id LIMIT $7",
+                   AND {} \
+                 ORDER BY s.start_datetime, s.id LIMIT $7", owner_available_sql()),
                 [
                     from.into(),
                     q.end.into(),

@@ -6,10 +6,31 @@ use crate::db::sql::{Conn, Stmt, Transact, Txn};
 /// True when the clinician who owns schedule `sc` has an appointment with no slot (a series makes them, and
 /// names the clinician on each) that overlaps slot `s` (AD-48). The slot searches use it too, so they do not
 /// offer what booking refuses.
-pub(crate) const IN_A_SERIES: &str = "EXISTS (SELECT 1 FROM appointments n WHERE sc.owner_kind = 'practitioner' \
+const IN_A_SERIES: &str = "EXISTS (SELECT 1 FROM appointments n WHERE sc.owner_kind = 'practitioner' \
      AND n.worker_id = sc.owner_id AND n.slot_id IS NULL AND n.deleted_at IS NULL \
      AND n.status NOT IN ('cancelled','no_show') \
      AND n.start_datetime < s.end_datetime AND n.end_datetime > s.start_datetime)";
+
+/// SQL for a candidate slot `s` and its schedule `sc`. Exclude owner conflicts before
+/// limiting the search. A slot can still read free during an absence (AD-8), and a
+/// group on another schedule can have bookings before its last place is taken.
+/// Availability can change after the search. Holding and booking check again under lock.
+pub(crate) fn owner_available_sql() -> String {
+    format!(
+        "NOT {IN_A_SERIES} \
+         AND NOT EXISTS (SELECT 1 FROM staff_absences sa \
+             WHERE sa.owner_kind = sc.owner_kind AND sa.owner_id = sc.owner_id \
+               AND sa.withdrawn_at IS NULL \
+               AND sa.starts_at < s.end_datetime AND sa.ends_at > s.start_datetime) \
+         AND NOT EXISTS (SELECT 1 FROM slots s2 JOIN schedules sc2 ON sc2.id = s2.schedule_id \
+             WHERE sc2.owner_kind = sc.owner_kind AND sc2.owner_id = sc.owner_id \
+               AND sc2.id <> sc.id AND s2.start_datetime < s.end_datetime \
+               AND s2.end_datetime > s.start_datetime \
+               AND (s2.status = 'busy' OR EXISTS (SELECT 1 FROM appointments b \
+                   WHERE b.slot_id = s2.id AND b.deleted_at IS NULL \
+                     AND b.status NOT IN ('cancelled','no_show'))))"
+    )
+}
 
 /// Refuse a time at which `practitioner` is booked already, through a slot of theirs or by name (AD-48): the
 /// check of [`SchedulingService::check_owner_free`] for an appointment that has no slot. Hold the

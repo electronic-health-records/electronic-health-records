@@ -320,3 +320,100 @@ async fn a_proposal_and_a_hold_end_at_their_moment_and_a_booked_one_is_never_hel
     let held = hold(for_b[1].id, t0).await;
     assert!(matches!(held, Err(Error::Conflict(_))), "{held:?}");
 }
+
+/// FR-191, AD-48 and AD-8. A rejected time must not consume the caller's only result.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL)"]
+async fn find_skips_owner_conflicts_before_the_limit_and_records_only_the_available_slot() {
+    use patient_administration_system::absences::{AbsenceService, AbsentKind, NewAbsence};
+    use patient_administration_system::db::repositories::schedule::ScheduleRepository;
+    use patient_administration_system::models::appointment_series::{
+        Frequency, RecurrenceEnd, RecurrenceRule,
+    };
+    use patient_administration_system::models::schedule::Schedule;
+    use patient_administration_system::scheduling::CreateSeriesInput;
+
+    let state = common::build_state(&common::database_url().unwrap()).await;
+    let sys = UserContext::system();
+    let clinic = common::new_schedule(&state.db).await;
+    let ScheduleOwner::Practitioner(doctor) = clinic.owner else {
+        panic!("a practitioner schedule")
+    };
+    let other = ScheduleRepository::create(
+        &state.db,
+        &Schedule::new(ScheduleOwner::Practitioner(doctor), "other".into()),
+    )
+    .await
+    .unwrap();
+    let start = at(20, 9);
+    let time = |mins| start + SignedDuration::from_mins(mins);
+    let add = async |schedule, mins| {
+        SlotRepository::create(&state.db, &Slot::new(schedule, time(mins), time(mins + 30)))
+            .await
+            .unwrap()
+            .id
+    };
+    let taken = add(other.id, 15).await;
+    state
+        .scheduling
+        .book_slot(taken, Uuid::new_v4(), &sys)
+        .await
+        .unwrap();
+    state
+        .series
+        .create(
+            CreateSeriesInput {
+                person_id: Uuid::new_v4(),
+                worker_id: Some(doctor),
+                service_type: "clinic".into(),
+                start_datetime: time(60),
+                duration_minutes: 30,
+                rule: RecurrenceRule {
+                    frequency: Frequency::Daily,
+                    interval: 1,
+                    by_weekday: None,
+                    end: RecurrenceEnd::Count { count: 1 },
+                },
+                reason: None,
+            },
+            &sys,
+        )
+        .await
+        .unwrap();
+    AbsenceService::new(state.db.clone())
+        .record(
+            NewAbsence {
+                owner_kind: AbsentKind::Practitioner,
+                owner_id: doctor,
+                starts_at: time(105),
+                ends_at: time(120),
+            },
+            "Rota",
+            &sys,
+        )
+        .await
+        .unwrap();
+
+    // The third slot reproduces a stale free flag left by an earlier release.
+    for mins in [0, 60, 90] {
+        add(clinic.id, mins).await;
+    }
+    let free = add(clinic.id, 120).await;
+    add(clinic.id, 150).await;
+    let patient = Uuid::new_v4();
+    let app = fhir_router(state.clone());
+    let (status, found) = post(&app, "$find?_count=1", find_body(patient, doctor, (19, 21))).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(found["total"], 1);
+    assert_eq!(slot_of(&found, 0), free.to_string());
+    let rows = state
+        .db
+        .all(Stmt::new(
+            "SELECT slot_id FROM slot_proposals WHERE person_id = $1",
+            [patient.into()],
+        ))
+        .await
+        .unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].col::<Uuid>("slot_id").unwrap(), free);
+}

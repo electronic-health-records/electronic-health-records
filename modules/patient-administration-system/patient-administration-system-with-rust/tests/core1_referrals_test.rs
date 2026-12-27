@@ -578,6 +578,25 @@ async fn more_ineligible_slots_than_one_search_do_not_hide_a_later_free_one() {
         .unwrap()
         .id
     };
+    // Older releases could leave a room's slots free even though it was unavailable.
+    // More than one search window of those must not hide the first usable slot.
+    use patient_administration_system::absences::{AbsenceService, AbsentKind, NewAbsence};
+    AbsenceService::new(w.s.db.clone())
+        .record(
+            NewAbsence {
+                owner_kind: AbsentKind::Room,
+                owner_id: room,
+                starts_at: start - SignedDuration::from_hours(30),
+                ends_at: start,
+            },
+            "Rota",
+            &sys(),
+        )
+        .await
+        .unwrap();
+    for hour in -30..0 {
+        slot(offered, hour, 1).await;
+    }
     let mut slots = Vec::new();
     for hour in 0..31 {
         slots.push(slot(offered, hour, 1).await);

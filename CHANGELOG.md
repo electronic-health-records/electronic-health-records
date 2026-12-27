@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-27 — Check availability before offering appointment times (AD-8, AD-48, PAS H-24, H-33)
+
+- **Fixed** — Patient administration could propose an unavailable appointment or report no availability when a later slot was free. IHE `$find`, rebooking and referral searches now check the schedule owner before limiting results.
+- **Limits** — Synthetic tests only. A slot can still be taken after a search. No past bookings were corrected, and the raw slot list is unchanged.
+
 ## 2026-12-27 — Free slots during recorded absences (AD-49, FR-267, PAS H-24)
 
 - **Added** — The [patient administration report](modules/patient-administration-system/operations/ad-49-free-slots.sql) lists free slots during recorded clinician or room absences for rota review.

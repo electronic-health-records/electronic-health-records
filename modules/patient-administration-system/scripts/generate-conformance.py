@@ -135,8 +135,10 @@ def render(facts, commit=None):
         "",
         "## IHE Scheduling",
         "",
-        f"{len(f['ihe'])} samples through the FHIR validator (above), and {f['ihe_tests']}",
-        "database test of `$find`, `$hold` and `$book` (`tests/new10_ihe_scheduling_test.rs`).",
+        f"The FHIR validator checks {len(f['ihe'])} samples (above).",
+        f"The suite includes {f['ihe_tests']} database "
+        f"test{'' if f['ihe_tests'] == 1 else 's'} for `$find`, `$hold` and `$book` "
+        "in `tests/new10_ihe_scheduling_test.rs`.",
         "",
     ]
     return "\n".join(lines)
@@ -180,6 +182,9 @@ def self_test():
     else:
         if "**Commit:** `" + "b" * 40 + "`" not in render(facts, "b" * 40):
             failed.append("the release page does not name the commit")
+        for count, noun in [(1, "test"), (3, "tests")]:
+            if f"{count} database {noun} " not in render({**facts, "ihe_tests": count}):
+                failed.append(f"the IHE section does not report {count} database {noun}")
         if "**Commit:** `" in render(facts):
             failed.append("the committed page names a commit")
     files[DUMP] = 'write(&dir, "r5-metadata.json", &m);\nwrite(&dir, &format!("balp-{i}-{a}.json"), &e);'
@@ -198,7 +203,7 @@ def self_test():
         print(f"self-test FAILED: {f}")
     if failed:
         return 1
-    print("generate-conformance self-test: 7 checks pass")
+    print("generate-conformance self-test: 9 checks pass")
     return 0
 
 

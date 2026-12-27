@@ -21,7 +21,7 @@ use crate::db::repositories::appointment::AppointmentRepository;
 use crate::db::repositories::audit::{AuditLogRepository, UserContext};
 use crate::models::appointment::Appointment;
 use crate::models::waitlist::{Priority, WaitlistEntry};
-use crate::scheduling::{EntryLink, IN_A_SERIES, SchedulingService};
+use crate::scheduling::{EntryLink, SchedulingService, owner_available_sql};
 use crate::waitlist::WaitlistService;
 use crate::{Error, Result};
 
@@ -287,15 +287,8 @@ impl ReferralService {
                                AND NOT EXISTS (SELECT 1 FROM appointments a WHERE a.person_id = $3 \
                                    AND a.deleted_at IS NULL AND a.status NOT IN ('cancelled','no_show') \
                                    AND a.start_datetime < s.end_datetime AND a.end_datetime > s.start_datetime) \
-                               AND NOT EXISTS (SELECT 1 FROM slots s2 JOIN schedules sc2 ON sc2.id = s2.schedule_id \
-                                   WHERE sc2.owner_kind = sc.owner_kind AND sc2.owner_id = sc.owner_id \
-                                     AND sc2.id <> sc.id AND s2.start_datetime < s.end_datetime \
-                                     AND s2.end_datetime > s.start_datetime \
-                                     AND (s2.status = 'busy' OR EXISTS (SELECT 1 FROM appointments b \
-                                         WHERE b.slot_id = s2.id AND b.deleted_at IS NULL \
-                                           AND b.status NOT IN ('cancelled','no_show')))) \
-                               AND NOT {IN_A_SERIES} \
-                             ORDER BY s.start_datetime, s.id LIMIT $2"),
+                               AND {} \
+                             ORDER BY s.start_datetime, s.id LIMIT $2", owner_available_sql()),
                             [service.clone().into(), CANDIDATES.into(), person.into()],
                         ))
                         .await?;

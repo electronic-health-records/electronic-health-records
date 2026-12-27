@@ -27,7 +27,7 @@ use crate::db::repositories::appointment::AppointmentRepository;
 use crate::db::repositories::audit::{AuditLogRepository, UserContext};
 use crate::inbound::messages;
 use crate::models::appointment::{Appointment, AppointmentStatus};
-use crate::scheduling::{IN_A_SERIES, SchedulingService};
+use crate::scheduling::{SchedulingService, owner_available_sql};
 use crate::{Error, Result};
 
 pub use patient_administration_system_domain::rebooking::*;
@@ -86,7 +86,7 @@ impl RebookService {
         };
         let rows = self
             .db
-            .all(Stmt::new(format!("SELECT s.id, s.start_datetime, s.end_datetime FROM slots s \
+            .all(Stmt::new(format!("SELECT s.id, s.start_datetime, s.end_datetime FROM slots s JOIN schedules sc ON sc.id = s.schedule_id \
                  WHERE s.schedule_id = (SELECT schedule_id FROM slots WHERE id = $1) \
                    AND s.status = 'free' AND s.capacity = 1 AND NOT s.ring_fenced AND s.id <> $1 \
                    AND s.start_datetime >= $2 AND s.start_datetime < $3 \
@@ -97,17 +97,8 @@ impl RebookService {
                            AND a.start_datetime < s.end_datetime AND a.end_datetime > s.start_datetime) \
                    AND NOT EXISTS (SELECT 1 FROM slot_proposals p WHERE p.slot_id = s.id \
                          AND p.status = 'held' AND p.expires_at > now() AND p.person_id <> $6) \
-                   AND NOT EXISTS (SELECT 1 FROM schedules sc \
-                         JOIN schedules sc2 ON sc2.owner_kind = sc.owner_kind AND sc2.owner_id = sc.owner_id \
-                           AND sc2.id <> sc.id \
-                         JOIN slots s2 ON s2.schedule_id = sc2.id \
-                         WHERE sc.id = s.schedule_id AND s2.start_datetime < s.end_datetime \
-                           AND s2.end_datetime > s.start_datetime \
-                           AND (s2.status = 'busy' OR EXISTS (SELECT 1 FROM appointments b \
-                                 WHERE b.slot_id = s2.id AND b.deleted_at IS NULL \
-                                   AND b.status NOT IN ('cancelled','no_show')))) \
-                   AND NOT EXISTS (SELECT 1 FROM schedules sc WHERE sc.id = s.schedule_id AND {IN_A_SERIES}) \
-                 ORDER BY s.start_datetime LIMIT 300"), // Enough to pick OFFER_SIZE from; nothing is reported.
+                   AND {} \
+                 ORDER BY s.start_datetime LIMIT 300", owner_available_sql()), // Enough to pick OFFER_SIZE from; nothing is reported.
                 [
                     slot_id.into(),
                     crate::time::plus(now, Self::min_notice()?)?.into(),
