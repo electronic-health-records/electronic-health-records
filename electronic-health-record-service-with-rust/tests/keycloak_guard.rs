@@ -347,7 +347,7 @@ async fn a_sign_in_service_behind_the_sites_own_authority_is_believed_when_the_m
         assert_eq!(
             heard.is_some(),
             asked,
-            "unexpected request presence for trust setting {trusted}"
+            "unexpected request presence for the configured trust store"
         );
         if let Some(said) = heard {
             assert!(

@@ -246,8 +246,11 @@ async fn only_the_clinical_safety_officer_retires_a_hazard_and_only_with_evidenc
                 .await
                 .unwrap();
         let all: Vec<String> = rows.iter().map(|r| r.try_get("d").unwrap()).collect();
-        assert!(all.len() >= 6, "{all:?}");
-        assert!(all.iter().any(|d| d.contains(HASH)), "{all:?}");
+        assert!(all.len() >= 6, "expected at least six audit events");
+        assert!(
+            all.iter().any(|d| d.contains(HASH)),
+            "missing evidence hash"
+        );
         for d in &all {
             for secret in [
                 "secret-title",
@@ -257,7 +260,7 @@ async fn only_the_clinical_safety_officer_retires_a_hazard_and_only_with_evidenc
             ] {
                 assert!(
                     !d.contains(secret),
-                    "{secret} leaked into the audit row: {d}"
+                    "free text leaked into a hazard audit event"
                 );
             }
         }
