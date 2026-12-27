@@ -43,6 +43,7 @@ describe("bannerRefusals (RF-7)", () => {
     );
     expect(line.show).toBe(true);
     expect(line.loud).toBe(true);
+    expect(line.label).toMatch(/^Refusal of treatment recorded/);
     expect(line.text).toBe(
       "blood products; ventilation (may be another person's, on a merged record); a blood transfusion (doubted)",
     );
@@ -68,6 +69,22 @@ describe("bannerRefusals (RF-7)", () => {
     expect(offered.show).toBe(true);
     expect(offered.loud).toBe(true);
     expect(bannerRefusals(null).text).toMatch(/checking/);
+  });
+
+  it("heads nothing as recorded unless a refusal is listed", () => {
+    for (const load of [
+      null,
+      ok("none-recorded", []),
+      ok("all-withdrawn", [refusal("x", "withdrawn")]),
+      { status: 500, data: null },
+      { status: 0, data: null },
+      { status: 403, data: null, offer: true },
+      { status: 403, data: null, not_viewable: true },
+    ]) {
+      const line = bannerRefusals(load);
+      expect(line.show, JSON.stringify(load)).toBe(true);
+      expect(line.label, JSON.stringify(load)).toBe("Refusals of treatment");
+    }
   });
 });
 

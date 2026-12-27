@@ -157,7 +157,7 @@
   {#if deathLine.kind === "asserted"}
     <p class="drill" role="alert">{deathLine.text}</p>
   {:else if deathLine.kind === "unknown"}
-    <p role="status">{deathLine.text}</p>
+    <p class="wide" role="status">{deathLine.text}</p>
   {/if}
   {#if p.temporary_identity}
     <p class="drill" role="alert">{TEXT.bannerTemporaryIdentity}</p>
@@ -208,7 +208,7 @@
   </p>
   {#if refusalLine.show}
     <p class={["refusals", { high: refusalLine.loud }]}>
-      {TEXT.bannerRefusals}: {refusalLine.text}
+      {refusalLine.label}: {refusalLine.text}
     </p>
   {/if}
 </section>
@@ -231,7 +231,7 @@
   </p>
   {#if strip.refusals}
     <p class="refusals high">
-      {TEXT.bannerRefusals}: {strip.refusals.text}
+      {strip.refusals.label}: {strip.refusals.text}
     </p>
   {/if}
 </div>

@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-27 — Head the banner's refusals line as recorded only when one is (CQ-43, H-076)
+
+- **Fixed (clinical, H-076):** when refusals of treatment could not be read, could not be viewed, were all withdrawn or were none, the patient banner still headed the line "Refusal of treatment recorded", so it read as if there were one. Those states are now headed "Refusals of treatment". A death check that got no answer has a row of its own, not a narrow column.
+- **Not done / not verified:** no clinician has read the heading. The heading used instead was already translated, by machine. Looked at in Chromium only, at one width, in English. Not checked in the phone apps.
+
 ## 2026-12-27 — Say when the server is slow to answer (VC-4, H-102)
 
 - **Added (clinical):** when a request has had no answer for 5 seconds, the web screens show: "The server is slow to answer. This page is still waiting, so do not take anything missing from it as not recorded." It goes when the answer, or the failure, comes. Before, a page could sit looking empty for 30 seconds.

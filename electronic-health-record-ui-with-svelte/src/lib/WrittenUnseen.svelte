@@ -8,7 +8,7 @@
 </script>
 
 {#if writtenUnseen(of)}
-  <p role="note" data-testid="written-unseen">
+  <p class="wide" role="note" data-testid="written-unseen">
     <strong>{TEXT.writtenUnseen}</strong>
   </p>
 {/if}

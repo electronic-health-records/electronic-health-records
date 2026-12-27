@@ -190,30 +190,33 @@ export function refusalText(r: Refused): string {
 /** The banner's line: `show` false for a role that may not read refusals; `loud` for one recorded, break-the-glass-gated, or unreadable. */
 export function bannerRefusals(load: RefusalLoad | null): {
   show: boolean;
+  label: string;
   text: string;
   loud: boolean;
 } {
+  // Only a refusal that is listed is headed "recorded": "recorded: could not be read" read as if there were one.
+  const label = TEXT.emRefusals;
   if (load === null)
-    return { show: true, text: TEXT.refusalChecking, loud: false };
+    return { show: true, label, text: TEXT.refusalChecking, loud: false };
   if (load.status === 403) {
     if (load.offer) {
-      return { show: true, text: TEXT.refusalLoadFailed, loud: true };
+      return { show: true, label, text: TEXT.refusalLoadFailed, loud: true };
     }
     // Not the reader's role: there may be a refusal of treatment that they cannot see.
     if (load.not_viewable) {
-      return { show: true, text: TEXT.partNotViewable, loud: true };
+      return { show: true, label, text: TEXT.partNotViewable, loud: true };
     }
-    return { show: false, text: "", loud: false };
+    return { show: false, label, text: "", loud: false };
   }
   if (load.status !== 200 || !load.data) {
-    return { show: true, text: TEXT.refusalLoadFailed, loud: true };
+    return { show: true, label, text: TEXT.refusalLoadFailed, loud: true };
   }
   const { summary, refusals } = load.data;
   if (summary.state === "none-recorded") {
-    return { show: true, text: TEXT.refusalNoneRecorded, loud: false };
+    return { show: true, label, text: TEXT.refusalNoneRecorded, loud: false };
   }
   if (summary.state === "all-withdrawn") {
-    return { show: true, text: TEXT.refusalAllWithdrawn, loud: false };
+    return { show: true, label, text: TEXT.refusalAllWithdrawn, loud: false };
   }
   // Those that stand first, then those in doubt; each in the record's own words, with what is uncertain about it.
   const order = { stands: 0, doubted: 1 } as const;
@@ -238,5 +241,10 @@ export function bannerRefusals(load: RefusalLoad | null): {
         ? `${r.refusal.treatment} (${marks.join(", ")})`
         : r.refusal.treatment;
     });
-  return { show: true, text: shown.join("; "), loud: true };
+  return {
+    show: true,
+    label: TEXT.bannerRefusals,
+    text: shown.join("; "),
+    loud: true,
+  };
 }

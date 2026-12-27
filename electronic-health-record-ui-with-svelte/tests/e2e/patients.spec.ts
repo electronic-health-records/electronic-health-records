@@ -3398,13 +3398,19 @@ test("a failed look at a death is said, not read as nothing reported", async ({
     json(route, 500, {}),
   );
   await page.goto("/en-001/patients/p-1");
-  await expect(
-    page
-      .getByRole("region", { name: "Patient banner" })
-      .getByText(
-        "Could not check whether this person has been reported as having died.",
-      ),
-  ).toBeVisible();
+  const banner = page.getByRole("region", { name: "Patient banner" });
+  const unknown = banner.getByText(
+    "Could not check whether this person has been reported as having died.",
+  );
+  await expect(unknown).toBeVisible();
+  // Nothing was read about refusals here, so the banner does not head its line as if one were recorded.
+  await expect(banner).not.toContainText("Refusal of treatment recorded");
+  // It has a row of its own. In one column of the banner it was squeezed into five short lines (H-016).
+  const [line, whole] = await Promise.all([
+    unknown.boundingBox(),
+    banner.boundingBox(),
+  ]);
+  expect(line!.width).toBeGreaterThan(whole!.width * 0.9);
 });
 
 test("a temporary identity says so in the banner and in search, and an edit keeps it", async ({

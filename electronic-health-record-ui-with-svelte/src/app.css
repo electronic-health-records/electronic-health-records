@@ -257,6 +257,11 @@ small {
   border: 2px dashed var(--fg);
   background: var(--warn-bg);
 }
+/* A warning about the whole record has a row of its own, not one column beside the name (H-016, H-046). */
+.banner .wide {
+  grid-column: 1 / -1;
+  font-weight: 700;
+}
 .banner .photo {
   grid-row: span 3;
   width: 6rem;

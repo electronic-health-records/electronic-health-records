@@ -220,7 +220,7 @@
       />
     {:else if refusals && bannerRefusals(refusals).show}
       <p role="alert">
-        {TEXT.bannerRefusals}: {bannerRefusals(refusals).text}
+        {bannerRefusals(refusals).label}: {bannerRefusals(refusals).text}
       </p>
     {/if}
     <AskingNowSection {entryZone} {patientId} {siteZone} />
