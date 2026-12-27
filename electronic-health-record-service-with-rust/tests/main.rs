@@ -231,6 +231,8 @@ mod http_tasks;
 mod http_treatment_refusals;
 #[path = "http_typing.rs"]
 mod http_typing;
+#[path = "http_versions_census.rs"]
+mod http_versions_census;
 #[path = "http_watch_list.rs"]
 mod http_watch_list;
 #[path = "identifier_keys.rs"]

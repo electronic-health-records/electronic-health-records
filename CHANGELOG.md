@@ -14,6 +14,11 @@ and add its link here.
 - **Added** — The [patient administration report](modules/patient-administration-system/operations/ad-49-free-slots.sql) lists free slots during recorded clinician or room absences for rota review.
 - **Limits** — Synthetic data only. No deployment was checked. The report cannot detect unrecorded leave or double bookings and changes no records.
 
+## 2026-12-27 — Stale, skipped and racing changes, across 18 records
+
+- **Added:** `tests/http_versions_census.rs` (EH-18): for the patient record, the allergy statement, the hazard register and 15 lists, a stale or skipped `expected_version` is refused with 409, and of six writers racing on one version exactly one is stored, leaving no gap or repeat. All passed; no behaviour changed. With one store's version check removed, the test fails with a gap, which the database alone would accept.
+- **Not done / not verified:** speakers, a referral's suspicion, the watch list, FHIR Patient, death assertions, amendments, the photograph, and records changed by other verbs are not covered, so EH-18 stays open. The race is six requests in one process, not load.
+
 ## 2026-12-27 — A clock that steps back, and the record as at a past time
 
 - **Added:** a test (`http_as_at_clock.rs`) that every list's as-at read shows the later of two versions when both carry one time or the later one carries an earlier time, and that each as-at route has a case. The queries already did this; no behaviour changed. The rule is written in `spec/as-at` and in H-068, and EH-19 is ticked.
