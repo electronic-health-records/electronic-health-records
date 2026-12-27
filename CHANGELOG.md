@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-27 — Keep a duplicate override with the registration it explains (H-002)
+
+- **Fixed (clinical, H-002)** — The reason for registering anyway could carry over to a different duplicate review. Editing the registration or checking it again clears the old comparison, chart links and override reason. A late duplicate response cannot restore them.
+- **Limits** — An earlier request can still save a record. The page still reports an uncertain save and keeps its retry key. No change to matching or service rules. Tested with synthetic responses only, without a live service or clinical validation.
+
 ## 2026-12-27 — Keep patient search results with the terms that produced them (H-002)
 
 - **Fixed (clinical, H-002)** — Repeating an incomplete search could say “No patient matches” while waiting for the answer. Editing a search field or starting a fresh search now clears old matches, chart links and notices. Late replies cannot restore them. Asking for the next page still keeps the current matches.

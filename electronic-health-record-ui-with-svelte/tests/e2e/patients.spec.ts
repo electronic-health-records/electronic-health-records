@@ -1096,6 +1096,42 @@ test("registration asks about twins, assumes no answer, and sends the mark when 
   ).toBeVisible();
 });
 
+test("editing a registration retires the old comparison and its override reason (H-002)", async ({
+  page,
+}) => {
+  const sent: Json[] = [];
+  await page.route("**/api/proxy/api/patients", (route) => {
+    sent.push(route.request().postDataJSON() as Json);
+    return json(route, 409, { candidates: [CANDIDATE] });
+  });
+  await page.goto("/en-001/patients/new");
+  const family = page.getByLabel("Family name");
+  const register = page.getByRole("button", { name: "Register", exact: true });
+  const anyway = page.getByRole("button", { name: "Register anyway" });
+  const reason = page.getByLabel(/This is a different person/);
+  await family.fill("Smith");
+  await page.getByLabel("Birth date").fill("1980-03-14");
+  await register.click();
+  await reason.fill("Synthetic reason for the first registration");
+  await family.fill("Jones");
+  await expect(anyway).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "Open the existing record" }),
+  ).toHaveCount(0);
+  await expect(page.getByRole("table")).toHaveCount(0);
+  expect(sent).toHaveLength(1);
+
+  await register.click();
+  await expect(
+    page.getByRole("row", { name: /Family name Jones Smith/ }),
+  ).toBeVisible();
+  await expect(reason).toHaveValue("");
+  await anyway.click();
+  await expect(page.getByRole("alert")).toContainText("Give the reason");
+  expect(sent).toHaveLength(2);
+  expect(sent[1]).not.toHaveProperty("override_reason");
+});
+
 test("a possible duplicate is shown side by side and needs a reason to override", async ({
   page,
 }) => {

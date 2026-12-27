@@ -34,9 +34,19 @@
   let candidates = $state<Candidate[]>([]);
   // More records matched than the server compares; only the closest were (CQ-36).
   let candidatesCut = $state(false);
-  // What was submitted, so the side-by-side view does not change while the form is edited.
-  let submitted = $state<PatientForm>(emptyForm());
+  // Only this snapshot can be compared or overridden. Editing retires it even
+  // when the same details are typed again before the duplicate check returns.
+  let submitted = $state.raw<PatientForm | null>(null);
   const busy = new Busy();
+
+  function clearReview() {
+    if (!submitted) return;
+    submitted = null;
+    candidates = [];
+    candidatesCut = false;
+    overrideReason = "";
+    if (message === TEXT.overrideNeeded) message = null;
+  }
 
   async function register(override: boolean) {
     await busy.run(() => registerNow(override));
@@ -45,22 +55,23 @@
   async function registerNow(override: boolean) {
     message = null;
     problems = [];
-    if (override && !overrideReason.trim()) {
-      message = TEXT.overrideNeeded;
-      return;
-    }
-    if (!override && middleWithoutFirst(form)) {
-      problems = [TEXT.names.needFirst];
-      return;
-    }
-    if (!override) {
-      candidates = [];
-      candidatesCut = false;
+    if (override) {
+      if (!submitted || !candidates.length) return;
+      if (!overrideReason.trim()) {
+        message = TEXT.overrideNeeded;
+        return;
+      }
+    } else {
+      clearReview();
+      if (middleWithoutFirst(form)) {
+        problems = [TEXT.names.needFirst];
+        return;
+      }
       submitted = { ...form };
     }
     const res = await registerPatient(
       {
-        patient: formToPatient(override ? submitted : form),
+        patient: formToPatient(submitted),
         reason: reason.trim() || undefined,
         override_reason: override ? overrideReason.trim() : undefined,
       },
@@ -74,6 +85,9 @@
     } else if (res.status === 201 && res.body) {
       await goto(localizePath(`/patients/${res.body.id}`, locale));
     } else if (res.status === 409 && alike) {
+      // An edit only invalidates the comparison. A sent write may still have succeeded.
+      if (!submitted) return;
+      overrideReason = "";
       candidates = alike;
       candidatesCut = part(res.body, "candidates_cut", flag) === true;
     } else if (res.status === 422 && reasons) {
@@ -107,6 +121,7 @@
 <h1>{TEXT.registerTitle}</h1>
 
 <form
+  oninput={clearReview}
   onsubmit={(e) => {
     e.preventDefault();
     void register(false);
@@ -131,7 +146,7 @@
   </div>
 {/if}
 
-{#if candidates.length}
+{#if submitted && candidates.length}
   <section aria-labelledby="dup-title" aria-live="polite">
     <h2 id="dup-title">{TEXT.duplicateTitle}</h2>
     <p>{TEXT.duplicateIntro}</p>
