@@ -3,6 +3,12 @@
 **Status: built through `LC-27` (2026-12-18).** It says how the repository's checks run
 locally first with GitHub as a second, independent witness, and what that does and does not prove. Normative optimization rules (`TO-*`) live in [tests/optimizations/index.md](tests/optimizations/index.md); tasks `LC-1` to `LC-27` live in [`../tasks.md`](../tasks.md).
 
+## Standalone rule libraries (AD-89)
+
+`scripts/rule-modules.tsv` lists the crates used by format, lint, test and documentation checks. Its second column selects a blank-text validator or records that the module has none. The five original copies have their own comment. The other 25 have the same executable code. The generated files stay local to each library. Dermatology, geriatrics, kinesiology and physiology also require the existing shared file `modules/decimal_difference.rs` when built separately.
+
+Edit shared configuration and the hazard checker in the laboratory module. Edit the shared validator in pharmacy. Run `python3 scripts/rule-modules.py --write` and review the generated diff. The default check rejects drift, a missing crate or an unregistered validator. Coverage floors and minimum-version gates are checked independently against the inventory.
+
 ## Where the checking happens today
 
 | Tier | What runs | Where | Source |
