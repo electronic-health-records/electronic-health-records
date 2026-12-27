@@ -213,6 +213,43 @@ test("a search lists matches and links to each record", async ({ page }) => {
   );
 });
 
+test("repeating an incomplete search never announces no matches while waiting (H-002)", async ({
+  page,
+}) => {
+  const again = Promise.withResolvers<Route>();
+  let requests = 0;
+  await page.route("**/api/proxy/api/patients?**", (route) => {
+    if (++requests === 2) return again.resolve(route);
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { link: '</api/patients?family=Smi&cursor=c1>; rel="next"' },
+      body: JSON.stringify({ results: [], limit: 50 }),
+    });
+  });
+  await page.goto("/en-001/patients");
+  await page.getByLabel("Family name").fill("Smi");
+  const search = page.getByRole("button", { name: "Search", exact: true });
+  await search.click();
+  await expect(
+    page.getByRole("button", { name: "Show more results" }),
+  ).toBeVisible();
+  await search.click();
+  const pending = await again.promise;
+  try {
+    await expect(search).toBeDisabled();
+    await expect(page.getByText("No patient matches.")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Results" })).toHaveCount(0);
+  } finally {
+    await json(pending, 200, { results: [ANN], limit: 50 });
+  }
+  const chart = page.getByRole("link", { name: /Open Smith, Ann/ });
+  await expect(chart).toBeVisible();
+  await page.getByLabel("Given name").fill("Robert");
+  await expect(chart).toHaveCount(0);
+  expect(requests).toBe(2);
+});
+
 test("a search follows the API's next link with Show more, and stops when there is none", async ({
   page,
 }) => {

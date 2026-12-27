@@ -34,7 +34,23 @@
   // A record that the search names exactly exists and cannot be shown (FH-15): "no patient matches" would be untrue.
   let leftOut = $state(false);
 
-  const busy = new Busy();
+  // One request at a time for these terms. After an edit a new search can start
+  // immediately, and an older reply belongs to a different Busy instance.
+  let busy = $state.raw(new Busy());
+
+  function clearResults() {
+    found = null;
+    next = null;
+    message = null;
+    moreFailed = null;
+    leftOut = false;
+    narrowed = false;
+  }
+
+  function edited() {
+    if (busy.on) busy = new Busy();
+    clearResults();
+  }
 
   async function submit(event: SubmitEvent) {
     event.preventDefault();
@@ -42,21 +58,20 @@
   }
 
   async function searchNow() {
-    message = null;
-    moreFailed = null;
-    next = null;
+    // Dropping just the next link would turn an incomplete empty page into "no matches".
+    clearResults();
     const query = searchQuery(form);
     if (!query) {
-      found = null;
       // A given name alone is something entered, and not enough.
       message = form.given.trim() ? TEXT.searchHint : TEXT.searchNothing;
       return;
     }
     const byGiven = new URLSearchParams(query).has("given");
+    const mine = busy;
     const res = await searchPatients(`/api/patients?${query}`);
+    if (mine !== busy) return;
     const problem = commonProblem(res.status, res.body);
     if (problem) {
-      found = null;
       // "Nobody found" and "could not look" lead to different acts: the second must not end in a new record (H-002).
       message = problem === "error" ? TEXT.searchFailed : TEXT[problem];
     } else if (res.status === 200) {
@@ -65,7 +80,6 @@
       narrowed = byGiven;
       next = res.next ?? null;
     } else {
-      found = null;
       // A birth date that cannot be read is refused (ERV-20): say why, beside that it does not mean nobody.
       const reasons = patientProblemList(
         reasonsIn(res.body) ?? [],
@@ -84,7 +98,9 @@
   async function moreNow() {
     if (!next || !found) return;
     moreFailed = null;
+    const mine = busy;
     const res = await searchPatients(next);
+    if (mine !== busy) return;
     const problem = commonProblem(res.status, res.body);
     // A list that stopped short is a search that did not finish: not finding someone in it means nothing (H-002).
     if (problem)
@@ -111,7 +127,7 @@
 <h1>{TEXT.searchTitle}</h1>
 <p>{TEXT.searchHint}</p>
 
-<form onsubmit={submit}>
+<form onsubmit={submit} oninput={edited}>
   <PatientFields
     bind:form
     prefix="s"

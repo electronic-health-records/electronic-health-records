@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-27 — Keep patient search results with the terms that produced them (H-002)
+
+- **Fixed (clinical, H-002)** — Repeating an incomplete search could say “No patient matches” while waiting for the answer. Editing a search field or starting a fresh search now clears old matches, chart links and notices. Late replies cannot restore them. Asking for the next page still keeps the current matches.
+- **Limits** — Requests already sent can still run. No change to matching or access rules. Tested with synthetic responses, without a live record service or clinical validation.
+
 ## 2026-12-27 — Retire the retry key after a confirmed allergy or referral (H-043, H-107)
 
 - **Fixed (clinical, H-043, H-107)** — When a retry confirmed a save but the reader could no longer see the entry, the allergy and referral forms kept the completed draft and its key. The next entry could then be refused. Both forms now clear on confirmation and give the next entry a fresh key. A refusal without confirmation or a lost answer keeps the draft and key.

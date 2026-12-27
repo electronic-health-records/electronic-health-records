@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Fixed (clinical, H-002)** — Repeating an incomplete search could say “No patient matches” while waiting for the answer. Editing a search field or starting a fresh search now clears old matches, chart links and notices. Late replies cannot restore them. Asking for the next page still keeps the current matches.
+- **Limits** — Requests already sent can still run. No change to matching or access rules. Tested with synthetic responses, without a live record service or clinical validation.
+
 - **Fixed (H-013):** a failed *Show older entries* on *My record* no longer removes the button and leaves the access log looking complete (CQ-44).
 
 - **Fixed (clinical, H-002):** a failed *Show more results* in patient search is said under the button, in the search's own words, and no longer stays after a retry works (CQ-44).
