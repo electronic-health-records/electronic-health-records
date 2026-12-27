@@ -60,6 +60,29 @@ Conventions:
 
 ---
 
+## Handoff 2026-12-27
+
+**Where things stand.** `v0.5.0` is released (AD-96). CI and a release rehearsal
+([run 52142583467](https://github.com/electronic-health-records/electronic-health-records/actions/runs/52142583467))
+passed at `9b89a8688`, where the release image is now built and started on a machine of each architecture: about 15
+minutes for each, against three and three quarter hours for 0.5.0. No Dependabot alert, pull request or issue was open.
+Other sessions were still committing when this was written.
+
+- [ ] **HO-13 (S, maintainer) — The container image cannot be pulled by anyone else.**
+  `ghcr.io/electronic-health-records/electronic-health-records` is private, GitHub's default for a new package, while
+  the release notes name it. Make it public in the package's settings, or say in the notes that it is not.
+  **Acceptance:** the image of the newest release pulls by digest with no login, or the notes say why it does not.
+- [ ] **HO-14 (S) — The first tag released with a machine for each architecture.** Only a rehearsal has run; its
+  publish, attest, tag and release steps were skipped. **Acceptance:** the next release passes, and its image holds
+  amd64 and arm64.
+- [ ] **HO-15 (S) — List and scan the arm64 image's packages.** The image SBOM and the vulnerability check read amd64
+  only. **Acceptance:** both platforms are listed and checked, and the release carries both.
+- [ ] **HO-16 (S, maintainer) — Two local branches hold commits that are not on `main`.**
+  `audit/gpt-6.2-astra-high-20261125` (one, an audit report) and `hardened-api-image` (two, a hardened base for the
+  API image). Kept. **Acceptance:** each is merged or deleted on purpose.
+
+---
+
 ## Handoff 2026-12-14
 
 **Where things stand.** `main` is at `3f01efa9a` plus this note, pushed to GitHub, GitLab and Codefloe (Codeberg still
@@ -2775,7 +2798,7 @@ From the audit of 2026-12-22 at `0afbc8138`, assessed here and deleted on 2026-1
 - [ ] **AD-94 (S) — Recheck TypeScript 7 compatibility across the six UIs.** The installed TypeScript ESLint tooling requires a version below 6.1. Keep 6.0.3 until the peer ranges agree, then run the type checks, lint and browser suites together.
 - [ ] **AD-95 (M) — Arrange a teaching deployment with synthetic records.** Identify the teaching host and trainer, verify the released image by digest, and walk through the [trainer notes](operations/release/trainer-notes-0.5.0.md) before lessons resume. The public website hosts documentation only. UI image publication remains CQ-22. Clinical use remains out of scope.
 
-- [ ] **AD-96 (M) — Finish publishing 0.5.0.** At handoff on 2026-12-27, [CI for `afe492bb7`](https://github.com/electronic-health-records/electronic-health-records/actions/runs/52106985309) still had the Podman build and minimum Rust check running. Confirm `ci-ok` on the exact release commit with `scripts/require-ci-ok.sh`. If superseded, verify the replacement commit and rerun any cancelled checks. Follow the [release checklist](operations/release/checklist.md) to tag and push `v0.5.0`, verify the GitHub release, image digest, startup, SBOMs and attestations. Publish and verify `electronic-health-record-matcher` 0.14.0, then `electronic-health-record-domain` 0.6.0, then `electronic-health-record` 0.5.0 and standalone `care-pathway-matcher` 0.2.0 on crates.io. Only the matcher packages have had dry runs. Check CodeQL alerts #183 and #184 after the next scan of the test diagnostics fix. GitHub Pages was published and verified. No Homebrew or WinGet manifest was found. AD-91, AD-94 and AD-95 remain open.
+- [x] **AD-96 (M) — Finish publishing 0.5.0.** At handoff on 2026-12-27, [CI for `afe492bb7`](https://github.com/electronic-health-records/electronic-health-records/actions/runs/52106985309) still had the Podman build and minimum Rust check running. Confirm `ci-ok` on the exact release commit with `scripts/require-ci-ok.sh`. If superseded, verify the replacement commit and rerun any cancelled checks. Follow the [release checklist](operations/release/checklist.md) to tag and push `v0.5.0`, verify the GitHub release, image digest, startup, SBOMs and attestations. Publish and verify `electronic-health-record-matcher` 0.14.0, then `electronic-health-record-domain` 0.6.0, then `electronic-health-record` 0.5.0 and standalone `care-pathway-matcher` 0.2.0 on crates.io. Only the matcher packages have had dry runs. Check CodeQL alerts #183 and #184 after the next scan of the test diagnostics fix. GitHub Pages was published and verified. No Homebrew or WinGet manifest was found. AD-91, AD-94 and AD-95 remain open. **Done 2026-12-27:** `ci-ok` passed on `110d0cf98`; signed tag `v0.5.0` pushed there to all three mirrors; [release run 52113951705](https://github.com/electronic-health-records/electronic-health-records/actions/runs/52113951705) passed every job and made the GitHub release with the SBOMs and conformance report; the image was started by digest on amd64 in that run and has one attestation. `electronic-health-record-matcher` 0.14.0, `electronic-health-record-domain` 0.6.0, `electronic-health-record` 0.5.0 and `care-pathway-matcher` 0.2.0 are on crates.io, and the last two installed from there. CodeQL alerts #183 and #184 read as fixed. `v0.4.0` also released. **Not verified:** nobody outside the run has pulled the image (HO-13), and its arm64 half was built under emulation and never started.
   - **Also recorded at handoff (2026-12-27):** signed tag `v0.4.0` was created and pushed on `be03f888c` (`ci-ok` green; `electronic-health-record-domain` 0.5.0 and `electronic-health-record` 0.4.0 already live on crates.io) and its release workflow ([run `52108729807`](https://github.com/electronic-health-records/electronic-health-records/actions/runs/52108729807)) started with `Verify tag and versions` and `cargo deny` green — verify it finishes. Upgrading `fhir` from `5.0.0` to `5.2.0` is blocked by a `libsqlite3-sys` native-links conflict (`fhir-sqlite-store 0.8.0` -> `rusqlite 0.44.0` -> `libsqlite3-sys 0.41.0` vs `sqlx-sqlite 0.9.1` -> `libsqlite3-sys <0.41.0`); recheck when either updates. The temporary `2026-12-26` `minimumReleaseAgeExclude` entries in `electronic-health-record-ui-with-svelte/pnpm-workspace.yaml` were removed. Open items remaining from `PD-1`..`PD-6`: full offline API container build (`--all`), clean-VM firewall test blocking Docker Hub/Google domains, and weekly scheduled rescan workflow for published images. All Dependabot PRs (#19–#48) are closed with 0 open alerts.
 
 - [ ] **AD-97 (S) — Run the isolated local demo if resources permit.** Check Podman capacity, use a separate Compose project with fresh volumes and unused loopback ports, and verify readiness with synthetic records only. Leave existing services untouched. This local check is separate from the teaching handoff in AD-95.
