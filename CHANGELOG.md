@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-27 — A referral-sent target counts from the first referral (AD-55, H-054)
+
+- **Fixed:** a suspicion first recorded on a replacement for a redirected referral counted a `referral-sent` target (England's draft cancer pathway) from the replacement, so the due date shown was later than it should be. Only a suspicion copied across was counted from the first referral.
+- **Changed:** due dates are worked out when read, so some already recorded now show an earlier date, and may show as overdue.
+- **Not done / not verified:** not reviewed by a clinician or a Clinical Safety Officer; the pathway is still an unapproved draft. A new suspicion can still be recorded on a redirected referral that has already been replaced (see AD-55 in `tasks.md`).
+
 ## 2026-12-27 — A referral marked as seen and still open comes back (AD-55, H-044)
 
 - **Fixed:** a referral waiting on information, with a missed appointment or deferred left every list once its sender pressed "Mark as seen", and nothing timed it. It now returns as `still-open` once quiet for its priority's period.

@@ -111,9 +111,14 @@ fn made_at(first: &referrals_store::StoredReferral) -> Result<jiff::Timestamp, S
     }
 }
 
-/// When the referral was made ([`made_at`]) and the record it was made on, when it is on this patient's chart
-/// ([`referrals_store::on_chart`]); a referral from any other record is a miss. What is written about it goes on **its own**
-/// record, so that undoing a merge leaves the suspicion with its referral.
+/// The most replacements followed back to the first referral.
+const MAX_REPLACEMENTS: usize = 50;
+
+/// When the first referral in this one's chain of replacements was made ([`made_at`]), and the record this one was
+/// made on, when it is on this patient's chart ([`referrals_store::on_chart`]); a referral from any other record is a
+/// miss. A pathway that counts from the referral counts from the first (H-054), whether or not a suspicion was carried
+/// along the chain. What is written about it goes on **its own** record, so that undoing a merge leaves the suspicion
+/// with its referral.
 async fn referral_sent(
     db: &mut sqlx::PgConnection,
     patient_id: &str,
@@ -124,42 +129,19 @@ async fn referral_sent(
     if !referrals_store::on_chart(&mut *db, patient_id, &first.patient_id).await? {
         return Err(StoreError::NotFound);
     }
-    Ok((made_at(first)?, first.patient_id.clone()))
-}
-
-/// The most redirects followed back to the first referral.
-const MAX_CARRIES: usize = 50;
-
-/// When the first referral in a chain of redirects was sent: a pathway that counts from the referral
-/// counts from the one the suspicion was first raised on, not its replacement.
-async fn first_sent(
-    db: &mut sqlx::PgConnection,
-    referral_id: &str,
-    own: jiff::Timestamp,
-) -> Result<jiff::Timestamp, StoreError> {
-    let (mut id, mut sent) = (referral_id.to_string(), own);
-    for _ in 0..MAX_CARRIES {
-        let row = sqlx::query(
-            "SELECT carried_from::text AS f FROM referral_suspicion_versions
-             WHERE referral_id = $1::uuid AND version = 1",
-        )
-        .bind(id.clone())
-        .fetch_optional(&mut *db)
-        .await
-        .map_err(db_err)?;
-        let from: Option<String> = match row {
-            Some(r) => r.try_get("f").map_err(db_err)?,
-            None => None,
+    let owner = first.patient_id.clone();
+    let (mut sent, mut replaces) = (made_at(first)?, first.referral.replaces.clone());
+    for _ in 0..MAX_REPLACEMENTS {
+        let Some(old) = replaces else {
+            return Ok((sent, owner));
         };
-        let Some(from) = from else {
-            return Ok(sent);
-        };
-        let versions = referrals_store::history(&mut *db, &from).await?;
-        sent = made_at(versions.first().ok_or(StoreError::NotFound)?)?;
-        id = from;
+        let versions = referrals_store::history(&mut *db, &old).await?;
+        let first = versions.first().ok_or(StoreError::NotFound)?;
+        sent = made_at(first)?;
+        replaces = first.referral.replaces.clone();
     }
     Err(StoreError::Db(
-        "too many redirects in one suspicion's chain".into(),
+        "too many replacements in one referral's chain".into(),
     ))
 }
 
@@ -390,8 +372,7 @@ pub async fn history(
         .await
         .map_err(db_err)?;
     let db = &mut *tx;
-    let (own, _) = referral_sent(&mut *db, patient_id, referral_id).await?;
-    let sent = first_sent(&mut *db, referral_id, own).await?;
+    let (sent, _) = referral_sent(&mut *db, patient_id, referral_id).await?;
     let rows = rows(&mut *db, referral_id).await?;
     let outcome = outcome_of(&mut *db, referral_id).await?;
     let in_error = outcomes_in_error(&mut *db, referral_id).await?;
@@ -496,12 +477,11 @@ pub async fn amend(
     now: jiff::Timestamp,
 ) -> Result<StoredSuspicion, StoreError> {
     let mut conn = db.into().acquire().await.map_err(db_err)?;
-    let (own, owner) = referral_sent(&mut conn, patient_id, referral_id).await?;
+    let (sent, owner) = referral_sent(&mut conn, patient_id, referral_id).await?;
     let referral_id = ids::uuid(referral_id).ok_or(StoreError::NotFound)?;
     let mut tx = conn.begin().await.map_err(db_err)?;
     writable(&mut tx, &referral_id).await?;
     let db = &mut *tx;
-    let sent = first_sent(&mut *db, &referral_id, own).await?;
     if outcome_of(&mut *db, &referral_id).await?.is_some() {
         return Err(refuse("the suspicion has an outcome and cannot be amended"));
     }
@@ -572,7 +552,7 @@ pub async fn carry(
     let mut conn = db.into().acquire().await.map_err(db_err)?;
     let db = &mut *conn;
     referral_sent(&mut *db, patient_id, from).await?;
-    let (own, owner) = referral_sent(&mut *db, patient_id, to).await?;
+    let (sent, owner) = referral_sent(&mut *db, patient_id, to).await?;
     let (from, to) = (
         ids::uuid(from).ok_or(StoreError::NotFound)?,
         ids::uuid(to).ok_or(StoreError::NotFound)?,
@@ -591,7 +571,6 @@ pub async fn carry(
     let s: Suspicion = serde_json::from_value(body).map_err(db_err)?;
     match insert(&mut *db, &to, 1, &owner, author, None, Some(&from), &s).await? {
         crate::store::Appended::Row(row) => {
-            let sent = first_sent(&mut *db, &to, own).await?;
             let stored = row_to_stored(&row, None, sent, now)?;
             tx.commit().await.map_err(db_err)?;
             Ok(Some(stored))
@@ -621,7 +600,7 @@ pub async fn end(
         return Err(refuse(problems.join("; ")));
     }
     let mut conn = db.into().acquire().await.map_err(db_err)?;
-    let (own, owner) = referral_sent(&mut conn, patient_id, referral_id).await?;
+    let (sent, owner) = referral_sent(&mut conn, patient_id, referral_id).await?;
     let referral_id = ids::uuid(referral_id).ok_or(StoreError::NotFound)?;
     let mut tx = conn.begin().await.map_err(db_err)?;
     writable(&mut tx, &referral_id).await?;
@@ -661,7 +640,6 @@ pub async fn end(
     if matches!(appended, crate::store::Appended::Taken) {
         return Err(refuse("the suspicion already has an outcome"));
     }
-    let sent = first_sent(&mut *db, &referral_id, own).await?;
     let ended = outcome_of(&mut *db, &referral_id).await?;
     let in_error = outcomes_in_error(&mut *db, &referral_id).await?;
     let history = build(false, &rows_now, sent, now, ended, in_error)?;
@@ -694,7 +672,7 @@ pub async fn mark_outcome_in_error(
         return Err(refuse("the reason is too long"));
     }
     let mut conn = db.into().acquire().await.map_err(db_err)?;
-    let (own, owner) = referral_sent(&mut conn, patient_id, referral_id).await?;
+    let (sent, owner) = referral_sent(&mut conn, patient_id, referral_id).await?;
     let referral_id = ids::uuid(referral_id).ok_or(StoreError::NotFound)?;
     let mut tx = conn.begin().await.map_err(db_err)?;
     writable(&mut tx, &referral_id).await?;
@@ -727,7 +705,6 @@ pub async fn mark_outcome_in_error(
     if matches!(appended, crate::store::Appended::Taken) {
         return Err(StoreError::Conflict { current: 0 });
     }
-    let sent = first_sent(&mut *db, &referral_id, own).await?;
     let in_error = outcomes_in_error(&mut *db, &referral_id).await?;
     let history = build(false, &rows_now, sent, now, None, in_error)?;
     tx.commit().await.map_err(db_err)?;

@@ -123,7 +123,8 @@ versions of the same referral, so they never touch its suspicion. A redirect end
 replaces it names it in `replaces` (a redirected referral of the same patient, replaced once only, else 422), and in
 the same transaction its current suspicion becomes the replacement's version 1: the same body, the point of suspicion
 unchanged, `carried_from` naming the old referral. A pathway whose clock runs from `referral-sent` counts from the
-first referral in the chain, not the replacement, and for a referral typed later (`late_entry`, CA-9) from when it was
+first referral in the chain, not the replacement, whether the suspicion was carried or first recorded after the
+redirect (the chain is the referrals' `replaces`), and for a referral typed later (`late_entry`, CA-9) from when it was
 made, not when it was typed.
 
 **After a carry (AD-57, H-054, provisional pending Clinical Safety Officer review).** Only the replacement

@@ -308,6 +308,53 @@ async fn a_suspicion_keeps_its_point_of_suspicion_and_follows_its_pathway() {
             assert_eq!(target["due_on"], json!(due.to_string()), "{plan}");
         }
 
+        // H-054: a suspicion first raised on a replacement counts from the first referral too, though none was carried.
+        let rel = server
+            .post(&format!("/api/patients/{other}/relationships"))
+            .add_header(ah.clone(), av.clone())
+            .json(&json!({ "relationship": { "subject": RECIPIENT, "kind": "care-team", "status": "active" },
+                           "reason": "test" }))
+            .await;
+        assert_eq!(rel.status_code(), StatusCode::CREATED, "{}", rel.text());
+        let mut last: Option<String> = None;
+        for late in [Some("2026-11-20T10:00:00Z"), None, None] {
+            if let Some(old) = &last {
+                let r = server
+                    .post(&format!("/api/patients/{other}/referrals/{old}/events"))
+                    .add_header(th.clone(), tv.clone())
+                    .json(&json!({ "event": "redirect", "expected_version": 1, "note": "other site" }))
+                    .await;
+                assert_eq!(r.status_code(), StatusCode::OK, "{}", r.text());
+            }
+            let mut referral = json!({ "recipient": "Colorectal clinic", "reason": "bleeding",
+                                       "question": "please assess", "priority": "urgent", "replaces": last });
+            if let Some(at) = late {
+                referral["late_entry"] = json!({ "occurred_at": at, "source": "downtime" });
+            }
+            let made = server
+                .post(&format!("/api/patients/{other}/referrals"))
+                .add_header(dh.clone(), dv.clone())
+                .json(&json!({ "referral": referral }))
+                .await;
+            assert_eq!(made.status_code(), StatusCode::CREATED, "{}", made.text());
+            last = Some(made.json::<Value>()["id"].as_str().unwrap().to_string());
+        }
+        let url4 = format!("/api/patients/{other}/referrals/{}/suspicion", last.unwrap());
+        let r = server
+            .post(&url4)
+            .add_header(dh.clone(), dv.clone())
+            .json(&json!({ "suspicion": england }))
+            .await;
+        assert_eq!(r.status_code(), StatusCode::CREATED, "{}", r.text());
+        let read: Value = server.get(&url4).add_header(dh.clone(), dv.clone()).await.json();
+        for plan in [&r.json::<Value>()["plan"], &read["current"]["plan"]] {
+            let target = &plan["targets"][0];
+            let due = jiff::civil::date(2026, 11, 20)
+                .checked_add(jiff::Span::new().days(target["days"].as_i64().unwrap()))
+                .unwrap();
+            assert_eq!(target["due_on"], json!(due.to_string()), "{plan}");
+        }
+
         // RS-2. Triage and rebooking change the referral, never the suspicion.
         let rel = server
             .post(&format!("/api/patients/{pid}/relationships"))
