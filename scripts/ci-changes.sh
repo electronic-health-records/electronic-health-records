@@ -105,6 +105,12 @@ while IFS= read -r path; do
       service=true
       l_service=true
       l_docs=true ;;
+    # Written from the service's code and compared with it by tests/conformance_page.rs (VC-3).
+    spec/conformance.md)
+      rust=true
+      service=true
+      l_service=true
+      l_docs=true ;;
     # Read by the service's census of the data rules (tests/data_rules_census.rs, DX-4).
     spec/data-quality/rules.csv)
       rust=true

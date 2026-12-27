@@ -67,6 +67,8 @@ mod candidate_recall;
 mod chaos_api;
 #[path = "chaos_roles.rs"]
 mod chaos_roles;
+#[path = "conformance_page.rs"]
+mod conformance_page;
 #[path = "consents_store.rs"]
 mod consents_store;
 #[path = "crate_pages.rs"]

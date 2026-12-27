@@ -126,6 +126,12 @@
           "description": "Routes, versioning by header, error bodies."
         },
         {
+          "title": "Conformance and permissions",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/conformance.md",
+          "path": "spec/conformance.md",
+          "description": "Generated: what the FHIR endpoints do, and which roles may read or change each kind of record."
+        },
+        {
           "title": "Persistence",
           "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/10-persistence.md",
           "path": "spec/10-persistence.md",

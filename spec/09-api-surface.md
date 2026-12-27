@@ -205,6 +205,8 @@ photos, sign-offs and suspicions. **Not said yet:** in lists across patients, ex
 Whoever may not read the allergies and states that there are none is not told how many there are: the statement is kept, and the summary
 puts an active allergy above it.
 
+**What the server says it does, and who may ever do what** is written from the code as one page, [conformance](conformance.md) (VC-3): the resources and interactions of both capability statements, and each kind of record with the roles the permission table lets read, write, retract or export it. A service test fails when the page is stale.
+
 `GET /api/openapi.json` (authenticated, the same policy row as `/fhir/R4/metadata`) and the committed copy
 [`openapi.json`](../electronic-health-record-service-with-rust/openapi.json) list every served path and method with its
 authentication requirement and, for protected routes, the policy resource and action (`x-ehr-resource`,

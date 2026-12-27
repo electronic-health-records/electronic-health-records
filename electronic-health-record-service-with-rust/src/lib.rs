@@ -58,6 +58,7 @@ pub mod break_glass;
 pub use electronic_health_record_domain::clock;
 pub use electronic_health_record_domain::coding;
 pub use electronic_health_record_domain::consent;
+pub mod conformance;
 pub mod consents_store;
 pub mod crypto;
 pub mod cursor;

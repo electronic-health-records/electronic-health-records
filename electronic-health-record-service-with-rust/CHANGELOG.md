@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- **Added (VC-3):** `spec/conformance.md`, written from the two FHIR capability statements and the permission table and compared with them by a test. No behaviour changed.
 - **Fixed (AD-86)** — Help names the settings checked offline. A malformed reminder interval fails both checking and startup. The service refuses the framework task command before opening a database connection.
 - **Limit** — Some service settings are still checked only during startup. The offline command cannot confirm database connectivity.
 

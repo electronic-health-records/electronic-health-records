@@ -2042,7 +2042,7 @@ pub(super) fn statement_digest(statement: &serde_json::Value) -> String {
 
 /// What this server does, as a FHIR `CapabilityStatement`. The resource types and their
 /// interactions are generated from the mounted routes; the notes on each are written by hand.
-fn capability() -> serde_json::Value {
+pub(crate) fn capability() -> serde_json::Value {
     let operations = mounted_operations();
     let resources: Vec<serde_json::Value> = interactions_of(routes())
         .into_iter()

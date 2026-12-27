@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-27 — A page, made from the code, of what the server does and who may ask (VC-3)
+
+- **Added (not clinical behaviour; no hazard changed):** [conformance](spec/conformance.md): the resources and interactions of the R4 and R5 capability statements, and, for each kind of record, the roles that may ever read, change, retract or export it. A service test keeps it equal to the code.
+- **Read it with its limit:** it is the check by role only. A role named there may still be refused a particular patient's record.
+- **Not done / not verified:** the FHIR statements are not validated and claim no conformance; nobody has reviewed the permission table; the freshness check is in the service tests, not the documentation job.
+
 ## 2026-12-27 — Proposed criteria for an acceptable clinical risk (UR-2)
 
 - **Proposed (not clinical behaviour; no hazard changed):** [the criteria](governance/clinical-safety/risk-criteria.md): what each severity and likelihood means, the 5 by 5 matrix, and what each level of risk would oblige. Before controls, the log's ratings put 33 of 111 hazards at level 4, 70 at level 3, 8 at level 2 and none at 5.

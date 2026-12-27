@@ -60,6 +60,7 @@ SECTIONS = [
         ("Architecture", "spec/08-architecture.md", "Components and data flow."),
         ("Architecture decisions", "spec/adrs/index.md", "Fifteen decision records (Rust from a reference stack, FHIR R4, append-only, header versioning, the matcher, PostgreSQL, no token in the browser, packs as data, Podman and others), each with its source; written after the fact, unconfirmed."),
         ("API surface", "spec/09-api-surface.md", "Routes, versioning by header, error bodies."),
+        ("Conformance and permissions", "spec/conformance.md", "Generated: what the FHIR endpoints do, and which roles may read or change each kind of record."),
         ("Persistence", "spec/10-persistence.md", "Append-only tables and audit triggers."),
         ("Testing strategy", "spec/11-testing-strategy.md", "Gates, census tests, oracles."),
         ("Test optimizations", "spec/tests/optimizations/index.md", "Normative rules for smoke-first gates, Clippy fingerprint sharing, pure-CPU speed-ups, Vitest Node isolation, path classification, and 4-mirror pre-push deduplication (TO)."),

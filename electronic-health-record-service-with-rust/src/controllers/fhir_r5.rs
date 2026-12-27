@@ -385,7 +385,7 @@ const STATEMENT_DATE: &str = "2026-12-25";
 
 /// The R5 capability statement: base R5, reads only, no UK Core or US Core claim. Its resource types and interactions are
 /// generated from the mounted routes, as R4's are (IO-1).
-fn capability() -> serde_json::Value {
+pub(crate) fn capability() -> serde_json::Value {
     let resources: Vec<serde_json::Value> = r4::interactions_of(routes())
         .into_iter()
         .map(|(kind, codes)| {
