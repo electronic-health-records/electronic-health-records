@@ -9,6 +9,11 @@ and add its link here.
 - **Added** — The [patient administration report](modules/patient-administration-system/operations/ad-49-free-slots.sql) lists free slots during recorded clinician or room absences for rota review.
 - **Limits** — Synthetic data only. No deployment was checked. The report cannot detect unrecorded leave or double bookings and changes no records.
 
+## 2026-12-27 — H-035, H-044 and H-061 name more of their tests
+
+- **Changed:** `hazard-log.csv`: the three name the tests behind their "tested" claims, which were found and held. With this, each hazard whose controls say "tested" has been looked at once for a test to back it.
+- **Not done / not verified:** the looking followed the word "tested" only; claims worded otherwise were not audited, and a named test does not prove every sentence of a control. No status, rating or control changed. The named tests were not re-run here; CI runs them.
+
 ## 2026-12-27 — Two more "tested" claims that had no test
 
 - **Added:** two database tests for claims in H-038. The relay does not start when an outbox guard is turned off or dropped. When the death or consent lookup fails, nothing is sent or refused, and the event goes once the lookup works again. Both claims held.
