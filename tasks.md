@@ -2767,6 +2767,45 @@ From the audit of 2026-12-22 at `0afbc8138`, assessed here and deleted on 2026-1
 - [x] **AD-70 (S, clinical) — Add obstetric losses before rounding.** **Done 2026-12-26.** Part of finding 26 of [the audit](docs/audits/2026-12-25.md). Reproduced both missed and premature levels. Tests cover entry order, estimates, equality, missing amounts and overflow. Decimal comparisons in dermatology, kinesiology, physiology and geriatrics are covered by AD-71.
 - [x] **AD-71 (S, clinical) — Compare decimal changes before rounding in the remaining four rules.** **Done 2026-12-26.** From finding 26 of [the audit](docs/audits/2026-12-25.md). The tests failed on the old code in dermatology, kinesiology, physiology and geriatrics. The shared comparison covers both signs and preserves the distinction between equality and a change immediately below the limit. Unsigned airway entries and acuity plausibility limits still need review.
 
+## Audit of 26 December and review of the preceding fortnight (AD-72 to AD-92)
+
+AD-72 through AD-87 follow findings 1–16 of [the engineering audit](docs/audits/2026-12-26.md) in order. The report gives reproduction steps and tests. AD-88 through AD-92 follow the review of Claude-credited commits. A co-author credit identifies the change, not who wrote each line. Both original chart faults predate the fortnight.
+
+### Patient chart
+
+- [x] **AD-72 (S, clinical, P0, H-016) — Discard late emergency grants.** Fixed in `3c6709593`. A grant for A must never show a notice or trigger reads on B or on returning to A. A timely response still works.
+- [x] **AD-73 (M, clinical, P0, H-046) — Refresh death reports with the chart warning.** Fixed in `972045f41`. Cover refocus, the minute timer, late answers, withdrawals, refusals and failed reads. A new warning must never sit beside an old claim that there are no reports.
+
+### Patient administration
+
+- [ ] **AD-74 (M, P1) — Bind approvals and scores to the effective model.** Changing a weight, including enabling age, must require matching current reviews. Reordering equivalent settings must preserve approval.
+- [ ] **AD-75 (M, P1) — Keep predictions made before the visit.** Correct the backdated fixture first. Reading a completed visit must leave its prediction intact. Exclude late, deleted and wrong-version examples from calibration.
+- [ ] **AD-76 (M, P1) — Keep exposed visits out of the shadow comparison.** Record rollout periods. Test rollback and reopening, using a separate shadow clinic and exact cohort counts.
+- [ ] **AD-77 (M, P1) — Make retrospective fairness evidence reproducible.** Use information available at prediction time or identify missing history. Test late outcomes and subsequent changes of language and age band.
+- [ ] **AD-78 (S, P1) — Report failed no-show jobs.** Distinguish an inactive model from an assessment or storage error. Verify the failure counter and last successful time with a writable lease store.
+- [ ] **AD-79 (M, P1) — Reach appointments beyond the first 20,000.** Page through bookings or select stale assessments first. With three unchanged bookings and a batch size of two, reach the third on the next pass.
+
+### Benchmarks and operations
+
+- [x] **AD-80 (S, P1) — Check failure budgets before rounding.** Fixed in `5b9553a92`. The gate counts failures across repeats and windows, and fails when a budget is missing.
+- [ ] **AD-81 (M, P1) — Measure the current chart open.** Keep the historic eight-read workload separately named. Compare the harness against an independent trace of the UI requests and their order. Removing a required read must fail the comparison.
+- [x] **AD-82 (S, P1) — Honour the stress latency option throughout.** Fixed in `5b9553a92`. With latency disabled, slow successes must exercise every requested worker count.
+- [ ] **AD-83 (S, P1) — Reject a zero-length soak window before seeding.** Check rate, durations and repeat count too. Test usage exit 2 and keep zero warm-up valid.
+- [ ] **AD-84 (S, P1) — Detect missing memory counters.** Validate and retain both raw counters. Test absent, empty, malformed and genuine zero values.
+- [ ] **AD-85 (S, P2) — Reconcile the no-show high band.** Align PAS FR-39 and FR-134, the model card, API and tests on capacity, thresholds and handled calls.
+- [ ] **AD-86 (S, P2) — Describe the actual CLI commands.** State what `check` validates and reject unsupported tasks before connecting. Exercise the binary with an invalid reminder interval and an unavailable database.
+- [ ] **AD-87 (S, P2) — Distinguish unavailable wait sampling from idle sessions.** Count successful samples and report query failures. Test an empty successful query and a rejected one.
+
+### Changes reviewed from 12 to 26 December
+
+Earlier tasks already track the laboratory range faults (AD-26 and AD-50, introduced in `c45e00a0c`), the middle-name editor (AD-65, `8df418aef`) and decimal thresholds (AD-69 to AD-71, including obstetric totals from `84e66831e`). Those fixes are complete. Their regression cases remain part of the independent review below.
+
+- [x] **AD-88 (S) — Compile fuzz targets from a clean checkout.** `f65527f26` required lockfiles excluded from Git. Fixed in `0fabcd977` for the unlocked fuzz projects. Keep the locked checks for crates that commit their lockfiles.
+- [ ] **AD-89 (L) — Reduce repeated maintenance across the 46 rule libraries.** Inventory shared validators, hazard checks, build settings and module lists. At `972045f41` there were 49 identical module hazard scripts, 51 Clippy configurations, 50 deny configurations and 25 copies of one blank-value rule. Centralise or generate common parts, preserve independent builds and test for drift and deliberate exceptions.
+- [ ] **AD-90 (M) — Exercise behaviour across large imports.** Compare the same synthetic workflows before and after an import. Include delayed answers, changed permissions during editing, stale versions and navigation. Require evidence of preserved drafts as well as request counts.
+- [ ] **AD-91 (L, clinical) — Independently review the 46 rule libraries before wider use.** Record evidence per module for missing, conflicting and repeated observations, decimal boundaries and invalid inputs. Link any defects to tests and the relevant hazard logs. Clinical review remains outstanding.
+- [ ] **AD-92 (S, clinical, P0, H-005, H-111) — Keep an unsaved fluid entry when another list closes.** After `5bf2b7bec`, a background allergy refusal erased an unsaved 200 mL while fluid access still worked. Recheck access as ERV-3 requires. Keep a new entry for the same patient when permitted. Never carry a draft to another patient or expose a previously visible entry after access closes.
+
 ## Integrated 2026-12-24 — the sibling Electronic Patient Record project, from `491d4dceb` to `186ecb6ca` (EAD, ERV)
 
 Its audit and its review use the prefixes `AD-` and `RV-`, which mean other tasks here, so its numbers have an E in front: `EAD-6` here is `AD-6` there. The `EAD-` numbers are the findings of [its audit](docs/audits/electronic-patient-record-2026-12-22.md).
