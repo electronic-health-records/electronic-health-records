@@ -117,7 +117,7 @@ export const VI: Strings = {
   navReferralQueue: "Phản hồi chuyển tuyến chưa khớp",
   homeTitle: "Hồ sơ sức khỏe điện tử",
   homeIntro:
-    "Chỉ là bộ khung. Chưa có hồ sơ lâm sàng nào; bản dựng này có thể so sánh hai hồ sơ định danh bệnh nhân và giải thích kết quả.",
+    "Hồ sơ bệnh nhân này vẫn đang được xây dựng. Hồ sơ chưa được thẩm định để dùng trong lâm sàng, vì vậy đừng dựa vào những gì hồ sơ hiển thị hay bỏ sót.",
   notClinical: "Không dùng trong lâm sàng. Đừng nhập dữ liệu bệnh nhân thật.",
   navPrivacy: "Quyền riêng tư",
   privacyTitle: "Quyền riêng tư",

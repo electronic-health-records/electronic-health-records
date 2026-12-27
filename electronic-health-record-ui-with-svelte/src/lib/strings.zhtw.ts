@@ -99,7 +99,7 @@ export const ZH_TW: Strings = {
   navReferralQueue: "未匹配的轉診回覆",
   homeTitle: "電子健康記錄",
   homeIntro:
-    "僅為腳手架。目前尚無臨床記錄；此版本可以比較兩條患者身份記錄並解釋結果。",
+    "本患者記錄仍在開發中，尚未經過臨床使用驗證。請勿依賴它顯示的內容，也不要依賴它沒有顯示的內容。",
   notClinical: "不可用於臨床。請勿輸入真實的患者資料。",
   navPrivacy: "隱私",
   privacyTitle: "隱私",

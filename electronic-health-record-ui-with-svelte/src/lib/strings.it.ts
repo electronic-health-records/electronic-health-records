@@ -117,7 +117,7 @@ export const IT: Strings = {
   navReferralQueue: "Risposte a richieste di consulenza non abbinate",
   homeTitle: "Cartella clinica elettronica",
   homeIntro:
-    "Solo un'impalcatura. Non esiste ancora alcuna cartella clinica; questa versione può confrontare due record di identità di pazienti e spiegare il risultato.",
+    "Questa cartella del paziente è ancora in costruzione. Non è stata convalidata per l'uso clinico: non fare affidamento su ciò che mostra né su ciò che omette.",
   notClinical: "Non per uso clinico. Non inserire dati reali di pazienti.",
   navPrivacy: "Privacy",
   privacyTitle: "Privacy",

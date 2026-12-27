@@ -113,7 +113,7 @@ export const ZH: Strings = {
   navReferralQueue: "未匹配的转诊回复",
   homeTitle: "电子健康记录",
   homeIntro:
-    "仅为脚手架。目前尚无临床记录；此版本可以比较两条患者身份记录并解释结果。",
+    "本患者记录仍在开发中，尚未经过临床使用验证。请勿依赖它显示的内容，也不要依赖它没有显示的内容。",
   notClinical: "不可用于临床。请勿输入真实的患者数据。",
   navPrivacy: "隐私",
   privacyTitle: "隐私",

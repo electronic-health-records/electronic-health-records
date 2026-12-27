@@ -121,7 +121,7 @@ export const ID: Strings = {
   navReferralQueue: "Balasan rujukan yang belum cocok",
   homeTitle: "Rekam Kesehatan Elektronik",
   homeIntro:
-    "Hanya kerangka awal. Belum ada rekam klinis; versi ini hanya dapat membandingkan dua rekam identitas pasien dan menjelaskan hasilnya.",
+    "Rekam pasien ini masih dibangun. Belum divalidasi untuk penggunaan klinis, jadi jangan mengandalkan apa yang ditampilkannya maupun apa yang tidak ditampilkannya.",
   notClinical:
     "Bukan untuk penggunaan klinis. Jangan memasukkan data pasien yang sebenarnya.",
   navPrivacy: "Privasi",

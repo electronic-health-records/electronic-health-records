@@ -35,6 +35,10 @@ test("a bare URL gains the locale prefix", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Electronic Health Record",
   );
+  // CQ-79: it used to say there was no clinical record, which was no longer true.
+  await expect(page.getByRole("main")).toContainText(
+    "It has not been validated for clinical use, so do not rely on what it shows or on what it leaves out.",
+  );
   await expect(page.getByRole("note")).toContainText("Not for clinical use");
   // H-101: this preview is not production, so it says it is not the live system (or that it does not say).
   await expect(page.getByTestId("environment")).toBeVisible();

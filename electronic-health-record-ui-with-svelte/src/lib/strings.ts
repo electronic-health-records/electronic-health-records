@@ -100,7 +100,7 @@ export const STRINGS = {
   navReferralQueue: "Unmatched referral replies",
   homeTitle: "Electronic Health Record",
   homeIntro:
-    "Scaffold only. No clinical record exists yet; this build can compare two patient identity records and explain the result.",
+    "This patient record is still being built. It has not been validated for clinical use, so do not rely on what it shows or on what it leaves out.",
   notClinical: "Not for clinical use. Do not enter real patient data.",
   navPrivacy: "Privacy",
   privacyTitle: "Privacy",

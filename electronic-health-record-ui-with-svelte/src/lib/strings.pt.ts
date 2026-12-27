@@ -118,7 +118,7 @@ export const PT: Strings = {
   navReferralQueue: "Respostas a encaminhamentos sem correspondência",
   homeTitle: "Registro Eletrônico de Saúde",
   homeIntro:
-    "Apenas um esqueleto. Ainda não existe registro clínico; esta versão consegue comparar dois registros de identidade de pacientes e explicar o resultado.",
+    "Este registro de paciente ainda está em construção. Ele não foi validado para uso clínico; não confie no que ele mostra nem no que ele omite.",
   notClinical:
     "Não é para uso clínico. Não introduza dados reais de pacientes.",
   navPrivacy: "Privacidade",

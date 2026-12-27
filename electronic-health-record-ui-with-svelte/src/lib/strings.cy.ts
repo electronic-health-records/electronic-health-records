@@ -131,7 +131,7 @@ export const CY: Strings = {
   navReferralQueue: "Atebion i atgyfeiriadau heb eu paru",
   homeTitle: "Cofnod Iechyd Electronig",
   homeIntro:
-    "Sgaffald yn unig. Nid oes cofnod clinigol yn bodoli eto; gall y fersiwn hwn gymharu dau gofnod hunaniaeth claf ac egluro'r canlyniad.",
+    "Mae'r cofnod claf hwn yn dal i gael ei adeiladu. Nid yw wedi'i ddilysu at ddefnydd clinigol, felly peidiwch â dibynnu ar yr hyn mae'n ei ddangos nac ar yr hyn mae'n ei adael allan.",
   notClinical:
     "Nid at ddefnydd clinigol. Peidiwch â rhoi data cleifion go iawn i mewn.",
   navPrivacy: "Preifatrwydd",

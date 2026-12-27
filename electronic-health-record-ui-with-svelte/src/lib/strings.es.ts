@@ -119,7 +119,7 @@ export const ES: Strings = {
   navReferralQueue: "Respuestas a derivaciones sin asociar",
   homeTitle: "Historia clínica electrónica",
   homeIntro:
-    "Solo un andamiaje. Aún no existe ninguna historia clínica; esta versión puede comparar dos registros de identidad de pacientes y explicar el resultado.",
+    "Esta historia clínica todavía se está construyendo. No se ha validado para uso clínico: no se fíe de lo que muestra ni de lo que omite.",
   notClinical:
     "No apto para uso clínico. No introduzca datos reales de pacientes.",
   navPrivacy: "Privacidad",

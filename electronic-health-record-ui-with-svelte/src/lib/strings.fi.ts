@@ -119,7 +119,7 @@ export const FI: Strings = {
   navReferralQueue: "Kohdistamattomat lähetevastaukset",
   homeTitle: "Sähköinen potilaskertomus",
   homeIntro:
-    "Pelkkä runko. Potilaskertomusta ei vielä ole; tällä versiolla voi vertailla kahden potilaan henkilötietoja ja saada tulokselle selityksen.",
+    "Tätä potilaskertomusta rakennetaan vielä. Sitä ei ole validoitu kliiniseen käyttöön, joten älkää luottako siihen, mitä se näyttää, älkääkä siihen, mitä siitä puuttuu.",
   notClinical: "Ei kliiniseen käyttöön. Älkää syöttäkö oikeita potilastietoja.",
   navPrivacy: "Tietosuoja",
   privacyTitle: "Tietosuoja",

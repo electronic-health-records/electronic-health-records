@@ -119,7 +119,7 @@ export const DE: Strings = {
   navReferralQueue: "Nicht zugeordnete Antworten auf Überweisungen",
   homeTitle: "Elektronische Gesundheitsakte",
   homeIntro:
-    "Nur ein Gerüst. Es gibt noch keine klinische Akte; dieser Stand kann zwei Patientenidentitäten vergleichen und das Ergebnis erklären.",
+    "Diese Patientenakte wird noch gebaut. Sie ist nicht für den klinischen Einsatz validiert; verlassen Sie sich weder auf das, was sie zeigt, noch auf das, was sie weglässt.",
   notClinical:
     "Nicht für den klinischen Einsatz. Geben Sie keine echten Patientendaten ein.",
   navPrivacy: "Datenschutz",

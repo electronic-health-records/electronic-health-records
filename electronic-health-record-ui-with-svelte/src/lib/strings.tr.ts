@@ -117,7 +117,7 @@ export const TR: Strings = {
   navReferralQueue: "Eşleşmeyen sevk yanıtları",
   homeTitle: "Elektronik Sağlık Kaydı",
   homeIntro:
-    "Yalnızca iskelet yapı. Henüz hiçbir klinik kayıt yok; bu sürüm iki hasta kimlik kaydını karşılaştırıp sonucu açıklayabilir.",
+    "Bu hasta kaydı hâlâ geliştiriliyor. Klinik kullanım için doğrulanmamıştır; bu nedenle ne gösterdiklerine ne de göstermediklerine güvenin.",
   notClinical: "Klinik kullanım için değildir. Gerçek hasta verisi girmeyin.",
   navPrivacy: "Gizlilik",
   privacyTitle: "Gizlilik",

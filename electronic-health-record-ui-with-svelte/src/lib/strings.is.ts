@@ -117,7 +117,7 @@ export const IS: Strings = {
   navReferralQueue: "Ópöruð tilvísunarsvör",
   homeTitle: "Rafræn sjúkraskrá",
   homeIntro:
-    "Aðeins grindarsmíði. Engin klínísk sjúkraskrá er til enn; þessi útgáfa getur borið saman tvær auðkennisfærslur sjúklinga og útskýrt niðurstöðuna.",
+    "Þessi sjúklingaskrá er enn í smíðum. Hún hefur ekki verið fullgilt til klínískra nota, svo treystið hvorki því sem hún sýnir né því sem hún sleppir.",
   notClinical:
     "Ekki til klínískrar notkunar. Skráðu ekki raunveruleg sjúklingagögn.",
   navPrivacy: "Persónuvernd",

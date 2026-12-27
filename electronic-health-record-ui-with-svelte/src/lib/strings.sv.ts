@@ -116,7 +116,7 @@ export const SV: Strings = {
   navReferralQueue: "Remissvar utan matchning",
   homeTitle: "Elektronisk hälsojournal",
   homeIntro:
-    "Endast ett ramverk. Ingen klinisk journal finns ännu; den här versionen kan jämföra två patientidentitetsposter och förklara resultatet.",
+    "Den här patientjournalen byggs fortfarande. Den är inte validerad för klinisk användning, så lita varken på det den visar eller på det den utelämnar.",
   notClinical:
     "Inte för klinisk användning. Ange inga verkliga patientuppgifter.",
   navPrivacy: "Integritet",

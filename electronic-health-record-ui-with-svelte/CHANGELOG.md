@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Fixed (H-056):** the home page no longer says that no clinical record exists (CQ-79). Machine-written in every language but English.
+
 - **Fixed (clinical, H-043, H-107)** — When a retry confirmed a save but the reader could no longer see the entry, the allergy and referral forms kept the completed draft and its key. The next entry could then be refused. Both forms now clear on confirmation and give the next entry a fresh key. A refusal without confirmation or a lost answer keeps the draft and key.
 - **Limits** — No change to permissions or service behaviour. Tested with synthetic responses only, without a live record service or clinical validation.
 

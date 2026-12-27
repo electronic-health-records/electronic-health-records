@@ -115,7 +115,7 @@ export const DA: Strings = {
   navReferralQueue: "Ikke-matchede svar på henvisninger",
   homeTitle: "Elektronisk sundhedsjournal",
   homeIntro:
-    "Kun et skelet. Der findes endnu ingen klinisk journal; denne version kan sammenligne to patientidentiteter og forklare resultatet.",
+    "Denne patientjournal er stadig under opbygning. Den er ikke valideret til klinisk brug, så stol hverken på det, den viser, eller på det, den udelader.",
   notClinical: "Ikke til klinisk brug. Indtast ikke rigtige patientdata.",
   navPrivacy: "Privatliv",
   privacyTitle: "Privatliv",

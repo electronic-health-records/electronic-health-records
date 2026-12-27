@@ -116,7 +116,7 @@ export const SW: Strings = {
   navReferralQueue: "Majibu ya rufaa yasiyolingana",
   homeTitle: "Rekodi ya Afya ya Kielektroniki",
   homeIntro:
-    "Muundo wa awali tu. Hakuna rekodi ya kitabibu bado; toleo hili linaweza kulinganisha rekodi mbili za utambulisho wa mgonjwa na kueleza matokeo.",
+    "Rekodi hii ya mgonjwa bado inajengwa. Haijathibitishwa kwa matumizi ya kitabibu, kwa hivyo usitegemee inachoonyesha wala inachoacha.",
   notClinical:
     "Haifai kwa matumizi ya kitabibu. Usiweke data halisi ya wagonjwa.",
   navPrivacy: "Faragha",

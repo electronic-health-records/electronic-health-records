@@ -117,7 +117,7 @@ export const ET: Strings = {
   navReferralQueue: "Sobitamata saatekirjavastused",
   homeTitle: "Elektrooniline tervisekaart",
   homeIntro:
-    "Ainult karkass. Kliinilist kirjet veel ei ole; see järk suudab võrrelda kahte patsiendi isikuandmete kirjet ja tulemust selgitada.",
+    "Seda patsiendikirjet alles ehitatakse. Seda ei ole kliiniliseks kasutuseks valideeritud, seega ärge tuginege sellele, mida see näitab, ega sellele, mida see välja jätab.",
   notClinical:
     "Ei ole kliiniliseks kasutamiseks. Ärge sisestage päris patsiendiandmeid.",
   navPrivacy: "Privaatsus",

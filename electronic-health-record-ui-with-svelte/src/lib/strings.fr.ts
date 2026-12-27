@@ -119,7 +119,7 @@ export const FR: Strings = {
   navReferralQueue: "Réponses aux demandes d'avis sans correspondance",
   homeTitle: "Dossier de santé électronique",
   homeIntro:
-    "Simple ossature. Aucun dossier clinique n'existe encore ; cette version peut comparer deux dossiers d'identité de patients et expliquer le résultat.",
+    "Ce dossier patient est encore en construction. Il n'est pas validé pour un usage clinique : ne vous fiez ni à ce qu'il montre ni à ce qu'il omet.",
   notClinical:
     "Ne pas utiliser en clinique. Ne saisissez pas de données réelles de patients.",
   navPrivacy: "Confidentialité",

@@ -118,7 +118,7 @@ export const NL: Strings = {
   navReferralQueue: "Niet gekoppelde antwoorden op verwijzingen",
   homeTitle: "Elektronisch gezondheidsdossier",
   homeIntro:
-    "Alleen een steiger. Er bestaat nog geen klinisch dossier; deze versie kan twee identiteitsgegevens van patiënten vergelijken en het resultaat toelichten.",
+    "Aan dit patiëntendossier wordt nog gebouwd. Het is niet gevalideerd voor klinisch gebruik, dus vertrouw niet op wat het toont of op wat het weglaat.",
   notClinical:
     "Niet voor klinisch gebruik. Voer geen echte patiëntgegevens in.",
   navPrivacy: "Privacy",
