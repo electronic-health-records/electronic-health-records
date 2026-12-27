@@ -13776,6 +13776,52 @@ test("a problem list that is empty, refused or unreadable never says that there 
   }
 });
 
+test("an edited identity cannot open the earlier patient's forms after a late access check (H-108)", async ({
+  page,
+}) => {
+  const waiting = Promise.withResolvers<Route>();
+  const checks: Json[] = [];
+  await page.route("**/api/proxy/api/patients/confirm", (route) => {
+    checks.push(route.request().postDataJSON() as Json);
+    if (checks.length > 1) return json(route, 200, { result: "no_match" });
+    return json(route, 200, {
+      result: "match",
+      id: ANN.id,
+      site_time_zone: "UTC",
+      site_time_zone_set: true,
+    });
+  });
+  await page.route(`**/api/proxy/api/patients/${ANN.id}`, (route) =>
+    waiting.resolve(route),
+  );
+  await page.goto("/en-001/patients/add");
+  const name = page.getByLabel("Family name");
+  const check = page.getByRole("button", { name: "Check", exact: true });
+  await name.fill("Smith");
+  await page.getByLabel("Given name").fill("Ann");
+  await page.getByLabel("Birth date").fill("1980-03-14");
+  await page.getByLabel("National health number").fill("943 476 5919");
+  await check.click();
+  const pending = await waiting.promise;
+  try {
+    await name.fill("Jones");
+    expect(checks).toHaveLength(1);
+    await expect(check).toBeEnabled();
+    await check.click();
+    await expect(page.getByRole("alert")).toContainText("No match.");
+    expect(checks[1]).toMatchObject({ family: "Jones" });
+  } finally {
+    await json(pending, 403, { may_write: true });
+  }
+  await page.waitForLoadState("networkidle");
+  await expect(name).toHaveValue("Jones");
+  await expect(page.getByRole("alert")).toContainText("No match.");
+  await expect(
+    page.getByRole("button", { name: "Another patient" }),
+  ).toHaveCount(0);
+  await expect(page.locator("main form")).toHaveCount(1);
+});
+
 // DR-20, H-107, H-108: no search finds a patient who refuses that they are shown, and staff may still write.
 test("an entry is added for a patient whom no search finds, and nothing of the record is shown", async ({
   page,

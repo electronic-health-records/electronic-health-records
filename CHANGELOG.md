@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-27 — Keep identity confirmation with the details checked (H-108)
+
+- **Fixed (clinical, H-108)** — On `/patients/add`, an old identity or access check could open forms for the previous details after an edit. Staff can now check corrected details immediately. A late response cannot open forms, restore a warning or show a link for the previous check. Choosing another patient also discards pending list answers, even on a return to the same record.
+- **Limits** — Requests already sent may still complete. Permissions and matching rules are unchanged. Tested with synthetic responses only, without a live record service or clinical validation.
+
 ## 2026-12-27 — Keep a patient comparison with the pair submitted (H-001)
 
 - **Fixed (clinical, H-001)** — Editing either identity or comparing again clears the old score, decision, conflicts and notices. Late answers cannot replace a newer comparison. A missing similarity no longer breaks the table, and a measured zero still reads 0.00.

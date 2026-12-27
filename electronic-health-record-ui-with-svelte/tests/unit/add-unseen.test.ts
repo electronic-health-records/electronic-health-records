@@ -75,6 +75,23 @@ async function check(number = "943 476 5919") {
 }
 const forms = () => document.querySelectorAll("form").length;
 
+// Hold the first reply at one stage of confirmation, leaving subsequent checks free.
+function hold(path: string) {
+  const pending = Promise.withResolvers<Response>();
+  const request = globalThis.fetch;
+  let held = false;
+  const fetcher = vi.fn((url: string, init?: RequestInit) => {
+    if (!held && url.endsWith(path)) {
+      held = true;
+      return pending.promise;
+    }
+    return request(url, init);
+  });
+  vi.stubGlobal("fetch", fetcher);
+  return { fetcher, resolve: pending.resolve, waiting: () => held };
+}
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
 describe("adding to a record that the reader may not see", () => {
   it("asks for all four, and sends nothing before they are there", async () => {
     render(AddPage);
@@ -98,6 +115,92 @@ describe("adding to a record that the reader may not see", () => {
     ]);
     expect(forms()).toBe(1);
     expect(document.body.textContent).not.toContain(STRINGS.auMatch);
+  });
+
+  it("clears a no-match notice without sending anything on an edit", async () => {
+    confirmed.body = { result: "no_match" };
+    render(AddPage);
+    await check();
+    await screen.findByText(STRINGS.auNoMatch);
+    await type(STRINGS.birthDate, "1980-02-15");
+    expect(screen.queryByText(STRINGS.auNoMatch)).toBeNull();
+    expect(sent).toHaveLength(1);
+  });
+
+  it.each(["edit", "return", "leave"])(
+    "drops a late identity confirmation after %s before it can read the record",
+    async (action) => {
+      const pending = hold("/confirm");
+      const { unmount } = render(AddPage);
+      await check();
+      expect(pending.waiting()).toBe(true);
+      if (action === "leave") unmount();
+      else {
+        await type(STRINGS.given, "Robin");
+        if (action === "return") await type(STRINGS.given, "Morgan");
+      }
+      pending.resolve(Response.json(MATCH));
+      await settle();
+      expect(pending.fetcher).toHaveBeenCalledTimes(1);
+      expect(screen.queryByText(STRINGS.auMatch)).toBeNull();
+    },
+  );
+
+  it.each([200, 403, 500])(
+    "ignores a late %i access response when the national number changed",
+    async (status) => {
+      const pending = hold("/p1");
+      render(AddPage);
+      await check();
+      await waitFor(() => expect(pending.waiting()).toBe(true));
+      await type(STRINGS.nationalNumber, "");
+      pending.resolve(
+        Response.json(
+          status === 200
+            ? {
+                id: "p1",
+                version: 1,
+                author: "synthetic",
+                patient: {
+                  names: [],
+                  identifiers: [],
+                  addresses: [],
+                  telecom: [],
+                },
+              }
+            : { may_write: true },
+          { status },
+        ),
+      );
+      await settle();
+      expect(pending.fetcher).toHaveBeenCalledTimes(2);
+      expect(screen.queryByText(STRINGS.auMatch)).toBeNull();
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(screen.queryByRole("link", { name: STRINGS.open })).toBeNull();
+      expect(forms()).toBe(1);
+    },
+  );
+
+  it("another patient can be checked immediately and a previous read cannot reopen a form for the same id", async () => {
+    const pending = hold("/p1/allergies");
+    render(AddPage);
+    await check();
+    // Let the other sections finish while the allergy check remains outstanding.
+    await screen.findByLabelText(STRINGS.referralRecipient);
+    expect(pending.waiting()).toBe(true);
+    await press(STRINGS.auAnother);
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", { name: STRINGS.auCheck })
+        .disabled,
+    ).toBe(false);
+    lists = { status: 503, body: {} };
+    await check();
+    const failed = `${STRINGS.bannerAllergies}: ${STRINGS.allergyLoadFailed}`;
+    await screen.findByText(failed);
+    pending.resolve(Response.json({ may_write: true }, { status: 403 }));
+    await settle();
+    expect(screen.queryByLabelText(STRINGS.allergySubstance)).toBeNull();
+    screen.getByText(failed);
   });
 
   it("asks as treatment whatever the picker says, since the service answers for nothing else (ERV-1)", async () => {

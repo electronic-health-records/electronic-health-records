@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Fixed (clinical, H-108)** — On `/patients/add`, an old identity or access check could open forms for the previous details after an edit. Staff can now check corrected details immediately. A late response cannot open forms, restore a warning or show a link for the previous check. Choosing another patient also discards pending list answers, even on a return to the same record.
+- **Limits** — Requests already sent may still complete. Permissions and matching rules are unchanged. Tested with synthetic responses only, without a live record service or clinical validation.
+
 - **Fixed (clinical, H-001)** — Editing either identity or comparing again clears the old score, decision, conflicts and notices. Late answers cannot replace a newer comparison. A missing similarity no longer breaks the table, and a measured zero still reads 0.00.
 - **Limits** — Requests already sent may still run. No change to the matcher or automatic linking rules. Tested with synthetic responses only, without a live service or clinical validation.
 

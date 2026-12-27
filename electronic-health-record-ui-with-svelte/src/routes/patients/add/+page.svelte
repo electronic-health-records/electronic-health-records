@@ -20,6 +20,7 @@
   import VitalsSection from "#lib/VitalsSection.svelte";
   import WatchListSection from "#lib/WatchListSection.svelte";
   import { page } from "$app/state";
+  import { onDestroy } from "svelte";
   import { loadAdjustments, type AdjustmentLoad } from "#lib/adjustments.js";
   import {
     bannerAllergies,
@@ -55,13 +56,19 @@
   }
 
   const locale = $derived(page.data.locale ?? DEFAULT_LOCALE);
-  const busy = new Busy();
+  // As on patient search, edits retire the active request without blocking the next check.
+  let busy = $state.raw(new Busy());
   let form = $state(emptyForm());
   let message = $state<string | null>(null);
   let matched = $state<Matched | null>(null);
   let allergies = $state<AllergyLoad | null>(null);
   let refusals = $state<RefusalLoad | null>(null);
   let adjustments = $state<AdjustmentLoad | null>(null);
+
+  function edited() {
+    if (busy.on) busy = new Busy();
+    message = null;
+  }
 
   async function check(event: SubmitEvent) {
     event.preventDefault();
@@ -79,7 +86,9 @@
       message = TEXT.auMissing;
       return;
     }
+    const mine = busy;
     const res = await confirmPatient(typed);
+    if (mine !== busy) return;
     const problem = commonProblem(res.status, res.body);
     if (problem) {
       message = TEXT[problem];
@@ -96,6 +105,7 @@
     }
     const { id, site_time_zone, site_time_zone_set } = res.body;
     const read = await readPatient(id);
+    if (mine !== busy) return;
     if (read.status !== 200 && !mayWrite(read.status, read.body)) {
       message = TEXT[commonProblem(read.status, read.body) ?? "error"];
       return;
@@ -120,10 +130,11 @@
     load: (id: string) => Promise<T>,
     keep: (loaded: T) => void,
   ) {
-    const id = matched?.id;
-    if (!id) return;
-    const loaded = await load(id);
-    if (matched?.id === id) keep(loaded);
+    // A new check can match the same id with different permissions.
+    const current = matched;
+    if (!current?.id) return;
+    const loaded = await load(current.id);
+    if (matched === current) keep(loaded);
   }
   const reloadAllergies = () => again(loadAllergies, (l) => (allergies = l));
   const reloadRefusals = () => again(loadRefusals, (l) => (refusals = l));
@@ -132,9 +143,11 @@
 
   /** Nothing of the last patient is left on the page. */
   function another() {
-    matched = allergies = refusals = adjustments = message = null;
+    edited();
+    matched = allergies = refusals = adjustments = null;
     form = emptyForm();
   }
+  onDestroy(another);
 </script>
 
 <svelte:head><title>{TEXT.auTitle}</title></svelte:head>
@@ -144,7 +157,7 @@
 
 {#if !matched}
   <p>{TEXT.auHint}</p>
-  <form onsubmit={check}>
+  <form onsubmit={check} oninput={edited}>
     <PatientFields
       bind:form
       prefix="au"
