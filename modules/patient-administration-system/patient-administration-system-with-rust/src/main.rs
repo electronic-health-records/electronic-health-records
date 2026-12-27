@@ -445,17 +445,7 @@ fn spawn_noshow(jobs: &mut Jobs, state: &AppState) -> Result<()> {
         let noshow = state.noshow.clone();
         jobs.spawn("noshow", std::time::Duration::from_secs(3600), move || {
             let noshow = noshow.clone();
-            async move {
-                // A refusal here is the gate working (no approved reviews, or the clinic is not live), not a
-                // fault, so it is not counted as a failed tick.
-                match noshow.recalculate_all(&patient_administration_system::db::repositories::audit::UserContext::system()).await {
-                    Ok(n) => {
-                        tracing::info!(target: "pas::noshow", assessed = n, "no-show pass complete");
-                    }
-                    Err(e) => tracing::info!(target: "pas::noshow", "no-show pass skipped: {e}"),
-                }
-                Ok(())
-            }
+            async move { noshow.scheduled_pass().await }
         });
     }
     Ok(())

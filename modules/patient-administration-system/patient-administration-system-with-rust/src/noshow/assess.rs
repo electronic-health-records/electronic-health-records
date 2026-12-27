@@ -197,6 +197,17 @@ impl NoShowService {
         rows.iter().map(|r| r.col::<Uuid>("id")).collect()
     }
 
+    /// An inactive model has no work. Any error must reach the job lease recorder.
+    pub async fn scheduled_pass(&self) -> Result<()> {
+        if !self.status().await?.active {
+            tracing::info!(target: "pas::noshow", "no-show model inactive");
+            return Ok(());
+        }
+        let n = self.recalculate_all(&UserContext::system()).await?;
+        tracing::info!(target: "pas::noshow", assessed = n, "no-show pass complete");
+        Ok(())
+    }
+
     /// The daily job: assess the booked appointments still to come, soonest first and up to
     /// `DAILY_ASSESSMENTS`. Idempotent within a day. Who asked is audited before anything is assessed.
     #[expect(

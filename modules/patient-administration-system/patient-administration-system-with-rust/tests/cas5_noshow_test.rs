@@ -100,6 +100,44 @@ async fn date_profiles_before_visits(s: &AppState, person: Uuid) {
     }
 }
 
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL)"]
+async fn scheduled_errors_are_recorded_and_inactivity_is_a_noop() {
+    use patient_administration_system::jobs::{Outcome, run_exclusive};
+    let s = state().await;
+    reset(&s).await;
+    set("PAS_NOSHOW_SCORE", "true");
+    let name = format!("noshow-{}", Uuid::new_v4());
+    let tick = || {
+        let service = s.noshow.clone();
+        run_exclusive(&s.db, &name, move || async move {
+            service.scheduled_pass().await
+        })
+    };
+    assert_eq!(tick().await, Outcome::Ran);
+    let status = || {
+        s.db.one(Stmt::new(
+            "SELECT last_success_at,failures FROM job_leases WHERE name=$1",
+            [name.clone().into()],
+        ))
+    };
+    let first: Timestamp = status()
+        .await
+        .unwrap()
+        .unwrap()
+        .col("last_success_at")
+        .unwrap();
+    approve_both(&s).await;
+    let a = booked(&s, Uuid::new_v4(), 1).await;
+    s.noshow.assess(a.id).await.unwrap();
+    s.db.run(Stmt::new("UPDATE noshow_assessments SET factors='{}',computed_on=computed_on-1 WHERE appointment_id=$1",[a.id.into()])).await.unwrap();
+    assert_eq!(tick().await, Outcome::Failed);
+    let after = status().await.unwrap().unwrap();
+    assert_eq!(after.col::<i64>("failures").unwrap(), 1);
+    assert_eq!(after.col::<Timestamp>("last_success_at").unwrap(), first);
+    reset(&s).await;
+}
+
 /// Everything the tests set, put back.
 async fn reset(s: &AppState) {
     for k in [
