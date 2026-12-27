@@ -3,6 +3,10 @@
 **Status: built through `LC-27` (2026-12-18).** It says how the repository's checks run
 locally first with GitHub as a second, independent witness, and what that does and does not prove. Normative optimization rules (`TO-*`) live in [tests/optimizations/index.md](tests/optimizations/index.md); tasks `LC-1` to `LC-27` live in [`../tasks.md`](../tasks.md).
 
+## Comparing patient chart imports (AD-90)
+
+Run `python3 scripts/compare-chart-import.py BEFORE AFTER` from the root with two trusted local Git revisions, after installing the clinician UI dependencies. The same current patient page tests must pass against both trees. Check the named results for delayed grants, navigation, version conflicts, access changes, request counts and retained fluid drafts. A failing baseline needs investigation too. The comparison uses synthetic data, the current dependency installation and isolated temporary source trees. It cannot compare incompatible dependency versions or replace the browser suite.
+
 ## Standalone rule libraries (AD-89)
 
 `scripts/rule-modules.tsv` lists the crates used by format, lint, test and documentation checks. Its second column selects a blank-text validator or records that the module has none. The five original copies have their own comment. The other 25 have the same executable code. The generated files stay local to each library. Dermatology, geriatrics, kinesiology and physiology also require the existing shared file `modules/decimal_difference.rs` when built separately.
