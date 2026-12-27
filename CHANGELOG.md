@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-27 — Proposed criteria for an acceptable clinical risk (UR-2)
+
+- **Proposed (not clinical behaviour; no hazard changed):** [the criteria](governance/clinical-safety/risk-criteria.md): what each severity and likelihood means, the 5 by 5 matrix, and what each level of risk would oblige. Before controls, the log's ratings put 33 of 111 hazards at level 4, 70 at level 3, 8 at level 2 and none at 5.
+- **Where it is from:** NHS England's example, taken from two publications that reproduce it and agree. The guidance itself was **not read**: its site refused the request.
+- **Not done / not verified:** no Clinical Safety Officer has read it, so no risk is judged acceptable. The log gives what is left after controls no rating, so the criteria cannot yet be applied to it. No rating was changed, though by these meanings one death is severity 4 and the 34 hazards rated 5 may not all fit.
+
 ## 2026-12-27 — Point the patient administration mutation exclusions at the moved line
 
 - **Fixed (build, not clinical):** `main` failed the patient administration tests since the no-show pass moved to batches (AD-79): `.cargo/mutants.toml` still left out a mutant at a line that was gone. It now leaves out the three changes to the comparison that only decides whether a warning is logged.

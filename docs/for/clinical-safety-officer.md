@@ -10,6 +10,9 @@ cause, effect, controls, the test that shows each control, and what is left. **N
 likelihood are the author's proposals and nobody has validated them. The plan is a template:
 [risk management plan](../../governance/clinical-safety/risk-management-plan.md).
 
+What counts as an acceptable risk is only proposed: [the criteria](../../governance/clinical-safety/risk-criteria.md), with what the
+log's ratings would give. Yours to change.
+
 The project names no clinical safety officer. Each site names its own (OQ-2), and only that person can accept or close a
 hazard. A check refuses either state from anyone else.
 

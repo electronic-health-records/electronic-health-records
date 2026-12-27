@@ -26,7 +26,7 @@ content" until 2026-11-25; the audit of that day found it.) What is built is in 
 1. **Identify.** A hazard is anything that could lead a clinician or patient to be harmed, or a record to be wrongly
    disclosed, changed or lost. Add it to [`hazard-log.csv`](hazard-log.csv) with its cause and effect.
 2. **Rate.** Severity 1 (minor) to 5 (catastrophic) and likelihood 1 (very low) to 5 (very high), before the controls are
-   counted on; `score = severity x likelihood`. The ratings in the log are **proposed by the author and not validated**.
+   counted on; `score = severity x likelihood`. The ratings in the log are **proposed by the author and not validated**. What each step means, and what each level of risk would oblige, is proposed in [the criteria](risk-criteria.md), which nobody has approved.
 3. **Control.** Name each control and point at the evidence (a test or a file). Write `path::test_name` in the evidence column to name the test; `scripts/check-hazard-log.py` fails when the file or the function is missing, and `--report` lists the hazards that name no test yet. A control with no evidence is not a control.
 4. **Residual.** Say what is left: what the controls do not cover. This column is never empty.
 5. **Review.** Only the CSO sets a hazard to `accepted` or `closed`, and records their name in `reviewed_by`.
@@ -40,7 +40,7 @@ content" until 2026-11-25; the audit of that day found it.) What is built is in 
 
 ## Not done
 
-What DCB0129 asks of a plan and this one lacks, the criteria for an acceptable risk first: [the gap table](dcb0129-gap.md).
+What DCB0129 asks of a plan and this one lacks, approved criteria for an acceptable risk first: [the gap table](dcb0129-gap.md).
 
 No clinical risk assessment workshop, no external review, no CSO, no safety case report beyond the
 [template](safety-case-report-template.md), no link to a clinical advisory group, no post-market surveillance process.

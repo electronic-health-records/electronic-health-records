@@ -125,10 +125,10 @@ no network, database or compilation; counts are source lines, not test runs):
 | EAD | 0 | 0 |
 | ERV | 23 | 0 |
 | NV | 4 | 1 |
-| UR | 5 | 4 |
+| UR | 6 | 3 |
 | MB | 3 | 0 |
 | GN | 5 | 3 |
 | PD | 5 | 1 |
-| **Total** | **441** | **627** |
+| **Total** | **442** | **626** |
 
 <!-- generated:end -->

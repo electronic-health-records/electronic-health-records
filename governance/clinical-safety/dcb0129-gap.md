@@ -35,7 +35,7 @@ what is here is material for whoever does. The states:
 | 3.1.2 | The file is kept for the life of the system | part | Kept so far |
 | 3.1.3 | All formal documents and evidence are in the file | part | The log names tests and files across the repository. There is no index of the file itself |
 | 3.1.4 | Decisions that influence the risk work are in the file | part | They are written down, in [open questions](../../spec/16-open-questions.md), `tasks.md` and the changelogs, and not gathered here |
-| 3.2.1 | A plan, with the criteria for an acceptable risk | part | A plan, **with no criteria**: nothing says which score is acceptable (UR-2) |
+| 3.2.1 | A plan, with the criteria for an acceptable risk | part | A plan, with [proposed criteria](risk-criteria.md) that no officer has approved (UR-2) |
 | 3.2.2 | The officer approves the plan | none | Nobody appointed |
 | 3.2.3 | The plan changes when the project or its key people do | part | It has been changed when found out of date, once by an audit |
 | 3.2.4 | The plan is maintained | part | As above |
@@ -53,13 +53,13 @@ what is here is material for whoever does. The states:
 | 4.2.1 | The clinical scope | part | [Scope](../../spec/02-scope.md) and the plan's own list, which are not one statement |
 | 4.2.2 | The intended use | none | [The purpose](../../spec/01-purpose-and-vision.md) says what the software is for, not a use that anyone stands behind (UR-1, OQ-UR2) |
 | 4.3.1 | Known and foreseeable hazards, in normal use and in faults | part | The log has both. A list by its author is not known to be complete |
-| 4.4.1 | Severity, likelihood and risk of each, by the plan's criteria | part | Every hazard has all three. The plan gives the ends of each scale and no meaning for the steps between, and nobody has checked a rating |
-| 5.1.1 | Each initial risk is judged acceptable or not, by the criteria | none | There are no criteria |
+| 4.4.1 | Severity, likelihood and risk of each, by the plan's criteria | part | Every hazard has all three. [Proposed meanings](risk-criteria.md) for each step; the ratings were made before them and nobody has checked one |
+| 5.1.1 | Each initial risk is judged acceptable or not, by the criteria | none | [Proposed criteria](risk-criteria.md) give each initial rating a level; nobody has judged any |
 | 5.1.2 | One that is acceptable needs no further control | none | Follows from 5.1.1 |
 | 6.1.1 | Controls for each unacceptable risk | part | Each hazard has controls. Which ones are needed waits for 5.1.1 |
 | 6.1.2 | Each control is looked at for new hazards, and for what it does to old ones | part | Done for some, in the changelog's words. Not a step that leaves a record |
 | 6.1.3 | New hazards from controls are managed the same way | part | They go in the log |
-| 6.1.4 | The remaining risk is evaluated, by the criteria | none | The log says in words what remains, and gives it no score |
+| 6.1.4 | The remaining risk is evaluated, by the criteria | none | The log says in words what remains, and gives it no rating, so the [proposed criteria](risk-criteria.md) cannot be applied to it |
 | 6.1.5 | More controls where what remains is not acceptable | none | Follows from 6.1.4 |
 | 6.1.6 | Where none is possible, benefits are weighed against the risk | none | |
 | 6.2.1 | That weighing | none | |

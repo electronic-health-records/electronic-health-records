@@ -700,6 +700,12 @@
           "description": "How hazards are managed."
         },
         {
+          "title": "Risk criteria",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/governance/clinical-safety/risk-criteria.md",
+          "path": "governance/clinical-safety/risk-criteria.md",
+          "description": "What each rating means, proposed and not approved."
+        },
+        {
           "title": "Safety concerns",
           "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/governance/clinical-safety/safety-concerns.md",
           "path": "governance/clinical-safety/safety-concerns.md",
