@@ -9,6 +9,11 @@ and add its link here.
 - **Fixed (clinical, H-043, H-107)** — When a retry confirmed a save but the reader could no longer see the entry, the allergy and referral forms kept the completed draft and its key. The next entry could then be refused. Both forms now clear on confirmation and give the next entry a fresh key. A refusal without confirmation or a lost answer keeps the draft and key.
 - **Limits** — No change to permissions or service behaviour. Tested with synthetic responses only, without a live record service or clinical validation.
 
+## 2026-12-27 — A patient's access log that stopped short no longer looks complete (CQ-44, H-013)
+
+- **Fixed (H-013):** on *My record*, when *Show older entries* failed the button disappeared and the message appeared above the list, so the log read as complete and the older entries could not be asked for again. The entries shown now stay, the button stays, and the failure is said under it.
+- **Not done / not verified:** the words are the general failure sentence. No patient has read it.
+
 ## 2026-12-27 — Say beside the button that more search results did not come (CQ-44, H-002)
 
 - **Fixed (clinical, H-002):** when *Show more results* failed, a general sentence appeared at the top of the page, which can be far out of sight, and it stayed after a retry had worked. The search's own words ("this does not mean that the person has no record here") now stand under the button and go when it is pressed again. No new words to translate.

@@ -165,6 +165,8 @@
     entries: LogPage["entries"];
     next: number | null;
     message: string | null;
+    // Why older entries did not come, said under the button that asked: the list above has stopped short.
+    moreFailed?: string;
   };
   let logs = $state<Record<string, Log>>({});
   // The filter the shown entries were read under, and the one being edited.
@@ -203,15 +205,20 @@
     if (res.status === 200) applied[id] = { ...filter };
     const problem = commonProblem(res.status, res.body);
     const prior = before === undefined ? [] : (logs[id]?.entries ?? []);
-    if (problem)
-      logs[id] = { entries: prior, next: null, message: TEXT[problem] };
-    else if (res.status === 200)
+    if (!problem && res.status === 200)
       logs[id] = {
         entries: [...prior, ...res.body.entries],
         next: res.body.next,
         message: null,
       };
-    else logs[id] = { entries: prior, next: null, message: TEXT.error };
+    else {
+      const failed = problem ? TEXT[problem] : TEXT.error;
+      // Older entries that did not come: the button stays, or the list reads as the whole log (H-013).
+      logs[id] =
+        before === undefined
+          ? { entries: [], next: null, message: failed }
+          : { entries: prior, next: before, message: null, moreFailed: failed };
+    }
   }
 
   // The log as a file, under the filter that is showing (not one still being edited).
@@ -454,6 +461,9 @@
             >
               {TEXT.accessLogMore}
             </button>
+            {#if log.moreFailed}
+              <p role="alert">{log.moreFailed}</p>
+            {/if}
           {/if}
         </div>
       {/if}

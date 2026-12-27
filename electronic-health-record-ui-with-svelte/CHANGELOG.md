@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Fixed (H-013):** a failed *Show older entries* on *My record* no longer removes the button and leaves the access log looking complete (CQ-44).
+
 - **Fixed (clinical, H-002):** a failed *Show more results* in patient search is said under the button, in the search's own words, and no longer stays after a retry works (CQ-44).
 
 - **Fixed (H-056):** the home page no longer says that no clinical record exists (CQ-79). Machine-written in every language but English.

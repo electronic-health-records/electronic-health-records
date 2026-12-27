@@ -1721,6 +1721,7 @@ test("my record shows who has accessed it, on request, as staff without names", 
 }) => {
   const ID = ANN.id;
   const urls: string[] = [];
+  let fail = true;
   await page.route("**/api/proxy/api/me/patients", (route) =>
     json(route, 200, { records: [{ relationship: "self", patient: ANN }] }),
   );
@@ -1729,6 +1730,10 @@ test("my record shows who has accessed it, on request, as staff without names", 
     (route) => {
       urls.push(route.request().url());
       const older = route.request().url().includes("before=");
+      if (older && fail) {
+        fail = false;
+        return json(route, 500, {});
+      }
       return json(
         route,
         200,
@@ -1782,6 +1787,15 @@ test("my record shows who has accessed it, on request, as staff without names", 
   await expect(page.getByText("2026-10-21 09:00 UTC")).toBeVisible();
   await axe(page);
   await page.getByRole("button", { name: "Show older entries" }).click();
+  // Older entries that did not come are not the end of the log: it says so, and can be asked again.
+  await expect(
+    page.getByRole("alert").filter({ hasText: "The request failed." }),
+  ).toBeVisible();
+  await expect(page.getByText("2026-10-21 09:00 UTC")).toBeVisible();
+  await page.getByRole("button", { name: "Show older entries" }).click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "The request failed." }),
+  ).toHaveCount(0);
   await expect(
     page.getByText("was refused access to your identity record"),
   ).toBeVisible();
@@ -1789,6 +1803,7 @@ test("my record shows who has accessed it, on request, as staff without names", 
     page.getByRole("button", { name: "Show older entries" }),
   ).toHaveCount(0);
   expect(urls[1]).toContain("before=9");
+  expect(urls[2]).toContain("before=9");
 });
 
 test("the patient banner shows who is on record, says allergies are unknown, and ignores what is being typed", async ({
