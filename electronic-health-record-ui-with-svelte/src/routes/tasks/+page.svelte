@@ -28,6 +28,8 @@
   let items = $state<TaskItem[] | null>(null);
   let limit = $state(200);
   let more = $state(false);
+  // Open tasks the service leaves off for legal reasons. An empty list with some hidden is not "no tasks".
+  let hidden = $state(0);
   let zone = $state("UTC");
   let message = $state<string | null>(null);
   // The task whose close form is open, and what is in it.
@@ -62,6 +64,7 @@
       items = res.body.items;
       limit = res.body.limit;
       more = res.body.more;
+      hidden = res.body.hidden_by_consent ?? 0;
       zone = res.body.site_time_zone;
     } else {
       items = null;
@@ -143,8 +146,13 @@
   />
 {/if}
 {#if items !== null}
+  {#if hidden > 0}
+    <p>{TEXT.tkHidden.replace("{n}", String(hidden))}</p>
+  {/if}
   {#if items.length === 0}
-    <p>{TEXT.tkNone}</p>
+    {#if hidden === 0}
+      <p>{TEXT.tkNone}</p>
+    {/if}
   {:else}
     <p>{TEXT.tkCount.replace("{n}", String(items.length))}</p>
     {#if more}

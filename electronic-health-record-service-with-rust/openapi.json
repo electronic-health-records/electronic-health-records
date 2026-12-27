@@ -11468,6 +11468,11 @@
       "TaskList": {
         "description": "A team's open tasks, due first, up to `limit`.",
         "properties": {
+          "hidden_by_consent": {
+            "description": "Open tasks of this team that are not listed because the record cannot be viewed for legal reasons. They take no place under `limit`.",
+            "minimum": 0,
+            "type": "integer"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/TaskListItem"
@@ -11494,6 +11499,7 @@
           "items",
           "limit",
           "more",
+          "hidden_by_consent",
           "site_time_zone"
         ],
         "type": "object"

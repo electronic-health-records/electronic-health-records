@@ -50,6 +50,8 @@ export const NL: Strings = {
   tkCount: "{n} open",
   tkMore:
     "De eerste {n} op vervaldag worden getoond. Er staan er meer open; de laatst vervallende worden niet getoond.",
+  tkHidden:
+    "Open taken die hier niet worden vermeld: {n}. De dossiers van de betrokken patiënten bestaan, maar kunnen om juridische redenen niet worden ingezien.",
   tkDue: "Vervalt {day}",
   tkOverdue: "Achterstallig: vervallen op {day}",
   tkReminded: "Herinnerd op {day}",

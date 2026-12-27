@@ -51,6 +51,8 @@ export const DE: Strings = {
   tkCount: "{n} offen",
   tkMore:
     "Angezeigt werden die ersten {n} nach Fälligkeitstag. Weitere sind offen, und die zuletzt fälligen werden nicht angezeigt.",
+  tkHidden:
+    "Offene Aufgaben, die hier nicht aufgeführt sind: {n}. Die zugehörigen Patientenakten existieren, können aber aus rechtlichen Gründen nicht eingesehen werden.",
   tkDue: "Fällig am {day}",
   tkOverdue: "Überfällig: fällig war der {day}",
   tkReminded: "Erinnert am {day}",

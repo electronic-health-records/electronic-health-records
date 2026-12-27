@@ -49,6 +49,8 @@ export const SV: Strings = {
   tkCount: "{n} öppna",
   tkMore:
     "Visar de första {n} efter förfallodag. Fler är öppna, och de senast förfallande visas inte.",
+  tkHidden:
+    "Öppna uppgifter som inte visas här: {n}. Patienternas journaler finns, men de kan inte visas av juridiska skäl.",
   tkDue: "Förfaller {day}",
   tkOverdue: "Försenad: den skulle vara klar {day}",
   tkReminded: "Påmind {day}",

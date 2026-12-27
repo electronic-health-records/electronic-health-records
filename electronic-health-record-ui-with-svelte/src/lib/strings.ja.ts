@@ -49,6 +49,8 @@ export const JA: Strings = {
   tkCount: "{n} 件未完了",
   tkMore:
     "期日の早い順に {n} 件を表示しています。ほかにも未完了があり、期日の遅いものは表示されていません。",
+  tkHidden:
+    "ここに表示されていない未完了のタスク：{n}件。対象の患者の記録は存在しますが、法的な理由により閲覧できません。",
   tkDue: "期日 {day}",
   tkOverdue: "期限切れ：期日は {day} でした",
   tkReminded: "{day} に通知済み",

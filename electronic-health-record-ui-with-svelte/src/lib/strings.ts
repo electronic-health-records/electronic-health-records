@@ -32,6 +32,8 @@ export const STRINGS = {
   tkCount: "{n} open",
   tkMore:
     "Showing the first {n} by due day. More are open, and the latest due are not shown.",
+  tkHidden:
+    "Open tasks not listed here: {n}. Their patients' records exist, but cannot be viewed for legal reasons.",
   tkDue: "Due {day}",
   tkOverdue: "Overdue: it was due {day}",
   tkReminded: "Reminded {day}",

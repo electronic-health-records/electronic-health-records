@@ -48,6 +48,8 @@ export const SW: Strings = {
   tkCount: "{n} zilizo wazi",
   tkMore:
     "Inaonyesha {n} za kwanza kwa siku ya mwisho. Nyingine ziko wazi, na zile za mwisho kabisa hazionyeshwi.",
+  tkHidden:
+    "Kazi zilizo wazi ambazo hazijaorodheshwa hapa: {n}. Rekodi za wagonjwa wake zipo, lakini haziwezi kutazamwa kwa sababu za kisheria.",
   tkDue: "Mwisho {day}",
   tkOverdue: "Imechelewa: ilipaswa kukamilika {day}",
   tkReminded: "Ilikumbushwa {day}",

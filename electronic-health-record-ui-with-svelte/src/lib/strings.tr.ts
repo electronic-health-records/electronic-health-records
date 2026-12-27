@@ -49,6 +49,8 @@ export const TR: Strings = {
   tkCount: "{n} açık",
   tkMore:
     "Son tarihe göre ilk {n} tanesi gösteriliyor. Daha fazla açık görev var ve son tarihi en geç olanlar gösterilmiyor.",
+  tkHidden:
+    "Burada listelenmeyen açık görevler: {n}. İlgili hastaların kayıtları mevcut, ancak yasal nedenlerle görüntülenemiyor.",
   tkDue: "Son tarih: {day}",
   tkOverdue: "Gecikmiş: son tarih {day} idi",
   tkReminded: "Hatırlatıldı: {day}",

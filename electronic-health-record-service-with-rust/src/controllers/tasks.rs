@@ -1,6 +1,7 @@
 //! Tasks that rules made (TL-3, hazard H-059): a team's list, closing a task, and the dry run of the rules.
 //!
-//! - `GET  /api/tasks?team=<role>`: the team's open tasks, due first, with `limit` and `more`; each with
+//! - `GET  /api/tasks?team=<role>`: the team's open tasks, due first, with `limit`, `more` and `hidden_by_consent` (how
+//!   many open tasks a patient's refusal keeps off the list; the refusal is applied before the limit); each with
 //!   `reminded_on`, the day the reminder sender last reminded it, or null, and `rule_source`, where the rule version
 //!   that made it comes from (OM-1), or null when the rules now running do not hold that version.
 //! - `POST /api/tasks/{task_id}/close`: `{expected_version, status, reason}`, `done` or `cancelled`, by a person.
@@ -177,13 +178,17 @@ async fn list(
         )
         .await;
     }
-    let (tasks, more) = match store::for_team(&ctx.pool(), team).await {
-        Ok(p) => p,
-        Err(e) => return failure(e),
-    };
-    let (tasks, hidden_by_consent) = if crate::auth::authentication_enforced() && !tasks.is_empty()
-    {
-        let patient_ids: Vec<String> = tasks.iter().map(|t| t.patient_id.clone()).collect();
+    // Consent is asked about before the list is cut at its limit (AD-24, COR-3): a task that a refusal hides takes no
+    // place in it, and the answer says how many are hidden. The list is then read for exactly the patients asked about,
+    // so a patient whose first task arrives in between waits for the next read, and is never shown unasked.
+    let mut allowed = None;
+    let mut hidden_by_consent = 0;
+    if crate::auth::authentication_enforced() {
+        let open = match store::open_by_patient(&ctx.pool(), team).await {
+            Ok(o) => o,
+            Err(e) => return failure(e),
+        };
+        let patient_ids: Vec<String> = open.iter().map(|(p, _)| p.clone()).collect();
         let verdicts = match consent_verdicts(
             &ctx.pool(),
             &subject,
@@ -196,14 +201,23 @@ async fn list(
             Ok(v) => v,
             Err(r) => return r.into_response(),
         };
-        let (denied, shown): (Vec<_>, Vec<_>) = tasks.into_iter().partition(|t| {
+        let (denied, shown): (Vec<_>, Vec<_>) = open.into_iter().partition(|(patient, _)| {
             verdicts
-                .get(&t.patient_id.to_lowercase())
+                .get(&patient.to_lowercase())
                 .is_some_and(|v| v.consent == Consent::Deny)
         });
-        (shown, denied.len())
-    } else {
-        (tasks, 0)
+        let Some(count) = denied
+            .iter()
+            .try_fold(0_usize, |n, (_, open)| n.checked_add(*open))
+        else {
+            return ApiError::internal().into_response();
+        };
+        hidden_by_consent = count;
+        allowed = Some(shown.into_iter().map(|(p, _)| p).collect::<Vec<_>>());
+    }
+    let (tasks, more) = match store::for_team_among(&ctx.pool(), team, allowed.as_deref()).await {
+        Ok(p) => p,
+        Err(e) => return failure(e),
     };
     let tasks =
         match crate::patients_store::mark_drills(&ctx.pool(), tasks, |t| &t.patient_id).await {
@@ -260,7 +274,7 @@ async fn list(
     }
     Json(serde_json::json!({
         "team": team, "items": items, "limit": store::TEAM_LIMIT, "more": more,
-        "site_time_zone": crate::site::time_zone()
+        "hidden_by_consent": hidden_by_consent, "site_time_zone": crate::site::time_zone()
     }))
     .into_response()
 }

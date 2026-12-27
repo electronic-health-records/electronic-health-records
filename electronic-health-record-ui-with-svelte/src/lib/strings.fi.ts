@@ -51,6 +51,8 @@ export const FI: Strings = {
   tkCount: "{n} avoinna",
   tkMore:
     "Näytetään ensimmäiset {n} määräpäivän mukaan. Avoinna on useampia, eikä myöhimmin erääntyviä näytetä.",
+  tkHidden:
+    "Avoimia tehtäviä, joita ei näytetä tässä: {n}. Niiden potilaiden potilaskertomukset ovat olemassa, mutta niitä ei voi katsella oikeudellisista syistä.",
   tkDue: "Määräpäivä {day}",
   tkOverdue: "Myöhässä: määräpäivä oli {day}",
   tkReminded: "Muistutettu {day}",

@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-27 — A team is told how many of its tasks are hidden (AD-24, H-059)
+
+- **Changed:** a patient's refusal of disclosure is applied to a team's task list before the limit of 200, so hidden tasks no longer push visible ones off it. `GET /api/tasks` answers `hidden_by_consent`, and the tasks page gives the number and says that those records cannot be viewed for legal reasons. An empty list with hidden tasks no longer says that there are none.
+- **Not done / not verified:** no role is named to handle the hidden tasks (OQ-AD3), so nobody is told which they are. The list still has no next page. The wording is not reviewed, and the other languages are machine-written. Not reviewed by a Clinical Safety Officer. Not timed with a large task list.
+
 ## 2026-12-27 — Release images are built on a machine of each architecture
 
 - **Changed:** the release builds and starts the API image on an amd64 runner and on an arm64 runner, then joins the two under one digest, as `electronic-patient-record` does. Before, arm64 was compiled under emulation on the amd64 runner, which took hours, and that image was never started. Run by hand, the workflow is a rehearsal that publishes nothing.

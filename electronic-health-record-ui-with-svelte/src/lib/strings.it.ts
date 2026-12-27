@@ -48,6 +48,8 @@ export const IT: Strings = {
   tkCount: "{n} aperte",
   tkMore:
     "Sono mostrate le prime {n} per giorno di scadenza. Altre sono aperte e quelle con scadenza più lontana non sono mostrate.",
+  tkHidden:
+    "Attività aperte non elencate qui: {n}. Le cartelle dei relativi pazienti esistono, ma non possono essere visualizzate per motivi legali.",
   tkDue: "Scadenza {day}",
   tkOverdue: "Scaduta: era prevista per il {day}",
   tkReminded: "Sollecitata il {day}",

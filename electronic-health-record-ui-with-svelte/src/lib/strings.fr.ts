@@ -51,6 +51,8 @@ export const FR: Strings = {
   tkCount: "{n} ouvertes",
   tkMore:
     "Affichage des {n} premières par date d'échéance. D'autres sont ouvertes, et les dernières échéances ne sont pas affichées.",
+  tkHidden:
+    "Tâches ouvertes non listées ici : {n}. Les dossiers de leurs patients existent, mais ils ne peuvent pas être consultés pour des raisons juridiques.",
   tkDue: "À faire pour le {day}",
   tkOverdue: "En retard : elle était due le {day}",
   tkReminded: "Rappel envoyé le {day}",

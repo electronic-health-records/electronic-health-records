@@ -11573,6 +11573,29 @@ test("a task says where its rule comes from, and what is not known about it (OM-
   await axe(page);
 });
 
+test("tasks hidden for legal reasons are counted, and a list of only those does not read as no tasks", async ({
+  page,
+}) => {
+  await page.route("**/api/proxy/api/tasks?team=clinician", (route) =>
+    json(route, 200, {
+      team: "clinician",
+      items: [],
+      limit: 200,
+      more: false,
+      hidden_by_consent: 3,
+      site_time_zone: "UTC",
+    }),
+  );
+  await page.goto("/en-001/tasks");
+  await expect(
+    page.getByText(
+      "Open tasks not listed here: 3. Their patients' records exist, but cannot be viewed for legal reasons.",
+    ),
+  ).toBeVisible();
+  await expect(page.getByText("No open tasks for this team.")).toHaveCount(0);
+  await axe(page);
+});
+
 test("a team whose role the reader does not hold is told so, and it does not read as no tasks", async ({
   page,
 }) => {

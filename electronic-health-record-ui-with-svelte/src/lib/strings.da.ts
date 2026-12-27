@@ -48,6 +48,8 @@ export const DA: Strings = {
   tkCount: "{n} åbne",
   tkMore:
     "Viser de første {n} efter forfaldsdag. Flere er åbne, og de senest forfaldne vises ikke.",
+  tkHidden:
+    "Åbne opgaver, der ikke vises her: {n}. Patienternes journaler findes, men de kan ikke vises af juridiske årsager.",
   tkDue: "Forfalder {day}",
   tkOverdue: "Forfalden: den skulle være udført {day}",
   tkReminded: "Påmindet {day}",

@@ -49,6 +49,8 @@ export const KO: Strings = {
   tkCount: "{n}건 진행 중",
   tkMore:
     "기한 순으로 처음 {n}건을 표시합니다. 더 많은 업무가 열려 있으며, 기한이 가장 늦은 것은 표시되지 않습니다.",
+  tkHidden:
+    "여기에 표시되지 않은 미완료 작업: {n}건. 해당 환자의 기록이 존재하지만 법적인 이유로 볼 수 없습니다.",
   tkDue: "기한 {day}",
   tkOverdue: "기한 경과: 기한은 {day}였습니다",
   tkReminded: "{day}에 알림",

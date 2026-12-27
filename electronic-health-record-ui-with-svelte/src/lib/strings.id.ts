@@ -53,6 +53,8 @@ export const ID: Strings = {
   tkCount: "{n} terbuka",
   tkMore:
     "Menampilkan {n} pertama menurut hari jatuh tempo. Masih ada yang terbuka, dan yang jatuh temponya paling akhir tidak ditampilkan.",
+  tkHidden:
+    "Tugas terbuka yang tidak dicantumkan di sini: {n}. Rekam medis pasiennya ada, tetapi tidak dapat dilihat karena alasan hukum.",
   tkDue: "Jatuh tempo {day}",
   tkOverdue: "Terlambat: jatuh tempo {day}",
   tkReminded: "Diingatkan {day}",

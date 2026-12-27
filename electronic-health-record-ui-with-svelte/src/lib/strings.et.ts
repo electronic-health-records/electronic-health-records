@@ -50,6 +50,8 @@ export const ET: Strings = {
   tkCount: "Avatud: {n}",
   tkMore:
     "Näidatakse esimesi ({n}) tähtpäeva järgi. Avatuid on rohkem ja hiliseima tähtpäevaga ülesandeid ei näidata.",
+  tkHidden:
+    "Avatud ülesandeid, mida siin ei näidata: {n}. Nende patsientide terviselood on olemas, kuid neid ei saa õiguslikel põhjustel vaadata.",
   tkDue: "Tähtpäev {day}",
   tkOverdue: "Hilinenud: tähtpäev oli {day}",
   tkReminded: "Meelde tuletatud {day}",

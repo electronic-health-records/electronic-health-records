@@ -600,19 +600,65 @@ pub async fn close(
     Ok(task)
 }
 
+/// Each patient with an open task on a team's list, and how many each has: who consent is asked about before the list is
+/// cut at its limit (AD-24).
+///
+/// # Errors
+///
+/// [`StoreError::Db`].
+pub async fn open_by_patient(
+    db: impl Into<Db<'_>>,
+    team: &str,
+) -> Result<Vec<(String, usize)>, StoreError> {
+    let mut conn = db.into().acquire().await.map_err(db_err)?;
+    let rows = sqlx::query(
+        "SELECT patient_id::text AS patient_id, count(*) AS open FROM task_current
+         WHERE team = $1 AND status = 'open' GROUP BY patient_id",
+    )
+    .bind(team)
+    .fetch_all(&mut *conn)
+    .await
+    .map_err(db_err)?;
+    rows.iter()
+        .map(|r| {
+            let open: i64 = r.try_get("open").map_err(db_err)?;
+            Ok((
+                r.try_get("patient_id").map_err(db_err)?,
+                usize::try_from(open).unwrap_or(usize::MAX),
+            ))
+        })
+        .collect()
+}
+
 /// A team's open tasks, due first, up to [`TEAM_LIMIT`]; `more` is whether any were left out.
 ///
 /// # Errors
 ///
 /// [`StoreError::Db`].
 pub async fn for_team(db: impl Into<Db<'_>>, team: &str) -> Result<(Vec<Task>, bool), StoreError> {
+    for_team_among(db, team, None).await
+}
+
+/// [`for_team`], for these patients only when some are named. The narrowing is made before the limit, so a task that is
+/// not to be shown takes no place in the list (AD-24). An empty set of patients lists nothing.
+///
+/// # Errors
+///
+/// [`StoreError::Db`].
+pub async fn for_team_among(
+    db: impl Into<Db<'_>>,
+    team: &str,
+    patients: Option<&[String]>,
+) -> Result<(Vec<Task>, bool), StoreError> {
     let mut conn = db.into().acquire().await.map_err(db_err)?;
     let rows = sqlx::query(AssertSqlSafe(format!(
         "SELECT {COLUMNS} FROM task_current WHERE team = $1 AND status = 'open'
+         AND ($3::uuid[] IS NULL OR patient_id = ANY($3::uuid[]))
          ORDER BY due_on, recorded_at, task_id LIMIT $2"
     )))
     .bind(team)
     .bind(TEAM_LIMIT + 1)
+    .bind(patients.map(ids::uuids))
     .fetch_all(&mut *conn)
     .await
     .map_err(db_err)?;

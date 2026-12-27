@@ -49,6 +49,8 @@ export const VI: Strings = {
   tkCount: "{n} đang mở",
   tkMore:
     "Hiển thị {n} mục đầu tiên theo ngày đến hạn. Còn nhiều mục khác đang mở, và các mục đến hạn muộn nhất không được hiển thị.",
+  tkHidden:
+    "Công việc đang mở không được liệt kê ở đây: {n}. Hồ sơ của các bệnh nhân liên quan có tồn tại, nhưng không thể xem vì lý do pháp lý.",
   tkDue: "Đến hạn {day}",
   tkOverdue: "Quá hạn: đến hạn từ {day}",
   tkReminded: "Đã nhắc {day}",

@@ -51,6 +51,8 @@ export const ES: Strings = {
   tkCount: "{n} abiertas",
   tkMore:
     "Se muestran las primeras {n} por fecha de vencimiento. Hay más abiertas, y las de vencimiento más lejano no se muestran.",
+  tkHidden:
+    "Tareas abiertas que no se muestran aquí: {n}. Las historias clínicas de sus pacientes existen, pero no se pueden ver por motivos legales.",
   tkDue: "Vence el {day}",
   tkOverdue: "Vencida: debía hacerse el {day}",
   tkReminded: "Recordada el {day}",

@@ -49,6 +49,8 @@ export interface TaskList {
   items: TaskItem[];
   limit: number;
   more: boolean;
+  /** Open tasks not listed because the record cannot be viewed for legal reasons (AD-24). Absent from an older API. */
+  hidden_by_consent?: number;
   site_time_zone: string;
 }
 
@@ -130,6 +132,7 @@ const TASKS = object<TaskList>({
   ),
   limit: count,
   more: flag,
+  hidden_by_consent: maybe(count),
   site_time_zone: text,
 });
 export const loadTasks = (team: string) =>

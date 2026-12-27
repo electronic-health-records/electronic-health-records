@@ -101,9 +101,15 @@ with the reason and who: a person, or `event:<word>`. `task_current` is the late
 
 | Route | Who | What |
 |---|---|---|
-| `GET /api/tasks?team=<role>` | staff who hold the team's role | the team's open tasks, due first, up to 200, with `more` |
+| `GET /api/tasks?team=<role>` | staff who hold the team's role | the team's open tasks, due first, up to 200, with `more` and `hidden_by_consent` |
 | `POST /api/tasks/{task_id}/close` | staff who hold the task's team role | `{expected_version, status, reason}`: done or cancelled, with a reason, at the version read. A patient's refusal of disclosure does not stop it; the answer is then the id, version and status only |
 | `POST /api/tasks/dry-run` | a clinician, the on-duty clinician, the Clinical Safety Officer | `{event, facts, day?}`: what the service's rules would make, drafts marked `approved: false`, each with its rule's `source`; writes nothing |
+
+**A patient's refusal of disclosure (AD-24, unreviewed).** Their tasks are not listed for a caller the refusal binds.
+The refusal is applied before the limit of 200, so hidden tasks take no place in the list, and the answer's
+`hidden_by_consent` counts them. The team's page says how many there are, that their records exist and cannot be viewed
+for legal reasons, and never that a patient refused (OQ-FH2); a list with only hidden tasks does not say that there are
+none. **Not decided (OQ-AD3):** who handles those tasks. Nobody is told which they are.
 
 Policy resource `Tasks`, not clinical: a task is a pointer, and the record opens through the patient's routes. Every
 list, close and dry run is audited with ids and counts; a refused list or close is audited too. **Assumed, awaiting the

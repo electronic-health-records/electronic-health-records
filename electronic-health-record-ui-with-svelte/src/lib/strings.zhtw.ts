@@ -35,6 +35,8 @@ export const ZH_TW: Strings = {
   tkNone: "此團隊沒有未完成的任務。",
   tkCount: "{n} 項未完成",
   tkMore: "按到期日顯示前 {n} 項。還有更多未完成項，最晚到期的未顯示。",
+  tkHidden:
+    "未在此列出的待辦工作：{n} 項。相關病人的病歷存在，但因法律原因無法查看。",
   tkDue: "到期日 {day}",
   tkOverdue: "已逾期：應在 {day} 完成",
   tkReminded: "已於 {day} 提醒",

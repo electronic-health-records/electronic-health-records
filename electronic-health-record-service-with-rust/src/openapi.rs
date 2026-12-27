@@ -1442,13 +1442,14 @@ fn task_schema_list(event: &Value) -> Value {
             }
         },
         "TaskList": {
-            "type": "object", "required": ["team", "items", "limit", "more", "site_time_zone"],
+            "type": "object", "required": ["team", "items", "limit", "more", "hidden_by_consent", "site_time_zone"],
             "description": "A team's open tasks, due first, up to `limit`.",
             "properties": {
                 "team": {"type": "string"},
                 "items": {"type": "array", "items": {"$ref": "#/components/schemas/TaskListItem"}},
                 "limit": {"type": "integer"},
                 "more": {"type": "boolean", "description": "True when more are open than `limit` allowed: the list is cut short and the latest due are not shown."},
+                "hidden_by_consent": {"type": "integer", "minimum": 0, "description": "Open tasks of this team that are not listed because the record cannot be viewed for legal reasons. They take no place under `limit`."},
                 "site_time_zone": {"type": "string"}
             }
         },

@@ -50,6 +50,8 @@ export const IS: Strings = {
   tkCount: "Opin: {n}",
   tkMore:
     "Sýni fyrstu {n} eftir eindaga. Fleiri eru opin og þau með síðustu eindagana eru ekki sýnd.",
+  tkHidden:
+    "Opin verkefni sem ekki eru sýnd hér: {n}. Sjúkraskrár sjúklinganna eru til, en ekki er hægt að skoða þær af lagalegum ástæðum.",
   tkDue: "Eindagi {day}",
   tkOverdue: "Fram yfir tíma: eindaginn var {day}",
   tkReminded: "Áminning send {day}",

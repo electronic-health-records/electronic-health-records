@@ -62,6 +62,8 @@ export const CY: Strings = {
   tkCount: "{n} ar agor",
   tkMore:
     "Yn dangos y {n} cyntaf yn ôl y diwrnod dyledus. Mae rhagor ar agor, ac nid yw'r rhai diweddaraf yn cael eu dangos.",
+  tkHidden:
+    "Tasgau agored nad ydynt wedi'u rhestru yma: {n}. Mae cofnodion eu cleifion yn bodoli, ond ni ellir eu gweld am resymau cyfreithiol.",
   tkDue: "I'w wneud erbyn {day}",
   tkOverdue: "Yn hwyr: roedd i fod erbyn {day}",
   tkReminded: "Atgoffwyd {day}",

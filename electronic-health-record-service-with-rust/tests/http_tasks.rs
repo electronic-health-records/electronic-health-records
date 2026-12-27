@@ -53,6 +53,7 @@ async fn a_teams_tasks_are_for_its_role_closed_with_a_reason_and_the_dry_run_wri
         "nurse",
         "clinical-safety-officer",
         "auditor",
+        "pharmacist",
     ];
     let map: Value = roles
         .iter()
@@ -86,6 +87,8 @@ async fn a_teams_tasks_are_for_its_role_closed_with_a_reason_and_the_dry_run_wri
         "0c4f1e2a-0000-4000-8000-0000000007f1",
     ));
     let auditor = bearer(&token("auditor", "0c4f1e2a-0000-4000-8000-0000000007d1"));
+
+    let pharmacist = bearer(&token("pharmacist", "0c4f1e2a-0000-4000-8000-0000000007b1"));
 
     request_with::<App, _, _>(&settings, |server, ctx| async move {
         let db = &ctx.pool();
@@ -297,6 +300,81 @@ late_reminder = "skip"
             .add_header(cso.0.clone(), cso.1.clone())
             .await;
         assert_eq!(r.status_code(), StatusCode::FORBIDDEN, "{}", r.text());
+
+        // AD-24: a patient's refusal hides their tasks, the answer says how many, and they take no place under the
+        // limit. The pharmacist team's list is this test's own, and its tasks are closed again at the end.
+        let refusing = server
+            .post("/api/patients")
+            .add_header(admin.0.clone(), admin.1.clone())
+            .json(&json!({ "drill": true, "patient": serde_json::to_value(Patient {
+                names: vec![HumanName { family: Some(format!("refuses{}", stamp())), given: vec!["Rae".into()], goes_by: None,}],
+                birth_date: Some("1944-04-04".into()),
+                ..Default::default()
+            }).unwrap(), "override_reason": "task routes test" }))
+            .await;
+        assert_eq!(refusing.status_code(), StatusCode::CREATED, "{}", refusing.text());
+        let refusing = refusing.json::<Value>()["id"].as_str().unwrap().to_string();
+        let mut dispensing = rules[0].clone();
+        dispensing.task.team = "pharmacist".into();
+        let limit = usize::try_from(tasks_store::TEAM_LIMIT).unwrap();
+        let mut conn = db.acquire().await.unwrap();
+        let mut raised = Vec::new();
+        // As many as fill the list, due first; then one for the other patient, due later.
+        for (patient, day, count) in [
+            (&refusing, jiff::civil::date(2000, 1, 3), limit),
+            (&pid, jiff::civil::date(2000, 3, 6), 1),
+        ] {
+            for n in 0..count {
+                let task = tasks_store::create_from_event(
+                    &mut conn,
+                    std::slice::from_ref(&dispensing),
+                    Event::ResultFiled,
+                    &BTreeMap::new(),
+                    patient,
+                    &Source { kind: "result".into(), id: format!("r-{n}-{}", stamp()), version: None },
+                    day,
+                    &BTreeSet::new(),
+                )
+                .await
+                .unwrap()
+                .remove(0);
+                raised.push(task.id);
+            }
+        }
+        drop(conn);
+        let later = raised.last().unwrap().clone();
+        let list = async || {
+            let r = server
+                .get("/api/tasks?team=pharmacist")
+                .add_header(pharmacist.0.clone(), pharmacist.1.clone())
+                .await;
+            assert_eq!(r.status_code(), StatusCode::OK, "{}", r.text());
+            r.json::<Value>()
+        };
+        let listed = |body: &Value, id: &str| body["items"].as_array().unwrap().iter().any(|t| t["id"] == id);
+        let before = list().await;
+        assert!(!listed(&before, &later) && before["more"] == true, "the list is full of the earlier tasks");
+        let hidden_before = before["hidden_by_consent"].as_u64().unwrap();
+
+        let r = server
+            .post(&format!("/api/patients/{refusing}/consents"))
+            .add_header(admin.0.clone(), admin.1.clone())
+            .json(&json!({ "consent": { "kind": "general", "status": "active", "provisions": [{ "effect": "deny" }] } }))
+            .await;
+        assert_eq!(r.status_code(), StatusCode::CREATED, "{}", r.text());
+        let after = list().await;
+        assert!(listed(&after, &later), "a hidden task takes no place: {}", after["items"].as_array().unwrap().len());
+        assert_eq!(after["hidden_by_consent"].as_u64().unwrap() - hidden_before, limit as u64);
+        assert!(
+            after["items"].as_array().unwrap().iter().all(|t| t["patient_id"] != refusing.as_str()),
+            "nothing of the refusing patient is listed"
+        );
+
+        for id in &raised {
+            tasks_store::close(db, id, 1, tasks_store::Status::Done, "test", "test tidy-up")
+                .await
+                .unwrap();
+        }
     })
     .await;
 }

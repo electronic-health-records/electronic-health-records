@@ -1,7 +1,7 @@
 # Corrections asked for by the audit of 2026-12-22
 
 How the software must behave where the audit of 2026-12-22 (in git history: `git show 48771c510:docs/audits/2026-12-22.md`) found that it did not. **Built by 2026-12-23**, except the rules for
-AD-1, AD-24, AD-25, AD-29 and AD-35, which wait for a person's decision, and AD-17 and AD-43, which are built in part. What each fix
+AD-1, AD-25, AD-29 and AD-35, which wait for a person's decision, and AD-17, AD-24 and AD-43, which are built in part. What each fix
 left undone is in its task. The page that owns a behaviour has the detail; the ten general rules stay here.
 
 No clinician has reviewed these rules. A rule that waits for a decision names its question in
