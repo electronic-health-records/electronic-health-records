@@ -106,6 +106,7 @@ export const ET: Strings = {
   wlWhy: {
     "no-response": "Vastust veel ei ole",
     "no-outcome": "Vastu võetud, lõpptulemust veel ei ole",
+    "still-open": "Nähtud, kuid saatekiri on endiselt avatud",
     "open-suspicion": "Saatekiri on lõppenud, kahtlus on endiselt avatud",
   },
   wlUntimed:

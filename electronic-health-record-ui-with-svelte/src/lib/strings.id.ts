@@ -110,6 +110,7 @@ export const ID: Strings = {
   wlWhy: {
     "no-response": "Belum ada jawaban",
     "no-outcome": "Diterima, belum ada hasil",
+    "still-open": "Sudah dilihat, tetapi rujukan masih terbuka",
     "open-suspicion": "Rujukan berakhir, dugaan masih terbuka",
   },
   wlUntimed:

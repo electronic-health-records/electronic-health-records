@@ -11117,6 +11117,30 @@ const WORK = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
+test("a referral seen and still open comes back with its state, and cannot be marked as seen again", async ({
+  page,
+}) => {
+  await page.route("**/api/proxy/api/referrals/worklist/count", (route) =>
+    json(route, 200, { open: 1 }),
+  );
+  await page.route("**/api/proxy/api/referrals/worklist", (route) =>
+    json(route, 200, {
+      items: [WORK({ state: "information-requested", why: "still-open" })],
+      limit: 50,
+      more: false,
+    }),
+  );
+  await page.goto("/en-001/referrals");
+  await expect(
+    page.getByText("· Seen, but the referral is still open ·"),
+  ).toBeVisible();
+  await expect(page.getByText("undefined")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Mark as seen" })).toHaveCount(
+    0,
+  );
+  await axe(page);
+});
+
 test("a referrer sees the replies waiting for them, marks one seen with the version they saw, and a newer reply reloads the list", async ({
   page,
 }) => {

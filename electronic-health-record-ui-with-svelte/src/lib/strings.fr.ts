@@ -108,6 +108,7 @@ export const FR: Strings = {
   wlWhy: {
     "no-response": "Pas encore de réponse",
     "no-outcome": "Acceptée, pas encore de résultat",
+    "still-open": "Vue, mais la demande d'avis est toujours ouverte",
     "open-suspicion": "Demande d'avis terminée, suspicion toujours ouverte",
   },
   wlUntimed:

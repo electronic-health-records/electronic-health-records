@@ -578,13 +578,13 @@ pub async fn advance(
             event.as_str()
         )));
     }
-    match (
-        needs_note(event),
-        note.map(str::trim).filter(|n| !n.is_empty()),
-    ) {
-        (true, None) => return Err(refuse(format!("{} needs a note", event.as_str()))),
-        (true, Some(n)) => text("note", n, MAX_TEXT)?,
-        (false, _) => {}
+    // Whatever is written is held to the length, on an event that asks for no note too.
+    match note.map(str::trim).filter(|n| !n.is_empty()) {
+        Some(n) => text("note", n, MAX_TEXT)?,
+        None if needs_note(event) => {
+            return Err(refuse(format!("{} needs a note", event.as_str())));
+        }
+        None => {}
     }
     let state = referral::next(was.state, event).map_err(|r| refuse(r.to_string()))?;
     // After the table, so that a step it does not allow is refused as that, and not for a reason it did not give.

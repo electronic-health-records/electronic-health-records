@@ -120,6 +120,7 @@ export const CY: Strings = {
   wlWhy: {
     "no-response": "Dim ateb eto",
     "no-outcome": "Derbyniwyd, dim canlyniad eto",
+    "still-open": "Wedi'i weld, ond mae'r atgyfeiriad yn dal ar agor",
     "open-suspicion": "Atgyfeiriad wedi dod i ben, amheuaeth yn dal ar agor",
   },
   wlUntimed:

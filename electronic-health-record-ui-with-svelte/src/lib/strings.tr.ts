@@ -106,6 +106,7 @@ export const TR: Strings = {
   wlWhy: {
     "no-response": "Henüz yanıt yok",
     "no-outcome": "Kabul edildi, henüz sonuç yok",
+    "still-open": "Görüldü, ancak sevk hâlâ açık",
     "open-suspicion": "Sevk sona erdi, şüphe hâlâ açık",
   },
   wlUntimed:

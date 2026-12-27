@@ -107,6 +107,7 @@ export const PT: Strings = {
   wlWhy: {
     "no-response": "Ainda sem resposta",
     "no-outcome": "Aceito, ainda sem desfecho",
+    "still-open": "Visto, mas o encaminhamento continua aberto",
     "open-suspicion": "Encaminhamento encerrado, suspeita ainda aberta",
   },
   wlUntimed:

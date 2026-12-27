@@ -106,6 +106,7 @@ export const JA: Strings = {
   wlWhy: {
     "no-response": "まだ回答がありません",
     "no-outcome": "受理済み、結果はまだありません",
+    "still-open": "確認済み、ただし紹介は未完了のまま",
     "open-suspicion": "紹介は終了、疑いは未解決のまま",
   },
   wlUntimed:

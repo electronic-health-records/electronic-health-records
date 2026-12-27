@@ -104,6 +104,7 @@ export const DA: Strings = {
   wlWhy: {
     "no-response": "Intet svar endnu",
     "no-outcome": "Accepteret, intet udfald endnu",
+    "still-open": "Set, men henvisningen er stadig åben",
     "open-suspicion": "Henvisning afsluttet, mistanke stadig åben",
   },
   wlUntimed:

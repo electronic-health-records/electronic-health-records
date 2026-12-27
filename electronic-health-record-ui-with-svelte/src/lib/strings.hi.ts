@@ -109,6 +109,7 @@ export const HI: Strings = {
   wlWhy: {
     "no-response": "अभी कोई उत्तर नहीं",
     "no-outcome": "स्वीकृत, अभी कोई परिणाम नहीं",
+    "still-open": "देखा गया, लेकिन रेफ़रल अभी खुला है",
     "open-suspicion": "रेफ़रल समाप्त, संदेह अभी खुला है",
   },
   wlUntimed:

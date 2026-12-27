@@ -28,7 +28,7 @@ export type WorkItem = {
    * reply: acknowledge it. No other can be acknowledged: two are timeouts (PC-3), and open-suspicion is a referral that
    * ended while its suspicion has no outcome (RS-3), which leaves the list when one is recorded.
    */
-  why: "reply" | "no-response" | "no-outcome" | "open-suspicion";
+  why: "reply" | "no-response" | "no-outcome" | "open-suspicion" | "still-open";
   recorded_at: string;
   /** When the wait counts from: when it was made, for a request typed later (CA-9). */
   waiting_since?: string;
@@ -39,10 +39,13 @@ export type WorkItem = {
 /** "Declined · 2026-10-21 09:00 UTC": what came back and when, or what has not and since when. */
 export function itemHeadline(i: WorkItem, siteZone?: string): string {
   // A request to cancel that nobody has confirmed says so: "no answer yet" would read as the referral's own (PC-4).
+  // One that was seen and is still open says both where it stands and why it is back.
   const what =
     i.why === "reply" || i.state === "cancel-requested"
       ? TEXT.referralStates[i.state]
-      : TEXT.wlWhy[i.why];
+      : i.why === "still-open"
+        ? `${TEXT.referralStates[i.state]} · ${TEXT.wlWhy[i.why]}`
+        : TEXT.wlWhy[i.why];
   const when =
     i.why === "reply" ? i.recorded_at : (i.waiting_since ?? i.recorded_at);
   return `${what} · ${siteWhenText(when, siteZone)}`;
@@ -105,6 +108,7 @@ const WORKLIST = object<Worklist>({
         "no-response",
         "no-outcome",
         "open-suspicion",
+        "still-open",
       ),
       recorded_at: text,
       waiting_since: maybe(text),

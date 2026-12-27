@@ -108,6 +108,7 @@ export const DE: Strings = {
   wlWhy: {
     "no-response": "Noch keine Antwort",
     "no-outcome": "Angenommen, noch kein Ergebnis",
+    "still-open": "Gesehen, aber die Überweisung ist noch offen",
     "open-suspicion": "Überweisung beendet, Verdacht noch offen",
   },
   wlUntimed:

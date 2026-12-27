@@ -102,6 +102,7 @@ export const TH: Strings = {
   wlWhy: {
     "no-response": "ยังไม่มีคำตอบ",
     "no-outcome": "ตอบรับแล้ว ยังไม่มีผลลัพธ์",
+    "still-open": "ดูแล้ว แต่การส่งต่อยังเปิดอยู่",
     "open-suspicion": "การส่งต่อสิ้นสุดแล้ว ข้อสงสัยยังเปิดอยู่",
   },
   wlUntimed:

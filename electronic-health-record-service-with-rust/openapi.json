@@ -7702,12 +7702,13 @@
             "type": "string"
           },
           "why": {
-            "description": "reply: acknowledge it. no-response and no-outcome are timeouts (PC-3): they cannot be acknowledged and leave when the referral moves. open-suspicion: the referral has ended but its suspicion has no outcome (RS-3); it cannot be acknowledged and leaves when an outcome is recorded.",
+            "description": "reply: acknowledge it. no-response and no-outcome are timeouts (PC-3): they cannot be acknowledged and leave when the referral moves. still-open: a request for information, a missed appointment or a deferral that was acknowledged, with nothing since for longer than the period; it leaves when the referral moves. open-suspicion: the referral has ended but its suspicion has no outcome (RS-3); it cannot be acknowledged and leaves when an outcome is recorded.",
             "enum": [
               "reply",
               "no-response",
               "no-outcome",
-              "open-suspicion"
+              "open-suspicion",
+              "still-open"
             ]
           }
         },

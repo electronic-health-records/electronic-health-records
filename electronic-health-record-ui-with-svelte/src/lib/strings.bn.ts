@@ -110,6 +110,7 @@ export const BN: Strings = {
   wlWhy: {
     "no-response": "এখনও উত্তর নেই",
     "no-outcome": "গৃহীত, এখনও ফল নেই",
+    "still-open": "দেখা হয়েছে, কিন্তু রেফারেল এখনও খোলা",
     "open-suspicion": "রেফারেল শেষ হয়েছে, সন্দেহ এখনও খোলা",
   },
   wlUntimed:

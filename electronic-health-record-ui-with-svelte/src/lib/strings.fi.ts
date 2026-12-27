@@ -108,6 +108,7 @@ export const FI: Strings = {
   wlWhy: {
     "no-response": "Ei vielä vastausta",
     "no-outcome": "Hyväksytty, ei vielä lopputulosta",
+    "still-open": "Nähty, mutta lähete on yhä avoin",
     "open-suspicion": "Lähete päättynyt, epäily yhä avoin",
   },
   wlUntimed:

@@ -89,6 +89,7 @@ export const STRINGS = {
   wlWhy: {
     "no-response": "No answer yet",
     "no-outcome": "Accepted, no outcome yet",
+    "still-open": "Seen, but the referral is still open",
     "open-suspicion": "Referral ended, suspicion still open",
   },
   wlUntimed:

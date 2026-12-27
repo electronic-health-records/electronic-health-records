@@ -106,6 +106,7 @@ export const KO: Strings = {
   wlWhy: {
     "no-response": "아직 답이 없음",
     "no-outcome": "수락됨, 아직 결과 없음",
+    "still-open": "확인했으나 의뢰는 아직 열려 있음",
     "open-suspicion": "의뢰 종료, 의심 소견은 아직 열려 있음",
   },
   wlUntimed:

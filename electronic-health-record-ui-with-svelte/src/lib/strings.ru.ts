@@ -108,6 +108,7 @@ export const RU: Strings = {
   wlWhy: {
     "no-response": "Ответа пока нет",
     "no-outcome": "Принято, исхода пока нет",
+    "still-open": "Просмотрено, но направление ещё открыто",
     "open-suspicion": "Направление завершено, подозрение ещё открыто",
   },
   wlUntimed:

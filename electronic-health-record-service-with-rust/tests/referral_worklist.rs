@@ -661,3 +661,74 @@ async fn a_cancellation_answered_with_an_outcome_is_a_reply_and_never_a_cancella
     wl::acknowledge(&db, &r.id, 3, &sender).await.unwrap();
     assert_eq!(listed().await, [], "seen by the sender");
 }
+
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn an_acknowledged_reply_on_a_referral_still_open_comes_back_when_it_goes_quiet() {
+    // H-044: marking a reply as seen is not acting on it. These three leave the referral open.
+    let db = db().await;
+    let sender = format!("dr-quiet-{}", uuid::Uuid::new_v4());
+    let periods = Timeouts::parse(Some(
+        r#"{"no_response_days":{"routine":2},"no_outcome_days":{"routine":5}}"#,
+    ))
+    .unwrap();
+    let mut open = Vec::new();
+    for events in [
+        &[Event::RequestInformation][..],
+        &[Event::Accept, Event::Defer],
+        &[Event::Accept, Event::Book, Event::RecordNoShow],
+    ] {
+        let r = referral_by(&db, &sender).await;
+        let mut version = 1;
+        for &event in events {
+            store::advance(
+                &db,
+                &r.id,
+                version,
+                Step {
+                    actor: Actor::Recipient,
+                    by: "cardio-1",
+                    event,
+                    note: store::needs_note(event).then_some("as the service said"),
+                    missed: (event == Event::RecordNoShow).then_some("unknown"),
+                },
+                jiff::Timestamp::now(),
+            )
+            .await
+            .unwrap();
+            version += 1;
+        }
+        wl::acknowledge(&db, &r.id, version, &sender).await.unwrap();
+        open.push(r.id);
+    }
+    let now = jiff::Timestamp::now();
+    let listed = async |days: i64, periods: &Timeouts| {
+        let at = now
+            .checked_add(electronic_health_record::clock::days(days).unwrap())
+            .unwrap();
+        let mut items: Vec<_> = wl::list_at(&db, &sender, periods, at)
+            .await
+            .unwrap()
+            .iter()
+            .map(|i| (i.referral_id.clone(), i.why))
+            .collect();
+        let count = wl::count_at(&db, &sender, periods, at).await.unwrap();
+        assert_eq!(usize::try_from(count).unwrap(), items.len());
+        items.sort_by(|a, b| a.0.cmp(&b.0));
+        items
+    };
+    let still = |ids: &[String]| {
+        let mut items: Vec<_> = ids.iter().map(|i| (i.clone(), Why::StillOpen)).collect();
+        items.sort_by(|a, b| a.0.cmp(&b.0));
+        items
+    };
+    assert_eq!(listed(1, &periods).await, [], "not quiet yet");
+    // The request for information waits by the period for an answer; the accepted two by that for an outcome.
+    assert_eq!(listed(3, &periods).await, still(&open[..1]));
+    assert_eq!(listed(6, &periods).await, still(&open));
+    assert_eq!(
+        listed(400, &Timeouts::default()).await,
+        [],
+        "no period, never"
+    );
+}

@@ -27,7 +27,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | Front-end version | 0.5.0 | `version` in the front-end `package.json` |
 | Migrations | 68 | files named `*.sql` in `migrations` |
 | Route registrations | 199 | `.add(` calls in `src/controllers/*.rs` |
-| Service tests | 1617 total, including 446 ignored | `#[test]`, `#[tokio::test]` and `#[ignore]` lines |
+| Service tests | 1618 total, including 447 ignored | `#[test]`, `#[tokio::test]` and `#[ignore]` lines |
 | Matcher tests | 182 total, including 0 ignored | `#[test]`, `#[tokio::test]` and `#[ignore]` lines |
 | Revenue cycle management tests | 40 | `#[test]` lines in the module |
 | Revenue cycle management service tests | 8 | the same patterns in its service |
@@ -40,7 +40,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | Care pathway tests (matcher, service and three vendored libraries) | 966 total, including 161 ignored | `#[test]`, `#[tokio::test]` and `#[ignore]` lines |
 | Intensive care unit UI tests | 17 unit, 9 browser | `it(` / `test(` lines in its UI |
 | Front-end unit tests (vitest) | 867 | `it(` / `test(` lines in `tests/unit` |
-| Front-end end-to-end tests (Playwright) | 255 | `test(` lines in `tests/e2e` |
+| Front-end end-to-end tests (Playwright) | 256 | `test(` lines in `tests/e2e` |
 | Hazards | 111, of which 87 open and 0 accepted or closed; 99 name a test | `scripts/check-hazard-log.py --counts` |
 | Locales | 66 | entries of `LOCALES` in `src/lib/locales.ts` |
 

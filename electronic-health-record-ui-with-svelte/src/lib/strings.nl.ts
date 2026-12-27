@@ -107,6 +107,7 @@ export const NL: Strings = {
   wlWhy: {
     "no-response": "Nog geen antwoord",
     "no-outcome": "Geaccepteerd, nog geen uitkomst",
+    "still-open": "Gezien, maar de verwijzing staat nog open",
     "open-suspicion": "Verwijzing beëindigd, vermoeden nog open",
   },
   wlUntimed:

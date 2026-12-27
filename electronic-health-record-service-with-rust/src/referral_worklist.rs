@@ -91,6 +91,13 @@ pub const AWAITING_OUTCOME: [State; 3] = [
     State::InterimReport,
 ];
 
+/// Replies that leave the referral open with no timeout of their own above. Once acknowledged they are on no list, so
+/// they are timed too, by the period for an answer while the referral has not been accepted, and by the period for an
+/// outcome after that (H-044, assumed OQ-PC5).
+pub const QUIET_BEFORE_ACCEPTANCE: [State; 1] = [State::InformationRequested];
+/// [`QUIET_BEFORE_ACCEPTANCE`], for a referral that was accepted.
+pub const QUIET_AFTER_ACCEPTANCE: [State; 2] = [State::NoShow, State::Deferred];
+
 /// Why a referral is on the list.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
@@ -104,6 +111,9 @@ pub enum Why {
     NoOutcome,
     /// The referral has ended but its suspicion has no outcome (RS-3). It leaves when one is recorded.
     OpenSuspicion,
+    /// Its sender has marked the reply as seen, the referral is still open, and nothing has happened for longer than
+    /// the period.
+    StillOpen,
 }
 
 /// The `IN (...)` list of the end states. Constants of this crate, never user input.
@@ -147,6 +157,8 @@ fn waiting(timeouts: &Timeouts) -> String {
     };
     let response_states = words(&AWAITING_RESPONSE);
     let outcome_states = words(&AWAITING_OUTCOME);
+    let quiet_before = words(&QUIET_BEFORE_ACCEPTANCE);
+    let quiet_after = words(&QUIET_AFTER_ACCEPTANCE);
     format!(
         "FROM (
            SELECT c.referral_id, c.patient_id, c.version, c.state, c.recorded_at, {WAITED} AS waiting_since,
@@ -161,6 +173,8 @@ fn waiting(timeouts: &Timeouts) -> String {
                                          WHERE r.carried_from = c.referral_id) THEN 'open-suspicion'
                     WHEN c.state IN ({response_states}) AND ({response}) THEN 'no-response'
                     WHEN c.state IN ({outcome_states}) AND ({outcome}) THEN 'no-outcome'
+                    WHEN (c.state IN ({quiet_before}) AND ({response}))
+                         OR (c.state IN ({quiet_after}) AND ({outcome})) THEN 'still-open'
                   END AS why
            FROM referral_current c
            JOIN referral_versions first ON first.referral_id = c.referral_id AND first.version = 1
@@ -240,6 +254,7 @@ pub async fn list_at(
             "no-response" => Why::NoResponse,
             "no-outcome" => Why::NoOutcome,
             "open-suspicion" => Why::OpenSuspicion,
+            "still-open" => Why::StillOpen,
             other => return Err(db_err(format!("unexpected reason {other}"))),
         };
         items.push(Item {
@@ -383,14 +398,18 @@ mod tests {
                 "{waiting_on_recipient}"
             );
         }
-        // Every state that has not ended waits for the sender or is timed, so none is on nobody's list (PC-4).
+        // Every state that has not ended is timed, so that none is on nobody's list after its reply has been
+        // acknowledged (PC-4, H-044). A priority with no period still never times out (OQ-PC3).
         for state in State::ALL {
-            let timed = AWAITING_RESPONSE.contains(&state) || AWAITING_OUTCOME.contains(&state);
-            assert!(
-                state.is_end() || ATTENTION.contains(&state) || timed,
-                "{} is on no list",
-                state.as_str()
-            );
+            let timed = [
+                &AWAITING_RESPONSE[..],
+                &AWAITING_OUTCOME,
+                &QUIET_BEFORE_ACCEPTANCE,
+                &QUIET_AFTER_ACCEPTANCE,
+            ]
+            .iter()
+            .any(|states| states.contains(&state));
+            assert_eq!(state.is_end(), !timed, "{}", state.as_str());
         }
         // Every state is either on the worklist or deliberately off it.
         assert_eq!(ATTENTION.len() + 5, State::ALL.len());

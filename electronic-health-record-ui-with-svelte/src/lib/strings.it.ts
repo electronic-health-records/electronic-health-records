@@ -105,6 +105,7 @@ export const IT: Strings = {
   wlWhy: {
     "no-response": "Nessuna risposta ancora",
     "no-outcome": "Accettata, nessun esito ancora",
+    "still-open": "Visto, ma l'invio è ancora aperto",
     "open-suspicion":
       "Richiesta di consulenza conclusa, sospetto ancora aperto",
   },

@@ -106,6 +106,7 @@ export const IS: Strings = {
   wlWhy: {
     "no-response": "Ekkert svar enn",
     "no-outcome": "Samþykkt, engin niðurstaða enn",
+    "still-open": "Séð, en tilvísunin er enn opin",
     "open-suspicion": "Tilvísun lokið, grunur enn opinn",
   },
   wlUntimed:

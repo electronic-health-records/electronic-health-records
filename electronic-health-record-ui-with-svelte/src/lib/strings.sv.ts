@@ -105,6 +105,7 @@ export const SV: Strings = {
   wlWhy: {
     "no-response": "Inget svar än",
     "no-outcome": "Accepterad, inget utfall än",
+    "still-open": "Sedd, men remissen är fortfarande öppen",
     "open-suspicion": "Remiss avslutad, misstanke fortfarande öppen",
   },
   wlUntimed:

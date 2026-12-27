@@ -4,6 +4,17 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-27 — A referral marked as seen and still open comes back (AD-55, H-044)
+
+- **Fixed:** a referral waiting on information, with a missed appointment or deferred left every list once its sender pressed "Mark as seen", and nothing timed it. It now returns as `still-open` once quiet for its priority's period.
+- **Changed, and it can break a caller:** `GET /api/referrals/worklist` can answer the new `why` value `still-open`. A screen that does not know it shows the whole list as failed to load.
+- **Not done / not verified:** a priority with no period in `EHR_REFERRAL_TIMEOUTS` still never returns, and there is no default period. Referrals already marked as seen return as soon as their period has passed. Which period applies to each state is assumed (OQ-PC5). Not reviewed by a clinician or a Clinical Safety Officer; the other languages are machine-written.
+
+## 2026-12-27 — A referral note has one length limit on every step (AD-55)
+
+- **Fixed:** accepting, booking, recording a missed appointment, confirming a cancellation and resuming took a note of any length. The 2,000-character limit now applies to every step's note.
+- **Not done / not verified:** notes already stored were not looked at.
+
 ## 2026-12-27 — The arm64 image's packages are listed and scanned (HO-15)
 
 - **Changed:** the release reads the image's packages and checks them for known vulnerabilities once for amd64 and once for arm64. The release will attach `electronic-health-record-image-amd64.cdx.json` and `-arm64.cdx.json` in place of the one file. `check-image-sbom.py --arch` fails a list whose packages are another platform's.

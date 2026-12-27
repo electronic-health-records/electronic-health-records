@@ -108,6 +108,7 @@ export const UR: Strings = {
   wlWhy: {
     "no-response": "ابھی کوئی جواب نہیں",
     "no-outcome": "قبول کیا گیا، ابھی کوئی نتیجہ نہیں",
+    "still-open": "دیکھ لیا گیا، لیکن ریفرل ابھی کھلا ہے",
     "open-suspicion": "ریفرل ختم ہو گیا، شبہ ابھی کھلا ہے",
   },
   wlUntimed:

@@ -103,6 +103,7 @@ export const ZH: Strings = {
   wlWhy: {
     "no-response": "尚无答复",
     "no-outcome": "已接受，尚无结果",
+    "still-open": "已查看，但转诊仍未结",
     "open-suspicion": "转诊已结束，疑似情况仍未结",
   },
   wlUntimed:

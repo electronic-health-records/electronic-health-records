@@ -106,6 +106,7 @@ export const VI: Strings = {
   wlWhy: {
     "no-response": "Chưa có trả lời",
     "no-outcome": "Đã chấp nhận, chưa có kết quả",
+    "still-open": "Đã xem, nhưng giấy chuyển tuyến vẫn mở",
     "open-suspicion": "Giấy chuyển tuyến đã kết thúc, nghi ngờ vẫn mở",
   },
   wlUntimed:

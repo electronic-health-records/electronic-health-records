@@ -109,6 +109,7 @@ export const AR: Strings = {
   wlWhy: {
     "no-response": "لا جواب بعد",
     "no-outcome": "مقبولة، ولا نتيجة بعد",
+    "still-open": "اطُّلع عليها، لكن الإحالة ما زالت مفتوحة",
     "open-suspicion": "انتهت الإحالة، والاشتباه ما زال مفتوحاً",
   },
   wlUntimed:
