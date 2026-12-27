@@ -1,5 +1,25 @@
 # Runbook
 
+**Overlapping appointments for one clinician (AD-49, FR-101, H-33).** Earlier releases could
+assign a clinician to a recurring visit and a slot at the same time. An authorised operator
+can run the [double booking check](ad-49-double-bookings.sql) from the patient administration
+directory with a read-only PAS account. Use synthetic data only.
+
+```sh
+PGOPTIONS='-c default_transaction_read_only=on' psql -X -v ON_ERROR_STOP=1 "${DATABASE_URL:?Set the PAS database URL}" \
+  -f operations/ad-49-double-bookings.sql
+```
+
+Review each pair of appointment IDs, statuses and times with the rota team. Keep identifiers
+within that review. Three overlapping visits can produce three pairs. Check the original
+schedule before taking action. The report changes nothing and cannot establish attendance.
+
+The check includes past visits, series and appointments on different practitioner schedules.
+It omits cancelled, missed and deleted visits, invalid time ranges, appointments with no
+identifiable clinician and pairs on one schedule, which may allow multiple places. It compares
+the times still on the appointments. An empty result cannot rule out a clash before a move,
+a cancellation or a change of schedule owner.
+
 **Free slots during recorded absences (AD-49, FR-267, H-24).** Earlier releases could mark a slot
 free after a rebooking or a FHIR update while the clinician or room was still away. An authorised
 operator can run the [slot check](ad-49-free-slots.sql) from the patient administration directory

@@ -36,4 +36,9 @@ also runs on the PAS database. It lists each free slot alongside every unwithdra
 clinician or room that overlaps it (AD-49, AD-8, PAS H-24). The PAS PostgreSQL test is
 `tests/tsc10_absences_test.rs::the_free_slot_report_lists_each_overlapping_absence_for_the_same_owner`.
 
+The [double booking check](../../modules/patient-administration-system/operations/ad-49-double-bookings.sql)
+lists overlapping appointments for one clinician in the PAS database, including series and bookings
+on different schedules (AD-49, AD-48, PAS H-33). It excludes pairs on the same schedule.
+The PAS PostgreSQL test is `tests/core3_resources_test.rs::the_double_booking_report_lists_each_clinician_clash_once`.
+
 **Not built:** running a check on a schedule, or anything that corrects a record.

@@ -23,3 +23,18 @@ a positive duration. A shared endpoint alone does not count. Include past slots 
 even when the absence has no entry in `absence_blocked_slots`. Show the owner, schedule, slot and
 absence identifiers and both time ranges together. Omit staff names, reasons and patient details.
 The report neither changes availability nor establishes whether anyone attended.
+
+## Overlapping appointments for one clinician (AD-49, FR-101, H-33)
+
+The [read-only check](../operations/ad-49-double-bookings.sql) compares recorded appointment
+times, including past visits. For an appointment without a slot, use its worker ID, as for a
+series occurrence. For a slot booking, use the practitioner who owns its schedule. A room or
+piece of equipment with the same ID does not count. A group slot can still read free when booked.
+
+Exclude deleted, cancelled and no-show appointments and intervals of zero or negative length.
+Count a pair only if the times overlap for a positive duration. Two bookings on one schedule
+can be intentional, so exclude those pairs. Two appointments without slots can still clash.
+If a longer visit overlaps two shorter visits separated by a gap, list both pairs.
+List the clinician ID, both appointment IDs, statuses and time ranges, without patient details.
+Order each pair by start time, then appointment ID. The check cannot reconstruct superseded
+times or establish who attended.

@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-27 — Review overlapping clinician appointments (AD-49, PAS H-33)
+
+- The [PAS report](modules/patient-administration-system/operations/ad-49-double-bookings.sql) lists each overlapping pair once, including earlier series and bookings on different schedules. The [runbook](modules/patient-administration-system/operations/runbook.md) describes the review.
+- Tested with synthetic appointments on PostgreSQL 19. No records were corrected. The report cannot reconstruct earlier appointment times or detect conflicts within one schedule.
+
 ## 2026-12-27 — Service and clinician UI 0.5.0
 
 - Prepared matcher 0.14.0, domain 0.6.0 and service and UI 0.5.0, with [notes for trainers](operations/release/trainer-notes-0.5.0.md). The standalone care pathway matcher moves to 0.2.0 for its changed public types. The Keycloak TLS test no longer prints captured request bytes on failure.

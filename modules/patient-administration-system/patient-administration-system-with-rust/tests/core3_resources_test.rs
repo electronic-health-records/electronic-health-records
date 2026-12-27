@@ -463,3 +463,111 @@ async fn a_series_and_a_slot_cannot_book_one_clinician_at_once() {
         assert!(r1.is_ok() != r2.is_ok(), "exactly one wins, round {i}");
     }
 }
+
+/// AD-49, FR-101. Load older bookings directly, since the current booking guards refuse clashes.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL)"]
+async fn the_double_booking_report_lists_each_clinician_clash_once() {
+    use patient_administration_system::db::repositories::appointment::AppointmentRepository;
+    use patient_administration_system::db::row::RowExt;
+    use patient_administration_system::db::sql::{Conn, Stmt, Transact};
+    use patient_administration_system::models::appointment::{Appointment, AppointmentStatus};
+
+    let s = state().await;
+    let worker = Uuid::new_v4();
+    let clinic = schedule(&s, ScheduleOwner::Practitioner(worker), "x").await;
+    let other = schedule(&s, ScheduleOwner::Practitioner(worker), "y").await;
+    let room = schedule(&s, ScheduleOwner::Room(worker), "x").await;
+    let t: Timestamp = "2026-01-12T09:00:00Z".parse().unwrap();
+    let at = |minutes| t + SignedDuration::from_mins(minutes);
+    let series = s
+        .series
+        .create(series_with(worker, t), &sys())
+        .await
+        .unwrap();
+    let occurrence = series.appointments[0].id;
+
+    // A slot booking takes its clinician from the schedule. A group slot may still read free.
+    let visit = |minute, slot_id| {
+        let mut a = Appointment::new(Uuid::new_v4(), at(minute), at(minute + 30));
+        a.slot_id = slot_id;
+        if slot_id.is_none() {
+            a.worker_id = Some(worker);
+        }
+        a.status = AppointmentStatus::Booked;
+        a
+    };
+    let mut direct = visit(0, None);
+    direct.status = AppointmentStatus::Fulfilled;
+    let first = visit(15, Some(slot(&s, clinic, at(15), 30).await));
+    let next = visit(30, Some(slot(&s, clinic, at(30), 30).await));
+    let cross = visit(45, Some(slot(&s, other, at(45), 30).await));
+    let mut tied = [occurrence, direct.id];
+    tied.sort_unstable();
+    let [a, b] = tied;
+    // A long visit overlaps both shorter visits, even across the gap between them.
+    let mut long = visit(90, None);
+    long.end_datetime = at(180);
+    let early = visit(100, None);
+    let late = visit(140, None);
+    let expected = [
+        (a, b),
+        (a, first.id),
+        (b, first.id),
+        (next.id, cross.id),
+        (long.id, early.id),
+        (long.id, late.id),
+    ];
+
+    let mut cancelled = visit(5, None);
+    cancelled.status = AppointmentStatus::Cancelled;
+    let mut missed = visit(5, None);
+    missed.status = AppointmentStatus::NoShow;
+    let mut deleted = visit(5, None);
+    deleted.deleted_at = Some(t);
+    let mut elsewhere = visit(5, None);
+    elsewhere.worker_id = Some(Uuid::new_v4());
+    let mut empty = visit(5, None);
+    empty.end_datetime = empty.start_datetime;
+    for booking in [
+        direct,
+        first,
+        next,
+        cross,
+        long,
+        early,
+        late,
+        cancelled,
+        missed,
+        deleted,
+        elsewhere,
+        empty,
+        visit(5, Some(slot(&s, room, at(5), 30).await)),
+    ] {
+        AppointmentRepository::create(&s.db, &booking)
+            .await
+            .unwrap();
+    }
+
+    let tx = s.db.begin_txn().await.unwrap();
+    tx.run(Stmt::text("SET TRANSACTION READ ONLY"))
+        .await
+        .unwrap();
+    let rows = tx
+        .all(Stmt::text(include_str!(
+            "../../operations/ad-49-double-bookings.sql"
+        )))
+        .await
+        .unwrap();
+    let mut pairs = Vec::new();
+    for row in rows {
+        if row.col::<Uuid>("worker_id").unwrap() == worker {
+            pairs.push((
+                row.col::<Uuid>("first_id").unwrap(),
+                row.col::<Uuid>("second_id").unwrap(),
+            ));
+        }
+    }
+    tx.rollback().await.unwrap();
+    assert_eq!(pairs, expected);
+}

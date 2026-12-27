@@ -7,6 +7,11 @@ the member crates at a point in time. For per-crate detail, see:
 - [`patient-administration-system-frontend/CHANGELOG.md`](patient-administration-system-frontend/CHANGELOG.md)
 - [`patient-administration-system-ui-with-svelte/CHANGELOG.md`](patient-administration-system-ui-with-svelte/CHANGELOG.md)
 
+## 2026-12-27 — Review overlapping clinician appointments (AD-49, FR-101, H-33)
+
+- **Added** — A [read-only check](operations/ad-49-double-bookings.sql) for the rota team lists possible double bookings, including overlapping series and bookings across different schedules.
+- **Limits** — Synthetic data only. Pairs on one schedule are omitted because it can offer several places. No booking rules changed and no appointments were corrected.
+
 ## 2026-12-27 — HL7 v2 parser (AD-93)
 
 - Updated the server and codec together to ER7 0.8. Downstream Rust users who pass the exported message types must update together.
