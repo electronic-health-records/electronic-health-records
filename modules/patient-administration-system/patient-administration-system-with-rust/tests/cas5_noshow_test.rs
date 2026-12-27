@@ -990,23 +990,7 @@ async fn a_clinic_goes_live_only_after_enough_shadow_data_by_a_named_person_and_
     reset(&s).await;
 }
 
-#[tokio::test]
-#[ignore = "requires PostgreSQL (DATABASE_URL); run with `cargo test -- --ignored --test-threads=1`"]
-async fn the_evaluation_reports_calibration_and_before_after_against_clinics_still_in_shadow() {
-    use jiff::SignedDuration;
-    let s = state().await;
-    reset(&s).await;
-    set("PAS_NOSHOW_SCORE", "true");
-    set(
-        "PAS_NOSHOW_WEIGHTS",
-        r#"{"base":0.30,"history":0,"lead":0,"age":{}}"#,
-    );
-    approve_both(&s).await;
-    go_live(&s).await;
-    s.db.run(Stmt::text("UPDATE noshow_rollout SET live_since = now() - interval '20 days' WHERE service_type = 'test-clinic'".to_string(),
-    ))
-    .await
-    .unwrap();
+async fn seed_calibration_visits(s: &AppState) {
     // 30 past appointments at the live clinic after it went live, 10 missed; scored at 0.30 beforehand.
     let schedule = common::new_schedule(&s.db).await.id;
     for i in 0..33 {
@@ -1055,6 +1039,49 @@ async fn the_evaluation_reports_calibration_and_before_after_against_clinics_sti
             _ => {}
         }
     }
+}
+
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL); run with `cargo test -- --ignored --test-threads=1`"]
+async fn the_evaluation_reports_calibration_and_before_after_against_clinics_still_in_shadow() {
+    let s = state().await;
+    reset(&s).await;
+    set("PAS_NOSHOW_SCORE", "true");
+    set(
+        "PAS_NOSHOW_WEIGHTS",
+        r#"{"base":0.30,"history":0,"lead":0,"age":{}}"#,
+    );
+    approve_both(&s).await;
+    go_live(&s).await;
+    s.db.run(Stmt::text("UPDATE noshow_rollout SET live_since = now() - interval '20 days' WHERE service_type = 'test-clinic'".to_string(),
+    ))
+    .await
+    .unwrap();
+    seed_calibration_visits(&s).await;
+    // A separate clinic stays in shadow. Count controls independently of the evaluator.
+    let other = common::new_schedule(&s.db).await.id;
+    let name = format!("control-{}", Uuid::new_v4().simple());
+    s.db.run(Stmt::new(
+        "UPDATE schedules SET service_type=$2 WHERE id=$1",
+        [other.into(), name.into()],
+    ))
+    .await
+    .unwrap();
+    for i in 0..12 {
+        let slot = common::free_slot(&s.db, other, 80 + i).await;
+        let visit = s
+            .scheduling
+            .book_slot(slot.id, Uuid::new_v4(), &sys())
+            .await
+            .unwrap();
+        s.db.run(Stmt::new("UPDATE appointments SET status='fulfilled', start_datetime=now()-interval '5 days' WHERE id=$1",[visit.id.into()])).await.unwrap();
+    }
+    let shadow_n:i64=s.db.one(Stmt::text("SELECT count(*) AS n FROM appointments a JOIN slots sl ON sl.id=a.slot_id
+        JOIN schedules sc ON sc.id=sl.schedule_id LEFT JOIN noshow_rollout r ON r.service_type=sc.service_type
+        WHERE a.status IN ('fulfilled','arrived','no_show') AND a.deleted_at IS NULL AND a.start_datetime BETWEEN
+        (SELECT live_since FROM noshow_rollout WHERE service_type='test-clinic') AND now()
+        AND r.live_since IS NULL AND coalesce(r.stage,'shadow')='shadow' AND coalesce(r.past_live,'{}')='{}'")).await.unwrap().unwrap().col("n").unwrap();
+    assert!(shadow_n >= 12);
     let v = serde_json::to_value(s.noshow.evaluation(180, None).await.unwrap()).unwrap();
     let cal: Vec<&serde_json::Value> = v["calibration"]
         .as_array()
@@ -1102,6 +1129,66 @@ async fn the_evaluation_reports_calibration_and_before_after_against_clinics_sti
     assert!(at_k(&exact).is_number(), "n = k = {n}: {exact}");
     let over = serde_json::to_value(s.noshow.evaluation(180, Some(n + 1)).await.unwrap()).unwrap();
     assert!(at_k(&over).is_null(), "k = {}: {over}", n + 1);
+    // A rollback must not move these outcomes into the control group.
+    let control = &clinic["same_period_clinics_still_in_shadow"]["appointments"];
+    assert_eq!(control.as_i64(), Some(shadow_n));
+    s.noshow
+        .set_stage(
+            "test-clinic",
+            "shadow",
+            "Dr A",
+            "Review before reopening",
+            &sys(),
+        )
+        .await
+        .unwrap();
+    let after = s.noshow.evaluation(180, None).await.unwrap();
+    let rolled = after
+        .clinics
+        .iter()
+        .find(|x| x.service_type == "test-clinic")
+        .unwrap();
+    assert_eq!(rolled.after.appointments, Some(n));
+    assert_eq!(
+        serde_json::to_value(rolled.same_period_clinics_still_in_shadow.appointments).unwrap(),
+        *control
+    );
+    let previous = rolled.live_since;
+    s.db.run(Stmt::text(
+        "UPDATE noshow_assessments SET computed_at=now()-interval '60 days'",
+    ))
+    .await
+    .unwrap();
+    s.noshow
+        .set_stage(
+            "test-clinic",
+            "live",
+            "Dr A",
+            "Review completed for reopening this clinic",
+            &sys(),
+        )
+        .await
+        .unwrap();
+    let active = s.noshow.rollout().await.unwrap();
+    assert!(
+        active
+            .iter()
+            .find(|x| x.service_type == "test-clinic")
+            .unwrap()
+            .live_since
+            > previous
+    );
+    let reopened = s.noshow.evaluation(180, None).await.unwrap();
+    assert_eq!(
+        reopened
+            .clinics
+            .iter()
+            .find(|x| x.service_type == "test-clinic")
+            .unwrap()
+            .after
+            .appointments,
+        Some(n)
+    );
     // No identifier anywhere in the evaluation.
     let text = v.to_string();
     assert!(!text.contains("person_id") && !text.contains("appointment_id"));

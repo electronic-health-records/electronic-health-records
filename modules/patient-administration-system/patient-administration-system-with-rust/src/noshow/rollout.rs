@@ -115,7 +115,10 @@ impl NoShowService {
             "INSERT INTO noshow_rollout (service_type, stage, changed_by, note, live_since) \
              VALUES ($1,$2,$3,$4, CASE WHEN $2 = 'live' THEN now() END) \
              ON CONFLICT (service_type) DO UPDATE SET stage = $2, changed_by = $3, note = $4, changed_at = now(), \
-               live_since = CASE WHEN $2 = 'live' THEN COALESCE(noshow_rollout.live_since, now()) ELSE noshow_rollout.live_since END",
+               past_live = CASE WHEN $2 = 'shadow' AND noshow_rollout.stage = 'live' AND noshow_rollout.live_since IS NOT NULL \
+                   THEN noshow_rollout.past_live + tstzmultirange(tstzrange(noshow_rollout.live_since, greatest(now(), noshow_rollout.live_since), '[)')) \
+                   ELSE noshow_rollout.past_live END, \
+               live_since = CASE WHEN $2 = 'live' AND noshow_rollout.stage = 'shadow' THEN now() ELSE noshow_rollout.live_since END",
             [svc.into(), stage.as_str().into(), by.into(), note.into()],
         ))
         .await?;
@@ -210,22 +213,28 @@ impl NoShowService {
         // Per clinic: before and after the go-live moment, and the same after-period at clinics still in shadow.
         let clinic_rows = self
             .db
-            .all(Stmt::new("WITH o AS ( \
-                   SELECT COALESCE(sc.service_type,'unknown') AS svc, a.start_datetime AS at, (a.status = 'no_show') AS missed \
-                   FROM appointments a LEFT JOIN slots sl ON sl.id = a.slot_id LEFT JOIN schedules sc ON sc.id = sl.schedule_id \
-                   WHERE a.deleted_at IS NULL AND a.status IN ('fulfilled','arrived','no_show') \
-                     AND a.start_datetime > now() - make_interval(days => $1)) \
-                 SELECT r.service_type AS svc, r.live_since, \
-                   count(*) FILTER (WHERE o.at < r.live_since)::bigint AS before_n, \
-                   count(*) FILTER (WHERE o.at < r.live_since AND o.missed)::bigint AS before_missed, \
-                   count(*) FILTER (WHERE o.at >= r.live_since)::bigint AS after_n, \
-                   count(*) FILTER (WHERE o.at >= r.live_since AND o.missed)::bigint AS after_missed, \
-                   (SELECT count(*) FROM o o2 WHERE o2.at >= r.live_since AND NOT EXISTS \
-                      (SELECT 1 FROM noshow_rollout x WHERE x.service_type = o2.svc AND x.stage = 'live'))::bigint AS shadow_n, \
-                   (SELECT count(*) FROM o o2 WHERE o2.at >= r.live_since AND o2.missed AND NOT EXISTS \
-                      (SELECT 1 FROM noshow_rollout x WHERE x.service_type = o2.svc AND x.stage = 'live'))::bigint AS shadow_missed \
-                 FROM noshow_rollout r LEFT JOIN o ON o.svc = r.service_type \
-                 WHERE r.live_since IS NOT NULL GROUP BY r.service_type, r.live_since ORDER BY r.service_type",
+            .all(Stmt::new("WITH o AS (
+                   SELECT sc.service_type AS svc, a.start_datetime AS at, (a.status = 'no_show') AS missed
+                   FROM appointments a JOIN slots sl ON sl.id = a.slot_id JOIN schedules sc ON sc.id = sl.schedule_id
+                   WHERE a.deleted_at IS NULL AND a.status IN ('fulfilled','arrived','no_show')
+                     AND a.start_datetime <= now() AND a.start_datetime > now() - make_interval(days => $1)
+                 ), periods AS (
+                   SELECT service_type, past_live + CASE WHEN stage='live' AND live_since IS NOT NULL
+                     THEN tstzmultirange(tstzrange(live_since, NULL, '[)')) ELSE '{}'::tstzmultirange END AS exposed
+                   FROM noshow_rollout
+                 ), controls AS (
+                   SELECT o.* FROM o WHERE NOT EXISTS (SELECT 1 FROM noshow_rollout x
+                     WHERE x.service_type = o.svc AND (x.live_since IS NOT NULL OR x.stage='live' OR x.past_live <> '{}'))
+                 )
+                 SELECT r.service_type AS svc, lower(r.exposed) AS live_since,
+                   count(*) FILTER (WHERE o.at < lower(r.exposed)) AS before_n,
+                   count(*) FILTER (WHERE o.at < lower(r.exposed) AND o.missed) AS before_missed,
+                   count(*) FILTER (WHERE r.exposed @> o.at) AS after_n,
+                   count(*) FILTER (WHERE r.exposed @> o.at AND o.missed) AS after_missed,
+                   (SELECT count(*) FROM controls c WHERE r.exposed @> c.at) AS shadow_n,
+                   (SELECT count(*) FROM controls c WHERE r.exposed @> c.at AND c.missed) AS shadow_missed
+                 FROM periods r LEFT JOIN o ON o.svc = r.service_type
+                 WHERE NOT isempty(r.exposed) GROUP BY r.service_type, r.exposed ORDER BY r.service_type",
                 [days.into()],
             ))
 .await?;

@@ -8,7 +8,7 @@ The block below is generated from the repository by [`scripts/generate-status.sh
 | Rust test functions (server, domain, HL7 v2 codec, migrations, front-end) | 2151 |
 | of which `#[ignore]`d (need PostgreSQL) | 897 |
 | Server route registrations | 358 |
-| Migrations | 104 |
+| Migrations | 105 |
 | UI page routes | 20 |
 | UI unit test files | 34 |
 | UI browser spec files | 28 |
