@@ -31,4 +31,9 @@ uses the separate PAS database. Follow the [PAS runbook](../../modules/patient-a
 It lists all active assignments for each person with more than one (AD-49, AD-11, PAS H-27).
 The PostgreSQL test is `tests/fnd3_beds_test.rs::the_bed_report_lists_every_active_assignment_for_a_person_with_two` in the PAS service.
 
+The [free slot check](../../modules/patient-administration-system/operations/ad-49-free-slots.sql)
+also runs on the PAS database. It lists each free slot alongside every unwithdrawn absence of its
+clinician or room that overlaps it (AD-49, AD-8, PAS H-24). The PAS PostgreSQL test is
+`tests/tsc10_absences_test.rs::the_free_slot_report_lists_each_overlapping_absence_for_the_same_owner`.
+
 **Not built:** running a check on a schedule, or anything that corrects a record.

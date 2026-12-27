@@ -31,7 +31,9 @@ The parent backlog tracks the December no-show review under AD-74 to AD-79 and A
 
 - [ ] **AD-49 (M), Review earlier scheduling and admission faults.** The [bed check](operations/ad-49-active-beds.sql)
   now lists multiple active beds for one person (FR-262, H-27). The ward must still decide which is right.
-  The remaining reports in the repository's AD-49 include double bookings, absences, series, group cancellations
+  The [slot check](operations/ad-49-free-slots.sql) lists free slots during recorded absences for the
+  rota team (FR-267, H-24). Both checks are read-only.
+  The remaining reports in the repository's AD-49 include double bookings, series, group cancellations
   and needs lost in a merge.
 
 ### Findings of the audit of 2026-12-22 (FND)

@@ -8,6 +8,11 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **Changed (AD-74 to AD-79, AD-85)** — Weight changes invalidate both approvals and cached scores. Only future bookings can be scored. Calibration excludes late, deleted and mismatched predictions. Rollbacks preserve live periods. The fairness report excludes later inputs and identifies unavailable history. Hourly passes skip current scores and report failures.
 - **Limits** — Legacy reviews cannot establish which weights were active. Rollout history depends on surviving audit events. No clinical review or real-world calibration took place.
 
+### 2026-12-27 — Free slots during recorded absences (AD-49, FR-267, PAS H-24)
+
+- **Added** — The PostgreSQL test runs the [slot report](../operations/ad-49-free-slots.sql) in a read-only transaction. It checks partial overlaps, shared endpoints, overlapping and withdrawn absences, slot status and schedule ownership.
+- **Limits** — Synthetic data only. No deployment was checked. The report cannot detect unrecorded leave or double bookings and changes no records.
+
 ### 2026-12-26 - Read a character set as named, or refuse it (FH-13, FR-271, DEV-11)
 
 An HL7 v2 message is read in the set MSH-18 names. One that names an ISO 8859 set and also reads as UTF-8 is refused with an AE, where it was read as UTF-8: which is meant cannot be told. In `8859/1` the curly apostrophe of Windows is still read, and its other characters that ISO 8859 lacks are refused. The electronic health record's feed has the same rule. **Not in the PAS project.**

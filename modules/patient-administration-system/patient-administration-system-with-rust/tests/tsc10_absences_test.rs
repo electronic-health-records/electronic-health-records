@@ -12,7 +12,7 @@ use patient_administration_system::absences::{AbsenceService, AbsentKind, NewAbs
 use patient_administration_system::db::repositories::appointment::AppointmentRepository;
 use patient_administration_system::db::repositories::audit::UserContext;
 use patient_administration_system::db::row::RowExt;
-use patient_administration_system::db::sql::{Conn, Pool, Stmt};
+use patient_administration_system::db::sql::{Conn, Pool, Stmt, Transact};
 use patient_administration_system::models::appointment::{
     Appointment, AppointmentStatus, CancellationReason,
 };
@@ -866,4 +866,69 @@ async fn generated_slots_group_places_and_series_respect_an_absence() {
         .map(|r| r.col("status").unwrap())
         .collect();
     assert_eq!(statuses, ["blocked_out", "blocked_out", "free", "free"]);
+}
+
+/// AD-49, FR-267. Reproduce old free slots without going through today's booking guards.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL)"]
+async fn the_free_slot_report_lists_each_overlapping_absence_for_the_same_owner() {
+    let db = common::build_state(&common::database_url().unwrap())
+        .await
+        .db;
+    let owner = Uuid::new_v4();
+    let clinic = schedule(&db, "practitioner", owner).await;
+    // The same UUID in a different namespace must not cross-match.
+    let room = schedule(&db, "room", owner).await;
+    let other = schedule(&db, "practitioner", Uuid::new_v4()).await;
+    let t: Timestamp = "2026-01-10T09:00:00Z".parse().unwrap();
+    let at = |minutes| t + SignedDuration::from_mins(minutes);
+    let first = away(&db, AbsentKind::Practitioner, owner, t, at(60)).await;
+    let second = away(&db, AbsentKind::Practitioner, owner, at(30), at(90)).await;
+    let closed = away(&db, AbsentKind::Room, owner, at(120), at(150)).await;
+    let gone = away(&db, AbsentKind::Room, owner, t, at(60)).await;
+    AbsenceService::new(db.clone())
+        .withdraw(gone, "Rota", &ctx())
+        .await
+        .unwrap();
+
+    let early = slot(&db, clinic, at(-15), "free").await;
+    let both = slot(&db, clinic, at(45), "free").await;
+    let exact = slot(&db, room, at(120), "free").await;
+    let controls = [
+        slot(&db, clinic, at(-30), "free").await,
+        slot(&db, clinic, at(90), "free").await,
+        slot(&db, clinic, t, "busy").await,
+        slot(&db, clinic, at(30), "blocked_out").await,
+        slot(&db, room, t, "free").await,
+        slot(&db, other, t, "free").await,
+    ];
+
+    let tx = db.begin_txn().await.unwrap();
+    tx.run(Stmt::text("SET TRANSACTION READ ONLY"))
+        .await
+        .unwrap();
+    let rows = tx
+        .all(Stmt::text(include_str!(
+            "../../operations/ad-49-free-slots.sql"
+        )))
+        .await
+        .unwrap();
+    let mut found = Vec::new();
+    for row in rows {
+        let id = row.col::<Uuid>("slot_id").unwrap();
+        assert!(!controls.contains(&id));
+        if row.col::<Uuid>("owner_id").unwrap() == owner {
+            found.push((id, row.col::<Uuid>("absence_id").unwrap()));
+        }
+    }
+    tx.rollback().await.unwrap();
+    let mut expected = vec![
+        (early, first),
+        (both, first),
+        (both, second),
+        (exact, closed),
+    ];
+    expected.sort_unstable();
+    found.sort_unstable();
+    assert_eq!(found, expected);
 }

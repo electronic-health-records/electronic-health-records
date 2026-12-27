@@ -1,5 +1,21 @@
 # Runbook
 
+**Free slots during recorded absences (AD-49, FR-267, H-24).** Earlier releases could mark a slot
+free after a rebooking or a FHIR update while the clinician or room was still away. An authorised
+operator can run the [slot check](ad-49-free-slots.sql) from the patient administration directory
+using a read-only PAS account. Use synthetic data only.
+
+```sh
+PGOPTIONS='-c default_transaction_read_only=on' psql -X -v ON_ERROR_STOP=1 "${DATABASE_URL:?Set the PAS database URL}" \
+  -f operations/ad-49-free-slots.sql
+```
+
+Review the owner, schedule and both time ranges with the rota team. Keep the identifiers within
+that review. A slot appears once per overlapping absence, so count distinct slot IDs when counting
+slots. The report includes past dates. It cannot establish the cause or who attended. Do not book,
+withdraw an absence or edit a row on this evidence alone. An empty result rules out only free slots
+overlapping a recorded, unwithdrawn absence. It says nothing about existing bookings or unrecorded leave.
+
 **More than one active bed for one person (FR-262, H-27).** Earlier admissions and merges of two
 admitted records can leave separate encounters holding beds for one person. An authorised operator
 can run the [bed check](ad-49-active-beds.sql) from the patient administration directory against

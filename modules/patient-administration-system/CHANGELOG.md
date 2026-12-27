@@ -7,6 +7,11 @@ the member crates at a point in time. For per-crate detail, see:
 - [`patient-administration-system-frontend/CHANGELOG.md`](patient-administration-system-frontend/CHANGELOG.md)
 - [`patient-administration-system-ui-with-svelte/CHANGELOG.md`](patient-administration-system-ui-with-svelte/CHANGELOG.md)
 
+## 2026-12-27 — Free slots during recorded absences (AD-49, FR-267, PAS H-24)
+
+- **Added** — The [runbook](operations/runbook.md) explains how to review free slots left inside recorded absences. A slot appears once for each overlapping absence of its clinician or room.
+- **Limits** — Synthetic data only. No deployment was checked. The report cannot detect unrecorded leave or double bookings and changes no records.
+
 ## 2026-12-27 — No-show reviews and evaluation (AD-74 to AD-79, AD-85)
 
 Scoring remains off by default. Both reviews must match the effective weights. Review the upgrade instructions in [the runbook](operations/runbook.md) before enabling it. A returned clinic stays out of the control group. A handled support call frees capacity and keeps the appointment’s high band.

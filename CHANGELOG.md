@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-27 — Free slots during recorded absences (AD-49, FR-267, PAS H-24)
+
+- **Added** — The [patient administration report](modules/patient-administration-system/operations/ad-49-free-slots.sql) lists free slots during recorded clinician or room absences for rota review.
+- **Limits** — Synthetic data only. No deployment was checked. The report cannot detect unrecorded leave or double bookings and changes no records.
+
 ## 2026-12-27 — Two more "tested" claims that had no test
 
 - **Added:** two database tests for claims in H-038. The relay does not start when an outbox guard is turned off or dropped. When the death or consent lookup fails, nothing is sent or refused, and the event goes once the lookup works again. Both claims held.
