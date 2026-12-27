@@ -56,16 +56,24 @@ function parse(argv) {
       if (!Number.isFinite(v) || v < 0) throw new Error(`${a} needs a number`);
       return v;
     };
+    const positive = () => {
+      const n = number();
+      if (n === 0) throw new Error(`${a} needs a positive number`);
+      return n;
+    };
     switch (a) {
       case "--profile": o.profile = value(); break;
       case "--scenarios": o.scenarios = value().split(","); break;
       case "--concurrency": o.concurrency = value().split(",").map(Number); break;
-      case "--seconds": o.seconds = number(); break;
+      case "--seconds": o.seconds = positive(); break;
       case "--warmup": o.warmup = number(); break;
-      case "--repeat": o.repeat = number(); break;
-      case "--rate": o.rate = number(); break;
-      case "--minutes": o.minutes = number(); break;
-      case "--window": o.window = number(); break;
+      case "--repeat":
+        o.repeat = positive();
+        if (!Number.isSafeInteger(o.repeat)) throw new Error("--repeat needs a whole number of 1 or more");
+        break;
+      case "--rate": o.rate = positive(); break;
+      case "--minutes": o.minutes = positive(); break;
+      case "--window": o.window = positive(); break;
       case "--seed-patients": o.seedPatients = number(); break;
       case "--budgets": o.budgets = value(); break;
       case "--latency-budgets": o.latencyBudgets = true; break;

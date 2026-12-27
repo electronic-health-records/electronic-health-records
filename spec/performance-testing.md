@@ -95,6 +95,10 @@ has something in it. A refused seed stops the run with exit 3: numbers about ref
   request was due, not when it was sent, so a stall is charged to every request it delayed (no coordinated
   omission). Past `maxInFlight` (1024) a due request is not sent; it counts as dropped and failed.
 
+Durations (`--seconds`, `--minutes`, `--window`) and the request rate (`--rate`) must be positive.
+`--repeat` must be a positive whole number. Zero warm-up and zero baseline tolerance are valid.
+Invalid settings exit with status 2 before the first health check or registration.
+
 **Profiles.**
 
 | Profile | What | Checks |

@@ -278,6 +278,30 @@ test("stress stops at a slow FHIR read only when checking latency", async () => 
   }
 });
 
+test("zero durations or rates and invalid repeats exit 2 before contacting the service", async () => {
+  // Refuse even the health check so that a regression cannot start a non-advancing soak loop.
+  const { server, base, seen } = await fakeService({ fail: () => true });
+  try {
+    for (const [option, value] of [
+      ["--window", "0"], ["--minutes", "0"], ["--seconds", "0"], ["--rate", "0"],
+      ["--repeat", "0"], ["--repeat", "1.5"], ["--repeat", "9007199254740992"],
+    ]) {
+      const r = await run(base, ["--profile", "soak", option, value]);
+      assert.equal(r.code, 2, r.out);
+      assert.ok(r.out.includes(option), r.out);
+    }
+    assert.deepEqual(seen, []);
+  } finally {
+    server.close();
+  }
+});
+
+test("fractional timings and rates, zero warm-up and zero tolerance remain valid", () => {
+  const s = parse(["--seconds", "0.5", "--minutes", "0.1", "--window", "0.5", "--rate", "2.5",
+    "--repeat", "2", "--warmup", "0", "--tolerance", "0"]);
+  assert.deepEqual([s.seconds, s.minutes, s.window, s.rate, s.repeat, s.warmup, s.tolerance], [0.5, 0.1, 0.5, 2.5, 2, 0, 0]);
+});
+
 test("a whole run against a service that answers well passes, writes its JSON, and covers every scenario", async () => {
   const { server, seen, base } = await fakeService();
   const out = join(mkdtempSync(join(tmpdir(), "ehr-load-")), "run.json");

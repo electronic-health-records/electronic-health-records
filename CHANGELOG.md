@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-27 — Reject invalid load timings before contacting the service
+
+- **Fixed (OS-5)** — The load CLI rejects a zero soak window, which could otherwise repeat forever. Zero durations, rates and repeat counts also return usage status 2, as do fractional or unsafe repeat counts. Zero warm-up and zero baseline tolerance remain valid.
+- **Limits** — A local fake service checked that rejected settings sent no requests. No long soak or capacity study was run.
+
 ## 2026-12-27 — Load tests check every recorded failure against the active budget
 
 - **Fixed (OS-5)** — The load harness uses total failures and requests across repeats or windows. Rounding can no longer hide a failure or an excess over the mixed workload’s 1% limit. A missing scenario budget fails the run. Stress uses the same latency setting to stop and to judge the run.
