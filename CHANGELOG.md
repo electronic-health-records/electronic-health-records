@@ -14,6 +14,12 @@ and add its link here.
 - **Added** — The [patient administration report](modules/patient-administration-system/operations/ad-49-free-slots.sql) lists free slots during recorded clinician or room absences for rota review.
 - **Limits** — Synthetic data only. No deployment was checked. The report cannot detect unrecorded leave or double bookings and changes no records.
 
+## 2026-12-27 — Stale, skipped and racing changes, ten more records
+
+- **Added:** `http_versions_census.rs` (EH-18) now covers 28 records: also speakers, the photograph, amendment requests, the watch list, a referral's suspicion, death assertions, asking-now records, decision-ability judgements, declined refusals and disclosures, and the patient through FHIR. All passed; no behaviour changed. The census now also fails for a new `POST` step such as `/entered-in-error` with no case.
+- **Fixed:** a code comment said a stale `If-Match` on `PUT /fhir/R4/Patient/{id}` is a 409; it is a 412, as FHIR asks.
+- **Not done / not verified:** risk assessments, ending a suspicion, sign-off, referral acknowledgement and the queue, tasks, tokens, break-glass reviews and withdrawing a photograph are not covered, so EH-18 stays open.
+
 ## 2026-12-27 — Stale, skipped and racing changes, across 18 records
 
 - **Added:** `tests/http_versions_census.rs` (EH-18): for the patient record, the allergy statement, the hazard register and 15 lists, a stale or skipped `expected_version` is refused with 409, and of six writers racing on one version exactly one is stored, leaving no gap or repeat. All passed; no behaviour changed. With one store's version check removed, the test fails with a gap, which the database alone would accept.

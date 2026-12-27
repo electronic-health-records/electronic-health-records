@@ -22,7 +22,19 @@ fn settings() -> Vec<(&'static str, &'static str)> {
         ("DB_URL", url),
         ("EHR_REQUIRE_AUTH", "false"),
         ("DB_MAX_CONNECTIONS", "8"),
+        // A place where a refusal may be declined, so that there is a declined one to step.
+        ("EHR_DISCLOSURE_RULES_FILE", considered()),
     ]
+}
+
+fn considered() -> &'static str {
+    let path = std::env::temp_dir().join(format!("ehr-versions-{}.toml", std::process::id()));
+    std::fs::write(
+        &path,
+        "[pack]\nid = \"t\"\nplace = \"Test\"\nlaw_as_of = \"2026-11-27\"\n[[rule]]\nkey = \"strength\"\nvalue = \"considered\"\nsource = \"test\"\n",
+    )
+    .unwrap();
+    Box::leak(path.to_string_lossy().into_owned().into_boxed_str())
 }
 
 /// How a case changes its entry.
@@ -211,13 +223,13 @@ fn change(case: &Case, list: &str, entry: &str, expected: i64) -> (&'static str,
 
 /// With the record at `current`: a stale version (someone else has written since) and a skipped one (it does not
 /// exist yet) are refused, and of six writers who expect `current` at once, one is stored.
-async fn race<F>(name: &str, send: &F, current: i64, wrong: &mut Vec<String>)
+async fn race<F>(name: &str, send: &F, current: i64, refusal: StatusCode, wrong: &mut Vec<String>)
 where
     F: AsyncFn(i64) -> (StatusCode, String),
 {
     for expected in [current - 1, 7] {
         let refused = send(expected).await;
-        if refused.0 != StatusCode::CONFLICT {
+        if refused.0 != refusal {
             wrong.push(format!("{name} expecting {expected}: {refused:?}"));
         }
     }
@@ -231,7 +243,7 @@ where
     );
     let answers = [a, b, c, d, e, f];
     let stored = answers.iter().filter(|x| x.0.is_success()).count();
-    let other = |x: &(StatusCode, String)| !x.0.is_success() && x.0 != StatusCode::CONFLICT;
+    let other = |x: &(StatusCode, String)| !x.0.is_success() && x.0 != refusal;
     if stored != 1 || answers.iter().any(other) {
         wrong.push(format!("{name} racing: {answers:?}"));
     }
@@ -303,7 +315,7 @@ async fn a_stale_or_skipped_version_is_refused_and_racing_writers_leave_no_gap_a
                 let first = send(1).await;
                 assert!(first.0.is_success(), "{}: {first:?}", case.path);
             }
-            race(case.path, &send, current, &mut wrong).await;
+            race(case.path, &send, current, StatusCode::CONFLICT, &mut wrong).await;
             let kept = versions(&db, case.table, case.id_column, &entry).await;
             let expected: Vec<i32> = (1..=i32::try_from(current).unwrap() + 1).collect();
             if kept != expected {
@@ -321,7 +333,7 @@ async fn a_stale_or_skipped_version_is_refused_and_racing_writers_leave_no_gap_a
                 .await;
             (r.status_code(), r.text())
         };
-        race("patient", &send, 1, &mut wrong).await;
+        race("patient", &send, 1, StatusCode::CONFLICT, &mut wrong).await;
         let kept = versions(&db, "patient_versions", "patient_id", &patient).await;
         if kept != [1, 2] {
             wrong.push(format!("patient versions: {kept:?}"));
@@ -345,7 +357,7 @@ async fn a_stale_or_skipped_version_is_refused_and_racing_writers_leave_no_gap_a
         };
         let first = send(0).await;
         assert!(first.0.is_success(), "allergy statement: {first:?}");
-        race("allergy statement", &send, 1, &mut wrong).await;
+        race("allergy statement", &send, 1, StatusCode::CONFLICT, &mut wrong).await;
         let kept = versions(&db, "allergy_assertion_versions", "patient_id", &other).await;
         if kept != [1, 2] {
             wrong.push(format!("allergy statement versions: {kept:?}"));
@@ -366,25 +378,276 @@ async fn a_stale_or_skipped_version_is_refused_and_racing_writers_leave_no_gap_a
                 .await;
             (r.status_code(), r.text())
         };
-        race("hazard", &send, 1, &mut wrong).await;
+        race("hazard", &send, 1, StatusCode::CONFLICT, &mut wrong).await;
         let kept = versions(&db, "hazard_versions", "hazard_id", &hazard).await;
         if kept != [1, 2] {
             wrong.push(format!("hazard versions: {kept:?}"));
+        }
+
+        // Who speaks for the person: one entry each.
+        let url = format!("/api/patients/{patient}/speakers");
+        let speaker = json!({ "role": "parent", "name": "a parent", "paper": "original",
+            "seen_by": "ward clerk", "views": [{ "about": "blood", "says": "agrees" }] });
+        let made = server.post(&url).json(&json!({ "speaker": speaker })).await;
+        assert_eq!(made.status_code(), StatusCode::CREATED, "{}", made.text());
+        let entry = made.json::<Value>()["id"].as_str().unwrap().to_string();
+        let one = format!("{url}/{entry}");
+        let send = async |expected: i64| {
+            let r = server
+                .put(&one)
+                .json(&json!({ "speaker": speaker, "expected_version": expected }))
+                .await;
+            (r.status_code(), r.text())
+        };
+        race("speaker", &send, 1, StatusCode::CONFLICT, &mut wrong).await;
+        let kept = versions(&db, "speaker_versions", "speaker_id", &entry).await;
+        if kept != [1, 2] {
+            wrong.push(format!("speaker versions: {kept:?}"));
+        }
+
+        // The photograph, whose version is the record's own and is asked for in the address.
+        let url = format!("/api/patients/{patient}/photo");
+        let send = async |expected: i64| {
+            let png = [0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3];
+            let r = server
+                .put(&format!("{url}?expected_version={expected}&reason=r"))
+                .content_type("image/png")
+                .bytes(png.to_vec().into())
+                .await;
+            (r.status_code(), r.text())
+        };
+        let first = send(0).await;
+        assert!(first.0.is_success(), "photo: {first:?}");
+        race("photo", &send, 1, StatusCode::CONFLICT, &mut wrong).await;
+        let kept = versions(&db, "patient_photos", "patient_id", &patient).await;
+        if kept != [1, 2] {
+            wrong.push(format!("photo versions: {kept:?}"));
+        }
+
+        // A request to amend the record, decided once.
+        let observed = server
+            .post(&format!("/api/patients/{patient}/observations"))
+            .json(&json!({ "observation": { "code": "8867-4", "value": 71.0, "unit": "/min",
+                "effective_at": "2026-10-26T09:30:00Z", "status": "final" }, "reason": "r" }))
+            .await;
+        assert_eq!(observed.status_code(), StatusCode::CREATED, "{}", observed.text());
+        let target = observed.json::<Value>()["id"].clone();
+        let url = format!("/api/patients/{patient}/amendments");
+        let made = server
+            .post(&url)
+            .json(&json!({ "kind": "Observation", "target_id": target, "version": 1, "text": "not mine" }))
+            .await;
+        assert_eq!(made.status_code(), StatusCode::CREATED, "{}", made.text());
+        let entry = made.json::<Value>()["id"].as_str().unwrap().to_string();
+        let one = format!("{url}/{entry}");
+        let send = async |expected: i64| {
+            let r = server
+                .put(&one)
+                .json(&json!({ "expected_version": expected, "step": "withdraw" }))
+                .await;
+            (r.status_code(), r.text())
+        };
+        race("amendment", &send, 1, StatusCode::CONFLICT, &mut wrong).await;
+        let kept = versions(&db, "amendment_versions", "amendment_id", &entry).await;
+        if kept != [1, 2] {
+            wrong.push(format!("amendment versions: {kept:?}"));
+        }
+
+        // A watch-list entry, ended once.
+        let url = format!("/api/patients/{patient}/watch-list");
+        let made = server.post(&url).json(&json!({ "entry": { "reason": "r" } })).await;
+        assert_eq!(made.status_code(), StatusCode::CREATED, "{}", made.text());
+        let entry = made.json::<Value>()["id"].as_str().unwrap().to_string();
+        let one = format!("{url}/{entry}");
+        let send = async |expected: i64| {
+            let r = server
+                .put(&one)
+                .json(&json!({ "expected_version": expected, "end_reason": "no longer" }))
+                .await;
+            (r.status_code(), r.text())
+        };
+        race("watch list", &send, 1, StatusCode::CONFLICT, &mut wrong).await;
+        let kept = versions(&db, "watch_entry_versions", "entry_id", &entry).await;
+        if kept != [1, 2] {
+            wrong.push(format!("watch list versions: {kept:?}"));
+        }
+
+        // What is suspected on a referral.
+        let made = server
+            .post(&format!("/api/patients/{patient}/referrals"))
+            .json(&json!({ "referral": { "recipient": "Colorectal clinic", "reason": "bleeding",
+                "question": "please assess", "priority": "urgent" } }))
+            .await;
+        assert_eq!(made.status_code(), StatusCode::CREATED, "{}", made.text());
+        let referral = made.json::<Value>()["id"].as_str().unwrap().to_string();
+        let url = format!("/api/patients/{patient}/referrals/{referral}/suspicion");
+        let suspicion = json!({ "condition": "Suspected cancer", "point_of_suspicion": "2026-11-09T09:30:00Z",
+            "source": "clinician", "by": "Dr Gwen Hughes",
+            "grounds": { "kind": "criterion", "detail": "unexplained bleeding" }, "patient_told": "not-told",
+            "pathway": "suspected-cancer-wales", "pathway_version": 1 });
+        let made = server.post(&url).json(&json!({ "suspicion": suspicion })).await;
+        assert_eq!(made.status_code(), StatusCode::CREATED, "{}", made.text());
+        // Each writer says something different: a change that changes nothing is refused for that alone.
+        let writers = std::sync::atomic::AtomicU32::new(0);
+        let send = async |expected: i64| {
+            let n = writers.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            let mut changed = suspicion.clone();
+            changed["condition"] = json!(format!("Suspected cancer, wording {n}"));
+            let r = server
+                .put(&url)
+                .json(&json!({ "suspicion": changed, "expected_version": expected, "reason": "r" }))
+                .await;
+            (r.status_code(), r.text())
+        };
+        race("suspicion", &send, 1, StatusCode::CONFLICT, &mut wrong).await;
+        let kept = versions(&db, "referral_suspicion_versions", "referral_id", &referral).await;
+        if kept != [1, 2] {
+            wrong.push(format!("suspicion versions: {kept:?}"));
+        }
+
+        // Records that are stepped by a route of their own, each stepped once.
+        let consent = server
+            .post(&format!("/api/patients/{patient}/consents"))
+            .json(&json!({ "consent": { "kind": "general", "status": "active",
+                "provisions": [{ "effect": "deny", "purposes": ["research"] }] } }))
+            .await;
+        assert_eq!(consent.status_code(), StatusCode::CREATED, "{}", consent.text());
+        let consent = consent.json::<Value>()["id"].clone();
+        let in_error = json!({ "reason": "written on the wrong record" });
+        let stepped = [
+            (
+                "asking-now",
+                "asking_now_versions",
+                "record_id",
+                json!({ "asked": { "offered": "admission",
+                    "explained": { "risks": "yes", "benefits": "yes", "alternatives": "not-known" },
+                    "refused": "to stay", "told_may_change_mind": "yes", "in_private": "no",
+                    "leaving_against_advice": false, "written": "yes", "signed": "no", "witnessed": "no",
+                    "at": "2026-11-26T09:00:00Z", "by": "Dr A" } }),
+                "entered-in-error",
+                in_error.clone(),
+            ),
+            (
+                "decision-ability",
+                "decision_ability_versions",
+                "judgement_id",
+                json!({ "judgement": { "about": "a treatment", "at": "2026-11-26T09:00:00Z", "conscious": "yes",
+                    "communicates": "speaks", "decides": "can", "help_given": ["time"], "because": "explained back",
+                    "by": "Dr A" } }),
+                "entered-in-error",
+                in_error.clone(),
+            ),
+            (
+                "declined-refusals",
+                "declined_refusal_versions",
+                "decline_id",
+                json!({ "consent_id": consent, "declined": { "by": "Dr F", "ground": "risk-to-another",
+                    "because": "someone at risk", "told_at": "2026-11-27T09:00:00Z", "told_how": "in person",
+                    "complain_to": "the privacy officer" } }),
+                "entered-in-error",
+                in_error.clone(),
+            ),
+            (
+                "disclosures",
+                "disclosure_versions",
+                "disclosure_id",
+                json!({ "disclosure": { "what": "a summary", "to": "the police", "why": "a serious crime",
+                    "basis": "public-interest", "compelled": false, "decided_by": "Dr F",
+                    "disclosed_at": "2026-12-03T09:00:00Z", "told": "not-yet",
+                    "not_told_because": "it would prejudice the investigation", "review_on": "2027-03-01" } }),
+                "told",
+                json!({ "told_at": "2026-12-04T09:00:00Z" }),
+            ),
+            (
+                "disclosures",
+                "disclosure_versions",
+                "disclosure_id",
+                json!({ "disclosure": { "what": "a letter", "to": "the coroner", "why": "an inquest",
+                    "basis": "court-order", "compelled": true, "decided_by": "Dr F",
+                    "disclosed_at": "2026-12-01T09:00:00Z", "told": "yes", "told_at": "2026-12-02T09:00:00Z" } }),
+                "entered-in-error",
+                in_error,
+            ),
+        ];
+        for (path, table, id_column, body, step, ask) in stepped {
+            let list = format!("/api/patients/{patient}/{path}");
+            let made = server.post(&list).json(&body).await;
+            assert_eq!(made.status_code(), StatusCode::CREATED, "{path}: {}", made.text());
+            let entry = made.json::<Value>()["id"].as_str().unwrap().to_string();
+            let url = format!("{list}/{entry}/{step}");
+            let send = async |expected: i64| {
+                let mut ask = ask.clone();
+                ask["expected_version"] = json!(expected);
+                let r = server.post(&url).json(&ask).await;
+                (r.status_code(), r.text())
+            };
+            race(path, &send, 1, StatusCode::CONFLICT, &mut wrong).await;
+            let kept = versions(&db, table, id_column, &entry).await;
+            if kept != [1, 2] {
+                wrong.push(format!("{path} {step} versions: {kept:?}"));
+            }
+        }
+
+        // A statement that someone has died, stepped once. Last: it is about a person of its own.
+        let url = format!("/api/patients/{other}/death/assertions");
+        let made = server
+            .post(&url)
+            .json(&json!({ "source": "family-member",
+                "occurred": { "kind": "not-known", "reason": "not given" }, "reason": "r" }))
+            .await;
+        assert_eq!(made.status_code(), StatusCode::CREATED, "{}", made.text());
+        let entry = made.json::<Value>()["id"].as_str().unwrap().to_string();
+        let one = format!("{url}/{entry}");
+        let send = async |expected: i64| {
+            let r = server
+                .put(&one)
+                .json(&json!({ "expected_version": expected, "to": "withdrawn-in-error", "reason": "r" }))
+                .await;
+            (r.status_code(), r.text())
+        };
+        race("death assertion", &send, 1, StatusCode::CONFLICT, &mut wrong).await;
+        let kept = versions(&db, "death_assertion_versions", "assertion_id", &entry).await;
+        if kept != [1, 2] {
+            wrong.push(format!("death assertion versions: {kept:?}"));
+        }
+
+        // The patient again, through FHIR, where the version expected is in If-Match.
+        let url = format!("/fhir/R4/Patient/{patient}");
+        let resource = server.get(&url).await;
+        assert_eq!(resource.status_code(), StatusCode::OK, "{}", resource.text());
+        let resource = resource.json::<Value>();
+        let send = async |expected: i64| {
+            let r = server
+                .put(&url)
+                .add_header("if-match", format!("W/\"{expected}\""))
+                .content_type("application/fhir+json")
+                .bytes(resource.to_string().into_bytes().into())
+                .await;
+            (r.status_code(), r.text())
+        };
+        race("FHIR patient", &send, 2, StatusCode::PRECONDITION_FAILED, &mut wrong).await;
+        let kept = versions(&db, "patient_versions", "patient_id", &patient).await;
+        if kept != [1, 2, 3] {
+            wrong.push(format!("FHIR patient versions: {kept:?}"));
         }
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     })
     .await;
 }
 
-/// The routes that change a versioned record and have no case here yet, so the gap is written down.
+/// The routes that change a record by a version and have no case here yet, so the gap is written down. Adding a label
+/// to an entry is not among them: it takes no expected version.
 const NOT_COVERED: &[&str] = &[
-    "/api/patients/{id}/speakers/{speaker_id}",
-    "/api/patients/{id}/referrals/{referral_id}/suspicion",
-    "/api/patients/{id}/watch-list/{entry_id}",
-    "/fhir/R4/Patient/{id}",
-    "/api/patients/{id}/death/assertions/{assertion_id}",
-    "/api/patients/{id}/amendments/{amendment_id}",
-    "/api/patients/{id}/photo",
+    "/api/patients/{id}/assessments/{assessment_id}/entered-in-error",
+    "/api/patients/{id}/referrals/{referral_id}/suspicion/outcome/entered-in-error",
+    "/api/patients/{id}/results/{result_id}/sign-off",
+    "/api/tokens/{token_id}/description",
+    "/api/tokens/{token_id}/revoke",
+    "/api/tasks/{task_id}/close",
+    "/api/referrals/{referral_id}/acknowledge",
+    "/api/referral-queue/{id}/clear",
+    "/api/break-glass/reviews/{id}",
+    "/api/patients/{id}/photo/withdraw",
 ];
 
 /// Each route that changes an entry under a patient has a case above, or is named as not covered.
@@ -399,7 +662,22 @@ fn every_route_that_changes_an_entry_has_a_case_or_is_named() {
         .collect();
     let mut missing = Vec::new();
     for (method, path, ..) in electronic_health_record::routes::TABLE {
-        let changes = *method == "PUT" || (*method == "POST" && path.ends_with("/events"));
+        let step = [
+            "/events",
+            "/entered-in-error",
+            "/told",
+            "/sign-off",
+            "/description",
+            "/revoke",
+            "/close",
+            "/acknowledge",
+            "/clear",
+            "/withdraw",
+            "/reviews/{id}",
+        ]
+        .iter()
+        .any(|end| path.ends_with(end));
+        let changes = *method == "PUT" || (*method == "POST" && step);
         if !changes {
             continue;
         }
@@ -420,9 +698,25 @@ fn every_route_that_changes_an_entry_has_a_case_or_is_named() {
         let apart = [
             "/api/patients/{id}",
             "/api/patients/{id}/allergy-statement",
+            "/api/patients/{id}/speakers/{}",
+            "/api/patients/{id}/photo",
+            "/api/patients/{id}/amendments/{}",
+            "/api/patients/{id}/watch-list/{}",
+            "/api/patients/{id}/referrals/{}/suspicion",
+            "/api/patients/{id}/death/assertions/{}",
             "/api/hazards/{hazard_id}",
+            "/fhir/R4/Patient/{id}",
+            "/api/patients/{id}/asking-now/{}/entered-in-error",
+            "/api/patients/{id}/decision-ability/{}/entered-in-error",
+            "/api/patients/{id}/declined-refusals/{}/entered-in-error",
+            "/api/patients/{id}/disclosures/{}/told",
+            "/api/patients/{id}/disclosures/{}/entered-in-error",
         ];
-        if !covered.contains(&shape) && !NOT_COVERED.contains(path) && !apart.contains(path) {
+        if !covered.contains(&shape)
+            && !NOT_COVERED.contains(path)
+            && !apart.contains(&shape.as_str())
+            && !apart.contains(path)
+        {
             missing.push((*path).to_string());
         }
     }
