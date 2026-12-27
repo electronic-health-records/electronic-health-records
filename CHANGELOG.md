@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-27 — Dependency refresh (H-012, supersedes #48)
+
+- Updated the service to HL7 0.11 with one ER7 parser, SNOMED 0.68 with concept ID checks and Base64 0.23.1. Refreshed Rust lockfiles and Lily components across six UIs. The maintainer requested this refresh without the Cargo and pnpm age delays. The normal policy remains in place.
+- TypeScript stays on 6.0.3 to satisfy the linter peer requirement. No external feed, clinical validation or translation review was performed.
+
 ## 2026-12-27 — Check availability before offering appointment times (AD-8, AD-48, PAS H-24, H-33)
 
 - **Fixed** — Patient administration could propose an unavailable appointment or report no availability when a later slot was free. IHE `$find`, rebooking and referral searches now check the schedule owner before limiting results.

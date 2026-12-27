@@ -1,4 +1,4 @@
-//! HL7 v2 patient-administration feeds (ADT) and their acknowledgements (crates `er7`, `hl7`).
+//! HL7 v2 patient-administration feeds (ADT) and their acknowledgements (`er7-core` as `er7` and `hl7`).
 //!
 //! Real ADT feeds are rarely conformant, so the patient is read **leniently** with `er7` (a
 //! missing optional segment or a local `Z` segment does not stop a registration), and the

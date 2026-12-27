@@ -20,7 +20,7 @@
     "lint": "prettier --check . && eslint ."
   },
   "dependencies": {
-    "@lilydesignsystem/svelte-headless": "^0.23.0",
+    "@lilydesignsystem/svelte-headless": "^0.24.0",
     "@lilydesignsystem/themes": "^0.16.0"
   },
   "devDependencies": {

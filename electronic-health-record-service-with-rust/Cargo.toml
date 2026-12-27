@@ -103,14 +103,13 @@ authentication-verifier = { version = "0.10.0", default-features = false, featur
 # sign-in service has a certificate from the site's own authority can be used. Keep the version that crate takes.
 keycloak-http-client = { package = "reqwest", version = "0.12", default-features = false, features = ["rustls-tls-native-roots-no-provider"] }
 
-# Interoperability (src/interop). All four are this project's author's crates; `fhir` is built for
-# R4 only (each release is ~135k generated lines).
-hl7 = "0.6.0"
-er7 = "0.5.3"
+# The ADT reader and hl7::v2 must use the same ER7 parser. Only v2 and SCTID checks are used.
+hl7 = { version = "0.11.0", default-features = false, features = ["v2"] }
+er7 = { package = "er7-core", version = "0.1.1" }
 fhir = { version = "5.0.0", default-features = false, features = ["r4", "r5"] }
-snomed = "0.63.0"
+snomed = { version = "0.68.0", default-features = false }
 # Reads what a verified token says about how the person signed in (UR-6). Already in the tree.
-base64 = "0.22"
+base64 = "0.23.1"
 # The ISO 8859 sets an HL7 v2 message can say it is in (FH-11). Already in the tree through axum.
 encoding_rs = "0.8"
 
