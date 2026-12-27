@@ -6,7 +6,7 @@
 
 | Id | Requirement |
 |---|---|
-| PF-1 | A bed is available only when its status is Free and was confirmed within the age limit; an unknown status, no time, a time in the future, a stale time or a negative limit is Unknown, never available. |
+| PF-1 | A bed is available only when its status is Free and was confirmed within the age limit; an unknown status, no time, a time in the future, a stale time or a negative limit is Unknown, never available. A negative limit is an invalid setting and must have a reason distinct from an old observation. |
 | PF-2 | Occupied, cleaning and blocked beds are not available, whatever a blocked reason says. |
 | PF-3 | Occupancy is a range in basis points (low counts unknown beds as free, high as occupied); there is none for no beds. |
 | PF-4 | The shortfall of beds is a range; an unknown bed is not counted as free in the worst case. |

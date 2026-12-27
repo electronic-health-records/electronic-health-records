@@ -4,6 +4,13 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-27 — Follow-up to the engineering audit
+
+- **Patient administration (AD-74 to AD-79, AD-85)** — No-show approvals and scores now depend on the effective weights. The hourly job reports failures and works through stale bookings. Evaluation separates earlier predictions and live periods from the comparison group. Before enabling scoring again, see [the upgrade notes](modules/patient-administration-system/operations/runbook.md).
+- **Measurement (AD-81, AD-84, AD-87)** — The chart workload follows the two stages of the current UI. Use `chart-eight` for the earlier workload. Missing memory counters fail the low-resource run. Wait reports distinguish missing, partial and idle samples.
+- **Tooling (AD-86, AD-89, AD-90)** — Offline checks validate the reminder interval. Task commands are rejected before connecting. Rule libraries share a checked inventory and local copies of common settings. An import comparison runs the same patient-page tests against two revisions.
+- **Limits** — No capacity benchmark, model approval or clinical validation was performed. Historical records cannot supply information that was never recorded. The [rule library review](docs/audits/2026-12-27-rule-libraries.md) tested one guard per library. Patient flow now checks the explanation for an invalid age limit. No patient-flow rule changed.
+
 ## 2026-12-27 — A way to report a safety concern, and a log for them (UR-3)
 
 - **Added (not clinical behaviour; no hazard changed):** [safety concerns](governance/clinical-safety/safety-concerns.md), a draft: how to report that the software did or could harm a patient, privately and without patient data, who does what, and that **nobody is on call**. A log, empty, with a check: the documentation job fails on a missing part, an unknown hazard id, or something shaped like an email address or a health number, and the sign-off job on a removed row.

@@ -65,10 +65,15 @@ fn occupied_cleaning_and_blocked_are_not_available_even_with_a_blank_reason() {
 
 #[test]
 fn a_negative_age_limit_or_times_that_overflow_are_unknown() {
-    assert!(matches!(
-        availability(&bed(Status::Free, Some(NOW)), NOW, -1),
-        Availability::Unknown { .. }
-    ));
+    let current = bed(Status::Free, Some(NOW));
+    let invalid = availability(&current, NOW, -1);
+    assert!(matches!(invalid, Availability::Unknown { .. }));
+    let stale = availability(&current, NOW + 1, 0);
+    assert!(matches!(stale, Availability::Unknown { .. }));
+    assert_ne!(
+        invalid, stale,
+        "distinguish configuration from an old observation"
+    );
     assert!(matches!(
         availability(&bed(Status::Free, Some(i64::MIN)), i64::MAX, 600),
         Availability::Unknown { .. }
