@@ -157,7 +157,7 @@ impl NoShowService {
             .all(Stmt::new("SELECT floor(n.probability * 10)::int AS tenth, count(*)::bigint AS n, avg(n.probability)::float8 AS predicted, \
                    avg((a.status = 'no_show')::int)::float8 AS observed \
                  FROM noshow_assessments n JOIN appointments a ON a.id = n.appointment_id \
-                 WHERE n.model_version = $2 AND a.status IN ('fulfilled','arrived','no_show') AND a.start_datetime > now() - make_interval(days => $1) \
+                 WHERE n.model_version = $2 AND n.computed_at < a.start_datetime AND a.start_datetime <= now() AND a.deleted_at IS NULL AND a.status IN ('fulfilled','arrived','no_show') AND a.start_datetime > now() - make_interval(days => $1) \
                  GROUP BY 1 ORDER BY 1",
                 [days.into(),model_version()?.into()],
             ))

@@ -840,8 +840,9 @@ async fn noshow_rollout_calibration_suppressed_and_assess_edge_cases() {
             .db
             .run(Stmt::new(
                 "INSERT INTO noshow_assessments (appointment_id, probability, factors, sample_size, model_version, computed_at, computed_on) \
-                 VALUES ($1, 0.85, '[]'::jsonb, 10, 'v1', now(), current_date) ON CONFLICT DO NOTHING",
-                [appt.id.into()],
+                 SELECT id, 0.85, '[]'::jsonb, 10, $2, start_datetime - interval '1 hour', (start_datetime - interval '1 hour')::date \
+                 FROM appointments WHERE id=$1 ON CONFLICT DO NOTHING",
+                [appt.id.into(),ns.status().await.unwrap().model_version.into()],
             ))
             .await
             .unwrap();

@@ -1009,7 +1009,7 @@ async fn the_evaluation_reports_calibration_and_before_after_against_clinics_sti
     .unwrap();
     // 30 past appointments at the live clinic after it went live, 10 missed; scored at 0.30 beforehand.
     let schedule = common::new_schedule(&s.db).await.id;
-    for i in 0..30 {
+    for i in 0..33 {
         let slot = common::free_slot(&s.db, schedule, 40 + i).await;
         let a = s
             .scheduling
@@ -1023,8 +1023,38 @@ async fn the_evaluation_reports_calibration_and_before_after_against_clinics_sti
         ))
         .await
         .unwrap();
+        // 30 pre-visit predictions plus one late, one for another model and one deleted visit.
+        if i != 30 {
+            s.db.run(Stmt::new("UPDATE noshow_assessments n SET computed_at = a.start_datetime - interval '1 hour',
+                computed_on = (a.start_datetime - interval '1 hour')::date FROM appointments a
+                WHERE a.id = n.appointment_id AND a.id = $1", [a.id.into()])).await.unwrap();
+        }
+        match i {
+            0 => {
+                let before = s.noshow.for_staff(a.id).await.unwrap();
+                assert!(before.computed_at < Timestamp::now() - SignedDuration::from_hours(24));
+            }
+            31 => {
+                s.db.run(Stmt::new(
+                    "UPDATE noshow_assessments SET model_version='legacy' WHERE appointment_id=$1",
+                    [a.id.into()],
+                ))
+                .await
+                .unwrap();
+                assert!(s.noshow.for_staff(a.id).await.is_err());
+            }
+            32 => {
+                s.db.run(Stmt::new(
+                    "UPDATE appointments SET deleted_at=now() WHERE id=$1",
+                    [a.id.into()],
+                ))
+                .await
+                .unwrap();
+                assert!(s.noshow.for_staff(a.id).await.is_err());
+            }
+            _ => {}
+        }
     }
-    let _ = SignedDuration::ZERO;
     let v = serde_json::to_value(s.noshow.evaluation(180, None).await.unwrap()).unwrap();
     let cal: Vec<&serde_json::Value> = v["calibration"]
         .as_array()
@@ -1035,7 +1065,7 @@ async fn the_evaluation_reports_calibration_and_before_after_against_clinics_sti
     assert_eq!(cal.len(), 1);
     let c = cal[0];
     assert!(
-        c["suppressed"] == false && c["appointments"].as_i64().unwrap() >= 30,
+        c["suppressed"] == false && c["appointments"].as_i64().unwrap() == 30,
         "{c}"
     );
     assert!((c["mean_predicted"].as_f64().unwrap() - 0.30).abs() < 0.01);

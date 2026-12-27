@@ -32,7 +32,7 @@ impl NoShowService {
                    (SELECT count(*) FROM appointments p WHERE p.person_id = a.person_id AND p.id <> a.id \
                       AND p.deleted_at IS NULL AND p.start_datetime < now() AND p.status IN ('fulfilled','arrived'))::bigint AS attended \
                  FROM appointments a LEFT JOIN person_demographics d ON d.person_id = a.person_id \
-                 WHERE a.id = $1 AND a.deleted_at IS NULL",
+                 WHERE a.id = $1 AND a.deleted_at IS NULL AND a.status = 'booked' AND a.start_datetime > now()",
                 [appointment_id.into()],
             ))
 .await?
@@ -59,14 +59,14 @@ impl NoShowService {
     }
 
     /// Score one booked appointment, once a day (a rerun the same day changes nothing unless the appointment
-    /// changed), and put it on the staff priority list if it is above the high threshold.
+    /// changed). Preserve a prediction after the appointment ends.
     pub async fn assess(&self, appointment_id: Uuid) -> Result<Shown> {
         self.require_active().await?;
         let now = Timestamp::now();
         if let Some(existing) = self.stored(appointment_id).await? {
             let row = self
                 .db
-                .one(Stmt::new("SELECT (n.computed_on = $2 AND a.updated_at <= n.computed_at) AS current \
+                .one(Stmt::new("SELECT (a.status <> 'booked' OR a.start_datetime <= now() OR (n.computed_on = $2 AND a.updated_at <= n.computed_at)) AS current \
                      FROM noshow_assessments n JOIN appointments a ON a.id = n.appointment_id WHERE n.appointment_id = $1",
                     [appointment_id.into(), now.to_zoned_datetime(jiff::tz::TimeZone::UTC).date().into()],
                 ))
@@ -79,14 +79,16 @@ impl NoShowService {
                 return Ok(existing);
             }
         }
-        let (person, inputs, _) = self
+        let (_, inputs, updated) = self
             .inputs_for(appointment_id)
             .await?
             .ok_or_else(|| Error::not_found(format!("appointment {appointment_id}")))?;
         let a = compute(&inputs, &Weights::from_env()?);
         self.db
             .run(Stmt::new("INSERT INTO noshow_assessments (appointment_id, probability, factors, sample_size, model_version, computed_at, computed_on) \
-                 VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (appointment_id) DO UPDATE SET probability = $2, factors = $3, \
+                 SELECT $1,$2,$3,$4,$5,$6,$7 FROM appointments WHERE id = $1 AND updated_at = $8 \
+                   AND status = 'booked' AND deleted_at IS NULL AND start_datetime > now() AND start_datetime > $6 \
+                 FOR UPDATE ON CONFLICT (appointment_id) DO UPDATE SET probability = $2, factors = $3, \
                  sample_size = $4, model_version = $5, computed_at = $6, computed_on = $7",
                 [
                     appointment_id.into(),
@@ -95,14 +97,13 @@ impl NoShowService {
                     crate::arith::narrow::<i32, _>("sample size", a.sample_size)?.into(),
                     model_version()?.into(),
                     now.into(),
-                    now.to_zoned_datetime(jiff::tz::TimeZone::UTC).date().into(),
+                    now.to_zoned_datetime(jiff::tz::TimeZone::UTC).date().into(),updated.into(),
                 ],
             ))
 .await?;
-        let _ = person;
         self.stored(appointment_id)
             .await?
-            .ok_or_else(|| Error::internal("assessment vanished"))
+            .ok_or_else(|| Error::conflict("appointment changed during assessment"))
     }
 
     pub(super) async fn stored(&self, appointment_id: Uuid) -> Result<Option<Shown>> {
@@ -111,7 +112,8 @@ impl NoShowService {
         self.db
             .one(Stmt::new("SELECT probability, factors, sample_size, model_version, computed_at, \
                    EXISTS (SELECT 1 FROM staff_call_tasks t WHERE t.appointment_id = noshow_assessments.appointment_id AND t.reason = 'high_risk') AS listed \
-                 FROM noshow_assessments WHERE appointment_id = $1 AND model_version = $2",
+                 FROM noshow_assessments WHERE appointment_id = $1 AND model_version = $2 \
+                 AND EXISTS (SELECT 1 FROM appointments a WHERE a.id=$1 AND a.deleted_at IS NULL AND computed_at < a.start_datetime)",
                 [appointment_id.into(),model_version()?.into()],
             ))
 .await?

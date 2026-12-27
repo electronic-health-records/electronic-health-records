@@ -121,7 +121,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | ER | 8 | 5 |
 | FH | 10 | 8 |
 | EHDS | 1 | 11 |
-| AD | 73 | 19 |
+| AD | 74 | 18 |
 | EAD | 0 | 0 |
 | ERV | 23 | 0 |
 | NV | 4 | 1 |
@@ -129,6 +129,6 @@ no network, database or compilation; counts are source lines, not test runs):
 | MB | 3 | 0 |
 | GN | 5 | 3 |
 | PD | 5 | 1 |
-| **Total** | **435** | **633** |
+| **Total** | **436** | **632** |
 
 <!-- generated:end -->
