@@ -7,6 +7,11 @@ the member crates at a point in time. For per-crate detail, see:
 - [`patient-administration-system-frontend/CHANGELOG.md`](patient-administration-system-frontend/CHANGELOG.md)
 - [`patient-administration-system-ui-with-svelte/CHANGELOG.md`](patient-administration-system-ui-with-svelte/CHANGELOG.md)
 
+## 2026-12-27 — HL7 v2 parser (AD-93)
+
+- Updated the server and codec together to ER7 0.8. Downstream Rust users who pass the exported message types must update together.
+- The wire format is unchanged. No live interface, deployment or clinical use was tested.
+
 ## 2026-12-27 — Check availability before offering appointment times (AD-8, AD-48, PAS H-24, H-33)
 
 - **Fixed** — IHE `$find` skips times taken by another schedule or a clinician’s series. It also checks recorded absences, as do rebooking offers and the first available referral booking, even for older slots still marked free.

@@ -6,6 +6,8 @@ The [patient, carer and staff FAQ](docs/faq/index.md) answers questions drawn fr
 
 The parent backlog tracks the December no-show review under AD-74 to AD-79 and AD-85. AD-74 binds approvals to the effective weights. AD-75 protects pre-visit predictions. AD-76 separates live and shadow periods. AD-77 dates the fairness inputs. AD-78 reports job failures. AD-79 limits the batch to stale assessments. AD-85 defines the high band after a call.
 
+The parent release refresh AD-93 updates both ER7 dependencies together. Keep the server and codec on the same parser because the codec exports its message types.
+
 ## Conventions
 
 - **IDs.** One series per area, numbered in order of creation, never reused:

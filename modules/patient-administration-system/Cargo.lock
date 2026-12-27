@@ -1256,9 +1256,18 @@ checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
 
 [[package]]
 name = "er7"
-version = "0.5.4"
+version = "0.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a79bba49360c33cfee20439e8322fe218e817c45d16fb36f88f63d8128c05275"
+checksum = "e7d511127d6db15a098692e40170ac9563c4adc840dbbacbdf72cb21b88f5864"
+dependencies = [
+ "er7-core",
+]
+
+[[package]]
+name = "er7-core"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4431551b7a8fe7a587e503e53565e9ab17e3b0ca3ba78e4a2fcea7ed5975f4ab"
 
 [[package]]
 name = "erased-serde"
