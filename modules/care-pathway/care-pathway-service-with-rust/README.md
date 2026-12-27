@@ -26,7 +26,7 @@ specific condition over a defined episode.
 | GET | `/api/care-pathways/search?q=` | Tantivy full-text search (`?fuzzy=true`, `?phonetic=true`); paginated |
 | POST | `/api/care-pathways/match` | Rank `{query, candidates}` |
 | POST | `/api/care-pathways/check-duplicates` | Match query vs stored pathways |
-| POST | `/api/care-pathways/deduplicate` | Batch pairwise scan, persisting candidates to the review queue (`provenance=operator`) |
+| POST | `/api/care-pathways/deduplicate` | Scan readable pathways, persisting candidates to the review queue (`provenance=operator`) |
 | POST | `/api/care-pathways/merge` | Merge a duplicate into a survivor |
 | GET | `/api/care-pathways/merges/recent` | Merge-history records |
 | GET | `/api/care-pathways/audit/recent` · `/{pid}/audit` | Audit-log query |
@@ -37,8 +37,8 @@ specific condition over a defined episode.
 | POST | `/api/care-pathways/export` | Native bulk export: `{format, q, limit, offset, masking_profile, include_soft_deleted}` → `202 {job_id}` |
 | GET | `/api/care-pathways/export/{id}` | Export job status + `download_url` |
 | GET | `/api/care-pathways/bulk-jobs` | The caller's recent bulk jobs (native + FHIR Bulk Data), newest first; filter `?kind=&status=` |
-| GET | `/api/care-pathways/review-queue` | Stored duplicate-review queue (written by keyless bulk-import rows, `provenance=import`) |
-| POST | `/api/care-pathways/review-queue/{id}/decision` | Decide a pending review item (`confirmed`/`rejected`) |
+| GET | `/api/care-pathways/review-queue` | Stored pairs from imports and scans. With sign-in enforced, both pathways must be live and readable. Follow the next link even on an empty page. |
+| POST | `/api/care-pathways/review-queue/{id}/decision` | Decide a pending review item (`confirmed`/`rejected`). An unavailable pair gives 404. |
 | GET | `/api-docs/openapi.json` · `/swagger-ui` | OpenAPI 3 doc + Swagger UI |
 | GET | `/metrics.prom` | Prometheus metrics (root path, public under auth enforcement) |
 

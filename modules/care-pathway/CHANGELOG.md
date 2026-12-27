@@ -1,5 +1,9 @@
 # Changelog — Care Pathway
 
+## 2026-12-27 — Review pairs require two readable pathways (AD-53, H-003)
+
+- With sign-in enforced, batch scans skip denied probes and candidates. An unreadable or retired pathway hides the pair and its decision in the audit trail. A reviewer cannot decide a hidden pair. PostgreSQL tests use synthetic data. Export permissions still reflect the time of the request.
+
 ## 2026-12-26 — Search by last update (AD-53, H-003)
 
 - FHIR searches now filter visible pathways by `meta.lastUpdated` before the page fills. A bad date stops the search. Text searches still examine at most 1,000 index hits. No external client or clinical workflow was tested.

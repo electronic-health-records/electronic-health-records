@@ -154,9 +154,20 @@ The API DTO is `care_pathway_matcher::CarePathway`: `name`,
    is today: masked, or `null` where it cannot be. A merge needs both its
    pathways to be readable. The trail of one denied or unknown id is a
    `404`. The caps count rows before the filter, so an answer can be short.
-   Rows about no single record (a collection read, a bulk job, a review
-   decision) are shown to every reader. **Not filtered:** the review queue,
-   which lists pairs of pathway ids and scores, no names or payloads.
+   Collection reads and bulk jobs are shown to every reader. A review
+   decision is about **two** pathways, even though the audit row names
+   only the review item. It follows the pair rule below.
+
+   **Duplicate review (AD-53).** With sign-in enforced, both pathways
+   must still be live and readable to list a pair, see its decision in
+   the audit trail or decide it. This includes pairs from imports. A mask
+   permits the ids, scores and evidence without field values (§6.21).
+   The write gate still applies. Check both pathways under lock before
+   deciding. An unavailable pair gives the same 404 as an unknown id,
+   even when already decided. Only a visible prior decision gives 422.
+   The queue's `total` counts visible items on this page. Follow the
+   signed next link even after a short or empty page. A request examines
+   at most ten times the requested page size in stored rows.
 10. `GET /api/care-pathways/whoami` — echo verified bearer-token claims
    (`401` without a valid token); proves offline PASETO v4 public verification.
 11. `GET /api-docs/openapi.json` + `GET /swagger-ui` — OpenAPI 3
@@ -825,6 +836,13 @@ project portfolio:
   which in a clinical setting is a safety observation.
 
 ### Batch deduplication coverage (`tasks.md` AUD-M19)
+
+With sign-in enforced, the scan, its coverage flags and its continuation
+refer only to pathways the caller may read (AD-53). Skip denied probes
+and off-page candidates before computing frequencies, scoring or writing
+pairs. A denied `after` gets the same 422 as an unknown one. A readable
+record retired between requests can still mark the previous position.
+With enforcement off, the scan and review queue behave as before.
 
 A request takes up to `limit` records (1 to 1,000, default 1,000) as scan
 probes, newest first, and compares every pair of them. When the registry

@@ -294,7 +294,7 @@ fn bulk_paths() -> Value {
                 "post": {
                     "tags": ["matching"],
                     "summary": "Batch-scan active pathways for duplicates into the review queue",
-                    "description": "Takes up to `limit` active pathways as probes and scores every pair of them; when more exist, also each against its blocked candidates, and `next_after` continues. A pair is queued `automerged` only when its score is at or above `auto_merge_threshold` AND its evidence strength is `proven`; `consistent` and `contradicted` pairs are queued `pending` at any score. Nothing is merged. A re-scan refreshes score and evidence but never a stored status.",
+                    "description": "Scores up to `limit` active pathways against each other and, when more exist, against their blocked candidates. With sign-in enforced, only readable pathways contribute to probes, candidates, coverage and `next_after`. An unreadable or unknown `after` gives 422. A pair is queued `automerged` only when its score is at or above `auto_merge_threshold` AND its evidence strength is `proven`; `consistent` and `contradicted` pairs are queued `pending` at any score. Nothing is merged. A re-scan refreshes score and evidence but never a stored status.",
                     "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/BatchDeduplicationRequest" } } } },
                     "responses": { "200": { "description": "Scan report", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/BatchDeduplicationResponse" } } } } }
                 }
@@ -303,14 +303,15 @@ fn bulk_paths() -> Value {
                 "get": {
                     "tags": ["bulk"],
                     "summary": "List the stored duplicate-review queue",
-                    "description": "Written by the bulk-import pipeline (provenance = import) when a keyless row matches a likely duplicate. Newest first.",
+                    "description": "Pairs from imports and batch scans, newest first. With sign-in enforced, both pathways must be live and readable. The total counts visible pairs on this page. Follow the next link even after a short or empty page.",
                     "parameters": [
                         { "name": "status", "in": "query", "required": false, "schema": { "type": "string", "enum": ["pending", "confirmed", "rejected", "automerged"] } },
+                        { "name": "cursor", "in": "query", "required": false, "schema": { "type": "string" }, "description": "Signed cursor from the next link." },
                         { "name": "limit", "in": "query", "required": false, "schema": { "type": "integer", "default": 100, "maximum": 500 } }
                     ],
                     "responses": { "200": { "description": "Review queue items", "content": { "application/json": { "schema": { "type": "object", "properties": {
                         "items": { "type": "array", "items": { "$ref": "#/components/schemas/ReviewQueueItem" } },
-                        "total": { "type": "integer" } } } } } }, "422": { "description": "Unknown status token" } }
+                        "total": { "type": "integer" } } } } } }, "422": { "description": "Invalid status, cursor or limit" } }
                 }
             },
             "/api/care-pathways/review-queue/{id}/decision": {
@@ -318,9 +319,9 @@ fn bulk_paths() -> Value {
                 "post": {
                     "tags": ["bulk"],
                     "summary": "Decide one pending review item",
-                    "description": "Body: {status: confirmed|rejected}. First-writer-wins: only a pending item can be decided.",
+                    "description": "Only a pending item can be decided. The first decision wins. With sign-in enforced, the writer must also be able to read both live pathways.",
                     "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "properties": { "status": { "type": "string", "enum": ["confirmed", "rejected"] } } } } } },
-                    "responses": { "200": { "description": "Decided item" }, "404": { "description": "Unknown id" }, "422": { "description": "Item is not pending" } }
+                    "responses": { "200": { "description": "Decided item" }, "404": { "description": "Unknown or unavailable pair" }, "422": { "description": "Item is not pending" } }
                 }
             }
     })
@@ -401,8 +402,8 @@ fn components() -> Value {
                     "after": { "type": "string", "format": "uuid", "nullable": true, "description": "The previous response's `next_after`." } } },
                 "BatchDeduplicationResponse": { "type": "object", "properties": {
                     "pathways_scanned": { "type": "integer" },
-                    "all_records_scanned": { "type": "boolean", "description": "Every active record was loaded as a scan probe." },
-                    "all_pairs_compared": { "type": "boolean", "description": "Every pair of active records was scored." },
+                    "all_records_scanned": { "type": "boolean", "description": "Every readable active record was loaded as a scan probe." },
+                    "all_pairs_compared": { "type": "boolean", "description": "Every pair of readable active records was scored." },
                     "next_after": { "type": "string", "format": "uuid", "description": "Pass as `after` to continue; absent when no record is left." },
                     "duplicates_found": { "type": "integer" },
                     "auto_merged": { "type": "integer" },

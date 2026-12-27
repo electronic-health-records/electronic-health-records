@@ -193,6 +193,32 @@ pub async fn list(
     Ok(rows)
 }
 
+/// The two pathway ids behind each review id, in the same UUID order
+/// used to lock pathways for a merge. Re-scans never change the pair.
+///
+/// # Errors
+///
+/// Returns [`Error::Sqlx`] if the query fails.
+pub(crate) async fn members(
+    db: impl Into<Db<'_>>,
+    ids: &[Uuid],
+) -> Result<std::collections::HashMap<Uuid, [Uuid; 2]>> {
+    if ids.is_empty() {
+        return Ok(std::collections::HashMap::new());
+    }
+    let mut conn = db.into().acquire().await?;
+    let rows = sqlx::query!(
+        "SELECT id, record_id_a, record_id_b FROM review_queue WHERE id = ANY($1)",
+        ids,
+    )
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|row| (row.id, [row.record_id_a, row.record_id_b]))
+        .collect())
+}
+
 /// Record an operator decision on one `pending` review item.
 ///
 /// The transition guard lives in the SQL (`WHERE status = 'pending'`),

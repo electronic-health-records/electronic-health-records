@@ -1,7 +1,8 @@
 //! AD-7: with `CARE_PATHWAY_REQUIRE_AUTH` on, every read that returns a
 //! pathway's payload takes the record-level decision `GET /{pid}` takes:
 //! the masked view, the insights, the merge history, the audit trail and
-//! the event stream. An export, native or FHIR, leaves out what its caller
+//! the event stream. A review pair needs both pathways (AD-53).
+//! An export, native or FHIR, leaves out what its caller
 //! may not read, and belongs to the caller who asked for it; the FHIR
 //! `$export` needs the permission of the native unmasked export.
 //!
@@ -431,6 +432,216 @@ async fn an_export_holds_what_its_caller_may_read_and_is_theirs_alone() {
         }
         let still = get(&server, &outsider, &output).await;
         assert_eq!(still.status_code(), 200, "nobody else cancelled it");
+    })
+    .await;
+}
+
+const QUEUE: &str = "/api/care-pathways/review-queue";
+const SCAN: &str = "/api/care-pathways/deduplicate";
+
+fn next_review_page(page: &axum_test::TestResponse) -> Option<String> {
+    page.maybe_header("link").map(|v| {
+        v.to_str()
+            .unwrap()
+            .strip_prefix('<')
+            .unwrap()
+            .split_once('>')
+            .unwrap()
+            .0
+            .to_owned()
+    })
+}
+
+/// Both may scan and decide at the route gate. Only the first may read
+/// a sensitive pathway.
+fn reviewers(kid: &str) -> (Header, Header) {
+    (
+        auth_header(&mint(kid, ALICE, &[("access", &["admin"])])),
+        auth_header(&mint(
+            kid,
+            BOB,
+            &[("access", &["admin"]), ("dept", &["outsider"])],
+        )),
+    )
+}
+
+#[tokio::test]
+#[serial]
+#[ignore = "requires PostgreSQL (DB_URL)"]
+async fn review_pairs_require_both_pathways() {
+    let kid = sign_in_on();
+    request::<App, _, _>(|server, _ctx| async move {
+        let (writer, outsider) = reviewers(&kid);
+        let masked = auth_header(&mint(&kid, BOB, &[("dept", &["masked"])]));
+        let name = format!("Review {}", uuid::Uuid::new_v4().simple());
+        for _ in 0..3 {
+            create(&server, &writer, &pathway(&name, "Inpatient", "Open")).await;
+        }
+        // Three of the six pairs involve the denied pathway.
+        let hidden = create(
+            &server,
+            &writer,
+            &pathway(&name, "MentalHealth", "PrivateTrust"),
+        )
+        .await;
+        let scan = post(&server, &writer, SCAN, &json!({"threshold":0.0})).await;
+        assert_eq!(scan.status_code(), 200, "{}", scan.text());
+        let body = scan.json::<Value>();
+        let pairs = body["review_items"].as_array().unwrap();
+        assert_eq!(pairs.len(), 6);
+        let secret = pairs
+            .iter()
+            .find(|p| p.to_string().contains(&hidden))
+            .unwrap()["id"]
+            .as_str()
+            .unwrap();
+        let allowed = get(&server, &masked, QUEUE).await;
+        assert_eq!(allowed.json::<Value>()["total"], 6);
+        assert!(!allowed.text().contains("PrivateTrust"));
+
+        let mut next = Some(format!("{QUEUE}?status=pending&limit=1"));
+        let mut seen = std::collections::HashSet::new();
+        while let Some(uri) = next.take() {
+            let page = get(&server, &outsider, &uri).await;
+            assert_eq!(page.status_code(), 200);
+            assert!(!page.text().contains(&hidden), "{}", page.text());
+            let data = page.json::<Value>();
+            assert_eq!(data["total"], 1);
+            assert!(seen.insert(data["items"][0]["id"].as_str().unwrap().to_owned()));
+            next = next_review_page(&page);
+        }
+        assert_eq!(seen.len(), 3);
+        let url = format!("{QUEUE}/{secret}/decision");
+        let verdict = json!({"status":"confirmed"});
+        assert_eq!(
+            post(&server, &outsider, &url, &verdict).await.status_code(),
+            404
+        );
+        // The denial left the item pending and did not disclose its status.
+        assert_eq!(
+            post(&server, &writer, &url, &verdict).await.status_code(),
+            200
+        );
+        assert_eq!(
+            post(&server, &outsider, &url, &verdict).await.status_code(),
+            404
+        );
+        assert_eq!(
+            post(&server, &writer, &url, &verdict).await.status_code(),
+            422
+        );
+        let visible = seen.iter().next().unwrap();
+        let url = format!("{QUEUE}/{visible}/decision");
+        assert_eq!(
+            post(&server, &outsider, &url, &verdict).await.status_code(),
+            200
+        );
+        let audit = "/api/care-pathways/audit/recent";
+        assert!(get(&server, &writer, audit).await.text().contains(secret));
+        let trail = get(&server, &outsider, audit).await.text();
+        assert!(trail.contains(visible));
+        assert!(!trail.contains(secret));
+    })
+    .await;
+}
+
+#[tokio::test]
+#[serial]
+#[ignore = "requires PostgreSQL (DB_URL)"]
+async fn review_scan_skips_denied_probes_candidates_and_cursors() {
+    let kid = sign_in_on();
+    request::<App, _, _>(|server, _ctx| async move {
+        let (writer, outsider) = reviewers(&kid);
+        let name = format!("Review {}", uuid::Uuid::new_v4().simple());
+        let older = create(&server, &writer, &pathway(&name, "Inpatient", "Open")).await;
+        let hidden = create(&server, &writer, &pathway(&name, "MentalHealth", "Private")).await;
+        let newer = create(&server, &writer, &pathway(&name, "Inpatient", "Open")).await;
+        let newest = create(&server, &writer, &pathway(&name, "MentalHealth", "Private")).await;
+
+        for (after, next) in [(Value::Null, json!(newer)), (json!(newer), Value::Null)] {
+            let page = post(
+                &server,
+                &outsider,
+                SCAN,
+                &json!({"limit":1,"threshold":0.0,"after":after}),
+            )
+            .await;
+            assert_eq!(page.status_code(), 200, "{}", page.text());
+            let data = page.json::<Value>();
+            assert_eq!(data["next_after"], next);
+            assert_eq!(data["pathways_scanned"], 1);
+            assert_eq!(data["duplicates_found"], 1);
+            assert_eq!(data["all_records_scanned"], false);
+            assert!(page.text().contains(&older) && page.text().contains(&newer));
+            assert!(!page.text().contains(&hidden) && !page.text().contains(&newest));
+        }
+        for pid in [hidden, uuid::Uuid::new_v4().to_string()] {
+            let bad = post(&server, &outsider, SCAN, &json!({"after":pid})).await;
+            assert_eq!(bad.status_code(), 422);
+            assert!(bad.text().contains("after names no care pathway"));
+        }
+        let all = post(&server, &outsider, SCAN, &json!({"threshold":0.0}))
+            .await
+            .json::<Value>();
+        assert_eq!(all["pathways_scanned"], 2);
+        assert_eq!(all["all_records_scanned"], true);
+        assert_eq!(all["all_pairs_compared"], true);
+        assert_eq!(all["duplicates_found"], 1);
+        // No hidden pair was persisted, even from an off-page hit.
+        assert_eq!(
+            get(&server, &writer, QUEUE).await.json::<Value>()["total"],
+            1
+        );
+    })
+    .await;
+}
+
+#[tokio::test]
+#[serial]
+#[ignore = "requires PostgreSQL (DB_URL)"]
+async fn review_cursor_crosses_hidden_pages_and_retirement_hides_a_pair() {
+    let kid = sign_in_on();
+    request::<App, _, _>(|server, _ctx| async move {
+        let (writer, outsider) = reviewers(&kid);
+        let name = format!("Review {}", uuid::Uuid::new_v4().simple());
+        create(&server, &writer, &pathway(&name, "Inpatient", "Open")).await;
+        let retiring = create(&server, &writer, &pathway(&name, "Inpatient", "Open")).await;
+        let scan = json!({"threshold":0.0});
+        let first = post(&server, &writer, SCAN, &scan).await.json::<Value>();
+        let id = first["review_items"][0]["id"].as_str().unwrap();
+
+        // Seven pathways make 21 pairs. The 20 newer pairs are all
+        // hidden, twice the scan budget of a single-item page.
+        for _ in 0..5 {
+            create(&server, &writer, &pathway(&name, "MentalHealth", "Private")).await;
+        }
+        let all = post(&server, &writer, SCAN, &scan).await.json::<Value>();
+        assert_eq!(all["duplicates_found"], 21);
+        let mut uri = format!("{QUEUE}?limit=1");
+        for _ in 0..2 {
+            let page = get(&server, &outsider, &uri).await;
+            assert_eq!(page.json::<Value>(), json!({"items": [], "total": 0}));
+            uri = next_review_page(&page).unwrap();
+        }
+        let last = get(&server, &outsider, &uri).await;
+        assert_eq!(last.json::<Value>()["items"][0]["id"], id);
+        assert!(next_review_page(&last).is_none());
+
+        let retired = server
+            .delete(&format!("/api/care-pathways/{retiring}"))
+            .add_header(writer.0.clone(), writer.1.clone())
+            .await;
+        assert_eq!(retired.status_code(), 200);
+        assert_eq!(
+            get(&server, &outsider, QUEUE).await.json::<Value>()["total"],
+            0
+        );
+        let url = format!("{QUEUE}/{id}/decision");
+        let decision = post(&server, &writer, &url, &json!({"status":"rejected"})).await;
+        assert_eq!(decision.status_code(), 404);
+        // Retirement between scan pages does not lose the next live probe.
+        let rest = post(&server, &outsider, SCAN, &json!({"after":retiring})).await;
+        assert_eq!(rest.json::<Value>()["pathways_scanned"], 1);
     })
     .await;
 }

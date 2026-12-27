@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, record_id_a, record_id_b FROM review_queue WHERE id = ANY($1)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "review_queue",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "record_id_a",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "review_queue",
+            "name": "record_id_a"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "record_id_b",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "review_queue",
+            "name": "record_id_b"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "8a6563feb8633689e059a76ad7ffcb3d7bff3b00a0856b5502ae22d8d67d8bd9"
+}

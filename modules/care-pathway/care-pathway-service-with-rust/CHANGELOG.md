@@ -9,6 +9,15 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed — Duplicate review checks both pathways (AD-53)
+
+- With sign-in enforced, the queue and its audit entries exclude pairs
+  with an unreadable or retired member. Decisions check both records
+  under lock before returning a result or revealing an earlier verdict.
+  Scans skip denied probes and candidates before scoring. Coverage and
+  continuation now describe readable records. No matching thresholds
+  changed. Sign-in enforcement remains off by default.
+
 ### Fixed — PlanDefinition searches apply `_lastUpdated` (AD-53)
 
 - Previously the service ignored this advertised parameter. It now applies

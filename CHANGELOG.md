@@ -4,6 +4,10 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-27 — Restrict duplicate review to readable pathways (AD-53, care pathway H-003)
+
+- With sign-in enforced, the standalone care pathway registry now checks both pathways before showing a review pair, accepting a decision or returning its audit entry. Batch scans skip denied records. Synthetic PostgreSQL tests cover paging, decisions and retirement. Sign-in remains off by default. No clinical workflow was validated.
+
 ## 2026-12-27 — Review overlapping clinician appointments (AD-49, PAS H-33)
 
 - The [PAS report](modules/patient-administration-system/operations/ad-49-double-bookings.sql) lists each overlapping pair once, including earlier series and bookings on different schedules. The [runbook](modules/patient-administration-system/operations/runbook.md) describes the review.

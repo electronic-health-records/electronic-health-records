@@ -46,8 +46,18 @@ fetch at boot remains a follow-up (§13 T-7).
 Conventions: bare JSON on success and an RFC 9457 problem on failure,
 like every service (`spec/restful` §1.3). `404` for unknown / soft-deleted `pid`; `422` for a
 validation failure (blank `name` on create/update — family
-convention, OQ-1 resolved via T-2); `400` for a malformed body. No
-authentication yet (roadmap §15).
+convention, OQ-1 resolved via T-2); `400` for a malformed body.
+
+#### Duplicate review (AD-53)
+
+With `CARE_PATHWAY_REQUIRE_AUTH` on, `POST /api/care-pathways/deduplicate`
+scans only readable pathways, including candidates beyond the current
+page. Its counts and continuation refer to those pathways.
+`GET /api/care-pathways/review-queue` and the audit trail show a review
+item only while both pathways are live and readable. Follow the next
+link even on a short page. A write to
+`POST /api/care-pathways/review-queue/{id}/decision` for an unavailable
+pair returns 404 without changing the decision.
 
 #### FHIR R5 search
 

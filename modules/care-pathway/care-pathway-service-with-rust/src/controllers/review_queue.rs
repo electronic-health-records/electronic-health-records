@@ -32,10 +32,11 @@ use axum::http::StatusCode;
 use care_pathway_matcher::{Evidence, MatchConfig, MatchStrength, MatchingEngine};
 use serde::{Deserialize, Serialize};
 
-use crate::auth::MaybeAuthUser;
+use crate::auth::{MaybeAuthUser, read_visibility, require_auth};
 use crate::controllers::care_pathways::{CHECK_DUPLICATES_SCAN_CAP, candidate_pids};
 use crate::models::audit_logs::Model as AuditModel;
 use crate::models::care_pathways::Model as PathwayModel;
+use crate::models::review_queue::{self, ReviewQueueRow};
 
 /// Review disposition of one queued duplicate pair, in the family's
 /// lowercase wire tokens (matching person/worker/place/thing/organization
@@ -110,7 +111,7 @@ struct ReviewQueueItem {
 }
 
 /// Map a stored review-queue row onto the wire item shape.
-fn review_row_to_item(row: &crate::models::review_queue::ReviewQueueRow) -> ReviewQueueItem {
+fn review_row_to_item(row: &ReviewQueueRow) -> ReviewQueueItem {
     ReviewQueueItem {
         id: row.id.to_string(),
         pathway_id_a: row.record_id_a.to_string(),
@@ -185,10 +186,10 @@ fn initial_status(score: f64, evidence: &Evidence, auto_merge_threshold: f64) ->
 struct BatchDeduplicationResponse {
     /// Number of care pathways scanned.
     pathways_scanned: usize,
-    /// Every active record was loaded as a scan probe; `false` means some
+    /// Every readable active record was loaded as a scan probe; `false` means some
     /// were left out.
     all_records_scanned: bool,
-    /// Every pair of active records was scored.
+    /// Every pair of readable active records was scored.
     all_pairs_compared: bool,
     /// Pass as `after` to scan the records this request did not reach;
     /// absent when none are left.
@@ -224,6 +225,58 @@ fn search_unavailable() -> Error {
     )
 }
 
+/// Resolve a continuation against the last known payload, so a retired
+/// probe can still mark the position but a denied id reveals nothing.
+async fn scan_position(ctx: &AppContext, caller: &MaybeAuthUser, pid: uuid::Uuid) -> Result<i64> {
+    let unknown = || unprocessable("after names no care pathway");
+    if !require_auth() {
+        return PathwayModel::id_of(&ctx.db, pid).await?.ok_or_else(unknown);
+    }
+    let row = PathwayModel::find_any(&ctx.db, pid)
+        .await?
+        .ok_or_else(unknown)?;
+    read_visibility(caller, &row.to_pathway()?).ok_or_else(unknown)?;
+    Ok(row.id)
+}
+
+/// Take one extra readable probe to decide whether a continuation is
+/// needed. Advance by stored ids even through a wholly denied batch.
+async fn scan_probes(
+    ctx: &AppContext,
+    caller: &MaybeAuthUser,
+    mut before: Option<i64>,
+    limit: usize,
+) -> Result<Vec<(uuid::Uuid, care_pathway_matcher::CarePathway)>> {
+    let mut probes = Vec::new();
+    let wanted = limit
+        .checked_add(1)
+        .ok_or_else(|| unprocessable("invalid scan limit"))?;
+    // A small probe limit should not force one query per denied record.
+    let batch = if require_auth() {
+        wanted.max(100)
+    } else {
+        wanted
+    };
+    let fetch = u64::try_from(batch).map_err(|_| unprocessable("invalid scan limit"))?;
+    loop {
+        let rows = PathwayModel::list_before(&ctx.db, before, fetch).await?;
+        let last_batch = rows.len() < batch;
+        for row in rows {
+            before = Some(row.id);
+            let pathway = row.to_pathway()?;
+            if read_visibility(caller, &pathway).is_some() {
+                probes.push((row.pid, pathway));
+                if probes.len() == wanted {
+                    return Ok(probes);
+                }
+            }
+        }
+        if last_batch {
+            return Ok(probes);
+        }
+    }
+}
+
 /// Batch-scan stored care pathways for likely duplicates.
 ///
 /// `POST /api/care-pathways/deduplicate` (a destructive-classed POST
@@ -247,6 +300,7 @@ fn search_unavailable() -> Error {
 #[allow(clippy::too_many_lines)] // linear scan + persist + report walk
 async fn deduplicate(
     State(ctx): State<AppContext>,
+    caller: MaybeAuthUser,
     Json(req): Json<BatchDeduplicationRequest>,
 ) -> Result<Response> {
     let limit = req.limit.unwrap_or(CHECK_DUPLICATES_SCAN_CAP);
@@ -257,27 +311,19 @@ async fn deduplicate(
     }
     let before = match req.after {
         None => None,
-        Some(pid) => Some(
-            PathwayModel::id_of(&ctx.db, pid)
-                .await?
-                .ok_or_else(|| unprocessable("after names no care pathway"))?,
-        ),
+        Some(pid) => Some(scan_position(&ctx, &caller, pid).await?),
     };
     let engine = MatchingEngine::new(MatchConfig::default());
-    // One more than the scan takes, to tell whether any are left.
-    let mut rows = PathwayModel::list_before(&ctx.db, before, limit + 1).await?;
-    let more = rows.len() as u64 > limit;
-    rows.truncate(usize::try_from(limit).unwrap_or(usize::MAX));
+    let limit = usize::try_from(limit).map_err(|_| unprocessable("invalid scan limit"))?;
+    let mut pathways = scan_probes(&ctx, &caller, before, limit).await?;
+    let more = pathways.len() > limit;
     let next_after = if more {
-        rows.last().map(|row| row.pid)
+        pathways.pop();
+        pathways.last().map(|(pid, _)| *pid)
     } else {
         None
     };
     let all_records_scanned = before.is_none() && !more;
-    let mut pathways: Vec<(uuid::Uuid, care_pathway_matcher::CarePathway)> = rows
-        .iter()
-        .map(|row| Ok((row.pid, row.to_pathway()?)))
-        .collect::<Result<_>>()?;
     let scanned = pathways.len();
     // With records outside this page, find each probe's likely duplicates
     // among them through the search index.
@@ -307,8 +353,11 @@ async fn deduplicate(
     let mut at = std::collections::HashMap::new();
     for chunk in wanted.chunks(1_000) {
         for row in PathwayModel::find_by_pids(&ctx.db, chunk).await? {
-            at.insert(row.pid, pathways.len());
-            pathways.push((row.pid, row.to_pathway()?));
+            let pathway = row.to_pathway()?;
+            if read_visibility(&caller, &pathway).is_some() {
+                at.insert(row.pid, pathways.len());
+                pathways.push((row.pid, pathway));
+            }
         }
     }
     // Value frequencies counted over the records this scan loaded
@@ -325,7 +374,7 @@ async fn deduplicate(
         let r = engine.match_care_pathways_with_frequencies(&pathways[i].1, &pathways[j].1, &freqs);
         let is_dup = req.threshold.map_or(r.is_match, |t| r.score >= t);
         if is_dup {
-            new_items.push(crate::models::review_queue::NewReviewItem {
+            new_items.push(review_queue::NewReviewItem {
                 record_id_a: pathways[i].0,
                 record_id_b: pathways[j].0,
                 match_score: r.score,
@@ -343,7 +392,7 @@ async fn deduplicate(
             });
         }
     }
-    let stored = crate::models::review_queue::upsert(&ctx.db, &new_items).await?;
+    let stored = review_queue::upsert(&ctx.db, &new_items).await?;
     let review_items: Vec<ReviewQueueItem> = stored.iter().map(review_row_to_item).collect();
     let queued_for_review = review_items
         .iter()
@@ -394,6 +443,32 @@ struct ReviewQueueListResponse {
     total: usize,
 }
 
+/// Keep a slot for each denied pair so the signed cursor advances over
+/// stored rows, including those skipped by the record policy.
+async fn review_batch(
+    ctx: &AppContext,
+    caller: &MaybeAuthUser,
+    status: Option<&str>,
+    limit: i64,
+    offset: i64,
+) -> Result<Vec<Option<ReviewQueueRow>>> {
+    let offset = u64::try_from(offset).map_err(|_| unprocessable("invalid review cursor"))?;
+    let limit = u64::try_from(limit).map_err(|_| unprocessable("invalid review limit"))?;
+    let rows = review_queue::list(&ctx.db, status, offset, limit).await?;
+    if !require_auth() {
+        return Ok(rows.into_iter().map(Some).collect());
+    }
+    let pairs = rows
+        .iter()
+        .map(|row| (row.id, [row.record_id_a, row.record_id_b]))
+        .collect();
+    let readable = super::access::readable_reviews(ctx, caller, pairs).await?;
+    Ok(rows
+        .into_iter()
+        .map(|row| readable.contains(&row.id).then_some(row))
+        .collect())
+}
+
 /// List the stored duplicate review queue (newest first).
 ///
 /// `GET /api/care-pathways/review-queue[?status=&limit=&cursor=]`, one
@@ -405,6 +480,7 @@ async fn get_review_queue(
     OriginalUri(uri): OriginalUri,
     Query(query): Query<ReviewQueueListQuery>,
     State(ctx): State<AppContext>,
+    caller: MaybeAuthUser,
 ) -> Result<Response> {
     if let Some(status) = query.status.as_deref()
         && !matches!(status, "pending" | "confirmed" | "rejected" | "automerged")
@@ -418,18 +494,26 @@ async fn get_review_queue(
         ));
     }
     let page = CursorPage::new(crate::cursor_key::key(), REVIEW_QUEUE_LIMITS, &uri)?;
-    let rows = crate::models::review_queue::list(
-        &ctx.db,
-        query.status.as_deref(),
-        page.offset(),
-        page.limit() + 1,
-    )
-    .await?;
-    let (rows, more_follow) = page.split(rows);
-    let items: Vec<ReviewQueueItem> = rows.iter().map(review_row_to_item).collect();
+    let budget = page
+        .limit()
+        .checked_mul(10)
+        .ok_or_else(|| unprocessable("invalid review limit"))?;
+    let filled = page
+        .fill(
+            budget,
+            |limit, offset| review_batch(&ctx, &caller, query.status.as_deref(), limit, offset),
+            Option::is_some,
+        )
+        .await?;
+    let items: Vec<ReviewQueueItem> = filled
+        .rows
+        .iter()
+        .flatten()
+        .map(review_row_to_item)
+        .collect();
     let total = items.len();
     let mut response = Json(ReviewQueueListResponse { items, total }).into_response();
-    if more_follow && let Some(link) = page.next_link() {
+    if let Some(link) = filled.next {
         response
             .headers_mut()
             .insert(axum::http::header::LINK, link);
@@ -472,8 +556,23 @@ async fn review_decision(
         ReviewDecision::Rejected => ReviewStatus::Rejected,
     });
     let reviewed_by = caller.actor().map(str::to_string);
-    match crate::models::review_queue::decide(&ctx.db, id, token, reviewed_by.as_deref()).await? {
-        crate::models::review_queue::DecideOutcome::Decided(row) => {
+    let outcome = if require_auth() {
+        let mut txn = ctx.db.begin().await?;
+        let pairs = review_queue::members(&mut *txn, &[id]).await?;
+        // Lock in the same order as a merge. Neither pathway can be
+        // retired or become sensitive between this check and the verdict.
+        for &pid in pairs.get(&id).ok_or(Error::NotFound)? {
+            let row = PathwayModel::lock_active(&mut txn, pid).await?;
+            read_visibility(&caller, &row.to_pathway()?).ok_or(Error::NotFound)?;
+        }
+        let outcome = review_queue::decide(&mut *txn, id, token, reviewed_by.as_deref()).await?;
+        txn.commit().await?;
+        outcome
+    } else {
+        review_queue::decide(&ctx.db, id, token, reviewed_by.as_deref()).await?
+    };
+    match outcome {
+        review_queue::DecideOutcome::Decided(row) => {
             // A decision is a review-state mutation: record it on the
             // audit trail (best-effort, same posture as CRUD audits).
             if let Err(err) = AuditModel::record(
@@ -489,16 +588,14 @@ async fn review_decision(
             }
             format::json(review_row_to_item(&row))
         }
-        crate::models::review_queue::DecideOutcome::NotFound => Err(Error::NotFound),
-        crate::models::review_queue::DecideOutcome::AlreadyDecided(current) => {
-            Err(Error::CustomError(
-                StatusCode::UNPROCESSABLE_ENTITY,
-                ErrorDetail::new(
-                    "unprocessable_entity",
-                    format!("item is `{current}`; only `pending` items can be decided"),
-                ),
-            ))
-        }
+        review_queue::DecideOutcome::NotFound => Err(Error::NotFound),
+        review_queue::DecideOutcome::AlreadyDecided(current) => Err(Error::CustomError(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            ErrorDetail::new(
+                "unprocessable_entity",
+                format!("item is `{current}`; only `pending` items can be decided"),
+            ),
+        )),
     }
 }
 

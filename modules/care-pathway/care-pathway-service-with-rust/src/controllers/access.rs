@@ -15,7 +15,7 @@
 //! Every function is a no-op when `CARE_PATHWAY_REQUIRE_AUTH` is off, and
 //! does not touch the database then, so default behaviour is unchanged.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use authentication_verifier::Action;
 use axa::error::ErrorDetail;
@@ -146,9 +146,29 @@ enum About {
     Other,
 }
 
-/// The actions whose audit rows are about no single record, by an id that
-/// is a job's or a review item's. They carry no pathway.
-const ABOUT_NO_RECORD: [&str; 3] = ["bulk_imported", "bulk_exported", "review_decision"];
+/// A bulk job id names no individual pathway.
+const ABOUT_NO_RECORD: [&str; 2] = ["bulk_imported", "bulk_exported"];
+
+/// Review items and their audit entries require two live, readable
+/// pathways. Fetch the distinct pathways once for the whole batch.
+pub(super) async fn readable_reviews(
+    ctx: &AppContext,
+    caller: &MaybeAuthUser,
+    pairs: HashMap<Uuid, [Uuid; 2]>,
+) -> Result<HashSet<Uuid>> {
+    let pids: HashSet<_> = pairs.values().flatten().copied().collect();
+    let pids: Vec<_> = pids.into_iter().collect();
+    let mut readable = HashSet::new();
+    for row in PathwayModel::find_by_pids(&ctx.db, &pids).await? {
+        if read_visibility(caller, &row.to_pathway()?).is_some() {
+            readable.insert(row.pid);
+        }
+    }
+    Ok(pairs
+        .into_iter()
+        .filter_map(|(id, [a, b])| (readable.contains(&a) && readable.contains(&b)).then_some(id))
+        .collect())
+}
 
 /// Per-request memo of what each public id is about.
 struct Records<'a> {
@@ -248,9 +268,23 @@ pub async fn audit_rows(
     if !require_auth() {
         return Ok(rows);
     }
+    let reviews: Vec<_> = rows
+        .iter()
+        .filter(|row| row.action == "review_decision")
+        .map(|row| row.entity_pid)
+        .collect();
+    let pairs = crate::models::review_queue::members(&ctx.db, &reviews).await?;
+    let readable = readable_reviews(ctx, caller, pairs).await?;
     let mut records = Records::new(ctx, caller);
     let mut shown = Vec::with_capacity(rows.len());
     for mut row in rows {
+        if row.action == "review_decision" {
+            // Its id is the review item's and its snapshot only the verdict.
+            if readable.contains(&row.entity_pid) {
+                shown.push(row);
+            }
+            continue;
+        }
         match records.about(row.entity_pid).await? {
             About::Pathway(access) => {
                 row.snapshot = row
