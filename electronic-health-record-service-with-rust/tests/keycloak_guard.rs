@@ -344,9 +344,16 @@ async fn a_sign_in_service_behind_the_sites_own_authority_is_believed_when_the_m
         let _ = child.kill();
         let _ = child.wait();
         assert!(calls > 0, "it never called");
-        assert_eq!(heard.is_some(), asked, "trusting {trusted}: {heard:?}");
+        assert_eq!(
+            heard.is_some(),
+            asked,
+            "unexpected request presence for trust setting {trusted}"
+        );
         if let Some(said) = heard {
-            assert!(said.contains(&format!("/realms/{REALM}/")), "{said}");
+            assert!(
+                said.contains(&format!("/realms/{REALM}/")),
+                "wrong realm path"
+            );
         }
     }
 }
