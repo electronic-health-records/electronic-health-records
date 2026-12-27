@@ -141,7 +141,8 @@ exists, or be listed in the check with its reason:
 It also fails when a gate script has no local twin, or a listed step no longer exists, so the list stays true. And it fails when a
 workflow names an action by a tag or a branch: each is pinned to a commit, with its version in a comment (AD-46).
 `scripts/test_check_gates.sh` adds an inline gate, a call to a missing script and a stale entry to copies of the
-workflow, and each fails. CodeQL is a GitHub action with no `run:` step and no local twin; the check names it. `cargo deny` runs
+workflow, and each fails. CodeQL is a GitHub action with no `run:` step and no local twin; the check names it. Every `deny.toml` refuses a crate
+from an unknown registry or a git repository (CQ-23), which `scripts/check-deny-sources.py` checks in the `docs-gates` gate. `cargo deny` runs
 from `scripts/cargo-deny.sh`, on GitHub only, since it asks the advisory database; run it by hand with the version `ci.yml` pins,
 because others judge unmaintained crates differently.
 

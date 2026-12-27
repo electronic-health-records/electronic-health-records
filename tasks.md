@@ -817,7 +817,7 @@ hazard-log row (AS-1) in the same commit. Keep each entry to description, accept
 - [ ] **CQ-23 (M) — Supply chain.** Pin actions by SHA (Dependabot keeps them current), pin base images by digest,
   add Dependabot `docker` entries, pin one pnpm version for CI and the Containerfile; give each `deny.toml` ignore a
   crate, reason and re-check date, and set unknown sources to `deny`.
-  **Acceptance:** a CI check fails on an unpinned `uses:` line.
+  **Acceptance:** a CI check fails on an unpinned `uses:` line. **In part, checked 2026-12-27.** Met and held by a check: actions pinned by commit (`check-gates.py`), images by digest with `docker` entries (`check-image-pins.py`), unknown sources denied in every `deny.toml` (`check-deny-sources.py`, landed this day; 58 files had only warned). The service's ignores name a reason and an expiry. **Open:** one pnpm version: CI says `11`, the record UI's container 11.21.0, the patient administration UI's 12.10.1. The two `fuzz` workspaces have no `deny.toml`.
 - [x] **CQ-24 (S) — Test selection.** **Landed 2026-10-21** (`cargo test --workspace --locked`; `--ignored` over the workspace with `--no-fail-fast`; init SQL applied; both commands run locally). **Not run on GitHub** (CQ-20). The `api` job hard-codes `--test` names (ci.yml:63), so a new non-ignored test
   file runs nowhere; use `cargo test --workspace --locked` and keep the `--ignored` job. Apply `ci/postgres-init` in
   the CI Postgres.

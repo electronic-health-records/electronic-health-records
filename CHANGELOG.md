@@ -29,6 +29,12 @@ and add its link here.
 - **Fixed (clinical, H-043, H-107)** — When a retry confirmed a save but the reader could no longer see the entry, the allergy and referral forms kept the completed draft and its key. The next entry could then be refused. Both forms now clear on confirmation and give the next entry a fresh key. A refusal without confirmation or a lost answer keeps the draft and key.
 - **Limits** — No change to permissions or service behaviour. Tested with synthetic responses only, without a live record service or clinical validation.
 
+## 2026-12-27 — A dependency from somewhere unknown now fails
+
+- **Changed:** 58 `deny.toml` files only warned about an unknown registry or a git source, and one said nothing; all 61 now deny both (CQ-23). `cargo deny check sources` passed for all 61 as they were.
+- **Added:** `scripts/check-deny-sources.py` and its tests, in the `docs-gates` gate, so a new module cannot bring the warning back.
+- **Not done / not verified:** CQ-23 stays open for one pnpm version. The two `fuzz` workspaces have no `deny.toml`, so cargo-deny does not look at them. Licences, advisories and bans were not re-run here.
+
 ## 2026-12-27 — CI runs the database cases of the backup drill test
 
 - **Added:** the gate `service-backup-drill-db`, in CI's `api-db` job and `ci-local.sh --full`. It runs the drill's test inside the pinned PostgreSQL image and fails if the database cases are skipped. Until now CI checked only the arguments and the runbook, having no PostgreSQL 19 tools (H-086, residual updated).
