@@ -14,6 +14,7 @@
   import { afterNavigate, beforeNavigate, goto } from "$app/navigation";
   import { browser } from "$app/env";
   import { REVIEW, setLocaleSource, TEXT } from "#lib/i18n.js";
+  import { slow } from "#lib/waiting.js";
   import { STRINGS } from "#lib/strings.js";
   import { watchTyping, type Typing } from "#lib/typed.js";
   import { setDefaultPurpose } from "#lib/api.js";
@@ -383,6 +384,12 @@
     {/if}
   </div>
 {/if}
+<!-- There before it has anything to say, so that a screen reader hears it (VC-4). -->
+<div class="slow-answer" aria-live="polite">
+  {#if $slow}
+    <p class="notice">{TEXT.slowAnswer}</p>
+  {/if}
+</div>
 <main id="main" bind:this={main}>
   <!-- Once the idle timeout ends, hide page content so an unattended screen does not retain PHI. -->
   {#if minutesLeft !== 0}

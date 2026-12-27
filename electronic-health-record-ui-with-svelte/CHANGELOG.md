@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Added (clinical, H-102):** after 5 seconds with no answer, every page says that the server is slow and that what is missing is not to be taken as not recorded. Machine-written in every language but English. No clinical validation.
 - **Fixed (clinical, H-050)** — A corrected result could inherit an open confirmation from the previous version. Changing patient or rechecking access now clears the old list and confirmation. A late reply cannot announce a signature or trigger a read on the new chart.
 - **Limits** — A request already sent can still complete at the service. Sign-off rules and permissions are unchanged. Tests used synthetic responses only, with no clinical validation.
 

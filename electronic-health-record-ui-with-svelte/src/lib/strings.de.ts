@@ -274,6 +274,8 @@ export const DE: Strings = {
   idleEnded:
     "Sie wurden möglicherweise abgemeldet, weil eine Weile nichts getan wurde. Nicht Gespeichertes kann verloren sein.",
   staySignedIn: "Angemeldet bleiben",
+  slowAnswer:
+    "Der Server antwortet langsam. Diese Seite wartet noch: Was hier fehlt, darf nicht als nicht erfasst gelten.",
   stayFailed:
     "Die Anfrage hat den Server nicht erreicht, daher ist nicht bekannt, ob Sie noch angemeldet sind. Der Inhalt dieser Seite ist noch da. Versuchen Sie es erneut und speichern Sie Ihre Arbeit so bald wie möglich.",
   signIn: "Anmelden",

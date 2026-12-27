@@ -272,6 +272,8 @@ export const PT: Strings = {
   idleEnded:
     "Você pode ter sido desconectado porque nada foi feito por algum tempo. O que não estava salvo pode ter sido perdido.",
   staySignedIn: "Continuar conectado",
+  slowAnswer:
+    "O servidor está demorando a responder. Esta página ainda está aguardando, portanto não considere como não registrado o que não aparece nela.",
   stayFailed:
     "O pedido não chegou ao servidor, por isso não se sabe se você ainda está conectado. O que está nesta página continua aqui. Tente novamente e salve o seu trabalho assim que puder.",
   signIn: "Entrar",

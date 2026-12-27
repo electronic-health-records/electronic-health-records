@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-27 — Say when the server is slow to answer (VC-4, H-102)
+
+- **Added (clinical):** when a request has had no answer for 5 seconds, the web screens show: "The server is slow to answer. This page is still waiting, so do not take anything missing from it as not recorded." It goes when the answer, or the failure, comes. Before, a page could sit looking empty for 30 seconds.
+- **Not done / not verified:** no clinician has read the words or judged the 5 seconds. Machine-written in every language but English. Not in the phone apps, and not while the page itself is loading. Whether each screen avoids showing an empty list while it waits was not checked one by one.
+
 ## 2026-12-27 — Keep both sign-off presses on the same result version (H-050)
 
 - **Fixed (clinical, H-050)** — A corrected result could inherit an open confirmation from the previous version. Changing patient or rechecking access now clears the old list and confirmation. A late reply cannot announce a signature or trigger a read on the new chart.

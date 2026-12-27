@@ -275,6 +275,8 @@ export const FR: Strings = {
   idleEnded:
     "Vous avez peut-être été déconnecté car rien n'a été fait pendant un moment. Tout ce qui n'est pas enregistré peut être perdu.",
   staySignedIn: "Rester connecté",
+  slowAnswer:
+    "Le serveur met du temps à répondre. Cette page attend encore : ne considérez pas ce qui y manque comme non enregistré.",
   stayFailed:
     "La demande n'a pas atteint le serveur : on ne sait donc pas si vous êtes toujours connecté. Le contenu de cette page est toujours là. Réessayez, et enregistrez votre travail dès que possible.",
   signIn: "Se connecter",

@@ -1,6 +1,7 @@
 import { noteActivity } from "./idle.js";
 import { nextPath } from "./next-link.js";
 import { list, text, type Shape } from "./shape.js";
+import { during } from "./waiting.js";
 
 // One place the pages call the API through the backend-for-frontend proxy. A network failure is
 // status 0, so a page handles "could not reach the server" the same way as any other refusal.
@@ -82,26 +83,28 @@ export async function call<T = unknown>(
   purpose?: string,
   { background = false, idempotencyKey, shape }: CallOptions<T> = {},
 ): Promise<ApiResult<T>> {
-  if (!background) noteActivity();
-  const res = await send(
-    path,
-    {
-      method,
-      headers: {
-        ...(background ? { "x-ehr-background": "1" } : {}),
-        ...(idempotencyKey ? { "idempotency-key": idempotencyKey } : {}),
-        ...(body === undefined ? {} : { "content-type": "application/json" }),
+  return during(async () => {
+    if (!background) noteActivity();
+    const res = await send(
+      path,
+      {
+        method,
+        headers: {
+          ...(background ? { "x-ehr-background": "1" } : {}),
+          ...(idempotencyKey ? { "idempotency-key": idempotencyKey } : {}),
+          ...(body === undefined ? {} : { "content-type": "application/json" }),
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    },
-    purpose,
-  );
-  if (!res) return { status: 0, body: null as T };
-  const answer = await jsonOf(res);
-  if (shape && res.ok && !shape(answer))
-    return { status: method === "GET" ? 0 : res.status, body: null as T };
-  const next = nextPath(res.headers.get("link"));
-  return { status: res.status, body: answer as T, ...(next ? { next } : {}) };
+      purpose,
+    );
+    if (!res) return { status: 0, body: null as T };
+    const answer = await jsonOf(res);
+    if (shape && res.ok && !shape(answer))
+      return { status: method === "GET" ? 0 : res.status, body: null as T };
+    const next = nextPath(res.headers.get("link"));
+    return { status: res.status, body: answer as T, ...(next ? { next } : {}) };
+  });
 }
 
 /** A read whose answer must have this shape: what most lists need. */
@@ -117,18 +120,20 @@ export async function fetchBlob(
   path: string,
   purpose?: string,
 ): Promise<ApiResult<Blob | null> & { next?: string }> {
-  const res = await send(path, {}, purpose, FILE_WITHIN_MS);
-  if (!res) return { status: 0, body: null };
-  const next = res.headers.get("x-next-before") ?? undefined;
-  try {
-    return {
-      status: res.status,
-      body: res.ok ? await res.blob() : null,
-      ...(next ? { next } : {}),
-    };
-  } catch {
-    return { status: 0, body: null };
-  }
+  return during(async () => {
+    const res = await send(path, {}, purpose, FILE_WITHIN_MS);
+    if (!res) return { status: 0, body: null };
+    const next = res.headers.get("x-next-before") ?? undefined;
+    try {
+      return {
+        status: res.status,
+        body: res.ok ? await res.blob() : null,
+        ...(next ? { next } : {}),
+      };
+    } catch {
+      return { status: 0, body: null };
+    }
+  });
 }
 
 /** Send raw bytes (a photo) with PUT or POST; the answer is JSON like `call`. */
@@ -138,16 +143,18 @@ export async function sendBytes(
   bytes: Blob | null,
   purpose?: string,
 ): Promise<ApiResult> {
-  const type = bytes?.type || "application/octet-stream";
-  const res = await send(
-    path,
-    { method, headers: { "content-type": type }, body: bytes ?? undefined },
-    purpose,
-    FILE_WITHIN_MS,
-  );
-  return res
-    ? { status: res.status, body: await jsonOf(res) }
-    : { status: 0, body: null };
+  return during(async () => {
+    const type = bytes?.type || "application/octet-stream";
+    const res = await send(
+      path,
+      { method, headers: { "content-type": type }, body: bytes ?? undefined },
+      purpose,
+      FILE_WITHIN_MS,
+    );
+    return res
+      ? { status: res.status, body: await jsonOf(res) }
+      : { status: 0, body: null };
+  });
 }
 
 const field = (body: unknown, name: string): unknown =>

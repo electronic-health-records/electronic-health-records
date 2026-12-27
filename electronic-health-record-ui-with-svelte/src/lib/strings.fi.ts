@@ -273,6 +273,8 @@ export const FI: Strings = {
   idleEnded:
     "Teidät on ehkä kirjattu ulos, koska mitään ei tehty hetkeen. Tallentamattomat tiedot ovat voineet kadota.",
   staySignedIn: "Pysy kirjautuneena",
+  slowAnswer:
+    "Palvelin vastaa hitaasti. Tämä sivu odottaa vielä, joten älkää olettako, että siltä puuttuvaa tietoa ei ole kirjattu.",
   stayFailed:
     "Pyyntö ei saavuttanut palvelinta, joten ei tiedetä, oletteko yhä kirjautunut. Tämän sivun sisältö on edelleen tässä. Yrittäkää uudelleen ja tallentakaa työnne heti kun voitte.",
   signIn: "Kirjaudu sisään",

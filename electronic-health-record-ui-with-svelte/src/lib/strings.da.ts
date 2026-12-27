@@ -269,6 +269,8 @@ export const DA: Strings = {
   idleEnded:
     "Du kan være blevet logget ud, fordi der ikke er sket noget i et stykke tid. Alt, der ikke er gemt, kan være gået tabt.",
   staySignedIn: "Forbliv logget ind",
+  slowAnswer:
+    "Serveren er længe om at svare. Siden venter stadig, så regn ikke med, at det, der mangler på den, ikke er registreret.",
   stayFailed:
     "Det nåede ikke serveren, så det vides ikke, om du stadig er logget ind. Det, der står på denne side, er her stadig. Prøv igen, og gem dit arbejde, så snart du kan.",
   signIn: "Log ind",

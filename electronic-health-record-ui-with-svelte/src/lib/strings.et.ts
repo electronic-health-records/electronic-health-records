@@ -272,6 +272,8 @@ export const ET: Strings = {
   idleEnded:
     "Teid võidi välja logida, sest mõnda aega ei tehtud midagi. Salvestamata andmed võivad olla kaotsi läinud.",
   staySignedIn: "Jää sisselogituks",
+  slowAnswer:
+    "Server vastab aeglaselt. See leht ootab veel, seega ärge eeldage, et sellelt puuduv teave pole kirja pandud.",
   stayFailed:
     "See ei jõudnud serverisse, seega pole teada, kas olete endiselt sisse logitud. Sellel lehel olev on endiselt alles. Proovige uuesti ja salvestage oma töö niipea kui võimalik.",
   signIn: "Logi sisse",

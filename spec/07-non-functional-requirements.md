@@ -65,7 +65,7 @@ danger is a page that looks normal and is not (H-016, H-102).
 
 | State | What the clinician must see | Today |
 |---|---|---|
-| **Slow** | That it is still working, and after a few seconds that it is slow. Never an empty list while waiting | The proxy gives the service 30 seconds and then says that it failed. Nothing says "slow" before that |
+| **Slow** | That it is still working, and after a few seconds that it is slow. Never an empty list while waiting | After 5 seconds with no answer the screens say that the server is slow and that what is missing is not to be taken as not recorded (not the phone apps). The proxy gives the service 30 seconds and then says that it failed |
 | **A read fails with the record open** | The record stays, with the time it was read and an alert that it may not be current | Built on the record page and "my record" (EC-12), also when only one part of the record cannot be read again (AD-3) |
 | **One part fails and the rest works** | That part says that it could not be read. Never "none" | Built for lists whose answer is not what was expected (CQ-32) |
 | **A write gets no answer** | "It is not known whether this was saved", and a retry that cannot save it twice | Built for creates that carry an idempotency key, and for the words (CQ-44) |

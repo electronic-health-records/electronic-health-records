@@ -80,6 +80,13 @@ a {
   margin: 1rem 0;
 }
 /* Which system this is (H-101): heavier than the other notices, so a test system looks unlike the live one. */
+/* Kept in view while somebody waits, wherever they have scrolled to (VC-4). */
+.slow-answer {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 10;
+}
+
 .notice.environment {
   border-width: 4px;
   border-style: dashed;

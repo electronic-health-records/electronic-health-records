@@ -272,6 +272,8 @@ export const IS: Strings = {
   idleEnded:
     "Þú kannt að hafa verið skráður út vegna þess að ekkert var gert um tíma. Það sem ekki var vistað kann að hafa glatast.",
   staySignedIn: "Vera áfram innskráður",
+  slowAnswer:
+    "Þjónninn er lengi að svara. Þessi síða bíður enn, svo ekki líta á það sem vantar á hana sem óskráð.",
   stayFailed:
     "Þetta náði ekki til þjónsins, svo ekki er vitað hvort þú ert enn innskráður. Það sem er á þessari síðu er enn hér. Reyndu aftur og vistaðu vinnuna eins fljótt og þú getur.",
   signIn: "Skrá inn",

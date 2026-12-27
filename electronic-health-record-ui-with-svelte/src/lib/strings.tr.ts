@@ -270,6 +270,8 @@ export const TR: Strings = {
   idleEnded:
     "Bir süre işlem yapılmadığı için oturumunuz kapatılmış olabilir. Kaydedilmemiş şeyler kaybolmuş olabilir.",
   staySignedIn: "Oturumu açık tut",
+  slowAnswer:
+    "Sunucu geç yanıt veriyor. Bu sayfa hâlâ bekliyor; burada görünmeyeni kaydedilmemiş saymayın.",
   stayFailed:
     "İstek sunucuya ulaşmadı, bu nedenle oturumunuzun hâlâ açık olup olmadığı bilinmiyor. Bu sayfadakiler hâlâ burada. Yeniden deneyin ve çalışmanızı en kısa sürede kaydedin.",
   signIn: "Oturum aç",

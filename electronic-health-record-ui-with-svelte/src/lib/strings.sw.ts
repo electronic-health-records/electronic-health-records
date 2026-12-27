@@ -270,6 +270,8 @@ export const SW: Strings = {
   idleEnded:
     "Huenda umetolewa kwa sababu hakuna kilichofanywa kwa muda. Chochote ambacho hakijahifadhiwa kinaweza kupotea.",
   staySignedIn: "Endelea kuwa umeingia",
+  slowAnswer:
+    "Seva inachelewa kujibu. Ukurasa huu bado unasubiri, kwa hivyo usichukulie kwamba kisichoonekana hapa hakijarekodiwa.",
   stayFailed:
     "Ombi hilo halikufika kwenye seva, kwa hivyo haijulikani kama bado umeingia. Yaliyo kwenye ukurasa huu bado yapo. Jaribu tena, na uhifadhi kazi yako haraka iwezekanavyo.",
   signIn: "Ingia",

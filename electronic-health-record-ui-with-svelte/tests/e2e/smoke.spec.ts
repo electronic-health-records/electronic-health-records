@@ -592,3 +592,32 @@ test("the privacy notice is in Welsh on a Welsh page, marked as machine-written"
     page.getByRole("contentinfo").getByRole("link", { name: "Preifatrwydd" }),
   ).toHaveAttribute("href", "/cy-001/privacy");
 });
+
+test("an answer that is slow to come is said, and unsaid when it comes", async ({
+  page,
+}) => {
+  let answer: (() => Promise<void>) | undefined;
+  await page.route("**/api/proxy/api/patients?**", (route) => {
+    answer = () =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ results: [], limit: 50 }),
+      });
+  });
+  await page.goto("/en-001/patients");
+  await page.getByLabel("Family name").fill("Smith");
+  await page.getByRole("button", { name: "Search" }).click();
+  const notice = page.getByText("The server is slow to answer.");
+  await expect(notice).toBeHidden();
+  // VC-4: after five seconds, and not before.
+  await expect(notice).toBeVisible({ timeout: 15_000 });
+  await expect(notice).toContainText("do not take anything missing from it");
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
+    .analyze();
+  expect(results.violations).toEqual([]);
+  expect(answer).toBeDefined();
+  await answer?.();
+  await expect(notice).toBeHidden();
+});
