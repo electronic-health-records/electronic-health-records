@@ -76,7 +76,9 @@ Other sessions were still committing when this was written.
   publish, attest, tag and release steps were skipped. **Acceptance:** the next release passes, and its image holds
   amd64 and arm64.
 - [ ] **HO-15 (S) — List and scan the arm64 image's packages.** The image SBOM and the vulnerability check read amd64
-  only. **Acceptance:** both platforms are listed and checked, and the release carries both.
+  only. **Acceptance:** both platforms are listed and checked, and the release carries both. **In part 2026-12-27:** the
+  workflow lists and checks each platform, and refuses a list whose packages are another's. Left: a tagged release that
+  carries both.
 - [ ] **HO-16 (S, maintainer) — Two local branches hold commits that are not on `main`.**
   `audit/gpt-6.2-astra-high-20261125` (one, an audit report) and `hardened-api-image` (two, a hardened base for the
   API image). Kept. **Acceptance:** each is merged or deleted on purpose.

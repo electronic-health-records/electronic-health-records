@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-27 — The arm64 image's packages are listed and scanned (HO-15)
+
+- **Changed:** the release reads the image's packages and checks them for known vulnerabilities once for amd64 and once for arm64. The release will attach `electronic-health-record-image-amd64.cdx.json` and `-arm64.cdx.json` in place of the one file. `check-image-sbom.py --arch` fails a list whose packages are another platform's.
+- **Not done / not verified:** no tag has been released this way.
+
 ## 2026-12-27 — A team is told how many of its tasks are hidden (AD-24, H-059)
 
 - **Changed:** a patient's refusal of disclosure is applied to a team's task list before the limit of 200, so hidden tasks no longer push visible ones off it. `GET /api/tasks` answers `hidden_by_consent`, and the tasks page gives the number and says that those records cannot be viewed for legal reasons. An empty list with hidden tasks no longer says that there are none.

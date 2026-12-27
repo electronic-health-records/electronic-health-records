@@ -40,7 +40,8 @@ arm64 under emulation: the 0.4.0 image took about two and a half hours and 0.5.0
 never started. The job `platform` now builds and starts each on a runner of its own (`scripts/release-platform.sh`), and
 `image` joins the two, refusing a whole that holds anything but what was started (`scripts/check-image-platforms.py`).
 Run by hand (`workflow_dispatch`) the workflow is a rehearsal that publishes nothing. Not covered:
-the arm64 image's packages are not listed or scanned; the UI image is not released; a failure inside `promote` can leave some of the tags, all on
+the image's packages are listed and checked for each platform in `image` (HO-15);
+the UI image is not released; a failure inside `promote` can leave some of the tags, all on
 the attested digest, and a failure after it leaves tags with no GitHub release.
 
 Measured 2026-11-04 (one run and the last 200 statuses; the 30-day table is task LC-1): about 40 job-minutes and 11 to 16 minutes by the clock per push; 143 success, 14 failure, 39 cancelled. The repository is public, so

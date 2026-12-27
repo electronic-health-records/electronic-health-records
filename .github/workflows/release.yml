@@ -212,8 +212,9 @@ jobs:
           DIGEST: ${{ steps.build.outputs.digest }}
         run: sh scripts/smoke-image.sh "127.0.0.1:5000/ehr@$DIGEST" --tls-verify=false
       # The image's own layers (NA-16): the base image's system packages, read from the image by its digest, before
-      # anything is public. The crates and the UI's packages have their own SBOMs (job sbom). The amd64 image only:
-      # the arm64 one is built from the same Containerfile and base, and is not read.
+      # anything is public. The crates and the UI's packages have their own SBOMs (job sbom). Each platform is read and
+      # checked on its own (HO-15): trivy picks it out of the manifest list, and the check fails if the packages it
+      # lists are another architecture's.
       - name: Install trivy (pinned by checksum)
         env:
           TRIVY_VERSION: "0.77.0"
@@ -232,12 +233,16 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p image-sbom
-          ./trivy image --insecure --platform linux/amd64 --format cyclonedx \
-            --output image-sbom/electronic-health-record-image.cdx.json "127.0.0.1:5000/ehr@$DIGEST"
-          python3 scripts/check-image-sbom.py image-sbom/electronic-health-record-image.cdx.json
-          ./trivy image --insecure --platform linux/amd64 --scanners vuln --list-all-pkgs --format json \
-            --output image-sbom/electronic-health-record-image.trivy.json "127.0.0.1:5000/ehr@$DIGEST"
-          python3 scripts/check-image-vulns.py image-sbom/electronic-health-record-image.trivy.json --image-name electronic-health-record-service
+          for arch in amd64 arm64; do
+            sbom="image-sbom/electronic-health-record-image-$arch.cdx.json"
+            report="image-sbom/electronic-health-record-image-$arch.trivy.json"
+            ./trivy image --insecure --platform "linux/$arch" --format cyclonedx \
+              --output "$sbom" "127.0.0.1:5000/ehr@$DIGEST"
+            python3 scripts/check-image-sbom.py --arch "$arch" "$sbom"
+            ./trivy image --insecure --platform "linux/$arch" --scanners vuln --list-all-pkgs --format json \
+              --output "$report" "127.0.0.1:5000/ehr@$DIGEST"
+            python3 scripts/check-image-vulns.py "$report" --image-name electronic-health-record-service
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: image-sbom

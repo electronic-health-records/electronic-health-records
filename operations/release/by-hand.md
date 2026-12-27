@@ -108,9 +108,15 @@ podman build --format oci --platform linux/amd64,linux/arm64 --manifest "ehr-rel
 podman manifest push --all --tls-verify=false --digestfile digest.txt "ehr-release:$VERSION" docker://127.0.0.1:5000/ehr:candidate
 DIGEST=$(cat digest.txt)
 sh scripts/smoke-image.sh "127.0.0.1:5000/ehr@$DIGEST" --tls-verify=false
-trivy image --insecure --platform linux/amd64 --format cyclonedx --output sbom/electronic-health-record-image.cdx.json \
-  "127.0.0.1:5000/ehr@$DIGEST"
-python3 scripts/check-image-sbom.py sbom/electronic-health-record-image.cdx.json
+for arch in amd64 arm64; do
+  trivy image --insecure --platform "linux/$arch" --format cyclonedx \
+    --output "sbom/electronic-health-record-image-$arch.cdx.json" "127.0.0.1:5000/ehr@$DIGEST"
+  python3 scripts/check-image-sbom.py --arch "$arch" "sbom/electronic-health-record-image-$arch.cdx.json"
+  trivy image --insecure --platform "linux/$arch" --scanners vuln --list-all-pkgs --format json \
+    --output "sbom/electronic-health-record-image-$arch.trivy.json" "127.0.0.1:5000/ehr@$DIGEST"
+  python3 scripts/check-image-vulns.py "sbom/electronic-health-record-image-$arch.trivy.json" \
+    --image-name electronic-health-record-service
+done
 ```
 
 Install `trivy` at the version and checksum `release.yml` pins.
