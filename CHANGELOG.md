@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-27 — Release images are built on a machine of each architecture
+
+- **Changed:** the release builds and starts the API image on an amd64 runner and on an arm64 runner, then joins the two under one digest, as `electronic-patient-record` does. Before, arm64 was compiled under emulation on the amd64 runner, which took hours, and that image was never started. Run by hand, the workflow is a rehearsal that publishes nothing.
+- **Not done / not verified:** no tag has been released this way. The arm64 image's packages are not listed or scanned. `v0.5.0` was built the old way, from the workflow as it was at its tag.
+
 ## 2026-12-27 — Check for hidden or repeated pathway enrolments (AD-49, H-020, care pathway H-006)
 
 - The [read-only check](modules/care-pathway/operations/ad-49-open-enrolments.sql) lists open enrolments on unavailable pathways and repeated open enrolments on a live pathway. It runs on the standalone registry. No records were corrected or clinically reviewed.

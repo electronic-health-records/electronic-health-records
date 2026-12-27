@@ -108,6 +108,48 @@ job() { awk -v j="  $1:" '$0 == j { on = 1; next } on && /^  [a-z]/ { exit } on'
 has() { job "$1" | grep -q -- "$2" && echo yes || echo no; }
 check "verify requires ci-ok" yes "$(has verify 'sh scripts/require-ci-ok.sh')"
 check "image starts it" yes "$(has image 'sh scripts/smoke-image.sh')"
+# Each platform is built and started on a machine of its own, and the image is joined from those.
+check "a machine for amd64" yes "$(has platform 'platform: amd64, runner: ubuntu-latest')"
+check "a machine for arm64" yes "$(has platform 'platform: arm64, runner: ubuntu-.*-arm')"
+check "each is built and started there" yes "$(has platform 'sh scripts/release-platform.sh build')"
+# shellcheck disable=SC2016 # the script's own words
+check "build starts it by its digest" 1 "$(grep -c 'smoke-image.sh" "$staging@$digest"' "$root/scripts/release-platform.sh")"
+check "image waits for both" yes "$(has image 'needs: \[verify, platform, sbom\]')"
+check "image joins them" yes "$(has image 'release-platform.sh join')"
+check "nothing is emulated" 0 "$(grep -c 'qemu' "$yml" || true)"
+for bad in "build s390x 1.2.3 abc $work/x" "build amd64" "join 1.2.3" "publish" ""; do
+  code=0
+  # shellcheck disable=SC2086 # several arguments
+  env PODMAN=false SKOPEO=false sh "$root/scripts/release-platform.sh" $bad >/dev/null 2>&1 || code=$?
+  check "refused: release-platform.sh $bad" 2 "$code"
+done
+# A rehearsal publishes nothing: every step that logs in, publishes or attests, and both last jobs, need a pushed tag.
+guard="if: github.event_name == 'push'"
+for step in 'name: Log in to GHCR' 'name: Publish by digest' 'attest-build-provenance@'; do
+  check "needs a tag: $step" yes \
+    "$(job image | grep -A1 -- "$step" | grep -qF -- "$guard" && echo yes || echo no)"
+done
+check "promote needs a tag" yes "$(job promote | grep -qF -- "$guard" && echo yes || echo no)"
+check "release needs a tag" yes "$(job release | grep -qF -- "$guard" && echo yes || echo no)"
+# check-image-platforms.py: the joined image holds what was started, and nothing else.
+for p in amd64 arm64; do
+  mkdir -p "$work/kept-$p"
+  echo "$p" >"$work/kept-$p/platform"
+  echo "sha256:$p" >"$work/kept-$p/digest"
+done
+joined() { # <expected exit> <what> <manifests>
+  code=0
+  printf '{"manifests":[%s]}' "$3" |
+    python3 "$root/scripts/check-image-platforms.py" "$work/kept-amd64" "$work/kept-arm64" >/dev/null 2>&1 || code=$?
+  check "$2" "$1" "$code"
+}
+m() { printf '{"digest":"sha256:%s","platform":{"os":"linux","architecture":"%s"}}' "$1" "$2"; }
+joined 0 "both images that were started" "$(m arm64 arm64),$(m amd64 amd64)"
+joined 1 "one is missing" "$(m amd64 amd64)"
+joined 1 "one is another image" "$(m amd64 amd64),$(m other arm64)"
+joined 1 "one is under the wrong platform" "$(m amd64 arm64),$(m arm64 amd64)"
+joined 1 "one more than was started" "$(m amd64 amd64),$(m arm64 arm64),$(m other s390x)"
+joined 1 "none" ""
 check "image publishes by digest" yes "$(has image 'release-publish.sh digest')"
 check "image attests" yes "$(has image 'attest-build-provenance')"
 # The components are listed (NA-16): both Rust crates and the UI, each checked against its lock file, and none may be missing.
@@ -154,9 +196,14 @@ check "promote takes turns by series" yes "$(has promote 'group: release-promote
 check "and none is cancelled" yes "$(has promote 'cancel-in-progress: false')"
 check "promote fetches the tags" yes "$(has promote 'fetch-tags: true')"
 check "verify hands on no tags" 0 "$(grep -c 'outputs.tags' "$yml" || true)"
-# The only push by podman is into the runner's own registry.
-check "one podman push" 1 "$(grep -c 'podman.* push' "$yml")"
-check "to the runner" yes "$(has image 'docker://127.0.0.1:5000/ehr:candidate')"
+# Every push by podman is in release-platform.sh, into the runner's own registry.
+check "no podman push here" 0 "$(grep -c 'podman.* push' "$yml" || true)"
+# shellcheck disable=SC2016 # the script's own words
+check "two pushes there" 2 "$(grep -c '$podman .*push' "$root/scripts/release-platform.sh")"
+check "staging is this machine" 1 "$(grep -c '^staging="127.0.0.1:5000/ehr"$' "$root/scripts/release-platform.sh")"
+# shellcheck disable=SC2016 # the script's own words
+check "and both go to it" 2 \
+  "$(sed -e ':a' -e '/\\$/{N; s/\\\n//; ba' -e '}' "$root/scripts/release-platform.sh" | grep '$podman .*push' | grep -c '"docker://$staging:')"
 check "nothing else copies" 0 "$(grep -c 'skopeo copy' "$yml" || true)"
 
 # --- conformance-report.sh and release-conformance-note.sh

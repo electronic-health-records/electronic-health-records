@@ -115,6 +115,10 @@ python3 scripts/check-image-sbom.py sbom/electronic-health-record-image.cdx.json
 
 Install `trivy` at the version and checksum `release.yml` pins.
 
+Building both platforms on one machine, as above, compiles the other one under emulation, which takes hours, and does
+not start it. With a machine of each, run `scripts/release-platform.sh build` on each and `join` on one, as the
+workflow does.
+
 The second platform is built under emulation and is slow. `smoke-image.sh` runs the image for the machine it is on.
 
 ### 7. Publish by digest, then tag (jobs `image` and `promote`)

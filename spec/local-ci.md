@@ -25,7 +25,7 @@ Edit shared configuration and the hazard checker in the laboratory module. Edit 
 
 **Releases (CQ-57).** A tag `vX.Y.Z` stops unless the newest `ci-ok` check on that commit succeeded. The image is built into
 a registry on the runner, started with a throwaway PostgreSQL and asked whether it is live and refuses a request with no
-token (`scripts/smoke-image.sh`, amd64 only), published to GHCR **by digest, with no tag**, and attested. One job,
+token (`scripts/smoke-image.sh`, on each platform), published to GHCR **by digest, with no tag**, and attested. One job,
 `promote`, then waits for every check, the FHIR conformance report included (AD-42), and tags it: the version, `sha-<commit>`, and `major.minor` only for the highest patch of that series
 (`scripts/release-tags.sh`). **The tags are worked out when they are given, not when the run begins (CQ-66):** `promote`
 fetches every git tag again and takes its turn in a queue of its own for each `major.minor`
@@ -33,8 +33,14 @@ fetches every git tag again and takes its turn in a queue of its own for each `m
 newer image. GitHub keeps one waiting job for each queue: a third promotion of one series arriving while one runs and
 one waits cancels the one that waited, which then has no tags and is run again by hand. The registry's own tags are
 not read. A failure before `promote` leaves no tag. `scripts/test_release.sh` (gate `docs-release`)
-checks the scripts and that no other job names the image. **Never run on GitHub: no release has been made.** Not covered:
-the arm64 image is not started; the UI image is not released; a failure inside `promote` can leave some of the tags, all on
+checks the scripts and that no other job names the image.
+
+**One machine for each platform (2026-12-27).** Until then the image was built for both platforms on one amd64 machine,
+arm64 under emulation: the 0.4.0 image took about two and a half hours and 0.5.0 more than three, and the arm64 one was
+never started. The job `platform` now builds and starts each on a runner of its own (`scripts/release-platform.sh`), and
+`image` joins the two, refusing a whole that holds anything but what was started (`scripts/check-image-platforms.py`).
+Run by hand (`workflow_dispatch`) the workflow is a rehearsal that publishes nothing. Not covered:
+the arm64 image's packages are not listed or scanned; the UI image is not released; a failure inside `promote` can leave some of the tags, all on
 the attested digest, and a failure after it leaves tags with no GitHub release.
 
 Measured 2026-11-04 (one run and the last 200 statuses; the 30-day table is task LC-1): about 40 job-minutes and 11 to 16 minutes by the clock per push; 143 success, 14 failure, 39 cancelled. The repository is public, so
