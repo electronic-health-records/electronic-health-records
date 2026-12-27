@@ -24,6 +24,13 @@ and add its link here.
 - **Fixed (clinical, H-043, H-107)** — When a retry confirmed a save but the reader could no longer see the entry, the allergy and referral forms kept the completed draft and its key. The next entry could then be refused. Both forms now clear on confirmation and give the next entry a fresh key. A refusal without confirmation or a lost answer keeps the draft and key.
 - **Limits** — No change to permissions or service behaviour. Tested with synthetic responses only, without a live record service or clinical validation.
 
+## 2026-12-27 — Nine hazards now name their tests
+
+- **Changed:** `hazard-log.csv`: H-036, H-039, H-040, H-041, H-049, H-051, H-060, H-086 and H-102 name the tests that back their controls, so renaming or deleting one fails the check. No status, rating or control changed.
+- **Added:** two database tests for claims that no test covered. With login off, nobody can retire a hazard (H-036 said this was tested). A registration with one name too many is refused by the served route and stored nowhere (H-060). Each fails with its guard removed.
+- **Found:** CI skips the database cases of the backup and restore drill test, for want of Postgres 19 (H-086, now said in its residual).
+- **Not done / not verified:** no control was judged by the Clinical Safety Officer. The named tests do not prove every sentence of each control. H-026 to H-032, H-063 to H-065, H-099 and H-104 name no test because what they describe is not built.
+
 ## 2026-12-27 — Eighteen design tasks that were written and never ticked
 
 - **Changed:** `tasks.md`: VC-1, VC-5, VC-7 to VC-10, VC-12, SW-5, VW-5, VW-6, DX-1, DX-7, DX-8, HM-1, HM-4, MT-2, TO-7 and PC-9 are ticked, each after reading the text its acceptance line asks for. CA-1 and CA-3 carry the note PC-9 asked for. OR-1, OR-4, CA-3 and EM-2 carry the note PC-5 asked for; PC-5 stays open, since its proposal is not confirmed.

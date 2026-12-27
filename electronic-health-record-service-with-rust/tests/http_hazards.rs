@@ -264,3 +264,46 @@ async fn only_the_clinical_safety_officer_retires_a_hazard_and_only_with_evidenc
     })
     .await;
 }
+
+/// AS-17, H-036. With login off there is no token, so there is no Clinical Safety Officer: a hazard can be
+/// raised, and nobody can retire it, however complete the evidence.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn with_login_off_nobody_retires_a_hazard() {
+    let db_url = std::env::var("DB_URL").expect("DB_URL must be set for --ignored tests");
+    let settings: Vec<(&str, &str)> = vec![("DB_URL", &db_url), ("EHR_REQUIRE_AUTH", "false")];
+    request_with::<App, _, _>(&settings, |server, _ctx| async move {
+        let raised = server
+            .post("/api/hazards")
+            .json(&json!({ "title": "t", "severity": 4, "likelihood": 2 }))
+            .await;
+        assert_eq!(
+            raised.status_code(),
+            StatusCode::CREATED,
+            "{}",
+            raised.text()
+        );
+        let one = format!(
+            "/api/hazards/{}",
+            raised.json::<Value>()["id"].as_str().unwrap()
+        );
+        let denied = server.put(&one).json(&retire(HASH, 1)).await;
+        assert_eq!(
+            denied.status_code(),
+            StatusCode::FORBIDDEN,
+            "{}",
+            denied.text()
+        );
+        let id = raised.json::<Value>()["id"].as_str().unwrap().to_string();
+        let list: Value = server.get("/api/hazards").await.json();
+        let after = list["hazards"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|h| h["id"] == id.as_str())
+            .unwrap_or_else(|| panic!("the hazard is listed: {list}"));
+        assert_eq!(after["version"], 1, "{after}");
+        assert_eq!(after["hazard"]["state"], "open", "{after}");
+    })
+    .await;
+}

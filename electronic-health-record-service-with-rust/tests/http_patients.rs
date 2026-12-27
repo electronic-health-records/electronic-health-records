@@ -1101,3 +1101,37 @@ async fn a_bad_body_is_a_problem_that_says_what_was_wrong_and_quotes_nothing() {
     })
     .await;
 }
+
+/// CQ-20, H-060. The list limit is on the routes the service serves, not only on the middleware by itself: a
+/// registration with one name too many is refused by name, and nothing is stored.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn a_list_over_the_limit_is_refused_by_the_served_route_and_nothing_is_stored() {
+    use electronic_health_record::list_limits::MAX_ITEMS;
+    request_with::<App, _, _>(&settings(), |server, _ctx| async move {
+        let family = tag("Overlong");
+        let mut body = patient(&family, &dob());
+        body["names"][0]["given"] = serde_json::json!(vec!["Ann"; MAX_ITEMS + 1]);
+        let refused = server
+            .post("/api/patients")
+            .json(&serde_json::json!({ "patient": body }))
+            .await;
+        assert_eq!(
+            refused.status_code(),
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "{}",
+            refused.text()
+        );
+        assert_eq!(
+            refused.json::<serde_json::Value>()["field"],
+            "patient.names[0].given"
+        );
+        let found: serde_json::Value = server
+            .get("/api/patients")
+            .add_query_param("family", &family)
+            .await
+            .json();
+        assert_eq!(found["results"], serde_json::json!([]), "{found}");
+    })
+    .await;
+}
