@@ -1,5 +1,9 @@
 # Changelog — Care Pathway
 
+## 2026-12-27 — The service image lists its crates
+
+- The image ships `Cargo.lock` for scanners, and its build runs `--version` once, so that a missing library fails the build. It still has a shell and a package manager.
+
 ## 2026-12-27 — Review open enrolments (AD-49, H-006)
 
 - The [operator check](operations/ad-49-open-enrolments.sql) finds open enrolments left on retired or missing pathways and groups repeated enrolments by person and live pathway. It omits person references. It cannot tell whether a repeat was deliberate or restore a missing enrolment.

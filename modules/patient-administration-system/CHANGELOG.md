@@ -7,6 +7,11 @@ the member crates at a point in time. For per-crate detail, see:
 - [`patient-administration-system-frontend/CHANGELOG.md`](patient-administration-system-frontend/CHANGELOG.md)
 - [`patient-administration-system-ui-with-svelte/CHANGELOG.md`](patient-administration-system-ui-with-svelte/CHANGELOG.md)
 
+## 2026-12-28 — The server image lists its crates
+
+- **Changed** — The image ships the workspace's `Cargo.lock`, so that a scanner sees its crates.
+- **Limits** — The lock file covers the whole workspace, so a finding may be in a crate that the server does not use.
+
 ## 2026-12-28 — CI builds and tests both patient apps (MOB-5, in part)
 
 - The iOS app's 14 tests and Simulator build, and the Android app's 19 tests, debug APK and lint, now run in the repository's mobile CI jobs. All passed as the apps stood; no app code changed. The Android Gradle wrapper now pins the checksum of the distribution it downloads.
