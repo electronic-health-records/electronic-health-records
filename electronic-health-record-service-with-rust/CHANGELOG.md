@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- **Fixed (AD-86)** — Help names the settings checked offline. A malformed reminder interval fails both checking and startup. The service refuses the framework task command before opening a database connection.
+- **Limit** — Some service settings are still checked only during startup. The offline command cannot confirm database connectivity.
+
 - **Changed (GN-8, H-001):** a comparison may carry the reason `one_name_in_languages` with a `languages` list, and two given names that are one name in two languages score as a nickname does, so more possible duplicates can be offered. No link is made by it.
 - **Changed (FH-13, H-012):** the MLLP feed reads `0x92` in `8859/1` as the curly apostrophe of Windows, where the message was kept for a person.
 - **Changed (PC-10, H-106):** `request-cancel` is allowed from `appointment-booked` and `no-show` too, and is among their `next` steps. It still leads only to `cancel-requested`.

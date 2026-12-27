@@ -1111,6 +1111,7 @@ dependencies = [
  "axa-test",
  "axum",
  "base64 0.22.1",
+ "clap",
  "criterion",
  "electronic-health-record-domain",
  "electronic-health-record-matcher",

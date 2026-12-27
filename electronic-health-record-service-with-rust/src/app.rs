@@ -201,6 +201,9 @@ impl App {
     pub async fn run(cli: Cli) -> Result<()> {
         // First: whoever installs a provider first wins, and axa installs ring when it connects (PQ-3).
         crate::crypto::install_provider();
+        if matches!(cli.command, Command::Task { .. }) {
+            return Err(Error::string("this service registers no tasks"));
+        }
         let environment = cli.environment();
         // FH-1: a name nobody reads is a setting somebody thinks is on. `health` runs beside a server that has started.
         if !matches!(cli.command, Command::Health { .. }) {
@@ -221,6 +224,10 @@ impl App {
         }
         // FH-12: the two commands that serve, or say whether serving would work. The others write no audit row.
         if matches!(cli.command, Command::Check | Command::Start { .. }) {
+            crate::task_reminders::interval_from(
+                crate::runtime::setting(crate::task_reminders::SETTING).as_deref(),
+            )
+            .map_err(Error::Message)?;
             crate::audit_key::check(&environment, crate::runtime::setting)
                 .map_err(Error::Message)?;
         }
