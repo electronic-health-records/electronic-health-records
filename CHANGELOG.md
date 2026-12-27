@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-27 — Keep a new nutrition assessment through an access recheck (H-110)
+
+- **Fixed (clinical, H-110)** — When access to another list changes, a new nutrition assessment on the same chart keeps its values, retry key and any warning that the save outcome is unknown. Switching patient or losing permission to record clears it. A late reply to a discarded form cannot erase a new entry.
+- **Limits** — Corrections and error marks still close on recheck. The service’s permissions and assessment rules are unchanged. Tests use synthetic responses only. No clinical validation.
+
 ## 2026-12-27 — Reject invalid load timings before contacting the service
 
 - **Fixed (OS-5)** — The load CLI rejects a zero soak window, which could otherwise repeat forever. Zero durations, rates and repeat counts also return usage status 2, as do fractional or unsafe repeat counts. Zero warm-up and zero baseline tolerance remain valid.

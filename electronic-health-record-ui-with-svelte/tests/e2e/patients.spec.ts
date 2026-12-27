@@ -13545,6 +13545,65 @@ test("a browser that blocks storage still gets the page, and the choice of purpo
   expect(errors).toEqual([]);
 });
 
+test("nutrition keeps a new assessment and retry key when allergy access closes (H-110)", async ({
+  page,
+}) => {
+  await page.route(`**/api/proxy/api/patients/${ANN.id}`, (route) =>
+    json(route, 200, ANN),
+  );
+  await stubAllergies(page, PENICILLIN);
+  let reads = 0;
+  const sent: { key: string | undefined; body: string | null }[] = [];
+  await page.route(
+    "**/api/proxy/api/patients/*/nutrition-assessments",
+    (route) => {
+      const req = route.request();
+      if (req.method() === "GET") {
+        reads++;
+        return json(route, 200, { entries: [], completeness: "whole" });
+      }
+      sent.push({
+        key: req.headers()["idempotency-key"],
+        body: req.postData(),
+      });
+      return json(route, sent.length === 1 ? 503 : 201, {});
+    },
+  );
+  await page.goto(`/en-001/patients/${ANN.id}`);
+  await expect(page.getByText(/Penicillin/).first()).toBeVisible();
+  const section = page.getByRole("region", { name: "Nutrition assessments" });
+  const weight = section.getByLabel("Weight (kg)", { exact: true });
+  await section.getByLabel("Day of the assessment").fill("2026-12-23");
+  await weight.fill("61,4");
+  await section
+    .getByLabel("How the weight was found")
+    .selectOption("estimated");
+  await section.getByLabel("Height (cm)", { exact: true }).fill("171");
+  await section
+    .getByLabel("Muscle", { exact: true })
+    .selectOption("not-assessed");
+  await section.getByLabel("Eating or absorbing less").selectOption("yes");
+  await section.getByLabel("Inflammation", { exact: true }).selectOption("no");
+  const save = section.getByRole("button", {
+    name: "Record a nutrition assessment",
+  });
+  await save.click();
+  const status = section.getByRole("status");
+  await expect(status).toContainText("It is not known whether this was saved");
+  expect(sent[0].key).toBeTruthy();
+
+  await stubAllergies(page, {}, 403);
+  await lookAgain(page);
+  await expect.poll(() => reads).toBe(2);
+  await expect(weight).toHaveValue("61,4");
+  await expect(status).toContainText("It is not known whether this was saved");
+  await save.click();
+  await expect(status).toHaveText("Recorded.");
+  expect(sent).toHaveLength(2);
+  expect(sent[1]).toEqual(sent[0]);
+  await expect(weight).toHaveValue("");
+});
+
 test("nutrition: the section says none recorded and never none, records an assessment, and shows what the criteria say with their source (EM-3, H-110)", async ({
   page,
 }) => {

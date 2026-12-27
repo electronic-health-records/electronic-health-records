@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Fixed (clinical, H-110)** — When access to another list changes, a new nutrition assessment on the same chart keeps its values, retry key and any warning that the save outcome is unknown. Switching patient or losing permission to record clears it. A late reply to a discarded form cannot erase a new entry.
+- **Limits** — Corrections and error marks still close on recheck. The service’s permissions and assessment rules are unchanged. Tests use synthetic responses only. No clinical validation.
+
 - **Fixed (H-046)** — The chart checks death reports alongside the banner every visible minute and on return to the tab. A new warning hides the old claim that there are no reports. A failed check marks retained rows as stale, and a refusal clears them. A draft stays in place, but staff must review a changed report before acting on it.
 - **Limits** — The two reads can still see different points in time. Service permissions and clinical rules are unchanged. Tests used synthetic responses only, with no clinical validation.
 
