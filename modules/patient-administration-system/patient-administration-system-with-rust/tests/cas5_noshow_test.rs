@@ -91,6 +91,15 @@ async fn reviews_and_assessments_follow_the_effective_weights() {
     reset(&s).await;
 }
 
+async fn date_profiles_before_visits(s: &AppState, person: Uuid) {
+    for sql in [
+        "UPDATE person_demographics SET updated_at=now()-interval '180 days' WHERE person_id=$1",
+        "UPDATE patient_communication_profiles SET updated_at=now()-interval '180 days' WHERE person_id=$1",
+    ] {
+        s.db.run(Stmt::new(sql, [person.into()])).await.unwrap();
+    }
+}
+
 /// Everything the tests set, put back.
 async fn reset(s: &AppState) {
     for k in [
@@ -764,6 +773,22 @@ async fn the_fairness_audit_backtests_by_quintile_and_language_withholds_small_c
             ))
             .await
             .unwrap();
+            date_profiles_before_visits(&s, person).await;
+            // An older miss entered today cannot raise the prediction for the visit ten days ago.
+            let early =
+                Timestamp::now() - patient_administration_system::time::try_days(400).unwrap();
+            let prior = AppointmentRepository::create(
+                &s.db,
+                &Appointment::new(person, early, early + SignedDuration::from_mins(15)),
+            )
+            .await
+            .unwrap();
+            s.db.run(Stmt::new(
+                "UPDATE appointments SET status='no_show',updated_at=now() WHERE id=$1",
+                [prior.id.into()],
+            ))
+            .await
+            .unwrap();
             history(&s, person, if missed { "no_show" } else { "fulfilled" }, 1).await;
         }
     }
@@ -780,6 +805,7 @@ async fn the_fairness_audit_backtests_by_quintile_and_language_withholds_small_c
     let q1 = cell("1");
     assert_eq!(q1["suppressed"], false);
     assert_eq!(q1["observed_no_show_rate"], 0.0);
+    assert_eq!(q1["mean_predicted"], 0.1);
     let q5 = cell("5");
     assert_eq!(q5["observed_no_show_rate"], 1.0);
     assert!(
@@ -802,6 +828,20 @@ async fn the_fairness_audit_backtests_by_quintile_and_language_withholds_small_c
             .as_str()
             .unwrap()
             .contains("Support only")
+    );
+    // A change today cannot reassign historical visits to today's language or quintile.
+    let later = format!("z{}", &Uuid::new_v4().simple().to_string()[..6]);
+    s.db.run(Stmt::new("UPDATE person_demographics SET age_band='75+',deprivation_quintile=4,updated_at=now()
+        WHERE person_id IN (SELECT person_id FROM patient_communication_profiles WHERE preferred_language=$1)",[lang.clone().into()])).await.unwrap();
+    s.db.run(Stmt::new("UPDATE patient_communication_profiles SET preferred_language=$2, updated_at=now() WHERE preferred_language=$1",
+        [lang.clone().into(),later.clone().into()])).await.unwrap();
+    let changed = s.noshow.fairness_audit(365, None).await.unwrap();
+    assert!(changed.how_to_read.contains("unknown"));
+    assert!(
+        !changed
+            .cells
+            .iter()
+            .any(|cell| cell.language == later || cell.language == lang)
     );
     let json = audit.to_string();
     assert!(!json.contains("person_id"));
@@ -1374,6 +1414,7 @@ async fn the_fairness_audit_figures_follow_the_lead_time_and_the_top_tenth() {
             ))
             .await
             .unwrap();
+            date_profiles_before_visits(&s, person).await;
             let start =
                 Timestamp::now() - patient_administration_system::time::try_days(15).unwrap();
             let mut a = Appointment::new(person, start, start + SignedDuration::from_mins(15));

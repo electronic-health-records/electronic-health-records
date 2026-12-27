@@ -9,8 +9,8 @@ use patient_administration_system_domain::arith::in_range;
 const AUDIT_APPOINTMENTS: i64 = 50_000;
 
 impl NoShowService {
-    /// Backtest the model on appointments that have already had an outcome, as the model would have scored
-    /// them with only what was known then, split by deprivation quintile and language. For a reviewer: it
+    /// Backtest the model on appointments that have already had an outcome, using surviving inputs
+    /// dated before each visit, split by deprivation quintile and language. For a reviewer: it
     /// shows whether the model's predictions fall harder on one group than the outcomes do. Cells under k are
     /// withheld. This runs whether or not the score is switched on: evidence comes before approval.
     pub async fn fairness_audit(&self, days: i64, k: Option<i64>) -> Result<FairnessAudit> {
@@ -47,11 +47,11 @@ impl NoShowService {
             .all(Stmt::new("SELECT a.status, a.start_datetime, a.created_at, d.age_band, \
                    COALESCE(d.deprivation_quintile::text, 'unknown') AS q, COALESCE(cp.preferred_language, 'unknown') AS lang, \
                    (SELECT count(*) FROM appointments p WHERE p.person_id = a.person_id AND p.id <> a.id AND p.deleted_at IS NULL \
-                      AND p.start_datetime < a.start_datetime AND p.status = 'no_show')::bigint AS missed, \
+                      AND p.start_datetime < a.start_datetime AND p.updated_at < a.start_datetime AND p.status = 'no_show')::bigint AS missed, \
                    (SELECT count(*) FROM appointments p WHERE p.person_id = a.person_id AND p.id <> a.id AND p.deleted_at IS NULL \
-                      AND p.start_datetime < a.start_datetime AND p.status IN ('fulfilled','arrived'))::bigint AS attended \
-                 FROM appointments a LEFT JOIN person_demographics d ON d.person_id = a.person_id \
-                 LEFT JOIN patient_communication_profiles cp ON cp.person_id = a.person_id \
+                      AND p.start_datetime < a.start_datetime AND p.updated_at < a.start_datetime AND p.status IN ('fulfilled','arrived'))::bigint AS attended \
+                 FROM appointments a LEFT JOIN person_demographics d ON d.person_id = a.person_id AND d.updated_at < a.start_datetime \
+                 LEFT JOIN patient_communication_profiles cp ON cp.person_id = a.person_id AND cp.updated_at < a.start_datetime \
                  WHERE a.deleted_at IS NULL AND a.status IN ('fulfilled','arrived','no_show') \
                    AND a.start_datetime > now() - make_interval(days => $1::int) AND a.start_datetime < now() \
                  ORDER BY a.start_datetime DESC LIMIT $2",
@@ -69,7 +69,7 @@ impl NoShowService {
         }
         let mut cells: BTreeMap<(String, String), Acc> = BTreeMap::new();
         let mut all = Acc::default();
-        // Pass 1: the model's probability for each past appointment, as it would have been.
+        // Pass 1: the model's probability for each past appointment, from surviving pre-visit inputs.
         let mut scored: Vec<(f64, bool, (String, String))> = Vec::new();
         for r in &rows {
             let start: Timestamp = r.col("start_datetime")?;
@@ -166,7 +166,7 @@ impl NoShowService {
                 share_in_top_tenth: r3(all.high as f64 / all.n as f64),
             }),
             cells: out,
-            how_to_read: "calibration_gap is mean predicted minus observed no-show rate. A group with a much larger share in the top tenth than its observed rate supports, or a large gap of either sign, is a reason to reject the model or change its weights. Support only: this model never removes or reorders a slot.".into(),
+            how_to_read: "Reconstruction at visit start with current weights. Later profile updates leave age, deprivation or language unknown. Earlier outcomes recorded or changed later are omitted. Earlier versions are unavailable. This can change the results. calibration_gap is mean predicted minus observed no-show rate. A group with a much larger share in the top tenth than its observed rate supports, or a large gap of either sign, is a reason to reject the model or change its weights. Support only: this model never removes or reorders a slot.".into(),
         })
     }
 
