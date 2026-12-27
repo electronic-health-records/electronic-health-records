@@ -9,6 +9,12 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Added — Open enrolment report tests (AD-49, H-006)
+
+- PostgreSQL tests run the [registry check](../operations/ad-49-open-enrolments.sql)
+  in a read-only transaction after a synthetic merge and against older
+  enrolment states the API now prevents. No API or merge behaviour changed.
+
 ### Fixed — Duplicate review checks both pathways (AD-53)
 
 - With sign-in enforced, the queue and its audit entries exclude pairs

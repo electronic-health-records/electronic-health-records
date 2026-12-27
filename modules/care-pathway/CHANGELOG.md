@@ -1,5 +1,9 @@
 # Changelog — Care Pathway
 
+## 2026-12-27 — Review open enrolments (AD-49, H-006)
+
+- The [operator check](operations/ad-49-open-enrolments.sql) finds open enrolments left on retired or missing pathways and groups repeated enrolments by person and live pathway. It omits person references. It cannot tell whether a repeat was deliberate or restore a missing enrolment.
+
 ## 2026-12-27 — Continue duplicate review after an empty page (AD-53, H-003)
 
 - The review screen follows the signed next link and restarts the pending list when a decision changes page positions. A refused read clears the list. A 404 on a decision hides that pair. Tested with synthetic responses. Concurrent edits by other reviewers may still shift offsets between requests.

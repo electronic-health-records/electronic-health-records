@@ -1015,6 +1015,18 @@ existing row is `Model::redact_for_entity` (the Art. 17 erasure path),
 which destroys `snapshot` and stamps `redacted_at` while leaving `hash`
 and `prev_hash` intact so the chain still verifies.
 
+**Operational review of open enrolments (AD-49, H-006).** The standalone
+[read-only report](../../operations/ad-49-open-enrolments.sql) follows
+the [registry rules](../../spec/10-persistence.md) in a PostgreSQL
+session outside the API. `pathway_unavailable` gives one enrolment per
+row even if its person reference is unreadable. `multiple_open` groups
+enrolments by live pathway and the UUID in `person:<uuid>`. Accept the
+same simple, hyphenated, braced and URN forms as the enrolment API.
+Compare their UUID values. Missing, invalid or nil UUIDs
+provide no evidence of a shared person. The report does not decide
+which enrolment to keep. The PostgreSQL suite runs the operator's SQL
+in a read-only transaction against synthetic records.
+
 ## 11. Testing strategy
 
 The integration tests are two shared programs, `tests/main.rs` and `tests/outbox.rs` (the `outbox` transport), and

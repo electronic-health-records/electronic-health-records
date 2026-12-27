@@ -41,4 +41,12 @@ lists overlapping appointments for one clinician in the PAS database, including 
 on different schedules (AD-49, AD-48, PAS H-33). It excludes pairs on the same schedule.
 The PAS PostgreSQL test is `tests/core3_resources_test.rs::the_double_booking_report_lists_each_clinician_clash_once`.
 
+### Care pathway
+
+The [open enrolment check](../../modules/care-pathway/operations/ad-49-open-enrolments.sql)
+runs on the standalone registry database. Follow the [registry instructions](../../modules/care-pathway/README.md#check-open-enrolments-after-a-merge-or-retirement).
+It lists open enrolments on missing or retired pathways and groups repeated open enrolments
+for one person on a live pathway (AD-49, AD-6, care pathway H-006). The PostgreSQL tests
+in the registry service's `tests/requests/instances.rs` run the report with writes forbidden.
+
 **Not built:** running a check on a schedule, or anything that corrects a record.

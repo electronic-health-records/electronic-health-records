@@ -7,6 +7,7 @@ use axa_test::prelude::*;
 use care_pathway_service::app::App;
 use serde_json::{Value, json};
 use serial_test::serial;
+use uuid::Uuid;
 
 #[tokio::test]
 #[serial]
@@ -627,9 +628,14 @@ async fn create_pathway(request: &TestServer, name: &str) -> String {
 
 /// Enrol a new person on `pathway`, returning the instance's pid.
 async fn enrol(request: &TestServer, pathway: &str) -> String {
+    enrol_subject(request, pathway, &format!("person:{}", Uuid::new_v4())).await
+}
+
+/// Keep the submitted spelling of a synthetic subject reference.
+async fn enrol_subject(request: &TestServer, pathway: &str, subject: &str) -> String {
     let instance: Value = request
         .post(&format!("/api/care-pathways/{pathway}/instances"))
-        .json(&json!({ "subject_ref": format!("person:{}", uuid::Uuid::new_v4()) }))
+        .json(&json!({ "subject_ref": subject }))
         .await
         .json();
     instance["pid"].as_str().unwrap().to_string()
@@ -708,6 +714,151 @@ async fn merging_a_pathway_moves_its_patients_to_the_survivor() {
                 assert_eq!(row["snapshot"]["to_pathway_pid"], main.as_str());
             }
         }
+    })
+    .await;
+}
+
+/// Run the operator's exact SQL with writes forbidden. The report must
+/// not expose the person reference, even as an extra column.
+async fn enrolment_report(db: &sqlx::PgPool) -> Vec<(String, Uuid, Vec<Uuid>)> {
+    use sqlx::Row as _;
+
+    let mut tx = db.begin().await.unwrap();
+    sqlx::query("SET TRANSACTION READ ONLY")
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    let rows = sqlx::query(include_str!(
+        "../../../operations/ad-49-open-enrolments.sql"
+    ))
+    .fetch_all(&mut *tx)
+    .await
+    .unwrap();
+    tx.rollback().await.unwrap();
+    rows.iter()
+        .map(|row| {
+            let names: Vec<_> = row.columns().iter().map(sqlx::Column::name).collect();
+            assert_eq!(names, ["finding", "pathway_pid", "enrolment_pids"]);
+            (
+                row.get("finding"),
+                row.get("pathway_pid"),
+                row.get("enrolment_pids"),
+            )
+        })
+        .collect()
+}
+
+// AD-49, H-006. Today's merge preserves both enrolments. Neither an
+// unrelated patient nor the same person's closed enrolment belongs in the group.
+#[tokio::test]
+#[serial]
+#[ignore = "requires PostgreSQL"]
+async fn enrolment_report_groups_open_instances_after_a_merge() {
+    super::isolate_search_index();
+    request::<App, _, _>(|request, ctx| async move {
+        let main = create_pathway(&request, "Survivor").await;
+        let other = create_pathway(&request, "Duplicate").await;
+        let person = Uuid::new_v4();
+        let subject = format!("person:{person}");
+        let active = enrol_subject(&request, &main, &subject).await;
+        let held = enrol_subject(&request, &other, &format!("person:{:X}", person.simple())).await;
+        set_status(&request, &held, "on_hold").await;
+        let closed = enrol_subject(&request, &other, &subject).await;
+        set_status(&request, &closed, "completed").await;
+        enrol(&request, &main).await;
+        assert!(enrolment_report(&ctx.db).await.is_empty());
+
+        let merged = request
+            .post("/api/care-pathways/merge")
+            .json(&json!({ "main_pid": main, "duplicate_pid": other }))
+            .await;
+        assert_eq!(merged.status_code(), 200);
+        let survivor = Uuid::parse_str(&main).unwrap();
+        let mut pids = vec![
+            Uuid::parse_str(&active).unwrap(),
+            Uuid::parse_str(&held).unwrap(),
+        ];
+        pids.sort_unstable();
+        assert_eq!(
+            enrolment_report(&ctx.db).await,
+            [("multiple_open".to_owned(), survivor, pids.clone())]
+        );
+
+        // More occurrences stay in the same group.
+        for subject in [
+            format!("person:URN:UUID:{person}"),
+            format!("person:{{{person}}}"),
+        ] {
+            let pid = enrol_subject(&request, &main, &subject).await;
+            pids.push(Uuid::parse_str(&pid).unwrap());
+        }
+        pids.sort_unstable();
+        assert_eq!(
+            enrolment_report(&ctx.db).await,
+            [("multiple_open".to_owned(), survivor, pids)]
+        );
+    })
+    .await;
+}
+
+// AD-49, H-006. Recreate legacy rows the API now prevents, including
+// unavailable templates and unparseable references.
+#[tokio::test]
+#[serial]
+#[ignore = "requires PostgreSQL"]
+async fn enrolment_report_finds_open_instances_on_unavailable_pathways() {
+    super::isolate_search_index();
+    request::<App, _, _>(|request, ctx| async move {
+        let retired = create_pathway(&request, "Retired").await;
+        let deleted = request
+            .delete(&format!("/api/care-pathways/{retired}"))
+            .await;
+        assert_eq!(deleted.status_code(), 200);
+        let retired = Uuid::parse_str(&retired).unwrap();
+        let missing = Uuid::new_v4();
+        let live = Uuid::parse_str(&create_pathway(&request, "Live").await).unwrap();
+        let mut expected = Vec::new();
+        let id = Uuid::new_v4();
+        let person = format!("person:{id}");
+        // PostgreSQL accepts an extra hyphen here, but the enrolment API does not.
+        let mut malformed = id.to_string();
+        malformed.insert(4, '-');
+        assert!(Uuid::parse_str(&malformed).is_err());
+        let extra_hyphen = format!("person:{malformed}");
+        let nil = format!("person:{}", Uuid::nil());
+        for (pathway, subject, status, removed, report) in [
+            (retired, person.as_str(), "active", false, true),
+            (retired, person.as_str(), "on_hold", false, true),
+            (missing, "person:invalid", "active", false, true),
+            (retired, person.as_str(), "discontinued", false, false),
+            (missing, "person:invalid", "on_hold", true, false),
+            (live, person.as_str(), "active", false, false),
+            (live, person.as_str(), "active", true, false),
+            (live, extra_hyphen.as_str(), "active", false, false),
+            (live, "person:invalid", "active", false, false),
+            (live, "person:invalid", "active", false, false),
+            (live, nil.as_str(), "active", false, false),
+            (live, nil.as_str(), "active", false, false),
+        ] {
+            let pid = Uuid::new_v4();
+            sqlx::query(
+                "INSERT INTO pathway_instances (pid, pathway_pid, subject_ref, status, deleted_at)
+                 VALUES ($1, $2, $3, $4, CASE WHEN $5 THEN now() END)",
+            )
+            .bind(pid)
+            .bind(pathway)
+            .bind(subject)
+            .bind(status)
+            .bind(removed)
+            .execute(&ctx.db)
+            .await
+            .unwrap();
+            if report {
+                expected.push(("pathway_unavailable".to_owned(), pathway, vec![pid]));
+            }
+        }
+        expected.sort_unstable();
+        assert_eq!(enrolment_report(&ctx.db).await, expected);
     })
     .await;
 }

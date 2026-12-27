@@ -26,6 +26,31 @@ A module of the electronic-health-records repository: a **registry of clinical c
 python3 scripts/check-hazard-log.py .
 ```
 
+## Check open enrolments after a merge or retirement
+
+Older releases could retire a pathway and leave its open enrolments
+behind. A merge can also leave a person enrolled twice on the survivor.
+Run the [AD-49 report](operations/ad-49-open-enrolments.sql) from this
+directory with a read-only account on the standalone registry's synthetic
+PostgreSQL 19 database. The query reads across pathways outside the API's
+permission checks. Restrict access to the database and the resulting IDs.
+
+```sh
+PGOPTIONS='-c default_transaction_read_only=on' \
+  psql -X "${CARE_PATHWAY_DB_URL:?set the synthetic registry URL}" -v ON_ERROR_STOP=1 \
+  -f operations/ad-49-open-enrolments.sql
+```
+
+| Finding | What to review |
+| --- | --- |
+| `pathway_unavailable` | An active or on-hold enrolment points to a missing or retired pathway. Check the pathway history and whether the person is missing from the caseload. |
+| `multiple_open` | The listed enrolments share a person and a live pathway. Check whether each is intentional. The order of the IDs carries no priority. |
+
+The check reads current rows. It cannot prove a merge caused a finding
+or recover a closed enrolment. An invalid or nil person UUID cannot
+establish a repeat. Leave decisions about moving or closing an enrolment
+to the responsible team. The check changes nothing.
+
 ## Licence
 
 Any one of eight, or custom terms: [`LICENSE.md`](LICENSE.md).

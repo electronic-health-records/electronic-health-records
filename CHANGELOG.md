@@ -4,6 +4,10 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-27 — Check for hidden or repeated pathway enrolments (AD-49, H-020, care pathway H-006)
+
+- The [read-only check](modules/care-pathway/operations/ad-49-open-enrolments.sql) lists open enrolments on unavailable pathways and repeated open enrolments on a live pathway. It runs on the standalone registry. No records were corrected or clinically reviewed.
+
 ## 2026-12-27 — Reach later care pathway reviews (AD-53, H-005, care pathway H-003)
 
 - The review screen now offers **Load more** even when every pair on the current page was filtered out. It hides the pair details if a decision returns 404. Browser tests use synthetic responses. Permission changes are detected on a subsequent request.

@@ -66,6 +66,20 @@ roadmap), and the only relational projections are `pid` and `name`.
   side tables once search lands, to enable code-level queries and
   candidate blocking.
 
+#### Open enrolments after a merge or retirement (AD-49, H-006)
+
+The [operator check](../operations/ad-49-open-enrolments.sql) reads one
+snapshot of the registry. For each non-deleted enrolment with status
+`active` or `on_hold` it checks the pathway by pid, including pathways
+retired before AD-6. Report each enrolment on a missing or soft-deleted
+pathway. On a live pathway, report each group of two or more open
+enrolments for the same person together, including groups created by a
+merge. A group calls for review even if no merge was recorded.
+
+Return only the finding, pathway pid and sorted enrolment pids. Do not
+expose the person reference, infer a successor or change any record.
+The team reviewing the records decides whether the enrolments are intentional.
+
 ### 10.4 Bulk import / export — `bulk_jobs`
 
 Async bulk operations (§9.4) add one table, `bulk_jobs`, per the
