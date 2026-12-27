@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-27 — Two more "tested" claims that had no test
+
+- **Added:** two database tests for claims in H-038. The relay does not start when an outbox guard is turned off or dropped. When the death or consent lookup fails, nothing is sent or refused, and the event goes once the lookup works again. Both claims held.
+- **Changed:** `hazard-log.csv`: H-037, H-038 and H-042 name the tests behind their claims. No status, rating or control changed.
+- **Not done / not verified:** the named tests do not prove every sentence of each control; the HL7 validator's check in H-037 runs in its own CI job. Other hazards that say "tested" were not all audited.
+
 ## 2026-12-27 — Check sequence settings and restart values after a restore (H-086)
 
 - **Fixed** — The drill could report identical sequences even though the next insert would get a different ID. It now compares sequence settings, stored values and call flags without allocating IDs. The drill role needs read access to the sequences.

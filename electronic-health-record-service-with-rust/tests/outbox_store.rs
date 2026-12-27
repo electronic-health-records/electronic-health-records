@@ -105,7 +105,11 @@ struct Relay {
 
 impl Relay {
     async fn start(sinks: Sinks) -> Relay {
-        let outbox = Outbox::connect_existing(&url(), quick())
+        Relay::start_on(&url(), sinks).await
+    }
+
+    async fn start_on(database: &str, sinks: Sinks) -> Relay {
+        let outbox = Outbox::connect_existing(database, quick())
             .await
             .expect("the outbox tables, indexes and triggers are there");
         let (stop, stopped) = watch::channel(false);
@@ -1284,4 +1288,78 @@ async fn an_upgrade_with_events_owed_delivers_them_once_and_sends_no_delivered_e
         "the delivery is audited"
     );
     before.finish().await;
+}
+
+/// H-038. The relay does not start on a database whose outbox has lost a guard: without it an event or an attempt
+/// could be edited. A scratch database, so that no other test meets the loss.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn the_relay_does_not_start_without_its_triggers() {
+    let scratch = BeforeMigration::<0>::new().await;
+    scratch.upgrade().await;
+    Outbox::connect_existing(&scratch.url, quick())
+        .await
+        .expect("it starts with its triggers");
+
+    for (loss, sql) in [
+        (
+            "turned off",
+            "ALTER TABLE axa_outbox_payloads DISABLE TRIGGER axa_outbox_payloads_guard",
+        ),
+        (
+            "dropped",
+            "DROP TRIGGER axa_outbox_payloads_guard ON axa_outbox_payloads",
+        ),
+    ] {
+        sqlx::raw_sql(sql).execute(&scratch.db).await.expect(loss);
+        assert!(
+            Outbox::connect_existing(&scratch.url, quick())
+                .await
+                .is_err(),
+            "a relay must not start with a guard {loss}"
+        );
+    }
+    scratch.finish().await;
+}
+
+/// H-038. When the patient's death or consents cannot be looked up, nothing is decided: the event is not sent and
+/// not refused, and it goes once the lookup works again. A scratch database, whose table is taken away and put back.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn a_failed_death_or_consent_lookup_decides_nothing_and_the_event_waits() {
+    for table in ["death_assertion_current", "consent_current"] {
+        let scratch = BeforeMigration::<0>::new().await;
+        scratch.upgrade().await;
+        let db = &scratch.db;
+        let recipient = format!("sink-{}", nanos());
+        let p = patient(db).await;
+        let payload = serde_json::json!({"n": 1});
+        let id = enqueue(db, event(&recipient, Some(&p), &payload)).await;
+        let rename =
+            |from: &str, to: &str| AssertSqlSafe(format!("ALTER VIEW {from} RENAME TO {to}"));
+        sqlx::raw_sql(rename(table, "taken_away"))
+            .execute(db)
+            .await
+            .expect("take the table away");
+
+        let (all, calls) = sinks(&recipient, false);
+        let relay = Relay::start_on(&scratch.url, all).await;
+        settle().await;
+        assert_eq!(calls.load(Ordering::SeqCst), 0, "{table}: nothing sent");
+        assert_eq!(attempts(db, &id, "delivered").await, 0, "{table}");
+        assert_eq!(
+            audited(db, &id, 0).await,
+            0,
+            "{table}: no delivery recorded"
+        );
+
+        sqlx::raw_sql(rename("taken_away", table))
+            .execute(db)
+            .await
+            .expect("put it back");
+        assert_eq!(wait_for(db, &id, "delivered", 1).await, 1, "{table}");
+        relay.stop().await;
+        assert_eq!(calls.load(Ordering::SeqCst), 1, "{table}: sent once");
+        scratch.finish().await;
+    }
 }
