@@ -8,4 +8,6 @@ DCB0129-shaped safety file: clinical risk management plan, hazard log (`governan
 
 What DCB0129 asks for and what is here, all 61 requirements: [the gap table](../../governance/clinical-safety/dcb0129-gap.md). The order of the work: [the UK roadmap](../adoption/uk-roadmap.md).
 
+How a safety concern is reported and logged (UR-3, draft): [safety concerns](../../governance/clinical-safety/safety-concerns.md).
+
 Who may remove a hazard, and the evidence they must give: [`../hazard/index.md`](../hazard/index.md).

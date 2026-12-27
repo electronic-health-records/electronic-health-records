@@ -46,7 +46,7 @@ what is here is material for whoever does. The states:
 | 3.5.1 | A safety case report at each phase that the plan defines | none | [A template](safety-case-report-template.md). The plan defines no phases |
 | 3.5.2 | The officer approves each report | none | |
 | 3.5.3 | Each report is given to whoever receives the system | none | |
-| 3.6.1 | A safety incident management log | none | None here (UR-3) |
+| 3.6.1 | A safety incident management log | held | [A log](safety-concerns.csv) with [a check](../../scripts/check-safety-log.py). Empty (UR-3) |
 | 4.1.1 | The analysis that the plan describes is carried out | part | For every hazard in the log, by its author |
 | 4.1.2 | *Should* be done by a group of several disciplines, the officer among them | none | One author |
 | 4.1.3 | As thorough as the system's size and risk ask for | none | Nobody competent has judged that |
@@ -71,11 +71,11 @@ what is here is material for whoever does. The states:
 | 7.1.1 | A formal review before delivery | none | [The release checklist](../../operations/release/checklist.md) asks for the officer's decision, and there is no officer |
 | 7.1.2 | Its result is in the safety case report | none | |
 | 7.1.3 | The release's configuration is in the report | part | A release records its commit, its images and their contents (SBOM). There is no report to put them in |
-| 7.2.1 | A process for collecting and reviewing safety concerns after deployment | none | Security reports have [a route](../../SECURITY.md). A safety concern has none (UR-3) |
-| 7.2.2 | Each is weighed against the safety case | none | |
-| 7.2.3 | Action where one undermines it | none | |
-| 7.2.4 | Incidents are reported and resolved in good time | none | One maintainer, no on-call |
-| 7.2.5 | A record of each incident and how it ended | none | As 3.6.1 |
+| 7.2.1 | A process for collecting and reviewing safety concerns after deployment | part | A route and the steps for [safety concerns](safety-concerns.md). One maintainer reviews; nothing is deployed and no concern has gone through it |
+| 7.2.2 | Each is weighed against the safety case | part | Each is weighed against the hazard log. There is no safety case |
+| 7.2.3 | Action where one undermines it | part | The steps ask for a hazard change or a warning. Never yet used |
+| 7.2.4 | Incidents are reported and resolved in good time | part | Proposed targets. One maintainer, nobody on call, nothing yet reported or resolved |
+| 7.2.5 | A record of each incident and how it ended | held | [The log](safety-concerns.csv): what was done, who decided, when |
 | 7.3.1 | The process is applied to every change | part | A change that is clinical must change the log in the same commit (task AS-1). Its author decides whether it is clinical |
 | 7.3.2 | In proportion to the change | part | As above |
 | 7.3.3 | A safety case report for a change that alters the risk | none | |

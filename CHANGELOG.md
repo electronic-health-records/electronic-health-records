@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-27 — A way to report a safety concern, and a log for them (UR-3)
+
+- **Added (not clinical behaviour; no hazard changed):** [safety concerns](governance/clinical-safety/safety-concerns.md), a draft: how to report that the software did or could harm a patient, privately and without patient data, who does what, and that **nobody is on call**. A log, empty, with a check: the documentation job fails on a missing part, an unknown hazard id, or something shaped like an email address or a health number, and the sign-off job on a removed row.
+- **The DCB0129 gap table** now counts 4 requirements held, 25 in part and 32 with nothing (2, 21 and 38 before).
+- **Not done / not verified:** no concern has gone through it, not even as an exercise. No Clinical Safety Officer has read it. The reply targets are the security policy's, proposed and agreed by nobody. The check cannot recognise a person's name, or show that a person closed a concern. The new step in the sign-off job has not run on GitHub at the time of writing.
+
 ## 2026-12-27 — A name in another language puts a possible duplicate before a person (GN-8, H-001, H-002)
 
 - **Asked for by the maintainer, and changed (clinical):** David and Dafydd, and 240 other pairs of given names, now count as alike when two records are compared. Such a pair can be offered at registration or before a merge where it was not, and the person is told "the given names may be one name in different languages", with the languages.

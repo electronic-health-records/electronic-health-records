@@ -700,6 +700,12 @@
           "description": "How hazards are managed."
         },
         {
+          "title": "Safety concerns",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/governance/clinical-safety/safety-concerns.md",
+          "path": "governance/clinical-safety/safety-concerns.md",
+          "description": "Reporting that the software could harm a patient."
+        },
+        {
           "title": "Governance",
           "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/GOVERNANCE.md",
           "path": "GOVERNANCE.md",

@@ -11,6 +11,9 @@ itself to while it builds the software are in the [security policy](docs/securit
 | Owner | The maintainer ([MAINTAINERS.md](MAINTAINERS.md)) |
 | Next review | 2027-05-17, or sooner after any report that the policy handled badly |
 
+A concern that the software did, or could, lead to a patient being harmed is reported the same private way, with or
+without a security flaw: see [safety concerns](governance/clinical-safety/safety-concerns.md).
+
 **This software is not for clinical use, and no real patient's data may be put in it.** A report is still welcome and is handled
 as below: the point of building the process now is that it works before anyone depends on it.
 

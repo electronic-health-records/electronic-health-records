@@ -132,6 +132,7 @@
 
 - [Hazard log](https://github.com/electronic-health-records/electronic-health-records/blob/main/governance/clinical-safety/hazard-log.csv): The hazard log (never edit a status to accepted or closed).
 - [Risk management plan](https://github.com/electronic-health-records/electronic-health-records/blob/main/governance/clinical-safety/risk-management-plan.md): How hazards are managed.
+- [Safety concerns](https://github.com/electronic-health-records/electronic-health-records/blob/main/governance/clinical-safety/safety-concerns.md): Reporting that the software could harm a patient.
 - [Governance](https://github.com/electronic-health-records/electronic-health-records/blob/main/GOVERNANCE.md): How decisions are made.
 - [Security policy](https://github.com/electronic-health-records/electronic-health-records/blob/main/SECURITY.md): Reporting a vulnerability.
 

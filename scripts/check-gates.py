@@ -49,6 +49,7 @@ NOT_GATES = {
     ("hazard-log", "sh scripts/check-clinical-impact.sh"): "GitHub only: reads the pull request's label",
     ("hazard-signoff", "set -euo pipefail"): "GitHub only: asks GitHub for the newest commit whose push passed (AD-12)",
     ("hazard-signoff", "python3 scripts/check-hazard-log.py --base"): "GitHub only: reads the pull request's author",
+    ("hazard-signoff", "python3 scripts/check-safety-log.py --base"): "GitHub only: needs the base that the step above asks GitHub for",
     ("hazard-signoff", "python3 scripts/check-hazard-log.py --touched"): "not a gate: a hint in the job's summary, which "
                                                                         "fails nothing by what it lists (PR-2)",
     ("ci-ok", 'echo "$NEEDS"'): "GitHub only: the aggregate of the jobs",

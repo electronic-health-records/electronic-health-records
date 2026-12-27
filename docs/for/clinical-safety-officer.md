@@ -13,6 +13,9 @@ likelihood are the author's proposals and nobody has validated them. The plan is
 The project names no clinical safety officer. Each site names its own (OQ-2), and only that person can accept or close a
 hazard. A check refuses either state from anyone else.
 
+A safety concern is reported and logged as [safety concerns](../../governance/clinical-safety/safety-concerns.md) says. The log is empty, and
+nobody is on call.
+
 ## How it is kept
 
 A change that could alter what a clinician sees, decides or signs must change the hazard log in the same commit. Each

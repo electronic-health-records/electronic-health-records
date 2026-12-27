@@ -946,6 +946,9 @@ jobs:
           echo "Compared with $base, as $LOGIN"
           printf 'BASE=%s\nAUTHOR=%s\n' "$base" "$LOGIN" >> "$GITHUB_ENV"
       - run: python3 scripts/check-hazard-log.py --base "$BASE" --author "$AUTHOR"
+      # A safety concern is never removed from its log (UR-3).
+      - if: ${{ !cancelled() }}
+        run: python3 scripts/check-safety-log.py --base "$BASE"
       # The clinical decision support module keeps a hazard log and a reviewer list of its own.
       - if: ${{ !cancelled() }}
         working-directory: modules/clinical-decision-support

@@ -169,7 +169,7 @@ flowchart LR
 ## About the project
 
 [Contributing](CONTRIBUTING.md) · [Governance](GOVERNANCE.md) · [Maintainers](MAINTAINERS.md) ·
-[Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [News](NEWS.md) · [Request for comments](RFC.md) ·
+[Security](SECURITY.md) · [Safety concerns](governance/clinical-safety/safety-concerns.md) · [Changelog](CHANGELOG.md) · [News](NEWS.md) · [Request for comments](RFC.md) ·
 [AI statement](AI_STATEMENT.md) · [How to cite](CITATION.cff)
 
 ## Licence

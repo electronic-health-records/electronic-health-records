@@ -7,8 +7,8 @@ have their own bodies and were not looked at here ([Wales](../wales/index.md)).
 
 **In one paragraph.** The software cannot meet these standards by itself: most of what they ask for is a named person's or an
 organisation's to do. Nobody has yet taken the part of the manufacturer, and everything else waits on that. Until then the
-useful work is to have the material ready for whoever does. Of the 61 requirements of DCB0129, this repository holds 2, has
-part of 21, and has nothing for 38 ([line by line](../../governance/clinical-safety/dcb0129-gap.md)).
+useful work is to have the material ready for whoever does. Of the 61 requirements of DCB0129, this repository holds 4, has
+part of 25, and has nothing for 32 ([line by line](../../governance/clinical-safety/dcb0129-gap.md)).
 
 ## What applies, and to whom
 
@@ -110,7 +110,7 @@ The site's version has the same shape: its own officer, plan, hazard log, safety
 ## What can be done here without waiting (UR)
 
 These need nobody's appointment. Each ends as a draft for the officer or the manufacturer: UR-1 a statement of intended use, UR-2
-criteria for an acceptable risk, UR-3 a route and a log for safety concerns, UR-4 the third-party parts judged for clinical risk,
+criteria for an acceptable risk, UR-3 a route and a log for safety concerns (built 2026-12-27), UR-4 the third-party parts judged for clinical risk,
 UR-5 the feature-by-feature device questions, UR-6 the API refusing a sign-in without a second factor (built 2026-12-26). They are in
 [tasks.md](../../tasks.md).
 

@@ -35,6 +35,7 @@ content" until 2026-11-25; the audit of that day found it.) What is built is in 
    `reviewed_by`, unless the author is in `reviewers.txt` as it is on the base branch (empty until a CSO is named), and
    fails any change that removes a hazard.
 6. **Keep current.** A change that could alter what a clinician sees, decides or signs is labelled `clinical-impact` and
+7. **Listen.** A concern that the software did, or could, lead to harm is reported, recorded and weighed against this log as [safety concerns](safety-concerns.md) says. A draft: nobody is on call and none has been reported.
    must change the hazard log (`scripts/check-clinical-impact.sh`). When unsure, treat it as clinical.
 
 ## Not done

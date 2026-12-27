@@ -4,3 +4,6 @@ set -eu
 cd "$(dirname "$0")/../.."
 python3 scripts/check-hazard-log.py --report .
 python3 scripts/test_check_hazard_log.py
+# The log of safety concerns (UR-3).
+python3 scripts/check-safety-log.py .
+python3 scripts/test_check_safety_log.py
