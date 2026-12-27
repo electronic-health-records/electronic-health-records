@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Fixed (AD-92, H-111)** — A new fluid entry keeps its fields, retry key and previously sent time through an access recheck for the same patient. A patient switch or loss of access clears the draft. Corrections to stored entries are discarded on recheck.
+- **Limits** — Reloading the page still loses unsaved work. Tests used synthetic responses only. No clinical review took place.
+
 - **Fixed (H-046)** — The chart checks death reports alongside the banner every visible minute and on return to the tab. A new warning hides the old claim that there are no reports. A failed check marks retained rows as stale, and a refusal clears them. A draft stays in place, but staff must review a changed report before acting on it.
 - **Limits** — The two reads can still see different points in time. Service permissions and clinical rules are unchanged. Tests used synthetic responses only, with no clinical validation.
 

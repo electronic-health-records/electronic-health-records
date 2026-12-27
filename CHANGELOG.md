@@ -9,6 +9,11 @@ and add its link here.
 - **Fixed (OS-5)** — The load CLI rejects a zero soak window, which could otherwise repeat forever. Zero durations, rates and repeat counts also return usage status 2, as do fractional or unsafe repeat counts. Zero warm-up and zero baseline tolerance remain valid.
 - **Limits** — A local fake service checked that rejected settings sent no requests. No long soak or capacity study was run.
 
+## 2026-12-27 — Keep a new fluid entry during a chart access check (AD-92, H-111)
+
+- **Fixed** — Losing access to another list could silently erase an unsaved fluid amount. The chart now hides the form during the check and restores the new entry for the same patient when recording is still allowed.
+- **Limits** — Drafts stay in memory only. Access rules are unchanged. Tests used synthetic data and there was no clinical validation.
+
 ## 2026-12-27 — Load tests check every recorded failure against the active budget
 
 - **Fixed (OS-5)** — The load harness uses total failures and requests across repeats or windows. Rounding can no longer hide a failure or an excess over the mixed workload’s 1% limit. A missing scenario budget fails the run. Stress uses the same latency setting to stop and to judge the run.

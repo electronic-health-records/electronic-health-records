@@ -102,6 +102,7 @@
     if (forId !== patientId || mine !== ticket) return;
     unseen = res.mayWrite;
     loaded = res.data;
+    if (!unseen && [401, 403, 404].includes(res.status)) settle();
     loadProblem =
       res.notViewable && !unseen
         ? TEXT.partNotViewable
@@ -110,8 +111,9 @@
           : TEXT.fbLoadFailed;
   }
 
+  let draftPatient: string | undefined;
   $effect(() => {
-    void patientId;
+    const forId = patientId;
     void refresh;
     untrack(() => {
       loaded = null;
@@ -119,7 +121,10 @@
       unseen = all = false;
       from = noTime();
       to = noTime();
-      settle();
+      // Only a new entry and its retry key can survive a recheck (AD-92).
+      // A correction or mark belongs to a row that may no longer be visible.
+      if (draftPatient !== forId || changing || marking) settle();
+      draftPatient = forId;
       void load();
     });
   });

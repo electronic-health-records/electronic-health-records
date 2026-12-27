@@ -190,6 +190,45 @@ describe("the patient page (CQ-35)", () => {
     expect(read("problems")).toBe(2);
   });
 
+  it("keeps a new fluid entry when allergy access closes (AD-92)", async () => {
+    allergies = {
+      status: 200,
+      body: { allergies: [], summary: { state: "not-recorded" } },
+    };
+    const fallback = fetch;
+    const pending = Promise.withResolvers<Response>();
+    const list = { entries: [], completeness: "whole" };
+    let reads = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string, init: RequestInit) => {
+        if (url.endsWith("/p1/fluid-entries"))
+          return ++reads === 1 ? Response.json(list) : pending.promise;
+        return fallback(url, init);
+      }),
+    );
+    render(PatientPage);
+    await screen.findByText(STRINGS.fbNone);
+    await waitFor(() =>
+      expect(document.body.textContent).toContain(
+        STRINGS.bannerAllergiesUnknown,
+      ),
+    );
+    await fireEvent.input(screen.getByLabelText(STRINGS.fbAmount), {
+      target: { value: "200" },
+    });
+    allergies = { status: 403, body: { break_glass_offer: true } };
+    document.dispatchEvent(new Event("visibilitychange"));
+    await waitFor(() => expect(reads).toBe(2));
+    expect(screen.queryByText(STRINGS.fbNone)).toBeNull();
+    expect(screen.queryByLabelText(STRINGS.fbAmount)).toBeNull();
+    pending.resolve(Response.json(list));
+    const amount = (await screen.findByLabelText(
+      STRINGS.fbAmount,
+    )) as HTMLInputElement;
+    expect(amount.value).toBe("200");
+  });
+
   it("sends a reader who may still record to the page that asks who the patient is (DR-20)", async () => {
     const link = () =>
       screen

@@ -343,16 +343,7 @@ describe("the section", () => {
     expect(asked).toHaveLength(1);
   });
 
-  it("shows the period with its times, and drops it when an entry is added", async () => {
-    show();
-    await addUp();
-    await screen.findByText(STRINGS.fbStates["as-recorded"]);
-    expect(asked.at(-1)?.url).toContain(
-      "/fluid-entries/balance?from=2026-12-23T08%3A00%3A00Z&to=2026-12-24T08%3A00%3A00Z",
-    );
-    expect(page()).toContain("2026-12-23 08:00 UTC – 2026-12-24 08:00 UTC");
-    expect(page()).toContain("In less out: -300.5 mL");
-
+  async function fillEntry() {
     await fireEvent.change(screen.getByLabelText(STRINGS.fbRoute), {
       target: { value: "mouth" },
     });
@@ -363,6 +354,54 @@ describe("the section", () => {
     await fireEvent.change(screen.getByLabelText(STRINGS.fbHow), {
       target: { value: "estimated" },
     });
+  }
+
+  it("retries an uncertain save with the same key and time after a recheck", async () => {
+    const { rerender } = show();
+    await screen.findByLabelText(STRINGS.fbAmount);
+    await fillEntry();
+    const send = () =>
+      fireEvent.click(screen.getByRole("button", { name: STRINGS.fbRecord }));
+    const clock = vi.spyOn(Date, "now");
+    try {
+      clock.mockReturnValue(Date.parse("2026-12-24T09:00:00Z"));
+      vi.mocked(fetch).mockResolvedValueOnce(
+        Response.json({}, { status: 503 }),
+      );
+      await send();
+      await screen.findByText(STRINGS.saveUnknown);
+      clock.mockReturnValue(Date.parse("2026-12-24T09:03:00Z"));
+      await rerender({ patientId: "p1", entryZone: "UTC", refresh: "recheck" });
+      await screen.findByLabelText(STRINGS.fbAmount);
+      await send();
+      await screen.findByText(STRINGS.rfSaved);
+      const posts = vi
+        .mocked(fetch)
+        .mock.calls.filter(([, init]) => init?.method === "POST")
+        .map(([, init]) => ({
+          key: new Headers(init?.headers).get("idempotency-key"),
+          body: init?.body,
+        }));
+      expect(posts).toHaveLength(2);
+      expect(posts[0]?.key).toBeTruthy();
+      expect(posts[0]?.body).toContain("2026-12-24T09:00:00Z");
+      expect(posts[1]).toEqual(posts[0]);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it("shows the period with its times, and drops it when an entry is added", async () => {
+    show();
+    await addUp();
+    await screen.findByText(STRINGS.fbStates["as-recorded"]);
+    expect(asked.at(-1)?.url).toContain(
+      "/fluid-entries/balance?from=2026-12-23T08%3A00%3A00Z&to=2026-12-24T08%3A00%3A00Z",
+    );
+    expect(page()).toContain("2026-12-23 08:00 UTC – 2026-12-24 08:00 UTC");
+    expect(page()).toContain("In less out: -300.5 mL");
+
+    await fillEntry();
     await fireEvent.click(
       screen.getByRole("button", { name: STRINGS.fbRecord }),
     );
@@ -381,13 +420,66 @@ describe("the section", () => {
     expect(page()).not.toContain("In less out");
   });
 
+  const amount = () =>
+    screen.getByLabelText(STRINGS.fbAmount) as HTMLInputElement;
+
+  it("keeps only new input when recording without seeing the list, and forgets it on denial", async () => {
+    const { rerender } = show();
+    await addUp();
+    await screen.findByText(STRINGS.fbStates["as-recorded"]);
+    await fireEvent.input(amount(), { target: { value: "200" } });
+    vi.mocked(fetch).mockResolvedValueOnce(
+      Response.json({ may_write: true }, { status: 403 }),
+    );
+    await rerender({
+      patientId: "p1",
+      entryZone: "UTC",
+      refresh: "write-only",
+    });
+    await screen.findByText(STRINGS.writeUnseen);
+    expect(page()).not.toContain("a note");
+    expect(page()).not.toContain("In less out");
+    expect(amount().value).toBe("200");
+
+    vi.mocked(fetch).mockResolvedValueOnce(
+      Response.json({ code: "not_viewable" }, { status: 403 }),
+    );
+    await rerender({ patientId: "p1", entryZone: "UTC", refresh: "denied" });
+    await screen.findByText(STRINGS.partNotViewable);
+    expect(screen.queryByLabelText(STRINGS.fbAmount)).toBeNull();
+    await rerender({ patientId: "p1", entryZone: "UTC", refresh: "reopened" });
+    await screen.findByLabelText(STRINGS.fbAmount);
+    expect(amount().value).toBe("");
+  });
+
+  it("never turns a correction into a new entry when a stored row becomes private", async () => {
+    const { rerender } = show();
+    await fireEvent.click(
+      await screen.findByRole("button", { name: STRINGS.plChange }),
+    );
+    expect(amount().value).toBe("450.5");
+    vi.mocked(fetch).mockResolvedValueOnce(
+      Response.json({ may_write: true }, { status: 403 }),
+    );
+    await rerender({
+      patientId: "p1",
+      entryZone: "UTC",
+      refresh: "write-only",
+    });
+    await screen.findByText(STRINGS.writeUnseen);
+    expect(page()).not.toContain("a note");
+    expect(amount().value).toBe("");
+  });
+
   it("keeps nothing of the last patient", async () => {
     const { rerender } = show();
     await addUp();
     await screen.findByText(STRINGS.fbStates["as-recorded"]);
+    await fireEvent.input(amount(), { target: { value: "200" } });
     list = { entries: [], completeness: "whole" };
     await rerender({ patientId: "p2" });
     await screen.findByText(STRINGS.fbNone);
+    expect(amount().value).toBe("");
     expect(page()).not.toContain("a note");
     expect(page()).not.toContain("In less out");
   });
