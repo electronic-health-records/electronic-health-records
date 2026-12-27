@@ -159,6 +159,7 @@ SECTIONS = [
     ("Clinical safety and governance", [
         ("Hazard log", "governance/clinical-safety/hazard-log.csv", "The hazard log (never edit a status to accepted or closed)."),
         ("Risk management plan", "governance/clinical-safety/risk-management-plan.md", "How hazards are managed."),
+        ("Intended use", "governance/clinical-safety/intended-use.md", "A draft of what the software is for and must not be used for, unsigned."),
         ("Risk criteria", "governance/clinical-safety/risk-criteria.md", "What each rating means, proposed and not approved."),
         ("Safety concerns", "governance/clinical-safety/safety-concerns.md", "Reporting that the software could harm a patient."),
         ("Governance", "GOVERNANCE.md", "How decisions are made."),

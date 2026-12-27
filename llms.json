@@ -706,6 +706,12 @@
           "description": "How hazards are managed."
         },
         {
+          "title": "Intended use",
+          "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/governance/clinical-safety/intended-use.md",
+          "path": "governance/clinical-safety/intended-use.md",
+          "description": "A draft of what the software is for and must not be used for, unsigned."
+        },
+        {
           "title": "Risk criteria",
           "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/governance/clinical-safety/risk-criteria.md",
           "path": "governance/clinical-safety/risk-criteria.md",

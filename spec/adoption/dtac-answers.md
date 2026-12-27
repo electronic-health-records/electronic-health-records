@@ -29,14 +29,14 @@ release they ship (this repository's service is 0.2.0, a scaffold).
 | --- | --- | --- |
 | B1 | Patient Care or Support (an electronic health record) | [purpose](../01-purpose-and-vision.md) |
 | B2 | An electronic health record for clinicians and patients: identity and matching, consent, care relationships, allergies, vital signs, results, referrals, an audit trail, a FHIR R4 and HL7 v2 interface. **A scaffold (milestone M0); not for clinical use.** | [implementation status](../14-implementation-status.md) |
-| B3 | Intended users: clinicians, clinical administrators, auditors, patients and proxies. **No benefit has been validated**: no evaluation, trial or study | [stakeholders](../03-stakeholders-and-users.md) |
+| B3 | Intended users: clinicians, clinical administrators, auditors, patients and proxies. **No benefit has been validated**: no evaluation, trial or study | [stakeholders](../03-stakeholders-and-users.md), [draft intended use, unsigned](../../governance/clinical-safety/intended-use.md) |
 | B4 | The data flows are drawn in the data-flow page; a user journey for a site is theirs | [data flow](../../governance/data-flow.md) |
 
 ## C1. Clinical safety (assessed)
 
 | Code | Draft | Evidence |
 | --- | --- | --- |
-| C1.1.1, C1.1.2 | **Theirs.** Whether a release is software as a medical device depends on its intended purpose as marketed. Some planned functions (decision support, early-warning scores) would need the MHRA boundary assessed | [compliance](../12-compliance.md) |
+| C1.1.1, C1.1.2 | **Theirs.** Whether a release is software as a medical device depends on its intended purpose as marketed. Some planned functions (decision support, early-warning scores) would need the MHRA boundary assessed. No intended purpose is signed | [compliance](../12-compliance.md), [draft intended use](../../governance/clinical-safety/intended-use.md) |
 | C1.2 | **Yes**: it is designed to support direct care | [purpose](../01-purpose-and-vision.md) |
 | C1.2.1 | Not applicable (in scope of DCB0129) | |
 | C1.2.2 | **No.** Clinical risk management is drafted, not done to DCB0129: no Clinical Safety Officer is appointed, and nothing is signed | [risk management plan](../../governance/clinical-safety/risk-management-plan.md) |

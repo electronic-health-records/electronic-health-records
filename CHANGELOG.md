@@ -14,6 +14,11 @@ and add its link here.
 - **Fixed (clinical, H-043, H-107)** — When a retry confirmed a save but the reader could no longer see the entry, the allergy and referral forms kept the completed draft and its key. The next entry could then be refused. Both forms now clear on confirmation and give the next entry a fresh key. A refusal without confirmation or a lost answer keeps the draft and key.
 - **Limits** — No change to permissions or service behaviour. Tested with synthetic responses only, without a live record service or clinical validation.
 
+## 2026-12-27 — A draft statement of intended use (UR-1)
+
+- **Added:** `governance/clinical-safety/intended-use.md`, one page for a manufacturer to change: the software is not for use in the care of anyone today; a proposed use, settings and users for a first release; eight uses it must not be put to; and that which patients it is for is not decided. The risk management plan, the DTAC answers, the DCB0129 gap table (4.2.2 now "part") and OQ-UR2 point to it. The plan's service version was out of date and is now 0.4.0.
+- **Not done / not verified:** nobody has signed it or read it. It makes no claim about whether the software is a medical device. Its list of excluded uses is the author's, not a study of misuse.
+
 ## 2026-12-27 — A patient's access log that stopped short no longer looks complete (CQ-44, H-013)
 
 - **Fixed (H-013):** on *My record*, when *Show older entries* failed the button disappeared and the message appeared above the list, so the log read as complete and the older entries could not be asked for again. The entries shown now stay, the button stays, and the failure is said under it.

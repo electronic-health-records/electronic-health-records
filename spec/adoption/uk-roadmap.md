@@ -109,7 +109,7 @@ The site's version has the same shape: its own officer, plan, hazard log, safety
 
 ## What can be done here without waiting (UR)
 
-These need nobody's appointment. Each ends as a draft for the officer or the manufacturer: UR-1 a statement of intended use, UR-2
+These need nobody's appointment. Each ends as a draft for the officer or the manufacturer: UR-1 a statement of intended use (drafted 2026-12-27), UR-2
 criteria for an acceptable risk (proposed 2026-12-27), UR-3 a route and a log for safety concerns (built 2026-12-27), UR-4 the third-party parts judged for clinical risk,
 UR-5 the feature-by-feature device questions, UR-6 the API refusing a sign-in without a second factor (built 2026-12-26). They are in
 [tasks.md](../../tasks.md).

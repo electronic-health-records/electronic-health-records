@@ -50,8 +50,8 @@ what is here is material for whoever does. The states:
 | 4.1.1 | The analysis that the plan describes is carried out | part | For every hazard in the log, by its author |
 | 4.1.2 | *Should* be done by a group of several disciplines, the officer among them | none | One author |
 | 4.1.3 | As thorough as the system's size and risk ask for | none | Nobody competent has judged that |
-| 4.2.1 | The clinical scope | part | [Scope](../../spec/02-scope.md) and the plan's own list, which are not one statement |
-| 4.2.2 | The intended use | none | [The purpose](../../spec/01-purpose-and-vision.md) says what the software is for, not a use that anyone stands behind (UR-1, OQ-UR2) |
+| 4.2.1 | The clinical scope | part | [A draft statement](intended-use.md) puts scope and use on one page; the [scope](../../spec/02-scope.md) and the plan's own list say more, and nobody has signed any of them |
+| 4.2.2 | The intended use | part | [Drafted](intended-use.md) for a manufacturer to change. Nobody stands behind it, and which patients is not decided (OQ-UR2) |
 | 4.3.1 | Known and foreseeable hazards, in normal use and in faults | part | The log has both. A list by its author is not known to be complete |
 | 4.4.1 | Severity, likelihood and risk of each, by the plan's criteria | part | Every hazard has all three. [Proposed meanings](risk-criteria.md) for each step; the ratings were made before them and nobody has checked one |
 | 5.1.1 | Each initial risk is judged acceptable or not, by the criteria | none | [Proposed criteria](risk-criteria.md) give each initial rating a level; nobody has judged any |
