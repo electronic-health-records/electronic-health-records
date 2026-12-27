@@ -14,6 +14,11 @@ and add its link here.
 - **Fixed (clinical, H-043, H-107)** — When a retry confirmed a save but the reader could no longer see the entry, the allergy and referral forms kept the completed draft and its key. The next entry could then be refused. Both forms now clear on confirmation and give the next entry a fresh key. A refusal without confirmation or a lost answer keeps the draft and key.
 - **Limits** — No change to permissions or service behaviour. Tested with synthetic responses only, without a live record service or clinical validation.
 
+## 2026-12-27 — Eighteen design tasks that were written and never ticked
+
+- **Changed:** `tasks.md`: VC-1, VC-5, VC-7 to VC-10, VC-12, SW-5, VW-5, VW-6, DX-1, DX-7, DX-8, HM-1, HM-4, MT-2, TO-7 and PC-9 are ticked, each after reading the text its acceptance line asks for. CA-1 and CA-3 carry the note PC-9 asked for. OR-1, OR-4, CA-3 and EM-2 carry the note PC-5 asked for; PC-5 stays open, since its proposal is not confirmed.
+- **Not done / not verified:** nothing was built or reviewed; a tick means the design exists. Other open tasks with text already written were not all checked against it.
+
 ## 2026-12-27 — What a patient would meet if a third-party part failed (UR-4)
 
 - **Added:** `governance/clinical-safety/third-party-parts.csv`, 53 lines: for each service, platform, published source and direct dependency of the record, what it is used for, what would happen if it were wrong or away, and the hazards it bears on. The docs job now fails when a direct dependency of the service, the matcher or the web screens has no line. **Adding a dependency now means adding its line.**

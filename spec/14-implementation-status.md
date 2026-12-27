@@ -66,24 +66,24 @@ no network, database or compilation; counts are source lines, not test runs):
 | EC | 1 | 12 |
 | OS | 4 | 10 |
 | OF | 3 | 4 |
-| PC | 3 | 7 |
+| PC | 4 | 6 |
 | PR | 9 | 0 |
 | LC | 20 | 7 |
 | XP | 8 | 10 |
-| VC | 3 | 9 |
+| VC | 10 | 2 |
 | SM | 4 | 1 |
-| MT | 0 | 4 |
-| DX | 1 | 9 |
+| MT | 1 | 3 |
+| DX | 4 | 6 |
 | PM | 0 | 5 |
-| TO | 0 | 9 |
+| TO | 1 | 8 |
 | QA | 9 | 8 |
 | RA | 0 | 7 |
 | PI | 3 | 7 |
-| HM | 0 | 5 |
-| VW | 0 | 6 |
+| HM | 2 | 3 |
+| VW | 2 | 4 |
 | BV | 5 | 4 |
 | SG | 4 | 1 |
-| SW | 4 | 3 |
+| SW | 5 | 2 |
 | TT | 1 | 6 |
 | PX | 6 | 0 |
 | WL | 11 | 1 |
@@ -129,6 +129,6 @@ no network, database or compilation; counts are source lines, not test runs):
 | MB | 3 | 0 |
 | GN | 5 | 3 |
 | PD | 5 | 1 |
-| **Total** | **448** | **622** |
+| **Total** | **466** | **604** |
 
 <!-- generated:end -->
