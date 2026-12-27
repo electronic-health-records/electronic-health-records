@@ -63,9 +63,18 @@
       .filter(Boolean)
       .join(" ");
 
-  async function done(res: { status: number; body: unknown }) {
+  async function done(
+    res: { status: number; body: unknown },
+    onCreated?: () => void,
+  ) {
     await handle(res, (m) => (message = m), {
-      ok: { say: TEXT.allergySaved, then: onchange },
+      ok: {
+        say: TEXT.allergySaved,
+        then: () => {
+          onCreated?.();
+          return onchange();
+        },
+      },
       conflict: { say: TEXT.allergyChanged, then: onchange },
     });
   }
@@ -100,14 +109,14 @@
       undefined,
       { idempotencyKey },
     );
-    if (res.status === 201) {
+    // A retry can confirm the write without returning the saved entry (H-107).
+    await done(res, () => {
       substance = category = criticality = reaction = onset = why = "";
       late = false;
       lateWhen = lateInstant = "";
       lateSource = "downtime";
       idempotencyKey = newIdempotencyKey();
-    }
-    await done(res);
+    });
   }
 
   async function change(

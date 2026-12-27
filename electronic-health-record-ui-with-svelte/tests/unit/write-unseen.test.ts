@@ -30,7 +30,7 @@ import { STRINGS } from "../../src/lib/strings";
 // OQ-DR14, H-107: a patient's refusal of disclosure closes looking and not writing. Only the network is replaced.
 let refusal: Record<string, unknown>;
 let written: { status: number; body: unknown };
-let sent: { method: string; url: string; body: unknown }[];
+let sent: { method: string; url: string; body: unknown; key: string | null }[];
 beforeEach(() => {
   refusal = { may_write: true };
   written = { status: 201, body: { id: "e1" } };
@@ -41,7 +41,12 @@ beforeEach(() => {
       const method = init?.method ?? "GET";
       if (method === "GET")
         return new Response(JSON.stringify(refusal), { status: 403 });
-      sent.push({ method, url, body: JSON.parse(String(init?.body)) });
+      sent.push({
+        method,
+        url,
+        body: JSON.parse(String(init?.body)),
+        key: new Headers(init?.headers).get("idempotency-key"),
+      });
       return new Response(JSON.stringify(written.body), {
         status: written.status,
       });
@@ -178,6 +183,39 @@ describe("a section that the patient's refusal closes", () => {
     });
   });
 
+  it("keeps a refused allergy draft and retires its key only when the retry is confirmed", async () => {
+    render(AllergySection, { patientId: "p1", data: null, onchange });
+    const substance = screen.getByLabelText<HTMLInputElement>(
+      STRINGS.allergySubstance,
+    );
+    const add = screen.getByRole("button", { name: STRINGS.allergyAdd });
+    await fireEvent.input(substance, { target: { value: "synthetic A" } });
+    written = { status: 403, body: { already_written: false } };
+    await fireEvent.click(add);
+    await screen.findByText(STRINGS.forbidden);
+    await waitFor(() => expect(add.hasAttribute("disabled")).toBe(false));
+    expect(substance.value).toBe("synthetic A");
+    expect(sent[0]?.key).toBeTruthy();
+
+    written = { status: 403, body: { already_written: true } };
+    await fireEvent.click(add);
+    await screen.findByText(STRINGS.allergySaved);
+    await waitFor(() => expect(add.hasAttribute("disabled")).toBe(false));
+    expect(sent[1]).toEqual(sent[0]);
+    expect(substance.value).toBe("");
+    screen.getByText(STRINGS.writeUnseen);
+
+    written = { status: 201, body: {} };
+    await fireEvent.input(substance, { target: { value: "synthetic B" } });
+    await fireEvent.click(add);
+    await waitFor(() => expect(sent).toHaveLength(3));
+    expect(sent[2]?.key).toBeTruthy();
+    expect(sent[2]?.key).not.toBe(sent[0]?.key);
+    expect(sent[2]?.body).toMatchObject({
+      allergy: { substance: "synthetic B" },
+    });
+  });
+
   it("a write sent again that was already written is said to be done", async () => {
     written = { status: 403, body: { already_written: true } };
     render(ReferralsSection, { patientId: "p1" });
@@ -195,6 +233,19 @@ describe("a section that the patient's refusal closes", () => {
       screen.getByRole("button", { name: STRINGS.referralSend }),
     );
     await screen.findByText(STRINGS.referralSent);
+    expect(
+      (
+        await screen.findByLabelText<HTMLInputElement>(
+          STRINGS.referralRecipient,
+        )
+      ).value,
+    ).toBe("");
+    expect(
+      screen.getByLabelText<HTMLInputElement>(STRINGS.referralReason).value,
+    ).toBe("");
+    expect(
+      screen.getByLabelText<HTMLInputElement>(STRINGS.referralQuestion).value,
+    ).toBe("");
     expect(document.body.textContent).not.toContain(STRINGS.forbidden);
   });
 

@@ -8794,6 +8794,70 @@ test("a referral from a merged record is marked, and its step is taken on the ch
   ]);
 });
 
+test("a confirmed referral retry clears the draft and retires its key even when the list is hidden", async ({
+  page,
+}) => {
+  await page.route(`**/api/proxy/api/patients/${ANN.id}`, (route) =>
+    json(route, 200, ANN),
+  );
+  const sent: { key: string; body: Json }[] = [];
+  await page.route("**/api/proxy/api/patients/*/referrals", (route) => {
+    const req = route.request();
+    if (req.method() === "GET") return json(route, 403, { may_write: true });
+    sent.push({
+      key: req.headers()["idempotency-key"],
+      body: req.postDataJSON() as Json,
+    });
+    if (sent.length === 1) return route.abort();
+    if (sent.length === 2) return json(route, 403, { already_written: true });
+    return json(route, 201, {});
+  });
+  await page.goto(`/en-001/patients/${ANN.id}`);
+  const section = page.getByRole("region", { name: "Referrals" });
+  const send = section.getByRole("button", { name: "Send referral" });
+  const late = section.getByLabel(/Recorded after it happened/);
+  const priority = section.getByLabel("Priority");
+  const recipient = section.getByLabel("Sent to (service or clinician)");
+  const fill = async (name: string) => {
+    await recipient.fill(name);
+    await section
+      .getByLabel("Reason", { exact: true })
+      .fill("Synthetic reason");
+    await section.getByLabel("Question").fill("Synthetic question");
+  };
+  await fill("Service A");
+  await priority.selectOption("urgent");
+  await late.check();
+  await section.getByLabel("When it happened").fill("2026-12-13T22:15");
+  await send.click();
+  await expect(section.getByRole("status")).toContainText(
+    "It is not known whether this was saved",
+  );
+  await expect(recipient).toHaveValue("Service A");
+  await send.click();
+  await expect(section.getByRole("status")).toHaveText("Referral sent.");
+  expect(sent[0].key).toBeTruthy();
+  expect(sent[1]).toEqual(sent[0]);
+  await expect(recipient).toHaveValue("");
+  await expect(late).not.toBeChecked();
+  await expect(priority).toHaveValue("routine");
+
+  await fill("Service B");
+  await send.click();
+  await expect(section.getByRole("status")).toHaveText("Referral sent.");
+  expect(sent).toHaveLength(3);
+  expect(sent[2].key).toBeTruthy();
+  expect(sent[2].key).not.toBe(sent[0].key);
+  expect(sent[2].body).toEqual({
+    referral: {
+      recipient: "Service B",
+      reason: "Synthetic reason",
+      question: "Synthetic question",
+      priority: "routine",
+    },
+  });
+});
+
 test("a referral typed after a downtime carries when it was made and why it is late", async ({
   page,
 }) => {

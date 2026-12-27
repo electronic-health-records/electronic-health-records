@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Fixed (clinical, H-043, H-107)** — When a retry confirmed a save but the reader could no longer see the entry, the allergy and referral forms kept the completed draft and its key. The next entry could then be refused. Both forms now clear on confirmation and give the next entry a fresh key. A refusal without confirmation or a lost answer keeps the draft and key.
+- **Limits** — No change to permissions or service behaviour. Tested with synthetic responses only, without a live record service or clinical validation.
+
 - **Fixed (clinical, H-076, H-016):** the patient banner heads its refusals line "Refusal of treatment recorded" only when it lists one, and gives a death check that got no answer a row of its own (CQ-43). No clinician has read it; looked at in Chromium only.
 
 - **Added (clinical, H-102):** after 5 seconds with no answer, every page says that the server is slow and that what is missing is not to be taken as not recorded. Machine-written in every language but English. No clinical validation.

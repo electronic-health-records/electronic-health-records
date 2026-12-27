@@ -89,11 +89,16 @@
     void load();
   });
 
-  async function settle(res: { status: number; body: unknown }, ok: string) {
+  async function settle(
+    res: { status: number; body: unknown },
+    ok: string,
+    onCreated?: () => void,
+  ) {
     await handle(res, (m) => (message = m), {
       ok: {
         say: ok,
         then: async () => {
+          onCreated?.();
           open = null;
           note = "";
           await load();
@@ -135,14 +140,14 @@
         undefined,
         { idempotencyKey },
       );
-      if (res.status === 201) {
+      // A retry can confirm the write without returning the saved entry (H-107).
+      await settle(res, TEXT.referralSent, () => {
         recipient = reason = question = lateWhen = lateInstant = "";
         priority = "routine";
         late = false;
         lateSource = "downtime";
         idempotencyKey = newIdempotencyKey();
-      }
-      await settle(res, TEXT.referralSent);
+      });
     });
   }
 

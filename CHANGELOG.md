@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-27 — Retire the retry key after a confirmed allergy or referral (H-043, H-107)
+
+- **Fixed (clinical, H-043, H-107)** — When a retry confirmed a save but the reader could no longer see the entry, the allergy and referral forms kept the completed draft and its key. The next entry could then be refused. Both forms now clear on confirmation and give the next entry a fresh key. A refusal without confirmation or a lost answer keeps the draft and key.
+- **Limits** — No change to permissions or service behaviour. Tested with synthetic responses only, without a live record service or clinical validation.
+
 ## 2026-12-27 — Head the banner's refusals line as recorded only when one is (CQ-43, H-076)
 
 - **Fixed (clinical, H-076):** when refusals of treatment could not be read, could not be viewed, were all withdrawn or were none, the patient banner still headed the line "Refusal of treatment recorded", so it read as if there were one. Those states are now headed "Refusals of treatment". A death check that got no answer has a row of its own, not a narrow column.
