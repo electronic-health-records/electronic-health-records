@@ -553,6 +553,9 @@ updates:
     directory: /modules/care-pathway/care-pathway-service-with-rust
     schedule:
       interval: weekly
+    # Built on the machine that runs it (compose.fluvio.yaml); no registry serves it, and asking for one fails the job.
+    ignore:
+      - dependency-name: "localhost/mxi-fluvio-cli"
   - package-ecosystem: docker-compose
     directory: /modules/patient-administration-system/patient-administration-system-with-rust
     schedule:
