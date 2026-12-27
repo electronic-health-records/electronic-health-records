@@ -1,5 +1,9 @@
 # Changelog — Care Pathway
 
+## 2026-12-27 — Continue duplicate review after an empty page (AD-53, H-003)
+
+- The review screen follows the signed next link and restarts the pending list when a decision changes page positions. A refused read clears the list. A 404 on a decision hides that pair. Tested with synthetic responses. Concurrent edits by other reviewers may still shift offsets between requests.
+
 ## 2026-12-27 — Review pairs require two readable pathways (AD-53, H-003)
 
 - With sign-in enforced, batch scans skip denied probes and candidates. An unreadable or retired pathway hides the pair and its decision in the audit trail. A reviewer cannot decide a hidden pair. PostgreSQL tests use synthetic data. Export permissions still reflect the time of the request.

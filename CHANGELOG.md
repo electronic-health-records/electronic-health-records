@@ -4,6 +4,10 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-27 — Reach later care pathway reviews (AD-53, H-005, care pathway H-003)
+
+- The review screen now offers **Load more** even when every pair on the current page was filtered out. It hides the pair details if a decision returns 404. Browser tests use synthetic responses. Permission changes are detected on a subsequent request.
+
 ## 2026-12-27 — Restrict duplicate review to readable pathways (AD-53, care pathway H-003)
 
 - With sign-in enforced, the standalone care pathway registry now checks both pathways before showing a review pair, accepting a decision or returning its audit entry. Batch scans skip denied records. Synthetic PostgreSQL tests cover paging, decisions and retirement. Sign-in remains off by default. No clinical workflow was validated.

@@ -417,11 +417,7 @@ export type ReviewQueueStatus =
 
 /**
  * One stored review-queue item, mirroring the Rust `ReviewQueueItem`.
- * Only the bulk-import pipeline writes this queue today (a keyless row
- * whose best duplicate candidate scores ≥ 0.7): `provenance` is
- * therefore always `"import"` in practice, though the wire type (and
- * the shared family vocabulary) allows `"operator"` /
- * `"matcher_suggested"` too.
+ * Pairs come from imports or operator scans. A decision does not merge them.
  */
 export interface ReviewQueueItem {
   /** Stable review-item id (survives re-scans); the decision path param. */

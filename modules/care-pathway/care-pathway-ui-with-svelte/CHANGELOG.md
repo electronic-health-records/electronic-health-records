@@ -9,6 +9,15 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed — Continue review after a filtered page (AD-53)
+
+- **Load more** follows the signed next link, even for an empty page.
+  Keyboard users reach the first new pair. A pending decision restarts
+  paging when more rows follow. Old filter results cannot replace a new
+  view. A refused read clears the list, and a 404 on a decision hides the
+  unavailable pair. The queue is not a live subscription. The browser
+  suite uses synthetic API responses.
+
 ### Added — more languages and regional locales
 
 - Bengali, Danish, Dutch, Estonian, Finnish, Icelandic, Indonesian, Italian,

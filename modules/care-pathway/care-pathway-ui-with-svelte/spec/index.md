@@ -216,20 +216,16 @@ Cross-cutting UI rule for every `*-front-end-with-svelte` app:
     `s3://…`) the service exposes no endpoint to fetch the bytes of;
     `include_soft_deleted` is not offered at all (the endpoint accepts
     it but the worker rejects it, so offering it would accept a job
-    doomed to fail); and the duplicate **review queue** a keyless import
-    row feeds (`GET`/`POST .../review-queue`) has no UI here — this page
-    only submits and monitors bulk jobs, a narrower scope than the full
-    T-10 backend surface, left as a documented follow-up rather than an
-    oversight. Unlike person's picker (Parquet is export-only there),
+    doomed to fail). Review of candidate duplicates from an import
+    takes place on the separate review page (item 17).
+    Unlike person's picker (Parquet is export-only there),
     care-pathway's native formats are symmetric, so the same three-format
     list (`jsonl`/`csv`/`tsv`) is offered for both import and export.
 17. Duplicate review queue (`/review-queue`, CPFE-T8, landed
     2026-09-13, service spec §13 T-10): lists the stored candidate pairs
-    a keyless bulk-import row queued (`provenance = "import"` — the only
-    writer today; there is no batch `deduplicate` scan of its own),
-    filterable server-side by status (pending/confirmed/rejected/
-    automerged — the last never actually occurs, this service has no
-    auto-merge path). Each pathway in a pending pair is a link to its own
+    from keyless imports and batch scans. The server filters by status
+    (pending, confirmed, rejected or automerged).
+    Each pathway in a pending pair is a link to its own
     `/[pid]` detail page (so an operator can actually see what is being
     compared, not just its opaque id); pending rows offer **Confirm
     duplicate** / **Reject** actions, first-writer-wins (a `422` from a
@@ -242,6 +238,21 @@ Cross-cutting UI rule for every `*-front-end-with-svelte` app:
     action, §6 item 7), because that is where the operator picks which
     side survives — a choice this list has no basis to make on their
     behalf.
+
+    **Paging (AD-53).** Even an empty page may have a signed next link
+    after record-level filtering. Offer **Load more** while the service
+    sends that link. Fetch the linked queue page through the same proxy.
+    Append by review id without duplicating pairs. Only show the empty
+    message after a successful read with no rows in view and no next link.
+    A failed continuation keeps the rows and the link for a retry,
+    except that a 401 or 403 clears the view. Keyboard activation moves
+    focus to the first new pair when it arrives. A 404 on a decision
+    can mean that one pathway is no longer readable. Replace that row's
+    links, score and controls with the inline error.
+    A filter change or refresh starts over and ignores late responses
+    from the previous view. When a decision removes a pending row and
+    there are more pages, reload the first page because the signed offset
+    has shifted. A decision still never merges records.
 18. Screening & measure instrument picker (`/board` measure form and
     `/screening`, TI-5, landed 2026-12-03, service spec §13 T-15b/c/d):
     `/board` adds a "Record a measure" panel backed by
@@ -324,7 +335,7 @@ fields (incl. `in_language` as "Languages").
 | `/time` cohort + journey (item 14, TBA-8) | `GET /api/care-pathways/{pid}/time-analysis?standard=`, `.../constraints`, `GET /api/instances/time-standards`, `GET /api/instances/flow?window_days=&pathway=`, `GET /api/instances/{pid}/timeline`, `.../time-analysis` |
 | `/time` T-14 extensions (item 15, T-14l) | `GET /api/care-pathways/{pid}/process-map`, `.../variants`, `GET /api/instances/stalled?idle_days=`; `?contains=&excludes=&compare=` added to the cohort/journey row's `time-analysis`/`constraints` calls; `GET .../export/event-log?format=jsonl` (dotted chart, opt-in only — see item 15's own scope decision) |
 | `/bulk` (item 16, CPFE-T7) | `POST /api/care-pathways/import` (multipart), `GET .../import/{id}`, `POST /api/care-pathways/export`, `GET .../export/{id}`, `GET /api/care-pathways/bulk-jobs?kind=&status=` |
-| `/review-queue` (item 17, CPFE-T8) | `GET /api/care-pathways/review-queue?status=` · `POST /api/care-pathways/review-queue/{id}/decision` (`{status: confirmed\|rejected}`) |
+| `/review-queue` (item 17, CPFE-T8) | `GET /api/care-pathways/review-queue?status=` and its `Link` continuation · `POST /api/care-pathways/review-queue/{id}/decision` (`{status: confirmed\|rejected}`) |
 | — (unwired, §6.1/§13) | `GET /api/care-pathways/search?q=`, `GET /api/care-pathways/events/recent` |
 | — (repository only, not wired to a route) | `GET /api/instances/{pid}` (`InstanceDetail`), `GET /api/instances/caseload` |
 

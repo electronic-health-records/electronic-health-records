@@ -120,3 +120,66 @@ test.describe("duplicate review queue", () => {
     ).toHaveCount(0);
   });
 });
+
+const QUEUE = "/api/care-pathways/review-queue";
+const PENDING = `${QUEUE}?status=pending`;
+const MORE = `${PENDING}&cursor=signed_Ab-3`;
+const EMPTY = "No candidate pairs match this filter.";
+const NEXT_PID = "44444444-4444-4444-8444-444444444444";
+const LATER_ITEM = {
+  ...PENDING_ITEM,
+  id: "55555555-5555-4555-8555-555555555555",
+  pathway_id_a: NEXT_PID,
+  provenance: "operator",
+  detection_method: "batch_deduplication",
+};
+
+test("an empty review page still leads to the next readable pair", async ({
+  page,
+}) => {
+  const reads: string[] = [];
+  await page.route("**/api/proxy/api/care-pathways/review-queue**", (route) => {
+    const url = new URL(route.request().url());
+    reads.push(url.pathname + url.search);
+    if (url.searchParams.has("cursor")) {
+      return route.fulfill({ json: { items: [LATER_ITEM], total: 1 } });
+    }
+    return route.fulfill({
+      headers: { Link: `<${MORE}>; rel="next"` },
+      json: { items: [], total: 0 },
+    });
+  });
+  await page.goto("/review-queue");
+  const more = page.getByRole("button", { name: "Load more" });
+  await expect(more).toBeVisible();
+  await expect(page.getByText(EMPTY)).toHaveCount(0);
+  await more.press("Enter");
+  await expect(page.getByRole("link", { name: NEXT_PID })).toBeFocused();
+  await expect(more).toHaveCount(0);
+  expect(reads).toEqual([`/api/proxy${PENDING}`, `/api/proxy${MORE}`]);
+});
+
+test("a pending decision restarts paging before the shifted row is skipped", async ({
+  page,
+}) => {
+  let decided = false;
+  await page.route("**/api/proxy/api/care-pathways/review-queue**", (route) => {
+    const request = route.request();
+    if (request.method() === "POST") {
+      decided = true;
+      return route.fulfill({ json: { ...PENDING_ITEM, status: "rejected" } });
+    }
+    if (new URL(request.url()).searchParams.has("cursor")) {
+      return route.fulfill({ json: { items: [], total: 0 } });
+    }
+    return route.fulfill({
+      headers: decided ? {} : { Link: `<${MORE}>; rel="next"` },
+      json: { items: [decided ? LATER_ITEM : PENDING_ITEM], total: 1 },
+    });
+  });
+  await page.goto("/review-queue");
+  await page.getByRole("button", { name: "Reject" }).click();
+  await expect(page.getByRole("link", { name: NEXT_PID })).toBeVisible();
+  await expect(page.getByRole("link", { name: PID_A })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Load more" })).toHaveCount(0);
+});

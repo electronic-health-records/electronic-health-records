@@ -215,16 +215,20 @@ export class ApiClient {
     return text;
   }
 
-  /**
-   * Core request pipeline: build headers (+ optional bearer), send the
-   * request, parse the body, and throw {@link ApiError} on non-2xx.
-   *
-   * @param method - HTTP verb.
-   * @param path - Path under the base URL.
-   * @param opts - Per-request options.
-   * @returns The parsed JSON body as `T` (or `undefined` for an empty body).
-   * @throws {ApiError} When the response status is not 2xx.
-   */
+  /** Keep the signed continuation alongside the body, including for
+   * collections whose JSON is an object instead of a bare array. */
+  async getWithNext<T>(
+    path: string,
+    opts: RequestOptions = {},
+  ): Promise<{ data: T; next: string | null }> {
+    const { data, response } = await this.requestWithResponse<T>(
+      "GET",
+      path,
+      opts,
+    );
+    return { data, next: nextLink(response.headers.get("link")) };
+  }
+
   /**
    * `GET` one page of a collection, returning the body **and** the link
    * to the next page the service sends (`agents/share/restful.md`).
@@ -247,14 +251,23 @@ export class ApiClient {
     const query = new URLSearchParams();
     if (page.limit !== undefined) query.set("limit", String(page.limit));
     const suffix = query.toString();
-    const { data, response } = await this.requestWithResponse<T[]>(
-      "GET",
+    const { data, next } = await this.getWithNext<T[]>(
       suffix ? `${path}${path.includes("?") ? "&" : "?"}${suffix}` : path,
       opts,
     );
-    return { items: data ?? [], next: nextLink(response.headers.get("link")) };
+    return { items: data ?? [], next };
   }
 
+  /**
+   * Core request pipeline: build headers (+ optional bearer), send the
+   * request, parse the body, and throw {@link ApiError} on non-2xx.
+   *
+   * @param method - HTTP verb.
+   * @param path - Path under the base URL.
+   * @param opts - Per-request options.
+   * @returns The parsed JSON body as `T` (or `undefined` for an empty body).
+   * @throws {ApiError} When the response status is not 2xx.
+   */
   private async request<T>(
     method: string,
     path: string,

@@ -76,6 +76,7 @@ examines at most 1,000 hits.
 | `/new` | Create form | `POST /api/care-pathways` |
 | `/[pid]` | Detail + delete + check-duplicates | `GET`, `DELETE /api/care-pathways/{pid}`; `POST …/check-duplicates` |
 | `/[pid]/edit` | Edit form | `GET`, `PUT /api/care-pathways/{pid}` |
+| `/review-queue` | Review candidate pairs, including later pages of a filtered queue | `GET /api/care-pathways/review-queue` and its signed next link, `POST …/review-queue/{id}/decision` |
 
 ### 9.3 Library API (matcher)
 

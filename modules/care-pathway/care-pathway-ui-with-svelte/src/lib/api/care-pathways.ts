@@ -388,26 +388,26 @@ export class CarePathwayRepository {
   // -- Duplicate review queue (T-10) ---------------------------------------
 
   /**
-   * List the stored duplicate-review queue, newest first.
-   *
-   * Written only by the native bulk-import pipeline today (`provenance =
-   * "import"`): a keyless import row whose best duplicate candidate
-   * scores ≥ 0.7.
-   *
-   * @param options - Optional status filter and row `limit` (service
-   *   default 100, capped at 500).
-   * @throws {ApiError} 422 for an unrecognised `status` token.
+   * One page of imported and operator-scanned pairs, newest first.
+   * The signed next link already includes the filter and page size.
+   * Even a page with no visible pairs can have a continuation.
    */
-  listReviewQueue(
+  async listReviewQueue(
     options: { status?: ReviewQueueStatus; limit?: number } = {},
-  ): Promise<ReviewQueueListResponse> {
+    next?: string,
+  ): Promise<ReviewQueueListResponse & { next: string | null }> {
+    const path = "/api/care-pathways/review-queue";
     const query = new URLSearchParams();
     if (options.status) query.set("status", options.status);
     if (options.limit !== undefined) query.set("limit", String(options.limit));
-    const suffix = query.toString();
-    return this.http.get<ReviewQueueListResponse>(
-      `/api/care-pathways/review-queue${suffix ? `?${suffix}` : ""}`,
+    const page = await this.http.getWithNext<ReviewQueueListResponse>(
+      next ?? (query.size ? `${path}?${query}` : path),
     );
+    return {
+      items: page.data.items,
+      total: page.data.total,
+      next: page.next?.startsWith(`${path}?`) ? page.next : null,
+    };
   }
 
   /**

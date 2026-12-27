@@ -1,7 +1,6 @@
 <!--
   Duplicate review queue (/review-queue, T-10) — the stored candidate
-  pairs a keyless bulk-import row queues (`provenance = "import"`), with
-  a per-row Confirm / Reject decision.
+  pairs from imports and batch scans, with per-row decisions.
 
   Deliberately does **not** trigger a merge: "confirmed" only marks the
   pair ready-for-merge (matching the service's own scope); the operator
@@ -18,7 +17,7 @@
       not disable the whole table.
 -->
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
   import { CarePathwayRepository } from "#lib/api/care-pathways.js";
   import { ApiError } from "#lib/api/client.js";
   import { t } from "#lib/i18n.svelte.js";
@@ -26,14 +25,21 @@
 
   const repo = CarePathwayRepository.withFetch();
 
-  let items = $state<ReviewQueueItem[]>([]);
-  let loading = $state(false);
+  type ReviewRow = ReviewQueueItem | { id: string; unavailable: true };
+  let items = $state<ReviewRow[]>([]);
+  let loading = $state(true);
+  let next = $state<string | null>(null);
+  let table = $state<HTMLTableElement>();
+  let latestRead = 0;
   let error = $state<string | null>(null);
   let statusFilter = $state<ReviewQueueStatus | "">("pending");
 
   /** Per-item decision state: submitting flag + any inline error. */
   let deciding = $state<Record<string, boolean>>({});
   let decideErrors = $state<Record<string, string>>({});
+
+  const saving = $derived(Object.values(deciding).some(Boolean));
+  let restartPending = false;
 
   onMount(load);
 
@@ -57,28 +63,55 @@
     }
   }
 
-  /** (Re)load the queue for the current status filter. */
-  async function load() {
+  function load() {
+    items = [];
+    next = null;
+    decideErrors = {};
+    void readPage();
+  }
+
+  async function readPage(trigger?: HTMLButtonElement) {
+    const request = ++latestRead;
     loading = true;
     error = null;
     try {
-      const response = await repo.listReviewQueue({
-        status: statusFilter || undefined,
-      });
-      items = response.items;
+      const page = await repo.listReviewQueue(
+        { status: statusFilter || undefined },
+        next ?? undefined,
+      );
+      // A new filter or refresh can finish ahead of the previous read.
+      if (request !== latestRead) return;
+      const firstNew = items.length;
+      // Inserts between offset-based pages can repeat a pair.
+      const byId = new Map(items.map((item) => [item.id, item]));
+      for (const item of page.items) byId.set(item.id, item);
+      items = [...byId.values()];
+      next = page.next;
+      if (
+        trigger &&
+        document.activeElement === trigger &&
+        items.length > firstNew
+      ) {
+        await tick();
+        if (request === latestRead) {
+          table?.tBodies[0]?.rows[firstNew]?.querySelector("a")?.focus();
+        }
+      }
     } catch (err) {
+      if (request !== latestRead) return;
+      if (
+        err instanceof ApiError &&
+        (err.isUnauthorized || err.status === 403)
+      ) {
+        items = [];
+        next = null;
+      }
       error = describe(err);
     } finally {
-      loading = false;
+      if (request === latestRead) loading = false;
     }
   }
 
-  /**
-   * Decide one item, then remove it from the current view when it no
-   * longer matches the active filter (e.g. deciding a row while
-   * "Pending" is selected) — refreshing in place rather than an extra
-   * round trip.
-   */
   async function decide(
     item: ReviewQueueItem,
     status: "confirmed" | "rejected",
@@ -89,14 +122,21 @@
       const decided = await repo.decideReview(item.id, status);
       if (statusFilter && decided.status !== statusFilter) {
         items = items.filter((i) => i.id !== item.id);
+        // The next signed offset now skips a still-pending row. Restart
+        // once, after any other in-flight decisions have settled.
+        if (next) restartPending = true;
       } else {
         items = items.map((i) => (i.id === item.id ? decided : i));
       }
     } catch (err) {
-      // A 422 (already decided by someone else, first-writer-wins)
-      // or a 404 (swept in the meantime) both read as a plain
-      // inline message — a full-page error would be disproportionate
-      // to a single stale row.
+      // A 404 can mean that access to one of the pathways was lost.
+      // Keep only the row key for the inline notice.
+      if (err instanceof ApiError && err.isNotFound) {
+        items = items.map((row) =>
+          row.id === item.id ? { id: row.id, unavailable: true } : row,
+        );
+        return;
+      }
       const message =
         err instanceof ApiError && err.status === 422
           ? t("reviewQueue.error.alreadyDecided")
@@ -104,6 +144,10 @@
       decideErrors = { ...decideErrors, [item.id]: message };
     } finally {
       deciding = { ...deciding, [item.id]: false };
+      if (!saving && restartPending) {
+        restartPending = false;
+        load();
+      }
     }
   }
 </script>
@@ -119,7 +163,7 @@
   <div class="row">
     <label class="inline">
       {t("reviewQueue.filterStatus")}
-      <select bind:value={statusFilter} onchange={load}>
+      <select bind:value={statusFilter} onchange={load} disabled={saving}>
         <option value="">{t("bulk.jobs.all")}</option>
         <option value="pending">{t("reviewQueue.status.pending")}</option>
         <option value="confirmed">{t("reviewQueue.status.confirmed")}</option>
@@ -127,17 +171,13 @@
         <option value="automerged">{t("reviewQueue.status.automerged")}</option>
       </select>
     </label>
-    <button type="button" class="button" onclick={load}
-      >{t("bulk.jobs.refresh")}</button
-    >
+    <button type="button" class="button" onclick={load} disabled={saving}>
+      {t("bulk.jobs.refresh")}
+    </button>
   </div>
   {#if error}<div class="banner error" role="alert">{error}</div>{/if}
-  {#if loading}
-    <p class="muted">{t("bulk.jobs.loading")}</p>
-  {:else if items.length === 0}
-    <p class="muted">{t("reviewQueue.empty")}</p>
-  {:else}
-    <table class="queue">
+  {#if items.length}
+    <table class="queue" bind:this={table}>
       <thead>
         <tr>
           <th>{t("reviewQueue.col.pair")}</th>
@@ -151,61 +191,90 @@
       </thead>
       <tbody>
         {#each items as item (item.id)}
-          <tr>
-            <td>
-              <a href={`/${item.pathway_id_a}`}
-                ><code>{item.pathway_id_a}</code></a
-              >
-              <span aria-hidden="true">↔</span>
-              <a href={`/${item.pathway_id_b}`}
-                ><code>{item.pathway_id_b}</code></a
-              >
-            </td>
-            <td>
-              {Math.round(item.match_score * 100)}% ({item.match_quality})
-            </td>
-            <td>{item.detection_method}</td>
-            <td>{item.provenance}</td>
-            <td>{statusLabel(item.status)}</td>
-            <td>{new Date(item.created_at).toLocaleString()}</td>
-            <td>
-              {#if item.status === "pending"}
-                <div class="actions">
-                  <button
-                    type="button"
-                    class="button primary"
-                    disabled={deciding[item.id]}
-                    onclick={() => decide(item, "confirmed")}
-                  >
-                    {t("reviewQueue.confirm")}
-                  </button>
-                  <button
-                    type="button"
-                    class="button"
-                    disabled={deciding[item.id]}
-                    onclick={() => decide(item, "rejected")}
-                  >
-                    {t("reviewQueue.reject")}
-                  </button>
-                </div>
-                {#if decideErrors[item.id]}
-                  <p class="banner error small" role="alert">
-                    {decideErrors[item.id]}
-                  </p>
-                {/if}
-              {:else}
-                <span class="muted small">
-                  {item.reviewed_by ?? t("reviewQueue.unknownReviewer")}
-                  {#if item.reviewed_at}
-                    · {new Date(item.reviewed_at).toLocaleString()}
-                  {/if}
+          {#if "unavailable" in item}
+            <tr>
+              <td colspan="7">
+                <span class="banner error small" role="alert">
+                  {t("detail.notFound")}
                 </span>
-              {/if}
-            </td>
-          </tr>
+              </td>
+            </tr>
+          {:else}
+            <tr>
+              <td>
+                <a href={`/${item.pathway_id_a}`}>
+                  <code>{item.pathway_id_a}</code>
+                </a>
+                <span aria-hidden="true">↔</span>
+                <a href={`/${item.pathway_id_b}`}>
+                  <code>{item.pathway_id_b}</code>
+                </a>
+              </td>
+              <td>
+                {Math.round(item.match_score * 100)}% ({item.match_quality})
+              </td>
+              <td>{item.detection_method}</td>
+              <td>{item.provenance}</td>
+              <td>{statusLabel(item.status)}</td>
+              <td>{new Date(item.created_at).toLocaleString()}</td>
+              <td>
+                {#if item.status === "pending"}
+                  <div class="actions">
+                    <button
+                      type="button"
+                      class="button primary"
+                      disabled={loading || deciding[item.id]}
+                      onclick={() => decide(item, "confirmed")}
+                    >
+                      {t("reviewQueue.confirm")}
+                    </button>
+                    <button
+                      type="button"
+                      class="button"
+                      disabled={loading || deciding[item.id]}
+                      onclick={() => decide(item, "rejected")}
+                    >
+                      {t("reviewQueue.reject")}
+                    </button>
+                  </div>
+                  {#if decideErrors[item.id]}
+                    <p class="banner error small" role="alert">
+                      {decideErrors[item.id]}
+                    </p>
+                  {/if}
+                {:else}
+                  <span class="muted small">
+                    {item.reviewed_by ?? t("reviewQueue.unknownReviewer")}
+                    {#if item.reviewed_at}
+                      · {new Date(item.reviewed_at).toLocaleString()}
+                    {/if}
+                  </span>
+                {/if}
+              </td>
+            </tr>
+          {/if}
         {/each}
       </tbody>
     </table>
+  {/if}
+  {#if loading}
+    <p class="muted" role="status">{t("bulk.jobs.loading")}</p>
+  {:else if !items.length && !next && !error}
+    <p class="muted" role="status">{t("reviewQueue.empty")}</p>
+  {/if}
+  {#if next}
+    <div class="row">
+      <button
+        type="button"
+        class="button"
+        aria-disabled={loading || saving}
+        onclick={(event) => {
+          if (!loading && !saving) void readPage(event.currentTarget);
+        }}
+      >
+        {t("list.more")}
+      </button>
+    </div>
   {/if}
 </section>
 
