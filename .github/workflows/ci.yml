@@ -594,6 +594,10 @@ jobs:
       # runner image.
       - name: Database connection with the hybrid key exchange only
         run: sh scripts/gates/service-pq-tls-db.sh
+      # The backup and restore drill's database cases (H-086), in the pinned PostgreSQL image, which has PostgreSQL
+      # 19's tools; the docs job, which has none, skips them.
+      - name: Backup and restore drill, database cases
+        run: sh scripts/gates/service-backup-drill-db.sh
 
   # Each crate builds on the oldest Rust its `rust-version` claims (QA-8): 1.99 for the services (axa 0.31), 1.98 for the libraries.
   msrv:

@@ -29,6 +29,11 @@ and add its link here.
 - **Fixed (clinical, H-043, H-107)** — When a retry confirmed a save but the reader could no longer see the entry, the allergy and referral forms kept the completed draft and its key. The next entry could then be refused. Both forms now clear on confirmation and give the next entry a fresh key. A refusal without confirmation or a lost answer keeps the draft and key.
 - **Limits** — No change to permissions or service behaviour. Tested with synthetic responses only, without a live record service or clinical validation.
 
+## 2026-12-27 — CI runs the database cases of the backup drill test
+
+- **Added:** the gate `service-backup-drill-db`, in CI's `api-db` job and `ci-local.sh --full`. It runs the drill's test inside the pinned PostgreSQL image and fails if the database cases are skipped. Until now CI checked only the arguments and the runbook, having no PostgreSQL 19 tools (H-086, residual updated).
+- **Not done / not verified:** the cases use small synthetic tables, not the service's schema. The drill has still not been run on a deployment or witnessed.
+
 ## 2026-12-27 — Nine hazards now name their tests
 
 - **Changed:** `hazard-log.csv`: H-036, H-039, H-040, H-041, H-049, H-051, H-060, H-086 and H-102 name the tests that back their controls, so renaming or deleting one fails the check. No status, rating or control changed.

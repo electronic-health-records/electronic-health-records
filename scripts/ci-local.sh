@@ -557,6 +557,13 @@ else
       skip service-pq-tls-db "podman is not answering, or no openssl"
     fi
 
+    # The backup and restore drill's database cases (H-086), inside the pinned PostgreSQL image.
+    if [ "$list_only" = yes ] || podman info >/dev/null 2>&1; then
+      gate_script service-backup-drill-db
+    else
+      skip service-backup-drill-db "podman is not answering"
+    fi
+
     # The two modules' database tests (AD-40), each on a throwaway PostgreSQL 19 of its own.
     if [ "$list_only" = yes ] || podman info >/dev/null 2>&1; then
       gate_script pas-database
