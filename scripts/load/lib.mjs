@@ -10,6 +10,11 @@ export function quantile(sorted, q) {
 
 const round = (x) => (x === null ? null : Math.round(x * 100) / 100);
 
+// Keep the same unrounded rate in each summary and in the verdict, including across repeats.
+export function failureRate({ failures, requests }) {
+  return requests > 0 ? failures / requests : null;
+}
+
 /**
  * A step's summary from its latencies (ms) and outcomes. An outcome is an HTTP status, or "error" for a request that
  * got no answer. A status of 400 or more counts as a failure, as does "error"; `expected` lists statuses that are
@@ -36,7 +41,7 @@ export function summarise({ latencies, outcomes, elapsedSeconds, expected = [] }
     p99_ms: round(quantile(sorted, 0.99)),
     max_ms: round(sorted[n - 1] ?? null),
     failures,
-    failure_rate: n ? round(failures / n) : null,
+    failure_rate: failureRate({ failures, requests: n }),
     statuses,
   };
 }
@@ -132,25 +137,26 @@ export async function openLoop({ op, rate, seconds, maxInFlight = 1024, now = ()
 
 /**
  * Each step checked against the budgets for its scenario. A budget is { p50_ms?, p95_ms?, p99_ms?,
- * max_failure_rate? }; a step whose scenario has none is "no budget". `latency` false checks only the failure rate
+ * max_failure_rate? }; a step whose scenario has no budget fails. `latency` false checks only the failure rate
  * (a smoke run on a shared machine). Returns the checks and whether all passed.
  */
 export function checkBudgets(steps, budgets, { latency = true } = {}) {
   const checks = [];
   for (const s of steps) {
-    const b = budgets[s.scenario];
+    const b = budgets?.[s.scenario];
     if (!b) {
-      checks.push({ scenario: s.scenario, concurrency: s.concurrency, measure: "-", result: "no budget" });
+      checks.push({ scenario: s.scenario, concurrency: s.concurrency, measure: "budget", limit: "required", value: "missing", result: "FAIL" });
       continue;
     }
     const maxFailure = b.max_failure_rate ?? 0;
+    const rate = failureRate(s);
     checks.push({
       scenario: s.scenario,
       concurrency: s.concurrency,
       measure: "failure_rate",
       limit: maxFailure,
-      value: s.failure_rate,
-      result: s.failure_rate !== null && s.failure_rate <= maxFailure ? "pass" : "FAIL",
+      value: rate,
+      result: rate !== null && rate <= maxFailure ? "pass" : "FAIL",
     });
     if (!latency) continue;
     for (const key of ["p50_ms", "p95_ms", "p99_ms"]) {

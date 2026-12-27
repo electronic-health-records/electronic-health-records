@@ -12,7 +12,7 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { checkBudgets, closedLoop, compareRuns, openLoop, quantile, summarise } from "./lib.mjs";
-import { parse } from "./run.mjs";
+import { combine, parse } from "./run.mjs";
 import { adtMessage, CHART_PARTS, context, hl7Now, nationalNumber, newPatient, SCENARIOS, word } from "./scenarios.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -108,20 +108,48 @@ test("an open loop drops what is past its in-flight limit, and counts it as fail
   assert.equal(s.failures, s.dropped);
 });
 
-test("budgets: latency and failures, failures only, and a scenario with none", () => {
+test("budgets can check failures alone but always require measurements", () => {
   const steps = [
-    { scenario: "search", concurrency: 8, p95_ms: 250, failure_rate: 0 },
-    { scenario: "read", concurrency: 8, p95_ms: 9999, failure_rate: 0 },
-    { scenario: "other", concurrency: 1, p95_ms: 1, failure_rate: 0 },
+    { scenario: "search", concurrency: 8, p95_ms: 250, requests: 100, failures: 0 },
+    { scenario: "read", concurrency: 8, p95_ms: 9999, requests: 100, failures: 0 },
   ];
   const budgets = { search: { p95_ms: 200, max_failure_rate: 0 }, read: { max_failure_rate: 0 } };
   const full = checkBudgets(steps, budgets);
   assert.equal(full.passed, false);
   assert.deepEqual(full.checks.filter((c) => c.result === "FAIL").map((c) => `${c.scenario} ${c.measure}`), ["search p95_ms"]);
-  assert.ok(full.checks.some((c) => c.scenario === "other" && c.result === "no budget"));
   assert.equal(checkBudgets(steps, budgets, { latency: false }).passed, true);
-  assert.equal(checkBudgets([{ scenario: "read", concurrency: 1, failure_rate: 0.01 }], budgets).passed, false);
-  assert.equal(checkBudgets([{ scenario: "read", concurrency: 1, failure_rate: null }], budgets).passed, false, "no requests is not a pass");
+  assert.equal(checkBudgets([{ ...steps[1], failures: 1, failure_rate: 0 }], budgets).passed, false);
+  assert.equal(checkBudgets([{ ...steps[1], requests: 0, failure_rate: 0 }], budgets).passed, false);
+});
+
+const shipped = JSON.parse(readFileSync(join(here, "budgets.json"), "utf8")).budgets;
+function sample(requests, failures) {
+  return summarise({ latencies: Array(requests).fill(1), outcomes: Array(requests).fill(200).fill(503, 0, failures), elapsedSeconds: 1 });
+}
+
+for (const [scenario, runs, passed] of [
+  ["register", [[201, 1]], false],
+  ["mixed", [[1000, 14]], false],
+  ["mixed", [[1000, 10]], true],
+  ["read", [[10000, 0], [10000, 1], [10000, 0]], false],
+]) {
+  test(`failure budget for ${scenario} uses the counts across ${JSON.stringify(runs)}`, () => {
+    const step = { scenario, concurrency: 1, ...combine(runs.map(([n, failed]) => sample(n, failed))) };
+    const result = checkBudgets([step], shipped, { latency: false });
+    assert.equal(result.passed, passed);
+    assert.equal(result.checks[0].value, step.failures / step.requests);
+    assert.equal(step.failure_rate, result.checks[0].value);
+  });
+}
+
+test("every scenario needs an explicit budget, even with latency disabled", () => {
+  for (const name of Object.keys(SCENARIOS)) assert.ok(Object.hasOwn(shipped, name), name);
+  for (const failures of [3, 0]) {
+    const result = checkBudgets([{ scenario: "read", concurrency: 1, ...sample(3, failures) }], {}, { latency: false });
+    assert.equal(result.passed, false);
+    assert.equal(result.checks[0].result, "FAIL");
+    assert.equal(result.checks[0].measure, "budget");
+  }
 });
 
 test("a baseline comparison flags a slower p95 or a lower rate past the tolerance, and lists what is new or gone", () => {
@@ -197,12 +225,14 @@ test("synthetic patients are distinct and look like no one", () => {
 });
 
 /** A fake service: every route answers 200 (a registration 201 with an id), except `fail` paths, which answer 500. */
-function fakeService({ fail = () => false } = {}) {
+function fakeService({ fail = () => false, delay = () => 0 } = {}) {
   const seen = [];
   const server = createServer((req, res) => {
     let body = "";
     req.on("data", (d) => (body += d));
-    req.on("end", () => {
+    req.on("end", async () => {
+      const ms = delay(req);
+      if (ms) await sleep(ms);
       seen.push(`${req.method} ${req.url.split("?")[0].replace(/[0-9a-f-]{36}/g, "{id}")}`);
       res.setHeader("content-type", "application/json");
       if (fail(req)) {
@@ -231,6 +261,22 @@ function run(base, args) {
 }
 
 const QUICK = ["--profile", "smoke", "--seconds", "0.2", "--warmup", "0", "--seed-patients", "2"];
+
+test("stress stops at a slow FHIR read only when checking latency", async () => {
+  const { server, base } = await fakeService({ delay: (req) => req.url.startsWith("/fhir/") ? 25 : 0 });
+  const args = [...QUICK, "--profile", "stress", "--scenarios", "fhir-read", "--concurrency", "1,2,4"];
+  try {
+    const failuresOnly = await run(base, [...args, "--no-latency-budgets"]);
+    assert.equal(failuresOnly.code, 0, failuresOnly.out);
+    for (const c of [1, 2, 4]) assert.ok(failuresOnly.out.includes(`load: fhir-read x${c}:`), failuresOnly.out);
+    const full = await run(base, [...args, "--latency-budgets"]);
+    assert.equal(full.code, 1, full.out);
+    assert.match(full.out, /fhir-read broke its budget at 1 workers/);
+    assert.doesNotMatch(full.out, /load: fhir-read x[24]:/);
+  } finally {
+    server.close();
+  }
+});
 
 test("a whole run against a service that answers well passes, writes its JSON, and covers every scenario", async () => {
   const { server, seen, base } = await fakeService();

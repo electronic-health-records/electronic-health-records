@@ -30,7 +30,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { checkBudgets, closedLoop, compareRuns, openLoop, table } from "./lib.mjs";
+import { checkBudgets, closedLoop, compareRuns, failureRate, openLoop, table } from "./lib.mjs";
 import { closeFeed, context, MIX, SCENARIOS, seed } from "./scenarios.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -112,7 +112,7 @@ function combine(runs) {
   for (const r of runs) for (const [s, n] of Object.entries(r.statuses)) out.statuses[s] = (out.statuses[s] ?? 0) + n;
   out.failures = runs.reduce((s, r) => s + r.failures, 0);
   out.requests = runs.reduce((s, r) => s + r.requests, 0);
-  out.failure_rate = out.requests ? Math.round((out.failures / out.requests) * 10000) / 10000 : null;
+  out.failure_rate = failureRate(out);
   out.p95_spread_ms = [Math.min(...runs.map((r) => r.p95_ms)), Math.max(...runs.map((r) => r.p95_ms))];
   out.repeats = runs.length;
   return out;
@@ -168,6 +168,7 @@ async function main() {
   }
   console.error(`load: ${settings.profile}, ${ctx.ids.length} patients seeded at ${base}`);
 
+  const evaluate = (steps) => checkBudgets(steps, budgets, { latency: settings.latencyBudgets });
   const steps = [];
   let windows = null;
   if (settings.rate) {
@@ -195,7 +196,7 @@ async function main() {
         steps.push(step);
         console.error(`load: ${name} x${c}: ${step.per_second}/s, p95 ${step.p95_ms} ms, ${step.failures} failed`);
         if (settings.stopAtBreak) {
-          const { passed } = checkBudgets([step], budgets, { latency: true });
+          const { passed } = evaluate([step]);
           if (!passed) {
             console.error(`load: ${name} broke its budget at ${c} workers; stopping`);
             break;
@@ -206,7 +207,7 @@ async function main() {
   }
 
   const run = { ...meta(settings, base), seeded: ctx.ids.length, steps, windows };
-  const budgetsResult = checkBudgets(steps, budgets, { latency: settings.latencyBudgets });
+  const budgetsResult = evaluate(steps);
   run.budgets = budgetsResult;
   let passed = budgetsResult.passed;
 

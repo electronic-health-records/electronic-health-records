@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-27 — Load tests check every recorded failure against the active budget
+
+- **Fixed (OS-5)** — The load harness uses total failures and requests across repeats or windows. Rounding can no longer hide a failure or an excess over the mixed workload’s 1% limit. A missing scenario budget fails the run. Stress uses the same latency setting to stop and to judge the run.
+- **Limits** — Tests used synthetic responses and a local fake service. No capacity measurement was made, and historical results have not been recalculated.
+
 ## 2026-12-26 — Both HL7 feeds read character sets by one rule (FH-13, H-012)
 
 - **Decided by the maintainer, and changed (clinical), patient administration:** a message that names an ISO 8859 set and also reads as UTF-8 is refused with an `AE`. It was read as UTF-8, so PÓŁTORAK in `8859/2` was stored as PӣTORAK. So is UTF-8 text that names ASCII or a set that is not read.
