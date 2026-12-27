@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-27 — Point the patient administration mutation exclusions at the moved line
+
+- **Fixed (build, not clinical):** `main` failed the patient administration tests since the no-show pass moved to batches (AD-79): `.cargo/mutants.toml` still left out a mutant at a line that was gone. It now leaves out the three changes to the comparison that only decides whether a warning is logged.
+- **Not done / not verified:** the weekly mutation job was not run.
+
 ## 2026-12-27 — Keep vaccination drafts through an access recheck (H-109)
 
 - **Fixed (clinical, H-109)** — A new vaccination on the same chart keeps its draft, retry key and uncertain-save warning when access to another list changes. Answers stay with the same schedule and questions. If selected questions are unavailable, staff can wait or deselect them before saving. Changing patient or losing permission to record clears the draft.

@@ -13,9 +13,11 @@ exclude_re = [
     "consent.rs:50:23: replace < with <= in QuietHours::contains",
     # `Inbound::unknown` is `Self::default()`, so the mutant that returns `Default::default()` is the same code;
     # the name stays because ten call sites read better for it.
-    # `recalculate_all` compares the number of appointments read with its limit only to decide whether to log a
+    # `recalculate_batch` compares the number of appointments waiting with its limit only to decide whether to log a
     # warning; the work done and the count returned are the same either way.
-    "assess.rs:223:53: replace == with != in NoShowService::recalculate_all",
+    "assess.rs:244:24: replace > with >= in NoShowService::recalculate_batch",
+    "assess.rs:244:24: replace > with == in NoShowService::recalculate_batch",
+    "assess.rs:244:24: replace > with < in NoShowService::recalculate_batch",
     "ack.rs:86:9: replace Inbound::unknown -> Self with Default::default\\(\\)",
     # The score is kept between 0.01 and 0.95. A score that is exactly the limit is the limit either way.
     "model.rs:212:74: replace < with <= in compute",
