@@ -1,5 +1,12 @@
 # Changelog — Care Pathway
 
+## 2026-12-28 — An edit moves `meta.lastUpdated` (H-007)
+
+- **Fixed:** nothing ever advanced a pathway's `updated_at`, so FHIR `meta.lastUpdated` gave the creation time after any edit or merge, and `_lastUpdated` searched the creation time. A system that synchronised by date missed every correction. A database trigger now moves it forward with each change.
+- **Migration:** it sets the time of the last change from the audit trail on the pathways that have one.
+- **Before relying on a synchronised copy:** read every pathway again once. A change that happened before the last synchronisation still carries its true, earlier time, so a date search will not return it.
+- **Not done / not verified:** a change with no audit row is not found by the migration. The migration's update was run on hand-made rows, not on a copy of a real registry. Enrolment, step and segment rows still never advance `updated_at`, as the code says, and their JSON answers carry the creation time in it.
+
 ## 2026-12-28 — The files of expired bulk jobs are deleted (AD-53)
 
 - **Fixed (privacy):** the uploaded input, the output and the error report of an import or export stayed in the store for good. A process that runs jobs now deletes them after the job expires (fifteen minutes for a FHIR `$export`, seven days for a native job) and clears the job's references to them. It looks at start and every five minutes, so a file can outlive its job by that long.

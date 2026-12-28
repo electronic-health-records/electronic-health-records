@@ -879,8 +879,9 @@ NOT move the replica's cursor past it. A payload that cannot be read is
 removed from the index, logged and counted, and MUST NOT hold the cursor back.
 
 A trigger records in `care_pathway_search_changes` the writing transaction's
-id and time on every `care_pathways` write. The time is kept there because no
-statement advances `care_pathways.updated_at`. `search_sync::spawn` reads
+id and time on every `care_pathways` write. The time is kept there and not read
+from `care_pathways.updated_at`, which moves only when what a reader is served
+changes. `search_sync::spawn` reads
 changes in `(change_xid, pid)` order and saves its cursor in
 `.search_sync_watermark.json` inside `CARE_PATHWAY_SEARCH_INDEX_PATH`, never
 past the oldest transaction running when the pass began. A cursor ahead of the
@@ -1970,6 +1971,9 @@ the evidence bundle.
   `src/validation.rs`, the event/audit path, and the blanket auth + ABAC
   guard (§8; `/fhir/*` guarded, action from HTTP method). Supported search
   params: `_id`, `_lastUpdated`, `_count`, `identifier`, `name`, `status`.
+  `meta.lastUpdated` (the row's `updated_at`) MUST move forward with every
+  change to the stored name, payload or retirement, by any writer, and with no
+  other write; a database trigger does it (2026-12-28).
   Since 2026-12-26 (AD-53) `_lastUpdated` compares the stored instant
   shown as `meta.lastUpdated` on every retrieval path, before the page
   limit and total. Repeated bounds must all match. Following the

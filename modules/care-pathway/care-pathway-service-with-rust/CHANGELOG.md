@@ -9,6 +9,12 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed — An edit moves `meta.lastUpdated` (H-007)
+
+- `updated_at` was never advanced. Migration `2026122800000001` adds a trigger
+  and sets the last change from the audit trail. A client that synchronised by
+  `_lastUpdated` should read everything again once.
+
 ### Fixed — The files of expired bulk jobs are deleted (AD-53)
 
 - `src/bulk/retention.rs` sweeps at start and every five minutes, in a process

@@ -22,6 +22,7 @@ The `care_pathways` table, created by migration
 | `data` | `jsonb` | Full `CarePathway` payload |
 | `active` | `boolean`, default `true` | Registry flag |
 | `deleted_at` | `timestamptz`, nullable | Soft delete |
+| `updated_at` | `timestamptz` | FHIR `meta.lastUpdated`. A trigger (migration `2026122800000001`) moves it forward when `name`, `data`, `active` or `deleted_at` changes; a re-sign of the integrity columns does not |
 
 The `audit_logs` table, created by migration
 [`2022010100000002_audit_logs`](../care-pathway-service-with-rust/migrations/2022010100000002_audit_logs.up.sql)
