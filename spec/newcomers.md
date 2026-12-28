@@ -8,7 +8,8 @@ a fresh database and found broken in three places (below). **Not for clinical us
 | Step | Where | Needs | Kept working by |
 |---|---|---|---|
 | Match two records | [Tutorial 1](../docs/tutorials/01-match-two-records/index.md) | Git, Rust | `electronic-health-record-matcher-with-rust/tests/main/tutorial.rs`: the tutorial's files give the decisions the page states |
-| Run the whole record locally | [Tutorial 2](../docs/tutorials/02-run-the-record/index.md), `scripts/try-it.sh` | Git, Rust, Node, pnpm, Podman | `scripts/test_try_it.sh` (what the script refuses); the full run by hand, dated on the page |
+| Run the whole record locally | [Tutorial 2](../docs/tutorials/02-run-the-record/index.md), `scripts/try-it.sh` | Git, Rust, Node, pnpm, Podman | `scripts/test_try_it.sh` checks refusals. The [try-it gate](../scripts/gates/try-it.sh) starts the stack and runs the sign-in browser suite. |
+| Merge, emergency access, patient access, HL7, API and FHIR | [Tutorials 3 to 8](../docs/tutorials/index.md) | The local stack and each page's tools | `scripts/check-tutorials.py --run` compares command output with the pages on a fresh stack |
 | A synthetic dataset | [`operations/sandbox`](../operations/sandbox/README.md) | a running service | `scripts/sandbox/test_load.mjs` |
 | Questions | [FAQ](../docs/faq/index.md) | | links checked |
 | The public site's tutorial | <https://electronic-health-records.github.io> | | **nothing**: see NA-4 |
@@ -34,9 +35,12 @@ a fresh database and found broken in three places (below). **Not for clinical us
 | The Keycloak guide runs the API on the host with `DB_URL=…`, but `compose.yaml` publishes no database port | No database to point the API at without working out a second PostgreSQL | `compose.dev.yaml`; `scripts/try-it.sh` |
 | The public site's tutorial says two records with a typing error give `auto_link`; since matcher 0.9.0 they give `review` | The first thing a newcomer runs contradicts the page | Tutorial 1 here is correct and held by a test; the site was corrected in all 52 locales the same day (site commit `d98f57e`), and nothing yet holds it to the matcher (NA-4) |
 
-## Not built
+## Where the checks run
 
-- The full run of `scripts/try-it.sh` is not in CI (it needs Podman, a Rust build and about ten minutes cold): NA-3.
-- Tried on macOS with Podman 5 only. Not tried on Linux or Windows, or from a machine with no build cache.
-- The tutorials are English only.
-- No tutorial for the HL7 v2 feed, the patient's own view, a merge, emergency access, or the mobile apps: NA-5.
+The [CI workflow](../.github/workflows/ci.yml) runs the try-it gate on Ubuntu
+nightly and on manual dispatch (NA-3). A push alone does not run it.
+The [local check on macOS](../docs/tutorials/02-run-the-record/index.md) used
+a separate Compose project and synthetic records (AD-97). It did not test a
+teaching deployment, Windows or a cold Rust build.
+
+The tutorials are in English. There is no walkthrough for the mobile apps.

@@ -17,8 +17,9 @@ what it does not show. **Not for clinical use: every tutorial uses made-up peopl
 Tutorials 3 to 8 are checked two ways. On every push, `python3 scripts/check-tutorials.py` checks what it can with
 no stack: that each command is valid shell, and that every script, sample and API path a page names exists. By hand,
 `python3 scripts/check-tutorials.py --run` starts the stack, runs every command of every page in order and compares
-each quoted answer; it was last run, and passed, on 2026-12-13 on macOS. No automatic run does that, so a changed
-answer can leave a page wrong until someone runs it. The rules the pages show are held by the service's tests
+each quoted answer. That check passed on macOS on 2026-12-13. The [try-it gate](../../scripts/gates/try-it.sh)
+also runs it nightly and on manual dispatch after the sign-in browser suite.
+The rules the pages show are held by the service's tests
 (`tests/http_patients.rs`, `tests/break_glass_store.rs`, `tests/audit_chain.rs`, `tests/http_proxy_scopes.rs`,
 `tests/mllp_feed.rs` and others).
 
