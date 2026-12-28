@@ -1272,7 +1272,8 @@ building anything further. Landed 2026-07-27.
   Not reached: the pathway it was merged into, which keeps what it took
   over (the answer's `merged_into` names it, to be erased itself); events
   already sent; another replica's recent events; link events in the recent
-  events; export files, until they expire; and backups. An index write
+  events; export files, until they expire and the sweep deletes them
+  (AD-53); and backups. An index write
   that an earlier update still owes can finish after the erasure and put
   the old text back in that replica's index until the next reindex. **Destructive** under ABAC (`/erase` is in
   `DESTRUCTIVE_POST_SUFFIXES`), so `access=write` cannot reach it.
@@ -1384,7 +1385,8 @@ the evidence bundle.
   backend with short-lived access-controlled URLs is a later step, as it
   is for person. Cancelling drops the output reference at once rather
   than at TTL, so a cancelled export stops serving clinical data
-  immediately.
+  immediately. At TTL the files of an ended job are deleted
+  (`src/bulk/retention.rs`, AD-53; [§10.4](../../spec/10-persistence.md)).
 - **Signing keys are out of scope** for the build script — a deployment
   secret, signed in the release pipeline.
 - **No ISO 14971 risk file, DPIA, Art. 30 record, EHDS data permit, or

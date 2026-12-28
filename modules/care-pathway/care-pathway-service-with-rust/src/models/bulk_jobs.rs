@@ -507,7 +507,8 @@ impl Model {
     ///
     /// A cancelled job has no output reference, so what an export wrote is
     /// not served, and its worker deletes it (ER-6). Nothing deletes the
-    /// files of a job that finished, also not when it expires (AD-53).
+    /// files of a job that has ended stay until it expires, when
+    /// [`crate::bulk::retention`] deletes them (AD-53).
     ///
     /// # Errors
     ///
@@ -629,6 +630,77 @@ impl Model {
         .await?;
         Ok(rows)
     }
+}
+
+/// An ended job whose retention window has passed and that still names a file.
+pub struct ExpiredFiles {
+    /// The job.
+    pub id: Uuid,
+    /// The uploaded input artifact.
+    pub input_url: Option<String>,
+    /// The output artifact.
+    pub result_url: Option<String>,
+    /// The per-row error report artifact.
+    pub error_report_url: Option<String>,
+}
+
+/// Ended jobs that expired before `now` and still name a file, in order of id
+/// from after `after`, at most `limit` (AD-53). A `queued` or `running` job is
+/// never one: a worker may be using its files.
+///
+/// # Errors
+///
+/// When the query fails.
+pub async fn expired_with_files(
+    db: &PgPool,
+    now: Stamp,
+    after: Uuid,
+    limit: i64,
+) -> Result<Vec<ExpiredFiles>, sqlx::Error> {
+    sqlx::query_as!(
+        ExpiredFiles,
+        "SELECT id, input_url, result_url, error_report_url
+         FROM bulk_jobs
+         WHERE expires_at < $1
+           AND status IN ('completed', 'completed_with_errors', 'failed', 'cancelled')
+           AND (input_url IS NOT NULL OR result_url IS NOT NULL OR error_report_url IS NOT NULL)
+           AND id > $2
+         ORDER BY id
+         LIMIT $3",
+        now as _,
+        after,
+        limit,
+    )
+    .fetch_all(db)
+    .await
+}
+
+/// Clear the references to the files that were deleted.
+///
+/// # Errors
+///
+/// When the update fails.
+pub async fn forget_files(
+    db: &PgPool,
+    id: Uuid,
+    input: bool,
+    result: bool,
+    report: bool,
+) -> Result<(), sqlx::Error> {
+    sqlx::query!(
+        "UPDATE bulk_jobs
+         SET input_url = CASE WHEN $2 THEN NULL ELSE input_url END,
+             result_url = CASE WHEN $3 THEN NULL ELSE result_url END,
+             error_report_url = CASE WHEN $4 THEN NULL ELSE error_report_url END
+         WHERE id = $1",
+        id,
+        input,
+        result,
+        report,
+    )
+    .execute(db)
+    .await?;
+    Ok(())
 }
 
 /// Move every lost job to `failed`, returning the ids moved (see

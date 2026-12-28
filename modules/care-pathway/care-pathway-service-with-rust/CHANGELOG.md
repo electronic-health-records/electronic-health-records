@@ -9,6 +9,12 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed — The files of expired bulk jobs are deleted (AD-53)
+
+- `src/bulk/retention.rs` sweeps at start and every five minutes, in a process
+  that runs jobs. The files of every job already expired and ended go on the
+  first sweep.
+
 ### Changed — An access policy that cannot be used is no longer replaced (AD-35, H-003)
 
 - A configured policy (`CARE_PATHWAY_ABAC_POLICY` or `_FILE`) that cannot be

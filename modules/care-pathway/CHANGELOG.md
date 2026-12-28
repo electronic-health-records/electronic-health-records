@@ -1,5 +1,11 @@
 # Changelog — Care Pathway
 
+## 2026-12-28 — The files of expired bulk jobs are deleted (AD-53)
+
+- **Fixed (privacy):** the uploaded input, the output and the error report of an import or export stayed in the store for good. A process that runs jobs now deletes them after the job expires (fifteen minutes for a FHIR `$export`, seven days for a native job) and clears the job's references to them. It looks at start and every five minutes, so a file can outlive its job by that long.
+- **Before upgrading:** the first sweep deletes the files of every job that has already expired and ended. Copy any you still need; the API has not served them since they expired.
+- **Not done / not verified:** a file that no job's row names is not looked for. With the local store on disks that machines do not share, a sweep on one machine takes another's file for already gone and forgets it. Deleting from an S3 store was compiled and not run.
+
 ## 2026-12-27 — Review open enrolments (AD-49, H-006)
 
 - The [operator check](operations/ad-49-open-enrolments.sql) finds open enrolments left on retired or missing pathways and groups repeated enrolments by person and live pathway. It omits person references. It cannot tell whether a repeat was deliberate or restore a missing enrolment.

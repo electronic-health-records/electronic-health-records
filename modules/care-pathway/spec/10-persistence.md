@@ -129,9 +129,15 @@ is queued). Both workers count: `BulkJobWorker` for native jobs and
 `BulkExportWorker` for FHIR `$export`. `error` records `lost by the job queue`.
 See bulk import/export §3.
 
+**Expired files (AD-53, `src/bulk/retention.rs`).** A job's `expires_at` is fifteen minutes after a FHIR `$export` was asked for and
+seven days after a native import or export. A process that runs jobs (one that serves the queue, or any when there is no queue) MUST,
+at start and every five minutes, delete the input, output and error-report files of each job that has expired and has ended
+(`completed`, `completed_with_errors`, `failed` or `cancelled`), and clear those references. The row stays. A `queued` or
+`running` job MUST keep its files. A file the store does not delete keeps its reference, is logged and is tried again.
+
 **A file and its row (ER-6).** A file is stored first and named by the job's row second. When the row is not written, or the job was
 cancelled meanwhile, the file is deleted (`take_back` in `src/bulk/worker.rs`). The row is read again before that: a write that came
 back as an error may have been made, and then the file stays, as it does when the row cannot be read. What is left is logged. A process
-that dies between the two steps leaves its file, and nothing deletes the files of a job that finished, also when it expires (AD-53).
+that dies between the two steps leaves its file, which nothing looks for.
 `tests/requests/bulk.rs::a_file_that_no_job_names_is_not_left` fails the second step of each of the four writes.
 
