@@ -290,10 +290,11 @@ async fn outcomes_in_error(
 }
 
 /// A carry is recorded only on version one. Looking at the current version would reopen a source
-/// whenever the replacement was amended. Do not reveal the destination ID across a later unmerge.
+/// whenever the replacement was amended. It counts while both records are on one chart: undoing a merge gives the
+/// suspicion back to the record it was on (AD-98, H-054). Do not reveal the destination ID across a later unmerge.
 async fn carried_forward(db: &mut sqlx::PgConnection, source: &str) -> Result<bool, StoreError> {
     sqlx::query_scalar(
-        "SELECT EXISTS (SELECT 1 FROM referral_suspicion_versions WHERE carried_from = $1::uuid)",
+        "SELECT EXISTS (SELECT 1 FROM referral_suspicion_carries WHERE source_id = $1::uuid AND on_one_chart)",
     )
     .bind(source)
     .fetch_one(db)
@@ -733,7 +734,10 @@ pub async fn told(
     let row = sqlx::query(
         "SELECT body->>'patient_told' AS told FROM referral_suspicion_current
          WHERE referral_id = $1::uuid AND patient_id = ANY($2::uuid[])
-           AND NOT EXISTS (SELECT 1 FROM referral_suspicion_versions WHERE carried_from = $1::uuid)",
+           AND NOT EXISTS (SELECT 1 FROM referral_suspicion_carries WHERE source_id = $1::uuid AND on_one_chart)
+           -- One carried from a record no longer on this chart says what somebody else was told (AD-98).
+           AND NOT EXISTS (SELECT 1 FROM referral_suspicion_carries
+                           WHERE replacement_id = $1::uuid AND NOT on_one_chart)",
     )
     .bind(referral)
     .bind(records)

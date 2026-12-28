@@ -120,7 +120,7 @@ reason, because the trail feeds the patient's access log.
 
 **It survives triage, rebooking and redirection (RS-2).** Accepting, booking, a missed appointment and rebooking are
 versions of the same referral, so they never touch its suspicion. A redirect ends a referral; the referral that
-replaces it names it in `replaces` (a redirected referral of the same patient, replaced once only, else 422), and in
+replaces it names it in `replaces` (a redirected referral of the same patient, replaced once only on a chart, else 422), and in
 the same transaction its current suspicion becomes the replacement's version 1: the same body, the point of suspicion
 unchanged, `carried_from` naming the old referral. A pathway whose clock runs from `referral-sent` counts from the
 first referral in the chain, not the replacement, whether the suspicion was carried or first recorded after the
@@ -136,6 +136,13 @@ cannot rely on its historical statement that the patient was told. A suspicion a
 replacement is made is not copied and keeps its own correction route. The carry and changes on the source
 take turns in the same transaction as their audit rows. Never infer ownership from timestamps.
 Review older chains with [the data checks](../../operations/data-checks/README.md) before use.
+
+**A carry counts while both records are on one chart (AD-98, H-054, provisional with AD-57).** A merge can be undone.
+If the replacement was made on the other record, the record the referral is on then has its suspicion again: it can be
+changed and ended, is on the sender's worklist once the referral has ended, and the referral can be replaced again. The
+replacement left on the other record still shows a copy, which a person withdraws; no message naming it is sent to a
+patient, because what was said to be told was said of somebody else. Undoing the merge does not warn of this. The data
+check lists the pairs.
 
 **It ends only by an outcome (RS-3).** `POST …/suspicion/outcome {outcome, expected_version}` records `confirmed`
 (with the diagnosis, and a code if given), `ruled-out` (with who ruled it out, and on what) or `withdrawn` (with the

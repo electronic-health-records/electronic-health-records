@@ -363,10 +363,13 @@ async fn replaceable(
         .execute(&mut *db)
         .await
         .map_err(db_err)?;
+    // A replacement on a record that is no longer on this chart, after a merge was undone, does not count (AD-98).
     let taken = sqlx::query(
-        "SELECT 1 FROM referral_versions WHERE version = 1 AND body->>'replaces' = $1 LIMIT 1",
+        "SELECT 1 FROM referral_versions WHERE version = 1 AND body->>'replaces' = $1
+             AND chart_of(patient_id) = chart_of($2::uuid) LIMIT 1",
     )
     .bind(old)
+    .bind(owner)
     .fetch_optional(&mut *db)
     .await
     .map_err(db_err)?;

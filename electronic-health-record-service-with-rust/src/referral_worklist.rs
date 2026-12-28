@@ -169,8 +169,8 @@ fn waiting(timeouts: &Timeouts) -> String {
                                      WHERE s.referral_id = c.referral_id)
                          AND NOT EXISTS (SELECT 1 FROM referral_suspicion_outcome_current o
                                          WHERE o.referral_id = c.referral_id)
-                         AND NOT EXISTS (SELECT 1 FROM referral_suspicion_versions r
-                                         WHERE r.carried_from = c.referral_id) THEN 'open-suspicion'
+                         AND NOT EXISTS (SELECT 1 FROM referral_suspicion_carries r
+                                         WHERE r.source_id = c.referral_id AND r.on_one_chart) THEN 'open-suspicion'
                     WHEN c.state IN ({response_states}) AND ({response}) THEN 'no-response'
                     WHEN c.state IN ({outcome_states}) AND ({outcome}) THEN 'no-outcome'
                     WHEN (c.state IN ({quiet_before}) AND ({response}))

@@ -8,6 +8,13 @@ and add its link here.
 
 - The [PAS series check](modules/patient-administration-system/operations/runbook.md#check-recurring-visits-ad-49-fr-268-h-26) compares saved visits with the current recurrence rules in the clinic's time zone. It lists differences for review. Tests used synthetic bookings only. No appointments were corrected.
 
+## 2026-12-28 — Undoing a merge gives a carried suspicion back (AD-98, H-054)
+
+- **Fixed:** where a redirected referral was replaced while two records were merged, and the merge was then undone, the record the referral was on could not change or end its suspicion, it left the sender's worklist, and no new replacement could be sent. A carry now counts only while both records are on one chart.
+- **Also:** no message naming the copy left on the other record reaches that patient.
+- **Upgrade:** migration `20261228000069` adds a function and a view; no stored row changes. Run the [AD-57 data check](operations/data-checks/ad-57-carried-suspicions.sql) again: it now lists these pairs.
+- **Not done / not verified:** the other record still shows the copy until a person withdraws it, and undoing a merge does not warn of it. Provisional with AD-57: not reviewed by a Clinical Safety Officer or a clinician.
+
 ## 2026-12-28 — More ways of saying "no allergies" are refused as an active allergy (AD-104, H-018)
 
 - **Fixed:** "No known drug allergies (NKDA)", "No known medication allergies", "No known food allergy", "NKFA" and "Denies allergies" were still accepted as an active allergy, and so were SNOMED CT's codes for no known drug, food and environmental allergy. All are now refused, with the code for no known animal allergy.

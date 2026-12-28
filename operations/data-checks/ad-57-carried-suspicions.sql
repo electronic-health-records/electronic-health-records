@@ -7,5 +7,8 @@ JOIN referral_suspicion_current source ON source.referral_id = copy.carried_from
 WHERE copy.carried_from IS NOT NULL
   AND (source.body IS DISTINCT FROM copy.body
        OR EXISTS (SELECT 1 FROM referral_suspicion_outcome_current o
-                  WHERE o.referral_id = source.referral_id))
+                  WHERE o.referral_id = source.referral_id)
+       -- AD-98: the two records are no longer on one chart, so the replacement holds somebody else's suspicion.
+       OR EXISTS (SELECT 1 FROM referral_suspicion_carries c
+                  WHERE c.replacement_id = copy.referral_id AND NOT c.on_one_chart))
 ORDER BY original, replacement;

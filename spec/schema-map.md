@@ -4,7 +4,7 @@ Every table and view the service's migrations create. **Generated** by [`scripts
 
 Not listed: tables made by a statement built at run time (the monthly `audit_events` partitions), and what a column means (the migrations carry few comments, so only the name and SQL type are shown). The clinical tables are append-only: a change is a new row, and triggers refuse `UPDATE`, `DELETE` and `TRUNCATE`.
 
-62 tables, 34 views.
+62 tables, 35 views.
 
 ## Tables
 
@@ -100,6 +100,7 @@ Not listed: tables made by a statement built at run time (the monthly `audit_eve
 | `patient_photo_current` | `20261021000006_patient_photos` |
 | `problem_current` | `20261124000042_problems_family_history` |
 | `referral_current` | `20261102000022_referrals` |
+| `referral_suspicion_carries` | `20261228000069_suspicion_carry_on_one_chart` |
 | `referral_suspicion_current` | `20261109000031_referral_suspicions`, `20261109000032_suspicion_carried_from` |
 | `referral_suspicion_outcome_current` | `20261110000035_suspicion_outcome_errors` |
 | `relationship_current` | `20261021000004_relationship_versions`, `20261021000011_current_views_seek` |

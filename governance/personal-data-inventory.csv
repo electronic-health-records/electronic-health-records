@@ -797,3 +797,6 @@ fluid_current,author,staff-identifier,Who wrote the version,record,exclude
 fluid_current,reason,free-text,Why the version was written as typed,record,exclude
 fluid_current,status,none,State of the record,record,release
 fluid_current,body,health,One amount of fluid in or out with its time and how it was got or why nobody measured it and notes as typed,record,exclude
+referral_suspicion_carries,source_id,none,The referral a suspicion was carried from,record,pseudonymise
+referral_suspicion_carries,replacement_id,none,The referral it was carried to,record,pseudonymise
+referral_suspicion_carries,on_one_chart,none,Whether the two records are on one chart now,record,release

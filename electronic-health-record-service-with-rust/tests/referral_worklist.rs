@@ -19,6 +19,8 @@ use electronic_health_record::referral::{Actor, Event, State};
 use electronic_health_record::referral_timeouts::Timeouts;
 use electronic_health_record::referral_worklist::{self as wl, Why};
 use electronic_health_record::referrals_store::{self as store, Referral, Step};
+use electronic_health_record::suspicion::Suspicion;
+use electronic_health_record::{links, suspicions_store};
 use electronic_health_record_matcher::{HumanName, Patient};
 use sqlx::{AssertSqlSafe, PgPool};
 
@@ -731,4 +733,124 @@ async fn an_acknowledged_reply_on_a_referral_still_open_comes_back_when_it_goes_
         [],
         "no period, never"
     );
+}
+
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn undoing_a_merge_gives_a_carried_suspicion_back_to_the_record_it_was_on() {
+    // AD-98, H-054: record X is merged into Y by mistake, X's redirected referral is replaced on Y, the merge is undone.
+    let db = db().await;
+    let sender = format!("dr-unmerge-{}", uuid::Uuid::new_v4());
+    let now = jiff::Timestamp::now();
+    let a = referral_by(&db, &sender).await;
+    let y = referral_by(&db, &sender).await.patient_id;
+    let x = a.patient_id.clone();
+    let s: Suspicion = serde_json::from_value(serde_json::json!({
+        "condition": "Suspected lower gastrointestinal cancer",
+        "point_of_suspicion": "2026-11-20T09:30:00Z",
+        "source": "clinician", "by": "Dr A",
+        "grounds": { "kind": "criterion", "detail": "NG12 criterion met" },
+        "patient_told": "told",
+        "pathway": "suspected-cancer-wales", "pathway_version": 1
+    }))
+    .unwrap();
+    suspicions_store::raise(&db, &x, &a.id, &sender, &s, now)
+        .await
+        .unwrap();
+    step(
+        &db,
+        &a.id,
+        1,
+        Actor::Recipient,
+        "cardio-1",
+        Event::Redirect,
+        Some("elsewhere"),
+    )
+    .await;
+    let replacement: Referral = serde_json::from_value(serde_json::json!({
+        "recipient": "Other site", "reason": "bleeding", "question": "please assess",
+        "priority": "routine", "replaces": a.id
+    }))
+    .unwrap();
+    links::merge(&db, &y, &x, "admin", "same person")
+        .await
+        .unwrap();
+    let b = store::request(&db, &sender, &y, &replacement, now)
+        .await
+        .unwrap();
+    suspicions_store::carry(&db, &y, &a.id, &b.id, &sender, now)
+        .await
+        .unwrap()
+        .expect("carried");
+    let carried = suspicions_store::history(&db, &y, &a.id, now)
+        .await
+        .unwrap();
+    assert!(carried.carried_forward && !carried.open, "{carried:?}");
+    assert_eq!(
+        suspicions_store::told(&db, &y, &b.id).await.unwrap(),
+        Some(true)
+    );
+    // Each replacement, once, on the chart.
+    assert!(
+        store::request(&db, &sender, &y, &replacement, now)
+            .await
+            .is_err()
+    );
+
+    links::unmerge(&db, &y, &x, "admin", "not the same person")
+        .await
+        .unwrap();
+    let back = suspicions_store::history(&db, &x, &a.id, now)
+        .await
+        .unwrap();
+    assert!(!back.carried_forward && back.open, "{back:?}");
+    let listed = wl::list_at(&db, &sender, &Timeouts::default(), now)
+        .await
+        .unwrap();
+    wl::acknowledge(&db, &a.id, 2, &sender).await.unwrap();
+    let after = wl::list_at(&db, &sender, &Timeouts::default(), now)
+        .await
+        .unwrap();
+    assert!(listed.iter().any(|i| i.referral_id == a.id));
+    assert!(
+        after
+            .iter()
+            .any(|i| i.referral_id == a.id && i.why == Why::OpenSuspicion),
+        "{after:?}"
+    );
+    // What X was told says nothing about what Y was told: the outbox refuses anything but `Some(true)`.
+    assert_ne!(
+        suspicions_store::told(&db, &y, &b.id).await.unwrap(),
+        Some(true)
+    );
+    assert_eq!(
+        suspicions_store::told(&db, &x, &a.id).await.unwrap(),
+        Some(true)
+    );
+    // The data check names the pair for a person.
+    let pairs = sqlx::query(AssertSqlSafe(
+        include_str!("../../operations/data-checks/ad-57-carried-suspicions.sql").to_string(),
+    ))
+    .fetch_all(&db)
+    .await
+    .unwrap();
+    assert!(
+        pairs.iter().any(|r| {
+            sqlx::Row::get::<String, _>(r, "original") == a.id
+                && sqlx::Row::get::<String, _>(r, "replacement") == b.id
+        }),
+        "not listed"
+    );
+    // X can send its own replacement, and the suspicion goes with it.
+    let again = store::request(&db, &sender, &x, &replacement, now)
+        .await
+        .unwrap();
+    suspicions_store::carry(&db, &x, &a.id, &again.id, &sender, now)
+        .await
+        .unwrap()
+        .expect("carried again");
+    let moved = suspicions_store::history(&db, &x, &a.id, now)
+        .await
+        .unwrap();
+    assert!(moved.carried_forward, "{moved:?}");
 }

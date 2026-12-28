@@ -2810,9 +2810,11 @@ From the audit of 2026-12-22 at `0afbc8138`, assessed here and deleted on 2026-1
 Findings of [that audit](docs/audits/2026-12-25.md) that had no task. Each was looked for in the code on 28 December by
 reading it, not by running it, and none was fixed. The report gives the reproduction and a test for each.
 
-- [ ] **AD-98 (M, clinical, H-054) — Undoing a merge strands a carried suspicion.** Finding 13. The record the referral is
+- [x] **AD-98 (M, clinical, H-054) — Undoing a merge strands a carried suspicion.** Finding 13. The record the referral is
   on can no longer change or see the suspicion, and the sender's worklist does not list it. **Acceptance:** the report's
   sequence leaves a suspicion that someone can act on and that is listed; the AD-57 data check finds the earlier ones.
+  **Done 2026-12-28,** provisional with AD-57, unreviewed: a carry counts while both records are on one chart. **Not
+  done:** the copy on the other record stays until a person withdraws it, and the undo gives no warning.
 - [ ] **AD-99 (S, clinical) — A merge leaves a patient-initiated follow-up behind.** Finding 15, patient administration.
   **Acceptance:** no row still names the retired person, and staff get a task when both had an active episode.
 - [ ] **AD-100 (S) — A long incoming text is cut or lost.** Finding 17, patient administration. **Acceptance:** what was
