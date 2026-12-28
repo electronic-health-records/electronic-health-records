@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-28 — Read a death report on a refused HL7 message (HO-20, H-046)
+
+- Check that the early refusal path recognises a report even without a patient name and distinguishes a placeholder from a report. Cover the administrative sex codes and their warnings. Correct the [feed description](spec/bereavement/death-assertion.md#reports-from-a-feed).
+- Synthetic messages only. Feed handling is unchanged. No clinical review. The ongoing mutation run uses the earlier tests.
+
 ## 2026-12-28 — Check audit search boundaries (HO-20, AU-2)
 
 - Correct the API table for the existing audit search. [Review 15 mutation misses](docs/maintainability/mutation-testing.md#audit-search-and-export-ho-20) and test date precision, filter errors and the extra row used to detect another page.

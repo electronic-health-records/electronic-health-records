@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **HO-20, H-046**. Test administrative sex codes and whether a refused HL7 message still flags a reported death. Synthetic inputs only. Feed processing is unchanged. No clinical review.
+
 - **HO-20**. Cover the extra search row, date precision, invalid filters and export errors in library tests. No change to query results. The complete mutation run has not been repeated with these tests.
 
 - **HO-20**. Test which audit row verdicts carry a reason and how the three reasons differ. No change to verification or the API. The full mutation run is still in progress.

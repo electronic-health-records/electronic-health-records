@@ -1119,6 +1119,29 @@ mod tests {
     }
 
     #[test]
+    fn pid_8_distinguishes_other_unknown_and_an_unrecognised_code() {
+        use AdministrativeSex::{Female, Male, Other, Unknown};
+        for (sent, expected) in [
+            ("M", Some(Male)),
+            ("F", Some(Female)),
+            ("O", Some(Other)),
+            ("U", Some(Unknown)),
+            ("A", Some(Unknown)),
+            ("N", Some(Unknown)),
+            ("X", None),
+        ] {
+            let text = ADT.replace("19800314|F", &format!("19800314|{sent}"));
+            let inbound = patient_from_adt(&text).unwrap();
+            assert_eq!(inbound.patient.sex, expected, "{sent}");
+            assert_eq!(
+                inbound.warnings.iter().any(|w| w.contains("PID-8")),
+                expected.is_none(),
+                "{sent}"
+            );
+        }
+    }
+
+    #[test]
     fn a_bad_date_or_sex_is_left_blank_with_a_warning_not_guessed() {
         let text = ADT.replace("19800314|F", "March|X");
         let i = patient_from_adt(&text).unwrap();
@@ -1521,6 +1544,28 @@ mod tests {
         let read = patient_from_adt(&twin).unwrap();
         assert_eq!(read.patient.multiple_birth, several(Some(2)));
         assert_eq!(patient_from_adt(ADT).unwrap().patient.multiple_birth, None);
+    }
+
+    /// H-046. The early refusal path sees the message before a patient can be read.
+    #[test]
+    fn a_refused_message_is_checked_for_a_death_even_without_a_name() {
+        let nameless = ADT.replace("SMITH^ANN^MARIE~JONES^ANN", "");
+        let pipes = "|".repeat(16); // from PID-13 to PID-29
+        for (date, indicator, reported) in [
+            ("20261104", "N", true),
+            ("", "Y", true),
+            ("00000000", "Y", true),
+            ("00000000", "N", false),
+            ("\"\"", "", false),
+            ("", "N", false),
+        ] {
+            let text = nameless.replace(
+                "example.org\r",
+                &format!("example.org{pipes}{date}|{indicator}\r"),
+            );
+            assert!(patient_from_adt(&text).is_err());
+            assert_eq!(says_a_death(&text), reported, "{date:?} {indicator:?}");
+        }
     }
 
     #[test]

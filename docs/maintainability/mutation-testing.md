@@ -55,6 +55,21 @@ library tests. These counts describe its misses, not a second mutation run.
 | 2 changes to the extra row for `search` | The library checks the read count for both search and export against their respective page sizes. |
 | 2 changes to action and outcome checks, plus an empty successful `export` | A closed pool suffices to check that search and export both refuse an invalid filter and name the right field before attempting a read. |
 
+### First six HL7 reader misses (HO-20)
+
+In `src/interop/hl7_adt.rs`, deleting any of the PID-8 arms for M, O or the
+group U/A/N went unnoticed. The message tests now check the mapped value and
+whether a warning was given for each code. Two constant results for
+`says_a_death` also survived. This is the separate check used on a message
+refused before reading a patient. The new test checks both answers on messages
+without a name, including a placeholder with and without an affirmative indicator.
+
+One equivalent change remains. Replacing the `n >= 8` guard in `birth_date` with
+`true` still returns `None` for five or seven digits because the checked slices
+need all eight digits. The four- and six-digit arms already matched. The existing
+test covers both incomplete lengths. These are results from the original run.
+The new tests were added while it was running.
+
 ## The whole domain crate (2026-12-28, QI-25)
 
 `sh scripts/mutants.sh domain`: every file, with the crate's own tests only (no database, no service tests), four jobs,
