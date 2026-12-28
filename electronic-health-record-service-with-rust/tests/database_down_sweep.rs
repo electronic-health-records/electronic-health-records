@@ -16,7 +16,7 @@ use serde_json::{Value, json};
 
 /// A value that satisfies `schema`: required fields only, the first enum value, a format-shaped string. Not meant to
 /// be clinically sensible, only to get past the body's structure to what the route does next.
-fn sample(doc: &Value, schema: &Value, depth: usize) -> Value {
+pub(crate) fn sample(doc: &Value, schema: &Value, depth: usize) -> Value {
     if let Some(r) = schema.get("$ref").and_then(Value::as_str) {
         let name = r.rsplit('/').next().unwrap_or("");
         return sample(doc, &doc["components"]["schemas"][name], depth);

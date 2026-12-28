@@ -121,6 +121,8 @@ mod grief_census;
 mod hazards_store;
 #[path = "hl7_samples.rs"]
 mod hl7_samples;
+#[path = "hostile_input_sweep.rs"]
+mod hostile_input_sweep;
 #[path = "http_adjustments.rs"]
 mod http_adjustments;
 #[path = "http_aggregates.rs"]
@@ -265,6 +267,8 @@ mod outbound_census;
 mod outbound_key_exchange;
 #[path = "outbox_store.rs"]
 mod outbox_store;
+#[path = "outside_input.rs"]
+mod outside_input;
 #[path = "packs.rs"]
 mod packs;
 #[path = "pas_contract.rs"]

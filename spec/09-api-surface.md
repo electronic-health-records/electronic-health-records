@@ -218,3 +218,25 @@ lacks its marker, or a path carries a version segment.
 
 **It describes error bodies only** (`components.schemas.Error`, `ErrorList`, `OperationOutcome`, referenced by every 401 and 403; unit tests check real `ApiError` bodies against the required keys and that every reference resolves). It does not describe any request body or success response, so a client cannot be generated from it; it is an inventory of the surface, not a contract. FHIR shapes are in `/fhir/R4/metadata`. The exceptions are `GET /metrics` (200 text, 404, 500), the patient's own routes (`GET /api/me/patients` and its `access-log`, JSON or CSV), the feed refusal routes, the audit routes (search, export, verify), the break-glass routes, the hazard routes, the merge, unmerge and links routes, the photo routes, the allergy-statement route (`PUT …/allergy-statement`), the amendment routes (list, ask, step), the death assertion routes (answer, list, report, step), the consent and relationship routes (list, create, update), the observation routes (list, create, update, versions), the referral routes (list, history, send, step), the inbound referral message and referral queue routes, the allergy routes (`GET`/`POST …/allergies`, `PUT …/allergies/{allergy_id}`) and the patient identity routes, `POST /api/patients`, `PUT /api/patients/{id}`, `GET /api/patients/{id}` and `GET /api/patients`: `Patient`, `Stored`, `CreatePatient`, `UpdatePatient`, `PatientView`, `PatientSearchResults` and the two 409 bodies are described, and unit tests compare their property names with the fields the real types serialise and read. Other body schemas are open work (OS-7).
 
+### Outside input: what is read, and how much of it (EH-23)
+
+Whatever a caller, a feed or a site sends is refused or read, never a crash: a stack overflow ends the whole process,
+and with it the record. A FHIR body is read into typed models that take stack for every level, so it has a depth limit
+of its own.
+
+| Input | Limit | Over it |
+| --- | --- | --- |
+| A request body | 2 MB | refused |
+| A JSON array in a REST request | 1,000 items, or less where a field says so | 422 |
+| JSON nesting, any body | 128 levels (the JSON reader's own) | refused |
+| A FHIR `Patient`, sent to `/fhir/R4/Patient` or `$match` | objects and arrays 32 deep (`MAX_JSON_DEPTH`) | 422, before the typed model reads it |
+| An HL7 v2 message over MLLP | 1 MiB a frame | refused; segments and fields do not nest |
+| A site's refusal or disclosure pack | 1 MiB; the TOML reader bounds nesting | refused, naming the setting |
+| A site's task rules or missed reasons | 1,000,000 bytes; the same | refused, naming the setting |
+
+Referral pathways and assessment forms are built in, not site files. Tests: `tests/outside_input.rs` (nesting bombs
+and two-, three- and four-byte characters at every position, or some hundreds of them, of FHIR, HL7 and each rules
+file, on a thread with a server worker's 2 MiB stack) and `tests/hostile_input_sweep.rs` (Postgres; every served
+route with awkward characters in its path, query and headers, and nesting in its body, answering no 5xx). The
+`fuzz/` targets cover the FHIR, HL7 and MLLP readers with random input. A new reader of outside input adds its case
+to the first.

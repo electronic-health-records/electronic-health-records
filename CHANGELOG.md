@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-28 — A deeply nested FHIR Patient can no longer end the service (EH-23, H-060)
+
+- **Fixed:** a FHIR `Patient` with some dozens of resources contained in one another, about 1.5 KB, overflowed the stack and ended the whole process. Seen in a debug build; a release build survived the deepest nesting the JSON reader allows, with less than twice the stack it needed. Nesting deeper than 32 is now a 422 before the typed model reads it.
+- **Checked:** nesting bombs and multi-byte, cut-off and invalid text against the FHIR, HL7 and rules-file readers, and against every served route; no route answered 5xx. The limits are now in spec/09-api-surface.md.
+- **Not done / not verified:** only signed-out (login off) routes were swept, so what a token holds was not; the answers of the terminology and sign-in servers are not covered; an error that echoes a value is EH-22, not looked at here.
+
 ## 2026-12-28 — Keep both patient-initiated follow-ups after a merge (AD-99, H-020)
 
 - **Clinical impact.** Patient administration now moves both episodes and their requests to the surviving record. If both episodes were active for the same service, staff see the incoming one immediately on the review list and in the booking queue. The merge leaves both windows intact and makes no discharge or extension decision.

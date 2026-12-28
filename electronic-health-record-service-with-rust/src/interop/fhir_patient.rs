@@ -331,6 +331,20 @@ pub fn to_fhir(stored: &Stored) -> Result<Resource, String> {
     }
 }
 
+/// How deeply a resource's objects and arrays may nest. A `Patient` needs fewer than ten. Each level of the typed model
+/// takes stack, and a few dozen resources contained in one another took a whole worker's and ended the process (EH-23).
+pub const MAX_JSON_DEPTH: usize = 32;
+
+/// Whether no object or array in `value` lies more than `left` deep. It goes no further down than that.
+fn nests_within(value: &Value, left: usize) -> bool {
+    let inner = left.checked_sub(1);
+    match value {
+        Value::Array(items) => inner.is_some_and(|n| items.iter().all(|v| nests_within(v, n))),
+        Value::Object(map) => inner.is_some_and(|n| map.values().all(|v| nests_within(v, n))),
+        _ => true,
+    }
+}
+
 /// Read FHIR R4 `Patient` JSON into the identity record.
 ///
 /// The text is parsed through the typed R4 model first, so a malformed resource, a wrong
@@ -343,6 +357,11 @@ pub fn from_fhir_json(text: &str) -> Result<FromFhir, Unreadable> {
     let raw: Value = serde_json::from_str(text).map_err(|e| Unreadable(vec![e.to_string()]))?;
     if raw.get("resourceType").and_then(Value::as_str) != Some("Patient") {
         return Err(Unreadable(vec!["resourceType must be \"Patient\"".into()]));
+    }
+    if !nests_within(&raw, MAX_JSON_DEPTH) {
+        return Err(Unreadable(vec![format!(
+            "the resource is nested more than {MAX_JSON_DEPTH} deep"
+        )]));
     }
     let typed: Resource =
         serde_json::from_value(raw.clone()).map_err(|e| Unreadable(vec![e.to_string()]))?;
