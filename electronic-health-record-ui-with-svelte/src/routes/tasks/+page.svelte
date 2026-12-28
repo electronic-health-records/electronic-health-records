@@ -1,7 +1,8 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { Busy } from "#lib/busy.svelte.js";
-  import { call, commonProblem } from "#lib/api.js";
+  import { noAnswer } from "#lib/data-age.js";
+  import { call, commonProblem, type ApiResult } from "#lib/api.js";
   import { handle } from "#lib/answers.js";
   import {
     overdue,
@@ -25,7 +26,7 @@
   const locale = $derived(page.data.locale ?? DEFAULT_LOCALE);
   const busy = new Busy();
   let team = $state<string>("clinician");
-  const read = new ListRead();
+  let read = $state(new ListRead());
   let items = $state<TaskItem[] | null>(null);
   let more = $state(false);
   // Where the next page starts, how many pages the reader has asked for, and why the last of them did not come.
@@ -44,65 +45,77 @@
   const today = $derived(siteToday(new Date(), zone));
   let ticket = 0;
 
+  function clearList() {
+    items = null;
+    read = new ListRead();
+    pages = 1;
+    next = null;
+    moreFailed = null;
+    closing = null;
+    reason = "";
+    reasonError = null;
+  }
+
+  function failed(res: ApiResult, appending = false) {
+    const problem = commonProblem(res.status, res.body) ?? "error";
+    if (appending && noAnswer(res.status)) {
+      moreFailed = TEXT[problem];
+      return;
+    }
+    if (read.keeps(res.status, items !== null)) return;
+    // A refusal on any page applies to the whole team's list.
+    clearList();
+    message =
+      problem === "forbidden"
+        ? TEXT.tkNotYours.replace(
+            "{team}",
+            TEXT.roleNames[team as keyof typeof TEXT.roleNames] ?? team,
+          )
+        : TEXT[problem];
+  }
+
   async function load(keepMessage = false) {
     const forTeam = team;
     const mine = ++ticket;
     if (!keepMessage) message = null;
+    moreFailed = null;
     const res = await loadTasks(forTeam);
     if (forTeam !== team || mine !== ticket) return;
-    if (read.keeps(res.status, items !== null)) return;
-    const problem = commonProblem(res.status, res.body);
-    if (problem === "forbidden") {
-      // The list is only for those who hold the team's role: never read as "no tasks".
-      items = null;
-      message = TEXT.tkNotYours.replace(
-        "{team}",
-        TEXT.roleNames[forTeam as keyof typeof TEXT.roleNames] ?? forTeam,
-      );
-      return;
+    if (res.status !== 200) return failed(res);
+
+    // Publish the pages together, dated from the first one. A failed refresh keeps the old list's age.
+    const refreshed = new ListRead();
+    refreshed.keeps(res.status, false);
+    let list = res.body.items;
+    let last = res.body;
+    let loaded = 1;
+    while (loaded < pages && last.next) {
+      const further = await loadTasks(forTeam, last.next);
+      if (forTeam !== team || mine !== ticket) return;
+      if (further.status !== 200) return failed(further);
+      last = further.body;
+      list = withMore(list, last.items);
+      loaded += 1;
     }
-    if (problem) {
-      items = null;
-      message = TEXT[problem];
-    } else if (res.status === 200) {
-      // As many pages as were shown, so that closing a task does not put the reader back at the first.
-      let list = res.body.items;
-      let last = res.body;
-      let failed: string | null = null;
-      for (let p = 1; p < pages && last.next; p += 1) {
-        const further = await loadTasks(forTeam, last.next);
-        if (forTeam !== team || mine !== ticket) return;
-        if (further.status !== 200) {
-          failed = TEXT[commonProblem(further.status, further.body) ?? "error"];
-          break;
-        }
-        last = further.body;
-        list = withMore(list, last.items);
-      }
-      items = list;
-      more = last.more;
-      next = last.next ?? null;
-      moreFailed = failed;
-      hidden = last.hidden_by_consent ?? 0;
-      zone = last.site_time_zone;
-    } else {
-      items = null;
-      message = TEXT.error;
-    }
+    read = refreshed;
+    pages = loaded;
+    items = list;
+    more = last.more;
+    next = last.next ?? null;
+    hidden = last.hidden_by_consent ?? 0;
+    zone = last.site_time_zone;
   }
+
   async function showMore() {
-    const forTeam = team;
-    const mine = ++ticket;
     const after = next;
     if (!after) return;
-    moreFailed = null;
     await busy.run(async () => {
+      const forTeam = team;
+      const mine = ++ticket;
+      moreFailed = null;
       const res = await loadTasks(forTeam, after);
       if (forTeam !== team || mine !== ticket || items === null) return;
-      if (res.status !== 200) {
-        moreFailed = TEXT[commonProblem(res.status, res.body) ?? "error"];
-        return;
-      }
+      if (res.status !== 200) return failed(res, true);
       pages += 1;
       items = withMore(items, res.body.items);
       more = res.body.more;
@@ -115,8 +128,7 @@
     void team;
     untrack(() => {
       // Another team's tasks are never shown, or kept, under this one's name.
-      items = null;
-      pages = 1;
+      clearList();
       void load();
     });
   });
@@ -164,7 +176,7 @@
 <form
   onsubmit={(e) => {
     e.preventDefault();
-    void load();
+    void busy.run(() => load());
   }}
 >
   <label for="t-team">{TEXT.tkTeam}</label>

@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-28 — Refreshing a team's tasks across pages (AD-24, H-059)
+
+- A refusal on a later page now removes the entire list. When a later page fails to load during a refresh, staff keep the previous list and see its original read time with a warning.
+- Browser tests use synthetic responses. No live service or clinical review. Who handles tasks hidden by consent remains open (OQ-AD3).
+
 ## 2026-12-28 — Versions set for service and clinician UI 0.6.0, domain 0.6.1; not yet released (HO-17)
 
 - **Nothing is tagged or published.** What the release will hold: [service](electronic-health-record-service-with-rust/CHANGELOG.md), [clinician UI](electronic-health-record-ui-with-svelte/CHANGELOG.md), [trainer notes](operations/release/trainer-notes-0.6.0.md). The service library is not source-compatible with 0.5.0; the domain crate is compatible with 0.6.0. The matcher stays at 0.14.0 (only a test was added). Rust stays at 1.100.1: no 1.101.0 container image exists yet.

@@ -11499,28 +11499,81 @@ test("a team's tasks show what is due, overdue and reminded, link to the record,
   await axe(page);
 });
 
+const teamTask = (id: string, title: string) => ({
+  id,
+  version: 1,
+  patient_id: ANN.id,
+  rule: "abnormal-result-review",
+  rule_version: 1,
+  team: "clinician",
+  status: "open",
+  title,
+  due_on: "2999-12-31",
+  reminders: [],
+  source: { kind: "result", id: "r-1" },
+  reminded_on: null,
+});
+
+for (const refresh of [false, true]) {
+  test(`task access refused on a later page clears the list during ${refresh ? "refresh" : "show more"} (AD-24)`, async ({
+    page,
+  }) => {
+    const first = teamTask("a", "First task");
+    const second = teamTask("b", "Second task");
+    const answer = { team: "clinician", limit: 1, site_time_zone: "UTC" };
+    let status = 200;
+    await page.route("**/api/proxy/api/tasks?team=clinician", (route) =>
+      json(route, 200, {
+        ...answer,
+        items: [first],
+        more: true,
+        next: first.id,
+      }),
+    );
+    await page.route("**/api/proxy/api/tasks?team=clinician&after=a", (route) =>
+      json(
+        route,
+        status,
+        status === 200 ? { ...answer, items: [second], more: false } : {},
+      ),
+    );
+    await page.goto("/en-001/tasks");
+    await expect(page.getByText("First task")).toBeVisible();
+    const more = page.getByRole("button", { name: "Show more results" });
+    const again = page.getByRole("button", { name: "Read again" });
+    if (refresh) {
+      await more.click();
+      await expect(page.getByText("Second task")).toBeVisible();
+      status = 503;
+      await again.click();
+      await expect(page.getByRole("alert")).toContainText(
+        "This list may not be current",
+      );
+      await expect(page.getByText("Second task")).toBeVisible();
+    }
+    status = 403;
+    await (refresh ? again : more).click();
+    await expect(page.getByRole("status")).toContainText(
+      "hold the clinician role",
+    );
+    await expect(page.getByText("First task")).toHaveCount(0);
+    await expect(page.getByText("Second task")).toHaveCount(0);
+    await expect(again).toHaveCount(0);
+    await expect(more).toHaveCount(0);
+  });
+}
+
 test("a list of tasks cut at its limit is read on, and keeps its pages after a close (AD-24)", async ({
   page,
 }) => {
-  const task = (id: string, title: string) => ({
-    id,
-    version: 1,
-    patient_id: ANN.id,
-    rule: "abnormal-result-review",
-    rule_version: 1,
-    team: "clinician",
-    status: "open",
-    title,
-    due_on: "2999-12-31",
-    reminders: [],
-    source: { kind: "result", id: "r-1" },
-    reminded_on: null,
-  });
-  const first = task("33333333-3333-4333-8333-333333333333", "First task");
-  const second = task("44444444-4444-4444-8444-444444444444", "Second task");
+  const first = teamTask("33333333-3333-4333-8333-333333333333", "First task");
+  const second = teamTask(
+    "44444444-4444-4444-8444-444444444444",
+    "Second task",
+  );
   let rest = [
-    task("55555555-5555-4555-8555-555555555555", "Third task"),
-    task("66666666-6666-4666-8666-666666666666", "Fourth task"),
+    teamTask("55555555-5555-4555-8555-555555555555", "Third task"),
+    teamTask("66666666-6666-4666-8666-666666666666", "Fourth task"),
   ];
   let fails = true;
   const answer = { team: "clinician", limit: 2, site_time_zone: "UTC" };

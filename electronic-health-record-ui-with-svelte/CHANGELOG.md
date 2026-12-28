@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Fixed (clinical, H-059)** — A refusal on any page clears the task list. A refresh that loses contact part way through keeps all previous pages with their original time and a warning. Tested with stubbed responses only.
+
 ## [0.6.0] - 2026-12-28
 
 **NOT FOR CLINICAL USE.** See the [trainer notes](../operations/release/trainer-notes-0.6.0.md) before teaching with synthetic data. Nobody has validated these workflows with patients.

@@ -1,7 +1,7 @@
 # Task rules
 
-Status: the rules and the store built 2026-11-17 (TL-3, TL-4, TL-14); no route, screen or event hook yet, so nothing
-makes a task in a running service. From [`../lessons/tellescope/index.md`](../lessons/tellescope/index.md). Hazard
+The service raises events, applies approved rules and lists tasks on the team's page (TL-3, TL-4, TL-14).
+All built-in rules are drafts. From [`../lessons/tellescope/index.md`](../lessons/tellescope/index.md). Hazard
 H-059.
 
 ## What a rule is
@@ -115,7 +115,8 @@ none. **Not decided (OQ-AD3):** who handles those tasks. Nobody is told which th
 tasks that follow it in the order of the list (due day, then when the task was made), which closing a task does not
 change. A task raised meanwhile with an earlier due day is on the first page, not a later one. `after` that is no task
 of the team is a 400, never an empty list. The team's page reads on at "Show more results", and reads as many pages
-again after a close.
+again after a close. A refusal on any page removes the whole list. If a refresh gets no answer on any page,
+the previous list stays with its original read time and a warning until the team can read it again.
 
 Policy resource `Tasks`, not clinical: a task is a pointer, and the record opens through the patient's routes. Every
 list, close and dry run is audited with ids and counts; a refused list or close is audited too. **Assumed, awaiting the
