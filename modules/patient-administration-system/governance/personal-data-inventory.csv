@@ -418,6 +418,8 @@ reply_tokens,expires_at,none,"Not personal data (structure, status, timestamps, 
 reply_tokens,consumed_at,none,"Not personal data (structure, status, timestamps, places, templates)",record
 reply_tokens,consumed_action,none,"Not personal data (structure, status, timestamps, places, templates)",record
 reply_tokens,created_at,none,"Not personal data (structure, status, timestamps, places, templates)",record
+reply_tokens,voice_press_hash,none,Match retries of a completed voice action on one link,record
+reply_tokens,voice_answer,free-text,Repeat the terminal answer which can include appointment times,message
 rebook_offers,id,none,"Not personal data (structure, status, timestamps, places, templates)",record
 rebook_offers,appointment_id,none,"Not personal data (structure, status, timestamps, places, templates)",record
 rebook_offers,person_id,identifier,Link a record to a person held by person-service,record

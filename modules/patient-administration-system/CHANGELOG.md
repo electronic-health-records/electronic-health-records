@@ -7,6 +7,11 @@ the member crates at a point in time. For per-crate detail, see:
 - [`patient-administration-system-frontend/CHANGELOG.md`](patient-administration-system-frontend/CHANGELOG.md)
 - [`patient-administration-system-ui-with-svelte/CHANGELOG.md`](patient-administration-system-ui-with-svelte/CHANGELOG.md)
 
+## 2026-12-28 — Voice receipts (AD-102, FR-139, H-08, H-15)
+
+- Apply migration 109 before accepting [identified voice retries](operations/runbook.md#retry-voice-presses-ad-102). PAS saves the terminal words with the link action and withholds the press hash from subject access.
+- Synthetic records only. No live carrier test, clinical review or backfill. A press without an ID has no saved answer.
+
 ## 2026-12-28 — Review follow-ups after earlier merges (AD-99, H-35)
 
 - The [follow-up check](operations/ad-99-follow-ups.sql) lists episodes still on a known retired record and counts requests naming a different person.

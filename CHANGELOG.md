@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-28 — Retry a completed voice reminder action (AD-102, H-043, H-062)
+
+- A carrier can identify a key press and [recover its original spoken answer](modules/patient-administration-system/operations/runbook.md#retry-voice-presses-ad-102) before the link expires. The link claim and appointment change now commit with the receipt. This also makes reply-link claims atomic for callers without a press ID.
+- PAS migration 109 is required. No replay for unidentified presses, expired links or earlier actions without a receipt. No live carrier test, clinical review or repair of earlier deliveries.
+
 ## 2026-12-28 — Test the reasons reported by audit verification (HO-20)
 
 - A service unit test covers the three distinct reasons for a broken row and the three outcomes without a break. The [first five misses](docs/maintainability/mutation-testing.md#first-audit-results-2026-12-28) are accounted for.

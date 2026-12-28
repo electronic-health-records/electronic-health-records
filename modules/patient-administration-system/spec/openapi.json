@@ -18698,6 +18698,14 @@
             "description": "One key: 0 to 9.",
             "type": "string"
           },
+          "press_id": {
+            "description": "A fresh UUID per physical press. Repeat it only to redeliver the same press.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "state": {
             "description": "Echo the complete state from the last reply. Each time menu identifies its own offer.",
             "type": "string"

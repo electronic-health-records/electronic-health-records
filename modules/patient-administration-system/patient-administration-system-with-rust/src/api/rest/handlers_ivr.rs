@@ -6,9 +6,8 @@ use axum::{extract::State, http::HeaderMap};
 use serde::Deserialize;
 
 use crate::api::rest::AppState;
+use crate::api::rest::handlers::request_audit_ctx;
 use crate::api::rest::handlers::{HandlerResult, error_to_response, ok_json};
-use crate::api::rest::upstream_proxy::user_context_from_headers;
-use crate::db::repositories::audit::UserContext as RepoUserContext;
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 pub struct MenuBody {
@@ -42,6 +41,8 @@ pub struct PressBody {
     pub state: String,
     /// One key: 0 to 9.
     pub digit: String,
+    /// A fresh UUID per physical press. Repeat it only to redeliver the same press.
+    pub press_id: Option<uuid::Uuid>,
 }
 
 /// `POST /api/write-back/ivr/press`: the patient pressed a key.
@@ -65,14 +66,17 @@ pub async fn press(
     let (Some(d), None) = (chars.next(), chars.next()) else {
         return error_to_response(crate::Error::validation("digit is a single key"));
     };
-    let uc = user_context_from_headers(&headers);
-    // The audit trail names the call's link, not a person: nobody has signed in.
-    let ctx = RepoUserContext {
-        user_id: Some(format!("ivr:{}", crate::link_token::audit_tag(&b.token))),
-        user_ip: uc.user_ip,
-        user_agent: uc.user_agent,
-    };
-    match state.ivr.press(&b.token, &b.state, d, &ctx).await {
+    match state
+        .ivr
+        .press_with_id(
+            &b.token,
+            &b.state,
+            d,
+            b.press_id,
+            &request_audit_ctx(&headers),
+        )
+        .await
+    {
         Ok(r) => ok_json(r),
         Err(e) => error_to_response(e),
     }

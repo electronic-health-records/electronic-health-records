@@ -19,7 +19,7 @@
 
 use crate::communication::ladder::CallReason;
 use crate::db::row::RowExt;
-use crate::db::sql::{Conn, Pool, Stmt, Transact};
+use crate::db::sql::{Conn, Pool, Stmt, Transact, Txn};
 use std::sync::Arc;
 
 use jiff::Timestamp;
@@ -187,7 +187,6 @@ pub struct ReplyLinks {
 }
 
 use crate::config::env;
-use crate::error::LogErr;
 pub use crate::link_token::hash;
 use crate::link_token::new_token;
 
@@ -228,14 +227,14 @@ impl View {
     }
 }
 
-/// A link is used up when it was claimed and the claim either finished or is still recent (audit PA-03). A
+/// Older servers committed a claim before acting. A link is used up when it was claimed and the claim either finished or is still recent (audit PA-03). A
 /// claim older than two minutes whose outcome was never recorded was cut off (a crash or a database error
 /// between the claim and the change), so the link counts as unused and may be claimed again. Running the
 /// action again is safe: a confirm or a cancel goes through the write-back under the link's own message id
 /// (`link-<hash>`), which applies at most once, and a reschedule request adds no second call while one is waiting. A
 /// rebooking choice commits its claim and booking together (see `choose`).
 const USED_UP: &str = "consumed_at IS NOT NULL AND NOT ( \
-     consumed_at < now() - interval '2 minutes' \
+     voice_press_hash IS NULL AND consumed_at < now() - interval '2 minutes' \
      AND ((consumed_action IN ('confirm', 'cancel') \
            AND NOT EXISTS (SELECT 1 FROM inbound_replies i WHERE coalesce(i.carrier_key, '') = '' AND i.message_id = 'link-' || reply_tokens.token_hash)) \
        OR (consumed_action = 'reschedule' \
@@ -344,6 +343,19 @@ impl ReplyLinks {
         barrier: Option<crate::models::appointment::BarrierCode>,
         ctx: &UserContext,
     ) -> Result<LinkOutcome> {
+        self.act_inner(token, action, confirmed, barrier, None, ctx)
+            .await
+    }
+
+    pub(crate) async fn act_inner(
+        &self,
+        token: &str,
+        action: LinkAction,
+        confirmed: bool,
+        barrier: Option<crate::models::appointment::BarrierCode>,
+        voice_press: Option<&str>,
+        ctx: &UserContext,
+    ) -> Result<LinkOutcome> {
         let row = self.row(token).await?;
         let view = View {
             lang: self.lang(row.person_id).await?,
@@ -388,22 +400,40 @@ impl ReplyLinks {
         let appt = AppointmentRepository::find_by_id(&self.db, row.appointment_id).await?;
         // Claim the link atomically; whoever fails to claim it was too late.
         let hash = hash(token);
-        self.claim(&hash, action).await?;
+        let txn = self.db.begin_txn().await?;
+        Self::claim(&txn, &hash, action.as_str()).await?;
 
         let when = appt
             .map(|a| messages::when(a.start_datetime, view.lang, view.tz.clone()))
             // RCA-DECL-1: an appointment that no longer exists has no time to show.
             .unwrap_or(String::new());
-        let result = if action == LinkAction::Reschedule {
-            self.request_reschedule(&row, &view, &when).await
+        let (outcome, post) = if action == LinkAction::Reschedule {
+            crate::follow_up::ask_for_call(
+                &txn,
+                row.appointment_id,
+                row.person_id,
+                CallReason::RescheduleRequest,
+                Timestamp::now(),
+            )
+            .await?;
+            (
+                view.out(
+                    LinkStatus::RescheduleRequested,
+                    messages::text(view.lang, Kind::NeedsStaff, &when, help),
+                ),
+                None,
+            )
         } else {
-            self.apply_through_writeback(&row, &view, action, barrier, &hash, &when, ctx)
-                .await
+            let (outcome, post) = self
+                .apply_through_writeback(&txn, &row, &view, action, barrier, &hash, &when, ctx)
+                .await?;
+            (outcome, Some(post))
         };
-        if result.is_err() {
-            self.release(&hash).await;
+        Self::commit(txn, &hash, voice_press, &outcome.message).await?;
+        if let Some(post) = post {
+            self.writeback.publish_after_commit(post).await;
         }
-        result
+        Ok(outcome)
     }
 
     /// Real alternative times for a reschedule, if there are any to offer.
@@ -427,15 +457,14 @@ impl ReplyLinks {
     }
 
     /// Use the link up, atomically. Whoever fails to claim it was too late.
-    async fn claim(&self, hash: &str, action: LinkAction) -> Result<()> {
-        let claimed = self
-            .db
+    async fn claim(txn: &Txn, hash: &str, action: &str) -> Result<()> {
+        let claimed = txn
             .run(Stmt::new(
                 format!(
                     "UPDATE reply_tokens SET consumed_at = now(), consumed_action = $2 \
                      WHERE token_hash = $1 AND NOT ({USED_UP}) AND expires_at > now()"
                 ),
-                [hash.to_string().into(), action.as_str().into()],
+                [hash.to_string().into(), action.into()],
             ))
             .await?;
         if claimed.rows_affected() == 0 {
@@ -444,30 +473,31 @@ impl ReplyLinks {
         Ok(())
     }
 
-    /// Give the link back after a refused or failed action, so the patient can try again.
-    async fn release(&self, hash: &str) {
-        self.db
-            .run(Stmt::new("UPDATE reply_tokens SET consumed_at = NULL, consumed_action = NULL WHERE token_hash = $1",
-                [hash.to_string().into()],
-            ))
-            .await
-            .log_error("giving a reply link back");
+    /// Save only the final spoken answer. A failed write rolls back the action and claim too.
+    async fn commit(txn: Txn, hash: &str, voice_press: Option<&str>, answer: &str) -> Result<()> {
+        if let Some(press) = voice_press {
+            let saved = txn.run(Stmt::new(
+                "UPDATE reply_tokens SET voice_press_hash = $2, voice_answer = $3 WHERE token_hash = $1",
+                [hash.into(), press.into(), answer.into()],
+            )).await?;
+            if saved.rows_affected() != 1 {
+                return Err(Error::internal("voice receipt was not stored"));
+            }
+        }
+        txn.commit().await.map_err(Error::Database)
     }
 
-    /// Leads to rebook options (CAP-5); until then a person finds the new time. The appointment stands.
-    async fn request_reschedule(&self, row: &Row, view: &View, when: &str) -> Result<LinkOutcome> {
-        crate::follow_up::ask_for_call(
-            &self.db,
-            row.appointment_id,
-            row.person_id,
-            CallReason::RescheduleRequest,
-            Timestamp::now(),
-        )
-        .await?;
-        Ok(view.out(
-            LinkStatus::RescheduleRequested,
-            messages::text(view.lang, Kind::NeedsStaff, when, self.help_line.as_deref()),
-        ))
+    /// A later use of the same link is not by itself evidence of a redelivery.
+    pub(crate) async fn voice_answer(&self, token: &str, press: &str) -> Result<Option<String>> {
+        self.db
+            .one(Stmt::new(
+                "SELECT voice_answer FROM reply_tokens
+             WHERE token_hash = $1 AND voice_press_hash = $2 AND expires_at > now()",
+                [hash(token).into(), press.into()],
+            ))
+            .await?
+            .map(|row| row.col("voice_answer"))
+            .transpose()
     }
 
     /// A confirm or a cancel, applied through the write-back path so a reply by link, text or API is one rule.
@@ -477,6 +507,7 @@ impl ReplyLinks {
     )]
     async fn apply_through_writeback(
         &self,
+        txn: &Txn,
         row: &Row,
         view: &View,
         action: LinkAction,
@@ -484,7 +515,7 @@ impl ReplyLinks {
         hash: &str,
         when: &str,
         ctx: &UserContext,
-    ) -> Result<LinkOutcome> {
+    ) -> Result<(LinkOutcome, crate::writeback::PostCommit)> {
         let help = self.help_line.as_deref();
         let req = ReplyRequest {
             message_id: format!("link-{hash}"),
@@ -507,8 +538,9 @@ impl ReplyLinks {
         };
         // A link has one identity even when used through a voice carrier.
         // Keep the carrier in the audit context, but use the scope checked by USED_UP.
-        let r = self.writeback.apply_for_carrier(req, ctx, "").await?;
-        Ok(if r.status == ReplyStatus::Applied {
+        WriteBackService::validate(&req)?;
+        let (r, post) = WriteBackService::decide_and_record(txn, &req, ctx, "").await?;
+        let outcome = if r.status == ReplyStatus::Applied {
             let (kind, status) = if action == LinkAction::Confirm {
                 (Kind::Confirmed, LinkStatus::Confirmed)
             } else {
@@ -529,7 +561,8 @@ impl ReplyLinks {
                 LinkStatus::Rejected,
                 messages::text(view.lang, Kind::Failed, "", help),
             )
-        })
+        };
+        Ok((outcome, post))
     }
 
     /// The patient chose one of the offered times. The link is used up by this tap, atomically, and given
@@ -540,7 +573,7 @@ impl ReplyLinks {
         slot_id: Uuid,
         ctx: &UserContext,
     ) -> Result<LinkOutcome> {
-        self.choose_from(token, slot_id, None, ctx).await
+        self.choose_from(token, slot_id, None, None, ctx).await
     }
 
     /// A voice choice must still have the offer and start time the patient heard (FR-59).
@@ -549,6 +582,7 @@ impl ReplyLinks {
         token: &str,
         slot_id: Uuid,
         spoken: Option<(Uuid, Timestamp)>,
+        voice_press: Option<&str>,
         ctx: &UserContext,
     ) -> Result<LinkOutcome> {
         let row = self.row(token).await?;
@@ -573,18 +607,8 @@ impl ReplyLinks {
         }
         // Claim and move together. A refusal or lost connection before commit leaves the link usable.
         let txn = self.db.begin_txn().await?;
-        let claimed = txn
-            .run(Stmt::new(
-                format!(
-                    "UPDATE reply_tokens SET consumed_at = now(), consumed_action = 'rebook' \
-                     WHERE token_hash = $1 AND NOT ({USED_UP}) AND expires_at > now()"
-                ),
-                [hash(token).into()],
-            ))
-            .await?;
-        if claimed.rows_affected() == 0 {
-            return Err(Error::conflict("this link has already been used"));
-        }
+        let hash = hash(token);
+        Self::claim(&txn, &hash, "rebook").await?;
         let (old, new) =
             RebookService::choose_tx(&txn, row.appointment_id, offer_id, slot_id, None, ctx)
                 .await?;
@@ -592,8 +616,6 @@ impl ReplyLinks {
         if spoken.is_some_and(|(_, start)| start != new.start_datetime) {
             return Err(Error::conflict("the offered time has changed"));
         }
-        txn.commit().await.map_err(Error::Database)?;
-        self.rebook.publish_rebooked(&old, &new).await;
         let view = View { lang, tz };
         let message = messages::text(
             lang,
@@ -601,6 +623,8 @@ impl ReplyLinks {
             &messages::when(new.start_datetime, lang, view.tz.clone()),
             None,
         );
+        Self::commit(txn, &hash, voice_press, &message).await?;
+        self.rebook.publish_rebooked(&old, &new).await;
         let mut outcome = view.out(LinkStatus::Rebooked, message);
         outcome.starts_at = Some(new.start_datetime);
         Ok(outcome)

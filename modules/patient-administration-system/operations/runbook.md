@@ -94,6 +94,26 @@ The upgrade cannot restore missing words or previously refused texts. A
 downgrade refuses to discard longer bodies or an incomplete flag. Keep the
 upgraded schema and investigate instead of trimming records to fit.
 
+## Retry voice presses (AD-102)
+
+Drain old voice and reply-link handlers. Apply migration 109 with `pas-migrate up`
+before upgrading all writers. An older server cannot save or replay an answer.
+A downgrade refuses to drop saved answers. Preserve them and roll forward.
+
+Use a fresh non-nil UUID as `press_id` for each physical key press in
+`POST /api/write-back/ivr/press`. After a delivery failure retry with the same
+carrier identity, token, ID, state and digit. Callers without a carrier identity
+share one scope. Before link expiry an exact retry of a completed press repeats
+the original words, including a held cancellation or a request for a callback.
+These words describe the original action. Use the appointment record for current
+details. A menu can change. Always send the latest state for a new choice.
+
+With a synthetic appointment, cancel with 3 then 1. Redeliver the second press
+and check for identical final words and one cancellation. A new press ID or
+an expired link must end the call without replay. Earlier actions and presses
+without an ID have no receipt. Check uncertain outcomes with staff before
+placing another call. Keep tokens and spoken answers out of logs.
+
 ## Retry inbound texts (AD-102)
 
 Drain old text handlers before relying on FR-287. There is no schema change.

@@ -651,6 +651,10 @@ over a label in the text. Concurrent retries within that scope must still act on
 one transaction for the text, its answer, all related changes, audits and
 outbox entries. Defer in-process notifications until it commits.
 
+**Voice key presses (AD-102, FR-139).** A carrier may identify each key press
+for retry. Follow the [voice receipt rules](../spec/10-persistence.md#voice-receipts-ad-102-fr-139)
+for single-use links, atomic changes and replay of a completed answer before expiry.
+
 ### 9.1 Schema overview
 
 **~28 tables in PostgreSQL** at v0.44.0 (down from 32 at v0.43.0), grouped:

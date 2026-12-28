@@ -63,6 +63,23 @@ copy is incomplete. Include the completeness flag in the receipt audit without
 copying the body. Leave an incomplete or uncertain message on the staff list
 until a person marks it handled, whatever the outcome.
 
+## Voice receipts (AD-102, FR-139)
+
+Migration 109 adds an optional receipt to `reply_tokens`. A link claim, its
+action, audit and any receipt commit together. Send notifications only after
+commit. Preserve recovery for old interrupted claims. For an identified press
+that consumes the link, store the terminal words and a hash of the carrier scope,
+press ID, digit and complete state. Never store the raw press ID or link.
+Withhold both hashes from subject access. Treat the words as personal data.
+A failed receipt write leaves the link and appointment as they were.
+
+Look up the receipt only on the same unexpired link and for the same press.
+This includes concurrent redeliveries. A successful retry repeats no work, even
+if language preferences or the booking have changed. A menu, a request to hear
+options or a first cancel prompt does not consume a link or save an answer.
+A request for other times that instead asks staff to call does consume the link.
+An older link has no receipt to replay. Refuse downgrade while receipts remain.
+
 ## Inbound text transaction (AD-102, FR-287)
 
 Serialize delivery by carrier and message ID before looking up a stored text
