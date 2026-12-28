@@ -262,10 +262,7 @@ pub fn validate(o: &Observation) -> Vec<(&'static str, String)> {
     if spec.is_none() {
         problems.push((
             "code_unsupported",
-            format!(
-                "LOINC code {:?} is not one of the supported vital signs",
-                o.code
-            ),
+            "the LOINC code is not one of the supported vital signs".to_string(),
         ));
     }
     match (o.value, o.absent_reason) {
@@ -290,10 +287,7 @@ pub fn validate(o: &Observation) -> Vec<(&'static str, String)> {
             (None, _) => problems.push(("unit_missing", "a value needs a unit".to_string())),
             (Some(u), Some(s)) if u != s.unit => problems.push((
                 "unit_mismatch",
-                format!(
-                    "the unit {u:?} does not fit this code, which takes {:?}",
-                    s.unit
-                ),
+                format!("the unit does not fit this code, which takes {:?}", s.unit),
             )),
             _ => {}
         }
@@ -306,7 +300,7 @@ pub fn validate(o: &Observation) -> Vec<(&'static str, String)> {
             problems.push((
                 "value_implausible",
                 format!(
-                    "{v} is outside what is possible for this code ({} to {})",
+                    "the value is outside what is possible for this code ({} to {})",
                     s.min, s.max
                 ),
             ));

@@ -147,14 +147,14 @@ pub fn problems(new: &NewToken<'_>) -> Vec<String> {
         out.push(format!("a token needs 1 to {MAX_SCOPES} scopes"));
     }
     let known = scope_words();
-    for (i, s) in new.scopes.iter().enumerate() {
+    for (i, (s, number)) in new.scopes.iter().zip(1_usize..).enumerate() {
         if !known.contains(s) {
             out.push(format!(
-                "scope {s} is not one an integration may hold (one of: {})",
+                "scope {number} is not one an integration may hold (one of: {})",
                 known.join(", ")
             ));
         } else if new.scopes.iter().take(i).any(|earlier| earlier == s) {
-            out.push(format!("scope {s} is given twice"));
+            out.push(format!("scope {number} is given twice"));
         }
     }
     if !(1..=MAX_DAYS).contains(&new.days) {

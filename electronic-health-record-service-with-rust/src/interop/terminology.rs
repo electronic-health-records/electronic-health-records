@@ -19,13 +19,14 @@ pub fn validate_coding(system: &str, code: &str) -> Result<(), String> {
     if system != SNOMED_SYSTEM {
         return Ok(());
     }
-    let id = SctId::parse(code.trim()).map_err(|e| format!("SNOMED CT code {code:?}: {e}"))?;
+    let id =
+        SctId::parse(code.trim()).map_err(|e| format!("the SNOMED CT code is not an id: {e}"))?;
     match id.component_type() {
         Some(ComponentType::Concept) => Ok(()),
         Some(other) => Err(format!(
-            "SNOMED CT code {code:?} names a {other:?}, not a concept"
+            "the SNOMED CT code names a {other:?}, not a concept"
         )),
-        None => Err(format!("SNOMED CT code {code:?} has an unknown partition")),
+        None => Err("the SNOMED CT code has an unknown partition".to_string()),
     }
 }
 
@@ -38,6 +39,15 @@ mod tests {
         // |Myocardial infarction|
         assert_eq!(validate_coding(SNOMED_SYSTEM, "22298006"), Ok(()));
         assert_eq!(validate_coding(SNOMED_SYSTEM, " 22298006 "), Ok(()));
+    }
+
+    /// EH-22: the refusal does not repeat the code.
+    #[test]
+    fn a_refused_code_is_not_repeated() {
+        for bad in ["22298007", "zqxmarker7", "0987654321"] {
+            let why = validate_coding(SNOMED_SYSTEM, bad).unwrap_err();
+            assert!(!why.contains(bad), "{why}");
+        }
     }
 
     #[test]

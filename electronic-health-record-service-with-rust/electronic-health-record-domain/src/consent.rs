@@ -270,22 +270,25 @@ pub fn period_problems(period: &Period, provision: Option<usize>, in_force: bool
             Some(n) => sentence.replacen("period", &format!("provision {n}"), 1),
         });
     };
-    let read = |d: &Option<String>| d.as_deref().map(|d| (d.to_string(), day(d)));
+    let read = |d: &Option<String>| d.as_deref().map(day);
     let (start, end) = (read(&period.start), read(&period.end));
-    for (d, parsed) in start.iter().chain(end.iter()) {
-        if parsed.is_none() {
-            say(&format!("period: {d:?} is not a real YYYY-MM-DD date"));
+    // The field is named, never its value: a refusal does not repeat what was sent (EH-22).
+    for (which, parsed) in [("start", start), ("end", end)] {
+        if parsed == Some(None) {
+            say(&format!(
+                "period: the {which} is not a real YYYY-MM-DD date"
+            ));
         }
     }
-    if let (Some((_, Some(a))), Some((_, Some(b)))) = (start, end)
+    if let (Some(Some(a)), Some(Some(b))) = (start, end)
         && a > b
     {
         say("period: the start is after the end");
     }
     match &period.time_zone {
-        Some(name) if site::named(name).is_none() => say(&format!(
-            "period: {name:?} is not an IANA time zone name (for example Europe/London)"
-        )),
+        Some(name) if site::named(name).is_none() => {
+            say("period: time_zone is not an IANA time zone name (for example Europe/London)")
+        }
         None if in_force && period.dated() => {
             say(
                 "period: say which time zone its days are in (time_zone, for example Europe/London)",
@@ -355,8 +358,9 @@ pub fn validate(record: &ConsentRecord) -> Vec<String> {
         let unknown = |what: &str, values: &[String], known: &dyn Fn(&str) -> bool| {
             values
                 .iter()
-                .filter(|v| !known(v))
-                .map(|v| format!("{at}: unknown {what} {v:?}"))
+                .zip(1_usize..)
+                .filter(|(v, _)| !known(v))
+                .map(|(_, n)| format!("{at}: {what} {n} is not one this record knows"))
                 .collect::<Vec<_>>()
         };
         problems.extend(unknown("actor", &p.actors, &|v| Role::parse(v).is_some()));

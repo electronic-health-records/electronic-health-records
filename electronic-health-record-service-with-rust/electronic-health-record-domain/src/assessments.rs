@@ -219,17 +219,13 @@ pub struct AssessmentRecord {
 #[must_use]
 pub fn problems(r: &AssessmentRecord) -> Vec<String> {
     let Some(form) = form(&r.form, r.form_version) else {
-        return vec![format!(
-            "there is no form {} version {}",
-            r.form, r.form_version
-        )];
+        return vec!["there is no assessment form of that name and version".to_string()];
     };
     let mut out = Vec::new();
-    for a in &r.answers {
+    for (a, number) in r.answers.iter().zip(1_usize..) {
         if !form.questions.iter().any(|q| q.id == a.question) {
             out.push(format!(
-                "{} is not a question of this form version",
-                a.question
+                "answer {number} is not a question of this form version"
             ));
         }
     }
@@ -324,10 +320,13 @@ mod tests {
         assert!(
             problems(&r)
                 .iter()
-                .any(|p| p.contains("where is not a question"))
+                .any(|p| p.contains("is not a question of this form version"))
         );
         r.form_version = 9;
-        assert_eq!(problems(&r), vec!["there is no form skin-check version 9"]);
+        assert_eq!(
+            problems(&r),
+            vec!["there is no assessment form of that name and version"]
+        );
     }
 
     #[test]

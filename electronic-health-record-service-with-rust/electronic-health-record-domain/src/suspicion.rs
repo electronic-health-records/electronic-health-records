@@ -219,10 +219,7 @@ pub fn problems(s: &Suspicion, now: jiff::Timestamp) -> Vec<String> {
         _ => {}
     }
     match crate::pathways::pathway(&s.pathway, s.pathway_version) {
-        None => out.push(format!(
-            "there is no pathway {} version {}",
-            s.pathway, s.pathway_version
-        )),
+        None => out.push("there is no pathway of that name and version".to_string()),
         Some(p) => out.extend(crate::pathways::problems(p, &s.choice())),
     }
     out
@@ -389,7 +386,7 @@ mod tests {
                 "the condition must not be blank",
                 "the point of suspicion must be an RFC 3339 time",
                 "grounds of kind result need the result_id",
-                "there is no pathway suspected-cancer-wales version 9",
+                "there is no pathway of that name and version",
             ]
         );
         let mut s = lower_gi();

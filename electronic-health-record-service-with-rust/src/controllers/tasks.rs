@@ -460,7 +460,7 @@ async fn dry_run(
         Some(d) => {
             let parsed = crate::clock::parse_day(d);
             if parsed.is_none() {
-                problems.push(format!("day `{d}` is not a calendar day (YYYY-MM-DD)"));
+                problems.push("day is not a calendar day (YYYY-MM-DD)".to_string());
             }
             parsed
         }

@@ -360,7 +360,7 @@ pub fn problems(p: &Pathway, c: &Choice<'_>) -> Vec<String> {
         (true, Some(_)) => out.push(format!("pathway {} has no bands", p.id)),
         (false, None) => out.push(format!("pathway {} needs a band", p.id)),
         (false, Some(b)) => match p.band(b) {
-            None => out.push(format!("pathway {} has no band {b}", p.id)),
+            None => out.push(format!("pathway {} has no such band", p.id)),
             Some(band) if band.needs_result && !c.grounds_is_result => {
                 out.push(format!("band {b} needs grounds of kind result"));
             }
@@ -369,11 +369,11 @@ pub fn problems(p: &Pathway, c: &Choice<'_>) -> Vec<String> {
         (true, None) => {}
     }
     let mut seen = BTreeSet::new();
-    for f in c.factors {
+    for (f, number) in c.factors.iter().zip(1_usize..) {
         if !seen.insert(f.as_str()) {
-            out.push(format!("factor {f} is given twice"));
+            out.push(format!("factor {number} is given twice"));
         } else if !p.factors.iter().any(|x| &x.id == f) {
-            out.push(format!("pathway {} has no factor {f}", p.id));
+            out.push(format!("factor {number} is not one of pathway {}", p.id));
         }
     }
     match (p.needs_agreement, c.agreed) {
@@ -393,11 +393,11 @@ pub fn problems(p: &Pathway, c: &Choice<'_>) -> Vec<String> {
             ));
         }
         (Some(l), Some((scheme, _))) if scheme != l.scheme => out.push(format!(
-            "pathway {} takes subtypes from {}, not {scheme}",
+            "pathway {} takes subtypes from {} only",
             p.id, l.scheme
         )),
         (Some(l), Some((_, code))) if !l.codes.iter().any(|x| x.code == code) => {
-            out.push(format!("{} has no code {code}", l.scheme));
+            out.push(format!("{} has no such code", l.scheme));
         }
         _ => {}
     }
@@ -702,7 +702,7 @@ mod tests {
         };
         assert_eq!(
             problems(p, &c),
-            vec!["pathway obstructive-sleep-apnoea has no factor pilot"]
+            vec!["factor 1 is not one of pathway obstructive-sleep-apnoea"]
         );
     }
 
@@ -750,7 +750,7 @@ mod tests {
         assert_eq!(
             problems(v2, &other_list),
             vec![
-                "pathway suspected-cancer-wales takes subtypes from wales-primary-cancer-site, not generic-dementia-type"
+                "pathway suspected-cancer-wales takes subtypes from wales-primary-cancer-site only"
             ]
         );
         let unknown = Choice {
@@ -759,7 +759,7 @@ mod tests {
         };
         assert_eq!(
             problems(v2, &unknown),
-            vec!["wales-primary-cancer-site has no code 99"]
+            vec!["wales-primary-cancer-site has no such code"]
         );
         let sites = &v2.subtypes.as_ref().unwrap().codes;
         assert_eq!(sites.len(), 15, "the Wales list, 01 to 14 and 98");
@@ -835,9 +835,7 @@ mod tests {
             };
             assert_eq!(
                 problems(v1, &choice),
-                vec![format!(
-                    "pathway obstructive-sleep-apnoea has no factor {id}"
-                )],
+                vec!["factor 1 is not one of pathway obstructive-sleep-apnoea"],
                 "version 1 stays as it was"
             );
             assert!(problems(v2, &choice).is_empty(), "{id}");
@@ -948,10 +946,7 @@ mod tests {
                 ..Choice::default()
             },
         );
-        assert!(
-            ps.iter().any(|m| m.contains("has no band missing")),
-            "{ps:?}"
-        );
+        assert!(ps.iter().any(|m| m.contains("has no such band")), "{ps:?}");
         // Invalid TOML and plan() returning None for an invalid choice.
         assert!(parse("not = [valid toml").is_err());
         let now: jiff::Timestamp = "2026-11-10T10:00:00Z".parse().unwrap();

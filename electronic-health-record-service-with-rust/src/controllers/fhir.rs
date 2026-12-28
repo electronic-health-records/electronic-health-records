@@ -75,6 +75,19 @@ pub(super) fn outcome(status: StatusCode, code: &str, diagnostics: &str) -> Resp
     )
 }
 
+/// How much of a name the caller sent is shown back in a refusal, and how many such names are listed (EH-22).
+const NAME_SHOWN: usize = 64;
+const NAMES_LISTED: usize = 20;
+
+/// A name from a request, to say which parameter or element is refused: cut, and without control characters. A value
+/// is never shown back.
+fn shown_name(name: &str) -> String {
+    name.chars()
+        .filter(|c| !c.is_control())
+        .take(NAME_SHOWN)
+        .collect()
+}
+
 /// The FHIR releases a header names in the `fhirVersion` parameter of its media types.
 fn releases_named(headers: &HeaderMap, name: header::HeaderName) -> Vec<String> {
     headers
@@ -104,14 +117,14 @@ pub(super) fn other_release(headers: &HeaderMap, own: &str) -> Option<Response> 
     .into_iter()
     .find_map(|(name, status, how)| {
         let named = releases_named(headers, name);
-        let first = named.first()?;
+        named.first()?;
         if named.iter().any(is_own) {
             return None;
         }
         Some(outcome(
             status,
             "not-supported",
-            &format!("this address is FHIR {own}; fhirVersion {first} was {how}"),
+            &format!("this address is FHIR {own}; another fhirVersion was {how}"),
         ))
     })
 }
@@ -323,7 +336,10 @@ fn refuse_unknown(params: &HashMap<String, String>, known: &[&str]) -> Result<()
     unknown.sort_unstable();
     match unknown.first() {
         None => Ok(()),
-        Some(k) => Err(format!("the search parameter {k} is not supported")),
+        Some(k) => Err(format!(
+            "the search parameter {} is not supported",
+            shown_name(k)
+        )),
     }
 }
 
@@ -535,11 +551,12 @@ fn patient_from(
         )));
     }
     // `text` is generated narrative: it can be rebuilt from the data, so it is not data lost.
-    let dropped: Vec<&str> = read
+    let dropped: Vec<String> = read
         .dropped
         .iter()
-        .map(String::as_str)
         .filter(|k| *k != "text" && !k.starts_with("deceased"))
+        .take(NAMES_LISTED)
+        .map(|k| shown_name(k))
         .collect();
     if !dropped.is_empty() {
         return Err(Box::new(outcome(
@@ -655,7 +672,7 @@ fn match_parameters(raw: &serde_json::Value) -> Result<(String, bool, usize), St
         .and_then(|p| p.as_array())
         .ok_or("the Parameters resource has no parameter")?;
     let (mut resource, mut only_certain, mut count) = (None, None, None);
-    for p in parameters {
+    for (p, number) in parameters.iter().zip(1_usize..) {
         let Some(name) = p.get("name").and_then(|n| n.as_str()) else {
             return Err("a parameter has no name".into());
         };
@@ -695,7 +712,8 @@ fn match_parameters(raw: &serde_json::Value) -> Result<(String, bool, usize), St
                 }
             }
             "" => return Err("a parameter has no name".into()),
-            other => return Err(format!("parameter {other} is not supported")),
+            // Its name is a value of the body, so it is told by its place (EH-22).
+            _ => return Err(format!("parameter {number} is not supported")),
         }
     }
     let resource = resource.ok_or("parameter resource (a Patient) is required")?;
@@ -897,7 +915,12 @@ fn audit_query_from(pairs: &[(String, String)]) -> Result<crate::audit::AuditQue
                 }
             }
             "_count" | "_format" | "_pretty" => {}
-            k => return Err(format!("the search parameter {k} is not supported")),
+            k => {
+                return Err(format!(
+                    "the search parameter {} is not supported",
+                    shown_name(k)
+                ));
+            }
         }
     }
     Ok(q)

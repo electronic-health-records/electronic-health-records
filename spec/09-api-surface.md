@@ -240,3 +240,14 @@ file, on a thread with a server worker's 2 MiB stack) and `tests/hostile_input_s
 route with awkward characters in its path, query and headers, and nesting in its body, answering no 5xx). The
 `fuzz/` targets cover the FHIR, HL7 and MLLP readers with random input. A new reader of outside input adds its case
 to the first.
+
+### A refusal does not repeat what was sent (EH-22)
+
+A problem document and a FHIR `OperationOutcome` name what was wrong by its field, element or place in a list
+("provision 2: actor 1 is not one this record knows", "name[0].given[0]: a value of the wrong kind"), never by the
+value sent, which may be a patient's name or number. The name of a parameter or element that is not supported is shown
+back, cut to 64 characters and without control characters, and at most 20 of them. A record's own id (a UUID) may be
+named. This is about answers: what a log line holds is IH-4's and ours to keep separately. Test:
+`tests/http_error_echo.rs` (Postgres) puts a marker into each query value, path segment, header and body value of
+every served route and fails on any refusal that holds it. It reaches the checks a request gets to with one bad value
+at a time, so a message behind two valid choices has its own unit test.

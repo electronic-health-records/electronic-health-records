@@ -10,6 +10,13 @@ and add its link here.
 - **Clinical impact.** The shared PAS parser now treats a second sign in a time offset as unreadable. A new booking with such a start is refused. The ADT events in FR-281 use receipt time and flag it in the acknowledgement (H-012, PAS H-01).
 - Synthetic tests only. No clinical validation. The [read-only check](modules/patient-administration-system/operations/runbook.md#check-charge-links-ad-103) flags earlier links for review. No historical repair, live feed verification or deployment.
 
+## 2026-12-28 — A refusal no longer repeats what was sent (EH-22, H-005)
+
+- **Clinical impact.** Error sentences shown to staff no longer quote the value that was refused ("period: the start is not a real YYYY-MM-DD date"); they name the field, or its place in a list. A FHIR refusal names the element and drops the value. An integration that matched on the old sentences needs looking at.
+- **Why:** a refused value may be a patient's name or number, and an error travels into the caller's logs.
+- **Checked:** a marker in every query value, path segment, header and body value of every served route; no refusal holds it. Before the change, 14 groups of routes and fields did.
+- **Not done / not verified:** the probe puts one bad value in at a time, so a check behind two valid choices was found by reading the code, not by the probe; names of unsupported parameters and elements are still shown, cut to 64 characters; what the service's own logs hold was not looked at; the new sentences are not translated, as the old ones were not.
+
 ## 2026-12-28 — A deeply nested FHIR Patient can no longer end the service (EH-23, H-060)
 
 - **Fixed:** a FHIR `Patient` with some dozens of resources contained in one another, about 1.5 KB, overflowed the stack and ended the whole process. Seen in a debug build; a release build survived the deepest nesting the JSON reader allows, with less than twice the stack it needed. Nesting deeper than 32 is now a 422 before the typed model reads it.

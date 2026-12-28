@@ -67,6 +67,8 @@ electronic-health-record-domain = { version = "0.6.0", path = "electronic-health
 vaccination-safety = { workspace = true }
 serde = { workspace = true }
 serde_urlencoded = "0.7"
+# Which element of a FHIR resource did not fit, without the value that did not (EH-22).
+serde_path_to_error = "0.1"
 uuid = { workspace = true }
 serde_json = { workspace = true }
 # Time (DEP-1): jiff 0.2, already in the tree, with its own copy of the time-zone database so the image needs no

@@ -17,6 +17,7 @@ async-trait,crate,A compile-time helper for the outbox,Outgoing events are not s
 clap,crate,Reads the command line of the program,A command runs with other settings than those typed,,none,
 serde,crate,Turns records into bytes and back,A field is dropped or changed between the screen and the database,,H-012;H-037,
 serde_json,crate,"Reads and writes JSON, keeping numbers exactly",A value or number is changed on the way,,H-012;H-034,
+serde_path_to_error,crate,Names the element of a FHIR resource that did not fit,"A refusal names the wrong element, or a value it should not repeat",,H-005,
 serde_urlencoded,crate,Reads FHIR search parameters,"A search answers another question, and nothing found is read as none",,H-022,
 toml,crate,Reads a site's rule and pack files,A site's rule is applied differently from how it was written,,H-059,
 uuid,crate,Makes the ids of records,Two records share an id and one is shown as the other,,H-001,

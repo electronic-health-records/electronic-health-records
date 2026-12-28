@@ -163,6 +163,8 @@ mod http_disclosures;
 mod http_entries;
 #[path = "http_entry_labels.rs"]
 mod http_entry_labels;
+#[path = "http_error_echo.rs"]
+mod http_error_echo;
 #[path = "http_exports.rs"]
 mod http_exports;
 #[path = "http_feed_health.rs"]

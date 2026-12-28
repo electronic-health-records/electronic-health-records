@@ -561,8 +561,7 @@ pub(super) async fn advance(
         return r.into_response();
     }
     let Some(event) = Event::parse(&request.event) else {
-        return ApiError::invalid(vec![format!("unknown event {:?}", request.event)])
-            .into_response();
+        return ApiError::invalid(vec!["unknown event".to_string()]).into_response();
     };
     // As the store spells it, for the audit row.
     let patient = patient.to_ascii_lowercase();

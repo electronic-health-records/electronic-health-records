@@ -345,6 +345,43 @@ fn nests_within(value: &Value, left: usize) -> bool {
     }
 }
 
+/// Why the typed model did not read `raw`: the element, and what was expected of it. What the resource held is not said
+/// (EH-22): the reader's own message quotes it, and it may be a name or a number. The resource is read again, as a
+/// `Patient`, to learn where it failed: the path holds only the model's own element names and list positions.
+fn unfit(raw: &Value) -> String {
+    let Err(e) = serde_path_to_error::deserialize::<_, fhir::r4::resources::Patient>(raw.clone())
+    else {
+        return "the resource does not fit the FHIR R4 Patient model".to_string();
+    };
+    let at = e.path().to_string();
+    let why = match e.inner().to_string().rsplit_once(", expected ") {
+        Some((_, expected)) => format!("a value of the wrong kind, expected {expected}"),
+        None => "does not fit the FHIR R4 Patient model".to_string(),
+    };
+    format!("{at}: {why}")
+}
+
+/// `message` without the parts it quotes, which the FHIR model's checks use for the value that failed (EH-22).
+fn without_quoted(message: &str) -> String {
+    let mut out = String::new();
+    let (mut quoted, mut escaped) = (false, false);
+    for c in message.chars() {
+        if quoted {
+            match c {
+                _ if escaped => escaped = false,
+                '\\' => escaped = true,
+                '"' => quoted = false,
+                _ => {}
+            }
+        } else if c == '"' {
+            quoted = true;
+        } else if !(c == ' ' && out.ends_with(' ')) {
+            out.push(c);
+        }
+    }
+    out.trim_end_matches([' ', ':']).to_string()
+}
+
 /// Read FHIR R4 `Patient` JSON into the identity record.
 ///
 /// The text is parsed through the typed R4 model first, so a malformed resource, a wrong
@@ -364,11 +401,14 @@ pub fn from_fhir_json(text: &str) -> Result<FromFhir, Unreadable> {
         )]));
     }
     let typed: Resource =
-        serde_json::from_value(raw.clone()).map_err(|e| Unreadable(vec![e.to_string()]))?;
+        serde_json::from_value(raw.clone()).map_err(|_| Unreadable(vec![unfit(&raw)]))?;
     let issues = typed.validate();
     if !issues.is_empty() {
         return Err(Unreadable(
-            issues.iter().map(|i| format!("{i:?}")).collect(),
+            issues
+                .iter()
+                .map(|i| format!("{}: {}", i.path, without_quoted(&i.message)))
+                .collect(),
         ));
     }
     let mut problems = Vec::new();
@@ -415,10 +455,8 @@ pub fn from_fhir_json(text: &str) -> Result<FromFhir, Unreadable> {
         Some("female") => Some(AdministrativeSex::Female),
         Some("other") => Some(AdministrativeSex::Other),
         Some("unknown") => Some(AdministrativeSex::Unknown),
-        Some(other) => {
-            problems.push(format!(
-                "gender {other:?} is not male, female, other or unknown"
-            ));
+        Some(_) => {
+            problems.push("gender is not male, female, other or unknown".to_string());
             None
         }
     };
@@ -765,6 +803,20 @@ mod tests {
         assert!(!r.dropped.contains(&"id".to_string()));
     }
 
+    /// EH-22: the FHIR model's checks quote the value that failed; the quotation is left out.
+    #[test]
+    fn a_quoted_value_is_left_out_of_a_reason() {
+        assert_eq!(
+            without_quoted(r#"code "Ann \"A\" Jones" is not in the required value set"#),
+            "code is not in the required value set"
+        );
+        assert_eq!(
+            without_quoted(r#"invalid FHIR id: "9434765919""#),
+            "invalid FHIR id"
+        );
+        assert_eq!(without_quoted("must not be empty"), "must not be empty");
+    }
+
     #[test]
     fn unreadable_input_is_refused_with_reasons() {
         let cases = [
@@ -780,8 +832,13 @@ mod tests {
             ),
             (
                 r#"{"resourceType":"Patient","name":"Smith"}"#,
-                "invalid type",
+                "name: a value of the wrong kind, expected a sequence",
             ),
+            (
+                r#"{"resourceType":"Patient","name":[{"given":[1]}]}"#,
+                "name[0].given[0]: a value of the wrong kind",
+            ),
+            (r#"{"resourceType":"Patient","gender":"Smith"}"#, "gender"),
         ];
         for (text, expect) in cases {
             let err = from_fhir_json(text).unwrap_err();

@@ -57,12 +57,8 @@ pub(super) async fn printed(
         Err(r) => return r.into_response(),
     };
     if !PAGES.contains(&body.page.as_str()) {
-        return ApiError::invalid(vec![format!(
-            "page `{}` is not one of {}",
-            body.page,
-            PAGES.join(", ")
-        )])
-        .into_response();
+        return ApiError::invalid(vec![format!("page is not one of {}", PAGES.join(", "))])
+            .into_response();
     }
     if let Err(r) = authorize_scoped(
         &ctx.pool(),

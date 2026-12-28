@@ -121,9 +121,9 @@ async fn target_version(
         "AllergyIntolerance" => Ok(crate::allergies::current(&mut *db, patient_id, id)
             .await?
             .version),
-        other => Err(StoreError::BadQuery(format!(
-            "an amendment cannot be requested for {other}"
-        ))),
+        _ => Err(StoreError::BadQuery(
+            "an amendment cannot be requested for that kind of record".to_string(),
+        )),
     }
 }
 
