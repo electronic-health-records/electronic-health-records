@@ -2866,6 +2866,8 @@ reading it, not by running it, and none was fixed. The report gives the reproduc
   **Acceptance:** no row still names the retired person, and staff get a task when both had an active episode.
   **Done 2026-12-28.** [Migration 108](modules/patient-administration-system/operations/runbook.md#follow-up-after-a-person-merge-ad-99)
   lets both follow-ups move with their requests. A same-service conflict goes to staff for review.
+  The [follow-up check](modules/patient-administration-system/operations/ad-99-follow-ups.sql)
+  lists episodes still on a known retired record and requests naming another person.
   Earlier merges still need reconciliation against authoritative evidence (PAS H-35).
 - [x] **AD-100 (S) — A long incoming text is cut or lost.** Finding 17, patient administration. **Acceptance:** what was
   cut is marked and listed for staff; nothing is refused without a row they can see.

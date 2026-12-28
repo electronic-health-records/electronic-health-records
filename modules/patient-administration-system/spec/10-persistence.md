@@ -36,6 +36,17 @@ request routing or book a visit. Keep the existing named review, expiry and open
 active status only if no other active episode occupies that service.
 Refuse a new opening while the service still has an unresolved merge review.
 
+The [read-only follow-up check](../operations/ad-99-follow-ups.sql) lists an episode
+when it still names the retired ID in an audited merge or a request for that episode
+names a different person. Include closed episodes and handled requests. A shared
+service alone is never evidence. Report the episode ID, status, expiry, recorded
+person ID and other ID. State separately whether the pair appears in the merge
+audit and how many requests name the other person, including how many are open.
+Collapse repeated evidence per episode and other ID. A request can name a later
+survivor than the immediate target. Keep those rows separate. Omit instructions,
+service names and contact details. A merge with neither kind of evidence requires
+the identity service's history. Never move an episode from this report.
+
 ## Inbound text length (AD-100, FR-285)
 
 Keep the first 4,096 Unicode characters of a received text on every channel.

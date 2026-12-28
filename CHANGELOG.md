@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-28 — Check earlier merges for stranded follow-ups (AD-99, H-020, PAS H-35)
+
+- A [read-only report](modules/patient-administration-system/operations/ad-99-follow-ups.sql) separates evidence of a merge from requests naming a different person from their episode. It includes closed episodes and handled requests.
+- Synthetic records only. No automatic correction or clinical review. Merges without a local audit pair or a request mismatch still need upstream history.
+
 ## 2026-12-28 — Build only the library tests used for service mutation testing (HO-20)
 
 - The build step now takes the same `--lib` argument as the test step. A temporary crate with a deliberately unbuildable integration target reproduced the fault and caught its one library mutation after the fix.

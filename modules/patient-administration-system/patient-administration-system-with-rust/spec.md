@@ -639,7 +639,7 @@ Lives in [`README.md`](README.md#api-endpoint-reference) — the single source o
 
 ## 9. Data Model Specification
 
-**Patient-initiated follow-up (AD-99).** Keep both episodes and their requests on the surviving record. Follow the [merge review rules](../spec/10-persistence.md#follow-up-after-a-person-merge-ad-99) for the task and named review.
+**Patient-initiated follow-up (AD-99).** Keep both episodes and their requests on the surviving record. Follow the [merge review rules](../spec/10-persistence.md#follow-up-after-a-person-merge-ad-99) for the task, named review and read-only check for episodes left behind by earlier merges.
 
 **Text length (AD-100, FR-285).** Follow the [retention and review rules](../spec/10-persistence.md#inbound-text-length-ad-100-fr-285).
 Use the same completeness indication for initial delivery, retries and the staff list.

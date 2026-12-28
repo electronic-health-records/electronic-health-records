@@ -49,10 +49,31 @@ Check the following with synthetic records before resuming deliveries.
    episodes for a service returns a conflict. Refer unresolved cases to the
    responsible team. The next sync closes the task after a successful review.
 
-Migration 108 cannot identify records stranded by earlier merges. Reconcile
-those against trusted upstream merge history with the responsible team.
-Do not replay merges or infer identity from a shared service. A downgrade
-fails if review states, queue history or saved views use the new values.
+Migration 108 cannot identify records stranded by earlier merges. Run the
+[follow-up check](ad-99-follow-ups.sql) with a read-only PAS account on a
+synthetic test database from the module root.
+
+```sh
+PGOPTIONS='-c default_transaction_read_only=on' psql -X -v ON_ERROR_STOP=1 \
+  --dbname="${DATABASE_URL:?Set the read-only PAS test URL}" -f operations/ad-99-follow-ups.sql
+```
+
+Discard partial results on failure. For each episode and other ID, check
+`recorded_merge` for a direct merge from the episode's person to that ID.
+`requests` counts requests naming that other ID, including the unhandled
+ones counted in `open_requests`. Zero means no requests for that pair.
+A later merge can leave requests on a different survivor. Check every row
+for the episode, including handled requests and closed episodes.
+
+A merge that moved no rows may have left no local audit pair. Without
+a request mismatch the episode can then be absent from the report.
+Compare the full list of retired IDs from person-service with episode
+owners even if the report is empty. Verify identity and the merge chain
+with the responsible team before acting on any request. Do not move records,
+replay merges or infer identity from a shared service or a mismatch.
+
+A downgrade fails if review states, queue history or saved views use the
+new values.
 Keep those records and roll forward.
 
 ## Incomplete inbound texts (AD-100)

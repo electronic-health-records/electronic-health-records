@@ -28,6 +28,11 @@ PGOPTIONS='-c default_transaction_read_only=on' psql "$DATABASE_URL" -v ON_ERROR
 
 ### Patient administration
 
+The [follow-up check](../../modules/patient-administration-system/operations/ad-99-follow-ups.sql)
+lists episodes on known retired records and requests naming a different person
+(AD-99, H-020, PAS H-35). See the [review procedure](../../modules/patient-administration-system/operations/runbook.md#follow-up-after-a-person-merge-ad-99).
+The PAS test is `follow_up_report_distinguishes_recorded_merges_from_request_mismatches`.
+
 The [merge check](../../modules/patient-administration-system/operations/ad-49-merge-needs.sql)
 flags communication profiles, refusals and withdrawals left behind by earlier merges
 (AD-49, AD-30, PAS H-28). See the [merge review](../../modules/patient-administration-system/operations/runbook.md#check-communication-needs-after-a-merge-ad-49-fr-270-h-28)

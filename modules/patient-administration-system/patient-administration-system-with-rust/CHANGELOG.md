@@ -5,6 +5,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- **AD-99 (FR-270, H-35)**. Exercise the read-only follow-up report on synthetic merge histories and request mismatches. No change to merge behaviour or testing on live data.
+
 - **AD-49 (FR-183, FR-270, H-25, H-28)**. Exercise the read-only reports for group cancellations and communication choices left behind by a merge. Synthetic records only. No change to merge or messaging behaviour.
 
 - **H-34 (NFR-26)**. Exercise all built-in templates with synthetic values, including moved appointments and Welsh replies. No changes to sent messages or validation of translation quality.
