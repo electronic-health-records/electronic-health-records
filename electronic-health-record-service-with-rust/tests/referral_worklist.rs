@@ -19,8 +19,9 @@ use electronic_health_record::referral::{Actor, Event, State};
 use electronic_health_record::referral_timeouts::Timeouts;
 use electronic_health_record::referral_worklist::{self as wl, Why};
 use electronic_health_record::referrals_store::{self as store, Referral, Step};
+use electronic_health_record::results::{ResultRecord, Status as ResultStatus};
 use electronic_health_record::suspicion::Suspicion;
-use electronic_health_record::{links, suspicions_store};
+use electronic_health_record::{links, results_store, suspicions_store};
 use electronic_health_record_matcher::{HumanName, Patient};
 use sqlx::{AssertSqlSafe, PgPool};
 
@@ -853,4 +854,96 @@ async fn undoing_a_merge_gives_a_carried_suspicion_back_to_the_record_it_was_on(
         .await
         .unwrap();
     assert!(moved.carried_forward, "{moved:?}");
+}
+
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn a_result_marked_entered_in_error_is_not_cited_anew_as_grounds() {
+    // H-054: a heart failure band rests on the measurement; a withdrawn one justifies nothing.
+    let db = db().await;
+    let r = referral_by(&db, "dr-grounds").await;
+    let patient = r.patient_id.clone();
+    let now = jiff::Timestamp::now();
+    let measured = |status| ResultRecord {
+        test: "NT-proBNP".into(),
+        value: Some("2600".into()),
+        unit: Some("ng/L".into()),
+        reference_range: None,
+        interpretation: None,
+        status,
+        issued: "2026-11-09T08:00:00Z".into(),
+        performer: None,
+    };
+    let filed = async |status| {
+        results_store::create_with_rules(&db, &patient, "lab-1", &measured(status), &[])
+            .await
+            .unwrap()
+    };
+    let withdraw = async |id: &str| {
+        results_store::update_with_rules(
+            &db,
+            &patient,
+            id,
+            1,
+            "lab-1",
+            Some("wrong patient's sample"),
+            &measured(ResultStatus::EnteredInError),
+            &[],
+        )
+        .await
+        .unwrap();
+    };
+    let citing = |id: &str, told: &str| -> Suspicion {
+        serde_json::from_value(serde_json::json!({
+            "condition": "Suspected heart failure", "point_of_suspicion": "2026-11-09T09:00:00Z",
+            "source": "result", "by": "NT-proBNP",
+            "grounds": { "kind": "result", "detail": "2600 ng/L", "result_id": id },
+            "patient_told": told, "pathway": "heart-failure", "pathway_version": 1,
+            "band": "nt-probnp-above-2000"
+        }))
+        .unwrap()
+    };
+    let refused = |answer: Result<suspicions_store::StoredSuspicion, StoreError>| match answer {
+        Err(StoreError::BadQuery(why)) => assert!(why.contains("entered in error"), "{why}"),
+        other => panic!("{other:?}"),
+    };
+
+    let gone = filed(ResultStatus::Final).await.id;
+    withdraw(&gone).await;
+    refused(
+        suspicions_store::raise(&db, &patient, &r.id, "dr-1", &citing(&gone, "told"), now).await,
+    );
+
+    // Cited while it stood, withdrawn afterwards: other corrections are not blocked, and it cannot be moved onto
+    // another withdrawn one.
+    let stood = filed(ResultStatus::Final).await.id;
+    suspicions_store::raise(&db, &patient, &r.id, "dr-1", &citing(&stood, "told"), now)
+        .await
+        .unwrap();
+    withdraw(&stood).await;
+    suspicions_store::amend(
+        &db,
+        &patient,
+        &r.id,
+        "dr-1",
+        1,
+        Some("asked again"),
+        &citing(&stood, "not-told"),
+        now,
+    )
+    .await
+    .unwrap();
+    refused(
+        suspicions_store::amend(
+            &db,
+            &patient,
+            &r.id,
+            "dr-1",
+            2,
+            Some("other sample"),
+            &citing(&gone, "not-told"),
+            now,
+        )
+        .await,
+    );
 }

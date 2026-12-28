@@ -2784,7 +2784,8 @@ From the audit of 2026-12-22 at `0afbc8138`, assessed here and deleted on 2026-1
   those three and the suspicion routes. Found and fixed: a referral-sent target on a suspicion first recorded on a
   replacement counted from the replacement (H-054). Found, not changed, for a decision: a new suspicion can be recorded
   on a redirected referral that has already been replaced, where the replacement does not show it; and by reading, not
-  tested, a result since marked entered in error can still be cited as a suspicion's grounds. Nothing in the timeouts or
+  tested, a result since marked entered in error can still be cited as a suspicion's grounds (confirmed and fixed
+  28 December; one cited before it was withdrawn stays, unflagged). Nothing in the timeouts or
   the unmatched queue. **What is left, 28 December:** [the audit of 25 December](docs/audits/2026-12-25.md) had already
   read patient administration's merges, billing, voice calls and incoming texts, the care pathway matcher and the data
   files, so only a real browser, Keycloak and Redis are unread. Its findings with no task are AD-98 to AD-105.

@@ -105,7 +105,7 @@ for development, and a deployment replaces the file with its own approved catalo
 empty history), `POST {suspicion}` (version 1; 409 if the referral has one) and `PUT {suspicion, expected_version,
 reason}`. A suspicion holds the condition in the referrer's words and an optional code (not looked up), the point of
 suspicion (RFC 3339, not in the future), an optional `subtype` `{scheme, code}` from the pathway version's list (RS-5), `source` (`clinician`, `screening-programme`, `result`) and `by`, the grounds
-(`criterion`, `result` with a `result_id` on this patient's record, or `judgement`, with words), an optional
+(`criterion`, `result` with a `result_id` on this patient's record, or `judgement`, with words; a result marked entered in error cannot be chosen, on a new suspicion or an amendment that changes the grounds, band or pathway, while one cited before it was withdrawn stays, so that the rest can still be corrected), an optional
 instruction, `patient_told` (`told`, `not-told`), and the pathway, version, band, factors and agreement the pathway
 asks for. Version 1 is as raised; every later version is an amendment with a reason, and one that changes nothing is
 refused. Each version lists the fields it `changed` and carries its own plan, so moving the point of suspicion moves

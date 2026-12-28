@@ -195,6 +195,7 @@ async fn check(
     db: &mut sqlx::PgConnection,
     patient_id: &str,
     s: &Suspicion,
+    was: Option<&Suspicion>,
     now: jiff::Timestamp,
 ) -> Result<(), StoreError> {
     let problems = suspicion::problems(s, now);
@@ -203,16 +204,26 @@ async fn check(
     }
     if let Some(result) = s.grounds.result_id.as_deref().and_then(ids::uuid) {
         let linked = ids::uuids(&links::linked_ids(&mut *db, patient_id).await?);
-        let found = sqlx::query(
-            "SELECT 1 FROM result_versions WHERE result_id = $1::uuid AND patient_id = ANY($2::uuid[]) LIMIT 1",
+        let found: Option<String> = sqlx::query_scalar(
+            "SELECT status FROM result_current WHERE result_id = $1::uuid AND patient_id = ANY($2::uuid[])",
         )
         .bind(result)
         .bind(linked)
         .fetch_optional(&mut *db)
         .await
         .map_err(db_err)?;
-        if found.is_none() {
+        let Some(status) = found else {
             return Err(refuse("the grounds result is not on this patient's record"));
+        };
+        // One cited while it stood stays, so that the rest can still be corrected (H-054). Choosing it, or a band
+        // that rests on it, is citing it anew.
+        let anew = was.is_none_or(|w| {
+            w.grounds.result_id != s.grounds.result_id || w.band != s.band || w.pathway != s.pathway
+        });
+        if anew && status == crate::results::Status::EnteredInError.word() {
+            return Err(refuse(
+                "the grounds result was marked entered in error: cite one that stands, or give other grounds",
+            ));
         }
     }
     Ok(())
@@ -445,7 +456,7 @@ pub async fn raise(
             current: last.try_get("version").map_err(db_err)?,
         });
     }
-    check(&mut *db, patient_id, s, now).await?;
+    check(&mut *db, patient_id, s, None, now).await?;
     match insert(&mut *db, &referral_id, 1, &owner, author, None, None, s).await? {
         crate::store::Appended::Row(row) => {
             let stored = row_to_stored(&row, None, sent, now)?;
@@ -503,7 +514,7 @@ pub async fn amend(
     if let Some(r) = suspicion::amendment_refusal(&was.suspicion, s, reason) {
         return Err(refuse(r));
     }
-    check(&mut *db, patient_id, s, now).await?;
+    check(&mut *db, patient_id, s, Some(&was.suspicion), now).await?;
     let new_version = crate::store::next_version(expected_version)?;
     match insert(
         &mut *db,

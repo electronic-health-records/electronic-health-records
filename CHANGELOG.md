@@ -13,6 +13,11 @@ and add its link here.
 
 - The [PAS series check](modules/patient-administration-system/operations/runbook.md#check-recurring-visits-ad-49-fr-268-h-26) compares saved visits with the current recurrence rules in the clinic's time zone. It lists differences for review. Tests used synthetic bookings only. No appointments were corrected.
 
+## 2026-12-28 — A withdrawn result cannot be chosen as a suspicion's grounds (AD-55, H-054)
+
+- **Fixed:** a result marked entered in error could be cited as the grounds for a suspicion, including a heart failure band that rests on the measurement. Choosing one is now refused with 422.
+- **Not done / not verified:** a suspicion whose cited result is withdrawn afterwards keeps it, and nothing on screen says so. Stored suspicions were not looked at. Not reviewed by a clinician or a Clinical Safety Officer.
+
 ## 2026-12-28 — Undoing a merge gives a carried suspicion back (AD-98, H-054)
 
 - **Fixed:** where a redirected referral was replaced while two records were merged, and the merge was then undone, the record the referral was on could not change or end its suspicion, it left the sender's worklist, and no new replacement could be sent. A carry now counts only while both records are on one chart.
