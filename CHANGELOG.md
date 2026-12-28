@@ -4,6 +4,17 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-28 — A version written in a document is checked against its manifest (EH-27)
+
+- `scripts/check-versions.py`, in the docs gate and the pre-push check, fails when a sentence that states a current version
+  disagrees with the manifest. It found six such statements, all out of date: two install snippets for the vendored
+  `authentication-verifier` (0.8, now 0.10), and patient administration's guides and front-end spec (0.51.0 and 0.1.0).
+- Also corrected, by hand: the clinical risk management plan said "service version 0.4.0" (now 0.5.0, and checked); that
+  vendored README said `Cargo.toml` was still 0.8.0; a patient administration build example labelled the image 0.45.0 (it
+  now reads the version from the manifest; the new command was not run).
+- Not done: only the wordings listed in [the local CI specification](spec/local-ci.md) are read. Versions of dependencies,
+  of Node and of standards are not. The risk plan's list of what the service holds was not checked again against 0.5.0.
+
 ## 2026-12-28 — Check patient administration messages after rendering (H-34)
 
 - Tests check all five built-in messages in every supported language, including moved appointments without a reply link. The [review checklist](modules/patient-administration-system/governance/translation-review.md#check-the-reply-instructions-h-34) distinguishes Welsh reply words from the other defaults.

@@ -165,6 +165,15 @@ not run is named with its reason in `scripts/gate-coverage-exceptions.tsv`, and 
 Coverage, database and browser gates are not counted, and the check does not say that a test asserts anything, or that a
 CI job's `if:` lets it run for a given change (`ci-changes` decides that, and has its own tests).
 
+`scripts/check-versions.py` (EH-27, in the `docs-gates` gate) holds a version to one place, its manifest
+(`rust-toolchain.toml` for Rust). Where a document says it again as the version now, the two must agree: the status line
+of the root `AGENTS.md` and its two minimum Rust versions; "Current version: vX", "(currently vX)" and "Detailed reference
+documentation for … vX", against the crate the file is in; "`name` is at vX"; "service version X"; an install snippet of a
+crate here, which must accept the manifest's version; and "Rust X.Y.Z" in a guide, a README or a skill. Only those
+wordings are read, so a new way of saying "now" is not caught, and history ("since matcher 0.9.0") is left alone, as are
+changelogs, task lists, plans, audits, release notes and blog posts. So bumping a crate or the toolchain means editing the
+sentences that name it, and the failure lists them.
+
 `ci-local.sh --full` gained the two coverage floors (`coverage-matcher`, `coverage-service`), which only CI ran before, and on
 2026-12-23 a third, `coverage-modules`: a floor for each of 19 module crates that need no database (AD-43). Homebrew's Rust has no
 `llvm-profdata`: set `LLVM_COV` and `LLVM_PROFDATA` to those of an LLVM as new as rustc's. Every web app's unit gate now has a floor

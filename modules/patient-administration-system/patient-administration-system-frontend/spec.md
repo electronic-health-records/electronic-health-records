@@ -168,7 +168,7 @@ Workspace-level profile blocks (`[profile.release]`, `[profile.bench]`) live in 
 ```
 patient-administration-system-frontend/
 ├── Cargo.toml              axa + axum-extra + tera + sqlx + reqwest + …
-├── CHANGELOG.md            per-release changelog (currently v0.1.0)
+├── CHANGELOG.md            per-release changelog
 ├── README.md               public surface — route table, env vars, CSRF design
 ├── spec.md                 this file
 ├── src/

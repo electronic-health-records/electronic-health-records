@@ -142,7 +142,7 @@ Both images carry the standard OCI labels `org.opencontainers.image.version`, `.
 
 Before anything is built for publication, the release workflow's `gate` job requires the `ci-ok` check of `.github/workflows/ci.yml` to have passed for the tagged commit itself (`scripts/release-gate.py`; it waits up to an hour while CI is still running). Push the commit to `main`, let CI finish green, then tag it. A refused gate names the reason (`no ci-ok check run`, `concluded failure`, still `queued` at the deadline) and nothing reaches the registry.
 
-    podman build --format docker -f patient-administration-system-with-rust/Containerfile --build-arg VERSION=0.45.0 --build-arg REVISION=$(git rev-parse HEAD) -t pas-server .
+    podman build --format docker -f patient-administration-system-with-rust/Containerfile --build-arg VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' patient-administration-system-with-rust/Cargo.toml) --build-arg REVISION=$(git rev-parse HEAD) -t pas-server .
     podman inspect pas-server --format '{{ index .Config.Labels "org.opencontainers.image.version" }}'
 
 ## Applying a change to the development realm

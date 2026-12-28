@@ -53,10 +53,8 @@ per-request introspection hop.
 > rotation** — e.g. via a periodic re-fetch of `/.well-known/paseto-keys`
 > — without a restart. Keep the current keys on a failed fetch.
 
-> **Unreleased since v0.8.0.** `Cargo.toml` is still `0.8.0`; three
-> further changes have landed in code/tests but not yet in a dated
-> `CHANGELOG.md` release heading (see [CHANGELOG.md](./CHANGELOG.md)
-> `[Unreleased]`): hardened `from_paseto_keys_url` (HTTPS-only except
+> **Since v0.8.0** further changes have landed (see
+> [CHANGELOG.md](./CHANGELOG.md) for the release each is in): hardened `from_paseto_keys_url` (HTTPS-only except
 > loopback HTTP, timeout, no redirects, a 64 KiB body cap), an ABAC fix
 > so a negated `resource.`/`env.` rule can't match vacuously when no
 > resource/environment was supplied, a `fuzz/` cargo-fuzz harness, and
@@ -75,9 +73,9 @@ per-request introspection hop.
 
 ```toml
 [dependencies]
-authentication-verifier = "0.8"
+authentication-verifier = "0.10"
 # or, to fetch the key set over HTTPS at boot:
-# authentication-verifier = { version = "0.8", features = ["fetch"] }
+# authentication-verifier = { version = "0.10", features = ["fetch"] }
 # in-monorepo alternative (path dependency):
 # authentication-verifier = { path = "../authentication-verifier-with-rust" }
 ```
