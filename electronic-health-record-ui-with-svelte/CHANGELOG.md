@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## [0.6.0] - 2026-12-28
+
+**NOT FOR CLINICAL USE.** See the [trainer notes](../operations/release/trainer-notes-0.6.0.md) before teaching with synthetic data. Nobody has validated these workflows with patients.
+
+- **Changed (clinical, H-059)** — The tasks page says how many of a team's tasks are hidden for a patient's refusal, and that those records cannot be viewed for legal reasons. An empty list with hidden tasks no longer says that there are none. Machine-written in every language but English.
+- **Changed (clinical, H-044)** — The referral worklist shows a referral marked as seen that is still open.
 - **Fixed (clinical, H-059)** — A team's tasks past the first 200 can be read, with "Show more results". After a close the page reads as many pages again. Tested with made-up responses; not tried with 200 real tasks in a browser.
 
 ## [0.5.0] - 2026-12-27

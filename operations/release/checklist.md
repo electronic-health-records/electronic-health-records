@@ -52,4 +52,4 @@ the changelog alone.
 
 ## Not done
 
-The [0.5.0 trainer notes](trainer-notes-0.5.0.md) cover the first teaching handoff. No trainer or teaching host has been identified. No automated check enforces this step.
+The [0.5.0 trainer notes](trainer-notes-0.5.0.md) cover the first teaching handoff, and the [0.6.0 ones](trainer-notes-0.6.0.md) the changes since. No trainer or teaching host has been identified. No automated check enforces this step.

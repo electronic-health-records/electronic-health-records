@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-28 — Service and clinician UI 0.6.0, domain 0.6.1
+
+- The changes since 0.5.0 are released: [service](electronic-health-record-service-with-rust/CHANGELOG.md), [clinician UI](electronic-health-record-ui-with-svelte/CHANGELOG.md), [trainer notes](operations/release/trainer-notes-0.6.0.md). The service library is not source-compatible with 0.5.0; the domain crate is compatible with 0.6.0. The matcher stays at 0.14.0 (only a test was added). Rust stays at 1.100.1: no 1.101.0 container image exists yet.
+- Not done / not verified: the trainer notes were written without opening the screens. No clinical review.
+
 ## 2026-12-28 — Mutation testing of the whole domain crate, and the script that runs it (QI-25)
 
 - `sh scripts/mutants.sh domain` tests every file of the record's domain crate: 2,374 mutants, 5 missed. Tests were

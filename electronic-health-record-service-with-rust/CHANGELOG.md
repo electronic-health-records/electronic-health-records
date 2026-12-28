@@ -2,9 +2,36 @@
 
 ## [Unreleased]
 
-- **Fixed (AD-24, H-059):** a team's task list past 200 can be read: the answer has `next`, and `GET /api/tasks` takes `after`. An `after` that is no task of the team is a 400. `for_team_among` takes a new argument, and `is_of_team` is new.
+## [0.6.0] - 2026-12-28
+
+**NOT FOR CLINICAL USE.** This version uses domain 0.6.1 and matcher 0.14.0. None of the changes below has been reviewed by a clinician or a Clinical Safety Officer. The [trainer notes](../operations/release/trainer-notes-0.6.0.md) say what changes for people who use it.
+
+### Before upgrading
+
+- **HL7 feed (H-021):** a sender with local patient number types must list them in `EHR_MLLP_PATIENT_ID_TYPES`. See below.
+- **Migration** `20261228000069` adds a function and a view; no stored row changes. A release with a migration cannot be undone by going back to the earlier one. Then run the [AD-57 data check](../operations/data-checks/ad-57-carried-suspicions.sql).
+- **API callers:** error sentences no longer quote the refused value, and `GET /api/referrals/worklist` can answer the new `why` value `still-open`.
+- **Audit trail (H-009):** if anything but this service wrote audit rows with a digest spelt another way, `GET /api/audit/verify` now names the first of them.
+- **Library callers:** `SenderRules` has a field `patient_id_types`, `TeamQuery` a field `after`, the worklist's `Why` a variant `StillOpen`, and `for_team_among` takes another argument.
+
+### Changed and fixed
+
 - **Fixed (AD-1, H-021):** the HL7 feed read every PID-3 identifier as the same kind of number, so a visit number equal to another patient's record number found, and could rename, that patient. Only a patient's numbers are read now; a visit or account number never.
-- **Changed:** a number of another kind than a record number (`MR`, `MRN`, no type) is stored as `urn:hl7v2:<authority>:<type>`, so one stored before under the shorter name no longer matches. `EHR_MLLP_PATIENT_ID_TYPES` replaces the list of types read. `SenderRules` has a new field, `patient_id_types`. Identifiers already stored are not examined or changed.
+- **Changed (H-021):** a number of another kind than a record number (`MR`, `MRN`, no type) is stored as `urn:hl7v2:<authority>:<type>`, so one stored before under the shorter name no longer matches. Identifiers already stored are not examined or changed.
+- **Fixed (AD-24, H-059):** a team's task list past 200 can be read: the answer has `next`, and `GET /api/tasks` takes `after`. A patient's refusal of disclosure is applied before the limit, and the answer says how many tasks are hidden (`hidden_by_consent`).
+- **Fixed (AD-55, H-044):** a referral marked as seen that is still open returns to the worklist as `still-open` once quiet for its priority's period. The 2,000-character limit applies to the note of every step.
+- **Fixed (AD-55, H-054):** a `referral-sent` target counts from the first referral, so some dates already recorded now show as earlier. A result entered in error can no longer be chosen as a suspicion's grounds.
+- **Fixed (AD-98, H-054):** undoing a merge gives back a suspicion that the merge had carried across.
+- **Added (AD-105, H-053):** version 2 of two draft suspicion pathways (England's cancer pathway has an immediate referral; sleep apnoea has two more reasons for faster assessment). No clinician has approved either.
+- **Fixed (AD-104, H-018):** more ways of saying "no allergies" are refused as an active allergy, the SNOMED CT codes for them included. English only.
+- **Changed (EH-22, H-005):** a refusal no longer repeats what was sent.
+- **Fixed (EH-23, H-060):** a deeply nested FHIR `Patient` could end the process; nesting deeper than 32 is a 422.
+- **Fixed (EH-24, H-009):** an audit digest rewritten in another case still verified.
+- **Added (AD-49, H-021):** two read-only data checks for what the older feed faults may have left.
+
+### Not done / not verified
+
+No live feed, no real patient data, no clinical validation. Translations other than English are machine-written. The release workflow's job that builds each architecture on its own runner has not published a tagged release before this one.
 
 ## [0.5.0] - 2026-12-27
 
