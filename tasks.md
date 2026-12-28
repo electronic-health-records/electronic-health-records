@@ -2785,7 +2785,9 @@ From the audit of 2026-12-22 at `0afbc8138`, assessed here and deleted on 2026-1
   replacement counted from the replacement (H-054). Found, not changed, for a decision: a new suspicion can be recorded
   on a redirected referral that has already been replaced, where the replacement does not show it; and by reading, not
   tested, a result since marked entered in error can still be cited as a suspicion's grounds. Nothing in the timeouts or
-  the unmatched queue.
+  the unmatched queue. **What is left, 28 December:** [the audit of 25 December](docs/audits/2026-12-25.md) had already
+  read patient administration's merges, billing, voice calls and incoming texts, the care pathway matcher and the data
+  files, so only a real browser, Keycloak and Redis are unread. Its findings with no task are AD-98 to AD-105.
 - [x] **AD-56 (S, clinical) — Three faults in the care pathway matcher.** **Done 2026-12-25**, with a fourth of the same kind found beside them: a code of accents alone, a condition whose system or code holds a colon, weights whose sum is not finite, and a blank condition code. From findings 3, 4 and 5 of [the audit of 25 December](docs/audits/2026-12-25.md). The new tests fail on the old code. **Not done:** pathways already merged are not looked for.
 - [ ] **AD-57 (M, clinical, needs the Clinical Safety Officer) — One outcome for a suspicion after a referral is redirected.** **Engineering change 2026-12-25, clinical decision still open** (finding 1, H-054). Provisionally the replacement owns changes after a carry, as on the worklist. The source stays as history. The service refuses further changes, serialises transfers with edits and refuses patient messages based on the source. See `tests/http_suspicions.rs`, `tests/races.rs` and the UI's `carried-suspicion.test.ts`. The [data check](operations/data-checks/ad-57-carried-suspicions.sql) identifies older discrepancies for review. No screen makes such a replacement yet; a program that uses the API can. **Acceptance:** it is decided which referral owns what happens next; the other is history and refuses changes; a test ends and reopens it across a redirect.
 - [x] **AD-58 (S, clinical) — A suspicion's history is read in one view of the data.** **Done 2026-12-25:** the versions, the outcome and the outcomes marked in error are read in one read-only transaction, as a list of results is (CQ-56). The new test makes a correction while a read is held half way; on the old code it saw version 1 beside the outcome of version 2. From finding 2 of [the audit of 25 December](docs/audits/2026-12-25.md).
@@ -2802,6 +2804,29 @@ From the audit of 2026-12-22 at `0afbc8138`, assessed here and deleted on 2026-1
 - [x] **AD-69 (S, clinical) — Compare decimal changes at the inclusive limit.** **Done 2026-12-26.** Part of finding 26 of [the audit](docs/audits/2026-12-25.md). Cardiology, ophthalmology and nephrology check the shortest decimal form of each supplied value. Tests cover the limits by tenths and the representable values immediately below. Other suspected sites, unsigned airway entries and plausibility limits remain open.
 - [x] **AD-70 (S, clinical) — Add obstetric losses before rounding.** **Done 2026-12-26.** Part of finding 26 of [the audit](docs/audits/2026-12-25.md). Reproduced both missed and premature levels. Tests cover entry order, estimates, equality, missing amounts and overflow. Decimal comparisons in dermatology, kinesiology, physiology and geriatrics are covered by AD-71.
 - [x] **AD-71 (S, clinical) — Compare decimal changes before rounding in the remaining four rules.** **Done 2026-12-26.** From finding 26 of [the audit](docs/audits/2026-12-25.md). The tests failed on the old code in dermatology, kinesiology, physiology and geriatrics. The shared comparison covers both signs and preserves the distinction between equality and a change immediately below the limit. Unsigned airway entries and acuity plausibility limits still need review.
+
+## Still open from the audit of 25 December (AD-98 to AD-105)
+
+Findings of [that audit](docs/audits/2026-12-25.md) that had no task. Each was looked for in the code on 28 December by
+reading it, not by running it, and none was fixed. The report gives the reproduction and a test for each.
+
+- [ ] **AD-98 (M, clinical, H-054) — Undoing a merge strands a carried suspicion.** Finding 13. The record the referral is
+  on can no longer change or see the suspicion, and the sender's worklist does not list it. **Acceptance:** the report's
+  sequence leaves a suspicion that someone can act on and that is listed; the AD-57 data check finds the earlier ones.
+- [ ] **AD-99 (S, clinical) — A merge leaves a patient-initiated follow-up behind.** Finding 15, patient administration.
+  **Acceptance:** no row still names the retired person, and staff get a task when both had an active episode.
+- [ ] **AD-100 (S) — A long incoming text is cut or lost.** Finding 17, patient administration. **Acceptance:** what was
+  cut is marked and listed for staff; nothing is refused without a row they can see.
+- [ ] **AD-101 (S) — A `STOP` can be refused because another carrier used its message id.** Finding 18, patient
+  administration. **Acceptance:** the same id from two carriers records both.
+- [ ] **AD-102 (M, clinical) — An action is committed before the message that asked for it.** Finding 19, patient
+  administration. **Acceptance:** a message that cannot be stored changes nothing, and a repeat gets the first answer.
+- [ ] **AD-103 (S) — A charge takes links and dates it cannot support.** Finding 20, patient administration.
+  **Acceptance:** another patient's appointment and an unreadable date are refused or named in the answer.
+- [ ] **AD-104 (S, clinical, H-018) — "No known allergies" is still accepted as an active allergy.** Finding 21.
+  **Acceptance:** the report's forms and codes are refused, "Nilstat" passes, and the data check finds the same ones.
+- [ ] **AD-105 (S, clinical, needs a clinician) — Two draft pathways leave out what their source says.** Finding 25.
+  **Acceptance:** version 2 of each, approved by a clinician; version 1 stays.
 
 ## Release handoff for 0.5.0
 
