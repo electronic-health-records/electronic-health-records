@@ -427,6 +427,7 @@
   "work.kind.absence_rebook": "Hastayla yeni randevu ayarlayın: klinisyen veya oda kullanılamıyor",
   "work.kind.no_outcome": "Sona ermiş bir randevunun sonucunu kaydedin",
   "work.kind.follow_up_overdue": "Hedef tarihi geçmiş bir kontrol randevusu ayarlayın",
+  "work.kind.pifu_merge_review": "Kayıtlar birleştirildikten sonra hastanın başlattığı takibi kontrol edin",
   "work.kind.overlapping_visits": "Aynı saatteki iki randevuyu hastayla netleştirin: birini başka bir sistem ayarladı",
   "work.kind.unreached": "Hastayı telefonla arayın: gönderdiklerimizin hiçbiri yanıtlanmadı",
   "work.claim": "Üstlen",

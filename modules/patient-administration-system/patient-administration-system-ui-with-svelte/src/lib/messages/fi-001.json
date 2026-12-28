@@ -427,6 +427,7 @@
   "work.kind.absence_rebook": "Varatkaa potilaalle uusi aika: kliinikko tai huone ei ole käytettävissä",
   "work.kind.no_outcome": "Kirjatkaa päättyneen ajanvarauksen lopputulos",
   "work.kind.follow_up_overdue": "Varatkaa seurantakäynti, jonka tavoitepäivä on ohitettu",
+  "work.kind.pifu_merge_review": "Tarkista potilaan aloitteesta tehtävä seuranta tietueiden yhdistämisen jälkeen",
   "work.kind.overlapping_visits": "Sopikaa potilaan kanssa kahdesta samanaikaisesta käynnistä: toisen varasi toinen järjestelmä",
   "work.kind.unreached": "Yrittäkää tavoittaa potilas puhelimitse: mihinkään lähettämäämme ei ole vastattu",
   "work.claim": "Ota",

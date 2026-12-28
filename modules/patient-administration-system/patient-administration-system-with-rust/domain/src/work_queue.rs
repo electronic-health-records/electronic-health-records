@@ -43,6 +43,8 @@ crate::string_enum! {
         /// changes no order or offer (NFR-11); it closes when the entry is booked, leaves the list, or is given a
         /// later target.
         FollowUpOverdue = "follow_up_overdue",
+        /// A patient-initiated follow-up carried alongside another for the same service (AD-99).
+        PifuMergeReview = "pifu_merge_review",
         /// Two visits of one patient at the same time (WPAS-27), which only a booking from another system can make:
         /// settle with the patient which one stands. Nothing was cancelled; the item closes when one of the two is
         /// moved, cancelled or attended, or the visit has begun.
@@ -91,6 +93,7 @@ impl WorkKind {
             | WorkKind::AbsenceRebook
             | WorkKind::NoOutcome
             | WorkKind::OverlappingVisits
+            | WorkKind::PifuMergeReview
             | WorkKind::FollowUpOverdue => "booking",
             WorkKind::Validation => "validation",
             WorkKind::NeedsReview => "communication",
@@ -107,6 +110,7 @@ impl WorkKind {
             | WorkKind::AbsenceRebook
             | WorkKind::NoOutcome
             | WorkKind::OverlappingVisits
+            | WorkKind::PifuMergeReview
             | WorkKind::FollowUpOverdue => 1,
             WorkKind::Unreached => 2,
             WorkKind::Validation | WorkKind::NeedsReview => 10,
@@ -123,6 +127,7 @@ impl WorkKind {
             | WorkKind::FollowUp
             | WorkKind::Unreached
             | WorkKind::NoOutcome
+            | WorkKind::PifuMergeReview
             | WorkKind::FollowUpOverdue => NORMAL,
             WorkKind::Validation | WorkKind::NeedsReview => LOW,
         }
@@ -141,6 +146,7 @@ impl WorkKind {
                 "Rebook with the patient: the clinician or room is unavailable"
             }
             WorkKind::NoOutcome => "Record the outcome of an appointment that has ended",
+            WorkKind::PifuMergeReview => "Check patient-initiated follow-up after a record merge",
             WorkKind::FollowUpOverdue => "Book a follow-up that is past its target date",
             WorkKind::OverlappingVisits => {
                 "Settle two visits at the same time with the patient: another system booked one"
@@ -236,6 +242,7 @@ mod tests {
             (WorkKind::FollowUp, NORMAL, 1),
             (WorkKind::NoOutcome, NORMAL, 1),
             (WorkKind::FollowUpOverdue, NORMAL, 1),
+            (WorkKind::PifuMergeReview, NORMAL, 1),
             (WorkKind::Unreached, NORMAL, 2),
             (WorkKind::Validation, LOW, 10),
             (WorkKind::NeedsReview, LOW, 10),
@@ -246,7 +253,7 @@ mod tests {
                 "{kind}"
             );
         }
-        assert_eq!(WorkKind::ALL.len(), 10, "a new kind needs a row above");
+        assert_eq!(WorkKind::ALL.len(), 11, "a new kind needs a row above");
     }
 
     #[test]

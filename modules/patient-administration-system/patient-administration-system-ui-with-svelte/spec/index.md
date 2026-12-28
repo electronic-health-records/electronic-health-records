@@ -38,3 +38,9 @@ connection's reply may complete that command.
 ## Not done
 
 Manual accessibility audit; fluent translation review (`governance/translation-review.md`); Lily widget label translation; `sitemap.xml` with `hreflang`.
+
+## Follow-up after a merge (AD-99)
+
+On `/work`, give the booking team a translated `work.kind.pifu_merge_review`
+label for the [follow-up review task](../../spec/10-persistence.md#follow-up-after-a-person-merge-ad-99).
+Claiming a task changes no episode or appointment.

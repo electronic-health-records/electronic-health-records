@@ -427,6 +427,7 @@
   "work.kind.absence_rebook": "Bóka aftur með sjúklingnum: heilbrigðisstarfsmaðurinn eða stofan er ekki tiltæk",
   "work.kind.no_outcome": "Skrá niðurstöðu tíma sem er lokið",
   "work.kind.follow_up_overdue": "Bóka eftirfylgni sem er komin fram yfir markdagsetningu",
+  "work.kind.pifu_merge_review": "Athugaðu eftirfylgd að frumkvæði sjúklings eftir sameiningu sjúkraskráa",
   "work.kind.overlapping_visits": "Leysa með sjúklingnum úr tveimur heimsóknum á sama tíma: annað kerfi bókaði aðra þeirra",
   "work.kind.unreached": "Reyna að ná í sjúklinginn í síma: engu sem við höfum sent hefur verið svarað",
   "work.claim": "Taka það",

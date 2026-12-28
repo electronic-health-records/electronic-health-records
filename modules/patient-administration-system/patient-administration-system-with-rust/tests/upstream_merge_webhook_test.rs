@@ -1048,3 +1048,258 @@ async fn a_second_merge_preserves_unreviewed_differences_from_both_profiles() {
         "a completed review stays complete"
     );
 }
+
+const PIFU_TASK: &str = "SELECT count(*) AS n FROM work_items WHERE person_id = $1 AND source_id = $2 AND subject_id = $2 AND subject_kind = 'pifu_episode' AND kind = 'pifu_merge_review' AND queue = 'booking' AND status = 'open' AND due_at = $3";
+
+// AD-99, FR-270. The merge must not strand a live follow-up or decide that
+// one clinician's conditions replace another's.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL)"]
+async fn a_merge_keeps_both_follow_ups_and_gives_staff_one_review_task() {
+    use patient_administration_system::db::repositories::audit::UserContext;
+    use patient_administration_system::pifu::{Decision, NewEpisode, PifuService};
+    use patient_administration_system::time::days;
+    use patient_administration_system::work_queue::WorkQueueService;
+
+    let _env_guard = ENV_LOCK.lock().await;
+    for by_message in [false, true] {
+        let p = Pair::new().await;
+        let svc = PifuService::new(p.s.db.clone());
+        let queue = WorkQueueService::new(p.s.db.clone());
+        let ctx = UserContext::system();
+        let now = jiff::Timestamp::now();
+        let expires = now + days(14);
+        let later = now + days(15);
+        let input = NewEpisode {
+            service_type: "merge-test-service",
+            conditions: "Synthetic first instructions",
+            expires_at: expires,
+            opened_by: "Test clinician A",
+            urgent_override_by: None,
+        };
+        let incoming = svc.open(p.old, &input, now, &ctx).await.unwrap();
+        let existing = svc
+            .open(
+                p.new,
+                &NewEpisode {
+                    conditions: "Synthetic second instructions",
+                    opened_by: "Test clinician B",
+                    ..input
+                },
+                now,
+                &ctx,
+            )
+            .await
+            .unwrap();
+        let other = svc
+            .open(
+                p.old,
+                &NewEpisode {
+                    service_type: "another-service",
+                    ..input
+                },
+                now,
+                &ctx,
+            )
+            .await
+            .unwrap();
+        let request = svc.request(incoming.id, "phone", now, &ctx).await.unwrap();
+        if by_message {
+            p.by_message().await;
+        } else {
+            p.by_webhook().await;
+            p.by_webhook().await;
+        }
+
+        for table in ["pifu_episodes", "pifu_requests"] {
+            assert_eq!(
+                p.count(
+                    &format!("SELECT count(*) AS n FROM {table} WHERE person_id = $1"),
+                    vec![p.old.into()]
+                )
+                .await,
+                0,
+                "{table}"
+            );
+        }
+        assert_eq!(p.count("SELECT count(*) AS n FROM pifu_episodes WHERE person_id = $1 AND status = 'active' AND id IN ($2,$3)",
+            vec![p.new.into(), existing.id.into(), other.id.into()]).await, 2);
+        let due = common::every_page(|r| svc.due_reviews(now, r)).await;
+        let carried = due.iter().find(|e| e.id == incoming.id).unwrap();
+        assert_eq!(carried.status, "merge_review");
+        assert_eq!(carried.person_id, p.new);
+        assert_eq!(carried.conditions, input.conditions);
+        assert_eq!(carried.opened_by, input.opened_by);
+        assert_eq!(carried.expires_at, incoming.expires_at);
+        assert!(!due.iter().any(|e| e.id == existing.id || e.id == other.id));
+        let replay = svc.request(incoming.id, "text", now, &ctx).await.unwrap();
+        assert_eq!(replay.id, request.id);
+        assert_eq!(replay.person_id, p.new);
+        assert_eq!(replay.route, "booking");
+        assert_eq!(
+            common::audit_count(&p.s.db, incoming.id, "merge_review").await,
+            1
+        );
+        let args = || vec![p.new.into(), incoming.id.into(), carried.expires_at.into()];
+        assert_eq!(
+            p.count(PIFU_TASK, args()).await,
+            1,
+            "visible before queue sync"
+        );
+        queue.sync(now).await.unwrap();
+        queue.sync(now).await.unwrap();
+        assert_eq!(p.count(PIFU_TASK, args()).await, 1);
+
+        // The merge cannot waive the usual review safeguards or displace a live episode.
+        let discharge = Decision::Discharge;
+        let until = now + days(30);
+        let extend = Decision::Extend(until);
+        assert!(
+            svc.review(incoming.id, discharge, "Reviewer", later, &ctx)
+                .await
+                .is_err()
+        );
+        svc.handle(request.id, "Test handler", None, now, &ctx)
+            .await
+            .unwrap();
+        assert!(
+            svc.review(incoming.id, discharge, "Reviewer", now, &ctx)
+                .await
+                .is_err()
+        );
+        assert!(matches!(
+            svc.review(incoming.id, extend, "Reviewer", later, &ctx)
+                .await,
+            Err(patient_administration_system::Error::Conflict(_))
+        ));
+        if by_message {
+            check_follow_up_after_another_merge(&p, carried, existing.id, now).await;
+            continue;
+        }
+        svc.review(existing.id, discharge, "Reviewer", later, &ctx)
+            .await
+            .unwrap();
+        assert!(
+            svc.open(
+                p.new,
+                &NewEpisode {
+                    expires_at: now + days(30),
+                    ..input
+                },
+                later,
+                &ctx
+            )
+            .await
+            .is_err()
+        );
+        svc.review(incoming.id, extend, "Reviewer", later, &ctx)
+            .await
+            .unwrap();
+        queue.sync(later).await.unwrap();
+        assert_eq!(p.count(PIFU_TASK, args()).await, 0);
+        assert_eq!(p.count("SELECT count(*) AS n FROM pifu_episodes WHERE id = $1 AND status = 'active' AND extended_count = 1",
+            vec![incoming.id.into()]).await, 1);
+
+        check_follow_up_after_extension(&p, incoming.id, input, later, until).await;
+    }
+}
+
+async fn check_follow_up_after_extension(
+    p: &Pair,
+    episode_id: Uuid,
+    input: patient_administration_system::pifu::NewEpisode<'_>,
+    later: jiff::Timestamp,
+    until: jiff::Timestamp,
+) {
+    use patient_administration_system::db::repositories::audit::UserContext;
+    use patient_administration_system::pifu::{NewEpisode, PifuService};
+
+    let svc = PifuService::new(p.s.db.clone());
+    let ctx = UserContext::system();
+    // A new collision after extension must reopen the same task with the new deadline.
+    let next = Uuid::new_v4();
+    let renewed = NewEpisode {
+        expires_at: until,
+        ..input
+    };
+    let target = svc.open(next, &renewed, later, &ctx).await.unwrap();
+    webhook(&p.s, "person", p.new, next).await;
+    assert_eq!(
+        p.count(
+            PIFU_TASK,
+            vec![next.into(), episode_id.into(), target.expires_at.into()]
+        )
+        .await,
+        1
+    );
+    assert_eq!(
+        p.count(
+            "SELECT count(*) AS n FROM pifu_episodes WHERE person_id = $1",
+            vec![p.new.into()]
+        )
+        .await,
+        0
+    );
+}
+
+async fn check_follow_up_after_another_merge(
+    p: &Pair,
+    carried: &patient_administration_system::pifu::Episode,
+    existing_id: Uuid,
+    now: jiff::Timestamp,
+) {
+    use patient_administration_system::db::repositories::audit::UserContext;
+    use patient_administration_system::pifu::{Decision, PifuService};
+    use patient_administration_system::work_queue::WorkQueueService;
+
+    let svc = PifuService::new(p.s.db.clone());
+    let queue = WorkQueueService::new(p.s.db.clone());
+    let ctx = UserContext::system();
+    let later = carried.expires_at;
+    // A further merge carries the same pending review and the original window.
+    let next = Uuid::new_v4();
+    webhook(&p.s, "person", p.new, next).await;
+    queue.sync(now).await.unwrap();
+    assert_eq!(
+        p.count(
+            PIFU_TASK,
+            vec![next.into(), carried.id.into(), carried.expires_at.into()]
+        )
+        .await,
+        1
+    );
+    assert_eq!(
+        p.count(
+            PIFU_TASK,
+            vec![p.new.into(), carried.id.into(), carried.expires_at.into()]
+        )
+        .await,
+        0
+    );
+    assert_eq!(
+        common::audit_count(&p.s.db, carried.id, "merge_review").await,
+        1
+    );
+    for (at, expected) in [(now, "booking"), (carried.expires_at, "person")] {
+        let fresh = svc.request(carried.id, "phone", at, &ctx).await.unwrap();
+        assert_eq!(fresh.person_id, next);
+        assert_eq!(fresh.route, expected);
+        svc.handle(fresh.id, "Test handler", None, at, &ctx)
+            .await
+            .unwrap();
+    }
+    svc.review(carried.id, Decision::Discharge, "Reviewer", later, &ctx)
+        .await
+        .unwrap();
+    queue.sync(later).await.unwrap();
+    assert_eq!(
+        p.count(
+            "SELECT count(*) AS n FROM work_items WHERE source_id = $1 AND status = 'closed'",
+            vec![carried.id.into()]
+        )
+        .await,
+        1
+    );
+    assert_eq!(p.count("SELECT count(*) AS n FROM pifu_episodes WHERE id = $1 AND status = 'active' AND person_id = $2",
+                vec![existing_id.into(), next.into()]).await, 1);
+}

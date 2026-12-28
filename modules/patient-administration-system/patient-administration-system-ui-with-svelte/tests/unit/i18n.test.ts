@@ -284,6 +284,15 @@ describe("catalogues (NFR-5)", () => {
 });
 
 describe("translate", () => {
+  it("names the merge review separately from an overdue booking (AD-99)", () => {
+    const key = "work.kind.pifu_merge_review";
+    expect(translate(key, "en-gb")).toBe("Check patient-initiated follow-up after a record merge");
+    for (const locale of LOCALES) {
+      expect(translate(key, locale)).toBe(CATALOGUES[locale]![key]);
+      expect(translate(key, locale)).not.toBe(translate("work.kind.follow_up_overdue", locale));
+    }
+  });
+
   // MessageFormat 2 wraps an inserted value in Unicode bidi isolates, so a service name written in
   // one direction cannot scramble a sentence written in the other (important for Arabic).
   const plain = (s: string) => s.replace(/[\u2066-\u2069]/g, "");

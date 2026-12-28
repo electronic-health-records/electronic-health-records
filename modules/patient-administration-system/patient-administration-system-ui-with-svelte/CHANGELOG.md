@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **AD-99**. The work queue names a patient-initiated follow-up to check after a merge in all 66 catalogues. The labels are machine-written and await speaker review. No clinical validation or new review screen.
+
 ### Tests
 
 - The Redis reconnect test now injects late socket events when the replacement command arrives.

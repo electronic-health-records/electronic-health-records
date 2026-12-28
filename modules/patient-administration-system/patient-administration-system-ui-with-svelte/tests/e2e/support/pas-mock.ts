@@ -38,7 +38,7 @@ let template: S["LetterTemplate"] = { ...DEFAULT_TEMPLATE };
 let proofing = true;
 let emptyAppointments = false;
 const acts: { token: string; action: string }[] = [];
-// The work queue (TSC-1): an overdue call already the signed-in person's, and two open items nobody has. The
+// The work queue (TSC-1): an overdue call already the signed-in person's, and three open items nobody has. The
 // person's subject is Keycloak's, unknown until the first call, so the overdue call is given to the first caller.
 const FIRST_CALLER = "first-caller";
 type MockWork = Pick<S["WorkItem"], "id" | "kind" | "queue" | "priority" | "due_at" | "status" | "owner">;
@@ -84,6 +84,15 @@ const work: MockWork[] = [
     queue: "operations",
     priority: 1,
     due_at: new Date(Date.now() + 3 * 86_400_000).toISOString(),
+    status: "open",
+    owner: null,
+  },
+  {
+    id: "eeeeeeee-0000-4000-8000-000000000004",
+    kind: "pifu_merge_review",
+    queue: "booking",
+    priority: 2,
+    due_at: new Date(Date.now() + 14 * 86_400_000).toISOString(),
     status: "open",
     owner: null,
   },

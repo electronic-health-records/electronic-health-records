@@ -195,3 +195,44 @@ async fn old_texts_at_the_cap_have_unknown_completeness() {
     assert!(refused);
     assert_eq!(retained, 1);
 }
+
+// AD-99. A downgrade must preserve pending follow-up and the record of completed work.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL)"]
+async fn migration_keeps_a_pending_follow_up_and_its_queue_history_on_rollback() {
+    let url = common::database_url().unwrap();
+    // A rejected migration can hold its advisory lock until the connection closes.
+    // Test each refusal on a separate database, as for a fresh migration command.
+    for pending in [true, false] {
+        let (refusal, retained) = with_fresh_database(&url, async |db| {
+            migration::up_to(db, 20_261_228_000_108).await.map_err(fail)?;
+            db.batch(
+                "INSERT INTO pifu_episodes (id, person_id, service_type, conditions, opened_by, opened_at, expires_at, status)
+                 VALUES (gen_random_uuid(), gen_random_uuid(), 'test', 'Synthetic instructions', 'Test clinician',
+                         now() - interval '2 days', now() - interval '1 day', 'merge_review')"
+            ).await?;
+            let evidence = if pending {
+                "SELECT id FROM pifu_episodes WHERE status = 'merge_review'"
+            } else {
+                db.batch(
+                    "UPDATE pifu_episodes SET status = 'closed', closed_by = 'Test reviewer', closed_at = now();
+                     INSERT INTO work_items (id, kind, source_id, person_id, subject_kind, subject_id, queue, priority, due_at, status, closed_at)
+                     SELECT gen_random_uuid(), 'pifu_merge_review', id, person_id, 'pifu_episode', id, 'booking', 2,
+                            expires_at, 'closed', now() FROM pifu_episodes"
+                ).await?;
+                "SELECT id FROM work_items WHERE kind = 'pifu_merge_review' AND status = 'closed'"
+            };
+            let refusal = migration::down(db, 1).await.err();
+            let retained = db.all(Stmt::text(evidence)).await?.len();
+            Ok((refusal, retained))
+        }).await;
+        let err = refusal.expect("migration 108 must refuse this downgrade");
+        let constraint = if pending {
+            "pifu_episodes_status_check"
+        } else {
+            "work_items_subject_kind_check"
+        };
+        assert!(err.to_string().contains(constraint), "{err}");
+        assert_eq!(retained, 1);
+    }
+}

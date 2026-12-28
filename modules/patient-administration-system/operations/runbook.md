@@ -1,5 +1,31 @@
 # Runbook
 
+## Follow-up after a person merge (AD-99)
+
+Pause merge deliveries and drain old servers and workers before running
+`pas-migrate up` through migration 108. Upgrade the API, queue worker and
+UI together. Older versions cannot read the new status and task kind.
+Check the following with synthetic records before resuming deliveries.
+
+1. Merge two people with active patient-initiated follow-up for the same service.
+   Check `GET /api/pifu/due-reviews` for the incoming episode under the surviving
+   person with status `merge_review`. The episode audit names the other episode.
+2. Check for one `pifu_merge_review` booking task per incoming
+   conflict. Match `subject_id` to the episode ID. If the task is missing,
+   use the review list while investigating the merge audit and queue sync.
+3. Have staff check both sets of instructions and outstanding requests.
+   Claiming the task makes no decision. A named reviewer may discharge or
+   extend a selected episode only at or after its own expiry and after its
+   requests have been handled. An extension that would leave two active
+   episodes for a service returns a conflict. Refer unresolved cases to the
+   responsible team. The next sync closes the task after a successful review.
+
+Migration 108 cannot identify records stranded by earlier merges. Reconcile
+those against trusted upstream merge history with the responsible team.
+Do not replay merges or infer identity from a shared service. A downgrade
+fails if review states, queue history or saved views use the new values.
+Keep those records and roll forward.
+
 ## Incomplete inbound texts (AD-100)
 
 Pause deliveries and drain old writers before running `pas-migrate up` for

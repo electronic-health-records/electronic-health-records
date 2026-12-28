@@ -6,7 +6,8 @@
 //! - a request **inside** the window becomes a booking task for a person to act on;
 //! - a request **after** the window goes to a person to decide, never to a booking;
 //! - when the window ends, the episode is listed for a person's review (discharge or extend). Nothing here
-//!   discharges a patient by itself: the review list is the episodes past their end that nobody resolved;
+//!   discharges a patient by itself: a same-service collision at a record merge is listed immediately,
+//!   but the same window and review rules still apply (AD-99);
 //! - a service on the urgent follow-up list (CAP-7) is excluded unless a named clinician overrides it.
 //!
 //! PIFU informs people and creates work; it never changes a waiting-list order or an offer (NFR-11).
@@ -81,7 +82,9 @@ impl PifuService {
         let row = txn
             .one(Stmt::new(format!(
                     "INSERT INTO pifu_episodes (id, person_id, service_type, conditions, opened_by, opened_at, expires_at, urgent_override_by) \
-                     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) \
+                     SELECT $1, $2, $3, $4, $5, $6, $7, $8 \
+                     WHERE NOT EXISTS (SELECT 1 FROM pifu_episodes WHERE person_id = $2 \
+                       AND service_type = $3 AND status = 'merge_review') \
                      ON CONFLICT (person_id, service_type) WHERE status = 'active' DO NOTHING RETURNING {EP_COLS}"
                 ),
                 [
@@ -139,7 +142,7 @@ impl PifuService {
             .await?
             .ok_or_else(|| Error::not_found(format!("PIFU episode {episode_id}")))?;
         let ep = episode(&ep)?;
-        let route = if ep.status == EpisodeStatus::Active {
+        let route = if ep.status != EpisodeStatus::Closed {
             route_for(now, ep.expires_at)
         } else {
             RequestRoute::Person
@@ -267,7 +270,7 @@ impl PifuService {
         txn.commit().await.map_err(Error::Database)
     }
 
-    /// Episodes whose window has ended and nobody has reviewed: the review task. Oldest expiry first.
+    /// Unresolved merges and episodes due for review, oldest expiry first.
     pub async fn due_reviews(
         &self,
         now: Timestamp,
@@ -277,7 +280,7 @@ impl PifuService {
         let rows = self
             .db
             .all(Stmt::new(format!(
-                    "SELECT {EP_COLS} FROM pifu_episodes WHERE status = 'active' AND expires_at <= $1 \
+                    "SELECT {EP_COLS} FROM pifu_episodes WHERE status = 'merge_review' OR (status = 'active' AND expires_at <= $1) \
                      ORDER BY expires_at, id LIMIT $2 OFFSET $3"
                 ),
                 [now.into(), rows.fetch()?.into(), rows.offset()?.into()],
@@ -312,7 +315,7 @@ impl PifuService {
             .await?
             .ok_or_else(|| Error::not_found(format!("PIFU episode {episode_id}")))?;
         let ep = episode(&ep)?;
-        if ep.status != EpisodeStatus::Active {
+        if ep.status == EpisodeStatus::Closed {
             return Err(Error::conflict("the episode is already closed"));
         }
         if ep.expires_at > now {
@@ -341,10 +344,19 @@ impl PifuService {
                 "discharge"
             }
             Decision::Extend(until) => {
-                txn.run(Stmt::new("UPDATE pifu_episodes SET expires_at = $2, extended_count = extended_count + 1 WHERE id = $1",
+                txn.run(Stmt::new(
+                    "UPDATE pifu_episodes SET status = 'active', expires_at = $2, \
+                     extended_count = extended_count + 1 WHERE id = $1",
                     [episode_id.into(), until.into()],
                 ))
-.await?;
+                .await
+                .map_err(|err| {
+                    if crate::db::sql::is_unique_violation(&err) {
+                        Error::conflict("another episode is active for this service")
+                    } else {
+                        err
+                    }
+                })?;
                 "extend"
             }
         };

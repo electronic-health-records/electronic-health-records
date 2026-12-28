@@ -67,6 +67,51 @@ struct Open {
     priority: i16,
 }
 
+/// Create the booking task while the merge still holds the episode locks (AD-99).
+/// A later merge can then move the task even if the worker has never run. An episode
+/// extended after a previous review may encounter a new conflict under another merge.
+pub(crate) async fn enqueue_pifu_review(
+    txn: &crate::db::sql::Txn,
+    episode: Uuid,
+    person: Uuid,
+    expires_at: Timestamp,
+) -> Result<()> {
+    let kind = WorkKind::PifuMergeReview;
+    txn.run(Stmt::new(
+        "INSERT INTO work_items (id, kind, source_id, person_id, subject_kind, subject_id, queue, priority, due_at) \
+         VALUES ($1, $2, $3, $4, $5, $3, $6, $7, $8) \
+         ON CONFLICT (kind, source_id) DO UPDATE SET person_id = EXCLUDED.person_id, due_at = EXCLUDED.due_at, \
+             status = 'open', opened_at = now(), closed_at = NULL, owner = NULL, claimed_at = NULL",
+        [
+            Uuid::new_v4().into(),
+            kind.as_str().into(),
+            episode.into(),
+            person.into(),
+            SubjectKind::PifuEpisode.as_str().into(),
+            kind.queue().into(),
+            kind.priority().into(),
+            expires_at.into(),
+        ],
+    )).await?;
+    Ok(())
+}
+
+impl Open {
+    /// The merge leaves the episode's original deadline in force.
+    fn pifu_merge_review(r: &Row) -> Result<Self> {
+        let id: Uuid = r.col("id")?;
+        Ok(Self {
+            source_id: id,
+            person_id: r.col("person_id")?,
+            subject_kind: Some(SubjectKind::PifuEpisode),
+            subject_id: Some(id),
+            due: Some(r.col("expires_at")?),
+            since: r.col("opened_at")?,
+            priority: WorkKind::PifuMergeReview.priority(),
+        })
+    }
+}
+
 pub struct WorkQueueService {
     db: Pool,
     /// The working calendar, or why the setting for it cannot be used (start-up refuses it; a service built
@@ -238,6 +283,13 @@ impl WorkQueueService {
                     ))
                     .await?
             }
+            WorkKind::PifuMergeReview => {
+                self.db
+                    .all(Stmt::text(
+                        "SELECT id, person_id, opened_at, expires_at FROM pifu_episodes WHERE status = 'merge_review'",
+                    ))
+                    .await?
+            }
             // Two live visits of one patient that share time, the one booked last standing for both (WPAS-27). Since the
             // later of the two came to be where it is.
             WorkKind::OverlappingVisits => {
@@ -331,6 +383,7 @@ impl WorkQueueService {
                     priority: kind.priority(),
                 }
             }
+            WorkKind::PifuMergeReview => Open::pifu_merge_review(r)?,
             // Due a working day after the two came to overlap, or before the visit if that is sooner.
             WorkKind::OverlappingVisits => {
                 let id: Uuid = r.col("id")?;
@@ -514,10 +567,14 @@ impl WorkQueueService {
             .map(|(id, _)| *id)
             .collect();
         if !gone.is_empty() {
+            // A merge can create a task between reading the source list and reading the queue.
+            // Recheck that source before closing a task which was absent from our earlier snapshot.
             report.closed = txn
                 .run(Stmt::new(
                     "UPDATE work_items SET status = 'closed', closed_at = $3 \
-                     WHERE kind = $1 AND source_id = ANY($2) AND status <> 'closed'",
+                     WHERE kind = $1 AND source_id = ANY($2) AND status <> 'closed' \
+                     AND ($1 <> 'pifu_merge_review' OR NOT EXISTS (SELECT 1 FROM pifu_episodes e \
+                          WHERE e.id = work_items.source_id AND e.status = 'merge_review'))",
                     [kind.as_str().into(), gone.into(), now.into()],
                 ))
                 .await?

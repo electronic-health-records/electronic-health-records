@@ -9,6 +9,7 @@ The parent backlog tracks the December no-show review under AD-74 to AD-79 and A
 The parent release refresh AD-93 updates both ER7 dependencies together. Keep the server and codec on the same parser because the codec exports its message types.
 
 The parent audit AD-101 tracks the [carrier message ID upgrade](operations/runbook.md#carrier-message-ids-ad-101).
+AD-99 covers [follow-up after a merge](operations/runbook.md#follow-up-after-a-person-merge-ad-99). Earlier merges still need review against authoritative evidence (H-35).
 AD-100 covers the [review of incomplete texts](operations/runbook.md#incomplete-inbound-texts-ad-100).
 AD-102 remains open for the transaction around a text and its action, and for voice retries.
 

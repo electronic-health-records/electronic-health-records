@@ -188,3 +188,11 @@ body. It is `true` for an exact copy, `false` for a shortened or altered copy an
 `null` when earlier storage cannot establish completeness. See the
 [staff review steps](../operations/runbook.md#incomplete-inbound-texts-ad-100).
 The existing HTTP request size, authentication and sender checks still apply.
+
+## Patient-initiated follow-up after a merge (AD-99, FR-186, FR-225, FR-270)
+
+`GET /api/pifu/due-reviews` includes `merge_review` episodes as soon as a
+collision occurs. A staff member can check the records before expiry, but
+`POST /api/pifu/{id}/review` still refuses an early discharge or extension.
+The booking queue identifies the episode by `subject_kind: pifu_episode`
+and `subject_id`. See the [merge rules](10-persistence.md#follow-up-after-a-person-merge-ad-99).

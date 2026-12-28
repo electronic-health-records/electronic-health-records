@@ -15787,6 +15787,7 @@
         "description": "Whether an episode is still open.",
         "enum": [
           "active",
+          "merge_review",
           "closed"
         ],
         "type": "string"
@@ -34265,7 +34266,7 @@
             "bearer": []
           }
         ],
-        "summary": "`GET /api/pifu/due-reviews`: episodes whose window has ended and that nobody has reviewed. The review\ntask: a person discharges or extends; nothing does it for them. Paged (NFR-23).",
+        "summary": "`GET /api/pifu/due-reviews`: unreviewed episodes at expiry and same-service conflicts from a\nrecord merge. Conflicts appear immediately. A person can discharge or extend only at or after expiry,\nonce open requests are handled. Paged (NFR-23).",
         "tags": [
           "Scheduling"
         ]

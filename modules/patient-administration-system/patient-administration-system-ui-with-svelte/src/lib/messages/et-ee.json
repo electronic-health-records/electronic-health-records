@@ -427,6 +427,7 @@
   "work.kind.absence_rebook": "Broneerige patsiendiga uus aeg: kliinik või ruum pole saadaval",
   "work.kind.no_outcome": "Registreerige lõppenud vastuvõtu tulemus",
   "work.kind.follow_up_overdue": "Broneerige järelvisiit, mille sihtkuupäev on möödas",
+  "work.kind.pifu_merge_review": "Kontrollige pärast kirjete ühendamist patsiendi algatatud järelkontrolli",
   "work.kind.overlapping_visits": "Leppige patsiendiga kokku, mida teha kahe samal ajal oleva visiidiga: ühe broneeris teine süsteem",
   "work.kind.unreached": "Proovige patsienti telefoni teel: ühelegi meie saadetisele pole vastatud",
   "work.claim": "Võta endale",

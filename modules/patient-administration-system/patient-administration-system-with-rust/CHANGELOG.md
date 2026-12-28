@@ -5,6 +5,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- **AD-99 (FR-186, FR-225, FR-270)**. Migration 108 allows an incoming episode to remain open for review when both people had active follow-up for the same service. The webhook and A40 audit the pair and preserve the original windows and requests. Synthetic database tests cover both routes. No historical repair or clinical validation.
+
 - **Changed (AD-74 to AD-79, AD-85)** — Weight changes invalidate both approvals and cached scores. Only future bookings can be scored. Calibration excludes late, deleted and mismatched predictions. Rollbacks preserve live periods. The fairness report excludes later inputs and identifies unavailable history. Hourly passes skip current scores and report failures.
 - **Limits** — Legacy reviews cannot establish which weights were active. Rollout history depends on surviving audit events. No clinical review or real-world calibration took place.
 

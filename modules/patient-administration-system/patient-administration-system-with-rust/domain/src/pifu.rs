@@ -24,6 +24,8 @@ crate::string_enum! {
     /// Whether an episode is still open.
     pub enum EpisodeStatus {
         Active = "active",
+        /// Still open, with another episode for the same service at a record merge.
+        MergeReview = "merge_review",
         Closed = "closed",
     }
 }

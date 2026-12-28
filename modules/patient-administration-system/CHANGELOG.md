@@ -7,6 +7,11 @@ the member crates at a point in time. For per-crate detail, see:
 - [`patient-administration-system-frontend/CHANGELOG.md`](patient-administration-system-frontend/CHANGELOG.md)
 - [`patient-administration-system-ui-with-svelte/CHANGELOG.md`](patient-administration-system-ui-with-svelte/CHANGELOG.md)
 
+## 2026-12-28 — Keep both follow-ups after a merge (AD-99, H-35)
+
+- Migration 108 and the API keep both episodes and their requests together on the surviving record. The review list and booking queue flag same-service conflicts. A named person still decides at expiry.
+- Synthetic tests only. No repair of earlier merges, clinical validation or speaker review of the new queue labels.
+
 ## 2026-12-28 — Show incomplete texts to staff (AD-100, FR-285, H-08)
 
 - [Migration 107](operations/runbook.md#incomplete-inbound-texts-ad-100) lets the staff list show up to 4,096 characters. The receipt and the list say whether the copy is complete. A reply at the old 500-character limit has unknown completeness. Earlier missing words cannot be recovered.

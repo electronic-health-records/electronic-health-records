@@ -2820,8 +2820,11 @@ reading it, not by running it, and none was fixed. The report gives the reproduc
   sequence leaves a suspicion that someone can act on and that is listed; the AD-57 data check finds the earlier ones.
   **Done 2026-12-28,** provisional with AD-57, unreviewed: a carry counts while both records are on one chart. **Not
   done:** the copy on the other record stays until a person withdraws it, and the undo gives no warning.
-- [ ] **AD-99 (S, clinical) — A merge leaves a patient-initiated follow-up behind.** Finding 15, patient administration.
+- [x] **AD-99 (S, clinical) — A merge leaves a patient-initiated follow-up behind.** Finding 15, patient administration.
   **Acceptance:** no row still names the retired person, and staff get a task when both had an active episode.
+  **Done 2026-12-28.** [Migration 108](modules/patient-administration-system/operations/runbook.md#follow-up-after-a-person-merge-ad-99)
+  lets both follow-ups move with their requests. A same-service conflict goes to staff for review.
+  Earlier merges still need reconciliation against authoritative evidence (PAS H-35).
 - [x] **AD-100 (S) — A long incoming text is cut or lost.** Finding 17, patient administration. **Acceptance:** what was
   cut is marked and listed for staff; nothing is refused without a row they can see.
   **Done 2026-12-28.** [Migration 107](modules/patient-administration-system/operations/runbook.md#incomplete-inbound-texts-ad-100)

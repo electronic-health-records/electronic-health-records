@@ -7,6 +7,26 @@ PostgreSQL 19. Schema is owned by the migration crate `patient-administration-sy
 - A migration MUST be safe to run twice where it can be (guard renames with an existence check).
 - Container volume: Postgres 18 and later images want the volume at `/var/lib/postgresql`, not `/var/lib/postgresql/data`.
 
+## Follow-up after a person merge (AD-99)
+
+For both a signed person merge and an HL7 A40, move the retired person's
+patient-initiated follow-up (PIFU) episodes before moving their requests in
+the same transaction. If two active episodes have the same service, keep the
+surviving record's episode active. Move the incoming one in `merge_review`
+and audit the pair of episode IDs. Keep both sets of conditions, dates,
+overrides and requests. Neither a replay nor a later merge may duplicate
+the task. Closed episodes and other services move without a status change.
+
+List each `merge_review` episode immediately for staff. The booking queue's
+`pifu_merge_review` item is keyed by episode ID and due at its existing
+expiry. Create it in the merge transaction at normal follow-up priority.
+Queue sync closes it once the episode leaves review. A sync that started
+before the merge must leave the new task open. A merge does not change
+request routing or book a visit. Keep the existing named review, expiry and open-request safeguards
+(FR-186). A discharge closes only the selected episode. An extension restores
+active status only if no other active episode occupies that service.
+Refuse a new opening while the service still has an unresolved merge review.
+
 ## Inbound text length (AD-100, FR-285)
 
 Keep the first 4,096 Unicode characters of a received text on every channel.

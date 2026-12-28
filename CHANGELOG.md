@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-28 — Keep both patient-initiated follow-ups after a merge (AD-99, H-020)
+
+- **Clinical impact.** Patient administration now moves both episodes and their requests to the surviving record. If both episodes were active for the same service, staff see the incoming one immediately on the review list and in the booking queue. The merge leaves both windows intact and makes no discharge or extension decision.
+- **Limits.** Synthetic tests only. [Migration 108](modules/patient-administration-system/operations/runbook.md#follow-up-after-a-person-merge-ad-99) leaves earlier merges for separate review. No deployment, clinical validation or speaker review of the new labels.
+
 ## 2026-12-28 — A broken access policy no longer opens the care pathway registry (AD-35, care pathway H-003)
 
 - **Changed:** a half-written or unreadable access policy was replaced within 15 seconds by the built-in one, which lets every signed-in user read everything unmasked. Now the rules in force stay and an error is logged, and the service does not start on such a policy. This reverses a choice recorded on 2026-08-01, on the advice of the audit.

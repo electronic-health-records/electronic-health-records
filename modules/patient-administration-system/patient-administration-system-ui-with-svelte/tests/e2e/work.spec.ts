@@ -24,6 +24,18 @@ test("the work page reminds a person of what is theirs and past due, and lists i
   expect(serious(await axe(page))).toEqual([]);
 });
 
+test("a follow-up flagged by a merge is visible before expiry in the booking queue (AD-99)", async ({ page }) => {
+  await keycloakLogin(page, "admin");
+  await page.goto("/en-001/work?view=unassigned&queue=booking");
+  const review = page.locator('tr[data-item="eeeeeeee-0000-4000-8000-000000000004"]');
+  await expect(
+    review.getByRole("rowheader", { name: "Check patient-initiated follow-up after a record merge" }),
+  ).toBeVisible();
+  await expect(review).not.toContainText("Overdue");
+  await expect(review.getByRole("button", { name: "Take it" })).toBeVisible();
+  expect(serious(await axe(page))).toEqual([]);
+});
+
 test("an item nobody has can be taken, then given back", async ({ page }) => {
   await keycloakLogin(page, "admin");
   await page.goto("/en-001/work?view=unassigned&queue=booking");

@@ -146,6 +146,56 @@ async fn audit_merge_rows(
     Ok(())
 }
 
+/// Carry both follow-ups on the surviving record without discharging either (AD-99).
+/// The incoming episode itself is the review task, so a replay cannot create a second one.
+async fn move_pifu_episodes(
+    txn: &crate::db::sql::Txn,
+    src: Uuid,
+    dst: Uuid,
+    ctx: &crate::db::repositories::audit::UserContext,
+) -> Result<(), Error> {
+    use crate::db::row::RowExt;
+    use crate::db::sql::Stmt;
+
+    // Serialise with requests and reviews of either record before looking for collisions.
+    txn.all(Stmt::new(
+        "SELECT id FROM pifu_episodes WHERE person_id IN ($1, $2) ORDER BY id FOR UPDATE",
+        [src.into(), dst.into()],
+    ))
+    .await?;
+    let conflicts = txn
+        .all(Stmt::new(
+            "UPDATE pifu_episodes s SET status = 'merge_review' FROM pifu_episodes t \
+         WHERE s.person_id = $2 AND t.person_id = $1 AND s.service_type = t.service_type \
+           AND s.status = 'active' AND t.status = 'active' RETURNING s.id, s.expires_at, t.id AS kept_id",
+            [dst.into(), src.into()],
+        ))
+        .await?;
+    for row in conflicts {
+        let (id, kept): (Uuid, Uuid) = (row.col("id")?, row.col("kept_id")?);
+        crate::work_queue::enqueue_pifu_review(txn, id, dst, row.col("expires_at")?).await?;
+        crate::db::repositories::audit::AuditLogRepository::log(
+            txn,
+            "pifu_episode",
+            id,
+            "merge_review",
+            Some(serde_json::json!({ "status": "active", "person_id": src })),
+            Some(serde_json::json!({
+                "status": "merge_review", "person_id": dst, "other_episode_id": kept
+            })),
+            ctx,
+        )
+        .await?;
+    }
+    let moved = txn
+        .run(Stmt::new(
+            "UPDATE pifu_episodes SET person_id = $1 WHERE person_id = $2",
+            [dst.into(), src.into()],
+        ))
+        .await?;
+    audit_merge_rows(txn, "pifu_episodes", src, dst, moved.rows_affected(), ctx).await
+}
+
 /// End each active cover of the retired record that the surviving one also has, because one person can have a policy in
 /// force only once (FND-77). It moves with the rest as an ended one. An account it was attached to keeps its cover.
 async fn end_duplicate_cover(
@@ -254,6 +304,8 @@ pub(crate) async fn apply_person_merge(
             let touch = |table: &str| touch(&stamped, table);
             end_duplicate_cover(txn, src, dst, &ctx).await?;
             crate::contact::merge::merge_profiles(txn, src, dst, &ctx).await?;
+            // Requests lock their episode before reading the person. Move the episodes first.
+            move_pifu_episodes(txn, src, dst, &ctx).await?;
             for table in PLAIN_PERSON_TABLES {
                 let r = txn
                     .run(crate::db::sql::Stmt::new(
@@ -324,15 +376,6 @@ pub(crate) async fn apply_person_merge(
                 &ctx,
             )
             .await?;
-
-            let r = txn
-                .run(crate::db::sql::Stmt::new(
-                    "UPDATE pifu_episodes s SET person_id = $1 WHERE s.person_id = $2 \
-                     AND (s.status <> 'active' OR NOT EXISTS (SELECT 1 FROM pifu_episodes t WHERE t.person_id = $1 AND t.status = 'active' AND t.service_type = s.service_type))",
-                    [dst.into(), src.into()],
-                ))
-                .await?;
-            audit_merge_rows(txn, "pifu_episodes", src, dst, r.rows_affected(), &ctx).await?;
 
             let r = txn
                 .run(crate::db::sql::Stmt::new(

@@ -82,6 +82,7 @@ crate::string_enum! {
         Profile = "profile",
         Alert = "alert",
         WaitlistEntry = "waitlist_entry",
+        PifuEpisode = "pifu_episode",
     }
 }
 

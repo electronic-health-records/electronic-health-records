@@ -202,8 +202,9 @@ pub async fn handle(
     }
 }
 
-/// `GET /api/pifu/due-reviews`: episodes whose window has ended and that nobody has reviewed. The review
-/// task: a person discharges or extends; nothing does it for them. Paged (NFR-23).
+/// `GET /api/pifu/due-reviews`: unreviewed episodes at expiry and same-service conflicts from a
+/// record merge. Conflicts appear immediately. A person can discharge or extend only at or after expiry,
+/// once open requests are handled. Paged (NFR-23).
 #[utoipa::path(
     get,
     path = "/api/pifu/due-reviews",
