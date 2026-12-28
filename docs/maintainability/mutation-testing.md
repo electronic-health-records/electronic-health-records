@@ -10,6 +10,19 @@ domain crate with that crate's own tests, in about 40 minutes; `--in-diff main` 
 changed; `sh scripts/mutants.sh modules` does the small rule libraries, all of them in about eleven minutes. Not a CI gate: a full service run takes hours, and a scheduled run was declined (PR-8). Run it before a release
 and after changing an examined file.
 
+## Service test targets (HO-20)
+
+Run `sh electronic-health-record-service-with-rust/tests/mutation-targets.sh` to check the
+service configuration on a temporary crate. It has one library mutation and an integration
+target that fails to compile if Cargo builds it. The library test must catch the mutation.
+
+With cargo-mutants 27.1.0, `additional_cargo_test_args` sent `--lib` only to the final
+test command. The preceding `cargo test --no-run` still built the integration targets
+for every mutation. The probe failed at that build. With `additional_cargo_args` both
+commands take `--lib`, and the probe caught its one mutation. This check says nothing
+about how many of the service's mutations its tests catch. The separate domain run uses
+`--no-config` and still runs its integration tests.
+
 ## The whole domain crate (2026-12-28, QI-25)
 
 `sh scripts/mutants.sh domain`: every file, with the crate's own tests only (no database, no service tests), four jobs,

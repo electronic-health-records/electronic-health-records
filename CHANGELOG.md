@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-28 — Build only the library tests used for service mutation testing (HO-20)
+
+- The build step now takes the same `--lib` argument as the test step. A temporary crate with a deliberately unbuildable integration target reproduced the fault and caught its one library mutation after the fix.
+- The service run is still outstanding. No change to regular CI test selection or to the separate domain run.
+
 ## 2026-12-28 — Review earlier patient administration merges and group cancellations (AD-49)
 
 - Two [read-only reports](operations/data-checks/README.md#patient-administration) flag communication choices left behind after a merge and group appointments to check against cancellation requests (H-020, H-062, PAS H-28 and H-25).

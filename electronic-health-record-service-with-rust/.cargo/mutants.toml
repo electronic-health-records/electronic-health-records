@@ -32,5 +32,6 @@ examine_globs = [
 # The unit tests only: the integration tests need Postgres and are #[ignore]d without it, so building all ~80 test
 # binaries for each mutant would cost time and test nothing more. Mutants only the database tests can catch show as
 # missed here, and are judged by hand.
-additional_cargo_test_args = ["--lib"]
+# Apply --lib to cargo test --no-run as well as cargo test (HO-20).
+additional_cargo_args = ["--lib"]
 timeout_multiplier = 3.0
