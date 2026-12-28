@@ -34,6 +34,41 @@ impl BillingRepository {
         .ok_or_else(|| Error::not_found(format!("account {id}")))
     }
 
+    /// Keep each supplied visit on the same record until posting commits (FR-286).
+    /// Take the locks in the order used by a person merge to avoid a lock cycle.
+    pub(crate) async fn lock_account_for_charge(
+        txn: &crate::db::sql::Txn,
+        charge: &Charge,
+    ) -> Result<Account> {
+        use crate::db::row::RowExt;
+
+        let mut visits = Vec::new();
+        if let Some(id) = charge.encounter_id {
+            let row = txn.one(Stmt::new(
+                "SELECT person_id FROM encounters WHERE id = $1 AND deleted_at IS NULL FOR SHARE",
+                [id.into()],
+            )).await?;
+            visits.push(("encounter_id", row));
+        }
+        if let Some(id) = charge.appointment_id {
+            let row = txn.one(Stmt::new(
+                "SELECT person_id FROM appointments WHERE id = $1 AND deleted_at IS NULL FOR SHARE",
+                [id.into()],
+            )).await?;
+            visits.push(("appointment_id", row));
+        }
+        let account = Self::lock_account(txn, charge.account_id).await?;
+        for (field, row) in visits {
+            let owner = row.map(|r| r.col::<Uuid>("person_id")).transpose()?;
+            if owner != Some(account.person_id) {
+                return Err(Error::validation(format!(
+                    "{field} is invalid for this account"
+                )));
+            }
+        }
+        Ok(account)
+    }
+
     pub async fn find_open_account_for_patient<C: Conn>(
         conn: &C,
         person_id: Uuid,

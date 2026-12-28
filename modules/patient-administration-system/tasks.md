@@ -12,6 +12,7 @@ The parent audit AD-101 tracks the [carrier message ID upgrade](operations/runbo
 AD-99 covers [follow-up after a merge](operations/runbook.md#follow-up-after-a-person-merge-ad-99). Earlier merges still need review against authoritative evidence (H-35).
 AD-100 covers the [review of incomplete texts](operations/runbook.md#incomplete-inbound-texts-ad-100).
 AD-102 remains open for the transaction around a text and its action, and for voice retries.
+AD-103 covers charge links and dates. [Review earlier links](operations/runbook.md#check-charge-links-ad-103) before deciding whether any charge needs attention.
 
 ## Conventions
 

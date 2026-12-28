@@ -832,7 +832,12 @@ async fn a_visit_registered_late_began_when_the_patient_came() {
     let before = jiff::Timestamp::now();
     let came = "2026-12-01T09:00:00Z".parse::<jiff::Timestamp>().unwrap();
     assert_eq!(began("202612010900+0000").await, (came, false));
-    let (start, said) = began("20990101120000+0000").await;
-    assert!(said && start >= before - jiff::SignedDuration::from_secs(1));
+    for value in ["20990101120000+0000", "202612010900+-100"] {
+        let (start, said) = began(value).await;
+        assert!(
+            said && start >= before - jiff::SignedDuration::from_secs(1),
+            "{value}"
+        );
+    }
     assert!(!began("").await.1);
 }

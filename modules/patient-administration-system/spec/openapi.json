@@ -27440,7 +27440,7 @@
             "bearer": []
           }
         ],
-        "summary": "`POST /api/charges`.",
+        "summary": "`POST /api/charges`. Each optional encounter or appointment must exist on the account\nholder's record without a deletion mark. An invalid link returns 400 without posting.",
         "tags": [
           "Charges"
         ]
@@ -29197,6 +29197,7 @@
     },
     "/api/hl7/v2/dft": {
       "post": {
+        "description": "Post a DFT^P03 message. Blank FT1-4 uses the posting time. An unreadable FT1-4 returns AE before resolving the patient or posting any charges.",
         "operationId": "post_api_hl7_v2_dft",
         "responses": {
           "200": {

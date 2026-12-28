@@ -331,7 +331,7 @@ impl Ft1 {
 
 /// Parse one FT1 segment. The 1-based `set_id` is the FT1-1 set-id field
 /// (mostly for diagnostics — "FT1\[2\]-11.1 ..."). Returns
-/// `Err(Error::Validation)` when a required field is missing.
+/// `Err(Error::Validation)` when a required field is missing or the supplied date is unreadable.
 pub fn parse_ft1(ft1: &Segment) -> crate::Result<Ft1> {
     let set_id_text = ft1.raw(1);
     let set_id = match set_id_text.trim() {
@@ -342,7 +342,13 @@ pub fn parse_ft1(ft1: &Segment) -> crate::Result<Ft1> {
         ),
     };
     let label = set_id.map_or_else(|| "?".to_string(), |n| n.to_string());
-    let posted_at = parse_hl7_datetime(ft1.raw(4).trim());
+    let time = ft1.raw(4);
+    let posted_at = match time.trim() {
+        "" => None,
+        value => Some(parse_hl7_datetime(value).ok_or_else(|| {
+            crate::Error::validation(format!("FT1[{label}]-4 (transaction date) is invalid"))
+        })?),
+    };
     let transaction_type_text = ft1.raw(6);
     let transaction_type = transaction_type_text.trim().to_string();
     // FT1-7 is composite; 7.1 is the code.
@@ -470,7 +476,8 @@ fn parse_datetime_in(
                 1
             };
             let tz_digits = raw.get(idx.checked_add(1)?..)?;
-            if tz_digits.len() != 4 {
+            // Integer parsing alone accepts a second sign in either pair, e.g. +01-5.
+            if tz_digits.len() != 4 || !tz_digits.bytes().all(|b| b.is_ascii_digit()) {
                 return None;
             }
             let hours: i32 = tz_digits.get(0..2)?.parse().ok()?;
@@ -979,6 +986,29 @@ mod tests {
     }
 
     #[test]
+    fn only_a_blank_charge_time_uses_the_posting_default() {
+        let read = |date: &str| {
+            parse_ft1(&seg(
+                "FT1",
+                &[
+                    "", "", "", date, "", "CG", "C01", "Test", "", "", "1.00^GBP",
+                ],
+            ))
+        };
+        assert!(read("  ").unwrap().posted_at.is_none());
+        assert!(read("Now").unwrap().posted_at.is_some());
+        assert_eq!(
+            read("20260102110000.125+0100").unwrap().posted_at,
+            Some("2026-01-02T10:00:00.125Z".parse().unwrap())
+        );
+        for date in ["2026123", "20260230", "20260102030405.12345", "unknown"] {
+            let error = read(date).unwrap_err().client_message();
+            assert!(error.contains("FT1[?]-4"), "{error}");
+            assert!(!error.contains(date));
+        }
+    }
+
+    #[test]
     fn a_visit_duration_too_long_to_hold_is_unknown_not_wrapped() {
         let duration = |value: &str, unit: &str| {
             let m = crate::hl7v2::parse_message(&format!(
@@ -1370,6 +1400,10 @@ mod tests {
             "20270701093000.12345",
             "202707010930.5",
             "20270701093000.5x",
+            "202707010930++100",
+            "202707010930+-100",
+            "202707010930+01-5",
+            "202707010930-01+5",
         ] {
             assert_eq!(read(raw), None, "{raw}");
         }

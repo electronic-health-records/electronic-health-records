@@ -7,6 +7,15 @@ PostgreSQL 19. Schema is owned by the migration crate `patient-administration-sy
 - A migration MUST be safe to run twice where it can be (guard renames with an existence check).
 - Container volume: Postgres 18 and later images want the volume at `/var/lib/postgresql`, not `/var/lib/postgresql/data`.
 
+## Review of charge links (AD-103, FR-286)
+
+The [read-only check](../operations/ad-103-charge-links.sql) reports one
+row for each supplied appointment or encounter link that no longer passes
+the posting checks. Report the charge ID, link field and reason only.
+A missing visit takes precedence, then a different person, then a deletion
+mark. Omitted links are valid. This is the current state. It cannot tell
+who held a visit when the charge was posted or recover a lost FT1-4.
+
 ## Follow-up after a person merge (AD-99)
 
 For both a signed person merge and an HL7 A40, move the retired person's

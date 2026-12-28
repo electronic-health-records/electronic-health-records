@@ -222,8 +222,23 @@ async fn resolve_person_or_ack(
     headers: &HeaderMap,
     body: &str,
 ) -> Result<ResolvedHeader, Hl7Response> {
+    let (msg, h) = parse_with_header(body)?;
+    resolve_parsed_person(state, headers, msg, h).await
+}
+
+/// Separate parsing from identity resolution so DFT can reject invalid FT1s before creating a person.
+fn parse_with_header(body: &str) -> Result<(crate::hl7v2::Message, MshHeader), Hl7Response> {
     let msg = parse_message(body).map_err(|e| ar(&Inbound::unknown(), &e.to_string()))?;
     let h = msh_header(&msg);
+    Ok((msg, h))
+}
+
+async fn resolve_parsed_person(
+    state: &AppState,
+    headers: &HeaderMap,
+    msg: crate::hl7v2::Message,
+    h: MshHeader,
+) -> Result<ResolvedHeader, Hl7Response> {
     let pid = msg
         .segment("PID")
         .ok_or_else(|| ae(&h.inbound, "PID segment missing"))?

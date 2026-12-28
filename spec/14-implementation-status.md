@@ -33,7 +33,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | Revenue cycle management service tests | 8 | the same patterns in its service |
 | Revenue cycle management UI tests | 14 unit, 7 browser | `it(` / `test(` lines in its UI |
 | Clinical decision support tests | 70 | `#[test]` and `#[tokio::test]` lines in the module |
-| Patient administration tests | 2204 total, including 922 ignored | `#[test]`, `#[tokio::test]` and `#[ignore]` lines |
+| Patient administration tests | 2209 total, including 926 ignored | `#[test]`, `#[tokio::test]` and `#[ignore]` lines |
 | Patient administration UI tests | 274 unit, 140 browser | `it(` / `test(` lines in its UI |
 | Intensive care unit tests | 61 | `#[test]` and `#[tokio::test]` lines in the module |
 | Forty-six pure-rule module tests (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal, paediatrics, task management, patient flow, vaccinations, nutrition, oncology, histology, pathology, gerontology, psychology, radiology, neurology, virology, haematology, gynaecology, urology, nephrology, physiology, kinesiology, immunology, dermatology, ophthalmology, gastroenterology, cardiology, endocrinology, otolaryngology, neonatology, rheumatology, anaesthetics, obstetrics, geriatrics, physical therapy, hormone therapy, occupational therapy, speech therapy, respiratory therapy, cognitive behaviour therapy, chemotherapy, radiotherapy, immunotherapy, acupuncture) | 636 | `#[test]` lines in the forty-six modules, counting shared source once |
@@ -121,7 +121,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | ER | 8 | 5 |
 | FH | 10 | 8 |
 | EHDS | 1 | 11 |
-| AD | 87 | 18 |
+| AD | 88 | 17 |
 | EAD | 0 | 0 |
 | ERV | 23 | 0 |
 | NV | 4 | 1 |
@@ -129,6 +129,6 @@ no network, database or compilation; counts are source lines, not test runs):
 | MB | 3 | 0 |
 | GN | 5 | 3 |
 | PD | 5 | 1 |
-| **Total** | **476** | **611** |
+| **Total** | **477** | **610** |
 
 <!-- generated:end -->

@@ -221,7 +221,7 @@ The table lists the main routes. [`spec/openapi.json`](../spec/openapi.json) has
 | | POST | `/api/coverages` (v0.10) |
 | | GET · PUT · DELETE | `/api/coverages/:id` (v0.10 — DELETE flips status to `cancelled`; never hard-deletes) |
 | | GET | `/api/patients/:id/coverages` · `/api/accounts/:id/coverages` (v0.10) |
-| | POST | `/api/charges` · `/api/invoices` · `/api/payments` |
+| | POST | `/api/charges` · `/api/invoices` · `/api/payments` (see [charge validation](../spec/09-api-surface.md#charge-validation-ad-103)) |
 | Communication | GET · POST | `/api/letter-templates` |
 | | GET · PUT | `/api/letter-templates/:id` |
 | | POST | `/api/letters/generate` |
@@ -251,7 +251,7 @@ The table lists the main routes. [`spec/openapi.json`](../spec/openapi.json) has
 | | POST | `/api/hl7/v2/cancel-transfer` (ingest ADT^A12; reverses the most-recent transfer; restores patient to origin bed; v0.30) |
 | | POST | `/api/hl7/v2/cancel-discharge` (ingest ADT^A13; reinstates the most-recent discharge to the original bed) |
 | | POST | `/api/hl7/v2/merge` (ingest ADT^A40 — merge exactly one PID and MRG pair, with PID the survivor; v0.18) |
-| | POST | `/api/hl7/v2/dft` (ingest DFT^P03 — post one or many charges from FT1 segments; v0.20 makes all-or-nothing across multi-FT1 messages; auto-creates an open billing account when none exists; v0.19) |
+| | POST | `/api/hl7/v2/dft` (ingest DFT^P03 — post one or many charges from FT1 segments, rejecting invalid FT1-4 dates before patient resolution; v0.20 makes all-or-nothing across multi-FT1 messages; auto-creates an open billing account when none exists; v0.19) |
 | | POST | `/api/hl7/v2/mfn-staff` (ingest MFN^M02 — master file notification for practitioner roster; MAD/MUP/MDL via MFE+STF pairs, atomic per message; v0.24) |
 | | POST | `/api/hl7/v2/mfn-location` (ingest MFN^M05 — master file notification for bed roster; MAD/MUP/MDL via MFE+LOC pairs, LOC-1 PL-typed `<room>^^<bed>`, atomic per message; v0.26) |
 | HL7 v2 SIU (v0.16 + v0.17) | POST | `/api/hl7/v2/schedule-book` (ingest SIU^S12 — book appointment from SCH + PID; AA ACK reports the assigned filler id) |

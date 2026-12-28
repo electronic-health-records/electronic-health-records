@@ -215,3 +215,172 @@ async fn a_charge_and_an_account_are_found_by_id_and_unknown_ids_are_none() {
             .is_none()
     );
 }
+
+async fn visits(
+    db: &impl patient_administration_system::db::sql::Conn,
+    owner: Uuid,
+    deleted: bool,
+) -> (Uuid, Uuid) {
+    use patient_administration_system::db::sql::Stmt;
+
+    let encounter = Uuid::new_v4();
+    let appointment = Uuid::new_v4();
+    db.run(Stmt::new(
+        "INSERT INTO encounters (id, person_id, class, status, period_start, created_at, \
+         updated_at, deleted_at) VALUES ($1, $2, 'outpatient', 'in_progress', now(), now(), \
+         now(), CASE WHEN $3 THEN now() END)",
+        [encounter.into(), owner.into(), deleted.into()],
+    ))
+    .await
+    .unwrap();
+    db.run(Stmt::new(
+        "INSERT INTO appointments (id, person_id, start_datetime, end_datetime, status, \
+         created_at, updated_at, deleted_at) VALUES ($1, $2, now(), now() + interval '30 minutes', \
+         'fulfilled', now(), now(), CASE WHEN $3 THEN now() END)",
+        [appointment.into(), owner.into(), deleted.into()],
+    ))
+    .await
+    .unwrap();
+    (encounter, appointment)
+}
+
+// AD-103, FR-286. Both links are optional. Each supplied link needs an existing
+// visit on this account holder's record at the time of posting.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL)"]
+async fn a_charge_can_link_only_to_the_account_holders_visits() {
+    use patient_administration_system::db::sql::{Conn, Stmt};
+
+    let s = common::build_state(&common::database_url().unwrap()).await;
+    let app = patient_administration_system::api::rest::router(s.clone());
+    let person = Uuid::new_v4();
+    let (st, v) = call(
+        &app,
+        "POST",
+        "/api/accounts",
+        Some(json!({"person_id":person, "currency":"GBP"})),
+    )
+    .await;
+    assert_eq!(st, StatusCode::OK, "{v}");
+    let account = v["data"]["id"].as_str().unwrap();
+
+    let (encounter, appointment) = visits(&s.db, person, false).await;
+    let linked = |e: Uuid, a: Uuid| {
+        let mut body = charge(account, "AD103", "2.50");
+        body["encounter_id"] = json!(e);
+        body["appointment_id"] = json!(a);
+        body
+    };
+    let mut details = Vec::new();
+    for (e, a) in [
+        visits(&s.db, Uuid::new_v4(), false).await,
+        visits(&s.db, person, true).await,
+        (Uuid::new_v4(), Uuid::new_v4()),
+    ] {
+        for invalid in [linked(encounter, a), linked(e, appointment)] {
+            let (st, v) = call(&app, "POST", "/api/charges", Some(invalid)).await;
+            assert_eq!(st, StatusCode::BAD_REQUEST, "{v}");
+            assert_eq!(v["code"], "validation");
+            details.push(v["detail"].as_str().unwrap().to_owned());
+        }
+    }
+    // No indication of whether a refused visit exists on another person's record.
+    assert_eq!(details[..2], details[2..4]);
+    assert_eq!(details[..2], details[4..]);
+    let posted = async || {
+        use patient_administration_system::db::row::RowExt;
+        let row = s.db.one(Stmt::new(
+            "SELECT (SELECT count(*) FROM charges WHERE account_id = $1::uuid) AS charges, \
+                    (SELECT count(*) FROM audit_log WHERE entity_type = 'charge' AND new_value->>'account_id' = $1::text) AS audits, \
+                    (SELECT count(*) FROM outbox_events WHERE event_type = 'ChargePosted' AND payload->>'account_id' = $1::text) AS events",
+            [Uuid::parse_str(account).unwrap().into()],
+        )).await.unwrap().unwrap();
+        ["charges", "audits", "events"].map(|name| row.col::<i64>(name).unwrap())
+    };
+    assert_eq!(posted().await, [0; 3]);
+    let (st, v) = call(
+        &app,
+        "POST",
+        "/api/charges",
+        Some(linked(encounter, appointment)),
+    )
+    .await;
+    assert_eq!(st, StatusCode::OK, "{v}");
+    assert_eq!(v["data"]["appointment_id"], json!(appointment));
+    assert_eq!(v["data"]["encounter_id"], json!(encounter));
+    assert_eq!(posted().await, [1; 3], "one charge, audit entry and event");
+}
+
+// AD-103. Emulate rows written before the guard, then run the operator's actual query read-only.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL)"]
+async fn check_earlier_charge_links_without_changing_them() {
+    use patient_administration_system::db::row::RowExt;
+    use patient_administration_system::db::sql::{Conn, Stmt, Transact};
+
+    let s = common::build_state(&common::database_url().unwrap()).await;
+    let txn = s.db.begin_txn().await.unwrap();
+    let person = Uuid::new_v4();
+    let account = Uuid::new_v4();
+    txn.run(Stmt::new(
+        "INSERT INTO accounts (id, person_id, currency, opened_at, created_at, updated_at) \
+         VALUES ($1, $2, 'GBP', now(), now(), now())",
+        [account.into(), person.into()],
+    ))
+    .await
+    .unwrap();
+    let (encounter, appointment) = visits(&txn, person, false).await;
+    let (removed, _) = visits(&txn, person, true).await;
+    let (_, wrong) = visits(&txn, Uuid::new_v4(), false).await;
+    let both = Uuid::new_v4();
+    let missing = Uuid::new_v4();
+    let valid = Uuid::new_v4();
+    let unlinked = Uuid::new_v4();
+    for (id, e, a) in [
+        (both, Some(removed), Some(wrong)),
+        (missing, Some(encounter), Some(Uuid::new_v4())),
+        (valid, Some(encounter), Some(appointment)),
+        (unlinked, None, None),
+    ] {
+        txn.run(Stmt::new(
+            "INSERT INTO charges (id, account_id, encounter_id, appointment_id, code, description, \
+             amount_value, amount_currency, posted_at, created_at) \
+             VALUES ($1, $2, $3, $4, 'AD103', 'Synthetic visit', '2.50', 'GBP', now(), now())",
+            [id.into(), account.into(), e.into(), a.into()],
+        ))
+        .await
+        .unwrap();
+    }
+    txn.run(Stmt::text("SET TRANSACTION READ ONLY"))
+        .await
+        .unwrap();
+    let rows = txn
+        .all(Stmt::text(include_str!(
+            "../../operations/ad-103-charge-links.sql"
+        )))
+        .await
+        .unwrap();
+    let mut seen = Vec::new();
+    for row in rows {
+        let id: Uuid = row.col("charge_id").unwrap();
+        if [both, missing, valid, unlinked].contains(&id) {
+            seen.push((
+                id,
+                row.col::<String>("field").unwrap(),
+                row.col::<String>("reason").unwrap(),
+            ));
+        }
+    }
+    txn.rollback().await.unwrap();
+    let mut expected = vec![
+        (
+            both,
+            "appointment_id".to_string(),
+            "other_person".to_string(),
+        ),
+        (both, "encounter_id".to_string(), "deleted".to_string()),
+        (missing, "appointment_id".to_string(), "missing".to_string()),
+    ];
+    expected.sort_unstable();
+    assert_eq!(seen, expected);
+}

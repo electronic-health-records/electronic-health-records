@@ -107,6 +107,16 @@ async fn a_summer_booking_is_stored_in_local_time_and_sent_back_with_its_offset(
 
 #[tokio::test]
 #[ignore = "needs PostgreSQL"]
+async fn a_booking_start_with_a_second_offset_sign_is_refused() {
+    let (s, _) = world().await;
+    for start in ["202707010930+01-5", "202707010930++100"] {
+        let ack = book(&s, start).await;
+        assert!(ack.contains("MSA|AE") && ack.contains("SCH-11"), "{ack}");
+    }
+}
+
+#[tokio::test]
+#[ignore = "needs PostgreSQL"]
 async fn a_time_the_clocks_skip_is_refused_and_one_they_repeat_is_the_first() {
     let (s, _) = world().await;
     let ack = book(&s, "202703280130").await;

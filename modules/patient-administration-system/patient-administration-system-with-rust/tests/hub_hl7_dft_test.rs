@@ -218,3 +218,40 @@ async fn a_charge_the_account_cannot_take_is_refused_and_two_invoices_do_not_sha
     );
     assert!(a.is_ok() != b.is_ok(), "one invoice: {a:?} {b:?}");
 }
+
+// AD-103, FR-286. Do not replace an unreadable FT1-4 with the receiving clock.
+#[tokio::test]
+#[ignore = "needs PostgreSQL"]
+async fn an_unreadable_charge_time_refuses_the_whole_message_before_identity_resolution() {
+    let mut w = world().await;
+    let people = Arc::new(StubPersonClient::new());
+    w.s = w.s.with_person_client(people.clone());
+    let first = format!("A-{}", w.mrn);
+    let second = format!("B-{}", w.mrn);
+    let good = format!("FT1|1|||20261116100000+0100||CG|{first}|Consultation|||1.00^GBP");
+    for bad in [
+        "unreadable",
+        "20260230095500",
+        "20261201090000+9900",
+        "20261201090000++100",
+    ] {
+        let line = format!("FT1|2|||{bad}||CG|{second}|Follow-up|||2.00^GBP");
+        let ack = post(&w, &dft(&w, &[&good, &line])).await;
+        assert_eq!(code(&ack), "AE", "{ack:?}");
+        assert!(ack.contains("FT1[2]-4"), "{ack:?}");
+        assert!(!ack.contains(bad), "do not echo the supplied value");
+    }
+    assert!(people.is_empty());
+    assert_eq!(charges_for(&w, &first).await, 0);
+    assert_eq!(charges_for(&w, &second).await, 0);
+
+    let blank = format!("FT1|2|||||CG|{second}|Follow-up|||2.00^GBP");
+    let ack = post(&w, &dft(&w, &[&good, &blank])).await;
+    assert_eq!(code(&ack), "AA", "{ack:?}");
+    assert_eq!(people.len(), 1);
+    assert_eq!(charges_for(&w, &second).await, 1);
+    assert_eq!(w.s.db.count(Stmt::new(
+        "SELECT count(*) AS n FROM charges WHERE code = $1 AND posted_at = TIMESTAMPTZ '2026-11-16 09:00:00+00'",
+        [first.into()],
+    )).await.unwrap(), 1);
+}

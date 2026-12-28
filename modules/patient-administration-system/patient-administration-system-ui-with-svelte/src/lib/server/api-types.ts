@@ -1250,7 +1250,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** `POST /api/charges`. */
+    /**
+     * `POST /api/charges`. Each optional encounter or appointment must exist on the account
+     *     holder's record without a deletion mark. An invalid link returns 400 without posting.
+     */
     post: operations["post_api_charges"];
     delete?: never;
     options?: never;
@@ -1913,7 +1916,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Dft */
+    /**
+     * Dft
+     * @description Post a DFT^P03 message. Blank FT1-4 uses the posting time. An unreadable FT1-4 returns AE before resolving the patient or posting any charges.
+     */
     post: operations["post_api_hl7_v2_dft"];
     delete?: never;
     options?: never;

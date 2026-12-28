@@ -96,7 +96,8 @@ pub async fn open_account(
     }
 }
 
-/// `POST /api/charges`.
+/// `POST /api/charges`. Each optional encounter or appointment must exist on the account
+/// holder's record without a deletion mark. An invalid link returns 400 without posting.
 #[utoipa::path(
     post,
     path = "/api/charges",

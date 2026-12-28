@@ -2836,8 +2836,11 @@ reading it, not by running it, and none was fixed. The report gives the reproduc
   **Acceptance:** the same id from two carriers records both. Tested with synthetic opt-outs, confirmations and signed batches.
 - [ ] **AD-102 (M, clinical) — An action is committed before the message that asked for it.** Finding 19, patient
   administration. **Acceptance:** a message that cannot be stored changes nothing, and a repeat gets the first answer.
-- [ ] **AD-103 (S) — A charge takes links and dates it cannot support.** Finding 20, patient administration.
+- [x] **AD-103 (S) — A charge takes links and dates it cannot support.** Finding 20, patient administration.
   **Acceptance:** another patient's appointment and an unreadable date are refused or named in the answer.
+  **Done 2026-12-28.** Both visit links are checked at posting. An invalid FT1-4 rejects the whole message.
+  The shared HL7 offset check also applies to bookings and ADT events (H-012, PAS H-01, unreviewed).
+  [Review earlier links](modules/patient-administration-system/operations/runbook.md#check-charge-links-ad-103) separately. Earlier substituted dates cannot be recovered from charges alone.
 - [x] **AD-104 (S, clinical, H-018) — "No known allergies" is still accepted as an active allergy.** Finding 21.
   **Acceptance:** the report's forms and codes are refused, "Nilstat" passes, and the data check finds the same ones.
   **Done 2026-12-28,** unreviewed; English only.

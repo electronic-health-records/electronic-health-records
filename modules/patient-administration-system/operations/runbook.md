@@ -1,5 +1,34 @@
 # Runbook
 
+## Check charge links (AD-103)
+
+Use [the charge link check](ad-103-charge-links.sql) with a read-only role
+on a synthetic PAS test database. It needs the charge ID and account and
+visit links on `charges`, the ID and person on `accounts`, and the ID,
+person and deletion mark on `encounters` and `appointments`.
+
+```sh
+psql -X -v ON_ERROR_STOP=1 --dbname="${DATABASE_URL:?Set the read-only PAS test URL}" \
+  -f operations/ad-103-charge-links.sql
+```
+
+Check the exit status before using the output. Discard partial results on
+failure. A row identifies a missing visit, a visit now on a different record
+or a deleted visit. Check the posting audit and subsequent changes with the
+billing team. A row alone does not establish a posting error. Do not move
+or reverse a charge automatically.
+
+For new charges, a rejected link is a validation error. A DFT acknowledgement
+of `AE` naming FT1-4 means none of that message's charges were posted.
+Check the original transaction time with the sender before resubmission.
+A blank FT1-4 uses the posting time. Earlier substituted dates cannot be
+identified from the charge alone.
+
+A supplied UTC offset must have one sign and four digits. Check for a
+second sign if a booking start is refused or an ADT acknowledgement
+says `time=received`. The latter means the event was recorded at receipt
+time. Check that record before considering a retry.
+
 ## Follow-up after a person merge (AD-99)
 
 Pause merge deliveries and drain old servers and workers before running

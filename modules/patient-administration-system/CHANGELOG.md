@@ -7,6 +7,12 @@ the member crates at a point in time. For per-crate detail, see:
 - [`patient-administration-system-frontend/CHANGELOG.md`](patient-administration-system-frontend/CHANGELOG.md)
 - [`patient-administration-system-ui-with-svelte/CHANGELOG.md`](patient-administration-system-ui-with-svelte/CHANGELOG.md)
 
+## 2026-12-28 — Validate visits and transaction dates on charges (AD-103)
+
+- The API checks each linked encounter and appointment against the account holder at posting. An unreadable FT1-4 in any line rejects the DFT message before patient lookup.
+- The shared parser treats a second offset sign as an unreadable time. This can change a booking response or the time recorded for an ADT event (H-01, parent H-012). No clinical validation.
+- Synthetic tests only. The [charge link check](operations/runbook.md#check-charge-links-ad-103) reports the current state. No changes to earlier charges or testing with live feeds.
+
 ## 2026-12-28 — Keep both follow-ups after a merge (AD-99, H-35)
 
 - Migration 108 and the API keep both episodes and their requests together on the surviving record. The review list and booking queue flag same-service conflicts. A named person still decides at expiry.

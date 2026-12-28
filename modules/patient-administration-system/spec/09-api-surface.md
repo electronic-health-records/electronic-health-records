@@ -196,3 +196,19 @@ collision occurs. A staff member can check the records before expiry, but
 `POST /api/pifu/{id}/review` still refuses an early discharge or extension.
 The booking queue identifies the episode by `subject_kind: pifu_episode`
 and `subject_id`. See the [merge rules](10-persistence.md#follow-up-after-a-person-merge-ad-99).
+
+## Charge validation (AD-103)
+
+- `POST /api/charges` accepts optional `encounter_id` and `appointment_id`.
+  When both are supplied, check both. Lock the visits and account in the
+  posting transaction. A missing, deleted or other person's visit returns
+  HTTP 400 (`validation`) without revealing which of these applies. No
+  charge, posting audit entry or `ChargePosted` event is written.
+- For HL7 v2 `DFT^P03`, a blank FT1-4 keeps the existing posting-time default.
+  For a supplied value use the PAS date and time rules (FR-264, NFR-42).
+  An offset such as `+01-5` is unreadable. The same rule applies to other
+  HL7 times. A booking needs a readable start. An unreadable event time
+  for an ADT event covered by FR-281 uses receipt time with `time=received`.
+  An unreadable value in any segment returns `AE` naming the FT1 field
+  without echoing the value. Check these fields before patient resolution
+  or creating an account. No charge in the message is posted.

@@ -127,14 +127,13 @@ impl BillingService {
         charge.appointment_id = appointment_id;
         validate_charge(&charge)?;
         let ctx_clone = ctx.clone();
-        let charge_clone = charge.clone();
         let res = self
             .db
             .in_txn::<_, Charge>(|txn| {
                 Box::pin(async move {
-                    let account = BillingRepository::lock_account(txn, account_id).await?;
-                    check_account_takes(&account, &charge_clone)?;
-                    let c = BillingRepository::create_charge(txn, &charge_clone).await?;
+                    let account = BillingRepository::lock_account_for_charge(txn, &charge).await?;
+                    check_account_takes(&account, &charge)?;
+                    let c = BillingRepository::create_charge(txn, &charge).await?;
                     AuditLogRepository::log(
                         txn,
                         "charge",
