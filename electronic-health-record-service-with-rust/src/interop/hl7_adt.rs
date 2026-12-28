@@ -1129,13 +1129,14 @@ mod tests {
             ("A", Some(Unknown)),
             ("N", Some(Unknown)),
             ("X", None),
+            ("", None),
         ] {
             let text = ADT.replace("19800314|F", &format!("19800314|{sent}"));
             let inbound = patient_from_adt(&text).unwrap();
             assert_eq!(inbound.patient.sex, expected, "{sent}");
             assert_eq!(
                 inbound.warnings.iter().any(|w| w.contains("PID-8")),
-                expected.is_none(),
+                sent == "X",
                 "{sent}"
             );
         }
@@ -1232,9 +1233,17 @@ mod tests {
         assert_eq!(read("7^^^HOSP^VN~8^^^HOSP^AN", &["VN", "AN"]), (vec![], 2));
         // No type, and the national number, do not depend on the list.
         assert_eq!(read("7^^^HOSP", &["XYZ"]).1, 0);
-        let (kept, skipped) = read("9434765919^^^NHS^nh", &["XYZ"]);
-        assert_eq!((kept.len(), skipped), (1, 0));
-        assert!(kept[0].starts_with(NATIONAL_NUMBER_SYSTEM));
+        for pid3 in [
+            "9434765919^^^NHS^nh",
+            "943 476 5919^^^nhs",
+            "943 476 5919^^^^nh",
+        ] {
+            assert_eq!(
+                read(pid3, &["XYZ"]),
+                (vec![format!("{NATIONAL_NUMBER_SYSTEM}|9434765919")], 0),
+                "{pid3}"
+            );
+        }
     }
 
     #[test]

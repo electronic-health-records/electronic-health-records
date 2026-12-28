@@ -96,6 +96,8 @@ No Dependabot alert was open.
   have been reviewed, as have [15 search and export misses](docs/maintainability/mutation-testing.md#audit-search-and-export-ho-20).
   [Six HL7 reader misses](docs/maintainability/mutation-testing.md#first-six-hl7-reader-misses-ho-20)
   cover PID-8, incomplete dates and detecting a death report on a refused message.
+  [Three further misses](docs/maintainability/mutation-testing.md#three-more-hl7-misses-ho-20)
+  cover PID-3, the PID-8 warning and how a malformed segment is masked.
   The remaining results and review are outstanding.
   **Acceptance:** each missed mutant is killed or listed.
 

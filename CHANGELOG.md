@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-28 — Check HL7 identifiers, warnings and log masking (HO-20, H-021)
+
+- [Three more mutation misses](docs/maintainability/mutation-testing.md#three-more-hl7-misses-ho-20) prompted tests of a national number with either marker alone, an absent sex code and malformed segment IDs.
+- Synthetic messages only. No production behaviour change or clinical review. The ongoing run uses the earlier tests.
+
 ## 2026-12-28 — Classify the voice receipt in the schema check (AD-102, FND-105)
 
 - The patient administration check now accounts for the [localised message](modules/patient-administration-system/spec/10-persistence.md#voice-receipts-ad-102-fr-139) stored for playback. The action has its own column.

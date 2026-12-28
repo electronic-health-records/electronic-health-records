@@ -102,7 +102,11 @@ mod tests {
             assert_eq!(er7(t), MASK, "{t:?}");
         }
         // A line after MSH that is not a segment is masked whole too.
-        assert_eq!(er7("MSH|^~\\&|A\rnot a segment|x"), "MSH|^~\\&|A\r***");
+        for id in ["not a segment", "AB", "ABCD", "AbC", "A-B"] {
+            let text = format!("MSH|^~\\&|A\r{id}|x");
+            assert_eq!(er7(&text), "MSH|^~\\&|A\r***", "{id}");
+        }
+        assert_eq!(er7("MSH|^~\\&|A\rZ12|x"), "MSH|^~\\&|A\rZ12|***");
     }
 
     #[test]

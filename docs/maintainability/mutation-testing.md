@@ -2,7 +2,11 @@
 
 A mutation run changes the code one small way at a time (a `<` becomes `<=`, a match arm is deleted, a function
 returns a constant) and runs the tests against each change. A change the tests do not notice is a **missed** mutant:
-behaviour no test pins. Every missed mutant here is killed by a new test, or listed below with the reason it cannot be.
+behaviour no test pins. The completed reviews below distinguish added tests from changes that remain.
+The service review is in progress. Its baseline took four seconds to test and
+cargo-mutants set a 20-second test timeout. The run has timed out on changes
+in the service and the domain under heavy load. Keep these results separate
+from misses and rerun them before reporting totals.
 
 **How to run:** `sh scripts/mutants.sh matcher` or `sh scripts/mutants.sh service` (cargo-mutants; the examined files
 are each crate's `.cargo/mutants.toml`, chosen by hazard weight); `sh scripts/mutants.sh domain` does every file of the
@@ -69,6 +73,17 @@ One equivalent change remains. Replacing the `n >= 8` guard in `birth_date` with
 need all eight digits. The four- and six-digit arms already matched. The existing
 test covers both incomplete lengths. These are results from the original run.
 The new tests were added while it was running.
+
+### Three more HL7 misses (HO-20)
+
+The original run missed three changes to boolean operators. The library
+tests now distinguish the cases below. No change to the feed or its logs.
+
+| Field | What the earlier inputs missed |
+|---|---|
+| PID-3 in `patient_from_adt_with` | Requiring both `NH` and `NHS` still recognised the example that carried both. Test each on its own with a spaced number and check the exact system and digits. |
+| PID-8 in `patient_from_adt_with` | Warning for a missing or recognised value went unnoticed. Check silence for a blank and known codes, and a warning for `X`. |
+| Segment ID in `redact::other` | The malformed example failed both checks. Check a wrong length alone and an invalid character alone. In either case the entire line must be masked. |
 
 ## The whole domain crate (2026-12-28, QI-25)
 
