@@ -39,7 +39,9 @@ All routes except the three probes require a valid bearer token (built). Tests k
 
 `GET /api/death-reports` lists every report still at `reported`, oldest first, up to 50 (`{items: [{assertion_id, patient_id, version, reported_at}], limit, more, accountable_role, site_time_zone}`), and `GET /api/death-reports/count` gives `{open}`. For clinicians, nurses, clinical administrators and the on-duty clinician. A pointer: no reason, source, reporter or date. See [death assertions](bereavement/death-assertion.md#who-is-told-and-who-is-accountable).
 
-`GET /api/patient-links/clashes` (a clinical administrator; CQ-46) reads the merged groups, up to 500 a call, and lists each pair of records in one group whose verified national identifiers differ (`{clashes: [{survivor, records, conflict_codes}], groups, limit, next}`; `?after=` takes the `next` of the answer before). Ids and codes only, and it changes nothing: such a group was joined before merges refused it, and a person separates it.
+`GET /api/patient-links/clashes` (a clinical administrator; CQ-46) reads up to 500 merged groups in survivor ID order. The response is `{clashes: [{survivor, records, conflict_codes}], groups, limit, next}`. Each pair in the same group is reported if verified national identifiers differ or if the records have different valid birth orders and the matcher rules out a match (MB-1). A difference in the number of babies alone is insufficient. The report returns record IDs and codes, never the identifiers or birth orders. It changes nothing.
+
+`groups` counts all groups examined, including those without a clash. If more groups remain, pass the last returned survivor ID (`next`) as `?after=` to resume after it. Even a full page has `next: null` when there is no further group.
 
 ### The referrer's worklist (PC-2, assumed: OQ-PC5)
 

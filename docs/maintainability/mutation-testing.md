@@ -85,6 +85,24 @@ tests now distinguish the cases below. No change to the feed or its logs.
 | PID-8 in `patient_from_adt_with` | Warning for a missing or recognised value went unnoticed. Check silence for a blank and known codes, and a warning for `X`. |
 | Segment ID in `redact::other` | The malformed example failed both checks. Check a wrong length alone and an invalid character alone. In either case the entire line must be masked. |
 
+### Merge and unmerge (HO-20)
+
+The original library run missed 46 changes in `src/links.rs`. Seven concern
+a decision that can be tested without a database. The others depend on reading
+or writing rows. The table identifies the tests for each group. The database
+tests run on the original code, so they do not give a mutation score.
+
+| Misses | Functions | What the tests check |
+|---|---|---|
+| 7 | `identifier_clash` | The library checks the exact codes in both orders. Different verified numbers clash. Twins with different birth orders and no shared number clash. A shared verified number can leave the order for review. |
+| 8 | `clashes` | Two changes to the read limit, three to grouping and three to the next-page check. The new PostgreSQL test starts with 501 groups. One has no clash and still takes a place. Starting after it leaves exactly 500 groups and no next page. |
+| 8 | `DEPTH_BOUND`, `depth_under`, `merged_into_many` | `links_store` follows 16 links, refuses the seventeenth, and reports an error on an older chain of 17. These checks need the recursive queries. |
+| 2 | `refuse_clash_across`, `refuse_clashing_edit` | `links_store` tries to join different numbers through an unnumbered record and to add a second number by editing a merged record. |
+| 3 | `merge` | `links_store` checks a self-merge, ordinary merges and the depth limit. `drill_records` checks a drill record against a real one using synthetic records for both. |
+| 9 | `columns`, `merged_into`, `sources_of`, `list` | `links_store` reads the stored link from both sides and checks the survivor and sources before and after reversal. |
+| 4 | `and_above`, `merges_under` | `http_treatment_refusals` checks the links shown on the survivor and the refusal that must be seen before separating a record lower in the chain. |
+| 5 | `linked_ids`, `linked_ids_at` | `links_store` checks which allergies follow a merge. `entries_store` reads entries at past times on either side of a merge and its reversal. |
+
 ## The whole domain crate (2026-12-28, QI-25)
 
 `sh scripts/mutants.sh domain`: every file, with the crate's own tests only (no database, no service tests), four jobs,

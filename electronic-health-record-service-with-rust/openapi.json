@@ -6502,7 +6502,7 @@
         "type": "object"
       },
       "PatientLinkClashReport": {
-        "description": "Merged groups that hold two different verified national identifiers (CQ-46): a merge or an edit that would make one is refused, so these were joined earlier or under older matching rules. Record ids and codes only, never an identifier. It changes nothing: a person separates the records or corrects the identifier.",
+        "description": "Pairs in a merged group with conflicting verified national identifiers or with different valid birth orders when the matcher rules out a match. Only record IDs and codes are returned. The report leaves the records and links unchanged.",
         "properties": {
           "clashes": {
             "items": {
@@ -6523,7 +6523,7 @@
                   "type": "array"
                 },
                 "records": {
-                  "description": "The two records whose identifiers differ.",
+                  "description": "The two records in conflict.",
                   "items": {
                     "type": "string"
                   },

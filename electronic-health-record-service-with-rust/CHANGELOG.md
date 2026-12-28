@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **HO-20, H-020**. Document birth order conflicts in the merge report and check its page boundary on synthetic records. The response shape and decisions are unchanged. No clinical review or live data check.
+
 - **HO-20, H-021**. Test each national number marker alone, an absent sex code and masking of malformed segment IDs. No change to identification or logging. No live feed test or clinical review.
 
 - **HO-20, H-046**. Test administrative sex codes and whether a refused HL7 message still flags a reported death. Synthetic inputs only. Feed processing is unchanged. No clinical review.

@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-28 — Check the merge clash report (HO-20, H-020)
+
+- [Review 46 merge misses](docs/maintainability/mutation-testing.md#merge-and-unmerge-ho-20). Test the birth order rule and report pagination. Correct the API description of the existing report, including when a page has a continuation.
+- Synthetic records only. No change to merge decisions, access or stored records. No clinical review or repeat mutation run.
+
 ## 2026-12-28 — Check HL7 identifiers, warnings and log masking (HO-20, H-021)
 
 - [Three more mutation misses](docs/maintainability/mutation-testing.md#three-more-hl7-misses-ho-20) prompted tests of a national number with either marker alone, an absent sex code and malformed segment IDs.

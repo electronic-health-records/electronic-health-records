@@ -98,6 +98,8 @@ No Dependabot alert was open.
   cover PID-8, incomplete dates and detecting a death report on a refused message.
   [Three further misses](docs/maintainability/mutation-testing.md#three-more-hl7-misses-ho-20)
   cover PID-3, the PID-8 warning and how a malformed segment is masked.
+  [46 merge misses](docs/maintainability/mutation-testing.md#merge-and-unmerge-ho-20)
+  include the clash report. Test conflicting birth orders and the last page of 501 groups (H-020).
   The remaining results and review are outstanding.
   **Acceptance:** each missed mutant is killed or listed.
 

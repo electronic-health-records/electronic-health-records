@@ -3043,13 +3043,13 @@ fn link_schemas() -> Value {
         },
         "PatientLinkClashReport": {
             "type": "object", "required": ["clashes", "groups", "limit", "next"],
-            "description": "Merged groups that hold two different verified national identifiers (CQ-46): a merge or an edit that would make one is refused, so these were joined earlier or under older matching rules. Record ids and codes only, never an identifier. It changes nothing: a person separates the records or corrects the identifier.",
+            "description": "Pairs in a merged group with conflicting verified national identifiers or with different valid birth orders when the matcher rules out a match. Only record IDs and codes are returned. The report leaves the records and links unchanged.",
             "properties": {
                 "clashes": {"type": "array", "items": {
                     "type": "object", "required": ["survivor", "records", "conflict_codes"],
                     "properties": {
                         "survivor": {"type": "string", "description": "The record the group is read through."},
-                        "records": {"type": "array", "minItems": 2_u64, "maxItems": 2_u64, "items": {"type": "string"}, "description": "The two records whose identifiers differ."},
+                        "records": {"type": "array", "minItems": 2_u64, "maxItems": 2_u64, "items": {"type": "string"}, "description": "The two records in conflict."},
                         "conflict_codes": {"type": "array", "items": {"type": "object", "required": ["code"], "properties": {"code": {"type": "string"}}}}
                     }
                 }},
