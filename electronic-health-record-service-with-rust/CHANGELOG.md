@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- **Fixed (AD-1, H-021):** the HL7 feed read every PID-3 identifier as the same kind of number, so a visit number equal to another patient's record number found, and could rename, that patient. Only a patient's numbers are read now; a visit or account number never.
+- **Changed:** a number of another kind than a record number (`MR`, `MRN`, no type) is stored as `urn:hl7v2:<authority>:<type>`, so one stored before under the shorter name no longer matches. `EHR_MLLP_PATIENT_ID_TYPES` replaces the list of types read. `SenderRules` has a new field, `patient_id_types`. Identifiers already stored are not examined or changed.
+
 ## [0.5.0] - 2026-12-27
 
 **NOT FOR CLINICAL USE.** This version uses domain 0.6.0 and matcher 0.14.0. No service migration was added since 0.4.0. The new consent checks, name matching and referral transitions have no clinical sign-off.

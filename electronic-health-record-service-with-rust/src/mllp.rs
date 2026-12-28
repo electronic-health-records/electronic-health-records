@@ -168,7 +168,8 @@ pub struct Config {
     pub client_names: Vec<String>,
     /// The processing id this deployment takes (`EHR_MLLP_PROCESSING_ID`: `P`, `T` or `D`), or any when unset (IH-2).
     pub processing_id: Option<char>,
-    /// What the sender may send (`EHR_MLLP_SENDING_APPLICATIONS`, `EHR_MLLP_VERSIONS`, `EHR_MLLP_EVENTS`; IH-6).
+    /// What the sender may send (`EHR_MLLP_SENDING_APPLICATIONS`, `EHR_MLLP_VERSIONS`, `EHR_MLLP_EVENTS`; IH-6), and
+    /// which identifier types are read as a patient's number (`EHR_MLLP_PATIENT_ID_TYPES`; AD-1).
     pub rules: SenderRules,
 }
 
@@ -400,7 +401,20 @@ impl Config {
             applications: list("EHR_MLLP_SENDING_APPLICATIONS"),
             versions: list("EHR_MLLP_VERSIONS"),
             events: list("EHR_MLLP_EVENTS"),
+            patient_id_types: list("EHR_MLLP_PATIENT_ID_TYPES")
+                .iter()
+                .map(|t| t.to_ascii_uppercase())
+                .collect(),
         };
+        if let Some(bad) = rules.patient_id_types.iter().find(|t| {
+            !t.chars().all(|c| c.is_ascii_alphanumeric())
+                || crate::interop::hl7_adt::NEVER_PATIENT_ID_TYPES.contains(&t.as_str())
+        }) {
+            return Err(format!(
+                "EHR_MLLP_PATIENT_ID_TYPES entry {bad:?} must be an identifier type in letters and digits, and not a visit or account number ({})",
+                crate::interop::hl7_adt::NEVER_PATIENT_ID_TYPES.join(", ")
+            ));
+        }
         let clean = |x: &str| {
             x.chars()
                 .all(|c| c.is_ascii_alphanumeric() || "^._- ".contains(c))
@@ -934,6 +948,16 @@ mod tests {
             let e = Config::from_lookup(env(&all)).unwrap_err();
             assert!(e.contains(names), "{names}: {e}");
         };
+        // AD-1: a visit or an account number is never a patient's, and a type is a code.
+        for bad in ["VN", "mr,an", "M R", "MR;PI"] {
+            refused(
+                &[("EHR_MLLP_PATIENT_ID_TYPES", bad)],
+                "EHR_MLLP_PATIENT_ID_TYPES",
+            );
+        }
+        let listed =
+            Config::from_lookup(env(&[bind, ("EHR_MLLP_PATIENT_ID_TYPES", "mr, xyz")])).unwrap();
+        assert_eq!(listed.unwrap().rules.patient_id_types, ["MR", "XYZ"]);
         // Half a TLS pair, a client CA with no server certificate, and names with no CA to check them against.
         refused(&[("EHR_MLLP_TLS_CERT_FILE", "/x")], "set both");
         refused(&[("EHR_MLLP_TLS_KEY_FILE", "/x")], "set both");

@@ -4,6 +4,19 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-28 — The HL7 feed no longer reads a visit number as a patient number (AD-1 in part, H-021)
+
+- **Clinical safety fault, fixed for new messages.** Every identifier in PID-3 was read as the same kind of number, so a
+  visit number equal to another patient's record number found that patient, and could rename them and add an address and
+  telephone to them. Now only a patient's numbers are read: see [the HL7 guide](operations/hl7/README.md#what-a-message-does).
+- **Changes what matches.** A record number (`MR`, `MRN` or no type) is stored as before. A number of another kind is
+  stored with its type in the name, so one stored earlier from such a type (`PI`, say) no longer matches: the message
+  waits for a person if the matcher thinks the patient may exist, and otherwise registers a second record. A sender with
+  local type codes must list them in `EHR_MLLP_PATIENT_ID_TYPES` before upgrading.
+- Not done: numbers already stored kept no type, so a visit or account number among them cannot be told apart, can still be
+  matched, and nothing lists them; what to do about stored identifiers is an open decision. A visit number sent with no type
+  is still read. Tried with made-up messages only, against no real sender.
+
 ## 2026-12-28 — A register of each time the two-day publish wait was waived (EH-28)
 
 - [The register](docs/security/publish-age-waivers.md) lists the standing and one-off waivers, with who allowed each and

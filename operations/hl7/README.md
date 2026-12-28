@@ -17,6 +17,7 @@ identity record. It is **off by default**. **Development and evaluation only**: 
 | `EHR_MLLP_SENDING_APPLICATIONS` | Comma-separated `APP` (MSH-3) or `APP^FACILITY` (MSH-3 and MSH-4), first components only: the only senders this feed takes (IH-6). Unset takes any | unset |
 | `EHR_MLLP_VERSIONS` | Comma-separated HL7 versions (MSH-12), such as `2.5,2.5.1` | unset |
 | `EHR_MLLP_EVENTS` | Comma-separated trigger events this feed takes, from those it handles | unset |
+| `EHR_MLLP_PATIENT_ID_TYPES` | Comma-separated PID-3.5 identifier types read as a patient's number, **in place of** the ordinary list above, so name every one wanted (`NH` and no type are read regardless). `VN`, `AN` or anything but letters and digits refuses to start (AD-1) | `MR,MRN,PI,PT,PN,PE,NI` |
 | `EHR_MLLP_PROCESSING_ID` | `P`, `T` or `D`: the processing id (MSH-11) this deployment takes; a message with another is refused `AR` and kept, so a test message never reaches a live record (IH-2). Unset takes any. A message outside any of these four lists is refused `AR` and kept, with a reason that quotes none of its values | unset |
 | `EHR_MLLP_TLS_CERT_FILE`, `EHR_MLLP_TLS_KEY_FILE` | PEM certificate chain and private key: TLS on the port, and then nothing in plain text (IH-10). Both or neither | unset |
 | `EHR_MLLP_TLS_CLIENT_CA_FILE` | PEM CA: every sender must present a certificate that chains to it. The only way the listener can know who is sending. Needs the two above | unset |
@@ -39,7 +40,13 @@ a renewed certificate needs a restart.
 
 ## What a message does
 
-- It is matched on the identifiers it carries: the sender's own number (`urn:hl7v2:<assigning authority>`), and a valid national
+- Only a patient's numbers are read from PID-3, by the type in PID-3.5 (AD-1). By default: `MR`, `MRN`, `PI`, `PT`, `PN`,
+  `PE`, `NI`, the national number's `NH`, and a number with **no type**, which nothing marks as anything else. A visit (`VN`)
+  or account (`AN`) number is never read; neither is a subscriber's or insurance number (`MB`, `MA`, `MC`) or a code not
+  listed, unless `EHR_MLLP_PATIENT_ID_TYPES` lists it. Each one passed over is a warning. **Check what your sender puts in
+  PID-3.5 before going live**: a record number typed with a local code is not read until the code is listed.
+- It is matched on the identifiers it carries: the sender's own number (`urn:hl7v2:<assigning authority>` for a record
+  number: `MR`, `MRN` or no type; `urn:hl7v2:<assigning authority>:<type>` for any other), and a valid national
   health number. All of them are looked up: one patient holding any is an **update**, none is a **new patient**. Numbers held
   by more than one patient, in whatever order, are refused and kept for a person (AC-1). A number that belongs to a record
   merged into another registers nobody and changes nobody: the message is kept for a person, unless it also names the

@@ -31,6 +31,18 @@ use electronic_health_record_matcher::{
     NATIONAL_NUMBER_SYSTEM, Patient, Telecom,
 };
 
+/// The identifier types (PID-3.5, HL7 table 0203) read as a number of one patient, unless the site lists others
+/// (`EHR_MLLP_PATIENT_ID_TYPES`). A visit or account number read as one finds, and renames, whoever holds the same
+/// digits as a record number (AD-1). An identifier with no type is read as well: nothing marks what it is.
+pub const PATIENT_ID_TYPES: &[&str] = &["MR", "MRN", "PI", "PT", "PN", "PE", "NI"];
+
+/// Types that are never a patient's number, whatever a site lists: a visit and an account.
+pub const NEVER_PATIENT_ID_TYPES: &[&str] = &["VN", "AN"];
+
+/// The types that are a record number. These are stored as `urn:hl7v2:{authority}`; any other carries its type too,
+/// so that equal digits of two kinds are two identifiers.
+const RECORD_NUMBER_TYPES: &[&str] = &["", "MR", "MRN"];
+
 /// ADT events that register or update a patient: admit, register, update, add person.
 pub const HANDLED_EVENTS: &[&str] = &["A01", "A04", "A08", "A28", "A31"];
 
@@ -354,12 +366,39 @@ fn names_nobody(value: &str) -> bool {
     said.chars().all(|c| c == '0') || NO_NUMBER.contains(&said.as_str())
 }
 
+/// Whether an identifier of this type (in capitals, empty when none was sent) is taken for a patient's number.
+fn read_as_a_patients_number(kind: &str, site: &[String]) -> bool {
+    if kind.is_empty() {
+        return true;
+    }
+    if NEVER_PATIENT_ID_TYPES.contains(&kind) {
+        return false;
+    }
+    if site.is_empty() {
+        PATIENT_ID_TYPES.contains(&kind)
+    } else {
+        site.iter().any(|t| t == kind)
+    }
+}
+
 /// Read the patient from an ADT message.
 ///
 /// # Errors
 ///
 /// [`Rejection`], saying which acknowledgement (if any) is owed.
 pub fn patient_from_adt(text: &str) -> Result<Inbound, Rejection> {
+    patient_from_adt_with(text, &[])
+}
+
+/// [`patient_from_adt`], with the site's list of identifier types in place of [`PATIENT_ID_TYPES`] when it is not empty.
+///
+/// # Errors
+///
+/// [`Rejection`], saying which acknowledgement (if any) is owed.
+pub fn patient_from_adt_with(
+    text: &str,
+    patient_id_types: &[String],
+) -> Result<Inbound, Rejection> {
     // The reader's own error names what it found first, which is the sender's text: only a fixed reason leaves here.
     let message = er7::parse(text).map_err(|_| Rejection::NotHl7(NOT_HL7.to_string()))?;
     let msg_type = get(&message, "MSH-9.1");
@@ -456,10 +495,12 @@ pub fn patient_from_adt(text: &str) -> Result<Inbound, Rejection> {
     for n in repetitions(&message, "PID-3", &[".1"]) {
         let value = get(&message, &format!("PID-3[{n}].1"));
         let authority = get(&message, &format!("PID-3[{n}].4.1"));
-        let type_code = get(&message, &format!("PID-3[{n}].5"));
+        let kind = get(&message, &format!("PID-3[{n}].5"))
+            .trim()
+            .to_ascii_uppercase();
         // `NH` and `NHS` are the type code and assigning authority that senders put on this number:
-        // message data, matched as sent.
-        if type_code == "NH" || authority.eq_ignore_ascii_case("NHS") {
+        // message data.
+        if kind == "NH" || authority.eq_ignore_ascii_case("NHS") {
             identifiers.push(Identifier {
                 system: NATIONAL_NUMBER_SYSTEM.into(),
                 value: value.chars().filter(|c| !c.is_whitespace()).collect(),
@@ -474,11 +515,17 @@ pub fn patient_from_adt(text: &str) -> Result<Inbound, Rejection> {
             warnings.push(format!(
                 "PID-3 repetition {n}: a word or a zero in place of a number, skipped"
             ));
+        } else if !read_as_a_patients_number(&kind, patient_id_types) {
+            warnings.push(format!(
+                "PID-3 repetition {n}: a type that is not read as a patient's number, skipped"
+            ));
         } else {
-            identifiers.push(Identifier {
-                system: format!("urn:hl7v2:{authority}"),
-                value,
-            });
+            let system = if RECORD_NUMBER_TYPES.contains(&kind.as_str()) {
+                format!("urn:hl7v2:{authority}")
+            } else {
+                format!("urn:hl7v2:{authority}:{kind}")
+            };
+            identifiers.push(Identifier { system, value });
         }
     }
 
@@ -1108,6 +1155,63 @@ mod tests {
         for word in NO_NUMBER {
             assert!(check.contains(&format!("'{word}'")), "{word}");
         }
+    }
+
+    #[test]
+    fn only_a_patients_number_is_read_as_one() {
+        let read = |pid3: &str, site: &[&str]| {
+            let site: Vec<String> = site.iter().map(|t| (*t).to_string()).collect();
+            let text = ADT.replace("9434765919^^^NHS^NH~M-1^^^LOCAL", pid3);
+            let i = patient_from_adt_with(&text, &site).unwrap();
+            let skipped = i
+                .warnings
+                .iter()
+                .filter(|w| w.contains("not read as a patient's number"))
+                .count();
+            let kept: Vec<String> = i
+                .patient
+                .identifiers
+                .iter()
+                .map(|x| format!("{}|{}", x.system, x.value))
+                .collect();
+            (kept, skipped)
+        };
+        // A record number, however it is marked, is stored as it always was.
+        for pid3 in ["7^^^HOSP", "7^^^HOSP^MR", "7^^^HOSP^mr", "7^^^HOSP^MRN"] {
+            assert_eq!(
+                read(pid3, &[]),
+                (vec!["urn:hl7v2:HOSP|7".to_string()], 0),
+                "{pid3}"
+            );
+        }
+        // Another number of the patient's carries its type, so equal digits are two identifiers.
+        assert_eq!(
+            read("7^^^HOSP^MR~7^^^HOSP^PI", &[]),
+            (
+                vec![
+                    "urn:hl7v2:HOSP|7".to_string(),
+                    "urn:hl7v2:HOSP:PI|7".to_string()
+                ],
+                0
+            )
+        );
+        // A visit, an account, a subscriber's number and a code nobody listed are not read.
+        for kind in ["VN", "AN", "MB", "MC", "vn", "XYZ"] {
+            assert_eq!(
+                read(&format!("7^^^HOSP^{kind}"), &[]),
+                (vec![], 1),
+                "{kind}"
+            );
+        }
+        // The site's list replaces the ordinary one, and cannot bring in a visit or an account.
+        assert_eq!(read("7^^^HOSP^XYZ", &["XYZ"]).0, ["urn:hl7v2:HOSP:XYZ|7"]);
+        assert_eq!(read("7^^^HOSP^PI", &["XYZ"]), (vec![], 1));
+        assert_eq!(read("7^^^HOSP^VN~8^^^HOSP^AN", &["VN", "AN"]), (vec![], 2));
+        // No type, and the national number, do not depend on the list.
+        assert_eq!(read("7^^^HOSP", &["XYZ"]).1, 0);
+        let (kept, skipped) = read("9434765919^^^NHS^nh", &["XYZ"]);
+        assert_eq!((kept.len(), skipped), (1, 0));
+        assert!(kept[0].starts_with(NATIONAL_NUMBER_SYSTEM));
     }
 
     #[test]
