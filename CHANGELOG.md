@@ -4,6 +4,14 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-28 — The two fuzz workspaces with lock files have a supply-chain policy (CQ-23 in part)
+
+- The record matcher's and the record service's `fuzz` workspaces have a `deny.toml`, so `cargo deny` in CI now checks
+  their advisories, licences and sources. Both pass. Each allows the NCSA licence for `libfuzzer-sys` only; the service's
+  carries the one advisory ignore the service does, with the same expiry date.
+- A committed `Cargo.lock` with no `deny.toml` beside it now fails the document gates.
+- Not checked: three other fuzz workspaces (care pathway's two and patient administration's) commit no lock file.
+
 ## 2026-12-28 — List what two older feed faults may have left (AD-49 in part, H-021)
 
 - Two new read-only [data checks](operations/data-checks/README.md) list patients the HL7 feed registered with no number,

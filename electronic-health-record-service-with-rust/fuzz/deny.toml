@@ -1,0 +1,57 @@
+# cargo-deny policy for this fuzz workspace (CQ-23), checked by `scripts/cargo-deny.sh` like every other `deny.toml`.
+# It is the crate's policy, with one exception for the fuzzer. Keep the two in step.
+
+[advisories]
+version = 2
+yanked = "warn"
+ignore = [
+    # The crate's deny.toml says why: 4.1.4 is locked here too, and the advisory database (read 2026-12-28) lists only
+    # 5.1.0 and later as patched. Delete this with that one. expires 2027-03-01
+    { id = "RUSTSEC-2026-0620", reason = "fixed for 4.x in 4.1.4, which is locked; the advisory lists only 5.1.0 and later (2026-12-28)" },
+]
+
+[licenses]
+version = 2
+# Permissive licenses used across the Rust stack. A dependency
+# whose license is not listed FAILS the check — a deliberate signal to
+# review a new license, not to silently accept it.
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "Unicode-3.0",
+    "Unicode-DFS-2016",
+    "MPL-2.0",
+    "CC0-1.0",
+    "BSL-1.0",
+    "0BSD",
+    "Unlicense",
+    "OpenSSL",
+    "CDLA-Permissive-2.0",
+]
+confidence-threshold = 0.8
+# libFuzzer, which `libfuzzer-sys` builds in, is NCSA. It is in a fuzz target, which is run and never shipped.
+exceptions = [{ crate = "libfuzzer-sys", allow = ["NCSA"] }]
+# Local, unpublished crates (the service itself, its `migration` member)
+# carry no `license` field and must not be license-checked.
+private = { ignore = true }
+
+[bans]
+# Duplicate versions are a warning (the stack pulls a few);
+# not a hard failure, so the gate stays green while still surfacing bloat.
+multiple-versions = "warn"
+wildcards = "warn"
+# PQ-11: sqlx picks ring for the database connection whenever any crate turns a ring TLS feature of it on, and the
+# connection then loses the hybrid post-quantum key exchange without anything failing.
+features = [
+    { crate = "sqlx", deny = ["tls-rustls", "tls-rustls-ring", "tls-rustls-ring-native-roots", "tls-rustls-ring-webpki"] },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

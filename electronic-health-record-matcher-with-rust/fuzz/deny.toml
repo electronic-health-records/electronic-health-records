@@ -1,0 +1,48 @@
+# cargo-deny policy for this fuzz workspace (CQ-23), checked by `scripts/cargo-deny.sh` like every other `deny.toml`.
+# It is the crate's policy, with one exception for the fuzzer. Keep the two in step.
+
+[advisories]
+version = 2
+yanked = "warn"
+ignore = []
+
+[licenses]
+version = 2
+# Permissive licenses used across the Rust stack. A dependency
+# whose license is not listed FAILS the check — a deliberate signal to
+# review a new license, not to silently accept it.
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "Unicode-3.0",
+    "Unicode-DFS-2016",
+    "MPL-2.0",
+    "CC0-1.0",
+    "BSL-1.0",
+    "0BSD",
+    "Unlicense",
+    "OpenSSL",
+    "CDLA-Permissive-2.0",
+]
+confidence-threshold = 0.8
+# libFuzzer, which `libfuzzer-sys` builds in, is NCSA. It is in a fuzz target, which is run and never shipped.
+exceptions = [{ crate = "libfuzzer-sys", allow = ["NCSA"] }]
+# Local, unpublished crates (the service itself, its `migration` member)
+# carry no `license` field and must not be license-checked.
+private = { ignore = true }
+
+[bans]
+# Duplicate versions are a warning (the stack pulls a few);
+# not a hard failure, so the gate stays green while still surfacing bloat.
+multiple-versions = "warn"
+wildcards = "warn"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
