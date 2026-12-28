@@ -11,7 +11,8 @@ The parent release refresh AD-93 updates both ER7 dependencies together. Keep th
 The parent audit AD-101 tracks the [carrier message ID upgrade](operations/runbook.md#carrier-message-ids-ad-101).
 AD-99 covers [follow-up after a merge](operations/runbook.md#follow-up-after-a-person-merge-ad-99). Earlier merges still need review against authoritative evidence (H-35).
 AD-100 covers the [review of incomplete texts](operations/runbook.md#incomplete-inbound-texts-ad-100).
-AD-102 remains open for the transaction around a text and its action, and for voice retries.
+AD-102 now covers [transactional text deliveries](operations/runbook.md#retry-inbound-texts-ad-102) (FR-287, H-08).
+Voice retries remain open. A repeat of the same key after a cancellation can get the used-link response (FR-139).
 AD-103 covers charge links and dates. [Review earlier links](operations/runbook.md#check-charge-links-ad-103) before deciding whether any charge needs attention.
 
 ## Conventions

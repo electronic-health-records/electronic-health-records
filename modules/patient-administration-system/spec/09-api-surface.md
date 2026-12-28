@@ -180,6 +180,12 @@ credential, texts use their optional `carrier` name. Absent or blank names share
 Carrier names are case-sensitive. Use a stable name for retries. A message ID can be reused
 by another carrier. See [persistence](10-persistence.md) for older records.
 
+A successful `POST /api/write-back/texts` commits the text and its action
+together (FR-287). If storage fails or the response is lost, resend the
+original message under the same carrier and ID. A committed text returns
+its stored outcome and answer with `duplicate: true`, even if the appointment
+is no longer open. Reuse from a different number remains a conflict.
+
 ## Inbound text length (AD-100, FR-285)
 
 `POST /api/write-back/texts` returns `body_complete` for the original receipt and

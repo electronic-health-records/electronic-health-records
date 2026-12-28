@@ -40,7 +40,7 @@ async fn state() -> AppState {
 }
 
 /// The answers of `a` and `b`, which both waited for what `lock` holds.
-async fn together<A, B>(
+pub(super) async fn together<A, B>(
     db: &Pool,
     lock: Stmt,
     a: impl Future<Output = A>,

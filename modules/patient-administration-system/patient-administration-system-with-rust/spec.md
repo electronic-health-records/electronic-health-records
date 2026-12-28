@@ -639,6 +639,9 @@ Use the same completeness indication for initial delivery, retries and the staff
 **Inbound messages (AD-101, FR-18, FR-48).** Use the [carrier and message ID](../spec/10-persistence.md)
 for both the inbound text and its write-back. The authenticated carrier takes precedence
 over a label in the text. Concurrent retries within that scope must still act once.
+[FR-287](../spec/10-persistence.md#inbound-text-transaction-ad-102-fr-287) requires
+one transaction for the text, its answer, all related changes, audits and
+outbox entries. Defer in-process notifications until it commits.
 
 ### 9.1 Schema overview
 

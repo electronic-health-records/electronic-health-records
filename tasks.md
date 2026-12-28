@@ -2836,6 +2836,10 @@ reading it, not by running it, and none was fixed. The report gives the reproduc
   **Acceptance:** the same id from two carriers records both. Tested with synthetic opt-outs, confirmations and signed batches.
 - [ ] **AD-102 (M, clinical) — An action is committed before the message that asked for it.** Finding 19, patient
   administration. **Acceptance:** a message that cannot be stored changes nothing, and a repeat gets the first answer.
+  **In part 2026-12-28.** [Text deliveries](modules/patient-administration-system/operations/runbook.md#retry-inbound-texts-ad-102)
+  now commit the receipt and action together, including consent and rebooking (FR-287, H-043, PAS H-08).
+  **Left.** A repeated voice key after a successful cancellation still gets the used-link response (FR-139).
+  Distinguish a retry of the same press from another use of the link before replaying a voice answer.
 - [x] **AD-103 (S) — A charge takes links and dates it cannot support.** Finding 20, patient administration.
   **Acceptance:** another patient's appointment and an unreadable date are refused or named in the answer.
   **Done 2026-12-28.** Both visit links are checked at posting. An invalid FT1-4 rejects the whole message.

@@ -7,6 +7,11 @@ the member crates at a point in time. For per-crate detail, see:
 - [`patient-administration-system-frontend/CHANGELOG.md`](patient-administration-system-frontend/CHANGELOG.md)
 - [`patient-administration-system-ui-with-svelte/CHANGELOG.md`](patient-administration-system-ui-with-svelte/CHANGELOG.md)
 
+## 2026-12-28 — Keep text actions with their receipts (AD-102, H-08)
+
+- Appointment replies, urgent call tasks, opt-outs and rebooking now commit with the inbound text. Concurrent retries return the saved answer. [Retry failed deliveries](operations/runbook.md#retry-inbound-texts-ad-102) with the same carrier and ID.
+- Synthetic tests only. No voice retry changes, live carrier testing, historical repair or clinical review.
+
 ## 2026-12-28 — Validate visits and transaction dates on charges (AD-103)
 
 - The API checks each linked encounter and appointment against the account holder at posting. An unreadable FT1-4 in any line rejects the DFT message before patient lookup.

@@ -24,7 +24,7 @@ pub use patient_administration_system_domain::inbound::{
 };
 
 use crate::db::row::RowExt;
-use crate::db::sql::{Conn, Pool, Stmt, Transact};
+use crate::db::sql::{Conn, Pool, Stmt, Transact, Txn};
 use std::sync::Arc;
 
 use jiff::{SignedDuration, Timestamp};
@@ -35,7 +35,9 @@ use crate::config::env;
 use crate::contact::normalise_e164;
 use crate::db::repositories::appointment::AppointmentRepository;
 use crate::db::repositories::audit::{AuditLogRepository, UserContext};
-use crate::writeback::{ReplyAction, ReplyRequest, ReplyStatus, WriteBackService};
+use crate::models::appointment::Appointment;
+use crate::rebooking::RebookService;
+use crate::writeback::{PostCommit, ReplyAction, ReplyRequest, ReplyStatus, WriteBackService};
 use crate::{Error, Result};
 use messages::{Kind, Lang};
 use parser::Intent;
@@ -101,6 +103,19 @@ pub struct InboundService {
     rebooking: Option<Arc<crate::rebooking::RebookService>>,
     default_country_code: Option<String>,
     help_line: Option<String>,
+}
+
+/// One carrier delivery. All decisions and writes use the receipt's connection (FR-287).
+struct Delivery<'db, 'svc> {
+    db: &'db Txn,
+    help_line: Option<&'svc str>,
+    rebooking: Option<&'svc RebookService>,
+    after: Option<Box<AfterCommit<'svc>>>,
+}
+
+enum AfterCommit<'a> {
+    Reply(PostCommit),
+    Rebooked(&'a RebookService, Appointment, Appointment),
 }
 
 struct Decision {
@@ -209,7 +224,15 @@ impl InboundService {
         let from = normalise_e164(&text.from, self.default_country_code.as_deref())?;
         let key = crate::writeback::carrier_key(ctx, text.carrier.as_deref());
         let carrier = key.as_str();
-        if let Some(stored) = self.stored(&message_id, carrier, &from).await? {
+        let txn = self.db.begin_txn().await?;
+        // Serialize before deciding, including choices such as STOP which have no
+        // inbound_replies row. A hash collision only makes unrelated texts wait.
+        txn.run(Stmt::new(
+            "SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))",
+            [carrier.into(), message_id.as_str().into()],
+        ))
+        .await?;
+        if let Some(stored) = Self::stored(&txn, &message_id, carrier, &from).await? {
             return Ok(stored);
         }
         let now = text
@@ -229,12 +252,17 @@ impl InboundService {
                 ));
             }
         };
-        let d = self
+        let mut delivery = Delivery {
+            db: &txn,
+            rebooking: self.rebooking.as_deref(),
+            help_line: self.help_line.as_deref(),
+            after: None,
+        };
+        let d = delivery
             .decide(&message_id, &from, intent, carrier, now, ctx)
             .await?;
 
         let id = Uuid::new_v4();
-        let txn = self.db.begin_txn().await?;
         let inserted = txn
             .run(Stmt::new("INSERT INTO inbound_texts (id, message_id, carrier, from_e164, body, received_at, person_id, intent, outcome, \
                    appointment_id, candidates, pending_intent, reply_text, carrier_key, body_complete) \
@@ -262,8 +290,7 @@ impl InboundService {
             // Release the connection before reading the winner's outcome,
             // even if the pool has only one connection.
             txn.rollback().await?;
-            return self
-                .stored(&message_id, carrier, &from)
+            return Self::stored(&self.db, &message_id, carrier, &from)
                 .await?
                 .ok_or_else(|| Error::internal("inbound text vanished"));
         }
@@ -279,7 +306,16 @@ impl InboundService {
             ctx,
         )
         .await?;
+        let after = delivery.after;
         txn.commit().await?;
+        if let Some(notifications) = after {
+            match *notifications {
+                AfterCommit::Reply(post) => self.writeback.publish_after_commit(post).await,
+                AfterCommit::Rebooked(service, old, new) => {
+                    service.publish_rebooked(&old, &new).await
+                }
+            }
+        }
         Ok(InboundOutcome {
             message_id,
             outcome: d.outcome,
@@ -294,13 +330,12 @@ impl InboundService {
     }
 
     async fn stored(
-        &self,
+        db: &impl Conn,
         message_id: &str,
         carrier: &str,
         from: &str,
     ) -> Result<Option<InboundOutcome>> {
-        let row = self
-            .db
+        let row = db
             .one(Stmt::new("SELECT from_e164, intent, outcome, reply_text, person_id, appointment_id, body_complete FROM inbound_texts WHERE message_id = $1 AND carrier_key = $2",
                 [message_id.into(), carrier.into()],
             ))
@@ -324,7 +359,9 @@ impl InboundService {
             duplicate: true,
         }))
     }
+}
 
+impl Delivery<'_, '_> {
     async fn persons_with_number(&self, from: &str) -> Result<Vec<Uuid>> {
         let rows = self
             .db
@@ -386,7 +423,7 @@ impl InboundService {
     }
 
     async fn decide(
-        &self,
+        &mut self,
         message_id: &str,
         from: &str,
         intent: Intent,
@@ -401,7 +438,7 @@ impl InboundService {
         };
         let lang = match single {
             Some(p) => Some(Lang::from_preference(
-                crate::contact::preferred_language(&self.db, p)
+                crate::contact::preferred_language(self.db, p)
                     .await?
                     .as_deref(),
             )),
@@ -434,7 +471,7 @@ impl InboundService {
             Target::Answer(d) => return Ok(d),
             Target::Act(action, target) => (action, target),
         };
-        let help = self.help_line.as_deref();
+        let help = self.help_line;
         let (Some(appointment_id), true) = (target, action != Intent::Unknown) else {
             return Ok(blank(
                 intent,
@@ -469,7 +506,7 @@ impl InboundService {
         ctx: &UserContext,
     ) -> Result<Option<Decision>> {
         use crate::communication::consent as c;
-        let help = self.help_line.as_deref();
+        let help = self.help_line;
         let (kind, outcome) = match intent {
             Intent::Start => {
                 for ch in c::TEXT_CHANNELS {
@@ -518,11 +555,11 @@ impl InboundService {
         choice: crate::communication::consent::Choice,
         ctx: &UserContext,
     ) -> Result<()> {
-        use crate::communication::consent::{record_address_choice, record_choice};
+        use crate::communication::consent::{record_address_choice_tx, record_choice_tx};
         let source = crate::models::communication::OptOutSource::ReplyStop;
-        record_address_choice(&self.db, from, choice, source, ctx).await?;
+        record_address_choice_tx(self.db, from, choice, source, ctx).await?;
         if let Some(p) = person {
-            record_choice(&self.db, p, choice, source, ctx).await?;
+            record_choice_tx(self.db, p, choice, source, ctx).await?;
         }
         Ok(())
     }
@@ -530,28 +567,19 @@ impl InboundService {
     /// What a confirm, cancel, reschedule or numbered choice is about: either an answer to send now (a
     /// question back, or nothing open), or the action and the appointment it applies to.
     async fn target_of(
-        &self,
+        &mut self,
         intent: Intent,
         from: &str,
         now: Timestamp,
         who: &Who,
         ctx: &UserContext,
     ) -> Result<Target> {
-        let help = self.help_line.as_deref();
+        let help = self.help_line;
         Ok(match intent {
             Intent::Choice(n) => match self.open_question(from, now).await? {
                 Some((ids, pending)) if pending == "rebook" => Target::Answer(
-                    self.take_rebook_choice(
-                        who.person,
-                        &ids,
-                        usize::from(n),
-                        intent,
-                        who.lang,
-                        who.tz.clone(),
-                        help,
-                        ctx,
-                    )
-                    .await?,
+                    self.take_rebook_choice(who, &ids, usize::from(n), intent, ctx)
+                        .await?,
                 ),
                 Some((ids, pending)) if (1..=ids.len()).contains(&(usize::from(n))) => {
                     let a = match pending.as_str() {
@@ -616,11 +644,19 @@ impl InboundService {
         who: &Who,
         appointment_id: Uuid,
     ) -> Result<Decision> {
-        let help = self.help_line.as_deref();
-        if let Some(rebook) = &self.rebooking
-            && let Ok(offer) = rebook.offer(appointment_id).await
-            && !offer.options.is_empty()
-        {
+        let help = self.help_line;
+        let offer = if self.rebooking.is_some() {
+            match RebookService::offer_on(self.db, appointment_id).await {
+                Ok(offer) => Some(offer),
+                Err(Error::NotFound(_) | Error::InvalidStateTransition(_) | Error::Conflict(_)) => {
+                    None
+                }
+                Err(e) => return Err(e),
+            }
+        } else {
+            None
+        };
+        if let Some(offer) = offer.filter(|o| !o.options.is_empty()) {
             let whens: Vec<String> = offer
                 .options
                 .iter()
@@ -639,7 +675,7 @@ impl InboundService {
                 lang: Some(who.lang),
             });
         }
-        let when = match AppointmentRepository::find_by_id(&self.db, appointment_id).await? {
+        let when = match AppointmentRepository::find_by_id(self.db, appointment_id).await? {
             Some(a) => messages::when(a.start_datetime, who.lang, who.tz.clone()),
             None => String::new(),
         };
@@ -654,7 +690,7 @@ impl InboundService {
 
     /// A confirm or a cancel, applied through the write-back path so a reply by text, link or API is one rule.
     async fn apply_reply(
-        &self,
+        &mut self,
         reply: &Reply<'_>,
         who: &Who,
         ctx: &UserContext,
@@ -667,7 +703,7 @@ impl InboundService {
             appointment_id,
             now,
         } = *reply;
-        let help = self.help_line.as_deref();
+        let help = self.help_line;
         let req = ReplyRequest {
             message_id: message_id.to_string(),
             action: if action == Intent::Confirm {
@@ -683,7 +719,10 @@ impl InboundService {
             modality: None,
             received_at: Some(now),
         };
-        let result = self.writeback.apply_for_carrier(req, ctx, carrier).await?;
+        WriteBackService::validate(&req)?;
+        let (result, post) =
+            WriteBackService::decide_and_record(self.db, &req, ctx, carrier).await?;
+        self.after = Some(Box::new(AfterCommit::Reply(post)));
         let when = result
             .appointment
             .as_ref()
@@ -718,21 +757,17 @@ impl InboundService {
     /// The patient chose one of the times a "different time" reply offered. `ids` is the appointment followed
     /// by the offered slots. A slot taken meanwhile, or an offer that has lapsed, is said plainly and the
     /// appointment stays.
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "the recorded text's columns; a struct would only rename them"
-    )]
     async fn take_rebook_choice(
-        &self,
-        person: Uuid,
+        &mut self,
+        who: &Who,
         ids: &[Uuid],
         n: usize,
         intent: Intent,
-        lang: Lang,
-        tz: jiff::tz::TimeZone,
-        help: Option<&str>,
         ctx: &UserContext,
     ) -> Result<Decision> {
+        let help = self.help_line;
+        let lang = who.lang;
+        let person = who.person;
         let appointment_id = ids.first().copied();
         let mk = |outcome, reply: String| Decision {
             intent,
@@ -746,7 +781,7 @@ impl InboundService {
         };
         let (Some(appt), Some(rebook), Some(slot)) = (
             appointment_id,
-            &self.rebooking,
+            self.rebooking,
             ids.get(n).filter(|_| n >= 1),
         ) else {
             return Ok(mk(
@@ -755,30 +790,38 @@ impl InboundService {
             ));
         };
         let chosen = async {
-            let offer_id = rebook
-                .standing_offer(appt)
+            let offer_id = RebookService::standing_offer_on(self.db, appt)
                 .await?
                 .ok_or_else(|| Error::conflict("the offer has lapsed"))?;
-            rebook.choose(appt, offer_id, *slot, ctx).await
+            RebookService::choose_tx(self.db, appt, offer_id, *slot, None, ctx).await
         }
         .await;
         Ok(match chosen {
-            Ok((_, new)) => mk(
-                TextOutcome::Applied,
-                messages::text(
-                    lang,
-                    Kind::Rebooked,
-                    &messages::when(new.start_datetime, lang, tz),
-                    help,
-                ),
-            ),
-            Err(_) => mk(
+            Ok((old, new)) => {
+                let when = messages::when(new.start_datetime, lang, who.tz.clone());
+                self.after = Some(Box::new(AfterCommit::Rebooked(rebook, old, new)));
+                mk(
+                    TextOutcome::Applied,
+                    messages::text(lang, Kind::Rebooked, &when, help),
+                )
+            }
+            // rebook_tx rolls back its writes on refusal. A database failure
+            // must instead abort the whole delivery so it can be retried.
+            Err(
+                Error::NotFound(_)
+                | Error::Conflict(_)
+                | Error::InvalidStateTransition(_)
+                | Error::Validation(_),
+            ) => mk(
                 TextOutcome::Rejected,
                 messages::text(lang, Kind::Failed, "", help),
             ),
+            Err(e) => return Err(e),
         })
     }
+}
 
+impl InboundService {
     /// Replies needing attention, including incomplete or uncertain copies, oldest first.
     pub async fn staff_list(&self, rows: impl Into<crate::paging::Rows>) -> Result<Vec<StaffItem>> {
         let rows = rows.into();

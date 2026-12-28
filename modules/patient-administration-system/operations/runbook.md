@@ -73,6 +73,21 @@ The upgrade cannot restore missing words or previously refused texts. A
 downgrade refuses to discard longer bodies or an incomplete flag. Keep the
 upgraded schema and investigate instead of trimming records to fit.
 
+## Retry inbound texts (AD-102)
+
+Drain old text handlers before relying on FR-287. There is no schema change.
+If storage fails or a response is lost, retry the original text with the same
+verified carrier, sender and message ID. This includes STOP. A committed
+request returns its saved outcome and reply text with `duplicate: true`.
+A failed commit leaves no new appointment change, staff task or opt-out.
+Keep failed deliveries available for retry and escalate persistent failures
+through the existing support process. Do not copy message bodies into logs.
+
+Check earlier failures against authorised delivery and appointment records
+before taking action. Older handlers could change a record without saving
+the text. A missing receipt alone cannot tell you what happened. This retry
+procedure does not apply to voice key presses.
+
 ## Carrier message IDs (AD-101)
 
 Pause inbound deliveries and drain old PAS instances before applying migration 106

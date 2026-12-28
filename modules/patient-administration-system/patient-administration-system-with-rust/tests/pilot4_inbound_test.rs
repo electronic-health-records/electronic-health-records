@@ -61,14 +61,19 @@ async fn appointment(s: &AppState, person: Uuid, days: i64, reminded: bool) -> A
     .await
     .unwrap();
     if reminded {
-        s.db.run(Stmt::new("INSERT INTO generated_letters (id, template_id, person_id, appointment_id, rendered_subject, rendered_body, channel, status, sent_at, created_at, updated_at) \
+        remind(s, &a).await;
+    }
+    a
+}
+
+async fn remind(s: &AppState, a: &Appointment) {
+    let person = a.person_id;
+    s.db.run(Stmt::new("INSERT INTO generated_letters (id, template_id, person_id, appointment_id, rendered_subject, rendered_body, channel, status, sent_at, created_at, updated_at) \
              VALUES ($1,$2,$3,$4,'Reminder','Hello','sms','sent',now(),now(),now())",
             [Uuid::new_v4().into(), Uuid::new_v4().into(), person.into(), a.id.into()],
         ))
         .await
         .unwrap();
-    }
-    a
 }
 
 fn text(from: &str, body: &str) -> InboundText {
@@ -732,5 +737,210 @@ async fn an_incomplete_text_cannot_cancel_but_a_whole_stop_still_opts_out() {
     assert!(
         ours.iter()
             .any(|i| i.outcome == "stop" && i.body_complete == Some(false))
+    );
+}
+
+// AD-102, FR-287. Fail the receipt at commit, after every write has run.
+// Keep the test trigger and all state in a disposable database.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL)"]
+async fn a_failed_text_commit_rolls_back_every_effect_and_can_be_retried() {
+    let url = common::database_url().unwrap();
+    let admin = patient_administration_system::db::connect(&url)
+        .await
+        .unwrap();
+    let name = format!("pas_ad102_{}", Uuid::new_v4().simple());
+    admin
+        .batch(&format!("CREATE DATABASE {name}"))
+        .await
+        .unwrap();
+    let own = common::with_database(&url, &name);
+    let result = tokio::spawn(async move { check_text_commit(&own).await }).await;
+    admin
+        .batch(&format!("DROP DATABASE {name} WITH (FORCE)"))
+        .await
+        .unwrap();
+    result.unwrap();
+}
+
+async fn check_text_commit(url: &str) {
+    use patient_administration_system::streaming::InMemoryEventPublisher;
+    use std::sync::Arc;
+
+    // A decision must never reach out to the pool while holding its only connection.
+    let db = sqlx::postgres::PgPoolOptions::new()
+        .max_connections(1)
+        .acquire_timeout(std::time::Duration::from_secs(3))
+        .connect(url)
+        .await
+        .unwrap();
+    migration::up(&db).await.unwrap();
+    db.batch(
+        "CREATE TABLE fail_text (id text PRIMARY KEY);
+        CREATE FUNCTION reject_test_text() RETURNS trigger AS $$ BEGIN
+            IF EXISTS (SELECT FROM fail_text WHERE id = NEW.message_id) THEN
+                RAISE EXCEPTION 'test receipt refused';
+            END IF;
+            RETURN NEW;
+        END $$ LANGUAGE plpgsql;
+        CREATE CONSTRAINT TRIGGER refuse_receipt AFTER INSERT ON inbound_texts
+        DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION reject_test_text()",
+    )
+    .await
+    .unwrap();
+    let events = Arc::new(InMemoryEventPublisher::new());
+    let s = AppState::new(db, events.clone());
+    let ctx = UserContext::system();
+    let snapshot = async || {
+        use patient_administration_system::db::row::RowExt;
+        let row =
+            s.db.one(Stmt::text(
+                "SELECT jsonb_build_array(
+                (SELECT count(*) FROM inbound_texts),
+                (SELECT count(*) FROM audit_log),
+                (SELECT count(*) FROM inbound_replies),
+                (SELECT count(*) FROM outbox_events),
+                (SELECT count(*) FROM staff_call_tasks),
+                (SELECT count(*) FROM message_optouts WHERE resumed_at IS NULL),
+                (SELECT count(*) FROM message_kind_refusals WHERE resumed_at IS NULL),
+                (SELECT count(*) FROM rebook_offers),
+                (SELECT count(*) FROM rebook_offers WHERE chosen_at IS NOT NULL),
+                (SELECT count(*) FROM appointments),
+                (SELECT count(*) FROM appointments WHERE confirmed_at IS NOT NULL)
+            ) AS counts",
+            ))
+            .await
+            .unwrap()
+            .unwrap();
+        (
+            row.col::<serde_json::Value>("counts").unwrap(),
+            events.events().await.len(),
+        )
+    };
+    let fail = async |msg: &InboundText| {
+        s.db.run(Stmt::new(
+            "INSERT INTO fail_text VALUES ($1)",
+            [msg.message_id.clone().into()],
+        ))
+        .await
+        .unwrap();
+        let before = snapshot().await;
+        let err = s.inbound.handle(msg.clone(), &ctx).await.unwrap_err();
+        assert!(err.to_string().contains("test receipt refused"), "{err}");
+        assert_eq!(snapshot().await, before, "{}", msg.body);
+        s.db.run(Stmt::new(
+            "DELETE FROM fail_text WHERE id = $1",
+            [msg.message_id.clone().into()],
+        ))
+        .await
+        .unwrap();
+    };
+    let retry = async |msg: InboundText, expected: &str| {
+        let saved = s.inbound.handle(msg.clone(), &ctx).await.unwrap();
+        assert!(!saved.duplicate);
+        assert_eq!(saved.outcome.as_str(), expected);
+        let before = snapshot().await;
+        let again = s.inbound.handle(msg, &ctx).await.unwrap();
+        assert!(again.duplicate);
+        assert_eq!(again.outcome, saved.outcome);
+        assert_eq!(again.reply_text, saved.reply_text);
+        assert_eq!(snapshot().await, before);
+    };
+
+    let mobile = fresh_number();
+    let person = patient(&s, &mobile, None).await;
+    let a = appointment(&s, person, 4, true).await;
+    let confirm = text(&mobile, "YES");
+    fail(&confirm).await;
+    retry(confirm, "applied").await;
+    assert_eq!(events.events().await.len(), 1);
+    let cancel = text(&mobile, "CANCEL");
+    fail(&cancel).await;
+    assert_eq!(status_of(&s, a.id).await, AppointmentStatus::Booked);
+    retry(cancel, "applied").await;
+    assert_eq!(status_of(&s, a.id).await, AppointmentStatus::Cancelled);
+    assert_eq!(events.events().await.len(), 2);
+
+    let sched = common::new_schedule(&s.db).await;
+    let slot = common::free_slot(&s.db, sched.id, 10).await;
+    let _other = common::free_slot(&s.db, sched.id, 12).await;
+    let booked = s.scheduling.book_slot(slot.id, person, &ctx).await.unwrap();
+    remind(&s, &booked).await;
+    let change = text(&mobile, "CHANGE");
+    fail(&change).await;
+    retry(change, "asked").await;
+    let pick = text(&mobile, "1");
+    fail(&pick).await;
+    assert_eq!(status_of(&s, booked.id).await, AppointmentStatus::Booked);
+    retry(pick, "applied").await;
+    assert_eq!(status_of(&s, booked.id).await, AppointmentStatus::Cancelled);
+
+    for (body, outcome) in [
+        ("STOP", "stop"),
+        ("START", "start"),
+        ("STOP SURVEYS", "stop_kind"),
+        ("START SURVEYS", "start_kind"),
+    ] {
+        let msg = text(&mobile, body);
+        fail(&msg).await;
+        retry(msg, outcome).await;
+    }
+
+    let urgent = fresh_number();
+    let other = patient(&s, &urgent, None).await;
+    let held = appointment(&s, other, 7, true).await;
+    s.follow_up
+        .approve_policy("pilot4-routine", "Test reviewer", &ctx)
+        .await
+        .unwrap();
+    let request = text(&urgent, "CANCEL");
+    fail(&request).await;
+    assert!(!common::call_is_open(&s.db, held.id, "urgent_pathway").await);
+    retry(request, "needs_staff").await;
+    assert!(common::call_is_open(&s.db, held.id, "urgent_pathway").await);
+    assert_eq!(status_of(&s, held.id).await, AppointmentStatus::Booked);
+}
+
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL)"]
+async fn simultaneous_text_retries_apply_one_choice_once() {
+    use patient_administration_system::communication::consent::{
+        TEXT_CHANNELS, person_subject, record_optout,
+    };
+    use patient_administration_system::models::communication::{OptOutChannel, OptOutSource};
+
+    let s = state().await;
+    let mobile = fresh_number();
+    let person = patient(&s, &mobile, None).await;
+    let stop = text(&mobile, "STOP");
+    let ctx = UserContext::system();
+    let deliver = || s.inbound.handle(stop.clone(), &ctx);
+    // Hold the first channel until both deliveries are waiting, directly or
+    // behind one another. A join alone can run the two requests in sequence.
+    let subject = person_subject(person);
+    record_optout(
+        &s.db,
+        &subject,
+        OptOutChannel::Sms,
+        OptOutSource::ReplyStop,
+        None,
+    )
+    .await
+    .unwrap();
+    let lock = Stmt::new(
+        "SELECT id FROM message_optouts WHERE subject = $1 AND channel = 'sms' FOR UPDATE",
+        [subject.into()],
+    );
+    let (a, b) = crate::fnd69_at_once_test::together(&s.db, lock, deliver(), deliver()).await;
+    let replies = [a.unwrap(), b.unwrap(), deliver().await.unwrap()];
+    assert_eq!(replies.iter().filter(|r| !r.duplicate).count(), 1);
+    assert!(
+        replies
+            .iter()
+            .all(|r| r.outcome == "stop" && r.reply_text == replies[0].reply_text)
+    );
+    assert_eq!(
+        common::audit_count(&s.db, person, "opt_out").await,
+        i64::try_from(TEXT_CHANNELS.len()).unwrap()
     );
 }

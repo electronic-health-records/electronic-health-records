@@ -52,6 +52,16 @@ copy is incomplete. Include the completeness flag in the receipt audit without
 copying the body. Leave an incomplete or uncertain message on the staff list
 until a person marks it handled, whatever the outcome.
 
+## Inbound text transaction (AD-102, FR-287)
+
+Serialize delivery by carrier and message ID before looking up a stored text
+or choosing an action. Use the same transaction for the receipt, the audit,
+any appointment reply, urgent hold, call task, consent changes for the number
+and person, rebooking offer or choice, and durable outbox entries. Publish
+in-process notifications only after commit. A business refusal can be saved
+as an outcome. A storage failure must allow a retry without partial effects.
+This does not reconcile historical deliveries or govern voice callbacks.
+
 ## Carrier message IDs (AD-101, FR-18, FR-47, FR-48)
 
 Use the pair of carrier and message ID for receipt, retry and conflict checks on both

@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-28 — Save an inbound text and its action together (AD-102, H-043)
+
+- **Clinical impact.** If saving the text fails, patient administration rolls back appointment changes, call tasks, consent changes and rebooking offers. [Retry with the original carrier and ID](modules/patient-administration-system/operations/runbook.md#retry-inbound-texts-ad-102), including for STOP. A committed text returns its original answer.
+- Synthetic tests only. No changes to voice retries, reconciliation of earlier deliveries, clinical validation, live carrier testing or deployment.
+
 ## 2026-12-28 — Check visit links and dates before posting charges (AD-103)
 
 - Patient administration rejects missing, deleted or mismatched visits. An unreadable transaction date now rejects the whole HL7 charge message. A blank date still uses the posting time.

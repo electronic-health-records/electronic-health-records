@@ -14,7 +14,7 @@
 //! 4. **No marketing is sent by this system.** There is no marketing template category. If one is ever
 //!    added it MUST require an active `Marketing` consent and PECR-compliant opt-in.
 
-use crate::db::sql::{Conn, Pool, Stmt, Transact};
+use crate::db::sql::{Conn, Pool, Stmt, Transact, Txn};
 use uuid::Uuid;
 
 use crate::Result;
@@ -170,8 +170,22 @@ pub async fn record_choice(
     source: OptOutSource,
     ctx: &UserContext,
 ) -> Result<bool> {
+    let txn = db.begin_txn().await?;
+    let changed = record_choice_tx(&txn, person, choice, source, ctx).await?;
+    txn.commit().await?;
+    Ok(changed)
+}
+
+/// Record the choice and audit in the same transaction as the incoming text.
+pub(crate) async fn record_choice_tx(
+    txn: &Txn,
+    person: Uuid,
+    choice: Choice,
+    source: OptOutSource,
+    ctx: &UserContext,
+) -> Result<bool> {
     record_for(
-        db,
+        txn,
         &person_subject(person),
         ("patient", person),
         choice,
@@ -190,12 +204,26 @@ pub async fn record_address_choice(
     source: OptOutSource,
     ctx: &UserContext,
 ) -> Result<bool> {
+    let txn = db.begin_txn().await?;
+    let changed = record_address_choice_tx(&txn, address, choice, source, ctx).await?;
+    txn.commit().await?;
+    Ok(changed)
+}
+
+/// Record the choice and audit in the same transaction as the incoming text.
+pub(crate) async fn record_address_choice_tx(
+    txn: &Txn,
+    address: &str,
+    choice: Choice,
+    source: OptOutSource,
+    ctx: &UserContext,
+) -> Result<bool> {
     let id = Uuid::new_v5(
         &Uuid::NAMESPACE_OID,
         address.trim().to_lowercase().as_bytes(),
     );
     record_for(
-        db,
+        txn,
         &address_subject(address),
         ("contact_address", id),
         choice,
@@ -206,7 +234,7 @@ pub async fn record_address_choice(
 }
 
 async fn record_for(
-    db: &Pool,
+    txn: &Txn,
     subject: &str,
     (entity, id): (&str, Uuid),
     choice: Choice,
@@ -214,23 +242,22 @@ async fn record_for(
     ctx: &UserContext,
 ) -> Result<bool> {
     let by = ctx.user_id.as_deref();
-    let txn = db.begin_txn().await?;
     let (changed, action, what) = match choice {
         Choice::Stop(ch) => {
-            record_optout(&txn, subject, ch, source, by).await?;
+            record_optout(txn, subject, ch, source, by).await?;
             (true, "opt_out", ("channel", ch.as_str()))
         }
         Choice::Resume(ch) => (
-            resume(&txn, subject, ch).await?,
+            resume(txn, subject, ch).await?,
             "opt_out_lifted",
             ("channel", ch.as_str()),
         ),
         Choice::RefuseKind(kind) => {
-            refuse_kind(&txn, subject, kind, source, by).await?;
+            refuse_kind(txn, subject, kind, source, by).await?;
             (true, "message_kind_refused", ("kind", kind.as_str()))
         }
         Choice::AcceptKind(kind) => (
-            resume_kind(&txn, subject, kind).await?,
+            resume_kind(txn, subject, kind).await?,
             "message_kind_refusal_lifted",
             ("kind", kind.as_str()),
         ),
@@ -239,7 +266,7 @@ async fn record_for(
         return Ok(false);
     }
     AuditLogRepository::log(
-        &txn,
+        txn,
         entity,
         id,
         action,
@@ -248,7 +275,6 @@ async fn record_for(
         ctx,
     )
     .await?;
-    txn.commit().await.map_err(crate::Error::Database)?;
     Ok(true)
 }
 

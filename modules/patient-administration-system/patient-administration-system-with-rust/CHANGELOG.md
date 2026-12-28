@@ -5,6 +5,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- **AD-102 (FR-287, H-08)**. Serialize each inbound text by carrier and message ID. Keep consent, write-back, offers, moves, staff tasks, audit and outbox on the receipt transaction. Run notifications after commit. Synthetic tests only. Voice retry behaviour is unchanged. No clinical review or live carrier testing.
+
 - **AD-103 (FR-286)**. Posting checks both optional visit links under lock. Missing, deleted and mismatched visits give the same validation error for the supplied field. DFT returns AE for an invalid FT1-4 before resolving the patient. Only a blank value defaults to posting time. A second sign in an HL7 offset now makes the time unreadable for DFT, SIU and ADT (FR-264, H-01). Synthetic tests only. No clinical validation. No historical repair or live feed verification.
 
 - **AD-99 (FR-186, FR-225, FR-270)**. Migration 108 allows an incoming episode to remain open for review when both people had active follow-up for the same service. The webhook and A40 audit the pair and preserve the original windows and requests. Synthetic database tests cover both routes. No historical repair or clinical validation.

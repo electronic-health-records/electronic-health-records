@@ -152,7 +152,7 @@ impl Decision {
 
 /// Which events to publish once the transaction has committed.
 #[derive(Default)]
-struct PostCommit {
+pub(crate) struct PostCommit {
     cancelled: Option<Appointment>,
     booked: Option<Appointment>,
     confirmed: Option<Uuid>,
@@ -373,6 +373,12 @@ impl WriteBackService {
                 )
             })
             .await?;
+        self.publish_after_commit(post).await;
+        Ok(result)
+    }
+
+    /// Run cancellation, booking and confirmation notifications only after the caller's commit.
+    pub(crate) async fn publish_after_commit(&self, post: PostCommit) {
         if let Some(a) = &post.cancelled {
             self.scheduling.publish_cancelled(a).await;
         }
@@ -392,10 +398,11 @@ impl WriteBackService {
                 .await
                 .log_warn("in-process event");
         }
-        Ok(result)
     }
 
-    async fn decide_and_record(
+    /// Apply a validated reply inside the caller's transaction (FR-287).
+    /// Pass the returned notifications to [Self::publish_after_commit] only on success.
+    pub(crate) async fn decide_and_record(
         txn: &Txn,
         req: &ReplyRequest,
         ctx: &UserContext,

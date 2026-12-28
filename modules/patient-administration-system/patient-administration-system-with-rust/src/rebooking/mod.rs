@@ -61,8 +61,8 @@ impl RebookService {
         )?))
     }
 
-    async fn movable(&self, appointment_id: Uuid) -> Result<Appointment> {
-        let appt = AppointmentRepository::find_by_id(&self.db, appointment_id)
+    async fn movable(db: &impl Conn, appointment_id: Uuid) -> Result<Appointment> {
+        let appt = AppointmentRepository::find_by_id(db, appointment_id)
             .await?
             .ok_or_else(|| Error::not_found(format!("appointment {appointment_id}")))?;
         if !matches!(
@@ -80,12 +80,15 @@ impl RebookService {
         Ok(appt)
     }
 
-    async fn candidates(&self, appt: &Appointment, now: Timestamp) -> Result<Vec<OfferedSlot>> {
+    async fn candidates(
+        db: &impl Conn,
+        appt: &Appointment,
+        now: Timestamp,
+    ) -> Result<Vec<OfferedSlot>> {
         let Some(slot_id) = appt.slot_id else {
             return Ok(vec![]);
         };
-        let rows = self
-            .db
+        let rows = db
             .all(Stmt::new(format!("SELECT s.id, s.start_datetime, s.end_datetime FROM slots s JOIN schedules sc ON sc.id = s.schedule_id \
                  WHERE s.schedule_id = (SELECT schedule_id FROM slots WHERE id = $1) \
                    AND s.status = 'free' AND s.capacity = 1 AND NOT s.ring_fenced AND s.id <> $1 \
@@ -124,10 +127,15 @@ impl RebookService {
     /// Two or three alternatives for one appointment. Asking again while an offer stands (and all its slots
     /// are still good) returns the same offer, so a refresh does not change the choices under the patient.
     pub async fn offer(&self, appointment_id: Uuid) -> Result<Offer> {
-        let appt = self.movable(appointment_id).await?;
+        Self::offer_on(&self.db, appointment_id).await
+    }
+
+    /// Also used inside the transaction for a text reply (FR-287).
+    pub(crate) async fn offer_on(db: &impl Conn, appointment_id: Uuid) -> Result<Offer> {
+        let appt = Self::movable(db, appointment_id).await?;
         let now = Timestamp::now();
         let tz = messages::timezone()?;
-        let candidates = self.candidates(&appt, now).await?;
+        let candidates = Self::candidates(db, &appt, now).await?;
         let empty = || Offer {
             offer_id: None,
             appointment_id,
@@ -139,8 +147,7 @@ impl RebookService {
             return Ok(empty());
         }
 
-        if let Some(row) = self
-            .db
+        if let Some(row) = db
             .one(Stmt::new(
                 "SELECT id, slot_ids, expires_at FROM rebook_offers \
                  WHERE appointment_id = $1 AND chosen_at IS NULL AND expires_at > now() \
@@ -169,19 +176,18 @@ impl RebookService {
         let offer_id = Uuid::new_v4();
         let expires_at = crate::time::plus(now, Self::offer_ttl()?)?.min(appt.start_datetime);
         let ids: Vec<String> = options.iter().map(|o| o.slot_id.to_string()).collect();
-        self.db
-            .run(Stmt::new(
-                "INSERT INTO rebook_offers (id, appointment_id, person_id, slot_ids, expires_at) \
+        db.run(Stmt::new(
+            "INSERT INTO rebook_offers (id, appointment_id, person_id, slot_ids, expires_at) \
                  VALUES ($1,$2,$3,$4,$5)",
-                [
-                    offer_id.into(),
-                    appointment_id.into(),
-                    appt.person_id.into(),
-                    serde_json::json!(ids).into(),
-                    expires_at.into(),
-                ],
-            ))
-            .await?;
+            [
+                offer_id.into(),
+                appointment_id.into(),
+                appt.person_id.into(),
+                serde_json::json!(ids).into(),
+                expires_at.into(),
+            ],
+        ))
+        .await?;
         Ok(Offer {
             offer_id: Some(offer_id),
             appointment_id,
@@ -194,8 +200,15 @@ impl RebookService {
     /// The offer standing for an appointment, if any, without making one. Used by the reply link to take
     /// the patient's choice.
     pub async fn standing_offer(&self, appointment_id: Uuid) -> Result<Option<Uuid>> {
-        let row = self
-            .db
+        Self::standing_offer_on(&self.db, appointment_id).await
+    }
+
+    /// Also used inside the transaction for a text reply (FR-287).
+    pub(crate) async fn standing_offer_on(
+        db: &impl Conn,
+        appointment_id: Uuid,
+    ) -> Result<Option<Uuid>> {
+        let row = db
             .one(Stmt::new(
                 "SELECT id FROM rebook_offers WHERE appointment_id = $1 AND chosen_at IS NULL \
                  AND expires_at > now() ORDER BY created_at DESC LIMIT 1",
