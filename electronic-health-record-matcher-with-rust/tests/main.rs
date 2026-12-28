@@ -34,6 +34,8 @@ mod nicknames;
 mod phone;
 #[path = "main/phonetic.rs"]
 mod phonetic;
+#[path = "main/pins.rs"]
+mod pins;
 #[path = "main/placeholders.rs"]
 mod placeholders;
 #[path = "main/properties.rs"]

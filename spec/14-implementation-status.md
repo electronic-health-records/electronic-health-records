@@ -28,7 +28,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | Migrations | 69 | files named `*.sql` in `migrations` |
 | Route registrations | 199 | `.add(` calls in `src/controllers/*.rs` |
 | Service tests | 1620 total, including 449 ignored | `#[test]`, `#[tokio::test]` and `#[ignore]` lines |
-| Matcher tests | 182 total, including 0 ignored | `#[test]`, `#[tokio::test]` and `#[ignore]` lines |
+| Matcher tests | 190 total, including 0 ignored | `#[test]`, `#[tokio::test]` and `#[ignore]` lines |
 | Revenue cycle management tests | 40 | `#[test]` lines in the module |
 | Revenue cycle management service tests | 8 | the same patterns in its service |
 | Revenue cycle management UI tests | 14 unit, 7 browser | `it(` / `test(` lines in its UI |

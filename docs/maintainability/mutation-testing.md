@@ -9,6 +9,27 @@ are each crate's `.cargo/mutants.toml`, chosen by hazard weight); `--in-diff mai
 changed; `sh scripts/mutants.sh modules` does the small rule libraries, all of them in about eleven minutes. Not a CI gate: a full service run takes hours, and a scheduled run was declined (PR-8). Run it before a release
 and after changing an examined file.
 
+## Matcher (2026-12-28)
+
+522 mutants, on 16 cores with four jobs, in about five minutes. The first run missed 14. Five were the ones known since
+November (below): the pins added then hold. Nine were in code written since, and `tests/main/pins.rs` and one unit test in
+`engine.rs` now cover eight of them, and one that had been listed as not killable:
+
+| Where | What no test saw |
+|---|---|
+| `engine.rs` given names | The same initial on both records is a part match, not the same name |
+| `engine.rs` birth date minimum, evidence floor | A value exactly at the minimum passes (set the minimum in the configuration) |
+| `engine.rs` one name in two languages | A name that reaches the minimum as spelled is not weighed by its language |
+| `engine.rs` unmatched given name | A token exactly at 0.85 is matched |
+| `engine.rs` telephone | `sms` and `mobile` are telephones |
+| `normalize.rs` | A year of more or fewer than four characters is refused |
+| `name_forms.rs` | Each language's name for itself |
+
+The second run missed five, none killable: the three at the swap floor, the one in `ihi.rs`, and
+`MultipleBirth::differs`, where `==` to `!=` negates both sides of a `!=` and changes nothing.
+
+No fault was found in the code.
+
 ## Matcher (2026-11-17)
 
 Every file except `main.rs`: 348 mutants, 303 caught, 9 unviable, **36 missed** (48 minutes, four jobs, on a machine
@@ -32,9 +53,9 @@ shared with other builds). Pins added the same day (`src/ihi.rs`, `src/normalize
   still matches both ways, which the similarity measure does not produce for real names (three mutants). Listed
   rather than pinned with a contrived pair.
 - `engine.rs`: the `<` to `<=` in `present / total < min_evidence_weight`, which differs only when the share equals
-  the floor exactly.
+  the floor exactly. **Killed since:** a test sets the floor to the share (2026-12-28).
 
-Not re-run after the pins: the 31 are expected killed, not confirmed by a second run.
+Not re-run after the pins at the time; the run of 2026-12-28 confirmed them.
 
 ## Task rules (2026-11-17)
 

@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-28 — Tests for nine matcher rules that nothing checked (CQ-30)
+
+- **Added:** eight tests, for what a mutation run of the matcher showed no test noticing. The first: two records with the same initial score a part match, not the same given name. The second run missed only the five changes no test can see ([mutation testing](docs/maintainability/mutation-testing.md)). No fault was found in the code, and nothing that runs changed.
+- **Corrected:** CQ-25's list of missing checks was out of date (see `tasks.md`).
+- **Not done / not verified:** the mutation run of the service and the domain crate, which takes hours.
+
 ## 2026-12-28 — Keep long incoming texts visible to booking staff (AD-100, H-012, PAS H-08)
 
 - Patient administration keeps up to 4,096 characters and flags incomplete or uncertain copies for staff review. The API reports the same flag on retries. A NUL in a text can no longer lead to a cancellation followed by a failed save. See the [migration 107 and review steps](modules/patient-administration-system/operations/runbook.md#incomplete-inbound-texts-ad-100).

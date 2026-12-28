@@ -1179,3 +1179,20 @@ mod compound_tests {
         assert!(compound_sim(" smith", "smith").total_cmp(&1.0).is_eq());
     }
 }
+
+#[cfg(test)]
+mod unmatched_tests {
+    use super::{UNMATCHED_BELOW, given_token_sim, unmatched};
+
+    /// A token exactly as alike as the line asks for is the same name, not an extra one.
+    #[test]
+    fn a_token_exactly_at_the_line_is_matched() {
+        let (short, long) = ("abcdefgh", "abcdexyz");
+        assert!(
+            given_token_sim(short, long)
+                .total_cmp(&UNMATCHED_BELOW)
+                .is_eq()
+        );
+        assert!(!unmatched(&[short.to_string()], &[long.to_string()]));
+    }
+}

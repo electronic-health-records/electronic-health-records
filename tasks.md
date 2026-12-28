@@ -823,7 +823,7 @@ hazard-log row (AS-1) in the same commit. Keep each entry to description, accept
   - `MatchConfig::validate()`.
 
   **Acceptance:** each rule has a named test, and the ID-1 labelled corpus shows no increase in false AutoLinks.
-- [ ] **CQ-30 (M) — Matcher test depth.** **Mutation run 2026-11-17 ([`docs/maintainability/mutation-testing.md`](docs/maintainability/mutation-testing.md)):** every matcher file, 36 missed of 348; pins for 31, five listed as not killable with reasons; not re-run to confirm. The service's run (12 hazard-weighted files, both crates) was interrupted and is still to do; `scripts/mutants.sh` and each crate's `.cargo/mutants.toml` run it. **Landed 2026-10-23 except the fuzz target** (`tests/properties.rs`, 6 tests; `tests/fields.rs`, 11; `cargo mutants` on `engine.rs` and `national_number.rs`: 147 caught, 5 unviable, none missed; see CHANGELOG). **Open:** the `cargo fuzz` target (SF-2) and mutants on the other matcher files. Hand-rolled generator, not proptest. proptest for symmetry, totality and "removing a field never raises the
+- [ ] **CQ-30 (M) — Matcher test depth.** **Mutation run 2026-11-17 ([`docs/maintainability/mutation-testing.md`](docs/maintainability/mutation-testing.md)):** every matcher file, 36 missed of 348; pins for 31, five listed as not killable with reasons; not re-run to confirm. The service's run (12 hazard-weighted files, both crates) was interrupted and is still to do; `scripts/mutants.sh` and each crate's `.cargo/mutants.toml` run it. **Landed 2026-10-23 except the fuzz target** (`tests/properties.rs`, 6 tests; `tests/fields.rs`, 11; `cargo mutants` on `engine.rs` and `national_number.rs`: 147 caught, 5 unviable, none missed; see CHANGELOG). **Open:** the `cargo fuzz` target (SF-2) and mutants on the other matcher files. Hand-rolled generator, not proptest. proptest for symmetry, totality and "removing a field never raises the **Matcher re-run 2026-12-28:** 522 mutants; the November pins hold, and tests were added for nine rules written since. Five survive, none killable. **Still to do:** the service run.
   decision"; cargo-mutants on `engine.rs` and `national_number.rs`; a `cargo fuzz` target (closes part of SF-2).
   **Acceptance:** surviving mutants are fixed or listed with a reason.
 
@@ -858,6 +858,10 @@ hazard-log row (AS-1) in the same commit. Keep each entry to description, accept
   - CodeQL and secret scanning.
 
   **Acceptance:** all eight jobs exist and are green.
+  **Looked at 2026-12-28:** in the workflows are the MSRV check (`msrv`), Trivy (`container`, and on each released image),
+  SBOMs and a provenance attestation (`release.yml`), `pnpm-audit`, coverage for the crates and the UI unit gates, CodeQL and
+  `secrets`. **Not there:** a ZAP baseline, a cosign signature of its own (the attestation is signed; whether that is
+  enough is undecided), and the weekly mutation run of the matcher and policy engine, which the maintainer declined (PR-8).
 - [ ] **CQ-26 (L) — Real-stack end-to-end.** A CI job runs compose with the Keycloak and UI profiles and a small
   Playwright suite that does not stub the API.
   - It covers sign-in, the BFF proxy, the CSP and one patient read.
