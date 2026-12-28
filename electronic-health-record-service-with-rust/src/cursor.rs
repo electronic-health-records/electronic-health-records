@@ -33,8 +33,12 @@ pub const OBSERVATION_LIMITS: CursorLimits = CursorLimits {
 pub const SEARCH_MAX_SCAN: u64 = 500;
 
 fn from_hex(text: &str) -> Option<Vec<u8>> {
-    text.trim()
-        .as_bytes()
+    let text = text.trim();
+    // Checked first: `u8::from_str_radix` takes a sign, so "+f" would read as a byte (EH-24).
+    if !text.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return None;
+    }
+    text.as_bytes()
         .chunks(2)
         .map(|pair| {
             std::str::from_utf8(pair)
@@ -114,6 +118,8 @@ mod tests {
                 .contains("hex")
         );
         assert!(key_from("abc").unwrap_err().contains("hex"));
+        // EH-24: `u8::from_str_radix` takes a sign, so "+f" read as a byte.
+        assert!(key_from(&"+f".repeat(32)).unwrap_err().contains("hex"));
     }
 
     #[test]

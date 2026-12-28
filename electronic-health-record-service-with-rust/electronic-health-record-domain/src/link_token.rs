@@ -153,6 +153,22 @@ mod tests {
         assert!(!format!("{link:?}").contains(&token));
     }
 
+    /// EH-24: a token has one spelling.
+    #[test]
+    fn a_token_spelled_another_way_is_not_the_token() {
+        let token = format!("a{}", &new_token()[1..]);
+        let link = Link::new(&token, t0() + jiff::SignedDuration::from_hours(1));
+        assert!(link.is_for(&token));
+        for other in [
+            token.to_uppercase(),
+            format!(" {token}"),
+            format!("{token}\n"),
+            format!("{token}0"),
+        ] {
+            assert!(!link.is_for(&other), "{other:?}");
+        }
+    }
+
     #[test]
     fn a_link_works_once() {
         let mut link = Link::new(&new_token(), t0() + jiff::SignedDuration::from_hours(1));

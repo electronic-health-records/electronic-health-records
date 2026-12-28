@@ -211,18 +211,15 @@ impl Chain {
                 integrity_mac::MacVerdict::UnknownScheme(s) => RowCheck::SchemeUnknown(s),
                 _ => RowCheck::Mismatch,
             },
-            // No key at all: a well-formed `[<scheme>.]<id>:<hex>` names a key we do not hold.
+            // No key at all: a well-formed `<scheme>.<id>:<hex>` names a key we do not hold.
             None => match stored
                 .split_once(':')
-                .filter(|(p, h)| !p.is_empty() && !h.is_empty())
+                .and_then(|(name, _)| name.split_once('.'))
             {
-                Some((prefix, _)) => match prefix.split_once('.') {
-                    Some((scheme, _)) if scheme != integrity_mac::SCHEME => {
-                        RowCheck::SchemeUnknown(scheme.to_string())
-                    }
-                    Some((_, id)) => RowCheck::KeyNotHeld(id.to_string()),
-                    None => RowCheck::KeyNotHeld(prefix.to_string()),
-                },
+                Some((scheme, _)) if scheme != integrity_mac::SCHEME => {
+                    RowCheck::SchemeUnknown(scheme.to_string())
+                }
+                Some((_, id)) => RowCheck::KeyNotHeld(id.to_string()),
                 None => RowCheck::Mismatch,
             },
         }
@@ -266,21 +263,28 @@ impl RowCheck {
     }
 }
 
-/// Whether `stored` has the parts of a digest: `sha256:<hex>`, `<scheme>.<key id>:<hex>` or the older `<key id>:<hex>`,
-/// with a SHA-256's 64 characters. How long the digest of a scheme this build does not know should be is not known either.
+/// Whether `stored` is a digest as this service writes one: `sha256:<hex>` or `<scheme>.<key id>:<hex>`, the hex in lower
+/// case and of a SHA-256's 64 characters. It has one spelling, and its algorithm is named (EH-24): the library that checks
+/// a MAC also reads upper-case hex, and takes `<key id>:<hex>` as this scheme's, neither of which was ever written here.
+/// How long the digest of a scheme this build does not know should be is not known either.
 fn whole(stored: &str) -> bool {
     let Some((name, digest)) = stored.split_once(':') else {
         return false;
     };
-    let (scheme, id) = name
-        .split_once('.')
-        .unwrap_or((integrity_mac::SCHEME, name));
-    let length = if scheme == integrity_mac::SCHEME {
-        digest.len() == 64
-    } else {
-        !digest.is_empty()
-    };
-    !scheme.is_empty() && !id.is_empty() && length && digest.bytes().all(|b| b.is_ascii_hexdigit())
+    let ours = |d: &str| d.len() == 64 && d.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'));
+    if name == "sha256" {
+        return ours(digest);
+    }
+    match name.split_once('.') {
+        Some((scheme, id)) if !scheme.is_empty() && !id.is_empty() => {
+            if scheme == integrity_mac::SCHEME {
+                ours(digest)
+            } else {
+                !digest.is_empty() && digest.bytes().all(|b| b.is_ascii_hexdigit())
+            }
+        }
+        _ => false,
+    }
 }
 
 /// Lower-case hexadecimal text of `bytes`, as the digests are written.
@@ -2048,6 +2052,27 @@ mod tests {
             check(&Chain::unkeyed(), &future),
             RowCheck::SchemeUnknown("d9".into())
         );
+    }
+
+    /// EH-24: a digest has one spelling. The library that checks the MAC reads upper-case hex too, and takes a digest
+    /// with no scheme as this one's; nothing here ever wrote either.
+    #[test]
+    fn a_digest_has_one_spelling_and_names_its_algorithm() {
+        let e = ev();
+        let at = "2026-01-01T00:00:00.000000Z";
+        for chain in [keyed_as("k1"), Chain::unkeyed()] {
+            let digest = chain.digest(None, at, &e);
+            assert_eq!(chain.check(&digest, None, at, &e), RowCheck::Valid);
+            let (name, mac) = digest.split_once(':').unwrap();
+            let upper = format!("{name}:{}", mac.to_ascii_uppercase());
+            for other in [upper, format!("k1:{mac}"), format!("k7:{mac}"), mac.into()] {
+                assert_eq!(
+                    chain.check(&other, None, at, &e),
+                    RowCheck::Malformed,
+                    "{other}"
+                );
+            }
+        }
     }
 
     #[test]

@@ -15,6 +15,13 @@ and add its link here.
 - **Clinical impact.** The shared PAS parser now treats a second sign in a time offset as unreadable. A new booking with such a start is refused. The ADT events in FR-281 use receipt time and flag it in the acknowledgement (H-012, PAS H-01).
 - Synthetic tests only. No clinical validation. The [read-only check](modules/patient-administration-system/operations/runbook.md#check-charge-links-ad-103) flags earlier links for review. No historical repair, live feed verification or deployment.
 
+## 2026-12-28 — An audit digest is accepted only as written (EH-24, H-009)
+
+- **Fixed:** a keyed audit row whose digest had been rewritten in upper case still verified. It is now reported as broken. A digest with no scheme (`k1:<hex>`), which was read as this scheme's and was never written here, is refused too. The search-cursor key setting no longer takes `+f` as a byte.
+- **Before upgrading:** if anything other than this service ever wrote audit rows with such a digest, `GET /api/audit/verify` will now name the first of them.
+- **Already strict, checked:** API tokens, link tokens, search cursors, the sign-in token's base64 and hazard evidence hashes.
+- **Not done / not verified:** the MAC library still reads both cases; this service checks the spelling before it asks. The audit export key and the MAC keys still take hex in either case, being settings. No existing deployment's trail was verified against this.
+
 ## 2026-12-28 — A refusal no longer repeats what was sent (EH-22, H-005)
 
 - **Clinical impact.** Error sentences shown to staff no longer quote the value that was refused ("period: the start is not a real YYYY-MM-DD date"); they name the field, or its place in a list. A FHIR refusal names the element and drops the value. An integration that matched on the old sentences needs looking at.
