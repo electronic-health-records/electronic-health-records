@@ -11499,6 +11499,81 @@ test("a team's tasks show what is due, overdue and reminded, link to the record,
   await axe(page);
 });
 
+test("a list of tasks cut at its limit is read on, and keeps its pages after a close (AD-24)", async ({
+  page,
+}) => {
+  const task = (id: string, title: string) => ({
+    id,
+    version: 1,
+    patient_id: ANN.id,
+    rule: "abnormal-result-review",
+    rule_version: 1,
+    team: "clinician",
+    status: "open",
+    title,
+    due_on: "2999-12-31",
+    reminders: [],
+    source: { kind: "result", id: "r-1" },
+    reminded_on: null,
+  });
+  const first = task("33333333-3333-4333-8333-333333333333", "First task");
+  const second = task("44444444-4444-4444-8444-444444444444", "Second task");
+  let rest = [
+    task("55555555-5555-4555-8555-555555555555", "Third task"),
+    task("66666666-6666-4666-8666-666666666666", "Fourth task"),
+  ];
+  let fails = true;
+  const answer = { team: "clinician", limit: 2, site_time_zone: "UTC" };
+  await page.route("**/api/proxy/api/tasks?team=clinician", (route) =>
+    json(route, 200, {
+      ...answer,
+      items: [first, second],
+      more: true,
+      next: second.id,
+    }),
+  );
+  await page.route(
+    `**/api/proxy/api/tasks?team=clinician&after=${second.id}`,
+    (route) =>
+      fails
+        ? json(route, 503, { error: "unavailable" })
+        : json(route, 200, { ...answer, items: rest, more: false, next: null }),
+  );
+  await page.route("**/api/proxy/api/tasks/*/close", async (route) => {
+    rest = rest.slice(1);
+    await json(route, 200, { ...first, status: "done", version: 2 });
+  });
+  await page.goto("/en-001/tasks");
+  await expect(page.getByText("Showing the first 2 by due day.")).toBeVisible();
+
+  // A page that does not come is said, and what was shown stays.
+  const showMore = page.getByRole("button", { name: "Show more results" });
+  await showMore.click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.getByText("Second task")).toBeVisible();
+
+  fails = false;
+  await showMore.click();
+  await expect(page.getByText("Fourth task")).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(page.getByText("First task")).toBeVisible();
+  await expect(page.getByText("Showing the first")).toHaveCount(0);
+  await expect(showMore).toHaveCount(0);
+  await axe(page);
+
+  // Closing one reads again as many pages as were shown.
+  await page
+    .getByRole("listitem")
+    .filter({ hasText: "Third task" })
+    .getByRole("button", { name: "Close this task" })
+    .click();
+  await page.getByLabel("Why (required)").fill("seen in clinic");
+  await page.getByRole("button", { name: "Close the task" }).click();
+  await expect(page.getByRole("status")).toHaveText("Task closed.");
+  await expect(page.getByText("Third task")).toHaveCount(0);
+  await expect(page.getByText("Fourth task")).toBeVisible();
+});
+
 test("a task says where its rule comes from, and what is not known about it (OM-1)", async ({
   page,
 }) => {

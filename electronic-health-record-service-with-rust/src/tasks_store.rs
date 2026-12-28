@@ -636,11 +636,31 @@ pub async fn open_by_patient(
 ///
 /// [`StoreError::Db`].
 pub async fn for_team(db: impl Into<Db<'_>>, team: &str) -> Result<(Vec<Task>, bool), StoreError> {
-    for_team_among(db, team, None).await
+    for_team_among(db, team, None, None).await
+}
+
+/// Whether `id` is a task of `team`, open or not: what a page of the list may start after.
+///
+/// # Errors
+///
+/// [`StoreError::Db`].
+pub async fn is_of_team(db: impl Into<Db<'_>>, team: &str, id: &str) -> Result<bool, StoreError> {
+    let mut conn = db.into().acquire().await.map_err(db_err)?;
+    sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM task_versions WHERE task_id = $1::uuid AND version = 1 AND team = $2)",
+    )
+    .bind(id)
+    .bind(team)
+    .fetch_one(&mut *conn)
+    .await
+    .map_err(db_err)
 }
 
 /// [`for_team`], for these patients only when some are named. The narrowing is made before the limit, so a task that is
 /// not to be shown takes no place in the list (AD-24). An empty set of patients lists nothing.
+///
+/// With `after`, the list starts after that task's place in the order, which its first version fixes, so that closing it,
+/// or any task before it, leaves nothing out of the next page.
 ///
 /// # Errors
 ///
@@ -649,16 +669,20 @@ pub async fn for_team_among(
     db: impl Into<Db<'_>>,
     team: &str,
     patients: Option<&[String]>,
+    after: Option<&str>,
 ) -> Result<(Vec<Task>, bool), StoreError> {
     let mut conn = db.into().acquire().await.map_err(db_err)?;
     let rows = sqlx::query(AssertSqlSafe(format!(
         "SELECT {COLUMNS} FROM task_current WHERE team = $1 AND status = 'open'
          AND ($3::uuid[] IS NULL OR patient_id = ANY($3::uuid[]))
+         AND ($4::uuid IS NULL OR (due_on, recorded_at, task_id) >
+              (SELECT due_on, recorded_at, task_id FROM task_versions WHERE task_id = $4::uuid AND version = 1))
          ORDER BY due_on, recorded_at, task_id LIMIT $2"
     )))
     .bind(team)
     .bind(TEAM_LIMIT + 1)
     .bind(patients.map(ids::uuids))
+    .bind(after)
     .fetch_all(&mut *conn)
     .await
     .map_err(db_err)?;

@@ -4,6 +4,15 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-28 — A team's task list can be read past 200 (AD-24, H-059)
+
+- **Fixed:** a team with more than 200 open tasks could see only the 200 due first. The list now says where the next
+  page starts, `GET /api/tasks?team=&after=` reads it, and the team's page has "Show more results".
+- Closing a task between pages does not make the next page skip one. After a close the page reads as many pages again.
+- Not done / not verified: a task raised while you page, with an earlier due day, shows only on reading again. Each page
+  read is one more audit entry, with a row for each patient listed. Who handles tasks hidden for a patient's refusal is
+  still not decided (OQ-AD3). No clinician has tried it.
+
 ## 2026-12-28 — The two fuzz workspaces with lock files have a supply-chain policy (CQ-23 in part)
 
 - The record matcher's and the record service's `fuzz` workspaces have a `deny.toml`, so `cargo deny` in CI now checks

@@ -49,6 +49,8 @@ export interface TaskList {
   items: TaskItem[];
   limit: number;
   more: boolean;
+  /** When `more`, what to give to read the next page (AD-24). Absent from an older API. */
+  next?: string | null;
   /** Open tasks not listed because the record cannot be viewed for legal reasons (AD-24). Absent from an older API. */
   hidden_by_consent?: number;
   site_time_zone: string;
@@ -132,8 +134,18 @@ const TASKS = object<TaskList>({
   ),
   limit: count,
   more: flag,
+  next: maybe(text),
   hidden_by_consent: maybe(count),
   site_time_zone: text,
 });
-export const loadTasks = (team: string) =>
-  read(`/api/tasks?team=${encodeURIComponent(team)}`, TASKS);
+export const loadTasks = (team: string, after?: string) =>
+  read(
+    `/api/tasks?team=${encodeURIComponent(team)}${after ? `&after=${encodeURIComponent(after)}` : ""}`,
+    TASKS,
+  );
+
+/** The tasks of `page` after those of `shown`, each once. */
+export function withMore(shown: TaskItem[], page: TaskItem[]): TaskItem[] {
+  const had = new Set(shown.map((t) => t.id));
+  return [...shown, ...page.filter((t) => !had.has(t.id))];
+}

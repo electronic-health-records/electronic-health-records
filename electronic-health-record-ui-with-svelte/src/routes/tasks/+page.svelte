@@ -10,6 +10,7 @@
     sourceAnchor,
     TEAMS,
     loadTasks,
+    withMore,
     type TaskItem,
   } from "#lib/tasks.js";
   import DataAge from "#lib/DataAge.svelte";
@@ -26,8 +27,11 @@
   let team = $state<string>("clinician");
   const read = new ListRead();
   let items = $state<TaskItem[] | null>(null);
-  let limit = $state(200);
   let more = $state(false);
+  // Where the next page starts, how many pages the reader has asked for, and why the last of them did not come.
+  let next = $state<string | null>(null);
+  let pages = 1;
+  let moreFailed = $state<string | null>(null);
   // Open tasks the service leaves off for legal reasons. An empty list with some hidden is not "no tasks".
   let hidden = $state(0);
   let zone = $state("UTC");
@@ -61,21 +65,58 @@
       items = null;
       message = TEXT[problem];
     } else if (res.status === 200) {
-      items = res.body.items;
-      limit = res.body.limit;
-      more = res.body.more;
-      hidden = res.body.hidden_by_consent ?? 0;
-      zone = res.body.site_time_zone;
+      // As many pages as were shown, so that closing a task does not put the reader back at the first.
+      let list = res.body.items;
+      let last = res.body;
+      let failed: string | null = null;
+      for (let p = 1; p < pages && last.next; p += 1) {
+        const further = await loadTasks(forTeam, last.next);
+        if (forTeam !== team || mine !== ticket) return;
+        if (further.status !== 200) {
+          failed = TEXT[commonProblem(further.status, further.body) ?? "error"];
+          break;
+        }
+        last = further.body;
+        list = withMore(list, last.items);
+      }
+      items = list;
+      more = last.more;
+      next = last.next ?? null;
+      moreFailed = failed;
+      hidden = last.hidden_by_consent ?? 0;
+      zone = last.site_time_zone;
     } else {
       items = null;
       message = TEXT.error;
     }
   }
+  async function showMore() {
+    const forTeam = team;
+    const mine = ++ticket;
+    const after = next;
+    if (!after) return;
+    moreFailed = null;
+    await busy.run(async () => {
+      const res = await loadTasks(forTeam, after);
+      if (forTeam !== team || mine !== ticket || items === null) return;
+      if (res.status !== 200) {
+        moreFailed = TEXT[commonProblem(res.status, res.body) ?? "error"];
+        return;
+      }
+      pages += 1;
+      items = withMore(items, res.body.items);
+      more = res.body.more;
+      next = res.body.next ?? null;
+      hidden = res.body.hidden_by_consent ?? 0;
+    });
+  }
+
   $effect(() => {
     void team;
     untrack(() => {
       // Another team's tasks are never shown, or kept, under this one's name.
       items = null;
+      pages = 1;
       void load();
     });
   });
@@ -156,7 +197,7 @@
   {:else}
     <p>{TEXT.tkCount.replace("{n}", String(items.length))}</p>
     {#if more}
-      <p>{TEXT.tkMore.replace("{n}", String(limit))}</p>
+      <p>{TEXT.tkMore.replace("{n}", String(items.length))}</p>
     {/if}
     <ul>
       {#each items as t (t.id)}
@@ -234,4 +275,10 @@
       {/each}
     </ul>
   {/if}
+  {#if more && next}
+    <button type="button" disabled={busy.on} onclick={() => void showMore()}>
+      {TEXT.searchMore}
+    </button>
+  {/if}
+  {#if moreFailed}<p role="alert">{moreFailed}</p>{/if}
 {/if}

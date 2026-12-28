@@ -356,6 +356,34 @@ late_reminder = "skip"
         assert!(!listed(&before, &later) && before["more"] == true, "the list is full of the earlier tasks");
         let hidden_before = before["hidden_by_consent"].as_u64().unwrap();
 
+        // AD-24: the rest of a list cut at its limit is read by giving its last task.
+        let next = before["next"].as_str().expect("a cut list names where to go on").to_string();
+        assert_eq!(before["items"].as_array().unwrap().last().unwrap()["id"], next.as_str());
+        let page = async |after: &str| {
+            server
+                .get(&format!("/api/tasks?team=pharmacist&after={after}"))
+                .add_header(pharmacist.0.clone(), pharmacist.1.clone())
+                .await
+        };
+        let second = page(&next).await.json::<Value>();
+        assert!(listed(&second, &later), "{second}");
+        assert!(second["more"] == false && second["next"].is_null(), "{second}");
+        assert!(
+            second["items"].as_array().unwrap().iter().all(|t| !listed(&before, t["id"].as_str().unwrap())),
+            "a task is on one page only"
+        );
+        // What is no task of this team is refused: an empty page would read as the end of the list.
+        let elsewhere: String = sqlx::query_scalar(
+            "SELECT task_id::text FROM task_versions WHERE team <> 'pharmacist' AND version = 1 LIMIT 1",
+        )
+        .fetch_one(db)
+        .await
+        .unwrap();
+        for bad in [elsewhere.as_str(), "00000000-0000-0000-0000-000000000000", "not-an-id", ""] {
+            let r = page(bad).await;
+            assert_eq!(r.status_code(), StatusCode::BAD_REQUEST, "{bad}: {}", r.text());
+        }
+
         let r = server
             .post(&format!("/api/patients/{refusing}/consents"))
             .add_header(admin.0.clone(), admin.1.clone())
@@ -370,7 +398,13 @@ late_reminder = "skip"
             "nothing of the refusing patient is listed"
         );
 
-        for id in &raised {
+        // Closing the task a page ended on leaves nothing out of the next, though its patient is now hidden too.
+        tasks_store::close(db, &next, 1, tasks_store::Status::Done, "test", "test tidy-up")
+            .await
+            .unwrap();
+        assert!(listed(&page(&next).await.json::<Value>(), &later));
+
+        for id in raised.iter().filter(|id| **id != next) {
             tasks_store::close(db, id, 1, tasks_store::Status::Done, "test", "test tidy-up")
                 .await
                 .unwrap();

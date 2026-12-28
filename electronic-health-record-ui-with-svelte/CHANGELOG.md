@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Fixed (clinical, H-059)** — A team's tasks past the first 200 can be read, with "Show more results". After a close the page reads as many pages again. Tested with made-up responses; not tried with 200 real tasks in a browser.
+
 ## [0.5.0] - 2026-12-27
 
 **NOT FOR CLINICAL USE.** See the [trainer notes](../operations/release/trainer-notes-0.5.0.md) before teaching with synthetic data. Nobody has validated these workflows with patients.
