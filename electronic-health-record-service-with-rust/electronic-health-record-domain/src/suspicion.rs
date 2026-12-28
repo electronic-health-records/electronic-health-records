@@ -561,4 +561,28 @@ mod tests {
         };
         assert!(outcome_problems(&ruled).is_empty());
     }
+
+    #[test]
+    fn a_band_that_needs_a_result_takes_grounds_of_that_kind_only() {
+        let mut s = lower_gi();
+        s.pathway = "heart-failure".into();
+        s.band = Some("nt-probnp-above-2000".into());
+        let needs = "band nt-probnp-above-2000 needs grounds of kind result".to_string();
+        assert!(problems(&s, now()).contains(&needs));
+        s.grounds.kind = GroundsKind::Result;
+        s.grounds.result_id = Some("018f0000-0000-7000-8000-000000000001".into());
+        assert!(!problems(&s, now()).contains(&needs));
+    }
+
+    #[test]
+    fn text_and_the_clock_are_allowed_up_to_their_limits() {
+        let mut s = lower_gi();
+        s.grounds.detail = "x".repeat(LONG);
+        // The writer's clock may be five minutes ahead.
+        s.point_of_suspicion = "2026-11-09T12:05:00Z".into();
+        assert_eq!(problems(&s, now()), Vec::<String>::new());
+        let was = lower_gi();
+        let reason = "x".repeat(LONG);
+        assert_eq!(amendment_refusal(&was, &s, Some(&reason)), None);
+    }
 }

@@ -711,4 +711,14 @@ mod tests {
             .contains("may have amended")
         );
     }
+
+    #[test]
+    fn a_statement_of_disagreement_may_be_exactly_the_limit() {
+        let denied = open().apply(deny()).unwrap();
+        let said = denied.apply(Event::Disagree {
+            by: "patient-1".into(),
+            statement: "x".repeat(STATEMENT_MAX),
+        });
+        assert!(said.is_ok(), "{said:?}");
+    }
 }

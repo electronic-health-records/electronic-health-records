@@ -68,4 +68,10 @@ mod tests {
         );
         assert_eq!(problems(&coding("urn:x", "1\n2")).len(), 1);
     }
+
+    #[test]
+    fn a_system_and_a_code_of_exactly_the_limit_pass() {
+        let system = format!("urn:{}", "x".repeat(SYSTEM_LIMIT - 4));
+        assert!(problems(&coding(&system, &"1".repeat(CODE_LIMIT))).is_empty());
+    }
 }

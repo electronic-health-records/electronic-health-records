@@ -4,6 +4,16 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-28 — Mutation testing of the whole domain crate, and the script that runs it (QI-25)
+
+- `sh scripts/mutants.sh domain` tests every file of the record's domain crate: 2,374 mutants, 5 missed. Tests were
+  written for rules no test held, among them the approval of a pathway and of a form, the pack loader's checks, and
+  many longest-value limits. No fault was found in the code.
+- **Fixed:** `scripts/mutants.sh service` failed before testing anything, and `--in-diff` found nothing to test.
+- Not done / not verified: the service's own examined files have not been run again; three missed mutants change
+  nothing observable, one is known, and one (an IHI vector written two ways is refused) is left undecided. Not a CI
+  gate. No clinician has read the rules these tests hold.
+
 ## 2026-12-28 — A team's task list can be read past 200 (AD-24, H-059)
 
 - **Fixed:** a team with more than 200 open tasks could see only the 200 due first. The list now says where the next

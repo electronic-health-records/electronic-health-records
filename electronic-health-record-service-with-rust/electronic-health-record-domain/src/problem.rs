@@ -671,4 +671,17 @@ mod tests {
         );
         assert_eq!(summarise(&all[3..]), Summary::NoneActive { recorded: 1 });
     }
+
+    #[test]
+    fn a_title_may_be_exactly_the_limit_and_others_are_counted_not_itself() {
+        let mut r = rec(Status::Active, Certainty::Confirmed);
+        r.title = "x".repeat(TITLE_LIMIT);
+        assert_eq!(validate(&r, today()), Vec::<String>::new());
+        let list = [
+            link("a", true, Some("a")),
+            link("b", true, Some("a")),
+            link("c", true, Some("A")),
+        ];
+        assert_eq!(named_as_cause("a", &list), 2);
+    }
 }

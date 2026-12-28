@@ -705,4 +705,65 @@ mod tests {
                 .contains("must not link")
         );
     }
+
+    #[test]
+    fn a_pack_is_refused_for_its_id_or_for_half_of_its_vectors() {
+        let dir = TempDir::new("half");
+        let pack = |id: &str| {
+            write_valid_pack(
+                &dir,
+                id,
+                61,
+                "0412 345 678",
+                "+61 412 345 678",
+                "+64 412 345 678",
+            );
+        };
+        let refused = |id: &str| load(&dir.0, &[id.to_string()], None).unwrap_err();
+        // The files are good: only the id is not.
+        pack("Au_1");
+        assert!(refused("Au_1").contains("must be lowercase"));
+
+        let matching = "[[match]]\nlocal = \"0412 345 678\"\ninternational = \"+61 412 345 678\"\n";
+        let differing =
+            "[[differ]]\nlocal = \"0412 345 678\"\ninternational = \"+64 412 345 678\"\n";
+        for (id, one_kind) in [("phone-match", matching), ("phone-differ", differing)] {
+            pack(id);
+            dir.write(
+                &format!("{id}/phone.toml"),
+                &format!("calling_code = 61\n{one_kind}"),
+            );
+            assert!(refused(id).contains("phone.toml needs"), "{id}");
+        }
+
+        let ihi = "a = \"8003608166690503\"\nb = \"8003608166690503\"\n";
+        let other = "a = \"8003608166690503\"\nb = \"8003600000000007\"\n";
+        for (id, one_kind) in [
+            ("ihi-match", format!("[[match]]\n{ihi}")),
+            ("ihi-differ", format!("[[differ]]\n{other}")),
+        ] {
+            pack(id);
+            dir.write(
+                &format!("{id}/identifiers.toml"),
+                &format!("use_ihi = true\n{one_kind}"),
+            );
+            assert!(refused(id).contains("identifiers.toml needs"), "{id}");
+        }
+
+        // One number written two ways is not two numbers.
+        pack("ihi-spaced");
+        dir.write(
+            "ihi-spaced/identifiers.toml",
+            &format!(
+                "use_ihi = true\n[[match]]\n{ihi}[[differ]]\na = \"8003608166690503\"\nb = \"8003 6081 6669 0503\"\n"
+            ),
+        );
+        assert!(refused("ihi-spaced").contains("must not link"));
+    }
+
+    #[test]
+    fn a_pack_that_does_not_load_stops_start() {
+        let none_such = |key: &str| (key == "EHR_PACKS").then(|| "no-such-pack".to_string());
+        assert!(init(none_such).is_err());
+    }
 }

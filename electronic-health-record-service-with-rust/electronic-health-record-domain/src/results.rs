@@ -454,4 +454,37 @@ mod tests {
             assert!(!r.words().trim().is_empty(), "empty words for {r:?}");
         }
     }
+
+    #[test]
+    fn each_field_may_be_the_limit_and_no_longer() {
+        let at = |length: usize, field: usize| {
+            let mut r = record(Status::Final);
+            let words = "x".repeat(length);
+            match field {
+                0 => r.test = words,
+                1 => r.value = Some(words),
+                2 => r.unit = Some(words),
+                3 => r.reference_range = Some(words),
+                _ => r.performer = Some(words),
+            }
+            problems(&r)
+        };
+        for field in 0..5 {
+            assert!(at(TEXT_LIMIT, field).is_empty(), "field {field}");
+            assert_eq!(
+                at(TEXT_LIMIT + 1, field),
+                [Refusal::TooLong],
+                "field {field}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_refusal_tells_the_writer_what_to_do() {
+        assert_eq!(Refusal::TestRequired.words(), "name the test");
+        assert_eq!(
+            Refusal::ReasonRequired.words(),
+            "say why the result changed"
+        );
+    }
 }

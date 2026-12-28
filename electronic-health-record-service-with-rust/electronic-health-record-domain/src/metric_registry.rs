@@ -462,4 +462,53 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    fn a_speed_or_volume_metric_and_a_reviewed_one_say_what_they_must() {
+        // The first shipped file, with its own line for one key swapped.
+        let with = |key: &str, line: &str| {
+            let text: Vec<&str> = FILES[0]
+                .1
+                .lines()
+                .map(|l| {
+                    if l.starts_with(&format!("{key} ")) {
+                        line
+                    } else {
+                        l
+                    }
+                })
+                .collect();
+            parse(&text.join("\n")).unwrap_err()
+        };
+        for kind in ["speed", "volume"] {
+            let text = FILES[0]
+                .1
+                .replace("balancing = ", "balancing = \"none\" # ");
+            let text: Vec<String> = text
+                .lines()
+                .map(|l| {
+                    if l.starts_with("kind ") {
+                        format!("kind = \"{kind}\"")
+                    } else {
+                        l.to_string()
+                    }
+                })
+                .collect();
+            assert_eq!(
+                parse(&text.join("\n")).unwrap_err(),
+                [format!(
+                    "a {kind} metric needs a balancing metric, not none"
+                )]
+            );
+        }
+        let half = ["a reviewed metric says who reviewed it (by) and when (on)"];
+        for one_of_the_two in ["by = \"Dr A\"", "on = \"2026-12-01\""] {
+            let review = format!("status = \"reviewed\"\n{one_of_the_two}");
+            assert_eq!(with("status", &review), half);
+        }
+        assert_eq!(
+            with("max_age", r#"max_age = "0h""#),
+            ["max_age must be hours or days, such as 24h or 7d"]
+        );
+    }
 }

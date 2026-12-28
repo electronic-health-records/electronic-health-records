@@ -3,6 +3,7 @@
 # lines a branch changed.
 #
 #   sh scripts/mutants.sh matcher|service [--in-diff <base>] [-j N]
+#   sh scripts/mutants.sh domain [--in-diff <base>] [-j N]    every file of the domain crate, with its own tests only
 #   sh scripts/mutants.sh modules [<crate directory under modules/> ...]    the small rule libraries, all when none is named
 #
 # Not a CI gate: a full run takes hours on the service (PR-8 declined a scheduled run). Run it by hand before a
@@ -56,11 +57,13 @@ small_libraries() {
   [ "$missed" -eq 0 ] || echo "mutants: some were missed (mutants.out/missed.txt in each crate); docs/maintainability/mutation-testing.md lists the known ones"
 }
 
+only=""
 case "${1:-}" in
   modules) shift; small_libraries "$@"; exit 0 ;;
   matcher) crate="$root/electronic-health-record-matcher-with-rust" ;;
   service) crate="$root/electronic-health-record-service-with-rust" ;;
-  *) echo "usage: sh scripts/mutants.sh matcher|service [--in-diff <base>] [-j N], or modules [<crate> ...]" >&2; exit 64 ;;
+  domain) crate="$root/electronic-health-record-service-with-rust"; only=electronic-health-record-domain ;;
+  *) echo "usage: sh scripts/mutants.sh matcher|service|domain [--in-diff <base>] [-j N], or modules [<crate> ...]" >&2; exit 64 ;;
 esac
 shift
 jobs=4
@@ -74,14 +77,30 @@ while [ $# -gt 0 ]; do
 done
 command -v cargo-mutants >/dev/null 2>&1 || { echo "mutants: cargo install cargo-mutants" >&2; exit 69; }
 cd "$crate"
+# Every copy of the crate builds in a place of its own: a shared one lets a mutant meet another's build.
+unset CARGO_TARGET_DIR
 # Line tables only: each job builds its own copy of the crate, and full debug info is most of the disk it takes.
 export CARGO_PROFILE_DEV_DEBUG=line-tables-only
-if [ -n "$diff" ]; then
-  patch="$(mktemp)"
-  trap 'rm -f "$patch"' EXIT
-  git diff "$diff" -- . >"$patch"
-  cargo mutants -j "$jobs" --workspace --in-diff "$patch"
+# cargo-mutants builds a copy of the crate under $TMPDIR, where the service's path dependencies on its neighbours (the
+# matcher and two modules) are not: a scratch $TMPDIR holds a link to each of the crate's neighbours.
+scratch="$(mktemp -d)"
+trap 'rm -rf "$scratch"' EXIT
+trap 'exit 130' INT TERM
+for entry in "$root"/*; do
+  [ "$entry" = "$crate" ] || ln -s "$entry" "$scratch/"
+done
+export TMPDIR="$scratch"
+if [ -n "$only" ]; then
+  # Not the service's mutants.toml: it names the files with hazards, and runs library tests only.
+  set -- --no-config -p "$only" --timeout 60
 else
   # --workspace: the service's examined files include the domain crate's (electronic-health-record-domain).
-  cargo mutants -j "$jobs" --workspace
+  set -- --workspace
 fi
+if [ -n "$diff" ]; then
+  patch="$scratch/changed.patch"
+  # --relative: cargo-mutants matches paths from the crate, and finds nothing in paths from the repository's root.
+  git diff --relative "$diff" -- . >"$patch"
+  set -- "$@" --in-diff "$patch"
+fi
+cargo mutants -j "$jobs" "$@"

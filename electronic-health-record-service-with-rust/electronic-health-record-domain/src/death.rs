@@ -616,4 +616,16 @@ mod tests {
         assert!(answer(&[verified]).confirmed());
         assert!(!Answer::NotKnownToHaveDied.confirmed());
     }
+
+    #[test]
+    fn a_step_keeps_its_own_reason_not_the_one_before() {
+        let step = Step {
+            to: Verified,
+            by: nurse(),
+            reason: "seen on the certificate".into(),
+        };
+        let next = advance(&at(Reported, known("2026-10-12")), &step).unwrap();
+        assert_eq!(next.status, Verified);
+        assert_eq!(next.reason, "seen on the certificate");
+    }
 }

@@ -5,9 +5,39 @@ returns a constant) and runs the tests against each change. A change the tests d
 behaviour no test pins. Every missed mutant here is killed by a new test, or listed below with the reason it cannot be.
 
 **How to run:** `sh scripts/mutants.sh matcher` or `sh scripts/mutants.sh service` (cargo-mutants; the examined files
-are each crate's `.cargo/mutants.toml`, chosen by hazard weight); `--in-diff main` tests only the lines a branch
+are each crate's `.cargo/mutants.toml`, chosen by hazard weight); `sh scripts/mutants.sh domain` does every file of the
+domain crate with that crate's own tests, in about 40 minutes; `--in-diff main` tests only the lines a branch
 changed; `sh scripts/mutants.sh modules` does the small rule libraries, all of them in about eleven minutes. Not a CI gate: a full service run takes hours, and a scheduled run was declined (PR-8). Run it before a release
 and after changing an examined file.
+
+## The whole domain crate (2026-12-28, QI-25)
+
+`sh scripts/mutants.sh domain`: every file, with the crate's own tests only (no database, no service tests), four jobs,
+on 16 cores. **2,374 mutants: 2,161 caught, 205 unviable, 3 timed out (each a loop that never ends, so the tests did
+notice), 5 missed**, which is 0.2% of those that compile. The first pass missed 76; tests were written for 71, and the
+other five are below.
+
+| Where | Missed | What the tests lacked |
+|---|---|---|
+| `pathways.rs`, `assessments.rs` | 12 | Nothing approved a pathway or a form, so "approved" was never true; a catalogue entry lacking a part; a factor not chosen |
+| `packs.rs` | 9 | A pack id that is not allowed, half a set of vectors, a pack that does not load at start, and that an enabled pack's settings reach the matcher (its own test file, a process of its own) |
+| `vaccination.rs` | 9 | A state read from its word; each detail of a dose, on an entry where none was given; today; "not known" alone |
+| Twenty other files | 41 | Mostly a value of exactly a limit (longest words, most entries, latest day), where only one past it was tried; also the reason kept by a step on a reported death, and a time of day given as a holiday |
+
+The code was right each time. **Not killable, or left:**
+
+- `derived_average.rs`: `n > 0` to `n >= 0`. A mean of nothing is not a finite number and is dropped anyway.
+- `pathways.rs`: `>` to `>=` between priorities. Two of one rank are the same priority.
+- `results.rs`: `<` to `<=` on a signed version. A signature on the current version is answered before this.
+- `task_rules.rs`: `latest_versions`, as listed below.
+- `packs.rs`: left. A pack's "must link" vector that writes one IHI two ways is refused today, saying it does not
+  link, although the matcher links it. It stops the service from starting, never the other way; whether to allow it is
+  not decided.
+
+**The script had not worked for the service since 24 December:** cargo-mutants builds a copy, and the copy lacked the
+crates the service takes by path, so the build failed before any mutant was tried. `--in-diff` was worse: it reported
+nothing to test, for either crate, because the patch named files from the repository's root. Both are fixed. The
+service's own examined files (1,458 mutants, unit tests only) have **not** been run again.
 
 ## Matcher (2026-12-28)
 

@@ -1271,4 +1271,39 @@ mod tests {
         assert!(s.not_counted.is_empty(), "{s:?}");
         assert!(!s.note.is_empty() && s.source.contains("Green Book"));
     }
+
+    #[test]
+    fn a_state_is_read_back_from_its_word() {
+        for status in Status::ALL {
+            assert_eq!(Status::parse(status.as_str()), Some(status));
+        }
+        assert_eq!(Status::parse("given"), None);
+    }
+
+    #[test]
+    fn the_limits_today_and_a_disease_not_known_alone_are_allowed() {
+        let mut r = given(&[Disease::NotKnown], "2026-12-24");
+        r.vaccine = Some("x".repeat(TEXT_LIMIT));
+        r.batch = Some("x".repeat(BATCH_LIMIT));
+        assert_eq!(faults(&r), Vec::<String>::new());
+    }
+
+    #[test]
+    fn each_detail_of_a_dose_belongs_only_to_a_dose_given() {
+        let says = "batch, expires, site, route and dose are only for a dose given";
+        let details: [fn(&mut VaccinationRecord); 6] = [
+            |r| r.batch = Some("B1".into()),
+            |r| r.batch_not_recorded_because = Some("card lost".into()),
+            |r| r.expires = Some("2027-01-01".into()),
+            |r| r.site = Some("left arm".into()),
+            |r| r.route = Some("intramuscular".into()),
+            |r| r.dose = Some("0.5 mL".into()),
+        ];
+        for (n, detail) in details.iter().enumerate() {
+            let mut r = none_before("2026-12-01");
+            assert_eq!(faults(&r), Vec::<String>::new());
+            detail(&mut r);
+            assert!(faults(&r).iter().any(|f| f == says), "detail {n}");
+        }
+    }
 }

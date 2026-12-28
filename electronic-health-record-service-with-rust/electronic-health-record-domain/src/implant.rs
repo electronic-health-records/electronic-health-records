@@ -274,4 +274,14 @@ mod tests {
             "the reason alone is enough"
         );
     }
+
+    #[test]
+    fn the_limits_and_the_first_and_last_days_are_allowed() {
+        let mut i = pacemaker();
+        i.device = "x".repeat(WORDS_LIMIT);
+        i.implanted_on = Some("2026-12-08".into());
+        i.removed_on = Some("2026-12-08".into());
+        // Put in today and taken out the same day.
+        assert_eq!(validate(&i, today()), Vec::<String>::new());
+    }
 }
