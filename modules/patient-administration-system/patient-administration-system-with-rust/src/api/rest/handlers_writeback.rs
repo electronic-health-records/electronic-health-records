@@ -111,7 +111,7 @@ pub fn parse_csv(body: &[u8]) -> Result<Vec<ReplyRequest>, Error> {
 }
 
 /// `POST /api/write-back/texts`: a carrier hands over a raw inbound text (PILOT-4). The answer says what
-/// was done and the text to send back, or none (never to an unmatched or shared number).
+/// was done, whether the text was kept in full, and the text to send back, if any.
 #[utoipa::path(
     post,
     path = "/api/write-back/texts",
@@ -138,7 +138,7 @@ pub async fn post_text(
     }
 }
 
-/// `GET /api/inbound-texts/open`: replies nobody could act on, for the booking team.
+/// `GET /api/inbound-texts/open`: replies needing attention, including incomplete or uncertain copies.
 #[utoipa::path(
     get,
     path = "/api/inbound-texts/open",

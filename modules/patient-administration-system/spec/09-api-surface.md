@@ -179,3 +179,12 @@ the verified carrier identity takes precedence over a name in the body. Without 
 credential, texts use their optional `carrier` name. Absent or blank names share one key.
 Carrier names are case-sensitive. Use a stable name for retries. A message ID can be reused
 by another carrier. See [persistence](10-persistence.md) for older records.
+
+## Inbound text length (AD-100, FR-285)
+
+`POST /api/write-back/texts` returns `body_complete` for the original receipt and
+every retry. `GET /api/inbound-texts/open` includes the same field with the saved
+body. It is `true` for an exact copy, `false` for a shortened or altered copy and
+`null` when earlier storage cannot establish completeness. See the
+[staff review steps](../operations/runbook.md#incomplete-inbound-texts-ad-100).
+The existing HTTP request size, authentication and sender checks still apply.

@@ -3494,6 +3494,13 @@
                   "null"
                 ]
               },
+              "body_complete": {
+                "description": "True for an exact copy, false for an incomplete copy, null when unknown on older receipts.",
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
               "duplicate": {
                 "type": "boolean"
               },
@@ -3529,6 +3536,7 @@
             },
             "required": [
               "message_id",
+              "body_complete",
               "outcome",
               "intent",
               "reply_text",
@@ -10541,6 +10549,13 @@
                   "description": "The patient's words. Staff need them to act; they are personal data (see the inventory).",
                   "type": "string"
                 },
+                "body_complete": {
+                  "description": "Check before acting. False means shortened or altered. Null means the old copy may be incomplete.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
                 "id": {
                   "format": "uuid",
                   "type": "string"
@@ -10570,7 +10585,8 @@
                 "intent",
                 "person_id",
                 "appointment_id",
-                "body"
+                "body",
+                "body_complete"
               ],
               "type": "object"
             },
@@ -16734,6 +16750,13 @@
               "null"
             ]
           },
+          "body_complete": {
+            "description": "True for an exact copy, false for an incomplete copy, null when unknown on older receipts.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
           "duplicate": {
             "type": "boolean"
           },
@@ -16769,6 +16792,7 @@
         },
         "required": [
           "message_id",
+          "body_complete",
           "outcome",
           "intent",
           "reply_text",
@@ -16782,6 +16806,7 @@
       "InboundText": {
         "properties": {
           "body": {
+            "description": "The full message. Up to 4,096 characters are retained. Check body_complete on the receipt.",
             "type": "string"
           },
           "carrier": {
@@ -21122,6 +21147,13 @@
             "description": "The patient's words. Staff need them to act; they are personal data (see the inventory).",
             "type": "string"
           },
+          "body_complete": {
+            "description": "Check before acting. False means shortened or altered. Null means the old copy may be incomplete.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
           "id": {
             "format": "uuid",
             "type": "string"
@@ -21151,7 +21183,8 @@
           "intent",
           "person_id",
           "appointment_id",
-          "body"
+          "body",
+          "body_complete"
         ],
         "type": "object"
       },
@@ -30072,7 +30105,7 @@
             "bearer": []
           }
         ],
-        "summary": "`GET /api/inbound-texts/open`: replies nobody could act on, for the booking team.",
+        "summary": "`GET /api/inbound-texts/open`: replies needing attention, including incomplete or uncertain copies.",
         "tags": [
           "Inbound texts"
         ]
@@ -41096,7 +41129,7 @@
             "carrier": []
           }
         ],
-        "summary": "`POST /api/write-back/texts`: a carrier hands over a raw inbound text (PILOT-4). The answer says what\nwas done and the text to send back, or none (never to an unmatched or shared number).",
+        "summary": "`POST /api/write-back/texts`: a carrier hands over a raw inbound text (PILOT-4). The answer says what\nwas done, whether the text was kept in full, and the text to send back, if any.",
         "tags": [
           "Write back"
         ]

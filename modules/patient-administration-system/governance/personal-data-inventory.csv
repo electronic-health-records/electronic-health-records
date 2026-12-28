@@ -372,6 +372,7 @@ inbound_texts,carrier_key,none,Identify retries within one message carrier,recor
 inbound_texts,carrier,none,"Not personal data (structure, status, timestamps, places, templates)",record
 inbound_texts,from_e164,contact,"A way to reach a person (their own or a carer's or emergency contact's): phone, email, name",record
 inbound_texts,body,free-text,May contain personal data copied from the record it describes,message
+inbound_texts,body_complete,none,Whether the retained text is an exact copy of the incoming message,message
 inbound_texts,received_at,none,"Not personal data (structure, status, timestamps, places, templates)",record
 inbound_texts,person_id,identifier,Link a record to a person held by person-service,record
 inbound_texts,intent,none,"Not personal data (structure, status, timestamps, places, templates)",record

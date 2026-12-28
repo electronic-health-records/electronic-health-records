@@ -2818,8 +2818,11 @@ reading it, not by running it, and none was fixed. The report gives the reproduc
   done:** the copy on the other record stays until a person withdraws it, and the undo gives no warning.
 - [ ] **AD-99 (S, clinical) — A merge leaves a patient-initiated follow-up behind.** Finding 15, patient administration.
   **Acceptance:** no row still names the retired person, and staff get a task when both had an active episode.
-- [ ] **AD-100 (S) — A long incoming text is cut or lost.** Finding 17, patient administration. **Acceptance:** what was
+- [x] **AD-100 (S) — A long incoming text is cut or lost.** Finding 17, patient administration. **Acceptance:** what was
   cut is marked and listed for staff; nothing is refused without a row they can see.
+  **Done 2026-12-28.** [Migration 107](modules/patient-administration-system/operations/runbook.md#incomplete-inbound-texts-ad-100)
+  keeps up to 4,096 characters. Valid texts over that limit stay on the staff list with a warning.
+  Older 500-character copies have unknown completeness. Earlier missing text cannot be recovered.
 - [x] **AD-101 (S) — A `STOP` can be refused because another carrier used its message id.** Finding 18, patient
   administration. **Done 2026-12-28.** [Migration 106](modules/patient-administration-system/operations/runbook.md#carrier-message-ids-ad-101)
   separates carrier retries for texts and write-back. Earlier lost messages are not recovered.

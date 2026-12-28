@@ -442,7 +442,7 @@ async fn a_message_id_cannot_be_reused_from_another_number_and_bad_input_is_refu
             ..text(&a, "y")
         },
         InboundText {
-            body: "x".repeat(1001),
+            channel: Some("unknown_channel".into()),
             ..text(&a, "y")
         },
     ] {
@@ -480,6 +480,7 @@ async fn the_http_endpoint_takes_a_text_and_the_staff_list_is_readable() {
     let v: serde_json::Value =
         serde_json::from_slice(&to_bytes(r.into_body(), 1 << 20).await.unwrap()).unwrap();
     assert_eq!(v["data"]["outcome"], "needs_staff");
+    assert_eq!(v["data"]["body_complete"], true);
     // QUAL-34: the answer is the type the route declares.
     let outcome: ApiResponse<InboundOutcome> = serde_json::from_value(v).unwrap();
     assert_eq!(outcome.data.unwrap().outcome, "needs_staff");
@@ -507,6 +508,7 @@ async fn the_http_endpoint_takes_a_text_and_the_staff_list_is_readable() {
         .into_iter()
         .find(|i| i.appointment_id == Some(a.id))
         .expect("the open text is listed");
+    assert_eq!(item.body_complete, Some(true));
 
     let r = app
         .oneshot(
@@ -596,4 +598,139 @@ async fn two_carriers_can_confirm_different_appointments_with_the_same_id() {
         }
         assert!(s.inbound.handle(msg, &ctx).await.unwrap().duplicate);
     }
+}
+
+// AD-100, FR-285. Exercise the former storage and rejection boundaries with
+// multibyte characters. Staff must see the request at the end of the message.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL)"]
+async fn a_long_text_keeps_the_request_at_the_end() {
+    let s = state().await;
+    for (count, channel) in [(535, "sms"), (1001, "apple_messages"), (4096, "whatsapp")] {
+        let number = fresh_number();
+        let person = patient(&s, &number, None).await;
+        let body = format!("{} PLEASE RING ME", "ŵ".repeat(count - 15));
+        assert_eq!(body.chars().count(), count);
+        let mut m = text(&number, &body);
+        m.channel = Some(channel.into());
+        let reply = s.inbound.handle(m, &UserContext::system()).await.unwrap();
+        assert_eq!(reply.outcome, "unknown");
+        let rows = common::every_page(|r| s.inbound.staff_list(r)).await;
+        let item = rows.iter().find(|i| i.person_id == Some(person)).unwrap();
+        assert_eq!(item.body.chars().count(), count);
+        assert_eq!(item.body_complete, Some(true));
+        assert_eq!(reply.body_complete, Some(true));
+        assert_eq!(item.body, body);
+    }
+}
+
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL)"]
+async fn a_text_beyond_the_limit_stays_visible_until_handled() {
+    let s = state().await;
+    let ctx = UserContext::system();
+    let number = fresh_number();
+    let person = patient(&s, &number, None).await;
+    let visit = appointment(&s, person, 5, true).await;
+    // A prefix that would cancel an appointment must never be read on its own.
+    let prefix = format!("CANCEL{}", " ".repeat(4090));
+    let m = text(&number, &format!("{prefix}NEVER"));
+    let result = s.inbound.handle(m.clone(), &ctx).await.unwrap();
+    assert_eq!(result.outcome, "unknown");
+    assert!(!result.duplicate);
+    assert_eq!(status_of(&s, visit.id).await, AppointmentStatus::Booked);
+    let retry = s.inbound.handle(m.clone(), &ctx).await.unwrap();
+    assert!(retry.duplicate);
+    assert_eq!(retry.reply_text, result.reply_text);
+    let rows = common::every_page(|r| s.inbound.staff_list(r)).await;
+    let matches: Vec<_> = rows
+        .iter()
+        .filter(|i| i.person_id == Some(person))
+        .collect();
+    assert_eq!(matches.len(), 1);
+    let item = matches[0];
+    assert_eq!(item.body, prefix);
+    assert_eq!(item.body_complete, Some(false));
+    assert_eq!(result.body_complete, Some(false));
+    assert_eq!(retry.body_complete, Some(false));
+    assert_eq!(common::audit_count(&s.db, item.id, "received").await, 1);
+    use patient_administration_system::db::row::RowExt;
+    let audit =
+        s.db.one(Stmt::new(
+            "SELECT new_value FROM audit_log WHERE entity_id = $1 AND action = 'received'",
+            [item.id.into()],
+        ))
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        audit.col::<serde_json::Value>("new_value").unwrap(),
+        serde_json::json!({"intent":"unknown", "outcome":"unknown", "body_complete":false})
+    );
+    assert!(
+        s.inbound
+            .mark_handled(item.id, "Clerk A", &ctx)
+            .await
+            .unwrap()
+    );
+    assert!(s.inbound.handle(m, &ctx).await.unwrap().duplicate);
+    assert!(
+        !common::every_page(|r| s.inbound.staff_list(r))
+            .await
+            .iter()
+            .any(|i| i.id == item.id)
+    );
+}
+
+// A text shortened in storage cannot be trusted as a command. A recognised
+// opt-out still applies, and the incomplete copy still needs staff review.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL)"]
+async fn an_incomplete_text_cannot_cancel_but_a_whole_stop_still_opts_out() {
+    use patient_administration_system::communication::consent;
+    use patient_administration_system::models::communication::DeliveryChannel;
+
+    let s = state().await;
+    let ctx = UserContext::system();
+    let number = fresh_number();
+    let person = patient(&s, &number, None).await;
+    let visit = appointment(&s, person, 5, true).await;
+    for (body, complete) in [
+        ("CANCEL\0".to_owned(), false),
+        (format!("CANCEL{}", ".".repeat(995)), true),
+        (format!("STOP{} please call", ".".repeat(4092)), false),
+    ] {
+        let result = s.inbound.handle(text(&number, &body), &ctx).await.unwrap();
+        assert_eq!(result.outcome, "unknown");
+        assert_eq!(result.body_complete, Some(complete));
+    }
+    assert_eq!(status_of(&s, visit.id).await, AppointmentStatus::Booked);
+    assert!(
+        !consent::is_opted_out(&s.db, person, DeliveryChannel::Sms, None)
+            .await
+            .unwrap()
+    );
+    let stop = text(&number, &format!("STOP{}", "!".repeat(4093)));
+    let result = s.inbound.handle(stop, &ctx).await.unwrap();
+    assert_eq!(result.outcome, "stop");
+    assert_eq!(result.body_complete, Some(false));
+    assert!(
+        consent::is_opted_out(&s.db, person, DeliveryChannel::Sms, None)
+            .await
+            .unwrap()
+    );
+    let rows = common::every_page(|r| s.inbound.staff_list(r)).await;
+    let ours: Vec<_> = rows
+        .iter()
+        .filter(|i| i.person_id == Some(person))
+        .collect();
+    assert_eq!(ours.len(), 4);
+    assert!(
+        ours.iter()
+            .any(|i| i.body == "CANCEL\u{fffd}" && i.body_complete == Some(false))
+    );
+    assert!(
+        ours.iter()
+            .any(|i| i.outcome == "stop" && i.body_complete == Some(false))
+    );
 }

@@ -2313,7 +2313,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** `GET /api/inbound-texts/open`: replies nobody could act on, for the booking team. */
+    /** `GET /api/inbound-texts/open`: replies needing attention, including incomplete or uncertain copies. */
     get: operations["get_api_inbound_texts_open"];
     put?: never;
     post?: never;
@@ -6088,7 +6088,7 @@ export interface paths {
     put?: never;
     /**
      * `POST /api/write-back/texts`: a carrier hands over a raw inbound text (PILOT-4). The answer says what
-     *     was done and the text to send back, or none (never to an unmatched or shared number).
+     *     was done, whether the text was kept in full, and the text to send back, if any.
      */
     post: operations["post_api_write_back_texts"];
     delete?: never;
@@ -7952,6 +7952,8 @@ export interface components {
       data?: {
         /** Format: uuid */
         appointment_id: string | null;
+        /** @description True for an exact copy, false for an incomplete copy, null when unknown on older receipts. */
+        body_complete: boolean | null;
         duplicate: boolean;
         intent: string;
         language: string | null;
@@ -10312,6 +10314,8 @@ export interface components {
         appointment_id: string | null;
         /** @description The patient's words. Staff need them to act; they are personal data (see the inventory). */
         body: string;
+        /** @description Check before acting. False means shortened or altered. Null means the old copy may be incomplete. */
+        body_complete: boolean | null;
         /** Format: uuid */
         id: string;
         intent: string;
@@ -12524,6 +12528,8 @@ export interface components {
     InboundOutcome: {
       /** Format: uuid */
       appointment_id: string | null;
+      /** @description True for an exact copy, false for an incomplete copy, null when unknown on older receipts. */
+      body_complete: boolean | null;
       duplicate: boolean;
       intent: string;
       language: string | null;
@@ -12535,6 +12541,7 @@ export interface components {
       reply_text: string | null;
     };
     InboundText: {
+      /** @description The full message. Up to 4,096 characters are retained. Check body_complete on the receipt. */
       body: string;
       /** @description Carrier label for submissions without a carrier credential. The verified carrier takes precedence. */
       carrier?: string | null;
@@ -14115,6 +14122,8 @@ export interface components {
       appointment_id: string | null;
       /** @description The patient's words. Staff need them to act; they are personal data (see the inventory). */
       body: string;
+      /** @description Check before acting. False means shortened or altered. Null means the old copy may be incomplete. */
+      body_complete: boolean | null;
       /** Format: uuid */
       id: string;
       intent: string;

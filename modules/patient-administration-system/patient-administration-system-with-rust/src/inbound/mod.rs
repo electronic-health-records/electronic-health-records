@@ -44,7 +44,10 @@ use parser::Intent;
 pub const QUESTION_TTL_MINUTES: i64 = 30;
 /// A reply answers a reminder sent within this many days.
 pub const REMINDER_WINDOW_DAYS: i64 = 14;
-const MAX_BODY: usize = 500;
+/// FR-285. Bound the personal text kept and returned per staff item.
+const MAX_BODY: usize = 4_096;
+/// Do not extend automatic booking or opt-in actions to previously rejected texts.
+const AUTOMATIC_ACTION_LIMIT: usize = 1_000;
 const MAX_CANDIDATES: usize = 9;
 
 #[derive(Debug, Clone, Deserialize, utoipa::ToSchema)]
@@ -52,6 +55,7 @@ pub struct InboundText {
     /// A retry uses the same message ID and carrier. Other carriers can reuse this ID.
     pub message_id: String,
     pub from: String,
+    /// The full message. Up to 4,096 characters are retained. Check body_complete on the receipt.
     pub body: String,
     /// Carrier label for submissions without a carrier credential. The verified carrier takes precedence.
     #[serde(default)]
@@ -62,6 +66,31 @@ pub struct InboundText {
     pub channel: Option<String>,
     #[serde(default, deserialize_with = "crate::entry_time::optional")]
     pub received_at: Option<Timestamp>,
+}
+
+/// FR-45, FR-47, FR-285. Always parse the original, never a stored prefix.
+/// PostgreSQL cannot store NUL. Replace it visibly and flag the copy before
+/// making a decision. A recognised opt-out still holds for the number.
+fn prepare_body(input: &str) -> (String, bool, Intent) {
+    let count = input.chars().count();
+    let has_nul = input.contains('\0');
+    let intent = match parser::parse(input) {
+        stop @ (Intent::Stop | Intent::StopSurveys) => stop,
+        _ if has_nul || count > AUTOMATIC_ACTION_LIMIT => Intent::Unknown,
+        other => other,
+    };
+    let body = input
+        .chars()
+        .take(MAX_BODY)
+        .map(|ch| {
+            if ch == '\0' {
+                char::REPLACEMENT_CHARACTER
+            } else {
+                ch
+            }
+        })
+        .collect();
+    (body, !has_nul && count <= MAX_BODY, intent)
 }
 
 pub struct InboundService {
@@ -177,9 +206,6 @@ impl InboundService {
                 "message_id must be 1 to 200 characters with no control characters",
             ));
         }
-        if text.body.chars().count() > 1000 {
-            return Err(Error::validation("body is longer than any text message"));
-        }
         let from = normalise_e164(&text.from, self.default_country_code.as_deref())?;
         let key = crate::writeback::carrier_key(ctx, text.carrier.as_deref());
         let carrier = key.as_str();
@@ -189,7 +215,7 @@ impl InboundService {
         let now = text
             .received_at
             .map_or_else(jiff::Timestamp::now, |t| t.min(Timestamp::now()));
-        let intent = parser::parse(&text.body);
+        let (body, body_complete, intent) = prepare_body(&text.body);
         match text
             .channel
             .as_deref()
@@ -207,13 +233,12 @@ impl InboundService {
             .decide(&message_id, &from, intent, carrier, now, ctx)
             .await?;
 
-        let body: String = text.body.chars().take(MAX_BODY).collect();
         let id = Uuid::new_v4();
         let txn = self.db.begin_txn().await?;
         let inserted = txn
             .run(Stmt::new("INSERT INTO inbound_texts (id, message_id, carrier, from_e164, body, received_at, person_id, intent, outcome, \
-                   appointment_id, candidates, pending_intent, reply_text, carrier_key) \
-                 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) ON CONFLICT (message_id, carrier_key) DO NOTHING",
+                   appointment_id, candidates, pending_intent, reply_text, carrier_key, body_complete) \
+                 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) ON CONFLICT (message_id, carrier_key) DO NOTHING",
                 [
                     id.into(),
                     message_id.clone().into(),
@@ -229,6 +254,7 @@ impl InboundService {
                     d.pending_intent.map(String::from).into(),
                     d.reply_text.clone().into(),
                     carrier.into(),
+                    body_complete.into(),
                 ],
             ))
 .await?;
@@ -247,7 +273,9 @@ impl InboundService {
             id,
             "received",
             None,
-            Some(serde_json::json!({ "intent": d.intent.word(), "outcome": d.outcome.as_str() })),
+            Some(serde_json::json!({
+                "intent": d.intent.word(), "outcome": d.outcome.as_str(), "body_complete": body_complete,
+            })),
             ctx,
         )
         .await?;
@@ -260,6 +288,7 @@ impl InboundService {
             language: d.lang.map(|l| l.code().into()),
             person_id: d.person_id,
             appointment_id: d.appointment_id,
+            body_complete: Some(body_complete),
             duplicate: false,
         })
     }
@@ -272,7 +301,7 @@ impl InboundService {
     ) -> Result<Option<InboundOutcome>> {
         let row = self
             .db
-            .one(Stmt::new("SELECT from_e164, intent, outcome, reply_text, person_id, appointment_id FROM inbound_texts WHERE message_id = $1 AND carrier_key = $2",
+            .one(Stmt::new("SELECT from_e164, intent, outcome, reply_text, person_id, appointment_id, body_complete FROM inbound_texts WHERE message_id = $1 AND carrier_key = $2",
                 [message_id.into(), carrier.into()],
             ))
 .await?;
@@ -291,6 +320,7 @@ impl InboundService {
             language: None,
             person_id: r.col("person_id")?,
             appointment_id: r.col("appointment_id")?,
+            body_complete: r.col("body_complete")?,
             duplicate: true,
         }))
     }
@@ -749,13 +779,14 @@ impl InboundService {
         })
     }
 
-    /// Replies nobody could act on, oldest first, for the booking team.
+    /// Replies needing attention, including incomplete or uncertain copies, oldest first.
     pub async fn staff_list(&self, rows: impl Into<crate::paging::Rows>) -> Result<Vec<StaffItem>> {
         let rows = rows.into();
         let rows = self
             .db
-            .all(Stmt::new("SELECT id, received_at, outcome, intent, person_id, appointment_id, body FROM inbound_texts \
-                 WHERE handled_at IS NULL AND outcome IN ('needs_staff','unmatched','ambiguous_number','no_open_reminder','unknown','rejected') \
+            .all(Stmt::new("SELECT id, received_at, outcome, intent, person_id, appointment_id, body, body_complete FROM inbound_texts \
+                 WHERE handled_at IS NULL AND (body_complete IS NOT TRUE OR \
+                        outcome IN ('needs_staff','unmatched','ambiguous_number','no_open_reminder','unknown','rejected')) \
                  ORDER BY received_at, id LIMIT $1 OFFSET $2",
                 [rows.fetch()?.into(), rows.offset()?.into()],
             ))
@@ -770,6 +801,7 @@ impl InboundService {
                     person_id: r.col("person_id")?,
                     appointment_id: r.col("appointment_id")?,
                     body: r.col("body")?,
+                    body_complete: r.col("body_complete")?,
                 })
             })
             .collect()
@@ -803,5 +835,24 @@ impl InboundService {
         .await?;
         txn.commit().await.map_err(Error::Database)?;
         Ok(true)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Intent, prepare_body};
+
+    #[test]
+    fn a_longer_copy_does_not_extend_the_limit_for_automatic_actions() {
+        let command = format!("YES{}", "!".repeat(997));
+        assert_eq!(prepare_body(&command).2, Intent::Confirm);
+        let longer = format!("{command}!");
+        assert_eq!(prepare_body(&longer), (longer, true, Intent::Unknown));
+        let survey = format!("STOP SURVEYS{}", "!".repeat(4096));
+        let (saved, complete, intent) = prepare_body(&survey);
+        assert_eq!(saved.chars().count(), 4096);
+        assert!(!complete);
+        assert_eq!(intent, Intent::StopSurveys);
+        assert_eq!(prepare_body(&format!("{survey} later")).2, Intent::Unknown);
     }
 }

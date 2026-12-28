@@ -152,3 +152,46 @@ async fn carrier_upgrade_preserves_known_and_unknown_origins_and_refuses_a_lossy
     assert!(refused);
     assert_eq!(remaining, 2);
 }
+
+// AD-100. Do not label the old 500-character copies as either exact or
+// definitely shortened. A rollback must never trim a newer record.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL)"]
+async fn old_texts_at_the_cap_have_unknown_completeness() {
+    let url = common::database_url().unwrap();
+    use patient_administration_system::api::rest::AppState;
+    use patient_administration_system::streaming::InMemoryEventPublisher;
+    use std::sync::Arc;
+
+    let (flags, open, refused, retained) = with_fresh_database(&url, async |db| {
+        migration::up_to(db, 20_261_228_000_106).await.map_err(fail)?;
+        db.batch(
+            "INSERT INTO inbound_texts (id, message_id, from_e164, body, received_at, intent, outcome)
+             SELECT gen_random_uuid(), n::text, '+447700900123', 'HELP' || repeat('!', n - 4), now(), 'help', 'help'
+               FROM generate_series(499, 500) AS n"
+        ).await?;
+        migration::up_to(db, 20_261_228_000_107).await.map_err(fail)?;
+        // Help is normally handled automatically. Only the uncertain copy needs staff.
+        let state = AppState::new(db.clone(), Arc::new(InMemoryEventPublisher::new()));
+        let open = state.inbound.staff_list(10).await?;
+        let flags = db.all(Stmt::text(
+            "SELECT body_complete FROM inbound_texts ORDER BY message_id"
+        )).await?.iter().map(|row| row.col::<Option<bool>>("body_complete")).collect::<Result<Vec<_>>>()?;
+        db.batch(
+            "INSERT INTO inbound_texts (id, message_id, from_e164, body, received_at, intent, outcome, body_complete)
+             VALUES (gen_random_uuid(), 'new', '+447700900123', repeat('ŵ', 535), now(), 'unknown', 'unknown', true)"
+        ).await?;
+        let refused = migration::down(db, 1).await.is_err();
+        let retained = db.all(Stmt::text(
+            "SELECT id FROM inbound_texts WHERE message_id = 'new' AND char_length(body) = 535 AND body_complete"
+        )).await?.len();
+        Ok((flags, open, refused, retained))
+    }).await;
+    assert_eq!(flags, [Some(true), None]);
+    assert_eq!(open.len(), 1);
+    assert_eq!(open[0].body.chars().count(), 500);
+    assert_eq!(open[0].body_complete, None);
+    assert_eq!(open[0].outcome, "help");
+    assert!(refused);
+    assert_eq!(retained, 1);
+}

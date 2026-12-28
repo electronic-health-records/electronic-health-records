@@ -631,6 +631,9 @@ Lives in [`README.md`](README.md#api-endpoint-reference) — the single source o
 
 ## 9. Data Model Specification
 
+**Text length (AD-100, FR-285).** Follow the [retention and review rules](../spec/10-persistence.md#inbound-text-length-ad-100-fr-285).
+Use the same completeness indication for initial delivery, retries and the staff list.
+
 **Inbound messages (AD-101, FR-18, FR-48).** Use the [carrier and message ID](../spec/10-persistence.md)
 for both the inbound text and its write-back. The authenticated carrier takes precedence
 over a label in the text. Concurrent retries within that scope must still act once.

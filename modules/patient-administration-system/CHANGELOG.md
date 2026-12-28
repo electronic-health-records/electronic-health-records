@@ -7,6 +7,11 @@ the member crates at a point in time. For per-crate detail, see:
 - [`patient-administration-system-frontend/CHANGELOG.md`](patient-administration-system-frontend/CHANGELOG.md)
 - [`patient-administration-system-ui-with-svelte/CHANGELOG.md`](patient-administration-system-ui-with-svelte/CHANGELOG.md)
 
+## 2026-12-28 — Show incomplete texts to staff (AD-100, FR-285, H-08)
+
+- [Migration 107](operations/runbook.md#incomplete-inbound-texts-ad-100) lets the staff list show up to 4,096 characters. The receipt and the list say whether the copy is complete. A reply at the old 500-character limit has unknown completeness. Earlier missing words cannot be recovered.
+- Synthetic data only. No live carriers or clinical review. AD-102 still covers saving the message and its action together.
+
 ## 2026-12-28 — Keep carrier replies separate (AD-101, FR-18, FR-47, FR-48, H-08)
 
 - Texts, single replies and batches can now reuse another carrier's message ID. [Migration 106](operations/runbook.md#carrier-message-ids-ad-101) keeps earlier replies of uncertain origin protected against replay. Testing used synthetic messages. The separate issue of saving a text and its action atomically remains open (AD-102).

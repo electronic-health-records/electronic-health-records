@@ -8,6 +8,11 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **Changed (AD-74 to AD-79, AD-85)** — Weight changes invalidate both approvals and cached scores. Only future bookings can be scored. Calibration excludes late, deleted and mismatched predictions. Rollbacks preserve live periods. The fairness report excludes later inputs and identifies unavailable history. Hourly passes skip current scores and report failures.
 - **Limits** — Legacy reviews cannot establish which weights were active. Rollout history depends on surviving audit events. No clinical review or real-world calibration took place.
 
+### 2026-12-28 — Keep long texts for staff review (AD-100, FR-285)
+
+- Save up to 4,096 characters and return `body_complete` with each receipt, retry and open item. A NUL is shown as U+FFFD and marks the copy incomplete. No automatic booking action follows a NUL or more than 1,000 characters. Whole-message opt-outs still apply.
+- Tested with synthetic messages. No live carrier traffic was used. The receipt and action still use separate transactions (AD-102).
+
 ### 2026-12-28 — Scope retries to the carrier (AD-101, PAS H-08)
 
 - Both inbound tables use a carrier key with the original message ID. A signed carrier takes precedence over the label in a text. A link and its phone menu still share one claim. Migration 106 refuses a downgrade if two carriers have used the same ID. Earlier lost replies were not restored.

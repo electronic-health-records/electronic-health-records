@@ -7,6 +7,22 @@ PostgreSQL 19. Schema is owned by the migration crate `patient-administration-sy
 - A migration MUST be safe to run twice where it can be (guard renames with an existence check).
 - Container volume: Postgres 18 and later images want the volume at `/var/lib/postgresql`, not `/var/lib/postgresql/data`.
 
+## Inbound text length (AD-100, FR-285)
+
+Keep the first 4,096 Unicode characters of a received text on every channel.
+This bounds the personal text stored and returned per staff item. Replace any
+NUL in those characters with U+FFFD because PostgreSQL text cannot store NUL.
+Set `inbound_texts.body_complete` to false for either change and true otherwise.
+Migration 107 leaves it null for earlier rows at the former 500-character limit.
+Their missing ends cannot be inferred. Keep the original outcome and handled state.
+
+The 1,000-character limit on automatic actions remains. Longer messages and
+messages containing NUL follow the unrecognised reply path. Honour a text or
+survey opt-out recognised from the **whole** input (FR-47), even when the stored
+copy is incomplete. Include the completeness flag in the receipt audit without
+copying the body. Leave an incomplete or uncertain message on the staff list
+until a person marks it handled, whatever the outcome.
+
 ## Carrier message IDs (AD-101, FR-18, FR-47, FR-48)
 
 Use the pair of carrier and message ID for receipt, retry and conflict checks on both

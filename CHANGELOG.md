@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-28 — Keep long incoming texts visible to booking staff (AD-100, H-012, PAS H-08)
+
+- Patient administration keeps up to 4,096 characters and flags incomplete or uncertain copies for staff review. The API reports the same flag on retries. A NUL in a text can no longer lead to a cancellation followed by a failed save. See the [migration 107 and review steps](modules/patient-administration-system/operations/runbook.md#incomplete-inbound-texts-ad-100).
+- Earlier lost text cannot be recovered. The action and receipt still commit separately (AD-102). Tests used synthetic data only. No live carrier, clinical review or deployment was involved.
+
 ## 2026-12-28 — The curve25519 advisory exception says what is true now (CQ-45)
 
 - **Changed:** the reason for ignoring RUSTSEC-2026-0620 in four `deny.toml` files. It said that 4.x had no fixed release; 4.1.4 fixes it and every lock already holds it. The exception stays, because the advisory database still counts 4.1.4 as affected. No dependency changed.

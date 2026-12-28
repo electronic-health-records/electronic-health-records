@@ -1,5 +1,23 @@
 # Runbook
 
+## Incomplete inbound texts (AD-100)
+
+Pause deliveries and drain old writers before running `pas-migrate up` for
+migration 107. Resume with the new writers. Allow time for the constraint
+check and staff index rebuild. Send a synthetic text with 535 characters and
+check the last words in `GET /api/inbound-texts/open`.
+
+Review open items oldest first. Check `body_complete` before relying on the
+words shown. False means the copy ends at 4,096 characters or a NUL was
+replaced. Null means an older copy may already have lost its ending. Confirm
+the original wording through an authorised source before acting. Check the
+outcome first because an opt-out may have taken effect. Mark the item handled
+only after review. Avoid copying personal text into tickets or logs.
+
+The upgrade cannot restore missing words or previously refused texts. A
+downgrade refuses to discard longer bodies or an incomplete flag. Keep the
+upgraded schema and investigate instead of trimming records to fit.
+
 ## Carrier message IDs (AD-101)
 
 Pause inbound deliveries and drain old PAS instances before applying migration 106

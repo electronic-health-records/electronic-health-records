@@ -36,6 +36,9 @@ crate::string_enum! {
 #[derive(Debug, Clone, Serialize, serde::Deserialize, utoipa::ToSchema)]
 pub struct InboundOutcome {
     pub message_id: String,
+    /// True for an exact copy, false for an incomplete copy, null when unknown on older receipts.
+    #[schema(required = true)]
+    pub body_complete: Option<bool>,
     pub outcome: TextOutcome,
     pub intent: String,
     /// What to text back, or none (never to an unmatched or shared number).
@@ -63,4 +66,7 @@ pub struct StaffItem {
     pub appointment_id: Option<Uuid>,
     /// The patient's words. Staff need them to act; they are personal data (see the inventory).
     pub body: String,
+    /// Check before acting. False means shortened or altered. Null means the old copy may be incomplete.
+    #[schema(required = true)]
+    pub body_complete: Option<bool>,
 }
