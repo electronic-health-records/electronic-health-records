@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-28 — The curve25519 advisory exception says what is true now (CQ-45)
+
+- **Changed:** the reason for ignoring RUSTSEC-2026-0620 in four `deny.toml` files. It said that 4.x had no fixed release; 4.1.4 fixes it and every lock already holds it. The exception stays, because the advisory database still counts 4.1.4 as affected. No dependency changed.
+- **Also checked:** the holds on the Android Gradle plugin and on `er7-core` still stand (see CQ-45 in `tasks.md`).
+- **Not done / not verified:** the fix in 4.1.4 was taken from its changelog; its code was not reviewed, and nothing was built for an AVX-512 machine.
+
 ## 2026-12-28 — Keep carrier message IDs separate (AD-101, H-043, PAS H-08)
 
 - A second carrier's `STOP` or appointment reply could be mistaken for a retry. Patient administration now checks the carrier and message ID together. A valid reply previously blocked by another carrier can now change the appointment or route a request to staff.

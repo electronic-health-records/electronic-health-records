@@ -8,9 +8,12 @@ version = 2
 yanked = "warn"
 # Every ignore says why and when it lapses, as `expires YYYY-MM-DD` in its comment.
 ignore = [
-    # 2026-12-21: curve25519-dalek has a scalar-multiplication bug in its AVX-512 backend, with no patched release. The backend is
-    # opt-in (a cfg or target feature) and nothing in this module sets it. It is in the tests only, through ed25519-dalek. expires 2027-02-17
-    { id = "RUSTSEC-2026-0620", reason = "curve25519-dalek AVX-512 backend bug, no patch; the backend is opt-in and no build here sets it" },
+    # curve25519-dalek, AVX-512 backend: wrong results from a scalar multiplication. 4.1.4 (published 2026-12-26) fixes
+    # it for 4.x and Cargo.lock holds that version. The advisory database, read 2026-12-28, still lists only 5.1.0 and
+    # later as patched, so the check flags 4.1.4. Delete this when it lists 4.1.4. The ignore is by advisory, so it would
+    # also hide a fall back to an affected version: run `cargo tree -i curve25519-dalek` after a lock-file change.
+    # In the tests only, through ed25519-dalek. expires 2027-02-17
+    { id = "RUSTSEC-2026-0620", reason = "fixed for 4.x in 4.1.4, which is locked; the advisory lists only 5.1.0 and later (2026-12-28)" },
 ]
 
 [licenses]
