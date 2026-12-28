@@ -93,7 +93,8 @@ No Dependabot alert was open.
   **2026-12-28 follow-up.** The [target selection check](docs/maintainability/mutation-testing.md#service-test-targets-ho-20)
   reproduced and fixed an unnecessary build of the integration binaries for every mutant.
   The full run was restarted. The [first five audit misses](docs/maintainability/mutation-testing.md#first-audit-results-2026-12-28)
-  have been reviewed. The remaining results and review are outstanding.
+  have been reviewed, as have [15 search and export misses](docs/maintainability/mutation-testing.md#audit-search-and-export-ho-20).
+  The remaining results and review are outstanding.
   **Acceptance:** each missed mutant is killed or listed.
 
 Also left alone: the worktree at `/private/tmp/ehr-ext04-271226-171233` holds another session's staged, uncommitted

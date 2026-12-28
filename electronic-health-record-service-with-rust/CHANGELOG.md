@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **HO-20**. Cover the extra search row, date precision, invalid filters and export errors in library tests. No change to query results. The complete mutation run has not been repeated with these tests.
+
 - **HO-20**. Test which audit row verdicts carry a reason and how the three reasons differ. No change to verification or the API. The full mutation run is still in progress.
 
 ## [0.6.0] - 2026-12-28

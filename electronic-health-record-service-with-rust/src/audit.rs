@@ -1138,6 +1138,9 @@ fn end_offset(value: Option<&str>, day: &str, instant: &str) -> String {
 /// The most rows [`search`] returns.
 pub const SEARCH_LIMIT: i64 = 50;
 
+/// Read one extra row so a page that has a successor can name it.
+const SEARCH_READ: i64 = SEARCH_LIMIT + 1;
+
 /// Newest-first rows matching `q`, at most [`SEARCH_LIMIT`] + 1 (the extra row tells the caller
 /// there is another page).
 ///
@@ -1146,7 +1149,7 @@ pub const SEARCH_LIMIT: i64 = 50;
 /// [`SearchError::BadQuery`] for an unknown action, outcome or date; [`SearchError::Audit`] when
 /// the rows cannot be read.
 pub async fn search(db: &PgPool, q: &AuditQuery) -> Result<Vec<AuditRow>, SearchError> {
-    search_with(db, q, SEARCH_LIMIT + 1, false).await
+    search_with(db, q, SEARCH_READ, false).await
 }
 
 /// The most rows an export returns (one more is read to know there is another page).
@@ -1677,7 +1680,13 @@ mod tests {
             .acquire_timeout(std::time::Duration::from_millis(20))
             .connect_lazy("postgres://127.0.0.1:1/never")
             .unwrap();
-        for (from, bad) in [("2026-12-01", false), ("last week", true)] {
+        for (from, bad) in [
+            ("2026-12-01", false),
+            ("2026-12-01T12:34:56Z", false),
+            ("last week", true),
+            ("2026-12-01 12:34:56Z", true),
+            ("2026-12-01T12:34:56", true),
+        ] {
             let from = Some(from.to_string());
             let log = PatientLogFilter {
                 from: from.clone(),
@@ -1690,11 +1699,43 @@ mod tests {
             for e in [
                 patient_log(&dead, "p", "c", &log, 1).await.unwrap_err(),
                 search(&dead, &query).await.unwrap_err(),
+                export(&dead, &query).await.unwrap_err(),
             ] {
                 match e {
                     SearchError::BadQuery(m) => assert!(bad, "{m}"),
                     SearchError::Audit(a) => assert!(!bad && a.unavailable(), "{a}"),
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn a_bare_day_and_an_exact_instant_have_different_end_offsets() {
+        let offset = |value| end_offset(value, "1 day", "1 microsecond");
+        assert_eq!(offset(Some("2026-12-01")), "1 day");
+        assert_eq!(offset(Some("2026-12-01T12:34:56Z")), "1 microsecond");
+    }
+
+    #[tokio::test]
+    async fn invalid_action_and_outcome_are_refused_before_reading_the_trail() {
+        let db = sqlx::postgres::PgPoolOptions::new()
+            .connect_lazy("postgres://127.0.0.1:1/never")
+            .unwrap();
+        db.close().await;
+        for (action, outcome, field) in [("X", 0, "action"), ("R", 1, "outcome")] {
+            let query = AuditQuery {
+                action: Some(action.into()),
+                outcome: Some(outcome),
+                ..AuditQuery::default()
+            };
+            for error in [
+                search(&db, &query).await.unwrap_err(),
+                export(&db, &query).await.unwrap_err(),
+            ] {
+                assert!(
+                    matches!(error, SearchError::BadQuery(ref msg) if msg.starts_with(field)),
+                    "{error:?}"
+                );
             }
         }
     }
@@ -1933,7 +1974,8 @@ mod tests {
     }
 
     #[test]
-    fn an_export_reads_one_row_more_than_it_returns() {
+    fn search_and_export_read_one_row_more_than_they_return() {
+        assert_eq!((SEARCH_LIMIT, SEARCH_READ), (50, 51));
         assert_eq!((EXPORT_LIMIT, EXPORT_READ), (10_000, 10_001));
     }
 

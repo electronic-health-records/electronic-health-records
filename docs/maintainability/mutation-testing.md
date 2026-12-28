@@ -41,6 +41,20 @@ in `src/audit.rs`.
   the process-wide initializer. This logging gap was also recorded on 25 November.
   The verdict test does not cover it.
 
+### Audit search and export (HO-20)
+
+The ongoing run missed 15 changes in the search and export functions in
+`src/audit.rs` (lines 1098 to 1186 in the original run). The run uses the earlier
+library tests. These counts describe its misses, not a second mutation run.
+
+| Original misses | What checks the behaviour |
+|---|---|
+| 3 changes to the date shape in `valid_instant` | The library tests send a UTC instant and try a missing T and a missing Z. Only a plausible shape should require a working database. |
+| 2 changes to the handling of a PostgreSQL data exception | Keep these under the real database test `audit_search_coverage::a_date_the_database_refuses_is_a_bad_query`. An unavailable database cannot produce that response. |
+| 5 constant or inverted choices in `end_offset` | The library checks the offsets for a date and an instant. The database test `audit_chain::after_and_through_are_exact_for_instants_and_cover_whole_days_for_dates` checks the matching rows. |
+| 2 changes to the extra row for `search` | The library checks the read count for both search and export against their respective page sizes. |
+| 2 changes to action and outcome checks, plus an empty successful `export` | A closed pool suffices to check that search and export both refuse an invalid filter and name the right field before attempting a read. |
+
 ## The whole domain crate (2026-12-28, QI-25)
 
 `sh scripts/mutants.sh domain`: every file, with the crate's own tests only (no database, no service tests), four jobs,

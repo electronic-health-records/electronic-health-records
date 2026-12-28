@@ -7,7 +7,7 @@
 | `/api/patients/compare` | POST | built; body `{a, b}` of `Patient`; returns `MatchResult` |
 | `/api/patients/confirm` | POST | built (DR-20); body `{family, given, birth_date, identifier}`, `given` being any of the given names on record, or several in their order (GN-6), and the last as `system\|value`; answers `{"result": "match", "id", "site_time_zone", "site_time_zone_set"}` (the zone is the site's, which a form reads a typed time in) or `{"result": "no_match"}` and nothing else. See [adding what you may not read](patient-refusal-of-disclosure-of-records/index.md#adding-what-you-may-not-read) |
 | `/api/patients`, `/api/patients/{id}` | CRUD | planned (ID-3) |
-| `/api/audit` | GET | planned (AU-2) |
+| `/api/audit` | GET | Built (AU-2). Auditor only. Returns `events` newest first, at most 50, with `next` to send as `before` for the next page. A null `next` ends the list. The search itself is audited. |
 | `/fhir/R4/metadata` | GET | built; a CapabilityStatement whose resource types and interactions are generated from the mounted routes (parses as FHIR R4); the notes and search parameters on each are written by hand |
 | `/api/patients/{id}/vaccinations`, `/{vaccination_id}`, `/versions`, `/labels`, `/as-at`, and `/api/patients/{id}/vaccinations/schedule` | GET, POST, PUT | built (RC-5); what was given, not given, or established as none before, and where the person stands in the switched-on schedule. See the service's specification |
 | `/fhir/R4/Immunization` | GET | built (RC-5); search by patient, read-only; no code is returned |
