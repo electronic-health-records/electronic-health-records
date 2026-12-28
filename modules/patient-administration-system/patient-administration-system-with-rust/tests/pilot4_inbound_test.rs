@@ -524,3 +524,76 @@ async fn the_http_endpoint_takes_a_text_and_the_staff_list_is_readable() {
         serde_json::from_slice(&to_bytes(r.into_body(), 1 << 20).await.unwrap()).unwrap();
     assert!(handled.data.unwrap().handled);
 }
+
+// AD-101, FR-47, FR-48. The identity from carrier authentication (FR-44) wins over
+// the optional label in a text. A collision must not suppress an opt-out.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL)"]
+async fn a_stop_is_not_lost_to_another_carriers_message_id() {
+    use patient_administration_system::communication::consent;
+    use patient_administration_system::models::communication::DeliveryChannel;
+
+    let s = state().await;
+    let carrier = |name: &str| UserContext {
+        user_id: Some(format!("carrier:{name}")),
+        ..Default::default()
+    };
+    let a = carrier("first");
+    let b = carrier("second");
+    let help = text(&fresh_number(), "help");
+    let number = fresh_number();
+    let person = patient(&s, &number, None).await;
+    let mut stop = text(&number, "STOP");
+    stop.message_id.clone_from(&help.message_id);
+    s.inbound.handle(help.clone(), &a).await.unwrap();
+    let outcome = s.inbound.handle(stop.clone(), &b).await.unwrap();
+    assert_eq!(outcome.outcome, "stop");
+    assert!(!outcome.duplicate);
+    assert!(
+        consent::is_opted_out(&s.db, person, DeliveryChannel::Sms, None)
+            .await
+            .unwrap()
+    );
+    stop.carrier = Some("different-label".into());
+    let retry = s.inbound.handle(stop.clone(), &b).await.unwrap();
+    assert!(retry.duplicate);
+    assert_eq!(retry.reply_text, outcome.reply_text);
+    assert!(s.inbound.handle(stop, &a).await.is_err());
+    let original = s.inbound.handle(help, &a).await.unwrap();
+    assert!(original.duplicate);
+    assert_eq!(original.outcome, "help");
+}
+
+// AD-101, FR-18. A text must carry its scope all the way through write-back.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL)"]
+async fn two_carriers_can_confirm_different_appointments_with_the_same_id() {
+    let s = state().await;
+    let ctx = UserContext::system();
+    let message_id = Uuid::new_v4().to_string();
+    let long = "name".repeat(1000);
+    for carrier in [Some("one"), Some("two"), Some(long.as_str()), None] {
+        let number = fresh_number();
+        let person = patient(&s, &number, None).await;
+        let visit = appointment(&s, person, 5, true).await;
+        let mut msg = text(&number, "YES");
+        msg.message_id.clone_from(&message_id);
+        msg.carrier = carrier.map(String::from);
+        let first = s.inbound.handle(msg.clone(), &ctx).await.unwrap();
+        assert_eq!(first.outcome, "applied");
+        assert_eq!(first.appointment_id, Some(visit.id));
+        assert_eq!(first.message_id, message_id);
+        assert!(
+            AppointmentRepository::find_by_id(&s.db, visit.id)
+                .await
+                .unwrap()
+                .unwrap()
+                .confirmed_at
+                .is_some()
+        );
+        if carrier.is_none() {
+            msg.carrier = Some("  ".into());
+        }
+        assert!(s.inbound.handle(msg, &ctx).await.unwrap().duplicate);
+    }
+}

@@ -17,7 +17,8 @@ use uuid::Uuid;
 
 /// `POST /api/write-back/replies`: apply one reply. A reply that cannot be applied for a
 /// deterministic reason is still `200` with `status: "rejected"` and a `reject_reason`: the sender
-/// should not retry it. Malformed input is `400`; a reused `message_id` is `409`.
+/// should not retry it. Malformed input is `400`. Reusing a message ID for a different reply
+/// from the same carrier gives `409`.
 #[utoipa::path(
     post,
     path = "/api/write-back/replies",

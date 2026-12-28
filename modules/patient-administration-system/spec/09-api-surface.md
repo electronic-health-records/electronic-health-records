@@ -171,3 +171,11 @@ An administrator registers who is told about changes: `POST /api/admin/subscript
 ## Voice reminder state (FR-59)
 
 Send the complete opaque `state` from each menu reply with the next key to `POST /api/write-back/ivr/press`. The time menu includes an offer-specific value. An old bare `times` or a stale choice can repeat the choices or hand over to staff. It cannot book a time. Key 0 still goes back.
+
+## Repeated carrier messages (AD-101, FR-18, FR-44, FR-48)
+
+For `POST /api/write-back/texts`, `/api/write-back/replies` and `/api/write-back/batch`,
+the verified carrier identity takes precedence over a name in the body. Without a carrier
+credential, texts use their optional `carrier` name. Absent or blank names share one key.
+Carrier names are case-sensitive. Use a stable name for retries. A message ID can be reused
+by another carrier. See [persistence](10-persistence.md) for older records.

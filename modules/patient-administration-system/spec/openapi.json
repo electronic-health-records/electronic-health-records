@@ -16785,6 +16785,7 @@
             "type": "string"
           },
           "carrier": {
+            "description": "Carrier label for submissions without a carrier credential. The verified carrier takes precedence.",
             "type": [
               "string",
               "null"
@@ -16801,7 +16802,7 @@
             "type": "string"
           },
           "message_id": {
-            "description": "The carrier's id for this message: the idempotency key.",
+            "description": "A retry uses the same message ID and carrier. Other carriers can reuse this ID.",
             "type": "string"
           },
           "received_at": {
@@ -20215,7 +20216,7 @@
             ]
           },
           "message_id": {
-            "description": "The channel's own id for the message. The idempotency key.",
+            "description": "Message ID within the authenticated carrier. Unlabelled replies share one scope.",
             "type": "string"
           },
           "modality": {
@@ -41050,7 +41051,7 @@
             "carrier": []
           }
         ],
-        "summary": "`POST /api/write-back/replies`: apply one reply. A reply that cannot be applied for a\ndeterministic reason is still `200` with `status: \"rejected\"` and a `reject_reason`: the sender\nshould not retry it. Malformed input is `400`; a reused `message_id` is `409`.",
+        "summary": "`POST /api/write-back/replies`: apply one reply. A reply that cannot be applied for a\ndeterministic reason is still `200` with `status: \"rejected\"` and a `reject_reason`: the sender\nshould not retry it. Malformed input is `400`. Reusing a message ID for a different reply\nfrom the same carrier gives `409`.",
         "tags": [
           "Write back"
         ]

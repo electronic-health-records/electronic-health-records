@@ -2819,8 +2819,10 @@ reading it, not by running it, and none was fixed. The report gives the reproduc
   **Acceptance:** no row still names the retired person, and staff get a task when both had an active episode.
 - [ ] **AD-100 (S) — A long incoming text is cut or lost.** Finding 17, patient administration. **Acceptance:** what was
   cut is marked and listed for staff; nothing is refused without a row they can see.
-- [ ] **AD-101 (S) — A `STOP` can be refused because another carrier used its message id.** Finding 18, patient
-  administration. **Acceptance:** the same id from two carriers records both.
+- [x] **AD-101 (S) — A `STOP` can be refused because another carrier used its message id.** Finding 18, patient
+  administration. **Done 2026-12-28.** [Migration 106](modules/patient-administration-system/operations/runbook.md#carrier-message-ids-ad-101)
+  separates carrier retries for texts and write-back. Earlier lost messages are not recovered.
+  **Acceptance:** the same id from two carriers records both. Tested with synthetic opt-outs, confirmations and signed batches.
 - [ ] **AD-102 (M, clinical) — An action is committed before the message that asked for it.** Finding 19, patient
   administration. **Acceptance:** a message that cannot be stored changes nothing, and a repeat gets the first answer.
 - [ ] **AD-103 (S) — A charge takes links and dates it cannot support.** Finding 20, patient administration.

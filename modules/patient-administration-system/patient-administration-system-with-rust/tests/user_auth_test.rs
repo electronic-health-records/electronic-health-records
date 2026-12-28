@@ -1,6 +1,6 @@
 //! DTAC-4: per-user authentication with the published `authentication-verifier` crate.
-//! No database needed: the real middleware is mounted on a tiny router that echoes the identity the
-//! handlers would put in the audit log.
+//! Most tests mount the real middleware on a tiny router that echoes the identity the
+//! handlers would put in the audit log. The cross-carrier test also uses PostgreSQL.
 
 use authentication_verifier::Claims;
 use axum::{
@@ -735,15 +735,18 @@ async fn rotating_the_keys_takes_effect_without_a_restart_and_a_bad_document_cha
 
 const SECRET: &str = "carrier-secret-0123456789";
 
-async fn carrier_app() -> Router {
-    let auth = UserAuth::build(UserAuthConfig {
+async fn carrier_authentication() -> Arc<UserAuth> {
+    UserAuth::build(UserAuthConfig {
         carrier_secrets: Some(format!("twilio={SECRET},wa=other-secret-0123456789")),
         ..cfg()
     })
     .await
     .unwrap()
-    .unwrap();
-    app(auth)
+    .unwrap()
+}
+
+async fn carrier_app() -> Router {
+    app(carrier_authentication().await)
 }
 
 async fn carrier_post(
@@ -760,6 +763,7 @@ async fn carrier_post(
             Request::builder()
                 .method("POST")
                 .uri(path)
+                .header("content-type", "application/json")
                 .header("x-carrier-id", id)
                 .header("x-carrier-timestamp", ts.to_string())
                 .header("x-carrier-signature", sig)
@@ -774,6 +778,47 @@ async fn carrier_post(
         String::from_utf8_lossy(&axum::body::to_bytes(r.into_body(), 1 << 16).await.unwrap())
             .to_string(),
     )
+}
+
+// AD-101, FR-18, FR-44. Verify both paths through the real middleware.
+// Unknown appointments give deterministic rejections that must also be replayed.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL)"]
+async fn signed_replies_and_batches_share_ids_only_within_the_same_carrier() {
+    use patient_administration_system::api::rest::{carrier_auth::sign, router};
+    use uuid::Uuid;
+
+    let state = crate::common::build_state(&crate::common::database_url().unwrap()).await;
+    let app = with_user_auth(router(state), carrier_authentication().await);
+    let id = Uuid::new_v4().to_string();
+    for (name, secret) in [("twilio", SECRET), ("wa", "other-secret-0123456789")] {
+        let reply = serde_json::json!({
+            "message_id": id, "action": "confirm",
+            "person_id": Uuid::new_v4(), "appointment_id": Uuid::new_v4()
+        });
+        for (path, body, duplicate) in [
+            ("/api/write-back/replies", reply.to_string(), false),
+            (
+                "/api/write-back/batch",
+                serde_json::json!([reply]).to_string(),
+                true,
+            ),
+        ] {
+            let ts = now();
+            let signature = sign(secret.as_bytes(), ts, body.as_bytes());
+            let (status, response) = carrier_post(&app, path, name, ts, &signature, &body).await;
+            assert_eq!(status, StatusCode::OK);
+            let v: serde_json::Value = serde_json::from_str(&response).unwrap();
+            let result = if duplicate {
+                &v["data"][0]["result"]
+            } else {
+                &v["data"]
+            };
+            assert_eq!(result["message_id"], id);
+            assert_eq!(result["status"], "rejected");
+            assert_eq!(result["duplicate"], duplicate);
+        }
+    }
 }
 
 #[tokio::test]

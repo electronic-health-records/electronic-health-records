@@ -237,7 +237,7 @@ impl View {
 const USED_UP: &str = "consumed_at IS NOT NULL AND NOT ( \
      consumed_at < now() - interval '2 minutes' \
      AND ((consumed_action IN ('confirm', 'cancel') \
-           AND NOT EXISTS (SELECT 1 FROM inbound_replies i WHERE i.message_id = 'link-' || reply_tokens.token_hash)) \
+           AND NOT EXISTS (SELECT 1 FROM inbound_replies i WHERE coalesce(i.carrier_key, '') = '' AND i.message_id = 'link-' || reply_tokens.token_hash)) \
        OR (consumed_action = 'reschedule' \
            AND NOT EXISTS (SELECT 1 FROM staff_call_tasks t WHERE t.appointment_id = reply_tokens.appointment_id \
                            AND t.reason = 'reschedule_request' \
@@ -505,7 +505,9 @@ impl ReplyLinks {
             modality: None,
             received_at: None,
         };
-        let r = self.writeback.apply(req, ctx).await?;
+        // A link has one identity even when used through a voice carrier.
+        // Keep the carrier in the audit context, but use the scope checked by USED_UP.
+        let r = self.writeback.apply_for_carrier(req, ctx, "").await?;
         Ok(if r.status == ReplyStatus::Applied {
             let (kind, status) = if action == LinkAction::Confirm {
                 (Kind::Confirmed, LinkStatus::Confirmed)

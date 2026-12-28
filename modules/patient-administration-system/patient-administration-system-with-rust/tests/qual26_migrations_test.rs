@@ -114,3 +114,41 @@ async fn migrations_after_the_forward_only_one_go_down_and_up_again_and_leave_th
         "migrating up again does not rebuild the same schema"
     );
 }
+
+// AD-101, FR-18, FR-48. A previous receipt is still a retry after migration.
+// Never discard either carrier's row to restore the old global key.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL)"]
+async fn carrier_upgrade_preserves_known_and_unknown_origins_and_refuses_a_lossy_rollback() {
+    let url = common::database_url().unwrap();
+    let (keys, refused, remaining) = with_fresh_database(&url, async |db| {
+        migration::up_to(db, 20_261_227_000_105).await.map_err(fail)?;
+        db.batch(
+            "INSERT INTO inbound_texts (id, message_id, carrier, from_e164, body, received_at, person_id, intent, outcome, appointment_id)
+             VALUES (gen_random_uuid(), 'matched', 'label', '+447700900123', 'YES', now(), gen_random_uuid(), 'confirm', 'applied', gen_random_uuid());
+             INSERT INTO audit_log (id, entity_type, entity_id, action, user_id)
+             SELECT gen_random_uuid(), 'inbound_text', id, 'received', 'carrier:first' FROM inbound_texts;
+             INSERT INTO inbound_replies (id, message_id, action, appointment_id, person_id, channel, status, received_at)
+             SELECT gen_random_uuid(), message_id, 'confirm', appointment_id, person_id, 'sms', 'applied', received_at FROM inbound_texts;
+             INSERT INTO inbound_replies (id, message_id, action, appointment_id, person_id, status, received_at)
+             VALUES (gen_random_uuid(), 'unknown', 'confirm', gen_random_uuid(), gen_random_uuid(), 'applied', now())"
+        ).await?;
+        migration::up_to(db, 20_261_228_000_106).await.map_err(fail)?;
+        let keys = db.all(Stmt::text(
+            "SELECT carrier_key FROM inbound_replies ORDER BY message_id"
+        )).await?.iter().map(|row| row.col::<Option<String>>("carrier_key")).collect::<Result<Vec<_>>>()?;
+        db.batch(
+            "INSERT INTO inbound_replies (id, message_id, carrier_key, action, appointment_id, person_id, status, received_at)
+             VALUES (gen_random_uuid(), 'matched', encode(sha256('second'::bytea), 'hex'), 'confirm', gen_random_uuid(), gen_random_uuid(), 'applied', now())"
+        ).await?;
+        let refused = migration::down(db, 1).await.is_err();
+        let remaining = db.all(Stmt::text(
+            "SELECT carrier_key FROM inbound_replies WHERE message_id = 'matched'"
+        )).await?.len();
+        Ok((keys, refused, remaining))
+    }).await;
+    let first = patient_administration_system::exports::digest(b"first");
+    assert_eq!(keys, [Some(first), None]);
+    assert!(refused);
+    assert_eq!(remaining, 2);
+}

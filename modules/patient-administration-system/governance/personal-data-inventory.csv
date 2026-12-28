@@ -166,6 +166,7 @@ generated_letters,created_at,none,"Not personal data (structure, status, timesta
 generated_letters,updated_at,none,"Not personal data (structure, status, timestamps, places, templates)",record
 inbound_replies,id,none,"Not personal data (structure, status, timestamps, places, templates)",record
 inbound_replies,message_id,none,"Not personal data (structure, status, timestamps, places, templates)",record
+inbound_replies,carrier_key,none,Identify retries within one message carrier,record
 inbound_replies,action,none,"Not personal data (structure, status, timestamps, places, templates)",record
 inbound_replies,appointment_id,none,"Not personal data (structure, status, timestamps, places, templates)",record
 inbound_replies,person_id,identifier,Link a record to a person held by person-service,record
@@ -367,6 +368,7 @@ wards,created_at,none,"Not personal data (structure, status, timestamps, places,
 wards,updated_at,none,"Not personal data (structure, status, timestamps, places, templates)",record
 inbound_texts,id,none,"Not personal data (structure, status, timestamps, places, templates)",record
 inbound_texts,message_id,none,"Not personal data (structure, status, timestamps, places, templates)",record
+inbound_texts,carrier_key,none,Identify retries within one message carrier,record
 inbound_texts,carrier,none,"Not personal data (structure, status, timestamps, places, templates)",record
 inbound_texts,from_e164,contact,"A way to reach a person (their own or a carer's or emergency contact's): phone, email, name",record
 inbound_texts,body,free-text,May contain personal data copied from the record it describes,message

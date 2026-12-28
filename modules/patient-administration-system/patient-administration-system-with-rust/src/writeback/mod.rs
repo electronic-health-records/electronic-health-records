@@ -3,7 +3,7 @@
 //! A reply is one of `confirm`, `cancel` or `rebook`, identified by the channel's own
 //! `message_id`. Three guarantees:
 //!
-//! - **Idempotent.** The same `message_id` applies at most once; a second delivery returns the
+//! - **Idempotent.** Within a carrier the same `message_id` applies at most once; a second delivery returns the
 //!   first one's outcome with `duplicate: true`. Reusing a `message_id` for a *different* reply is
 //!   a conflict, not a silent replay.
 //! - **Atomic.** The change and the record that it was made commit together, or neither does.
@@ -65,7 +65,7 @@ impl ReplyAction {
 
 #[derive(Debug, Clone, Deserialize, utoipa::ToSchema)]
 pub struct ReplyRequest {
-    /// The channel's own id for the message. The idempotency key.
+    /// Message ID within the authenticated carrier. Unlabelled replies share one scope.
     pub message_id: String,
     pub action: ReplyAction,
     pub appointment_id: Uuid,
@@ -160,6 +160,30 @@ struct PostCommit {
     converted: Option<Uuid>,
 }
 
+/// FR-44, AD-101. The carrier identified by the authentication middleware
+/// takes precedence over any label supplied with a raw text. Unlabelled
+/// requests (including reply links) still share a single key.
+pub(crate) fn carrier_key(ctx: &UserContext, label: Option<&str>) -> String {
+    use sha2::{Digest, Sha256};
+
+    let name = ctx
+        .user_id
+        .as_deref()
+        .and_then(|id| id.strip_prefix("carrier:"))
+        .or(label)
+        .unwrap_or("")
+        .trim_matches(' ');
+    if name.is_empty() {
+        return String::new();
+    }
+    // Bound the index entry without imposing a new length limit on names.
+    // Migration 106 computes the same key for stored texts.
+    Sha256::digest(name.as_bytes())
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
+}
+
 impl WriteBackService {
     pub fn new(db: Pool, scheduling: Arc<SchedulingService>) -> Self {
         Self { db, scheduling }
@@ -207,18 +231,28 @@ impl WriteBackService {
         Ok(())
     }
 
-    #[tracing::instrument(skip_all, fields(action = ?req.action))]
     pub async fn apply(&self, req: ReplyRequest, ctx: &UserContext) -> Result<ReplyResult> {
+        self.apply_for_carrier(req, ctx, &carrier_key(ctx, None))
+            .await
+    }
+
+    #[tracing::instrument(skip_all, fields(action = ?req.action))]
+    pub(crate) async fn apply_for_carrier(
+        &self,
+        req: ReplyRequest,
+        ctx: &UserContext,
+        carrier: &str,
+    ) -> Result<ReplyResult> {
         Self::validate(&req)?;
-        if let Some(stored) = Self::stored(&self.db, &req).await? {
+        if let Some(stored) = Self::stored(&self.db, &req, carrier).await? {
             return Ok(stored);
         }
-        match self.apply_once(&req, ctx).await {
+        match self.apply_once(&req, ctx, carrier).await {
             Ok(r) => Ok(r),
             // Two deliveries of the same message raced; the loser rolled back whole, so there is
             // exactly one outcome to return.
             Err(e) if crate::db::sql::is_unique_violation(&e) => {
-                Self::stored(&self.db, &req).await?.ok_or_else(|| {
+                Self::stored(&self.db, &req, carrier).await?.ok_or_else(|| {
                     Error::internal("duplicate message_id reported but no stored reply found")
                 })
             }
@@ -259,13 +293,17 @@ impl WriteBackService {
     }
 
     /// The stored outcome for this message, if it was handled before.
-    async fn stored<C: Conn>(conn: &C, req: &ReplyRequest) -> Result<Option<ReplyResult>> {
+    async fn stored<C: Conn>(
+        conn: &C,
+        req: &ReplyRequest,
+        carrier: &str,
+    ) -> Result<Option<ReplyResult>> {
         let row = conn
             .one(Stmt::new(
                 "SELECT action, appointment_id, person_id, new_slot_id, modality, barrier_code, \
                  status, reject_reason, new_appointment_id \
-                 FROM inbound_replies WHERE message_id = $1",
-                [req.message_id.trim().into()],
+                 FROM inbound_replies WHERE message_id = $1 AND (carrier_key = $2 OR carrier_key IS NULL)",
+                [req.message_id.trim().into(), carrier.into()],
             ))
             .await?;
         let Some(row) = row else { return Ok(None) };
@@ -318,13 +356,21 @@ impl WriteBackService {
         }))
     }
 
-    async fn apply_once(&self, req: &ReplyRequest, ctx: &UserContext) -> Result<ReplyResult> {
+    async fn apply_once(
+        &self,
+        req: &ReplyRequest,
+        ctx: &UserContext,
+        carrier: &str,
+    ) -> Result<ReplyResult> {
+        let carrier = carrier.to_owned();
         let request = req.clone();
         let ctx = ctx.clone();
         let (result, post) = self
             .db
             .in_txn::<_, (ReplyResult, PostCommit)>(move |txn| {
-                Box::pin(async move { Self::decide_and_record(txn, &request, &ctx).await })
+                Box::pin(
+                    async move { Self::decide_and_record(txn, &request, &ctx, &carrier).await },
+                )
             })
             .await?;
         if let Some(a) = &post.cancelled {
@@ -353,16 +399,19 @@ impl WriteBackService {
         txn: &Txn,
         req: &ReplyRequest,
         ctx: &UserContext,
+        carrier: &str,
     ) -> Result<(ReplyResult, PostCommit)> {
         // Serialize deliveries of the same message. Without this, two simultaneous deliveries both
         // see "not handled yet", both do the work, and one fails after the other commits. The lock
         // lasts until this transaction ends; the second delivery then finds the first one's outcome.
+        // Preserve the original lock for unlabelled replies and links.
         txn.run(Stmt::new(
-            "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))",
-            [req.message_id.trim().into()],
+            "SELECT pg_advisory_xact_lock(hashtextextended($1,
+                CASE WHEN $2::text = '' THEN 0 ELSE hashtextextended($2, 0) END))",
+            [req.message_id.trim().into(), carrier.into()],
         ))
         .await?;
-        if let Some(already) = Self::stored(txn, req).await? {
+        if let Some(already) = Self::stored(txn, req, carrier).await? {
             return Ok((already, PostCommit::default()));
         }
         let mut post = PostCommit::default();
@@ -385,8 +434,8 @@ impl WriteBackService {
         let new_id = decision.new_appointment.as_ref().map(|a| a.id);
         txn.run(Stmt::new("INSERT INTO inbound_replies \
                (id, message_id, action, appointment_id, person_id, channel, barrier_code, new_slot_id, \
-                status, reject_reason, new_appointment_id, received_at, modality) \
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)",
+                status, reject_reason, new_appointment_id, received_at, modality, carrier_key) \
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)",
             [
                 Uuid::new_v4().into(),
                 req.message_id.trim().into(),
@@ -401,6 +450,7 @@ impl WriteBackService {
                 new_id.into(),
                 req.received_at.unwrap_or_else(jiff::Timestamp::now).into(),
                 req.modality.map(|m| m.as_str().to_string()).into(),
+                carrier.into(),
             ],
         ))
 .await?;

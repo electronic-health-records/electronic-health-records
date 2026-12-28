@@ -17,7 +17,7 @@
 //! - STOP is always acted on, even from an unknown or shared number: it opts the number (and the person,
 //!   if known) out of that channel (`communication::consent`), and START lifts it.
 //!
-//! Every inbound text is kept in `inbound_texts`, which is also the idempotency key for the carrier's id.
+//! Every inbound text is kept in `inbound_texts`, keyed by carrier and message id (AD-101).
 
 pub use patient_administration_system_domain::inbound::{
     INTENT_WORDS, InboundOutcome, StaffItem, TextOutcome, messages, parser,
@@ -49,10 +49,11 @@ const MAX_CANDIDATES: usize = 9;
 
 #[derive(Debug, Clone, Deserialize, utoipa::ToSchema)]
 pub struct InboundText {
-    /// The carrier's id for this message: the idempotency key.
+    /// A retry uses the same message ID and carrier. Other carriers can reuse this ID.
     pub message_id: String,
     pub from: String,
     pub body: String,
+    /// Carrier label for submissions without a carrier credential. The verified carrier takes precedence.
     #[serde(default)]
     pub carrier: Option<String>,
     /// The channel it arrived on: `sms` (the default), `whatsapp` or `apple_messages`. A STOP stops
@@ -95,6 +96,7 @@ struct Who {
 #[derive(Clone, Copy)]
 struct Reply<'a> {
     message_id: &'a str,
+    carrier: &'a str,
     intent: Intent,
     action: Intent,
     appointment_id: Uuid,
@@ -179,21 +181,22 @@ impl InboundService {
             return Err(Error::validation("body is longer than any text message"));
         }
         let from = normalise_e164(&text.from, self.default_country_code.as_deref())?;
-        if let Some(stored) = self.stored(&message_id, &from).await? {
+        let key = crate::writeback::carrier_key(ctx, text.carrier.as_deref());
+        let carrier = key.as_str();
+        if let Some(stored) = self.stored(&message_id, carrier, &from).await? {
             return Ok(stored);
         }
         let now = text
             .received_at
             .map_or_else(jiff::Timestamp::now, |t| t.min(Timestamp::now()));
         let intent = parser::parse(&text.body);
-        let channel = match text
+        match text
             .channel
             .as_deref()
             .map(str::trim)
             .filter(|c| !c.is_empty())
         {
-            None => "sms",
-            Some(c @ ("sms" | "whatsapp" | "apple_messages")) => c,
+            None | Some("sms" | "whatsapp" | "apple_messages") => {}
             Some(_) => {
                 return Err(Error::validation(
                     "channel must be sms, whatsapp or apple_messages",
@@ -201,7 +204,7 @@ impl InboundService {
             }
         };
         let d = self
-            .decide(&message_id, &from, intent, channel, now, ctx)
+            .decide(&message_id, &from, intent, carrier, now, ctx)
             .await?;
 
         let body: String = text.body.chars().take(MAX_BODY).collect();
@@ -209,8 +212,8 @@ impl InboundService {
         let txn = self.db.begin_txn().await?;
         let inserted = txn
             .run(Stmt::new("INSERT INTO inbound_texts (id, message_id, carrier, from_e164, body, received_at, person_id, intent, outcome, \
-                   appointment_id, candidates, pending_intent, reply_text) \
-                 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) ON CONFLICT (message_id) DO NOTHING",
+                   appointment_id, candidates, pending_intent, reply_text, carrier_key) \
+                 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) ON CONFLICT (message_id, carrier_key) DO NOTHING",
                 [
                     id.into(),
                     message_id.clone().into(),
@@ -225,13 +228,16 @@ impl InboundService {
                     d.candidates.as_ref().map(|c| serde_json::json!(c)).into(),
                     d.pending_intent.map(String::from).into(),
                     d.reply_text.clone().into(),
+                    carrier.into(),
                 ],
             ))
 .await?;
         if inserted.rows_affected() == 0 {
-            // Two deliveries of the same message raced; the other one's outcome stands.
+            // Release the connection before reading the winner's outcome,
+            // even if the pool has only one connection.
+            txn.rollback().await?;
             return self
-                .stored(&message_id, &from)
+                .stored(&message_id, carrier, &from)
                 .await?
                 .ok_or_else(|| Error::internal("inbound text vanished"));
         }
@@ -258,11 +264,16 @@ impl InboundService {
         })
     }
 
-    async fn stored(&self, message_id: &str, from: &str) -> Result<Option<InboundOutcome>> {
+    async fn stored(
+        &self,
+        message_id: &str,
+        carrier: &str,
+        from: &str,
+    ) -> Result<Option<InboundOutcome>> {
         let row = self
             .db
-            .one(Stmt::new("SELECT from_e164, intent, outcome, reply_text, person_id, appointment_id FROM inbound_texts WHERE message_id = $1",
-                [message_id.into()],
+            .one(Stmt::new("SELECT from_e164, intent, outcome, reply_text, person_id, appointment_id FROM inbound_texts WHERE message_id = $1 AND carrier_key = $2",
+                [message_id.into(), carrier.into()],
             ))
 .await?;
         let Some(r) = row else { return Ok(None) };
@@ -349,7 +360,7 @@ impl InboundService {
         message_id: &str,
         from: &str,
         intent: Intent,
-        _channel: &str,
+        carrier: &str,
         now: Timestamp,
         ctx: &UserContext,
     ) -> Result<Decision> {
@@ -408,6 +419,7 @@ impl InboundService {
         }
         let reply = Reply {
             message_id,
+            carrier,
             intent,
             action,
             appointment_id,
@@ -619,6 +631,7 @@ impl InboundService {
     ) -> Result<Decision> {
         let Reply {
             message_id,
+            carrier,
             intent,
             action,
             appointment_id,
@@ -640,7 +653,7 @@ impl InboundService {
             modality: None,
             received_at: Some(now),
         };
-        let result = self.writeback.apply(req, ctx).await?;
+        let result = self.writeback.apply_for_carrier(req, ctx, carrier).await?;
         let when = result
             .appointment
             .as_ref()

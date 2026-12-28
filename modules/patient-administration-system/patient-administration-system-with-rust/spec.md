@@ -631,6 +631,10 @@ Lives in [`README.md`](README.md#api-endpoint-reference) — the single source o
 
 ## 9. Data Model Specification
 
+**Inbound messages (AD-101, FR-18, FR-48).** Use the [carrier and message ID](../spec/10-persistence.md)
+for both the inbound text and its write-back. The authenticated carrier takes precedence
+over a label in the text. Concurrent retries within that scope must still act once.
+
 ### 9.1 Schema overview
 
 **~28 tables in PostgreSQL** at v0.44.0 (down from 32 at v0.43.0), grouped:

@@ -8,6 +8,10 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **Changed (AD-74 to AD-79, AD-85)** — Weight changes invalidate both approvals and cached scores. Only future bookings can be scored. Calibration excludes late, deleted and mismatched predictions. Rollbacks preserve live periods. The fairness report excludes later inputs and identifies unavailable history. Hourly passes skip current scores and report failures.
 - **Limits** — Legacy reviews cannot establish which weights were active. Rollout history depends on surviving audit events. No clinical review or real-world calibration took place.
 
+### 2026-12-28 — Scope retries to the carrier (AD-101, PAS H-08)
+
+- Both inbound tables use a carrier key with the original message ID. A signed carrier takes precedence over the label in a text. A link and its phone menu still share one claim. Migration 106 refuses a downgrade if two carriers have used the same ID. Earlier lost replies were not restored.
+
 ### 2026-12-28 — Replay appointment plans (AD-49, FR-268, PAS H-26)
 
 - `pas-check-series` reuses the booking calculation and compares counts per instant. A rule it cannot replay is reported separately. Only synthetic data was tested. This command does not change the service, the booking rules or any appointment.

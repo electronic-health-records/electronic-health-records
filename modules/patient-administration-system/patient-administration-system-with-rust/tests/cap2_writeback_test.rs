@@ -711,3 +711,31 @@ async fn a_reply_without_what_its_action_needs_and_a_batch_that_is_too_large_are
     assert!(matches!(r, Err(Error::Validation(_))), "{:?}", r.is_ok());
     assert_eq!(slot_status(&w, w.slot).await, SlotStatus::Busy);
 }
+
+// AD-101, FR-18. An old rejection without a known origin must not turn into
+// a fresh cancellation when the same reply arrives under a carrier credential.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL)"]
+async fn a_legacy_reply_without_a_known_carrier_still_prevents_a_second_action() {
+    use patient_administration_system::db::sql::{Conn, Stmt};
+    let w = world(5).await;
+    let r = reply(&w, "legacy", ReplyAction::Cancel);
+    w.state.db.run(Stmt::new(
+        "INSERT INTO inbound_replies
+            (id, message_id, carrier_key, action, appointment_id, person_id, status, reject_reason, received_at)
+         VALUES (gen_random_uuid(), $1, NULL, 'cancel', $2, $3, 'rejected', 'unknown_appointment', now())",
+        [r.message_id.clone().into(), w.appt.id.into(), w.person.into()],
+    )).await.unwrap();
+    let ctx = UserContext {
+        user_id: Some("carrier:second".into()),
+        ..Default::default()
+    };
+    let outcome = w.state.writeback.apply(r, &ctx).await.unwrap();
+    assert!(outcome.duplicate);
+    assert_eq!(outcome.status, ReplyStatus::Rejected);
+    assert_eq!(slot_status(&w, w.slot).await, SlotStatus::Busy);
+    assert_eq!(
+        common::audit_count(&w.state.db, w.appt.id, "reply_cancel").await,
+        0
+    );
+}

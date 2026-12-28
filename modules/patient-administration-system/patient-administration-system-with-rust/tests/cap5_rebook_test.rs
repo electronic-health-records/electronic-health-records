@@ -656,3 +656,29 @@ async fn held_and_owner_busy_times_are_not_offered() {
         .unwrap();
     assert_eq!(offered().await, vec![own.id, later.id]);
 }
+
+// AD-101, PA-03. An unrelated carrier receipt cannot finish an interrupted link
+// claim. A confirmation over the phone does finish it, even after two minutes.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL)"]
+async fn only_the_link_action_completes_a_link_claim_even_when_used_by_phone() {
+    let w = world().await;
+    let token = link(&w).await;
+    let carrier = UserContext {
+        user_id: Some("carrier:voice".into()),
+        ..Default::default()
+    };
+    w.s.db.run(Stmt::new(
+        "INSERT INTO inbound_replies (id, message_id, carrier_key, action, appointment_id, person_id, status, received_at)
+         SELECT gen_random_uuid(), 'link-' || token_hash, encode(sha256('voice'::bytea), 'hex'),
+                'confirm', appointment_id, person_id, 'rejected', now()
+           FROM reply_tokens WHERE appointment_id = $1",
+        [w.appt.id.into()],
+    )).await.unwrap();
+    cut_off_claim(&w, "confirm", 5).await;
+    assert_eq!(w.s.reply_links.info(&token).await.unwrap().state, "open");
+    w.s.ivr.press(&token, "menu", '1', &carrier).await.unwrap();
+    assert_eq!(replies_by_link(&w).await, 1);
+    cut_off_claim(&w, "confirm", 5).await;
+    assert_eq!(w.s.reply_links.info(&token).await.unwrap().state, "used");
+}

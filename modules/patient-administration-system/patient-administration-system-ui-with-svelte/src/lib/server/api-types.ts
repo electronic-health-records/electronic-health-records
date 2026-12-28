@@ -2771,8 +2771,8 @@ export interface paths {
       cookie?: never;
     };
     /**
-     * `GET /api/noshow/priority-list`: appointments above the high threshold that nobody has dealt with yet,
-     *     soonest first, with the factors. Clear one by recording an outcome on its task
+     * `GET /api/noshow/priority-list`: appointments selected by capacity with a call still open,
+     *     highest probability first, then soonest appointment, with the factors. Clear one by recording an outcome on its task
      *     (`POST /api/staff-call-tasks/{task_id}/outcome`).
      */
     get: operations["get_api_noshow_priority_list"];
@@ -6067,7 +6067,8 @@ export interface paths {
     /**
      * `POST /api/write-back/replies`: apply one reply. A reply that cannot be applied for a
      *     deterministic reason is still `200` with `status: "rejected"` and a `reject_reason`: the sender
-     *     should not retry it. Malformed input is `400`; a reused `message_id` is `409`.
+     *     should not retry it. Malformed input is `400`. Reusing a message ID for a different reply
+     *     from the same carrier gives `409`.
      */
     post: operations["post_api_write_back_replies"];
     delete?: never;
@@ -12535,6 +12536,7 @@ export interface components {
     };
     InboundText: {
       body: string;
+      /** @description Carrier label for submissions without a carrier credential. The verified carrier takes precedence. */
       carrier?: string | null;
       /**
        * @description The channel it arrived on: `sms` (the default), `whatsapp` or `apple_messages`. A STOP stops
@@ -12542,7 +12544,7 @@ export interface components {
        */
       channel?: string | null;
       from: string;
-      /** @description The carrier's id for this message: the idempotency key. */
+      /** @description A retry uses the same message ID and carrier. Other carriers can reuse this ID. */
       message_id: string;
       /** Format: date-time */
       received_at?: string | null;
@@ -13251,7 +13253,7 @@ export interface components {
     PressBody: {
       /** @description One key: 0 to 9. */
       digit: string;
-      /** @description The `state` the last reply gave (`menu`, `times`, `cancel_sure`). */
+      /** @description Echo the complete state from the last reply. Each time menu identifies its own offer. */
       state: string;
       token: string;
     };
@@ -13782,7 +13784,7 @@ export interface components {
       appointment_id: string;
       barrier_code?: components["schemas"]["BarrierCode"] | null;
       channel?: string | null;
-      /** @description The channel's own id for the message. The idempotency key. */
+      /** @description Message ID within the authenticated carrier. Unlabelled replies share one scope. */
       message_id: string;
       modality?: components["schemas"]["Modality"] | null;
       /**

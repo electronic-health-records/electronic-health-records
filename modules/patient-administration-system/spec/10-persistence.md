@@ -7,6 +7,24 @@ PostgreSQL 19. Schema is owned by the migration crate `patient-administration-sy
 - A migration MUST be safe to run twice where it can be (guard renames with an existence check).
 - Container volume: Postgres 18 and later images want the volume at `/var/lib/postgresql`, not `/var/lib/postgresql/data`.
 
+## Carrier message IDs (AD-101, FR-18, FR-47, FR-48)
+
+Use the pair of carrier and message ID for receipt, retry and conflict checks on both
+`inbound_texts` and `inbound_replies`. Forward the same pair when a text changes an
+appointment. The original ID and reported carrier remain available. A different number
+reusing the same pair MUST still be refused. Reply links use their own token as the
+message ID in the empty scope, even when the same link is used by phone. A carrier
+message with the same ID MUST NOT count as a completed link action.
+
+Migration 106 adds `carrier_key` to each table. Use the lowercase hex SHA-256 of the
+UTF-8 name after removing surrounding spaces. This bounds the index entry without
+truncating a name. Use an empty key for an empty name. For earlier texts use the carrier in the
+receipt audit row when available, otherwise the supplied name or the empty key.
+A reply can inherit that key from a text with the same message ID, appointment, person
+and receipt time. An older reply with no reliable match keeps a null key and reserves
+its ID across carriers to prevent a second action. New replies without a carrier use the
+empty key. Rolling back MUST fail if restoring global uniqueness would discard messages.
+
 ## Recurring appointments (AD-49, FR-268, H-26)
 
 The [series check](../patient-administration-system-with-rust/src/bin/check_series.rs)

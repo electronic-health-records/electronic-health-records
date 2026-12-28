@@ -1,5 +1,22 @@
 # Runbook
 
+## Carrier message IDs (AD-101)
+
+Pause inbound deliveries and drain old PAS instances before applying migration 106
+with `pas-migrate up`. The old writer requires a globally unique message ID. Resume
+deliveries only with the upgraded writers. Check with synthetic messages that two
+carriers can use one ID and a retry on the same carrier returns the stored result.
+
+Use a stable carrier ID across retries and credential rotation. Keep names distinct.
+For signed requests PAS uses the verified carrier. For texts submitted without that
+credential it uses the supplied carrier label. Unlabelled submissions share one scope.
+
+A reply of uncertain origin from before the upgrade keeps its old protection across
+carriers. Review any conflict against the original delivery records. A missing opt-out
+or cancellation cannot be reconstructed from a rejected delivery. Do not replay a
+batch blindly. Once two carriers have used the same ID, the old schema cannot represent
+both rows and the downgrade fails. Keep both rows and use the upgraded service.
+
 ## Check recurring visits (AD-49, FR-268, H-26)
 
 Older series can be an hour out after a clock change or miss a week at New Year.

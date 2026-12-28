@@ -7,6 +7,10 @@ the member crates at a point in time. For per-crate detail, see:
 - [`patient-administration-system-frontend/CHANGELOG.md`](patient-administration-system-frontend/CHANGELOG.md)
 - [`patient-administration-system-ui-with-svelte/CHANGELOG.md`](patient-administration-system-ui-with-svelte/CHANGELOG.md)
 
+## 2026-12-28 — Keep carrier replies separate (AD-101, FR-18, FR-47, FR-48, H-08)
+
+- Texts, single replies and batches can now reuse another carrier's message ID. [Migration 106](operations/runbook.md#carrier-message-ids-ad-101) keeps earlier replies of uncertain origin protected against replay. Testing used synthetic messages. The separate issue of saving a text and its action atomically remains open (AD-102).
+
 ## 2026-12-28 — Check recurring visit times (AD-49, FR-268, H-26)
 
 - The [series check](operations/runbook.md#check-recurring-visits-ad-49-fr-268-h-26) lists gaps, extra starts and repeats in one read-only snapshot. An operator supplies the clinic's time zone. The check cannot distinguish an old scheduling fault from an intentional move.
