@@ -968,8 +968,8 @@ destructive named POSTs (`auth::DESTRUCTIVE_POST_SUFFIXES` — `/merge`,
 bulk-import features), and the shared engine in
 `authentication-verifier` 0.3 evaluates the policy over the token's
 `attrs` claim, first-match-wins. Configure with `CARE_PATHWAY_ABAC_POLICY`
-(inline JSON) or `CARE_PATHWAY_ABAC_POLICY_FILE` (path); unset or
-unparsable ⇒ warn-log + the built-in default policy (any authenticated
+(inline JSON) or `CARE_PATHWAY_ABAC_POLICY_FILE` (path); with neither
+set, the built-in default policy (any authenticated
 subject reads; `access=write` writes; `access=admin` adds DELETE/merge;
 `svc=true` does everything). `401` = missing/bad credential; `403` =
 valid credential, policy denied (the body names the deciding rule). This
@@ -978,8 +978,16 @@ supersedes the earlier per-crate roles/RBAC sketch. **Hot-reloadable**
 reads per request, and — when `CARE_PATHWAY_ABAC_POLICY_FILE` is set — a
 background loop (`auth::spawn_policy_watcher`) polls the file's mtime
 every 15 s and calls `reload_policy()` on a change, so an operator can
-edit the policy without a restart; a malformed edit falls back to the
-built-in default rather than leaving the service unprotected.
+edit the policy without a restart.
+
+**A policy that cannot be used (AD-35, 2026-12-28).** A configured policy that
+cannot be read or parsed is never replaced by the built-in one, which allows
+every read and would drop the deployment's deny and mask rules. At start the
+service refuses to run. On a reload the rules in force stay, an error is
+logged, and the file is read again at each poll until it can be used. This
+replaces the fallback to the built-in default recorded on 2026-08-01. It does
+not catch a policy that parses but says the wrong thing: an unknown field in
+a rule is ignored.
 
 ## 10. Persistence
 

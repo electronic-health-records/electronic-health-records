@@ -4,6 +4,13 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-28 — A broken access policy no longer opens the care pathway registry (AD-35, care pathway H-003)
+
+- **Changed:** a half-written or unreadable access policy was replaced within 15 seconds by the built-in one, which lets every signed-in user read everything unmasked. Now the rules in force stay and an error is logged, and the service does not start on such a policy. This reverses a choice recorded on 2026-08-01, on the advice of the audit.
+- **Check before upgrading:** a care pathway deployment whose policy was already broken will not start.
+- **Checked:** unit tests, the module's database tests, and the built service started on a broken file, and on a good one that was then broken and mended.
+- **Not done / not verified:** nothing alerts on the error, and a policy that parses but says the wrong thing is still applied.
+
 ## 2026-12-28 — Two draft pathways gain what their source says (AD-105, H-053)
 
 - **Added (changes what a clinician is offered):** version 2 of two suspicion pathways. England's cancer pathway has an **immediate** referral, same day and priority stat, beside the two bands it had. Sleep apnoea takes two more reasons for faster assessment: before major surgery, and non-arteritic anterior ischaemic optic neuropathy. New suspicions are raised under version 2; a stored one keeps version 1 and its screen says a newer one exists.

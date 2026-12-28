@@ -532,7 +532,8 @@ validation (ICD/SNOMED/UUID/DOI/BCP-47) + `?limit=`/`?cursor=`
 cursor pagination on list and search + boot-time published-key fetch over HTTP
 plus a background refresh loop (`CARE_PATHWAY_PASETO_KEYS_URL` /
 `_REFRESH_SECS`) and ABAC-policy hot-reload
-(`CARE_PATHWAY_ABAC_POLICY_FILE`), all without a restart; **time-based
+(`CARE_PATHWAY_ABAC_POLICY_FILE`; a configured policy that cannot be used
+stops the start and, on a reload, changes nothing), all without a restart; **time-based
 analysis** (segment/clock recording, per-instance and cohort TBA,
 ranked constraints, Little's-Law flow, a default-off Prometheus
 flow-gauge family) and **cross-service journey links** (`continues_as`

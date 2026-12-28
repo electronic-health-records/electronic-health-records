@@ -9,6 +9,19 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Changed — An access policy that cannot be used is no longer replaced (AD-35, H-003)
+
+- A configured policy (`CARE_PATHWAY_ABAC_POLICY` or `_FILE`) that cannot be
+  read or parsed now **stops the start**, and on a reload **leaves the rules in
+  force**, logging an error at each poll. Before, the built-in policy replaced
+  it, which lets every signed-in user read everything unmasked.
+- `auth::policy_from_env` and `auth::reload_policy` return a `Result`;
+  `auth::load_policy` and `auth::init_policy` are new.
+- **Check before upgrading:** a deployment whose policy was already broken ran
+  on the built-in one and will now not start.
+- **Not done / not verified:** no alert on the logged error, and a policy that
+  parses but says the wrong thing is still applied.
+
 ### Added — Open enrolment report tests (AD-49, H-006)
 
 - PostgreSQL tests run the [registry check](../operations/ad-49-open-enrolments.sql)

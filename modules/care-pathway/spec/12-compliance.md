@@ -424,7 +424,8 @@ is constant-time (`Mac::verify_slice`) — a timing oracle would let an
 attacker with write access recover a valid tag byte by byte without ever
 holding the key. The key is never logged, only its length on rejection.
 A missing or malformed key disables MAC writing and logs it rather than
-blocking boot, matching the ABAC-policy and PASETO-key loaders; the
+blocking boot, matching the PASETO-key loader (the ABAC-policy loader now
+stops the boot, AD-35); the
 consequence is visible, because `mac_absent` then climbs in every report.
 
 #### The external witness: checkpoints kept off-box

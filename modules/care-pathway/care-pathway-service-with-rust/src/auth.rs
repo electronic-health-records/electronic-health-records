@@ -58,15 +58,18 @@
 //! token's `attrs` claim. The policy is read once from
 //! `CARE_PATHWAY_ABAC_POLICY` (inline JSON) or
 //! `CARE_PATHWAY_ABAC_POLICY_FILE` (path) and cached process-wide
-//! ([`policy`], mirroring [`require_auth`]); unset or unparsable ⇒ the
-//! built-in default policy (`svc=true` ⇒ everything; `access=admin` ⇒
-//! destructive+write; `access=write` ⇒ write; otherwise read-only) —
-//! the service always boots. **401** = missing/bad credential; **403**
+//! ([`policy`], mirroring [`require_auth`]). A configured policy that cannot
+//! be read or parsed stops the boot, and on a reload leaves the rules in
+//! force (AD-35). With none configured, the built-in default policy (`svc=true` ⇒ everything; `access=admin` ⇒
+//! destructive+write; `access=write` ⇒ write; otherwise read-only).
+//! **401** = missing/bad credential; **403**
 //! = valid credential, policy denied (body carries the deciding rule).
 
 use std::sync::OnceLock;
 
-use authentication_verifier::{Action, Claims, Policy, ReloadablePolicy};
+use authentication_verifier::{
+    Action, ActionPattern, Claims, Effect, Policy, ReloadablePolicy, Rule,
+};
 #[cfg(feature = "paseto")]
 use authentication_verifier::{ReloadableVerifier, Verifier};
 use axum::extract::FromRequestParts;
@@ -335,53 +338,94 @@ pub fn derive_action(method: &Method, path: &str) -> Action {
     }
 }
 
-/// Load the ABAC policy: `CARE_PATHWAY_ABAC_POLICY` (inline JSON) wins,
-/// then `CARE_PATHWAY_ABAC_POLICY_FILE` (path to a JSON file), else the
-/// built-in default policy. A present-but-unparsable policy (bad JSON,
-/// unknown effect/action names, unreadable file) `tracing::warn!`s and
-/// falls back to the default — the service always boots, matching the
-/// key-fetch posture.
-#[must_use]
-pub fn policy_from_env() -> Policy {
-    let source = std::env::var("CARE_PATHWAY_ABAC_POLICY")
-        .ok()
-        .filter(|v| !v.trim().is_empty())
-        .or_else(|| {
-            let path = std::env::var("CARE_PATHWAY_ABAC_POLICY_FILE")
-                .ok()
-                .filter(|v| !v.trim().is_empty())?;
-            match std::fs::read_to_string(path.trim()) {
-                Ok(contents) => Some(contents),
-                Err(error) => {
-                    tracing::warn!(%error, %path, "ABAC policy file unreadable; using the built-in default policy");
-                    None
-                }
-            }
-        });
-    match source {
-        Some(json) => Policy::from_json(&json).unwrap_or_else(|error| {
-            tracing::warn!(%error, "ABAC policy JSON invalid; using the built-in default policy");
-            Policy::default_policy()
-        }),
-        None => Policy::default_policy(),
+/// Read a configured ABAC policy: `inline` (`CARE_PATHWAY_ABAC_POLICY`) wins,
+/// then the file at `path` (`CARE_PATHWAY_ABAC_POLICY_FILE`). A blank value is
+/// an unset one, and with neither the built-in default policy applies.
+///
+/// # Errors
+///
+/// A policy that is configured and cannot be read or parsed. The built-in one
+/// does not stand in for it: that allows every read, so it would drop a
+/// deployment's deny and mask rules (AD-35).
+pub fn load_policy(inline: Option<&str>, path: Option<&str>) -> Result<Policy, String> {
+    let set = |v: &&str| !v.trim().is_empty();
+    let json = if let Some(inline) = inline.filter(set) {
+        inline.to_string()
+    } else if let Some(path) = path.filter(set) {
+        std::fs::read_to_string(path.trim())
+            .map_err(|error| format!("ABAC policy file {} cannot be read: {error}", path.trim()))?
+    } else {
+        return Ok(Policy::default_policy());
+    };
+    Policy::from_json(&json).map_err(|error| format!("ABAC policy is not valid: {error}"))
+}
+
+/// [`load_policy`] with the two environment variables.
+///
+/// # Errors
+///
+/// As [`load_policy`].
+pub fn policy_from_env() -> Result<Policy, String> {
+    let var = |name| std::env::var(name).ok();
+    load_policy(
+        var("CARE_PATHWAY_ABAC_POLICY").as_deref(),
+        var("CARE_PATHWAY_ABAC_POLICY_FILE").as_deref(),
+    )
+}
+
+/// Refuses every action, for a policy asked for before [`init_policy`] that
+/// cannot be used.
+fn refuse_everything() -> Policy {
+    Policy {
+        rules: vec![Rule {
+            effect: Effect::Deny,
+            actions: vec![ActionPattern::Any],
+            when: std::collections::BTreeMap::new(),
+            obligations: Vec::new(),
+        }],
     }
 }
 
-/// The process-wide ABAC policy, read once from the environment
-/// ([`policy_from_env`]) and cached — restart to change. Mirrors
-/// [`require_auth`]: a process-wide `OnceLock` built lazily.
+/// The process-wide ABAC policy, loaded at boot by [`init_policy`]. Mirrors
+/// [`require_auth`]: a process-wide `OnceLock` built from the environment.
 #[must_use]
 pub fn policy() -> &'static ReloadablePolicy {
     static POLICY: OnceLock<ReloadablePolicy> = OnceLock::new();
-    POLICY.get_or_init(|| ReloadablePolicy::new(policy_from_env()))
+    POLICY.get_or_init(|| {
+        ReloadablePolicy::new(policy_from_env().unwrap_or_else(|error| {
+            tracing::error!(%error, "refusing every request");
+            refuse_everything()
+        }))
+    })
 }
 
-/// Re-read the ABAC policy from the environment and swap it into the
-/// live [`policy`] holder. A malformed policy falls back to the built-in
-/// default, so a bad edit can never leave the service unprotected.
-pub fn reload_policy() {
-    policy().store(policy_from_env());
+/// Load the configured policy into [`policy`] before the service answers.
+///
+/// # Errors
+///
+/// As [`load_policy`]; the service does not start.
+pub fn init_policy() -> Result<(), String> {
+    let loaded = policy_from_env()?;
+    policy().store(loaded);
+    Ok(())
+}
+
+/// Swap a freshly read policy into `holder`, or leave the one there.
+fn reload_into(holder: &ReloadablePolicy, loaded: Result<Policy, String>) -> Result<(), String> {
+    holder.store(loaded?);
+    Ok(())
+}
+
+/// Re-read the ABAC policy from the environment and swap it into the live
+/// [`policy`] holder.
+///
+/// # Errors
+///
+/// As [`load_policy`]; the rules in force stay as they are.
+pub fn reload_policy() -> Result<(), String> {
+    reload_into(policy(), policy_from_env())?;
     tracing::info!("ABAC policy reloaded");
+    Ok(())
 }
 
 /// How often the policy-file watcher polls for a change (seconds).
@@ -412,8 +456,14 @@ pub fn spawn_policy_watcher() {
             ticker.tick().await;
             let now = file_mtime(&path);
             if now != last {
-                last = now;
-                reload_policy();
+                // `last` moves only on success, so that a file caught half
+                // written, or gone, is tried again at the next tick.
+                match reload_policy() {
+                    Ok(()) => last = now,
+                    Err(error) => {
+                        tracing::error!(%error, "ABAC policy not reloaded; the rules in force stay");
+                    }
+                }
             }
         }
     });
@@ -1469,16 +1519,59 @@ mod tests {
         assert_eq!(denied.1, "default deny");
     }
 
-    /// `policy_from_env` never breaks boot: bad policy JSON is an
-    /// `Err` (never a panic) and the fallback path yields the built-in
-    /// default policy.
+    const MASKING: &str =
+        r#"{"rules":[{"effect":"allow","actions":["read"],"obligations":["mask"]}]}"#;
+
+    /// AD-35: a configured policy that cannot be used is never replaced by the built-in one, which allows every read.
     #[test]
-    fn bad_policy_json_falls_back_to_default() {
-        assert!(Policy::from_json("{ not json").is_err());
+    fn a_configured_policy_that_cannot_be_used_is_an_error() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("policy.json");
+        let path = file.to_str().unwrap();
+        for bad in ["", "{", "{ not json", r#"{"rules":[{"effect":"maybe"}]}"#] {
+            std::fs::write(&file, bad).unwrap();
+            assert!(load_policy(None, Some(path)).is_err(), "{bad:?}");
+        }
+        std::fs::remove_file(&file).unwrap();
+        assert!(load_policy(None, Some(path)).is_err(), "no such file");
+        assert!(load_policy(Some("{"), None).is_err(), "inline");
+    }
+
+    #[test]
+    fn the_built_in_policy_applies_only_where_none_is_configured() {
+        assert_eq!(load_policy(None, None), Ok(Policy::default_policy()));
         assert_eq!(
-            Policy::from_json("{ not json").unwrap_or_else(|_| Policy::default_policy()),
-            Policy::default_policy()
+            load_policy(Some(" "), Some("")),
+            Ok(Policy::default_policy())
         );
+        let masking = Policy::from_json(MASKING).unwrap();
+        assert_eq!(
+            load_policy(Some(MASKING), Some("/no/such/file")),
+            Ok(masking)
+        );
+    }
+
+    #[test]
+    fn a_broken_file_leaves_the_rules_in_force_until_it_is_mended() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("policy.json");
+        let path = file.to_str().unwrap();
+        let masking = Policy::from_json(MASKING).unwrap();
+        let holder = ReloadablePolicy::new(masking.clone());
+        std::fs::write(&file, "{\"rules\":[").unwrap();
+        assert!(reload_into(&holder, load_policy(None, Some(path))).is_err());
+        assert_eq!(*holder.current(), masking);
+        std::fs::write(&file, r#"{"rules":[]}"#).unwrap();
+        assert!(reload_into(&holder, load_policy(None, Some(path))).is_ok());
+        assert!(holder.current().rules.is_empty());
+    }
+
+    #[test]
+    fn the_policy_of_last_resort_refuses_reads_too() {
+        let rules = refuse_everything().rules;
+        assert_eq!(rules.len(), 1);
+        assert_eq!(rules[0].effect, Effect::Deny);
+        assert!(rules[0].when.is_empty() && rules[0].actions[0].matches(Action::Read));
     }
 
     /// Serve `keys` as JSON from a local ephemeral-port HTTP listener

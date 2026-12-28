@@ -164,12 +164,15 @@ impl App {
     ///
     /// # Errors
     ///
-    /// Infallible here; the signature is axa's.
+    /// When a configured ABAC policy cannot be read or parsed, or the search
+    /// sync cannot start.
     pub async fn after_routes(router: AxumRouter, ctx: &AppContext) -> Result<AxumRouter> {
         crate::outbox_metrics::watch(ctx.db.clone());
         // Seed the verifier before serving so `enforce()`/`AuthUser`
         // consult the boot-fetched key set from the first request on.
         auth::init_from_env().await;
+        // A configured access policy that cannot be used stops the boot (AD-35).
+        auth::init_policy().map_err(Error::Message)?;
         // Key rotation and policy edits without a restart: both loops are
         // no-ops unless their source is configured
         // (`CARE_PATHWAY_PASETO_KEYS_URL` / `CARE_PATHWAY_ABAC_POLICY_FILE`).
