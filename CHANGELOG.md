@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-28 — Test the reasons reported by audit verification (HO-20)
+
+- A service unit test covers the three distinct reasons for a broken row and the three outcomes without a break. The [first five misses](docs/maintainability/mutation-testing.md#first-audit-results-2026-12-28) are accounted for.
+- No change to verification or clinical behaviour. The full mutation run is still in progress and uses the earlier tests.
+
 ## 2026-12-28 — Check earlier merges for stranded follow-ups (AD-99, H-020, PAS H-35)
 
 - A [read-only report](modules/patient-administration-system/operations/ad-99-follow-ups.sql) separates evidence of a merge from requests naming a different person from their episode. It includes closed episodes and handled requests.

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **HO-20**. Test which audit row verdicts carry a reason and how the three reasons differ. No change to verification or the API. The full mutation run is still in progress.
+
 ## [0.6.0] - 2026-12-28
 
 **NOT FOR CLINICAL USE.** This version uses domain 0.6.1 and matcher 0.14.0. None of the changes below has been reviewed by a clinician or a Clinical Safety Officer. The [trainer notes](../operations/release/trainer-notes-0.6.0.md) say what changes for people who use it.

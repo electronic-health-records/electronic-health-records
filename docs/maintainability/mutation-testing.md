@@ -23,6 +23,24 @@ commands take `--lib`, and the probe caught its one mutation. This check says no
 about how many of the service's mutations its tests catch. The separate domain run uses
 `--no-config` and still runs its integration tests.
 
+### First audit results (2026-12-28)
+
+The service run is still in progress. Three timeouts during heavy machine load
+(two in `hex`, one in `preimage`) need another run. These are the first five misses
+in `src/audit.rs`.
+
+- `Chain::check` accepting the `UnknownKey` arm unconditionally. The earlier `whole`
+  check already requires a nonempty ID for that format. The existing malformed-input
+  tests cover the empty ID. Keep the guard.
+- `RowCheck::breaks` returning `None`, an empty reason or `xyzzy`. Only the database
+  tests exercised the reason. The new library test covers all six verdicts. Replaying
+  the three saved diffs in isolation confirmed the test passes with the original
+  method and fails with each variant. The full run uses the earlier test suite.
+- `chain` inverting the condition for the startup warning. This changes which
+  installations see the warning. The library tests do not capture tracing from
+  the process-wide initializer. This logging gap was also recorded on 25 November.
+  The verdict test does not cover it.
+
 ## The whole domain crate (2026-12-28, QI-25)
 
 `sh scripts/mutants.sh domain`: every file, with the crate's own tests only (no database, no service tests), four jobs,

@@ -1718,6 +1718,26 @@ mod tests {
 
     use super::*;
 
+    /// HO-20. Only a broken row has a reason. A row we cannot check is reported separately.
+    #[test]
+    fn a_break_names_the_problem_and_an_unchecked_row_is_not_a_break() {
+        for (row, detail) in [
+            (RowCheck::Mismatch, "does not match its content"),
+            (RowCheck::WithoutKey, "without the key"),
+            (RowCheck::Malformed, "not a whole digest"),
+        ] {
+            let reason = row.breaks().expect("a broken row needs a reason");
+            assert!(reason.contains(detail), "{row:?}: {reason}");
+        }
+        for row in [
+            RowCheck::Valid,
+            RowCheck::KeyNotHeld("old".into()),
+            RowCheck::SchemeUnknown("future".into()),
+        ] {
+            assert_eq!(row.breaks(), None, "{row:?}");
+        }
+    }
+
     const KEY: &str = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08";
 
     fn keyed() -> Chain {
