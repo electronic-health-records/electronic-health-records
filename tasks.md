@@ -60,6 +60,44 @@ Conventions:
 
 ---
 
+## Handoff 2026-12-28
+
+**Where things stand.** `main` holds the release commit `d22e7601a` (service and clinician UI 0.6.0, domain 0.6.1) on
+GitHub, GitLab and Codefloe. **Nothing is tagged, released or published**: the maintainer asked to hand off before that.
+On that commit every CI job that ran passed except the iOS app's, which GitHub cancelled because no macOS runner took
+it ([run 52371023648](https://github.com/electronic-health-records/electronic-health-records/actions/runs/52371023648),
+and the same on the commits before it). A rerun was queued when this was written; the push of this note cancels it.
+No Dependabot alert was open.
+
+- [ ] **HO-17 (S, maintainer) — Release 0.6.0 and publish domain 0.6.1.** Wait for `ci-ok` on the commit to be tagged
+  (`sh scripts/require-ci-ok.sh <sha>`; `gh run rerun <run> --failed` asks for a runner again), push a signed tag
+  `v0.6.0` to the three mirrors, check the release, image and attestations, then publish
+  `electronic-health-record-domain` 0.6.1 and `electronic-health-record` 0.6.0. Their publish dry runs passed
+  (with `CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow`). The matcher and the other crates have nothing new to
+  publish. The [trainer notes](operations/release/trainer-notes-0.6.0.md) were written without opening a screen. This
+  release would also close HO-14 and HO-15. **Acceptance:** the release and both crates are public and verified.
+- [ ] **HO-18 (S) — Bring the public site up to date** (`electronic-health-records.github.io`; nothing was changed
+  there). Its status pages, in every locale, give service 0.3.0 and matcher 0.10.2 as of 23 December; update them after
+  HO-17. Its Lily packages are behind the record UI's (headless 0.9 to 0.24, picker bar 0.6 to 0.13, themes 0.6 to
+  0.16), and the new picker bar needs a `messages` prop with words in every language. The smaller updates (SvelteKit
+  3.7.0 among them) also need `$app/types` added to `types` in its `tsconfig.json`. **Acceptance:** the pages give the
+  released versions and `pnpm test` passes.
+- [ ] **HO-19 (S) — Dependency updates that were not yet possible.** Rust 1.101.0 (24 December), once a
+  `rust:1.101.0-slim` image exists (none did on 28 December); then every `rust-toolchain.toml`, both workflows, the
+  three container files and `governance/container-supply-chain.csv`. After the two-day wait: `axa` 0.32, `axa-test`
+  0.23, `fhir` 5.2.0, `thiserror` 2.0.27, `tokio` 1.55.1. TypeScript 7 is AD-94. **Acceptance:** each is taken, or
+  says why not.
+- [ ] **HO-20 (M) — Run the service's mutants** (QA-2, CQ-30): `sh scripts/mutants.sh service`, 1,458 mutants, about
+  three hours with four jobs. A run was started and stopped after about 250; nothing from it is recorded. To run a few
+  files only, pass `--no-config` to `cargo mutants`: `-f` adds to the configured files and does not narrow them.
+  **Acceptance:** each missed mutant is killed or listed.
+
+Also left alone: the worktree at `/private/tmp/ehr-ext04-271226-171233` holds another session's staged, uncommitted
+patient administration changes; the two branches of HO-16 and pull request 49 are as they were. Still undecided: what to
+do about feed identifiers stored before the AD-1 fix.
+
+---
+
 ## Handoff 2026-12-27
 
 **Where things stand.** `v0.5.0` is released (AD-96). CI and a release rehearsal
