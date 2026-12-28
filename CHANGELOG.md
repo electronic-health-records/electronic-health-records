@@ -15,6 +15,11 @@ and add its link here.
 - **Clinical impact.** The shared PAS parser now treats a second sign in a time offset as unreadable. A new booking with such a start is refused. The ADT events in FR-281 use receipt time and flag it in the acknowledgement (H-012, PAS H-01).
 - Synthetic tests only. No clinical validation. The [read-only check](modules/patient-administration-system/operations/runbook.md#check-charge-links-ad-103) flags earlier links for review. No historical repair, live feed verification or deployment.
 
+## 2026-12-28 — Every changing route is raced (EH-18)
+
+- **Tests only:** the routes that were left (sign-off, reviews, clearances, task and token steps, merge and unmerge) now have stale-version and six-writers-at-once cases. All held, so nothing in the service changed.
+- **Not done / not verified:** writers with no route of their own (rules raising tasks, reminder runs) are not raced, and no database constraint stops a gap in version numbers; the store's check does.
+
 ## 2026-12-28 — An audit digest is accepted only as written (EH-24, H-009)
 
 - **Fixed:** a keyed audit row whose digest had been rewritten in upper case still verified. It is now reported as broken. A digest with no scheme (`k1:<hex>`), which was read as this scheme's and was never written here, is refused too. The search-cursor key setting no longer takes `+f` as a byte.

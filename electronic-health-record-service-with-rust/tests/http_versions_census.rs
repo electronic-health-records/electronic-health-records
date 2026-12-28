@@ -1,14 +1,19 @@
 //! DB-gated (EH-18): every versioned record that a route changes with `expected_version` refuses a stale or skipped
 //! one, and when many writers race on one version, one is stored and the rest are refused, leaving versions 1 to n
-//! with no gap and no repeat. The census at the end holds the cases, and the named exemptions, to the served routes.
+//! with no gap and no repeat. A change that is made once (a sign-off, a review, a clearance, a merge) is raced the
+//! same way. The census at the end holds the cases to the served routes.
 
+use authentication_verifier::test_idp::{AUDIENCE, REALM, TestIdp};
 use axa_test::prelude::request_with;
-use axum::http::StatusCode;
+use axum::http::{HeaderName, HeaderValue, StatusCode};
 use electronic_health_record::app::App;
-use electronic_health_record::clock;
 use electronic_health_record::pool::Pool;
+use electronic_health_record::task_rules::Event;
+use electronic_health_record::tasks_store::Source;
+use electronic_health_record::{clock, feed_queue, task_rules, tasks_store};
 use serde_json::{Value, json};
 use sqlx::{AssertSqlSafe, PgPool, Row};
+use std::collections::{BTreeMap, BTreeSet};
 
 fn settings() -> Vec<(&'static str, &'static str)> {
     // Leaked on purpose: a test process is short, and `request_with` wants settings that outlive the call.
@@ -635,24 +640,494 @@ async fn a_stale_or_skipped_version_is_refused_and_racing_writers_leave_no_gap_a
     .await;
 }
 
-/// The routes that change a record by a version and have no case here yet, so the gap is written down. Adding a label
-/// to an entry is not among them: it takes no expected version.
-const NOT_COVERED: &[&str] = &[
-    "/api/patients/{id}/assessments/{assessment_id}/entered-in-error",
-    "/api/patients/{id}/referrals/{referral_id}/suspicion/outcome/entered-in-error",
-    "/api/patients/{id}/results/{result_id}/sign-off",
-    "/api/tokens/{token_id}/description",
-    "/api/tokens/{token_id}/revoke",
-    "/api/tasks/{task_id}/close",
-    "/api/referrals/{referral_id}/acknowledge",
-    "/api/referral-queue/{id}/clear",
-    "/api/break-glass/reviews/{id}",
-    "/api/patients/{id}/photo/withdraw",
-];
+fn bearer(token: &str) -> (HeaderName, HeaderValue) {
+    (
+        HeaderName::from_static("authorization"),
+        HeaderValue::from_str(&format!("Bearer {token}")).unwrap(),
+    )
+}
 
-/// Each route that changes an entry under a patient has a case above, or is named as not covered.
+/// Six writers at once: one is stored and each of the others is answered with one of `refusals`.
+async fn once<F>(name: &str, send: F, refusals: &[StatusCode], wrong: &mut Vec<String>)
+where
+    F: AsyncFn() -> (StatusCode, String),
+{
+    let (a, b, c, d, e, f) = tokio::join!(send(), send(), send(), send(), send(), send());
+    let answers = [a, b, c, d, e, f];
+    let stored = answers.iter().filter(|x| x.0.is_success()).count();
+    let other = |x: &(StatusCode, String)| !x.0.is_success() && !refusals.contains(&x.0);
+    if stored != 1 || answers.iter().any(other) {
+        wrong.push(format!("{name} racing: {answers:?}"));
+    }
+}
+
+async fn count(db: &PgPool, table: &str, column: &str, id: &str) -> i64 {
+    sqlx::query(AssertSqlSafe(format!(
+        "SELECT count(*)::bigint AS n FROM {table} WHERE {column}::text = $1"
+    )))
+    .bind(id)
+    .fetch_one(db)
+    .await
+    .unwrap_or_else(|e| panic!("{table}: {e}"))
+    .get("n")
+}
+
+/// The changes that need somebody signed in: a team's role, an owner, a second person. Each refuses a stale or
+/// skipped version where it takes one, and of six writers at once one is stored.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn the_changes_made_by_a_signed_in_person_are_made_once() {
+    const CLINICIAN: &str = "0c4f1e2a-0000-4000-8000-0000000018c1";
+    const NURSE: &str = "0c4f1e2a-0000-4000-8000-0000000018e1";
+    let idp = TestIdp::start().await;
+    let roles = [
+        "clinical-admin",
+        "clinician",
+        "nurse",
+        "integrator",
+        "auditor",
+    ];
+    let map: Value = roles
+        .iter()
+        .map(|r| ((*r).to_string(), json!({ "role": [r] })))
+        .collect();
+    let role_map = map.to_string();
+    let mut settings = settings();
+    settings.retain(|(k, _)| *k != "EHR_REQUIRE_AUTH");
+    let (url, realm, audiences) = (idp.base_url.clone(), REALM, AUDIENCE);
+    settings.extend([
+        ("EHR_REQUIRE_AUTH", "true"),
+        ("EHR_KEYCLOAK_URL", &*Box::leak(url.into_boxed_str())),
+        ("EHR_KEYCLOAK_REALM", realm),
+        ("EHR_KEYCLOAK_AUDIENCES", audiences),
+        (
+            "EHR_KEYCLOAK_ROLE_MAP",
+            &*Box::leak(role_map.into_boxed_str()),
+        ),
+    ]);
+    let token = |role: &str, sub: &str| {
+        bearer(&idp.token(|c| {
+            c["realm_access"] = json!({ "roles": [role] });
+            c["sub"] = json!(sub);
+        }))
+    };
+    let admin = token("clinical-admin", "0c4f1e2a-0000-4000-8000-0000000018a1");
+    let clinician = token("clinician", CLINICIAN);
+    let stranger = token("clinician", "0c4f1e2a-0000-4000-8000-0000000018c2");
+    let nurse = token("nurse", NURSE);
+    let integrator = token("integrator", "0c4f1e2a-0000-4000-8000-0000000018d1");
+    let auditor = token("auditor", "0c4f1e2a-0000-4000-8000-0000000018f1");
+
+    request_with::<App, _, _>(&settings, |server, ctx| async move {
+        let db = ctx.pool();
+        let mut wrong: Vec<String> = Vec::new();
+        let post = async |who: &(HeaderName, HeaderValue), url: &str, body: Value| {
+            let r = server
+                .post(url)
+                .add_header(who.0.clone(), who.1.clone())
+                .json(&body)
+                .await;
+            (r.status_code(), r.text())
+        };
+        let made = async |who: &(HeaderName, HeaderValue), url: &str, body: Value| {
+            let (status, text) = post(who, url, body).await;
+            assert!(status.is_success(), "{url}: {status} {text}");
+            serde_json::from_str::<Value>(&text).unwrap()
+        };
+        let id_of = |v: &Value| v["id"].as_str().unwrap_or_else(|| panic!("{v}")).to_string();
+        let tag = uuid::Uuid::new_v4().simple().to_string();
+        let letters: String = tag
+            .chars()
+            .map(|c| char::from(b'a' + c.to_digit(16).unwrap_or(0) as u8))
+            .collect();
+        let person = async |family: String| {
+            let v = made(
+                &admin,
+                "/api/patients",
+                json!({ "patient": { "names": [{ "family": family, "given": [] }] },
+                    "override_reason": "test setup" }),
+            )
+            .await;
+            id_of(&v)
+        };
+        let patient = person(format!("Signed{letters}")).await;
+        for subject in [CLINICIAN, NURSE] {
+            made(
+                &admin,
+                &format!("/api/patients/{patient}/relationships"),
+                json!({ "relationship": { "subject": subject, "kind": "care-team", "status": "active" },
+                    "reason": "test" }),
+            )
+            .await;
+        }
+        let base = format!("/api/patients/{patient}");
+
+        // An assessment entered in error.
+        let done = made(
+            &nurse,
+            &format!("{base}/assessments"),
+            json!({ "assessment": { "form": "skin-check", "form_version": 1, "answers": [
+                { "question": "intact", "value": true }, { "question": "redness", "value": false }] } }),
+        )
+        .await;
+        let id = id_of(&done);
+        let url = format!("{base}/assessments/{id}/entered-in-error");
+        let send = async |expected: i64| {
+            post(&clinician, &url, json!({ "expected_version": expected, "reason": "r" })).await
+        };
+        race("assessment", &send, 1, StatusCode::CONFLICT, &mut wrong).await;
+        let kept = versions(&db, "assessment_versions", "assessment_id", &id).await;
+        if kept != [1, 2] {
+            wrong.push(format!("assessment versions: {kept:?}"));
+        }
+
+        // A result signed: signing twice is one signature, so each writer is answered with it.
+        let filed = made(
+            &clinician,
+            &format!("{base}/results"),
+            json!({ "result": { "test": "Serum potassium", "value": "5.9", "unit": "mmol/L",
+                "status": "final", "issued": "2026-11-09T09:00:00Z", "performer": "Pathology" } }),
+        )
+        .await;
+        let id = id_of(&filed);
+        let url = format!("{base}/results/{id}/sign-off");
+        for expected in [0, 7] {
+            let refused = post(&clinician, &url, json!({ "version": expected })).await;
+            if refused.0 != StatusCode::CONFLICT {
+                wrong.push(format!("sign-off of version {expected}: {refused:?}"));
+            }
+        }
+        let sign = async || post(&clinician, &url, json!({ "version": 1 })).await;
+        let (a, b, c, d, e, f) = tokio::join!(sign(), sign(), sign(), sign(), sign(), sign());
+        let answers = [a, b, c, d, e, f];
+        let new = answers.iter().filter(|x| x.0 == StatusCode::CREATED).count();
+        if new != 1 || answers.iter().any(|x| !x.0.is_success()) {
+            wrong.push(format!("sign-off racing: {answers:?}"));
+        }
+        if count(&db, "result_signoffs", "result_id", &id).await != 1 {
+            wrong.push("sign-off: more than one signature".into());
+        }
+
+        // An API token described, then revoked.
+        let issued = made(
+            &admin,
+            "/api/tokens",
+            json!({ "name": format!("raced-{tag}"), "scopes": ["referral-queue:create"],
+                "expires_in_days": 1 }),
+        )
+        .await;
+        let id = issued["id"]
+            .as_str()
+            .or_else(|| issued["token_id"].as_str())
+            .unwrap_or_else(|| panic!("{issued}"))
+            .to_string();
+        let url = format!("/api/tokens/{id}/description");
+        let writers = std::sync::atomic::AtomicU32::new(0);
+        let send = async |expected: i64| {
+            let n = writers.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            post(
+                &admin,
+                &url,
+                json!({ "expected_version": expected, "description": format!("wording {n}") }),
+            )
+            .await
+        };
+        race("token description", &send, 1, StatusCode::CONFLICT, &mut wrong).await;
+        let url = format!("/api/tokens/{id}/revoke");
+        let stale = post(&admin, &url, json!({ "expected_version": 1, "reason": "r" })).await;
+        if stale.0 != StatusCode::CONFLICT {
+            wrong.push(format!("revoke expecting 1: {stale:?}"));
+        }
+        once(
+            "token revoke",
+            async || post(&admin, &url, json!({ "expected_version": 2, "reason": "r" })).await,
+            // A loser that reads after the winner is told that the token is revoked.
+            &[StatusCode::CONFLICT, StatusCode::UNPROCESSABLE_ENTITY],
+            &mut wrong,
+        )
+        .await;
+        let kept = versions(&db, "api_token_versions", "token_id", &id).await;
+        if kept != [1, 2, 3] {
+            wrong.push(format!("token versions: {kept:?}"));
+        }
+
+        // A team's task closed.
+        let rules = task_rules::parse(
+            r#"
+[[rule]]
+id = "raced-review"
+version = 1
+title = "Review the result"
+approved_by = "A Clinician"
+approved_on = "2026-11-18"
+event = "result-filed"
+[rule.source]
+author = "test"
+evidence = "not-known"
+evidence_on = "not-known"
+population = "test"
+limits = "not-known"
+predictive = "no"
+[rule.task]
+team = "clinician"
+title = "Review the result"
+due_working_days = 1
+late_reminder = "skip"
+"#,
+            "test",
+        )
+        .unwrap();
+        let mut conn = db.acquire().await.unwrap();
+        let task = tasks_store::create_from_event(
+            &mut conn,
+            &rules,
+            Event::ResultFiled,
+            &BTreeMap::new(),
+            &patient,
+            &Source { kind: "result".into(), id: format!("raced-{tag}"), version: None },
+            jiff::civil::date(2026, 11, 18),
+            &BTreeSet::new(),
+        )
+        .await
+        .unwrap()
+        .remove(0);
+        drop(conn);
+        let url = format!("/api/tasks/{}/close", task.id);
+        let close = |expected: i64| json!({ "expected_version": expected, "status": "done", "reason": "r" });
+        for expected in [0, 7] {
+            let refused = post(&clinician, &url, close(expected)).await;
+            if refused.0 != StatusCode::CONFLICT {
+                wrong.push(format!("task close expecting {expected}: {refused:?}"));
+            }
+        }
+        once(
+            "task close",
+            async || post(&clinician, &url, close(1)).await,
+            &[StatusCode::CONFLICT, StatusCode::UNPROCESSABLE_ENTITY],
+            &mut wrong,
+        )
+        .await;
+        let kept = versions(&db, "task_versions", "task_id", &task.id).await;
+        if kept != [1, 2] {
+            wrong.push(format!("task versions: {kept:?}"));
+        }
+
+        // The photograph withdrawn.
+        let photo = format!("{base}/photo");
+        let png = [0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3];
+        let put = server
+            .put(&format!("{photo}?expected_version=0&reason=r"))
+            .add_header(admin.0.clone(), admin.1.clone())
+            .content_type("image/png")
+            .bytes(png.to_vec().into())
+            .await;
+        assert!(put.status_code().is_success(), "{}", put.text());
+        let send = async |expected: i64| {
+            let url = format!("{photo}/withdraw?expected_version={expected}&reason=r");
+            post(&admin, &url, Value::Null).await
+        };
+        race("photo withdraw", &send, 1, StatusCode::CONFLICT, &mut wrong).await;
+        let kept = versions(&db, "patient_photos", "patient_id", &patient).await;
+        if kept != [1, 2] {
+            wrong.push(format!("photo withdraw versions: {kept:?}"));
+        }
+
+        // A referral the recipient declined, seen by its sender; a message nobody could match, cleared.
+        let sent = made(
+            &clinician,
+            &format!("{base}/referrals"),
+            json!({ "referral": { "recipient": "Colorectal clinic", "reason": "bleeding",
+                "question": "please assess", "priority": "urgent" } }),
+        )
+        .await;
+        let referral = id_of(&sent);
+        made(
+            &integrator,
+            "/api/referral-messages",
+            json!({ "referral_ref": referral, "event": "decline", "note": "n", "message": "m" }),
+        )
+        .await;
+        let url = format!("/api/referrals/{referral}/acknowledge");
+        for expected in [1, 7] {
+            let refused = post(&clinician, &url, json!({ "version": expected })).await;
+            if refused.0 != StatusCode::CONFLICT {
+                wrong.push(format!("acknowledge of version {expected}: {refused:?}"));
+            }
+        }
+        once(
+            "acknowledge",
+            async || post(&clinician, &url, json!({ "version": 2 })).await,
+            &[StatusCode::CONFLICT],
+            &mut wrong,
+        )
+        .await;
+        if count(&db, "referral_acknowledgements", "referral_id", &referral).await != 1 {
+            wrong.push("acknowledge: not one row".into());
+        }
+        let queued = made(
+            &integrator,
+            "/api/referral-messages",
+            json!({ "event": "outcome", "note": "n", "message": format!("unmatched {tag}") }),
+        )
+        .await;
+        let id = queued["queue_id"].as_str().unwrap().to_string();
+        let url = format!("/api/referral-queue/{id}/clear");
+        once(
+            "queue clear",
+            async || post(&admin, &url, json!({ "how": "dismissed", "reason": "r" })).await,
+            &[StatusCode::CONFLICT],
+            &mut wrong,
+        )
+        .await;
+        if count(&db, "referral_unmatched_clearances", "unmatched_id", &id).await != 1 {
+            wrong.push("queue clear: not one row".into());
+        }
+
+        // What is suspected, ended; and the ending marked entered in error.
+        let suspicion = format!("{base}/referrals/{referral}/suspicion");
+        made(
+            &clinician,
+            &suspicion,
+            json!({ "suspicion": { "condition": "Suspected cancer",
+                "point_of_suspicion": "2026-11-09T09:30:00Z", "source": "clinician", "by": "Dr G",
+                "grounds": { "kind": "criterion", "detail": "unexplained bleeding" },
+                "patient_told": "not-told", "pathway": "suspected-cancer-wales", "pathway_version": 1 } }),
+        )
+        .await;
+        let url = format!("{suspicion}/outcome");
+        let end = |expected: i64| {
+            json!({ "outcome": { "kind": "ruled-out", "by": "Dr B", "detail": "normal colonoscopy" },
+                "expected_version": expected })
+        };
+        for expected in [0, 7] {
+            let refused = post(&clinician, &url, end(expected)).await;
+            if refused.0 != StatusCode::CONFLICT {
+                wrong.push(format!("outcome expecting {expected}: {refused:?}"));
+            }
+        }
+        once(
+            "outcome",
+            async || post(&clinician, &url, end(1)).await,
+            &[StatusCode::CONFLICT, StatusCode::UNPROCESSABLE_ENTITY],
+            &mut wrong,
+        )
+        .await;
+        if count(&db, "referral_suspicion_outcomes", "referral_id", &referral).await != 1 {
+            wrong.push("outcome: not one row".into());
+        }
+        let url = format!("{suspicion}/outcome/entered-in-error");
+        for seq in [0, 7] {
+            let refused = post(&clinician, &url, json!({ "seq": seq, "reason": "r" })).await;
+            if refused.0 != StatusCode::CONFLICT {
+                wrong.push(format!("outcome in error, seq {seq}: {refused:?}"));
+            }
+        }
+        once(
+            "outcome in error",
+            async || post(&clinician, &url, json!({ "seq": 1, "reason": "r" })).await,
+            &[StatusCode::CONFLICT],
+            &mut wrong,
+        )
+        .await;
+        if count(&db, "referral_suspicion_outcome_errors", "referral_id", &referral).await != 1 {
+            wrong.push("outcome in error: not one row".into());
+        }
+
+        // An emergency grant reviewed by someone else.
+        let grant = made(
+            &stranger,
+            &format!("{base}/break-glass"),
+            json!({ "reason": "collapsed", "emergency": { "threat": "life", "time_to_harm": "minutes",
+                "can_be_asked": "no" } }),
+        )
+        .await;
+        let id = id_of(&grant);
+        let url = format!("/api/break-glass/reviews/{id}");
+        let review = async || {
+            let r = server
+                .post(&url)
+                .add_header(auditor.0.clone(), auditor.1.clone())
+                .add_header(
+                    HeaderName::from_static("x-purpose-of-use"),
+                    HeaderValue::from_static("audit"),
+                )
+                .json(&json!({ "outcome": "appropriate", "note": "n" }))
+                .await;
+            (r.status_code(), r.text())
+        };
+        once(
+            "break-glass review",
+            review,
+            &[StatusCode::CONFLICT],
+            &mut wrong,
+        )
+        .await;
+        if count(&db, "break_glass_reviews", "grant_id", &id).await != 1 {
+            wrong.push("break-glass review: not one row".into());
+        }
+
+        // A refused feed message closed.
+        let control = format!("raced-{tag}");
+        let refused = feed_queue::record(
+            &db,
+            feed_queue::New {
+                agent: "raced-feed",
+                peer: None,
+                event: "A08",
+                control_id: &control,
+                kind: feed_queue::Kind::Conflict,
+                reasons: &["r".to_string()],
+                message: &control,
+            },
+        )
+        .await
+        .unwrap();
+        let url = format!("/api/feed/refusals/{}/resolve", refused.id);
+        once(
+            "feed refusal resolve",
+            async || post(&admin, &url, json!({ "outcome": "dismissed", "reason": "r" })).await,
+            &[StatusCode::CONFLICT],
+            &mut wrong,
+        )
+        .await;
+        if count(&db, "feed_refusal_resolutions", "refusal_id", &refused.id).await != 1 {
+            wrong.push("feed refusal: not one row".into());
+        }
+
+        // Two records joined, and parted again. There is no version to send: a second join or parting is refused.
+        let source = person(format!("Doubled{letters}")).await;
+        let ask = json!({ "source": source, "reason": "r" });
+        for step in ["merge", "unmerge"] {
+            let url = format!("{base}/{step}");
+            once(
+                step,
+                async || post(&admin, &url, ask.clone()).await,
+                &[StatusCode::CONFLICT, StatusCode::UNPROCESSABLE_ENTITY],
+                &mut wrong,
+            )
+            .await;
+        }
+        let kept: Vec<i32> = sqlx::query(
+            "SELECT version FROM patient_link_versions WHERE source_patient_id = $1::uuid ORDER BY version",
+        )
+        .bind(&source)
+        .fetch_all(&db)
+        .await
+        .unwrap()
+        .iter()
+        .map(|r| r.get("version"))
+        .collect();
+        if kept != [1, 2] {
+            wrong.push(format!("link versions: {kept:?}"));
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    })
+    .await;
+}
+
+/// Each route that changes an entry has a case above.
 #[test]
-fn every_route_that_changes_an_entry_has_a_case_or_is_named() {
+fn every_route_that_changes_an_entry_has_a_case() {
     let covered: Vec<String> = cases()
         .iter()
         .map(|c| match c.how {
@@ -674,6 +1149,10 @@ fn every_route_that_changes_an_entry_has_a_case_or_is_named() {
             "/clear",
             "/withdraw",
             "/reviews/{id}",
+            "/outcome",
+            "/resolve",
+            "/merge",
+            "/unmerge",
         ]
         .iter()
         .any(|end| path.ends_with(end));
@@ -711,12 +1190,23 @@ fn every_route_that_changes_an_entry_has_a_case_or_is_named() {
             "/api/patients/{id}/declined-refusals/{}/entered-in-error",
             "/api/patients/{id}/disclosures/{}/told",
             "/api/patients/{id}/disclosures/{}/entered-in-error",
+            // Raced by somebody signed in.
+            "/api/patients/{id}/assessments/{}/entered-in-error",
+            "/api/patients/{id}/referrals/{}/suspicion/outcome",
+            "/api/patients/{id}/referrals/{}/suspicion/outcome/entered-in-error",
+            "/api/patients/{id}/results/{}/sign-off",
+            "/api/tokens/{token_id}/description",
+            "/api/tokens/{token_id}/revoke",
+            "/api/tasks/{task_id}/close",
+            "/api/referrals/{referral_id}/acknowledge",
+            "/api/referral-queue/{id}/clear",
+            "/api/break-glass/reviews/{id}",
+            "/api/patients/{id}/photo/withdraw",
+            "/api/feed/refusals/{id}/resolve",
+            "/api/patients/{id}/merge",
+            "/api/patients/{id}/unmerge",
         ];
-        if !covered.contains(&shape)
-            && !NOT_COVERED.contains(path)
-            && !apart.contains(&shape.as_str())
-            && !apart.contains(path)
-        {
+        if !covered.contains(&shape) && !apart.contains(&shape.as_str()) && !apart.contains(path) {
             missing.push((*path).to_string());
         }
     }
