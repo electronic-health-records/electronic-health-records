@@ -9,6 +9,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed — Enrolment, step and segment `updated_at` moves on a change (AD-53)
+
+- A database trigger moves it. Before, these answers gave the creation time.
+  Migration `2026122800000002` sets earlier changes from the audit trail.
+
 ### Added — `ETag` and `If-Match` on a care pathway (H-007)
 
 - Reads and updates answer with an `ETag`. An update with `If-Match` that names

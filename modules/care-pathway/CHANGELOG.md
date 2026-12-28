@@ -1,5 +1,11 @@
 # Changelog — Care Pathway
 
+## 2026-12-28 — An enrolment, step or segment says when it last changed (AD-53)
+
+- **Fixed:** nothing advanced their `updated_at`, so the API gave the creation time after a status change, a completed step or a closed segment. A database trigger now moves it. No screen here shows the field.
+- **Migration:** it sets earlier changes from the audit trail.
+- **Not done / not verified:** a change with no audit row is not found, and the trail's time is when it was recorded. The migration's update was run on hand-made rows, not on a copy of a real registry. Team, event and measure rows are only ever added.
+
 ## 2026-12-28 — A save no longer replaces one you did not see (H-007)
 
 - **Fixed:** two people editing one pathway: the later save silently replaced the earlier. A read now answers with an `ETag`, and an update with `If-Match` is refused with `412` when somebody has saved since. REST and FHIR.

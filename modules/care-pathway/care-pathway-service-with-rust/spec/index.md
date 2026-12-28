@@ -129,6 +129,9 @@ The API DTO is `care_pathway_matcher::CarePathway`: `name`,
    review date, urgency or tier MUST lock the enrolment, read it again
    under the lock and check that (AD-48, H-008): a hold, a review or a
    tier that meets a close answers `422` and writes nothing.
+   An enrolment's, a step's and a segment's `updated_at` MUST move forward
+   when the row changes, by any writer, and only then (AD-53, 2026-12-28); a
+   database trigger does it.
 6. `POST /api/care-pathways/match` — rank an explicit `{query,
    candidates}` set (no persistence). Each result carries the matcher's
    `evidence` (§6.21), with no value frequencies.

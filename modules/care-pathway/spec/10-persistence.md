@@ -49,6 +49,11 @@ The `merge_records` table, created by migration
 | `actor` | `varchar`, nullable | Caller `sub` from the bearer token, else `NULL` |
 | `transferred` | `jsonb`, nullable | Snapshot of the duplicate's payload at merge time |
 
+On `pathway_instances`, `instance_steps` and `instance_segments`, a trigger
+(migration `2026122800000002`) moves `updated_at` forward when the row changes.
+The migration first sets it from the audit trail, on the rows the trail shows a
+change to.
+
 ### 10.2 JSONB rationale
 
 The payload is stored verbatim so that the matcher type remains the
