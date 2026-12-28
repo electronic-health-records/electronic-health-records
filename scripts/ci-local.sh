@@ -343,6 +343,7 @@ if [ "$mode" = "--smoke" ]; then
   gate_script docs-containers
   gate_script docs-locale-sitemaps
   gate docs-gates "$root" "python3 scripts/check-gates.py"
+  gate docs-gate-coverage "$root" "python3 scripts/check-gate-coverage.py"
   if [ "$script_docs" = true ]; then
     gate_script docs-hooks
     gate_script docs-preflight

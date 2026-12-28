@@ -20,6 +20,12 @@ and add its link here.
 - **Clinical impact.** The shared PAS parser now treats a second sign in a time offset as unreadable. A new booking with such a start is refused. The ADT events in FR-281 use receipt time and flag it in the acknowledgement (H-012, PAS H-01).
 - Synthetic tests only. No clinical validation. The [read-only check](modules/patient-administration-system/operations/runbook.md#check-charge-links-ad-103) flags earlier links for review. No historical repair, live feed verification or deployment.
 
+## 2026-12-28 — A check that every crate and app is in a gate (EH-26)
+
+- **Added:** `scripts/check-gate-coverage.py`, in the `docs-gates` gate: a new crate, fuzz crate, web package or app that no gate runs now fails CI.
+- **Found:** the two patient administration phone apps (Swift and Kotlin) are built and tested by no CI job. They are excepted by name and filed as EH-30; nothing was changed in them, and they were not built or run here.
+- **Not done / not verified:** database, browser and coverage gates are not counted, and the check does not prove that a CI job's condition lets a gate run for a given change.
+
 ## 2026-12-28 — Every changing route is raced (EH-18)
 
 - **Tests only:** the routes that were left (sign-off, reviews, clearances, task and token steps, merge and unmerge) now have stale-version and six-writers-at-once cases. All held, so nothing in the service changed.

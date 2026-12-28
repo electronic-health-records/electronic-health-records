@@ -1,0 +1,5 @@
+# What no gate that CI calls runs, and why. Read by scripts/check-gate-coverage.py (EH-26): path, what, reason.
+# A line that a gate has since covered, or whose manifest is gone, fails the check.
+modules/patient-administration-system/patient-administration-system-mobile-app-with-swift	test	No CI job or gate script: not run since it came into this repository (EH-30).
+modules/patient-administration-system/patient-administration-system-mobile-app-with-kotlin	test	No CI job or gate script: not run since it came into this repository (EH-30).
+modules/patient-administration-system/patient-administration-system-mobile-app-with-kotlin	build	No CI job or gate script: not run since it came into this repository (EH-30).

@@ -155,6 +155,16 @@ from an unknown registry or a git repository (CQ-23), which `scripts/check-deny-
 from `scripts/cargo-deny.sh`, on GitHub only, since it asks the advisory database; run it by hand with the version `ci.yml` pins,
 because others judge unmaintained crates differently.
 
+`scripts/check-gate-coverage.py` (EH-26, in the `docs-gates` gate) asks the other question: not whether each gate is
+called, but whether each thing is in a gate. It runs every formatting, lint, test and build gate that `ci.yml` names in an
+empty copy of the tree where `cargo`, `pnpm`, `swift`, `gradlew` and the rest only record where they were run and with what,
+so loops and `cd`s count as they really run. A crate needs fmt, a lint of all targets, its integration tests and, if it
+names a `rust-version`, the minimum-version check; a fuzz crate needs a build; a `[[test]]` behind a feature needs that
+feature on; a web package needs lint, check and test; a Swift package a test; a Gradle project a test and a build. What is
+not run is named with its reason in `scripts/gate-coverage-exceptions.tsv`, and a line that is no longer needed fails.
+Coverage, database and browser gates are not counted, and the check does not say that a test asserts anything, or that a
+CI job's `if:` lets it run for a given change (`ci-changes` decides that, and has its own tests).
+
 `ci-local.sh --full` gained the two coverage floors (`coverage-matcher`, `coverage-service`), which only CI ran before, and on
 2026-12-23 a third, `coverage-modules`: a floor for each of 19 module crates that need no database (AD-43). Homebrew's Rust has no
 `llvm-profdata`: set `LLVM_COV` and `LLVM_PROFDATA` to those of an LLVM as new as rustc's. Every web app's unit gate now has a floor
