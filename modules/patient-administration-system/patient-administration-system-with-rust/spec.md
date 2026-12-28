@@ -170,6 +170,10 @@ HMAC-SHA256 signed via `X-Upstream-Signature` keyed by `PERSON_SERVICE_WEBHOOK_S
 
 > **DECISION (default, override before Phase 1):** The PAS does **not** cache identifier validation locally. Every identifier-bearing PAS call costs one upstream round-trip. If latency becomes a concern, add a 1 min in-process LRU cache on `GET /api/persons/{id}` in Phase 7.
 
+**Review after a person merge (AD-49, FR-270, H-28).** The [report](../operations/ad-49-merge-needs.sql)
+applies the [persistence rules](../spec/10-persistence.md#communication-needs-after-a-merge-ad-49-fr-270-h-28)
+in one read-only query. No profile, consent or message is changed.
+
 ### 4.1 ADT (Admission / Discharge / Transfer)
 
 - **Admit** (`POST /api/admissions`): given `(patient_id, bed_id)`, open an Inpatient `Encounter`, lock the bed with `SELECT … FOR UPDATE`, assert `BedStatus::Available`, transition to `Occupied`, insert an active `BedAssignment` (`released_at = NULL`), insert an `Admission` row, write `audit_log` + `outbox_events` (`EncounterAdmitted`) in the same transaction.
@@ -188,6 +192,10 @@ HMAC-SHA256 signed via `X-Upstream-Signature` keyed by `PERSON_SERVICE_WEBHOOK_S
 - **Bulk slot generation** (`POST /api/schedules/:id/slots/bulk`): `{start_datetime, end_datetime, slot_minutes}` → consecutive `Free` slots.
 - Overlap semantics are **half-open**: an appointment ending at 10:00 does not overlap one starting at 10:00. Implemented predicate: `existing.start < new.end AND existing.end > new.start`.
 - **Recurring series (v0.9)**: a new `AppointmentSeries` aggregate represents a *plan* (patient, service, start, duration, recurrence rule) that expands to N concrete `Appointment` rows at create time. The rule is a deliberately narrow RFC 5545 subset: `FREQ` = `Daily`/`Weekly`/`Monthly`, `INTERVAL >= 1`, optional weekly `BYDAY`, exactly one of `COUNT` or `UNTIL` for termination. Hard cap `MAX_OCCURRENCES = 200`. Each generated occurrence is a normal `Appointment` row (`status = Booked`, `slot_id = NULL`, `series_id = <series.id>`); the per-patient overlap predicate still applies. **Create is atomic**: any per-patient overlap on any occurrence rolls back the whole transaction with `409 + diagnostic` naming the offending datetime + appointment id. **Preview** (`POST /api/appointment-series/preview`) is a pure dry-run — no DB writes — so the UI can confirm the schedule before commit. **Cancel** (`POST /api/appointment-series/{id}/cancel`) flips the series to `Cancelled` and walks every linked occurrence, cancelling only the `Proposed` / `Booked` rows (terminal statuses untouched). Endpoints: `POST /api/appointment-series/preview`, `POST /api/appointment-series`, `GET /api/appointment-series/{id}`, `POST /api/appointment-series/{id}/cancel`, `GET /api/patients/{id}/appointment-series`.
+
+**Review of group cancellations (AD-49, FR-183, H-25).** The [report](../operations/ad-49-group-cancellations.sql)
+uses the [stored capacity and receipts](../spec/10-persistence.md#group-cancellation-review-ad-49-fr-183-h-25)
+to identify bookings to check. It changes no appointment.
 
 **Checking stored series (AD-49, FR-268, H-26).** `pas-check-series` is an offline
 operator command for development and test. Follow the [comparison rules](../spec/10-persistence.md)

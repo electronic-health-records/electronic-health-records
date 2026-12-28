@@ -128,3 +128,27 @@ If a longer visit overlaps two shorter visits separated by a gap, list both pair
 List the clinician ID, both appointment IDs, statuses and time ranges, without patient details.
 Order each pair by start time, then appointment ID. The check cannot reconstruct superseded
 times or establish who attended.
+
+## Communication needs after a merge (AD-49, FR-270, H-28)
+
+The [read-only check](../operations/ad-49-merge-needs.sql) reports one row per recorded
+retired and target ID pair that still needs review. Use both the audit of tables moved by a
+person merge and the audit of combining two communication profiles. A worker merge is unrelated.
+
+Flag any communication profile still on the retired ID. List its active survey or experiment
+refusals missing on the target, in alphabetical order. Flag an active WhatsApp opt-in on the
+target when the retired record withdrew agreement later. Omit contact details and profile
+contents. Compare each recorded pair directly. A later merge may have moved the target again.
+A merge that moved no rows might have left no audit pair, so check the identity service's
+merge history too. The report cannot establish the patient's current wishes.
+
+## Group cancellation review (AD-49, FR-183, H-25)
+
+The [read-only check](../operations/ad-49-group-cancellations.sql) lists non-deleted bookings
+and no-shows on slots whose current or audited capacity was above one. Include past sessions
+and those now full. Show slot and appointment IDs, start, current status and the latest time
+of a recorded rejected cancellation for that appointment and person. Omit patient details.
+A null time means no such receipt is available. A recorded rejection may have another cause.
+
+The earlier failure could roll back the request itself. The list identifies appointments to
+reconcile with the sender and booking team. It cannot prove a request was made or refused.

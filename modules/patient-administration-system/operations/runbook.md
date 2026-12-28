@@ -105,6 +105,48 @@ or cancellation cannot be reconstructed from a rejected delivery. Do not replay 
 batch blindly. Once two carriers have used the same ID, the old schema cannot represent
 both rows and the downgrade fails. Keep both rows and use the upgraded service.
 
+## Check group cancellations (AD-49, FR-183, H-25)
+
+Run [ad-49-group-cancellations.sql](ad-49-group-cancellations.sql) with a read-only PAS account.
+Restrict the results to authorised booking staff.
+
+```sh
+PGOPTIONS='-c default_transaction_read_only=on' psql -X -v ON_ERROR_STOP=1 -f operations/ad-49-group-cancellations.sql
+```
+
+Compare the listed appointments against cancellation requests from the booking team and
+carriers for the period when the site ran the affected version. Check upcoming appointments
+first and review past no-shows before acting on them. Include slots that were once groups,
+even when they now take one person. The audit can only show capacity changes it retained.
+
+A rejected reply may represent a deliberate hold. A null `last_rejected_at` means no matching
+rejection is recorded. Failed transactions could leave no trace, so check those rows too.
+Use the usual contact and review process to resolve discrepancies. Never cancel, release
+a place or change an attendance record solely from this list.
+
+## Check communication needs after a merge (AD-49, FR-270, H-28)
+
+Run [ad-49-merge-needs.sql](ad-49-merge-needs.sql) on PAS with a read-only account.
+Keep the output inside the authorised review team. It contains person IDs and contact choices.
+
+```sh
+PGOPTIONS='-c default_transaction_read_only=on' psql -X -v ON_ERROR_STOP=1 -f operations/ad-49-merge-needs.sql
+```
+
+Check both IDs with person-service, including any later merge of the target. For
+`profile_left`, compare both profiles for letter-only delivery, language, interpreter,
+accessibility and contact choices. Check `missing_refusals` against the current permissions
+for surveys and experiments. For `withdrawal_missed`, check the withdrawal and subsequent
+agreement before using WhatsApp. Resolve discrepancies with the patient through a verified
+channel and record a named review. Never copy details or send a message on the report alone.
+
+**Coverage.** An older merge that moved no other rows may have no audit pair. The inbox
+records an event ID without the two person IDs. For a full review obtain the authorised
+merge history from person-service. In a local copy of the query add
+`UNION SELECT retired_id, target_id FROM review_pairs` at the end of the `pairs` CTE,
+using a read-only relation of those two UUID columns from that history. Keep identifiers
+out of command lines. An empty result cannot establish that no need was ever lost.
+
 ## Check recurring visits (AD-49, FR-268, H-26)
 
 Older series can be an hour out after a clock change or miss a week at New Year.

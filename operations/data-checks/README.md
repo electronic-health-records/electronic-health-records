@@ -28,6 +28,15 @@ PGOPTIONS='-c default_transaction_read_only=on' psql "$DATABASE_URL" -v ON_ERROR
 
 ### Patient administration
 
+The [merge check](../../modules/patient-administration-system/operations/ad-49-merge-needs.sql)
+flags communication profiles, refusals and withdrawals left behind by earlier merges
+(AD-49, AD-30, PAS H-28). See the [merge review](../../modules/patient-administration-system/operations/runbook.md#check-communication-needs-after-a-merge-ad-49-fr-270-h-28)
+for pairs missing from the local audit.
+
+The [group cancellation check](../../modules/patient-administration-system/operations/ad-49-group-cancellations.sql)
+lists bookings and no-shows for [reconciliation](../../modules/patient-administration-system/operations/runbook.md#check-group-cancellations-ad-49-fr-183-h-25)
+(AD-49, AD-9, PAS H-25). A failed request may leave no receipt.
+
 The [series check](../../modules/patient-administration-system/operations/runbook.md#check-recurring-visits-ad-49-fr-268-h-26)
 uses the PAS booking rules to find gaps, extra starts and repeats after clock changes or New Year
 (AD-49, AD-10, PAS H-26). Run it with the clinic's time zone and a read-only PAS account.

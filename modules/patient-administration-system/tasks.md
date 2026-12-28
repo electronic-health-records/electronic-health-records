@@ -44,11 +44,14 @@ AD-103 covers charge links and dates. [Review earlier links](operations/runbook.
   rota team (FR-267, H-24). The [double booking check](operations/ad-49-double-bookings.sql)
   lists overlapping appointments for one clinician, including series and bookings on different
   schedules (FR-101, H-33). The [series check](operations/runbook.md#check-recurring-visits-ad-49-fr-268-h-26)
-  lists differences between planned and recorded starts (FR-268, H-26). All four checks are read-only.
+  lists differences between planned and recorded starts (FR-268, H-26). The [merge check](operations/ad-49-merge-needs.sql)
+  flags communication profiles, refusals and withdrawals for review (FR-270, H-28).
+  The [group check](operations/ad-49-group-cancellations.sql) lists bookings and no-shows
+  to reconcile against earlier cancellation requests (FR-183, H-25). All six checks are read-only.
   Since 2026-12-27, IHE `$find`, rebooking and referral searches exclude recorded absences before
   limiting results. IHE also excludes other schedules' bookings and series (FR-191, H-33). These
   guards do not repair earlier bookings or change the raw slot list.
-  The remaining PAS reports in AD-49 cover group cancellations and needs lost in a merge.
+  Remaining work requires the sender’s records for cancellations that left no receipt and upstream history for merges with no audit pair.
 
 ### Findings of the audit of 2026-12-22 (FND)
 

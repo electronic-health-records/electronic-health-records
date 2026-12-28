@@ -1303,3 +1303,117 @@ async fn check_follow_up_after_another_merge(
     assert_eq!(p.count("SELECT count(*) AS n FROM pifu_episodes WHERE id = $1 AND status = 'active' AND person_id = $2",
                 vec![existing_id.into(), next.into()]).await, 1);
 }
+
+/// AD-49: emulate records left on the retired ID before AD-30. Never infer a merge from similar profiles.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL)"]
+async fn merge_report_lists_stranded_profiles_and_missing_refusals_once() {
+    use patient_administration_system::db::repositories::audit::{AuditLogRepository, UserContext};
+    use patient_administration_system::db::row::RowExt;
+    use patient_administration_system::db::sql::{Conn, Stmt, Transact};
+
+    let _env_guard = ENV_LOCK.lock().await;
+    let db = common::build_state(&common::database_url().unwrap())
+        .await
+        .db;
+    let (profile, refusal, withdrawn, kept, unrelated, target) = (
+        Uuid::new_v4(),
+        Uuid::new_v4(),
+        Uuid::new_v4(),
+        Uuid::new_v4(),
+        Uuid::new_v4(),
+        Uuid::new_v4(),
+    );
+    for old in [profile, refusal, kept, unrelated] {
+        for table in ["appointments", "encounters"] {
+            let action = if old == unrelated {
+                "upstream_worker_merged"
+            } else {
+                "upstream_person_merged"
+            };
+            AuditLogRepository::log(
+                &db,
+                table,
+                old,
+                action,
+                None,
+                Some(serde_json::json!({"person_id": target, "rows_rewritten": 1})),
+                &UserContext::system(),
+            )
+            .await
+            .unwrap();
+        }
+    }
+    AuditLogRepository::log(
+        &db,
+        "communication_profile",
+        target,
+        "merge",
+        Some(serde_json::json!({"retired": {"person_id": withdrawn}})),
+        None,
+        &UserContext::system(),
+    )
+    .await
+    .unwrap();
+    db.run(Stmt::new(
+        "INSERT INTO patient_communication_profiles (person_id, preferred_channel) VALUES
+          ($1, 'print'), ($2, 'sms'), ($3, 'print')",
+        [profile.into(), target.into(), unrelated.into()],
+    ))
+    .await
+    .unwrap();
+    db.run(Stmt::new(
+        "INSERT INTO message_kind_refusals (subject, kind, source, resumed_at) VALUES
+          ($1, 'survey', 'staff', NULL), ($2, 'survey', 'staff', now()),
+          ($3, 'survey', 'staff', now()), ($3, 'experiment', 'staff', NULL),
+          ($2, 'experiment', 'staff', NULL)",
+        [
+            format!("person:{refusal}").into(),
+            format!("person:{target}").into(),
+            format!("person:{kept}").into(),
+        ],
+    ))
+    .await
+    .unwrap();
+    db.run(Stmt::new(
+        "INSERT INTO whatsapp_optins (person_id, source, recorded_by, opted_in_at, withdrawn_at) VALUES
+          ($1, 'portal', 'x', now() - interval '3 days', now()),
+          ($2, 'portal', 'x', now() - interval '1 day', NULL),
+          ($3, 'portal', 'x', now() - interval '3 days', now() - interval '2 days')",
+        [withdrawn.into(), target.into(), kept.into()],
+    )).await.unwrap();
+
+    let tx = db.begin_txn().await.unwrap();
+    tx.run(Stmt::text("SET TRANSACTION READ ONLY"))
+        .await
+        .unwrap();
+    let rows = tx
+        .all(Stmt::text(include_str!(
+            "../../operations/ad-49-merge-needs.sql"
+        )))
+        .await
+        .unwrap();
+    tx.rollback().await.unwrap();
+    let mut seen = Vec::new();
+    for row in rows {
+        if row.col::<Uuid>("target_id").unwrap() != target {
+            continue;
+        }
+        let old = row.col::<Uuid>("retired_id").unwrap();
+        seen.push(old);
+        assert_eq!(row.col::<bool>("profile_left").unwrap(), old == profile);
+        assert_eq!(
+            row.col::<bool>("withdrawal_missed").unwrap(),
+            old == withdrawn
+        );
+        let kinds = row.col::<Vec<String>>("missing_refusals").unwrap();
+        if old == refusal {
+            assert_eq!(kinds, ["survey"]);
+        } else {
+            assert!(kinds.is_empty());
+        }
+    }
+    let mut expected = [profile, refusal, withdrawn];
+    expected.sort();
+    assert_eq!(seen, expected);
+}

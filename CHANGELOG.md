@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-28 — Review earlier patient administration merges and group cancellations (AD-49)
+
+- Two [read-only reports](operations/data-checks/README.md#patient-administration) flag communication choices left behind after a merge and group appointments to check against cancellation requests (H-020, H-062, PAS H-28 and H-25).
+- Synthetic records only. No automatic correction, live data check or clinical review. Some merges left no audit pair and some cancellations left no receipt. Those need upstream evidence.
+
 ## 2026-12-28 — Refreshing a team's tasks across pages (AD-24, H-059)
 
 - A refusal on a later page now removes the entire list. When a later page fails to load during a refresh, staff keep the previous list and see its original read time with a warning.
