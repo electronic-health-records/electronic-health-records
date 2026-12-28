@@ -388,3 +388,116 @@ name = "Mixed"
 [[pathway.subtypes.code]]
 code = "not_known"
 name = "Not yet known"
+
+# Version 2 of the England cancer pathway: NICE's immediate referral, within a few hours, beside the two bands of
+# version 1, which stays, for suspicions made under it (AD-105).
+[[pathway]]
+id = "suspected-cancer-england"
+version = 2
+title = "Suspected cancer (England, NICE NG12 and the Faster Diagnosis Standard)"
+sources = ["NG12"]
+approved_by = ""
+approved_on = ""
+clock_from = "referral-sent"
+no_target_reason = ""
+
+[pathway.source]
+author = "This project's maintainers, as an example for development"
+evidence = "The source listed as NG12 in spec/referral-suspicion/index.md, and finding 25 of docs/audits/2026-12-25.md"
+evidence_on = "not-known"
+population = "People in England with a suspected cancer"
+limits = "A draft no clinician has approved. The immediate referral was added from the audit of 2026-12-25 and search summaries read on 2026-12-28; the guideline pages were not read, and pauses in the clock are not modelled. A target is a whole day, so within a few hours shows as the same day and is overdue only from the next."
+predictive = "no"
+
+[[pathway.band]]
+id = "immediate"
+text = "Immediate referral, within a few hours (for example unexplained petechiae or hepatosplenomegaly in a child or young person)"
+priority = "stat"
+needs_result = false
+
+[[pathway.band.target]]
+id = "seen"
+text = "Seen"
+days = 0
+
+[[pathway.band.target]]
+id = "diagnosed-or-ruled-out"
+text = "Cancer diagnosed or ruled out"
+days = 28
+
+[[pathway.band]]
+id = "very-urgent"
+text = "Very urgent referral"
+priority = "asap"
+needs_result = false
+
+[[pathway.band.target]]
+id = "seen"
+text = "Seen"
+days = 2
+
+[[pathway.band.target]]
+id = "diagnosed-or-ruled-out"
+text = "Cancer diagnosed or ruled out"
+days = 28
+
+[[pathway.band]]
+id = "urgent"
+text = "Urgent suspected cancer referral"
+priority = "urgent"
+needs_result = false
+
+[[pathway.band.target]]
+id = "diagnosed-or-ruled-out"
+text = "Cancer diagnosed or ruled out"
+days = 28
+
+# Version 2 of the sleep apnoea pathway: two more reasons for faster assessment. Version 1 stays (AD-105).
+[[pathway]]
+id = "obstructive-sleep-apnoea"
+version = 2
+title = "Suspected obstructive sleep apnoea"
+sources = ["NG202"]
+approved_by = ""
+approved_on = ""
+clock_from = "point-of-suspicion"
+priority = "routine"
+no_target_reason = "The guideline names no interval; it asks for faster referral in the circumstances listed"
+
+[pathway.source]
+author = "This project's maintainers, as an example for development"
+evidence = "The source listed as NG202 in spec/referral-suspicion/index.md, and finding 25 of docs/audits/2026-12-25.md"
+evidence_on = "not-known"
+population = "People with suspected obstructive sleep apnoea"
+limits = "A draft no clinician has approved. Assessment before major surgery was added from the audit of 2026-12-25 and search summaries read on 2026-12-28; optic neuropathy from that audit alone, and no other reading has confirmed it. The guideline pages were not read, and pauses in the clock are not modelled."
+predictive = "no"
+
+[[pathway.factor]]
+id = "vocational-driver"
+text = "Drives for a living"
+priority = "urgent"
+
+[[pathway.factor]]
+id = "vigilance-critical-work"
+text = "Work where sleepiness is a danger"
+priority = "urgent"
+
+[[pathway.factor]]
+id = "unstable-cardiovascular"
+text = "Unstable cardiovascular disease"
+priority = "urgent"
+
+[[pathway.factor]]
+id = "pregnancy"
+text = "Pregnant"
+priority = "urgent"
+
+[[pathway.factor]]
+id = "major-surgery-assessment"
+text = "Being assessed before major surgery"
+priority = "urgent"
+
+[[pathway.factor]]
+id = "optic-neuropathy"
+text = "Non-arteritic anterior ischaemic optic neuropathy"
+priority = "urgent"

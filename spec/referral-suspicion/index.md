@@ -53,7 +53,14 @@ guideline's, checked on 2026-11-09 through search summaries of the NICE pages; e
 | Heart failure | NT-proBNP | Above 2,000 ng/L: specialist assessment and echocardiography within 2 weeks; 400 to 2,000 ng/L: within 6 weeks | [NG106] |
 | Parkinson's disease | The suspicion itself | Refer quickly and untreated to a specialist in its differential diagnosis | [NG71] |
 | Dementia, including Alzheimer's disease | Suspicion that remains after reversible causes are looked for | To a specialist diagnostic service (memory service), if the person agrees | [NG97] |
-| Obstructive sleep apnoea | Two or more features, then a sleep history | Sleep service; faster for vocational drivers, vigilance-critical jobs, unstable cardiovascular disease, pregnancy | [NG202] |
+| Obstructive sleep apnoea | Two or more features, then a sleep history | Sleep service; faster for vocational drivers, vigilance-critical jobs, unstable cardiovascular disease, pregnancy, assessment before major surgery, non-arteritic anterior ischaemic optic neuropathy (the last two: note below) | [NG202] |
+
+Added 2026-12-28 (AD-105), as version 2 of each pathway, version 1 staying: England's cancer pathway has an
+**immediate** referral, within a few hours, beside the very urgent and urgent ones [NG12]; sleep apnoea has the two last
+reasons above. These come from finding 25 of [the audit of 25 December](../../docs/audits/2026-12-25.md). Search
+summaries read on 2026-12-28 bear out the immediate referral and the reason about surgery; **nothing else read bears out
+the optic neuropathy one**. NICE's pages and a republished copy refuse automated reading, so no page was read. A clinician
+has approved neither version.
 
 What the examples add to the cancer rules:
 

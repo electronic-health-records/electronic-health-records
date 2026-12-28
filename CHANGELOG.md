@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-28 — Two draft pathways gain what their source says (AD-105, H-053)
+
+- **Added (changes what a clinician is offered):** version 2 of two suspicion pathways. England's cancer pathway has an **immediate** referral, same day and priority stat, beside the two bands it had. Sleep apnoea takes two more reasons for faster assessment: before major surgery, and non-arteritic anterior ischaemic optic neuropathy. New suspicions are raised under version 2; a stored one keeps version 1 and its screen says a newer one exists.
+- **Not done / not verified:** **no clinician has approved either**, and both show as drafts, as every built-in pathway does. NICE's pages and a republished copy refuse automated reading, so none was read: the additions come from the audit of 25 December and search summaries, and the optic neuropathy reason from the audit alone. A target is a whole day, so "within a few hours" is overdue only from the next day. Band and reason texts are English only, as the rest of the catalogue is.
+
 ## 2026-12-28 — Tests for nine matcher rules that nothing checked (CQ-30)
 
 - **Added:** eight tests, for what a mutation run of the matcher showed no test noticing. The first: two records with the same initial score a part match, not the same given name. The second run missed only the five changes no test can see ([mutation testing](docs/maintainability/mutation-testing.md)). No fault was found in the code, and nothing that runs changed.

@@ -2840,6 +2840,8 @@ reading it, not by running it, and none was fixed. The report gives the reproduc
   **Done 2026-12-28,** unreviewed; English only.
 - [ ] **AD-105 (S, clinical, needs a clinician) — Two draft pathways leave out what their source says.** Finding 25.
   **Acceptance:** version 2 of each, approved by a clinician; version 1 stays.
+  **Drafts added 2026-12-28, not approved** (H-053). NICE's pages refuse automated reading: whoever approves them should
+  read NG12 and NG202 and confirm each addition, above all optic neuropathy, which only the audit reports.
 
 ## Release handoff for 0.5.0
 

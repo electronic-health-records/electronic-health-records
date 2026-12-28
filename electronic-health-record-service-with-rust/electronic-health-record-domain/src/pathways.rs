@@ -795,6 +795,57 @@ mod tests {
         );
     }
 
+    /// AD-105: NICE has an immediate referral, within a few hours, for some findings; the fastest choice was two days.
+    #[test]
+    fn england_cancer_version_2_has_an_immediate_band_and_loses_none() {
+        let v1 = pathway("suspected-cancer-england", 1).unwrap();
+        let v2 = pathway("suspected-cancer-england", 2).unwrap();
+        assert_eq!(latest("suspected-cancer-england"), Some(2));
+        assert!(v1.band("immediate").is_none(), "version 1 stays as it was");
+        for band in &v1.bands {
+            assert_eq!(v2.band(&band.id), Some(band), "{}", band.id);
+        }
+        let immediate = Choice {
+            band: Some("immediate"),
+            ..Choice::default()
+        };
+        assert!(problems(v2, &immediate).is_empty());
+        let start = at("2026-11-09T09:00:00Z");
+        let planned = plan(v2, &immediate, start, start, jiff::tz::TimeZone::UTC).unwrap();
+        assert_eq!(planned.priority, Priority::Stat);
+        assert_eq!(planned.targets[0].id, "seen");
+        assert_eq!(planned.targets[0].due_on, "2026-11-09", "the same day");
+    }
+
+    /// AD-105: two of the guideline's reasons for faster assessment were missing, and an unlisted one is refused.
+    #[test]
+    fn sleep_apnoea_version_2_takes_the_two_missing_reasons_for_faster_assessment() {
+        let v1 = pathway("obstructive-sleep-apnoea", 1).unwrap();
+        let v2 = pathway("obstructive-sleep-apnoea", 2).unwrap();
+        assert_eq!(latest("obstructive-sleep-apnoea"), Some(2));
+        for factor in &v1.factors {
+            assert!(v2.factors.contains(factor), "{}", factor.id);
+        }
+        let start = at("2026-11-09T09:00:00Z");
+        for id in ["major-surgery-assessment", "optic-neuropathy"] {
+            let factors = [id.to_string()];
+            let choice = Choice {
+                factors: &factors,
+                ..Choice::default()
+            };
+            assert_eq!(
+                problems(v1, &choice),
+                vec![format!(
+                    "pathway obstructive-sleep-apnoea has no factor {id}"
+                )],
+                "version 1 stays as it was"
+            );
+            assert!(problems(v2, &choice).is_empty(), "{id}");
+            let planned = plan(v2, &choice, start, start, jiff::tz::TimeZone::UTC).unwrap();
+            assert_eq!(planned.priority, Priority::Urgent, "{id}");
+        }
+    }
+
     /// OM-1: every pathway version says where it comes from, with nothing blank; the plan carries its own version's.
     #[test]
     fn every_pathway_says_where_it_comes_from_and_one_that_does_not_is_refused() {
