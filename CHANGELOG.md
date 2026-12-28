@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-28 — More ways of saying "no allergies" are refused as an active allergy (AD-104, H-018)
+
+- **Fixed:** "No known drug allergies (NKDA)", "No known medication allergies", "No known food allergy", "NKFA" and "Denies allergies" were still accepted as an active allergy, and so were SNOMED CT's codes for no known drug, food and environmental allergy. All are now refused, with the code for no known animal allergy.
+- **Changed, for somebody who writes through the API:** a substance that begins "no known" or "nil known", or holds `NKA`, `NKDA` or `NKFA` as a word, is now refused. An entry already stored can still be ended or marked entered in error, and [the data check](operations/data-checks/ad-61-allergies-that-say-none.sql) lists these too: run it again.
+- **Not done / not verified:** English only. Other phrasings ("patient reports no allergies") still pass. The codes were taken from a published value set, not from a SNOMED CT release. Not reviewed by a clinician.
+
 ## 2026-12-27 — A referral-sent target counts from the first referral (AD-55, H-054)
 
 - **Fixed:** a suspicion first recorded on a replacement for a redirected referral counted a `referral-sent` target (England's draft cancer pathway) from the replacement, so the due date shown was later than it should be. Only a suspicion copied across was counted from the first referral.

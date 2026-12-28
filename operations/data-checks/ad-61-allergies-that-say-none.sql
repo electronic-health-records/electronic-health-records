@@ -10,6 +10,7 @@ WITH active AS (
   SELECT a.patient_id, a.allergy_id, a.version, a.recorded_at, a.author,
          a.body ->> 'substance' AS substance,
          regexp_replace(upper(a.body ->> 'substance'), '[^[:alnum:]]', '', 'g') AS said,
+         btrim(regexp_replace(upper(a.body ->> 'substance'), '[^[:alnum:]]+', ' ', 'g')) AS words,
          btrim(a.body #>> '{coding,system}') AS code_system,
          btrim(a.body #>> '{coding,code}') AS code
   FROM allergy_current a
@@ -22,9 +23,12 @@ WHERE said = ''
    OR said IN ('NA', 'NIL', 'NILKNOWN', 'NILKNOWNALLERGIES', 'NKA', 'NKDA', 'NOALLERGIES', 'NOALLERGY',
                'NODRUGALLERGIES',
                'NOKNOWNALLERGIES', 'NOKNOWNALLERGY', 'NOKNOWNDRUGALLERGIES', 'NOKNOWNDRUGALLERGY', 'NONE', 'NONEKNOWN',
-               'NOTALLERGIC', 'NOTAPPLICABLE')
+               'NOTALLERGIC', 'NOTAPPLICABLE', 'NKFA', 'DENIESALLERGIES', 'DENIESALLERGY', 'DENIESDRUGALLERGIES')
+   OR words ~ '^(NO|NIL) KNOWN( |$)'
+   OR words ~ '(^| )(NKA|NKDA|NKFA)( |$)'
    OR code_system IN ('http://terminology.hl7.org/CodeSystem/v3-NullFlavor', 'http://hl7.org/fhir/v3/NullFlavor',
                       'urn:oid:2.16.840.1.113883.5.1008', 'http://terminology.hl7.org/CodeSystem/data-absent-reason',
                       'http://hl7.org/fhir/data-absent-reason')
-   OR (code_system = 'http://snomed.info/sct' AND code = '716186003')
+   OR (code_system = 'http://snomed.info/sct'
+       AND code IN ('716186003', '409137002', '429625007', '428607008', '716220001'))
 ORDER BY recorded_at, allergy_id

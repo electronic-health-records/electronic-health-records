@@ -158,7 +158,7 @@ pub fn prepare(r: &AllergyRecord, now: jiff::Timestamp) -> Result<AllergyRecord,
 
 /// What people type for "there is no allergy", in letters and digits only. English only. "Unknown" is not among them: a
 /// reaction to something that nobody could name is worth recording.
-const SAYS_NONE: [&str; 17] = [
+const SAYS_NONE: [&str; 21] = [
     "NA",
     "NIL",
     "NILKNOWN",
@@ -176,7 +176,36 @@ const SAYS_NONE: [&str; 17] = [
     "NONEKNOWN",
     "NOTALLERGIC",
     "NOTAPPLICABLE",
+    "NKFA",
+    "DENIESALLERGIES",
+    "DENIESALLERGY",
+    "DENIESDRUGALLERGIES",
 ];
+
+/// Short forms that say it wherever they stand as a word of their own, as in "nothing found, NKDA".
+const NONE_ALONE: [&str; 3] = ["NKA", "NKDA", "NKFA"];
+
+/// SNOMED CT's codes for no known allergy of any kind, and to a drug, a food, the environment or an animal.
+const NONE_KNOWN_CODES: [&str; 5] = [
+    crate::interop::fhir_allergy::NO_KNOWN_ALLERGY,
+    "409137002",
+    "429625007",
+    "428607008",
+    "716220001",
+];
+
+/// Whether words say that there is no allergy: one of [`SAYS_NONE`] however it is punctuated, words that begin "no known"
+/// or "nil known", or one of [`NONE_ALONE`] among other words.
+fn says_none(substance: &str) -> bool {
+    let upper = substance.to_uppercase();
+    let words: Vec<&str> = upper
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .collect();
+    SAYS_NONE.contains(&words.concat().as_str())
+        || matches!(words.as_slice(), ["NO" | "NIL", "KNOWN", ..])
+        || words.iter().any(|w| NONE_ALONE.contains(w))
+}
 
 /// HL7's code systems for why a value is absent, by their present and earlier addresses: no code in them is a substance.
 const NO_VALUE_SYSTEMS: [&str; 5] = [
@@ -191,15 +220,10 @@ const NO_VALUE_SYSTEMS: [&str; 5] = [
 /// entry made before this rule can still be ended or marked entered in error.
 fn names_no_allergen(r: &AllergyRecord) -> Vec<String> {
     let mut problems = Vec::new();
-    let said: String = r
-        .substance
-        .chars()
-        .filter(|c| c.is_alphanumeric())
-        .flat_map(char::to_uppercase)
-        .collect();
-    if said.is_empty() && !r.substance.trim().is_empty() {
+    let wordless = !r.substance.chars().any(char::is_alphanumeric);
+    if wordless && !r.substance.trim().is_empty() {
         problems.push("the substance is required, in words".into());
-    } else if SAYS_NONE.contains(&said.as_str()) {
+    } else if says_none(&r.substance) {
         problems.push(
             "the substance says that there is no allergy, which is not an allergy: state that there are no known \
              allergies instead, if that is what was found"
@@ -211,7 +235,7 @@ fn names_no_allergen(r: &AllergyRecord) -> Vec<String> {
         if NO_VALUE_SYSTEMS.contains(&system) {
             problems.push("the code says that there is no value: leave it out".into());
         } else if system == crate::interop::terminology::SNOMED_SYSTEM
-            && code == crate::interop::fhir_allergy::NO_KNOWN_ALLERGY
+            && NONE_KNOWN_CODES.contains(&code)
         {
             problems.push(
                 "the code says that there are no known allergies, which is not an allergy".into(),
@@ -969,6 +993,13 @@ mod tests {
             "No known drug allergies",
             "-",
             "?",
+            "No known drug allergies (NKDA)",
+            "No known medication allergies",
+            "no-known food allergy",
+            "nil known drug allergies",
+            "NKFA",
+            "Denies allergies",
+            "Nothing found, NKDA",
         ] {
             assert_eq!(
                 validate(&rec(none, Status::Active, None)).len(),
@@ -984,6 +1015,7 @@ mod tests {
             "Unknown antibiotic",
             "None-such cream",
             "Nilstat",
+            "Nickel, not known before",
             "花粉",
         ] {
             assert!(
@@ -1001,6 +1033,8 @@ mod tests {
             .map(|s| (s, "UNK"))
             .into_iter()
             .chain([none_known])
+            // No known drug, food, environmental and animal allergy.
+            .chain(["409137002", "429625007", "428607008", "716220001"].map(|c| (snomed, c)))
         {
             let with = |status| AllergyRecord {
                 coding: Some(Coding {
@@ -1021,10 +1055,14 @@ mod tests {
     #[test]
     fn the_data_check_looks_for_every_word_and_code_system() {
         let check = include_str!("../../operations/data-checks/ad-61-allergies-that-say-none.sql");
-        let snomed = crate::interop::fhir_allergy::NO_KNOWN_ALLERGY;
-        for word in SAYS_NONE.iter().chain(&NO_VALUE_SYSTEMS).chain([&snomed]) {
+        for word in SAYS_NONE
+            .iter()
+            .chain(&NO_VALUE_SYSTEMS)
+            .chain(&NONE_KNOWN_CODES)
+        {
             assert!(check.contains(&format!("'{word}'")), "{word}");
         }
+        assert!(check.contains(&NONE_ALONE.join("|")), "the words alone");
     }
 
     #[test]

@@ -2823,8 +2823,9 @@ reading it, not by running it, and none was fixed. The report gives the reproduc
   administration. **Acceptance:** a message that cannot be stored changes nothing, and a repeat gets the first answer.
 - [ ] **AD-103 (S) — A charge takes links and dates it cannot support.** Finding 20, patient administration.
   **Acceptance:** another patient's appointment and an unreadable date are refused or named in the answer.
-- [ ] **AD-104 (S, clinical, H-018) — "No known allergies" is still accepted as an active allergy.** Finding 21.
+- [x] **AD-104 (S, clinical, H-018) — "No known allergies" is still accepted as an active allergy.** Finding 21.
   **Acceptance:** the report's forms and codes are refused, "Nilstat" passes, and the data check finds the same ones.
+  **Done 2026-12-28,** unreviewed; English only.
 - [ ] **AD-105 (S, clinical, needs a clinician) — Two draft pathways leave out what their source says.** Finding 25.
   **Acceptance:** version 2 of each, approved by a clinician; version 1 stays.
 

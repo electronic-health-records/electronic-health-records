@@ -636,6 +636,17 @@ async fn an_active_allergy_that_says_there_is_none_is_listed() {
             coded("http://snomed.info/sct", "716186003"),
             true,
         ),
+        (&ours, &["active"], plain("No known food allergy"), true),
+        (&ours, &["active"], plain("Nil-known drug allergies"), true),
+        (&ours, &["active"], plain("Nothing found (NKDA)"), true),
+        (&ours, &["active"], plain("Denies allergies"), true),
+        (
+            &ours,
+            &["active"],
+            coded("http://snomed.info/sct", "409137002"),
+            true,
+        ),
+        (&ours, &["active"], plain("Nilstat"), false),
         (&ours, &["active"], plain("Unknown antibiotic"), false),
         (
             &ours,
