@@ -1,0 +1,212 @@
+Service mutation review, 2026-12-28 (HO-20)
+Original source positions relative to electronic-health-record-service-with-rust at 83b473f67.
+The first run is the full library run. Repeat covers selected changes only.
+A dash means no repeat. See mutation-testing.md for coverage and limitations.
+
+First     Repeat    Original mutation
+timeout   caught    electronic-health-record-domain/src/death.rs:224:8: delete ! in advance
+timeout   caught    electronic-health-record-domain/src/death.rs:230:8: delete ! in advance
+timeout   caught    electronic-health-record-domain/src/death.rs:314:47: replace != with == in answer
+timeout   caught    electronic-health-record-domain/src/death.rs:317:33: replace != with == in answer
+timeout   caught    electronic-health-record-domain/src/decision_ability.rs:120:9: replace Decides::as_str -> &'static str with ""
+timeout   caught    electronic-health-record-domain/src/decision_ability.rs:157:37: replace > with < in words
+timeout   caught    electronic-health-record-domain/src/decision_ability.rs:157:37: replace > with == in words
+timeout   caught    electronic-health-record-domain/src/decision_ability.rs:165:5: replace validate -> Vec<String> with vec!["xyzzy".into()]
+timeout   caught    electronic-health-record-domain/src/decision_ability.rs:171:21: replace match guard crate::clock::in_future(at, now) with false in validate
+timeout   caught    electronic-health-record-domain/src/decision_ability.rs:171:21: replace match guard crate::clock::in_future(at, now) with true in validate
+timeout   caught    electronic-health-record-domain/src/decision_ability.rs:195:5: replace gaps -> Vec<&'static str> with vec![""]
+timeout   caught    electronic-health-record-domain/src/decision_ability.rs:195:5: replace gaps -> Vec<&'static str> with vec!["xyzzy"]
+timeout   caught    electronic-health-record-domain/src/decision_ability.rs:195:5: replace gaps -> Vec<&'static str> with vec![]
+timeout   caught    electronic-health-record-domain/src/decision_ability.rs:196:18: replace == with != in gaps
+timeout   caught    electronic-health-record-domain/src/decision_ability.rs:196:37: replace && with || in gaps
+timeout   caught    electronic-health-record-domain/src/decision_ability.rs:199:18: replace == with != in gaps
+timeout   caught    electronic-health-record-domain/src/decision_ability.rs:200:9: replace && with || in gaps
+timeout   caught    electronic-health-record-domain/src/decision_ability.rs:201:9: replace && with || in gaps
+timeout   caught    electronic-health-record-domain/src/decision_ability.rs:201:12: delete ! in gaps
+timeout   caught    electronic-health-record-domain/src/decision_ability.rs:214:5: replace age_minutes -> Option<i64> with None
+timeout   caught    electronic-health-record-domain/src/decision_ability.rs:214:5: replace age_minutes -> Option<i64> with Some(-1)
+timeout   caught    electronic-health-record-domain/src/decision_ability.rs:214:5: replace age_minutes -> Option<i64> with Some(0)
+timeout   caught    electronic-health-record-domain/src/decision_ability.rs:214:5: replace age_minutes -> Option<i64> with Some(1)
+timeout   caught    electronic-health-record-domain/src/decision_ability.rs:221:5: replace same_decision -> bool with false
+timeout   caught    electronic-health-record-domain/src/decision_ability.rs:221:5: replace same_decision -> bool with true
+timeout   caught    electronic-health-record-domain/src/decision_ability.rs:232:5: replace about_this -> Vec<&'a Judgement> with vec![]
+timeout   caught    electronic-health-record-domain/src/decision_ability.rs:255:28: replace match guard entry.1 == at with false in disputed
+timeout   caught    electronic-health-record-domain/src/disclosure.rs:123:37: replace > with < in words
+timeout   caught    electronic-health-record-domain/src/disclosure.rs:123:37: replace > with == in words
+timeout   caught    electronic-health-record-domain/src/disclosure.rs:123:37: replace > with >= in words
+timeout   caught    electronic-health-record-domain/src/disclosure.rs:129:5: replace instant with ()
+timeout   caught    electronic-health-record-domain/src/disclosure.rs:131:21: replace match guard crate::clock::in_future(at, now) with true in instant
+timeout   caught    electronic-health-record-domain/src/disclosure.rs:167:30: replace match guard crate::clock::parse_day(day).is_none() with false in validate
+timeout   caught    electronic-health-record-domain/src/disclosure.rs:167:30: replace match guard crate::clock::parse_day(day).is_none() with true in validate
+timeout   caught    electronic-health-record-domain/src/disclosure_rules.rs:300:13: delete ! in check_rule
+timeout   caught    electronic-health-record-domain/src/disclosure_rules.rs:301:17: replace && with || in check_rule
+timeout   caught    electronic-health-record-domain/src/disclosure_rules.rs:409:9: replace && with || in contradiction
+timeout   caught    electronic-health-record-domain/src/disclosure_rules.rs:412:55: replace != with == in contradiction
+missed    -         src/audit.rs:208:62: replace match guard !id.is_empty() with true in Chain::check
+missed    caught    src/audit.rs:253:9: replace RowCheck::breaks -> Option<&'static str> with None
+missed    caught    src/audit.rs:253:9: replace RowCheck::breaks -> Option<&'static str> with Some("")
+missed    caught    src/audit.rs:253:9: replace RowCheck::breaks -> Option<&'static str> with Some("xyzzy")
+timeout   caught    src/audit.rs:292:5: replace hex -> String with "xyzzy".into()
+timeout   caught    src/audit.rs:292:5: replace hex -> String with String::new()
+timeout   caught    src/audit.rs:301:5: replace preimage -> Vec<u8> with vec![0]
+missed    -         src/audit.rs:356:12: delete ! in chain
+missed    -         src/audit.rs:620:5: replace append -> Result<i64, AuditError> with Ok(-1)
+missed    -         src/audit.rs:620:5: replace append -> Result<i64, AuditError> with Ok(0)
+missed    -         src/audit.rs:620:5: replace append -> Result<i64, AuditError> with Ok(1)
+missed    -         src/audit.rs:647:5: replace append_many -> Result<Vec<i64>, AuditError> with Ok(vec![-1])
+missed    -         src/audit.rs:647:5: replace append_many -> Result<Vec<i64>, AuditError> with Ok(vec![0])
+missed    -         src/audit.rs:647:5: replace append_many -> Result<Vec<i64>, AuditError> with Ok(vec![1])
+missed    -         src/audit.rs:647:5: replace append_many -> Result<Vec<i64>, AuditError> with Ok(vec![])
+missed    -         src/audit.rs:670:5: replace append_rows -> Result<Vec<i64>, AuditError> with Ok(vec![-1])
+missed    -         src/audit.rs:670:5: replace append_rows -> Result<Vec<i64>, AuditError> with Ok(vec![0])
+missed    -         src/audit.rs:670:5: replace append_rows -> Result<Vec<i64>, AuditError> with Ok(vec![1])
+missed    -         src/audit.rs:670:5: replace append_rows -> Result<Vec<i64>, AuditError> with Ok(vec![])
+missed    -         src/audit.rs:723:23: replace == with != in append_rows
+missed    -         src/audit.rs:724:17: replace && with || in append_rows
+missed    -         src/audit.rs:725:17: replace && with || in append_rows
+missed    -         src/audit.rs:757:18: replace != with == in append_rows
+missed    -         src/audit.rs:771:5: replace newest_anchor -> Result<Option<(i64, String)>, AuditError> with Ok(None)
+missed    -         src/audit.rs:771:5: replace newest_anchor -> Result<Option<(i64, String)>, AuditError> with Ok(Some((-1, "xyzzy".into())))
+missed    -         src/audit.rs:771:5: replace newest_anchor -> Result<Option<(i64, String)>, AuditError> with Ok(Some((-1, String::new())))
+missed    -         src/audit.rs:771:5: replace newest_anchor -> Result<Option<(i64, String)>, AuditError> with Ok(Some((0, "xyzzy".into())))
+missed    -         src/audit.rs:771:5: replace newest_anchor -> Result<Option<(i64, String)>, AuditError> with Ok(Some((0, String::new())))
+missed    -         src/audit.rs:771:5: replace newest_anchor -> Result<Option<(i64, String)>, AuditError> with Ok(Some((1, "xyzzy".into())))
+missed    -         src/audit.rs:771:5: replace newest_anchor -> Result<Option<(i64, String)>, AuditError> with Ok(Some((1, String::new())))
+missed    -         src/audit.rs:847:5: replace strings -> Vec<String> with vec!["xyzzy".into()]
+missed    -         src/audit.rs:847:5: replace strings -> Vec<String> with vec![String::new()]
+missed    -         src/audit.rs:847:5: replace strings -> Vec<String> with vec![]
+missed    caught    src/audit.rs:1098:8: replace && with || in valid_instant
+missed    caught    src/audit.rs:1098:51: replace == with != in valid_instant
+missed    caught    src/audit.rs:1098:66: replace && with || in valid_instant
+missed    missed    src/audit.rs:1108:19: replace match guard not_a_time(&e) with false in valid_instant
+missed    missed    src/audit.rs:1115:5: replace not_a_time -> bool with false
+missed    caught    src/audit.rs:1132:5: replace end_offset -> String with "xyzzy".into()
+missed    caught    src/audit.rs:1132:5: replace end_offset -> String with String::new()
+missed    caught    src/audit.rs:1133:20: replace match guard v.len() == 10 with false in end_offset
+missed    caught    src/audit.rs:1133:20: replace match guard v.len() == 10 with true in end_offset
+missed    caught    src/audit.rs:1133:28: replace == with != in end_offset
+missed    caught    src/audit.rs:1149:37: replace + with * in search
+missed    caught    src/audit.rs:1149:37: replace + with - in search
+missed    caught    src/audit.rs:1165:5: replace export -> Result<Vec<AuditRow>, SearchError> with Ok(vec![])
+missed    caught    src/audit.rs:1179:12: delete ! in search_with
+missed    caught    src/audit.rs:1186:12: delete ! in search_with
+missed    -         src/audit.rs:1342:12: delete ! in verify_against
+missed    -         src/audit.rs:1347:16: replace == with != in verify_against
+missed    -         src/audit.rs:1356:5: replace stored_digest -> Result<Option<String>, AuditError> with Ok(None)
+missed    -         src/audit.rs:1356:5: replace stored_digest -> Result<Option<String>, AuditError> with Ok(Some("xyzzy".into()))
+missed    -         src/audit.rs:1356:5: replace stored_digest -> Result<Option<String>, AuditError> with Ok(Some(String::new()))
+missed    -         src/audit.rs:1392:17: replace <= with > in verify_from
+missed    -         src/audit.rs:1396:29: replace match guard digest != c.digest with false in verify_from
+missed    -         src/audit.rs:1396:29: replace match guard digest != c.digest with true in verify_from
+missed    -         src/audit.rs:1396:36: replace != with == in verify_from
+missed    -         src/audit.rs:1416:54: replace < with <= in verify_from
+missed    -         src/audit.rs:1416:54: replace < with == in verify_from
+missed    -         src/audit.rs:1416:54: replace < with > in verify_from
+missed    -         src/audit.rs:1436:23: replace > with < in verify_from
+missed    -         src/audit.rs:1436:23: replace > with == in verify_from
+missed    -         src/audit.rs:1436:23: replace > with >= in verify_from
+missed    -         src/audit.rs:1437:54: replace < with <= in verify_from
+missed    -         src/audit.rs:1437:54: replace < with == in verify_from
+missed    -         src/audit.rs:1437:54: replace < with > in verify_from
+missed    -         src/audit.rs:1443:28: replace != with == in verify_from
+missed    -         src/audit.rs:1483:25: replace == with != in verify_from
+missed    -         src/audit.rs:1484:29: replace != with == in verify_from
+missed    -         src/audit.rs:1564:23: replace != with == in verify_archive
+missed    -         src/audit.rs:1568:12: delete ! in verify_archive
+missed    -         src/audit.rs:1605:32: replace != with == in verify_archive
+missed    -         src/audit.rs:1641:18: replace != with == in verify_archive
+missed    -         src/audit.rs:1647:35: replace match guard id == last_id && digest == last_digest with false in verify_archive
+missed    -         src/audit.rs:1647:35: replace match guard id == last_id && digest == last_digest with true in verify_archive
+missed    -         src/audit.rs:1647:38: replace == with != in verify_archive
+missed    -         src/audit.rs:1647:49: replace && with || in verify_archive
+missed    -         src/audit.rs:1647:59: replace == with != in verify_archive
+missed    -         src/authz.rs:225:24: replace == with != in authorize_inner
+missed    -         src/authz.rs:246:5: replace audit_refusal with ()
+missed    -         src/break_glass.rs:128:9: replace Outcome::as_str -> &'static str with ""
+missed    -         src/break_glass.rs:128:9: replace Outcome::as_str -> &'static str with "xyzzy"
+missed    -         src/break_glass.rs:141:5: replace time -> String with "xyzzy".into()
+missed    -         src/break_glass.rs:141:5: replace time -> String with String::new()
+missed    -         src/break_glass.rs:150:5: replace select -> Result<String, StoreError> with Ok("xyzzy".into())
+missed    -         src/break_glass.rs:150:5: replace select -> Result<String, StoreError> with Ok(String::new())
+missed    -         src/break_glass.rs:205:5: replace answers_of -> Result<Option<ReviewAnswers>, StoreError> with Ok(None)
+missed    -         src/break_glass.rs:231:5: replace emergency_of -> Result<Option<Emergency>, StoreError> with Ok(None)
+missed    -         src/break_glass.rs:259:5: replace active -> Result<Option<Grant>, StoreError> with Ok(None)
+missed    -         src/break_glass.rs:273:5: replace active_at -> Result<Option<Grant>, StoreError> with Ok(None)
+missed    -         src/break_glass.rs:326:26: replace || with && in open_at
+missed    -         src/break_glass.rs:326:52: replace > with < in open_at
+missed    -         src/break_glass.rs:326:52: replace > with == in open_at
+missed    -         src/break_glass.rs:326:52: replace > with >= in open_at
+missed    -         src/break_glass.rs:326:58: replace || with && in open_at
+missed    -         src/break_glass.rs:442:5: replace count_unreviewed -> Result<i64, StoreError> with Ok(-1)
+missed    -         src/break_glass.rs:442:5: replace count_unreviewed -> Result<i64, StoreError> with Ok(0)
+missed    -         src/break_glass.rs:442:5: replace count_unreviewed -> Result<i64, StoreError> with Ok(1)
+missed    -         src/break_glass.rs:461:5: replace count_overdue -> Result<i64, StoreError> with Ok(-1)
+missed    -         src/break_glass.rs:461:5: replace count_overdue -> Result<i64, StoreError> with Ok(0)
+missed    -         src/break_glass.rs:461:5: replace count_overdue -> Result<i64, StoreError> with Ok(1)
+missed    -         src/break_glass.rs:473:5: replace count_overdue_at -> Result<i64, StoreError> with Ok(-1)
+missed    -         src/break_glass.rs:473:5: replace count_overdue_at -> Result<i64, StoreError> with Ok(0)
+missed    -         src/break_glass.rs:473:5: replace count_overdue_at -> Result<i64, StoreError> with Ok(1)
+missed    -         src/break_glass.rs:507:24: replace || with && in review
+missed    -         src/break_glass.rs:507:48: replace > with < in review
+missed    -         src/break_glass.rs:507:48: replace > with == in review
+missed    -         src/break_glass.rs:507:48: replace > with >= in review
+missed    -         src/break_glass.rs:513:22: replace == with != in review
+missed    -         src/break_glass.rs:536:33: replace == with != in review
+missed    caught    src/interop/hl7_adt.rs:171:9: delete match arm "M" in sex
+missed    caught    src/interop/hl7_adt.rs:173:9: delete match arm "O" in sex
+missed    caught    src/interop/hl7_adt.rs:175:9: delete match arm "U" | "A" | "N" in sex
+missed    missed    src/interop/hl7_adt.rs:192:14: replace match guard n >= 8 with true in birth_date
+missed    caught    src/interop/hl7_adt.rs:237:5: replace says_a_death -> bool with false
+missed    caught    src/interop/hl7_adt.rs:237:5: replace says_a_death -> bool with true
+missed    caught    src/interop/hl7_adt.rs:503:25: replace || with && in patient_from_adt_with
+missed    caught    src/interop/hl7_adt.rs:583:28: replace && with || in patient_from_adt_with
+missed    caught    src/interop/redact.rs:62:9: replace && with || in other
+missed    -         src/links.rs:39:36: replace + with *
+missed    -         src/links.rs:39:36: replace + with -
+missed    -         src/links.rs:70:5: replace columns -> String with "xyzzy".into()
+missed    -         src/links.rs:70:5: replace columns -> String with String::new()
+missed    caught    src/links.rs:148:5: replace identifier_clash -> Option<Vec<ConflictCode>> with None
+missed    caught    src/links.rs:148:5: replace identifier_clash -> Option<Vec<ConflictCode>> with Some(vec![])
+missed    caught    src/links.rs:151:35: replace && with || in identifier_clash
+missed    caught    src/links.rs:151:54: replace == with != in identifier_clash
+missed    caught    src/links.rs:156:13: delete match arm ConflictCode::DifferentNationalNumbers | ConflictCode::DifferentIhis in identifier_clash
+missed    caught    src/links.rs:157:13: delete match arm ConflictCode::MultipleBirthDiffers in identifier_clash
+missed    caught    src/links.rs:161:6: delete ! in identifier_clash
+missed    -         src/links.rs:175:5: replace refuse_clash_across -> Result<(), StoreError> with Ok(())
+missed    -         src/links.rs:205:5: replace refuse_clashing_edit -> Result<(), StoreError> with Ok(())
+missed    -         src/links.rs:293:29: replace + with * in clashes
+missed    -         src/links.rs:293:29: replace + with - in clashes
+missed    -         src/links.rs:303:36: replace match guard *last == survivor with false in clashes
+missed    -         src/links.rs:303:36: replace match guard *last == survivor with true in clashes
+missed    -         src/links.rs:303:42: replace == with != in clashes
+missed    -         src/links.rs:308:29: replace > with < in clashes
+missed    -         src/links.rs:308:29: replace > with == in clashes
+missed    -         src/links.rs:308:29: replace > with >= in clashes
+missed    -         src/links.rs:340:5: replace depth_under -> Result<i32, StoreError> with Ok(-1)
+missed    -         src/links.rs:340:5: replace depth_under -> Result<i32, StoreError> with Ok(0)
+missed    -         src/links.rs:340:5: replace depth_under -> Result<i32, StoreError> with Ok(1)
+missed    -         src/links.rs:370:5: replace merged_into -> Result<Option<String>, StoreError> with Ok(None)
+missed    -         src/links.rs:370:5: replace merged_into -> Result<Option<String>, StoreError> with Ok(Some("xyzzy".into()))
+missed    -         src/links.rs:370:5: replace merged_into -> Result<Option<String>, StoreError> with Ok(Some(String::new()))
+missed    -         src/links.rs:411:18: replace > with < in merged_into_many
+missed    -         src/links.rs:411:18: replace > with == in merged_into_many
+missed    -         src/links.rs:411:18: replace > with >= in merged_into_many
+missed    -         src/links.rs:516:5: replace sources_of -> Result<Vec<String>, StoreError> with Ok(vec!["xyzzy".into()])
+missed    -         src/links.rs:516:5: replace sources_of -> Result<Vec<String>, StoreError> with Ok(vec![String::new()])
+missed    -         src/links.rs:516:5: replace sources_of -> Result<Vec<String>, StoreError> with Ok(vec![])
+missed    -         src/links.rs:550:5: replace and_above -> Result<Vec<String>, StoreError> with Ok(vec!["xyzzy".into()])
+missed    -         src/links.rs:550:5: replace and_above -> Result<Vec<String>, StoreError> with Ok(vec![String::new()])
+missed    -         src/links.rs:550:5: replace and_above -> Result<Vec<String>, StoreError> with Ok(vec![])
+missed    -         src/links.rs:587:5: replace merges_under -> Result<Vec<DirectLink>, StoreError> with Ok(vec![])
+missed    -         src/links.rs:621:5: replace linked_ids -> Result<Vec<String>, StoreError> with Ok(vec!["xyzzy".into()])
+missed    -         src/links.rs:621:5: replace linked_ids -> Result<Vec<String>, StoreError> with Ok(vec![String::new()])
+timeout   missed    src/links.rs:621:5: replace linked_ids -> Result<Vec<String>, StoreError> with Ok(vec![])
+missed    -         src/links.rs:639:5: replace linked_ids_at -> Result<Vec<String>, StoreError> with Ok(vec!["xyzzy".into()])
+missed    -         src/links.rs:639:5: replace linked_ids_at -> Result<Vec<String>, StoreError> with Ok(vec![String::new()])
+missed    -         src/links.rs:639:5: replace linked_ids_at -> Result<Vec<String>, StoreError> with Ok(vec![])
+missed    -         src/links.rs:676:5: replace list -> Result<Vec<StoredLink>, StoreError> with Ok(vec![])
+timeout   missed    src/links.rs:698:5: replace lock -> Result<(), StoreError> with Ok(())
+timeout   caught    src/links.rs:723:5: replace refusal -> Option<(&'static str, Option<String>)> with None
+missed    -         src/links.rs:764:18: replace == with != in merge
+missed    -         src/links.rs:767:21: replace != with == in merge
+missed    -         src/links.rs:782:49: replace >= with < in merge

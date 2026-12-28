@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **HO-20, H-008, H-024**. Check the text fields of the access log, the stored review verdict and the reason and note limits. Make the search date test independent of database test order. Synthetic records only. Access rules are unchanged. No clinical review.
+
 - **HO-20, H-020**. Document birth order conflicts in the merge report and check its page boundary on synthetic records. The response shape and decisions are unchanged. No clinical review or live data check.
 
 - **HO-20, H-021**. Test each national number marker alone, an absent sex code and masking of malformed segment IDs. No change to identification or logging. No live feed test or clinical review.

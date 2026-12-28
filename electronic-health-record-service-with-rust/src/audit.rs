@@ -842,7 +842,7 @@ pub struct PatientLogRow {
     pub organisations: Vec<String>,
 }
 
-/// The string values of `actor[key]`, or none if it is absent or not a list of strings.
+/// The text entries in `actor[key]`, in order. A missing or non-array value gives an empty list.
 fn strings(actor: &serde_json::Value, key: &str) -> Vec<String> {
     actor
         .get(key)
@@ -1758,6 +1758,19 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn the_access_log_keeps_each_actors_roles_and_organisations_separate() {
+        let actor = serde_json::json!({
+            "roles": ["clinician", null, "auditor"],
+            "organisations": ["west", 3_i32, "east"]
+        });
+        assert_eq!(strings(&actor, "roles"), ["clinician", "auditor"]);
+        assert_eq!(strings(&actor, "organisations"), ["west", "east"]);
+        for old in [serde_json::json!({}), serde_json::json!({"roles": "staff"})] {
+            assert!(strings(&old, "roles").is_empty());
+        }
+    }
 
     /// HO-20. Only a broken row has a reason. A row we cannot check is reported separately.
     #[test]

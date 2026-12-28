@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-28 — Finish the service mutation review (HO-20, H-008, H-024)
+
+- [List every miss and timeout](docs/maintainability/mutation-testing.md#service-results-2026-12-28-ho-20) from the 1,458 changes. Test access log fields, review verdicts and the 500-character limit. The audit date test now prepares its own schema on an empty database.
+- No change to audit or emergency access decisions. Synthetic records only. No clinical review. The repeat covered selected library changes and did not run database tests against mutated code.
+
 ## 2026-12-28 — Check the merge clash report (HO-20, H-020)
 
 - [Review 46 merge misses](docs/maintainability/mutation-testing.md#merge-and-unmerge-ho-20). Test the birth order rule and report pagination. Correct the API description of the existing report, including when a page has a continuation.

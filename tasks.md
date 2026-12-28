@@ -87,7 +87,7 @@ No Dependabot alert was open.
   three container files and `governance/container-supply-chain.csv`. After the two-day wait: `axa` 0.32, `axa-test`
   0.23, `fhir` 5.2.0, `thiserror` 2.0.27, `tokio` 1.55.1. TypeScript 7 is AD-94. **Acceptance:** each is taken, or
   says why not.
-- [ ] **HO-20 (M) — Run the service's mutants** (QA-2, CQ-30): `sh scripts/mutants.sh service`, 1,458 mutants, about
+- [x] **HO-20 (M) — Run the service's mutants** (QA-2, CQ-30): `sh scripts/mutants.sh service`, 1,458 mutants, about
   three hours with four jobs. A run was started and stopped after about 250; nothing from it is recorded. To run a few
   files only, pass `--no-config` to `cargo mutants`: `-f` adds to the configured files and does not narrow them.
   **2026-12-28 follow-up.** The [target selection check](docs/maintainability/mutation-testing.md#service-test-targets-ho-20)
@@ -100,7 +100,10 @@ No Dependabot alert was open.
   cover PID-3, the PID-8 warning and how a malformed segment is masked.
   [46 merge misses](docs/maintainability/mutation-testing.md#merge-and-unmerge-ho-20)
   include the clash report. Test conflicting birth orders and the last page of 501 groups (H-020).
-  The remaining results and review are outstanding.
+  **Done 2026-12-28.** [Full results and review](docs/maintainability/mutation-testing.md#service-results-2026-12-28-ho-20).
+  The two-hour run caught 1,084, missed 162, could not build 168 and timed out on 44.
+  [Every miss and timeout](docs/maintainability/service-mutants-2026-12-28.txt) is listed with its repeat result where available.
+  PostgreSQL tests cover the audit and emergency review boundaries separately. No database mutation run.
   **Acceptance:** each missed mutant is killed or listed.
 
 Also left alone: the worktree at `/private/tmp/ehr-ext04-271226-171233` holds another session's staged, uncommitted
