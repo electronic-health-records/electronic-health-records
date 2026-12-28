@@ -66,7 +66,7 @@ Each number is the finding of the same number in [`docs/audits/2026-12-22.md`](d
 
 #### Staff and patient screens
 
-- [ ] **FND-114 (M), some translations say something else, or mix styles. Corrected 2026-12-23; waits for people.** Low. FR-276. The strings are corrected and stand first in the register, with the form of address of each language, which a test keeps. The same presumption was in 11 more languages, and "Last asked" read as "Last appointment" in Portuguese. **Waiting for:** a fluent reviewer for each language, and the owner's answer whether `hi-np` is meant to be Nepali. *As planned:* Correct them, put them first in `governance/translation-review.md`, and record one form of address for each language. **Acceptance:** the register names a fluent reviewer for each.
+- [ ] **FND-114 (M), some translations say something else, or mix styles. Corrected 2026-12-23; waits for people.** Low. FR-276. The corrected strings are listed in the register. Include the [reply instructions and slot offers](governance/translation-review.md#check-the-reply-instructions-h-34) in each language review. Render tests check the reply words but cannot verify their meaning. The same presumption was in 11 more languages, and "Last asked" read as "Last appointment" in Portuguese. **Waiting for:** a fluent reviewer for each language, and the owner's answer whether `hi-np` is meant to be Nepali. *As planned:* Correct them, put them first in `governance/translation-review.md`, and record one form of address for each language. **Acceptance:** the register names a fluent reviewer for each.
 
 #### Tests and tooling
 

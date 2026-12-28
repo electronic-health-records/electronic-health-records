@@ -413,13 +413,7 @@ mod tests {
     /// fails here, which is the pair check in CI.
     #[test]
     fn test_every_default_message_exists_in_both_languages_and_stays_in_one_sms_family() {
-        for name in [
-            REMINDER_TEMPLATE_NAME,
-            "appointment_reminder_second",
-            "appointment_reminder_final",
-            "slot_offer",
-            MOVED_TEMPLATE_NAME,
-        ] {
+        for name in BUILT_IN_TEMPLATE_NAMES {
             let en =
                 default_wording(name, "en-001").unwrap_or_else(|| panic!("{name} has no English"));
             let cy =
@@ -482,7 +476,9 @@ mod tests {
         let (subject, body) =
             default_wording(name, lang).unwrap_or_else(|| panic!("{name} has no {lang}"));
         assert!(!subject.trim().is_empty(), "{name}/{lang} has no subject");
-        assert_ne!(en.1, body, "{name}/{lang}: the English copied");
+        if lang != "en" {
+            assert_ne!(en.1, body, "{name}/{lang}: the English copied");
+        }
         for var in [
             "reply_url",
             "offer_url",
@@ -497,44 +493,75 @@ mod tests {
                 "{name}/{lang}: {var} differs from English"
             );
         }
-        let has = |word: &str| {
-            body.split(|c: char| !c.is_ascii_alphabetic())
-                .any(|w| w == word)
-        };
-        if name == REMINDER_TEMPLATE_NAME || name == "appointment_reminder_second" {
-            assert!(
-                has("Y") && has("N") && has("R"),
-                "{name}/{lang} lacks a reply word"
-            );
-        }
-        if name == "appointment_reminder_final" {
-            assert!(has("HELP"), "{name}/{lang} lacks HELP");
-        }
         let mut ctx = tera::Context::new();
         ctx.insert(
             "patient",
             &serde_json::json!({ "name": { "given": "Ada" } }),
         );
-        ctx.insert("appointment", &serde_json::json!({ "when": "W" }));
-        ctx.insert("offer", &serde_json::json!({ "when": "O", "minutes": 30 }));
-        ctx.insert("offer_url", "https://x");
-        ctx.insert("reply_url", "https://y");
-        tera::Tera::one_off(body, &ctx, false).unwrap_or_else(|e| panic!("{name}/{lang}: {e}"));
+        let render = |ctx: &tera::Context| {
+            tera::Tera::one_off(body, ctx, false).unwrap_or_else(|e| panic!("{name}/{lang}: {e}"))
+        };
+        if name == "slot_offer" {
+            let when = "2031-04-05 10:45";
+            let url = "https://example.test/offer";
+            ctx.insert("offer", &serde_json::json!({ "when": when, "minutes": 37 }));
+            ctx.insert("offer_url", url);
+            let text = render(&ctx);
+            for value in [when, "37", url] {
+                assert!(text.contains(value), "{name}/{lang} lost {value}");
+            }
+            return;
+        }
+
+        // The ladder omits the key entirely when it cannot mint a link.
+        let when = "2031-03-04 09:15";
+        let url = "https://example.test/reply";
+        ctx.insert("appointment", &serde_json::json!({ "when": when }));
+        for with_link in [false, true] {
+            if with_link {
+                ctx.insert("reply_url", url);
+            }
+            let text = render(&ctx);
+            assert!(text.contains(when), "{name}/{lang} lost the time");
+            assert_eq!(
+                text.contains(url),
+                with_link && name != "appointment_reminder_final",
+                "{name}/{lang}: reply link"
+            );
+            check_reply_words(name, lang, &text);
+        }
     }
 
-    /// Every default message exists, with the same variables and reply words, in every language the
-    /// server writes (not only English and Welsh), and regional codes use their language's wording.
+    /// The words patients see must reach the intended action in the inbound parser.
+    fn check_reply_words(name: &str, lang: &str, text: &str) {
+        use patient_administration_system_domain::inbound::parser::{Intent, parse};
+
+        let check_reply = |word: &str, intent: Intent| {
+            assert!(
+                text.split(|c: char| !c.is_ascii_alphabetic())
+                    .any(|w| w == word),
+                "{name}/{lang} lacks {word}"
+            );
+            assert_eq!(parse(word), intent, "{name}/{lang}: {word}");
+        };
+        let welsh = lang == "cy";
+        if name == "appointment_reminder_final" {
+            check_reply(if welsh { "CYMORTH" } else { "HELP" }, Intent::Help);
+        } else {
+            check_reply(if welsh { "IE" } else { "Y" }, Intent::Confirm);
+            check_reply(if welsh { "NA" } else { "N" }, Intent::Cancel);
+            check_reply(if welsh { "NEWID" } else { "R" }, Intent::Reschedule);
+        }
+    }
+
+    /// Every default message renders in each written language. Regional codes use their language's wording.
     #[test]
     fn test_every_default_message_exists_in_every_written_language() {
         for lang in
             patient_administration_system_domain::communication::reminders::wording::languages()
+                .chain(["en", "cy"])
         {
-            for name in [
-                REMINDER_TEMPLATE_NAME,
-                "appointment_reminder_second",
-                "appointment_reminder_final",
-                "slot_offer",
-            ] {
+            for name in BUILT_IN_TEMPLATE_NAMES {
                 check_wording(name, lang);
             }
         }

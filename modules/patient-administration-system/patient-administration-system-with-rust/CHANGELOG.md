@@ -5,6 +5,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- **H-34 (NFR-26)**. Exercise all built-in templates with synthetic values, including moved appointments and Welsh replies. No changes to sent messages or validation of translation quality.
+
 - **AD-102 (FR-287, H-08)**. Serialize each inbound text by carrier and message ID. Keep consent, write-back, offers, moves, staff tasks, audit and outbox on the receipt transaction. Run notifications after commit. Synthetic tests only. Voice retry behaviour is unchanged. No clinical review or live carrier testing.
 
 - **AD-103 (FR-286)**. Posting checks both optional visit links under lock. Missing, deleted and mismatched visits give the same validation error for the supplied field. DFT returns AE for an invalid FT1-4 before resolving the patient. Only a blank value defaults to posting time. A second sign in an HL7 offset now makes the time unreadable for DFT, SIU and ADT (FR-264, H-01). Synthetic tests only. No clinical validation. No historical repair or live feed verification.

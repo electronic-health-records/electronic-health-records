@@ -45,6 +45,24 @@ All non-English catalogues in `patient-administration-system-ui-with-svelte/src/
 | `da-dk`, `da-gl` Danish (identical text to `da-001`) | AI (Claude), first draft | | | Unreviewed |
 | `ur-in`, `ur-pk` Urdu (identical text to `ur-001`) | AI (Claude), first draft | | | Unreviewed |
 
+## Check the reply instructions (H-34)
+
+Read the first and second reminders and the notice of a moved appointment with and without a reply link.
+Check that the displayed time is unambiguous and that each instruction tells the reader what sending the word will do.
+
+| Action | Welsh | Other built-in languages |
+|---|---|---|
+| Confirm | `IE` | `Y` |
+| Cancel | `NA` | `N` |
+| Request a change | `NEWID` | `R` |
+| Ask for help on the final reminder | `CYMORTH` | `HELP` |
+
+For a slot offer, check that the reader can distinguish the visit time from the number of minutes left to accept it.
+
+The [server test](../patient-administration-system-with-rust/src/communication/reminders.rs) renders the built-in messages with synthetic values and checks the reply words against the parser.
+The [web catalogue tests](../patient-administration-system-ui-with-svelte/tests/unit/i18n.test.ts) check keys, placeholders and empty strings.
+Both can pass if the wording swaps the meanings of confirm and cancel. Locally edited templates need their own review.
+
 ## Review these first (FND-114)
 
 The audit of 2026-12-22 found these saying something else than the English. They were corrected on 2026-12-23 by the AI, not by a fluent speaker, so they come first.

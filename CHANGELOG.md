@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-28 — Check patient administration messages after rendering (H-34)
+
+- Tests check all five built-in messages in every supported language, including moved appointments without a reply link. The [review checklist](modules/patient-administration-system/governance/translation-review.md#check-the-reply-instructions-h-34) distinguishes Welsh reply words from the other defaults.
+- Synthetic tests only. No changes to patient-facing text or delivery. Fluent review and clinical assessment remain outstanding.
+
 ## 2026-12-28 — Save an inbound text and its action together (AD-102, H-043)
 
 - **Clinical impact.** If saving the text fails, patient administration rolls back appointment changes, call tasks, consent changes and rebooking offers. [Retry with the original carrier and ID](modules/patient-administration-system/operations/runbook.md#retry-inbound-texts-ad-102), including for STOP. A committed text returns its original answer.
