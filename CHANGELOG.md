@@ -4,6 +4,13 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-28 — List what two older feed faults may have left (AD-49 in part, H-021)
+
+- Two new read-only [data checks](operations/data-checks/README.md) list patients the HL7 feed registered with no number,
+  and family names still shown because a message put them there, which may be a maiden name.
+- Both list more than the fault: the messages and the name types were not kept, so a sender with no number and a real
+  change of name appear too. A person decides. Tested on made-up rows; no real database was checked.
+
 ## 2026-12-28 — The HL7 feed no longer reads a visit number as a patient number (AD-1 in part, H-021)
 
 - **Clinical safety fault, fixed for new messages.** Every identifier in PID-3 was read as the same kind of number, so a
