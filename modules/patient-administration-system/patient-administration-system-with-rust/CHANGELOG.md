@@ -8,6 +8,10 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **Changed (AD-74 to AD-79, AD-85)** — Weight changes invalidate both approvals and cached scores. Only future bookings can be scored. Calibration excludes late, deleted and mismatched predictions. Rollbacks preserve live periods. The fairness report excludes later inputs and identifies unavailable history. Hourly passes skip current scores and report failures.
 - **Limits** — Legacy reviews cannot establish which weights were active. Rollout history depends on surviving audit events. No clinical review or real-world calibration took place.
 
+### 2026-12-28 — Replay appointment plans (AD-49, FR-268, PAS H-26)
+
+- `pas-check-series` reuses the booking calculation and compares counts per instant. A rule it cannot replay is reported separately. Only synthetic data was tested. This command does not change the service, the booking rules or any appointment.
+
 ### 2026-12-27 — Review overlapping clinician appointments (AD-49, FR-101, PAS H-33)
 
 - **Added** — A PostgreSQL test runs the [double booking check](../operations/ad-49-double-bookings.sql) in a read-only transaction. It covers a series, a visit without a slot, equal start times, a partial overlap, adjacent visits and different schedules.

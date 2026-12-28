@@ -189,6 +189,14 @@ HMAC-SHA256 signed via `X-Upstream-Signature` keyed by `PERSON_SERVICE_WEBHOOK_S
 - Overlap semantics are **half-open**: an appointment ending at 10:00 does not overlap one starting at 10:00. Implemented predicate: `existing.start < new.end AND existing.end > new.start`.
 - **Recurring series (v0.9)**: a new `AppointmentSeries` aggregate represents a *plan* (patient, service, start, duration, recurrence rule) that expands to N concrete `Appointment` rows at create time. The rule is a deliberately narrow RFC 5545 subset: `FREQ` = `Daily`/`Weekly`/`Monthly`, `INTERVAL >= 1`, optional weekly `BYDAY`, exactly one of `COUNT` or `UNTIL` for termination. Hard cap `MAX_OCCURRENCES = 200`. Each generated occurrence is a normal `Appointment` row (`status = Booked`, `slot_id = NULL`, `series_id = <series.id>`); the per-patient overlap predicate still applies. **Create is atomic**: any per-patient overlap on any occurrence rolls back the whole transaction with `409 + diagnostic` naming the offending datetime + appointment id. **Preview** (`POST /api/appointment-series/preview`) is a pure dry-run — no DB writes — so the UI can confirm the schedule before commit. **Cancel** (`POST /api/appointment-series/{id}/cancel`) flips the series to `Cancelled` and walks every linked occurrence, cancelling only the `Proposed` / `Booked` rows (terminal statuses untouched). Endpoints: `POST /api/appointment-series/preview`, `POST /api/appointment-series`, `GET /api/appointment-series/{id}`, `POST /api/appointment-series/{id}/cancel`, `GET /api/patients/{id}/appointment-series`.
 
+**Checking stored series (AD-49, FR-268, H-26).** `pas-check-series` is an offline
+operator command for development and test. Follow the [comparison rules](../spec/10-persistence.md)
+in a read-only repeatable-read transaction. Page by series ID. Write one JSON object per
+line in series ID and start order. A `difference` gives the planned count and recorded
+appointment IDs. An `uncheckable` finding identifies a series whose stored rule cannot be
+replayed, including a relative `now` end. A configuration, database or output error must
+exit unsuccessfully without printing connection details or row contents.
+
 ### 4.3 Waitlist + RTT clock
 
 - **Waitlist add** (`POST /api/waitlist`): `(patient_id, target_service, priority, referral_id?)`. `Priority` ordering: `Routine < Urgent < TwoWeekWait < Emergency`.

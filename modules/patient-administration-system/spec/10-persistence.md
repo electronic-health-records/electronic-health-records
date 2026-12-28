@@ -7,6 +7,23 @@ PostgreSQL 19. Schema is owned by the migration crate `patient-administration-sy
 - A migration MUST be safe to run twice where it can be (guard renames with an existence check).
 - Container volume: Postgres 18 and later images want the volume at `/var/lib/postgresql`, not `/var/lib/postgresql/data`.
 
+## Recurring appointments (AD-49, FR-268, H-26)
+
+The [series check](../patient-administration-system-with-rust/src/bin/check_series.rs)
+compares every stored plan with its linked, non-deleted appointments in one read-only
+snapshot. Include cancelled series, past visits and all appointment statuses. A cancellation
+keeps the original start and must not, by itself, look like a missing visit.
+
+Expand the stored rule from its recorded start in the clinic's `PAS_TIMEZONE`, using the
+same calculation as a new booking. Compare counts at each exact instant. Report each
+difference with the series ID, UTC start, planned count and the sorted IDs of appointments
+at that instant. A gap therefore has an empty ID list. Never pair visits by position or
+choose which of two bookings to keep. Report a rule that cannot be expanded separately
+and continue to the next series. Omit patient and worker IDs, free text and rule contents.
+
+The check is for review only. A deliberate move can also cause a difference. Neither the
+original clinic zone nor the reason for a change can be inferred from the series.
+
 ## Review of active bed assignments (AD-49, FR-262, H-27)
 
 The [read-only check](../operations/ad-49-active-beds.sql) lists every unreleased bed assignment for

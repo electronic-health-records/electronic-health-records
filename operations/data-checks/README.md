@@ -26,6 +26,11 @@ PGOPTIONS='-c default_transaction_read_only=on' psql "$DATABASE_URL" -v ON_ERROR
 
 ### Patient administration
 
+The [series check](../../modules/patient-administration-system/operations/runbook.md#check-recurring-visits-ad-49-fr-268-h-26)
+uses the PAS booking rules to find gaps, extra starts and repeats after clock changes or New Year
+(AD-49, AD-10, PAS H-26). Run it with the clinic's time zone and a read-only PAS account.
+The PostgreSQL test is `tests/core3_resources_test.rs::series_check_reports_clock_and_week_shifts_without_moving_visits`.
+
 The [active bed check](../../modules/patient-administration-system/operations/ad-49-active-beds.sql)
 uses the separate PAS database. Follow the [PAS runbook](../../modules/patient-administration-system/operations/runbook.md).
 It lists all active assignments for each person with more than one (AD-49, AD-11, PAS H-27).

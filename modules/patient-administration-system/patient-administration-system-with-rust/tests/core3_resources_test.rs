@@ -571,3 +571,153 @@ async fn the_double_booking_report_lists_each_clinician_clash_once() {
     tx.rollback().await.unwrap();
     assert_eq!(pairs, expected);
 }
+
+fn series_check() -> std::process::Command {
+    let mut cmd = common::bare_command(env!("CARGO_BIN_EXE_pas-check-series"));
+    cmd.env("APP_ENV", "test");
+    cmd
+}
+
+// NFR-41, AD-49. A configuration error must not look like an empty report.
+#[test]
+fn series_check_requires_the_clinic_zone_and_withholds_connection_details() {
+    let secret = "synthetic-connection-marker";
+    for zone in [None, Some("Invalid/Zone"), Some("Europe/London")] {
+        let mut cmd = series_check();
+        if let Some(zone) = zone {
+            cmd.env("PAS_TIMEZONE", zone);
+        }
+        let out = cmd.env("DATABASE_URL", secret).output().unwrap();
+        let error = String::from_utf8(out.stderr).unwrap();
+        assert!(!out.status.success());
+        assert!(out.stdout.is_empty());
+        assert!(!error.contains(secret));
+        assert_eq!(
+            error.contains("PAS_TIMEZONE"),
+            zone != Some("Europe/London")
+        );
+    }
+    let out = series_check()
+        .env("APP_ENV", "production")
+        .output()
+        .unwrap();
+    assert!(!out.status.success());
+    assert!(
+        String::from_utf8(out.stderr)
+            .unwrap()
+            .contains("development or test")
+    );
+}
+
+// FR-268, AD-49, H-26. Recreate old series directly, without using the
+// corrected scheduling code to generate either the data or the answers.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL)"]
+async fn series_check_reports_clock_and_week_shifts_without_moving_visits() {
+    use patient_administration_system::db::repositories::appointment::AppointmentRepository;
+    use patient_administration_system::db::repositories::appointment_series::AppointmentSeriesRepository;
+    use patient_administration_system::models::appointment::{Appointment, AppointmentStatus};
+    use patient_administration_system::models::appointment_series::{
+        AppointmentSeries, Frequency, RecurrenceEnd, RecurrenceRule, SeriesStatus,
+    };
+    use serde_json::{Value, json};
+
+    let s = state().await;
+    let series = |first: &str, interval, count| {
+        AppointmentSeries::new(
+            Uuid::new_v4(),
+            "synthetic service",
+            first.parse().unwrap(),
+            30,
+            RecurrenceRule {
+                frequency: Frequency::Weekly,
+                interval,
+                by_weekday: None,
+                end: RecurrenceEnd::Count { count },
+            },
+        )
+    };
+    let visit = |plan: &AppointmentSeries, at: &str| {
+        let start = at.parse::<Timestamp>().unwrap();
+        let mut a = Appointment::new(plan.person_id, start, start + SignedDuration::from_mins(30));
+        a.series_id = Some(plan.id);
+        a.status = AppointmentStatus::Booked;
+        a
+    };
+
+    let spring = series("2026-03-23T09:00:00Z", 1, 3);
+    let mut winter = series("2024-12-23T09:00:00Z", 2, 2);
+    winter.status = SeriesStatus::Cancelled;
+    let autumn = series("2026-10-19T08:00:00Z", 1, 2);
+    let invalid = series("2024-02-01T10:00:00Z", 0, 1);
+    // More than a page of missing visits. A report that stops after 64
+    // series must fail this test even on an otherwise empty database.
+    let missing_at = "2026-07-06T10:00:00Z";
+    let missing: Vec<_> = (0..65).map(|_| series(missing_at, 1, 1)).collect();
+    let mut plans = vec![&spring, &winter, &autumn, &invalid];
+    plans.extend(&missing);
+    for &plan in &plans {
+        AppointmentSeriesRepository::create(&s.db, plan)
+            .await
+            .unwrap();
+    }
+    let late = visit(&spring, "2026-03-30T09:00:00Z");
+    let mut skipped = visit(&winter, "2025-01-13T09:00:00Z");
+    skipped.status = AppointmentStatus::Cancelled;
+    let mut deleted = visit(&spring, "2026-03-30T08:00:00Z");
+    deleted.deleted_at = Some(Timestamp::now());
+    let mut cancelled = visit(&autumn, "2026-10-26T09:00:00Z");
+    cancelled.status = AppointmentStatus::Cancelled;
+    for a in [
+        &visit(&spring, "2026-03-23T09:00:00Z"),
+        &late,
+        &deleted,
+        &visit(&spring, "2026-04-06T08:00:00Z"),
+        &visit(&winter, "2024-12-23T09:00:00Z"),
+        &skipped,
+        &visit(&autumn, "2026-10-19T08:00:00Z"),
+        &cancelled,
+    ] {
+        AppointmentRepository::create(&s.db, a).await.unwrap();
+    }
+
+    let out = series_check()
+        .env("PAS_TIMEZONE", "Europe/London")
+        .env("DATABASE_URL", common::database_url().unwrap())
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "series check failed");
+    let rows = String::from_utf8(out.stdout)
+        .unwrap()
+        .lines()
+        .map(|line| serde_json::from_str::<Value>(line).unwrap())
+        .filter(|row| plans.iter().any(|p| row["series_id"] == json!(p.id)))
+        .collect::<Vec<_>>();
+    let difference = |id: Uuid, start: &str, count: usize, ids: Vec<Uuid>| {
+        json!({
+            "finding":"difference", "series_id":id, "start":start,
+            "planned_count":count, "appointment_ids":ids,
+        })
+    };
+    let mut expected = vec![
+        difference(spring.id, "2026-03-30T08:00:00Z", 1, vec![]),
+        difference(spring.id, "2026-03-30T09:00:00Z", 0, vec![late.id]),
+        difference(winter.id, "2025-01-06T09:00:00Z", 1, vec![]),
+        difference(winter.id, "2025-01-13T09:00:00Z", 0, vec![skipped.id]),
+        json!({"finding":"uncheckable", "series_id":invalid.id}),
+    ];
+    expected.extend(
+        missing
+            .iter()
+            .map(|p| difference(p.id, missing_at, 1, vec![])),
+    );
+    expected.sort_by_key(|r| r["series_id"].as_str().unwrap().to_owned());
+    assert_eq!(rows, expected);
+    for a in [late, skipped] {
+        let read = AppointmentRepository::find_by_id(&s.db, a.id)
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(read.start_datetime, a.start_datetime);
+    }
+}

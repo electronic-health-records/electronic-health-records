@@ -148,6 +148,10 @@ path = "src/bin/token_issuer.rs"
 name = "pas-seed"
 path = "src/bin/seed.rs"
 
+[[bin]]
+name = "pas-check-series"
+path = "src/bin/check_series.rs"
+
 # The v0.43.0 `interchange` example (PatientRow round-trip) is removed
 # in v0.44.0 Phase 2 because the `src/interchange/` module is gone.
 

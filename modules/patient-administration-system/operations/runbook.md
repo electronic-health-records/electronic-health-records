@@ -1,5 +1,38 @@
 # Runbook
 
+## Check recurring visits (AD-49, FR-268, H-26)
+
+Older series can be an hour out after a clock change or miss a week at New Year.
+Run [pas-check-series](../patient-administration-system-with-rust/src/bin/check_series.rs)
+from the patient administration directory against a synthetic test database. Use an
+authorised read-only account. The command reads across series outside the API.
+It needs only `id`, `start_datetime` and `rule` on `appointment_series`, and
+`id`, `series_id`, `start_datetime` and `deleted_at` on `appointments`.
+
+Set `PAS_TIMEZONE` to the clinic's IANA time zone when the visits were planned.
+The series does not record that zone. Do not guess it from the UTC start.
+
+```sh
+APP_ENV=test PAS_TIMEZONE="${PAS_TIMEZONE:?Set the clinic time zone}" \
+  DATABASE_URL="${DATABASE_URL:?Set the read-only PAS test URL}" \
+  cargo run --quiet --locked -p patient-administration-system --bin pas-check-series
+```
+
+Check the exit status first. On failure discard any partial output. On success, each
+line is one JSON object. Keep these identifiers and times within the rota review.
+
+| Finding | What to review |
+| --- | --- |
+| `difference` | At this UTC `start`, compare `planned_count` with the list of `appointment_ids`. An empty list means a gap. A zero count means an extra recorded start. A different hour or week can produce both findings for one series. |
+| `uncheckable` | Review the saved rule for this `series_id` separately. It could not be expanded reliably. |
+
+The check includes cancelled and past visits, and excludes deleted appointments.
+An empty result means the remaining starts agree with the plans in this zone.
+Check for deliberate changes before acting. The report cannot establish the cause,
+confirm attendance, change bookings or send reminders.
+
+## Other operational checks
+
 **Overlapping appointments for one clinician (AD-49, FR-101, H-33).** Earlier releases could
 assign a clinician to a recurring visit and a slot at the same time. An authorised operator
 can run the [double booking check](ad-49-double-bookings.sql) from the patient administration

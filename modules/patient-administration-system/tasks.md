@@ -36,12 +36,12 @@ The parent release refresh AD-93 updates both ER7 dependencies together. Keep th
   The [slot check](operations/ad-49-free-slots.sql) lists free slots during recorded absences for the
   rota team (FR-267, H-24). The [double booking check](operations/ad-49-double-bookings.sql)
   lists overlapping appointments for one clinician, including series and bookings on different
-  schedules (FR-101, H-33). All three checks are read-only.
+  schedules (FR-101, H-33). The [series check](operations/runbook.md#check-recurring-visits-ad-49-fr-268-h-26)
+  lists differences between planned and recorded starts (FR-268, H-26). All four checks are read-only.
   Since 2026-12-27, IHE `$find`, rebooking and referral searches exclude recorded absences before
   limiting results. IHE also excludes other schedules' bookings and series (FR-191, H-33). These
   guards do not repair earlier bookings or change the raw slot list.
-  The remaining reports in the repository's AD-49 include mistimed series, group cancellations
-  and needs lost in a merge.
+  The remaining PAS reports in AD-49 cover group cancellations and needs lost in a merge.
 
 ### Findings of the audit of 2026-12-22 (FND)
 

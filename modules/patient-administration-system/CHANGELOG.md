@@ -7,6 +7,10 @@ the member crates at a point in time. For per-crate detail, see:
 - [`patient-administration-system-frontend/CHANGELOG.md`](patient-administration-system-frontend/CHANGELOG.md)
 - [`patient-administration-system-ui-with-svelte/CHANGELOG.md`](patient-administration-system-ui-with-svelte/CHANGELOG.md)
 
+## 2026-12-28 — Check recurring visit times (AD-49, FR-268, H-26)
+
+- The [series check](operations/runbook.md#check-recurring-visits-ad-49-fr-268-h-26) lists gaps, extra starts and repeats in one read-only snapshot. An operator supplies the clinic's time zone. The check cannot distinguish an old scheduling fault from an intentional move.
+
 ## 2026-12-27 — Review overlapping clinician appointments (AD-49, FR-101, H-33)
 
 - **Added** — A [read-only check](operations/ad-49-double-bookings.sql) for the rota team lists possible double bookings, including overlapping series and bookings across different schedules.

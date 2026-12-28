@@ -4,6 +4,10 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-28 — Review recurring appointment times (AD-49, H-012, PAS H-26)
+
+- The [PAS series check](modules/patient-administration-system/operations/runbook.md#check-recurring-visits-ad-49-fr-268-h-26) compares saved visits with the current recurrence rules in the clinic's time zone. It lists differences for review. Tests used synthetic bookings only. No appointments were corrected.
+
 ## 2026-12-28 — More ways of saying "no allergies" are refused as an active allergy (AD-104, H-018)
 
 - **Fixed:** "No known drug allergies (NKDA)", "No known medication allergies", "No known food allergy", "NKFA" and "Denies allergies" were still accepted as an active allergy, and so were SNOMED CT's codes for no known drug, food and environmental allergy. All are now refused, with the code for no known animal allergy.
