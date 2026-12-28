@@ -496,6 +496,10 @@ const NOT_A_LIST: &[(&str, &str)] = &[
     ("record_holds.reason", "words a person wrote"),
     ("record_holds.release_reason", "words a person wrote"),
     ("referrals.reason", "words a person wrote"),
+    (
+        "reply_tokens.voice_answer",
+        "the localised message to play again, with the action in consumed_action",
+    ),
     ("retention_dispositions.reason", "words a person wrote"),
     ("rtt_clock_events.reason", "words a person wrote"),
     ("schedules.service_type", "a service's name"),

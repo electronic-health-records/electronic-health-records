@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-28 — Classify the voice receipt in the schema check (AD-102, FND-105)
+
+- The patient administration check now accounts for the [localised message](modules/patient-administration-system/spec/10-persistence.md#voice-receipts-ad-102-fr-139) stored for playback. The action has its own column.
+- No change to stored data or call handling. No live carrier test.
+
 ## 2026-12-28 — Read a death report on a refused HL7 message (HO-20, H-046)
 
 - Check that the early refusal path recognises a report even without a patient name and distinguishes a placeholder from a report. Cover the administrative sex codes and their warnings. Correct the [feed description](spec/bereavement/death-assertion.md#reports-from-a-feed).

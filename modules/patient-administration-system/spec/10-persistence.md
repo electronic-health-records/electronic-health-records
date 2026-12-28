@@ -71,6 +71,8 @@ commit. Preserve recovery for old interrupted claims. For an identified press
 that consumes the link, store the terminal words and a hash of the carrier scope,
 press ID, digit and complete state. Never store the raw press ID or link.
 Withhold both hashes from subject access. Treat the words as personal data.
+`voice_answer` holds the exact localised message for playback. Use
+`consumed_action` to identify the action, never the wording of the message.
 A failed receipt write leaves the link and appointment as they were.
 
 Look up the receipt only on the same unexpired link and for the same press.

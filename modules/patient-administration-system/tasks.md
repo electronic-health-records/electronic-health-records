@@ -12,7 +12,7 @@ The parent audit AD-101 tracks the [carrier message ID upgrade](operations/runbo
 AD-99 covers [follow-up after a merge](operations/runbook.md#follow-up-after-a-person-merge-ad-99). The [read-only report](operations/ad-99-follow-ups.sql) flags recorded merges and request mismatches separately. Check earlier merges against upstream history even if the report is empty (H-35).
 AD-100 covers the [review of incomplete texts](operations/runbook.md#incomplete-inbound-texts-ad-100).
 AD-102 now covers [transactional text deliveries](operations/runbook.md#retry-inbound-texts-ad-102) (FR-287, H-08).
-[Voice retries](operations/runbook.md#retry-voice-presses-ad-102) require a stable press ID and an unexpired link (FR-139, H-08, H-15). No live carrier has been tested.
+[Voice retries](operations/runbook.md#retry-voice-presses-ad-102) require a stable press ID and an unexpired link (FR-139, H-08, H-15). No live carrier has been tested. The state-column check records why the [spoken answer](spec/10-persistence.md#voice-receipts-ad-102-fr-139) is text (FND-105).
 AD-103 covers charge links and dates. [Review earlier links](operations/runbook.md#check-charge-links-ad-103) before deciding whether any charge needs attention.
 
 ## Conventions
