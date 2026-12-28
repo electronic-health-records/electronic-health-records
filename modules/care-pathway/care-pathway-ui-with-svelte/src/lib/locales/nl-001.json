@@ -95,6 +95,7 @@
   "edit.fallbackName": "zorgpad",
   "edit.loading": "Laden…",
   "edit.saveChanges": "Wijzigingen opslaan",
+  "edit.changedElsewhere": "Dit pad is gewijzigd nadat u het opende, dus uw wijzigingen zijn niet opgeslagen. Kopieer wat u nodig hebt en laad de pagina opnieuw.",
   "form.name": "Naam",
   "form.careSetting": "Zorgsetting",
   "form.pathwayCode": "Zorgpadcode",

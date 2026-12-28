@@ -97,6 +97,20 @@ export class CarePathwayRepository {
   }
 
   /**
+   * As {@link get}, with the version read, to give to {@link update} so that
+   * a save does not replace what somebody else saved meanwhile.
+   * @param pid - Persistent identifier; URL-encoded into the path.
+   */
+  async getForEdit(
+    pid: string,
+  ): Promise<{ pathway: CarePathway; version: string | null }> {
+    const { data, tag } = await this.http.getWithTag<CarePathway>(
+      `/api/care-pathways/${encodeURIComponent(pid)}`,
+    );
+    return { pathway: data, version: tag };
+  }
+
+  /**
    * Create a new care pathway.
    * @param pathway - The record to create (only `name` is required).
    * @returns The new record's `{pid, name}` reference.
@@ -109,13 +123,20 @@ export class CarePathwayRepository {
    * Replace an existing care pathway.
    * @param pid - Persistent identifier; URL-encoded into the path.
    * @param pathway - The full replacement record.
+   * @param version - The version {@link getForEdit} read. When given, a
+   *   pathway saved since is refused with `412` and nothing is written.
    * @returns The updated record's `{pid, name}` reference.
    */
-  update(pid: string, pathway: CarePathway): Promise<PathwayRef> {
+  update(
+    pid: string,
+    pathway: CarePathway,
+    version?: string | null,
+  ): Promise<PathwayRef> {
     return this.http.put<PathwayRef>(
       `/api/care-pathways/${encodeURIComponent(pid)}`,
       {
         body: pathway,
+        headers: version ? { "if-match": version } : {},
       },
     );
   }

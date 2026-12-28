@@ -95,6 +95,7 @@
   "edit.fallbackName": "percorso di cura",
   "edit.loading": "Caricamento…",
   "edit.saveChanges": "Salva modifiche",
+  "edit.changedElsewhere": "Questo percorso è stato modificato dopo che lo hai aperto, quindi le tue modifiche non sono state salvate. Copia ciò che ti serve, poi ricarica la pagina.",
   "form.name": "Nome",
   "form.careSetting": "Contesto di cura",
   "form.pathwayCode": "Codice percorso",

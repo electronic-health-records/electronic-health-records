@@ -58,6 +58,8 @@ pub mod data;
 /// name) plus per-stage missingness percentage and entropy (spec
 /// `13-tasks.md` T-14h). Never imputes — the report is the finding.
 pub mod data_quality;
+/// `ETag` and `If-Match`, so that one save does not silently replace another.
+pub mod entity_tag;
 pub mod envcfg;
 /// HL7 FHIR R5 interop: the `PlanDefinition` resource + envelope wire
 /// types, and search-parameter parsing for the mounted `/fhir` endpoints.

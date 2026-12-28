@@ -74,6 +74,8 @@ pub enum ModelError {
     EntityNotFound,
     /// The pathway cannot be retired: this many enrolments on it are open.
     OpenEnrolments(u64),
+    /// The pathway has changed since the version the caller's `If-Match` names.
+    Changed,
     /// A database failure.
     Sqlx(sqlx::Error),
     /// Any other failure (a malformed pid, a payload that does not parse).
@@ -92,6 +94,10 @@ impl fmt::Display for ModelError {
                 "enrolments still open on this pathway: {n}. Close them, or merge \
                  this pathway into another, which moves them"
             ),
+            Self::Changed => f.write_str(
+                "the pathway has changed since you read it; read it again and make your \
+                 change to what is there now",
+            ),
             Self::Sqlx(e) => e.fmt(f),
             Self::Any(e) => e.fmt(f),
         }
@@ -101,7 +107,7 @@ impl fmt::Display for ModelError {
 impl std::error::Error for ModelError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
-            Self::EntityNotFound | Self::OpenEnrolments(_) => None,
+            Self::EntityNotFound | Self::OpenEnrolments(_) | Self::Changed => None,
             Self::Sqlx(e) => Some(e),
             Self::Any(e) => Some(e.as_ref()),
         }
@@ -121,6 +127,10 @@ impl From<ModelError> for axa::Error {
             ModelError::OpenEnrolments(_) => Self::CustomError(
                 axum::http::StatusCode::CONFLICT,
                 axa::error::ErrorDetail::new("open_enrolments", e.to_string()),
+            ),
+            ModelError::Changed => Self::CustomError(
+                axum::http::StatusCode::PRECONDITION_FAILED,
+                axa::error::ErrorDetail::new("precondition_failed", e.to_string()),
             ),
             ModelError::Sqlx(e) => Self::Sqlx(e),
             ModelError::Any(e) => Self::Any(e),

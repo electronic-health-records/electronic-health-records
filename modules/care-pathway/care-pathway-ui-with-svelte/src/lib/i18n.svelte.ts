@@ -335,6 +335,8 @@ const INLINE = {
     "edit.fallbackName": "مسار رعاية",
     "edit.loading": "جارٍ التحميل…",
     "edit.saveChanges": "حفظ التغييرات",
+    "edit.changedElsewhere":
+      "تغيّر هذا المسار بعد أن فتحته، لذلك لم تُحفظ تغييراتك. انسخ ما تحتاج إليه، ثم أعد تحميل الصفحة.",
     "form.name": "الاسم",
     "form.careSetting": "بيئة الرعاية",
     "form.pathwayCode": "رمز المسار",
@@ -717,6 +719,8 @@ const INLINE = {
     "edit.fallbackName": "কেয়ার পাথওয়ে",
     "edit.loading": "লোড হচ্ছে…",
     "edit.saveChanges": "পরিবর্তন সংরক্ষণ করুন",
+    "edit.changedElsewhere":
+      "আপনি খোলার পরে এই পাথওয়ে পরিবর্তিত হয়েছে, তাই আপনার পরিবর্তন সংরক্ষিত হয়নি। যা দরকার তা কপি করুন, তারপর পৃষ্ঠাটি পুনরায় লোড করুন।",
     "form.name": "নাম",
     "form.careSetting": "সেবার পরিবেশ",
     "form.pathwayCode": "পাথওয়ে কোড",
@@ -1103,6 +1107,8 @@ const INLINE = {
     "edit.fallbackName": "llwybr gofal",
     "edit.loading": "Yn llwytho…",
     "edit.saveChanges": "Cadw newidiadau",
+    "edit.changedElsewhere":
+      "Newidiwyd y llwybr hwn ar ôl i chi ei agor, felly ni chadwyd eich newidiadau. Copïwch unrhyw beth sydd ei angen arnoch, yna ail-lwythwch y dudalen.",
     "form.name": "Enw",
     "form.careSetting": "Lleoliad gofal",
     "form.pathwayCode": "Cod llwybr",
@@ -1497,6 +1503,8 @@ const INLINE = {
     "edit.fallbackName": "Versorgungspfad",
     "edit.loading": "Wird geladen…",
     "edit.saveChanges": "Änderungen speichern",
+    "edit.changedElsewhere":
+      "Dieser Pfad wurde geändert, nachdem Sie ihn geöffnet haben. Ihre Änderungen wurden daher nicht gespeichert. Kopieren Sie, was Sie brauchen, und laden Sie dann die Seite neu.",
     "form.name": "Name",
     "form.careSetting": "Versorgungssetting",
     "form.pathwayCode": "Pfadcode",
@@ -1893,6 +1901,8 @@ const INLINE = {
     "edit.fallbackName": "care pathway",
     "edit.loading": "Loading…",
     "edit.saveChanges": "Save changes",
+    "edit.changedElsewhere":
+      "Someone saved this pathway after you opened it, so your changes were not saved. Copy what you need, then reload the page.",
     // Form
     "form.name": "Name",
     "form.careSetting": "Care setting",
@@ -2285,6 +2295,8 @@ const INLINE = {
     "edit.fallbackName": "vía de atención",
     "edit.loading": "Cargando…",
     "edit.saveChanges": "Guardar cambios",
+    "edit.changedElsewhere":
+      "Esta vía se modificó después de que usted la abriera, así que sus cambios no se guardaron. Copie lo que necesite y vuelva a cargar la página.",
     "form.name": "Nombre",
     "form.careSetting": "Entorno de atención",
     "form.pathwayCode": "Código de la vía",
@@ -2675,6 +2687,8 @@ const INLINE = {
     "edit.fallbackName": "parcours de soins",
     "edit.loading": "Chargement…",
     "edit.saveChanges": "Enregistrer les modifications",
+    "edit.changedElsewhere":
+      "Ce parcours a été modifié après que vous l'avez ouvert ; vos modifications n'ont donc pas été enregistrées. Copiez ce dont vous avez besoin, puis rechargez la page.",
     "form.name": "Nom",
     "form.careSetting": "Cadre de soins",
     "form.pathwayCode": "Code du parcours",
@@ -3064,6 +3078,8 @@ const INLINE = {
     "edit.fallbackName": "देखभाल मार्ग",
     "edit.loading": "लोड हो रहा है…",
     "edit.saveChanges": "परिवर्तन सहेजें",
+    "edit.changedElsewhere":
+      "आपके खोलने के बाद यह मार्ग बदल गया, इसलिए आपके परिवर्तन सहेजे नहीं गए। जो चाहिए उसे कॉपी करें, फिर पेज दोबारा लोड करें।",
     "form.name": "नाम",
     "form.careSetting": "देखभाल सेटिंग",
     "form.pathwayCode": "मार्ग कोड",
@@ -3446,6 +3462,8 @@ const INLINE = {
     "edit.fallbackName": "护理路径",
     "edit.loading": "加载中…",
     "edit.saveChanges": "保存更改",
+    "edit.changedElsewhere":
+      "此路径在您打开之后已被更改，因此您的更改未保存。请复制需要的内容，然后重新加载页面。",
     "form.name": "名称",
     "form.careSetting": "护理环境",
     "form.pathwayCode": "路径代码",

@@ -95,6 +95,7 @@
   "edit.fallbackName": "lộ trình chăm sóc",
   "edit.loading": "Đang tải…",
   "edit.saveChanges": "Lưu thay đổi",
+  "edit.changedElsewhere": "Lộ trình này đã được thay đổi sau khi bạn mở, nên thay đổi của bạn không được lưu. Hãy sao chép nội dung cần thiết rồi tải lại trang.",
   "form.name": "Tên",
   "form.careSetting": "Bối cảnh chăm sóc",
   "form.pathwayCode": "Mã lộ trình",

@@ -11,6 +11,7 @@
     import { page } from "$app/state";
     import CarePathwayForm from "#lib/components/CarePathwayForm.svelte";
     import { CarePathwayRepository } from "#lib/api/care-pathways.js";
+    import { ApiError } from "#lib/api/client.js";
     import type { CarePathway } from "#lib/api/types.js";
     import { t } from "#lib/i18n.svelte.js";
 
@@ -19,13 +20,17 @@
     const pid = page.params.pid ?? "";
 
     let pathway = $state<CarePathway | null>(null);
+    // The version the form was seeded from, sent back with the save.
+    let version: string | null = null;
     let loading = $state(true);
     let error = $state<string | null>(null);
 
     // Load the record to edit on mount.
     onMount(async () => {
         try {
-            pathway = await repo.get(pid);
+            const read = await repo.getForEdit(pid);
+            version = read.version;
+            pathway = read.pathway;
         } catch (err) {
             error = err instanceof Error ? err.message : t("detail.notFound");
         } finally {
@@ -34,8 +39,17 @@
     });
 
     // Save handler: PUT the updated record, then return to the detail page.
+    // A pathway saved by someone else since it was read is not replaced; the
+    // form keeps what was typed and shows why.
     async function handleSubmit(updated: CarePathway) {
-        await repo.update(pid, updated);
+        try {
+            await repo.update(pid, updated, version);
+        } catch (err) {
+            if (err instanceof ApiError && err.status === 412) {
+                throw new Error(t("edit.changedElsewhere"));
+            }
+            throw err;
+        }
         await goto(`/${pid}`);
     }
 </script>

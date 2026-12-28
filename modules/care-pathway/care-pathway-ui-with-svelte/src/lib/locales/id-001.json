@@ -95,6 +95,7 @@
   "edit.fallbackName": "jalur perawatan",
   "edit.loading": "Memuat…",
   "edit.saveChanges": "Simpan perubahan",
+  "edit.changedElsewhere": "Alur ini diubah setelah Anda membukanya, sehingga perubahan Anda tidak disimpan. Salin yang Anda perlukan, lalu muat ulang halaman.",
   "form.name": "Nama",
   "form.careSetting": "Tatanan perawatan",
   "form.pathwayCode": "Kode jalur",

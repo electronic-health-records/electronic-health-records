@@ -143,10 +143,11 @@ fn aux_paths() -> Value {
             "/api/care-pathways/{pid}": {
                 "parameters": [{ "name": "pid", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
                 "get": { "tags": ["care-pathways"], "summary": "Fetch the stored care pathway",
-                    "responses": { "200": { "description": "CarePathway", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CarePathway" } } } }, "404": { "description": "Not found" } } },
+                    "responses": { "200": { "description": "CarePathway", "headers": { "ETag": { "description": "The version read, to send back in If-Match", "schema": { "type": "string" } } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CarePathway" } } } }, "404": { "description": "Not found" } } },
                 "put": { "tags": ["care-pathways"], "summary": "Replace a care pathway's payload",
+                    "parameters": [{ "name": "If-Match", "in": "header", "required": false, "description": "The ETag of the version this replaces. Without it the write is not checked.", "schema": { "type": "string" } }],
                     "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CarePathway" } } } },
-                    "responses": { "200": { "description": "Updated", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PathwayRef" } } } }, "404": { "description": "Not found" }, "422": { "description": "Validation failure: blank name or malformed condition_codes" } } },
+                    "responses": { "200": { "description": "Updated", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PathwayRef" } } } }, "404": { "description": "Not found" }, "412": { "description": "precondition_failed: saved by someone else since the version If-Match names; nothing is written" }, "422": { "description": "Validation failure: blank name or malformed condition_codes" } } },
                 "delete": { "tags": ["care-pathways"], "summary": "Soft-delete a care pathway", "responses": { "200": { "description": "Deleted" }, "404": { "description": "Not found" }, "409": { "description": "open_enrolments: patients are still enrolled on it. Close their enrolments, or merge the pathway into another" } } }
             },
             "/api/care-pathways/{pid}/audit": {

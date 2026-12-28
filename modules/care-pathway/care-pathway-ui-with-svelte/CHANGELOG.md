@@ -9,6 +9,12 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed — A save no longer replaces one you did not see (H-007)
+
+- The edit screen sends back the version it loaded. When somebody has saved
+  since, nothing is written, what was typed stays, and the screen says why. The
+  proxy now relays `ETag`, which it dropped.
+
 ### Fixed — Continue review after a filtered page (AD-53)
 
 - **Load more** follows the signed next link, even for an empty page.

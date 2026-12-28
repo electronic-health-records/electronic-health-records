@@ -95,6 +95,7 @@
   "edit.fallbackName": "raviteekond",
   "edit.loading": "Laadimine…",
   "edit.saveChanges": "Salvesta muudatused",
+  "edit.changedElsewhere": "Seda raviteed muudeti pärast selle avamist, seega teie muudatusi ei salvestatud. Kopeerige vajalik ja laadige leht uuesti.",
   "form.name": "Nimi",
   "form.careSetting": "Ravikeskkond",
   "form.pathwayCode": "Teekonna kood",

@@ -95,6 +95,7 @@
   "edit.fallbackName": "hoitopolku",
   "edit.loading": "Ladataan…",
   "edit.saveChanges": "Tallenna muutokset",
+  "edit.changedElsewhere": "Tätä hoitopolkua muutettiin sen jälkeen, kun avasit sen, joten muutoksiasi ei tallennettu. Kopioi tarvitsemasi ja lataa sivu uudelleen.",
   "form.name": "Nimi",
   "form.careSetting": "Hoitoympäristö",
   "form.pathwayCode": "Hoitopolun koodi",

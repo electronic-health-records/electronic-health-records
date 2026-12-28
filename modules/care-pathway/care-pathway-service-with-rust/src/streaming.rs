@@ -35,6 +35,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::{Connection as _, PgConnection, PgPool};
 use uuid::Uuid;
 
+use crate::entity_tag::IfMatch;
 use crate::merge::{MergeOutcome, merge_pathways};
 use crate::models::audit_logs::Model as AuditModel;
 use crate::models::care_pathways::Model as PathwayModel;
@@ -663,7 +664,30 @@ pub async fn update_and_emit(
     pathway: &CarePathway,
     actor: Option<&str>,
 ) -> ModelResult<PathwayModel> {
+    update_if_and_emit(db, model, pathway, actor, None).await
+}
+
+/// [`update_and_emit`], but only if the pathway is still the version
+/// `if_match` names, read under the row's lock.
+///
+/// # Errors
+///
+/// [`ModelError::Changed`] when it is not; otherwise as [`update_on`]. Nothing
+/// is written on any error.
+pub async fn update_if_and_emit(
+    db: &PgPool,
+    model: PathwayModel,
+    pathway: &CarePathway,
+    actor: Option<&str>,
+    if_match: Option<&IfMatch>,
+) -> ModelResult<PathwayModel> {
     let mut txn = db.begin().await?;
+    if let Some(wanted) = if_match {
+        let current = PathwayModel::lock_active(&mut txn, model.pid).await?;
+        if !wanted.matches(current.updated_at) {
+            return Err(ModelError::Changed);
+        }
+    }
     let (updated, after) = update_on(&mut txn, model, pathway, actor).await?;
     txn.commit().await?;
     after.run().await;

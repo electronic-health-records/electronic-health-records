@@ -276,6 +276,33 @@ test("a refused delete says that patients are still enrolled, and stays on the p
   await expect(page.getByRole("heading", { name: PATHWAY.name })).toBeVisible();
 });
 
+test("a save that would replace somebody else's is refused, and keeps what was typed", async ({
+  page,
+}) => {
+  const sent: (string | null)[] = [];
+  await page.route(`**/api/proxy/api/care-pathways/${PID}`, async (route) => {
+    const request = route.request();
+    if (request.method() === "PUT") {
+      sent.push(await request.headerValue("if-match"));
+      return route.fulfill({
+        status: 412,
+        json: { title: "Precondition Failed", detail: "changed" },
+      });
+    }
+    return route.fulfill({ json: PATHWAY, headers: { etag: 'W/"42"' } });
+  });
+  await page.goto(`/${PID}/edit`, { waitUntil: "networkidle" });
+  const name = page.getByRole("textbox", { name: "Name" }).first();
+  await name.fill("My correction");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("alert")).toContainText(
+    "Someone saved this pathway after you opened it",
+  );
+  await expect(name).toHaveValue("My correction");
+  await expect(page).toHaveURL(new RegExp(`/${PID}/edit$`));
+  expect(sent).toEqual(['W/"42"']);
+});
+
 test("after a merge the page lists the patients that moved to it", async ({
   page,
 }) => {

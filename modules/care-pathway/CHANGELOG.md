@@ -1,5 +1,12 @@
 # Changelog — Care Pathway
 
+## 2026-12-28 — A save no longer replaces one you did not see (H-007)
+
+- **Fixed:** two people editing one pathway: the later save silently replaced the earlier. A read now answers with an `ETag`, and an update with `If-Match` is refused with `412` when somebody has saved since. REST and FHIR.
+- **The edit screen** sends it. A refused save keeps what was typed and says that someone else saved first.
+- **Still unchecked:** an update without `If-Match`, so API clients must send it to be protected; bulk import; delete and merge.
+- **Not done / not verified:** the screen does not show what the other person changed: copy your text and reload. The message is machine-translated and no speaker has reviewed it. Not tried with two real users.
+
 ## 2026-12-28 — An edit moves `meta.lastUpdated` (H-007)
 
 - **Fixed:** nothing ever advanced a pathway's `updated_at`, so FHIR `meta.lastUpdated` gave the creation time after any edit or merge, and `_lastUpdated` searched the creation time. A system that synchronised by date missed every correction. A database trigger now moves it forward with each change.

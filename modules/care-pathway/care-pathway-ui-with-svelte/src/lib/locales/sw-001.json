@@ -95,6 +95,7 @@
   "edit.fallbackName": "njia ya utunzaji",
   "edit.loading": "Inapakia…",
   "edit.saveChanges": "Hifadhi mabadiliko",
+  "edit.changedElsewhere": "Njia hii ilibadilishwa baada ya kuifungua, kwa hivyo mabadiliko yako hayakuhifadhiwa. Nakili unachohitaji, kisha pakia upya ukurasa.",
   "form.name": "Jina",
   "form.careSetting": "Mazingira ya utunzaji",
   "form.pathwayCode": "Msimbo wa njia",

@@ -95,6 +95,7 @@
   "edit.fallbackName": "patientforløb",
   "edit.loading": "Indlæser…",
   "edit.saveChanges": "Gem ændringer",
+  "edit.changedElsewhere": "Dette forløb blev ændret, efter at du åbnede det, så dine ændringer blev ikke gemt. Kopiér det, du har brug for, og genindlæs siden.",
   "form.name": "Navn",
   "form.careSetting": "Behandlingsmiljø",
   "form.pathwayCode": "Forløbskode",

@@ -9,6 +9,13 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Added — `ETag` and `If-Match` on a care pathway (H-007)
+
+- Reads and updates answer with an `ETag`. An update with `If-Match` that names
+  another version is a `412`. Without the header nothing changes.
+- `streaming::update_if_and_emit`, `ModelError::Changed` and `entity_tag`
+  are new; a match on `ModelError` must handle the new variant.
+
 ### Fixed — An edit moves `meta.lastUpdated` (H-007)
 
 - `updated_at` was never advanced. Migration `2026122800000001` adds a trigger

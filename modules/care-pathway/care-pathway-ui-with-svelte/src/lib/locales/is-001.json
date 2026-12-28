@@ -95,6 +95,7 @@
   "edit.fallbackName": "meðferðarferli",
   "edit.loading": "Hleð…",
   "edit.saveChanges": "Vista breytingar",
+  "edit.changedElsewhere": "Þessu ferli var breytt eftir að þú opnaðir það, þannig að breytingarnar þínar voru ekki vistaðar. Afritaðu það sem þú þarft og endurhlaðaðu síðan síðuna.",
   "form.name": "Heiti",
   "form.careSetting": "Þjónustuumhverfi",
   "form.pathwayCode": "Kóði ferlis",

@@ -112,9 +112,14 @@ The API DTO is `care_pathway_matcher::CarePathway`: `name`,
    (update, delete, merge, erasure, native or FHIR) MUST lock its row,
    read it again under the lock and act on that (AD-38): a write that
    meets a delete, a merge or an erasure answers `404` and changes
-   nothing, and a merge folds the payloads as the locks show them. Two
-   updates that meet both succeed and the later replaces the earlier:
-   there is no `If-Match`, so the second writer is not told.
+   nothing, and a merge folds the payloads as the locks show them.
+   **A save from an older version (H-007).** `GET /{pid}`, the FHIR read
+   and both updates answer with an `ETag`: the row's `updated_at`, which
+   says nothing about the content. An update with `If-Match` MUST compare it
+   under the row's lock, and write nothing and answer `412` when it names
+   another version (`src/entity_tag.rs`). `If-Match` is optional: two
+   updates without it that meet both succeed, and the later replaces the
+   earlier. Delete and merge do not read it.
 5. `DELETE /api/care-pathways/{pid}` — soft-delete. `409`
    (`open_enrolments`) while any enrolment on it is `active` or `on_hold`,
    as for `POST /{pid}/erase` and the FHIR `DELETE` (AD-6): a retired

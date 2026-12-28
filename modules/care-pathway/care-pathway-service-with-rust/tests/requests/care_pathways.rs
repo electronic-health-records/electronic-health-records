@@ -1161,6 +1161,89 @@ async fn an_update_that_meets_an_erasure_writes_nothing() {
     .await;
 }
 
+/// H-007: a save that names the version it was made from is refused when
+/// somebody else has saved since, by REST and by FHIR, and writes nothing.
+#[tokio::test]
+#[serial]
+#[ignore = "requires PostgreSQL (config/test.yaml); run with `cargo test -- --ignored`"]
+async fn a_save_from_an_older_version_is_refused() {
+    super::isolate_search_index();
+    request::<App, _, _>(|request, ctx| async move {
+        let created: Value = request
+            .post("/api/care-pathways")
+            .json(&json!({ "name": "Zephyrine As Read" }))
+            .await
+            .json();
+        let pid = created["pid"].as_str().expect("pid").to_string();
+        let url = format!("/api/care-pathways/{pid}");
+        let fhir_url = format!("/fhir/PlanDefinition/{pid}");
+        let tag = |value: axum::http::HeaderValue| value.to_str().expect("an ETag").to_string();
+        let save = async |name: &str, if_match: &str| {
+            request
+                .put(&url)
+                .add_header("If-Match", if_match)
+                .json(&json!({ "name": name }))
+                .await
+        };
+
+        let read = tag(request.get(&url).await.header("etag"));
+        assert_eq!(tag(request.get(&fhir_url).await.header("etag")), read);
+        let resource: Value = request.get(&fhir_url).await.json();
+
+        let first = save("Zephyrine First Save", &read).await;
+        assert_eq!(first.status_code(), 200);
+        let now = tag(first.header("etag"));
+        assert_ne!(now, read);
+
+        let second = save("Zephyrine Second Save", &read).await;
+        assert_eq!(second.status_code(), 412);
+        assert_eq!(second.json::<Value>()["code"], "precondition_failed");
+        let over_fhir = request
+            .put(&fhir_url)
+            .add_header("If-Match", read.as_str())
+            .json(&resource)
+            .await;
+        assert_eq!(over_fhir.status_code(), 412);
+        assert_eq!(
+            over_fhir.json::<Value>()["resourceType"],
+            "OperationOutcome"
+        );
+        let stored = request.get(&url).await;
+        assert_eq!(stored.json::<Value>()["name"], "Zephyrine First Save");
+        assert_eq!(
+            tag(stored.header("etag")),
+            now,
+            "a refused save writes nothing"
+        );
+        let updates: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM audit_logs WHERE entity_pid = $1::uuid AND action = 'updated'",
+        )
+        .bind(&pid)
+        .fetch_one(&ctx.db)
+        .await
+        .expect("count");
+        assert_eq!(updates, 1, "a refused save is not recorded as one");
+
+        // Two saves made from one version: the check is under the row's lock,
+        // so one of them wins and the other is told.
+        let (a, b) = tokio::join!(
+            save("Zephyrine Race A", &now),
+            save("Zephyrine Race B", &now)
+        );
+        let mut statuses = [a.status_code().as_u16(), b.status_code().as_u16()];
+        statuses.sort_unstable();
+        assert_eq!(statuses, [200, 412]);
+
+        // Without the header a save is not checked, as before.
+        let unchecked = request
+            .put(&url)
+            .json(&json!({ "name": "Zephyrine Unchecked" }))
+            .await;
+        assert_eq!(unchecked.status_code(), 200);
+    })
+    .await;
+}
+
 // AD-38: a delete given a row that was edited since it was read hashed the
 // older payload, and the record then verified as tampered.
 #[tokio::test]
