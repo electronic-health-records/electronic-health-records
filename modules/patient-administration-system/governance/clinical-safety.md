@@ -79,10 +79,10 @@ A change under one of these paths (relative to `patient-administration-system-wi
 | H-22 | `src/hl7v2/`, `src/api/rest/hl7_dedupe.rs`, `src/api/rest/handlers_hl7v2/` |
 | H-23 | `src/hl7v2/person_match.rs`, `src/hl7v2/pid_translation.rs`, `src/api/rest/handlers_hl7v2/` |
 | H-24 | `src/absences/`, `src/scheduling/`, `src/clinic_templates/`, `src/group_sessions/`, `src/api/fhir/handlers/schedules.rs` |
-| H-25 | `operations/ad-49-group-cancellations.sql`, `src/absences/`, `src/group_sessions/`, `src/scheduling/` |
+| H-25 | `../operations/ad-49-group-cancellations.sql`, `src/absences/`, `src/group_sessions/`, `src/scheduling/` |
 | H-26 | `domain/src/models/appointment_series.rs`, `src/scheduling/series.rs`, `src/bin/check_series.rs` |
 | H-27 | `src/adt/` |
-| H-28 | `operations/ad-49-merge-needs.sql`, `src/contact/merge.rs`, `src/needs_review/`, `src/api/rest/upstream_proxy/` |
+| H-28 | `../operations/ad-49-merge-needs.sql`, `src/contact/merge.rs`, `src/needs_review/`, `src/api/rest/upstream_proxy/` |
 | H-29 | `src/communication/ladder.rs` |
 | H-30 | `src/scheduling/cancelling.rs`, `src/rebooking/mod.rs`, `src/virtual_visits/mod.rs`, `src/api/rest/handlers_hl7v2/scheduling.rs` |
 | H-31 | `src/hl7v2/listener.rs` |
