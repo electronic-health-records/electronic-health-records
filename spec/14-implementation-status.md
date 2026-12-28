@@ -105,7 +105,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | TL | 6 | 9 |
 | MP | 4 | 29 |
 | CF | 0 | 4 |
-| EH | 11 | 19 |
+| EH | 12 | 18 |
 | AG | 2 | 14 |
 | QI | 26 | 54 |
 | RF | 2 | 10 |
@@ -129,6 +129,6 @@ no network, database or compilation; counts are source lines, not test runs):
 | MB | 3 | 0 |
 | GN | 5 | 3 |
 | PD | 5 | 1 |
-| **Total** | **483** | **605** |
+| **Total** | **484** | **604** |
 
 <!-- generated:end -->

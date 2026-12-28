@@ -174,6 +174,11 @@ wordings are read, so a new way of saying "now" is not caught, and history ("sin
 changelogs, task lists, plans, audits, release notes and blog posts. So bumping a crate or the toolchain means editing the
 sentences that name it, and the failure lists them.
 
+`scripts/check-publish-age-waivers.py` (EH-28, in the `docs-gates` gate) keeps [the register of publish-age
+waivers](../docs/security/publish-age-waivers.md): each `minimumReleaseAgeExclude` entry is named there, and each
+changelog section that uses an override spelling has a row with its date. It reads what was written down; it does not
+look at the age of any locked package.
+
 `ci-local.sh --full` gained the two coverage floors (`coverage-matcher`, `coverage-service`), which only CI ran before, and on
 2026-12-23 a third, `coverage-modules`: a floor for each of 19 module crates that need no database (AD-43). Homebrew's Rust has no
 `llvm-profdata`: set `LLVM_COV` and `LLVM_PROFDATA` to those of an LLVM as new as rustc's. Every web app's unit gate now has a floor

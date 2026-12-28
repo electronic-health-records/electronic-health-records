@@ -4,6 +4,16 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-28 — A register of each time the two-day publish wait was waived (EH-28)
+
+- [The register](docs/security/publish-age-waivers.md) lists the standing and one-off waivers, with who allowed each and
+  whether the other locked versions were compared. A check in the docs gate and the pre-push check fails when a pnpm
+  exemption is not listed, or a changelog uses an override spelling on a date with no row.
+- It shows gaps: many entries did not record the comparison, a few do not say who allowed the waiver, and one refresh did
+  let in four packages under a day old (put back the same day, except in the clinician UI).
+- Not done: the older rows come from the changelogs' words, and no lock file was re-read. A waiver given on a command
+  line and written nowhere is not caught, and nothing checks the age of a locked package.
+
 ## 2026-12-28 — A version written in a document is checked against its manifest (EH-27)
 
 - `scripts/check-versions.py`, in the docs gate and the pre-push check, fails when a sentence that states a current version

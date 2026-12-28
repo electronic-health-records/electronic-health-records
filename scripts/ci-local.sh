@@ -345,6 +345,7 @@ if [ "$mode" = "--smoke" ]; then
   gate docs-gates "$root" "python3 scripts/check-gates.py"
   gate docs-gate-coverage "$root" "python3 scripts/check-gate-coverage.py"
   gate docs-versions "$root" "python3 scripts/check-versions.py"
+  gate docs-publish-age-waivers "$root" "python3 scripts/check-publish-age-waivers.py"
   if [ "$script_docs" = true ]; then
     gate_script docs-hooks
     gate_script docs-preflight

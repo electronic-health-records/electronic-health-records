@@ -73,7 +73,7 @@ on purpose and seeing it fail (a mutation check), and say so in the changelog. T
 |---|---|
 | No dependency with a known vulnerability, a banned licence or an unknown source | `cargo deny` (advisories, bans, licences, sources) and `pnpm audit` in CI |
 | An advisory may be carried only with a reason and an expiry at most about six months ahead | `deny.toml` comments; `tests/advisory_expiry.rs` |
-| A new release is not taken until it is two days old (the cooldown); an exception is approved by the maintainer and recorded | The maintainer's cargo and pnpm settings; `minimumReleaseAgeExclude` in `pnpm-workspace.yaml`; the exception's `CHANGELOG.md` entry |
+| A new release is not taken until it is two days old (the cooldown); an exception is approved by the maintainer and recorded | The maintainer's cargo and pnpm settings; `minimumReleaseAgeExclude` in `pnpm-workspace.yaml`; the exception's `CHANGELOG.md` entry; a row in [the register of waivers](publish-age-waivers.md), checked by `scripts/check-publish-age-waivers.py` in the `docs-gates` gate |
 | Lockfiles are committed and builds use them | `--locked` in every Rust gate; `pnpm install --frozen-lockfile` in CI |
 | Each crate builds on the oldest Rust it claims | `rust-msrv` gate (QA-8) |
 | Releases carry build provenance and CycloneDX SBOMs | `.github/workflows/release.yml` |
