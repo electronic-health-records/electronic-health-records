@@ -1351,6 +1351,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: sh scripts/gates/mobile-swift-test.sh
       - run: sh scripts/gates/mobile-swift-build.sh
+      # The patient administration module's patient app (EH-30), on the same runner: macOS runners are scarce (HO-11).
+      - run: sh scripts/gates/mobile-swift-pas-test.sh
+      - run: sh scripts/gates/mobile-swift-pas-build.sh
 
   # The Android app (spec/mobile-apps, MP-4): its tests (the core, and the screens under Robolectric) and a debug APK.
   # The runner's Android SDK; the Android Gradle plugin installs a missing platform.
@@ -1371,9 +1374,14 @@ jobs:
             electronic-health-record-mobile-app-with-kotlin/**/*.gradle.kts
             electronic-health-record-mobile-app-with-kotlin/gradle/libs.versions.toml
             electronic-health-record-mobile-app-with-kotlin/gradle/wrapper/gradle-wrapper.properties
+            modules/patient-administration-system/patient-administration-system-mobile-app-with-kotlin/**/*.gradle.kts
+            modules/patient-administration-system/patient-administration-system-mobile-app-with-kotlin/gradle/libs.versions.toml
+            modules/patient-administration-system/patient-administration-system-mobile-app-with-kotlin/gradle/wrapper/gradle-wrapper.properties
             scripts/fetch-lily.sh
       - run: sh scripts/gates/mobile-kotlin-test.sh
       - run: sh scripts/gates/mobile-kotlin-build.sh
+      - run: sh scripts/gates/mobile-kotlin-pas-test.sh
+      - run: sh scripts/gates/mobile-kotlin-pas-build.sh
 
   ci-ok:
     name: ci-ok

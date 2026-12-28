@@ -71,7 +71,7 @@ The HTTP client is built and tested against a stub (`HTTPAppointmentSource`, `Ht
 
 ## Lily Design System
 
-Neither Lily library is published yet (no Swift export repository, nothing on Maven Central), so both apps resolve Lily from a local checkout of the Lily monorepo: `LILY_SWIFT_PATH` and `-PlilyKotlinPath` / `LILY_KOTLIN_PATH`, defaulting to `../../../lilydesignsystem/lily-design-system/lily-design-system-{swift,kotlin}` from the subproject. For the same reason **CI does not build the apps yet** (MOB-5).
+Neither Lily library is published yet (no Swift export repository, nothing on Maven Central), so both apps resolve Lily from a local checkout of the Lily monorepo: `LILY_SWIFT_PATH` and `-PlilyKotlinPath` / `LILY_KOTLIN_PATH`, defaulting to `../../../lilydesignsystem/lily-design-system/lily-design-system-{swift,kotlin}` from the subproject. In the electronic health record repository, CI fetches that checkout at a pinned commit (`scripts/fetch-lily.sh` there) and, since 2026-12-28, runs both apps: `swift test` with a line floor and an iOS Simulator build; the Android tests, a debug APK and Android lint (gates `mobile-swift-pas-*` and `mobile-kotlin-pas-*`). **The Simulator accessibility audit is not run** (MOB-5).
 
 ## Acceptance
 

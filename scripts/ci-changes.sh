@@ -201,11 +201,30 @@ while IFS= read -r path; do
       l_cds=true ;;
     # Patient administration: a Cargo workspace (service, domain, HL7 v2 codec, migrations, load harness, ops dashboard),
     # a UI and two mobile apps, which the record does not use. Its documents are read by the docs job and the link
-    # check; everything else in it sets `rust`, for its jobs and the service's censuses. Its mobile apps have no gate
-    # here yet (AC-15, AC-16), so a change to them runs only the module's Rust and UI gates.
+    # check; everything else in it sets `rust`, for its jobs and the service's censuses. Its mobile apps have gates of
+    # their own in the mobile jobs (EH-30).
     modules/patient-administration-system/*.md)
       l_pas=true
       l_docs=true ;;
+    # Read by both apps' tests: the web app's message catalogues, and the iOS strings by the Android app's.
+    modules/patient-administration-system/patient-administration-system-ui-with-svelte/src/lib/messages/* | \
+    modules/patient-administration-system/patient-administration-system-mobile-app-with-swift/Sources/PASMobileCore/Resources/*)
+      rust=true
+      swift=true
+      kotlin=true
+      l_pas=true
+      l_swift=true
+      l_kotlin=true ;;
+    modules/patient-administration-system/patient-administration-system-mobile-app-with-swift/*)
+      rust=true
+      swift=true
+      l_pas=true
+      l_swift=true ;;
+    modules/patient-administration-system/patient-administration-system-mobile-app-with-kotlin/*)
+      rust=true
+      kotlin=true
+      l_pas=true
+      l_kotlin=true ;;
     modules/patient-administration-system/*)
       rust=true
       l_pas=true ;;

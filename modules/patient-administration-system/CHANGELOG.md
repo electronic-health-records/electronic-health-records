@@ -7,6 +7,11 @@ the member crates at a point in time. For per-crate detail, see:
 - [`patient-administration-system-frontend/CHANGELOG.md`](patient-administration-system-frontend/CHANGELOG.md)
 - [`patient-administration-system-ui-with-svelte/CHANGELOG.md`](patient-administration-system-ui-with-svelte/CHANGELOG.md)
 
+## 2026-12-28 — CI builds and tests both patient apps (MOB-5, in part)
+
+- The iOS app's 14 tests and Simulator build, and the Android app's 19 tests, debug APK and lint, now run in the repository's mobile CI jobs. All passed as the apps stood; no app code changed. The Android Gradle wrapper now pins the checksum of the distribution it downloads.
+- Not done: the Simulator accessibility audit is not run, the Android tests have no coverage floor, and Dependabot does not watch this app's Gradle files. Neither app has been run on a device.
+
 ## 2026-12-28 — Check rendered messages in every built-in language (H-34)
 
 - The spec now links to the locale list. The server test covers moved appointments and checks times, links and reply words after rendering. The [review checklist](governance/translation-review.md#check-the-reply-instructions-h-34) covers what a fluent reader still needs to confirm.

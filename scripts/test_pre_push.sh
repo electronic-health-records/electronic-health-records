@@ -208,9 +208,9 @@ check "EHR_CI_ONLY narrows --list" "matcher-fmt matcher-clippy matcher-clippy-ar
   "$(EHR_CI_ONLY=matcher sh scripts/ci-local.sh --list | paste -sd' ' -)"
 check "EHR_CI_ONLY unset lists every project's gates" "matcher-fmt rcm-fmt service-fmt ui-lint mobile-swift-test mobile-kotlin-test docs-links" \
   "$(sh scripts/ci-local.sh --list | grep -E '^(matcher-fmt|rcm-fmt|service-fmt|ui-lint|mobile-swift-test|mobile-kotlin-test|docs-links)$' | paste -sd' ' -)"
-check "EHR_CI_ONLY narrows --list to the iOS app" "mobile-swift-test mobile-swift-build" \
+check "EHR_CI_ONLY narrows --list to the iOS apps" "mobile-swift-test mobile-swift-pas-test mobile-swift-build mobile-swift-pas-build" \
   "$(EHR_CI_ONLY=swift sh scripts/ci-local.sh --list | paste -sd' ' -)"
-check "EHR_CI_ONLY narrows --list to the Android app" "mobile-kotlin-test mobile-kotlin-build" \
+check "EHR_CI_ONLY narrows --list to the Android apps" "mobile-kotlin-test mobile-kotlin-pas-test mobile-kotlin-build mobile-kotlin-pas-build" \
   "$(EHR_CI_ONLY=kotlin sh scripts/ci-local.sh --list | paste -sd' ' -)"
 status=0
 EHR_CI_ONLY=bogus sh scripts/ci-local.sh --fast >/dev/null 2>&1 || status=$?

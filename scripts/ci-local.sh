@@ -408,11 +408,13 @@ if [ "$mode" = "--smoke" ]; then
   gate_script ui-unit
   if [ "$list_only" = yes ] || have_xcode; then
     gate_script mobile-swift-test
+    gate_script mobile-swift-pas-test
   else
     skip mobile-swift-test "Xcode is not installed (the iOS app builds on macOS only)"
   fi
   if [ "$list_only" = yes ] || have_android; then
     gate_script mobile-kotlin-test
+    gate_script mobile-kotlin-pas-test
   else
     skip mobile-kotlin-test "no java on PATH, or no Android SDK (set ANDROID_HOME)"
   fi
@@ -487,11 +489,13 @@ else
 
   if [ "$list_only" = yes ] || have_xcode; then
     gate_script mobile-swift-test
+    gate_script mobile-swift-pas-test
   else
     skip mobile-swift-test "Xcode is not installed (the iOS app builds on macOS only)"
   fi
   if [ "$list_only" = yes ] || have_android; then
     gate_script mobile-kotlin-test
+    gate_script mobile-kotlin-pas-test
   else
     skip mobile-kotlin-test "no java on PATH, or no Android SDK (set ANDROID_HOME)"
   fi
@@ -606,11 +610,13 @@ else
 
     if [ "$list_only" = yes ] || have_xcode; then
       gate_script mobile-swift-build
+      gate_script mobile-swift-pas-build
     else
       skip mobile-swift-build "Xcode is not installed (the iOS app builds on macOS only)"
     fi
     if [ "$list_only" = yes ] || have_android; then
       gate_script mobile-kotlin-build
+      gate_script mobile-kotlin-pas-build
     else
       skip mobile-kotlin-build "no java on PATH, or no Android SDK (set ANDROID_HOME)"
     fi

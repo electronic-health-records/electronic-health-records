@@ -68,6 +68,12 @@ check "the iOS app" "rust=false service=false ui=false swift=true kotlin=false" 
 check "the Android app" "rust=false service=false ui=false swift=false kotlin=true" electronic-health-record-mobile-app-with-kotlin/app/build.gradle.kts
 check "an iOS gate" "rust=false service=false ui=false swift=true kotlin=false" scripts/gates/mobile-swift-test.sh
 check "an Android gate" "rust=false service=false ui=false swift=false kotlin=true" scripts/gates/mobile-kotlin-build.sh
+pam=modules/patient-administration-system/patient-administration-system
+check "the patient administration iOS app (EH-30)" "rust=true service=false ui=false swift=true kotlin=false" $pam-mobile-app-with-swift/Package.swift
+check "its Android app" "rust=true service=false ui=false swift=false kotlin=true" $pam-mobile-app-with-kotlin/app/build.gradle.kts
+check "its web words are read by both apps" "rust=true service=false ui=false swift=true kotlin=true" $pam-ui-with-svelte/src/lib/messages/en.json
+check "its iOS words are read by the Android app" "rust=true service=false ui=false swift=true kotlin=true" \
+  $pam-mobile-app-with-swift/Sources/PASMobileCore/Resources/en.lproj/Localizable.strings
 check "the Lily pin is both apps'" "rust=false service=false ui=false swift=true kotlin=true" scripts/fetch-lily.sh
 check "the mobile coverage check is both apps'" "rust=false service=false ui=false swift=true kotlin=true" scripts/check-mobile-coverage.py
 check "the banner cases shared by the web UI and both apps" "rust=false service=false ui=true swift=true kotlin=true" spec/mobile-apps/fixtures/national-numbers.json
@@ -96,7 +102,7 @@ check "clinical decision support skips service DB/FHIR/container jobs" "rust=tru
 check "its documents need only the docs job" "rust=false service=false ui=false swift=false kotlin=false" modules/clinical-decision-support/spec/index.md
 check_local "clinical decision support code and hazard log" "cds" modules/clinical-decision-support/clinical-decision-support-service-with-rust/Cargo.lock modules/clinical-decision-support/governance/clinical-safety/hazard-log.csv
 check_local "clinical decision support doc" "cds docs" modules/clinical-decision-support/clinical-decision-support-engine-with-rust/README.md
-check "patient administration skips service DB/FHIR/container jobs" "rust=true service=false ui=false swift=false kotlin=false" modules/patient-administration-system/patient-administration-system-with-rust/src/lib.rs modules/patient-administration-system/patient-administration-system-ui-with-svelte/src/app.css modules/patient-administration-system/patient-administration-system-mobile-app-with-swift/Package.swift
+check "patient administration skips service DB/FHIR/container jobs" "rust=true service=false ui=false swift=false kotlin=false" modules/patient-administration-system/patient-administration-system-with-rust/src/lib.rs modules/patient-administration-system/patient-administration-system-ui-with-svelte/src/app.css
 check "its documents need only the docs job" "rust=false service=false ui=false swift=false kotlin=false" modules/patient-administration-system/spec/index.md
 check_local "patient administration code and lockfile" "pas" modules/patient-administration-system/Cargo.lock modules/patient-administration-system/patient-administration-system-ui-with-svelte/src/routes/+page.svelte
 check_local "patient administration doc" "pas docs" modules/patient-administration-system/README.md

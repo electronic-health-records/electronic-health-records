@@ -20,6 +20,12 @@ and add its link here.
 - **Clinical impact.** The shared PAS parser now treats a second sign in a time offset as unreadable. A new booking with such a start is refused. The ADT events in FR-281 use receipt time and flag it in the acknowledgement (H-012, PAS H-01).
 - Synthetic tests only. No clinical validation. The [read-only check](modules/patient-administration-system/operations/runbook.md#check-charge-links-ad-103) flags earlier links for review. No historical repair, live feed verification or deployment.
 
+## 2026-12-28 — CI builds and tests the patient administration apps (EH-30, AC-16 in part)
+
+- **Added:** four gates for the module's iOS and Android patient apps, run in the two mobile jobs when an app, the web message catalogues or the Lily pin changes. No exception is left in the gate coverage list.
+- **Checked:** both apps passed as they stood (14 Swift tests, 19 Kotlin tests, both builds, Android lint); no app code changed. The Android Gradle wrapper now pins its distribution's checksum, as the record's app does.
+- **Not done / not verified:** the Simulator accessibility audit, a coverage floor for the Android tests and Dependabot for that directory. Nothing was run on a device.
+
 ## 2026-12-28 — A check that every crate and app is in a gate (EH-26)
 
 - **Added:** `scripts/check-gate-coverage.py`, in the `docs-gates` gate: a new crate, fuzz crate, web package or app that no gate runs now fails CI.

@@ -52,9 +52,9 @@ SKIP_DIRS = {".git", "target", "node_modules", ".build", ".svelte-kit"}
 
 
 def tracked(root):
-    """The repository's files: git's list, or (for a test's fixture) what is there."""
+    """The repository's files: git's list (with those not yet added), or (for a test's fixture) what is there."""
     if os.path.isdir(os.path.join(root, ".git")) or os.path.isfile(os.path.join(root, ".git")):
-        out = subprocess.run(["git", "-C", root, "ls-files", "-z"], capture_output=True, check=True).stdout
+        out = subprocess.run(["git", "-C", root, "ls-files", "-z", "--cached", "--others", "--exclude-standard"], capture_output=True, check=True).stdout
         return [p for p in out.decode().split("\0") if p]
     found = []
     for base, dirs, files in os.walk(root):
