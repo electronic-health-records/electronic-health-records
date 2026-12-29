@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-29 — Verify CI and release evidence (CQ-20, SF-5, SF-9)
+
+- [CI on `ef84faace`](https://github.com/electronic-health-records/electronic-health-records/actions/runs/52403232774) passed 31 jobs including [Docs](https://github.com/electronic-health-records/electronic-health-records/actions/runs/52403232774/job/162096964953) and [ci-ok](https://github.com/electronic-health-records/electronic-health-records/actions/runs/52403232774/job/162105956293). Eight conditional jobs were skipped.
+- Confirmed the action pins in both workflows and the [v0.5.0 release run](https://github.com/electronic-health-records/electronic-health-records/actions/runs/52113951705). No new tag, release or workflow run was requested for this check.
+
 ## 2026-12-28 — Finish the service mutation review (HO-20, H-008, H-024)
 
 - [List every miss and timeout](docs/maintainability/mutation-testing.md#service-results-2026-12-28-ho-20) from the 1,458 changes. Test access log fields, review verdicts and the 500-character limit. The audit date test now prepares its own schema on an empty database.

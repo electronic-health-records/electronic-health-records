@@ -344,7 +344,7 @@ an exception is theirs to approve and is recorded here. Branch `audit/gpt-6.2-as
   - `DataTable` wrapper, `container-server.mjs`, `Containerfile`
 
   **Acceptance:** `pnpm run check` reports 0 errors and 0 warnings. `npx vitest run` passes. Playwright with axe passes on the shell pages.
-- [ ] **SF-5 (M) — CI and release.** **Partly landed 2026-10-20**: `ci.yml`, `release.yml` (adapted from the reference) and Dependabot are written and parse as YAML. **Not verified:** none of it has run on GitHub. There is no `chaos.yml` and no `zap` job. Left open. Description: Workflows `ci.yml` (jobs api, api-db,
+- [ ] **SF-5 (M) — CI and release.** **Partly landed 2026-10-20**: `ci.yml`, `release.yml` (adapted from the reference) and Dependabot are written and parse as YAML. **Checked 2026-12-29 (CQ-20).** [CI on main](https://github.com/electronic-health-records/electronic-health-records/actions/runs/52403232774) passed, including `ci-ok`. The [v0.5.0 release](https://github.com/electronic-health-records/electronic-health-records/actions/runs/52113951705) passed all nine jobs. The database suite includes seeded chaos tests. The weekly `chaos.yml` and the `zap` job are still absent. No mismatched tag was pushed. Description: Workflows `ci.yml` (jobs api, api-db,
   restore, matcher, deny, ui, docs, container, zap, fresh-clone, ci-ok),
   `release.yml` (tag must equal crate and UI versions; push to GHCR),
   `chaos.yml` (weekly), and Dependabot.
@@ -361,7 +361,7 @@ an exception is theirs to approve and is recorded here. Branch `audit/gpt-6.2-as
   new `fhir.md`. Add `electronic-health-record-skill/SKILL.md`, `llms.txt`,
   `llms.json` and `scripts/generate-llms.py`.
   **Acceptance:** `python3 scripts/generate-llms.py` is idempotent, and the docs job checks it.
-- [x] **SF-9 (S) — Status generator.** **Landed 2026-10-20.** `sh scripts/generate-status.sh` writes the block; `--check` exits 1 on a stale file (tried by hand). **Not verified:** the CI `docs` job has not run. Description: `scripts/generate-status.sh` writes
+- [x] **SF-9 (S) — Status generator.** **Landed 2026-10-20.** `sh scripts/generate-status.sh` writes the block; `--check` exits 1 on a stale file (tried by hand). **Checked 2026-12-29 (CQ-20).** The [Docs job](https://github.com/electronic-health-records/electronic-health-records/actions/runs/52403232774/job/162096964953) passed, including `sh scripts/gates/docs-status.sh`. The stale-file failure was tested locally. Description: `scripts/generate-status.sh` writes
   `spec/14-implementation-status.md` from test counts.
   **Acceptance:** the docs job fails when the status file is stale.
 
@@ -881,9 +881,13 @@ hazard-log row (AS-1) in the same commit. Keep each entry to description, accept
 
 ### CI, release and documents
 
-- [ ] **CQ-20 (S) — Run CI for the first time.** Add a remote, push, and get `ci-ok` green; confirm every action
+- [x] **CQ-20 (S) — Run CI for the first time.** Add a remote, push, and get `ci-ok` green; confirm every action
   version exists (`checkout@v7`, `upload-artifact@v7`, `download-artifact@v8`, `attest-build-provenance@v4`).
   **Acceptance:** a green run linked from `CHANGELOG.md`; SF-5 and SF-9 updated.
+  **Verified 2026-12-29.** [CI on `ef84faace`](https://github.com/electronic-health-records/electronic-health-records/actions/runs/52403232774) passed.
+  `scripts/require-ci-ok.sh` accepted that commit. GitHub resolved the eleven version tags in both workflows to
+  their pinned commits, including checkout 7.0.1, upload-artifact 7.0.2, download-artifact 8.0.2 and
+  attest-build-provenance 4.2.2. The separate rust-toolchain commit exists. This check does not date the first green run.
 - [x] **CQ-21 (S/M) — Hazard-log gate.** **Landed 2026-10-21** (label trigger; `--base/--author` sign-off check against a base-branch allow-list, empty until a CSO is named; no row removed; ISO dates; CODEOWNERS entry; 8 checker tests). **Not run on GitHub** (CQ-20). Add `types: [opened, synchronize, reopened, labeled, unlabeled]` to the
   `pull_request` trigger (ci.yml:9); fail a PR that moves a hazard to `accepted` or `closed` unless its author is on
   a Clinical Safety Officer allow-list; a CODEOWNERS entry for `governance/clinical-safety/`; validate ISO dates.
