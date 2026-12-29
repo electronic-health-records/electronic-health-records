@@ -2179,10 +2179,11 @@ patched version exists. The UI's `pnpm audit --audit-level high` failed CI on it
 through Vite (`vite`, and `tinyglobby` > `fdir`), matching the project's own globs at build and dev time;
 `pnpm audit --prod` finds nothing. **The maintainer chose an ignore with a reason on 2026-11-17.**
 
-- [ ] **DEP-2 (S) — Drop the picomatch audit ignore.** Ignored in the UI's `pnpm-workspace.yaml`
+- [ ] **DEP-2 (S) — Drop the picomatch audit ignore.** Ignored in the clinician and RCM UIs' `pnpm-workspace.yaml`
   (`auditConfig.ignoreGhsas`) with the reason and a review date of **2027-02-17**. **Acceptance:** `picomatch` 4.0.8 or
   later in the lockfile, or the review date reached and the decision made again; the ignore removed and the audit green.
-  **Not done:** nothing fails when the review date passes (unlike `tests/advisory_expiry.rs` for `deny.toml`).
+  **2026-12-29:** `electronic-health-record-ui-with-svelte/tests/unit/audit-ignore-expiry.test.ts` now enforces the
+  review-date gate across all six UI `pnpm-workspace.yaml` files; `picomatch` latest on npm is still `4.0.7`.
 
 ## Dependency 2026-11-17 — chrono is unmaintained
 

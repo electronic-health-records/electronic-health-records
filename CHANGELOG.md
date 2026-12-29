@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-29 — Enforce audit-ignore expiry across all six UI workspaces (DEP-2)
+
+- Extend [audit-ignore-expiry.test.ts](electronic-health-record-ui-with-svelte/tests/unit/audit-ignore-expiry.test.ts) to check `auditConfig.ignoreGhsas` review dates across all six UI `pnpm-workspace.yaml` files (including the RCM UI's `GHSA-fc5q-39xc-vjpf`), and update `DEP-2` in [tasks.md](tasks.md).
+- Verified Prettier, ESLint, `svelte-check --tsgo`, and Vitest unit test. `picomatch` latest on npm is still `4.0.7`, so `DEP-2` stays open.
+
 ## 2026-12-29 — Show late_entry on summary, as-at, amendment and ended-adjustment lines (CA-9, H-103)
 
 - Include `late_entry` (when it happened and why it was entered later) in `allergyLine` (patient summary, as-at view, amendment target lines), `refusalText` (as-at view), ended adjustments in `AdjustmentsSection.svelte`, and adjustments on `/patients/[id]/as-at`, passing the site time zone where available. Updated [UI spec](electronic-health-record-ui-with-svelte/spec/index.md), [hazard-log.csv](governance/clinical-safety/hazard-log.csv) (`H-103`, status kept `controlled-unreviewed`), unit tests in `late-entry.test.ts`, and ticked `CA-9`.

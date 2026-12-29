@@ -63,15 +63,25 @@ const list = (comment: string, entry = "- GHSA-aaaa-bbbb-cccc") =>
   `auditConfig:\n  ignoreGhsas:\n${comment ? `    # ${comment}\n` : ""}    ${entry}\nother:\n  - "- not one"\n`;
 const today = new Date("2026-12-19T12:00:00Z");
 
+const WORKSPACES = [
+  "pnpm-workspace.yaml",
+  "../modules/care-pathway/care-pathway-ui-with-svelte/pnpm-workspace.yaml",
+  "../modules/clinical-decision-support/clinical-decision-support-ui-with-svelte/pnpm-workspace.yaml",
+  "../modules/intensive-care-unit/intensive-care-unit-ui-with-svelte/pnpm-workspace.yaml",
+  "../modules/patient-administration-system/patient-administration-system-ui-with-svelte/pnpm-workspace.yaml",
+  "../modules/revenue-cycle-management-service/revenue-cycle-management-ui-with-svelte/pnpm-workspace.yaml",
+];
+
 describe("ignored advisories are reviewed on a date (DEP-2)", () => {
-  it("every ignore in pnpm-workspace.yaml has a date that has not passed", () => {
-    const yaml = readFileSync(
-      join(process.cwd(), "pnpm-workspace.yaml"),
-      "utf8",
-    );
-    // The reader finds as many as the file names, so an entry in a form it does not know is not passed over.
-    expect(ignores(yaml)).toHaveLength(yaml.match(/GHSA-/g)?.length ?? 0);
-    expect(problems(yaml, new Date())).toEqual([]);
+  it("every ignore in every UI pnpm-workspace.yaml has a date that has not passed", () => {
+    for (const rel of WORKSPACES) {
+      const yaml = readFileSync(join(process.cwd(), rel), "utf8");
+      // The reader finds as many as the file names, so an entry in a form it does not know is not passed over.
+      expect(ignores(yaml), rel).toHaveLength(
+        yaml.match(/GHSA-/g)?.length ?? 0,
+      );
+      expect(problems(yaml, new Date()), rel).toEqual([]);
+    }
   });
 
   it("finds a date that is missing, not real, past or too far", () => {
