@@ -2,7 +2,7 @@
 
 Entry point for AI coding agents in `modules/maternity-neonatal`, which stands alone inside the electronic-health-records repository. One project lives here: [maternity-observations-with-rust](maternity-observations-with-rust/AGENTS.md).
 
-Rust 1.100.1 (pinned). **NOT FOR CLINICAL USE.** Milestone M0.
+Rust 1.101.0 (pinned). **NOT FOR CLINICAL USE.** Milestone M0.
 
 ## How work is done here
 

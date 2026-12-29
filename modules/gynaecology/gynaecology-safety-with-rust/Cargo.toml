@@ -2,7 +2,7 @@
 name = "gynaecology-safety"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.98"
+rust-version = "1.99"
 publish = false
 authors = ["Joel Parker Henderson <joel@joelparkerhenderson.com>"]
 description = "Gynaecology safety as a pure Rust library: whether somebody may be pregnant, which is never guessed, and when a screening test is next due"

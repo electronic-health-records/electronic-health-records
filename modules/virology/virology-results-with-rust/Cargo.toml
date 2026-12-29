@@ -2,7 +2,7 @@
 name = "virology-results"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.98"
+rust-version = "1.99"
 publish = false
 authors = ["Joel Parker Henderson <joel@joelparkerhenderson.com>"]
 description = "Virology results as a pure Rust library: a negative test too soon after contact rules nothing out, and a viral load under the limit of a test is not zero"

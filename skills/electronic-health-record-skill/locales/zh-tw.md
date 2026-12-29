@@ -30,7 +30,7 @@
 
 ## 執行
 
-需要帶 Compose 的 Podman(不是 Docker),或 Rust 1.100.1 加 PostgreSQL 19;介面需要 Node 26 和 pnpm。
+需要帶 Compose 的 Podman(不是 Docker),或 Rust 1.101.0 加 PostgreSQL 19;介面需要 Node 26 和 pnpm。
 
 ```sh
 # Quickest way to try the full stack locally with sign-in and 24 synthetic patients (tutorials 1–8 in docs/tutorials/):

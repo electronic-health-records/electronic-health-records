@@ -2,7 +2,7 @@
 name = "hormone-therapy-safety"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.98"
+rust-version = "1.99"
 publish = false
 authors = ["Joel Parker Henderson <joel@joelparkerhenderson.com>"]
 description = "Hormone therapy safety rules as a pure Rust library: whether a hormone that must not be taken alone has its companion, and whether a blood sample was taken at the right time"

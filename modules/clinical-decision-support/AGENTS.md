@@ -10,7 +10,7 @@ electronic-health-records repository. Four projects live here; each has its own 
 | Service (Axum, axa, CDS Hooks 2.0) | [clinical-decision-support-service-with-rust](clinical-decision-support-service-with-rust/AGENTS.md) |
 | UI (SvelteKit 3, Svelte 5, Lily Design System) | [clinical-decision-support-ui-with-svelte](clinical-decision-support-ui-with-svelte/AGENTS.md) |
 
-Rust 1.100.1 (pinned), Node 26, pnpm. **NOT FOR CLINICAL USE.** Milestone M0.
+Rust 1.101.0 (pinned), Node 26, pnpm. **NOT FOR CLINICAL USE.** Milestone M0.
 
 ## How work is done here
 

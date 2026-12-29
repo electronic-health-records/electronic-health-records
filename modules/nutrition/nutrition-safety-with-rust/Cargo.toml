@@ -2,7 +2,7 @@
 name = "nutrition-safety"
 version = "0.1.1"
 edition = "2024"
-rust-version = "1.98"
+rust-version = "1.99"
 publish = true
 authors = ["Joel Parker Henderson <joel@joelparkerhenderson.com>"]
 description = "Nutrition safety rules in pure Rust: malnutrition criteria, screening scores, weight change, diet orders, intake, feeding tube checks; holds the GLIM criteria, which no clinician has reviewed here. Not for clinical use"

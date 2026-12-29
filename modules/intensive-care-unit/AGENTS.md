@@ -8,7 +8,7 @@ Entry point for AI coding agents in `modules/intensive-care-unit`, which stands 
 | Service (Axum, axa; stateless, no sign-in, loopback only) | [intensive-care-unit-service-with-rust](intensive-care-unit-service-with-rust/AGENTS.md) |
 | UI (SvelteKit 3, Svelte 5, Lily Design System) | [intensive-care-unit-ui-with-svelte](intensive-care-unit-ui-with-svelte/AGENTS.md) |
 
-Rust 1.100.1 (pinned), Node 26, pnpm. **NOT FOR CLINICAL USE.** Milestone M0. Adult patients only.
+Rust 1.101.0 (pinned), Node 26, pnpm. **NOT FOR CLINICAL USE.** Milestone M0. Adult patients only.
 
 ## How work is done here
 

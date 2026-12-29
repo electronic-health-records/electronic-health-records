@@ -2,7 +2,7 @@
 name = "intensive-care-unit-scores"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.98"
+rust-version = "1.99"
 # Not published: the terms for reproducing the scores are not settled (spec/16-open-questions.md, ICU-OQ-1).
 publish = false
 authors = ["Joel Parker Henderson <joel@joelparkerhenderson.com>"]

@@ -2,7 +2,7 @@
 name = "electronic-health-record-domain"
 version = "0.6.1"
 edition = "2024"
-rust-version = "1.98"
+rust-version = "1.99"
 publish = true
 authors = ["Joel Parker Henderson <joel@joelparkerhenderson.com>"]
 description = "Electronic health record domain rules: policy, consent, referrals, pathways, observations and the rest, with no database and no web"

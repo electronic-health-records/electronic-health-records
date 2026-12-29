@@ -2,7 +2,7 @@
 name = "cognitive-behaviour-therapy-safety"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.98"
+rust-version = "1.99"
 publish = false
 authors = ["Joel Parker Henderson <joel@joelparkerhenderson.com>"]
 description = "Cognitive behaviour therapy safety rules as a pure Rust library: whether somebody was asked about harming themselves and what came of it, and sessions missed in a row"

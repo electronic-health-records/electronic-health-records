@@ -2,7 +2,7 @@
 name = "emergency-flow"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.98"
+rust-version = "1.99"
 publish = false
 authors = ["Joel Parker Henderson <joel@joelparkerhenderson.com>"]
 description = "Emergency department flow as a pure Rust library: time-to-treatment clocks and a tracking-board order that never hides an untriaged patient"

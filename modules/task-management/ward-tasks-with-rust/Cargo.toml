@@ -2,7 +2,7 @@
 name = "ward-tasks"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.98"
+rust-version = "1.99"
 publish = false
 authors = ["Joel Parker Henderson <joel@joelparkerhenderson.com>"]
 description = "Ward task management and handover as a pure Rust library: a workflow that is validated, an overdue count that says when it is only a floor, and a handover that is not complete until someone else acknowledges it"

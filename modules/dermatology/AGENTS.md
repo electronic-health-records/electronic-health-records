@@ -2,7 +2,7 @@
 
 Entry point for AI coding agents in `modules/dermatology`, which stands alone inside the electronic-health-records repository. One project lives here: [dermatology-safety-with-rust](dermatology-safety-with-rust/AGENTS.md).
 
-Rust 1.100.1 (pinned). **NOT FOR CLINICAL USE.** Milestone M0.
+Rust 1.101.0 (pinned). **NOT FOR CLINICAL USE.** Milestone M0.
 
 ## How work is done here
 

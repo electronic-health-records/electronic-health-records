@@ -2,7 +2,7 @@
 
 Entry point for AI coding agents in `modules/gynaecology`, which stands alone inside the electronic-health-records repository. One project lives here: [gynaecology-safety-with-rust](gynaecology-safety-with-rust/AGENTS.md).
 
-Rust 1.100.1 (pinned). **NOT FOR CLINICAL USE.** Milestone M0.
+Rust 1.101.0 (pinned). **NOT FOR CLINICAL USE.** Milestone M0.
 
 ## How work is done here
 

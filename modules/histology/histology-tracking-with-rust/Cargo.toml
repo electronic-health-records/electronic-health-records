@@ -2,7 +2,7 @@
 name = "histology-tracking"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.98"
+rust-version = "1.99"
 publish = false
 authors = ["Joel Parker Henderson <joel@joelparkerhenderson.com>"]
 description = "Histology tracking as a pure Rust library: which specimen a slide came from, and whether a container matches its request"

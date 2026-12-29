@@ -2,7 +2,7 @@
 name = "immunotherapy-safety"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.98"
+rust-version = "1.99"
 publish = false
 authors = ["Joel Parker Henderson <joel@joelparkerhenderson.com>"]
 description = "Immunotherapy safety rules as a pure Rust library: whether a new symptom can come from immunotherapy months ago, and whether somebody may leave after an injection"

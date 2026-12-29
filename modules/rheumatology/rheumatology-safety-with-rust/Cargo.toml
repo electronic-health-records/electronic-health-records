@@ -2,7 +2,7 @@
 name = "rheumatology-safety"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.98"
+rust-version = "1.99"
 publish = false
 authors = ["Joel Parker Henderson <joel@joelparkerhenderson.com>"]
 description = "Rheumatology safety rules as a pure Rust library: the time between two doses of a medicine that is not taken daily, and the blood tests before the next supply"

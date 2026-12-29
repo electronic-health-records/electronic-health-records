@@ -2,7 +2,7 @@
 name = "kinesiology-measures"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.98"
+rust-version = "1.99"
 publish = false
 authors = ["Joel Parker Henderson <joel@joelparkerhenderson.com>"]
 description = "Kinesiology measurements as a pure Rust library: the movement of a joint compared with the other side, and which movements somebody may not make yet"

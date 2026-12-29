@@ -2,7 +2,7 @@
 name = "patient-flow"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.98"
+rust-version = "1.99"
 publish = false
 authors = ["Joel Parker Henderson <joel@joelparkerhenderson.com>"]
 description = "Patient flow as a pure Rust library: a bed that is not known to be free is not free, an occupancy figure that says when it is a range, and a discharge that is ready only when every criterion is recorded"
