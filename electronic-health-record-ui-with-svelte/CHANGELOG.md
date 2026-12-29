@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **TO-9, H-059**. Check that a nurse can read past 200 tasks while the hidden count remains separate. English browser tests with synthetic responses only. No change to the UI or permissions and no clinical review.
+
 - **Fixed (clinical, H-059)** — A refusal on any page clears the task list. A refresh that loses contact part way through keeps all previous pages with their original time and a warning. Tested with stubbed responses only.
 
 ## [0.6.0] - 2026-12-28

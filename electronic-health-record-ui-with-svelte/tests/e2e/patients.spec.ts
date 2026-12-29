@@ -11563,6 +11563,67 @@ for (const refresh of [false, true]) {
   });
 }
 
+test("a nurse reads task 201 while three tasks remain hidden (TO-9)", async ({
+  page,
+}) => {
+  const task = (n: number) => ({
+    ...teamTask(
+      `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
+      `Training task ${n}`,
+    ),
+    team: "nurse",
+  });
+  const list = {
+    team: "nurse",
+    limit: 200,
+    hidden_by_consent: 3,
+    site_time_zone: "UTC",
+  };
+  await page.route("**/api/proxy/api/tasks?team=clinician", (route) =>
+    json(route, 403, {}),
+  );
+  await page.route("**/api/proxy/api/tasks?team=nurse", (route) =>
+    json(route, 200, {
+      ...list,
+      items: Array.from({ length: 200 }, (_, i) => task(i + 1)),
+      more: true,
+      next: task(200).id,
+    }),
+  );
+  await page.route(
+    `**/api/proxy/api/tasks?team=nurse&after=${task(200).id}`,
+    (route) =>
+      json(route, 200, {
+        ...list,
+        items: [task(201)],
+        more: false,
+        next: null,
+      }),
+  );
+
+  await page.goto("/en-001/tasks");
+  await expect(page.getByRole("status")).toContainText(
+    "Choose a team whose role you hold",
+  );
+  await page.getByLabel("Team", { exact: true }).selectOption("nurse");
+  const hidden = page.getByText("Open tasks not listed here: 3.");
+  const more = page.getByRole("button", { name: "Show more results" });
+  await expect(
+    page.getByText("Showing the first 200 by due day."),
+  ).toBeVisible();
+  await expect(page.getByText("200 open", { exact: true })).toBeVisible();
+  await expect(hidden).toBeVisible();
+  await expect(page.getByText("Training task 201")).toHaveCount(0);
+  await more.click();
+  await expect(page.getByText("Training task 201")).toBeVisible();
+  await expect(
+    page.getByText("Training task 1", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText("201 open", { exact: true })).toBeVisible();
+  await expect(hidden).toBeVisible();
+  await expect(more).toHaveCount(0);
+});
+
 test("a list of tasks cut at its limit is read on, and keeps its pages after a close (AD-24)", async ({
   page,
 }) => {

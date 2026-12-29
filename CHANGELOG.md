@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-29 — Correct the 0.6.0 trainer exercises (TO-9, H-018, H-021, H-044, H-059)
+
+- Align the [lessons](operations/release/trainer-notes-0.6.0.md) with the roles allowed to record allergies, review feed messages, read team tasks and follow up referrals. Check that task 201 appears and the team's hidden count stays separate.
+- Tested English screens with synthetic responses and the service separately with PostgreSQL. No permissions changed. No live teaching deployment, trainer review or clinical validation.
+
 ## 2026-12-29 — Concurrent reviews and patient merges (AD-43, H-008, H-020, H-024)
 
 - Test which verdict stands and whether access continues when the first reviewer commits or rolls back. Check opposite merges with a real database wait. The [mutation follow-up](docs/maintainability/mutation-testing.md#concurrent-reviews-and-library-checks-2026-12-29-ad-43) confirms ten more catches.

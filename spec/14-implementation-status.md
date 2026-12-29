@@ -40,7 +40,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | Care pathway tests (matcher, service and three vendored libraries) | 976 total, including 166 ignored | `#[test]`, `#[tokio::test]` and `#[ignore]` lines |
 | Intensive care unit UI tests | 17 unit, 9 browser | `it(` / `test(` lines in its UI |
 | Front-end unit tests (vitest) | 867 | `it(` / `test(` lines in `tests/unit` |
-| Front-end end-to-end tests (Playwright) | 258 | `test(` lines in `tests/e2e` |
+| Front-end end-to-end tests (Playwright) | 259 | `test(` lines in `tests/e2e` |
 | Hazards | 111, of which 87 open and 0 accepted or closed; 99 name a test | `scripts/check-hazard-log.py --counts` |
 | Locales | 66 | entries of `LOCALES` in `src/lib/locales.ts` |
 
@@ -75,7 +75,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | MT | 1 | 3 |
 | DX | 4 | 6 |
 | PM | 0 | 5 |
-| TO | 1 | 8 |
+| TO | 2 | 7 |
 | QA | 9 | 8 |
 | RA | 0 | 7 |
 | PI | 3 | 7 |
@@ -129,6 +129,6 @@ no network, database or compilation; counts are source lines, not test runs):
 | MB | 3 | 0 |
 | GN | 5 | 3 |
 | PD | 5 | 1 |
-| **Total** | **489** | **603** |
+| **Total** | **490** | **602** |
 
 <!-- generated:end -->

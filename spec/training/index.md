@@ -1,6 +1,6 @@
 # Training: what kinds will be available
 
-Public-source research read 2026-11-04 plus this repository's own files. A proposal: nothing here is built, and no clinician or trainer has reviewed it.
+Public-source research read 2026-11-04 plus this repository's own files. The training overlay is a proposal. The [release checklist](../../operations/release/checklist.md#notes-for-trainers) now includes change notes by role (TO-9). No clinician or trainer has reviewed this design.
 
 The question: what kinds of training should a site adopting this EHR expect, what does public evidence say about how much is enough, and what can an open-source project provide itself? Public material is mostly trust newsletters, supplier pages and job advertisements; peer-reviewed evidence on training is thin, and no AMIA or HIMSS training guidance was found (see Not verified).
 
@@ -114,7 +114,10 @@ Requirements drawn from the research above. The design belongs in [the training 
 5. It must include downtime drills (SAFER contingency guidance; TR-H5).
 6. It must show help in context, from the same text as the documentation (just-in-time help; TR-H3).
 7. It must record completion and competence per person, in a form a site may use to gate access, and say which it is (TR-H4, OQ-TR1).
-8. It must be updated with each release, with change notes by role (upgrade training; TR-H3).
+8. Update training with each release and write change notes by role (TR-H3, TO-9).
+   The [release checklist](../../operations/release/checklist.md#notes-for-trainers) covers this step.
+   Match each exercise to the [role matrix](role-to-task.md) and the current service permissions.
+   Record which screens were checked with synthetic data and what still needs a walkthrough on the teaching host.
 9. It must meet WCAG 2.2 AA and work without a mouse.
 10. It must label each language as machine-written until a speaker has reviewed it, and never claim review that has not happened (TR-H6).
 11. It must be usable by a super-user or floorwalker, with a log of issues resolved.
