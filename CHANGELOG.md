@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-29 — List module UI pnpm-workspace.yaml files in ci-changes.sh (DEP-2)
+
+- Update [scripts/ci-changes.sh](scripts/ci-changes.sh) so changes to any of the five module UI `pnpm-workspace.yaml` files (now read by the clinician UI's `audit-ignore-expiry.test.ts` since `1d7abff23`) trigger `ui` and `docs` gates, fixing `docs-ci-changes` in CI.
+- Verified with `sh scripts/gates/docs-ci-changes.sh` (`all ci-changes checks passed`). No application code changed.
+
 ## 2026-12-29 — Specify import safety rules before building any importer (ER-4)
 
 - Add `## Import safety rules (ER-4)` to [spec/data-exchange/index.md](spec/data-exchange/index.md) requiring non-baseline target refusal, real source column inventory comparison with named unmapped-column refusal, independent verifier expectations, zero side effects on failure (including PostgreSQL sequences), and allow-listed report output only. Ticked `ER-4` and regenerated status.

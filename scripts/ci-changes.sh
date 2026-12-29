@@ -182,6 +182,37 @@ while IFS= read -r path; do
     electronic-health-record-matcher-with-rust/*)
       rust=true
       l_matcher=true ;;
+    # Read by the clinician UI's audit-ignore expiry test (DEP-2) and docs-publish-age-waivers.
+    modules/revenue-cycle-management-service/revenue-cycle-management-ui-with-svelte/pnpm-workspace.yaml)
+      rust=true
+      ui=true
+      l_rcm=true
+      l_ui=true
+      l_docs=true ;;
+    modules/clinical-decision-support/clinical-decision-support-ui-with-svelte/pnpm-workspace.yaml)
+      rust=true
+      ui=true
+      l_cds=true
+      l_ui=true
+      l_docs=true ;;
+    modules/patient-administration-system/patient-administration-system-ui-with-svelte/pnpm-workspace.yaml)
+      rust=true
+      ui=true
+      l_pas=true
+      l_ui=true
+      l_docs=true ;;
+    modules/intensive-care-unit/intensive-care-unit-ui-with-svelte/pnpm-workspace.yaml)
+      rust=true
+      ui=true
+      l_icu=true
+      l_ui=true
+      l_docs=true ;;
+    modules/care-pathway/care-pathway-ui-with-svelte/pnpm-workspace.yaml)
+      rust=true
+      ui=true
+      l_cpw=true
+      l_ui=true
+      l_docs=true ;;
     # Revenue cycle management: a library, its service and its UI, which the record does not use. `rust` runs their jobs
     # and the service's censuses (crate_pages, licence_files, advisory_expiry, crypto_inventory).
     modules/revenue-cycle-management-service/*.md)
