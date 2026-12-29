@@ -20,10 +20,15 @@ Edit shared configuration and the hazard checker in the laboratory module. Edit 
 | 0 | UI lint, `cargo fmt --check`, generated docs, links, only for staged files | the author's machine, on commit | `.githooks/pre-commit` |
 | 0b | `scripts/ci-local.sh --smoke` (`--fast`/`--full`/`off` via `EHR_PRE_PUSH_MODE`) for the changed projects, deduplicated across mirror `pushurl`s | the author's machine, on push | `.githooks/pre-push` (LC-5, LC-23) |
 | 1 | The gates in AGENTS.md: fmt, clippy, tests, docs, UI lint, check, unit and browser tests | the author's machine, by hand before a push | AGENTS.md "Gates" |
-| 2 | Fifteen jobs behind one required check, `ci-ok`; a clean x86-64 Linux machine each time | GitHub Actions on `ubuntu-latest` | `.github/workflows/ci.yml` |
+| 2 | Jobs selected by changed files and event, with one required check, `ci-ok` | GitHub Actions | `.github/workflows/ci.yml` |
 | 3 | The release build on a version tag (see "Releases" below) | GitHub Actions | `.github/workflows/release.yml` |
 
-**Releases (CQ-57).** A tag `vX.Y.Z` stops unless the newest `ci-ok` check on that commit succeeded. The image is built into
+**Releases (CQ-57).** A tag `vX.Y.Z` stops unless the newest `ci-ok` check on that commit succeeded.
+The version must match both the API's `package.version` in Cargo.toml and the top-level `version` in the UI's package.json.
+A rehearsal uses the API version and checks the UI against it. The matcher has an independent version.
+`scripts/release-versions.py` reads those fields even if a workspace or nested object has its own version first (SF-5).
+
+The image is built into
 a registry on the runner, started with a throwaway PostgreSQL and asked whether it is live and refuses a request with no
 token (`scripts/smoke-image.sh`, on each platform), published to GHCR **by digest, with no tag**, and attested. One job,
 `promote`, then waits for every check, the FHIR conformance report included (AD-42), and tags it: the version, `sha-<commit>`, and `major.minor` only for the highest patch of that series

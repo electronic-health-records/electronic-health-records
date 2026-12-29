@@ -1,7 +1,7 @@
 name: Release
 
-# Push a tag `vX.Y.Z` to publish a release. The tag must equal the API crate's
-# version; the matcher and UI versions are reported (they version independently).
+# A release tag `vX.Y.Z` must match the API crate and UI package versions.
+# The matcher has an independent version.
 # No public tag before the checks (CQ-57): the commit must have passed CI; the image is built and started on a
 # machine of each platform, joined in a registry on the runner, published by digest only, attested, and
 # tagged last, in `promote`. A failure before that leaves no tag. `scripts/test_release.sh` holds the order.
@@ -50,25 +50,8 @@ jobs:
       - id: v
         run: |
           set -euo pipefail
-          crate_version() { sed -n 's/^version *= *"\(.*\)"/\1/p' "$1" | head -1; }
-          api="$(crate_version "$API/Cargo.toml")"
-          tag="${GITHUB_REF_NAME}"
-          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then tag="v$api"; fi   # a rehearsal has no tag
-          version="${tag#v}"
-          matcher="$(crate_version "$MATCHER/Cargo.toml")"
-          ui="$(sed -n 's/^ *"version": *"\(.*\)",*/\1/p' "$UI/package.json" | head -1)"
-          echo "tag=$version api=$api matcher=$matcher ui=$ui"
-          if [ "$version" != "$api" ]; then
-            echo "::error::tag $tag does not match the API crate version $api"
-            exit 1
-          fi
-          # The UI is released with the service, so its version must agree too (HD-8).
-          if [ "$version" != "$ui" ]; then
-            echo "::error::tag $tag does not match the UI package version $ui"
-            exit 1
-          fi
-          # The matcher crate is versioned independently; surface its value.
-          echo "::notice::matcher crate $matcher, UI package $ui"
+          version="$(python3 scripts/release-versions.py "$GITHUB_EVENT_NAME" "$GITHUB_REF_NAME" "$API" "$MATCHER" "$UI")"
+          tag="v$version"
           # Release notes must exist (also proves the CHANGELOG has the section).
           scripts/release-notes.sh "$tag" "$API/CHANGELOG.md" >/dev/null
           echo "version=$version" >> "$GITHUB_OUTPUT"

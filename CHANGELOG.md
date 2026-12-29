@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-29 — Check the actual package versions before release (SF-5)
+
+- Read the API crate version and the top-level UI version from the manifests. A workspace or nested version could hide a mismatch. The [manual release guide](operations/release/by-hand.md) uses the same check.
+- Tested locally with fixture manifests and the workflow's version step. No release was triggered and no image was published.
+
 ## 2026-12-29 — Verify CI and release evidence (CQ-20, SF-5, SF-9)
 
 - [CI on `ef84faace`](https://github.com/electronic-health-records/electronic-health-records/actions/runs/52403232774) passed 31 jobs including [Docs](https://github.com/electronic-health-records/electronic-health-records/actions/runs/52403232774/job/162096964953) and [ci-ok](https://github.com/electronic-health-records/electronic-health-records/actions/runs/52403232774/job/162105956293). Eight conditional jobs were skipped.
