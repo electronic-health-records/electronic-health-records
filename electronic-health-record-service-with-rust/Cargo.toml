@@ -56,7 +56,7 @@ electronic-health-record-matcher = { version = "0.14.0", path = "../electronic-h
 vaccination-safety = { version = "0.1.1", path = "../modules/vaccinations/vaccination-safety-with-rust" }
 nutrition-safety = { version = "0.1.1", path = "../modules/nutrition/nutrition-safety-with-rust" }
 # The shared service plumbing.
-axa = { version = "0.31.0", features = ["api-tokens", "cursor-pagination", "idempotency", "outbox", "postgres-sqlx", "problem", "ratelimit"] }
+axa = { version = "0.32.0", features = ["api-tokens", "cursor-pagination", "idempotency", "outbox", "postgres-sqlx", "problem", "ratelimit"] }
 
 [dependencies]
 axa = { workspace = true }
@@ -74,7 +74,7 @@ serde_json = { workspace = true }
 # Time (DEP-1): jiff 0.2, already in the tree, with its own copy of the time-zone database so the image needs no
 # zoneinfo. chrono is unmaintained (RUSTSEC-2026-0543); it is still in the tree through axa, not through this crate.
 jiff = { workspace = true }
-tokio = { version = "1.54", default-features = false, features = ["rt-multi-thread", "sync", "time", "net", "io-util"] }
+tokio = { version = "1.55", default-features = false, features = ["rt-multi-thread", "sync", "time", "net", "io-util"] }
 async-trait = { version = "0.1" }
 axum = { version = "0.8" }
 tracing = { workspace = true }
@@ -117,7 +117,7 @@ encoding_rs = "0.8"
 
 [dev-dependencies]
 authentication-verifier = { version = "0.10.0", default-features = false, features = ["test-idp"] }
-axa-test = "0.22.0"
+axa-test = "0.23.0"
 criterion = { workspace = true }
 tower = { version = "0.5", features = ["util"] }
 # Captures log lines in tests, so a test can check that no message value reaches one (IH-4). Already in the tree.

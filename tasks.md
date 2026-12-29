@@ -117,8 +117,11 @@ No Dependabot alert was open.
   three container files and `governance/container-supply-chain.csv`. After the two-day wait: `axa` 0.32, `axa-test`
   0.23, `fhir` 5.2.0, `thiserror` 2.0.27, `tokio` 1.55.1. TypeScript 7 is AD-94. **Acceptance:** each is taken, or
   says why not. **2026-12-29:** Rust 1.101.0 (with MSRV 1.99) and `rust:1.101.0-slim@sha256:80ef3a39…` taken across
-  every toolchain file, workflow, Rust Containerfile and `IMG-01`. Remaining: `axa` 0.32, `axa-test` 0.23, `tokio`
-  1.55.1, `fhir` 5.2.0 and `thiserror` 2.0.27.
+  every toolchain file, workflow, Rust Containerfile and `IMG-01`; `axa` 0.32.0, `axa-test` 0.23.0,
+  `axa-postgres-job-queue` 0.8.2 and `tokio` 1.55.1 taken across all six services (past the 2-day wait, Rust 1.99
+  compatible). Remaining: `thiserror` 2.0.27 (published `2026-12-28T04:19Z`, inside the 2-day wait until
+  `2026-12-30T04:19Z`) and `fhir` 5.2.0 (still blocked by the `libsqlite3-sys` native-links conflict between
+  `fhir-sqlite-store` 0.8.0 and `sqlx-sqlite` 0.9.1).
 - [x] **HO-20 (M) — Run the service's mutants** (QA-2, CQ-30): `sh scripts/mutants.sh service`, 1,458 mutants, about
   three hours with four jobs. A run was started and stopped after about 250; nothing from it is recorded. To run a few
   files only, pass `--no-config` to `cargo mutants`: `-f` adds to the configured files and does not narrow them.

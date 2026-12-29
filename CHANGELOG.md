@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-29 — Upgrade axa 0.32.0, axa-test 0.23.0 and tokio 1.55.1 across all six services (HO-19)
+
+- Upgrade `axa` `0.31.1 -> 0.32.0` (with `axa-postgres-job-queue` `0.8.1 -> 0.8.2`), `axa-test` `0.22.1 -> 0.23.0`, and `tokio` `1.55.0 -> 1.55.1` across all six Rust service workspaces under Cargo's 2-day publish-age policy and Rust `1.99` MSRV.
+- Verified `cargo clippy` (with `-D warnings`) across all six services, `scripts/check-versions.py`, and `docs-crypto-providers`. Database integration tests and container builds were not run locally; CI covers them. `thiserror` 2.0.27 remains inside the 2-day cooldown until `2026-12-30T04:19Z` and `fhir` 5.2.0 remains blocked by the `libsqlite3-sys` native-links conflict.
+
 ## 2026-12-29 — Align release workflows and PAS Rust builder image with 1.101.0 (HO-19)
 
 - Follow up on `8ba0f794d` (Rust 1.101.0, MSRV 1.99) by updating `.github/workflows/release.yml`, `modules/patient-administration-system/.github/workflows/release.yml`, `governance/container-supply-chain.csv` (`IMG-01`), the two PAS Rust `Containerfile`s (`sha256:80ef3a39...`), and `spec/benchmark.md` from `1.100.1`.

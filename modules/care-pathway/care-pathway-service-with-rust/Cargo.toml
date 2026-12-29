@@ -15,10 +15,10 @@ license = "MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [dependencies]
-axa = { version = "0.31.0", features = ["postgres-sqlx", "queue", "openapi", "opentelemetry", "versioning", "ratelimit", "cursor-pagination"] }
+axa = { version = "0.32.0", features = ["postgres-sqlx", "queue", "openapi", "opentelemetry", "versioning", "ratelimit", "cursor-pagination"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip", "arbitrary_precision"] }
-tokio = { version = "1.54", default-features = false, features = [
+tokio = { version = "1.55", default-features = false, features = [
   "rt-multi-thread",
 ] }
 async-trait = { version = "0.1" }
@@ -161,14 +161,14 @@ fluvio = ["dep:fluvio"]
 # A throwaway certificate for the local TLS server that records which key
 # exchange group a client negotiates.
 rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs", "crypto"] }
-axa-test = "0.22.0"
+axa-test = "0.23.0"
 # A local OIDC provider so tests/keycloak_guard.rs can push a Keycloak access
 # token through the real guard without a Keycloak container. Tests only.
 authentication-verifier = { path = "../authentication-verifier-with-rust", default-features = false, features = ["test-idp"] }
 criterion = { version = "0.8", features = ["html_reports"] }
 # Temp dirs for the artifact-store tests (SEC-B4 confinement).
 tempfile = "3"
-axa = { version = "0.31.0", features = ["postgres-sqlx", "queue", "openapi", "opentelemetry", "versioning", "ratelimit", "cursor-pagination"] }
+axa = { version = "0.32.0", features = ["postgres-sqlx", "queue", "openapi", "opentelemetry", "versioning", "ratelimit", "cursor-pagination"] }
 # The `TestServer` axa's testing harness hands to a request test. Named
 # explicitly so request tests can factor out helpers that take one (axa
 # re-exports the type, `axa::TestServer`, but not the `multipart`
@@ -193,7 +193,7 @@ base64 = { version = "0.23" }
 # (#[tokio::test] + an ephemeral-port TcpListener serving the key set).
 # `time` lets tests/otlp_collector's `wait_for` poll with `tokio::time::sleep`
 # instead of busy-waiting.
-tokio = { version = "1.54", default-features = false, features = [
+tokio = { version = "1.55", default-features = false, features = [
   "macros",
   "net",
   "rt-multi-thread",
