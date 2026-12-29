@@ -18,7 +18,7 @@
 
 - **HO-20**. Cover the extra search row, date precision, invalid filters and export errors in library tests. No change to query results. The complete mutation run has not been repeated with these tests.
 
-- **HO-20**. Test which audit row verdicts carry a reason and how the three reasons differ. No change to verification or the API. The full mutation run is still in progress.
+- **HO-20**. Test which audit row verdicts carry a reason and how the three reasons differ. No change to verification or the API. The subsequent 1,458-mutant run is recorded in [mutation testing](../docs/maintainability/mutation-testing.md#service-results-2026-12-28-ho-20); it has not been repeated since the later HO-20 and AD-43 tests.
 
 ## [0.6.0] - 2026-12-28
 

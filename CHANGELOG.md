@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-29 — Align mutation-testing notes with completed HO-20 run
+
+- Update the stale note in [mutation-testing.md](docs/maintainability/mutation-testing.md) and the earlier `HO-20` entry in the [service changelog](electronic-health-record-service-with-rust/CHANGELOG.md) so both point to the completed 1,458-mutant service run recorded above them.
+- Documentation only. No mutation run was repeated and no code or test changed.
+
 ## 2026-12-29 — Find patient and proxy links left on merged records (AD-52, H-020)
 
 - The [read-only check](operations/data-checks/ad-52-access-after-merge.sql) lists the old and surviving patient IDs and the missing relationship kind. It omits account IDs.

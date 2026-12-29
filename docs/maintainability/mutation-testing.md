@@ -225,8 +225,8 @@ The code was right each time. **Not killable, or left:**
 
 **The script had not worked for the service since 24 December:** cargo-mutants builds a copy, and the copy lacked the
 crates the service takes by path, so the build failed before any mutant was tried. `--in-diff` was worse: it reported
-nothing to test, for either crate, because the patch named files from the repository's root. Both are fixed. The
-service's own examined files (1,458 mutants, unit tests only) have **not** been run again.
+nothing to test, for either crate, because the patch named files from the repository's root. Both are fixed; the
+service's 1,458-mutant run is recorded above under [Service results (2026-12-28, HO-20)](#service-results-2026-12-28-ho-20).
 
 ## Matcher (2026-12-28)
 
