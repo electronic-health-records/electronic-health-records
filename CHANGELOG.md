@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-29 — Align release workflows and PAS Rust builder image with 1.101.0 (HO-19)
+
+- Follow up on `8ba0f794d` (Rust 1.101.0, MSRV 1.99) by updating `.github/workflows/release.yml`, `modules/patient-administration-system/.github/workflows/release.yml`, `governance/container-supply-chain.csv` (`IMG-01`), the two PAS Rust `Containerfile`s (`sha256:80ef3a39...`), and `spec/benchmark.md` from `1.100.1`.
+- Verified `scripts/check-versions.py` and `scripts/gates/docs-containers.sh`. No release workflow or container build was triggered locally.
+
 ## 2026-12-29 — Also clear RUSTC_WORKSPACE_WRAPPER in local CI (LC-27)
 
 - Export empty `RUSTC_WORKSPACE_WRAPPER` and unset `CARGO_BUILD_RUSTC_WRAPPER` and `CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER` in [scripts/ci-local.sh](scripts/ci-local.sh) unless `EHR_CI_KEEP_CACHE=1` is set, closing the `build.rustc-workspace-wrapper` fallback alongside `RUSTC_WRAPPER`. Updated [spec/local-ci.md](spec/local-ci.md) and [scripts/test_ci_local.sh](scripts/test_ci_local.sh).
