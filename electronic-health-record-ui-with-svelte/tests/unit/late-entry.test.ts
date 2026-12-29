@@ -1,6 +1,12 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { lateEntryFromForm, lateEntryText } from "../../src/lib/allergies";
+import {
+  allergyLine,
+  lateEntryFromForm,
+  lateEntryText,
+  type StoredAllergy,
+} from "../../src/lib/allergies";
+import { refusalText } from "../../src/lib/treatment-refusals";
 import { STRINGS } from "../../src/lib/strings";
 
 // CA-9: an allergy entered after a downtime says when it was found, beside when it was typed.
@@ -75,5 +81,48 @@ describe("late entry", () => {
     expect(text).toContain("2026-12-13 21:15");
     expect(text).toContain("Written on paper during a downtime");
     expect(text).toContain("entered later");
+  });
+
+  it("includes late_entry in allergyLine and refusalText when present (CA-9, H-103)", () => {
+    const late = {
+      occurred_at: "2026-12-13T21:15:00Z",
+      source: "downtime" as const,
+    };
+    const allergy: StoredAllergy = {
+      id: "a1",
+      patient_id: "p1",
+      version: 1,
+      author: "dr-1",
+      recorded_at: "2026-12-14T08:00:00Z",
+      allergy: {
+        substance: "Penicillin",
+        criticality: "high",
+        status: "active",
+        late_entry: late,
+      },
+    };
+    const aLine = allergyLine(allergy, "UTC");
+    expect(aLine).toContain("Penicillin");
+    expect(aLine).toContain("2026-12-13 21:15");
+    expect(aLine).toContain("Written on paper during a downtime");
+
+    const plainAllergy: StoredAllergy = {
+      ...allergy,
+      allergy: { ...allergy.allergy, late_entry: null },
+    };
+    expect(allergyLine(plainAllergy, "UTC")).not.toContain("entered later");
+
+    const rLine = refusalText(
+      {
+        treatment: "Blood transfusion",
+        state: "stands",
+        identity: "certain",
+        late_entry: late,
+      },
+      "UTC",
+    );
+    expect(rLine).toContain("Blood transfusion");
+    expect(rLine).toContain("2026-12-13 21:15");
+    expect(rLine).toContain("Written on paper during a downtime");
   });
 });

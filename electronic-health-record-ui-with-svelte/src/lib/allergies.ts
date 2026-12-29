@@ -173,14 +173,17 @@ export const ALLERGIES = object<AllergyData>({
   amendment_notices: maybe(byKey(list(NOTICE))),
 });
 
-/** One allergy in a line: the substance, its risk in words, and its status. */
-export function allergyLine(a: StoredAllergy): string {
+/** One allergy in a line: the substance, its risk in words, its status, and when it happened if entered late (CA-9). */
+export function allergyLine(a: StoredAllergy, zone?: string): string {
   return [
     a.allergy.substance,
     a.allergy.criticality
       ? `(${TEXT.allergyCriticalities[a.allergy.criticality]})`
       : "",
     `· ${TEXT.allergyStatusLabels[a.allergy.status]}`,
+    a.allergy.late_entry
+      ? `· ${lateEntryText(a.allergy.late_entry, zone)}`
+      : "",
   ]
     .filter(Boolean)
     .join(" ");

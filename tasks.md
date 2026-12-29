@@ -673,15 +673,15 @@ an exception is theirs to approve and is recorded here. Branch `audit/gpt-6.2-as
   **Design 2026-12-14:** [`spec/downtime-snapshot/index.md`](spec/downtime-snapshot/index.md) (what it holds, the
   rules, a command not a route, encrypted HTML and JSON, audit and an age alert, the tests); waits on OQ-DS1 to OQ-DS4.
   Proposed hazard H-104 (open).
-- [ ] **CA-9 (M) — When it happened, for an entry written later.** **Allergies landed 2026-12-14:** an optional
+- [x] **CA-9 (M) — When it happened, for an entry written later.** **Allergies landed 2026-12-14:** an optional
   `late_entry` `{occurred_at, source}` beside `recorded_at` (domain `late_entry.rs`, the allergy store, the OpenAPI
   schema, the form and the list; hazard H-103). **Refusals of treatment and adjustments landed 2026-12-14** the same way. **Census landed 2026-12-14:** `late_entry::when_it_happened` decides, for every
   resource in an exhaustive `match`, whether it takes a late entry, has its own clinical time (problems' onset,
   observations' `effective_at`, typing's `collected_at` and others), is still open, or is not care; a test pins the
-  open list and an OpenAPI test checks each late-entry schema. **Open:** the four in that list (relative history,
-  speakers, referrals, the watch list). **Assessments landed 2026-12-14** (API only: there is no assessment screen). Moved out 2026-12-14: decision ability, results and asking now
-  already take their own clinical time (`at`, `issued`, `at`); encounters, medication requests and documents are
-  named by the policy but have no store, so nothing to date (`NoStore`); the late entry in FHIR. **Clinical.** **Acceptance:** each clinical write takes a late entry, kept apart from
+  open list and an OpenAPI test checks each late-entry schema. Relative history, speakers, referrals, the watch list,
+  assessments (API and UI) and FHIR allergies/flags all landed with `WhenItHappened::NotYet` empty. **Done 2026-12-29:**
+  closed the remaining UI display gaps so `late_entry` also renders on `allergyLine` (summary, as-at, amendments),
+  `refusalText` (as-at), ended adjustments and as-at adjustments (hazard H-103). **Clinical.** **Acceptance:** each clinical write takes a late entry, kept apart from
   `recorded_at`, shown wherever the entry is shown, and refused when it is after the time of writing.
 
 ## Assurance (spans all milestones)

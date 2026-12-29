@@ -2,7 +2,7 @@
 // seconds. "None recorded" is what this record knows and never "none", and a list that could not be read is louder than
 // an empty one: treat it as not known. A role that may not read refusals (403) is shown no line at all.
 // The wording is the author's and is UNREVIEWED: no clinician has timed or read it (RF-7, RF-1).
-import { LATE_ENTRY, type LateEntry } from "./allergies.js";
+import { LATE_ENTRY, lateEntryText, type LateEntry } from "./allergies.js";
 import { call, closedBy, offersBreakGlass, type Closed } from "./api.js";
 import {
   anyWord,
@@ -173,7 +173,7 @@ export async function loadRefusals(
 }
 
 /** One refusal in a line, whatever its state: what is refused, in the record's own words, and what would change its meaning. */
-export function refusalText(r: Refused): string {
+export function refusalText(r: Refused, zone?: string): string {
   return [
     `${TEXT.emStates[r.state]}: ${r.treatment}`,
     r.circumstances ? `${TEXT.emCircumstances}: ${r.circumstances}` : null,
@@ -182,6 +182,7 @@ export function refusalText(r: Refused): string {
       : null,
     r.doubt ? `${TEXT.emDoubt}: ${r.doubt}` : null,
     r.identity === "uncertain" ? TEXT.refusalIdentityUncertain : null,
+    r.late_entry ? lateEntryText(r.late_entry, zone) : null,
   ]
     .filter((part): part is string => part !== null)
     .join(" · ");

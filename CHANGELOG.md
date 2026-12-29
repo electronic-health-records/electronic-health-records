@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-29 — Show late_entry on summary, as-at, amendment and ended-adjustment lines (CA-9, H-103)
+
+- Include `late_entry` (when it happened and why it was entered later) in `allergyLine` (patient summary, as-at view, amendment target lines), `refusalText` (as-at view), ended adjustments in `AdjustmentsSection.svelte`, and adjustments on `/patients/[id]/as-at`, passing the site time zone where available. Updated [UI spec](electronic-health-record-ui-with-svelte/spec/index.md), [hazard-log.csv](governance/clinical-safety/hazard-log.csv) (`H-103`, status kept `controlled-unreviewed`), unit tests in `late-entry.test.ts`, and ticked `CA-9`.
+- Verified Prettier, ESLint, `svelte-check --tsgo`, `check:tests`, Vitest unit suite, and `docs-hazard-log`. Playwright browser tests were not run locally; no clinician or Clinical Safety Officer reviewed the wording or hazard rating.
+
 ## 2026-12-29 — Finalize not-adopted note for self-hosted GitHub runners (LC-13)
 
 - Finalize the "Not adopted" paragraph for self-hosted GitHub runners on the public repository in [spec/local-ci.md](spec/local-ci.md), tick `LC-13`, and regenerate status.

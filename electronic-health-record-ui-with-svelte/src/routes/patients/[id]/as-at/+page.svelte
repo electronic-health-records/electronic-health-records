@@ -4,7 +4,11 @@
   // patient's own page. Conditions in relatives are read only when asked for, as there (H-067).
   import { untrack } from "svelte";
   import { page } from "$app/state";
-  import { allergyLine, bannerAllergies } from "#lib/allergies.js";
+  import {
+    allergyLine,
+    bannerAllergies,
+    lateEntryText,
+  } from "#lib/allergies.js";
   import { loadAllergies, type AllergyLoad } from "#lib/allergies.js";
   import {
     adjustmentDetail,
@@ -295,7 +299,7 @@
         : []}
       lines={(a?.allergies ?? []).map((e) => ({
         id: e.id,
-        text: allergyLine(e),
+        text: allergyLine(e, zone),
         changed: e.changed_since,
         patient: e.patient_id,
       }))}
@@ -309,7 +313,7 @@
       status={pastRefusals?.status ?? null}
       lines={(f?.refusals ?? []).map((e) => ({
         id: e.id,
-        text: refusalText(e.refusal),
+        text: refusalText(e.refusal, zone),
         changed: e.changed_since,
         patient: e.patient_id,
       }))}
@@ -337,7 +341,15 @@
       status={pastNeeds?.status ?? null}
       lines={(n?.adjustments ?? []).map((e) => ({
         id: e.id,
-        text: `${adjustmentName(e)} · ${adjustmentDetail(e, zone)}`,
+        text: [
+          adjustmentName(e),
+          adjustmentDetail(e, zone),
+          e.adjustment.late_entry
+            ? lateEntryText(e.adjustment.late_entry, zone)
+            : null,
+        ]
+          .filter(Boolean)
+          .join(" · "),
         changed: e.changed_since,
         patient: e.patient_id,
       }))}
