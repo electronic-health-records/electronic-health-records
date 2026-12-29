@@ -58,6 +58,7 @@ Code style by language, and which gate holds each rule: [STYLE.md](STYLE.md).
 - **Words on screen** belong in the locale catalogue, not in a page. A test fails on literal English in a template (NFR-19).
 - **Say what is not built.** A backlog item records what it does not do.
 - **Keep real personal data out** of code, fixtures, issues and prompts. Use invented names.
+- **GPL licence boundary (ER-1):** this repository is offered under a choice of licences ([LICENSE.md](LICENSE.md)). Ideas and findings from a GPL project may be read and written up; its code, schema, recordings and test data are never copied here.
 - **Licence:** by contributing you agree your contribution is offered on the same terms as the repository ([LICENSE.md](LICENSE.md)).
 
 ## Using AI tools

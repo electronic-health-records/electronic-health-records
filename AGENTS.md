@@ -79,3 +79,4 @@ python3 scripts/check-links.py . && sh scripts/generate-status.sh --check && pyt
   with `podman exec <container> date -u +%s`; reset with `podman machine ssh "sudo date -u -s @$(date -u +%s)"`.
 - The API image needs a Podman VM with about 16 GB or more: `fhir-r4` and `fhir-r5` each take about 4.5 GB to compile at `opt-level=3`, side by side. With 12 GB the kernel kills `rustc` (`signal: 9, SIGKILL`; `podman machine ssh 'sudo dmesg'` shows `Out of memory`). Raise it with `podman machine stop && podman machine set --memory 32768 && podman machine start`; that stops every running container.
 - Translations are machine-written until a speaker reviews them. Never claim a translation is reviewed.
+- **GPL licence boundary (ER-1):** this repository is offered under a choice of licences. Ideas and findings from a GPL project may be read and written up; its code, schema, recordings and test data are never copied here.
