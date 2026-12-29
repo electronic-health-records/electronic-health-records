@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-29 — Finalize not-adopted note for self-hosted GitHub runners (LC-13)
+
+- Finalize the "Not adopted" paragraph for self-hosted GitHub runners on the public repository in [spec/local-ci.md](spec/local-ci.md), tick `LC-13`, and regenerate status.
+- Documentation only. No CI runner or workflow changed.
+
 ## 2026-12-29 — Record written GPL licence boundary rule (ER-1)
 
 - Add the written GPL licence boundary rule to [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md) (ideas and findings from a GPL project may be read and written up; its code, schema, recordings and test data are never copied here), tick `ER-1`, and regenerate status.

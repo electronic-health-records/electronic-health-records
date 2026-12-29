@@ -493,7 +493,7 @@ internal URL, account or tenant id, or personal token. A secret scanner (gitleak
 
 ## Not adopted
 
-*(Filled by LC-13.)* A self-hosted GitHub runner on the public repository: GitHub says such runners "should almost never be used for public repositories"; the runner still depends on GitHub dispatching jobs, which failed for self-hosted runners on 19 to 20 July 2026; the per-minute fee for self-hosted use is postponed, not cancelled. Reopen if the repository becomes private.
+**Self-hosted GitHub runner on the public repository (LC-13, recorded 2026-12-29).** GitHub says such runners "should almost never be used for public repositories"; the runner still depends on GitHub dispatching jobs, which failed for self-hosted runners on 19 to 20 July 2026; the per-minute fee for self-hosted use is postponed, not cancelled. Reopen if the repository becomes private.
 
 ## Not done, not verified
 
