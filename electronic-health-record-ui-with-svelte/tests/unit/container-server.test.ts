@@ -7,10 +7,14 @@ import { join } from "node:path";
 import { afterEach, expect, it } from "vitest";
 
 // The container's entry point as the container runs it, in its own process, with a stand-in for the built handler: it
-// answers with the protocol it was told, and slowly when asked.
+// answers with the protocol it was told. For /slow, the client waits for headers and the handler waits for SIGTERM.
 const HANDLER = `export const handler = (req, res) => {
   const answer = () => res.end(String(req.headers["x-forwarded-proto"]));
-  if (req.url === "/slow") setTimeout(answer, 600); else answer();
+  if (req.url === "/slow") {
+    // The server installs its shutdown handler before it starts accepting requests.
+    process.once("SIGTERM", () => setImmediate(answer));
+    res.flushHeaders();
+  } else answer();
 };`;
 
 let dir = "";
@@ -54,11 +58,11 @@ it("finishes the answer it is giving when it is told to stop, and then stops", a
   const { child, exited, url } = await start();
   // A browser keeps its connection open; one with nothing in it must not hold the stop up.
   expect(await (await fetch(url)).text()).toBe("http");
-  const slow = fetch(`${url}/slow`);
-  await new Promise((r) => setTimeout(r, 200));
+  const slow = await fetch(`${url}/slow`);
+  expect(slow.status).toBe(200);
   const told = Date.now();
-  child.kill("SIGTERM");
-  expect(await (await slow).text()).toBe("http");
+  expect(child.kill("SIGTERM")).toBe(true);
+  expect(await slow.text()).toBe("http");
   expect(await exited).toBe(0);
   expect(Date.now() - told).toBeLessThan(5000);
 });

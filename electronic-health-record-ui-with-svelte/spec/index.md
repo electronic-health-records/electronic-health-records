@@ -5,6 +5,11 @@ cross-subproject contract.
 
 ## 1. Built (M0)
 
+- **Container shutdown (EAD-34)**. On SIGTERM the UI stops accepting new connections and lets an active
+  response finish. The server allows eight seconds before forcing an exit. In
+  `tests/unit/container-server.test.ts`, the client waits for the response headers before stopping the
+  process. The handler sends the body only after the signal. The client must receive it and see exit code
+  zero within five seconds of the signal.
 - **URLs**: `/<locale>/…` with the ten `LOCALES`; a bare URL redirects to the remembered, browser-preferred or
   default (`en-001`) locale; `/api`, `/auth`, `/_app`, `/assets` are unlocalised.
 - **Words in the reader's locale (WL-8)**: `STRINGS` (`src/lib/strings.ts`) is the English source and its key set is

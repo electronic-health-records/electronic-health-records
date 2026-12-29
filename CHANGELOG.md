@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-29 — Stop the UI during an active response (EAD-34)
+
+- Replace two fixed delays in the [shutdown test](electronic-health-record-ui-with-svelte/tests/unit/container-server.test.ts). The response body is held until the stop signal. A temporary server that exited immediately failed the test.
+- The five-second assertion and the production server are unchanged. No Podman stop or live traffic test.
+
 ## 2026-12-29 — Correct the 0.6.0 trainer exercises (TO-9, H-018, H-021, H-044, H-059)
 
 - Align the [lessons](operations/release/trainer-notes-0.6.0.md) with the roles allowed to record allergies, review feed messages, read team tasks and follow up referrals. Check that task 201 appears and the team's hidden count stays separate.

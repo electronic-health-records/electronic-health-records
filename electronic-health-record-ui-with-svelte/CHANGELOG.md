@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **EAD-34**. The shutdown test waits for the response headers, then sends the stop signal and checks the full response body and exit status. No change to server behaviour. Tested as a Node subprocess with a stand-in handler, without a container.
+
 - **TO-9, H-059**. Check that a nurse can read past 200 tasks while the hidden count remains separate. English browser tests with synthetic responses only. No change to the UI or permissions and no clinical review.
 
 - **Fixed (clinical, H-059)** — A refusal on any page clears the task list. A refresh that loses contact part way through keeps all previous pages with their original time and a warning. Tested with stubbed responses only.
