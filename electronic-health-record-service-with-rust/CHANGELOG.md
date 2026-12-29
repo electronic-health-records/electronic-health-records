@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **AD-52, H-020**. Check patient and proxy links against the current survivor after earlier merges. Test the [query](../operations/data-checks/ad-52-access-after-merge.sql) against the merge warning with synthetic records, including expiry and a reversal. No live data check, clinical review or permission change.
+
 - **CQ-50, H-008, H-020**. Compare the read-only [merge check](../operations/data-checks/cq-50-overlong-merges.sql) with patient lookups on synthetic chains, a short branch, a reversal and a cycle. No automatic reversal, live data check or clinical review.
 
 - **AD-43, H-008, H-020, H-024**. Check simultaneous reviews of an emergency grant and opposite patient merges. Wait for PostgreSQL to confirm contention, then test commit and rollback. Synthetic data only. No access rule changed. No clinical review or concurrent HTTP test.

@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-29 — Find patient and proxy links left on merged records (AD-52, H-020)
+
+- The [read-only check](operations/data-checks/ad-52-access-after-merge.sql) lists the old and surviving patient IDs and the missing relationship kind. It omits account IDs.
+- Synthetic data only. No site check, clinical review, automatic reminder or change to anyone’s access.
+
 ## 2026-12-29 — Find records beyond the merge limit (CQ-50, H-008, H-020)
 
 - The [manual check](operations/data-checks/cq-50-overlong-merges.sql) lists each patient ID whose lookup would cross a seventeenth active merge. This includes cycles and excludes shorter branches of the same group.

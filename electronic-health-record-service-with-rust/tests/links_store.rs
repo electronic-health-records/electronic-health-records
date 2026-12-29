@@ -540,6 +540,171 @@ async fn an_edit_cannot_give_a_merged_person_a_second_national_number() {
     update(2, moved).await.unwrap();
 }
 
+// AD-52. Restrict assertions to this fixture, since another test can have merged records too.
+async fn reported_access(db: &mut sqlx::PgConnection, source: &str) -> Vec<(String, String)> {
+    sqlx::query(include_str!(
+        "../../operations/data-checks/ad-52-access-after-merge.sql"
+    ))
+    .fetch_all(db)
+    .await
+    .unwrap()
+    .iter()
+    .filter(|row| row.get::<String, _>("source_id") == source)
+    .map(|row| {
+        assert_eq!(row.len(), 3, "no account identities in the report");
+        (row.get("survivor_id"), row.get("kind"))
+    })
+    .collect()
+}
+
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn the_merge_report_checks_patient_and_proxy_links_against_the_current_survivor() {
+    use electronic_health_record::proxy::{Basis, Scope, Terms};
+    use electronic_health_record::relationships::{self, Kind, RelationshipRecord, Status};
+
+    let db = db().await;
+    let family = tag("access");
+    let old = person(&db, &family).await;
+    let middle = person(&db, &family).await;
+    let top = person(&db, &family).await;
+    let now = jiff::Timestamp::now().as_second();
+    let add = async |patient: &str, subject: &str, kind: Kind, expires_at: i64| {
+        let record = RelationshipRecord {
+            subject: format!("{family}-{subject}"),
+            kind,
+            status: Status::Active,
+            period: None,
+            proxy: (kind == Kind::Proxy).then(|| Terms {
+                basis: Basis::PatientRequest,
+                scopes: [Scope::Identity].into(),
+                expires_at,
+            }),
+        };
+        relationships::create(&db, patient, "admin", None, &record)
+            .await
+            .unwrap();
+    };
+    for id in [&old, &middle] {
+        add(id, "patient", Kind::SelfPatient, now).await;
+        for subject in ["one", "two"] {
+            add(id, subject, Kind::Proxy, now + 3600).await;
+        }
+    }
+    // Same account, different kind. Neither an expired proxy nor another proxy covers the missing links.
+    add(&old, "staff", Kind::CareTeam, now).await;
+    add(&old, "expired", Kind::Proxy, now - 60).await;
+    add(&top, "patient", Kind::Proxy, now + 3600).await;
+    add(&top, "one", Kind::Proxy, now - 60).await;
+    add(&top, "other", Kind::Proxy, now + 3600).await;
+    merge(&db, &middle, &old).await.unwrap();
+    merge(&db, &top, &middle).await.unwrap();
+    let mut tx = db.begin().await.unwrap();
+    sqlx::query("SET TRANSACTION READ ONLY")
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    for source in [&old, &middle] {
+        assert_eq!(
+            reported_access(&mut tx, source).await,
+            [(top.clone(), "proxy".into()), (top.clone(), "self".into())]
+        );
+    }
+    assert!(reported_access(&mut tx, &top).await.is_empty());
+    tx.rollback().await.unwrap();
+
+    add(&top, "two", Kind::Proxy, now + 3600).await;
+    add(&top, "patient", Kind::SelfPatient, now).await;
+    let mut conn = db.acquire().await.unwrap();
+    assert_eq!(
+        reported_access(&mut conn, &old).await,
+        [(top.clone(), "proxy".into())]
+    );
+    unmerge(&db, &top, &middle).await.unwrap();
+    assert!(reported_access(&mut conn, &old).await.is_empty());
+    assert!(reported_access(&mut conn, &middle).await.is_empty());
+}
+
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn the_merge_report_uses_the_same_end_dates_as_the_merge_warning() {
+    use electronic_health_record::consent::Period;
+    use electronic_health_record::relationships::{self, Kind, RelationshipRecord, Status};
+    use electronic_health_record::site;
+
+    let db = db().await;
+    let family = tag("period");
+    let old = person(&db, &family).await;
+    let top = person(&db, &family).await;
+    let mut tx = db.begin().await.unwrap();
+    let now: i64 = sqlx::query_scalar("SELECT floor(extract(epoch FROM now()))::bigint")
+        .fetch_one(&mut *tx)
+        .await
+        .unwrap();
+    // The date on the other side of the date line is always later.
+    let west = "Pacific/Pago_Pago";
+    let east = "Pacific/Kiritimati";
+    let today = site::day_in(
+        &site::named(west).unwrap(),
+        jiff::Timestamp::from_second(now).unwrap(),
+    );
+    let mut record = RelationshipRecord {
+        subject: family.clone(),
+        kind: Kind::SelfPatient,
+        status: Status::Active,
+        period: Some(Period {
+            start: None,
+            end: Some(today.to_string()),
+            time_zone: Some(east.into()),
+        }),
+        proxy: None,
+    };
+    let saved = relationships::create(&mut *tx, &old, "admin", None, &record)
+        .await
+        .unwrap();
+    links::merge(&mut *tx, &top, &old, "admin", "same person")
+        .await
+        .unwrap();
+    for (version, expected) in [(1, false), (2, true), (3, true), (4, false)] {
+        match version {
+            2 => record.period.as_mut().unwrap().time_zone = Some(west.into()),
+            3 => {
+                record.period = Some(Period {
+                    start: Some("2090-01-01".into()),
+                    end: None,
+                    time_zone: Some(west.into()),
+                })
+            }
+            4 => record.status = Status::Ended,
+            _ => {}
+        }
+        if version > 1 {
+            relationships::update(
+                &mut *tx,
+                &old,
+                &saved.id,
+                version - 1,
+                "admin",
+                Some("check"),
+                &record,
+            )
+            .await
+            .unwrap();
+        }
+        let warning = relationships::left_behind(&mut tx, &old, &top, now)
+            .await
+            .unwrap();
+        assert_eq!(warning.contains(&Kind::SelfPatient), expected);
+        let rows = reported_access(&mut tx, &old).await;
+        assert_eq!(rows.len(), warning.len());
+        for (survivor, kind) in rows {
+            assert_eq!(survivor, top);
+            assert_eq!(kind, "self");
+        }
+    }
+    tx.rollback().await.unwrap();
+}
+
 // Simulate links stored before the writer checked the depth.
 async fn legacy_merge(db: &mut sqlx::PgConnection, source: &str, target: &str) {
     sqlx::query(
@@ -590,6 +755,25 @@ async fn the_data_check_lists_only_records_beyond_the_merge_reader_limit() {
             usize::from(i < 2)
         );
     }
+    // AD-52 may name a survivor at sixteen links, never at seventeen.
+    use electronic_health_record::relationships::{self, Kind, RelationshipRecord, Status};
+    let patient = RelationshipRecord {
+        subject: family.clone(),
+        kind: Kind::SelfPatient,
+        status: Status::Active,
+        period: None,
+        proxy: None,
+    };
+    for id in &people[1..=2] {
+        relationships::create(&mut *tx, id, "admin", None, &patient)
+            .await
+            .unwrap();
+    }
+    assert!(reported_access(&mut tx, &people[1]).await.is_empty());
+    assert_eq!(
+        reported_access(&mut tx, &people[2]).await,
+        [(people[18].clone(), "self".into())]
+    );
     // Reversing one link leaves sixteen. Its older active version must be ignored.
     links::unmerge(&mut *tx, &people[17], &people[16], "admin", "mistake")
         .await

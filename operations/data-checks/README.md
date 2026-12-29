@@ -25,7 +25,18 @@ PGOPTIONS='-c default_transaction_read_only=on' psql "$DATABASE_URL" -v ON_ERROR
 | [`er-12-deaths-from-zeros.sql`](er-12-deaths-from-zeros.sql) | Reports of a death that an HL7 feed made with a date it could not read, and that still stand, confirmed ones first: what zeros sent for a living patient could leave before 2026-12-26 (ER-12, H-046). One made from another unreadable date is listed too, and may be true | `electronic-health-record-service-with-rust/tests/data_check_identity_defects.rs` |
 | [`fh-11-lost-characters.sql`](fh-11-lost-characters.sql) | Patients whose details hold the replacement character, `�`, with the version that brought it and the names before: what the HL7 feed could store from an escaped accent before 2026-12-26 (FH-11, H-012) | `electronic-health-record-service-with-rust/tests/data_check_identity_defects.rs` |
 | [`cq-47-lost-national-numbers.sql`](cq-47-lost-national-numbers.sql) | Patient versions that dropped a national health number when the version before held more than one: the shape left by the edit form and the HL7 feed before 2026-12-04 (CQ-47, H-085) | `electronic-health-record-service-with-rust/tests/data_check_lost_national_numbers.rs` |
+| [`ad-52-access-after-merge.sql`](ad-52-access-after-merge.sql) | Patient or proxy links still on a merged record when the same account lacks that kind of link on the current survivor. One row per old ID, surviving ID and kind. See [review guidance](#patient-and-proxy-links-after-a-merge) (AD-52, H-020). | `electronic-health-record-service-with-rust/tests/links_store.rs` |
 | [`cq-50-overlong-merges.sql`](cq-50-overlong-merges.sql) | Each patient ID from which a lookup would cross more than 16 active merges, including cycles. Review the merge history before deciding whether to undo a link. A short branch can still read the same surviving record (CQ-50, H-008, H-020). | `electronic-health-record-service-with-rust/tests/links_store.rs` |
+
+### Patient and proxy links after a merge
+
+Run [CQ-50](cq-50-overlong-merges.sql) as well. The [AD-52 check](ad-52-access-after-merge.sql) can only name a survivor
+for records within 16 links of it. It compares the current links, even for merges made before the warning was added.
+A future link counts on either record. An ended link, a period past its last local day or expired proxy terms do not.
+
+Keep the results with the same care as the record. A clinical administrator should review both records and verify
+identity, authority, dates, scope and consent before deciding whether a new relationship is appropriate. The check
+omits account IDs and cannot determine whether someone can or should have access. It never transfers a relationship.
 
 ### Patient administration
 
