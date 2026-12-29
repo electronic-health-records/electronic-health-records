@@ -1049,27 +1049,30 @@ async fn looking_for_clashes_waits_for_no_merge() {
 #[ignore = "needs Postgres: set DB_URL"]
 async fn two_records_cannot_be_merged_into_each_other_at_the_same_moment() {
     let db = db().await;
-    let family = tag("circle");
-    let (a, b) = (person(&db, &family).await, person(&db, &family).await);
-    // A into B is written and not committed, so nobody else can see it yet.
-    let mut first = db.begin().await.unwrap();
-    links::merge(&mut *first, &b, &a, "admin", "same person")
-        .await
-        .unwrap();
-    let second = {
-        let (db, a, b) = (db.clone(), a.clone(), b.clone());
-        tokio::spawn(async move { merge(&db, &a, &b).await })
-    };
-    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
-    assert!(
-        !second.is_finished(),
-        "the second merge waits for the first"
-    );
-    first.commit().await.unwrap();
-    assert!(
-        matches!(second.await.unwrap(), Err(StoreError::BadQuery(_))),
-        "and is refused by it"
-    );
-    assert_eq!(links::merged_into(&db, &a).await.unwrap(), Some(b.clone()));
-    assert_eq!(links::merged_into(&db, &b).await.unwrap(), None);
+    for commit_first in [true, false] {
+        let family = tag("circle");
+        let (a, b) = (person(&db, &family).await, person(&db, &family).await);
+        let mut first = db.begin().await.unwrap();
+        links::merge(&mut *first, &b, &a, "admin", "same person")
+            .await
+            .unwrap();
+        let mut second = db.begin().await.unwrap();
+        let pid = crate::db_wait::backend_pid(&mut second).await;
+        let reverse = links::merge(&mut *second, &a, &b, "admin", "same person");
+        let result = crate::db_wait::after_contention(first, commit_first, pid, reverse).await;
+        let (source, target) = if commit_first {
+            assert!(matches!(result, Err(StoreError::BadQuery(_))));
+            second.rollback().await.unwrap();
+            (&a, &b)
+        } else {
+            result.unwrap();
+            second.commit().await.unwrap();
+            (&b, &a)
+        };
+        assert_eq!(
+            links::merged_into(&db, source).await.unwrap().as_ref(),
+            Some(target)
+        );
+        assert_eq!(links::merged_into(&db, target).await.unwrap(), None);
+    }
 }

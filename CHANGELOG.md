@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-29 — Concurrent reviews and patient merges (AD-43, H-008, H-020, H-024)
+
+- Test which verdict stands and whether access continues when the first reviewer commits or rolls back. Check opposite merges with a real database wait. The [mutation follow-up](docs/maintainability/mutation-testing.md#concurrent-reviews-and-library-checks-2026-12-29-ad-43) confirms ten more catches.
+- Synthetic data only. No change to clinical decisions or access rules. No clinical review, HTTP concurrency test or full mutation rerun.
+
 ## 2026-12-29 — Honour the local compiler cache setting (LC-27)
 
 - An unset `RUSTC_WRAPPER` let Cargo load a configured wrapper. Local CI now sets it to an empty string by default and keeps the existing opt-in.

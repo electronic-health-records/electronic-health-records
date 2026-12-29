@@ -359,6 +359,57 @@ async fn a_grant_waits_for_review_by_someone_else_and_is_reviewed_once() {
     );
 }
 
+/// The first verdict is still invisible when the second reviewer reads the grant.
+/// Wait for the two inserts to contend so the early "already reviewed" check cannot decide this race.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn concurrent_reviews_keep_only_the_verdict_that_commits() {
+    let db = db().await;
+    for commit_first in [true, false] {
+        let (p, who) = (patient(&db).await, unique("dr"));
+        let (grant, _) = glass::open(&db, &p, &who, "emergency", &emergency())
+            .await
+            .unwrap();
+        let mut first = db.begin().await.unwrap();
+        let pending = glass::review(
+            &mut *first,
+            &grant.id,
+            "first",
+            Outcome::Inappropriate,
+            "first note",
+            None,
+        )
+        .await
+        .unwrap();
+        let mut second = db.acquire().await.unwrap();
+        let pid = crate::db_wait::backend_pid(&mut second).await;
+        let waiting = glass::review(
+            &mut *second,
+            &grant.id,
+            "second",
+            Outcome::Appropriate,
+            "second note",
+            None,
+        );
+        let result = crate::db_wait::after_contention(first, commit_first, pid, waiting).await;
+        let saved = glass::get(&db, &grant.id).await.unwrap();
+        if commit_first {
+            assert_eq!(result, Err(StoreError::Conflict { current: 1 }));
+            assert_eq!(saved.review, pending.review);
+        } else {
+            assert_eq!(result.unwrap(), saved);
+            let review = saved.review.unwrap();
+            assert_eq!(review.reviewed_by, "second");
+            assert_eq!(review.note, "second note");
+            assert_eq!(review.outcome, "appropriate");
+        }
+        assert_eq!(
+            glass::active(&db, &p, &who).await.unwrap().is_some(),
+            !commit_first
+        );
+    }
+}
+
 /// Decided by the maintainer 2026-12-23: a verdict of "inappropriate" ends the access at once, and "appropriate" does not.
 /// The holder may declare a new emergency, which is a new grant with a review of its own.
 #[tokio::test]

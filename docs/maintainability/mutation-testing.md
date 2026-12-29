@@ -59,12 +59,12 @@ that a second merge waits for the first to commit and that allergies follow
 the correct records. The three repeated misses are the two PostgreSQL date
 errors in the audit search and the equivalent birth date guard in HL7.
 
-That leaves 133 listed cases without a confirmed catch, including 128 original
+At the end of 28 December, 133 listed cases remained without a confirmed catch, including 128 original
 misses outside the repeat. Of these 133, 59 are in the audit module, 41 in
 merge and unmerge, 30 in emergency access, two in route authorisation and one
 in the HL7 reader. This combines two runs with different tests.
 
-A dash in the list means the case was not rerun. A passing database test
+A dash in the list means the case was outside the 28 December repeat. A passing database test
 on unchanged production code cannot tell us whether it would catch a
 particular mutant. The figures above cover only the selected library targets.
 
@@ -156,7 +156,7 @@ account for 20 in the audit module, nine in HL7 and 46 in merge and unmerge.
 | 2 | `Outcome::as_str` | The library now checks both stored verdicts by name. |
 | 8 | `time`, `select`, `answers_of`, `emergency_of`, `active`, `active_at` | `break_glass_store` checks the grant at the expiry boundary and reads the original and review answers, including older rows without answers. |
 | 9 | `count_unreviewed`, `count_overdue`, `count_overdue_at` | The database suite checks counts before and after a review and at the due time. |
-| 11 | `open_at`, `review` | The database tests include a reason and note of exactly 500 characters after trimming, refusal at 501, review by someone else and a single verdict. The concurrent insert branch still needs a test that forces two reviewers past the initial read together. |
+| 11 | `open_at`, `review` | The database tests include a reason and note of exactly 500 characters after trimming, refusal at 501, review by someone else and a single verdict. The [follow-up](#concurrent-reviews-and-library-checks-2026-12-29-ad-43) covers two inserts after both reviewers have read the grant. |
 
 The date test used to require another test to create the audit table.
 It now applies migrations before searching. It passed alone on an empty
@@ -164,9 +164,40 @@ database and again in a group of eleven audit tests. Fourteen tests of
 emergency access and refusal logging also passed on a new PostgreSQL 19
 database. All records were synthetic.
 
-The new `strings` and verdict tests were added after selecting the repeat cases.
-They passed on the unchanged implementation. Their five original mutations have
-not been repeated.
+### Concurrent reviews and library checks (2026-12-29, AD-43)
+
+The original list and the repeat counts above are unchanged. A separate
+`cargo mutants` run caught all five replacements of `audit::strings` and
+`Outcome::as_str` with constant results. The tests check distinct lists of
+roles and organisations and both verdicts.
+
+On PostgreSQL 19, `break_glass_store::concurrent_reviews_keep_only_the_verdict_that_commits`
+holds the first review open and checks `pg_blocking_pids` before releasing it.
+If it commits, the second reviewer gets a conflict and the first verdict ends
+access. If it rolls back, the second review succeeds and access continues.
+Both concurrency tests passed three times, then all 31 grant, merge and
+audit search tests passed together with synthetic data.
+
+In a temporary copy the concurrent review test passed on the original code and failed on
+the listed inversion at `src/break_glass.rs:536:33`. That inversion already
+rejects the first insert. A separate change to `rows_affected() > 1` allowed
+the first insert and wrongly reported success to the second reviewer.
+The conflict assertion caught that change too.
+
+Four other database changes from the original list were replayed separately.
+
+| Change | What caught it |
+|---|---|
+| `audit.rs:1108` and `:1115`, ignore the PostgreSQL data exception | `audit_search_coverage::a_date_the_database_refuses_is_a_bad_query` expected a bad query for 30 February. |
+| `links.rs:621`, return no linked IDs | `links_store::allergies_follow_the_merge_by_provenance_and_return_on_unmerge` lost the starting allergy counts, even before the merge. |
+| `links.rs:698`, omit the merge lock | `links_store::two_records_cannot_be_merged_into_each_other_at_the_same_moment` saw the second operation finish before the first transaction ended. |
+
+The merge test now waits for PostgreSQL to confirm contention. A fixed 300 ms
+pause could pass even when the second task had never started.
+It checks the surviving record after both commit and rollback. These runs
+confirm ten more catches from the original list, leaving 123
+without a confirmed catch. The extra change to `> 1` is outside the list.
+No full rerun or new line coverage measurement.
 
 ## The whole domain crate (2026-12-28, QI-25)
 

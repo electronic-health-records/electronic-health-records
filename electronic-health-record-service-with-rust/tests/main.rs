@@ -18,6 +18,8 @@ mod birth_dates;
 mod chaos_support;
 #[path = "db_clock/mod.rs"]
 mod db_clock;
+#[path = "db_wait/mod.rs"]
+mod db_wait;
 #[path = "http_log_privacy.rs"]
 mod http_log_privacy;
 #[path = "openapi_breaks.rs"]
