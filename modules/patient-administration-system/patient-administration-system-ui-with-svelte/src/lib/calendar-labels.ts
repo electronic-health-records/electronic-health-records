@@ -1,10 +1,10 @@
 // The labels the Lily calendar shows, from the catalogue and `Intl` (never hard-coded English).
 // Pure, so it is unit-tested; `t` is passed in.
 
-import type { CalendarView, CalendarViewMessages } from "@lilydesignsystem/svelte-calendar";
+import type { CalendarViewMode, CalendarViewMessages } from "@lilydesignsystem/svelte-calendar";
 import type { Translate } from "./views.js";
 
-const VIEW_KEY: Record<CalendarView, string> = {
+const VIEW_KEY: Record<CalendarViewMode, string> = {
   day: "calendar.day",
   week: "calendar.week",
   "four-week": "calendar.fourWeeks",
@@ -33,7 +33,7 @@ function monthYear(locale: string, isoDate: string): string {
 }
 
 export function calendarLabels(t: Translate, locale: string): CalendarViewMessages {
-  const view = (v: CalendarView) => t(VIEW_KEY[v]);
+  const view = (v: CalendarViewMode) => t(VIEW_KEY[v]);
   return {
     dayView: t("calendar.day"),
     weekView: t("calendar.week"),

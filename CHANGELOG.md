@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-29 — Run Svelte type checks on TypeScript 7.1.2 side-by-side (AD-94)
+
+- Install TypeScript 7.1.2 as `@typescript/native` (`npm:typescript@^7.1.2`) with `@sveltejs/ts-content-mapper` `^0.2.2`, add `contentMappers` to each `tsconfig.json`, and switch `check` to `svelte-check --tsgo` across all six Svelte UIs. Keep `typescript` `^6.0.3` side-by-side for `typescript-eslint` (upstream `#10940`) and `openapi-typescript`, with no publish-age waivers needed.
+- Fix the `CalendarViewMode` type import collision in the PAS UI (`calendar-labels.ts`, `appointments/+page.svelte`) and untyped SVAR `Grid`/`Kanban` component prop typing in the Care Pathway UI (`Dashboard.svelte`, `board/+page.svelte`) exposed by TS 7 checking.
+- Verified Prettier, ESLint, `svelte-check --tsgo`, `check:tests` (where configured), and Vitest unit suites across all six UIs. Playwright browser suites were not run locally; CI covers them.
+
 ## 2026-12-29 — Align mutation-testing notes with completed HO-20 run
 
 - Update the stale note in [mutation-testing.md](docs/maintainability/mutation-testing.md) and the earlier `HO-20` entry in the [service changelog](electronic-health-record-service-with-rust/CHANGELOG.md) so both point to the completed 1,458-mutant service run recorded above them.

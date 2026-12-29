@@ -17,9 +17,10 @@
   reason (a data-heavy analytics area, distinct from the CRUD forms).
 -->
 <script lang="ts">
-    import { onMount } from "svelte";
+    import { onMount, type Component } from "svelte";
     import { Kanban, Willow, getCardShape } from "@svar-ui/svelte-kanban";
     import type { KanbanInstanceApi } from "@svar-ui/svelte-kanban";
+    const SvarKanban = Kanban as unknown as Component<Record<string, unknown>>;
     import { CarePathwayRepository } from "#lib/api/care-pathways.js";
     import {
         CATEGORIES,
@@ -334,7 +335,7 @@
     {/if}
     <div class="board-wrap" data-testid="instance-board">
         <Willow fonts={false}>
-            <Kanban
+            <SvarKanban
                 {cards}
                 {columns}
                 columnAccessor="status"
