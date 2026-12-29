@@ -112,7 +112,7 @@ Measured warm on macOS (`arm64`, 16 CPUs, 2026-12-18):
 It prints a table of gate, result and seconds, keeps each gate's output in `target/ci-local/`, and in `--fast` and `--full` runs every gate even after a failure (`--fail-fast` stops on first failure), so one run shows everything that is wrong. It exits 0 when all passed, 1 when a gate failed, and 2 when a gate could not run. A gate that cannot run says `SKIP` and why, and that fails the run, so nothing is skipped silently. `EHR_CI_ALLOW_SKIP=1` lets it exit 0; the table still shows the skip.
 
 It bypasses the `kache` compiler cache by default, because kache has served stale libraries and fails under load (`EHR_CI_KEEP_CACHE=1` keeps it).
-The default exports an empty `RUSTC_WRAPPER` so Cargo cannot fall back to `build.rustc-wrapper` in a configuration file.
+The default exports empty `RUSTC_WRAPPER` and `RUSTC_WORKSPACE_WRAPPER` (and unsets `CARGO_BUILD_RUSTC_WRAPPER` and `CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER`) so Cargo cannot fall back to `build.rustc-wrapper` or `build.rustc-workspace-wrapper` in a configuration file.
 The opt-in leaves the caller's choice of wrapper alone. Neither setting edits Cargo configuration.
 
 The runner first forgets any build that `cargo publish` left in a crate's `target`: cargo takes such a library for the source's own, and the tests would go on testing the published code. The database gates use a scratch database (LC-4, below).

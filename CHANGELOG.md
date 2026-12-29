@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-29 — Also clear RUSTC_WORKSPACE_WRAPPER in local CI (LC-27)
+
+- Export empty `RUSTC_WORKSPACE_WRAPPER` and unset `CARGO_BUILD_RUSTC_WRAPPER` and `CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER` in [scripts/ci-local.sh](scripts/ci-local.sh) unless `EHR_CI_KEEP_CACHE=1` is set, closing the `build.rustc-workspace-wrapper` fallback alongside `RUSTC_WRAPPER`. Updated [spec/local-ci.md](spec/local-ci.md) and [scripts/test_ci_local.sh](scripts/test_ci_local.sh).
+- Verified with `sh scripts/test_ci_local.sh`. No user Cargo configuration was changed; other compiler caches were not tested.
+
 ## 2026-12-29 — Run Svelte type checks on TypeScript 7.1.2 side-by-side (AD-94)
 
 - Install TypeScript 7.1.2 as `@typescript/native` (`npm:typescript@^7.1.2`) with `@sveltejs/ts-content-mapper` `^0.2.2`, add `contentMappers` to each `tsconfig.json`, and switch `check` to `svelte-check --tsgo` across all six Svelte UIs. Keep `typescript` `^6.0.3` side-by-side for `typescript-eslint` (upstream `#10940`) and `openapi-typescript`, with no publish-age waivers needed.

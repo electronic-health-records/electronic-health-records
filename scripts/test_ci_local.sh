@@ -116,7 +116,7 @@ rm electronic-health-record-service-with-rust/src/app.rs
 cat >scripts/gates/matcher-fmt.sh <<'EOF'
 #!/bin/sh
 # An unset wrapper lets Cargo fall back to the user's configuration.
-echo "wrapper=${RUSTC_WRAPPER-unset}" >target/wrapper
+echo "wrapper=${RUSTC_WRAPPER-unset} ws=${RUSTC_WORKSPACE_WRAPPER-unset} cbw=${CARGO_BUILD_RUSTC_WRAPPER-unset} cbws=${CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER-unset}" >target/wrapper
 exit 1
 EOF
 cat >scripts/gates/matcher-clippy-arithmetic.sh <<'EOF'
@@ -127,14 +127,14 @@ EOF
 mkdir -p target
 
 rc=0
-EHR_CI_ONLY=matcher RUSTC_WRAPPER=kache sh scripts/ci-local.sh --smoke >/dev/null 2>&1 || rc=$?
-check "default overrides the configured compiler wrapper" "wrapper=" "$(cat target/wrapper)"
+EHR_CI_ONLY=matcher RUSTC_WRAPPER=kache RUSTC_WORKSPACE_WRAPPER=kache CARGO_BUILD_RUSTC_WRAPPER=kache CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER=kache sh scripts/ci-local.sh --smoke >/dev/null 2>&1 || rc=$?
+check "default overrides the configured compiler wrappers" "wrapper= ws= cbw=unset cbws=unset" "$(cat target/wrapper)"
 check "--smoke fail-fast exits 1" "1" "$rc"
 check "--smoke fail-fast stops before second gate" "no" "$([ -e target/second_ran ] && echo yes || echo no)"
 
 rc=0
-EHR_CI_ONLY=matcher EHR_CI_KEEP_CACHE=1 RUSTC_WRAPPER=kache sh scripts/ci-local.sh --smoke --keep-going >/dev/null 2>&1 || rc=$?
-check "explicit cache opt-in keeps the compiler wrapper" "wrapper=kache" "$(cat target/wrapper)"
+EHR_CI_ONLY=matcher EHR_CI_KEEP_CACHE=1 RUSTC_WRAPPER=kache RUSTC_WORKSPACE_WRAPPER=kache sh scripts/ci-local.sh --smoke --keep-going >/dev/null 2>&1 || rc=$?
+check "explicit cache opt-in keeps the compiler wrappers" "wrapper=kache ws=kache cbw=unset cbws=unset" "$(cat target/wrapper)"
 check "--smoke --keep-going exits 1" "1" "$rc"
 check "--smoke --keep-going runs subsequent gate" "yes" "$([ -e target/second_ran ] && echo yes || echo no)"
 
