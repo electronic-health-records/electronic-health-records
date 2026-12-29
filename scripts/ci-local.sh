@@ -104,7 +104,9 @@ fi
 if [ "${EHR_CI_KEEP_CACHE:-}" != "1" ]; then
   PATH="$(printf '%s' "$PATH" | tr ':' '\n' | grep -v 'kache/shims' | paste -sd: -)"
   export PATH
-  unset RUSTC_WRAPPER CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER CC_KNOWN_WRAPPER_CUSTOM
+  # Unsetting this lets Cargo load build.rustc-wrapper from a user or project configuration.
+  export RUSTC_WRAPPER=""
+  unset CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER CC_KNOWN_WRAPPER_CUSTOM
   case "${CC:-}" in *kache*) unset CC ;; esac
   case "${CXX:-}" in *kache*) unset CXX ;; esac
   case "${HOST_CC:-}" in *kache*) unset HOST_CC ;; esac

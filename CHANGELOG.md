@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-29 — Honour the local compiler cache setting (LC-27)
+
+- An unset `RUSTC_WRAPPER` let Cargo load a configured wrapper. Local CI now sets it to an empty string by default and keeps the existing opt-in.
+- Tested both settings in the local runner and reproduced the fallback in a temporary offline crate. No change to the user's Cargo settings. Other build caches were not tested.
+
 ## 2026-12-29 — Check the actual package versions before release (SF-5)
 
 - Read the API crate version and the top-level UI version from the manifests. A workspace or nested version could hide a mismatch. The [manual release guide](operations/release/by-hand.md) uses the same check.
