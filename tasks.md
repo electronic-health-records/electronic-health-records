@@ -60,6 +60,36 @@ Conventions:
 
 ---
 
+## Handoff 2026-12-29
+
+**Where to resume.** The last code change is `d84641089` on `main` at GitHub, GitLab and Codefloe.
+Local smoke checks passed. [CI for CQ-50](https://github.com/electronic-health-records/electronic-health-records/actions/runs/52485059929)
+passed all 33 jobs. [CI for AD-52](https://github.com/electronic-health-records/electronic-health-records/actions/runs/52494139774)
+was queued at handoff. This note’s push can supersede that run. Check the latest `main` from the repository root
+after fetching `origin/main`. No release tag or package publication was made in this session.
+
+```sh
+export GH_REPO=electronic-health-records/electronic-health-records
+sh scripts/require-ci-ok.sh "$(git rev-parse origin/main)"
+```
+
+- **Merge review (CQ-50, AD-52, H-020).** Run both [read-only checks](operations/data-checks/README.md#patient-and-proxy-links-after-a-merge)
+  on synthetic records. `3c2931236` lists lookups that reach a seventeenth link, including cycles.
+  `d84641089` lists patient and proxy links missing on the current survivor within the 16-link limit.
+  Neither report changes records or grants access. No site check, scheduled reminder or clinical review.
+  The latest local run passed 26 PostgreSQL tests and 1,041 service and domain unit tests.
+- **Teaching (TO-9, AD-95).** `eebbcdbee` corrected the [0.6.0 exercises](operations/release/trainer-notes-0.6.0.md)
+  and checked nurse task paging and hidden tasks in the browser. `577e2af98` fixed the UI shutdown test.
+  A teaching host, trainer and walkthrough with the released image are still needed.
+- **Next engineering work.** Recheck the image and dependency availability in HO-19. AD-43 now covers concurrent
+  emergency grant reviews and opposite merges (`a08c30170`). Browser coverage remains open. AD-49 still needs
+  upstream records to reconcile missing receipts and merge pairs.
+- **Release remains with the maintainer (HO-17).** Follow the [release checklist](operations/release/checklist.md)
+  and run `sh scripts/require-ci-ok.sh <sha>` for the precise commit to tag. Verify both image architectures
+  and their package lists (HO-14 and HO-15), then update the site after publication (HO-18).
+
+---
+
 ## Handoff 2026-12-28
 
 **Where things stand.** `main` holds the release commit `d22e7601a` (service and clinician UI 0.6.0, domain 0.6.1) on
