@@ -252,7 +252,13 @@ The API DTO is `care_pathway_matcher::CarePathway`: `name`,
    row counts what was left out (`rows_withheld`); the caller is not told.
    A job without a caller, queued before this rule, fails under enforcement.
    A job is shown and listed only to who submitted it; no administrator
-   sees another's. An `Idempotency-Key` of another's job is a `409`.
+   sees another's. For an export, if the caller's policy-relevant claims
+   (e-mail address or ABAC attributes) change after submission — whether a
+   grant is removed or a restriction is added — `may_use_job` refuses
+   status, list, download and cancel (`404` / omitted from list), while a
+   routine token refresh with unchanged attributes still works (AD-53,
+   AD-7). An `Idempotency-Key` of another's job (or one whose export
+   permissions no longer match) is a `409`.
 16. `GET /api/care-pathways/{pid}/masked` — the **masked view**:
    `provider_name` and `provider_id` masked to their last four characters
    (a value of fewer than eight is hidden whole, AD-48); every clinical

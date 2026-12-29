@@ -37,7 +37,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | Patient administration UI tests | 274 unit, 140 browser | `it(` / `test(` lines in its UI |
 | Intensive care unit tests | 61 | `#[test]` and `#[tokio::test]` lines in the module |
 | Forty-six pure-rule module tests (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal, paediatrics, task management, patient flow, vaccinations, nutrition, oncology, histology, pathology, gerontology, psychology, radiology, neurology, virology, haematology, gynaecology, urology, nephrology, physiology, kinesiology, immunology, dermatology, ophthalmology, gastroenterology, cardiology, endocrinology, otolaryngology, neonatology, rheumatology, anaesthetics, obstetrics, geriatrics, physical therapy, hormone therapy, occupational therapy, speech therapy, respiratory therapy, cognitive behaviour therapy, chemotherapy, radiotherapy, immunotherapy, acupuncture) | 636 | `#[test]` lines in the forty-six modules, counting shared source once |
-| Care pathway tests (matcher, service and three vendored libraries) | 976 total, including 166 ignored | `#[test]`, `#[tokio::test]` and `#[ignore]` lines |
+| Care pathway tests (matcher, service and three vendored libraries) | 978 total, including 166 ignored | `#[test]`, `#[tokio::test]` and `#[ignore]` lines |
 | Intensive care unit UI tests | 17 unit, 9 browser | `it(` / `test(` lines in its UI |
 | Front-end unit tests (vitest) | 868 | `it(` / `test(` lines in `tests/unit` |
 | Front-end end-to-end tests (Playwright) | 259 | `test(` lines in `tests/e2e` |
@@ -121,7 +121,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | ER | 9 | 4 |
 | FH | 10 | 8 |
 | EHDS | 1 | 11 |
-| AD | 90 | 15 |
+| AD | 91 | 14 |
 | EAD | 0 | 0 |
 | ERV | 23 | 0 |
 | NV | 4 | 1 |
@@ -129,6 +129,6 @@ no network, database or compilation; counts are source lines, not test runs):
 | MB | 3 | 0 |
 | GN | 5 | 3 |
 | PD | 5 | 1 |
-| **Total** | **493** | **599** |
+| **Total** | **494** | **598** |
 
 <!-- generated:end -->

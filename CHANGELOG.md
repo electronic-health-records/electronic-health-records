@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-29 — Reject care-pathway export access after caller permissions change (AD-53, AD-7)
+
+- Update `access::may_use_job` in [care-pathway-service-with-rust/src/controllers/access.rs](modules/care-pathway/care-pathway-service-with-rust/src/controllers/access.rs) to compare the caller's current policy-relevant claims (`sub`, `email`, and normalized ABAC `attrs`) against `job.params["caller"]` on every export job (masked or unmasked, native or FHIR), failing closed on any removed grant, added restriction, changed email, or missing snapshot while allowing routine token refreshes. Updated [care-pathway spec](modules/care-pathway/care-pathway-service-with-rust/spec/index.md), ticked `AD-53`, and regenerated status.
+- Verified `cargo fmt --check`, `cargo clippy --all-targets --all-features -- -D warnings`, and library unit tests in `care-pathway-service-with-rust`. PostgreSQL integration tests for care-pathway were not run locally; CI covers them.
+
 ## 2026-12-29 — Enforce audit-ignore expiry across all six UI workspaces (DEP-2)
 
 - Extend [audit-ignore-expiry.test.ts](electronic-health-record-ui-with-svelte/tests/unit/audit-ignore-expiry.test.ts) to check `auditConfig.ignoreGhsas` review dates across all six UI `pnpm-workspace.yaml` files (including the RCM UI's `GHSA-fc5q-39xc-vjpf`), and update `DEP-2` in [tasks.md](tasks.md).
