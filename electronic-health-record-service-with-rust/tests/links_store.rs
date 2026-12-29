@@ -540,6 +540,79 @@ async fn an_edit_cannot_give_a_merged_person_a_second_national_number() {
     update(2, moved).await.unwrap();
 }
 
+// Simulate links stored before the writer checked the depth.
+async fn legacy_merge(db: &mut sqlx::PgConnection, source: &str, target: &str) {
+    sqlx::query(
+        "INSERT INTO patient_link_versions
+             (link_id, version, author, reason, source_patient_id, target_patient_id, status)
+         VALUES (gen_random_uuid(), 1, 't', 'older data', $1::uuid, $2::uuid, 'active')",
+    )
+    .bind(source)
+    .bind(target)
+    .execute(db)
+    .await
+    .unwrap();
+}
+
+async fn overlong_merges(db: &mut sqlx::PgConnection) -> Vec<String> {
+    sqlx::query_scalar(include_str!(
+        "../../operations/data-checks/cq-50-overlong-merges.sql"
+    ))
+    .fetch_all(db)
+    .await
+    .unwrap()
+}
+
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn the_data_check_lists_only_records_beyond_the_merge_reader_limit() {
+    let db = db().await;
+    let family = tag("report");
+    let mut people = Vec::new();
+    for _ in 0..19 {
+        people.push(person(&db, &family).await);
+    }
+    let mut tx = db.begin().await.unwrap();
+    for pair in people.windows(2) {
+        legacy_merge(&mut tx, &pair[0], &pair[1]).await;
+    }
+    // Eighteen links. Only the first two starting records fail to resolve.
+    let report = overlong_merges(&mut tx).await;
+    for (i, id) in people.iter().enumerate() {
+        let lookup = links::merged_into(&mut *tx, id).await;
+        if i < 2 {
+            assert!(lookup.unwrap_err().to_string().contains("more than 16"));
+        } else {
+            lookup.unwrap();
+        }
+        assert_eq!(
+            report.iter().filter(|p| *p == id).count(),
+            usize::from(i < 2)
+        );
+    }
+    // Reversing one link leaves sixteen. Its older active version must be ignored.
+    links::unmerge(&mut *tx, &people[17], &people[16], "admin", "mistake")
+        .await
+        .unwrap();
+    let report = overlong_merges(&mut tx).await;
+    assert!(people.iter().all(|id| !report.contains(id)));
+
+    // A cycle on the detached pair has no top. Both lookups reach the limit.
+    legacy_merge(&mut tx, &people[18], &people[17]).await;
+    let report = overlong_merges(&mut tx).await;
+    for id in &people[17..] {
+        assert!(
+            links::merged_into(&mut *tx, id)
+                .await
+                .unwrap_err()
+                .to_string()
+                .contains("more than 16")
+        );
+        assert!(report.contains(id));
+    }
+    tx.rollback().await.unwrap();
+}
+
 #[tokio::test]
 #[ignore = "needs Postgres: set DB_URL"]
 async fn a_merge_that_would_make_a_chain_too_long_to_read_is_refused() {
@@ -585,16 +658,17 @@ async fn a_merge_that_would_make_a_chain_too_long_to_read_is_refused() {
     let top = person(&db, &family).await;
     too_long(merge(&db, &top, &people[16]).await);
     // A chain already too long (written before this check) is an error, not a wrong answer, and can be undone.
-    sqlx::query(
-        "INSERT INTO patient_link_versions
-             (link_id, version, author, reason, source_patient_id, target_patient_id, status)
-         VALUES (gen_random_uuid(), 1, 't', 'older data', $1::uuid, $2::uuid, 'active')",
-    )
-    .bind(&people[16])
-    .bind(&people[17])
-    .execute(&db)
-    .await
-    .unwrap();
+    legacy_merge(&mut db.acquire().await.unwrap(), &people[16], &people[17]).await;
+    let mut read = db.begin().await.unwrap();
+    sqlx::query("SET TRANSACTION READ ONLY")
+        .execute(&mut *read)
+        .await
+        .unwrap();
+    let report = overlong_merges(&mut read).await;
+    read.rollback().await.unwrap();
+    assert!(report.contains(&people[0]));
+    assert!(!report.contains(&people[1]));
+    assert!(!report.contains(&leaf));
     let e = links::merged_into(&db, &people[0]).await.unwrap_err();
     assert!(e.to_string().contains("more than 16"), "{e}");
     // Shorter chains from the same top are unaffected.

@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-29 — Find records beyond the merge limit (CQ-50, H-008, H-020)
+
+- The [manual check](operations/data-checks/cq-50-overlong-merges.sql) lists each patient ID whose lookup would cross a seventeenth active merge. This includes cycles and excludes shorter branches of the same group.
+- Synthetic records only. No site data check, automatic repair, change to service behaviour or clinical review.
+
 ## 2026-12-29 — Stop the UI during an active response (EAD-34)
 
 - Replace two fixed delays in the [shutdown test](electronic-health-record-ui-with-svelte/tests/unit/container-server.test.ts). The response body is held until the stop signal. A temporary server that exited immediately failed the test.

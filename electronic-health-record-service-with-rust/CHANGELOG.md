@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **CQ-50, H-008, H-020**. Compare the read-only [merge check](../operations/data-checks/cq-50-overlong-merges.sql) with patient lookups on synthetic chains, a short branch, a reversal and a cycle. No automatic reversal, live data check or clinical review.
+
 - **AD-43, H-008, H-020, H-024**. Check simultaneous reviews of an emergency grant and opposite patient merges. Wait for PostgreSQL to confirm contention, then test commit and rollback. Synthetic data only. No access rule changed. No clinical review or concurrent HTTP test.
 
 - **HO-20, H-008, H-024**. Check the text fields of the access log, the stored review verdict and the reason and note limits. Make the search date test independent of database test order. Synthetic records only. Access rules are unchanged. No clinical review.
