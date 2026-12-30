@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-30 — Verify and close CQ-35 (patient page split and component/server unit tests)
+
+- Verify that `PhotoSection.svelte` and `IdentityEditor.svelte` are split out of `src/routes/patients/[id]/+page.svelte` and all five component/server test suites (`hooks-server.test.ts`, `proxy-handler.test.ts`, `patient-banner.test.ts`, `photo-section.test.ts`, `patient-page.test.ts`) exist and pass. Tick `CQ-35` in [tasks.md](tasks.md) and regenerate [spec/14-implementation-status.md](spec/14-implementation-status.md).
+- Documentation/task hygiene only; no application code changed. Deliberate mutation checks were not re-executed on `photo-section.test.ts` and `patient-page.test.ts`.
+
 ## 2026-12-30 — Verify and close CQ-70 (Lily RecordEditor on patient identity form)
 
 - Verify that `IdentityEditor.svelte` and `identity-draft.ts` already meet `CQ-70` (using `@lilydesignsystem/svelte-record-editor` in-page on `/patients/[id]`, preserving untouched fields, keeping unsaved typing across background reads, updating `H-016` and `H-085`, and covered by `tests/unit/patient.test.ts`, `tests/unit/patient-page.test.ts`, and `tests/e2e/patients.spec.ts`). Tick `CQ-70` in [tasks.md](tasks.md) and regenerate [spec/14-implementation-status.md](spec/14-implementation-status.md).
