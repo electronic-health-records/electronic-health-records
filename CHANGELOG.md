@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-30 — Verify and close CQ-70 (Lily RecordEditor on patient identity form)
+
+- Verify that `IdentityEditor.svelte` and `identity-draft.ts` already meet `CQ-70` (using `@lilydesignsystem/svelte-record-editor` in-page on `/patients/[id]`, preserving untouched fields, keeping unsaved typing across background reads, updating `H-016` and `H-085`, and covered by `tests/unit/patient.test.ts`, `tests/unit/patient-page.test.ts`, and `tests/e2e/patients.spec.ts`). Tick `CQ-70` in [tasks.md](tasks.md) and regenerate [spec/14-implementation-status.md](spec/14-implementation-status.md).
+- Documentation/task hygiene only; no application code changed. No clinician or Clinical Safety Officer has reviewed `H-016` or `H-085`.
+
 ## 2026-12-30 — Upgrade thiserror to 2.0.27 across all Rust workspaces and close HO-19
 
 - Update `thiserror` and `thiserror-impl` from `2.0.24` to `2.0.27` across all 14 Rust `Cargo.lock` files (now past Cargo's 2-day publish-age cooldown). Tick `HO-19` in [tasks.md](tasks.md) and regenerate [spec/14-implementation-status.md](spec/14-implementation-status.md).
