@@ -331,3 +331,97 @@ async fn a_place_can_be_given_up_in_every_way_however_full_the_session_is() {
             .is_err()
     );
 }
+
+/// AD-49. A failed cancellation could roll back its own receipt. Review those bookings too.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL)"]
+async fn group_review_includes_former_groups_and_distinguishes_recorded_rejections() {
+    use patient_administration_system::db::sql::Transact;
+    let s = common::build_state(&common::database_url().unwrap()).await;
+    let groups = GroupSessionService::new(s.db.clone());
+    let schedule = common::new_schedule(&s.db).await.id;
+    let slot = common::free_slot(&s.db, schedule, 437).await.id;
+    let solo = common::free_slot(&s.db, schedule, 438).await.id;
+    groups
+        .set_capacity(slot, 4, "Coordinator", &sys())
+        .await
+        .unwrap();
+    let book = async |id| {
+        s.scheduling
+            .book_slot(id, Uuid::new_v4(), &sys())
+            .await
+            .unwrap()
+    };
+    let booking = book(slot).await;
+    let missed = book(slot).await;
+    let cancelled = book(slot).await;
+    book(solo).await;
+    let full = common::free_slot(&s.db, schedule, 439).await.id;
+    groups
+        .set_capacity(full, 2, "Coordinator", &sys())
+        .await
+        .unwrap();
+    let first = book(full).await;
+    let second = book(full).await;
+    s.scheduling.mark_no_show(missed.id, &sys()).await.unwrap();
+    s.scheduling
+        .cancel(cancelled.id, CancellationReason::PatientRequest, &sys())
+        .await
+        .unwrap();
+    groups
+        .set_capacity(slot, 1, "Coordinator", &sys())
+        .await
+        .unwrap();
+    for (id, person, action, status, day) in [
+        (booking.id, booking.person_id, "cancel", "rejected", 1),
+        (booking.id, booking.person_id, "cancel", "rejected", 2),
+        (missed.id, booking.person_id, "cancel", "rejected", 3),
+        (missed.id, missed.person_id, "confirm", "rejected", 4),
+        (missed.id, missed.person_id, "cancel", "applied", 5),
+    ] {
+        s.db.run(Stmt::new(
+            "INSERT INTO inbound_replies (id, message_id, appointment_id, person_id, action, status, received_at)
+             VALUES ($1, $2, $3, $4, $5, $6, timestamptz '2026-01-01 00:00Z' + $7::int * interval '1 day')",
+            [
+                Uuid::new_v4().into(),
+                Uuid::new_v4().to_string().into(),
+                id.into(),
+                person.into(),
+                action.to_string().into(),
+                status.to_string().into(),
+                day.into(),
+            ],
+        )).await.unwrap();
+    }
+    let tx = s.db.begin_txn().await.unwrap();
+    tx.run(Stmt::text("SET TRANSACTION READ ONLY"))
+        .await
+        .unwrap();
+    let rows = tx
+        .all(Stmt::text(include_str!(
+            "../../operations/ad-49-group-cancellations.sql"
+        )))
+        .await
+        .unwrap();
+    tx.rollback().await.unwrap();
+    let mut seen = Vec::new();
+    for row in rows {
+        let found = row.col::<Uuid>("slot_id").unwrap();
+        assert_ne!(found, solo);
+        if found == slot || found == full {
+            let id = row.col::<Uuid>("appointment_id").unwrap();
+            let latest = row
+                .col::<Option<jiff::Timestamp>>("last_rejected_at")
+                .unwrap();
+            assert_eq!(
+                latest,
+                (id == booking.id).then(|| "2026-01-03T00:00:00Z".parse().unwrap())
+            );
+            seen.push(id);
+        }
+    }
+    let mut expected = [booking.id, missed.id, first.id, second.id];
+    seen.sort();
+    expected.sort();
+    assert_eq!(seen, expected);
+}

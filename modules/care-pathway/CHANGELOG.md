@@ -1,5 +1,31 @@
 # Changelog — Care Pathway
 
+## 2026-12-28 — An enrolment, step or segment says when it last changed (AD-53)
+
+- **Fixed:** nothing advanced their `updated_at`, so the API gave the creation time after a status change, a completed step or a closed segment. A database trigger now moves it. No screen here shows the field.
+- **Migration:** it sets earlier changes from the audit trail.
+- **Not done / not verified:** a change with no audit row is not found, and the trail's time is when it was recorded. The migration's update was run on hand-made rows, not on a copy of a real registry. Team, event and measure rows are only ever added.
+
+## 2026-12-28 — A save no longer replaces one you did not see (H-007)
+
+- **Fixed:** two people editing one pathway: the later save silently replaced the earlier. A read now answers with an `ETag`, and an update with `If-Match` is refused with `412` when somebody has saved since. REST and FHIR.
+- **The edit screen** sends it. A refused save keeps what was typed and says that someone else saved first.
+- **Still unchecked:** an update without `If-Match`, so API clients must send it to be protected; bulk import; delete and merge.
+- **Not done / not verified:** the screen does not show what the other person changed: copy your text and reload. The message is machine-translated and no speaker has reviewed it. Not tried with two real users.
+
+## 2026-12-28 — An edit moves `meta.lastUpdated` (H-007)
+
+- **Fixed:** nothing ever advanced a pathway's `updated_at`, so FHIR `meta.lastUpdated` gave the creation time after any edit or merge, and `_lastUpdated` searched the creation time. A system that synchronised by date missed every correction. A database trigger now moves it forward with each change.
+- **Migration:** it sets the time of the last change from the audit trail on the pathways that have one.
+- **Before relying on a synchronised copy:** read every pathway again once. A change that happened before the last synchronisation still carries its true, earlier time, so a date search will not return it.
+- **Not done / not verified:** a change with no audit row is not found by the migration. The migration's update was run on hand-made rows, not on a copy of a real registry. Enrolment, step and segment rows still never advance `updated_at`, as the code says, and their JSON answers carry the creation time in it.
+
+## 2026-12-28 — The files of expired bulk jobs are deleted (AD-53)
+
+- **Fixed (privacy):** the uploaded input, the output and the error report of an import or export stayed in the store for good. A process that runs jobs now deletes them after the job expires (fifteen minutes for a FHIR `$export`, seven days for a native job) and clears the job's references to them. It looks at start and every five minutes, so a file can outlive its job by that long.
+- **Before upgrading:** the first sweep deletes the files of every job that has already expired and ended. Copy any you still need; the API has not served them since they expired.
+- **Not done / not verified:** a file that no job's row names is not looked for. With the local store on disks that machines do not share, a sweep on one machine takes another's file for already gone and forgets it. Deleting from an S3 store was compiled and not run.
+
 ## 2026-12-27 — The service image lists its crates
 
 - The image ships `Cargo.lock` for scanners, and its build runs `--version` once, so that a missing library fails the build. It still has a shell and a package manager.

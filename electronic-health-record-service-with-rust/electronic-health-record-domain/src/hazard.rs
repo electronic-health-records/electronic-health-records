@@ -513,4 +513,11 @@ mod tests {
         assert_eq!(State::Open.word(), "open");
         assert_eq!(State::Retired.word(), "retired");
     }
+
+    #[test]
+    fn a_title_and_the_evidence_may_be_exactly_the_limit() {
+        assert!(Hazard::raise("a", &"x".repeat(TITLE_MAX), 2, 2).is_ok());
+        let full = retire(vec![evidence(); EVIDENCE_MAX]);
+        assert!(open().apply(&cso(), full, now()).is_ok());
+    }
 }

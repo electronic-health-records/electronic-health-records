@@ -687,4 +687,13 @@ mod tests {
         assert_eq!(Event::RequestCancel.actor(), Actor::Orderer);
         assert_eq!(service_request_status(State::Revoked), "revoked");
     }
+
+    #[test]
+    fn a_patient_was_touched_once_an_order_was_started() {
+        let touched: Vec<Filling> = Filling::ALL.into_iter().filter(|f| f.touched()).collect();
+        assert_eq!(
+            touched,
+            [Filling::Started, Filling::Abandoned, Filling::Done]
+        );
+    }
 }

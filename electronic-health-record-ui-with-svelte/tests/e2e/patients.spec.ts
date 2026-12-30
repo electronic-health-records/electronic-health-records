@@ -11499,6 +11499,195 @@ test("a team's tasks show what is due, overdue and reminded, link to the record,
   await axe(page);
 });
 
+const teamTask = (id: string, title: string) => ({
+  id,
+  version: 1,
+  patient_id: ANN.id,
+  rule: "abnormal-result-review",
+  rule_version: 1,
+  team: "clinician",
+  status: "open",
+  title,
+  due_on: "2999-12-31",
+  reminders: [],
+  source: { kind: "result", id: "r-1" },
+  reminded_on: null,
+});
+
+for (const refresh of [false, true]) {
+  test(`task access refused on a later page clears the list during ${refresh ? "refresh" : "show more"} (AD-24)`, async ({
+    page,
+  }) => {
+    const first = teamTask("a", "First task");
+    const second = teamTask("b", "Second task");
+    const answer = { team: "clinician", limit: 1, site_time_zone: "UTC" };
+    let status = 200;
+    await page.route("**/api/proxy/api/tasks?team=clinician", (route) =>
+      json(route, 200, {
+        ...answer,
+        items: [first],
+        more: true,
+        next: first.id,
+      }),
+    );
+    await page.route("**/api/proxy/api/tasks?team=clinician&after=a", (route) =>
+      json(
+        route,
+        status,
+        status === 200 ? { ...answer, items: [second], more: false } : {},
+      ),
+    );
+    await page.goto("/en-001/tasks");
+    await expect(page.getByText("First task")).toBeVisible();
+    const more = page.getByRole("button", { name: "Show more results" });
+    const again = page.getByRole("button", { name: "Read again" });
+    if (refresh) {
+      await more.click();
+      await expect(page.getByText("Second task")).toBeVisible();
+      status = 503;
+      await again.click();
+      await expect(page.getByRole("alert")).toContainText(
+        "This list may not be current",
+      );
+      await expect(page.getByText("Second task")).toBeVisible();
+    }
+    status = 403;
+    await (refresh ? again : more).click();
+    await expect(page.getByRole("status")).toContainText(
+      "hold the clinician role",
+    );
+    await expect(page.getByText("First task")).toHaveCount(0);
+    await expect(page.getByText("Second task")).toHaveCount(0);
+    await expect(again).toHaveCount(0);
+    await expect(more).toHaveCount(0);
+  });
+}
+
+test("a nurse reads task 201 while three tasks remain hidden (TO-9)", async ({
+  page,
+}) => {
+  const task = (n: number) => ({
+    ...teamTask(
+      `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
+      `Training task ${n}`,
+    ),
+    team: "nurse",
+  });
+  const list = {
+    team: "nurse",
+    limit: 200,
+    hidden_by_consent: 3,
+    site_time_zone: "UTC",
+  };
+  await page.route("**/api/proxy/api/tasks?team=clinician", (route) =>
+    json(route, 403, {}),
+  );
+  await page.route("**/api/proxy/api/tasks?team=nurse", (route) =>
+    json(route, 200, {
+      ...list,
+      items: Array.from({ length: 200 }, (_, i) => task(i + 1)),
+      more: true,
+      next: task(200).id,
+    }),
+  );
+  await page.route(
+    `**/api/proxy/api/tasks?team=nurse&after=${task(200).id}`,
+    (route) =>
+      json(route, 200, {
+        ...list,
+        items: [task(201)],
+        more: false,
+        next: null,
+      }),
+  );
+
+  await page.goto("/en-001/tasks");
+  await expect(page.getByRole("status")).toContainText(
+    "Choose a team whose role you hold",
+  );
+  await page.getByLabel("Team", { exact: true }).selectOption("nurse");
+  const hidden = page.getByText("Open tasks not listed here: 3.");
+  const more = page.getByRole("button", { name: "Show more results" });
+  await expect(
+    page.getByText("Showing the first 200 by due day."),
+  ).toBeVisible();
+  await expect(page.getByText("200 open", { exact: true })).toBeVisible();
+  await expect(hidden).toBeVisible();
+  await expect(page.getByText("Training task 201")).toHaveCount(0);
+  await more.click();
+  await expect(page.getByText("Training task 201")).toBeVisible();
+  await expect(
+    page.getByText("Training task 1", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText("201 open", { exact: true })).toBeVisible();
+  await expect(hidden).toBeVisible();
+  await expect(more).toHaveCount(0);
+});
+
+test("a list of tasks cut at its limit is read on, and keeps its pages after a close (AD-24)", async ({
+  page,
+}) => {
+  const first = teamTask("33333333-3333-4333-8333-333333333333", "First task");
+  const second = teamTask(
+    "44444444-4444-4444-8444-444444444444",
+    "Second task",
+  );
+  let rest = [
+    teamTask("55555555-5555-4555-8555-555555555555", "Third task"),
+    teamTask("66666666-6666-4666-8666-666666666666", "Fourth task"),
+  ];
+  let fails = true;
+  const answer = { team: "clinician", limit: 2, site_time_zone: "UTC" };
+  await page.route("**/api/proxy/api/tasks?team=clinician", (route) =>
+    json(route, 200, {
+      ...answer,
+      items: [first, second],
+      more: true,
+      next: second.id,
+    }),
+  );
+  await page.route(
+    `**/api/proxy/api/tasks?team=clinician&after=${second.id}`,
+    (route) =>
+      fails
+        ? json(route, 503, { error: "unavailable" })
+        : json(route, 200, { ...answer, items: rest, more: false, next: null }),
+  );
+  await page.route("**/api/proxy/api/tasks/*/close", async (route) => {
+    rest = rest.slice(1);
+    await json(route, 200, { ...first, status: "done", version: 2 });
+  });
+  await page.goto("/en-001/tasks");
+  await expect(page.getByText("Showing the first 2 by due day.")).toBeVisible();
+
+  // A page that does not come is said, and what was shown stays.
+  const showMore = page.getByRole("button", { name: "Show more results" });
+  await showMore.click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.getByText("Second task")).toBeVisible();
+
+  fails = false;
+  await showMore.click();
+  await expect(page.getByText("Fourth task")).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(page.getByText("First task")).toBeVisible();
+  await expect(page.getByText("Showing the first")).toHaveCount(0);
+  await expect(showMore).toHaveCount(0);
+  await axe(page);
+
+  // Closing one reads again as many pages as were shown.
+  await page
+    .getByRole("listitem")
+    .filter({ hasText: "Third task" })
+    .getByRole("button", { name: "Close this task" })
+    .click();
+  await page.getByLabel("Why (required)").fill("seen in clinic");
+  await page.getByRole("button", { name: "Close the task" }).click();
+  await expect(page.getByRole("status")).toHaveText("Task closed.");
+  await expect(page.getByText("Third task")).toHaveCount(0);
+  await expect(page.getByText("Fourth task")).toBeVisible();
+});
+
 test("a task says where its rule comes from, and what is not known about it (OM-1)", async ({
   page,
 }) => {

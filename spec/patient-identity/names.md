@@ -21,6 +21,7 @@ One name, in `names` on the `Patient`:
 | `given`, the rest | The middle names, in order. None, one or several | Middle names |
 | `family` | The family name, which is last in some places and first in others | Family name |
 | `goes_by` | Which of the given names the person uses for most purposes, written as it is in `given` | Goes by |
+| `no_middle_name` | Explicitly recorded as `true` when the person has no middle name; absent or `false` means nobody recorded that (GN-4) | No middle name |
 
 1. **There is no field for a middle name beside `given`.** FHIR has none, and HL7 defines a middle name as "all of the given names
    after the first". So nothing already stored had to change, and every program that reads `given` in order still reads the whole name.
@@ -29,8 +30,7 @@ One name, in `names` on the `Patient`:
 3. **It is one of the given names, or it is refused** with a 422 (`goes_by_not_a_given_name`). A nickname (Bob), a name in
    another script or a wholly different name is not covered: see below.
 4. **It is not another identity.** The full name stays the heading, and goes on whatever needs the legal name.
-5. **A middle name needs a first one.** The page refuses a middle name alone, because it would be stored as the first. An empty
-   "Middle names" does not say whether there are none or nobody asked.
+5. **A middle name needs a first one, and "no middle name" is recorded explicitly (GN-4).** The page refuses a middle name alone, because it would be stored as the first. An empty "Middle names" box means nobody recorded whether there is one; ticking "No middle name" stores `no_middle_name: true` (omitted when false). Setting both a middle name and `no_middle_name: true` is refused with 422 (`middle_name_and_no_middle_name`). A possible-duplicate comparison shows "No middle name" whenever it is recorded so it is never confused with an unasked blank.
 6. **A stored name can contain spaces.** While the middle names box matches the text the editor opened with,
    offer each stored middle name as one choice in "Goes by". This includes changing only the first name and
    restoring the original middle names text. New middle names typed into the box are split at spaces.
@@ -116,7 +116,7 @@ the person could be registered twice and a duplicate would not be offered.
 
 - **A preferred name that is not a given name**: a nickname, a chosen name, a name in another script. It needs its own rules, on
   safeguarding and on former names too ([protected information](../access-control/protected-information.md)): OQ-GN1.
-- **A written "has no middle name"**, apart from "nobody asked".
+- **FHIR, HL7 v2, and mobile-app display for `no_middle_name`**: `no_middle_name` is stored in JSON and shown in the web registration, edit, and duplicate-comparison screens; FHIR R4/R5, HL7 v2, and the mobile apps do not carry or display it yet.
 - **A program that does not know the field** and writes a whole record back without it takes it away. The version before keeps it, and nobody is told.
 - **The apps for patient administration and care pathways** have names of their own and are not changed.
 - **Reviewed words.** The words are machine-written in every language but English. Some languages have an everyday word for this, such as

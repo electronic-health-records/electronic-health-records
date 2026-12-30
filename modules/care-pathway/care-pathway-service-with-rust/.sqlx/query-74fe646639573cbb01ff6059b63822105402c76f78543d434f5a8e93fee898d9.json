@@ -1,0 +1,66 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, input_url, result_url, error_report_url\n         FROM bulk_jobs\n         WHERE expires_at < $1\n           AND status IN ('completed', 'completed_with_errors', 'failed', 'cancelled')\n           AND (input_url IS NOT NULL OR result_url IS NOT NULL OR error_report_url IS NOT NULL)\n           AND id > $2\n         ORDER BY id\n         LIMIT $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "bulk_jobs",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "input_url",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "bulk_jobs",
+            "name": "input_url"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "result_url",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "bulk_jobs",
+            "name": "result_url"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "error_report_url",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "bulk_jobs",
+            "name": "error_report_url"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Timestamptz",
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "74fe646639573cbb01ff6059b63822105402c76f78543d434f5a8e93fee898d9"
+}

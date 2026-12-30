@@ -134,7 +134,8 @@ fn identity_schemas() -> Value {
                 "names": {"type": "array", "items": {"type": "object", "properties": {
                     "family": {"type": ["string", "null"]},
                     "given": {"type": "array", "items": {"type": "string"}},
-                    "goes_by": {"type": ["string", "null"], "description": "Which of the given names the person goes by, written as it is there, or it is refused with goes_by_not_a_given_name. Often a middle name. Absent means that nobody recorded it, never that they go by the first."}}}},
+                    "goes_by": {"type": ["string", "null"], "description": "Which of the given names the person goes by, written as it is there, or it is refused with goes_by_not_a_given_name. Often a middle name. Absent means that nobody recorded it, never that they go by the first."},
+                    "no_middle_name": {"type": "boolean", "default": false, "description": "Set only when somebody explicitly recorded that this person has no middle name (GN-4). Absent or false means nobody recorded that, which is not the same as having none. Refused with middle_name_and_no_middle_name if any middle name is also listed."}}}},
                 "birth_date": {"type": ["string", "null"], "description": "ISO 8601; may be partial (YYYY, YYYY-MM, YYYY-MM-DD)."},
                 "sex": {"enum": ["male", "female", "other", "unknown", null]},
                 "identifiers": {"type": "array", "items": pair.clone()},
@@ -662,7 +663,7 @@ fn vaccination_schemas() -> Value {
         "VaccinationSchedule",
         json!({
             "type": "object",
-            "required": ["basis", "worked_out_on", "schedule", "stopped", "standing", "questions_found"],
+            "required": ["basis", "worked_out_on", "schedule", "stopped", "standing", "questions_found", "completeness"],
             "description": "Where a person stands in a published schedule, from the vaccinations recorded here and nothing else. No clinician has reviewed the figures while schedule.reviewed_by is null. Due never means that a dose is safe for this person.",
             "properties": {
                 "basis": {"const": crate::controllers::vaccinations::BASIS},
@@ -691,7 +692,9 @@ fn vaccination_schemas() -> Value {
                 "questions_found": {"type": "array", "description": "What the questions before each dose found, by the entry's id.",
                     "items": {"type": "object", "required": ["id", "finding", "stop", "caution", "unanswered"], "properties": {
                         "id": {"type": "string"}, "finding": {"enum": ["stop", "caution", "unknown", "nothing-found"]},
-                        "stop": texts.clone(), "caution": texts.clone(), "unanswered": texts}}}
+                        "stop": texts.clone(), "caution": texts.clone(), "unanswered": texts}}},
+                "completeness": {"enum": ["whole", "partial", "unstated"]},
+                "withheld": {"type": "integer", "minimum": 1_u32}
             }
         }),
     );
@@ -790,7 +793,7 @@ fn nutrition_schemas() -> Value {
         &mut out,
         "NutritionCriteria",
         json!({
-            "type": "object", "required": ["basis", "source", "assessments"],
+            "type": "object", "required": ["basis", "source", "assessments", "completeness"],
             "description": "What the published GLIM criteria say of each assessment, one at a time, as it was recorded. It is not a diagnosis. No clinician has reviewed the figures while source.reviewed_by is null.",
             "properties": {
                 "basis": {"const": crate::controllers::nutrition::BASIS},
@@ -811,7 +814,9 @@ fn nutrition_schemas() -> Value {
                         "weight_loss": met.clone(), "low_bmi": met.clone(), "reduced_muscle": met.clone(), "reduced_intake": met.clone(), "inflammation": met,
                         "outcome": {"enum": ["unknown", "not-covered", "not-met", "met"], "description": "not-covered: the criteria are for adults."},
                         "stage": {"enum": ["moderate", "at-least-moderate", "severe", null]},
-                        "missing": {"type": "array", "items": {"type": "string"}, "description": "When unknown: what nobody could tell."}}}}
+                        "missing": {"type": "array", "items": {"type": "string"}, "description": "When unknown: what nobody could tell."}}}},
+                "completeness": {"enum": ["whole", "partial", "unstated"]},
+                "withheld": {"type": "integer", "minimum": 1_u32}
             }
         }),
     );
@@ -1442,13 +1447,14 @@ fn task_schema_list(event: &Value) -> Value {
             }
         },
         "TaskList": {
-            "type": "object", "required": ["team", "items", "limit", "more", "hidden_by_consent", "site_time_zone"],
-            "description": "A team's open tasks, due first, up to `limit`.",
+            "type": "object", "required": ["team", "items", "limit", "more", "next", "hidden_by_consent", "site_time_zone"],
+            "description": "A team's open tasks, due first, up to `limit` in one answer.",
             "properties": {
                 "team": {"type": "string"},
                 "items": {"type": "array", "items": {"$ref": "#/components/schemas/TaskListItem"}},
                 "limit": {"type": "integer"},
-                "more": {"type": "boolean", "description": "True when more are open than `limit` allowed: the list is cut short and the latest due are not shown."},
+                "more": {"type": "boolean", "description": "True when more are open than `limit` allowed: the latest due are not in this answer."},
+                "next": {"type": ["string", "null"], "description": "When `more` is true, the last task listed: give it as `after` for the next page. Null otherwise."},
                 "hidden_by_consent": {"type": "integer", "minimum": 0, "description": "Open tasks of this team that are not listed because the record cannot be viewed for legal reasons. They take no place under `limit`."},
                 "site_time_zone": {"type": "string"}
             }
@@ -3042,13 +3048,13 @@ fn link_schemas() -> Value {
         },
         "PatientLinkClashReport": {
             "type": "object", "required": ["clashes", "groups", "limit", "next"],
-            "description": "Merged groups that hold two different verified national identifiers (CQ-46): a merge or an edit that would make one is refused, so these were joined earlier or under older matching rules. Record ids and codes only, never an identifier. It changes nothing: a person separates the records or corrects the identifier.",
+            "description": "Pairs in a merged group with conflicting verified national identifiers or with different valid birth orders when the matcher rules out a match. Only record IDs and codes are returned. The report leaves the records and links unchanged.",
             "properties": {
                 "clashes": {"type": "array", "items": {
                     "type": "object", "required": ["survivor", "records", "conflict_codes"],
                     "properties": {
                         "survivor": {"type": "string", "description": "The record the group is read through."},
-                        "records": {"type": "array", "minItems": 2_u64, "maxItems": 2_u64, "items": {"type": "string"}, "description": "The two records whose identifiers differ."},
+                        "records": {"type": "array", "minItems": 2_u64, "maxItems": 2_u64, "items": {"type": "string"}, "description": "The two records in conflict."},
                         "conflict_codes": {"type": "array", "items": {"type": "object", "required": ["code"], "properties": {"code": {"type": "string"}}}}
                     }
                 }},
@@ -4100,7 +4106,7 @@ const READS: &[(&str, &str, &str, &[&str])] = &[
         &[],
     ),
     ("GET", "/api/watch-list", "OwnWatchList", &[]),
-    ("GET", "/api/tasks", "TaskList", &["team"]),
+    ("GET", "/api/tasks", "TaskList", &["team", "after"]),
     ("GET", "/api/tokens", "ApiTokenList", &[]),
     (
         "GET",
@@ -4787,6 +4793,7 @@ mod tests {
                 family: Some("f".into()),
                 given: vec!["g".into()],
                 goes_by: Some("g".into()),
+                no_middle_name: true,
             }],
             birth_date: Some("2000".into()),
             sex: Some(AdministrativeSex::Other),
@@ -5755,23 +5762,24 @@ mod tests {
         use crate::controllers::observations::{
             ListedAt, ObservationList, ObservationsAsAt, VersionList,
         };
-        use crate::observations::{AbsentReason, Flag, Range};
+        use crate::decimal::{Decimal, DecimalRange};
+        use crate::observations::{AbsentReason, Flag};
         use crate::observations_store::{
             ObservationRecord, ObservationVersion, Reassessment, Status, StoredObservation,
         };
         let schema = patient_schemas();
         let record = ObservationRecord {
             code: "8867-4".into(),
-            value: Some(1.0),
+            value: Some(Decimal::parse("1.0").unwrap()),
             unit: Some("/min".into()),
             absent_reason: Some(AbsentReason::NotDone),
-            range: Some(Range {
-                low: Some(1.0),
-                high: Some(2.0),
+            range: Some(DecimalRange {
+                low: Some(Decimal::parse("1.0").unwrap()),
+                high: Some(Decimal::parse("2.0").unwrap()),
             }),
-            critical: Some(Range {
-                low: Some(0.0),
-                high: Some(3.0),
+            critical: Some(DecimalRange {
+                low: Some(Decimal::parse("0.0").unwrap()),
+                high: Some(Decimal::parse("3.0").unwrap()),
             }),
             reassesses: Some(Reassessment {
                 observation_id: "o0".into(),

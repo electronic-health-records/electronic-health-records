@@ -27,7 +27,7 @@ permissions:
 
 env:
   # Must equal `channel` in rust-toolchain.toml (the fresh-clone job checks it).
-  RUST_TOOLCHAIN: "1.100.1"
+  RUST_TOOLCHAIN: "1.101.0"
   CARGO_TERM_COLOR: always
   API: electronic-health-record-service-with-rust
   MATCHER: electronic-health-record-matcher-with-rust
@@ -86,10 +86,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # The action has no 1.100.1 branch; @master with an explicit toolchain.
+      # The action has no 1.101.0 branch; @master with an explicit toolchain.
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-23
         with:
-          toolchain: 1.100.1
+          toolchain: 1.101.0
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
@@ -108,10 +108,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # The action has no 1.100.1 branch; @master with an explicit toolchain.
+      # The action has no 1.101.0 branch; @master with an explicit toolchain.
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-23
         with:
-          toolchain: 1.100.1
+          toolchain: 1.101.0
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
@@ -138,7 +138,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-23
         with:
-          toolchain: 1.100.1
+          toolchain: 1.101.0
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: modules/revenue-cycle-management-service/revenue-cycle-management-service-with-rust
@@ -170,10 +170,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # The action has no 1.100.1 branch; @master with an explicit toolchain.
+      # The action has no 1.101.0 branch; @master with an explicit toolchain.
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-23
         with:
-          toolchain: 1.100.1
+          toolchain: 1.101.0
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
@@ -196,7 +196,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-23
         with:
-          toolchain: 1.100.1
+          toolchain: 1.101.0
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: modules/clinical-decision-support/clinical-decision-support-service-with-rust
@@ -227,10 +227,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # The action has no 1.100.1 branch; @master with an explicit toolchain.
+      # The action has no 1.101.0 branch; @master with an explicit toolchain.
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-23
         with:
-          toolchain: 1.100.1
+          toolchain: 1.101.0
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
@@ -249,10 +249,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # The action has no 1.100.1 branch; @master with an explicit toolchain.
+      # The action has no 1.101.0 branch; @master with an explicit toolchain.
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-23
         with:
-          toolchain: 1.100.1
+          toolchain: 1.101.0
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
@@ -277,10 +277,10 @@ jobs:
       CARGO_PROFILE_DEV_DEBUG: line-tables-only
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # The action has no 1.100.1 branch; @master with an explicit toolchain.
+      # The action has no 1.101.0 branch; @master with an explicit toolchain.
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-23
         with:
-          toolchain: 1.100.1
+          toolchain: 1.101.0
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: modules/care-pathway/care-pathway-service-with-rust
@@ -320,10 +320,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # The action has no 1.100.1 branch; @master with an explicit toolchain.
+      # The action has no 1.101.0 branch; @master with an explicit toolchain.
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-23
         with:
-          toolchain: 1.100.1
+          toolchain: 1.101.0
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
@@ -388,7 +388,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-23
         with:
-          toolchain: 1.100.1
+          toolchain: 1.101.0
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: modules/intensive-care-unit/intensive-care-unit-service-with-rust
@@ -418,10 +418,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # The action has no 1.100.1 branch; @master with an explicit toolchain.
+      # The action has no 1.101.0 branch; @master with an explicit toolchain.
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-23
         with:
-          toolchain: 1.100.1
+          toolchain: 1.101.0
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
@@ -446,10 +446,10 @@ jobs:
       CARGO_PROFILE_DEV_DEBUG: line-tables-only
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # The action has no 1.100.1 branch; @master with an explicit toolchain.
+      # The action has no 1.101.0 branch; @master with an explicit toolchain.
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-23
         with:
-          toolchain: 1.100.1
+          toolchain: 1.101.0
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: modules/patient-administration-system
@@ -492,10 +492,10 @@ jobs:
       CARGO_PROFILE_DEV_DEBUG: line-tables-only
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # The action has no 1.100.1 branch; @master with an explicit toolchain.
+      # The action has no 1.101.0 branch; @master with an explicit toolchain.
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-23
         with:
-          toolchain: 1.100.1
+          toolchain: 1.101.0
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
@@ -519,10 +519,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # The action has no 1.100.1 branch; @master with an explicit toolchain.
+      # The action has no 1.101.0 branch; @master with an explicit toolchain.
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-23
         with:
-          toolchain: 1.100.1
+          toolchain: 1.101.0
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: ${{ env.API }}
@@ -561,10 +561,10 @@ jobs:
       DB_URL: postgres://loco:loco@localhost:5432/electronic_health_record_test
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # The action has no 1.100.1 branch; @master with an explicit toolchain.
+      # The action has no 1.101.0 branch; @master with an explicit toolchain.
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-23
         with:
-          toolchain: 1.100.1
+          toolchain: 1.101.0
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: ${{ env.API }}
@@ -599,7 +599,7 @@ jobs:
       - name: Backup and restore drill, database cases
         run: sh scripts/gates/service-backup-drill-db.sh
 
-  # Each crate builds on the oldest Rust its `rust-version` claims (QA-8): 1.99 for the services (axa 0.31), 1.98 for the libraries.
+  # Each crate builds on the oldest Rust its `rust-version` claims (QA-8): 1.99 for the services (axa 0.31), 1.99 for the libraries.
   msrv:
     name: Minimum Rust (cargo check)
     needs: changes
@@ -625,10 +625,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # The action has no 1.100.1 branch; @master with an explicit toolchain.
+      # The action has no 1.101.0 branch; @master with an explicit toolchain.
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-23
         with:
-          toolchain: 1.100.1
+          toolchain: 1.101.0
       - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
         with:
           tool: cargo-deny@0.22.2
@@ -720,10 +720,10 @@ jobs:
       DB_URL: postgres://loco:loco@localhost:5432/postgres
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # The action has no 1.100.1 branch; @master with an explicit toolchain.
+      # The action has no 1.101.0 branch; @master with an explicit toolchain.
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-23
         with:
-          toolchain: 1.100.1
+          toolchain: 1.101.0
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: |
@@ -770,10 +770,10 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # The action has no 1.100.1 branch; @master with an explicit toolchain.
+      # The action has no 1.101.0 branch; @master with an explicit toolchain.
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-23
         with:
-          toolchain: 1.100.1
+          toolchain: 1.101.0
           components: llvm-tools
       - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
         with:
@@ -858,7 +858,7 @@ jobs:
           echo "::error::no Compose v2 binary found"; exit 1
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-23
         with:
-          toolchain: 1.100.1
+          toolchain: 1.101.0
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: ${{ env.API }}
@@ -1244,10 +1244,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # cargo-llvm-cov needs the llvm-tools component to merge and read the profiles.
-      # The action has no 1.100.1 branch; @master with an explicit toolchain.
+      # The action has no 1.101.0 branch; @master with an explicit toolchain.
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-23
         with:
-          toolchain: 1.100.1
+          toolchain: 1.101.0
           components: llvm-tools
       - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
         with:

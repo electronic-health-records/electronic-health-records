@@ -12,8 +12,8 @@
 //!   person phones.
 //! - **Safe, because it is the link**: the token is single use, a held cancel on an urgent pathway is held, and
 //!   an expired or used token says so and ends the call.
-//! - **Stateless.** The carrier echoes the complete state. A time menu identifies the offer and ordered times, so
-//!   a repeated or retried press changes nothing the token has not already settled.
+//! - The carrier echoes the complete state. A time menu identifies the offer and ordered times.
+//!   A carrier that identifies a press can retrieve its final answer until the link expires.
 //!
 //! Not here: placing the call, text to speech, and the carrier contract (NOT-3).
 
@@ -90,8 +90,60 @@ impl IvrService {
         digit: char,
         ctx: &UserContext,
     ) -> Result<IvrReply> {
+        self.press_once(token, state, digit, None, ctx).await
+    }
+
+    /// AD-102. Only an exact redelivery can hear the answer to a completed press.
+    pub async fn press_with_id(
+        &self,
+        token: &str,
+        state: &str,
+        digit: char,
+        press_id: Option<uuid::Uuid>,
+        carrier: &UserContext,
+    ) -> Result<IvrReply> {
+        if press_id.is_some_and(|id| id.is_nil()) {
+            return Err(Error::validation("press_id must be a non-nil UUID"));
+        }
+        // The carrier scope is empty or fixed-width hex. The variable-length state comes last.
+        let key = press_id.map(|id| {
+            let scope = crate::writeback::carrier_key(carrier, None);
+            crate::link_token::hash(&format!("{scope}/{id}/{digit}/{state}"))
+        });
+        // The audit actor remains the link, since no patient signed in.
+        let ctx = UserContext {
+            user_id: Some(format!("ivr:{}", crate::link_token::audit_tag(token))),
+            user_ip: carrier.user_ip.clone(),
+            user_agent: carrier.user_agent.clone(),
+        };
+        let result = self
+            .press_once(token, state, digit, key.as_deref(), &ctx)
+            .await;
+        // Both deliveries may have read an open link before one won the claim.
+        if matches!(result, Err(Error::Conflict(_)))
+            && let Some(key) = key
+            && let Some(answer) = self.links.voice_answer(token, &key).await?
+        {
+            return Ok(Self::finish(answer));
+        }
+        result
+    }
+
+    async fn press_once(
+        &self,
+        token: &str,
+        state: &str,
+        digit: char,
+        key: Option<&str>,
+        ctx: &UserContext,
+    ) -> Result<IvrReply> {
         let (lang, when, open) = self.lang_and_when(token).await?;
         if !open {
+            if let Some(key) = key
+                && let Some(answer) = self.links.voice_answer(token, key).await?
+            {
+                return Ok(Self::finish(answer));
+            }
             return Ok(self.over(lang));
         }
         let menu = || IvrReply {
@@ -104,11 +156,11 @@ impl IvrService {
             ("menu", '1') => {
                 let o = self
                     .links
-                    .act(token, LinkAction::Confirm, false, ctx)
+                    .act_inner(token, LinkAction::Confirm, false, None, key, ctx)
                     .await?;
                 Ok(Self::finish(o.message))
             }
-            ("menu", '2') => self.times(token, lang, None, ctx).await,
+            ("menu", '2') => self.times(token, lang, None, key, ctx).await,
             ("menu", '3') => Ok(IvrReply {
                 say: messages::ivr_cancel_sure(lang),
                 accepts: vec!['1', '2'],
@@ -120,11 +172,15 @@ impl IvrService {
                 if d == '0' {
                     Ok(menu())
                 } else {
-                    self.times(token, lang, Some((menu_state, d)), ctx).await
+                    self.times(token, lang, Some((menu_state, d)), key, ctx)
+                        .await
                 }
             }
             ("cancel_sure", '1') => {
-                let o = self.links.act(token, LinkAction::Cancel, true, ctx).await?;
+                let o = self
+                    .links
+                    .act_inner(token, LinkAction::Cancel, true, None, key, ctx)
+                    .await?;
                 Ok(Self::finish(o.message))
             }
             ("cancel_sure", '2') => {
@@ -159,13 +215,14 @@ impl IvrService {
         token: &str,
         lang: Lang,
         mut choice: Option<(&str, char)>,
+        press: Option<&str>,
         ctx: &UserContext,
     ) -> Result<IvrReply> {
         let selecting = choice.is_some();
         loop {
             let o = self
                 .links
-                .act(token, LinkAction::Reschedule, false, ctx)
+                .act_inner(token, LinkAction::Reschedule, false, None, press, ctx)
                 .await?;
             if o.options.is_empty() {
                 // No alternatives remain. The link has handed the request to staff.
@@ -186,7 +243,13 @@ impl IvrService {
             {
                 match self
                     .links
-                    .choose_from(token, slot.slot_id, Some((offer, slot.starts_at)), ctx)
+                    .choose_from(
+                        token,
+                        slot.slot_id,
+                        Some((offer, slot.starts_at)),
+                        press,
+                        ctx,
+                    )
                     .await
                 {
                     Ok(done) => return Ok(Self::finish(done.message)),

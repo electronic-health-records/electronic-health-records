@@ -50,6 +50,9 @@ pub struct TeamQuery {
     /// The team: a role word, such as `clinician`.
     #[serde(default)]
     pub team: Option<String>,
+    /// The last task of the page before, to read the next (AD-24).
+    #[serde(default)]
+    pub after: Option<String>,
 }
 
 /// Close a task.
@@ -147,7 +150,7 @@ async fn refuse(
     ApiError::forbidden().into_response()
 }
 
-/// `GET /api/tasks?team=`: the team's open tasks. Audited with the team and the count.
+/// `GET /api/tasks?team=`: the team's open tasks, a page at a time. Audited with the team and the count.
 async fn list(
     State(ctx): State<AppContext>,
     Extension(agent): Extension<Agent>,
@@ -177,6 +180,20 @@ async fn list(
             serde_json::json!({ "team": team, "refused": "not the caller's role" }),
         )
         .await;
+    }
+    let after = query.after.as_deref().map(str::trim);
+    if let Some(after) = after {
+        let known = match uuid::Uuid::parse_str(after) {
+            Ok(_) => match store::is_of_team(&ctx.pool(), team, after).await {
+                Ok(k) => k,
+                Err(e) => return failure(e),
+            },
+            Err(_) => false,
+        };
+        // Refused, and not read as the end of the list: "no more tasks" would be taken for an answer.
+        if !known {
+            return ApiError::bad_request("after is not a task of this team").into_response();
+        }
     }
     // Consent is asked about before the list is cut at its limit (AD-24, COR-3): a task that a refusal hides takes no
     // place in it, and the answer says how many are hidden. The list is then read for exactly the patients asked about,
@@ -215,10 +232,11 @@ async fn list(
         hidden_by_consent = count;
         allowed = Some(shown.into_iter().map(|(p, _)| p).collect::<Vec<_>>());
     }
-    let (tasks, more) = match store::for_team_among(&ctx.pool(), team, allowed.as_deref()).await {
-        Ok(p) => p,
-        Err(e) => return failure(e),
-    };
+    let (tasks, more) =
+        match store::for_team_among(&ctx.pool(), team, allowed.as_deref(), after).await {
+            Ok(p) => p,
+            Err(e) => return failure(e),
+        };
     let tasks =
         match crate::patients_store::mark_drills(&ctx.pool(), tasks, |t| &t.patient_id).await {
             Ok(t) => t,
@@ -264,6 +282,7 @@ async fn list(
             "open": items.len(),
             "hidden_by_consent": hidden_by_consent,
             "more": more,
+            "continued": after.is_some(),
         }),
         "tasks",
         tasks.iter().map(|t| t.entry.patient_id.as_str()),
@@ -272,8 +291,9 @@ async fn list(
     {
         return r.into_response();
     }
+    let next = tasks.last().filter(|_| more).map(|t| t.entry.id.as_str());
     Json(serde_json::json!({
-        "team": team, "items": items, "limit": store::TEAM_LIMIT, "more": more,
+        "team": team, "items": items, "limit": store::TEAM_LIMIT, "more": more, "next": next,
         "hidden_by_consent": hidden_by_consent, "site_time_zone": crate::site::time_zone()
     }))
     .into_response()

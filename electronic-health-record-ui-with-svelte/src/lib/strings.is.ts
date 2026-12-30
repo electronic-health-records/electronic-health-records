@@ -158,6 +158,11 @@ export const IS: Strings = {
       when: "Þegar þú breytir tilganginum í hausnum (aðeins starfsfólk)",
       kept: "Þar til þú lokar flipanum",
     },
+    draft: {
+      what: "Óvistaðir reitir sem þú skrifaðir á síðuna, bundnir við reikninginn þinn og vefslóð síðunnar",
+      when: "Þegar óvirk lota endar á meðan þú ert með óvistaðan texta",
+      kept: "Þangað til þú skráir þig aftur inn á sömu síðu, annar skráir sig inn, þú skráir þig út, 30 mínútur líða eða þú lokar flipanum",
+    },
     login: {
       what: "Slembitala fyrir innskráningu sem er í gangi",
       when: "Þegar þú byrjar að skrá þig inn",
@@ -308,6 +313,7 @@ export const IS: Strings = {
   names: {
     first: "Fyrsta eiginnafn",
     middle: "Millinöfn",
+    noMiddleName: "Ekkert millinafn",
     middleHint:
       "Aðgreindu fleiri en eitt með bilum. Skildu eftir autt ef þau eru engin eða enginn veit.",
     goesBy: "Kallast",

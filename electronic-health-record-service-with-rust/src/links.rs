@@ -223,15 +223,15 @@ pub(crate) async fn refuse_clashing_edit(
     Ok(())
 }
 
-/// Two records of one merged group whose verified national identifiers differ (CQ-46): ids and the matcher's codes,
-/// never an identifier.
+/// Two records of one merged group with an identifier or birth-order clash.
+/// Return record IDs and the matcher's codes only.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Clash {
     /// The record the group is read through: the top of its chain of merges.
     pub survivor: String,
     /// The two records that differ.
     pub records: [String; 2],
-    /// Why: `different_national_numbers`, `different_ihis`.
+    /// Why: `different_national_numbers`, `different_ihis` or `multiple_birth_differs`.
     pub conflict_codes: Vec<ConflictCode>,
 }
 
@@ -251,9 +251,9 @@ pub struct ClashReport {
 /// The most merged groups [`clashes`] reads in one call.
 pub const CLASH_GROUP_LIMIT: i64 = 500;
 
-/// Merged groups that hold two different verified national identifiers (CQ-46, H-020). A merge or an edit that would
-/// make one has been refused since 2026-12-04; this finds the groups joined before then, or by a later change of the
-/// matcher's rules, so that a person can separate or correct them. It changes nothing. Groups are read in the order of
+/// Merged groups with conflicting verified identifiers or birth orders (CQ-46, MB-1, H-020).
+/// Find pairs joined under earlier rules so a person can separate or correct them.
+/// The report changes nothing. Groups are read in the order of
 /// their survivor's id, up to [`CLASH_GROUP_LIMIT`] from `after`. One statement reads the groups and the patients in them,
 /// so all are as at one moment, and neither this nor a merge waits for the other (AD-47).
 ///
@@ -908,6 +908,7 @@ mod tests {
                 family: Some(family.into()),
                 given: vec![given.into()],
                 goes_by: None,
+                no_middle_name: false,
             }],
             birth_date: Some(dob.into()),
             identifiers: number.map_or_else(Vec::new, |n| {
@@ -994,14 +995,52 @@ mod tests {
     #[test]
     fn two_different_verified_national_numbers_refuse_the_merge_whatever_else_matches() {
         let a = person("Smith", "John", "1980-03-14", Some("9434765919"));
-        // 9999999999 is a valid-looking number that differs; the matcher treats two different valid
-        // numbers as a non-match.
         let b = person("Smith", "John", "1980-03-14", Some("4010232137"));
         let e = judge(&a, &b).unwrap_err();
         assert!(
             e.message.contains("do not look like the same person"),
             "{e:?}"
         );
+    }
+
+    #[test]
+    fn a_clash_in_a_merged_group_needs_conflicting_numbers_or_a_birth_order_non_match() {
+        use electronic_health_record_matcher::{BirthKind, MultipleBirth};
+
+        let twin = |order, number| Patient {
+            multiple_birth: Some(MultipleBirth {
+                kind: BirthKind::Twin,
+                order: Some(order),
+            }),
+            ..person("Smith", "Sam", "2020-01-01", number)
+        };
+        let first = twin(1, None);
+        let second = twin(2, None);
+        let a = twin(1, Some("9434765919"));
+        let b = twin(2, Some("9434765919"));
+        let c = twin(1, Some("4010232137"));
+        let triplet = Patient {
+            multiple_birth: Some(MultipleBirth {
+                kind: BirthKind::Triplet,
+                order: Some(1),
+            }),
+            ..first.clone()
+        };
+        assert_eq!(judge(&a, &b).unwrap().1, "review");
+        for (left, right, expected) in [
+            (
+                &first,
+                &second,
+                Some(vec![ConflictCode::MultipleBirthDiffers]),
+            ),
+            (&a, &b, None),
+            (&first, &triplet, None), // Same birth order, different number of babies.
+            (&a, &c, Some(vec![ConflictCode::DifferentNationalNumbers])),
+            (&first, &a, None),
+        ] {
+            assert_eq!(identifier_clash(left, right), expected);
+            assert_eq!(identifier_clash(right, left), expected);
+        }
     }
 
     #[test]
@@ -1023,6 +1062,7 @@ mod tests {
                 family: Some("Whisky".into()),
                 given: vec!["Foxtrot".into()],
                 goes_by: None,
+                no_middle_name: false,
             }],
             birth_date: Some("1980-01-01".into()),
             temporary_identity,
@@ -1054,6 +1094,7 @@ mod tests {
                 family: Some("Smith".into()),
                 given: vec!["Ann".into()],
                 goes_by: None,
+                no_middle_name: false,
             }],
             birth_date: Some("1980-03-14".into()),
             ..Default::default()

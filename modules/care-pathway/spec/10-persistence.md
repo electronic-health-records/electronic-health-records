@@ -22,6 +22,7 @@ The `care_pathways` table, created by migration
 | `data` | `jsonb` | Full `CarePathway` payload |
 | `active` | `boolean`, default `true` | Registry flag |
 | `deleted_at` | `timestamptz`, nullable | Soft delete |
+| `updated_at` | `timestamptz` | FHIR `meta.lastUpdated`. A trigger (migration `2026122800000001`) moves it forward when `name`, `data`, `active` or `deleted_at` changes; a re-sign of the integrity columns does not |
 
 The `audit_logs` table, created by migration
 [`2022010100000002_audit_logs`](../care-pathway-service-with-rust/migrations/2022010100000002_audit_logs.up.sql)
@@ -47,6 +48,11 @@ The `merge_records` table, created by migration
 | `reason` | `varchar`, nullable | Optional operator-supplied reason |
 | `actor` | `varchar`, nullable | Caller `sub` from the bearer token, else `NULL` |
 | `transferred` | `jsonb`, nullable | Snapshot of the duplicate's payload at merge time |
+
+On `pathway_instances`, `instance_steps` and `instance_segments`, a trigger
+(migration `2026122800000002`) moves `updated_at` forward when the row changes.
+The migration first sets it from the audit trail, on the rows the trail shows a
+change to.
 
 ### 10.2 JSONB rationale
 
@@ -129,9 +135,15 @@ is queued). Both workers count: `BulkJobWorker` for native jobs and
 `BulkExportWorker` for FHIR `$export`. `error` records `lost by the job queue`.
 See bulk import/export §3.
 
+**Expired files (AD-53, `src/bulk/retention.rs`).** A job's `expires_at` is fifteen minutes after a FHIR `$export` was asked for and
+seven days after a native import or export. A process that runs jobs (one that serves the queue, or any when there is no queue) MUST,
+at start and every five minutes, delete the input, output and error-report files of each job that has expired and has ended
+(`completed`, `completed_with_errors`, `failed` or `cancelled`), and clear those references. The row stays. A `queued` or
+`running` job MUST keep its files. A file the store does not delete keeps its reference, is logged and is tried again.
+
 **A file and its row (ER-6).** A file is stored first and named by the job's row second. When the row is not written, or the job was
 cancelled meanwhile, the file is deleted (`take_back` in `src/bulk/worker.rs`). The row is read again before that: a write that came
 back as an error may have been made, and then the file stays, as it does when the row cannot be read. What is left is logged. A process
-that dies between the two steps leaves its file, and nothing deletes the files of a job that finished, also when it expires (AD-53).
+that dies between the two steps leaves its file, which nothing looks for.
 `tests/requests/bulk.rs::a_file_that_no_job_names_is_not_left` fails the second step of each of the four writes.
 

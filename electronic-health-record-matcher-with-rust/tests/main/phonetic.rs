@@ -11,6 +11,7 @@ fn person(family: &str, given: &str, dob: &str, home: &str) -> Patient {
             family: Some(family.into()),
             given: vec![given.into()],
             goes_by: None,
+            no_middle_name: false,
         }],
         birth_date: Some(dob.into()),
         addresses: vec![Address {

@@ -152,4 +152,9 @@ mod tests {
                 .contains("at most")
         );
     }
+
+    #[test]
+    fn a_time_of_day_is_not_a_holiday() {
+        assert!(holidays_from(Some("2026-12-25T00")).is_err());
+    }
 }

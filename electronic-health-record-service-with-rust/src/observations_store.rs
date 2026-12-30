@@ -7,6 +7,7 @@
 //! stored: a stored flag could disagree with its own inputs, and an old flag would outlive a corrected
 //! rule. It is `null` when it cannot be said (see [`crate::observations::flag`]).
 
+use crate::decimal::{Decimal, DecimalRange};
 use crate::ids;
 use crate::links;
 use crate::observations::{self, Flag, Observation};
@@ -69,9 +70,9 @@ pub struct Reassessment {
 pub struct ObservationRecord {
     /// LOINC code.
     pub code: String,
-    /// The measured value, or `None` with an `absent_reason`.
+    /// The measured value, or `None` with an `absent_reason`. Keeps its recorded decimal precision (EH-25).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub value: Option<f64>,
+    pub value: Option<Decimal>,
     /// UCUM unit; required with a value.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unit: Option<String>,
@@ -80,10 +81,10 @@ pub struct ObservationRecord {
     pub absent_reason: Option<observations::AbsentReason>,
     /// The reference range the sender gave.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub range: Option<observations::Range>,
+    pub range: Option<DecimalRange>,
     /// The critical range the sender gave.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub critical: Option<observations::Range>,
+    pub critical: Option<DecimalRange>,
     /// The score this one follows, for a score taken after an intervention.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reassesses: Option<Reassessment>,
@@ -100,8 +101,8 @@ impl ObservationRecord {
     #[must_use]
     pub fn kept(&self) -> ObservationRecord {
         ObservationRecord {
-            range: observations::bounded(self.range),
-            critical: observations::bounded(self.critical),
+            range: DecimalRange::bounded(self.range.clone()),
+            critical: DecimalRange::bounded(self.critical.clone()),
             reassesses: self.reassesses.as_ref().map(|r| Reassessment {
                 observation_id: r.observation_id.to_lowercase(),
                 intervention_at: crate::clock::parse_rfc3339(&r.intervention_at)
@@ -116,11 +117,17 @@ impl ObservationRecord {
     pub fn observation(&self) -> Observation {
         Observation {
             code: self.code.clone(),
-            value: self.value,
+            value: self
+                .value
+                .as_ref()
+                .map(|d| d.to_f64().unwrap_or(f64::INFINITY)),
             unit: self.unit.clone(),
             absent_reason: self.absent_reason,
-            range: self.range,
-            critical: self.critical,
+            range: self.range.as_ref().map(DecimalRange::to_observation_range),
+            critical: self
+                .critical
+                .as_ref()
+                .map(DecimalRange::to_observation_range),
         }
     }
 }
@@ -996,7 +1003,7 @@ mod tests {
     fn record(at: &str) -> ObservationRecord {
         ObservationRecord {
             code: "8867-4".into(),
-            value: Some(72.0),
+            value: Some(Decimal::parse("72.0").unwrap()),
             unit: Some("/min".into()),
             absent_reason: None,
             range: None,
@@ -1033,7 +1040,7 @@ mod tests {
         r.reassesses = link("2026-10-26T09:00:00Z");
         assert_eq!(codes(&r), ["reassessment_not_a_score"]);
         r.code = "72514-3".into();
-        r.value = Some(3.0);
+        r.value = Some(Decimal::parse("3").unwrap());
         r.unit = Some("{score}".into());
         assert!(codes(&r).is_empty());
         r.reassesses = link("2026-10-26T09:30:00Z");
@@ -1210,5 +1217,19 @@ mod tests {
         let back = serde_json::to_value(&r).unwrap();
         assert_eq!(back["code"], "8867-4");
         assert_eq!(back["status"], "final");
+    }
+
+    #[test]
+    fn a_decimal_value_5_10_keeps_its_trailing_zero_through_serde() {
+        let r: ObservationRecord = serde_json::from_str(
+            r#"{"code":"29463-7","value":5.10,"unit":"kg","range":{"low":3.50,"high":5.30},"effective_at":"2026-10-26T09:30:00Z","status":"final"}"#,
+        )
+        .unwrap();
+        assert_eq!(r.value.as_ref().map(Decimal::as_str), Some("5.10"));
+        assert!(validate(&r, now()).is_empty());
+        let json = serde_json::to_string(&r).unwrap();
+        assert!(json.contains("\"value\":5.10"), "{json}");
+        assert!(json.contains("\"low\":3.50"), "{json}");
+        assert!(json.contains("\"high\":5.30"), "{json}");
     }
 }

@@ -2,7 +2,7 @@
 // the layout asks first. Each field's value is kept from when it was first entered, so a field put back, or a form emptied
 // after it was sent, counts as nothing typed. A field saved and left as it is still counts: this cannot know it was saved.
 
-type Field = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+export type Field = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
 const isField = (e: EventTarget | null): e is Field =>
   e instanceof HTMLInputElement ||
@@ -17,6 +17,8 @@ const valueOf = (f: Field): string =>
 export interface Typing {
   /** True when a field still on the page differs from what it held when it was first entered. */
   typed(): boolean;
+  /** The connected fields that currently differ from what they held when first entered (AD-51). */
+  fields(): Field[];
   /** Forget everything: the page has moved on. */
   forget(): void;
   /** Stop listening. */
@@ -39,6 +41,10 @@ export function watchTyping(root: HTMLElement): Typing {
   return {
     typed: () =>
       [...before].some(([f, was]) => f.isConnected && valueOf(f) !== was),
+    fields: () =>
+      [...before]
+        .filter(([f, was]) => f.isConnected && valueOf(f) !== was)
+        .map(([f]) => f),
     forget: () => before.clear(),
     stop: () => {
       root.removeEventListener("focusin", entered);

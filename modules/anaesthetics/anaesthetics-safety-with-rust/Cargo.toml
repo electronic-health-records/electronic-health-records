@@ -2,7 +2,7 @@
 name = "anaesthetics-safety"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.98"
+rust-version = "1.99"
 publish = false
 authors = ["Joel Parker Henderson <joel@joelparkerhenderson.com>"]
 description = "Anaesthetic safety rules as a pure Rust library: how long somebody has gone without food and drink, and how much local anaesthetic they have had from everyone"

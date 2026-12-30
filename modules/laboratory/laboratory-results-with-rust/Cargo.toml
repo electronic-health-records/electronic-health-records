@@ -2,7 +2,7 @@
 name = "laboratory-results"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.98"
+rust-version = "1.99"
 publish = false
 authors = ["Joel Parker Henderson <joel@joelparkerhenderson.com>"]
 description = "Laboratory results as a pure Rust library: a flag that says when it does not know, and delta checks"

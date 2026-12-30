@@ -73,7 +73,7 @@ on purpose and seeing it fail (a mutation check), and say so in the changelog. T
 |---|---|
 | No dependency with a known vulnerability, a banned licence or an unknown source | `cargo deny` (advisories, bans, licences, sources) and `pnpm audit` in CI |
 | An advisory may be carried only with a reason and an expiry at most about six months ahead | `deny.toml` comments; `tests/advisory_expiry.rs` |
-| A new release is not taken until it is two days old (the cooldown); an exception is approved by the maintainer and recorded | The maintainer's cargo and pnpm settings; `minimumReleaseAgeExclude` in `pnpm-workspace.yaml`; the exception's `CHANGELOG.md` entry |
+| A new release is not taken until it is two days old (the cooldown); an exception is approved by the maintainer and recorded | The maintainer's cargo and pnpm settings; `minimumReleaseAgeExclude` in `pnpm-workspace.yaml`; the exception's `CHANGELOG.md` entry; a row in [the register of waivers](publish-age-waivers.md), checked by `scripts/check-publish-age-waivers.py` in the `docs-gates` gate |
 | Lockfiles are committed and builds use them | `--locked` in every Rust gate; `pnpm install --frozen-lockfile` in CI |
 | Each crate builds on the oldest Rust it claims | `rust-msrv` gate (QA-8) |
 | Releases carry build provenance and CycloneDX SBOMs | `.github/workflows/release.yml` |
@@ -94,7 +94,7 @@ The schedule below is what the files above already do, plus the times the mainta
 | Rust crates, npm packages, GitHub Actions, base images, Gradle | Dependabot opens one grouped pull request per ecosystem and directory, weekly (`.github/dependabot.yml`); a release younger than two days is not taken | **Proposed:** each weekly pull request merged or closed with a reason within 14 days, so no group falls more than a few weeks behind |
 | Pins that Dependabot is told to leave alone | `axum-test` majors (moves with `axa`), `er7` (moves with `hl7`), TypeScript majors (until the installed SvelteKit and typescript-eslint both take TypeScript 7), the Rust toolchain action's ref (moves with `rust-toolchain.toml`), the Android Gradle plugin (moves with the pinned Lily checkout) | With the thing each is pinned to, never alone; the reason is a comment beside each pin |
 | `axa` | From crates.io only, never a git dependency | When a release is published and past the cooldown |
-| The Rust toolchain | `rust-toolchain.toml` (1.100.1), the API image's builder and CI's toolchain job agree; one commit that also re-runs `cargo fmt` everywhere | **Proposed:** within a month of a stable release; the oldest Rust a crate claims (`rust-version`, 1.98) moves only when a dependency needs it, and the `rust-msrv` gate proves it |
+| The Rust toolchain | `rust-toolchain.toml` (1.101.0), the API image's builder and CI's toolchain job agree; one commit that also re-runs `cargo fmt` everywhere | **Proposed:** within a month of a stable release; the oldest Rust a crate claims (`rust-version`, 1.99) moves only when a dependency needs it, and the `rust-msrv` gate proves it |
 | Node | `engines` `=26` in the UI and the `node:26-slim` images | A new major only after it is an LTS line and SvelteKit supports it, in one commit with both |
 | The published crates (matcher, domain) | Semantic versions; a breaking change is a new major (0.x: a new minor) | With the change that needs it; the service moves to it from crates.io |
 

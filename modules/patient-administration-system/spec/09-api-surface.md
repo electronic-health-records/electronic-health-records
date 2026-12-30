@@ -172,6 +172,14 @@ An administrator registers who is told about changes: `POST /api/admin/subscript
 
 Send the complete opaque `state` from each menu reply with the next key to `POST /api/write-back/ivr/press`. The time menu includes an offer-specific value. An old bare `times` or a stale choice can repeat the choices or hand over to staff. It cannot book a time. Key 0 still goes back.
 
+For a [retryable voice action](10-persistence.md#voice-receipts-ad-102-fr-139), supply
+`press_id`, a fresh non-nil UUID for each physical key press. Repeat it only when
+redelivering that press with the same carrier, token, state and digit. Before link
+expiry the same completed press returns the original terminal reply, including
+its spoken words. A different press on a used link, a press after expiry or a
+caller without an ID gets the usual link-ended answer. An omitted or null ID
+retains the original single-use behaviour. Menus are live and can change.
+
 ## Repeated carrier messages (AD-101, FR-18, FR-44, FR-48)
 
 For `POST /api/write-back/texts`, `/api/write-back/replies` and `/api/write-back/batch`,

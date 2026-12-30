@@ -2,7 +2,7 @@
 name = "radiotherapy-safety"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.98"
+rust-version = "1.99"
 publish = false
 authors = ["Joel Parker Henderson <joel@joelparkerhenderson.com>"]
 description = "Radiotherapy safety rules as a pure Rust library: whether the next treatment of a course may be given, and radiation that a part of the body has had before"

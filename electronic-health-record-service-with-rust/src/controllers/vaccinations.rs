@@ -148,7 +148,8 @@ pub(super) async fn schedule(
                 })
             })
             .collect();
-        let records: Vec<VaccinationRecord> = list.entries.into_iter().map(|e| e.record).collect();
+        let records: Vec<VaccinationRecord> =
+            list.entries.iter().map(|e| e.record.clone()).collect();
         let standing = match set {
             Some(set) if !died => vaccination::stand(
                 set,
@@ -159,15 +160,15 @@ pub(super) async fn schedule(
             ),
             _ => Vec::new(),
         };
-        Ok(Json(VaccinationSchedule {
+        let said = list.say_whether_whole(VaccinationSchedule {
             basis: BASIS,
             worked_out_on: today.to_string(),
             schedule: set.map(ScheduleAnswer::from),
             stopped: died.then_some("death-recorded"),
             standing,
             questions_found,
-        })
-        .into_response())
+        });
+        Ok(Json(said).into_response())
     };
     read.await.unwrap_or_else(|e: ApiError| e.into_response())
 }

@@ -159,6 +159,11 @@ export const FI: Strings = {
       when: "Kun vaihdatte käyttötarkoitusta ylätunnisteessa (vain henkilöstö)",
       kept: "Kunnes suljette välilehden",
     },
+    draft: {
+      what: "Sivulle kirjoitetut tallentamattomat kentät, sidottuna tiliisi ja kyseisen sivun osoitteeseen",
+      when: "Kun käyttämätön istunto päättyy ja sinulla on tallentamattomia merkintöjä",
+      kept: "Kunnes kirjaudut takaisin samalle sivulle, joku muu kirjautuu sisään, kirjaudut ulos, 30 minuuttia kuluu tai suljet välilehden",
+    },
     login: {
       what: "Satunnaisluku keskeneräistä kirjautumista varten",
       when: "Kun aloitatte kirjautumisen",
@@ -314,6 +319,7 @@ export const FI: Strings = {
   names: {
     first: "Ensimmäinen etunimi",
     middle: "Muut etunimet",
+    noMiddleName: "Ei muita etunimiä",
     middleHint:
       "Erota useat välilyönneillä. Jätä tyhjäksi, jos niitä ei ole tai kukaan ei tiedä.",
     goesBy: "Kutsumanimi",

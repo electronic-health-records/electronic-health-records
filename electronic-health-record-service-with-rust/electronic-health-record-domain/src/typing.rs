@@ -698,4 +698,15 @@ mod tests {
             assert!(serde_json::from_value::<TypingRecord>(r).is_err(), "{kind}");
         }
     }
+
+    #[test]
+    fn a_line_and_a_list_of_specificities_may_be_exactly_the_limit() {
+        let mut r = abo(Abo::A, &"x".repeat(TEXT_LIMIT), T1);
+        assert_eq!(validate(&r, now()), Vec::<String>::new());
+        r.finding = Finding::HlaAntibody {
+            result: Detection::Detected,
+            specificities: vec!["DR4".into(); SPECIFICITY_LIMIT],
+        };
+        assert_eq!(validate(&r, now()), Vec::<String>::new());
+    }
 }

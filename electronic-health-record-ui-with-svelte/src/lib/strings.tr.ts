@@ -157,6 +157,11 @@ export const TR: Strings = {
       when: "Üst bilgiden amacı değiştirdiğinizde (yalnızca personel)",
       kept: "Sekmeyi kapatana kadar",
     },
+    draft: {
+      what: "Sayfada yazdığınız kaydedilmemiş alanlar, hesabınıza ve o sayfa adresine bağlıdır",
+      when: "Kaydedilmemiş yazınız varken boşta kalan oturum sona erdiğinde",
+      kept: "Aynı sayfada tekrar oturum açana, başka biri oturum açana, çıkış yapana, 30 dakika geçene veya sekmeyi kapatana kadar",
+    },
     login: {
       what: "Devam eden bir oturum açma işlemi için rastgele bir sayı",
       when: "Oturum açmaya başladığınızda",
@@ -311,6 +316,7 @@ export const TR: Strings = {
   names: {
     first: "İlk ad",
     middle: "Diğer adlar",
+    noMiddleName: "Diğer ad yok",
     middleHint:
       "Birden fazlaysa boşlukla ayırın. Yoksa veya kimse bilmiyorsa boş bırakın.",
     goesBy: "Kullandığı ad",

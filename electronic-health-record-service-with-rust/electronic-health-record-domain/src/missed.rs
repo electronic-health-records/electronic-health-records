@@ -227,4 +227,20 @@ mod tests {
         assert!(parse(&format!("{text}{}", list(&[("new", "Old")])), "mine").is_ok());
         assert!(parse(&format!("{text}{}", list(&[("old", "New")])), "mine").is_err());
     }
+
+    #[test]
+    fn a_list_at_each_limit_is_read() {
+        let code = "a".repeat(CODE_LIMIT);
+        let words = "x".repeat(WORDS_LIMIT);
+        let at_length = list(&[("unknown", "Unknown"), (&code, &words)]);
+        assert_eq!(parse(&at_length, "t").unwrap().len(), 2);
+        let many: Vec<(String, String)> = (1..MOST)
+            .map(|n| (format!("r{n}"), format!("Reason {n}")))
+            .collect();
+        let mut full = vec![("unknown", "Unknown")];
+        full.extend(many.iter().map(|(c, w)| (c.as_str(), w.as_str())));
+        assert_eq!(parse(&list(&full), "t").unwrap().len(), MOST);
+        full.push(("one-more", "One more"));
+        assert!(parse(&list(&full), "t").unwrap_err().contains("at most"));
+    }
 }

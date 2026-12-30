@@ -112,9 +112,14 @@ The API DTO is `care_pathway_matcher::CarePathway`: `name`,
    (update, delete, merge, erasure, native or FHIR) MUST lock its row,
    read it again under the lock and act on that (AD-38): a write that
    meets a delete, a merge or an erasure answers `404` and changes
-   nothing, and a merge folds the payloads as the locks show them. Two
-   updates that meet both succeed and the later replaces the earlier:
-   there is no `If-Match`, so the second writer is not told.
+   nothing, and a merge folds the payloads as the locks show them.
+   **A save from an older version (H-007).** `GET /{pid}`, the FHIR read
+   and both updates answer with an `ETag`: the row's `updated_at`, which
+   says nothing about the content. An update with `If-Match` MUST compare it
+   under the row's lock, and write nothing and answer `412` when it names
+   another version (`src/entity_tag.rs`). `If-Match` is optional: two
+   updates without it that meet both succeed, and the later replaces the
+   earlier. Delete and merge do not read it.
 5. `DELETE /api/care-pathways/{pid}` — soft-delete. `409`
    (`open_enrolments`) while any enrolment on it is `active` or `on_hold`,
    as for `POST /{pid}/erase` and the FHIR `DELETE` (AD-6): a retired
@@ -124,6 +129,9 @@ The API DTO is `care_pathway_matcher::CarePathway`: `name`,
    review date, urgency or tier MUST lock the enrolment, read it again
    under the lock and check that (AD-48, H-008): a hold, a review or a
    tier that meets a close answers `422` and writes nothing.
+   An enrolment's, a step's and a segment's `updated_at` MUST move forward
+   when the row changes, by any writer, and only then (AD-53, 2026-12-28); a
+   database trigger does it.
 6. `POST /api/care-pathways/match` — rank an explicit `{query,
    candidates}` set (no persistence). Each result carries the matcher's
    `evidence` (§6.21), with no value frequencies.
@@ -244,7 +252,13 @@ The API DTO is `care_pathway_matcher::CarePathway`: `name`,
    row counts what was left out (`rows_withheld`); the caller is not told.
    A job without a caller, queued before this rule, fails under enforcement.
    A job is shown and listed only to who submitted it; no administrator
-   sees another's. An `Idempotency-Key` of another's job is a `409`.
+   sees another's. For an export, if the caller's policy-relevant claims
+   (e-mail address or ABAC attributes) change after submission — whether a
+   grant is removed or a restriction is added — `may_use_job` refuses
+   status, list, download and cancel (`404` / omitted from list), while a
+   routine token refresh with unchanged attributes still works (AD-53,
+   AD-7). An `Idempotency-Key` of another's job (or one whose export
+   permissions no longer match) is a `409`.
 16. `GET /api/care-pathways/{pid}/masked` — the **masked view**:
    `provider_name` and `provider_id` masked to their last four characters
    (a value of fewer than eight is hidden whole, AD-48); every clinical
@@ -879,8 +893,9 @@ NOT move the replica's cursor past it. A payload that cannot be read is
 removed from the index, logged and counted, and MUST NOT hold the cursor back.
 
 A trigger records in `care_pathway_search_changes` the writing transaction's
-id and time on every `care_pathways` write. The time is kept there because no
-statement advances `care_pathways.updated_at`. `search_sync::spawn` reads
+id and time on every `care_pathways` write. The time is kept there and not read
+from `care_pathways.updated_at`, which moves only when what a reader is served
+changes. `search_sync::spawn` reads
 changes in `(change_xid, pid)` order and saves its cursor in
 `.search_sync_watermark.json` inside `CARE_PATHWAY_SEARCH_INDEX_PATH`, never
 past the oldest transaction running when the pass began. A cursor ahead of the
@@ -1272,7 +1287,8 @@ building anything further. Landed 2026-07-27.
   Not reached: the pathway it was merged into, which keeps what it took
   over (the answer's `merged_into` names it, to be erased itself); events
   already sent; another replica's recent events; link events in the recent
-  events; export files, until they expire; and backups. An index write
+  events; export files, until they expire and the sweep deletes them
+  (AD-53); and backups. An index write
   that an earlier update still owes can finish after the erasure and put
   the old text back in that replica's index until the next reindex. **Destructive** under ABAC (`/erase` is in
   `DESTRUCTIVE_POST_SUFFIXES`), so `access=write` cannot reach it.
@@ -1384,7 +1400,8 @@ the evidence bundle.
   backend with short-lived access-controlled URLs is a later step, as it
   is for person. Cancelling drops the output reference at once rather
   than at TTL, so a cancelled export stops serving clinical data
-  immediately.
+  immediately. At TTL the files of an ended job are deleted
+  (`src/bulk/retention.rs`, AD-53; [§10.4](../../spec/10-persistence.md)).
 - **Signing keys are out of scope** for the build script — a deployment
   secret, signed in the release pipeline.
 - **No ISO 14971 risk file, DPIA, Art. 30 record, EHDS data permit, or
@@ -1968,6 +1985,9 @@ the evidence bundle.
   `src/validation.rs`, the event/audit path, and the blanket auth + ABAC
   guard (§8; `/fhir/*` guarded, action from HTTP method). Supported search
   params: `_id`, `_lastUpdated`, `_count`, `identifier`, `name`, `status`.
+  `meta.lastUpdated` (the row's `updated_at`) MUST move forward with every
+  change to the stored name, payload or retirement, by any writer, and with no
+  other write; a database trigger does it (2026-12-28).
   Since 2026-12-26 (AD-53) `_lastUpdated` compares the stored instant
   shown as `meta.lastUpdated` on every retrieval path, before the page
   limit and total. Repeated bounds must all match. Following the

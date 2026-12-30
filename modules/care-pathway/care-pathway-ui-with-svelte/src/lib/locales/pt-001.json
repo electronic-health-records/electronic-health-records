@@ -95,6 +95,7 @@
   "edit.fallbackName": "percurso de cuidados",
   "edit.loading": "A carregar…",
   "edit.saveChanges": "Guardar alterações",
+  "edit.changedElsewhere": "Este percurso foi alterado depois de o ter aberto, pelo que as suas alterações não foram guardadas. Copie o que precisar e recarregue a página.",
   "form.name": "Nome",
   "form.careSetting": "Contexto de cuidados",
   "form.pathwayCode": "Código do percurso",

@@ -104,7 +104,11 @@ fi
 if [ "${EHR_CI_KEEP_CACHE:-}" != "1" ]; then
   PATH="$(printf '%s' "$PATH" | tr ':' '\n' | grep -v 'kache/shims' | paste -sd: -)"
   export PATH
-  unset RUSTC_WRAPPER CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER CC_KNOWN_WRAPPER_CUSTOM
+  # Unsetting these lets Cargo load build.rustc-wrapper or build.rustc-workspace-wrapper from configuration.
+  export RUSTC_WRAPPER=""
+  export RUSTC_WORKSPACE_WRAPPER=""
+  unset CARGO_BUILD_RUSTC_WRAPPER CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER
+  unset CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER CC_KNOWN_WRAPPER_CUSTOM
   case "${CC:-}" in *kache*) unset CC ;; esac
   case "${CXX:-}" in *kache*) unset CXX ;; esac
   case "${HOST_CC:-}" in *kache*) unset HOST_CC ;; esac
@@ -345,6 +349,7 @@ if [ "$mode" = "--smoke" ]; then
   gate docs-gates "$root" "python3 scripts/check-gates.py"
   gate docs-gate-coverage "$root" "python3 scripts/check-gate-coverage.py"
   gate docs-versions "$root" "python3 scripts/check-versions.py"
+  gate docs-publish-age-waivers "$root" "python3 scripts/check-publish-age-waivers.py"
   if [ "$script_docs" = true ]; then
     gate_script docs-hooks
     gate_script docs-preflight

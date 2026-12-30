@@ -280,6 +280,7 @@ fn the_ihi_rule_decides_only_when_it_is_on() {
             family: Some("Nguyen".into()),
             given: vec!["Lan".into()],
             goes_by: None,
+            no_middle_name: false,
         }],
         birth_date: Some("1980-03-14".into()),
         identifiers: vec![Identifier {

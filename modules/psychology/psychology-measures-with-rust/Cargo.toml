@@ -2,7 +2,7 @@
 name = "psychology-measures"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.98"
+rust-version = "1.99"
 publish = false
 authors = ["Joel Parker Henderson <joel@joelparkerhenderson.com>"]
 description = "Psychology measures as a pure Rust library: a questionnaire score never made from blanks, answers that need somebody now, and a change between two scores"

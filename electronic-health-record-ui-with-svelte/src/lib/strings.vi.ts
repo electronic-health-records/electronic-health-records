@@ -157,6 +157,11 @@ export const VI: Strings = {
       when: "Khi quý vị đổi mục đích ở đầu trang (chỉ nhân viên)",
       kept: "Đến khi quý vị đóng thẻ",
     },
+    draft: {
+      what: "Các trường chưa lưu bạn đã nhập trên trang, gắn với tài khoản của bạn và địa chỉ trang đó",
+      when: "Khi phiên không hoạt động kết thúc trong lúc bạn có nội dung chưa lưu",
+      kept: "Cho đến khi bạn đăng nhập lại trên trang đó, người khác đăng nhập, bạn đăng xuất, qua 30 phút hoặc đóng thẻ",
+    },
     login: {
       what: "Một số ngẫu nhiên cho lần đăng nhập đang diễn ra",
       when: "Khi quý vị bắt đầu đăng nhập",
@@ -307,6 +312,7 @@ export const VI: Strings = {
   names: {
     first: "Tên chính",
     middle: "Tên đệm",
+    noMiddleName: "Không có tên đệm",
     middleHint:
       "Cách nhau bằng dấu cách nếu có nhiều tên. Để trống nếu không có hoặc không ai biết.",
     goesBy: "Tên thường dùng",

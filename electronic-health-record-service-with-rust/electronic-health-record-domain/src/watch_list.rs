@@ -207,4 +207,13 @@ mod tests {
             vec!["the reason is too long"]
         );
     }
+
+    #[test]
+    fn a_reason_may_be_exactly_the_limit() {
+        assert!(end_problems(Some(&"x".repeat(REASON_LIMIT))).is_empty());
+        assert_eq!(
+            end_problems(Some(&"x".repeat(REASON_LIMIT + 1))),
+            ["the reason for ending is too long"]
+        );
+    }
 }

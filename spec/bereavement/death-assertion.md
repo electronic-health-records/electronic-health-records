@@ -2,7 +2,7 @@
 
 The rules for recording that a person has died (BV-1). A first draft for clinical and legal review: no clinician, medical examiner or bereaved person has reviewed it. The reasons and sources are on [bereavement](index.md).
 
-**Built:** the rules and the read model in `electronic-health-record-service-with-rust/electronic-health-record-domain/src/death.rs`, and the append-only store in `death_store.rs` (table `death_assertion_versions`, view `death_assertion_current`, migration 25). The routes are in `controllers/deaths.rs`. The banner on the patient and summary pages says so, and `DeathSection.svelte` reports and takes steps. An HL7 message with PID-29 or PID-30 stores a report, as below. FHIR is below. **The hold:** the outbox runner holds any event about a patient with a standing assertion, as below. Nothing enqueues and no sink exists, so nothing is held in use today. **The list:** `/api/death-reports` and the `/death-reports` page, as below.
+**Built:** the rules and the read model in `electronic-health-record-service-with-rust/electronic-health-record-domain/src/death.rs`, and the append-only store in `death_store.rs` (table `death_assertion_versions`, view `death_assertion_current`, migration 25). The routes are in `controllers/deaths.rs`. The banner on the patient and summary pages says so, and `DeathSection.svelte` reports and takes steps. The HL7 reader checks PID-29 and PID-30 for a report, as below. FHIR is below. **The hold:** the outbox runner holds any event about a patient with a standing assertion, as below. Nothing enqueues and no sink exists, so nothing is held in use today. **The list:** `/api/death-reports` and the `/death-reports` page, as below.
 
 ## The model
 
@@ -67,7 +67,15 @@ A stale `expected_version` is a 409 and a refused step a 422. Every read and wri
 
 ## Reports from a feed
 
-An HL7 ADT message with PID-29, or PID-30 of `Y`, stores a report from that feed and is answered `AA`. It never changes the identity record. HL7's `""` null is not a report, and a date beside an indicator of `N` is, under rule 1.
+On an accepted ADT message, a date in PID-29 or a `Y` in PID-30 reports a death.
+The feed stores the report separately from the identity record and answers `AA`.
+A date counts even beside `N` (rule 1). A blank, HL7's explicit null `""` or a
+placeholder year of `0000` alone reports nothing (ER-12). A `Y` with a placeholder
+still reports a death, with the date unknown.
+
+For a message refused before reading the patient, check the same two fields
+when readable. If they report a death the refusal must say that the report
+was not recorded (H-046). A refusal by itself says nothing about a death.
 
 | Case | What happens |
 |---|---|

@@ -152,6 +152,11 @@ export const ZH: Strings = {
       when: "在页眉中更改目的时（仅限工作人员）",
       kept: "直到您关闭标签页",
     },
+    draft: {
+      what: "你在页面上输入的未保存字段，与你的账号和该页面地址绑定",
+      when: "当存在未保存输入且空闲会话结束时",
+      kept: "直到你在同一页面重新登录、他人登录、你退出登录、经过30分钟或关闭标签页",
+    },
     login: {
       what: "用于正在进行的登录的随机数",
       when: "开始登录时",
@@ -292,6 +297,7 @@ export const ZH: Strings = {
   names: {
     first: "第一个名字",
     middle: "中间名",
+    noMiddleName: "无中间名",
     middleHint: "多个中间名请用空格分开。如果没有或无人知道，请留空。",
     goesBy: "常用名",
     goesByHint: "此人在大多数场合使用的名字，常常是中间名。",

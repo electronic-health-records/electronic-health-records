@@ -11,7 +11,7 @@ This is the short entry for people who use the project. The full user skill, wit
 
 ## Run it
 
-Podman with Compose (not Docker), or Rust 1.100.1 plus PostgreSQL 19; Node 26 and pnpm for the UI.
+Podman with Compose (not Docker), or Rust 1.101.0 plus PostgreSQL 19; Node 26 and pnpm for the UI.
 
 ```sh
 sh scripts/try-it.sh up      # full local stack with sign-in and 24 synthetic patients (see docs/tutorials/)

@@ -4,6 +4,292 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-30 — Document crates.io Trusted Publishing and npm provenance assessment (EH-29)
+
+- Add [docs/security/trusted-publishing.md](docs/security/trusted-publishing.md) assessing crates.io OIDC Trusted Publishing (applicable to all 7 published crates from GitHub Actions/GitLab CI, with step-by-step setup and multi-crate ordering caveats) and npm Trusted Publishing / `--provenance` (not needed today since all 6 UIs are `"private": true` container apps, with steps documented if a public package is ever extracted). Linked from [operations/release/checklist.md](operations/release/checklist.md) and [docs/security/index.md](docs/security/index.md), and ticked `EH-29` in [tasks.md](tasks.md).
+- Documentation only; no workflow, GitHub Environment, or registry setting was changed, and nothing was published.
+
+## 2026-12-30 — Record explicit "No middle name" and show it in duplicate comparisons (GN-4)
+
+- Add `HumanName::no_middle_name` (`bool`, omitted from JSON when `false`) and `HumanName::middle_name_is_consistent()` to `electronic-health-record-matcher` (`0.15.0`, breaking for field-by-field `HumanName` literals), adding no score weight while preserving `ExtraGivenName` review when compared against a record with middle names.
+- Validate `no_middle_name` in [patients_store.rs](electronic-health-record-service-with-rust/src/patients_store.rs) (`422` `middle_name_and_no_middle_name`, `DQ-58`), update [adt_feed.rs](electronic-health-record-service-with-rust/src/adt_feed.rs) to clear `no_middle_name` if a feed adds middle names and otherwise preserve it, update [openapi.rs](electronic-health-record-service-with-rust/src/openapi.rs), `openapi.json`, [data_dictionary.tsv](electronic-health-record-service-with-rust/src/data_dictionary.tsv), and [rules.csv](spec/data-quality/rules.csv).
+- Add the "No middle name" checkbox to clinician UI registration ([PatientFields.svelte](electronic-health-record-ui-with-svelte/src/lib/PatientFields.svelte)) and identity edit ([IdentityEditor.svelte](electronic-health-record-ui-with-svelte/src/lib/IdentityEditor.svelte), [identity-draft.ts](electronic-health-record-ui-with-svelte/src/lib/identity-draft.ts)), display "No middle name" in possible-duplicate comparisons ([patient.ts](electronic-health-record-ui-with-svelte/src/lib/patient.ts) `comparisonRows`), and add `noMiddleName` / `middleNameAndNoMiddleName` across all 27 UI locale files (non-English translations are machine-written and unreviewed). Updated [names.md](spec/patient-identity/names.md), [matcher spec](electronic-health-record-matcher-with-rust/spec/index.md), [AGENTS.md](AGENTS.md), and ticked `GN-4` in [tasks.md](tasks.md).
+- Verified `cargo fmt`, `cargo clippy --workspace --all-targets --all-features -- -D warnings`, matcher and service unit/census tests, rustdoc, UI lint, `svelte-check --tsgo`, `check:tests`, full Vitest suite with coverage, and docs/version/dictionary gates. Not done / not verified: FHIR R4/R5, HL7 v2 input parsing, and mobile apps do not carry or display `no_middle_name` yet; matcher `0.15.0` is not yet published to crates.io (`HO-17`); PostgreSQL and Playwright suites run in GitHub CI rather than locally; no clinician or speaker reviewed the wording.
+
+## 2026-12-30 — Draft feature-by-feature MHRA medical device qualification worksheet (UR-5)
+
+- Add [medical-device-assessment.md](governance/clinical-safety/medical-device-assessment.md) setting out the MHRA stand-alone software qualification questions and current repository facts for the core EPR baseline and all seven features in [uk-roadmap.md](spec/adoption/uk-roadmap.md), with every manufacturer verdict and basis column left blank (for `OQ-6` / `OQ-UR2`). Linked from `uk-roadmap.md` (also updating fluid balance from "no screen" to "API and UI screen"), `intended-use.md`, `dtac-answers.md`, and `16-open-questions.md`; ticked `UR-5` in [tasks.md](tasks.md).
+- Documentation only; no code changed. Not done / not verified: the full MHRA PDF could not be downloaded directly (compiled from published excerpts/summaries, so the manufacturer must verify against the live MHRA PDF before relying on it); no manufacturer, regulatory adviser, or Clinical Safety Officer has reviewed or completed any verdict.
+
+## 2026-12-30 — Ensure masked entries leak nothing via summaries, derived endpoints, links, or audit trails (EH-21, H-072, H-073)
+
+- Update [controllers/fhir.rs](electronic-health-record-service-with-rust/src/controllers/fhir.rs) so `condition_bundle` and `immunization_bundle` never emit "No problem has been recorded here" or "No vaccination is returned" when `list.incomplete().is_some()`, emitting only the `incomplete` warning instead.
+- Wrap [VaccinationSchedule](electronic-health-record-service-with-rust/src/controllers/vaccinations.rs) and [NutritionCriteria](electronic-health-record-service-with-rust/src/controllers/nutrition.rs) with `list.say_whether_whole(...)` (matching `FluidBalance`) and add `completeness`/`withheld` to their schemas in [openapi.rs](electronic-health-record-service-with-rust/src/openapi.rs) and `openapi.json`.
+- Add unit tests in `controllers/fhir.rs` and Postgres HTTP tests in [http_entry_labels.rs](electronic-health-record-service-with-rust/tests/http_entry_labels.rs) verifying masked entries leak nothing through summaries, derived endpoints, `due_to` links in JSON and FHIR R4/R5 (`condition-dueTo`, `CAUSE_NOT_SHOWN`, `CAUSE_RULED_OUT`), or `audit_events` before and after labelling and updates. Updated [spec/access-control/masking.md](spec/access-control/masking.md) (binding future `EH-11` feeder content to the same rule), [hazard-log.csv](governance/clinical-safety/hazard-log.csv) (`H-072`, `H-073` kept `open`), and ticked `EH-21` in [tasks.md](tasks.md).
+- Verified `cargo fmt`, `cargo clippy --workspace --all-targets --all-features -- -D warnings`, service unit/census tests, rustdoc, OpenAPI regeneration, and docs gates. Not done / not verified: `EH-11` feeder provenance is not yet built (rule is specified only); PostgreSQL integration tests run in GitHub CI rather than locally; no clinician or Clinical Safety Officer has reviewed `H-072` or `H-073`.
+
+## 2026-12-30 — Verify and close CQ-35 (patient page split and component/server unit tests)
+
+- Verify that `PhotoSection.svelte` and `IdentityEditor.svelte` are split out of `src/routes/patients/[id]/+page.svelte` and all five component/server test suites (`hooks-server.test.ts`, `proxy-handler.test.ts`, `patient-banner.test.ts`, `photo-section.test.ts`, `patient-page.test.ts`) exist and pass. Tick `CQ-35` in [tasks.md](tasks.md) and regenerate [spec/14-implementation-status.md](spec/14-implementation-status.md).
+- Documentation/task hygiene only; no application code changed. Deliberate mutation checks were not re-executed on `photo-section.test.ts` and `patient-page.test.ts`.
+
+## 2026-12-30 — Verify and close CQ-70 (Lily RecordEditor on patient identity form)
+
+- Verify that `IdentityEditor.svelte` and `identity-draft.ts` already meet `CQ-70` (using `@lilydesignsystem/svelte-record-editor` in-page on `/patients/[id]`, preserving untouched fields, keeping unsaved typing across background reads, updating `H-016` and `H-085`, and covered by `tests/unit/patient.test.ts`, `tests/unit/patient-page.test.ts`, and `tests/e2e/patients.spec.ts`). Tick `CQ-70` in [tasks.md](tasks.md) and regenerate [spec/14-implementation-status.md](spec/14-implementation-status.md).
+- Documentation/task hygiene only; no application code changed. No clinician or Clinical Safety Officer has reviewed `H-016` or `H-085`.
+
+## 2026-12-30 — Upgrade thiserror to 2.0.27 across all Rust workspaces and close HO-19
+
+- Update `thiserror` and `thiserror-impl` from `2.0.24` to `2.0.27` across all 14 Rust `Cargo.lock` files (now past Cargo's 2-day publish-age cooldown). Tick `HO-19` in [tasks.md](tasks.md) and regenerate [spec/14-implementation-status.md](spec/14-implementation-status.md).
+- Not taken: `fhir` `5.2.0` remains blocked upstream by the `libsqlite3-sys` native-links conflict between `fhir-sqlite-store` `0.8.0` and `sqlx-sqlite` `0.9.1`.
+- Verified workspace compilation across updated Rust manifests, `scripts/check-versions.py`, `scripts/generate-status.sh --check`, and `pre-push` smoke gates. Database integration tests and container builds were not run locally; GitHub CI covers them.
+
+## 2026-12-30 — Update privacy-row counts in UI Playwright smoke test for ehr.draft (AD-51)
+
+- Update [smoke.spec.ts](electronic-health-record-ui-with-svelte/tests/e2e/smoke.spec.ts) to expect `ehr.draft` in the privacy notice table (`5` rows by default, `6` with `EHR_THEME_COOKIE` enabled), matching the `ehr.draft` entry added by `AD-51`.
+- Verified Prettier, ESLint, `check:tests`, and Playwright `tests/e2e/smoke.spec.ts`. Full Playwright suite runs in GitHub CI.
+
+## 2026-12-30 — Preserve recorded decimal precision through store, REST, FHIR R4/R5, UI and print (EH-25, H-034, H-109)
+
+- Add [decimal.rs](electronic-health-record-service-with-rust/electronic-health-record-domain/src/decimal.rs) (`Decimal`, `DecimalRange`, `Ratio`, `parse_quantity_text`) to `electronic-health-record-domain` so recorded clinical decimals (such as `5.10` and `0.50`) keep their exact lexical trailing zeros via `serde_json`'s `arbitrary_precision` and ratios compare by exact integer cross-multiplication without passing through `f64`.
+- Update [observations_store.rs](electronic-health-record-service-with-rust/src/observations_store.rs), [fhir_observation.rs](electronic-health-record-service-with-rust/src/interop/fhir_observation.rs), [fhir_immunization.rs](electronic-health-record-service-with-rust/src/interop/fhir_immunization.rs) (exporting numeric vaccination `dose` as `doseQuantity` and prose in `note`), and [fhir_r5.rs](electronic-health-record-service-with-rust/src/controllers/fhir_r5.rs) (mounting `GET /fhir/R5/Immunization` with `recorded` preserved in `meta.lastUpdated`, updating `routes.rs`, `label_census.rs`, `audit_coverage.rs`, and `fhir_validator.rs`). Added `fhir_census::no_ratio_or_fhir_quantity_passes_through_f64` and end-to-end `5.10`/`0.50` assertions in `http_observations.rs`, `http_results.rs`, and `http_vaccinations.rs`.
+- Update clinician UI [api.ts](electronic-health-record-ui-with-svelte/src/lib/api.ts), [vitals.ts](electronic-health-record-ui-with-svelte/src/lib/vitals.ts), and [VitalsSection.svelte](electronic-health-record-ui-with-svelte/src/lib/VitalsSection.svelte) to preserve exact decimal spelling when sending (`JSON.rawJSON`), reading (`JSON.parse` reviver source context), displaying, correcting, retracting, and printing, with unit and component tests in [decimal-precision.test.ts](electronic-health-record-ui-with-svelte/tests/unit/decimal-precision.test.ts). Updated service and UI specs, [hazard-log.csv](governance/clinical-safety/hazard-log.csv) (`H-034`, `H-109`), and ticked `EH-25`.
+- Verified `cargo fmt`, `cargo clippy --workspace --all-targets --all-features -- -D warnings`, Rust unit/census tests, rustdoc, UI lint, `svelte-check --tsgo`, `check:tests`, full Vitest suite with coverage, and docs gates. Not done / not verified: lab `results` have no FHIR route yet; derived calculations (`derived_average`, `nutrition`, `fluid`) and standalone modules still use `f64` where noted; PostgreSQL integration tests and the external HL7 FHIR validator run in GitHub CI rather than locally; browsers without ES2025 `JSON.rawJSON` / reviver `context.source` fall back to JS `number`; no clinician or Clinical Safety Officer reviewed the hazard rows.
+
+## 2026-12-30 — Keep unsaved typing across idle sign-out for the same person only (AD-51, H-025)
+
+- Add [idle-draft.ts](electronic-health-record-ui-with-svelte/src/lib/idle-draft.ts) and wire it into [+layout.svelte](electronic-health-record-ui-with-svelte/src/routes/+layout.svelte), [+layout.server.ts](electronic-health-record-ui-with-svelte/src/routes/+layout.server.ts), and [typed.ts](electronic-health-record-ui-with-svelte/src/lib/typed.ts) so modified non-password/non-file fields are saved in tab-only `sessionStorage` (`ehr.draft`, 30-minute TTL) bound to the user's immutable subject and exact URL path when the idle limit hides the page. Signing back in as the same person on that page restores the fields once and clears the draft; any other user signing in, explicit sign-out, navigation to another page, expiry, or closing the tab clears it immediately. Listed `ehr.draft` in [privacy.ts](electronic-health-record-ui-with-svelte/src/lib/privacy.ts) and all 27 locale string files (non-English translations are machine-written and unreviewed), updated [UI spec](electronic-health-record-ui-with-svelte/spec/index.md) and [hazard-log.csv](governance/clinical-safety/hazard-log.csv) (`H-025`, kept `controlled-unreviewed`), and ticked `AD-51`.
+- Verified Prettier, ESLint, `svelte-check --tsgo`, `check:tests`, full Vitest suite (including `idle-draft.test.ts`, `privacy.test.ts`, `i18n.test.ts`), and `docs-hazard-log`. Not verified: live Keycloak redirect round-trip in a browser, and no clinician or CSO reviewed the wording or residual risk.
+
+## 2026-12-30 — Fix Rust 1.101 clippy lints and AD-53 export authz test in care-pathway
+
+- Replace six `bool::then` float-division closures flagged by Rust 1.101 `clippy::unnecessary_lazy_evaluations` in `care-pathway-service-with-rust` (`src/data_quality.rs`, `src/screening.rs`, `src/tba.rs`).
+- Update `an_export_holds_what_its_caller_may_read_and_is_theirs_alone` in [payload_reads_authz.rs](modules/care-pathway/care-pathway-service-with-rust/tests/payload_reads_authz.rs) to assert `404` on both `masked` and `full` exports when the owner's attributes change after submission (`AD-53`, `AD-7`) and `200` on a refreshed token with unchanged attributes.
+- Verified `sh scripts/gates/cpw-rust-clippy.sh` and `cargo fmt --check` locally; PostgreSQL 19 integration tests run in GitHub CI.
+
+## 2026-12-29 — List module UI pnpm-workspace.yaml files in ci-changes.sh (DEP-2)
+
+- Update [scripts/ci-changes.sh](scripts/ci-changes.sh) so changes to any of the five module UI `pnpm-workspace.yaml` files (now read by the clinician UI's `audit-ignore-expiry.test.ts` since `1d7abff23`) trigger `ui` and `docs` gates, fixing `docs-ci-changes` in CI.
+- Verified with `sh scripts/gates/docs-ci-changes.sh` (`all ci-changes checks passed`). No application code changed.
+
+## 2026-12-29 — Specify import safety rules before building any importer (ER-4)
+
+- Add `## Import safety rules (ER-4)` to [spec/data-exchange/index.md](spec/data-exchange/index.md) requiring non-baseline target refusal, real source column inventory comparison with named unmapped-column refusal, independent verifier expectations, zero side effects on failure (including PostgreSQL sequences), and allow-listed report output only. Ticked `ER-4` and regenerated status.
+- Specification only. No importer or verifier code was built or run.
+
+## 2026-12-29 — Reject care-pathway export access after caller permissions change (AD-53, AD-7)
+
+- Update `access::may_use_job` in [care-pathway-service-with-rust/src/controllers/access.rs](modules/care-pathway/care-pathway-service-with-rust/src/controllers/access.rs) to compare the caller's current policy-relevant claims (`sub`, `email`, and normalized ABAC `attrs`) against `job.params["caller"]` on every export job (masked or unmasked, native or FHIR), failing closed on any removed grant, added restriction, changed email, or missing snapshot while allowing routine token refreshes. Updated [care-pathway spec](modules/care-pathway/care-pathway-service-with-rust/spec/index.md), ticked `AD-53`, and regenerated status.
+- Verified `cargo fmt --check`, `cargo clippy --all-targets --all-features -- -D warnings`, and library unit tests in `care-pathway-service-with-rust`. PostgreSQL integration tests for care-pathway were not run locally; CI covers them.
+
+## 2026-12-29 — Enforce audit-ignore expiry across all six UI workspaces (DEP-2)
+
+- Extend [audit-ignore-expiry.test.ts](electronic-health-record-ui-with-svelte/tests/unit/audit-ignore-expiry.test.ts) to check `auditConfig.ignoreGhsas` review dates across all six UI `pnpm-workspace.yaml` files (including the RCM UI's `GHSA-fc5q-39xc-vjpf`), and update `DEP-2` in [tasks.md](tasks.md).
+- Verified Prettier, ESLint, `svelte-check --tsgo`, and Vitest unit test. `picomatch` latest on npm is still `4.0.7`, so `DEP-2` stays open.
+
+## 2026-12-29 — Show late_entry on summary, as-at, amendment and ended-adjustment lines (CA-9, H-103)
+
+- Include `late_entry` (when it happened and why it was entered later) in `allergyLine` (patient summary, as-at view, amendment target lines), `refusalText` (as-at view), ended adjustments in `AdjustmentsSection.svelte`, and adjustments on `/patients/[id]/as-at`, passing the site time zone where available. Updated [UI spec](electronic-health-record-ui-with-svelte/spec/index.md), [hazard-log.csv](governance/clinical-safety/hazard-log.csv) (`H-103`, status kept `controlled-unreviewed`), unit tests in `late-entry.test.ts`, and ticked `CA-9`.
+- Verified Prettier, ESLint, `svelte-check --tsgo`, `check:tests`, Vitest unit suite, and `docs-hazard-log`. Playwright browser tests were not run locally; no clinician or Clinical Safety Officer reviewed the wording or hazard rating.
+
+## 2026-12-29 — Finalize not-adopted note for self-hosted GitHub runners (LC-13)
+
+- Finalize the "Not adopted" paragraph for self-hosted GitHub runners on the public repository in [spec/local-ci.md](spec/local-ci.md), tick `LC-13`, and regenerate status.
+- Documentation only. No CI runner or workflow changed.
+
+## 2026-12-29 — Record written GPL licence boundary rule (ER-1)
+
+- Add the written GPL licence boundary rule to [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md) (ideas and findings from a GPL project may be read and written up; its code, schema, recordings and test data are never copied here), tick `ER-1`, and regenerate status.
+- Documentation only. No code, schema, or automated licence scanner changed.
+
+## 2026-12-29 — Upgrade axa 0.32.0, axa-test 0.23.0 and tokio 1.55.1 across all six services (HO-19)
+
+- Upgrade `axa` `0.31.1 -> 0.32.0` (with `axa-postgres-job-queue` `0.8.1 -> 0.8.2`), `axa-test` `0.22.1 -> 0.23.0`, and `tokio` `1.55.0 -> 1.55.1` across all six Rust service workspaces under Cargo's 2-day publish-age policy and Rust `1.99` MSRV.
+- Verified `cargo clippy` (with `-D warnings`) across all six services, `scripts/check-versions.py`, and `docs-crypto-providers`. Database integration tests and container builds were not run locally; CI covers them. `thiserror` 2.0.27 remains inside the 2-day cooldown until `2026-12-30T04:19Z` and `fhir` 5.2.0 remains blocked by the `libsqlite3-sys` native-links conflict.
+
+## 2026-12-29 — Align release workflows and PAS Rust builder image with 1.101.0 (HO-19)
+
+- Follow up on `8ba0f794d` (Rust 1.101.0, MSRV 1.99) by updating `.github/workflows/release.yml`, `modules/patient-administration-system/.github/workflows/release.yml`, `governance/container-supply-chain.csv` (`IMG-01`), the two PAS Rust `Containerfile`s (`sha256:80ef3a39...`), and `spec/benchmark.md` from `1.100.1`.
+- Verified `scripts/check-versions.py` and `scripts/gates/docs-containers.sh`. No release workflow or container build was triggered locally.
+
+## 2026-12-29 — Also clear RUSTC_WORKSPACE_WRAPPER in local CI (LC-27)
+
+- Export empty `RUSTC_WORKSPACE_WRAPPER` and unset `CARGO_BUILD_RUSTC_WRAPPER` and `CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER` in [scripts/ci-local.sh](scripts/ci-local.sh) unless `EHR_CI_KEEP_CACHE=1` is set, closing the `build.rustc-workspace-wrapper` fallback alongside `RUSTC_WRAPPER`. Updated [spec/local-ci.md](spec/local-ci.md) and [scripts/test_ci_local.sh](scripts/test_ci_local.sh).
+- Verified with `sh scripts/test_ci_local.sh`. No user Cargo configuration was changed; other compiler caches were not tested.
+
+## 2026-12-29 — Run Svelte type checks on TypeScript 7.1.2 side-by-side (AD-94)
+
+- Install TypeScript 7.1.2 as `@typescript/native` (`npm:typescript@^7.1.2`) with `@sveltejs/ts-content-mapper` `^0.2.2`, add `contentMappers` to each `tsconfig.json`, and switch `check` to `svelte-check --tsgo` across all six Svelte UIs. Keep `typescript` `^6.0.3` side-by-side for `typescript-eslint` (upstream `#10940`) and `openapi-typescript`, with no publish-age waivers needed.
+- Fix the `CalendarViewMode` type import collision in the PAS UI (`calendar-labels.ts`, `appointments/+page.svelte`) and untyped SVAR `Grid`/`Kanban` component prop typing in the Care Pathway UI (`Dashboard.svelte`, `board/+page.svelte`) exposed by TS 7 checking.
+- Verified Prettier, ESLint, `svelte-check --tsgo`, `check:tests` (where configured), and Vitest unit suites across all six UIs. Playwright browser suites were not run locally; CI covers them.
+
+## 2026-12-29 — Align mutation-testing notes with completed HO-20 run
+
+- Update the stale note in [mutation-testing.md](docs/maintainability/mutation-testing.md) and the earlier `HO-20` entry in the [service changelog](electronic-health-record-service-with-rust/CHANGELOG.md) so both point to the completed 1,458-mutant service run recorded above them.
+- Documentation only. No mutation run was repeated and no code or test changed.
+
+## 2026-12-29 — Find patient and proxy links left on merged records (AD-52, H-020)
+
+- The [read-only check](operations/data-checks/ad-52-access-after-merge.sql) lists the old and surviving patient IDs and the missing relationship kind. It omits account IDs.
+- Synthetic data only. No site check, clinical review, automatic reminder or change to anyone’s access.
+
+## 2026-12-29 — Find records beyond the merge limit (CQ-50, H-008, H-020)
+
+- The [manual check](operations/data-checks/cq-50-overlong-merges.sql) lists each patient ID whose lookup would cross a seventeenth active merge. This includes cycles and excludes shorter branches of the same group.
+- Synthetic records only. No site data check, automatic repair, change to service behaviour or clinical review.
+
+## 2026-12-29 — Stop the UI during an active response (EAD-34)
+
+- Replace two fixed delays in the [shutdown test](electronic-health-record-ui-with-svelte/tests/unit/container-server.test.ts). The response body is held until the stop signal. A temporary server that exited immediately failed the test.
+- The five-second assertion and the production server are unchanged. No Podman stop or live traffic test.
+
+## 2026-12-29 — Correct the 0.6.0 trainer exercises (TO-9, H-018, H-021, H-044, H-059)
+
+- Align the [lessons](operations/release/trainer-notes-0.6.0.md) with the roles allowed to record allergies, review feed messages, read team tasks and follow up referrals. Check that task 201 appears and the team's hidden count stays separate.
+- Tested English screens with synthetic responses and the service separately with PostgreSQL. No permissions changed. No live teaching deployment, trainer review or clinical validation.
+
+## 2026-12-29 — Concurrent reviews and patient merges (AD-43, H-008, H-020, H-024)
+
+- Test which verdict stands and whether access continues when the first reviewer commits or rolls back. Check opposite merges with a real database wait. The [mutation follow-up](docs/maintainability/mutation-testing.md#concurrent-reviews-and-library-checks-2026-12-29-ad-43) confirms ten more catches.
+- Synthetic data only. No change to clinical decisions or access rules. No clinical review, HTTP concurrency test or full mutation rerun.
+
+## 2026-12-29 — Honour the local compiler cache setting (LC-27)
+
+- An unset `RUSTC_WRAPPER` let Cargo load a configured wrapper. Local CI now sets it to an empty string by default and keeps the existing opt-in.
+- Tested both settings in the local runner and reproduced the fallback in a temporary offline crate. No change to the user's Cargo settings. Other build caches were not tested.
+
+## 2026-12-29 — Check the actual package versions before release (SF-5)
+
+- Read the API crate version and the top-level UI version from the manifests. A workspace or nested version could hide a mismatch. The [manual release guide](operations/release/by-hand.md) uses the same check.
+- Tested locally with fixture manifests and the workflow's version step. No release was triggered and no image was published.
+
+## 2026-12-29 — Verify CI and release evidence (CQ-20, SF-5, SF-9)
+
+- [CI on `ef84faace`](https://github.com/electronic-health-records/electronic-health-records/actions/runs/52403232774) passed 31 jobs including [Docs](https://github.com/electronic-health-records/electronic-health-records/actions/runs/52403232774/job/162096964953) and [ci-ok](https://github.com/electronic-health-records/electronic-health-records/actions/runs/52403232774/job/162105956293). Eight conditional jobs were skipped.
+- Confirmed the action pins in both workflows and the [v0.5.0 release run](https://github.com/electronic-health-records/electronic-health-records/actions/runs/52113951705). No new tag, release or workflow run was requested for this check.
+
+## 2026-12-28 — Finish the service mutation review (HO-20, H-008, H-024)
+
+- [List every miss and timeout](docs/maintainability/mutation-testing.md#service-results-2026-12-28-ho-20) from the 1,458 changes. Test access log fields, review verdicts and the 500-character limit. The audit date test now prepares its own schema on an empty database.
+- No change to audit or emergency access decisions. Synthetic records only. No clinical review. The repeat covered selected library changes and did not run database tests against mutated code.
+
+## 2026-12-28 — Check the merge clash report (HO-20, H-020)
+
+- [Review 46 merge misses](docs/maintainability/mutation-testing.md#merge-and-unmerge-ho-20). Test the birth order rule and report pagination. Correct the API description of the existing report, including when a page has a continuation.
+- Synthetic records only. No change to merge decisions, access or stored records. No clinical review or repeat mutation run.
+
+## 2026-12-28 — Check HL7 identifiers, warnings and log masking (HO-20, H-021)
+
+- [Three more mutation misses](docs/maintainability/mutation-testing.md#three-more-hl7-misses-ho-20) prompted tests of a national number with either marker alone, an absent sex code and malformed segment IDs.
+- Synthetic messages only. No production behaviour change or clinical review. The ongoing run uses the earlier tests.
+
+## 2026-12-28 — Classify the voice receipt in the schema check (AD-102, FND-105)
+
+- The patient administration check now accounts for the [localised message](modules/patient-administration-system/spec/10-persistence.md#voice-receipts-ad-102-fr-139) stored for playback. The action has its own column.
+- No change to stored data or call handling. No live carrier test.
+
+## 2026-12-28 — Read a death report on a refused HL7 message (HO-20, H-046)
+
+- Check that the early refusal path recognises a report even without a patient name and distinguishes a placeholder from a report. Cover the administrative sex codes and their warnings. Correct the [feed description](spec/bereavement/death-assertion.md#reports-from-a-feed).
+- Synthetic messages only. Feed handling is unchanged. No clinical review. The ongoing mutation run uses the earlier tests.
+
+## 2026-12-28 — Check audit search boundaries (HO-20, AU-2)
+
+- Correct the API table for the existing audit search. [Review 15 mutation misses](docs/maintainability/mutation-testing.md#audit-search-and-export-ho-20) and test date precision, filter errors and the extra row used to detect another page.
+- No change to search or export behaviour. The original mutation run is still in progress and does not include the new tests.
+
+## 2026-12-28 — Retry a completed voice reminder action (AD-102, H-043, H-062)
+
+- A carrier can identify a key press and [recover its original spoken answer](modules/patient-administration-system/operations/runbook.md#retry-voice-presses-ad-102) before the link expires. The link claim and appointment change now commit with the receipt. This also makes reply-link claims atomic for callers without a press ID.
+- PAS migration 109 is required. No replay for unidentified presses, expired links or earlier actions without a receipt. No live carrier test, clinical review or repair of earlier deliveries.
+
+## 2026-12-28 — Test the reasons reported by audit verification (HO-20)
+
+- A service unit test covers the three distinct reasons for a broken row and the three outcomes without a break. The [first five misses](docs/maintainability/mutation-testing.md#first-audit-results-2026-12-28) are accounted for.
+- No change to verification or clinical behaviour. The full mutation run is still in progress and uses the earlier tests.
+
+## 2026-12-28 — Check earlier merges for stranded follow-ups (AD-99, H-020, PAS H-35)
+
+- A [read-only report](modules/patient-administration-system/operations/ad-99-follow-ups.sql) separates evidence of a merge from requests naming a different person from their episode. It includes closed episodes and handled requests.
+- Synthetic records only. No automatic correction or clinical review. Merges without a local audit pair or a request mismatch still need upstream history.
+
+## 2026-12-28 — Build only the library tests used for service mutation testing (HO-20)
+
+- The build step now takes the same `--lib` argument as the test step. A temporary crate with a deliberately unbuildable integration target reproduced the fault and caught its one library mutation after the fix.
+- The service run is still outstanding. No change to regular CI test selection or to the separate domain run.
+
+## 2026-12-28 — Review earlier patient administration merges and group cancellations (AD-49)
+
+- Two [read-only reports](operations/data-checks/README.md#patient-administration) flag communication choices left behind after a merge and group appointments to check against cancellation requests (H-020, H-062, PAS H-28 and H-25).
+- Synthetic records only. No automatic correction, live data check or clinical review. Some merges left no audit pair and some cancellations left no receipt. Those need upstream evidence.
+
+## 2026-12-28 — Refreshing a team's tasks across pages (AD-24, H-059)
+
+- A refusal on a later page now removes the entire list. When a later page fails to load during a refresh, staff keep the previous list and see its original read time with a warning.
+- Browser tests use synthetic responses. No live service or clinical review. Who handles tasks hidden by consent remains open (OQ-AD3).
+
+## 2026-12-28 — Versions set for service and clinician UI 0.6.0, domain 0.6.1; not yet released (HO-17)
+
+- **Nothing is tagged or published.** What the release will hold: [service](electronic-health-record-service-with-rust/CHANGELOG.md), [clinician UI](electronic-health-record-ui-with-svelte/CHANGELOG.md), [trainer notes](operations/release/trainer-notes-0.6.0.md). The service library is not source-compatible with 0.5.0; the domain crate is compatible with 0.6.0. The matcher stays at 0.14.0 (only a test was added). Rust stays at 1.100.1: no 1.101.0 container image exists yet.
+- Not done / not verified: the trainer notes were written without opening the screens. No clinical review.
+
+## 2026-12-28 — Mutation testing of the whole domain crate, and the script that runs it (QI-25)
+
+- `sh scripts/mutants.sh domain` tests every file of the record's domain crate: 2,374 mutants, 5 missed. Tests were
+  written for rules no test held, among them the approval of a pathway and of a form, the pack loader's checks, and
+  many longest-value limits. No fault was found in the code.
+- **Fixed:** `scripts/mutants.sh service` failed before testing anything, and `--in-diff` found nothing to test.
+- Not done / not verified: the service's own examined files have not been run again; three missed mutants change
+  nothing observable, one is known, and one (an IHI vector written two ways is refused) is left undecided. Not a CI
+  gate. No clinician has read the rules these tests hold.
+
+## 2026-12-28 — A team's task list can be read past 200 (AD-24, H-059)
+
+- **Fixed:** a team with more than 200 open tasks could see only the 200 due first. The list now says where the next
+  page starts, `GET /api/tasks?team=&after=` reads it, and the team's page has "Show more results".
+- Closing a task between pages does not make the next page skip one. After a close the page reads as many pages again.
+- Not done / not verified: a task raised while you page, with an earlier due day, shows only on reading again. Each page
+  read is one more audit entry, with a row for each patient listed. Who handles tasks hidden for a patient's refusal is
+  still not decided (OQ-AD3). No clinician has tried it.
+
+## 2026-12-28 — The two fuzz workspaces with lock files have a supply-chain policy (CQ-23 in part)
+
+- The record matcher's and the record service's `fuzz` workspaces have a `deny.toml`, so `cargo deny` in CI now checks
+  their advisories, licences and sources. Both pass. Each allows the NCSA licence for `libfuzzer-sys` only; the service's
+  carries the one advisory ignore the service does, with the same expiry date.
+- A committed `Cargo.lock` with no `deny.toml` beside it now fails the document gates.
+- Not checked: three other fuzz workspaces (care pathway's two and patient administration's) commit no lock file.
+
+## 2026-12-28 — List what two older feed faults may have left (AD-49 in part, H-021)
+
+- Two new read-only [data checks](operations/data-checks/README.md) list patients the HL7 feed registered with no number,
+  and family names still shown because a message put them there, which may be a maiden name.
+- Both list more than the fault: the messages and the name types were not kept, so a sender with no number and a real
+  change of name appear too. A person decides. Tested on made-up rows; no real database was checked.
+
+## 2026-12-28 — The HL7 feed no longer reads a visit number as a patient number (AD-1 in part, H-021)
+
+- **Clinical safety fault, fixed for new messages.** Every identifier in PID-3 was read as the same kind of number, so a
+  visit number equal to another patient's record number found that patient, and could rename them and add an address and
+  telephone to them. Now only a patient's numbers are read: see [the HL7 guide](operations/hl7/README.md#what-a-message-does).
+- **Changes what matches.** A record number (`MR`, `MRN` or no type) is stored as before. A number of another kind is
+  stored with its type in the name, so one stored earlier from such a type (`PI`, say) no longer matches: the message
+  waits for a person if the matcher thinks the patient may exist, and otherwise registers a second record. A sender with
+  local type codes must list them in `EHR_MLLP_PATIENT_ID_TYPES` before upgrading.
+- Not done: numbers already stored kept no type, so a visit or account number among them cannot be told apart, can still be
+  matched, and nothing lists them; what to do about stored identifiers is an open decision. A visit number sent with no type
+  is still read. Tried with made-up messages only, against no real sender.
+
+## 2026-12-28 — A register of each time the two-day publish wait was waived (EH-28)
+
+- [The register](docs/security/publish-age-waivers.md) lists the standing and one-off waivers, with who allowed each and
+  whether the other locked versions were compared. A check in the docs gate and the pre-push check fails when a pnpm
+  exemption is not listed, or a changelog uses an override spelling on a date with no row.
+- It shows gaps: many entries did not record the comparison, a few do not say who allowed the waiver, and one refresh did
+  let in four packages under a day old (put back the same day, except in the clinician UI).
+- Not done: the older rows come from the changelogs' words, and no lock file was re-read. A waiver given on a command
+  line and written nowhere is not caught, and nothing checks the age of a locked package.
+
 ## 2026-12-28 — Two module images list their crates
 
 - **Changed:** the care pathway and patient administration service images ship their `Cargo.lock`, as the record's API image does, so that a scanner sees the crates and not only the Debian packages. The care pathway build also runs `--version` once, so that a missing library fails the build.

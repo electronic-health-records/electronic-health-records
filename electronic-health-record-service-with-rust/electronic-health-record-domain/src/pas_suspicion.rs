@@ -508,4 +508,22 @@ mod tests {
                 .contains("cannot remove one")
         );
     }
+
+    #[test]
+    fn an_amendment_of_one_field_alone_is_still_sent() {
+        let p = profile("wales");
+        let was = cancer();
+        let sent = |edit: fn(&mut Suspicion)| {
+            let mut now = was.clone();
+            edit(&mut now);
+            amendment(&was, &now, "corrected", "R", &p)
+                .unwrap()
+                .is_some()
+        };
+        assert!(sent(|s| s.by = "Dr Ana Price".into()));
+        assert!(sent(
+            |s| s.point_of_suspicion = "2026-06-29T10:00:00Z".into()
+        ));
+        assert!(sent(|s| s.subtype.as_mut().unwrap().code = "02".into()));
+    }
 }

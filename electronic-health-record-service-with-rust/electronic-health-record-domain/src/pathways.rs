@@ -990,4 +990,58 @@ mod tests {
         .unwrap();
         assert_eq!(planned.priority, Priority::Urgent);
     }
+
+    #[test]
+    fn a_pathway_is_approved_only_with_a_name_and_a_day() {
+        let mut p = pathway("suspected-cancer-wales", 1).unwrap().clone();
+        let mut approved = |by: &str, on: &str| {
+            p.approved_by = by.into();
+            p.approved_on = on.into();
+            p.approved()
+        };
+        assert!(approved("Dr A", "2026-12-01"));
+        assert!(!approved("Dr A", " "));
+        assert!(!approved(" ", "2026-12-01"));
+    }
+
+    #[test]
+    fn a_catalogue_entry_that_lacks_a_part_is_refused() {
+        let good = pathway("suspected-cancer-wales", 2).unwrap().clone();
+        assert!(check(&good).is_ok());
+        let refused = |edit: fn(&mut Pathway)| {
+            let mut p = pathway("suspected-cancer-wales", 2).unwrap().clone();
+            edit(&mut p);
+            check(&p).is_err()
+        };
+        assert!(refused(|p| p.id = " ".into()));
+        assert!(refused(|p| p.title = " ".into()));
+        assert!(refused(|p| p.sources.clear()));
+        assert!(refused(|p| p.subtypes.as_mut().unwrap().scheme = " ".into()));
+        assert!(refused(|p| p.subtypes.as_mut().unwrap().title = " ".into()));
+        assert!(refused(|p| p.subtypes.as_mut().unwrap().source = " ".into()));
+        assert!(refused(|p| p.subtypes.as_mut().unwrap().codes.clear()));
+        assert!(refused(
+            |p| p.subtypes.as_mut().unwrap().codes[0].name = " ".into()
+        ));
+        assert!(!refused(|p| p.targets[0].days = MAX_DAYS));
+        assert!(refused(|p| p.targets[0].days = MAX_DAYS + 1));
+    }
+
+    #[test]
+    fn only_the_factors_chosen_raise_the_priority() {
+        let mut p = pathway("obstructive-sleep-apnoea", 1).unwrap().clone();
+        let mut raising = p.factors[0].clone();
+        raising.id = "not-chosen".into();
+        raising.priority = Priority::Stat;
+        p.factors[0].priority = Priority::Routine;
+        p.factors.push(raising);
+        let chosen = [p.factors[0].id.clone()];
+        let c = Choice {
+            factors: &chosen,
+            ..Choice::default()
+        };
+        let start = at("2026-11-09T09:00:00Z");
+        let plan = plan(&p, &c, start, start, jiff::tz::TimeZone::UTC).unwrap();
+        assert_eq!(plan.priority, Priority::Routine);
+    }
 }

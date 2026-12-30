@@ -1,6 +1,6 @@
 //! Merge and unmerge routes (task ID-5): `POST /api/patients/{id}/merge`,
 //! `POST /api/patients/{id}/unmerge` and `GET /api/patients/{id}/links`; and `GET /api/patient-links/clashes`,
-//! the merged groups that hold two different verified national identifiers (CQ-46).
+//! merged groups with conflicting verified identifiers or birth orders (CQ-46, MB-1).
 //!
 //! `{id}` is always the record that **survives**; the body names the record merged away. Merging is
 //! an administrator's act (`PatientLink` in the policy table); a clinician may read the links. Each
@@ -331,7 +331,7 @@ struct ClashPage {
     after: Option<String>,
 }
 
-/// `GET /api/patient-links/clashes`: the merged groups that hold two different verified national identifiers, as
+/// `GET /api/patient-links/clashes`: conflicting verified identifiers or birth orders in merged groups, as
 /// record ids and the matcher's codes (CQ-46). For a clinical administrator; it changes nothing. Audited with the
 /// counts, and in the log of each record it names (EHDS-1).
 async fn clashes(

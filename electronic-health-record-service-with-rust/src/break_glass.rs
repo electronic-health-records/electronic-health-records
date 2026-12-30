@@ -544,6 +544,12 @@ mod tests {
     use super::*;
 
     #[test]
+    fn the_review_stores_the_verdict_the_auditor_gave() {
+        assert_eq!(Outcome::Appropriate.as_str(), "appropriate");
+        assert_eq!(Outcome::Inappropriate.as_str(), "inappropriate");
+    }
+
+    #[test]
     fn the_review_limit_is_a_whole_number_of_hours_when_set_and_the_default_only_when_absent() {
         assert_eq!(due_hours_from(None), Ok(DEFAULT_REVIEW_DUE_HOURS));
         assert_eq!(due_hours_from(Some("24")), Ok(24));

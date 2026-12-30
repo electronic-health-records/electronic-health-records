@@ -43,7 +43,10 @@ async fn schema(db: &Pool) -> Result<Vec<String>> {
         .collect()
 }
 
-async fn with_fresh_database<T>(url: &str, work: impl AsyncFnOnce(&Pool) -> Result<T>) -> T {
+pub(super) async fn with_fresh_database<T>(
+    url: &str,
+    work: impl AsyncFnOnce(&Pool) -> Result<T>,
+) -> T {
     let admin = connect(url).await.expect("connect");
     let name = format!("pas_qual26_{}", uuid::Uuid::new_v4().simple());
     admin

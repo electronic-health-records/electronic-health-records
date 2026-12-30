@@ -35,6 +35,7 @@ async fn person(db: &PgPool) -> String {
             family: Some(format!("Zzam{nanos}")),
             given: vec!["Sam".into()],
             goes_by: None,
+            no_middle_name: false,
         }],
         birth_date: Some("1975-06-01".into()),
         ..Default::default()
@@ -46,7 +47,7 @@ fn heart(value: f64) -> ObservationRecord {
     ObservationRecord {
         reassesses: None,
         code: "8867-4".into(),
-        value: Some(value),
+        value: electronic_health_record::decimal::Decimal::from_f64(value),
         unit: Some("/min".into()),
         absent_reason: None,
         range: None,

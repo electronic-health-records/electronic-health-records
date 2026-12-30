@@ -190,6 +190,7 @@ const PATIENT_PROBLEM: Record<string, keyof PatientProblemWords> = {
   temporary_identity_reason_required: "temporaryIdentityReasonRequired",
   birth_order_not_possible: "birthOrderNotPossible",
   goes_by_not_a_given_name: "goesByNotAGivenName",
+  middle_name_and_no_middle_name: "middleNameAndNoMiddleName",
   multiple_birth_reason_required: "multipleBirthReasonRequired",
 };
 

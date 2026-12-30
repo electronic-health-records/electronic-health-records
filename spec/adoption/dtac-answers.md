@@ -36,7 +36,7 @@ release they ship (this repository's service is 0.2.0, a scaffold).
 
 | Code | Draft | Evidence |
 | --- | --- | --- |
-| C1.1.1, C1.1.2 | **Theirs.** Whether a release is software as a medical device depends on its intended purpose as marketed. Some planned functions (decision support, early-warning scores) would need the MHRA boundary assessed. No intended purpose is signed | [compliance](../12-compliance.md), [draft intended use](../../governance/clinical-safety/intended-use.md) |
+| C1.1.1, C1.1.2 | **Theirs.** Whether a release is software as a medical device depends on its intended purpose as marketed. Some planned functions (decision support, early-warning scores) would need the MHRA boundary assessed. No intended purpose is signed | [compliance](../12-compliance.md), [draft intended use](../../governance/clinical-safety/intended-use.md), [draft medical device worksheet](../../governance/clinical-safety/medical-device-assessment.md) |
 | C1.2 | **Yes**: it is designed to support direct care | [purpose](../01-purpose-and-vision.md) |
 | C1.2.1 | Not applicable (in scope of DCB0129) | |
 | C1.2.2 | **No.** Clinical risk management is drafted, not done to DCB0129: no Clinical Safety Officer is appointed, and nothing is signed | [risk management plan](../../governance/clinical-safety/risk-management-plan.md) |

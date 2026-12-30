@@ -57,6 +57,26 @@ describe("CarePathwayRepository", () => {
     expect(calls[0]?.url).toBe("http://svc.test/api/care-pathways/p1");
   });
 
+  it("getForEdit() keeps the version read, and update() sends it back", async () => {
+    const calls: RequestInit[] = [];
+    const fetchFn = vi.fn(async (_url: unknown, init?: RequestInit) => {
+      calls.push(init ?? {});
+      return new Response("{}", {
+        status: 200,
+        headers: { "content-type": "application/json", etag: 'W/"42"' },
+      });
+    }) as unknown as typeof fetch;
+    const repo = new CarePathwayRepository(
+      new ApiClient({ baseUrl: "http://svc.test", fetch: fetchFn }),
+    );
+    const { version } = await repo.getForEdit("p1");
+    expect(version).toBe('W/"42"');
+    await repo.update("p1", pathway, version);
+    expect(new Headers(calls[1]?.headers).get("if-match")).toBe('W/"42"');
+    await repo.update("p1", pathway);
+    expect(new Headers(calls[2]?.headers).has("if-match")).toBe(false);
+  });
+
   it("get() URL-encodes the pid", async () => {
     const { repo, calls } = spyClient();
     await repo.get("a/b 1");

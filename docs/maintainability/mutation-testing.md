@@ -2,12 +2,231 @@
 
 A mutation run changes the code one small way at a time (a `<` becomes `<=`, a match arm is deleted, a function
 returns a constant) and runs the tests against each change. A change the tests do not notice is a **missed** mutant:
-behaviour no test pins. Every missed mutant here is killed by a new test, or listed below with the reason it cannot be.
+behaviour no test pins. The completed reviews below distinguish added tests from changes that remain.
+The [service results](#service-results-2026-12-28-ho-20) list the original
+misses separately from the repeats.
 
 **How to run:** `sh scripts/mutants.sh matcher` or `sh scripts/mutants.sh service` (cargo-mutants; the examined files
-are each crate's `.cargo/mutants.toml`, chosen by hazard weight); `--in-diff main` tests only the lines a branch
+are each crate's `.cargo/mutants.toml`, chosen by hazard weight); `sh scripts/mutants.sh domain` does every file of the
+domain crate with that crate's own tests, in about 40 minutes; `--in-diff main` tests only the lines a branch
 changed; `sh scripts/mutants.sh modules` does the small rule libraries, all of them in about eleven minutes. Not a CI gate: a full service run takes hours, and a scheduled run was declined (PR-8). Run it before a release
 and after changing an examined file.
+
+## Service test targets (HO-20)
+
+Run `sh electronic-health-record-service-with-rust/tests/mutation-targets.sh` to check the
+service configuration on a temporary crate. It has one library mutation and an integration
+target that fails to compile if Cargo builds it. The library test must catch the mutation.
+
+With cargo-mutants 27.1.0, `additional_cargo_test_args` sent `--lib` only to the final
+test command. The preceding `cargo test --no-run` still built the integration targets
+for every mutation. The probe failed at that build. With `additional_cargo_args` both
+commands take `--lib`, and the probe caught its one mutation. This check says nothing
+about how many of the service's mutations its tests catch. The separate domain run uses
+`--no-config` and still runs its integration tests.
+
+### Service results (2026-12-28, HO-20)
+
+`sh scripts/mutants.sh service` ran the selected files with four jobs in
+about two hours. The baseline ran 531 service and 502 domain library tests.
+The [list of every miss and timeout](service-mutants-2026-12-28.txt) uses
+the original source positions. The source and library settings match
+`83b473f67`. The run started before the new tests below.
+
+| First run | Count |
+|---|---:|
+| Caught by a test | 1,084 |
+| Missed | 162 |
+| Did not compile | 168 |
+| Timed out | 44 |
+| Total | 1,458 |
+
+The original test timeout was 20 seconds, set from a four-second baseline.
+A separate run on the library tests at `6711ef1c3` used 120 seconds. It included
+every timeout and 34 original misses. The two changes to the search read
+limit moved from the call site to `SEARCH_READ`. The tool also selected nine
+previously caught field removals. All nine were caught again.
+
+| Selected for repeat | Caught | Missed | Timed out |
+|---|---:|---:|---:|
+| 44 timeouts | 42 | 2 | 0 |
+| 34 misses | 31 | 3 | 0 |
+| 9 previously caught | 9 | 0 | 0 |
+
+The two newly identified misses are a no-op in `links::lock` and an empty
+result from `links::linked_ids`. The PostgreSQL tests in `links_store` check
+that a second merge waits for the first to commit and that allergies follow
+the correct records. The three repeated misses are the two PostgreSQL date
+errors in the audit search and the equivalent birth date guard in HL7.
+
+At the end of 28 December, 133 listed cases remained without a confirmed catch, including 128 original
+misses outside the repeat. Of these 133, 59 are in the audit module, 41 in
+merge and unmerge, 30 in emergency access, two in route authorisation and one
+in the HL7 reader. This combines two runs with different tests.
+
+A dash in the list means the case was outside the 28 December repeat. A passing database test
+on unchanged production code cannot tell us whether it would catch a
+particular mutant. The figures above cover only the selected library targets.
+
+### First audit results (2026-12-28)
+
+The first five misses in `src/audit.rs` were as follows.
+
+- `Chain::check` accepting the `UnknownKey` arm unconditionally. The earlier `whole`
+  check already requires a nonempty ID for that format. The existing malformed-input
+  tests cover the empty ID. Keep the guard.
+- `RowCheck::breaks` returning `None`, an empty reason or `xyzzy`. Only the database
+  tests exercised the reason. The new library test covers all six verdicts. Replaying
+  the three saved diffs in isolation confirmed the test passes with the original
+  method and fails with each variant. The full run uses the earlier test suite.
+- `chain` inverting the condition for the startup warning. This changes which
+  installations see the warning. The library tests do not capture tracing from
+  the process-wide initializer. This logging gap was also recorded on 25 November.
+  The verdict test does not cover it.
+
+### Audit search and export (HO-20)
+
+The original run missed 15 changes in the search and export functions in
+`src/audit.rs` (lines 1098 to 1186 in the original run). The run uses the earlier
+library tests. These counts describe its misses, not a second mutation run.
+
+| Original misses | What checks the behaviour |
+|---|---|
+| 3 changes to the date shape in `valid_instant` | The library tests send a UTC instant and try a missing T and a missing Z. Only a plausible shape should require a working database. |
+| 2 changes to the handling of a PostgreSQL data exception | Keep these under the real database test `audit_search_coverage::a_date_the_database_refuses_is_a_bad_query`. An unavailable database cannot produce that response. |
+| 5 constant or inverted choices in `end_offset` | The library checks the offsets for a date and an instant. The database test `audit_chain::after_and_through_are_exact_for_instants_and_cover_whole_days_for_dates` checks the matching rows. |
+| 2 changes to the extra row for `search` | The library checks the read count for both search and export against their respective page sizes. |
+| 2 changes to action and outcome checks, plus an empty successful `export` | A closed pool suffices to check that search and export both refuse an invalid filter and name the right field before attempting a read. |
+
+### First six HL7 reader misses (HO-20)
+
+In `src/interop/hl7_adt.rs`, deleting any of the PID-8 arms for M, O or the
+group U/A/N went unnoticed. The message tests now check the mapped value and
+whether a warning was given for each code. Two constant results for
+`says_a_death` also survived. This is the separate check used on a message
+refused before reading a patient. The new test checks both answers on messages
+without a name, including a placeholder with and without an affirmative indicator.
+
+One equivalent change remains. Replacing the `n >= 8` guard in `birth_date` with
+`true` still returns `None` for five or seven digits because the checked slices
+need all eight digits. The four- and six-digit arms already matched. The existing
+test covers both incomplete lengths. These are results from the original run.
+The new tests were added while it was running.
+
+### Three more HL7 misses (HO-20)
+
+The original run missed three changes to boolean operators. The library
+tests now distinguish the cases below. No change to the feed or its logs.
+
+| Field | What the earlier inputs missed |
+|---|---|
+| PID-3 in `patient_from_adt_with` | Requiring both `NH` and `NHS` still recognised the example that carried both. Test each on its own with a spaced number and check the exact system and digits. |
+| PID-8 in `patient_from_adt_with` | Warning for a missing or recognised value went unnoticed. Check silence for a blank and known codes, and a warning for `X`. |
+| Segment ID in `redact::other` | The malformed example failed both checks. Check a wrong length alone and an invalid character alone. In either case the entire line must be masked. |
+
+### Merge and unmerge (HO-20)
+
+The original library run missed 46 changes in `src/links.rs`. Seven concern
+a decision that can be tested without a database. The others depend on reading
+or writing rows. The table identifies the tests for each group. The database
+tests run on the original code, so they do not give a mutation score.
+
+| Misses | Functions | What the tests check |
+|---|---|---|
+| 7 | `identifier_clash` | The library checks the exact codes in both orders. Different verified numbers clash. Twins with different birth orders and no shared number clash. A shared verified number can leave the order for review. |
+| 8 | `clashes` | Two changes to the read limit, three to grouping and three to the next-page check. The new PostgreSQL test starts with 501 groups. One has no clash and still takes a place. Starting after it leaves exactly 500 groups and no next page. |
+| 8 | `DEPTH_BOUND`, `depth_under`, `merged_into_many` | `links_store` follows 16 links, refuses the seventeenth, and reports an error on an older chain of 17. These checks need the recursive queries. |
+| 2 | `refuse_clash_across`, `refuse_clashing_edit` | `links_store` tries to join different numbers through an unnumbered record and to add a second number by editing a merged record. |
+| 3 | `merge` | `links_store` checks a self-merge, ordinary merges and the depth limit. `drill_records` checks a drill record against a real one using synthetic records for both. |
+| 9 | `columns`, `merged_into`, `sources_of`, `list` | `links_store` reads the stored link from both sides and checks the survivor and sources before and after reversal. |
+| 4 | `and_above`, `merges_under` | `http_treatment_refusals` checks the links shown on the survivor and the refusal that must be seen before separating a record lower in the chain. |
+| 5 | `linked_ids`, `linked_ids_at` | `links_store` checks which allergies follow a merge. `entries_store` reads entries at past times on either side of a merge and its reversal. |
+
+### Remaining audit and access checks (HO-20)
+
+These 87 misses complete the review of the original 162. The earlier tables
+account for 20 in the audit module, nine in HL7 and 46 in merge and unmerge.
+
+| Misses | Functions | What checks them and what remains |
+|---|---|---|
+| 15 | `append`, `append_many`, `append_rows` | The PostgreSQL tests in `audit_chain` check single, batched and concurrent writes. They need real transactions. |
+| 37 | `newest_anchor`, `stored_digest`, `verify_from`, `verify_against`, `verify_archive` | `audit_chain` and `audit_partitions` exercise the stored rows, page boundaries and the transition to an archive. These mutations were not replayed on PostgreSQL. |
+| 3 | `strings` | A library test now checks distinct role and organisation lists, absent keys and non-text entries. The patient log database test reads the stored values. |
+| 2 | `authorize_inner`, `audit_refusal` | `http_second_factor` checks both the refusal code and the resulting audit rows through the router. |
+| 2 | `Outcome::as_str` | The library now checks both stored verdicts by name. |
+| 8 | `time`, `select`, `answers_of`, `emergency_of`, `active`, `active_at` | `break_glass_store` checks the grant at the expiry boundary and reads the original and review answers, including older rows without answers. |
+| 9 | `count_unreviewed`, `count_overdue`, `count_overdue_at` | The database suite checks counts before and after a review and at the due time. |
+| 11 | `open_at`, `review` | The database tests include a reason and note of exactly 500 characters after trimming, refusal at 501, review by someone else and a single verdict. The [follow-up](#concurrent-reviews-and-library-checks-2026-12-29-ad-43) covers two inserts after both reviewers have read the grant. |
+
+The date test used to require another test to create the audit table.
+It now applies migrations before searching. It passed alone on an empty
+database and again in a group of eleven audit tests. Fourteen tests of
+emergency access and refusal logging also passed on a new PostgreSQL 19
+database. All records were synthetic.
+
+### Concurrent reviews and library checks (2026-12-29, AD-43)
+
+The original list and the repeat counts above are unchanged. A separate
+`cargo mutants` run caught all five replacements of `audit::strings` and
+`Outcome::as_str` with constant results. The tests check distinct lists of
+roles and organisations and both verdicts.
+
+On PostgreSQL 19, `break_glass_store::concurrent_reviews_keep_only_the_verdict_that_commits`
+holds the first review open and checks `pg_blocking_pids` before releasing it.
+If it commits, the second reviewer gets a conflict and the first verdict ends
+access. If it rolls back, the second review succeeds and access continues.
+Both concurrency tests passed three times, then all 31 grant, merge and
+audit search tests passed together with synthetic data.
+
+In a temporary copy the concurrent review test passed on the original code and failed on
+the listed inversion at `src/break_glass.rs:536:33`. That inversion already
+rejects the first insert. A separate change to `rows_affected() > 1` allowed
+the first insert and wrongly reported success to the second reviewer.
+The conflict assertion caught that change too.
+
+Four other database changes from the original list were replayed separately.
+
+| Change | What caught it |
+|---|---|
+| `audit.rs:1108` and `:1115`, ignore the PostgreSQL data exception | `audit_search_coverage::a_date_the_database_refuses_is_a_bad_query` expected a bad query for 30 February. |
+| `links.rs:621`, return no linked IDs | `links_store::allergies_follow_the_merge_by_provenance_and_return_on_unmerge` lost the starting allergy counts, even before the merge. |
+| `links.rs:698`, omit the merge lock | `links_store::two_records_cannot_be_merged_into_each_other_at_the_same_moment` saw the second operation finish before the first transaction ended. |
+
+The merge test now waits for PostgreSQL to confirm contention. A fixed 300 ms
+pause could pass even when the second task had never started.
+It checks the surviving record after both commit and rollback. These runs
+confirm ten more catches from the original list, leaving 123
+without a confirmed catch. The extra change to `> 1` is outside the list.
+No full rerun or new line coverage measurement.
+
+## The whole domain crate (2026-12-28, QI-25)
+
+`sh scripts/mutants.sh domain`: every file, with the crate's own tests only (no database, no service tests), four jobs,
+on 16 cores. **2,374 mutants: 2,161 caught, 205 unviable, 3 timed out (each a loop that never ends, so the tests did
+notice), 5 missed**, which is 0.2% of those that compile. The first pass missed 76; tests were written for 71, and the
+other five are below.
+
+| Where | Missed | What the tests lacked |
+|---|---|---|
+| `pathways.rs`, `assessments.rs` | 12 | Nothing approved a pathway or a form, so "approved" was never true; a catalogue entry lacking a part; a factor not chosen |
+| `packs.rs` | 9 | A pack id that is not allowed, half a set of vectors, a pack that does not load at start, and that an enabled pack's settings reach the matcher (its own test file, a process of its own) |
+| `vaccination.rs` | 9 | A state read from its word; each detail of a dose, on an entry where none was given; today; "not known" alone |
+| Twenty other files | 41 | Mostly a value of exactly a limit (longest words, most entries, latest day), where only one past it was tried; also the reason kept by a step on a reported death, and a time of day given as a holiday |
+
+The code was right each time. **Not killable, or left:**
+
+- `derived_average.rs`: `n > 0` to `n >= 0`. A mean of nothing is not a finite number and is dropped anyway.
+- `pathways.rs`: `>` to `>=` between priorities. Two of one rank are the same priority.
+- `results.rs`: `<` to `<=` on a signed version. A signature on the current version is answered before this.
+- `task_rules.rs`: `latest_versions`, as listed below.
+- `packs.rs`: left. A pack's "must link" vector that writes one IHI two ways is refused today, saying it does not
+  link, although the matcher links it. It stops the service from starting, never the other way; whether to allow it is
+  not decided.
+
+**The script had not worked for the service since 24 December:** cargo-mutants builds a copy, and the copy lacked the
+crates the service takes by path, so the build failed before any mutant was tried. `--in-diff` was worse: it reported
+nothing to test, for either crate, because the patch named files from the repository's root. Both are fixed; the
+service's 1,458-mutant run is recorded above under [Service results (2026-12-28, HO-20)](#service-results-2026-12-28-ho-20).
 
 ## Matcher (2026-12-28)
 
@@ -88,7 +307,7 @@ tests only (`--lib`): the integration tests need Postgres.
 
 **Not finished.** The first run was interrupted after 159 mutants (40 caught, 43 missed, 28 unviable, 48 timed out on a
 machine at a load average near 100); many of its misses are in `audit.rs`, whose behaviour the database tests pin, not
-the unit tests. Nothing from it is acted on. A full run, and the judging of each miss, is still to do.
+the unit tests. Nothing from it is acted on. The [December run](#service-results-2026-12-28-ho-20) supersedes this partial result.
 
 ## Who sees what: policy, consent, masking, labelling (2026-11-25, QA-2)
 

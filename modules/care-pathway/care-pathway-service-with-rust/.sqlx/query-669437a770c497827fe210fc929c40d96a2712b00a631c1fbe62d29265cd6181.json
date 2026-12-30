@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE bulk_jobs\n         SET input_url = CASE WHEN $2 THEN NULL ELSE input_url END,\n             result_url = CASE WHEN $3 THEN NULL ELSE result_url END,\n             error_report_url = CASE WHEN $4 THEN NULL ELSE error_report_url END\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Bool",
+        "Bool",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "669437a770c497827fe210fc929c40d96a2712b00a631c1fbe62d29265cd6181"
+}

@@ -1,7 +1,7 @@
 name: Release
 
-# Push a tag `vX.Y.Z` to publish a release. The tag must equal the API crate's
-# version; the matcher and UI versions are reported (they version independently).
+# A release tag `vX.Y.Z` must match the API crate and UI package versions.
+# The matcher has an independent version.
 # No public tag before the checks (CQ-57): the commit must have passed CI; the image is built and started on a
 # machine of each platform, joined in a registry on the runner, published by digest only, attested, and
 # tagged last, in `promote`. A failure before that leaves no tag. `scripts/test_release.sh` holds the order.
@@ -50,25 +50,8 @@ jobs:
       - id: v
         run: |
           set -euo pipefail
-          crate_version() { sed -n 's/^version *= *"\(.*\)"/\1/p' "$1" | head -1; }
-          api="$(crate_version "$API/Cargo.toml")"
-          tag="${GITHUB_REF_NAME}"
-          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then tag="v$api"; fi   # a rehearsal has no tag
-          version="${tag#v}"
-          matcher="$(crate_version "$MATCHER/Cargo.toml")"
-          ui="$(sed -n 's/^ *"version": *"\(.*\)",*/\1/p' "$UI/package.json" | head -1)"
-          echo "tag=$version api=$api matcher=$matcher ui=$ui"
-          if [ "$version" != "$api" ]; then
-            echo "::error::tag $tag does not match the API crate version $api"
-            exit 1
-          fi
-          # The UI is released with the service, so its version must agree too (HD-8).
-          if [ "$version" != "$ui" ]; then
-            echo "::error::tag $tag does not match the UI package version $ui"
-            exit 1
-          fi
-          # The matcher crate is versioned independently; surface its value.
-          echo "::notice::matcher crate $matcher, UI package $ui"
+          version="$(python3 scripts/release-versions.py "$GITHUB_EVENT_NAME" "$GITHUB_REF_NAME" "$API" "$MATCHER" "$UI")"
+          tag="v$version"
           # Release notes must exist (also proves the CHANGELOG has the section).
           scripts/release-notes.sh "$tag" "$API/CHANGELOG.md" >/dev/null
           echo "version=$version" >> "$GITHUB_OUTPUT"
@@ -82,10 +65,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # The action has no 1.100.1 branch; @master with an explicit toolchain.
+      # The action has no 1.101.0 branch; @master with an explicit toolchain.
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-23
         with:
-          toolchain: 1.100.1
+          toolchain: 1.101.0
       - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
         with:
           tool: cargo-deny@0.22.2
@@ -116,10 +99,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # The action has no 1.100.1 branch; @master with an explicit toolchain.
+      # The action has no 1.101.0 branch; @master with an explicit toolchain.
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-23
         with:
-          toolchain: 1.100.1
+          toolchain: 1.101.0
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: |
@@ -282,10 +265,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # The action has no 1.100.1 branch; @master with an explicit toolchain.
+      # The action has no 1.101.0 branch; @master with an explicit toolchain.
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-23
         with:
-          toolchain: 1.100.1
+          toolchain: 1.101.0
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: |
@@ -330,10 +313,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # The action has no 1.100.1 branch; @master with an explicit toolchain.
+      # The action has no 1.101.0 branch; @master with an explicit toolchain.
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-23
         with:
-          toolchain: 1.100.1
+          toolchain: 1.101.0
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: ${{ env.API }}

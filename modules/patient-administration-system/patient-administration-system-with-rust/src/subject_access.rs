@@ -184,7 +184,7 @@ pub const SOURCES: &[Source] = &[
     Source {
         table: "reply_tokens",
         rows: "t.person_id = $1",
-        withheld: &["token_hash"],
+        withheld: &["token_hash", "voice_press_hash"],
     },
     by_person("work_items"),
     by_person("record_holds"),
@@ -409,6 +409,9 @@ mod tests {
     fn a_withheld_column_is_taken_out_of_the_row() {
         let s = SOURCES.iter().find(|s| s.table == "reply_tokens").unwrap();
         let sql = format!("{:?}", statement(s, Uuid::nil(), &[]));
-        assert!(sql.contains("(to_jsonb(t) - 'token_hash')"), "{sql}");
+        assert!(
+            sql.contains("((to_jsonb(t) - 'token_hash') - 'voice_press_hash')"),
+            "{sql}"
+        );
     }
 }

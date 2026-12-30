@@ -1334,7 +1334,7 @@ fn condition_bundle(
         })
     };
     let mut warnings: Vec<serde_json::Value> = list.incomplete().map(warning).into_iter().collect();
-    if found.is_empty() && !retracted {
+    if found.is_empty() && !retracted && list.incomplete().is_none() {
         warnings.push(warning(
             "No problem has been recorded here. This does not mean the patient has none."
                 .to_string(),
@@ -1731,7 +1731,7 @@ fn immunization_bundle(
         }
     }
     let mut warnings: Vec<String> = Vec::new();
-    if entries.is_empty() {
+    if entries.is_empty() && list.incomplete().is_none() {
         warnings.push(
             "No vaccination is returned. This does not mean the patient has had none.".into(),
         );
@@ -2154,6 +2154,7 @@ mod tests {
                     family: Some(family.into()),
                     given: vec!["Ann".into()],
                     goes_by: None,
+                    no_middle_name: false,
                 }],
                 birth_date: Some("1980-03-14".into()),
                 ..Default::default()
@@ -2241,7 +2242,8 @@ mod tests {
             assert_eq!(shape(&b), ["outcome"]);
             assert!(b.to_string().contains("does not mean the patient has none"));
         }
-        // Not whole, or the reader is not told: said beside what there is, and beside "none recorded".
+        // Not whole, or the reader is not told: said beside what there is; an empty rest carries
+        // only the incomplete warning and never claims "No problem has been recorded here" (EH-21).
         for (c, words) in [
             (Completeness::Partial { withheld: 2 }, "2 more withheld"),
             (Completeness::Unstated, "may not be the whole list"),
@@ -2249,7 +2251,15 @@ mod tests {
             let b = bundle(vec![entry("a", "active")], c, false);
             assert_eq!(shape(&b), ["match", "outcome"]);
             assert!(b.to_string().contains(words), "{b}");
-            assert_eq!(shape(&bundle(vec![], c, false)), ["outcome", "outcome"]);
+            let empty_masked = bundle(vec![], c, false);
+            assert_eq!(shape(&empty_masked), ["outcome"]);
+            assert!(empty_masked.to_string().contains(words), "{empty_masked}");
+            assert!(
+                !empty_masked
+                    .to_string()
+                    .contains("No problem has been recorded here"),
+                "{empty_masked}"
+            );
             // Asked for what was withdrawn, a reader is told too: a withheld mistake is not in it.
             assert!(bundle(vec![], c, true).to_string().contains(words));
         }
@@ -2275,7 +2285,7 @@ mod tests {
             record: ObservationRecord {
                 reassesses: None,
                 code: "8867-4".into(),
-                value: Some(71.0),
+                value: Some(crate::decimal::Decimal::parse("71.0").unwrap()),
                 unit: Some("/min".into()),
                 absent_reason: None,
                 range: None,
@@ -3130,12 +3140,12 @@ mod tests {
     #[test]
     fn a_range_and_an_amendment_notice_survive_the_conversion_to_r5() {
         use crate::amendment::Notice;
-        use crate::observations::Range;
+        use crate::decimal::{Decimal, DecimalRange};
         use crate::observations_store::Status;
         let mut o = observation(Status::Final);
-        o.record.range = Some(Range {
-            low: Some(60.0),
-            high: Some(100.0),
+        o.record.range = Some(DecimalRange {
+            low: Some(Decimal::parse("60.0").unwrap()),
+            high: Some(Decimal::parse("100.0").unwrap()),
         });
         let mut notices = std::collections::BTreeMap::new();
         notices.insert(o.id.clone(), vec![Notice::Pending]);
@@ -3147,5 +3157,100 @@ mod tests {
             r.to_string().to_lowercase().contains("amend") || r["note"].is_array(),
             "{r}"
         );
+    }
+
+    #[test]
+    fn masked_condition_and_immunization_bundles_never_claim_none_recorded_or_leak_withheld_cause()
+    {
+        use crate::entries_store::Stored;
+        use crate::masking::{Completeness, show_problem};
+        use crate::problem::{Certainty, ProblemRecord, Status};
+        use crate::vaccination::VaccinationRecord;
+        use std::collections::BTreeSet;
+
+        // When every entry is withheld (partial or unstated), FHIR warns that the list is incomplete
+        // and never says "No problem has been recorded here" or "No vaccination is returned" (EH-21).
+        for completeness in [
+            Completeness::Partial { withheld: 1 },
+            Completeness::Unstated,
+        ] {
+            let empty_problems = Problems {
+                entries: Vec::new(),
+                completeness,
+                summary: serde_json::json!({ "state": "not-stated", "partial": true }),
+            };
+            for bundle in [
+                condition_bundle("P1", &empty_problems, false).unwrap(),
+                r5_of(&condition_bundle("P1", &empty_problems, false).unwrap()),
+            ] {
+                let text = bundle.to_string();
+                assert!(
+                    !text.contains("No problem has been recorded here"),
+                    "{completeness:?}: {text}"
+                );
+                assert!(text.contains("withheld"), "{completeness:?}: {text}");
+            }
+
+            let empty_vaccinations = super::super::entries::EntryList::<VaccinationRecord> {
+                entries: Vec::new(),
+                completeness,
+                summary: serde_json::json!({ "state": "not-stated", "partial": true }),
+            };
+            for bundle in [
+                immunization_bundle("P1", &empty_vaccinations).unwrap(),
+                r5_of(&immunization_bundle("P1", &empty_vaccinations).unwrap()),
+            ] {
+                let text = bundle.to_string();
+                assert!(
+                    !text.contains("No vaccination is returned"),
+                    "{completeness:?}: {text}"
+                );
+                assert!(text.contains("withheld"), "{completeness:?}: {text}");
+            }
+        }
+
+        // A shown problem whose cause was withheld carries neither `condition-dueTo` nor
+        // `CAUSE_NOT_SHOWN` / `CAUSE_RULED_OUT` in R4 or R5 (EH-21).
+        let cause_id = "aaaaaaaa-0000-4000-8000-000000000001";
+        let withheld = BTreeSet::from([cause_id.to_string()]);
+        let shown = Stored {
+            id: "bbbbbbbb-0000-4000-8000-000000000002".into(),
+            patient_id: "P1".into(),
+            version: 1,
+            author: "dr-1".into(),
+            recorded_at: "2026-12-30T09:00:00.000000Z".into(),
+            reason: None,
+            labels: Vec::new(),
+            record: show_problem(
+                ProblemRecord {
+                    title: "Rash".into(),
+                    coding: None,
+                    certainty: Certainty::Confirmed,
+                    status: Status::Active,
+                    severity: None,
+                    body_site: None,
+                    onset: None,
+                    abated: None,
+                    due_to: Some(cause_id.into()),
+                },
+                &withheld,
+            ),
+        };
+        let list = Problems {
+            entries: vec![shown],
+            completeness: Completeness::Partial { withheld: 1 },
+            summary: serde_json::json!({ "state": "active", "partial": true }),
+        };
+        for bundle in [
+            condition_bundle("P1", &list, false).unwrap(),
+            r5_of(&condition_bundle("P1", &list, false).unwrap()),
+        ] {
+            let text = bundle.to_string();
+            assert!(text.contains("Rash"), "{text}");
+            assert!(!text.contains(cause_id), "{text}");
+            assert!(!text.contains(fhir_condition::DUE_TO), "{text}");
+            assert!(!text.contains(fhir_condition::CAUSE_NOT_SHOWN), "{text}");
+            assert!(!text.contains(fhir_condition::CAUSE_RULED_OUT), "{text}");
+        }
     }
 }

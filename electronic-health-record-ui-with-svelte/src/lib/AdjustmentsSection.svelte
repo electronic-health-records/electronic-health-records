@@ -161,7 +161,7 @@
           <WrittenUnseen of={a} />
           {#if a.adjustment.late_entry}
             <p data-testid="late-entry">
-              {lateEntryText(a.adjustment.late_entry)}
+              {lateEntryText(a.adjustment.late_entry, siteZone)}
             </p>
           {/if}
           <p>{TEXT.adjustmentReasonOf} {a.adjustment.reason}</p>
@@ -217,6 +217,11 @@
           <li>
             <s>{adjustmentName(a)}</s>
             · {adjustmentDetail(a, siteZone)}
+            {#if a.adjustment.late_entry}
+              · <span data-testid="late-entry">
+                {lateEntryText(a.adjustment.late_entry, siteZone)}
+              </span>
+            {/if}
             · {TEXT.adjustmentReasonOf}
             {a.adjustment.reason}
           </li>

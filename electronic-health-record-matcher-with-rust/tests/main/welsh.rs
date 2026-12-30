@@ -10,6 +10,7 @@ fn person(family: &str, given: &[&str]) -> Patient {
             family: Some(family.into()),
             given: given.iter().map(|g| (*g).into()).collect(),
             goes_by: None,
+            no_middle_name: false,
         }],
         birth_date: Some("1980-03-14".into()),
         ..Default::default()

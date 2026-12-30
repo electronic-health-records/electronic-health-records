@@ -31,8 +31,8 @@ made by hand: `git tag -s vX.Y.Z`.
 
 ## What you need
 
-A machine you trust, with: Rust 1.100.1 (`rust-toolchain.toml` pins it), Node 26 and pnpm 11, Podman with a machine of
-about 16 GB or more (the API image needs it), `skopeo`, `cargo-deny`, `cargo-cyclonedx`, Python 3, a JDK 25 for the
+A machine you trust, with: Rust 1.101.0 (`rust-toolchain.toml` pins it), Node 26 and pnpm 11, Podman with a machine of
+about 16 GB or more (the API image needs it), `skopeo`, `cargo-deny`, `cargo-cyclonedx`, Python 3.11 or later, a JDK 25 for the
 FHIR validator, and a clean clone at the tag. Set these once:
 
 ```sh
@@ -50,8 +50,7 @@ Stop at the first step that fails. Nothing is public until step 7.
 
 ```sh
 git status --short                      # nothing: a clean clone at the tag
-grep -m1 '^version' "$API/Cargo.toml"   # must equal $VERSION
-grep -m1 '"version"' "$UI/package.json" # must equal $VERSION
+python3 scripts/release-versions.py push "$TAG" "$API" "$MATCHER" "$UI"   # checks both against the tag
 scripts/release-notes.sh "$TAG" "$API/CHANGELOG.md" > release-notes.md   # fails if the changelog has no entry
 sh scripts/release-tags.sh "$VERSION" "$SHA"   # the tags the image will get; needs every git tag fetched
 ```

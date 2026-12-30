@@ -36,6 +36,17 @@ request routing or book a visit. Keep the existing named review, expiry and open
 active status only if no other active episode occupies that service.
 Refuse a new opening while the service still has an unresolved merge review.
 
+The [read-only follow-up check](../operations/ad-99-follow-ups.sql) lists an episode
+when it still names the retired ID in an audited merge or a request for that episode
+names a different person. Include closed episodes and handled requests. A shared
+service alone is never evidence. Report the episode ID, status, expiry, recorded
+person ID and other ID. State separately whether the pair appears in the merge
+audit and how many requests name the other person, including how many are open.
+Collapse repeated evidence per episode and other ID. A request can name a later
+survivor than the immediate target. Keep those rows separate. Omit instructions,
+service names and contact details. A merge with neither kind of evidence requires
+the identity service's history. Never move an episode from this report.
+
 ## Inbound text length (AD-100, FR-285)
 
 Keep the first 4,096 Unicode characters of a received text on every channel.
@@ -51,6 +62,25 @@ survey opt-out recognised from the **whole** input (FR-47), even when the stored
 copy is incomplete. Include the completeness flag in the receipt audit without
 copying the body. Leave an incomplete or uncertain message on the staff list
 until a person marks it handled, whatever the outcome.
+
+## Voice receipts (AD-102, FR-139)
+
+Migration 109 adds an optional receipt to `reply_tokens`. A link claim, its
+action, audit and any receipt commit together. Send notifications only after
+commit. Preserve recovery for old interrupted claims. For an identified press
+that consumes the link, store the terminal words and a hash of the carrier scope,
+press ID, digit and complete state. Never store the raw press ID or link.
+Withhold both hashes from subject access. Treat the words as personal data.
+`voice_answer` holds the exact localised message for playback. Use
+`consumed_action` to identify the action, never the wording of the message.
+A failed receipt write leaves the link and appointment as they were.
+
+Look up the receipt only on the same unexpired link and for the same press.
+This includes concurrent redeliveries. A successful retry repeats no work, even
+if language preferences or the booking have changed. A menu, a request to hear
+options or a first cancel prompt does not consume a link or save an answer.
+A request for other times that instead asks staff to call does consume the link.
+An older link has no receipt to replay. Refuse downgrade while receipts remain.
 
 ## Inbound text transaction (AD-102, FR-287)
 
@@ -128,3 +158,27 @@ If a longer visit overlaps two shorter visits separated by a gap, list both pair
 List the clinician ID, both appointment IDs, statuses and time ranges, without patient details.
 Order each pair by start time, then appointment ID. The check cannot reconstruct superseded
 times or establish who attended.
+
+## Communication needs after a merge (AD-49, FR-270, H-28)
+
+The [read-only check](../operations/ad-49-merge-needs.sql) reports one row per recorded
+retired and target ID pair that still needs review. Use both the audit of tables moved by a
+person merge and the audit of combining two communication profiles. A worker merge is unrelated.
+
+Flag any communication profile still on the retired ID. List its active survey or experiment
+refusals missing on the target, in alphabetical order. Flag an active WhatsApp opt-in on the
+target when the retired record withdrew agreement later. Omit contact details and profile
+contents. Compare each recorded pair directly. A later merge may have moved the target again.
+A merge that moved no rows might have left no audit pair, so check the identity service's
+merge history too. The report cannot establish the patient's current wishes.
+
+## Group cancellation review (AD-49, FR-183, H-25)
+
+The [read-only check](../operations/ad-49-group-cancellations.sql) lists non-deleted bookings
+and no-shows on slots whose current or audited capacity was above one. Include past sessions
+and those now full. Show slot and appointment IDs, start, current status and the latest time
+of a recorded rejected cancellation for that appointment and person. Omit patient details.
+A null time means no such receipt is available. A recorded rejection may have another cause.
+
+The earlier failure could roll back the request itself. The list identifies appointments to
+reconcile with the sender and booking team. It cannot prove a request was made or refused.

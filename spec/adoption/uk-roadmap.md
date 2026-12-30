@@ -74,11 +74,11 @@ cannot be easily verified. So the record is one question, and these features are
 | Vital signs marked high or low | It compares a value with a range, which the sender gives | On |
 | Vaccinations due | It compares a person's age and history with a published schedule | On |
 | Malnutrition criteria | It applies published criteria to what was entered | On |
-| Fluid balance | It adds and subtracts, and says what is missing | In the API, with no screen |
+| Fluid balance | It adds and subtracts, and says what is missing | On (API and UI screen) |
 | Duplicate check at registration | It scores two people's details. Administrative, and a wrong merge can harm | On |
 | Early warning and organ failure scores, decision support, and the modules' rules | They calculate scores or apply rules to a patient's data | Separate modules, which the record does not use |
 
-The manufacturer decides each, for its own statement of intended use. Until then a site should take every "On" above as undecided.
+The manufacturer decides each, for its own statement of intended use. Until then a site should take every "On" above as undecided. A [feature-by-feature worksheet](../../governance/clinical-safety/medical-device-assessment.md) (UR-5, draft) sets out the MHRA qualification questions and repository facts for each row, with the manufacturer's verdict left blank.
 
 ## Data security: what a supplier is asked, and what the software can show
 
@@ -111,7 +111,7 @@ The site's version has the same shape: its own officer, plan, hazard log, safety
 
 These need nobody's appointment. Each ends as a draft for the officer or the manufacturer: UR-1 a statement of intended use (drafted 2026-12-27), UR-2
 criteria for an acceptable risk (proposed 2026-12-27), UR-3 a route and a log for safety concerns (built 2026-12-27), UR-4 the third-party parts judged for clinical risk (tabled 2026-12-27, judged by nobody),
-UR-5 the feature-by-feature device questions, UR-6 the API refusing a sign-in without a second factor (built 2026-12-26). They are in
+UR-5 the [feature-by-feature device worksheet](../../governance/clinical-safety/medical-device-assessment.md) (drafted 2026-12-30, verdicts blank), UR-6 the API refusing a sign-in without a second factor (built 2026-12-26). They are in
 [tasks.md](../../tasks.md).
 
 ## Sources, read 2026-12-25

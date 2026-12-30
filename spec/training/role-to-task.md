@@ -1,9 +1,12 @@
 # Role-to-task matrix (TO-7)
 
-Which tasks each role does, so that lessons are listed from it and not invented. The "yes" marks were taken on 2026-12-19 from
-[who may read what](../../electronic-health-record-service-with-rust/who-may-read.md), which is made from the code. They say what
-the software lets a role do, and not what a site wants that role to do. **No trainer or clinician has reviewed this page, and no
-lesson exists.**
+Use the [service permissions](../../electronic-health-record-service-with-rust/who-may-read.md) to choose
+exercises for each role. A “yes” means the software permits the task for that role, subject to the other access
+checks. A site decides who should do it.
+
+The original rows were checked on 19 December 2026. The referral worklist, team tasks, allergies and feed rows
+were checked on 29 December for the [0.6.0 trainer notes](../../operations/release/trainer-notes-0.6.0.md).
+**No trainer or clinician has reviewed this page.**
 
 ## Tasks by role
 
@@ -20,6 +23,7 @@ lesson exists.**
 | Record a need (a reasonable adjustment) | yes | yes | yes | yes | yes | yes | yes |  |  |
 | File and sign a result | yes |  |  |  |  |  |  |  |  |
 | Send or answer a referral | yes | yes |  | yes |  |  |  |  |  |
+| Review replies to referrals they sent | yes | yes |  | yes |  |  |  |  |  |
 | Work the team's task list | yes | yes | yes | yes | yes | yes | yes |  |  |
 | Report a death | yes | yes | yes | yes | yes | yes | yes |  |  |
 | Join or part two records of one person |  |  |  |  |  | yes |  |  |  |

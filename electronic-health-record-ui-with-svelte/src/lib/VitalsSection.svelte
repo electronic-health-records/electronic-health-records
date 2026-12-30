@@ -266,13 +266,14 @@
     message = null;
     vital = v.key;
     noValue = o.value === null || o.value === undefined;
-    value = noValue ? "" : String(o.value);
+    value = noValue ? "" : (o.value_text ?? String(o.value));
     // The reasons a pain score has are not among this form's, and no pain score is corrected here.
     const reason = o.absent_reason;
     absentReason =
       reason && reason in TEXT.vitalAbsent ? (reason as AbsentReason) : "";
-    low = o.range?.low != null ? String(o.range.low) : "";
-    high = o.range?.high != null ? String(o.range.high) : "";
+    low = o.range?.low != null ? (o.range.low_text ?? String(o.range.low)) : "";
+    high =
+      o.range?.high != null ? (o.range.high_text ?? String(o.range.high)) : "";
     startAt(o.effective_at, true);
     why = "";
   }

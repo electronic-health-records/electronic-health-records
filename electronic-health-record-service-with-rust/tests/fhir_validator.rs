@@ -15,11 +15,12 @@ use electronic_health_record::allergies::{
     AllergyRecord, Category, Coding, Criticality, Status, StoredAllergy,
 };
 use electronic_health_record::audit::AuditRow;
+use electronic_health_record::decimal::{Decimal, DecimalRange};
 use electronic_health_record::interop::{
     fhir_allergy, fhir_audit, fhir_condition, fhir_device, fhir_flag, fhir_immunization,
     fhir_observation, fhir_patient,
 };
-use electronic_health_record::observations::{AbsentReason, Flag, Range};
+use electronic_health_record::observations::{AbsentReason, Flag};
 use electronic_health_record::observations_store::{
     ObservationRecord, Status as ObsStatus, StoredObservation,
 };
@@ -54,6 +55,7 @@ fn patient() -> Stored {
                 given: vec!["Ann".into(), "Marie".into()],
                 // So that the validator reads HL7's "call me" mark beside the middle name (GN-1).
                 goes_by: Some("Marie".into()),
+                no_middle_name: false,
             }],
             birth_date: Some("1980-03".into()),
             sex: Some(AdministrativeSex::Female),
@@ -73,6 +75,7 @@ fn patient() -> Stored {
 }
 
 fn observation(value: Option<f64>) -> StoredObservation {
+    let dec = value.and_then(Decimal::from_f64);
     StoredObservation {
         id: "33333333-3333-4333-8333-333333333333".into(),
         patient_id: PATIENT.into(),
@@ -83,12 +86,12 @@ fn observation(value: Option<f64>) -> StoredObservation {
         record: ObservationRecord {
             reassesses: None,
             code: "8867-4".into(),
-            value,
+            value: dec,
             unit: value.map(|_| "/min".into()),
             absent_reason: value.is_none().then_some(AbsentReason::Declined),
-            range: value.map(|_| Range {
-                low: Some(60.0),
-                high: Some(100.0),
+            range: value.map(|_| DecimalRange {
+                low: Some(Decimal::parse("60.0").unwrap()),
+                high: Some(Decimal::parse("100.0").unwrap()),
             }),
             critical: None,
             effective_at: "2026-10-26T09:30:00Z".into(),
@@ -325,7 +328,7 @@ fn resources() -> Vec<(&'static str, Value)> {
     let pain = |score: Option<f64>, follows: bool| {
         let mut o = observation(None);
         o.record.code = "72514-3".into();
-        o.record.value = score;
+        o.record.value = score.and_then(Decimal::from_f64);
         o.record.unit = score.map(|_| "{score}".into());
         o.record.absent_reason = score.is_none().then_some(AbsentReason::UnableToSelfReport);
         o.record.reassesses =
@@ -444,7 +447,7 @@ fn resources() -> Vec<(&'static str, Value)> {
             immunization(
                 json!({ "outcome": "given", "vaccine": "six-in-one", "against": ["polio", "tetanus"],
                 "on": "2026-02-01", "evidence": "given-here", "batch": "AB12", "expires": "2026-12-31",
-                "site": "left thigh", "route": "into the muscle", "status": "recorded" }),
+                "site": "left thigh", "route": "into the muscle", "dose": "0.50 mL", "status": "recorded" }),
             ),
         ),
         (
@@ -727,19 +730,11 @@ fn fhir_validator_accepts_every_resource_the_r5_facade_serves() {
     let jar = jar();
     let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("fhir-validator-r5");
     std::fs::create_dir_all(&dir).unwrap();
-    // What is left out below stays left out only while no R5 route serves it.
-    assert!(
-        electronic_health_record::routes::TABLE
-            .iter()
-            .all(|(_, path, ..)| !path.starts_with("/fhir/R5/Immunization"))
-    );
     let mut files = Vec::new();
     let mut left_out = Vec::new();
     for (name, v) in resources() {
-        // `AuditEvent` is not served in R5, by design; the R4 `Device` is not converted, implants are written below; and
-        // `Immunization` is served in R4 only (RC-5): R5 has no `recorded` in it, so the converter would refuse it.
-        if name == "audit-event" || name.starts_with("device-") || name.starts_with("immunization-")
-        {
+        // `AuditEvent` is not served in R5, by design; the R4 `Device` is not converted, implants are written below.
+        if name == "audit-event" || name.starts_with("device-") {
             left_out.push(name);
             continue;
         }
@@ -756,9 +751,6 @@ fn fhir_validator_accepts_every_resource_the_r5_facade_serves() {
         left_out,
         [
             "audit-event",
-            "immunization-given",
-            "immunization-not-done",
-            "immunization-reported",
             "device-in-place",
             "device-removed",
             "device-entered-in-error",

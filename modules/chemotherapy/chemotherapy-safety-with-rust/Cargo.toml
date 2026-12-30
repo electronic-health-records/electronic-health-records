@@ -2,7 +2,7 @@
 name = "chemotherapy-safety"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.98"
+rust-version = "1.99"
 publish = false
 authors = ["Joel Parker Henderson <joel@joelparkerhenderson.com>"]
 description = "Chemotherapy safety rules as a pure Rust library: an ordered dose against the one worked out from weight or body surface, and whether a medicine may be given this way"

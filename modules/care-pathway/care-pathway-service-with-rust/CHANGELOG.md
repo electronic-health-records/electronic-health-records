@@ -9,6 +9,30 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed — Enrolment, step and segment `updated_at` moves on a change (AD-53)
+
+- A database trigger moves it. Before, these answers gave the creation time.
+  Migration `2026122800000002` sets earlier changes from the audit trail.
+
+### Added — `ETag` and `If-Match` on a care pathway (H-007)
+
+- Reads and updates answer with an `ETag`. An update with `If-Match` that names
+  another version is a `412`. Without the header nothing changes.
+- `streaming::update_if_and_emit`, `ModelError::Changed` and `entity_tag`
+  are new; a match on `ModelError` must handle the new variant.
+
+### Fixed — An edit moves `meta.lastUpdated` (H-007)
+
+- `updated_at` was never advanced. Migration `2026122800000001` adds a trigger
+  and sets the last change from the audit trail. A client that synchronised by
+  `_lastUpdated` should read everything again once.
+
+### Fixed — The files of expired bulk jobs are deleted (AD-53)
+
+- `src/bulk/retention.rs` sweeps at start and every five minutes, in a process
+  that runs jobs. The files of every job already expired and ended go on the
+  first sweep.
+
 ### Changed — An access policy that cannot be used is no longer replaced (AD-35, H-003)
 
 - A configured policy (`CARE_PATHWAY_ABAC_POLICY` or `_FILE`) that cannot be

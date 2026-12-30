@@ -11,7 +11,7 @@ Entry point for AI coding agents in `modules/care-pathway`, which stands alone i
 | UI (SvelteKit, Svelte 5) | [care-pathway-ui-with-svelte](care-pathway-ui-with-svelte/AGENTS.md) |
 | Vendored: `EntityRef`, keyed integrity MACs, PASETO verification | [entity-ref-with-rust](entity-ref-with-rust), [integrity-mac-with-rust](integrity-mac-with-rust), [authentication-verifier-with-rust](authentication-verifier-with-rust) |
 
-Rust 1.100.1 (pinned), Node 26, pnpm, Podman. **NOT FOR CLINICAL USE.**
+Rust 1.101.0 (pinned), Node 26, pnpm, Podman. **NOT FOR CLINICAL USE.**
 
 ## How work is done here
 

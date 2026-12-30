@@ -15,7 +15,7 @@ page. A new field with no line there fails the service's tests (DX-5).
   and answers that change a record (a referral's steps, an amendment, a merge), and what arrives by HL7, which becomes the
   same fields.
 
-308 fields in 28 records.
+309 fields in 28 records.
 
 
 ## AllergyRecord
@@ -263,6 +263,7 @@ The thin identity record (the matcher's Patient). Absent evidence is null or emp
 | `names.family` | text | no | The family name. | Refused unless another name has one | DQ-1, DQ-49 |
 | `names.given` | list of text | no | The first given name, then any middle names. | None recorded | DQ-49, DQ-50 |
 | `names.goes_by` | text | no | Which of the given names the person goes by, often a middle name. Which of the given names the person goes by, written as it is there, or it is refused with goes_by_not_a_given_name. Often a middle name. Absent means that nobody recorded it, never that they go by the first. | Nobody recorded it, which is not the same as going by the first | DQ-56 |
+| `names.no_middle_name` | true or false | no | Whether somebody explicitly recorded that this person has no middle name (GN-4). Set only when somebody explicitly recorded that this person has no middle name (GN-4). Absent or false means nobody recorded that, which is not the same as having none. Refused with middle_name_and_no_middle_name if any middle name is also listed. | Nobody recorded that, which is not the same as having no middle name | DQ-58 |
 | `birth_date` | text | no | The birth date. ISO 8601; may be partial (YYYY, YYYY-MM, YYYY-MM-DD). | Not known; it blocks an automatic link | DQ-2, DQ-49 |
 | `sex` | `male`, `female`, `other`, `unknown` | no | The administrative sex. `unknown` was recorded as not known; null was not recorded. | Not recorded, which is not the same as unknown | none |
 | `identifiers` | list of groups | no | Numbers that name the person, such as a national health number or a hospital number. | None recorded; it never counts as agreement | DQ-4, DQ-5, DQ-6, DQ-48, DQ-51 |

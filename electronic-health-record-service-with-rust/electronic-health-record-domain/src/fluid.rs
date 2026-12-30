@@ -666,4 +666,11 @@ mod tests {
         let more = text.replacen('{', "{\"total\":1,", 1);
         assert!(serde_json::from_str::<FluidRecord>(&more).is_err());
     }
+
+    #[test]
+    fn a_note_may_be_exactly_the_limit() {
+        let mut r = entry(9, Route::Mouth, 100.0);
+        r.note = Some("x".repeat(TEXT_LIMIT));
+        assert_eq!(validate(&r, t(&hour(12))), Vec::<String>::new());
+    }
 }

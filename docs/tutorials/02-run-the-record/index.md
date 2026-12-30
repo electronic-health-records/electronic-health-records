@@ -8,8 +8,15 @@ hand.
 development Keycloak. Never enter real patient data, and never put this stack on a network.
 
 Run as written on 2026-12-10 on macOS with Podman 5, from a warm build (about 40 seconds; a first build of the API
-takes several minutes). **Not tried:** Linux, Windows, or a machine with no Rust build cache. A test
-(`scripts/test_try_it.sh`) covers what the script refuses; the full run is done by hand.
+takes several minutes). `scripts/test_try_it.sh` checks what the script refuses. The
+[try-it gate](../../../scripts/gates/try-it.sh) starts the stack and runs the sign-in
+browser tests on Ubuntu nightly and on manual dispatch.
+
+On 2026-12-28 a separate macOS check used a temporary copy with its own Podman
+project, network, database and loopback ports because another demo was running.
+In Chromium the clinician found all 24 patients, opened Ada's chart, saw the
+penicillin allergy and signed out. That check did not cover editing vital signs,
+the administrator or command-line exercises, or a released image.
 
 ## What you need
 

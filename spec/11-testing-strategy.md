@@ -28,3 +28,9 @@ for properties ("the marker never survives", "never panics") rather than outputs
 **Coverage (AD-43, 2026-12-23).** The target is 99 percent of lines. With their database tests, measured in CI: the record's service 96.21,
 patient administration 94.35, care pathway 92.86. The matcher was at 99.55 and the domain crate at 99.47 on 2026-12-22. The floors and what each
 figure leaves out are in [local CI](local-ci.md) and in task AD-43. No figure counts what the browser tests run.
+
+**Service mutation testing (HO-20).** The manual `sh scripts/mutants.sh service` run builds and runs only
+library tests in both the baseline and mutation phases. The examined files stay in the service's
+`.cargo/mutants.toml`. The separate domain run includes the domain crate's integration tests.
+[Testing the target selection](../docs/maintainability/mutation-testing.md#service-test-targets-ho-20)
+requires cargo-mutants. The usual service and database gates still build and run integration tests.

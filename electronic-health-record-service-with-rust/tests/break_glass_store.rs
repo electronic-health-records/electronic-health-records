@@ -54,6 +54,7 @@ async fn patient(db: &PgPool) -> String {
                 family: Some(unique("Glass")),
                 given: vec!["Test".into()],
                 goes_by: None,
+                no_middle_name: false,
             }],
             birth_date: Some("1980-01-01".into()),
             ..Default::default()
@@ -280,6 +281,30 @@ async fn a_grant_needs_a_reason_and_a_patient() {
 
 #[tokio::test]
 #[ignore = "needs Postgres: set DB_URL"]
+async fn reason_and_review_note_allow_500_characters_after_trimming() {
+    let db = db().await;
+    let (p, who, auditor) = (patient(&db).await, unique("dr"), unique("auditor"));
+    let reason = "é".repeat(500);
+    let (grant, _) = glass::open(&db, &p, &who, &format!(" {reason} "), &emergency())
+        .await
+        .unwrap();
+    assert_eq!(grant.reason, reason);
+
+    let note = "ŵ".repeat(500);
+    let review = async |text: String| {
+        glass::review(&db, &grant.id, &auditor, Outcome::Appropriate, &text, None).await
+    };
+    assert!(matches!(
+        review(format!("{note}x")).await,
+        Err(StoreError::BadQuery(_))
+    ));
+    assert!(glass::get(&db, &grant.id).await.unwrap().review.is_none());
+    let reviewed = review(format!(" {note} ")).await.unwrap();
+    assert_eq!(reviewed.review.unwrap().note, note);
+}
+
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
 async fn a_grant_waits_for_review_by_someone_else_and_is_reviewed_once() {
     let db = db().await;
     let (p, who, auditor) = (patient(&db).await, unique("dr"), unique("auditor"));
@@ -333,6 +358,57 @@ async fn a_grant_waits_for_review_by_someone_else_and_is_reviewed_once() {
             .map(|_| ()),
         Err(StoreError::NotFound)
     );
+}
+
+/// The first verdict is still invisible when the second reviewer reads the grant.
+/// Wait for the two inserts to contend so the early "already reviewed" check cannot decide this race.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn concurrent_reviews_keep_only_the_verdict_that_commits() {
+    let db = db().await;
+    for commit_first in [true, false] {
+        let (p, who) = (patient(&db).await, unique("dr"));
+        let (grant, _) = glass::open(&db, &p, &who, "emergency", &emergency())
+            .await
+            .unwrap();
+        let mut first = db.begin().await.unwrap();
+        let pending = glass::review(
+            &mut *first,
+            &grant.id,
+            "first",
+            Outcome::Inappropriate,
+            "first note",
+            None,
+        )
+        .await
+        .unwrap();
+        let mut second = db.acquire().await.unwrap();
+        let pid = crate::db_wait::backend_pid(&mut second).await;
+        let waiting = glass::review(
+            &mut *second,
+            &grant.id,
+            "second",
+            Outcome::Appropriate,
+            "second note",
+            None,
+        );
+        let result = crate::db_wait::after_contention(first, commit_first, pid, waiting).await;
+        let saved = glass::get(&db, &grant.id).await.unwrap();
+        if commit_first {
+            assert_eq!(result, Err(StoreError::Conflict { current: 1 }));
+            assert_eq!(saved.review, pending.review);
+        } else {
+            assert_eq!(result.unwrap(), saved);
+            let review = saved.review.unwrap();
+            assert_eq!(review.reviewed_by, "second");
+            assert_eq!(review.note, "second note");
+            assert_eq!(review.outcome, "appropriate");
+        }
+        assert_eq!(
+            glass::active(&db, &p, &who).await.unwrap().is_some(),
+            !commit_first
+        );
+    }
 }
 
 /// Decided by the maintainer 2026-12-23: a verdict of "inappropriate" ends the access at once, and "appropriate" does not.

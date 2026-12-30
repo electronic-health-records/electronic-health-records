@@ -2,7 +2,7 @@
 name = "dermatology-safety"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.98"
+rust-version = "1.99"
 publish = false
 authors = ["Joel Parker Henderson <joel@joelparkerhenderson.com>"]
 description = "Dermatology safety rules as a pure Rust library: a mark on the skin compared with last time, and whether this is the place that was biopsied"

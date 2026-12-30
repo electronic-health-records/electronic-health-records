@@ -8,6 +8,7 @@ fn person(given: &[&str], goes_by: Option<&str>, family: &str) -> Patient {
             family: Some(family.into()),
             given: given.iter().map(|s| (*s).to_string()).collect(),
             goes_by: goes_by.map(str::to_string),
+            no_middle_name: false,
         }],
         birth_date: Some("1961-04-09".into()),
         ..Default::default()
@@ -126,4 +127,47 @@ fn it_adds_nothing_to_the_score_and_takes_nothing_away() {
     ] {
         assert_eq!(score(a, b), plain, "{a:?} {b:?}");
     }
+}
+
+#[test]
+fn no_middle_name_round_trips_refuses_contradiction_and_adds_no_score() {
+    let mut a = person(&["James"], None, "Smith");
+    a.names[0].no_middle_name = true;
+    assert!(a.names[0].middle_name_is_consistent());
+    let json = serde_json::to_value(&a).unwrap();
+    assert_eq!(json["names"][0]["no_middle_name"], true);
+    assert_eq!(serde_json::from_value::<Patient>(json).unwrap(), a);
+
+    // Absent or false is omitted from JSON; older records deserialize as false (not recorded).
+    let unrecorded = person(&["James"], None, "Smith");
+    let plain_json = serde_json::to_value(&unrecorded).unwrap();
+    assert!(plain_json["names"][0].get("no_middle_name").is_none());
+    let old: HumanName = serde_json::from_str(r#"{"family":"Smith","given":["James"]}"#).unwrap();
+    assert!(!old.no_middle_name);
+
+    // Contradiction: a middle name recorded alongside no_middle_name is inconsistent.
+    let mut bad = person(&["James", "Robert"], None, "Smith");
+    bad.names[0].no_middle_name = true;
+    assert!(!bad.names[0].middle_name_is_consistent());
+
+    // Agreeing or differing on no_middle_name adds nothing to the score; a record with a middle name
+    // against one stating no_middle_name still goes to Review via ExtraGivenName.
+    let plain_res = compare(&unrecorded, &unrecorded);
+    let stated_res = compare(&a, &a);
+    assert_eq!(
+        (
+            plain_res.score,
+            plain_res.decision,
+            plain_res.conflict_codes
+        ),
+        (
+            stated_res.score,
+            stated_res.decision,
+            stated_res.conflict_codes
+        )
+    );
+    let with_middle = person(&["James", "Robert"], None, "Smith");
+    let vs = compare(&a, &with_middle);
+    assert_eq!(vs.decision, Decision::Review);
+    assert!(vs.conflict_codes.contains(&ConflictCode::ExtraGivenName));
 }

@@ -46,6 +46,7 @@ pub mod coding;
 pub mod consent;
 pub mod dates;
 pub mod death;
+pub mod decimal;
 pub mod decision_ability;
 pub mod declined_refusal;
 pub mod derived_average;

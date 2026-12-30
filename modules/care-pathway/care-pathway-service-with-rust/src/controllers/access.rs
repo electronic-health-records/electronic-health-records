@@ -382,15 +382,55 @@ pub fn authorize_unmasked_export(caller: &MaybeAuthUser) -> Result<(), (StatusCo
 }
 
 /// Whether `caller` may see, download or cancel `job`: only the person who
-/// asked for it, and for an unmasked export only while they may still make
-/// one. Everybody, with `CARE_PATHWAY_REQUIRE_AUTH` off.
+/// asked for it, and for an export only while their policy-relevant claims
+/// (`sub`, `email`, and `attrs`) still match what the job was submitted
+/// with (and for an unmasked export, while they may still make one)
+/// (AD-53, AD-7). Everybody, with `CARE_PATHWAY_REQUIRE_AUTH` off.
 #[must_use]
 pub fn may_use_job(caller: &MaybeAuthUser, job: &bulk_jobs::Model) -> bool {
     if !require_auth() {
         return true;
     }
     let own = caller.actor().is_some() && caller.actor() == job.actor.as_deref();
-    own && (!is_unmasked_export(job) || authorize_unmasked_export(caller).is_ok())
+    if !own {
+        return false;
+    }
+    if job.kind == bulk_jobs::kind::EXPORT {
+        if !same_export_permissions(caller, job) {
+            return false;
+        }
+        if is_unmasked_export(job) && authorize_unmasked_export(caller).is_err() {
+            return false;
+        }
+    }
+    true
+}
+
+/// Whether `caller` still holds the exact policy-relevant claims (`sub`,
+/// `email`, and normalized `attrs`) snapshotted in `job.params["caller"]`
+/// when the export was submitted (AD-53, AD-7). A routine token refresh
+/// (`iat`/`exp`/`sid`) with unchanged attributes still matches; any removed
+/// grant or added restriction fails closed so a pre-built export is never
+/// served under stale permissions.
+fn same_export_permissions(caller: &MaybeAuthUser, job: &bulk_jobs::Model) -> bool {
+    let Ok(submitted) = MaybeAuthUser::from_job(&job.params) else {
+        return false;
+    };
+    let (Some(now), Some(then)) = (&caller.0, &submitted.0) else {
+        return false;
+    };
+    now.sub == then.sub
+        && now.email == then.email
+        && normalized_attrs(&now.attrs) == normalized_attrs(&then.attrs)
+}
+
+fn normalized_attrs(
+    attrs: &BTreeMap<String, Vec<String>>,
+) -> BTreeMap<&str, std::collections::BTreeSet<&str>> {
+    attrs
+        .iter()
+        .map(|(k, vs)| (k.as_str(), vs.iter().map(String::as_str).collect()))
+        .collect()
 }
 
 /// Whether `job` writes pathways unmasked: a FHIR `$export`, or a native
@@ -411,4 +451,149 @@ pub fn withheld_when_masked(measure: &instance_measures::Model) -> bool {
         .as_deref()
         .and_then(instruments::find)
         .is_none_or(|i| i.category == instruments::Category::MentalHealth)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::same_export_permissions;
+    use crate::auth::MaybeAuthUser;
+    use crate::models::bulk_jobs;
+    use authentication_verifier::Claims;
+    use std::collections::BTreeMap;
+    use uuid::Uuid;
+
+    fn claims(sub: &str, email: &str, attrs: &[(&str, &[&str])], iat: i64, sid: &str) -> Claims {
+        let mut map = BTreeMap::new();
+        for (k, vs) in attrs {
+            map.insert(
+                (*k).to_string(),
+                vs.iter().map(|v| (*v).to_string()).collect(),
+            );
+        }
+        Claims {
+            sub: sub.to_string(),
+            email: email.to_string(),
+            name: "Clinician".to_string(),
+            iss: "https://auth.example".to_string(),
+            aud: "care-pathway".to_string(),
+            exp: iat + 300,
+            iat,
+            nbf: None,
+            sid: sid.to_string(),
+            scope: vec![],
+            roles: vec![],
+            attrs: map,
+        }
+    }
+
+    fn export_job(params: serde_json::Value) -> bulk_jobs::Model {
+        let now = crate::time::Stamp::now();
+        bulk_jobs::Model {
+            id: Uuid::new_v4(),
+            kind: bulk_jobs::kind::EXPORT.to_string(),
+            entity: crate::streaming::ENTITY.to_string(),
+            format: "jsonl".to_string(),
+            status: bulk_jobs::status::COMPLETED.to_string(),
+            params,
+            actor: Some("u-1".to_string()),
+            idempotency_key: None,
+            input_url: None,
+            result_url: Some("jobs/x/export.jsonl".to_string()),
+            error_report_url: None,
+            rows_total: Some(1),
+            rows_processed: 1,
+            rows_created: 0,
+            rows_upserted: 0,
+            rows_to_review: 0,
+            rows_errored: 0,
+            error: None,
+            created_at: now,
+            updated_at: now,
+            expires_at: Some(now),
+        }
+    }
+
+    #[test]
+    fn export_permissions_survive_token_refresh_and_attribute_order() {
+        let submitted = MaybeAuthUser(Some(claims(
+            "u-1",
+            "a@example.org",
+            &[
+                ("dept", &["cardiology", "mental-health"]),
+                ("access", &["read"]),
+            ],
+            1000,
+            "sid-1",
+        )));
+        let job = export_job(serde_json::json!({
+            "masking_profile": "masked",
+            "caller": submitted.for_job(),
+        }));
+        let refreshed = MaybeAuthUser(Some(claims(
+            "u-1",
+            "a@example.org",
+            &[
+                ("access", &["read"]),
+                ("dept", &["mental-health", "cardiology"]),
+            ],
+            2000,
+            "sid-2",
+        )));
+        assert!(same_export_permissions(&refreshed, &job));
+    }
+
+    #[test]
+    fn export_permissions_reject_removed_grant_added_restriction_changed_email_or_missing_caller() {
+        let submitted = MaybeAuthUser(Some(claims(
+            "u-1",
+            "a@example.org",
+            &[
+                ("dept", &["cardiology", "mental-health"]),
+                ("access", &["read"]),
+            ],
+            1000,
+            "sid-1",
+        )));
+        let job = export_job(serde_json::json!({
+            "masking_profile": "masked",
+            "caller": submitted.for_job(),
+        }));
+
+        let lost_dept = MaybeAuthUser(Some(claims(
+            "u-1",
+            "a@example.org",
+            &[("dept", &["cardiology"]), ("access", &["read"])],
+            2000,
+            "sid-2",
+        )));
+        assert!(!same_export_permissions(&lost_dept, &job));
+
+        let restricted = MaybeAuthUser(Some(claims(
+            "u-1",
+            "a@example.org",
+            &[
+                ("dept", &["cardiology", "mental-health"]),
+                ("access", &["read"]),
+                ("restricted", &["true"]),
+            ],
+            2000,
+            "sid-2",
+        )));
+        assert!(!same_export_permissions(&restricted, &job));
+
+        let changed_email = MaybeAuthUser(Some(claims(
+            "u-1",
+            "b@example.org",
+            &[
+                ("dept", &["cardiology", "mental-health"]),
+                ("access", &["read"]),
+            ],
+            2000,
+            "sid-2",
+        )));
+        assert!(!same_export_permissions(&changed_email, &job));
+
+        let missing_caller_job = export_job(serde_json::json!({ "masking_profile": "masked" }));
+        assert!(!same_export_permissions(&submitted, &missing_caller_job));
+    }
 }

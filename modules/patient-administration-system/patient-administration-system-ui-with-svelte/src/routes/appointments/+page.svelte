@@ -1,6 +1,6 @@
 <script lang="ts">
   import CalendarView from "@lilydesignsystem/svelte-calendar";
-  import type { CalendarEventField, CalendarView as Mode, DayArgs } from "@lilydesignsystem/svelte-calendar";
+  import type { CalendarEventField, CalendarViewMode as Mode, DayArgs } from "@lilydesignsystem/svelte-calendar";
   import { untrack } from "svelte";
   import type { PageData } from "./$types";
   import { calendarLabels } from "#lib/calendar-labels.js";

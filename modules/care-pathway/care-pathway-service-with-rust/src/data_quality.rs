@@ -278,7 +278,13 @@ pub fn build_report(
 ) -> DataQualityReport {
     let n = instances.len();
     #[allow(clippy::cast_precision_loss)] // cohort sizes are far below f64's exact-integer range
-    let share = |count: usize| (n > 0).then(|| count as f64 / n as f64);
+    let share = |count: usize| {
+        if n > 0 {
+            Some(count as f64 / n as f64)
+        } else {
+            None
+        }
+    };
     let pair = anchor_pair.unwrap_or(None);
 
     let mut code_counts: BTreeMap<&'static str, usize> =

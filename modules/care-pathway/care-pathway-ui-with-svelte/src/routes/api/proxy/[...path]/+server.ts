@@ -90,6 +90,9 @@ const proxy: RequestHandler = async ({
   // The next page of a collection, which a list follows (restful.md).
   const link = upstream.headers.get("link");
   if (link) responseHeaders.set("link", link);
+  // The version read, which a save sends back in If-Match.
+  const etag = upstream.headers.get("etag");
+  if (etag) responseHeaders.set("etag", etag);
   return new Response(upstream.body, {
     status: upstream.status,
     headers: responseHeaders,

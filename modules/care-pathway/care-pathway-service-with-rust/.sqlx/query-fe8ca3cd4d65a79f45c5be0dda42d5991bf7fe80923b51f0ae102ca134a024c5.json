@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE bulk_jobs SET result_url = 'file:///nowhere/else' WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fe8ca3cd4d65a79f45c5be0dda42d5991bf7fe80923b51f0ae102ca134a024c5"
+}

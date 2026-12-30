@@ -9,6 +9,7 @@ fn person(family: &str, given: &str, born: &str) -> Patient {
             family: Some(family.into()),
             given: vec![given.into()],
             goes_by: None,
+            no_middle_name: false,
         }],
         birth_date: Some(born.into()),
         ..Patient::default()

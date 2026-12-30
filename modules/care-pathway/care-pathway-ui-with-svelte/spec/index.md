@@ -100,7 +100,10 @@ Cross-cutting UI rule for every `*-front-end-with-svelte` app:
 2. Create (`POST`), redirect to the new detail page.
 3. Detail: render the stored `CarePathway`; offer edit, delete, and
    check-duplicates.
-4. Edit (`PUT`), redirect back to detail.
+4. Edit (`PUT`), redirect back to detail. The save sends the `ETag` the form
+   was loaded with as `If-Match`, which the proxy MUST relay both ways. A
+   `412` MUST keep the form and what was typed, and say that someone else
+   saved first (H-007).
 5. Delete (`DELETE`, soft), redirect to the list. A `409` says that
    patients are still enrolled, any other failure its reason, and the page
    stays (AD-6).

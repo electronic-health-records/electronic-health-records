@@ -21,26 +21,26 @@ no network, database or compilation; counts are source lines, not test runs):
 
 | Fact | Value | Method |
 |---|---|---|
-| Service version | 0.5.0 | `version` in the service `Cargo.toml` |
-| Matcher version | 0.14.0 | `version` in the matcher `Cargo.toml` |
+| Service version | 0.6.0 | `version` in the service `Cargo.toml` |
+| Matcher version | 0.15.0 | `version` in the matcher `Cargo.toml` |
 | Revenue cycle management version | 0.2.0 | `version` in the module's `Cargo.toml` |
-| Front-end version | 0.5.0 | `version` in the front-end `package.json` |
+| Front-end version | 0.6.0 | `version` in the front-end `package.json` |
 | Migrations | 69 | files named `*.sql` in `migrations` |
-| Route registrations | 199 | `.add(` calls in `src/controllers/*.rs` |
-| Service tests | 1635 total, including 452 ignored | `#[test]`, `#[tokio::test]` and `#[ignore]` lines |
-| Matcher tests | 190 total, including 0 ignored | `#[test]`, `#[tokio::test]` and `#[ignore]` lines |
+| Route registrations | 200 | `.add(` calls in `src/controllers/*.rs` |
+| Service tests | 1697 total, including 462 ignored | `#[test]`, `#[tokio::test]` and `#[ignore]` lines |
+| Matcher tests | 191 total, including 0 ignored | `#[test]`, `#[tokio::test]` and `#[ignore]` lines |
 | Revenue cycle management tests | 40 | `#[test]` lines in the module |
 | Revenue cycle management service tests | 8 | the same patterns in its service |
 | Revenue cycle management UI tests | 14 unit, 7 browser | `it(` / `test(` lines in its UI |
 | Clinical decision support tests | 70 | `#[test]` and `#[tokio::test]` lines in the module |
-| Patient administration tests | 2211 total, including 928 ignored | `#[test]`, `#[tokio::test]` and `#[ignore]` lines |
+| Patient administration tests | 2217 total, including 934 ignored | `#[test]`, `#[tokio::test]` and `#[ignore]` lines |
 | Patient administration UI tests | 274 unit, 140 browser | `it(` / `test(` lines in its UI |
 | Intensive care unit tests | 61 | `#[test]` and `#[tokio::test]` lines in the module |
 | Forty-six pure-rule module tests (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal, paediatrics, task management, patient flow, vaccinations, nutrition, oncology, histology, pathology, gerontology, psychology, radiology, neurology, virology, haematology, gynaecology, urology, nephrology, physiology, kinesiology, immunology, dermatology, ophthalmology, gastroenterology, cardiology, endocrinology, otolaryngology, neonatology, rheumatology, anaesthetics, obstetrics, geriatrics, physical therapy, hormone therapy, occupational therapy, speech therapy, respiratory therapy, cognitive behaviour therapy, chemotherapy, radiotherapy, immunotherapy, acupuncture) | 636 | `#[test]` lines in the forty-six modules, counting shared source once |
-| Care pathway tests (matcher, service and three vendored libraries) | 969 total, including 161 ignored | `#[test]`, `#[tokio::test]` and `#[ignore]` lines |
+| Care pathway tests (matcher, service and three vendored libraries) | 978 total, including 166 ignored | `#[test]`, `#[tokio::test]` and `#[ignore]` lines |
 | Intensive care unit UI tests | 17 unit, 9 browser | `it(` / `test(` lines in its UI |
-| Front-end unit tests (vitest) | 867 | `it(` / `test(` lines in `tests/unit` |
-| Front-end end-to-end tests (Playwright) | 256 | `test(` lines in `tests/e2e` |
+| Front-end unit tests (vitest) | 875 | `it(` / `test(` lines in `tests/unit` |
+| Front-end end-to-end tests (Playwright) | 259 | `test(` lines in `tests/e2e` |
 | Hazards | 111, of which 87 open and 0 accepted or closed; 99 name a test | `scripts/check-hazard-log.py --counts` |
 | Locales | 66 | entries of `LOCALES` in `src/lib/locales.ts` |
 
@@ -56,9 +56,9 @@ no network, database or compilation; counts are source lines, not test runs):
 | DO | 0 | 8 |
 | OR | 0 | 9 |
 | IO | 2 | 17 |
-| CA | 0 | 9 |
+| CA | 1 | 8 |
 | AS | 3 | 15 |
-| CQ | 48 | 25 |
+| CQ | 51 | 22 |
 | TR | 3 | 10 |
 | PN | 3 | 8 |
 | EM | 1 | 15 |
@@ -68,14 +68,14 @@ no network, database or compilation; counts are source lines, not test runs):
 | OF | 3 | 4 |
 | PC | 4 | 6 |
 | PR | 9 | 0 |
-| LC | 20 | 7 |
+| LC | 21 | 6 |
 | XP | 8 | 10 |
 | VC | 10 | 2 |
 | SM | 4 | 1 |
 | MT | 1 | 3 |
 | DX | 4 | 6 |
 | PM | 0 | 5 |
-| TO | 1 | 8 |
+| TO | 2 | 7 |
 | QA | 9 | 8 |
 | RA | 0 | 7 |
 | PI | 3 | 7 |
@@ -105,30 +105,30 @@ no network, database or compilation; counts are source lines, not test runs):
 | TL | 6 | 9 |
 | MP | 4 | 29 |
 | CF | 0 | 4 |
-| EH | 11 | 19 |
+| EH | 15 | 15 |
 | AG | 2 | 14 |
-| QI | 26 | 54 |
+| QI | 27 | 53 |
 | RF | 2 | 10 |
 | DR | 2 | 18 |
 | DM | 0 | 5 |
 | PQ | 2 | 1 |
-| HO | 12 | 4 |
+| HO | 14 | 6 |
 | OM | 1 | 15 |
 | AR | 1 | 1 |
 | NA | 16 | 6 |
 | AC | 14 | 2 |
 | RV | 3 | 4 |
-| ER | 8 | 5 |
+| ER | 10 | 3 |
 | FH | 10 | 8 |
 | EHDS | 1 | 11 |
-| AD | 88 | 17 |
+| AD | 92 | 13 |
 | EAD | 0 | 0 |
 | ERV | 23 | 0 |
 | NV | 4 | 1 |
-| UR | 8 | 1 |
+| UR | 9 | 0 |
 | MB | 3 | 0 |
-| GN | 5 | 3 |
+| GN | 6 | 2 |
 | PD | 5 | 1 |
-| **Total** | **483** | **605** |
+| **Total** | **504** | **588** |
 
 <!-- generated:end -->

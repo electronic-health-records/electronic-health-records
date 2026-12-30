@@ -2463,6 +2463,86 @@ async fn a_message_is_read_in_the_character_set_it_declares_or_kept_for_a_person
 
 #[tokio::test]
 #[ignore = "needs Postgres: set DB_URL"]
+async fn a_visit_number_never_finds_changes_or_adds_to_a_patient() {
+    // AD-1: the same digits as one patient's record number, sent as another person's visit and account number.
+    let db = db().await;
+    let addr = start(&db, |_| {}).await;
+    let mut s = TcpStream::connect(addr).await.unwrap();
+    let (mrn, family, born) = (tag("mrn"), tag("Held"), dob());
+    let typed = |control: &str, pid3: &str, family: &str, born: &str, extra: &str| {
+        adt("A08", control, "PID3", family, born, extra).replace("PID3^^^LOCAL", pid3)
+    };
+    let ack = send(
+        &mut s,
+        &typed(&tag("V"), &format!("{mrn}^^^LOCAL^MR"), &family, &born, ""),
+    )
+    .await
+    .unwrap();
+    assert_eq!(code(&ack), "AA", "{ack}");
+    let held = by_mrn(&db, &mrn).await[0].clone();
+
+    // Another person, named only by visit and account numbers equal to it, with no birth date to tell them apart.
+    let other = tag("Other");
+    let ack = send(
+        &mut s,
+        &typed(
+            &tag("V"),
+            &format!("{mrn}^^^LOCAL^VN~{mrn}^^^LOCAL^AN"),
+            &other,
+            "",
+            "|||1 NEW ST^^YORK^^YO1 1AA||01632960007",
+        ),
+    )
+    .await
+    .unwrap();
+    assert_eq!(code(&ack), "AA", "{ack}");
+    // And with the same digits as a number of another kind.
+    let third = tag("Third");
+    let ack = send(
+        &mut s,
+        &typed(&tag("V"), &format!("{mrn}^^^LOCAL^PI"), &third, "", ""),
+    )
+    .await
+    .unwrap();
+    assert_eq!(code(&ack), "AA", "{ack}");
+    let now = patients_store::current(&db, &held.id).await.unwrap();
+    assert_eq!(now.version, held.version, "neither message was about them");
+    assert_eq!(by_mrn(&db, &mrn).await.len(), 1);
+    let typed_as_pi = patients_store::search(
+        &db,
+        &Search {
+            identifier: Some(format!("urn:hl7v2:LOCAL:PI|{mrn}")),
+            ..Search::default()
+        },
+    )
+    .await
+    .unwrap();
+    assert_eq!(typed_as_pi.len(), 1);
+    assert_ne!(typed_as_pi[0].id, held.id);
+
+    // A record number still finds them, and a visit number beside it is not stored over it.
+    let visit = tag("visit");
+    let ack = send(
+        &mut s,
+        &typed(
+            &tag("V"),
+            &format!("{mrn}^^^LOCAL^MR~{visit}^^^LOCAL^VN"),
+            &family,
+            &born,
+            "|||||01632960008",
+        ),
+    )
+    .await
+    .unwrap();
+    assert_eq!(code(&ack), "AA", "{ack}");
+    let now = patients_store::current(&db, &held.id).await.unwrap();
+    assert_eq!(now.version, held.version + 1, "the telephone number");
+    assert_eq!(now.patient.identifiers, held.patient.identifiers);
+    assert_eq!(by_mrn(&db, &visit).await.len(), 0);
+}
+
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
 async fn the_number_of_a_record_merged_away_registers_nobody_and_waits_for_a_person() {
     // EAD-7: the two records differ so much by now that the matcher would not call the message a possible duplicate.
     use electronic_health_record::links;
@@ -2808,6 +2888,7 @@ async fn a_message_from_a_sender_this_feed_does_not_take_is_kept_not_applied() {
             applications: vec!["REG^CLINIC".into()],
             versions: vec!["2.5".into()],
             events: vec!["A28".into(), "A08".into()],
+            ..Default::default()
         };
     })
     .await;
@@ -3136,6 +3217,7 @@ async fn numbers_of_two_patients_on_one_message_wait_for_a_person_in_either_orde
                 given: vec![given_of(&name)],
                 family: Some(name),
                 goes_by: None,
+                no_middle_name: false,
             }],
             birth_date: Some(iso(&dob())),
             identifiers: vec![Identifier { system, value }],

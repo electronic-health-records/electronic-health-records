@@ -2098,6 +2098,7 @@ export type PatientProblemWords = Record<
   | "temporaryIdentityReasonRequired"
   | "birthOrderNotPossible"
   | "goesByNotAGivenName"
+  | "middleNameAndNoMiddleName"
   | "multipleBirthReasonRequired",
   string
 >;
@@ -2117,6 +2118,8 @@ const problem_de: PatientProblemWords = {
     "Der Rufname muss einer der Vornamen sein, genauso geschrieben.",
   birthOrderNotPossible:
     "Die Geburtsreihenfolge muss zwischen 1 und der Anzahl der Kinder liegen; eine Einlingsgeburt hat keine.",
+  middleNameAndNoMiddleName:
+    "Ein Name kann nicht gleichzeitig einen weiteren Vornamen enthalten und angeben, dass es keinen gibt.",
   multipleBirthReasonRequired:
     "Die Angabe zur Mehrlingsgeburt zu ändern oder zu entfernen erfordert eine Begründung.",
 };
@@ -2136,6 +2139,8 @@ const problem_es: PatientProblemWords = {
     "El nombre que usa la persona debe ser uno de sus nombres de pila, escrito igual.",
   birthOrderNotPossible:
     "El orden de nacimiento debe estar entre 1 y el número de bebés; un parto único no tiene orden.",
+  middleNameAndNoMiddleName:
+    "Un nombre no puede incluir un segundo nombre y a la vez indicar que no tiene segundo nombre.",
   multipleBirthReasonRequired:
     "Para cambiar o quitar el dato de parto múltiple se necesita un motivo.",
 };
@@ -2155,6 +2160,8 @@ const problem_fr: PatientProblemWords = {
     "Le prénom d'usage doit être l'un des prénoms, écrit de la même façon.",
   birthOrderNotPossible:
     "L'ordre de naissance doit être compris entre 1 et le nombre d'enfants ; une naissance unique n'en a pas.",
+  middleNameAndNoMiddleName:
+    "Un nom ne peut pas indiquer à la fois un autre prénom et qu'il n'y a aucun autre prénom.",
   multipleBirthReasonRequired:
     "Modifier ou retirer l'indication de naissance multiple exige un motif.",
 };
@@ -2174,6 +2181,8 @@ const problem_ru: PatientProblemWords = {
     "Имя, которым человека обычно называют, должно быть одним из его имён и написано так же.",
   birthOrderNotPossible:
     "Порядок рождения должен быть от 1 до числа детей; при одноплодном рождении его нет.",
+  middleNameAndNoMiddleName:
+    "Имя не может одновременно содержать среднее имя и указывать, что среднего имени нет.",
   multipleBirthReasonRequired:
     "Чтобы изменить или убрать сведения о многоплодном рождении, нужна причина.",
 };
@@ -2193,6 +2202,8 @@ const problem_bn: PatientProblemWords = {
     "ব্যক্তি যে নামে পরিচিত তা অবশ্যই তাঁর প্রদত্ত নামগুলির একটি হতে হবে, একইভাবে লেখা।",
   birthOrderNotPossible:
     "জন্মের ক্রম ১ থেকে শিশুর সংখ্যার মধ্যে হতে হবে; একক জন্মের কোনো ক্রম নেই।",
+  middleNameAndNoMiddleName:
+    "একটি নামে একই সাথে মধ্য নাম এবং কোনো মধ্য নাম নেই—দুটিই থাকতে পারে না।",
   multipleBirthReasonRequired:
     "একাধিক শিশুর জন্মের তথ্য বদলাতে বা সরাতে কারণ দিতে হবে।",
 };
@@ -2212,6 +2223,8 @@ const problem_id: PatientProblemWords = {
     "Nama panggilan harus salah satu dari nama depan atau nama tengah, ditulis sama.",
   birthOrderNotPossible:
     "Urutan kelahiran harus dari 1 sampai jumlah bayi; kelahiran tunggal tidak memilikinya.",
+  middleNameAndNoMiddleName:
+    "Sebuah nama tidak dapat mencantumkan nama tengah sekaligus menyatakan tidak ada nama tengah.",
   multipleBirthReasonRequired:
     "Mengubah atau menghapus keterangan kelahiran kembar memerlukan alasan.",
 };
@@ -2231,6 +2244,8 @@ const problem_ja: PatientProblemWords = {
     "普段使う名前は、登録された名のいずれかと同じ表記でなければなりません。",
   birthOrderNotPossible:
     "出生順は1から出生児数までの数でなければなりません。単胎には出生順がありません。",
+  middleNameAndNoMiddleName:
+    "ミドルネームの記載と「ミドルネームなし」を同時に指定することはできません。",
   multipleBirthReasonRequired:
     "多胎出生の記録を変更または削除するには理由が必要です。",
 };
@@ -2250,6 +2265,8 @@ const problem_ko: PatientProblemWords = {
     "평소 쓰는 이름은 이름 중 하나와 같아야 하며 똑같이 적어야 합니다.",
   birthOrderNotPossible:
     "출생 순서는 1부터 아기 수까지여야 하며, 단태아에는 순서가 없습니다.",
+  middleNameAndNoMiddleName:
+    "중간 이름을 입력하면서 동시에 중간 이름이 없다고 표시할 수는 없습니다.",
   multipleBirthReasonRequired:
     "다태아 출생 정보를 바꾸거나 지우려면 사유가 필요합니다.",
 };
@@ -2269,6 +2286,8 @@ const problem_sw: PatientProblemWords = {
     "Jina linalotumika lazima liwe mojawapo ya majina ya mtu huyu, liandikwe vilevile.",
   birthOrderNotPossible:
     "Mpangilio wa kuzaliwa lazima uwe kati ya 1 na idadi ya watoto; uzazi wa mtoto mmoja hauna mpangilio.",
+  middleNameAndNoMiddleName:
+    "Jina haliwezi kuorodhesha jina la kati na wakati huohuo kusema hakuna jina la kati.",
   multipleBirthReasonRequired:
     "Kubadilisha au kuondoa taarifa ya uzazi wa zaidi ya mtoto mmoja kunahitaji sababu.",
 };
@@ -2288,6 +2307,8 @@ const problem_sv: PatientProblemWords = {
     "Tilltalsnamnet måste vara ett av förnamnen, skrivet på samma sätt.",
   birthOrderNotPossible:
     "Födelseordningen måste vara från 1 till antalet barn; en enkelbörd har ingen.",
+  middleNameAndNoMiddleName:
+    "Ett namn kan inte både ange ett övrigt förnamn och säga att det inte finns något.",
   multipleBirthReasonRequired:
     "Att ändra eller ta bort uppgiften om flerbörd kräver en anledning.",
 };
@@ -2308,6 +2329,8 @@ const problem_nl: PatientProblemWords = {
     "De roepnaam moet een van de voornamen zijn, op dezelfde manier geschreven.",
   birthOrderNotPossible:
     "De geboortevolgorde moet tussen 1 en het aantal kinderen liggen; een eenling heeft er geen.",
+  middleNameAndNoMiddleName:
+    "Een naam kan niet tegelijk een overige voornaam vermelden en aangeven dat er geen is.",
   multipleBirthReasonRequired:
     "Het wijzigen of verwijderen van de meerlinggegevens vereist een reden.",
 };
@@ -2327,6 +2350,8 @@ const problem_vi: PatientProblemWords = {
     "Tên thường dùng phải là một trong các tên của người này, viết giống hệt.",
   birthOrderNotPossible:
     "Thứ tự sinh phải từ 1 đến số trẻ; đơn thai không có thứ tự.",
+  middleNameAndNoMiddleName:
+    "Tên không thể vừa có tên đệm vừa ghi là không có tên đệm.",
   multipleBirthReasonRequired:
     "Cần nêu lý do khi thay đổi hoặc xóa thông tin đa thai.",
 };
@@ -2346,6 +2371,8 @@ const problem_pt: PatientProblemWords = {
     "O nome que a pessoa usa tem de ser um dos seus nomes próprios, escrito da mesma forma.",
   birthOrderNotPossible:
     "A ordem de nascimento deve estar entre 1 e o número de crianças; um parto único não tem ordem.",
+  middleNameAndNoMiddleName:
+    "Um nome não pode listar um nome do meio e ao mesmo tempo indicar que não há nome do meio.",
   multipleBirthReasonRequired:
     "Alterar ou remover a informação de parto múltiplo exige um motivo.",
 };
@@ -2361,6 +2388,7 @@ const problem_zh: PatientProblemWords = {
     "这是临时身份：更改为真实身份时需要说明原因。",
   goesByNotAGivenName: "常用名必须是此人的名字之一，且写法相同。",
   birthOrderNotPossible: "出生顺序必须在1到婴儿数目之间；单胎没有出生顺序。",
+  middleNameAndNoMiddleName: "姓名不能同时填写中间名又标明无中间名。",
   multipleBirthReasonRequired: "更改或删除多胞胎信息需要说明理由。",
 };
 
@@ -2375,6 +2403,7 @@ const problem_zhtw: PatientProblemWords = {
     "這是臨時身份：更改為真實身份時需要說明原因。",
   goesByNotAGivenName: "常用名必須是此人的名字之一，且寫法相同。",
   birthOrderNotPossible: "出生順序必須在1到嬰兒數目之間；單胞胎沒有出生順序。",
+  middleNameAndNoMiddleName: "姓名不能同時填寫中間名又標明無中間名。",
   multipleBirthReasonRequired: "變更或刪除多胞胎資訊需要說明理由。",
 };
 
@@ -2392,6 +2421,8 @@ const problem_hi: PatientProblemWords = {
     "प्रचलित नाम व्यक्ति के दिए गए नामों में से एक होना चाहिए, उसी तरह लिखा हुआ।",
   birthOrderNotPossible:
     "जन्म क्रम 1 से बच्चों की संख्या के बीच होना चाहिए; एकल जन्म का कोई क्रम नहीं होता।",
+  middleNameAndNoMiddleName:
+    "एक नाम में मध्य नाम और कोई मध्य नाम नहीं, दोनों एक साथ नहीं हो सकते।",
   multipleBirthReasonRequired:
     "बहु-जन्म की जानकारी बदलने या हटाने के लिए कारण देना आवश्यक है।",
 };
@@ -2410,6 +2441,8 @@ const problem_ar: PatientProblemWords = {
     "يجب أن يكون الاسم المستخدم أحد أسماء الشخص، مكتوبًا بالطريقة نفسها.",
   birthOrderNotPossible:
     "يجب أن يكون ترتيب الولادة بين 1 وعدد المواليد؛ ولا ترتيب للولادة المفردة.",
+  middleNameAndNoMiddleName:
+    "لا يمكن أن يتضمن الاسم اسمًا أوسط ويذكر في الوقت نفسه أنه لا يوجد اسم أوسط.",
   multipleBirthReasonRequired:
     "يتطلب تغيير معلومة الولادة المتعددة أو إزالتها ذكر سبب.",
 };
@@ -2429,6 +2462,8 @@ const problem_cy: PatientProblemWords = {
     "Rhaid i'r enw a ddefnyddir fod yn un o enwau cyntaf neu ganol y person, wedi'i ysgrifennu yr un fath.",
   birthOrderNotPossible:
     "Rhaid i'r drefn geni fod rhwng 1 a nifer y babanod; nid oes trefn i enedigaeth sengl.",
+  middleNameAndNoMiddleName:
+    "Ni all enw restru enw canol a dweud nad oes enw canol ar yr un pryd.",
   multipleBirthReasonRequired:
     "Mae angen rheswm i newid neu dynnu gwybodaeth am enedigaeth luosog.",
 };
@@ -2448,6 +2483,8 @@ const problem_da: PatientProblemWords = {
     "Det navn, personen kaldes, skal være et af fornavnene eller mellemnavnene, skrevet på samme måde.",
   birthOrderNotPossible:
     "Fødselsrækkefølgen skal være fra 1 til antallet af børn; en enkeltfødsel har ingen.",
+  middleNameAndNoMiddleName:
+    "Et navn kan ikke både angive et mellemnavn og sige, at der intet mellemnavn er.",
   multipleBirthReasonRequired:
     "Det kræver en begrundelse at ændre eller fjerne oplysningen om flerfoldsfødsel.",
 };
@@ -2467,6 +2504,8 @@ const problem_it: PatientProblemWords = {
     "Il nome usato deve essere uno dei nomi della persona, scritto allo stesso modo.",
   birthOrderNotPossible:
     "L'ordine di nascita deve essere tra 1 e il numero dei nati; un parto singolo non ne ha.",
+  middleNameAndNoMiddleName:
+    "Un nome non può indicare sia un altro nome sia che non esiste alcun altro nome.",
   multipleBirthReasonRequired:
     "Per modificare o togliere l'indicazione di parto multiplo serve un motivo.",
 };
@@ -2485,6 +2524,8 @@ const problem_ur: PatientProblemWords = {
     "زیرِ استعمال نام اس شخص کے ناموں میں سے ایک ہونا چاہیے، اسی طرح لکھا ہوا۔",
   birthOrderNotPossible:
     "پیدائش کی ترتیب 1 سے بچوں کی تعداد کے درمیان ہونی چاہیے؛ اکیلے بچے کی پیدائش کی کوئی ترتیب نہیں ہوتی۔",
+  middleNameAndNoMiddleName:
+    "ایک نام میں درمیانی نام اور کوئی درمیانی نام نہیں دونوں ایک ساتھ نہیں ہو سکتے۔",
   multipleBirthReasonRequired:
     "ایک سے زیادہ بچوں کی پیدائش کی معلومات بدلنے یا ہٹانے کے لیے وجہ درکار ہے۔",
 };
@@ -2504,6 +2545,8 @@ const problem_tr: PatientProblemWords = {
     "Kişinin kullandığı ad, adlarından biri olmalı ve aynı biçimde yazılmalıdır.",
   birthOrderNotPossible:
     "Doğum sırası 1 ile bebek sayısı arasında olmalıdır; tekil doğumun sırası yoktur.",
+  middleNameAndNoMiddleName:
+    "Bir ad hem diğer ad içerip hem de diğer ad olmadığını belirtemez.",
   multipleBirthReasonRequired:
     "Çoğul doğum bilgisini değiştirmek veya kaldırmak için gerekçe gerekir.",
 };
@@ -2520,6 +2563,7 @@ const problem_th: PatientProblemWords = {
   goesByNotAGivenName: "ชื่อที่ใช้ต้องเป็นหนึ่งในชื่อของบุคคลนี้ และเขียนเหมือนกัน",
   birthOrderNotPossible:
     "ลำดับการเกิดต้องอยู่ระหว่าง 1 ถึงจำนวนทารก การเกิดเดี่ยวไม่มีลำดับ",
+  middleNameAndNoMiddleName: "ชื่อไม่สามารถระบุทั้งชื่อกลางและระบุว่าไม่มีชื่อกลางพร้อมกันได้",
   multipleBirthReasonRequired: "การเปลี่ยนหรือลบข้อมูลการเกิดแฝดต้องระบุเหตุผล",
 };
 
@@ -2538,6 +2582,8 @@ const problem_et: PatientProblemWords = {
     "Kasutatav nimi peab olema üks inimese eesnimedest, samamoodi kirjutatud.",
   birthOrderNotPossible:
     "Sünnijärjekord peab olema 1 kuni laste arv; üksiksünnil järjekorda ei ole.",
+  middleNameAndNoMiddleName:
+    "Nimi ei saa korraga sisaldada teist eesnime ja märkida, et teist eesnime ei ole.",
   multipleBirthReasonRequired:
     "Mitmiksünni andmete muutmiseks või eemaldamiseks on vaja põhjendust.",
 };
@@ -2557,6 +2603,8 @@ const problem_fi: PatientProblemWords = {
     "Kutsumanimen on oltava yksi henkilön etunimistä, samalla tavalla kirjoitettuna.",
   birthOrderNotPossible:
     "Syntymäjärjestyksen on oltava 1:n ja lasten määrän välillä; yksisikiöisellä syntymällä ei ole järjestystä.",
+  middleNameAndNoMiddleName:
+    "Nimessä ei voi samanaikaisesti olla muuta etunimeä ja merkintää, ettei muuta etunimeä ole.",
   multipleBirthReasonRequired:
     "Monikkosyntymän tiedon muuttaminen tai poistaminen vaatii perustelun.",
 };
@@ -2576,6 +2624,8 @@ const problem_is: PatientProblemWords = {
     "Nafnið sem viðkomandi kallast þarf að vera eitt af eiginnöfnum eða millinöfnum, skrifað eins.",
   birthOrderNotPossible:
     "Fæðingarröð verður að vera frá 1 upp í fjölda barna; einburi hefur enga.",
+  middleNameAndNoMiddleName:
+    "Nafn getur ekki bæði innihaldið millinafn og tekið fram að ekkert millinafn sé.",
   multipleBirthReasonRequired:
     "Ástæðu þarf til að breyta eða fjarlægja upplýsingar um fjölburafæðingu.",
 };

@@ -158,6 +158,11 @@ export const ET: Strings = {
       when: "Kui muudate päises eesmärki (ainult töötajad)",
       kept: "Kuni sulgete vahekaardi",
     },
+    draft: {
+      what: "Lehel sisestatud salvestamata väljad, seotud sinu konto ja selle lehe aadressiga",
+      when: "Kui passiivne seanss lõpeb ja sul on salvestamata sisestusi",
+      kept: "Kuni logid samal lehel uuesti sisse, logib sisse keegi teine, logid välja, möödub 30 minutit või sulged vahelehe",
+    },
     login: {
       what: "Pooleliolevat sisselogimist tähistav juhuslik arv",
       when: "Kui alustate sisselogimist",
@@ -308,6 +313,7 @@ export const ET: Strings = {
   names: {
     first: "Esimene eesnimi",
     middle: "Teised eesnimed",
+    noMiddleName: "Teist eesnime ei ole",
     middleHint:
       "Eraldage mitu nime tühikutega. Jätke tühjaks, kui neid ei ole või keegi ei tea.",
     goesBy: "Kasutatav nimi",

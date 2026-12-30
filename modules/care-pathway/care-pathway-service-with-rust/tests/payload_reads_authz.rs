@@ -380,8 +380,9 @@ async fn an_export_holds_what_its_caller_may_read_and_is_theirs_alone() {
             assert!(!text.contains(&hidden_name), "{profile}: {text}");
             assert_eq!(text.contains(&provider), profile == "full");
 
-            // Somebody else's job is not found, and not listed; nor is an
-            // unmasked one once its owner may not make one.
+            // Somebody else's job is not found, and not listed; nor is any
+            // export once its owner's permissions change after the request
+            // (AD-53, AD-7), while a refreshed token with the same claims still works.
             assert_eq!(get(&server, &bob, &path).await.status_code(), 404);
             assert!(
                 !get(&server, &bob, "/api/care-pathways/bulk-jobs")
@@ -395,8 +396,16 @@ async fn an_export_holds_what_its_caller_may_read_and_is_theirs_alone() {
                     .text()
                     .contains(&id)
             );
-            let expected = if profile == "full" { 404 } else { 200 };
-            assert_eq!(get(&server, &reader, &path).await.status_code(), expected);
+            assert_eq!(get(&server, &reader, &path).await.status_code(), 404);
+            let outsider_refreshed = auth_header(&mint(
+                &kid,
+                ALICE,
+                &[("access", &["admin"]), ("dept", &["outsider"])],
+            ));
+            assert_eq!(
+                get(&server, &outsider_refreshed, &path).await.status_code(),
+                200
+            );
             // Nor is a native job a FHIR one.
             let fhir = format!("/fhir/$export-status/{id}");
             assert_eq!(get(&server, &outsider, &fhir).await.status_code(), 404);

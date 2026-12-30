@@ -447,4 +447,45 @@ mod tests {
         assert_eq!(State::Recorded.as_str(), "recorded");
         assert_eq!(State::EnteredInError.as_str(), "entered-in-error");
     }
+
+    #[test]
+    fn a_form_is_approved_only_with_a_name_and_a_day() {
+        let mut f = form("skin-check", 1).unwrap().clone();
+        let mut approved = |by: &str, on: &str| {
+            f.approved_by = by.into();
+            f.approved_on = on.into();
+            f.approved()
+        };
+        assert!(approved("Dr A", "2026-12-01"));
+        assert!(!approved("Dr A", " "));
+        assert!(!approved(" ", "2026-12-01"));
+    }
+
+    #[test]
+    fn an_absent_answer_says_why_in_words_of_at_most_the_limit() {
+        let why = |reason: String| {
+            problems(&AssessmentRecord {
+                form: "skin-check".into(),
+                late_entry: None,
+                form_version: 1,
+                answers: vec![
+                    answer("intact", json!(true)),
+                    Answer {
+                        question: "redness".into(),
+                        value: None,
+                        absent_reason: Some(reason),
+                    },
+                ],
+            })
+        };
+        assert!(why("x".repeat(REASON_LIMIT)).is_empty());
+        assert_eq!(
+            why("x".repeat(REASON_LIMIT + 1)),
+            ["the reason for redness is too long"]
+        );
+        assert_eq!(
+            why("  ".into()),
+            ["redness has no answer: give one, or say why not"]
+        );
+    }
 }

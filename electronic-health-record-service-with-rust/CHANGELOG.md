@@ -2,6 +2,55 @@
 
 ## [Unreleased]
 
+- **AD-52, H-020**. Check patient and proxy links against the current survivor after earlier merges. Test the [query](../operations/data-checks/ad-52-access-after-merge.sql) against the merge warning with synthetic records, including expiry and a reversal. No live data check, clinical review or permission change.
+
+- **CQ-50, H-008, H-020**. Compare the read-only [merge check](../operations/data-checks/cq-50-overlong-merges.sql) with patient lookups on synthetic chains, a short branch, a reversal and a cycle. No automatic reversal, live data check or clinical review.
+
+- **AD-43, H-008, H-020, H-024**. Check simultaneous reviews of an emergency grant and opposite patient merges. Wait for PostgreSQL to confirm contention, then test commit and rollback. Synthetic data only. No access rule changed. No clinical review or concurrent HTTP test.
+
+- **HO-20, H-008, H-024**. Check the text fields of the access log, the stored review verdict and the reason and note limits. Make the search date test independent of database test order. Synthetic records only. Access rules are unchanged. No clinical review.
+
+- **HO-20, H-020**. Document birth order conflicts in the merge report and check its page boundary on synthetic records. The response shape and decisions are unchanged. No clinical review or live data check.
+
+- **HO-20, H-021**. Test each national number marker alone, an absent sex code and masking of malformed segment IDs. No change to identification or logging. No live feed test or clinical review.
+
+- **HO-20, H-046**. Test administrative sex codes and whether a refused HL7 message still flags a reported death. Synthetic inputs only. Feed processing is unchanged. No clinical review.
+
+- **HO-20**. Cover the extra search row, date precision, invalid filters and export errors in library tests. No change to query results. The complete mutation run has not been repeated with these tests.
+
+- **HO-20**. Test which audit row verdicts carry a reason and how the three reasons differ. No change to verification or the API. The subsequent 1,458-mutant run is recorded in [mutation testing](../docs/maintainability/mutation-testing.md#service-results-2026-12-28-ho-20); it has not been repeated since the later HO-20 and AD-43 tests.
+
+## [0.6.0] - 2026-12-28
+
+**NOT FOR CLINICAL USE.** This version uses domain 0.6.1 and matcher 0.14.0. None of the changes below has been reviewed by a clinician or a Clinical Safety Officer. The [trainer notes](../operations/release/trainer-notes-0.6.0.md) say what changes for people who use it.
+
+### Before upgrading
+
+- **HL7 feed (H-021):** a sender with local patient number types must list them in `EHR_MLLP_PATIENT_ID_TYPES`. See below.
+- **Migration** `20261228000069` adds a function and a view; no stored row changes. A release with a migration cannot be undone by going back to the earlier one. Then run the [AD-57 data check](../operations/data-checks/ad-57-carried-suspicions.sql).
+- **API callers:** error sentences no longer quote the refused value, and `GET /api/referrals/worklist` can answer the new `why` value `still-open`.
+- **Audit trail (H-009):** if anything but this service wrote audit rows with a digest spelt another way, `GET /api/audit/verify` now names the first of them.
+- **Library callers:** `SenderRules` has a field `patient_id_types`, `TeamQuery` a field `after`, the worklist's `Why` a variant `StillOpen`, and `for_team_among` takes another argument.
+
+### Changed and fixed
+
+- **Fixed (AD-1, H-021):** the HL7 feed read every PID-3 identifier as the same kind of number, so a visit number equal to another patient's record number found, and could rename, that patient. Only a patient's numbers are read now; a visit or account number never.
+- **Changed (H-021):** a number of another kind than a record number (`MR`, `MRN`, no type) is stored as `urn:hl7v2:<authority>:<type>`, so one stored before under the shorter name no longer matches. Identifiers already stored are not examined or changed.
+- **Fixed (AD-24, H-059):** a team's task list past 200 can be read: the answer has `next`, and `GET /api/tasks` takes `after`. A patient's refusal of disclosure is applied before the limit, and the answer says how many tasks are hidden (`hidden_by_consent`).
+- **Fixed (AD-55, H-044):** a referral marked as seen that is still open returns to the worklist as `still-open` once quiet for its priority's period. The 2,000-character limit applies to the note of every step.
+- **Fixed (AD-55, H-054):** a `referral-sent` target counts from the first referral, so some dates already recorded now show as earlier. A result entered in error can no longer be chosen as a suspicion's grounds.
+- **Fixed (AD-98, H-054):** undoing a merge gives back a suspicion that the merge had carried across.
+- **Added (AD-105, H-053):** version 2 of two draft suspicion pathways (England's cancer pathway has an immediate referral; sleep apnoea has two more reasons for faster assessment). No clinician has approved either.
+- **Fixed (AD-104, H-018):** more ways of saying "no allergies" are refused as an active allergy, the SNOMED CT codes for them included. English only.
+- **Changed (EH-22, H-005):** a refusal no longer repeats what was sent.
+- **Fixed (EH-23, H-060):** a deeply nested FHIR `Patient` could end the process; nesting deeper than 32 is a 422.
+- **Fixed (EH-24, H-009):** an audit digest rewritten in another case still verified.
+- **Added (AD-49, H-021):** two read-only data checks for what the older feed faults may have left.
+
+### Not done / not verified
+
+No live feed, no real patient data, no clinical validation. Translations other than English are machine-written. The release workflow's job that builds each architecture on its own runner has not published a tagged release before this one.
+
 ## [0.5.0] - 2026-12-27
 
 **NOT FOR CLINICAL USE.** This version uses domain 0.6.0 and matcher 0.14.0. No service migration was added since 0.4.0. The new consent checks, name matching and referral transitions have no clinical sign-off.

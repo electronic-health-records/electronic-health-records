@@ -7,7 +7,7 @@
 | OQ-3 | Is the SMART authorisation server part of this service or the shared authentication service? | maintainer |
 | OQ-4 | First market: UK or US? (Both profile sets are planned; order matters for M6) | maintainer |
 | OQ-5 | Is offline-first data entry needed for target sites? | maintainer |
-| OQ-6 | Which features would be SaMD, and is any wanted for 1.0? | maintainer |
+| OQ-6 | Which features would be SaMD, and is any wanted for 1.0? A [draft feature-by-feature worksheet](../governance/clinical-safety/medical-device-assessment.md) (UR-5) sets out the MHRA questions and facts with verdicts left blank for the manufacturer. | maintainer |
 | OQ-7 | Terminology server: Snowstorm (open, SNOMED only) or Ontoserver (commercial)? | maintainer |
 | OQ-T1 | May the project encode Manchester Triage flowcharts and discriminators, and under what licence? Interim: framework only, no MTS content in the repo; Wiley and the group not yet asked (TR-1, plan.md §15.1.1) | maintainer |
 | OQ-T2 | Is emergency triage in scope for 1.0, or post-1.0? **Decided 2026-10-23: post-1.0** (TR-2) | maintainer |

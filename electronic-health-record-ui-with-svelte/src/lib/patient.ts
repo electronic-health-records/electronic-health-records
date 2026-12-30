@@ -55,6 +55,8 @@ export interface PatientRecord {
     given: string[];
     /** Which of `given` the person goes by (GN-1). Absent is not recorded. */
     goes_by?: string | null;
+    /** Explicitly recorded that this person has no middle name (GN-4). Absent or false means nobody recorded that. */
+    no_middle_name?: boolean;
   }[];
   birth_date?: string | null;
   sex?: Sex | null;
@@ -110,6 +112,7 @@ const PATIENT = object<Stored>({
         family: maybe(text),
         given: list(text),
         goes_by: maybe(text),
+        no_middle_name: maybe(flag),
       }),
     ),
     birth_date: maybe(text),
@@ -238,6 +241,8 @@ export interface PatientForm {
   given: string;
   /** The given names after the first, with spaces between them. */
   middle: string;
+  /** Explicitly recorded that this person has no middle name (GN-4). */
+  noMiddleName: boolean;
   /** One of the given names, or empty when nobody recorded it. */
   goesBy: string;
   birthDate: string;
@@ -257,6 +262,7 @@ export const emptyForm = (): PatientForm => ({
   family: "",
   given: "",
   middle: "",
+  noMiddleName: false,
   goesBy: "",
   birthDate: "",
   sex: "",
@@ -437,6 +443,7 @@ export function patientToForm(p: PatientRecord): PatientForm {
     family: name?.family ?? "",
     given: name?.given[0] ?? "",
     middle: (name?.given ?? []).slice(1).join(" "),
+    noMiddleName: name?.no_middle_name === true,
     goesBy: name?.goes_by ?? "",
     birthDate: p.birth_date ?? "",
     sex: p.sex ?? "",
@@ -525,12 +532,22 @@ export function patchToPatient(
     patch.family !== undefined ||
     patch.given !== undefined ||
     patch.middle !== undefined ||
+    patch.noMiddleName !== undefined ||
     patch.goesBy !== undefined
   ) {
     const first = base.names[0];
     const goesBy = patch.goesBy ?? first?.goes_by;
     const rest: Partial<PatientRecord["names"][number]> = { ...first };
     delete rest.goes_by;
+    delete rest.no_middle_name;
+    const nextMiddle =
+      patch.middle === undefined
+        ? (first?.given.slice(1) ?? [])
+        : words(patch.middle);
+    const noMiddle =
+      nextMiddle.length > 0
+        ? false
+        : (patch.noMiddleName ?? first?.no_middle_name === true);
     out.names = [
       {
         ...rest,
@@ -542,11 +559,10 @@ export function patchToPatient(
           ...(patch.given === undefined
             ? (first?.given.slice(0, 1) ?? [])
             : firstGiven(patch.given)),
-          ...(patch.middle === undefined
-            ? (first?.given.slice(1) ?? [])
-            : words(patch.middle)),
+          ...nextMiddle,
         ],
         ...(goesBy ? { goes_by: goesBy } : {}),
+        ...(noMiddle ? { no_middle_name: true } : {}),
       },
       ...base.names.slice(1),
     ];
@@ -601,12 +617,16 @@ export function formToPatient(
   const national = nationalNumberDigits(visible(form.nationalNumber));
   const postal = blankToNull(form.postalCode);
   const birth = birthFrom(form);
+  const middleWords = words(form.middle);
   return {
     names: [
       {
         family: blankToNull(form.family),
-        given: [...firstGiven(form.given), ...words(form.middle)],
+        given: [...firstGiven(form.given), ...middleWords],
         ...(form.goesBy ? { goes_by: form.goesBy } : {}),
+        ...(form.noMiddleName && middleWords.length === 0
+          ? { no_middle_name: true }
+          : {}),
       },
     ],
     birth_date: blankToNull(visible(form.birthDate)),
@@ -664,14 +684,24 @@ export function comparisonRows(
     birthText(birthFrom(entered)),
     birthText(existing.multiple_birth),
   ];
-  const rows = COMPARED_FIELDS.map((field) => ({
-    field,
-    entered: entered[field],
-    existing: other[field],
-    same:
-      norm(field, entered[field]) === norm(field, other[field]) &&
-      norm(field, entered[field]) !== "",
-  }));
+  const valueOf = (f: (typeof COMPARED_FIELDS)[number], src: PatientForm) => {
+    if (f === "middle") {
+      if (src.middle.trim()) return src.middle;
+      return src.noMiddleName ? TEXT.names.noMiddleName : "";
+    }
+    return src[f];
+  };
+  const rows = COMPARED_FIELDS.map((field) => {
+    const left = valueOf(field, entered);
+    const right = valueOf(field, other);
+    return {
+      field,
+      entered: left,
+      existing: right,
+      same:
+        norm(field, left) === norm(field, right) && norm(field, left) !== "",
+    };
+  });
   return [
     ...rows,
     {

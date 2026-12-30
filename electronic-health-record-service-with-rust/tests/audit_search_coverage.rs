@@ -170,6 +170,8 @@ async fn a_date_the_database_refuses_is_a_bad_query() {
     use electronic_health_record::audit::{AuditQuery, SearchError, search};
     let url = std::env::var("DB_URL").expect("DB_URL must be set for --ignored tests");
     let db = PgPool::connect(&url).await.unwrap();
+    // A valid date reaches the audit table, even when this test runs first on an empty shard.
+    electronic_health_record::MIGRATOR.run(&db).await.unwrap();
     let ask = async |from: &str| {
         let q = AuditQuery {
             from: Some(from.to_string()),
@@ -191,6 +193,6 @@ async fn a_date_the_database_refuses_is_a_bad_query() {
         );
     }
     for good in ["2026-02-28", "2026-12-01T10:30:00Z"] {
-        assert!(ask(good).await.is_ok(), "{good}");
+        ask(good).await.unwrap_or_else(|e| panic!("{good}: {e:?}"));
     }
 }

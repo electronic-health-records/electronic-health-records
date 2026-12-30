@@ -1,8 +1,7 @@
 # Release checklist
 
 **NOT FOR CLINICAL USE.** What a person does before and after a tag. The release workflow
-([`release.yml`](../../.github/workflows/release.yml)) does the building and publishing. No release has been made with this
-list. See also [when a release is bad](bad-release.md) and [a release by hand](by-hand.md).
+([`release.yml`](../../.github/workflows/release.yml)) does the building and publishing. The teaching handoff is still open (AD-95). See also [when a release is bad](bad-release.md), [a release by hand](by-hand.md), and the [Trusted Publishing assessment](../../docs/security/trusted-publishing.md) (EH-29).
 
 ## Before the tag
 
@@ -13,7 +12,12 @@ list. See also [when a release is bad](bad-release.md) and [a release by hand](b
    in the service. A test fails until that is done, and fails whenever a listed one is edited, removed or numbered over (FH-6).
 4. The [hazard log](../../governance/clinical-safety/hazard-log.csv) covers every clinical change in it, and the notes name the
    hazards that changed. The Clinical Safety Officer decides whether it may be used with patients, and nobody has been named.
-5. The notes for trainers are written (below), from the same changelog entries.
+5. Check the [notes for trainers](#notes-for-trainers) for this version against the
+   [service](../../electronic-health-record-service-with-rust/CHANGELOG.md) and
+   [UI](../../electronic-health-record-ui-with-svelte/CHANGELOG.md) changelogs and the
+   [role matrix](../../spec/training/role-to-task.md). Open the changed screens with invented records.
+   Record the version, roles, language, checks and gaps, including any use of simulated service responses.
+   The [0.6.0 notes](trainer-notes-0.6.0.md) include exercises for tasks and referrals.
 
 ## Notes for trainers
 
@@ -47,9 +51,11 @@ the changelog alone.
 ## After the tag
 
 1. The images, checksums and attestations are there, and the image starts by its digest.
-2. The trainers' page is sent to those who teach, before the release is put in front of users.
-3. The teaching copy of the service is on the new version before lessons are given again.
+2. Give the version's page to the trainers before the release is put in front of users.
+3. Before lessons resume, record the trainer and teaching host, verify the released image by digest on that host
+   and run the changed exercises with synthetic records. Record which checks remain open (AD-95).
 
-## Not done
+## Teaching handoff
 
-The [0.5.0 trainer notes](trainer-notes-0.5.0.md) cover the first teaching handoff. No trainer or teaching host has been identified. No automated check enforces this step.
+The [0.5.0 trainer notes](trainer-notes-0.5.0.md) and [0.6.0 changes](trainer-notes-0.6.0.md) are available.
+No trainer or teaching host has been identified. The workflow does not enforce the handoff.

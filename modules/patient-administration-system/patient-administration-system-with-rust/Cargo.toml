@@ -22,7 +22,7 @@ patient-administration-system-hl7v2 = { path = "hl7v2", version = "0.56.0" }
 er7 = "0.8.0"
 fhir = "5.0.0"
 # Async Runtime
-tokio = { version = "1.54", features = ["full"] }
+tokio = { version = "1.55", features = ["full"] }
 
 # Web Framework & HTTP
 axum = { version = "0.8", features = ["macros"] }
@@ -75,7 +75,7 @@ aws-lc-rs = { version = "1.19", default-features = false, features = ["alloc", "
 # Utilities
 axa-problem = "0.2.2"
 # Json, Path and Query that refuse a bad request with a problem quoting nothing sent (`axa::extract`).
-axa = { version = "0.31.0", default-features = false }
+axa = { version = "0.32.0", default-features = false }
 # Requests per client, and the lockout after repeated 401s (`api::rest::rate_limit`).
 axa-request-rate-limit = "0.3.9"
 # Which environment this is, so that `pas-seed` refuses outside development and test.

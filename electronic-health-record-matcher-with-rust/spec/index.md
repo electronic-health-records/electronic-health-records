@@ -38,10 +38,9 @@ reviewer can see why two records were or were not linked.
 
 9. **Middle names are given names, and one given name may be the one gone by.** `given` holds the first given name and then any
    middle names (`HumanName::middle`). `goes_by` says which of them the person uses, written as it is there; absent means not
-   recorded, never "the first". It is **no evidence** that two records are or are not one person, and adds nothing to the
-   score. It is looked at in two places where only the first given name was: names that sound alike, and swapped names, each of which only
+   recorded, never "the first". `no_middle_name` records explicitly that the person has no middle name (`HumanName::middle_name_is_consistent` refuses setting it alongside middle names); absent or `false` means nobody recorded that (GN-4). Neither `goes_by` nor `no_middle_name` is evidence that two records are or are not one person, and neither changes the score. `goes_by` is looked at in two places where only the first given name was: names that sound alike, and swapped names, each of which only
    sends a pair to a person. A `goes_by` that is not one of the given names is not used
-   (GN-1, [the project's rules](../../spec/patient-identity/names.md)).
+   (GN-1, GN-4, [the project's rules](../../spec/patient-identity/names.md)).
 
 ## 3. Scoring
 

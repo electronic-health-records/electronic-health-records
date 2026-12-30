@@ -17,6 +17,13 @@
   import { slow } from "#lib/waiting.js";
   import { STRINGS } from "#lib/strings.js";
   import { watchTyping, type Typing } from "#lib/typed.js";
+  import {
+    captureDraft,
+    clearDraft,
+    restoreDraft,
+    saveDraft,
+    takeDraft,
+  } from "#lib/idle-draft.js";
   import { setDefaultPurpose } from "#lib/api.js";
   import {
     STAFF_PURPOSES,
@@ -182,16 +189,40 @@
   // The server said that the session is over: the page stays hidden, whatever this page's own clock says.
   let ended = false;
   let stayFailed = $state(false);
+  function saveTypingBeforeHide() {
+    const subject = page.data.signIn?.subject;
+    if (!main || !typing || !subject) return;
+    const draft = captureDraft(
+      main,
+      typing.fields(),
+      subject,
+      page.url.pathname + page.url.search,
+    );
+    if (draft) saveDraft(tabStorage(), draft);
+  }
   $effect(() => {
     const limit = idleSeconds;
     const tick = () => {
       const left = ended ? 0 : idleWarning(Date.now(), lastActivityAt(), limit);
+      if (left === 0 && untrack(() => minutesLeft) !== 0) {
+        saveTypingBeforeHide();
+      }
       minutesLeft = left;
       if (left === null) stayFailed = false;
     };
     tick();
     const timer = setInterval(tick, 15_000);
     return () => clearInterval(timer);
+  });
+  // After signing back in on the same page, put back what the same person had typed before idle sign-out;
+  // for anyone else (or another page), discard the draft immediately (AD-51, H-025).
+  $effect(() => {
+    if (!browser || !main || minutesLeft === 0) return;
+    const subject = page.data.signIn?.subject ?? null;
+    const path = page.url.pathname + page.url.search;
+    const draft = takeDraft(tabStorage(), subject, path);
+    if (!draft) return;
+    return restoreDraft(main, draft);
   });
   // The other tabs share the session: work in one keeps the page, and what is typed, in the others (ERV-2).
   $effect(() => {
@@ -208,6 +239,7 @@
       noteActivity();
       minutesLeft = null;
     } else if (answer === "ended") {
+      saveTypingBeforeHide();
       ended = true;
       minutesLeft = 0;
     } else stayFailed = true; // the page, and what is typed in it, stays
@@ -307,7 +339,12 @@
   </form>
   {#if page.data.signIn?.enabled}
     {#if page.data.signIn.name}
-      <form method="POST" action="/auth/logout" class="account">
+      <form
+        method="POST"
+        action="/auth/logout"
+        class="account"
+        onsubmit={() => clearDraft(tabStorage())}
+      >
         <span>{TEXT.signedInAs} {page.data.signIn.name}</span>
         <button type="submit">{TEXT.signOut}</button>
       </form>
@@ -381,6 +418,16 @@
       </button>
     {:else}
       <p>{TEXT.idleEnded}</p>
+      {#if page.data.signIn?.enabled}
+        <a
+          data-sveltekit-reload
+          href="/auth/login?returnTo={encodeURIComponent(
+            page.url.pathname + page.url.search,
+          )}"
+        >
+          {TEXT.signIn}
+        </a>
+      {/if}
     {/if}
   </div>
 {/if}

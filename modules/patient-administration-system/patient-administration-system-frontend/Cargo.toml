@@ -11,7 +11,7 @@ publish = false
 
 [dependencies]
 # Shared service plumbing: routes, middleware, configuration, logging, shutdown, the command line.
-axa = { version = "0.31.0", features = ["postgres-sqlx", "tracing"] }
+axa = { version = "0.32.0", features = ["postgres-sqlx", "tracing"] }
 axum = { version = "0.8", default-features = false }
 
 # HTML templates (`views`), and the files under `/static`.
@@ -22,7 +22,7 @@ tower-http = { version = "0.7", features = ["fs"] }
 axum-extra = { version = "0.12", features = ["cookie"] }
 
 # Async runtime.
-tokio = { version = "1.54", features = ["full"] }
+tokio = { version = "1.55", features = ["full"] }
 
 # Database reads. Queries are checked at run time, so a build needs no database.
 sqlx = { version = "0.9", default-features = false, features = ["postgres", "derive", "uuid", "json"] }
@@ -56,9 +56,9 @@ tracing = "0.1"
 
 [dev-dependencies]
 clap = { version = "4", features = ["derive"] }
-axa = { version = "0.31.0", features = ["postgres-sqlx", "tracing"] }
+axa = { version = "0.32.0", features = ["postgres-sqlx", "tracing"] }
 # The request-level test helpers, their own crate since axa 0.10.
-axa-test = "0.22.0"
+axa-test = "0.23.0"
 serial_test = "4.0"
 
 [[bin]]

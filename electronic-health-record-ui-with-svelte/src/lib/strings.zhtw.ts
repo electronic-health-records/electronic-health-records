@@ -138,6 +138,11 @@ export const ZH_TW: Strings = {
       when: "在頁首中更改目的時（僅限工作人員）",
       kept: "直到您關閉標籤頁",
     },
+    draft: {
+      what: "你在頁面上輸入的未儲存欄位，與你的帳號及該頁面網址綁定",
+      when: "當存在未儲存輸入且閒置工作階段結束時",
+      kept: "直到你在同一頁面重新登入、他人登入、你登出、經過30分鐘或關閉分頁",
+    },
     login: {
       what: "用於正在進行的登入的隨機數",
       when: "開始登入時",
@@ -278,6 +283,7 @@ export const ZH_TW: Strings = {
   names: {
     first: "第一個名字",
     middle: "中間名",
+    noMiddleName: "無中間名",
     middleHint: "多個中間名請用空格分開。如果沒有或無人知道，請留空。",
     goesBy: "常用名",
     goesByHint: "此人在大多數場合使用的名字，常常是中間名。",

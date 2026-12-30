@@ -36,10 +36,24 @@
   <input
     id="{prefix}-middle"
     bind:value={form.middle}
+    oninput={() => {
+      if (form.middle.trim()) form.noMiddleName = false;
+    }}
     autocomplete="off"
     aria-describedby="{prefix}-middle-hint"
   />
   <small id="{prefix}-middle-hint">{TEXT.names.middleHint}</small>
+  <label for="{prefix}-no-middle">
+    <input
+      id="{prefix}-no-middle"
+      type="checkbox"
+      bind:checked={form.noMiddleName}
+      onchange={() => {
+        if (form.noMiddleName) form.middle = "";
+      }}
+    />
+    {TEXT.names.noMiddleName}
+  </label>
   {#if choices.length > 1}
     <label for="{prefix}-goes-by">{TEXT.names.goesBy}</label>
     <select

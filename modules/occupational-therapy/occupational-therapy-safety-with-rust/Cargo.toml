@@ -2,7 +2,7 @@
 name = "occupational-therapy-safety"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.98"
+rust-version = "1.99"
 publish = false
 authors = ["Joel Parker Henderson <joel@joelparkerhenderson.com>"]
 description = "Occupational therapy safety rules as a pure Rust library: whether the equipment that somebody needs at home is there before they go, and whether a splint may stay on"

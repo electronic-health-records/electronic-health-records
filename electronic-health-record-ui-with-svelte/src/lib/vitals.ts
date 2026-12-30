@@ -29,6 +29,8 @@ export type ObservationStatus = "final" | "entered-in-error";
 export interface Range {
   low?: number | null;
   high?: number | null;
+  low_text?: string | null;
+  high_text?: string | null;
 }
 
 /** What the API sends for one observation (the record is flat). */
@@ -47,6 +49,8 @@ export interface StoredObservation {
   site_zone: string;
   code: string;
   value?: number | null;
+  /** Exact decimal spelling as received from JSON (EH-25), keeping trailing zeros such as "5.10". */
+  value_text?: string | null;
   unit?: string | null;
   absent_reason?: AbsentReason | ScoreAbsentReason | null;
   range?: Range | null;
@@ -132,12 +136,37 @@ export function vitalName(code: string): string {
   return v ? TEXT.vitalNames[v.key] : code;
 }
 
-/** The number text as a number, or null for anything that is not plainly one (empty is never 0). */
-export function parseNumber(text: string): number | null {
+/** The number text normalised with a dot, keeping trailing zeros (EH-25), or null when unreadable. */
+export function parseDecimal(text: string): string | null {
   const t = text.trim();
   if (!/^-?\d+([.,]\d+)?$/.test(t)) return null;
-  const n = Number(t.replace(",", "."));
-  return Number.isFinite(n) ? n : null;
+  const normalised = t.replace(",", ".");
+  return Number.isFinite(Number(normalised)) ? normalised : null;
+}
+
+/** A JSON value that serialises as the exact decimal number `text` (for example `5.10`) when supported. */
+export function rawDecimal(text: string): unknown {
+  const n = Number(text);
+  if (String(n) === text) return n;
+  const raw = (JSON as unknown as { rawJSON?: (s: string) => unknown }).rawJSON;
+  return typeof raw === "function" ? raw(text) : n;
+}
+
+/** Format an exact decimal string for display, keeping every recorded fractional digit (trailing zeros included). */
+export function formatDecimalText(raw: string): string {
+  const m = /^(-?)(\d+)(?:\.(\d+))?$/.exec(raw.trim());
+  if (!m) return raw;
+  const sign = m[1] ?? "";
+  const intPart = m[2] ?? "";
+  const fracPart = m[3];
+  const grouped = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return `${sign}${grouped}${fracPart !== undefined ? `.${fracPart}` : ""}`;
+}
+
+/** The number text as a number, or null for anything that is not plainly one (empty is never 0). */
+export function parseNumber(text: string): number | null {
+  const dec = parseDecimal(text);
+  return dec === null ? null : Number(dec);
 }
 
 /** "72 /min", or why there is no value. Never "0" or a dash for a value that is not there. */
@@ -151,9 +180,13 @@ export function valueText(o: StoredObservation): string {
   const score = scoreOf(o.code);
   if (score) return ltr(`${o.value}/${score.of}`);
   const unit = o.unit ? ` ${unitLabel(o.unit)}` : "";
-  return ltr(
-    `${new Intl.NumberFormat("en", { maximumFractionDigits: 6 }).format(o.value)}${unit}`,
-  );
+  const shown =
+    o.value_text && /^-?\d+(?:\.\d+)?$/.test(o.value_text)
+      ? formatDecimalText(o.value_text)
+      : new Intl.NumberFormat("en", { maximumFractionDigits: 6 }).format(
+          o.value,
+        );
+  return ltr(`${shown}${unit}`);
 }
 
 /**
@@ -176,11 +209,13 @@ export function rangeText(r: Range | null | undefined): string | null {
   const low = r.low ?? null;
   const high = r.high ?? null;
   if (low === null && high === null) return null;
-  if (low !== null && high !== null)
-    return `${ltr(String(low))} ${TEXT.vitalRangeTo} ${ltr(String(high))}`;
-  return low !== null
-    ? `${TEXT.vitalRangeFrom} ${ltr(String(low))}`
-    : `${TEXT.vitalRangeUpTo} ${ltr(String(high))}`;
+  const lowStr = r.low_text ?? (low !== null ? String(low) : null);
+  const highStr = r.high_text ?? (high !== null ? String(high) : null);
+  if (lowStr !== null && highStr !== null)
+    return `${ltr(lowStr)} ${TEXT.vitalRangeTo} ${ltr(highStr)}`;
+  return lowStr !== null
+    ? `${TEXT.vitalRangeFrom} ${ltr(lowStr)}`
+    : `${TEXT.vitalRangeUpTo} ${ltr(highStr!)}`;
 }
 
 /** A first entry written more than this long after the measurement says so (SW-2). A guess, for review. */
@@ -276,7 +311,14 @@ export interface HistoryLoad {
   versions: ObservationVersion[] | null;
 }
 
-const RANGE = maybe(object<Range>({ low: maybe(count), high: maybe(count) }));
+const RANGE = maybe(
+  object<Range>({
+    low: maybe(count),
+    high: maybe(count),
+    low_text: maybe(text),
+    high_text: maybe(text),
+  }),
+);
 // Each word here decides what a line says (a flag, why there is no value, whether it stands), so one the page does not
 // know is not shown as a gap. A code or a unit it does not know is shown as it came.
 const OBSERVED: {
@@ -290,6 +332,7 @@ const OBSERVED: {
   site_zone: text,
   code: text,
   value: maybe(count),
+  value_text: maybe(text),
   unit: maybe(text),
   absent_reason: maybe(
     word<AbsentReason | ScoreAbsentReason>(
@@ -640,25 +683,34 @@ export function formToRequest(
     if (!f.absentReason) return { ok: false, problem: TEXT.vitalReasonNeeded };
     record.absent_reason = f.absentReason;
   } else {
-    const value = parseNumber(f.value);
+    const value = parseDecimal(f.value);
     if (value === null) return { ok: false, problem: TEXT.vitalValueInvalid };
-    record.value = value;
+    record.value = rawDecimal(value);
     record.unit = vital.unit;
   }
   const lowText = f.low.trim();
   const highText = f.high.trim();
   if (lowText || highText) {
-    const low = lowText ? parseNumber(lowText) : null;
-    const high = highText ? parseNumber(highText) : null;
+    const low = lowText ? parseDecimal(lowText) : null;
+    const high = highText ? parseDecimal(highText) : null;
     if ((lowText && low === null) || (highText && high === null)) {
       return { ok: false, problem: TEXT.vitalRangeInvalid };
     }
     record.range = {
-      ...(low !== null ? { low } : {}),
-      ...(high !== null ? { high } : {}),
+      ...(low !== null ? { low: rawDecimal(low) } : {}),
+      ...(high !== null ? { high: rawDecimal(high) } : {}),
     };
   }
   return { ok: true, record };
+}
+
+function wireRange(r: Range): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  if (r.low !== null && r.low !== undefined)
+    out.low = r.low_text ? rawDecimal(r.low_text) : r.low;
+  if (r.high !== null && r.high !== undefined)
+    out.high = r.high_text ? rawDecimal(r.high_text) : r.high;
+  return out;
 }
 
 /**
@@ -673,11 +725,12 @@ export function enteredInErrorRecord(
     effective_at: o.effective_at,
     status: "entered-in-error",
   };
-  if (o.value !== null && o.value !== undefined) record.value = o.value;
+  if (o.value !== null && o.value !== undefined)
+    record.value = o.value_text ? rawDecimal(o.value_text) : o.value;
   if (o.unit) record.unit = o.unit;
   if (o.absent_reason) record.absent_reason = o.absent_reason;
-  if (o.range) record.range = o.range;
-  if (o.critical) record.critical = o.critical;
+  if (o.range) record.range = wireRange(o.range);
+  if (o.critical) record.critical = wireRange(o.critical);
   if (o.reassesses) record.reassesses = o.reassesses;
   return record;
 }

@@ -263,4 +263,12 @@ mod tests {
         assert_eq!((t.value, t.reason), (None, Some(SUPPRESSED_COMPLEMENT)));
         assert_eq!((p[0].value, p[1].value), (None, Some(0)));
     }
+
+    #[test]
+    fn a_hidden_sum_at_the_threshold_hides_nothing_more() {
+        // Ten and one are hidden: together eleven, which is no small count, so the thirty stays.
+        let (_, parts) = show_parts(("all", 41), &[("a", 10), ("b", 1), ("c", 30)]);
+        let values: Vec<Option<u64>> = parts.iter().map(|p| p.value).collect();
+        assert_eq!(values, [None, None, Some(30)]);
+    }
 }

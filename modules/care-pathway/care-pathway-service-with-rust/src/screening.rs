@@ -116,7 +116,11 @@ pub fn withheld_for_deployment(counts: &Counts) -> bool {
 #[must_use]
 #[allow(clippy::cast_precision_loss)] // counts far below 2^52
 pub fn share(part: usize, whole: usize) -> Option<f64> {
-    (whole > 0).then(|| part as f64 / whole as f64)
+    if whole > 0 {
+        Some(part as f64 / whole as f64)
+    } else {
+        None
+    }
 }
 
 // ---------------------------------------------------------------------

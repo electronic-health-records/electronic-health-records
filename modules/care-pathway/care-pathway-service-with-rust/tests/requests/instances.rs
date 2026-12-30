@@ -666,6 +666,81 @@ async fn instances_of(request: &TestServer, pathway: &str) -> Vec<String> {
     pids
 }
 
+// AD-53: these rows' `updated_at` was a column default that nothing advanced,
+// so a changed enrolment, step or segment gave its creation time.
+#[tokio::test]
+#[serial]
+#[ignore = "requires PostgreSQL (config/test.yaml); run with `cargo test -- --ignored`"]
+async fn a_change_moves_updated_at_on_an_enrolment_its_step_and_its_segment() {
+    super::isolate_search_index();
+    request::<App, _, _>(|request, _ctx| async move {
+        let pathway = create_pathway(&request, "Updated At Pathway").await;
+        let enrolled: Value = request
+            .post(&format!("/api/care-pathways/{pathway}/instances"))
+            .json(&json!({
+                "subject_ref": format!("person:{}", Uuid::new_v4()),
+                "steps": ["First", "Second"],
+            }))
+            .await
+            .json();
+        let instance = enrolled["pid"].as_str().unwrap().to_string();
+        let detail = async || -> Value {
+            request
+                .get(&format!("/api/instances/{instance}"))
+                .await
+                .json()
+        };
+        // Both are RFC 3339 in UTC; compare them as instants.
+        let at = |row: &Value, field: &str| -> jiff::Timestamp {
+            row[field].as_str().expect(field).parse().expect(field)
+        };
+        let before = detail().await;
+        assert_eq!(
+            at(&before["instance"], "updated_at"),
+            at(&before["instance"], "created_at")
+        );
+
+        set_status(&request, &instance, "on_hold").await;
+        let held = detail().await;
+        assert!(at(&held["instance"], "updated_at") > at(&held["instance"], "created_at"));
+
+        let step = before["steps"][0]["pid"].as_str().unwrap();
+        let done: Value = request
+            .post(&format!("/api/instances/{instance}/steps/{step}/complete"))
+            .await
+            .json();
+        assert!(at(&done, "updated_at") > at(&done, "created_at"));
+        // The step that was not completed did not change.
+        let after = detail().await;
+        assert_eq!(
+            after["steps"][1]["updated_at"],
+            before["steps"][1]["updated_at"]
+        );
+
+        let segment: Value = request
+            .post(&format!("/api/instances/{instance}/segments"))
+            .json(&json!({
+                "label": "Waiting for a slot",
+                "stage": "referral",
+                "category": "necessary_non_value_adding",
+                "started_at": "2026-01-05T09:00:00Z",
+            }))
+            .await
+            .json();
+        assert_eq!(at(&segment, "updated_at"), at(&segment, "created_at"));
+        let closed: Value = request
+            .post(&format!(
+                "/api/instances/{instance}/segments/{}/close",
+                segment["pid"].as_str().unwrap()
+            ))
+            .json(&json!({ "ended_at": "2026-01-06T09:00:00Z" }))
+            .await
+            .json();
+        assert!(at(&closed, "updated_at") > at(&closed, "created_at"));
+    })
+    .await;
+}
+
 // AD-6: a merge retired the duplicate and left its patients behind, on a
 // pathway nobody could open. They belong to the survivor afterwards, open
 // and closed alike, and each one's audit trail says so.

@@ -2,7 +2,7 @@
 name = "obstetrics-safety"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.98"
+rust-version = "1.99"
 publish = false
 authors = ["Joel Parker Henderson <joel@joelparkerhenderson.com>"]
 description = "Obstetric safety rules as a pure Rust library: the blood that a woman has lost, added up, and how far a pregnancy is from the one agreed due date"

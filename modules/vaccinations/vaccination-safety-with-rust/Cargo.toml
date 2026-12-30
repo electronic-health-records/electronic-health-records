@@ -2,7 +2,7 @@
 name = "vaccination-safety"
 version = "0.1.1"
 edition = "2024"
-rust-version = "1.98"
+rust-version = "1.99"
 publish = true
 authors = ["Joel Parker Henderson <joel@joelparkerhenderson.com>"]
 description = "Vaccination safety rules in pure Rust: the next dose, questions before a dose, whether a vial may be used, tracing a batch; holds a UK childhood schedule that no clinician has reviewed. Not for clinical use"

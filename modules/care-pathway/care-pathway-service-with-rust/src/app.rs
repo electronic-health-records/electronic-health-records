@@ -383,6 +383,7 @@ impl App {
             Command::Start { worker, all, .. } => {
                 warn_if_unserved(&ctx, worker || all);
                 crate::bulk::reconcile::spawn(&ctx, worker || all);
+                crate::bulk::retention::spawn(&ctx, worker || all);
                 let (stop, stopped) = tokio::sync::watch::channel(false);
                 let jobs = (worker || all)
                     .then(|| ctx.queue_provider.clone())

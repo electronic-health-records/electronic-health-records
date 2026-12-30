@@ -213,7 +213,7 @@
             <ul>
               {#each standing as a (a.id)}
                 <li>
-                  {allergyLine(a)}
+                  {allergyLine(a, stored.site_time_zone ?? undefined)}
                   {#each data.amendment_notices?.[a.id] ?? [] as n, i (i)}
                     <p role="note">{noticeText(n)}</p>
                   {/each}

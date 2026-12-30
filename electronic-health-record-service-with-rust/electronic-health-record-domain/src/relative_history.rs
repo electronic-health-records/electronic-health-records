@@ -674,4 +674,11 @@ mod tests {
             }
         );
     }
+
+    #[test]
+    fn a_condition_may_be_exactly_the_limit() {
+        let mut r = sibling();
+        r.condition = "x".repeat(CONDITION_LIMIT);
+        assert_eq!(validate(&r), Vec::<String>::new());
+    }
 }

@@ -159,6 +159,11 @@ export const PT: Strings = {
       when: "Quando muda a finalidade no cabeçalho (só profissionais)",
       kept: "Até fechar a aba",
     },
+    draft: {
+      what: "Campos não guardados que escreveu na página, ligados à sua conta e ao endereço dessa página",
+      when: "Quando uma sessão inativa termina enquanto tem texto por guardar",
+      kept: "Até voltar a iniciar sessão nessa página, outra pessoa iniciar sessão, terminar sessão, passarem 30 minutos ou fechar o separador",
+    },
     login: {
       what: "Um número aleatório para um login em andamento",
       when: "Quando você começa a entrar",
@@ -313,6 +318,7 @@ export const PT: Strings = {
   names: {
     first: "Primeiro nome",
     middle: "Nomes do meio",
+    noMiddleName: "Sem nome do meio",
     middleHint:
       "Separe vários com espaços. Deixe em branco se não houver ou se ninguém souber.",
     goesBy: "Nome que usa",

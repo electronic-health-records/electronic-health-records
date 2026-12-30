@@ -1,7 +1,7 @@
 # Task rules
 
-Status: the rules and the store built 2026-11-17 (TL-3, TL-4, TL-14); no route, screen or event hook yet, so nothing
-makes a task in a running service. From [`../lessons/tellescope/index.md`](../lessons/tellescope/index.md). Hazard
+The service raises events, applies approved rules and lists tasks on the team's page (TL-3, TL-4, TL-14).
+All built-in rules are drafts. From [`../lessons/tellescope/index.md`](../lessons/tellescope/index.md). Hazard
 H-059.
 
 ## What a rule is
@@ -101,7 +101,7 @@ with the reason and who: a person, or `event:<word>`. `task_current` is the late
 
 | Route | Who | What |
 |---|---|---|
-| `GET /api/tasks?team=<role>` | staff who hold the team's role | the team's open tasks, due first, up to 200, with `more` and `hidden_by_consent` |
+| `GET /api/tasks?team=<role>` | staff who hold the team's role | the team's open tasks, due first, up to 200 a time, with `more`, `next` and `hidden_by_consent`; `after=<next>` reads on |
 | `POST /api/tasks/{task_id}/close` | staff who hold the task's team role | `{expected_version, status, reason}`: done or cancelled, with a reason, at the version read. A patient's refusal of disclosure does not stop it; the answer is then the id, version and status only |
 | `POST /api/tasks/dry-run` | a clinician, the on-duty clinician, the Clinical Safety Officer | `{event, facts, day?}`: what the service's rules would make, drafts marked `approved: false`, each with its rule's `source`; writes nothing |
 
@@ -110,6 +110,13 @@ The refusal is applied before the limit of 200, so hidden tasks take no place in
 `hidden_by_consent` counts them. The team's page says how many there are, that their records exist and cannot be viewed
 for legal reasons, and never that a patient refused (OQ-FH2); a list with only hidden tasks does not say that there are
 none. **Not decided (OQ-AD3):** who handles those tasks. Nobody is told which they are.
+
+**Reading past 200 (AD-24, unreviewed).** A list cut at its limit gives `next`, the last task listed. `after=<next>` reads the
+tasks that follow it in the order of the list (due day, then when the task was made), which closing a task does not
+change. A task raised meanwhile with an earlier due day is on the first page, not a later one. `after` that is no task
+of the team is a 400, never an empty list. The team's page reads on at "Show more results", and reads as many pages
+again after a close. A refusal on any page removes the whole list. If a refresh gets no answer on any page,
+the previous list stays with its original read time and a warning until the team can read it again.
 
 Policy resource `Tasks`, not clinical: a task is a pointer, and the record opens through the patient's routes. Every
 list, close and dry run is audited with ids and counts; a refused list or close is audited too. **Assumed, awaiting the

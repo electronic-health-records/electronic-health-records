@@ -37,7 +37,7 @@ Eleven projects live in one repo:
 
 ## Run it
 
-Needs Podman with Compose (not Docker), or Rust 1.100.1 plus PostgreSQL 19; Node 26 and pnpm for the UI.
+Needs Podman with Compose (not Docker), or Rust 1.101.0 plus PostgreSQL 19; Node 26 and pnpm for the UI.
 
 ```sh
 # Quickest way to try the full stack locally with sign-in and 24 synthetic patients (tutorials 1–8 in docs/tutorials/):

@@ -10,7 +10,7 @@ use axa::error::ErrorDetail;
 use axa::extract::{Json, Path, Query};
 use axa::prelude::*;
 use axum::extract::OriginalUri;
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode};
 use care_pathway_matcher::{CarePathway, Evidence, MatchConfig, MatchingEngine};
 use serde::{Deserialize, Serialize};
 
@@ -18,6 +18,7 @@ use crate::auth::{AuthUser, MaybeAuthUser};
 use crate::compliance::disclosure::{self, AccessContext};
 use crate::compliance::erasure;
 use crate::controllers::access;
+use crate::entity_tag::{self, IfMatch};
 use crate::metrics::Metrics;
 use crate::models::audit_logs::Model as AuditModel;
 use crate::models::care_pathways::Model as PathwayModel;
@@ -410,11 +411,12 @@ async fn get_one(
     )
     .await
     .map_err(audit_unavailable)?;
-    if obligations.iter().any(|o| o == "mask") {
+    let response = if obligations.iter().any(|o| o == "mask") {
         format::json(crate::privacy::mask_pathway(&pathway))
     } else {
         format::json(pathway)
-    }
+    }?;
+    Ok(entity_tag::on(response, model.updated_at))
 }
 
 /// The masked view of a care pathway.
@@ -516,16 +518,19 @@ async fn get_export(
 ///
 /// `PUT /api/care-pathways/{pid}` — request body is a [`CarePathway`];
 /// response is a [`PathwayRef`]. Validates, replaces the stored payload,
-/// audits, and publishes an `Updated` event.
+/// audits, and publishes an `Updated` event. With an `If-Match` header, only
+/// the version it names is replaced (`crate::entity_tag`).
 ///
 /// # Errors
 ///
-/// `422` on validation failure, `404` on unknown `pid`.
+/// `422` on validation failure, `404` on unknown `pid`, `412` when
+/// `If-Match` names another version.
 #[debug_handler]
 async fn update(
     Path(pid): Path<String>,
     State(ctx): State<AppContext>,
     caller: MaybeAuthUser,
+    headers: HeaderMap,
     Json(pathway): Json<CarePathway>,
 ) -> Result<Response> {
     validate(&pathway)?;
@@ -533,10 +538,18 @@ async fn update(
         .await
         .map_err(super::model_not_found)?;
     // Update + `Updated` event, atomic under the active transport.
-    let updated = streaming::update_and_emit(&ctx.db, model, &pathway, caller.actor()).await?;
+    let updated = streaming::update_if_and_emit(
+        &ctx.db,
+        model,
+        &pathway,
+        caller.actor(),
+        IfMatch::from(&headers).as_ref(),
+    )
+    .await?;
     Metrics::global().care_pathway_updated_total.inc();
-    // Audit is written inside `update_and_emit` (see `streaming`).
-    format::json(PathwayRef::of(&updated))
+    // Audit is written inside `update_if_and_emit` (see `streaming`).
+    let response = format::json(PathwayRef::of(&updated))?;
+    Ok(entity_tag::on(response, updated.updated_at))
 }
 
 /// Soft-delete a care pathway.

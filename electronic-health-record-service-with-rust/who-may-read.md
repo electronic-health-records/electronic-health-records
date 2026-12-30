@@ -107,6 +107,7 @@ What is served in FHIR, and the roles the address is open to. `/metadata` descri
 | GET | `/fhir/R5/Device/{id}` | `Implant` | clinician, nurse, pharmacist, allied-health, patient, proxy |
 | GET | `/fhir/R5/DeviceAssociation` | `Implant` | clinician, nurse, pharmacist, allied-health, patient, proxy |
 | GET | `/fhir/R5/Flag` | `Adjustment` | clinician, nurse, pharmacist, allied-health, receptionist, clinical-admin, patient, proxy, on-duty-clinician |
+| GET | `/fhir/R5/Immunization` | `Vaccination` | clinician, nurse, pharmacist, allied-health, vaccinator |
 | GET | `/fhir/R5/Observation` | `Observation` | clinician, nurse, pharmacist, allied-health, patient, proxy |
 | GET | `/fhir/R5/Patient` | `PatientIdentity` | clinician, nurse, pharmacist, allied-health, receptionist, clinical-admin, integrator, vaccinator |
 | GET | `/fhir/R5/Patient/{id}` | `PatientIdentity` | clinician, nurse, pharmacist, allied-health, receptionist, clinical-admin, patient, proxy, vaccinator |

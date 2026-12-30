@@ -70,6 +70,7 @@ pub mod standards;
 pub mod treatment_refusals_store;
 pub use electronic_health_record_domain::dates;
 pub use electronic_health_record_domain::death;
+pub use electronic_health_record_domain::decimal;
 pub use electronic_health_record_domain::decision_ability;
 pub mod data_dictionary;
 pub mod decision_ability_store;

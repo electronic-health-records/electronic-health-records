@@ -275,6 +275,7 @@ describe("patientToForm / formToPatient", () => {
       family: "Smith",
       given: "Ann",
       middle: "Marie",
+      noMiddleName: false,
       goesBy: "",
       birthDate: "1980-03-14",
       sex: "female",
@@ -439,6 +440,73 @@ describe("patientToForm / formToPatient", () => {
       "Rose",
       "Lee",
     ]);
+  });
+
+  it("records explicit no_middle_name, clears it when middle names are added, and shows it in duplicate comparison (GN-4)", () => {
+    const entered = {
+      ...emptyForm(),
+      family: "Smith",
+      given: "James",
+      noMiddleName: true,
+    };
+    const created = formToPatient(entered);
+    expect(created.names[0]?.no_middle_name).toBe(true);
+    expect(created.names[0]?.given).toEqual(["James"]);
+    expect(patientToForm(created).noMiddleName).toBe(true);
+
+    // Unasked blank omits no_middle_name.
+    const unasked = formToPatient({
+      ...emptyForm(),
+      family: "Smith",
+      given: "James",
+    });
+    expect(unasked.names[0]?.no_middle_name).toBeUndefined();
+    expect(patientToForm(unasked).noMiddleName).toBe(false);
+
+    // Adding a middle name clears no_middle_name automatically on edit.
+    const withMiddle = formToPatient(
+      { ...patientToForm(created), middle: "Robert" },
+      created,
+    );
+    expect(withMiddle.names[0]?.given).toEqual(["James", "Robert"]);
+    expect(withMiddle.names[0]?.no_middle_name).toBeUndefined();
+
+    // Clearing a middle name and ticking noMiddleName writes no_middle_name: true.
+    const cleared = formToPatient(
+      { ...patientToForm(withMiddle), middle: "", noMiddleName: true },
+      withMiddle,
+    );
+    expect(cleared.names[0]?.given).toEqual(["James"]);
+    expect(cleared.names[0]?.no_middle_name).toBe(true);
+
+    // Duplicate comparison distinguishes "No middle name" from unrecorded blank and from a recorded middle name.
+    const vsMiddle = comparisonRows(entered, withMiddle).find(
+      (r) => r.field === "middle",
+    );
+    expect(vsMiddle).toEqual({
+      field: "middle",
+      entered: "No middle name",
+      existing: "Robert",
+      same: false,
+    });
+    const vsUnasked = comparisonRows(entered, unasked).find(
+      (r) => r.field === "middle",
+    );
+    expect(vsUnasked).toEqual({
+      field: "middle",
+      entered: "No middle name",
+      existing: "",
+      same: false,
+    });
+    const vsBothNoMiddle = comparisonRows(entered, created).find(
+      (r) => r.field === "middle",
+    );
+    expect(vsBothNoMiddle).toEqual({
+      field: "middle",
+      entered: "No middle name",
+      existing: "No middle name",
+      same: true,
+    });
   });
 });
 

@@ -35,6 +35,13 @@ class Sources(unittest.TestCase):
     def test_saying_nothing_is_not_enough(self):
         self.assertEqual(len(self.found({"a/deny.toml": "[licenses]\nversion = 2\n"})), 2)
 
+    def test_a_lock_file_with_no_policy_fails(self):
+        said = self.found({"a/deny.toml": GOOD, "a/Cargo.lock": "", "a/fuzz/Cargo.lock": ""})
+        self.assertEqual(said, ["a/fuzz/Cargo.lock: no deny.toml beside it"])
+
+    def test_a_policy_beside_each_lock_file_passes(self):
+        self.assertEqual(self.found({"a/deny.toml": GOOD, "a/Cargo.lock": ""}), [])
+
     def test_finding_no_file_fails(self):
         self.assertEqual(self.found({"a/other.toml": ""}), ["no deny.toml was found: look again"])
 

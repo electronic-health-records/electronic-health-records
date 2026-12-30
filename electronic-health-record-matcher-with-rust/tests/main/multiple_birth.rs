@@ -15,6 +15,7 @@ fn baby(given: &str, birth: Option<MultipleBirth>) -> Patient {
             family: Some("Okafor".into()),
             given: vec![given.into()],
             goes_by: None,
+            no_middle_name: false,
         }],
         birth_date: Some("2026-12-25".into()),
         addresses: vec![Address {

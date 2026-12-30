@@ -95,6 +95,7 @@
   "edit.fallbackName": "bakım yolu",
   "edit.loading": "Yükleniyor…",
   "edit.saveChanges": "Değişiklikleri kaydet",
+  "edit.changedElsewhere": "Bu yol siz açtıktan sonra değiştirildi, bu yüzden değişiklikleriniz kaydedilmedi. İhtiyacınız olanı kopyalayın, ardından sayfayı yeniden yükleyin.",
   "form.name": "Ad",
   "form.careSetting": "Bakım ortamı",
   "form.pathwayCode": "Yol kodu",

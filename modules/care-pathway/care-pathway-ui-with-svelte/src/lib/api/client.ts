@@ -215,6 +215,24 @@ export class ApiClient {
     return text;
   }
 
+  /**
+   * `GET` and resolve the body with its `ETag`, the version read, or `null`
+   * when the service sends none.
+   * @param path - Path under the base URL.
+   * @param opts - Optional per-request options.
+   */
+  async getWithTag<T>(
+    path: string,
+    opts: RequestOptions = {},
+  ): Promise<{ data: T; tag: string | null }> {
+    const { data, response } = await this.requestWithResponse<T>(
+      "GET",
+      path,
+      opts,
+    );
+    return { data, tag: response.headers.get("etag") };
+  }
+
   /** Keep the signed continuation alongside the body, including for
    * collections whose JSON is an object instead of a bare array. */
   async getWithNext<T>(

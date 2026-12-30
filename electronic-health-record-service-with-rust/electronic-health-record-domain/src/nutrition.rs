@@ -810,4 +810,12 @@ mod tests {
         r.assessed_on = "x".into();
         assert_eq!(apply(&r, Some("1980-05-05")).weight_change.state, "unknown");
     }
+
+    #[test]
+    fn a_note_of_the_limit_and_an_assessment_made_today_are_allowed() {
+        let mut r = assessment();
+        r.note = Some("x".repeat(TEXT_LIMIT));
+        r.assessed_on = "2026-12-24".into();
+        assert_eq!(validate(&r, TODAY), Vec::<String>::new());
+    }
 }

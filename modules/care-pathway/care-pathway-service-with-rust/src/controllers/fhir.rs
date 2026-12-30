@@ -19,7 +19,7 @@ use axa::worker::BackgroundWorker as _;
 use axum::{
     body::Body,
     extract::{Path, Query, State},
-    http::{StatusCode, header},
+    http::{HeaderMap, StatusCode, header},
     response::Response,
 };
 use serde::Serialize;
@@ -28,6 +28,7 @@ use crate::auth::MaybeAuthUser;
 use crate::compliance::disclosure::{self, AccessContext};
 use crate::compliance::{bulk, smart};
 use crate::controllers::access;
+use crate::entity_tag::{self, IfMatch};
 use crate::fhir::profile;
 use crate::fhir::resources::{FhirBundle, FhirOperationOutcome, FhirPlanDefinition};
 use crate::fhir::search::PlanSearch;
@@ -185,7 +186,7 @@ async fn read(
         model.active,
         Some(model.updated_at.to_rfc3339()),
     );
-    fhir_json(StatusCode::OK, &resource)
+    entity_tag::on(fhir_json(StatusCode::OK, &resource), model.updated_at)
 }
 
 /// `POST /fhir/PlanDefinition` — create from a FHIR `PlanDefinition`
@@ -267,6 +268,10 @@ fn write_error(id: &str, err: &ModelError) -> Response {
         ModelError::OpenEnrolments(_) => {
             fhir_error(StatusCode::CONFLICT, "conflict", err.to_string())
         }
+        // Somebody else saved it since the caller read it.
+        ModelError::Changed => {
+            fhir_error(StatusCode::PRECONDITION_FAILED, "conflict", err.to_string())
+        }
         _ => fhir_error(
             StatusCode::INTERNAL_SERVER_ERROR,
             "exception",
@@ -277,11 +282,13 @@ fn write_error(id: &str, err: &ModelError) -> Response {
 
 /// `PUT /fhir/PlanDefinition/{id}` — replace from a FHIR payload. `200`
 /// with the updated resource; `404` unknown id; `400` invalid FHIR; `422`
-/// validation failure. Audits + emits an `Updated` event.
+/// validation failure. Audits + emits an `Updated` event. With `If-Match`, only
+/// the version it names is replaced, else `412` (`crate::entity_tag`).
 async fn update(
     Path(id): Path<String>,
     State(ctx): State<AppContext>,
     caller: MaybeAuthUser,
+    headers: HeaderMap,
     body: axum::body::Bytes,
 ) -> Response {
     let fhir: FhirPlanDefinition = match serde_json::from_slice(&body) {
@@ -306,19 +313,27 @@ async fn update(
         Err(e) => return lookup_error(&id, &e),
     };
     // Update + `Updated` event, atomic under the active transport.
-    let updated = match streaming::update_and_emit(&ctx.db, model, &pathway, caller.actor()).await {
+    let updated = match streaming::update_if_and_emit(
+        &ctx.db,
+        model,
+        &pathway,
+        caller.actor(),
+        IfMatch::from(&headers).as_ref(),
+    )
+    .await
+    {
         Ok(m) => m,
         Err(e) => return write_error(&id, &e),
     };
     Metrics::global().care_pathway_updated_total.inc();
-    // Audit is written inside `update_and_emit` — see `streaming`.
+    // Audit is written inside `update_if_and_emit` — see `streaming`.
     let resource = to_fhir_plan_definition(
         &pathway,
         &updated.pid.to_string(),
         updated.active,
         Some(updated.updated_at.to_rfc3339()),
     );
-    fhir_json(StatusCode::OK, &resource)
+    entity_tag::on(fhir_json(StatusCode::OK, &resource), updated.updated_at)
 }
 
 /// `DELETE /fhir/PlanDefinition/{id}` — soft-delete. `204` no body; `404`

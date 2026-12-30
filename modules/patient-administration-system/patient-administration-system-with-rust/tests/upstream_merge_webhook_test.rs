@@ -1303,3 +1303,240 @@ async fn check_follow_up_after_another_merge(
     assert_eq!(p.count("SELECT count(*) AS n FROM pifu_episodes WHERE id = $1 AND status = 'active' AND person_id = $2",
                 vec![existing_id.into(), next.into()]).await, 1);
 }
+
+/// AD-49: emulate records left on the retired ID before AD-30. Never infer a merge from similar profiles.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL)"]
+async fn merge_report_lists_stranded_profiles_and_missing_refusals_once() {
+    use patient_administration_system::db::repositories::audit::{AuditLogRepository, UserContext};
+    use patient_administration_system::db::row::RowExt;
+    use patient_administration_system::db::sql::{Conn, Stmt, Transact};
+
+    let _env_guard = ENV_LOCK.lock().await;
+    let db = common::build_state(&common::database_url().unwrap())
+        .await
+        .db;
+    let (profile, refusal, withdrawn, kept, unrelated, target) = (
+        Uuid::new_v4(),
+        Uuid::new_v4(),
+        Uuid::new_v4(),
+        Uuid::new_v4(),
+        Uuid::new_v4(),
+        Uuid::new_v4(),
+    );
+    for old in [profile, refusal, kept, unrelated] {
+        for table in ["appointments", "encounters"] {
+            let action = if old == unrelated {
+                "upstream_worker_merged"
+            } else {
+                "upstream_person_merged"
+            };
+            AuditLogRepository::log(
+                &db,
+                table,
+                old,
+                action,
+                None,
+                Some(serde_json::json!({"person_id": target, "rows_rewritten": 1})),
+                &UserContext::system(),
+            )
+            .await
+            .unwrap();
+        }
+    }
+    AuditLogRepository::log(
+        &db,
+        "communication_profile",
+        target,
+        "merge",
+        Some(serde_json::json!({"retired": {"person_id": withdrawn}})),
+        None,
+        &UserContext::system(),
+    )
+    .await
+    .unwrap();
+    db.run(Stmt::new(
+        "INSERT INTO patient_communication_profiles (person_id, preferred_channel) VALUES
+          ($1, 'print'), ($2, 'sms'), ($3, 'print')",
+        [profile.into(), target.into(), unrelated.into()],
+    ))
+    .await
+    .unwrap();
+    db.run(Stmt::new(
+        "INSERT INTO message_kind_refusals (subject, kind, source, resumed_at) VALUES
+          ($1, 'survey', 'staff', NULL), ($2, 'survey', 'staff', now()),
+          ($3, 'survey', 'staff', now()), ($3, 'experiment', 'staff', NULL),
+          ($2, 'experiment', 'staff', NULL)",
+        [
+            format!("person:{refusal}").into(),
+            format!("person:{target}").into(),
+            format!("person:{kept}").into(),
+        ],
+    ))
+    .await
+    .unwrap();
+    db.run(Stmt::new(
+        "INSERT INTO whatsapp_optins (person_id, source, recorded_by, opted_in_at, withdrawn_at) VALUES
+          ($1, 'portal', 'x', now() - interval '3 days', now()),
+          ($2, 'portal', 'x', now() - interval '1 day', NULL),
+          ($3, 'portal', 'x', now() - interval '3 days', now() - interval '2 days')",
+        [withdrawn.into(), target.into(), kept.into()],
+    )).await.unwrap();
+
+    let tx = db.begin_txn().await.unwrap();
+    tx.run(Stmt::text("SET TRANSACTION READ ONLY"))
+        .await
+        .unwrap();
+    let rows = tx
+        .all(Stmt::text(include_str!(
+            "../../operations/ad-49-merge-needs.sql"
+        )))
+        .await
+        .unwrap();
+    tx.rollback().await.unwrap();
+    let mut seen = Vec::new();
+    for row in rows {
+        if row.col::<Uuid>("target_id").unwrap() != target {
+            continue;
+        }
+        let old = row.col::<Uuid>("retired_id").unwrap();
+        seen.push(old);
+        assert_eq!(row.col::<bool>("profile_left").unwrap(), old == profile);
+        assert_eq!(
+            row.col::<bool>("withdrawal_missed").unwrap(),
+            old == withdrawn
+        );
+        let kinds = row.col::<Vec<String>>("missing_refusals").unwrap();
+        if old == refusal {
+            assert_eq!(kinds, ["survey"]);
+        } else {
+            assert!(kinds.is_empty());
+        }
+    }
+    let mut expected = [profile, refusal, withdrawn];
+    expected.sort();
+    assert_eq!(seen, expected);
+}
+
+/// AD-99. Old merges could move requests without their episode. Keep audit evidence distinct from mismatches.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL)"]
+async fn follow_up_report_distinguishes_recorded_merges_from_request_mismatches() {
+    use patient_administration_system::db::repositories::audit::{AuditLogRepository, UserContext};
+    use patient_administration_system::db::row::RowExt;
+    use patient_administration_system::db::sql::{Conn, Stmt, Transact};
+
+    let _env_guard = ENV_LOCK.lock().await;
+    let db = common::build_state(&common::database_url().unwrap())
+        .await
+        .db;
+    let (old, target, later, unknown) = (
+        Uuid::new_v4(),
+        Uuid::new_v4(),
+        Uuid::new_v4(),
+        Uuid::new_v4(),
+    );
+    let (left, closed, normal, mismatch) = (
+        Uuid::new_v4(),
+        Uuid::new_v4(),
+        Uuid::new_v4(),
+        Uuid::new_v4(),
+    );
+    for table in ["appointments", "pifu_requests"] {
+        AuditLogRepository::log(
+            &db,
+            table,
+            old,
+            "upstream_person_merged",
+            None,
+            Some(serde_json::json!({"person_id": target, "rows_rewritten": 1})),
+            &UserContext::system(),
+        )
+        .await
+        .unwrap();
+    }
+    // A profile merge may be the only local evidence when no other table moved.
+    let profile_only = Uuid::new_v4();
+    AuditLogRepository::log(
+        &db,
+        "communication_profile",
+        target,
+        "merge",
+        Some(serde_json::json!({"retired": {"person_id": profile_only}})),
+        None,
+        &UserContext::system(),
+    )
+    .await
+    .unwrap();
+    for (episode, person, status) in [
+        (left, old, "active"),
+        (closed, profile_only, "closed"),
+        (normal, target, "active"),
+        (mismatch, unknown, "active"),
+    ] {
+        db.run(Stmt::new(
+            "INSERT INTO pifu_episodes
+             (id, person_id, service_type, conditions, opened_by, opened_at, expires_at, status, closed_at, closed_by)
+             VALUES ($1, $2, 'Test', 'Synthetic instructions', 'Tester', now() - interval '2 days',
+               now() - interval '1 day', $3, CASE WHEN $3 = 'closed' THEN now() END,
+               CASE WHEN $3 = 'closed' THEN 'Tester' END)",
+            [episode.into(), person.into(), status.to_string().into()],
+        )).await.unwrap();
+    }
+    for (episode, person, handled) in [
+        (left, target, false),
+        (left, target, true),
+        (left, later, true),
+        (normal, target, false),
+        (mismatch, later, true),
+    ] {
+        db.run(Stmt::new(
+            "INSERT INTO pifu_requests
+             (id, episode_id, person_id, requested_at, channel, route, handled_at, handled_by)
+             VALUES ($1, $2, $3, now(), 'staff', 'person',
+               CASE WHEN $4 THEN now() END, CASE WHEN $4 THEN 'Tester' END)",
+            [
+                Uuid::new_v4().into(),
+                episode.into(),
+                person.into(),
+                handled.into(),
+            ],
+        ))
+        .await
+        .unwrap();
+    }
+    let tx = db.begin_txn().await.unwrap();
+    tx.run(Stmt::text("SET TRANSACTION READ ONLY"))
+        .await
+        .unwrap();
+    let rows = tx
+        .all(Stmt::text(include_str!(
+            "../../operations/ad-99-follow-ups.sql"
+        )))
+        .await
+        .unwrap();
+    tx.rollback().await.unwrap();
+    let mut found = Vec::new();
+    for row in rows {
+        let id = row.col::<Uuid>("episode_id").unwrap();
+        if [left, closed, normal, mismatch].contains(&id) {
+            found.push((
+                id,
+                row.col::<Uuid>("episode_person_id").unwrap(),
+                row.col::<Uuid>("other_id").unwrap(),
+                row.col::<bool>("recorded_merge").unwrap(),
+                row.col::<i64>("requests").unwrap(),
+                row.col::<i64>("open_requests").unwrap(),
+            ));
+        }
+    }
+    let mut expected = [
+        (left, old, target, true, 2, 1),
+        (left, old, later, false, 1, 0),
+        (closed, profile_only, target, true, 0, 0),
+        (mismatch, unknown, later, false, 1, 0),
+    ];
+    expected.sort();
+    found.sort();
+    assert_eq!(found, expected);
+}

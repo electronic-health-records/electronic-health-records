@@ -18,7 +18,7 @@ Entry point for AI coding agents at the repository root. Twenty-two projects liv
 | iOS app (Swift, SwiftUI, Lily Design System for Swift; a scaffold) | `electronic-health-record-mobile-app-with-swift` | [AGENTS.md](electronic-health-record-mobile-app-with-swift/AGENTS.md) |
 | Android app (Kotlin, Jetpack Compose, Lily Design System for Kotlin; a scaffold) | `electronic-health-record-mobile-app-with-kotlin` | [AGENTS.md](electronic-health-record-mobile-app-with-kotlin/AGENTS.md) |
 
-Service 0.5.0, domain 0.6.0, matcher 0.14.0, care-pathway-matcher 0.2.0, revenue-cycle-management 0.2.0, vaccination-safety 0.1.1, nutrition-safety 0.1.1 (crates.io). Rust 1.100.1 (pinned in `rust-toolchain.toml`; minimum supported 1.99 for the services, which axa 0.31 needs, and 1.98 for the matcher), Node 26, pnpm, Podman.
+Service 0.6.0, domain 0.6.1, matcher 0.15.0, care-pathway-matcher 0.2.0, revenue-cycle-management 0.2.0, vaccination-safety 0.1.1, nutrition-safety 0.1.1 (crates.io). The record's service, domain and matcher versions there are still the previous ones (HO-17). Rust 1.101.0 (pinned in `rust-toolchain.toml`; minimum supported 1.99 for the services, which axa 0.32 needs, and 1.99 for the matcher), Node 26, pnpm, Podman.
 **NOT FOR CLINICAL USE.** This is a scaffold (milestone M0), not clinically validated — do not enter real patient data; see [`spec/14-implementation-status.md`](spec/14-implementation-status.md) for what is and is not built.
 
 ## How work is done here
@@ -79,3 +79,4 @@ python3 scripts/check-links.py . && sh scripts/generate-status.sh --check && pyt
   with `podman exec <container> date -u +%s`; reset with `podman machine ssh "sudo date -u -s @$(date -u +%s)"`.
 - The API image needs a Podman VM with about 16 GB or more: `fhir-r4` and `fhir-r5` each take about 4.5 GB to compile at `opt-level=3`, side by side. With 12 GB the kernel kills `rustc` (`signal: 9, SIGKILL`; `podman machine ssh 'sudo dmesg'` shows `Out of memory`). Raise it with `podman machine stop && podman machine set --memory 32768 && podman machine start`; that stops every running container.
 - Translations are machine-written until a speaker reviews them. Never claim a translation is reviewed.
+- **GPL licence boundary (ER-1):** this repository is offered under a choice of licences. Ideas and findings from a GPL project may be read and written up; its code, schema, recordings and test data are never copied here.

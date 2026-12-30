@@ -20,10 +20,15 @@ Edit shared configuration and the hazard checker in the laboratory module. Edit 
 | 0 | UI lint, `cargo fmt --check`, generated docs, links, only for staged files | the author's machine, on commit | `.githooks/pre-commit` |
 | 0b | `scripts/ci-local.sh --smoke` (`--fast`/`--full`/`off` via `EHR_PRE_PUSH_MODE`) for the changed projects, deduplicated across mirror `pushurl`s | the author's machine, on push | `.githooks/pre-push` (LC-5, LC-23) |
 | 1 | The gates in AGENTS.md: fmt, clippy, tests, docs, UI lint, check, unit and browser tests | the author's machine, by hand before a push | AGENTS.md "Gates" |
-| 2 | Fifteen jobs behind one required check, `ci-ok`; a clean x86-64 Linux machine each time | GitHub Actions on `ubuntu-latest` | `.github/workflows/ci.yml` |
+| 2 | Jobs selected by changed files and event, with one required check, `ci-ok` | GitHub Actions | `.github/workflows/ci.yml` |
 | 3 | The release build on a version tag (see "Releases" below) | GitHub Actions | `.github/workflows/release.yml` |
 
-**Releases (CQ-57).** A tag `vX.Y.Z` stops unless the newest `ci-ok` check on that commit succeeded. The image is built into
+**Releases (CQ-57).** A tag `vX.Y.Z` stops unless the newest `ci-ok` check on that commit succeeded.
+The version must match both the API's `package.version` in Cargo.toml and the top-level `version` in the UI's package.json.
+A rehearsal uses the API version and checks the UI against it. The matcher has an independent version.
+`scripts/release-versions.py` reads those fields even if a workspace or nested object has its own version first (SF-5).
+
+The image is built into
 a registry on the runner, started with a throwaway PostgreSQL and asked whether it is live and refuses a request with no
 token (`scripts/smoke-image.sh`, on each platform), published to GHCR **by digest, with no tag**, and attested. One job,
 `promote`, then waits for every check, the FHIR conformance report included (AD-42), and tags it: the version, `sha-<commit>`, and `major.minor` only for the highest patch of that series
@@ -106,7 +111,11 @@ Measured warm on macOS (`arm64`, 16 CPUs, 2026-12-18):
 
 It prints a table of gate, result and seconds, keeps each gate's output in `target/ci-local/`, and in `--fast` and `--full` runs every gate even after a failure (`--fail-fast` stops on first failure), so one run shows everything that is wrong. It exits 0 when all passed, 1 when a gate failed, and 2 when a gate could not run. A gate that cannot run says `SKIP` and why, and that fails the run, so nothing is skipped silently. `EHR_CI_ALLOW_SKIP=1` lets it exit 0; the table still shows the skip.
 
-It bypasses the `kache` compiler cache by default, because kache has served stale libraries and fails under load (`EHR_CI_KEEP_CACHE=1` keeps it). It first forgets any build that `cargo publish` left in a crate's `target`: cargo takes such a library for the source's own, and the tests would go on testing the published code. The database gates use a scratch database (LC-4, below).
+It bypasses the `kache` compiler cache by default, because kache has served stale libraries and fails under load (`EHR_CI_KEEP_CACHE=1` keeps it).
+The default exports empty `RUSTC_WRAPPER` and `RUSTC_WORKSPACE_WRAPPER` (and unsets `CARGO_BUILD_RUSTC_WRAPPER` and `CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER`) so Cargo cannot fall back to `build.rustc-wrapper` or `build.rustc-workspace-wrapper` in a configuration file.
+The opt-in leaves the caller's choice of wrapper alone. Neither setting edits Cargo configuration.
+
+The runner first forgets any build that `cargo publish` left in a crate's `target`: cargo takes such a library for the source's own, and the tests would go on testing the published code. The database gates use a scratch database (LC-4, below).
 
 ## A scratch database per run (LC-4, built 2026-11-13)
 
@@ -151,7 +160,10 @@ It also fails when a gate script has no local twin, or a listed step no longer e
 workflow names an action by a tag or a branch: each is pinned to a commit, with its version in a comment (AD-46).
 `scripts/test_check_gates.sh` adds an inline gate, a call to a missing script and a stale entry to copies of the
 workflow, and each fails. CodeQL is a GitHub action with no `run:` step and no local twin; the check names it. Every `deny.toml` refuses a crate
-from an unknown registry or a git repository (CQ-23), which `scripts/check-deny-sources.py` checks in the `docs-gates` gate. `cargo deny` runs
+from an unknown registry or a git repository (CQ-23), and every committed `Cargo.lock`, a `fuzz` workspace's too, has a
+`deny.toml` beside it, so that `cargo deny` looks at it: `scripts/check-deny-sources.py` checks both in the `docs-gates`
+gate. Three `fuzz` workspaces (care pathway's matcher and service, patient administration) commit no lock file, so
+neither check reads what they resolve. `cargo deny` runs
 from `scripts/cargo-deny.sh`, on GitHub only, since it asks the advisory database; run it by hand with the version `ci.yml` pins,
 because others judge unmaintained crates differently.
 
@@ -173,6 +185,11 @@ crate here, which must accept the manifest's version; and "Rust X.Y.Z" in a guid
 wordings are read, so a new way of saying "now" is not caught, and history ("since matcher 0.9.0") is left alone, as are
 changelogs, task lists, plans, audits, release notes and blog posts. So bumping a crate or the toolchain means editing the
 sentences that name it, and the failure lists them.
+
+`scripts/check-publish-age-waivers.py` (EH-28, in the `docs-gates` gate) keeps [the register of publish-age
+waivers](../docs/security/publish-age-waivers.md): each `minimumReleaseAgeExclude` entry is named there, and each
+changelog section that uses an override spelling has a row with its date. It reads what was written down; it does not
+look at the age of any locked package.
 
 `ci-local.sh --full` gained the two coverage floors (`coverage-matcher`, `coverage-service`), which only CI ran before, and on
 2026-12-23 a third, `coverage-modules`: a floor for each of 19 module crates that need no database (AD-43). Homebrew's Rust has no
@@ -476,7 +493,7 @@ internal URL, account or tenant id, or personal token. A secret scanner (gitleak
 
 ## Not adopted
 
-*(Filled by LC-13.)* A self-hosted GitHub runner on the public repository: GitHub says such runners "should almost never be used for public repositories"; the runner still depends on GitHub dispatching jobs, which failed for self-hosted runners on 19 to 20 July 2026; the per-minute fee for self-hosted use is postponed, not cancelled. Reopen if the repository becomes private.
+**Self-hosted GitHub runner on the public repository (LC-13, recorded 2026-12-29).** GitHub says such runners "should almost never be used for public repositories"; the runner still depends on GitHub dispatching jobs, which failed for self-hosted runners on 19 to 20 July 2026; the per-minute fee for self-hosted use is postponed, not cancelled. Reopen if the repository becomes private.
 
 ## Not done, not verified
 

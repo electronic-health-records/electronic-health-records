@@ -50,6 +50,28 @@ env PATH="$work/bin:$PATH" GH_REPO=o/r GH_FAILS=1 GH_ANSWER=/dev/null sh "$root/
   >/dev/null 2>&1 || code=$?
 [ "$code" != 0 ] || check "gh fails" "not 0" "$code"
 
+# --- release-versions.py (SF-5). An unrelated version may come first in either manifest.
+mkdir -p "$work/api" "$work/matcher" "$work/ui"
+printf '[package]\nversion = "0.14.0"\n' >"$work/matcher/Cargo.toml"
+versions() { # <event> <ref> <api> <ui> <expected version or empty for refusal>
+  printf '[workspace.package]\nversion = "1.2.3"\n[package]\nversion = "%s"\n' "$3" >"$work/api/Cargo.toml"
+  printf '{\n  "config": {\n    "version": "1.2.3"\n  },\n  "version": "%s"\n}\n' "$4" >"$work/ui/package.json"
+  code=0
+  got=$(python3 "$root/scripts/release-versions.py" "$1" "$2" "$work/api" "$work/matcher" "$work/ui" 2>"$work/notice") || code=$?
+  expected=0
+  if [ -z "$5" ]; then expected=1; fi
+  check "$1 $2 with API $3 and UI $4 exit" "$expected" "$code"
+  check "$1 $2 with API $3 and UI $4 version" "$5" "$got"
+}
+versions push v1.2.4 1.2.4 1.2.4 1.2.4
+check "matcher version is reported separately" 1 "$(grep -c 'matcher crate 0.14.0' "$work/notice")"
+versions push v1.2.3 1.2.4 1.2.3 ""
+versions push v1.2.3 1.2.3 1.2.4 ""
+versions push v1.2.2 1.2.4 1.2.4 ""
+versions push 1.2.4 1.2.4 1.2.4 ""
+versions workflow_dispatch main 1.2.4 1.2.4 1.2.4
+versions workflow_dispatch main 1.2.4 1.2.3 ""
+
 # --- release-tags.sh, in a repository with its own tags
 repo="$work/repo"
 git init -q "$repo"
@@ -106,6 +128,7 @@ check "nothing copied" "" "$(cat "$work/skopeo.log")"
 yml="$root/.github/workflows/release.yml"
 job() { awk -v j="  $1:" '$0 == j { on = 1; next } on && /^  [a-z]/ { exit } on' "$yml"; }
 has() { job "$1" | grep -q -- "$2" && echo yes || echo no; }
+check "verify checks package versions" yes "$(has verify 'python3 scripts/release-versions.py')"
 check "verify requires ci-ok" yes "$(has verify 'sh scripts/require-ci-ok.sh')"
 check "image starts it" yes "$(has image 'sh scripts/smoke-image.sh')"
 # Each platform is built and started on a machine of its own, and the image is joined from those.
@@ -172,6 +195,7 @@ check "image checks the architecture" yes "$(has image 'check-image-sbom.py --ar
 # shellcheck disable=SC2016 # the workflow's own text, matched as written
 check "image reads it by digest" yes "$(has image '"127.0.0.1:5000/ehr@$DIGEST"')"
 check "trivy is pinned" yes "$(has image 'sha256sum -c -')"
+# shellcheck disable=SC2016 # Match the literal workflow variable.
 check "image checks it" yes "$(has image 'check-image-vulns.py "$report"')"
 check "image keeps it" yes "$(has image 'name: image-sbom')"
 check "the release attaches it" yes "$(has release 'name: image-sbom')"

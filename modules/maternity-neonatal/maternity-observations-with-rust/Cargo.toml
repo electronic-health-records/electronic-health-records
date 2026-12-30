@@ -2,7 +2,7 @@
 name = "maternity-observations"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.98"
+rust-version = "1.99"
 publish = false
 authors = ["Joel Parker Henderson <joel@joelparkerhenderson.com>"]
 description = "Banded early-warning charts as a pure Rust library: a chart is data, and a missing observation is never a normal one"

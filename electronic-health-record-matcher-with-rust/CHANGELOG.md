@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-30
+
+- **Added (breaking for code that builds a `HumanName` field by field):** `HumanName::no_middle_name` (`bool`, omitted from JSON when `false`) and `HumanName::middle_name_is_consistent()` (GN-4), distinguishing an explicit record that a person has no middle name from an unasked blank.
+- **No scoring change:** agreeing or differing on `no_middle_name` adds nothing to the match score; a record with a middle name against one without still goes to `Review` via `ExtraGivenName`.
+- **Not done / not verified:** not yet published to crates.io (`HO-17`); no clinician or records officer has reviewed the field.
+
 ## [0.14.0] - 2026-12-27
 
 - **Added (breaking for code that matches every `ConflictCode`):** `name_forms`: 241 pairs of given names that are one name in English and in Welsh, Irish, French, German, Spanish, Italian, Portuguese or Polish, from Wikidata (CC0), with `NameLanguage`, `NameLanguages` and `ConflictCode::OneNameInLanguages`, in the words of every locale (GN-8).

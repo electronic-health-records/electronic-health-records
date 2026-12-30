@@ -507,7 +507,7 @@ test.describe("with EHR_THEME_COOKIE on", () => {
     await expect(
       page.getByRole("rowheader", { name: "ehr-theme" }),
     ).toBeVisible();
-    await expect(page.getByTestId("privacy-row")).toHaveCount(5);
+    await expect(page.getByTestId("privacy-row")).toHaveCount(6);
   });
 });
 
@@ -578,10 +578,16 @@ test("every page's footer links to the privacy notice, which lists what is kept 
   const table = page.getByRole("table", {
     name: "Cookies and storage this app uses",
   });
-  for (const name of ["locale", "ehr.purpose", "ehr_login", "ehr_session"])
+  for (const name of [
+    "locale",
+    "ehr.purpose",
+    "ehr.draft",
+    "ehr_login",
+    "ehr_session",
+  ])
     await expect(table.getByRole("rowheader", { name })).toBeVisible();
   // The theme cookie is off here, as it is by default (CQ-41).
-  await expect(page.getByTestId("privacy-row")).toHaveCount(4);
+  await expect(page.getByTestId("privacy-row")).toHaveCount(5);
   await expect(table.getByText("ehr-theme")).toHaveCount(0);
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag22aa"])

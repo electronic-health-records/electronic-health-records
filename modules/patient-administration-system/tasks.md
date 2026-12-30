@@ -9,10 +9,10 @@ The parent backlog tracks the December no-show review under AD-74 to AD-79 and A
 The parent release refresh AD-93 updates both ER7 dependencies together. Keep the server and codec on the same parser because the codec exports its message types.
 
 The parent audit AD-101 tracks the [carrier message ID upgrade](operations/runbook.md#carrier-message-ids-ad-101).
-AD-99 covers [follow-up after a merge](operations/runbook.md#follow-up-after-a-person-merge-ad-99). Earlier merges still need review against authoritative evidence (H-35).
+AD-99 covers [follow-up after a merge](operations/runbook.md#follow-up-after-a-person-merge-ad-99). The [read-only report](operations/ad-99-follow-ups.sql) flags recorded merges and request mismatches separately. Check earlier merges against upstream history even if the report is empty (H-35).
 AD-100 covers the [review of incomplete texts](operations/runbook.md#incomplete-inbound-texts-ad-100).
 AD-102 now covers [transactional text deliveries](operations/runbook.md#retry-inbound-texts-ad-102) (FR-287, H-08).
-Voice retries remain open. A repeat of the same key after a cancellation can get the used-link response (FR-139).
+[Voice retries](operations/runbook.md#retry-voice-presses-ad-102) require a stable press ID and an unexpired link (FR-139, H-08, H-15). No live carrier has been tested. The state-column check records why the [spoken answer](spec/10-persistence.md#voice-receipts-ad-102-fr-139) is text (FND-105).
 AD-103 covers charge links and dates. [Review earlier links](operations/runbook.md#check-charge-links-ad-103) before deciding whether any charge needs attention.
 
 ## Conventions
@@ -44,11 +44,14 @@ AD-103 covers charge links and dates. [Review earlier links](operations/runbook.
   rota team (FR-267, H-24). The [double booking check](operations/ad-49-double-bookings.sql)
   lists overlapping appointments for one clinician, including series and bookings on different
   schedules (FR-101, H-33). The [series check](operations/runbook.md#check-recurring-visits-ad-49-fr-268-h-26)
-  lists differences between planned and recorded starts (FR-268, H-26). All four checks are read-only.
+  lists differences between planned and recorded starts (FR-268, H-26). The [merge check](operations/ad-49-merge-needs.sql)
+  flags communication profiles, refusals and withdrawals for review (FR-270, H-28).
+  The [group check](operations/ad-49-group-cancellations.sql) lists bookings and no-shows
+  to reconcile against earlier cancellation requests (FR-183, H-25). All six checks are read-only.
   Since 2026-12-27, IHE `$find`, rebooking and referral searches exclude recorded absences before
   limiting results. IHE also excludes other schedules' bookings and series (FR-191, H-33). These
   guards do not repair earlier bookings or change the raw slot list.
-  The remaining PAS reports in AD-49 cover group cancellations and needs lost in a merge.
+  Remaining work requires the sender’s records for cancellations that left no receipt and upstream history for merges with no audit pair.
 
 ### Findings of the audit of 2026-12-22 (FND)
 

@@ -49,6 +49,12 @@ const fields = (several: boolean): RecordField<IdentityKey>[] => [
     hint: TEXT.names.middleHint,
   },
   {
+    key: "noMiddleName",
+    kind: "custom",
+    ownLabel: true,
+    label: TEXT.names.noMiddleName,
+  },
+  {
     key: "goesBy",
     kind: "custom",
     ownLabel: true,
@@ -115,6 +121,7 @@ export function identityDraft(patient: PatientRecord): IdentityDraft {
   const form = patientToForm(patient);
   const values: Partial<RecordValues<IdentityKey>> = {
     ...form,
+    noMiddleName: form.noMiddleName ? TICKED : "",
     temporaryIdentity: form.temporaryIdentity ? TICKED : "",
     correcting: "",
   };
@@ -126,7 +133,8 @@ export function identityPatch(draft: IdentityDraft): Partial<PatientForm> {
   const { changed, draft: typed } = draft;
   const patch: Partial<PatientForm> = {};
   for (const key of changed) {
-    if (key === "temporaryIdentity") patch[key] = typed[key] === TICKED;
+    if (key === "temporaryIdentity" || key === "noMiddleName")
+      patch[key] = typed[key] === TICKED;
     else if (key === "sex") patch[key] = typed[key] as PatientForm["sex"];
     else if (key === "birthKind")
       patch[key] = typed[key] as PatientForm["birthKind"];

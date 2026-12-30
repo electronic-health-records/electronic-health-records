@@ -169,6 +169,12 @@ pub fn validate_coded(patient: &Patient) -> Vec<(&'static str, String)> {
                 .to_string(),
         ));
     }
+    if patient.names.iter().any(|n| !n.middle_name_is_consistent()) {
+        problems.push((
+            "middle_name_and_no_middle_name",
+            "a name cannot both list a middle name and say there is no middle name".to_string(),
+        ));
+    }
     for id in &patient.identifiers {
         if id.system == NATIONAL_NUMBER_SYSTEM && is_placeholder_national_number(&id.value) {
             problems.push((
@@ -860,6 +866,7 @@ mod tests {
                 family: Some(family.into()),
                 given: vec![],
                 goes_by: None,
+                no_middle_name: false,
             }],
             birth_date: dob.map(Into::into),
             ..Default::default()
@@ -897,6 +904,20 @@ mod tests {
             ["family_name_required"]
         );
         assert!(refusal(&patient("Smith", None)).is_none());
+    }
+
+    #[test]
+    fn no_middle_name_is_accepted_alone_and_refused_with_a_middle_name() {
+        let mut ok = patient("Smith", Some("1980-03-14"));
+        ok.names[0].given = vec!["James".into()];
+        ok.names[0].no_middle_name = true;
+        assert!(validate_coded(&ok).is_empty());
+
+        let mut bad = ok;
+        bad.names[0].given.push("Robert".into());
+        let coded = validate_coded(&bad);
+        assert_eq!(coded.len(), 1);
+        assert_eq!(coded[0].0, "middle_name_and_no_middle_name");
     }
 
     #[test]

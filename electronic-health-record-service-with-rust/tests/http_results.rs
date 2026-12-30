@@ -86,7 +86,7 @@ async fn a_sign_off_names_the_version_and_a_change_reopens_it() {
             .post("/api/patients")
             .add_header(ah.clone(), av.clone())
             .json(&json!({ "patient": serde_json::to_value(Patient {
-                names: vec![HumanName { family: Some(family.clone()), given: vec![family], goes_by: None,}],
+                names: vec![HumanName { family: Some(family.clone()), given: vec![family], goes_by: None, no_middle_name: false, }],
                 birth_date: Some(dob()),
                 ..Default::default()
             }).unwrap() }))
@@ -367,6 +367,15 @@ async fn the_results_as_at_a_time_are_those_filed_by_then_with_the_sign_offs_of_
         // Without its time, whose digits can hold a value's by chance ("15.953230" has "5.9" in it).
         let detail = rows[0].get::<String, _>("d").replace(written, "");
         assert!(detail.contains("as_at") && !detail.contains("potassium") && !detail.contains("5.9"), "{detail}");
+
+        // EH-25: a result of 5.10 keeps its trailing zero through Postgres JSONB and the REST answer.
+        let r = server
+            .post(&list)
+            .json(&json!({ "result": potassium("5.10", "final") }))
+            .await;
+        assert_eq!(r.status_code(), StatusCode::CREATED, "{}", r.text());
+        let rest_text = server.get(&list).await.text();
+        assert!(rest_text.contains("\"value\":\"5.10\""), "{rest_text}");
     })
     .await;
 }

@@ -141,6 +141,37 @@ Rules:
 who owns the mapping (OQ-DE5) and whether withdrawal satisfies a records manager (OQ-DE6). The dry run and its report are
 DX-2. No hazard was added: those for an import are the candidates below, for the Clinical Safety Officer.
 
+## Import safety rules (ER-4)
+
+Written before any importer is built, from the 7 December `openemr-rust` audit ([lessons](../lessons/openemr-rust/index.md)):
+an importer that erased a target-only row, dropped an unmapped source column while its verifier read the same list,
+printed a password, and moved an identity sequence on failure. Every importer built in this repository must enforce all
+five rules, each backed by a test:
+
+1. **Refuse a non-baseline target.** Before writing, the importer inspects the target database and refuses to run if it
+   holds any clinical or administrative rows beyond the seeded baseline (unless the operator explicitly targets an
+   incremental append-only run with a separate, audited mode that never deletes or truncates target-only rows).
+   Target-only rows are never erased.
+2. **Inventory every source column and refuse unmapped ones by name.** Before mapping, the importer reads the source's
+   real column/field inventory (from the actual extract or schema, never from its own mapping table) and compares it
+   against the mapping. Any source column not explicitly mapped — or explicitly declared ignored with a recorded reason —
+   fails the run and names the unmapped columns, rather than being silently dropped.
+3. **Independent verifier expectations.** The post-import verifier takes its expected counts, checksums and field
+   assertions from an independent source (the raw extract manifest or an independent reader of the source files), never
+   from the importer's own mapping list or in-memory counters, so a column or row the importer skipped cannot also be
+   skipped by the verifier.
+4. **A failed run changes nothing, sequences included.** A run that fails before commit must leave the database
+   identical to before it started — including PostgreSQL sequences. Because `nextval` and `setval` are **not** rolled
+   back when a transaction aborts in PostgreSQL, the importer must not advance or `setval` identity sequences until all
+   validation has passed (or must restore verified sequence state — `last_value` and `is_called` — as part of a failed
+   run's pre-flight/rollback check, never leaving a shifted sequence behind).
+5. **Allow-listed report output only.** Every import log, stdout summary and reconciliation report renders only an
+   explicit allow-list of non-secret metadata fields (`run_id`, checksums, counts, row numbers, column names and reason
+   codes). Connection strings, passwords, tokens, raw source rows and patient identifiers never appear in logs or
+   reports.
+
+**Not built (ER-4):** no importer or verifier exists yet; these are the mandatory specification rules for the first one.
+
 ## Candidate hazards
 
 For the Clinical Safety Officer, none accepted; none is yet in the hazard log.

@@ -11,7 +11,7 @@ use patient_administration_system::api::rest::AppState;
 use patient_administration_system::contact::ProfileInput;
 use patient_administration_system::db::repositories::appointment::AppointmentRepository;
 use patient_administration_system::db::repositories::audit::UserContext;
-use patient_administration_system::db::sql::Conn;
+use patient_administration_system::db::sql::{Conn, Stmt};
 use patient_administration_system::models::appointment::{Appointment, AppointmentStatus};
 use patient_administration_system::reply_links;
 use tower::ServiceExt;
@@ -32,6 +32,10 @@ struct W {
 
 async fn world(with_alternatives: bool, welsh: bool) -> W {
     let s = common::build_state(&common::database_url().unwrap()).await;
+    world_in(s, with_alternatives, welsh).await
+}
+
+async fn world_in(s: AppState, with_alternatives: bool, welsh: bool) -> W {
     let service = format!("svc-{}", Uuid::new_v4());
     let schedule = common::new_schedule_for(&s.db, &service).await.id;
     let person = Uuid::new_v4();
@@ -320,11 +324,16 @@ async fn the_http_endpoints_work_and_a_bad_token_or_key_is_refused() {
     )
     .await;
     assert_eq!(st, StatusCode::BAD_REQUEST);
-    let (st, v) = call(
-        "/api/write-back/ivr/press",
-        serde_json::json!({ "token": w.token, "state": "menu", "digit": "1" }),
-    )
-    .await;
+    let body = |id: Uuid| serde_json::json!({ "token": w.token, "state": "menu", "digit": "1", "press_id": id });
+    let uri = "/api/write-back/ivr/press";
+    assert_eq!(
+        call(uri, body(Uuid::nil())).await.0,
+        StatusCode::BAD_REQUEST
+    );
+    let id = Uuid::new_v4();
+    let (st, v) = call(uri, body(id)).await;
+    assert_eq!(call(uri, body(id)).await.1["data"], v["data"]);
+    assert_ne!(call(uri, body(Uuid::new_v4())).await.1["data"], v["data"]);
     assert_eq!(
         (st, v["data"]["done"].as_bool()),
         (StatusCode::OK, Some(true))
@@ -389,4 +398,162 @@ async fn an_expired_voice_offer_needs_a_new_key_even_for_the_same_times() {
     let handover = w.press(&next.state, '1').await;
     assert!(handover.done && handover.accepts.is_empty());
     assert_eq!(w.status().await, AppointmentStatus::Booked);
+}
+
+fn voice_carrier(name: &str) -> UserContext {
+    UserContext {
+        user_id: Some(format!("carrier:{name}")),
+        ..Default::default()
+    }
+}
+
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL)"]
+async fn only_the_same_voice_press_gets_the_saved_cancellation() {
+    let w = world(false, false).await;
+    let id = Uuid::new_v4();
+    let carrier = voice_carrier("one");
+    let press = || {
+        w.s.ivr
+            .press_with_id(&w.token, "cancel_sure", '1', Some(id), &carrier)
+    };
+    let (a, b) = tokio::join!(press(), press());
+    let done = a.unwrap();
+    assert!(done.done && done.say.contains("cancelled"));
+    assert_eq!(done.say, b.unwrap().say);
+    assert_eq!(w.status().await, AppointmentStatus::Cancelled);
+    let ended = w.press("cancel_sure", '1').await;
+    assert_ne!(done.say, ended.say);
+    for (state, digit, key, sender) in [
+        ("cancel_sure", '1', Uuid::new_v4(), "one"),
+        ("menu", '1', id, "one"),
+        ("cancel_sure", '2', id, "one"),
+        ("cancel_sure", '1', id, "two"),
+    ] {
+        let r =
+            w.s.ivr
+                .press_with_id(&w.token, state, digit, Some(key), &voice_carrier(sender))
+                .await
+                .unwrap();
+        assert!(r.done && r.accepts.is_empty());
+        assert_eq!(r.say, ended.say);
+    }
+    let replies =
+        w.s.db
+            .count(Stmt::new(
+                "SELECT count(*) AS n FROM inbound_replies WHERE appointment_id = $1",
+                [w.appt.id.into()],
+            ))
+            .await
+            .unwrap();
+    assert_eq!(replies, 1);
+    let export = patient_administration_system::subject_access::export(&w.s.db, w.person, vec![])
+        .await
+        .unwrap();
+    let receipt = &export["tables"]["reply_tokens"][0];
+    assert_eq!(receipt["voice_answer"], done.say);
+    assert!(receipt.get("token_hash").is_none());
+    assert!(receipt.get("voice_press_hash").is_none());
+    w.s.db.run(Stmt::new(
+        "UPDATE reply_tokens SET expires_at = now() - interval '1 second' WHERE appointment_id = $1",
+        [w.appt.id.into()],
+    )).await.unwrap();
+    assert_eq!(press().await.unwrap().say, ended.say);
+}
+
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL)"]
+async fn voice_retries_keep_the_original_confirmation_hold_move_or_callback() {
+    let carrier = voice_carrier("voice");
+    for (action, expected) in [
+        ("confirm", "confirmed"),
+        ("hold", "someone will phone you first"),
+        ("move", "moved to"),
+        ("callback", "contact you"),
+    ] {
+        let w = world(action == "move", false).await;
+        let (state, digit) = match action {
+            "hold" => {
+                w.s.follow_up
+                    .approve_policy(&w.service, "Test", &sys())
+                    .await
+                    .unwrap();
+                (w.press("menu", '3').await.state, '1')
+            }
+            "move" => (w.press("menu", '2').await.state, '1'),
+            "callback" => ("menu".to_string(), '2'),
+            _ => ("menu".to_string(), '1'),
+        };
+        let id = Uuid::new_v4();
+        let press = || {
+            w.s.ivr
+                .press_with_id(&w.token, &state, digit, Some(id), &carrier)
+        };
+        let done = press().await.unwrap();
+        assert!(
+            done.done && done.say.contains(expected),
+            "{action}: {}",
+            done.say
+        );
+        w.s.contact
+            .put(
+                w.person,
+                ProfileInput {
+                    preferred_language: Some("cy-001".into()),
+                    ..Default::default()
+                },
+                &sys(),
+            )
+            .await
+            .unwrap();
+        let again = press().await.unwrap();
+        assert_eq!(again.say, done.say);
+        assert!(again.done && again.accepts.is_empty() && again.state == "done");
+        if action == "hold" || action == "callback" {
+            assert_eq!(w.status().await, AppointmentStatus::Booked);
+            let count =
+                w.s.db
+                    .count(Stmt::new(
+                        "SELECT count(*) AS n FROM staff_call_tasks WHERE appointment_id = $1",
+                        [w.appt.id.into()],
+                    ))
+                    .await
+                    .unwrap();
+            assert_eq!(count, 1);
+        }
+    }
+}
+
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL)"]
+async fn a_failed_voice_receipt_rolls_back_the_action_and_claim() {
+    use patient_administration_system::streaming::InMemoryEventPublisher;
+    use std::sync::Arc;
+
+    let url = common::database_url().unwrap();
+    super::qual26_migrations_test::with_fresh_database(&url, async |db| {
+        migration::up(db).await.unwrap();
+        let events = Arc::new(InMemoryEventPublisher::new());
+        let w = world_in(AppState::new(db.clone(), events.clone()), false, false).await;
+        let carrier = voice_carrier("voice");
+        let id = Uuid::new_v4();
+        let cancel = || w.s.ivr.press_with_id(&w.token, "cancel_sure", '1', Some(id), &carrier);
+        db.batch("ALTER TABLE reply_tokens ADD CONSTRAINT reject_test_voice CHECK (voice_answer IS NULL)").await?;
+        let before = events.events().await.len();
+        let err = cancel().await.unwrap_err();
+        assert!(err.to_string().contains("reject_test_voice"), "{err}");
+        assert_eq!(w.status().await, AppointmentStatus::Booked);
+        assert_eq!(w.s.reply_links.info(&w.token).await?.state, "open");
+        assert_eq!(events.events().await.len(), before);
+        assert_eq!(db.count(Stmt::text("SELECT count(*) AS n FROM inbound_replies")).await?, 0);
+        db.batch("ALTER TABLE reply_tokens DROP CONSTRAINT reject_test_voice").await?;
+        let answer = cancel().await?;
+        assert!(answer.say.contains("cancelled"));
+        assert_eq!(cancel().await?.say, answer.say);
+        assert_eq!(w.status().await, AppointmentStatus::Cancelled);
+        let error = migration::down(db, 1).await.unwrap_err();
+        assert!(error.to_string().contains("reply_tokens_no_voice_receipts"), "{error}");
+        assert_eq!(cancel().await?.say, answer.say);
+        Ok(())
+    }).await;
 }

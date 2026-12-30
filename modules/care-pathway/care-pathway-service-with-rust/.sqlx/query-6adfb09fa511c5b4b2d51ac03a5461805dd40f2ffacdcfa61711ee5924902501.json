@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE bulk_jobs SET status = $2, input_url = $3, result_url = $4,\n                 error_report_url = $5 WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Varchar",
+        "Varchar",
+        "Varchar",
+        "Varchar"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6adfb09fa511c5b4b2d51ac03a5461805dd40f2ffacdcfa61711ee5924902501"
+}

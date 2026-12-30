@@ -155,6 +155,11 @@ export const DA: Strings = {
       when: "Når du ændrer formålet i sidehovedet (kun personale)",
       kept: "Til du lukker fanen",
     },
+    draft: {
+      what: "Ugemte felter du har skrevet på siden, knyttet til din konto og sidens adresse",
+      when: "Når en inaktiv session slutter, mens du har ugemt indtastning",
+      kept: "Indtil du logger ind igen på den side, en anden logger ind, du logger ud, der går 30 minutter, eller du lukker fanen",
+    },
     login: {
       what: "Et tilfældigt tal for et login, der er i gang",
       when: "Når du begynder at logge ind",
@@ -305,6 +310,7 @@ export const DA: Strings = {
   names: {
     first: "Første fornavn",
     middle: "Mellemnavne",
+    noMiddleName: "Intet mellemnavn",
     middleHint:
       "Adskil flere med mellemrum. Lad feltet være tomt, hvis der ingen er, eller ingen ved det.",
     goesBy: "Kaldes",

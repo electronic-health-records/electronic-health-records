@@ -157,6 +157,11 @@ export const IT: Strings = {
       when: "Quando cambi la finalità nell'intestazione (solo personale)",
       kept: "Finché non chiudi la scheda",
     },
+    draft: {
+      what: "Campi non salvati digitati nella pagina, legati al tuo account e all’indirizzo di quella pagina",
+      when: "Quando una sessione inattiva termina mentre hai testo non salvato",
+      kept: "Finché non accedi di nuovo su quella pagina, non accede un’altra persona, non esci, non passano 30 minuti o non chiudi la scheda",
+    },
     login: {
       what: "Un numero casuale per un accesso in corso",
       when: "Quando inizi ad accedere",
@@ -311,6 +316,7 @@ export const IT: Strings = {
   names: {
     first: "Primo nome",
     middle: "Altri nomi",
+    noMiddleName: "Nessun altro nome",
     middleHint:
       "Separarne più di uno con spazi. Lasciare vuoto se non ce ne sono o nessuno lo sa.",
     goesBy: "Nome usato",

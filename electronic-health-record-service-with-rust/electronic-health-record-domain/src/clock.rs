@@ -390,4 +390,11 @@ mod tests {
                 .is_err()
         );
     }
+
+    #[test]
+    fn days_are_taken_away_as_they_are_added() {
+        let at = parse_rfc3339("2026-12-28T09:00:00Z").unwrap();
+        assert_eq!(sub_days(at, 28), parse_rfc3339("2026-11-30T09:00:00Z"));
+        assert_eq!(sub_days(at, i64::MAX), None);
+    }
 }

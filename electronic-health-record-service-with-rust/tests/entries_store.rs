@@ -39,6 +39,7 @@ async fn patient(db: &PgPool) -> String {
             family: Some(format!("Zzentry{}", nanos())),
             given: vec!["En".into()],
             goes_by: None,
+            no_middle_name: false,
         }],
         birth_date: Some("1985-01-01".into()),
         ..Default::default()
@@ -361,6 +362,7 @@ async fn as_at_a_time_follows_the_merges_that_stood_then() {
             family: Some(format!("Zzmerge{}", nanos())),
             given: vec!["Em".into()],
             goes_by: None,
+            no_middle_name: false,
         }],
         birth_date: Some("1971-02-03".into()),
         ..Default::default()

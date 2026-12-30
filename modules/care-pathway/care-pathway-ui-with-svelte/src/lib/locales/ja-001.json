@@ -95,6 +95,7 @@
   "edit.fallbackName": "ケアパスウェイ",
   "edit.loading": "読み込み中…",
   "edit.saveChanges": "変更を保存",
+  "edit.changedElsewhere": "このパスは開いた後に変更されたため、変更は保存されませんでした。必要な内容をコピーしてから、ページを再読み込みしてください。",
   "form.name": "名称",
   "form.careSetting": "ケア提供の場",
   "form.pathwayCode": "パスウェイコード",

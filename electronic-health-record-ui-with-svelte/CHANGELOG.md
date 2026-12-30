@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- **EAD-34**. The shutdown test waits for the response headers, then sends the stop signal and checks the full response body and exit status. No change to server behaviour. Tested as a Node subprocess with a stand-in handler, without a container.
+
+- **TO-9, H-059**. Check that a nurse can read past 200 tasks while the hidden count remains separate. English browser tests with synthetic responses only. No change to the UI or permissions and no clinical review.
+
+- **Fixed (clinical, H-059)** — A refusal on any page clears the task list. A refresh that loses contact part way through keeps all previous pages with their original time and a warning. Tested with stubbed responses only.
+
+## [0.6.0] - 2026-12-28
+
+**NOT FOR CLINICAL USE.** See the [trainer notes](../operations/release/trainer-notes-0.6.0.md) before teaching with synthetic data. Nobody has validated these workflows with patients.
+
+- **Changed (clinical, H-059)** — The tasks page says how many of a team's tasks are hidden for a patient's refusal, and that those records cannot be viewed for legal reasons. An empty list with hidden tasks no longer says that there are none. Machine-written in every language but English.
+- **Changed (clinical, H-044)** — The referral worklist shows a referral marked as seen that is still open.
+- **Fixed (clinical, H-059)** — A team's tasks past the first 200 can be read, with "Show more results". After a close the page reads as many pages again. Tested with made-up responses; not tried with 200 real tasks in a browser.
+
 ## [0.5.0] - 2026-12-27
 
 **NOT FOR CLINICAL USE.** See the [trainer notes](../operations/release/trainer-notes-0.5.0.md) before teaching with synthetic data. Nobody has validated these workflows with patients.

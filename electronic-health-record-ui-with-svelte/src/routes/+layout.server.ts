@@ -13,6 +13,7 @@ export const load: LayoutServerLoad = ({ locals, cookies }) => ({
   environment: environmentNotice(env.EHR_ENVIRONMENT),
   signIn: {
     enabled: getAuth() !== null,
+    subject: locals.user?.subject ?? null,
     name: locals.user?.name ?? locals.user?.subject ?? null,
     idleSeconds: locals.user ? (getAuth()?.config.idleSeconds ?? null) : null,
   },

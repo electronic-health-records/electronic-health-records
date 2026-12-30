@@ -95,6 +95,7 @@
   "edit.fallbackName": "照護路徑",
   "edit.loading": "載入中…",
   "edit.saveChanges": "儲存變更",
+  "edit.changedElsewhere": "此路徑在您開啟之後已被變更，因此您的變更未儲存。請複製需要的內容，然後重新載入頁面。",
   "form.name": "名稱",
   "form.careSetting": "照護場域",
   "form.pathwayCode": "路徑代碼",

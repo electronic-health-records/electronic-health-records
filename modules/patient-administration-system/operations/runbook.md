@@ -49,10 +49,31 @@ Check the following with synthetic records before resuming deliveries.
    episodes for a service returns a conflict. Refer unresolved cases to the
    responsible team. The next sync closes the task after a successful review.
 
-Migration 108 cannot identify records stranded by earlier merges. Reconcile
-those against trusted upstream merge history with the responsible team.
-Do not replay merges or infer identity from a shared service. A downgrade
-fails if review states, queue history or saved views use the new values.
+Migration 108 cannot identify records stranded by earlier merges. Run the
+[follow-up check](ad-99-follow-ups.sql) with a read-only PAS account on a
+synthetic test database from the module root.
+
+```sh
+PGOPTIONS='-c default_transaction_read_only=on' psql -X -v ON_ERROR_STOP=1 \
+  --dbname="${DATABASE_URL:?Set the read-only PAS test URL}" -f operations/ad-99-follow-ups.sql
+```
+
+Discard partial results on failure. For each episode and other ID, check
+`recorded_merge` for a direct merge from the episode's person to that ID.
+`requests` counts requests naming that other ID, including the unhandled
+ones counted in `open_requests`. Zero means no requests for that pair.
+A later merge can leave requests on a different survivor. Check every row
+for the episode, including handled requests and closed episodes.
+
+A merge that moved no rows may have left no local audit pair. Without
+a request mismatch the episode can then be absent from the report.
+Compare the full list of retired IDs from person-service with episode
+owners even if the report is empty. Verify identity and the merge chain
+with the responsible team before acting on any request. Do not move records,
+replay merges or infer identity from a shared service or a mismatch.
+
+A downgrade fails if review states, queue history or saved views use the
+new values.
 Keep those records and roll forward.
 
 ## Incomplete inbound texts (AD-100)
@@ -72,6 +93,26 @@ only after review. Avoid copying personal text into tickets or logs.
 The upgrade cannot restore missing words or previously refused texts. A
 downgrade refuses to discard longer bodies or an incomplete flag. Keep the
 upgraded schema and investigate instead of trimming records to fit.
+
+## Retry voice presses (AD-102)
+
+Drain old voice and reply-link handlers. Apply migration 109 with `pas-migrate up`
+before upgrading all writers. An older server cannot save or replay an answer.
+A downgrade refuses to drop saved answers. Preserve them and roll forward.
+
+Use a fresh non-nil UUID as `press_id` for each physical key press in
+`POST /api/write-back/ivr/press`. After a delivery failure retry with the same
+carrier identity, token, ID, state and digit. Callers without a carrier identity
+share one scope. Before link expiry an exact retry of a completed press repeats
+the original words, including a held cancellation or a request for a callback.
+These words describe the original action. Use the appointment record for current
+details. A menu can change. Always send the latest state for a new choice.
+
+With a synthetic appointment, cancel with 3 then 1. Redeliver the second press
+and check for identical final words and one cancellation. A new press ID or
+an expired link must end the call without replay. Earlier actions and presses
+without an ID have no receipt. Check uncertain outcomes with staff before
+placing another call. Keep tokens and spoken answers out of logs.
 
 ## Retry inbound texts (AD-102)
 
@@ -104,6 +145,48 @@ carriers. Review any conflict against the original delivery records. A missing o
 or cancellation cannot be reconstructed from a rejected delivery. Do not replay a
 batch blindly. Once two carriers have used the same ID, the old schema cannot represent
 both rows and the downgrade fails. Keep both rows and use the upgraded service.
+
+## Check group cancellations (AD-49, FR-183, H-25)
+
+Run [ad-49-group-cancellations.sql](ad-49-group-cancellations.sql) with a read-only PAS account.
+Restrict the results to authorised booking staff.
+
+```sh
+PGOPTIONS='-c default_transaction_read_only=on' psql -X -v ON_ERROR_STOP=1 -f operations/ad-49-group-cancellations.sql
+```
+
+Compare the listed appointments against cancellation requests from the booking team and
+carriers for the period when the site ran the affected version. Check upcoming appointments
+first and review past no-shows before acting on them. Include slots that were once groups,
+even when they now take one person. The audit can only show capacity changes it retained.
+
+A rejected reply may represent a deliberate hold. A null `last_rejected_at` means no matching
+rejection is recorded. Failed transactions could leave no trace, so check those rows too.
+Use the usual contact and review process to resolve discrepancies. Never cancel, release
+a place or change an attendance record solely from this list.
+
+## Check communication needs after a merge (AD-49, FR-270, H-28)
+
+Run [ad-49-merge-needs.sql](ad-49-merge-needs.sql) on PAS with a read-only account.
+Keep the output inside the authorised review team. It contains person IDs and contact choices.
+
+```sh
+PGOPTIONS='-c default_transaction_read_only=on' psql -X -v ON_ERROR_STOP=1 -f operations/ad-49-merge-needs.sql
+```
+
+Check both IDs with person-service, including any later merge of the target. For
+`profile_left`, compare both profiles for letter-only delivery, language, interpreter,
+accessibility and contact choices. Check `missing_refusals` against the current permissions
+for surveys and experiments. For `withdrawal_missed`, check the withdrawal and subsequent
+agreement before using WhatsApp. Resolve discrepancies with the patient through a verified
+channel and record a named review. Never copy details or send a message on the report alone.
+
+**Coverage.** An older merge that moved no other rows may have no audit pair. The inbox
+records an event ID without the two person IDs. For a full review obtain the authorised
+merge history from person-service. In a local copy of the query add
+`UNION SELECT retired_id, target_id FROM review_pairs` at the end of the `pairs` CTE,
+using a read-only relation of those two UUID columns from that history. Keep identifiers
+out of command lines. An empty result cannot establish that no need was ever lost.
 
 ## Check recurring visits (AD-49, FR-268, H-26)
 

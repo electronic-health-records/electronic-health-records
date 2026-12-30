@@ -10,7 +10,8 @@
 //! Systolic and diastolic pressure stay two observations, as stored; they are not folded into a
 //! FHIR blood-pressure panel.
 
-use crate::observations::{AbsentReason, Flag, Range, is_score};
+use crate::decimal::{Decimal, DecimalRange};
+use crate::observations::{AbsentReason, Flag, is_score};
 use crate::observations_store::{Status, StoredObservation};
 use fhir::r4::resources::Resource;
 use fhir::r4::validate::Validate;
@@ -38,14 +39,11 @@ fn absent_code(r: AbsentReason) -> (&'static str, Option<&'static str>) {
     }
 }
 
-/// A score as a FHIR integer. One that is not a whole number is refused, never rounded.
-fn whole(value: f64) -> Result<Value, String> {
-    if value.fract().abs() > 0.0_f64 {
-        return Err(format!("a score of {value} is not a whole number"));
-    }
-    let n: i64 = format!("{value:.0}")
-        .parse()
-        .map_err(|_| format!("a score of {value} is not a whole number"))?;
+/// A score as a FHIR integer. One that is not a whole number is refused, never rounded or passed through `f64`.
+fn whole(value: &Decimal) -> Result<Value, String> {
+    let n = value
+        .to_i64_exact()
+        .ok_or_else(|| format!("a score of {value} is not a whole number"))?;
     Ok(json!(n))
 }
 
@@ -60,24 +58,29 @@ fn interpretation(f: Flag) -> (&'static str, &'static str) {
     }
 }
 
-/// A UCUM quantity: the value with its unit as both the display and the code.
-fn quantity(value: f64, unit: &str) -> Value {
-    json!({ "value": value, "unit": unit, "system": UCUM, "code": unit })
+/// A UCUM quantity: the value with its unit as both the display and the code, keeping its exact decimal precision.
+fn quantity(value: &Decimal, unit: &str) -> Result<Value, String> {
+    let num = value
+        .to_json_number()
+        .ok_or_else(|| format!("unreadable decimal {value}"))?;
+    Ok(json!({ "value": Value::Number(num), "unit": unit, "system": UCUM, "code": unit }))
 }
 
 /// The reference range as FHIR low and high quantities, or `None` when there is no unit, because a bound without a unit
 /// would be a bare number.
-fn reference_range(r: &Range, unit: Option<&str>) -> Option<Value> {
+fn reference_range(r: &DecimalRange, unit: Option<&str>) -> Result<Option<Value>, String> {
     // A bound without a unit would be a bare number; leave the range out instead.
-    let unit = unit?;
+    let Some(unit) = unit else {
+        return Ok(None);
+    };
     let mut out = json!({});
-    if let Some(l) = r.low {
-        crate::json::set(&mut out, "low", quantity(l, unit));
+    if let Some(l) = &r.low {
+        crate::json::set(&mut out, "low", quantity(l, unit)?);
     }
-    if let Some(h) = r.high {
-        crate::json::set(&mut out, "high", quantity(h, unit));
+    if let Some(h) = &r.high {
+        crate::json::set(&mut out, "high", quantity(h, unit)?);
     }
-    (r.low.is_some() || r.high.is_some()).then_some(out)
+    Ok((r.low.is_some() || r.high.is_some()).then_some(out))
 }
 
 /// Read a built JSON value back as a FHIR `Observation` and run the model's own validation, so a resource the model
@@ -152,11 +155,11 @@ pub fn to_fhir(
         "effectiveDateTime": r.effective_at,
         "issued": stored.recorded_at,
     });
-    match (r.value, r.unit.as_deref(), r.absent_reason) {
+    match (r.value.as_ref(), r.unit.as_deref(), r.absent_reason) {
         (Some(v), Some(_), _) if is_score(&r.code) => {
             crate::json::set(&mut out, "valueInteger", whole(v)?);
         }
-        (Some(v), Some(u), _) => crate::json::set(&mut out, "valueQuantity", quantity(v, u)),
+        (Some(v), Some(u), _) => crate::json::set(&mut out, "valueQuantity", quantity(v, u)?),
         (_, _, Some(reason)) => {
             let (code, words) = absent_code(reason);
             let mut absent = json!({ "coding": [{ "system": ABSENT, "code": code }] });
@@ -176,10 +179,8 @@ pub fn to_fhir(
             json!([{ "coding": [{ "system": INTERPRETATION, "code": code, "display": display }] }]),
         );
     }
-    if let Some(range) = r
-        .range
-        .as_ref()
-        .and_then(|x| reference_range(x, r.unit.as_deref()))
+    if let Some(r_range) = r.range.as_ref()
+        && let Some(range) = reference_range(r_range, r.unit.as_deref())?
     {
         crate::json::set(&mut out, "referenceRange", json!([range]));
     }
@@ -221,16 +222,16 @@ mod tests {
             record: ObservationRecord {
                 reassesses: None,
                 code: "8867-4".into(),
-                value: Some(130.0),
+                value: Some(Decimal::parse("130.0").unwrap()),
                 unit: Some("/min".into()),
                 absent_reason: None,
-                range: Some(Range {
-                    low: Some(60.0),
-                    high: Some(100.0),
+                range: Some(DecimalRange {
+                    low: Some(Decimal::parse("60.0").unwrap()),
+                    high: Some(Decimal::parse("100.0").unwrap()),
                 }),
-                critical: Some(Range {
-                    low: Some(40.0),
-                    high: Some(150.0),
+                critical: Some(DecimalRange {
+                    low: Some(Decimal::parse("40.0").unwrap()),
+                    high: Some(Decimal::parse("150.0").unwrap()),
                 }),
                 effective_at: "2026-10-26T09:30:00Z".into(),
                 status: Status::Final,
@@ -340,15 +341,15 @@ mod tests {
         s.record.range = None;
         s.record.critical = None;
         s.flag = None;
-        for (value, sent) in [(0.0, 0), (6.0, 6), (10.0, 10)] {
-            s.record.value = Some(value);
+        for (value, sent) in [("0.0", 0), ("6.0", 6), ("10.0", 10)] {
+            s.record.value = Some(Decimal::parse(value).unwrap());
             let j = json_of(&s);
             assert_eq!(j["code"]["coding"][0]["code"], "72514-3");
             assert_eq!(j["valueInteger"], sent);
             assert!(j.get("valueQuantity").is_none());
             assert!(j.get("interpretation").is_none());
         }
-        s.record.value = Some(5.5);
+        s.record.value = Some(Decimal::parse("5.5").unwrap());
         assert!(to_fhir(&s, "P1", &[]).is_err(), "never rounded");
         s.record.value = None;
         s.record.unit = None;
@@ -416,5 +417,22 @@ mod tests {
                 .unwrap()
                 .contains("I was not feverish.")
         );
+    }
+
+    #[test]
+    fn a_recorded_decimal_5_10_keeps_its_trailing_zero_in_fhir_r4() {
+        let mut s = stored();
+        s.record.code = "29463-7".into();
+        s.record.value = Some(Decimal::parse("5.10").unwrap());
+        s.record.unit = Some("kg".into());
+        s.record.range = Some(DecimalRange {
+            low: Some(Decimal::parse("3.50").unwrap()),
+            high: Some(Decimal::parse("5.30").unwrap()),
+        });
+        let resource = to_fhir(&s, "P1", &[]).unwrap().unwrap();
+        let text = serde_json::to_string(&resource).unwrap();
+        assert!(text.contains("\"value\":5.10"), "{text}");
+        assert!(text.contains("\"value\":3.50"), "{text}");
+        assert!(text.contains("\"value\":5.30"), "{text}");
     }
 }

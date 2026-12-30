@@ -1,5 +1,6 @@
-//! The AC-11 data checks (`operations/data-checks/ac-11-*.sql`) against Postgres: what the identity defects AC-1, AC-2
-//! and AC-5 may have left before 2026-12-18. Each lists the shape its defect left and not the near misses beside it.
+//! The data checks (`operations/data-checks/*.sql`) for identity, allergy and death defects, against Postgres: the AC-11
+//! checks for what AC-1, AC-2 and AC-5 may have left before 2026-12-18, and those added since. Each lists the shape its
+//! defect left and not the near misses beside it.
 
 use serde_json::{Value, json};
 use sqlx::{PgPool, Row};
@@ -13,6 +14,9 @@ const SAY_NONE: &str =
     include_str!("../../operations/data-checks/ad-61-allergies-that-say-none.sql");
 const LOST: &str = include_str!("../../operations/data-checks/fh-11-lost-characters.sql");
 const ZEROS: &str = include_str!("../../operations/data-checks/er-12-deaths-from-zeros.sql");
+const UNNUMBERED: &str =
+    include_str!("../../operations/data-checks/ad-49-feed-without-numbers.sql");
+const SHOWN: &str = include_str!("../../operations/data-checks/ad-49-feed-shown-names.sql");
 const NATIONAL: &str = "https://fhir.nhs.uk/Id/nhs-number";
 const FEED: &str = "HL7 ADT A31 sha256:0";
 const PERSON: &str = "corrected at the desk";
@@ -685,4 +689,135 @@ async fn an_active_allergy_that_says_there_is_none_is_listed() {
     found.sort();
     want.sort();
     assert_eq!(found, want);
+}
+
+/// AD-49 for AD-44: a patient the feed registered who has no number, then or now.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn a_patient_the_feed_registered_with_no_number_is_listed_while_they_have_none() {
+    let db = db().await;
+    let none = || numbers(&[]);
+    let one = || numbers(&[("urn:mrn", "7")]);
+    let bare = patient(&db, false, &[(FEED, none()), (PERSON, none())]).await;
+    // A record with no list of numbers at all says the same.
+    let absent = patient(
+        &db,
+        false,
+        &[(FEED, json!({ "names": [{ "family": "Datacheck" }] }))],
+    )
+    .await;
+    let numbered = patient(&db, false, &[(FEED, one())]).await;
+    let since = patient(&db, false, &[(FEED, none()), (FEED, one())]).await;
+    let by_hand = patient(&db, false, &[(PERSON, none())]).await;
+    let drill = patient(&db, true, &[(FEED, none())]).await;
+    let merged = patient(&db, false, &[(FEED, none())]).await;
+    merge(&db, &merged, &numbered, false).await;
+    let ours = [&bare, &absent, &numbered, &since, &by_hand, &drill, &merged];
+    let found: Vec<(String, i32)> = rows(
+        &db,
+        UNNUMBERED,
+        "patient_id::text AS id, version_now",
+        "patient_id",
+        &ours,
+    )
+    .await
+    .iter()
+    .map(|r| (r.get("id"), r.get("version_now")))
+    .collect();
+    assert_eq!(found, [(bare, 2), (absent, 1)]);
+}
+
+/// AD-49 for AD-44: a family name shown because a message put it there, which may be a former one.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn a_family_name_a_feed_message_put_on_show_is_listed_while_it_is_shown() {
+    let db = db().await;
+    let named = |families: &[&str]| {
+        let names: Vec<Value> = families.iter().map(|f| json!({ "family": f })).collect();
+        json!({ "names": names })
+    };
+    // The defect's two shapes: a message with the old name first, and a registration with more than one.
+    let swapped = patient(
+        &db,
+        false,
+        &[
+            (PERSON, named(&["Married"])),
+            (FEED, named(&["Maiden", "MARRIED"])),
+        ],
+    )
+    .await;
+    let alone = patient(
+        &db,
+        false,
+        &[(PERSON, named(&["Before"])), (FEED, named(&["After"]))],
+    )
+    .await;
+    let registered = patient(&db, false, &[(FEED, named(&["Maiden", "Married"]))]).await;
+    // Not these: a person's change, one since put right, the same name in capitals, one name twice, drill, merged away.
+    let by_hand = patient(
+        &db,
+        false,
+        &[(PERSON, named(&["Old"])), (PERSON, named(&["New", "Old"]))],
+    )
+    .await;
+    let mended = patient(
+        &db,
+        false,
+        &[
+            (PERSON, named(&["Right"])),
+            (FEED, named(&["Wrong", "Right"])),
+            (PERSON, named(&["Right", "Wrong"])),
+        ],
+    )
+    .await;
+    let capitals = patient(
+        &db,
+        false,
+        &[(PERSON, named(&["Smith"])), (FEED, named(&["SMITH"]))],
+    )
+    .await;
+    let twice = patient(&db, false, &[(FEED, named(&["Smith", "SMITH"]))]).await;
+    let drill = patient(&db, true, &[(FEED, named(&["Maiden", "Married"]))]).await;
+    let merged = patient(&db, false, &[(FEED, named(&["Maiden", "Married"]))]).await;
+    merge(&db, &merged, &alone, false).await;
+    let ours = [
+        &swapped,
+        &alone,
+        &registered,
+        &by_hand,
+        &mended,
+        &capitals,
+        &twice,
+        &drill,
+        &merged,
+    ];
+    let found: Vec<(String, String, Option<String>, Option<bool>)> = rows(
+        &db,
+        SHOWN,
+        "patient_id::text AS id, how, family_before, earlier_still_held",
+        "patient_id",
+        &ours,
+    )
+    .await
+    .iter()
+    .map(|r| {
+        (
+            r.get("id"),
+            r.get("how"),
+            r.get("family_before"),
+            r.get("earlier_still_held"),
+        )
+    })
+    .collect();
+    let want = |id: String, how: &str, before: Option<&str>, held: bool| {
+        (id, how.to_string(), before.map(str::to_string), Some(held))
+    };
+    assert_eq!(
+        found,
+        [
+            want(swapped, "changed", Some("Married"), true),
+            want(alone, "changed", Some("Before"), false),
+            want(registered, "registered", None, false),
+        ]
+    );
 }

@@ -136,6 +136,68 @@ async fn fhir_search_applies_last_updated_before_counting() {
 }
 
 /// A request with no text-bearing param (bare `_id`) is looked up by the id.
+/// `meta.lastUpdated` moves with a change to a pathway, so a system that asks
+/// for what changed since a time receives the correction. It was the creation
+/// time for good.
+#[tokio::test]
+#[serial]
+#[ignore = "requires PostgreSQL (config/test.yaml); run with: cargo test -- --ignored"]
+async fn an_edit_moves_last_updated() {
+    super::isolate_search_index();
+    request::<App, _, _>(|request, ctx| async move {
+        let created: Value = request
+            .post("/api/care-pathways")
+            .json(&json!({ "name": "Zephyrine Before Correction" }))
+            .await
+            .json();
+        let pid = created["pid"].as_str().expect("pid").to_string();
+        let last_updated = async || {
+            let resource: Value = request
+                .get(&format!("/fhir/PlanDefinition/{pid}"))
+                .await
+                .json();
+            resource["meta"]["lastUpdated"]
+                .as_str()
+                .expect("lastUpdated")
+                .to_string()
+        };
+        let save = async |name: &str| {
+            let saved = request
+                .put(&format!("/api/care-pathways/{pid}"))
+                .json(&json!({ "name": name }))
+                .await;
+            assert_eq!(saved.status_code(), 200);
+        };
+        let at = |text: &str| text.parse::<jiff::Timestamp>().expect("a time");
+
+        let first = last_updated().await;
+        save("Zephyrine After Correction").await;
+        let second = last_updated().await;
+        assert!(at(&second) > at(&first), "{first} then {second}");
+
+        let changed: Value = request
+            .get(&format!(
+                "/fhir/PlanDefinition?_id={pid}&_lastUpdated=gt{}",
+                first.replace('+', "%2B")
+            ))
+            .await
+            .json();
+        assert_eq!(entry_ids(&changed), [pid.as_str()]);
+
+        // Nothing changed: not by saving the same again, nor by a rewrite of
+        // the integrity tag, which is all a re-sign does.
+        save("Zephyrine After Correction").await;
+        assert_eq!(last_updated().await, second);
+        sqlx::query("UPDATE care_pathways SET content_mac = 'resigned' WHERE pid = $1::uuid")
+            .bind(&pid)
+            .execute(&ctx.db)
+            .await
+            .expect("statement runs");
+        assert_eq!(last_updated().await, second);
+    })
+    .await;
+}
+
 #[tokio::test]
 #[serial]
 #[ignore = "requires PostgreSQL (config/test.yaml); run with: cargo test -- --ignored"]

@@ -7,6 +7,22 @@ the member crates at a point in time. For per-crate detail, see:
 - [`patient-administration-system-frontend/CHANGELOG.md`](patient-administration-system-frontend/CHANGELOG.md)
 - [`patient-administration-system-ui-with-svelte/CHANGELOG.md`](patient-administration-system-ui-with-svelte/CHANGELOG.md)
 
+## 2026-12-28 — Voice receipts (AD-102, FR-139, H-08, H-15)
+
+- Apply migration 109 before accepting [identified voice retries](operations/runbook.md#retry-voice-presses-ad-102). PAS saves the terminal words with the link action and withholds the press hash from subject access.
+- Synthetic records only. No live carrier test, clinical review or backfill. A press without an ID has no saved answer.
+
+## 2026-12-28 — Review follow-ups after earlier merges (AD-99, H-35)
+
+- The [follow-up check](operations/ad-99-follow-ups.sql) lists episodes still on a known retired record and counts requests naming a different person.
+- Synthetic records only. No replay, automatic repair or clinical review. Cases without local evidence still need person-service history.
+
+## 2026-12-28 — Check group bookings and communication needs after a merge (AD-49, H-25, H-28)
+
+- The [group report](operations/ad-49-group-cancellations.sql) lists bookings and no-shows for reconciliation. Some earlier cancellation requests left no receipt.
+- The [read-only report](operations/ad-49-merge-needs.sql) lists profiles left on retired IDs, missing message refusals and missed WhatsApp withdrawals. The [runbook](operations/runbook.md#check-communication-needs-after-a-merge-ad-49-fr-270-h-28) explains when upstream records are needed.
+- Synthetic data only. No automatic repair, clinical review or check of a deployment.
+
 ## 2026-12-28 — The server image lists its crates
 
 - **Changed** — The image ships the workspace's `Cargo.lock`, so that a scanner sees its crates.

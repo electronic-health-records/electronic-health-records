@@ -162,6 +162,11 @@ export const ID: Strings = {
       when: "Saat Anda mengubah tujuan di bagian atas halaman (hanya staf)",
       kept: "Sampai Anda menutup tab",
     },
+    draft: {
+      what: "Kolom belum disimpan yang Anda ketik di halaman, terikat pada akun Anda dan alamat halaman itu",
+      when: "Saat sesi diam berakhir ketika Anda memiliki ketikan yang belum disimpan",
+      kept: "Hingga Anda masuk lagi di halaman itu, orang lain masuk, Anda keluar, 30 menit berlalu, atau Anda menutup tab",
+    },
     login: {
       what: "Angka acak untuk proses masuk yang sedang berlangsung",
       when: "Saat Anda mulai masuk",
@@ -317,6 +322,7 @@ export const ID: Strings = {
   names: {
     first: "Nama depan pertama",
     middle: "Nama tengah",
+    noMiddleName: "Tidak ada nama tengah",
     middleHint:
       "Pisahkan beberapa nama dengan spasi. Kosongkan jika tidak ada atau tidak ada yang tahu.",
     goesBy: "Nama panggilan",

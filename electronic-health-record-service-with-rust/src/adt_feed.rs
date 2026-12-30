@@ -84,6 +84,9 @@ pub struct SenderRules {
     pub versions: Vec<String>,
     /// Trigger events (MSH-9.2), a subset of [`hl7_adt::HANDLED_EVENTS`].
     pub events: Vec<String>,
+    /// Identifier types (PID-3.5) read as a patient's number, in capitals. Empty is not "any" here: it is
+    /// [`hl7_adt::PATIENT_ID_TYPES`] (AD-1).
+    pub patient_id_types: Vec<String>,
 }
 
 /// Why a message from an application this feed does not take is refused (IH-6). Like every reason, it quotes nothing.
@@ -471,10 +474,16 @@ fn corrected_name(held: &HumanName, sent: &HumanName) -> Result<HumanName, &'sta
     let goes_by = goes_by
         .and_then(|name| given.iter().find(|g| same_part(g, name)))
         .cloned();
+    let no_middle_name = if given.len() > 1 {
+        false
+    } else {
+        sent.no_middle_name || held.no_middle_name
+    };
     Ok(HumanName {
         family: sent.family.clone().or_else(|| held.family.clone()),
         given,
         goes_by,
+        no_middle_name,
     })
 }
 
@@ -1034,10 +1043,11 @@ pub struct DryRun {
 /// matching, the duplicate check, the order check and the writes all run, in a transaction that is rolled back. A
 /// refusal is not stored in the work queue, nothing is counted, and the only trace is the caller's audit row.
 pub async fn dry_run(db: &PgPool, text: &str, who: &FeedIdentity) -> DryRun {
-    let read = hl7_adt::patient_from_adt(text).map(|mut inbound| {
-        inbound.control_id = control_digest(&who.agent, &inbound.control_id);
-        inbound
-    });
+    let read =
+        hl7_adt::patient_from_adt_with(text, &who.rules.patient_id_types).map(|mut inbound| {
+            inbound.control_id = control_digest(&who.agent, &inbound.control_id);
+            inbound
+        });
     let not_for_here = if who
         .processing_id
         .is_some_and(|want| processing_id_of(text) != Some(want))
@@ -1268,10 +1278,11 @@ pub async fn process(
 ) -> Option<String> {
     // The control id is kept only as a fingerprint from here on (IH-3); the acknowledgement still echoes the sender's
     // own MSH-10, read from the text.
-    let read = hl7_adt::patient_from_adt(text).map(|mut inbound| {
-        inbound.control_id = control_digest(&who.agent, &inbound.control_id);
-        inbound
-    });
+    let read =
+        hl7_adt::patient_from_adt_with(text, &who.rules.patient_id_types).map(|mut inbound| {
+            inbound.control_id = control_digest(&who.agent, &inbound.control_id);
+            inbound
+        });
     let not_for_here = if who
         .processing_id
         .is_some_and(|want| processing_id_of(text) != Some(want))
@@ -1385,6 +1396,7 @@ mod tests {
             applications: a.iter().map(|x| (*x).to_string()).collect(),
             versions: v.iter().map(|x| (*x).to_string()).collect(),
             events: e.iter().map(|x| (*x).to_string()).collect(),
+            patient_id_types: Vec::new(),
         };
         assert_eq!(rules(&["REG"], &["2.5"], &["A08"]).broken_by(SAMPLE), None);
         assert_eq!(rules(&["REG^CLINIC"], &[], &[]).broken_by(SAMPLE), None);
@@ -1506,11 +1518,13 @@ mod tests {
                     family: Some("Smith".into()),
                     given: vec!["Ann".into()],
                     goes_by: None,
+                    no_middle_name: false,
                 },
                 HumanName {
                     family: Some("Jones".into()),
                     given: vec![],
                     goes_by: None,
+                    no_middle_name: false,
                 },
             ],
             birth_date: Some("1980-03-14".into()),
@@ -1544,6 +1558,7 @@ mod tests {
                 family: Some("Smyth".into()),
                 given: vec!["Ann".into()],
                 goes_by: None,
+                no_middle_name: false,
             }],
             ..person()
         };
@@ -1613,6 +1628,7 @@ mod tests {
             family: family.map(str::to_string),
             given: given.iter().map(|g| (*g).to_string()).collect(),
             goes_by: goes_by.map(str::to_string),
+            no_middle_name: false,
         }
     }
 
@@ -1708,6 +1724,7 @@ mod tests {
                 family: Some(family.into()),
                 given: given.iter().map(|g| (*g).to_string()).collect(),
                 goes_by: goes_by.map(str::to_string),
+                no_middle_name: false,
             }],
             ..Patient::default()
         };
@@ -1773,6 +1790,7 @@ mod tests {
                 family: Some("Smyth".into()),
                 given: vec!["Ann".into()],
                 goes_by: None,
+                no_middle_name: false,
             }],
             telecom: vec![Telecom {
                 system: "email".into(),
@@ -2177,6 +2195,7 @@ mod tests {
                 family: Some("Smith".into()),
                 given: given.iter().map(|g| (*g).to_string()).collect(),
                 goes_by: goes_by.map(str::to_string),
+                no_middle_name: false,
             }],
             ..Patient::default()
         };

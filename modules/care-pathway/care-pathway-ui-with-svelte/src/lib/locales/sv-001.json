@@ -95,6 +95,7 @@
   "edit.fallbackName": "vårdförlopp",
   "edit.loading": "Läser in…",
   "edit.saveChanges": "Spara ändringar",
+  "edit.changedElsewhere": "Vårdförloppet har ändrats sedan du öppnade det, så dina ändringar sparades inte. Kopiera det du behöver och ladda sedan om sidan.",
   "form.name": "Namn",
   "form.careSetting": "Vårdmiljö",
   "form.pathwayCode": "Förloppskod",
