@@ -41,7 +41,15 @@
   }
   // The draft is not reactive outside Lily's editor, so its changes are counted here, as the editor does.
   let version = $state(0);
-  $effect(() => draft.subscribe(() => (version += 1)));
+  $effect(() =>
+    draft.subscribe(() => {
+      version += 1;
+      const snap = draft.snapshot().draft;
+      if (snap.middle?.trim() && snap.noMiddleName === TICKED) {
+        draft.change("noMiddleName", "");
+      }
+    }),
+  );
   const names = $derived.by(() => {
     void version;
     return nameChoices(draft.snapshot().draft, recordedGiven);
@@ -73,6 +81,20 @@
           <option value={k}>{TEXT.births.kinds[k]}</option>
         {/each}
       </select>
+    {:else if f.field.key === "noMiddleName"}
+      <label for={f.id}>
+        <input
+          id={f.id}
+          type="checkbox"
+          checked={f.value === TICKED}
+          onchange={(e) => {
+            const checked = e.currentTarget.checked;
+            f.change(checked ? TICKED : "");
+            if (checked) draft.change("middle", "");
+          }}
+        />
+        {f.label}
+      </label>
     {:else if f.field.key === "goesBy"}
       {#if names.length > 1}
         <label for={f.id}>{f.label}</label>

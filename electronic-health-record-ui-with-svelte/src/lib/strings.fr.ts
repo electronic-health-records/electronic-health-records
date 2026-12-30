@@ -321,6 +321,7 @@ export const FR: Strings = {
   names: {
     first: "Premier prénom",
     middle: "Autres prénoms",
+    noMiddleName: "Aucun autre prénom",
     middleHint:
       "Séparez-les par des espaces. Laissez vide s'il n'y en a pas ou si personne ne le sait.",
     goesBy: "Prénom d'usage",

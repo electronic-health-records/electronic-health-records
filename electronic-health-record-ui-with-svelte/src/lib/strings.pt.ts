@@ -318,6 +318,7 @@ export const PT: Strings = {
   names: {
     first: "Primeiro nome",
     middle: "Nomes do meio",
+    noMiddleName: "Sem nome do meio",
     middleHint:
       "Separe vários com espaços. Deixe em branco se não houver ou se ninguém souber.",
     goesBy: "Nome que usa",

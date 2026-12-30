@@ -36,6 +36,7 @@ fn person() -> Value {
             family: Some(family.clone()),
             given: vec![family],
             goes_by: None,
+            no_middle_name: false,
         }],
         birth_date: Some("1950-03-04".into()),
         ..Default::default()

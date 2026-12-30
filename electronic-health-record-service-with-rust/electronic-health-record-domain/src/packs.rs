@@ -169,6 +169,7 @@ fn compare_ihis(a: &str, b: &str) -> Decision {
             family: Some("Nguyen".into()),
             given: vec!["Lan".into()],
             goes_by: None,
+            no_middle_name: false,
         }],
         birth_date: Some("1980-03-14".into()),
         identifiers: vec![Identifier {

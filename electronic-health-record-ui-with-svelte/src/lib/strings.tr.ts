@@ -316,6 +316,7 @@ export const TR: Strings = {
   names: {
     first: "İlk ad",
     middle: "Diğer adlar",
+    noMiddleName: "Diğer ad yok",
     middleHint:
       "Birden fazlaysa boşlukla ayırın. Yoksa veya kimse bilmiyorsa boş bırakın.",
     goesBy: "Kullandığı ad",

@@ -313,6 +313,7 @@ export const ET: Strings = {
   names: {
     first: "Esimene eesnimi",
     middle: "Teised eesnimed",
+    noMiddleName: "Teist eesnime ei ole",
     middleHint:
       "Eraldage mitu nime tühikutega. Jätke tühjaks, kui neid ei ole või keegi ei tea.",
     goesBy: "Kasutatav nimi",

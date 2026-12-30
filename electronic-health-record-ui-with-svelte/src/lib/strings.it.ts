@@ -316,6 +316,7 @@ export const IT: Strings = {
   names: {
     first: "Primo nome",
     middle: "Altri nomi",
+    noMiddleName: "Nessun altro nome",
     middleHint:
       "Separarne più di uno con spazi. Lasciare vuoto se non ce ne sono o nessuno lo sa.",
     goesBy: "Nome usato",

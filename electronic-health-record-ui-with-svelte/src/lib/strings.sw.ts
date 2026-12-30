@@ -316,6 +316,7 @@ export const SW: Strings = {
   names: {
     first: "Jina la kwanza",
     middle: "Majina ya kati",
+    noMiddleName: "Hakuna jina la kati",
     middleHint:
       "Tenganisha majina kadhaa kwa nafasi. Acha wazi kama hakuna au hakuna anayejua.",
     goesBy: "Jina linalotumika",

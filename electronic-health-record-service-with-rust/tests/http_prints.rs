@@ -35,6 +35,7 @@ fn patient() -> Value {
             family: Some(format!("Printer{n}")),
             given: vec!["Ada".into()],
             goes_by: None,
+            no_middle_name: false,
         }],
         birth_date: Some(crate::birth_dates::unshared()),
         ..Default::default()

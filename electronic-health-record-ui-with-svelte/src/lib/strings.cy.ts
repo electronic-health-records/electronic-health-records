@@ -332,6 +332,7 @@ export const CY: Strings = {
   names: {
     first: "Enw cyntaf",
     middle: "Enwau canol",
+    noMiddleName: "Dim enw canol",
     middleHint:
       "Gwahanwch sawl enw â bylchau. Gadewch yn wag os nad oes rhai neu os nad oes neb yn gwybod.",
     goesBy: "Enw a ddefnyddir",

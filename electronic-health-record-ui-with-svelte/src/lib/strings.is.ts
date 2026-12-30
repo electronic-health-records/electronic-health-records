@@ -313,6 +313,7 @@ export const IS: Strings = {
   names: {
     first: "Fyrsta eiginnafn",
     middle: "Millinöfn",
+    noMiddleName: "Ekkert millinafn",
     middleHint:
       "Aðgreindu fleiri en eitt með bilum. Skildu eftir autt ef þau eru engin eða enginn veit.",
     goesBy: "Kallast",

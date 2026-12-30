@@ -114,7 +114,7 @@ async fn a_suspicion_keeps_its_point_of_suspicion_and_follows_its_pathway() {
                     .post("/api/patients")
                     .add_header(ah.clone(), av.clone())
                     .json(&json!({ "patient": serde_json::to_value(Patient {
-                        names: vec![HumanName { family: Some(family.clone()), given: vec![family], goes_by: None,}],
+                        names: vec![HumanName { family: Some(family.clone()), given: vec![family], goes_by: None, no_middle_name: false, }],
                         birth_date: Some(dob()),
                         ..Default::default()
                     }).unwrap(),

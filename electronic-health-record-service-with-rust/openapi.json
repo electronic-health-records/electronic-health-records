@@ -6402,6 +6402,11 @@
                     "string",
                     "null"
                   ]
+                },
+                "no_middle_name": {
+                  "default": false,
+                  "description": "Whether somebody explicitly recorded that this person has no middle name (GN-4). Set only when somebody explicitly recorded that this person has no middle name (GN-4). Absent or false means nobody recorded that, which is not the same as having none. Refused with middle_name_and_no_middle_name if any middle name is also listed.",
+                  "type": "boolean"
                 }
               },
               "type": "object"

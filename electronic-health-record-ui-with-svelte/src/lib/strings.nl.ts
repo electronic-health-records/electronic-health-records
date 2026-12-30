@@ -314,6 +314,7 @@ export const NL: Strings = {
   names: {
     first: "Eerste voornaam",
     middle: "Overige voornamen",
+    noMiddleName: "Geen overige voornamen",
     middleHint:
       "Scheid meerdere namen met spaties. Laat leeg als er geen zijn of niemand het weet.",
     goesBy: "Roepnaam",

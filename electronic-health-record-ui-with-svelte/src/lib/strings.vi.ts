@@ -312,6 +312,7 @@ export const VI: Strings = {
   names: {
     first: "Tên chính",
     middle: "Tên đệm",
+    noMiddleName: "Không có tên đệm",
     middleHint:
       "Cách nhau bằng dấu cách nếu có nhiều tên. Để trống nếu không có hoặc không ai biết.",
     goesBy: "Tên thường dùng",

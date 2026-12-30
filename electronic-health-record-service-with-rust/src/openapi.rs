@@ -134,7 +134,8 @@ fn identity_schemas() -> Value {
                 "names": {"type": "array", "items": {"type": "object", "properties": {
                     "family": {"type": ["string", "null"]},
                     "given": {"type": "array", "items": {"type": "string"}},
-                    "goes_by": {"type": ["string", "null"], "description": "Which of the given names the person goes by, written as it is there, or it is refused with goes_by_not_a_given_name. Often a middle name. Absent means that nobody recorded it, never that they go by the first."}}}},
+                    "goes_by": {"type": ["string", "null"], "description": "Which of the given names the person goes by, written as it is there, or it is refused with goes_by_not_a_given_name. Often a middle name. Absent means that nobody recorded it, never that they go by the first."},
+                    "no_middle_name": {"type": "boolean", "default": false, "description": "Set only when somebody explicitly recorded that this person has no middle name (GN-4). Absent or false means nobody recorded that, which is not the same as having none. Refused with middle_name_and_no_middle_name if any middle name is also listed."}}}},
                 "birth_date": {"type": ["string", "null"], "description": "ISO 8601; may be partial (YYYY, YYYY-MM, YYYY-MM-DD)."},
                 "sex": {"enum": ["male", "female", "other", "unknown", null]},
                 "identifiers": {"type": "array", "items": pair.clone()},
@@ -4792,6 +4793,7 @@ mod tests {
                 family: Some("f".into()),
                 given: vec!["g".into()],
                 goes_by: Some("g".into()),
+                no_middle_name: true,
             }],
             birth_date: Some("2000".into()),
             sex: Some(AdministrativeSex::Other),

@@ -322,6 +322,7 @@ export const ID: Strings = {
   names: {
     first: "Nama depan pertama",
     middle: "Nama tengah",
+    noMiddleName: "Tidak ada nama tengah",
     middleHint:
       "Pisahkan beberapa nama dengan spasi. Kosongkan jika tidak ada atau tidak ada yang tahu.",
     goesBy: "Nama panggilan",

@@ -432,6 +432,7 @@ pub fn from_fhir_json(text: &str) -> Result<FromFhir, Unreadable> {
             family: text_of(name, "family"),
             given,
             goes_by: goes_by.into_iter().next(),
+            no_middle_name: false,
         });
     }
 
@@ -576,11 +577,13 @@ mod tests {
                         family: Some("Smith".into()),
                         given: vec!["Ann".into(), "Marie".into()],
                         goes_by: None,
+                        no_middle_name: false,
                     },
                     HumanName {
                         family: Some("Jones".into()),
                         given: vec![],
                         goes_by: None,
+                        no_middle_name: false,
                     },
                 ],
                 birth_date: Some("1980-03".into()),
@@ -768,6 +771,7 @@ mod tests {
                     family: Some("Solo".into()),
                     given: vec![],
                     goes_by: None,
+                    no_middle_name: false,
                 }],
                 ..Default::default()
             },

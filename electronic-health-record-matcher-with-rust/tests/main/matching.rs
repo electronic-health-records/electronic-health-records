@@ -5,6 +5,7 @@ fn name(family: &str, given: &[&str]) -> HumanName {
         family: Some(family.into()),
         given: given.iter().map(|s| s.to_string()).collect(),
         goes_by: None,
+        no_middle_name: false,
     }
 }
 

@@ -2154,6 +2154,7 @@ mod tests {
                     family: Some(family.into()),
                     given: vec!["Ann".into()],
                     goes_by: None,
+                    no_middle_name: false,
                 }],
                 birth_date: Some("1980-03-14".into()),
                 ..Default::default()

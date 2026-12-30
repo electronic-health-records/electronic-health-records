@@ -908,6 +908,7 @@ mod tests {
                 family: Some(family.into()),
                 given: vec![given.into()],
                 goes_by: None,
+                no_middle_name: false,
             }],
             birth_date: Some(dob.into()),
             identifiers: number.map_or_else(Vec::new, |n| {
@@ -1061,6 +1062,7 @@ mod tests {
                 family: Some("Whisky".into()),
                 given: vec!["Foxtrot".into()],
                 goes_by: None,
+                no_middle_name: false,
             }],
             birth_date: Some("1980-01-01".into()),
             temporary_identity,
@@ -1092,6 +1094,7 @@ mod tests {
                 family: Some("Smith".into()),
                 given: vec!["Ann".into()],
                 goes_by: None,
+                no_middle_name: false,
             }],
             birth_date: Some("1980-03-14".into()),
             ..Default::default()

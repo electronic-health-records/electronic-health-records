@@ -313,6 +313,7 @@ export const JA: Strings = {
   names: {
     first: "ファーストネーム",
     middle: "ミドルネーム",
+    noMiddleName: "ミドルネームなし",
     middleHint:
       "複数ある場合は空白で区切ってください。ない場合、または誰も知らない場合は空欄にしてください。",
     goesBy: "普段使う名前",

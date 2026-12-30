@@ -43,6 +43,7 @@ fn a_given_name_that_is_only_a_mark_does_not_auto_link() {
             family: Some("Sharma".into()),
             given: vec![given.into()],
             goes_by: None,
+            no_middle_name: false,
         }],
         birth_date: Some("1980-03-14".into()),
         identifiers: vec![Identifier {
@@ -83,6 +84,7 @@ fn person(family: &str) -> Patient {
             family: Some(family.into()),
             given: vec!["Asha".into()],
             goes_by: None,
+            no_middle_name: false,
         }],
         birth_date: Some("1980-03-14".into()),
         ..Default::default()

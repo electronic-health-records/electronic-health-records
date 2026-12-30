@@ -93,7 +93,7 @@ async fn a_successful_read_of_a_patient_record_leaves_an_audit_row() {
         let patient = serde_json::to_value(Patient {
             names: vec![HumanName {
                 family: Some(family.clone()),
-                given: vec![family.clone()], goes_by: None,}],
+                given: vec![family.clone()], goes_by: None, no_middle_name: false, }],
             birth_date: Some("1931-02-03".into()),
             ..Default::default()
         })

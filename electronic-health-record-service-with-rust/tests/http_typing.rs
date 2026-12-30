@@ -132,7 +132,7 @@ async fn who_may_record_and_read_typing_and_that_disagreement_is_said() {
             .as_nanos();
         let family = format!("typ{stamp}");
         let person = serde_json::to_value(Patient {
-            names: vec![HumanName { family: Some(family.clone()), given: vec![family], goes_by: None,}],
+            names: vec![HumanName { family: Some(family.clone()), given: vec![family], goes_by: None, no_middle_name: false, }],
             birth_date: Some("1966-07-08".into()),
             ..Default::default()
         })

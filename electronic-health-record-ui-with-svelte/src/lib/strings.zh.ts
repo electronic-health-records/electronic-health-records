@@ -297,6 +297,7 @@ export const ZH: Strings = {
   names: {
     first: "第一个名字",
     middle: "中间名",
+    noMiddleName: "无中间名",
     middleHint: "多个中间名请用空格分开。如果没有或无人知道，请留空。",
     goesBy: "常用名",
     goesByHint: "此人在大多数场合使用的名字，常常是中间名。",

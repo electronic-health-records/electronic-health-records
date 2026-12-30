@@ -25,12 +25,18 @@ fn add(p: &mut Patient, tag: char, value: &str) {
         // A family name starts a new name; given names join the latest.
         'f' => p.names.push(HumanName {
             family: Some(text),
-            given: Vec::new(), goes_by: None,}),
+            given: Vec::new(),
+            goes_by: None,
+            no_middle_name: false,
+        }),
         'g' => match p.names.last_mut() {
             Some(name) => name.given.push(text),
             None => p.names.push(HumanName {
                 family: None,
-                given: vec![text], goes_by: None,}),
+                given: vec![text],
+                goes_by: None,
+                no_middle_name: false,
+            }),
         },
         'b' => p.birth_date = Some(text),
         'd' => p.death_date = Some(text),

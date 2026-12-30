@@ -313,6 +313,7 @@ export const KO: Strings = {
   names: {
     first: "첫째 이름",
     middle: "중간 이름",
+    noMiddleName: "중간 이름 없음",
     middleHint:
       "여러 개이면 띄어쓰기로 구분하십시오. 없거나 아무도 모르면 비워 두십시오.",
     goesBy: "평소 쓰는 이름",

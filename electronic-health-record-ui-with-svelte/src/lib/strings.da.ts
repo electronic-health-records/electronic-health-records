@@ -310,6 +310,7 @@ export const DA: Strings = {
   names: {
     first: "Første fornavn",
     middle: "Mellemnavne",
+    noMiddleName: "Intet mellemnavn",
     middleHint:
       "Adskil flere med mellemrum. Lad feltet være tomt, hvis der ingen er, eller ingen ved det.",
     goesBy: "Kaldes",

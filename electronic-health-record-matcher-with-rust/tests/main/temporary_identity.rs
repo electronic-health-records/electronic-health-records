@@ -11,6 +11,7 @@ fn temporary(family: &str, given: &str) -> Patient {
             family: Some(family.into()),
             given: vec![given.into()],
             goes_by: None,
+            no_middle_name: false,
         }],
         birth_date: Some("1980-01-01".into()),
         temporary_identity: true,

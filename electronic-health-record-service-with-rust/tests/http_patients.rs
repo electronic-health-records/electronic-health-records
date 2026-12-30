@@ -37,6 +37,7 @@ fn patient(family: &str, dob: &str) -> serde_json::Value {
             family: Some(family.into()),
             given: vec![family.into()],
             goes_by: None,
+            no_middle_name: false,
         }],
         birth_date: Some(dob.into()),
         ..Default::default()

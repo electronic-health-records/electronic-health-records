@@ -312,6 +312,7 @@ export const HI: Strings = {
   names: {
     first: "पहला नाम",
     middle: "मध्य नाम",
+    noMiddleName: "कोई मध्य नाम नहीं",
     middleHint:
       "एक से अधिक हों तो खाली जगह से अलग करें। न हों या किसी को पता न हो तो खाली छोड़ें।",
     goesBy: "प्रचलित नाम",

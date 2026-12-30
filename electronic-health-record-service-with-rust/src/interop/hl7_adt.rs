@@ -488,6 +488,7 @@ pub fn patient_from_adt_with(
             family: Some(get(&message, &format!("PID-5[{n}].1"))).filter(|f| !f.is_empty()),
             given,
             goes_by,
+            no_middle_name: false,
         });
     }
 

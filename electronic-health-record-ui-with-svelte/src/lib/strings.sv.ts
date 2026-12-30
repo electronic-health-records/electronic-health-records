@@ -312,6 +312,7 @@ export const SV: Strings = {
   names: {
     first: "Första förnamn",
     middle: "Övriga förnamn",
+    noMiddleName: "Inget övrigt förnamn",
     middleHint:
       "Skilj flera åt med mellanslag. Lämna tomt om det inte finns några eller ingen vet.",
     goesBy: "Tilltalsnamn",

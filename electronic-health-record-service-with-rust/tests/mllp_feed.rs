@@ -3217,6 +3217,7 @@ async fn numbers_of_two_patients_on_one_message_wait_for_a_person_in_either_orde
                 given: vec![given_of(&name)],
                 family: Some(name),
                 goes_by: None,
+                no_middle_name: false,
             }],
             birth_date: Some(iso(&dob())),
             identifiers: vec![Identifier { system, value }],

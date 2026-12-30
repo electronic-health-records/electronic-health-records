@@ -320,6 +320,7 @@ export const DE: Strings = {
   names: {
     first: "Erster Vorname",
     middle: "Weitere Vornamen",
+    noMiddleName: "Kein weiterer Vorname",
     middleHint:
       "Mehrere durch Leerzeichen trennen. Leer lassen, wenn es keine gibt oder niemand sie kennt.",
     goesBy: "Rufname",

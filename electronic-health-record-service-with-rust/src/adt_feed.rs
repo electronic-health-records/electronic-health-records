@@ -474,10 +474,16 @@ fn corrected_name(held: &HumanName, sent: &HumanName) -> Result<HumanName, &'sta
     let goes_by = goes_by
         .and_then(|name| given.iter().find(|g| same_part(g, name)))
         .cloned();
+    let no_middle_name = if given.len() > 1 {
+        false
+    } else {
+        sent.no_middle_name || held.no_middle_name
+    };
     Ok(HumanName {
         family: sent.family.clone().or_else(|| held.family.clone()),
         given,
         goes_by,
+        no_middle_name,
     })
 }
 
@@ -1512,11 +1518,13 @@ mod tests {
                     family: Some("Smith".into()),
                     given: vec!["Ann".into()],
                     goes_by: None,
+                    no_middle_name: false,
                 },
                 HumanName {
                     family: Some("Jones".into()),
                     given: vec![],
                     goes_by: None,
+                    no_middle_name: false,
                 },
             ],
             birth_date: Some("1980-03-14".into()),
@@ -1550,6 +1558,7 @@ mod tests {
                 family: Some("Smyth".into()),
                 given: vec!["Ann".into()],
                 goes_by: None,
+                no_middle_name: false,
             }],
             ..person()
         };
@@ -1619,6 +1628,7 @@ mod tests {
             family: family.map(str::to_string),
             given: given.iter().map(|g| (*g).to_string()).collect(),
             goes_by: goes_by.map(str::to_string),
+            no_middle_name: false,
         }
     }
 
@@ -1714,6 +1724,7 @@ mod tests {
                 family: Some(family.into()),
                 given: given.iter().map(|g| (*g).to_string()).collect(),
                 goes_by: goes_by.map(str::to_string),
+                no_middle_name: false,
             }],
             ..Patient::default()
         };
@@ -1779,6 +1790,7 @@ mod tests {
                 family: Some("Smyth".into()),
                 given: vec!["Ann".into()],
                 goes_by: None,
+                no_middle_name: false,
             }],
             telecom: vec![Telecom {
                 system: "email".into(),
@@ -2183,6 +2195,7 @@ mod tests {
                 family: Some("Smith".into()),
                 given: given.iter().map(|g| (*g).to_string()).collect(),
                 goes_by: goes_by.map(str::to_string),
+                no_middle_name: false,
             }],
             ..Patient::default()
         };

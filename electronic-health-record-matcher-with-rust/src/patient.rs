@@ -32,6 +32,11 @@ pub struct HumanName {
     /// Absent means that nobody recorded it, and never that they go by the first.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub goes_by: Option<String>,
+    /// Whether somebody explicitly recorded that this person has no middle name (GN-4).
+    /// Absent or `false` means nobody recorded that, which is not the same as having none.
+    /// Never set alongside middle names (`given.len() > 1`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub no_middle_name: bool,
 }
 
 impl HumanName {
@@ -45,6 +50,12 @@ impl HumanName {
     #[must_use]
     pub fn goes_by_is_a_given_name(&self) -> bool {
         self.goes_by.as_ref().is_none_or(|n| self.given.contains(n))
+    }
+
+    /// Whether `no_middle_name` agrees with `given`: never true when any middle name is recorded (GN-4).
+    #[must_use]
+    pub fn middle_name_is_consistent(&self) -> bool {
+        !(self.no_middle_name && !self.middle().is_empty())
     }
 
     /// The given names another record may hold as this person's first: the first one, and the one gone by.

@@ -320,6 +320,7 @@ export const BN: Strings = {
   names: {
     first: "প্রথম নাম",
     middle: "মধ্য নাম",
+    noMiddleName: "কোনো মধ্য নাম নেই",
     middleHint:
       "একাধিক হলে ফাঁকা জায়গা দিয়ে আলাদা করুন। না থাকলে বা কেউ না জানলে খালি রাখুন।",
     goesBy: "যে নামে পরিচিত",

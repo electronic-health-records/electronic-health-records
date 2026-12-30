@@ -283,6 +283,7 @@ export const ZH_TW: Strings = {
   names: {
     first: "第一個名字",
     middle: "中間名",
+    noMiddleName: "無中間名",
     middleHint: "多個中間名請用空格分開。如果沒有或無人知道，請留空。",
     goesBy: "常用名",
     goesByHint: "此人在大多數場合使用的名字，常常是中間名。",

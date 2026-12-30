@@ -272,6 +272,7 @@ mod tests {
                 family: Some("Müller".into()),
                 given: vec!["Zoë".into(), "Ann".into()],
                 goes_by: None,
+                no_middle_name: false,
             }],
             birth_date: Some("1980-03-14".into()),
             ..Default::default()
@@ -307,6 +308,7 @@ mod tests {
                 family: Some("Smith".into()),
                 given: vec!["James".into(), "Mary Ann".into(), "René".into()],
                 goes_by: None,
+                no_middle_name: false,
             }],
             birth_date: Some("1980-03-14".into()),
             ..Default::default()

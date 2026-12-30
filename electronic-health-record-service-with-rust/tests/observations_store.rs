@@ -40,6 +40,7 @@ async fn person(db: &PgPool, family: &str) -> String {
             family: Some(family.into()),
             given: vec!["Sam".into()],
             goes_by: None,
+            no_middle_name: false,
         }],
         birth_date: Some("1975-06-01".into()),
         ..Default::default()

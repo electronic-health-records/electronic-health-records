@@ -319,6 +319,7 @@ export const FI: Strings = {
   names: {
     first: "Ensimmäinen etunimi",
     middle: "Muut etunimet",
+    noMiddleName: "Ei muita etunimiä",
     middleHint:
       "Erota useat välilyönneillä. Jätä tyhjäksi, jos niitä ei ole tai kukaan ei tiedä.",
     goesBy: "Kutsumanimi",

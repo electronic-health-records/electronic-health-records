@@ -294,6 +294,7 @@ export const STRINGS = {
   names: {
     first: "First given name",
     middle: "Middle names",
+    noMiddleName: "No middle name",
     middleHint:
       "Separate several with spaces. Leave it empty if there are none or nobody knows.",
     goesBy: "Goes by",

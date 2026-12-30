@@ -15,6 +15,7 @@ fn person(family: &str, given: &str, born: Option<&str>) -> Patient {
             family: Some(family.into()),
             given: vec![given.into()],
             goes_by: None,
+            no_middle_name: false,
         }],
         birth_date: born.map(String::from),
         ..Patient::default()
