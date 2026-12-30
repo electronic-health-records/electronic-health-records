@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-30 — Verify and close CQ-47 (identity edits and HL7 feed preserve unchanged identifiers)
+
+- Tick `CQ-47` in [tasks.md](tasks.md) after confirming all acceptance criteria are covered (`patient.test.ts`, `patients.spec.ts`, `e2e-keycloak/signin.spec.ts`, `adt_feed.rs::a_second_identifier_of_a_system_never_overwrites_the_first`, and `data_check_lost_national_numbers.rs`), with residual items tracked in `H-085`; regenerate [spec/14-implementation-status.md](spec/14-implementation-status.md).
+- Documentation/task hygiene only; no code changed. Residual items remain open in `H-085` (FHIR/JSON `PUT` replaces the identifier list with what the client sends; single-number loss is not listed by the data check; no clinician or CSO has reviewed `H-085`).
+
 ## 2026-12-30 — Verify and close CQ-57 (release tags published only after checks)
 
 - Tick `CQ-57` in [tasks.md](tasks.md) after confirming `release.yml` ran end-to-end on GitHub for `v0.2.0` (run `48555245401`) and `v0.5.0` (run `52113951705`, all 9 jobs passing), pushing by digest, smoke-testing, attesting, requiring `ci-ok`, and tagging afterwards; regenerate [spec/14-implementation-status.md](spec/14-implementation-status.md).
