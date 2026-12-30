@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-30 — Update privacy-row counts in UI Playwright smoke test for ehr.draft (AD-51)
+
+- Update [smoke.spec.ts](electronic-health-record-ui-with-svelte/tests/e2e/smoke.spec.ts) to expect `ehr.draft` in the privacy notice table (`5` rows by default, `6` with `EHR_THEME_COOKIE` enabled), matching the `ehr.draft` entry added by `AD-51`.
+- Verified Prettier, ESLint, `check:tests`, and Playwright `tests/e2e/smoke.spec.ts`. Full Playwright suite runs in GitHub CI.
+
 ## 2026-12-30 — Preserve recorded decimal precision through store, REST, FHIR R4/R5, UI and print (EH-25, H-034, H-109)
 
 - Add [decimal.rs](electronic-health-record-service-with-rust/electronic-health-record-domain/src/decimal.rs) (`Decimal`, `DecimalRange`, `Ratio`, `parse_quantity_text`) to `electronic-health-record-domain` so recorded clinical decimals (such as `5.10` and `0.50`) keep their exact lexical trailing zeros via `serde_json`'s `arbitrary_precision` and ratios compare by exact integer cross-multiplication without passing through `f64`.
