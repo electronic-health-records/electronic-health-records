@@ -1,7 +1,7 @@
 # Release checklist
 
 **NOT FOR CLINICAL USE.** What a person does before and after a tag. The release workflow
-([`release.yml`](../../.github/workflows/release.yml)) does the building and publishing. The teaching handoff is still open (AD-95). See also [when a release is bad](bad-release.md) and [a release by hand](by-hand.md).
+([`release.yml`](../../.github/workflows/release.yml)) does the building and publishing. The teaching handoff is still open (AD-95). See also [when a release is bad](bad-release.md), [a release by hand](by-hand.md), and the [Trusted Publishing assessment](../../docs/security/trusted-publishing.md) (EH-29).
 
 ## Before the tag
 

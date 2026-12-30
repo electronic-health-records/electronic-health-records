@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-30 — Document crates.io Trusted Publishing and npm provenance assessment (EH-29)
+
+- Add [docs/security/trusted-publishing.md](docs/security/trusted-publishing.md) assessing crates.io OIDC Trusted Publishing (applicable to all 7 published crates from GitHub Actions/GitLab CI, with step-by-step setup and multi-crate ordering caveats) and npm Trusted Publishing / `--provenance` (not needed today since all 6 UIs are `"private": true` container apps, with steps documented if a public package is ever extracted). Linked from [operations/release/checklist.md](operations/release/checklist.md) and [docs/security/index.md](docs/security/index.md), and ticked `EH-29` in [tasks.md](tasks.md).
+- Documentation only; no workflow, GitHub Environment, or registry setting was changed, and nothing was published.
+
 ## 2026-12-30 — Record explicit "No middle name" and show it in duplicate comparisons (GN-4)
 
 - Add `HumanName::no_middle_name` (`bool`, omitted from JSON when `false`) and `HumanName::middle_name_is_consistent()` to `electronic-health-record-matcher` (`0.15.0`, breaking for field-by-field `HumanName` literals), adding no score weight while preserving `ExtraGivenName` review when compared against a record with middle names.
