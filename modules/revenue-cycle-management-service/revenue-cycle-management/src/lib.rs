@@ -74,7 +74,8 @@ pub use money::{Currency, Money};
 pub use plan::{Instalment, PaymentPlan};
 pub use receivables::{Aging, Receivable, age, clean_claim_rate, days_in_receivables};
 pub use remittance::{
-    Account, ExpectedPayment, LineBalance, PaymentReview, Remittance, RemittanceLine, Underpayment,
+    Account, ExpectedPayment, LineBalance, PaymentReview, Remittance, RemittanceLine, Takeback,
+    TakebackLine, Underpayment,
 };
 pub use scrub::{
     BundledPair, Finding, FindingKind, ModifierRule, Rules, ScrubContext, ScrubReport, Severity,

@@ -131,6 +131,135 @@ fn the_patient_owes_only_what_was_passed_to_them() {
 }
 
 #[test]
+fn takebacks_and_refunds_keep_every_line_balanced() {
+    let mut account = account();
+    account
+        .post(&remittance(
+            "r1",
+            "2026-04-01",
+            vec![notice("1", 700, 200, 100), notice("2", 5_500, 0, 0)],
+        ))
+        .unwrap();
+    assert_balanced(&account);
+    assert_eq!(account.overpaid().count(), 1);
+    account.post_patient_payment("p1", gbp(150)).unwrap();
+    assert_eq!(account.patient_paid(), gbp(150));
+    assert_eq!(account.patient_refunded(), gbp(0));
+    assert_eq!(account.patient_balance(), Ok(gbp(-50)));
+
+    let tb_line = |line_id: &str, paid, adjusted, patient_owes| TakebackLine {
+        line_id: line_id.into(),
+        paid: gbp(paid),
+        adjusted: gbp(adjusted),
+        patient_owes: gbp(patient_owes),
+        reason: Some("audit recoupment".into()),
+    };
+    let takeback = |id: &str, on: &str, lines: Vec<TakebackLine>| Takeback {
+        id: id.into(),
+        claim_id: "claim-1".into(),
+        on: day(on),
+        lines,
+    };
+
+    // Payer recoups the £500 overpayment on line 2 and reverses part of line 1.
+    let first = takeback(
+        "tb1",
+        "2026-04-10",
+        vec![tb_line("1", 300, 50, 40), tb_line("2", 500, 0, 0)],
+    );
+    account.post_takeback(&first).unwrap();
+    assert_balanced(&account);
+    assert_eq!(account.overpaid().count(), 0);
+    assert_eq!(account.outstanding(), Ok(gbp(390)));
+    assert_eq!(account.lines()[0].paid, gbp(400));
+    assert_eq!(account.lines()[0].adjusted, gbp(150));
+    assert_eq!(account.lines()[0].patient_owes, gbp(60));
+    assert_eq!(account.lines()[0].outstanding, gbp(390));
+    assert_eq!(account.lines()[1].paid, gbp(5_000));
+    assert_eq!(account.lines()[1].outstanding, gbp(0));
+    // Reversing 40 of patient_owes increased the patient's credit from -50 to -90.
+    assert_eq!(account.patient_balance(), Ok(gbp(-90)));
+    // Underpayment review sees the reduced allowed amount (400 + 60 = 460 vs 800 expected).
+    let review = account
+        .review(&[
+            ExpectedPayment {
+                line_id: "1".into(),
+                amount: gbp(800),
+            },
+            ExpectedPayment {
+                line_id: "2".into(),
+                amount: gbp(5_000),
+            },
+        ])
+        .unwrap();
+    assert_eq!(review.underpaid.len(), 1);
+    assert_eq!(review.underpaid[0].shortfall, gbp(340));
+
+    // Refund the patient's £90 credit in two entries; RCM-30 still holds on every line.
+    account.post_patient_refund("rf1", gbp(50)).unwrap();
+    assert_balanced(&account);
+    assert_eq!(account.patient_refunded(), gbp(50));
+    assert_eq!(account.patient_balance(), Ok(gbp(-40)));
+    account.post_patient_refund("rf2", gbp(40)).unwrap();
+    assert_balanced(&account);
+    assert_eq!(account.patient_refunded(), gbp(90));
+    assert_eq!(account.patient_balance(), Ok(gbp(0)));
+
+    // Idempotency, bounds and atomicity for takebacks.
+    let before = account.clone();
+    assert!(account.post_takeback(&first).is_err(), "posted twice");
+    assert!(
+        account
+            .post_takeback(&takeback(" ", "2026-04-11", vec![tb_line("1", 1, 0, 0)]))
+            .is_err()
+    );
+    assert!(
+        account
+            .post_takeback(&Takeback {
+                claim_id: "claim-2".into(),
+                ..takeback("tb2", "2026-04-11", vec![tb_line("1", 1, 0, 0)])
+            })
+            .is_err()
+    );
+    assert!(
+        account
+            .post_takeback(&takeback("tb3", "2026-04-11", vec![]))
+            .is_err()
+    );
+    let mut foreign = tb_line("1", 1, 0, 0);
+    foreign.paid = usd(1);
+    for lines in [
+        vec![tb_line("1", 1, 0, 0), tb_line("9", 1, 0, 0)],
+        vec![tb_line("1", 1, 0, 0), tb_line("1", 1, 0, 0)],
+        vec![tb_line("1", 0, 0, 0)],
+        vec![tb_line("1", -1, 0, 0)],
+        vec![tb_line("1", 401, 0, 0)],
+        vec![tb_line("1", 0, 151, 0)],
+        vec![tb_line("1", 0, 0, 61)],
+        vec![tb_line("2", 1, 0, 0), foreign],
+    ] {
+        assert!(
+            account
+                .post_takeback(&takeback("tb4", "2026-04-11", lines))
+                .is_err()
+        );
+        assert_eq!(account, before, "failed takeback leaves account untouched");
+    }
+
+    // Idempotency and bounds for patient refunds.
+    assert!(account.post_patient_refund("rf1", gbp(1)).is_err());
+    assert!(account.post_patient_refund("", gbp(1)).is_err());
+    assert!(account.post_patient_refund("rf3", gbp(0)).is_err());
+    assert!(account.post_patient_refund("rf3", gbp(-1)).is_err());
+    assert!(account.post_patient_refund("rf3", usd(1)).is_err());
+    assert!(
+        account.post_patient_refund("rf3", gbp(61)).is_err(),
+        "only 60 of patient_paid remains unrefunded"
+    );
+    assert_eq!(account, before);
+}
+
+#[test]
 fn a_refusal_stays_until_the_payer_pays() {
     let mut account = account();
     account

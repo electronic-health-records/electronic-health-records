@@ -25,7 +25,7 @@ As [checked arithmetic](../../../../spec/rust-checked-arithmetic/index.md) asks.
 
 | Figure | Unit and type | Valid range | Unknown or undefined | Rounding |
 |---|---|---|---|---|
-| `unit_price`, line `amount`, payments | minor units, `i64`, with a currency | 0 and up | an unpriced activity is listed | none |
+| `unit_price`, line `amount`, payments, takebacks, refunds | minor units, `i64`, with a currency | 0 and up (positive for a refund, or at least one positive figure on a takeback line) | an unpriced activity is listed | none |
 | `claim_total`, `outstanding`, `patient_balance` | minor units, `i64` | any; below zero is a credit | not applicable | none |
 | `quantity` | `u32` | 1 and up on a claim line | 0 is listed as uncaptured | none |
 | `clean_claim_rate` | hundredths of one per cent, `u32` | 0 to 10,000 | `None` when none were sent | nearest, half up, once |
@@ -46,6 +46,7 @@ As [checked arithmetic](../../../../spec/rust-checked-arithmetic/index.md) asks.
 | RCM-30 | On each line, the charge equals paid, adjusted, patient share and outstanding together. | `payments::each_line_always_adds_up_to_its_charge` |
 | RCM-31 | A notice is posted once, and wholly or not at all. | `payments::a_notice_is_posted_once_and_wholly_or_not_at_all` |
 | RCM-32 | A line with no contract amount is listed as not judged. | `payments::an_underpayment_is_found_and_a_line_without_a_contract_is_not_judged` |
+| RCM-33 | Payer takebacks and patient refunds are posted as entries of their own, once per reference and wholly or not at all; neither takes back more than was paid, and RCM-30 still holds on every line. | `payments::takebacks_and_refunds_keep_every_line_balanced` |
 | RCM-40 | Credits are kept apart from debts when balances are aged. | `payments::balances_fall_in_one_band_and_credits_stay_apart` |
 | RCM-41 | Instalments add up to the balance exactly and differ by at most one unit. | `payments::instalments_add_up_to_the_balance` |
 
@@ -85,7 +86,7 @@ stateDiagram-v2
 
 - Any exchange: X12, Healthcode, FHIR `Claim` and `Coverage`, commissioner returns, accounting or card payments.
 - Any payer's rules, tariff, code set or grouper, and any check that a code exists.
-- Coding from notes, prior authorization requests, payer takebacks, refunds, interest, tax, currency conversion.
+- Coding from notes, prior authorization requests, interest, tax, currency conversion.
 - Storage, access control and audit: the caller's.
 - A link between a claim's status and its account: the caller advances the claim after it posts a notice.
 

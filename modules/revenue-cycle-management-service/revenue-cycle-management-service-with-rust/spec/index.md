@@ -32,7 +32,7 @@ Each takes and returns JSON. No path has a version ([API surface](../../../../sp
 | `/api/captures` | `activities`, `price_list` | `charges`, and `uncaptured` with reasons |
 | `/api/claims/check` | `claim` (a draft), `coverage`, `on`; optional `rules`, `authorizations` | `status`, `next`, `total`, `claim`, `clean`, `report` |
 | `/api/claims/advance` | `claim`, `to`, `on`; optional `reason` | `status`, `next`, `total`, `claim` |
-| `/api/accounts` | `claim`; optional `remittances`, `patient_payments`, `expected` | `lines`, `outstanding`, `patient_balance`, `overpaid`, `denied`, `review` |
+| `/api/accounts` | `claim`; optional `remittances`, `takebacks`, `patient_payments`, `patient_refunds`, `expected` | `lines`, `outstanding`, `patient_balance`, `overpaid`, `denied`, `review` |
 | `/api/receivables/age` | `receivables`, `currency`, `on` | the balance in each band, and credits |
 | `/api/measures` | `accepted_first_time`, `sent`, `owed`, `charged`, `period_days` | `clean_claim_rate` (hundredths of one per cent), `days_in_receivables` (tenths of a day) |
 | `/api/payment-plans` | `balance`, `count`, `first_due` | `instalments` |

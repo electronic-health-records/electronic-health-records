@@ -10,7 +10,7 @@ use axum::http::StatusCode;
 use rcm::{
     Account, Activity, Aging, Authorization, Capture, Claim, ClaimStatus, Coverage, Currency, Date,
     DeniedLine, ExpectedPayment, LineBalance, Money, PaymentPlan, PaymentReview, PriceList,
-    Receivable, Remittance, Rules, ScrubContext, ScrubReport,
+    Receivable, Remittance, Rules, ScrubContext, ScrubReport, Takeback,
 };
 use revenue_cycle_management as rcm;
 use serde::{Deserialize, Serialize};
@@ -150,7 +150,7 @@ pub struct PatientPayment {
     amount: Money,
 }
 
-/// A claim and everything paid on it, oldest first.
+/// A claim and everything paid, taken back or refunded on it, oldest first.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AccountRequest {
@@ -158,7 +158,11 @@ pub struct AccountRequest {
     #[serde(default)]
     remittances: Vec<Remittance>,
     #[serde(default)]
+    takebacks: Vec<Takeback>,
+    #[serde(default)]
     patient_payments: Vec<PatientPayment>,
+    #[serde(default)]
+    patient_refunds: Vec<PatientPayment>,
     #[serde(default)]
     expected: Vec<ExpectedPayment>,
 }
@@ -180,9 +184,17 @@ async fn account(Json(body): Json<AccountRequest>) -> Result<Json<AccountRespons
     for remittance in &body.remittances {
         account.post(remittance).map_err(refused)?;
     }
+    for takeback in &body.takebacks {
+        account.post_takeback(takeback).map_err(refused)?;
+    }
     for payment in &body.patient_payments {
         account
             .post_patient_payment(&payment.id, payment.amount)
+            .map_err(refused)?;
+    }
+    for refund in &body.patient_refunds {
+        account
+            .post_patient_refund(&refund.id, refund.amount)
             .map_err(refused)?;
     }
     let mut denied = account.denied();

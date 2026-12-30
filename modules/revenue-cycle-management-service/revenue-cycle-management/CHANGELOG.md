@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- **Added (RV-4):** payer takebacks (`Takeback`, `TakebackLine`, `Account::post_takeback`) and patient refunds
+  (`Account::post_patient_refund`, `Account::patient_paid`, `Account::patient_refunded`) as entries of their own,
+  each idempotent per reference and atomic, keeping `RCM-30` (`charged == paid + adjusted + patient_owes + outstanding`)
+  and non-negative `paid`/`adjusted`/`patient_owes` on every line (`RCM-33`).
+- **Not done / not verified:** no billing professional has reviewed these rules; no real claim, takeback, or refund has
+  been processed; no UI form posts takebacks or refunds yet.
+
 ## [0.2.0] - 2026-12-23
 
 - **Fixed (AD-39):** a line made from a charge lost the patient, so one patient's activity could go out on another's

@@ -76,6 +76,28 @@ async fn a_claim_goes_from_check_to_payment_with_nothing_kept_between() {
     assert_eq!(account["outstanding"], gbp(200));
     assert_eq!(account["patient_balance"], gbp(60));
     assert_eq!(account["review"]["underpaid"][0]["shortfall"], gbp(100));
+
+    let takeback = json!({"id": "tb1", "claim_id": "claim-1", "on": "2026-04-15", "lines": [
+        {"line_id": "1", "paid": gbp(200), "adjusted": gbp(0), "patient_owes": gbp(50), "reason": "recoup"}]});
+    let with_adjustments = json!({
+        "claim": sent["claim"],
+        "remittances": [remittance],
+        "takebacks": [takeback],
+        "patient_payments": [{"id": "p1", "amount": gbp(80)}],
+        "patient_refunds": [{"id": "rf1", "amount": gbp(30)}]
+    });
+    let (status, adjusted) = post("/api/accounts", with_adjustments).await;
+    assert_eq!(status, 200, "{adjusted}");
+    assert_eq!(adjusted["outstanding"], gbp(450));
+    assert_eq!(adjusted["patient_balance"], gbp(0));
+
+    let bad_refund = json!({
+        "claim": sent["claim"],
+        "patient_payments": [{"id": "p1", "amount": gbp(20)}],
+        "patient_refunds": [{"id": "rf1", "amount": gbp(25)}]
+    });
+    let (status, problem) = post("/api/accounts", bad_refund).await;
+    assert_eq!((status, &problem["code"]), (422, &json!("invalid")));
 }
 
 #[tokio::test]

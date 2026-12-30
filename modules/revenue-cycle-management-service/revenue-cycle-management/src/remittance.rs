@@ -40,6 +40,37 @@ pub struct Remittance {
     pub lines: Vec<RemittanceLine>,
 }
 
+/// What a payer took back or reversed on one line.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TakebackLine {
+    /// The claim line.
+    pub line_id: String,
+    /// What the payer took back from what it paid.
+    pub paid: Money,
+    /// What contractual adjustment was reversed.
+    pub adjusted: Money,
+    /// What patient share was reversed.
+    pub patient_owes: Money,
+    /// Why, in the payer's words, when given. Keep clinical detail out of it.
+    #[serde(default)]
+    pub reason: Option<String>,
+}
+
+/// A payer taking back money it previously posted on one claim.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Takeback {
+    /// The payer's reference. One reference is posted once.
+    pub id: String,
+    /// The claim.
+    pub claim_id: String,
+    /// The day.
+    pub on: Date,
+    /// The lines affected. Must not be empty.
+    pub lines: Vec<TakebackLine>,
+}
+
 /// Where one line stands. `charged` is always `paid + adjusted + patient_owes + outstanding`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct LineBalance {
@@ -98,8 +129,11 @@ pub struct Account {
     currency: Currency,
     lines: Vec<LineBalance>,
     patient_paid: Money,
+    patient_refunded: Money,
     posted: BTreeSet<String>,
+    takebacks: BTreeSet<String>,
     patient_payments: BTreeSet<String>,
+    patient_refunds: BTreeSet<String>,
 }
 
 impl Account {
@@ -121,8 +155,11 @@ impl Account {
             currency: claim.currency(),
             lines: lines.collect(),
             patient_paid: zero,
+            patient_refunded: zero,
             posted: BTreeSet::new(),
+            takebacks: BTreeSet::new(),
             patient_payments: BTreeSet::new(),
+            patient_refunds: BTreeSet::new(),
         }
     }
 
@@ -136,7 +173,7 @@ impl Account {
     ///
     /// # Errors
     /// [`Error::Invalid`] for a notice already posted, for another claim, for a line the claim does not have, a line named
-    /// twice, or an amount below zero (taking money back is not supported); [`Error::CurrencyMismatch`];
+    /// twice, or an amount below zero (use [`Account::post_takeback`] to take money back); [`Error::CurrencyMismatch`];
     /// [`Error::OutOfRange`].
     pub fn post(&mut self, remittance: &Remittance) -> Result<(), Error> {
         require_id("remittance.id", &remittance.id)?;
@@ -182,6 +219,85 @@ impl Account {
         Ok(())
     }
 
+    /// Posts a payer's takeback: all of it, or on any error none of it.
+    ///
+    /// Reduces each named line's `paid`, `adjusted` and `patient_owes` by the amounts taken back and increases
+    /// `outstanding` to match, keeping `charged == paid + adjusted + patient_owes + outstanding`.
+    ///
+    /// # Errors
+    /// [`Error::Invalid`] for a takeback already posted, for another claim, with no lines, for a line the claim does not
+    /// have, a line named twice, a negative amount, a line that takes back nothing, or an amount above what was posted
+    /// on that line; [`Error::CurrencyMismatch`]; [`Error::OutOfRange`].
+    pub fn post_takeback(&mut self, takeback: &Takeback) -> Result<(), Error> {
+        require_id("takeback.id", &takeback.id)?;
+        if takeback.claim_id != self.claim_id {
+            return Err(invalid("takeback.claim_id", "is for another claim"));
+        }
+        if self.takebacks.contains(&takeback.id) {
+            return Err(invalid("takeback.id", "is already posted"));
+        }
+        if takeback.lines.is_empty() {
+            return Err(invalid("takeback.lines", "must not be empty"));
+        }
+        let mut lines = self.lines.clone();
+        let mut seen = BTreeSet::new();
+        for notice in &takeback.lines {
+            if !seen.insert(notice.line_id.as_str()) {
+                return Err(invalid("takeback_line.line_id", "is named twice"));
+            }
+            let line = lines
+                .iter_mut()
+                .find(|line| line.line_id == notice.line_id)
+                .ok_or_else(|| invalid("takeback_line.line_id", "is not a line of the claim"))?;
+            notice
+                .paid
+                .expect_charge(self.currency, "takeback_line.paid")?;
+            notice
+                .adjusted
+                .expect_charge(self.currency, "takeback_line.adjusted")?;
+            notice
+                .patient_owes
+                .expect_charge(self.currency, "takeback_line.patient_owes")?;
+            if notice.paid.minor() == 0
+                && notice.adjusted.minor() == 0
+                && notice.patient_owes.minor() == 0
+            {
+                return Err(invalid("takeback_line", "must take back a positive amount"));
+            }
+            if notice.paid.minor() > line.paid.minor() {
+                return Err(invalid(
+                    "takeback_line.paid",
+                    "exceeds what the payer has paid",
+                ));
+            }
+            if notice.adjusted.minor() > line.adjusted.minor() {
+                return Err(invalid(
+                    "takeback_line.adjusted",
+                    "exceeds what was adjusted",
+                ));
+            }
+            if notice.patient_owes.minor() > line.patient_owes.minor() {
+                return Err(invalid(
+                    "takeback_line.patient_owes",
+                    "exceeds what the patient owes",
+                ));
+            }
+            line.paid = line.paid.subtract(notice.paid, "line_paid")?;
+            line.adjusted = line.adjusted.subtract(notice.adjusted, "line_adjusted")?;
+            line.patient_owes = line
+                .patient_owes
+                .subtract(notice.patient_owes, "line_patient_owes")?;
+            line.outstanding = line
+                .charged
+                .subtract(line.paid, "line_outstanding")?
+                .subtract(line.adjusted, "line_outstanding")?
+                .subtract(line.patient_owes, "line_outstanding")?;
+        }
+        self.lines = lines;
+        self.takebacks.insert(takeback.id.clone());
+        Ok(())
+    }
+
     /// Posts a payment from the patient, once per reference.
     ///
     /// # Errors
@@ -196,6 +312,44 @@ impl Account {
         self.patient_paid = self.patient_paid.add(amount, "patient_paid")?;
         self.patient_payments.insert(id.to_owned());
         Ok(())
+    }
+
+    /// Posts a refund to the patient, once per reference. Never refunds more than the patient has paid.
+    ///
+    /// # Errors
+    /// [`Error::Invalid`] for a blank or already-posted reference, a non-positive amount, or a refund above what the
+    /// patient has paid; [`Error::CurrencyMismatch`]; [`Error::OutOfRange`].
+    pub fn post_patient_refund(&mut self, id: &str, amount: Money) -> Result<(), Error> {
+        require_id("patient_refund.id", id)?;
+        amount.expect_currency(self.currency, "patient_refund.amount")?;
+        if amount.minor() <= 0 {
+            return Err(invalid("patient_refund.amount", "must be positive"));
+        }
+        if self.patient_refunds.contains(id) {
+            return Err(invalid("patient_refund.id", "is already posted"));
+        }
+        let refunded = self.patient_refunded.add(amount, "patient_refunded")?;
+        if refunded.minor() > self.patient_paid.minor() {
+            return Err(invalid(
+                "patient_refund.amount",
+                "exceeds what the patient has paid",
+            ));
+        }
+        self.patient_refunded = refunded;
+        self.patient_refunds.insert(id.to_owned());
+        Ok(())
+    }
+
+    /// Total payments received from the patient before refunds.
+    #[must_use]
+    pub const fn patient_paid(&self) -> Money {
+        self.patient_paid
+    }
+
+    /// Total refunded to the patient.
+    #[must_use]
+    pub const fn patient_refunded(&self) -> Money {
+        self.patient_refunded
     }
 
     /// What the payer has not settled, over all lines.
@@ -215,12 +369,15 @@ impl Account {
     /// # Errors
     /// [`Error::OutOfRange`].
     pub fn patient_balance(&self) -> Result<Money, Error> {
+        let net_paid = self
+            .patient_paid
+            .subtract(self.patient_refunded, "patient_paid")?;
         Money::total(
             self.lines.iter().map(|l| l.patient_owes),
             self.currency,
             "patient_owes",
         )?
-        .subtract(self.patient_paid, "patient_balance")
+        .subtract(net_paid, "patient_balance")
     }
 
     /// The lines where the payer has paid more than was left to pay.
