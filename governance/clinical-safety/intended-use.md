@@ -49,6 +49,6 @@ This list is what the author could see. It is not a study of foreseeable misuse 
 
 1. The care settings, users and patient groups that are in, and those that are excluded by name.
 2. For each function, whether it is in the release, and whether it is a medical device
-   ([the features to ask about](../../spec/adoption/uk-roadmap.md)).
+   ([the features to ask about](../../spec/adoption/uk-roadmap.md) and [the feature-by-feature worksheet](medical-device-assessment.md)).
 3. Whether the list of excluded uses is complete, and how a site and its users are told of it.
 4. When this statement is reviewed again: at least with each release that changes what a clinician sees or does.

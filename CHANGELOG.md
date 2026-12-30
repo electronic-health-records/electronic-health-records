@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-30 — Draft feature-by-feature MHRA medical device qualification worksheet (UR-5)
+
+- Add [medical-device-assessment.md](governance/clinical-safety/medical-device-assessment.md) setting out the MHRA stand-alone software qualification questions and current repository facts for the core EPR baseline and all seven features in [uk-roadmap.md](spec/adoption/uk-roadmap.md), with every manufacturer verdict and basis column left blank (for `OQ-6` / `OQ-UR2`). Linked from `uk-roadmap.md` (also updating fluid balance from "no screen" to "API and UI screen"), `intended-use.md`, `dtac-answers.md`, and `16-open-questions.md`; ticked `UR-5` in [tasks.md](tasks.md).
+- Documentation only; no code changed. Not done / not verified: the full MHRA PDF could not be downloaded directly (compiled from published excerpts/summaries, so the manufacturer must verify against the live MHRA PDF before relying on it); no manufacturer, regulatory adviser, or Clinical Safety Officer has reviewed or completed any verdict.
+
 ## 2026-12-30 — Ensure masked entries leak nothing via summaries, derived endpoints, links, or audit trails (EH-21, H-072, H-073)
 
 - Update [controllers/fhir.rs](electronic-health-record-service-with-rust/src/controllers/fhir.rs) so `condition_bundle` and `immunization_bundle` never emit "No problem has been recorded here" or "No vaccination is returned" when `list.incomplete().is_some()`, emitting only the `incomplete` warning instead.
