@@ -219,6 +219,7 @@ const OUTPUT: &[(&str, &str, Label)] = &[
     ("GET", "/fhir/R4/Flag", NotApplied),
     ("GET", "/fhir/R4/Device", NotApplied),
     ("GET", "/fhir/R4/Immunization", Withheld),
+    ("GET", "/fhir/R5/Immunization", Withheld),
     ("GET", "/fhir/R4/Device/{id}", NotApplied),
     ("GET", "/fhir/R5/Device/{id}", NotApplied),
     ("GET", "/fhir/R5/DeviceAssociation", NotApplied),

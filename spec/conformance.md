@@ -28,6 +28,7 @@ As `GET /fhir/R5/metadata` answers. **Not validated, and no conformance to any g
 | Device | read | none |
 | DeviceAssociation | search-type | none |
 | Flag | search-type | none |
+| Immunization | search-type | none |
 | Observation | search-type | none |
 | Patient | read, search-type | none |
 

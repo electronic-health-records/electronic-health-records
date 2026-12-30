@@ -7,8 +7,9 @@
 //! DB_URL=postgres://loco:loco@localhost:5543/electronic_health_record_test \
 //!   cargo test --test main observations_store:: -- --ignored --test-threads=1
 //! ```
+use electronic_health_record::decimal::{Decimal, DecimalRange};
 use electronic_health_record::links;
-use electronic_health_record::observations::{AbsentReason, Flag, Range};
+use electronic_health_record::observations::{AbsentReason, Flag};
 use electronic_health_record::observations_store::{self as store, ObservationRecord, Status};
 use electronic_health_record::patients_store::{self, StoreError};
 use electronic_health_record_matcher::{HumanName, Patient};
@@ -54,7 +55,7 @@ fn heart(value: f64, at: &str) -> ObservationRecord {
     ObservationRecord {
         reassesses: None,
         code: "8867-4".into(),
-        value: Some(value),
+        value: Decimal::from_f64(value),
         unit: Some("/min".into()),
         absent_reason: None,
         range: None,
@@ -109,7 +110,13 @@ async fn an_observation_is_versioned_corrected_and_a_mistake_is_final() {
     )
     .await
     .unwrap();
-    assert_eq!((v2.version, v2.record.value), (2, Some(78.0)));
+    assert_eq!(
+        (
+            v2.version,
+            v2.record.value.as_ref().and_then(Decimal::to_f64)
+        ),
+        (2, Some(78.0))
+    );
     assert_eq!(count_rows(&db, &p).await, 2);
     assert_eq!(store::current(&db, &p, &v1.id).await.unwrap().version, 2);
 
@@ -169,7 +176,11 @@ async fn an_observation_is_versioned_corrected_and_a_mistake_is_final() {
     let h = store::history(&db, &p, &v1.id).await.unwrap();
     assert_eq!(
         h.iter()
-            .map(|v| (v.stored.version, v.stored.record.value, v.reason.as_deref()))
+            .map(|v| (
+                v.stored.version,
+                v.stored.record.value.as_ref().and_then(Decimal::to_f64),
+                v.reason.as_deref()
+            ))
             .collect::<Vec<_>>(),
         vec![
             (1, Some(72.0), Some("on arrival")),
@@ -245,13 +256,13 @@ async fn the_flag_is_computed_when_read_and_never_stored() {
     let db = db().await;
     let p = person(&db, &tag("flag")).await;
     let mut r = heart(130.0, "2026-10-26T09:30:00Z");
-    r.range = Some(Range {
-        low: Some(60.0),
-        high: Some(100.0),
+    r.range = Some(DecimalRange {
+        low: Decimal::from_f64(60.0),
+        high: Decimal::from_f64(100.0),
     });
-    r.critical = Some(Range {
-        low: Some(40.0),
-        high: Some(140.0),
+    r.critical = Some(DecimalRange {
+        low: Decimal::from_f64(40.0),
+        high: Decimal::from_f64(140.0),
     });
     let high = store::create(&db, &p, "n", None, &r, "UTC", now())
         .await

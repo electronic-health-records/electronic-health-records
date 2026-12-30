@@ -5,7 +5,7 @@
 //! its task; an observation out of range makes one, and entered in error cancels it; an urgent referral makes one, and closing
 //! the referral cancels it; a refusal of treatment coming to be doubted makes one, and standing again cancels it.
 
-use electronic_health_record::observations::Range;
+use electronic_health_record::decimal::{Decimal, DecimalRange};
 use electronic_health_record::observations_store::{
     self, ObservationRecord, Status as ObservationStatus,
 };
@@ -568,12 +568,12 @@ fn heart_rate(value: f64, status: ObservationStatus) -> ObservationRecord {
     ObservationRecord {
         reassesses: None,
         code: "8867-4".into(),
-        value: Some(value),
+        value: Decimal::from_f64(value),
         unit: Some("/min".into()),
         absent_reason: None,
-        range: Some(Range {
-            low: Some(60.0),
-            high: Some(100.0),
+        range: Some(DecimalRange {
+            low: Decimal::from_f64(60.0),
+            high: Decimal::from_f64(100.0),
         }),
         critical: None,
         effective_at: "2026-11-18T08:00:00Z".into(),
@@ -715,19 +715,20 @@ late_reminder = "send-once"
     .unwrap();
     let p = patient(&db).await;
     let now: jiff::Timestamp = "2026-11-18T09:00:00Z".parse().unwrap();
-    let with = |v: f64, range: Option<Range>, critical: Option<Range>| ObservationRecord {
-        reassesses: None,
-        range,
-        critical,
-        ..heart_rate(v, ObservationStatus::Final)
-    };
+    let with =
+        |v: f64, range: Option<DecimalRange>, critical: Option<DecimalRange>| ObservationRecord {
+            reassesses: None,
+            range,
+            critical,
+            ..heart_rate(v, ObservationStatus::Final)
+        };
     let upper = |v: f64| {
-        Some(Range {
+        Some(DecimalRange {
             low: None,
-            high: Some(v),
+            high: Decimal::from_f64(v),
         })
     };
-    let empty = Some(Range {
+    let empty = Some(DecimalRange {
         low: None,
         high: None,
     });
@@ -782,7 +783,7 @@ late_reminder = "send-once"
         &p,
         "nurse-1",
         None,
-        &with(130.0, empty, empty),
+        &with(130.0, empty.clone(), empty),
         "UTC",
         now,
     )

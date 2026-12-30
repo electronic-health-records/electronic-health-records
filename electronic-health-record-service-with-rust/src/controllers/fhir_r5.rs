@@ -111,6 +111,19 @@ fn retype(value: &mut serde_json::Value) {
                     }] }),
                 );
             }
+            // R5 removed `Immunization.recorded`; keep the recorded instant in `meta.lastUpdated` so nothing is lost.
+            if map.get("resourceType").and_then(|t| t.as_str()) == Some("Immunization")
+                && let Some(recorded) = map.remove("recorded")
+            {
+                let meta = map
+                    .entry("meta".to_string())
+                    .or_insert_with(|| serde_json::json!({}));
+                if let Some(meta_obj) = meta.as_object_mut() {
+                    meta_obj
+                        .entry("lastUpdated".to_string())
+                        .or_insert(recorded);
+                }
+            }
             map.values_mut().for_each(retype);
         }
         _ => {}
@@ -347,6 +360,25 @@ async fn search_flags(
     .await
 }
 
+/// `GET /fhir/R5/Immunization`: the R4 search, converted. A conversion that loses anything fails the response.
+async fn search_immunizations(
+    OriginalUri(uri): OriginalUri,
+    state: State<AppContext>,
+    agent: Extension<Agent>,
+    subject: Extension<Subject>,
+    headers: HeaderMap,
+    params: Query<HashMap<String, String>>,
+) -> Response {
+    if let Some(refused) = wrong_release(&headers) {
+        return refused;
+    }
+    derive(
+        r4::search_immunizations(state, agent, subject, headers, params).await,
+        &request_of(&uri),
+    )
+    .await
+}
+
 /// `GET /fhir/R5/DeviceAssociation?patient=`: a patient's implants (OM-8, decided 2026-12-09). R5 `Device` has no
 /// patient, so the link is a `DeviceAssociation`, each with its `Device` included. Written as R5, not converted: the
 /// R4 `Device` does not convert without loss.
@@ -381,7 +413,7 @@ async fn read_device(
 }
 
 /// The day the R5 statement last changed. A test holds it to the statement's content.
-const STATEMENT_DATE: &str = "2026-12-25";
+const STATEMENT_DATE: &str = "2026-12-30";
 
 /// The R5 capability statement: base R5, reads only, no UK Core or US Core claim. Its resource types and interactions are
 /// generated from the mounted routes, as R4's are (IO-1).
@@ -404,7 +436,7 @@ pub(crate) fn capability() -> serde_json::Value {
         "software": { "name": "electronic-health-record", "version": env!("CARGO_PKG_VERSION") },
         "fhirVersion": "5.0.0",
         "format": ["json"],
-        "description": "NOT FOR CLINICAL USE. A read-only R5 view derived from the R4 record: Patient (read, search-type), Condition (read, and search-type by patient), AllergyIntolerance, Observation and Flag (search-type, by patient), DeviceAssociation (search-type, by patient, with each Device included) and Device (read), written as R5 since R5 Device has no patient. Base R5 only: no UK Core or US Core conformance is claimed. A resource that cannot be converted without losing something is not served. Observation is answered a page at a time, at most 500: follow the next link to its end for the whole list, and search again from the first page when a link is a 409.",
+        "description": "NOT FOR CLINICAL USE. A read-only R5 view derived from the R4 record: Patient (read, search-type), Condition (read, and search-type by patient), AllergyIntolerance, Observation, Flag and Immunization (search-type, by patient), DeviceAssociation (search-type, by patient, with each Device included) and Device (read), written as R5 since R5 Device has no patient. Base R5 only: no UK Core or US Core conformance is claimed. A resource that cannot be converted without losing something is not served. Observation is answered a page at a time, at most 500: follow the next link to its end for the whole list, and search again from the first page when a link is a 409.",
         "rest": [{ "mode": "server", "resource": resources }],
     })
 }
@@ -430,6 +462,7 @@ pub fn routes() -> Routes {
         .add("/Condition/{id}", get(read_condition))
         .add("/Observation", get(search_observations))
         .add("/Flag", get(search_flags))
+        .add("/Immunization", get(search_immunizations))
         .add("/DeviceAssociation", get(search_device_associations))
         .add("/Device/{id}", get(read_device))
 }
@@ -761,7 +794,7 @@ mod tests {
                 c["date"].as_str().unwrap(),
                 r4::statement_digest(&c).as_str()
             ),
-            ("2026-12-25", "4ec92a27634cdf4d"),
+            ("2026-12-30", "4cae8cd8e14e8db2"),
             "the statement changed: set STATEMENT_DATE to today, and both values here"
         );
     }
@@ -773,5 +806,76 @@ mod tests {
         let text = c.to_string();
         assert!(text.contains("no UK Core or US Core conformance is claimed"));
         assert!(!text.contains("\"create\"") && !text.contains("\"update\""));
+    }
+
+    #[test]
+    fn observation_5_10_and_immunization_dose_0_50_keep_trailing_zeros_in_r5() {
+        use crate::decimal::{Decimal, DecimalRange};
+        use crate::entries_store::Stored;
+        use crate::interop::{fhir_immunization, fhir_observation};
+        use crate::observations::Flag;
+        use crate::observations_store::{ObservationRecord, Status, StoredObservation};
+
+        let obs = StoredObservation {
+            id: "33333333-3333-4333-8333-333333333333".into(),
+            patient_id: "11111111-1111-4111-8111-111111111111".into(),
+            version: 1,
+            author: "clinician".into(),
+            recorded_at: "2026-12-30T09:00:00.000000Z".into(),
+            site_zone: "UTC".into(),
+            record: ObservationRecord {
+                code: "29463-7".into(),
+                value: Some(Decimal::parse("5.10").unwrap()),
+                unit: Some("kg".into()),
+                absent_reason: None,
+                range: Some(DecimalRange {
+                    low: Some(Decimal::parse("3.50").unwrap()),
+                    high: Some(Decimal::parse("5.30").unwrap()),
+                }),
+                critical: None,
+                reassesses: None,
+                effective_at: "2026-12-30T08:55:00Z".into(),
+                status: Status::Final,
+            },
+            flag: Some(Flag::Normal),
+        };
+        let obs_r4 =
+            serde_json::to_value(fhir_observation::to_fhir(&obs, "P1", &[]).unwrap().unwrap())
+                .unwrap();
+        let obs_r5 = to_r5(&obs_r4, "/fhir/R5/Observation?patient=P1").unwrap();
+        let obs_r5_text = serde_json::to_string(&obs_r5).unwrap();
+        assert!(obs_r5_text.contains("\"value\":5.10"), "{obs_r5_text}");
+        assert!(obs_r5_text.contains("\"value\":3.50"), "{obs_r5_text}");
+        assert!(obs_r5_text.contains("\"value\":5.30"), "{obs_r5_text}");
+
+        let vx = Stored {
+            id: "55555555-5555-4555-8555-555555555555".into(),
+            patient_id: "P1".into(),
+            version: 1,
+            author: "nurse".into(),
+            recorded_at: "2026-12-30T09:00:00.000000Z".into(),
+            reason: None,
+            labels: Vec::new(),
+            record: serde_json::from_value(json!({
+                "outcome": "given",
+                "vaccine": "a polio vaccine",
+                "against": ["polio"],
+                "on": "2026-12-30",
+                "evidence": "given-here",
+                "batch": "AB12",
+                "dose": "0.50 mL",
+                "status": "recorded"
+            }))
+            .unwrap(),
+        };
+        let imm_r4 = fhir_immunization::to_fhir(&vx, "P1").unwrap().unwrap();
+        let imm_r5 = to_r5(&imm_r4, "/fhir/R5/Immunization?patient=P1").unwrap();
+        let imm_r5_text = serde_json::to_string(&imm_r5).unwrap();
+        assert!(imm_r5_text.contains("\"value\":0.50"), "{imm_r5_text}");
+        assert_eq!(imm_r5["meta"]["lastUpdated"], "2026-12-30T09:00:00.000000Z");
+        // Also validate the R5 Immunization against the typed FHIR R5 model.
+        use fhir::r5::validate::Validate;
+        let parsed_r5: fhir::r5::resources::Resource = serde_json::from_value(imm_r5).unwrap();
+        assert!(parsed_r5.validate().is_empty());
     }
 }

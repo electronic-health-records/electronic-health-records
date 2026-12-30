@@ -36,6 +36,11 @@ fn note(r: &VaccinationRecord) -> String {
     if r.expired_when_given() == Some(true) {
         note.push_str("; the vial had expired on the day it was given");
     }
+    if let Some(dose) = &r.dose
+        && crate::decimal::parse_quantity_text(dose).is_none()
+    {
+        note.push_str(&format!("; dose: {dose}"));
+    }
     note
 }
 
@@ -85,6 +90,18 @@ pub fn to_fhir(stored: &Stored<VaccinationRecord>, patient: &str) -> Result<Opti
     }
     if let Some(route) = &r.route {
         crate::json::set(&mut out, "route", json!({ "text": route }));
+    }
+    if let Some(dose) = &r.dose
+        && let Some((amount, unit)) = crate::decimal::parse_quantity_text(dose)
+    {
+        let num = amount
+            .to_json_number()
+            .ok_or_else(|| format!("unreadable dose {amount}"))?;
+        let mut qty = json!({ "value": Value::Number(num) });
+        if let Some(unit) = unit {
+            crate::json::set(&mut qty, "unit", json!(unit));
+        }
+        crate::json::set(&mut out, "doseQuantity", qty);
     }
     let resource: Resource = serde_json::from_value(out.clone()).map_err(|e| e.to_string())?;
     let issues = resource.validate();
@@ -166,6 +183,34 @@ mod tests {
                 .as_str()
                 .unwrap()
                 .contains("no record was seen")
+        );
+    }
+
+    #[test]
+    fn a_dose_of_0_50_keeps_its_trailing_zero_in_fhir_r4_and_prose_goes_to_note() {
+        let mut with_unit = dose();
+        with_unit["dose"] = json!("0.50 mL");
+        let j = to_fhir(&stored(with_unit), "P1").unwrap().unwrap();
+        let text = serde_json::to_string(&j).unwrap();
+        assert!(text.contains("\"value\":0.50"), "{text}");
+        assert_eq!(j["doseQuantity"]["unit"], "mL");
+
+        let mut bare = dose();
+        bare["dose"] = json!("0.50");
+        let j_bare = to_fhir(&stored(bare), "P1").unwrap().unwrap();
+        let text_bare = serde_json::to_string(&j_bare).unwrap();
+        assert!(text_bare.contains("\"value\":0.50"), "{text_bare}");
+        assert!(j_bare["doseQuantity"].get("unit").is_none());
+
+        let mut prose = dose();
+        prose["dose"] = json!("half a vial");
+        let j_prose = to_fhir(&stored(prose), "P1").unwrap().unwrap();
+        assert!(j_prose.get("doseQuantity").is_none());
+        assert!(
+            j_prose["note"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("dose: half a vial")
         );
     }
 }

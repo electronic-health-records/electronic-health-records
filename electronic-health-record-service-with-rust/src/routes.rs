@@ -842,6 +842,12 @@ pub const TABLE: &[(&str, &str, Resource, Action)] = &[
     ),
     (
         "GET",
+        "/fhir/R5/Immunization",
+        Resource::Vaccination,
+        Action::Read,
+    ),
+    (
+        "GET",
         "/fhir/R4/Device/{id}",
         Resource::Implant,
         Action::Read,

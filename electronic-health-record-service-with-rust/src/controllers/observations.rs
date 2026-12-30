@@ -418,7 +418,7 @@ pub struct AverageInput {
     /// Its version: a later correction does not change what was averaged here.
     pub version: i32,
     /// Its value.
-    pub value: Option<f64>,
+    pub value: Option<crate::decimal::Decimal>,
     /// When it was taken (UTC).
     pub effective_at: String,
 }
@@ -509,7 +509,11 @@ fn averages(rule: &AverageRule, chosen: &[store::StoredObservation]) -> Vec<Aver
                 .values()
                 .map(|o| Reading {
                     id: o.id.clone(),
-                    value: o.record.value,
+                    value: o
+                        .record
+                        .value
+                        .as_ref()
+                        .and_then(crate::decimal::Decimal::to_f64),
                     taken_at: o.record.effective_at.clone(),
                 })
                 .collect();
@@ -518,7 +522,7 @@ fn averages(rule: &AverageRule, chosen: &[store::StoredObservation]) -> Vec<Aver
                 of_code.get(id.as_str()).map(|o| AverageInput {
                     id: o.id.clone(),
                     version: o.version,
-                    value: o.record.value,
+                    value: o.record.value.clone(),
                     effective_at: o.record.effective_at.clone(),
                 })
             };

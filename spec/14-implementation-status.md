@@ -26,8 +26,8 @@ no network, database or compilation; counts are source lines, not test runs):
 | Revenue cycle management version | 0.2.0 | `version` in the module's `Cargo.toml` |
 | Front-end version | 0.6.0 | `version` in the front-end `package.json` |
 | Migrations | 69 | files named `*.sql` in `migrations` |
-| Route registrations | 199 | `.add(` calls in `src/controllers/*.rs` |
-| Service tests | 1685 total, including 461 ignored | `#[test]`, `#[tokio::test]` and `#[ignore]` lines |
+| Route registrations | 200 | `.add(` calls in `src/controllers/*.rs` |
+| Service tests | 1694 total, including 461 ignored | `#[test]`, `#[tokio::test]` and `#[ignore]` lines |
 | Matcher tests | 190 total, including 0 ignored | `#[test]`, `#[tokio::test]` and `#[ignore]` lines |
 | Revenue cycle management tests | 40 | `#[test]` lines in the module |
 | Revenue cycle management service tests | 8 | the same patterns in its service |
@@ -39,7 +39,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | Forty-six pure-rule module tests (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal, paediatrics, task management, patient flow, vaccinations, nutrition, oncology, histology, pathology, gerontology, psychology, radiology, neurology, virology, haematology, gynaecology, urology, nephrology, physiology, kinesiology, immunology, dermatology, ophthalmology, gastroenterology, cardiology, endocrinology, otolaryngology, neonatology, rheumatology, anaesthetics, obstetrics, geriatrics, physical therapy, hormone therapy, occupational therapy, speech therapy, respiratory therapy, cognitive behaviour therapy, chemotherapy, radiotherapy, immunotherapy, acupuncture) | 636 | `#[test]` lines in the forty-six modules, counting shared source once |
 | Care pathway tests (matcher, service and three vendored libraries) | 978 total, including 166 ignored | `#[test]`, `#[tokio::test]` and `#[ignore]` lines |
 | Intensive care unit UI tests | 17 unit, 9 browser | `it(` / `test(` lines in its UI |
-| Front-end unit tests (vitest) | 872 | `it(` / `test(` lines in `tests/unit` |
+| Front-end unit tests (vitest) | 874 | `it(` / `test(` lines in `tests/unit` |
 | Front-end end-to-end tests (Playwright) | 259 | `test(` lines in `tests/e2e` |
 | Hazards | 111, of which 87 open and 0 accepted or closed; 99 name a test | `scripts/check-hazard-log.py --counts` |
 | Locales | 66 | entries of `LOCALES` in `src/lib/locales.ts` |
@@ -105,7 +105,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | TL | 6 | 9 |
 | MP | 4 | 29 |
 | CF | 0 | 4 |
-| EH | 12 | 18 |
+| EH | 13 | 17 |
 | AG | 2 | 14 |
 | QI | 27 | 53 |
 | RF | 2 | 10 |
@@ -129,6 +129,6 @@ no network, database or compilation; counts are source lines, not test runs):
 | MB | 3 | 0 |
 | GN | 5 | 3 |
 | PD | 5 | 1 |
-| **Total** | **496** | **596** |
+| **Total** | **497** | **595** |
 
 <!-- generated:end -->

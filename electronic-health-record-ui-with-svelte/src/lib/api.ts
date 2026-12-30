@@ -52,11 +52,41 @@ async function send(
   }
 }
 
+/**
+ * Parse JSON while preserving the exact lexical decimal spelling (trailing zeros included, EH-25)
+ * of numeric `value`, `low` and `high` fields in sibling `*_text` properties via the ES2025
+ * `JSON.parse` reviver source context. Falls back gracefully where `context.source` is absent.
+ */
+export function parseJsonPreservingDecimals(raw: string): unknown {
+  return (
+    JSON.parse as (
+      text: string,
+      reviver: (
+        this: Record<string, unknown>,
+        key: string,
+        val: unknown,
+        ctx?: { source?: string },
+      ) => unknown,
+    ) => unknown
+  )(raw, function (key, val, ctx) {
+    if (
+      (key === "value" || key === "low" || key === "high") &&
+      typeof val === "number" &&
+      ctx &&
+      typeof ctx.source === "string" &&
+      String(val) !== ctx.source
+    ) {
+      this[`${key}_text`] = ctx.source;
+    }
+    return val;
+  });
+}
+
 /** The JSON of an answer; null when it is empty, is not JSON, or stops half way. */
 async function jsonOf(res: Response): Promise<unknown> {
   try {
     const text = await res.text();
-    return text ? JSON.parse(text) : null;
+    return text ? parseJsonPreservingDecimals(text) : null;
   } catch {
     return null;
   }

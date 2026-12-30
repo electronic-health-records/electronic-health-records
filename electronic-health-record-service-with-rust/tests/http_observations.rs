@@ -462,6 +462,29 @@ async fn who_may_record_read_and_retract_an_observation() {
             .await;
         assert_eq!(late.status_code(), StatusCode::CREATED, "{}", late.text());
 
+        // EH-25: a recorded decimal (5.10 kg) keeps its trailing zero through Postgres JSONB, REST, FHIR R4 and FHIR R5.
+        let precise_body = format!(
+            r#"{{"observation":{{"code":"29463-7","value":5.10,"unit":"kg","range":{{"low":3.50,"high":5.30}},"effective_at":"{}","status":"final"}}}}"#,
+            electronic_health_record::clock::rfc3339_micros(jiff::Timestamp::now())
+        );
+        let precise = server
+            .post(&url)
+            .add_header(ch.clone(), cv.clone())
+            .add_header(
+                axum::http::header::CONTENT_TYPE,
+                HeaderValue::from_static("application/json"),
+            )
+            .bytes(precise_body.into_bytes().into())
+            .await;
+        assert_eq!(precise.status_code(), StatusCode::CREATED, "{}", precise.text());
+        assert!(precise.text().contains("\"value\":5.10"), "{}", precise.text());
+        let rest_list = server.get(&url).add_header(ch.clone(), cv.clone()).await.text();
+        assert!(rest_list.contains("\"value\":5.10"), "{rest_list}");
+        let r4_obs = server.get(&fhir_url).add_header(ch.clone(), cv.clone()).await.text();
+        assert!(r4_obs.contains("\"value\":5.10"), "{r4_obs}");
+        let r5_obs = server.get(&r5_url).add_header(ch.clone(), cv.clone()).await.text();
+        assert!(r5_obs.contains("\"value\":5.10"), "{r5_obs}");
+
         // A time before the patient was born cannot be right, whatever the reason.
         let born = server.get(&format!("/api/patients/{pid}")).add_header(ch.clone(), cv.clone()).await;
         let born = born.json::<Value>()["patient"]["birth_date"].as_str().unwrap().to_string();

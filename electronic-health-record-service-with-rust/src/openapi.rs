@@ -5756,23 +5756,24 @@ mod tests {
         use crate::controllers::observations::{
             ListedAt, ObservationList, ObservationsAsAt, VersionList,
         };
-        use crate::observations::{AbsentReason, Flag, Range};
+        use crate::decimal::{Decimal, DecimalRange};
+        use crate::observations::{AbsentReason, Flag};
         use crate::observations_store::{
             ObservationRecord, ObservationVersion, Reassessment, Status, StoredObservation,
         };
         let schema = patient_schemas();
         let record = ObservationRecord {
             code: "8867-4".into(),
-            value: Some(1.0),
+            value: Some(Decimal::parse("1.0").unwrap()),
             unit: Some("/min".into()),
             absent_reason: Some(AbsentReason::NotDone),
-            range: Some(Range {
-                low: Some(1.0),
-                high: Some(2.0),
+            range: Some(DecimalRange {
+                low: Some(Decimal::parse("1.0").unwrap()),
+                high: Some(Decimal::parse("2.0").unwrap()),
             }),
-            critical: Some(Range {
-                low: Some(0.0),
-                high: Some(3.0),
+            critical: Some(DecimalRange {
+                low: Some(Decimal::parse("0.0").unwrap()),
+                high: Some(Decimal::parse("3.0").unwrap()),
             }),
             reassesses: Some(Reassessment {
                 observation_id: "o0".into(),

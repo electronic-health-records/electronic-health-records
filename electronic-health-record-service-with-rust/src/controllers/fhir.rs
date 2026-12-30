@@ -2275,7 +2275,7 @@ mod tests {
             record: ObservationRecord {
                 reassesses: None,
                 code: "8867-4".into(),
-                value: Some(71.0),
+                value: Some(crate::decimal::Decimal::parse("71.0").unwrap()),
                 unit: Some("/min".into()),
                 absent_reason: None,
                 range: None,
@@ -3130,12 +3130,12 @@ mod tests {
     #[test]
     fn a_range_and_an_amendment_notice_survive_the_conversion_to_r5() {
         use crate::amendment::Notice;
-        use crate::observations::Range;
+        use crate::decimal::{Decimal, DecimalRange};
         use crate::observations_store::Status;
         let mut o = observation(Status::Final);
-        o.record.range = Some(Range {
-            low: Some(60.0),
-            high: Some(100.0),
+        o.record.range = Some(DecimalRange {
+            low: Some(Decimal::parse("60.0").unwrap()),
+            high: Some(Decimal::parse("100.0").unwrap()),
         });
         let mut notices = std::collections::BTreeMap::new();
         notices.insert(o.id.clone(), vec![Notice::Pending]);

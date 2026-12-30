@@ -55,7 +55,8 @@ fn settings(login: &'static str) -> Vec<(&'static str, &'static str)> {
 fn dose(on: &str) -> Value {
     json!({ "outcome": "given", "vaccine": "QUOKKA six-in-one",
         "against": ["diphtheria", "tetanus", "pertussis", "polio", "hib", "hepatitis-b"], "on": on,
-        "evidence": "given-here", "batch": "WOMBAT1", "expires": "2030-01", "site": "left thigh", "status": "recorded" })
+        "evidence": "given-here", "batch": "WOMBAT1", "expires": "2030-01", "site": "left thigh",
+        "dose": "0.50 mL", "status": "recorded" })
 }
 
 /// A day this many days before the site's today, which is what the service works from.
@@ -123,6 +124,15 @@ async fn vaccinations_are_recorded_whole_and_the_schedule_follows_what_is_record
         let r = server.post(&list).json(&json!({ "record": dose(&days_ago(10)) })).await;
         assert_eq!(r.status_code(), StatusCode::CREATED, "{}", r.text());
         let id = r.json::<Value>()["id"].as_str().unwrap().to_string();
+        // EH-25: a dose of 0.50 mL keeps its trailing zero through store, REST, FHIR R4 and FHIR R5.
+        let rest_text = server.get(&list).await.text();
+        assert!(rest_text.contains("\"dose\":\"0.50 mL\""), "{rest_text}");
+        let r4_text = server.get(&fhir).await.text();
+        assert!(r4_text.contains("\"value\":0.50"), "{r4_text}");
+        let r5_res = server.get(&format!("/fhir/R5/Immunization?patient={pid}")).await;
+        assert_eq!(r5_res.status_code(), StatusCode::OK, "{}", r5_res.text());
+        let r5_text = r5_res.text();
+        assert!(r5_text.contains("\"value\":0.50"), "{r5_text}");
         let after = read(&schedule).await;
         let polio = standing(&after, "polio");
         assert_eq!((&polio["state"], &polio["counted"]), (&json!("not-yet"), &json!([days_ago(10)])));
