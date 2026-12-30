@@ -140,6 +140,11 @@ export const STRINGS = {
       when: "When you change the purpose in the header (staff only)",
       kept: "Until you close the tab",
     },
+    draft: {
+      what: "Unsaved fields you typed on the page, tied to your account and that page address",
+      when: "When an idle session ends while you have unsaved typing",
+      kept: "Until you sign back in on that page, another person signs in, you sign out, 30 minutes pass, or you close the tab",
+    },
     login: {
       what: "A random number for a sign-in in progress",
       when: "When you start to sign in",

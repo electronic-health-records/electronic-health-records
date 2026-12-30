@@ -172,6 +172,11 @@ export const CY: Strings = {
       when: "Pan fyddwch yn newid y diben yn y pennawd (staff yn unig)",
       kept: "Nes i chi gau'r tab",
     },
+    draft: {
+      what: "Meysydd heb eu cadw a deipiwyd ar y dudalen, wedi eu clymu i’ch cyfrif a chyfeiriad y dudalen honno",
+      when: "Pan ddaw sesiwn segur i ben tra bod gennych deipio heb ei gadw",
+      kept: "Nes y byddwch yn mewngofnodi eto ar y dudalen honno, i rywun arall fewngofnodi, i chi allgofnodi, i 30 munud basio, neu i chi gau’r tab",
+    },
     login: {
       what: "Rhif ar hap ar gyfer mewngofnodi sydd ar y gweill",
       when: "Pan fyddwch yn dechrau mewngofnodi",

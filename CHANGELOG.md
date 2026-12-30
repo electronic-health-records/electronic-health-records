@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-30 — Keep unsaved typing across idle sign-out for the same person only (AD-51, H-025)
+
+- Add [idle-draft.ts](electronic-health-record-ui-with-svelte/src/lib/idle-draft.ts) and wire it into [+layout.svelte](electronic-health-record-ui-with-svelte/src/routes/+layout.svelte), [+layout.server.ts](electronic-health-record-ui-with-svelte/src/routes/+layout.server.ts), and [typed.ts](electronic-health-record-ui-with-svelte/src/lib/typed.ts) so modified non-password/non-file fields are saved in tab-only `sessionStorage` (`ehr.draft`, 30-minute TTL) bound to the user's immutable subject and exact URL path when the idle limit hides the page. Signing back in as the same person on that page restores the fields once and clears the draft; any other user signing in, explicit sign-out, navigation to another page, expiry, or closing the tab clears it immediately. Listed `ehr.draft` in [privacy.ts](electronic-health-record-ui-with-svelte/src/lib/privacy.ts) and all 27 locale string files (non-English translations are machine-written and unreviewed), updated [UI spec](electronic-health-record-ui-with-svelte/spec/index.md) and [hazard-log.csv](governance/clinical-safety/hazard-log.csv) (`H-025`, kept `controlled-unreviewed`), and ticked `AD-51`.
+- Verified Prettier, ESLint, `svelte-check --tsgo`, `check:tests`, full Vitest suite (including `idle-draft.test.ts`, `privacy.test.ts`, `i18n.test.ts`), and `docs-hazard-log`. Not verified: live Keycloak redirect round-trip in a browser, and no clinician or CSO reviewed the wording or residual risk.
+
 ## 2026-12-30 — Fix Rust 1.101 clippy lints and AD-53 export authz test in care-pathway
 
 - Replace six `bool::then` float-division closures flagged by Rust 1.101 `clippy::unnecessary_lazy_evaluations` in `care-pathway-service-with-rust` (`src/data_quality.rs`, `src/screening.rs`, `src/tba.rs`).

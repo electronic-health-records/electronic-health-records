@@ -160,6 +160,11 @@ export const DE: Strings = {
       when: "Wenn Sie den Zweck in der Kopfzeile ändern (nur Mitarbeitende)",
       kept: "Bis Sie den Tab schließen",
     },
+    draft: {
+      what: "Nicht gespeicherte Eingaben auf der Seite, gebunden an Ihr Konto und diese Seitenadresse",
+      when: "Wenn eine inaktive Sitzung endet, während ungespeicherte Eingaben vorhanden sind",
+      kept: "Bis Sie sich auf derselben Seite erneut anmelden, sich jemand anderes anmeldet, Sie sich abmelden, 30 Minuten vergehen oder Sie den Tab schließen",
+    },
     login: {
       what: "Eine Zufallszahl für eine laufende Anmeldung",
       when: "Wenn Sie die Anmeldung beginnen",

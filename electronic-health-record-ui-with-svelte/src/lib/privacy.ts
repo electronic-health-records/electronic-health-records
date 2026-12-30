@@ -12,7 +12,7 @@ export interface Kept {
   name: string;
   place: Place;
   /** Key into `TEXT.privacyRows`. */
-  row: "theme" | "locale" | "purpose" | "login" | "session";
+  row: "theme" | "locale" | "purpose" | "draft" | "login" | "session";
   /** Only when sign-in is turned on. */
   signInOnly: boolean;
   /** Only when the deployment turns the theme cookie on (`EHR_THEME_COOKIE`, CQ-41); the row is hidden otherwise. */
@@ -29,6 +29,7 @@ export const KEPT: readonly Kept[] = [
   },
   { name: "locale", place: "cookie", row: "locale", signInOnly: false },
   { name: "ehr.purpose", place: "session", row: "purpose", signInOnly: false },
+  { name: "ehr.draft", place: "session", row: "draft", signInOnly: true },
   {
     name: "ehr_login",
     place: "cookieHttpOnly",

@@ -160,6 +160,11 @@ export const FR: Strings = {
       when: "Lorsque vous changez la finalité dans l'en-tête (personnel uniquement)",
       kept: "Jusqu'à la fermeture de l'onglet",
     },
+    draft: {
+      what: "Champs non enregistrés saisis sur la page, liés à votre compte et à l’adresse de cette page",
+      when: "Lorsqu’une session inactive prend fin alors que vous avez une saisie non enregistrée",
+      kept: "Jusqu’à ce que vous vous reconnectiez sur cette page, qu’une autre personne se connecte, que vous vous déconnectiez, que 30 minutes passent ou que vous fermiez l’onglet",
+    },
     login: {
       what: "Un nombre aléatoire pour une connexion en cours",
       when: "Lorsque vous commencez à vous connecter",

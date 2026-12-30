@@ -157,6 +157,11 @@ export const SW: Strings = {
       when: "Unapobadilisha madhumuni kwenye kichwa cha ukurasa (wafanyakazi pekee)",
       kept: "Hadi ufunge kichupo",
     },
+    draft: {
+      what: "Sehemu ambazo hazijahifadhiwa ulizoandika kwenye ukurasa, zilizofungwa kwa akaunti yako na anwani hiyo",
+      when: "Kipindi kisichotumika kinapoisha ukiwa na maandishi ambayo hayajahifadhiwa",
+      kept: "Hadi uingie tena kwenye ukurasa huo, mtu mwingine aingie, utoke, dakika 30 zipite, au ufunge kichupo",
+    },
     login: {
       what: "Nambari ya nasibu ya kuingia kunakoendelea",
       when: "Unapoanza kuingia",

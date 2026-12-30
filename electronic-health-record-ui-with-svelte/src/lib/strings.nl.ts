@@ -159,6 +159,11 @@ export const NL: Strings = {
       when: "Wanneer u het doel in de koptekst wijzigt (alleen medewerkers)",
       kept: "Totdat u het tabblad sluit",
     },
+    draft: {
+      what: "Niet-opgeslagen velden die u op de pagina typte, gekoppeld aan uw account en dat pagina-adres",
+      when: "Wanneer een inactieve sessie eindigt terwijl u niet-opgeslagen invoer hebt",
+      kept: "Totdat u opnieuw inlogt op die pagina, iemand anders inlogt, u uitlogt, er 30 minuten verstrijken of u het tabblad sluit",
+    },
     login: {
       what: "Een willekeurig getal voor een inlogpoging die bezig is",
       when: "Wanneer u begint met inloggen",

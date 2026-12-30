@@ -160,6 +160,11 @@ export const ES: Strings = {
       when: "Cuando cambia la finalidad en el encabezado (solo el personal)",
       kept: "Hasta que cierre la pestaña",
     },
+    draft: {
+      what: "Campos sin guardar que escribiste en la página, vinculados a tu cuenta y a esa dirección",
+      when: "Cuando termina una sesión inactiva mientras tienes texto sin guardar",
+      kept: "Hasta que vuelvas a iniciar sesión en esa página, inicie sesión otra persona, cierres sesión, pasen 30 minutos o cierres la pestaña",
+    },
     login: {
       what: "Un número aleatorio para un inicio de sesión en curso",
       when: "Cuando empieza a iniciar sesión",

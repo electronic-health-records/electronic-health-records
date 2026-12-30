@@ -157,6 +157,11 @@ export const SV: Strings = {
       when: "När du ändrar ändamålet i sidhuvudet (endast personal)",
       kept: "Tills du stänger fliken",
     },
+    draft: {
+      what: "Osparade fält som du skrev på sidan, knutna till ditt konto och sidans adress",
+      when: "När en inaktiv session avslutas medan du har osparad inmatning",
+      kept: "Tills du loggar in igen på samma sida, någon annan loggar in, du loggar ut, 30 minuter går eller du stänger fliken",
+    },
     login: {
       what: "Ett slumpmässigt tal för en pågående inloggning",
       when: "När du börjar logga in",

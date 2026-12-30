@@ -45,7 +45,12 @@ cross-subproject contract.
   signed in" (`POST /auth/keepalive`, same-origin, no API call: 204; 401 when there is no session; 503 when the session store cannot be
   asked); hazard H-025. Only a 401, or the limit itself, takes the page away, and it then stays away. After any other answer, or
   none within 10 s, the page and what is typed in it stay, the alert says that it is not known whether the reader is still signed
-  in, and the button can be pressed again (AD-18, EAD-20). The tabs of one browser tell each other of their activity
+  in, and the button can be pressed again (AD-18, EAD-20). When the idle limit (or a 401 on "Stay signed in") does hide a
+  signed-in page, any modified non-password/non-file fields are kept in tab-only `sessionStorage` under `ehr.draft` (listed
+  on `/privacy`), bound to the user's immutable subject (`locals.user.subject`) and exact URL path with a 30-minute TTL
+  (AD-51, H-025). The idle-ended alert links directly to `/auth/login?returnTo=...`. When the same person signs back in on
+  that page, the fields are restored once and deleted; if anyone else signs in, signs out, opens another page, 30 minutes
+  pass, or the tab closes, `ehr.draft` is cleared immediately and never shown. The tabs of one browser tell each other of their activity
   (`BroadcastChannel`, a time and nothing else, kept nowhere), so work in one does not empty the others (ERV-2, 2026-12-24). The
   sign-in browser tests leave a patient page alone until a limit of 124 s has passed: the page empties itself and the server
   refuses the next request, though the page looked again every minute (`scripts/try-it-browser.sh`, nightly). `returnTo`
