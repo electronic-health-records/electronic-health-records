@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-30 — Verify and close CQ-57 (release tags published only after checks)
+
+- Tick `CQ-57` in [tasks.md](tasks.md) after confirming `release.yml` ran end-to-end on GitHub for `v0.2.0` (run `48555245401`) and `v0.5.0` (run `52113951705`, all 9 jobs passing), pushing by digest, smoke-testing, attesting, requiring `ci-ok`, and tagging afterwards; regenerate [spec/14-implementation-status.md](spec/14-implementation-status.md).
+- Documentation/task hygiene only; no workflow or code changed. A deliberate post-build failure was exercised against a local registry rather than on a public GitHub tag.
+
 ## 2026-12-30 — Document crates.io Trusted Publishing and npm provenance assessment (EH-29)
 
 - Add [docs/security/trusted-publishing.md](docs/security/trusted-publishing.md) assessing crates.io OIDC Trusted Publishing (applicable to all 7 published crates from GitHub Actions/GitLab CI, with step-by-step setup and multi-crate ordering caveats) and npm Trusted Publishing / `--provenance` (not needed today since all 6 UIs are `"private": true` container apps, with steps documented if a public package is ever extracted). Linked from [operations/release/checklist.md](operations/release/checklist.md) and [docs/security/index.md](docs/security/index.md), and ticked `EH-29` in [tasks.md](tasks.md).
