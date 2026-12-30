@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-30 — Fix Rust 1.101 clippy lints and AD-53 export authz test in care-pathway
+
+- Replace six `bool::then` float-division closures flagged by Rust 1.101 `clippy::unnecessary_lazy_evaluations` in `care-pathway-service-with-rust` (`src/data_quality.rs`, `src/screening.rs`, `src/tba.rs`).
+- Update `an_export_holds_what_its_caller_may_read_and_is_theirs_alone` in [payload_reads_authz.rs](modules/care-pathway/care-pathway-service-with-rust/tests/payload_reads_authz.rs) to assert `404` on both `masked` and `full` exports when the owner's attributes change after submission (`AD-53`, `AD-7`) and `200` on a refreshed token with unchanged attributes.
+- Verified `sh scripts/gates/cpw-rust-clippy.sh` and `cargo fmt --check` locally; PostgreSQL 19 integration tests run in GitHub CI.
+
 ## 2026-12-29 — List module UI pnpm-workspace.yaml files in ci-changes.sh (DEP-2)
 
 - Update [scripts/ci-changes.sh](scripts/ci-changes.sh) so changes to any of the five module UI `pnpm-workspace.yaml` files (now read by the clinician UI's `audit-ignore-expiry.test.ts` since `1d7abff23`) trigger `ui` and `docs` gates, fixing `docs-ci-changes` in CI.
