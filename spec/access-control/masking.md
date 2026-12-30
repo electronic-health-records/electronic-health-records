@@ -1,6 +1,6 @@
 # Masking (EH-8, the design for SE-4)
 
-**Built 2026-11-25 for three lists: problems, relative history and compatibility typing.** The rules are two pure libraries (`masking.rs`, `labelling.rs`); `entries_store.rs` applies them, so that no handler reads a list without a viewer; labels are in the append-only table `entry_labels`. **Nothing else can carry a label.** A screen shows and sets them for problems and relative history since 2026-12-18 (below). No clinician, Clinical Safety Officer, data protection officer or person with a protected record has reviewed this. NOT FOR CLINICAL USE. The idea's source is [openEHR and `openehr-rust`](../lessons/openehr-rust/index.md) (replace, keep the answer valid, count, never say what, fail closed); the rest is the author's reasoning. Companion: [Protected information](protected-information.md), which lists the routes by which a record leaks.
+**Built 2026-11-25, extended to six lists: problems, relative history, compatibility typing, vaccinations, nutrition assessments and fluid entries.** The rules are two pure libraries (`masking.rs`, `labelling.rs`); `entries_store.rs` applies them, so that no handler reads any of these lists without a viewer; labels are in the append-only table `entry_labels`. **Nothing else can carry a label.** A screen shows and sets them for problems and relative history since 2026-12-18 (below). No clinician, Clinical Safety Officer, data protection officer or person with a protected record has reviewed this. NOT FOR CLINICAL USE. The idea's source is [openEHR and `openehr-rust`](../lessons/openehr-rust/index.md) (replace, keep the answer valid, count, never say what, fail closed); the rest is the author's reasoning. Companion: [Protected information](protected-information.md), which lists the routes by which a record leaks.
 
 ## Rules
 
@@ -32,9 +32,18 @@ Nothing is removed: who added, who lifted, on whose decision and why stay, and a
 | `…/versions`, `…/labels` and `as-at` | By the entry's labels **now**, at every version and as at any time: a label added later hides the past, and a lift shows it |
 | `summary` | `partial: true`, and `not-stated` for a state or an agreement of blood groups that a withheld entry could change. A disagreement that is seen is still said |
 | The audit row | Counts of what was shown, and `withheld` when any were. A change of labels says that they changed and not which |
-| Screens, FHIR, exports, the outbox, analytics | Nothing of these three lists reaches them. `tests/label_census.rs` fails when a label or the masking reaches another file |
+| Screens, FHIR, exports, the outbox, analytics | Problems and vaccinations reach FHIR R4/R5 through `entries::list_service`, carrying the same withholding and an `incomplete` `OperationOutcome` warning (never "No problem has been recorded here" or "No vaccination is returned" while anything is or may be withheld). `tests/label_census.rs` lists every output route and fails when masking or labelling reaches another file |
 | Time taken | Measured once 2026-11-25 in the store, a debug build on a busy laptop, the best of 15: 1,000 problems took 8 ms with none labelled and 15 ms with all; 100 took 1 ms and 2 ms. **So a long list that takes longer can tell that much is labelled.** Nobody who is not told the count reads these lists today. A hidden id and one that is not there do the same work |
 | A retried write (`Idempotency-Key`) | Answers with what the writer was answered at first, if the entry has been labelled since. Not changed |
+
+## Nothing derived from what is withheld (EH-21)
+
+Withholding an entry's body is not enough if something derived from it, attached to it, or recorded beside it still reaches a reader who may not see the entry (from `openehr-rust` `X11.20` to `X11.25`). Four rules hold for every masked entry:
+
+1. **Original content and source provenance from another system (EH-11).** When EH-11 stores a sending system's identifier, source audit, original content, narrative, or timing on an entry, withholding that entry MUST withhold all of that source material together with it — never returning feeder content, source narrative, or source timing in a list, history, export, summary, or envelope.
+2. **Generated summaries and derived endpoints.** Every list `summary`, every derived endpoint (`/vaccinations/schedule`, `/nutrition-assessments/criteria`, `/fluid-entries/balance`), and every FHIR R4/R5 `Condition` or `Immunization` search bundle is worked out strictly from the entries shown to that viewer, carries `completeness` (`whole`, `partial` with `withheld`, or `unstated` — or an `incomplete` `OperationOutcome` in FHIR), and never claims "none recorded", "not-recorded", or agreement when anything is or may be withheld.
+3. **Links.** A shown entry never points at a withheld entry (such as `ProblemRecord.due_to`) and never says "a cause is recorded and not shown" (`CAUSE_NOT_SHOWN`) for a withheld cause — across JSON lists, `as-at`, `versions`, `summary.causes`, update responses, and FHIR R4/R5 `Condition` search and read.
+4. **Audit before-and-after.** Audit rows (`audit_events`) carry only ids, versions, statuses, counts, and `"labels": "changed"` — never clinical text, update or lift reasons, label codes, `due_to` targets, withheld entry ids, or before-and-after diffs — before or after adding or lifting a label, updating an entry, or reading a list. The patient-visible access log (`GET /api/me/patients/{id}/access-log`) exposes no `detail` field and no withheld count.
 
 ## The screen (EH-15, 2026-12-18)
 

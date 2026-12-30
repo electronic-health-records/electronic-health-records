@@ -4,6 +4,13 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-30 — Ensure masked entries leak nothing via summaries, derived endpoints, links, or audit trails (EH-21, H-072, H-073)
+
+- Update [controllers/fhir.rs](electronic-health-record-service-with-rust/src/controllers/fhir.rs) so `condition_bundle` and `immunization_bundle` never emit "No problem has been recorded here" or "No vaccination is returned" when `list.incomplete().is_some()`, emitting only the `incomplete` warning instead.
+- Wrap [VaccinationSchedule](electronic-health-record-service-with-rust/src/controllers/vaccinations.rs) and [NutritionCriteria](electronic-health-record-service-with-rust/src/controllers/nutrition.rs) with `list.say_whether_whole(...)` (matching `FluidBalance`) and add `completeness`/`withheld` to their schemas in [openapi.rs](electronic-health-record-service-with-rust/src/openapi.rs) and `openapi.json`.
+- Add unit tests in `controllers/fhir.rs` and Postgres HTTP tests in [http_entry_labels.rs](electronic-health-record-service-with-rust/tests/http_entry_labels.rs) verifying masked entries leak nothing through summaries, derived endpoints, `due_to` links in JSON and FHIR R4/R5 (`condition-dueTo`, `CAUSE_NOT_SHOWN`, `CAUSE_RULED_OUT`), or `audit_events` before and after labelling and updates. Updated [spec/access-control/masking.md](spec/access-control/masking.md) (binding future `EH-11` feeder content to the same rule), [hazard-log.csv](governance/clinical-safety/hazard-log.csv) (`H-072`, `H-073` kept `open`), and ticked `EH-21` in [tasks.md](tasks.md).
+- Verified `cargo fmt`, `cargo clippy --workspace --all-targets --all-features -- -D warnings`, service unit/census tests, rustdoc, OpenAPI regeneration, and docs gates. Not done / not verified: `EH-11` feeder provenance is not yet built (rule is specified only); PostgreSQL integration tests run in GitHub CI rather than locally; no clinician or Clinical Safety Officer has reviewed `H-072` or `H-073`.
+
 ## 2026-12-30 — Verify and close CQ-35 (patient page split and component/server unit tests)
 
 - Verify that `PhotoSection.svelte` and `IdentityEditor.svelte` are split out of `src/routes/patients/[id]/+page.svelte` and all five component/server test suites (`hooks-server.test.ts`, `proxy-handler.test.ts`, `patient-banner.test.ts`, `photo-section.test.ts`, `patient-page.test.ts`) exist and pass. Tick `CQ-35` in [tasks.md](tasks.md) and regenerate [spec/14-implementation-status.md](spec/14-implementation-status.md).

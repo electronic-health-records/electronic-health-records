@@ -662,7 +662,7 @@ fn vaccination_schemas() -> Value {
         "VaccinationSchedule",
         json!({
             "type": "object",
-            "required": ["basis", "worked_out_on", "schedule", "stopped", "standing", "questions_found"],
+            "required": ["basis", "worked_out_on", "schedule", "stopped", "standing", "questions_found", "completeness"],
             "description": "Where a person stands in a published schedule, from the vaccinations recorded here and nothing else. No clinician has reviewed the figures while schedule.reviewed_by is null. Due never means that a dose is safe for this person.",
             "properties": {
                 "basis": {"const": crate::controllers::vaccinations::BASIS},
@@ -691,7 +691,9 @@ fn vaccination_schemas() -> Value {
                 "questions_found": {"type": "array", "description": "What the questions before each dose found, by the entry's id.",
                     "items": {"type": "object", "required": ["id", "finding", "stop", "caution", "unanswered"], "properties": {
                         "id": {"type": "string"}, "finding": {"enum": ["stop", "caution", "unknown", "nothing-found"]},
-                        "stop": texts.clone(), "caution": texts.clone(), "unanswered": texts}}}
+                        "stop": texts.clone(), "caution": texts.clone(), "unanswered": texts}}},
+                "completeness": {"enum": ["whole", "partial", "unstated"]},
+                "withheld": {"type": "integer", "minimum": 1_u32}
             }
         }),
     );
@@ -790,7 +792,7 @@ fn nutrition_schemas() -> Value {
         &mut out,
         "NutritionCriteria",
         json!({
-            "type": "object", "required": ["basis", "source", "assessments"],
+            "type": "object", "required": ["basis", "source", "assessments", "completeness"],
             "description": "What the published GLIM criteria say of each assessment, one at a time, as it was recorded. It is not a diagnosis. No clinician has reviewed the figures while source.reviewed_by is null.",
             "properties": {
                 "basis": {"const": crate::controllers::nutrition::BASIS},
@@ -811,7 +813,9 @@ fn nutrition_schemas() -> Value {
                         "weight_loss": met.clone(), "low_bmi": met.clone(), "reduced_muscle": met.clone(), "reduced_intake": met.clone(), "inflammation": met,
                         "outcome": {"enum": ["unknown", "not-covered", "not-met", "met"], "description": "not-covered: the criteria are for adults."},
                         "stage": {"enum": ["moderate", "at-least-moderate", "severe", null]},
-                        "missing": {"type": "array", "items": {"type": "string"}, "description": "When unknown: what nobody could tell."}}}}
+                        "missing": {"type": "array", "items": {"type": "string"}, "description": "When unknown: what nobody could tell."}}}},
+                "completeness": {"enum": ["whole", "partial", "unstated"]},
+                "withheld": {"type": "integer", "minimum": 1_u32}
             }
         }),
     );

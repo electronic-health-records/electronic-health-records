@@ -66,21 +66,21 @@ pub(super) async fn criteria(
         let birth_date = person.patient.birth_date.as_deref();
         let assessments = list
             .entries
-            .into_iter()
+            .iter()
             .filter(|e| e.record.status == nutrition::Status::Recorded)
             .map(|e| AppliedTo {
                 applied: nutrition::apply(&e.record, birth_date),
-                id: e.id,
+                id: e.id.clone(),
                 version: e.version,
-                assessed_on: e.record.assessed_on,
+                assessed_on: e.record.assessed_on.clone(),
             })
             .collect();
-        Ok(Json(NutritionCriteria {
+        let said = list.say_whether_whole(NutritionCriteria {
             basis: BASIS,
             source: nutrition::source(),
             assessments,
-        })
-        .into_response())
+        });
+        Ok(Json(said).into_response())
     };
     read.await.unwrap_or_else(|e: ApiError| e.into_response())
 }

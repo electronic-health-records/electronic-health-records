@@ -5314,6 +5314,13 @@
           "basis": {
             "const": "each-assessment-as-recorded"
           },
+          "completeness": {
+            "enum": [
+              "whole",
+              "partial",
+              "unstated"
+            ]
+          },
           "source": {
             "properties": {
               "from_age_years": {
@@ -5347,12 +5354,17 @@
               "from_age_years"
             ],
             "type": "object"
+          },
+          "withheld": {
+            "minimum": 1,
+            "type": "integer"
           }
         },
         "required": [
           "basis",
           "source",
-          "assessments"
+          "assessments",
+          "completeness"
         ],
         "type": "object"
       },
@@ -13177,6 +13189,13 @@
           "basis": {
             "const": "what-is-recorded-here"
           },
+          "completeness": {
+            "enum": [
+              "whole",
+              "partial",
+              "unstated"
+            ]
+          },
           "questions_found": {
             "description": "What the questions before each dose found, by the entry's id.",
             "items": {
@@ -13451,6 +13470,10 @@
               null
             ]
           },
+          "withheld": {
+            "minimum": 1,
+            "type": "integer"
+          },
           "worked_out_on": {
             "description": "The site's day.",
             "type": "string"
@@ -13462,7 +13485,8 @@
           "schedule",
           "stopped",
           "standing",
-          "questions_found"
+          "questions_found",
+          "completeness"
         ],
         "type": "object"
       },

@@ -172,10 +172,33 @@ async fn a_labelled_entry_does_not_appear_and_who_may_label_and_what_break_the_g
                     assert_eq!((&body["state"], &body["completeness"], &body["output"]["amounts"]), (&json!("partial"), &json!(completeness), &json!(amounts)), "{text}");
                 }
             }
+            // Derived schedule and criteria endpoints carry completeness and leak nothing withheld (EH-21).
+            if path == "vaccinations" {
+                let (status, text) = get(&nurse, format!("{url}/schedule")).await;
+                assert_eq!(status, StatusCode::OK, "{text}");
+                assert!(!text.contains("QUOKKA") && !text.contains(&id), "{text}");
+                let body: Value = serde_json::from_str(&text).unwrap();
+                assert_eq!((&body["completeness"], &body["withheld"], &body["questions_found"]), (&json!("partial"), &json!(1), &json!([])), "{text}");
+                for release in ["R4", "R5"] {
+                    let at = format!("/fhir/{release}/Immunization?patient={pid}");
+                    let (status, text) = get(&nurse, at).await;
+                    assert_eq!(status, StatusCode::OK, "{release}: {text}");
+                    assert!(!text.contains("QUOKKA") && !text.contains(&id), "{release}: {text}");
+                    assert!(text.contains("1 more withheld"), "{release}: {text}");
+                    assert!(!text.contains("No vaccination is returned"), "{release}: {text}");
+                }
+            }
+            if path == "nutrition-assessments" {
+                let (status, text) = get(&nurse, format!("{url}/criteria")).await;
+                assert_eq!(status, StatusCode::OK, "{text}");
+                assert!(!text.contains("QUOKKA") && !text.contains(&id), "{text}");
+                let body: Value = serde_json::from_str(&text).unwrap();
+                assert_eq!((&body["completeness"], &body["withheld"], &body["assessments"]), (&json!("partial"), &json!(1), &json!([])), "{text}");
+            }
             for at in [format!("{one}/versions"), labels.clone()] {
                 assert_eq!(get(&nurse, at).await.0, StatusCode::NOT_FOUND);
             }
-            // Nor is it in FHIR, in either release, and the reader is told that the list is not whole (EH-15).
+            // Nor is it in FHIR, in either release, and the reader is told that the list is not whole (EH-15, EH-21).
             if path == "problems" {
                 for release in ["R4", "R5"] {
                     let at = format!("/fhir/{release}/Condition?patient={pid}");
@@ -183,6 +206,7 @@ async fn a_labelled_entry_does_not_appear_and_who_may_label_and_what_break_the_g
                     assert_eq!(status, StatusCode::OK, "{text}");
                     assert!(!text.contains("QUOKKA") && !text.contains(&id), "{release}: {text}");
                     assert!(text.contains("1 more withheld"), "{release}: {text}");
+                    assert!(!text.contains("No problem has been recorded here"), "{release}: {text}");
                     assert!(get(&doctor, at).await.1.contains("QUOKKA"), "{release}");
                     // By its id: withheld is answered as an id that is not there, and someone with no relationship is
                     // refused.
@@ -412,6 +436,192 @@ async fn a_consent_that_names_a_label_decides_for_the_entries_that_carry_it() {
         assert_eq!(status, StatusCode::OK, "{text}");
         assert!(text.contains("\"labels\":[]") && !text.contains("HIV"), "{text}");
         assert_eq!(sees(&doctor).await, (true, false));
+    })
+    .await;
+}
+
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn a_masked_entry_leaks_nothing_through_summaries_links_or_audit_before_and_after() {
+    let idp = TestIdp::start().await;
+    let map: Value = ["clinical-admin", "clinician", "nurse"]
+        .iter()
+        .map(|r| ((*r).to_string(), json!({ "role": [r] })))
+        .collect();
+    let db_url = std::env::var("DB_URL").expect("DB_URL must be set for --ignored tests");
+    let role_map = map.to_string();
+    let settings: Vec<(&str, &str)> = vec![
+        ("DB_URL", &db_url),
+        ("EHR_REQUIRE_AUTH", "true"),
+        ("EHR_KEYCLOAK_URL", &idp.base_url),
+        ("EHR_KEYCLOAK_REALM", REALM),
+        ("EHR_KEYCLOAK_AUDIENCES", AUDIENCE),
+        ("EHR_KEYCLOAK_ROLE_MAP", &role_map),
+    ];
+    let sub = |n: u8| format!("0c4f1e2a-0000-4000-8000-00000000f2{n:02x}");
+    let token = |role: &str, n: u8| {
+        idp.token(|c| {
+            c["realm_access"] = json!({ "roles": [role] });
+            c["sub"] = json!(sub(n));
+        })
+    };
+    let admin = token("clinical-admin", 1);
+    let (doctor, other) = (token("clinician", 2), token("clinician", 3));
+    let nurse = token("nurse", 4);
+
+    request_with::<App, _, _>(&settings, |server, ctx| async move {
+        let server = &server;
+        let call = |method: &'static str, token: &str, path: String, body: Value| {
+            let (h, v) = bearer(token);
+            async move {
+                let r = match method {
+                    "GET" => server.get(&path),
+                    "POST" => server.post(&path).json(&body),
+                    _ => server.put(&path).json(&body),
+                };
+                let r = r
+                    .add_header(h, v)
+                    .add_header(
+                        HeaderName::from_static("x-purpose-of-use"),
+                        HeaderValue::from_static("treatment"),
+                    )
+                    .await;
+                (r.status_code(), r.text())
+            }
+        };
+        let family = format!("eh21{}", nanos());
+        let (status, text) = call(
+            "POST",
+            &admin,
+            "/api/patients".into(),
+            json!({ "patient": serde_json::to_value(Patient {
+                names: vec![HumanName { family: Some(family.clone()), given: vec![family], goes_by: None }],
+                birth_date: Some(dob()),
+                ..Default::default()
+            }).unwrap() }),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED, "{text}");
+        let pid = serde_json::from_str::<Value>(&text).unwrap()["id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        for n in [2, 3, 4] {
+            let (status, text) = call(
+                "POST",
+                &admin,
+                format!("/api/patients/{pid}/relationships"),
+                json!({ "relationship": { "subject": sub(n), "kind": "care-team", "status": "active" }, "reason": "test" }),
+            )
+            .await;
+            assert_eq!(status, StatusCode::CREATED, "{text}");
+        }
+
+        let url = format!("/api/patients/{pid}/problems");
+        let (status, text) = call(
+            "POST",
+            &doctor,
+            url.clone(),
+            json!({ "record": { "title": "QUOKKA_CAUSE", "certainty": "confirmed", "status": "active" } }),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED, "{text}");
+        let cause_id = serde_json::from_str::<Value>(&text).unwrap()["id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        let (status, text) = call(
+            "POST",
+            &doctor,
+            url.clone(),
+            json!({ "record": { "title": "VISIBLE_EFFECT", "certainty": "confirmed", "status": "active", "due_to": cause_id } }),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED, "{text}");
+        let effect = serde_json::from_str::<Value>(&text).unwrap();
+        let effect_id = effect["id"].as_str().unwrap().to_string();
+        let at_linked = effect["recorded_at"].as_str().unwrap().to_string();
+        crate::db_clock::passed(&at_linked).await;
+
+        // Label the cause, then update it so audit rows exist both before and after masking.
+        let (status, text) = call(
+            "POST",
+            &doctor,
+            format!("{url}/{cause_id}/labels"),
+            json!({ "act": "add", "label": "V", "basis": "clinical" }),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{text}");
+        let (status, text) = call(
+            "PUT",
+            &doctor,
+            format!("{url}/{cause_id}"),
+            json!({ "record": { "title": "QUOKKA_UPDATED", "certainty": "confirmed", "status": "active" }, "expected_version": 1, "reason": "QUOKKA_CHANGE_REASON" }),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{text}");
+
+        // For the nurse, the linked effect carries neither the hidden cause id nor any "cause not shown" note
+        // across JSON list, as-at, versions, and FHIR R4/R5 search and read (EH-21).
+        for path in [
+            url.clone(),
+            format!("{url}/as-at?time={at_linked}"),
+            format!("{url}/{effect_id}/versions"),
+            format!("/fhir/R4/Condition?patient={pid}"),
+            format!("/fhir/R5/Condition?patient={pid}"),
+            format!("/fhir/R4/Condition/{effect_id}"),
+            format!("/fhir/R5/Condition/{effect_id}"),
+        ] {
+            let (status, text) = call("GET", &nurse, path.clone(), Value::Null).await;
+            assert_eq!(status, StatusCode::OK, "{path}: {text}");
+            assert!(text.contains("VISIBLE_EFFECT"), "{path}: {text}");
+            for secret in [
+                cause_id.as_str(),
+                "QUOKKA",
+                electronic_health_record::interop::fhir_condition::DUE_TO,
+                electronic_health_record::interop::fhir_condition::CAUSE_NOT_SHOWN,
+                electronic_health_record::interop::fhir_condition::CAUSE_RULED_OUT,
+            ] {
+                assert!(!text.contains(secret), "{path} leaked {secret}: {text}");
+            }
+        }
+        let (_, list_text) = call("GET", &nurse, url.clone(), Value::Null).await;
+        let list_body: Value = serde_json::from_str(&list_text).unwrap();
+        assert_eq!(list_body["summary"]["causes"]["cause_not_on_list"], json!([]));
+
+        // Lift the label with a distinct reason, then verify every audit row written before and after
+        // holds no clinical text, no update diff, no label code, and no lift reason.
+        let (status, text) = call(
+            "POST",
+            &other,
+            format!("{url}/{cause_id}/labels"),
+            json!({ "act": "lift", "label": "V", "basis": "clinical", "reason": "QUOKKA_LIFT_REASON" }),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{text}");
+
+        let rows: Vec<String> = sqlx::query(
+            "SELECT detail::text AS d FROM audit_events WHERE patient_ref = $1 AND detail IS NOT NULL",
+        )
+        .bind(format!("Patient/{pid}"))
+        .fetch_all(&ctx.pool())
+        .await
+        .unwrap()
+        .iter()
+        .map(|r| r.get("d"))
+        .collect();
+        let all = rows.join("\n");
+        for secret in [
+            "QUOKKA",
+            "VISIBLE_EFFECT",
+            "QUOKKA_CHANGE_REASON",
+            "QUOKKA_LIFT_REASON",
+            "\"V\"",
+            "clinical\"",
+            "due_to",
+        ] {
+            assert!(!all.contains(secret), "audit leaked {secret}: {all}");
+        }
     })
     .await;
 }
