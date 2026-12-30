@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-30 — Measure service test timings and optimise toml and er7-core in test profile (ER-9)
+
+- Profile `electronic-health-record-service-with-rust` with `cargo test --workspace --locked --no-run --timings` and three warm runs of `cargo nextest run --workspace --locked --no-fail-fast` (1,236 tests, direct runner). Add `[profile.test.package.toml]` and `[profile.test.package.er7-core]` `opt-level = 3` in [Cargo.toml](electronic-health-record-service-with-rust/Cargo.toml), lowering the median of three warm runs from `16.339s` to `15.018s` (`-8.1%`, cutting `outside_input` TOML/HL7 fuzzing tests by ~75% without recompiling `fhir-r4`/`fhir-r5`); dropped `serde_json` after measuring 56 rebuilt crates for `0.12s` saved.
+- Record all timings and rejected overrides in [spec/local-ci.md](spec/local-ci.md), tick `ER-9` in [tasks.md](tasks.md), and regenerate [spec/14-implementation-status.md](spec/14-implementation-status.md).
+- Not measured: hosted Linux CI cold builds and PostgreSQL-gated test suites.
+
 ## 2026-12-30 — Verify and close CQ-47 (identity edits and HL7 feed preserve unchanged identifiers)
 
 - Tick `CQ-47` in [tasks.md](tasks.md) after confirming all acceptance criteria are covered (`patient.test.ts`, `patients.spec.ts`, `e2e-keycloak/signin.spec.ts`, `adt_feed.rs::a_second_identifier_of_a_system_never_overwrites_the_first`, and `data_check_lost_national_numbers.rs`), with residual items tracked in `H-085`; regenerate [spec/14-implementation-status.md](spec/14-implementation-status.md).

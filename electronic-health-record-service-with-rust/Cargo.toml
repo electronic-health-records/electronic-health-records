@@ -139,6 +139,15 @@ split-debuginfo = "unpacked"
 [profile.dev.package."*"]
 debug = false
 
+# ER-9: measured 2026-12-30 (`spec/local-ci.md`). Only leaf dependencies whose
+# `opt-level = 3` lowers the median of three warm runs without forcing `fhir-r4`/`fhir-r5`
+# recompilation are kept here.
+[profile.test.package.toml]
+opt-level = 3
+
+[profile.test.package.er7-core]
+opt-level = 3
+
 # cargo-mutants builds every mutant once in a throwaway copy of the tree: no debug information and no
 # incremental state make each build quicker and smaller. `.cargo/mutants.toml` selects it.
 [profile.mutants]

@@ -249,6 +249,31 @@ the runner with its cache and copied in. Both change how the image is built: tas
 seconds between identical runs. The spike ran on the branch `spike/lc-8` (workflow `speed-spike.yml`, run 43694245176,
 three attempts), which was then deleted.
 
+## Test-dependency optimisation (ER-9, measured 2026-12-30)
+
+Measured locally on macOS arm64 (Rust 1.101.0, `electronic-health-record-service-with-rust`, 1,236 database-free tests
+across 8 binaries, 462 DB-gated tests skipped) using `cargo test --workspace --locked --no-run --timings` and three warm
+runs of `cargo nextest run --workspace --locked --no-fail-fast` directly (unsetting `kache test-runner`, which added
+125–235 s of per-process wrapper overhead: 140.3 s, 253.6 s, 156.6 s across three runs):
+
+- **Slowest compile units (`--timings`):** `electronic-health-record` lib (80.2 s), `main` test binary (29.2 s),
+  `fhir-r5` (57.6 s when rebuilt), `fhir-r4` (51.9 s when rebuilt), `electronic-health-record-domain` lib test (16.5 s).
+- **Slowest individual tests (baseline, CPU sum 100.01 s across 1,236 tests):**
+  `db_url_secrets::a_database_password_is_never_printed` (13.96 s — 30 sequential binary spawns, I/O-bound critical path),
+  `outside_input::multi_byte_and_cut_off_rules_files_never_crash_their_readers` (9.62 s, `toml`),
+  `outside_input::a_deeply_nested_fhir_patient_is_refused_before_the_typed_model_reads_it` (8.16 s, `serde_json`),
+  `keycloak_guard::a_sign_in_service_behind_the_sites_own_authority_...` (3.24 s),
+  `outside_input::a_hostile_rules_file_is_refused_never_a_crash` (2.65 s, `toml`),
+  `outside_input::multi_byte_and_cut_off_hl7_messages_never_crash_the_reader` (2.26 s, `er7-core`).
+
+| Variant (`electronic-health-record-service-with-rust/Cargo.toml`) | Run 1 | Run 2 | Run 3 | Median | Kept? |
+|---|---|---|---|---|---|
+| Baseline (no `[profile.test.package.*]` overrides) | 22.312 s | 16.339 s | 15.533 s | **16.339 s** | baseline |
+| `serde_json`, `toml`, `er7-core` at `opt-level = 3` | 15.576 s | 20.414 s | 15.686 s | **15.686 s** | `serde_json` dropped: forced rebuilding 56 crates (`fhir-r5` 57.6 s, `fhir-r4` 51.9 s) for 0.12 s saved on `outside_input` |
+| **`toml` and `er7-core` at `opt-level = 3`** | 15.095 s | 15.018 s | 14.941 s | **15.018 s** | **Kept** (-1.32 s / -8.1% median wall time; cuts `a_hostile_rules_file` 2.65 s → 0.68 s, `multi_byte_and_cut_off_hl7_messages` 2.26 s → <0.52 s, `random_damage_never_panics` 1.20 s → 0.84 s; does not rebuild `fhir-r4`/`fhir-r5`) |
+
+**Not measured:** GitHub Actions hosted Linux runner timings, cold builds from an empty cache, and database-gated tests.
+
 ## A signed local gate record (LC-6, built 2026-11-15)
 
 `sh scripts/ci-local.sh --full`, on a tree whose tracked files match HEAD, ends by writing
