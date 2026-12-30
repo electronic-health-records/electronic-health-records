@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-30 — Upgrade thiserror to 2.0.27 across all Rust workspaces and close HO-19
+
+- Update `thiserror` and `thiserror-impl` from `2.0.24` to `2.0.27` across all 14 Rust `Cargo.lock` files (now past Cargo's 2-day publish-age cooldown). Tick `HO-19` in [tasks.md](tasks.md) and regenerate [spec/14-implementation-status.md](spec/14-implementation-status.md).
+- Not taken: `fhir` `5.2.0` remains blocked upstream by the `libsqlite3-sys` native-links conflict between `fhir-sqlite-store` `0.8.0` and `sqlx-sqlite` `0.9.1`.
+- Verified workspace compilation across updated Rust manifests, `scripts/check-versions.py`, `scripts/generate-status.sh --check`, and `pre-push` smoke gates. Database integration tests and container builds were not run locally; GitHub CI covers them.
+
 ## 2026-12-30 — Update privacy-row counts in UI Playwright smoke test for ehr.draft (AD-51)
 
 - Update [smoke.spec.ts](electronic-health-record-ui-with-svelte/tests/e2e/smoke.spec.ts) to expect `ehr.draft` in the privacy notice table (`5` rows by default, `6` with `EHR_THEME_COOKIE` enabled), matching the `ehr.draft` entry added by `AD-51`.
