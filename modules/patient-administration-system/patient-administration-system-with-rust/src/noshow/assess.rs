@@ -252,10 +252,22 @@ impl NoShowService {
                 );
             }
         }
+        // One appointment that cannot be assessed must not hold back the rest, or the call list (FR-39). The pass
+        // goes on, and then reports the first failure so that the job is recorded as failed.
+        let mut failures = Vec::new();
         for r in ids {
-            self.assess(r.col::<Uuid>("id")?).await?;
+            let id = r.col::<Uuid>("id")?;
+            if let Err(e) = self.assess(id).await {
+                tracing::warn!(target: "pas::noshow", appointment_id = %id, error = %e, "no-show assessment failed");
+                failures.push(e);
+            }
         }
         self.refresh_call_list().await?;
+        let failed = failures.len();
+        if let Some(first) = failures.into_iter().next() {
+            tracing::error!(target: "pas::noshow", failed, of = n, "no-show pass finished with failures");
+            return Err(first);
+        }
         Ok(n)
     }
 }

@@ -5,6 +5,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- **Audit finding 26 (FR-39, H-10)**. A no-show assessment that fails no longer stops the pass or the call list. The job is still recorded as failed.
 - **Audit finding 8 (H-36)**. `/api/admin/*` by prefix, `/dashboard`, `/dashboard/audit` and the per-record audit reads are administrator-only. Write tokens can no longer replay or skip dead letters.
 - **AD-102 (FR-139, H-08, H-15)**. Commit the link claim, action and optional voice receipt together. An exact redelivery before expiry gets the original answer. No replay for old callers without a press ID. Migration 109 does not recover earlier actions. No live carrier test.
 

@@ -7,6 +7,11 @@ the member crates at a point in time. For per-crate detail, see:
 - [`patient-administration-system-frontend/CHANGELOG.md`](patient-administration-system-frontend/CHANGELOG.md)
 - [`patient-administration-system-ui-with-svelte/CHANGELOG.md`](patient-administration-system-ui-with-svelte/CHANGELOG.md)
 
+## 2026-12-31 — One unreadable no-show assessment no longer stops the pass (audit finding 26, PAS H-10)
+
+- The daily pass stopped at the first appointment it could not assess, so every later one kept an old score and the call list was not refreshed, every hour. It now logs each failure, assesses the rest, refreshes the call list, and then returns the first error, so the job is still recorded as failed.
+- Not done: a stored assessment that does not read back is not repaired, and stays first in the queue on every pass. No ordinary way of making one was found. Synthetic records only; scoring is off by default.
+
 ## 2026-12-31 — Keep the outbox and the audit panel for administrators (audit finding 8, PAS H-36)
 
 - A verified read-only or write token could read the event outbox, whose rows can name a person and a suspected condition, and the latest audit entries on the dashboard. Everything under `/api/admin` now needs `access=admin` or the service token, by prefix, and so do `/dashboard`, `/dashboard/audit` and the audit of one patient or practitioner.

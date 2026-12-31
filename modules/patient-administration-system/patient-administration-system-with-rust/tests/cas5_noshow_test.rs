@@ -171,6 +171,64 @@ async fn a_second_batch_reaches_the_next_stale_booking() {
     reset(&s).await;
 }
 
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL)"]
+async fn one_assessment_that_fails_does_not_stop_the_others_or_the_call_list() {
+    let s = state().await;
+    reset(&s).await;
+    set("PAS_NOSHOW_SCORE", "true");
+    set("PAS_NOSHOW_CALL_HORIZON_DAYS", "14");
+    set("PAS_NOSHOW_CALL_CAPACITY", "500");
+    approve_both(&s).await;
+    go_live(&s).await;
+    s.noshow.recalculate_all(&sys()).await.unwrap();
+    // The pass takes the soonest first, so the one that cannot be read comes before the other.
+    let broken = booked(&s, Uuid::new_v4(), 3).await;
+    let other = booked(&s, Uuid::new_v4(), 4).await;
+    for id in [broken.id, other.id] {
+        s.noshow.assess(id).await.unwrap();
+    }
+    s.db.run(Stmt::new(
+        "UPDATE noshow_assessments SET computed_on=computed_on-1 WHERE appointment_id=ANY($1)",
+        [vec![broken.id, other.id].into()],
+    ))
+    .await
+    .unwrap();
+    s.db.run(Stmt::new(
+        "UPDATE noshow_assessments SET factors='{}' WHERE appointment_id=$1",
+        [broken.id.into()],
+    ))
+    .await
+    .unwrap();
+    s.db.run(Stmt::text(
+        "DELETE FROM staff_call_tasks WHERE reason = 'high_risk'".to_string(),
+    ))
+    .await
+    .unwrap();
+
+    let failure = s.noshow.recalculate_all(&sys()).await.unwrap_err();
+    assert!(
+        failure.to_string().contains("do not read back"),
+        "{failure}"
+    );
+
+    let current = s.db.one(Stmt::new(
+        "SELECT computed_on = (now() AT TIME ZONE 'UTC')::date AS today, \
+                EXISTS (SELECT 1 FROM staff_call_tasks t WHERE t.appointment_id = $1 AND t.reason = 'high_risk') AS listed \
+         FROM noshow_assessments WHERE appointment_id = $1",
+        [other.id.into()],
+    ))
+    .await
+    .unwrap()
+    .unwrap();
+    assert!(current.col::<bool>("today").unwrap(), "not recalculated");
+    assert!(
+        current.col::<bool>("listed").unwrap(),
+        "call list not refreshed"
+    );
+    reset(&s).await;
+}
+
 /// Everything the tests set, put back.
 async fn reset(s: &AppState) {
     for k in [
