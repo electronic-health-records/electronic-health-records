@@ -45,6 +45,7 @@ check_local() { # what, expected, paths...
 check "nothing changed" "rust=false service=false ui=false swift=false kotlin=false"
 check "documents only" "rust=false service=false ui=false swift=false kotlin=false" tasks.md plan.md spec/16-open-questions.md governance/hazard-log/x.md \
   locales/en-us/communications/github-discussions/general.txt llms.txt
+check "a new list of known exploited vulnerabilities scans both images" "rust=false service=true ui=true swift=false kotlin=false" governance/known-exploited-cves.txt
 check "the hazard log alone" "rust=false service=false ui=false swift=false kotlin=false" governance/clinical-safety/hazard-log.csv
 check "the matcher's library runs the service, which builds it by path (MB-1)" "rust=true service=true ui=false swift=false kotlin=false" electronic-health-record-matcher-with-rust/src/lib.rs
 check "the matcher's manifest too" "rust=true service=true ui=false swift=false kotlin=false" electronic-health-record-matcher-with-rust/Cargo.toml

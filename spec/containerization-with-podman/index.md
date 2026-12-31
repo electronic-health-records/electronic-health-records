@@ -67,6 +67,12 @@ available locally and in continuous integration (CI).
 - Block releases with fixable high or critical findings or known exploited
   vulnerabilities. Review remaining high and critical findings. Record the
   reason, owner, mitigation, and expiry for any exception.
+  A finding is known exploited when its CVE id is in
+  [the pinned copy of CISA's catalogue](../../governance/known-exploited-cves.txt)
+  (scanners do not say so themselves): it blocks at any severity, excepted or
+  not. The copy is as old as its `fetched` line; refresh it with
+  `python3 scripts/refresh-known-exploited.py` before a release and whenever the
+  check says it is over 30 days old. An age does not fail the check.
 - Generate a software bill of materials (SBOM) and build provenance for
   each release. Sign the image digest with independently controlled keys.
   Verify the digest, signer, and provenance before deployment.

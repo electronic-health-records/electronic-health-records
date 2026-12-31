@@ -83,6 +83,12 @@ and add its link here.
 - The test set `PAS_WORKING_DAYS`, which is not a setting, and checked two of the five names, so three checks could be deleted with it green. It now uses `PAS_NON_WORKING_DAYS` and asserts all five. Deleting the suspicion profile, triage target or calendar check makes it fail.
 - Test only: no behaviour changed.
 
+## 2026-12-31 — Block known exploited vulnerabilities from a pinned CISA list (audit of 31 December, finding 12)
+
+- The image check read a `KEV` field that Trivy never writes, and only after dropping everything below HIGH, so its rule against known exploited vulnerabilities could not fire on a scan. [check-image-vulns.py](scripts/check-image-vulns.py) now blocks a finding of any severity, excepted or not, whose CVE id is in [known-exploited-cves.txt](governance/known-exploited-cves.txt): CISA's catalogue of 30 December (1,882 ids), refreshed by [refresh-known-exploited.py](scripts/refresh-known-exploited.py). A missing or cut-off list fails the check.
+- Its self-test covers MEDIUM, LOW, unknown severity, an excepted HIGH and a match by vendor id. A change to the list or to the exceptions now runs both image builds in CI, and the release checklist says to refresh the list before a tag.
+- Not done / not verified: nothing refreshes the list by itself, and its age warns and does not fail. The kept scan of the UI image (32 findings) still passes; no service image scan was at hand, so CI's next container job may block on a listed finding in it.
+
 ## 2026-12-31 — Fail the CI step that picks jobs when it cannot answer (audit of 31 December, finding 32)
 
 - The `changes` step of [ci.yml](.github/workflows/ci.yml) runs under `set -euo pipefail` and fails unless all five flags are `true` or `false`. A failed `git diff` had set every flag to `false`, and a classifier that failed or said nothing left them empty; `ci-ok` accepts the skipped jobs.

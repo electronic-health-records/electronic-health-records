@@ -18,6 +18,8 @@
    [role matrix](../../spec/training/role-to-task.md). Open the changed screens with invented records.
    Record the version, roles, language, checks and gaps, including any use of simulated service responses.
    The [0.6.0 notes](trainer-notes-0.6.0.md) include exercises for tasks and referrals.
+6. Refresh the list of known exploited vulnerabilities (`python3 scripts/refresh-known-exploited.py`). If it changed,
+   commit it and let CI scan both images against it before tagging.
 
 ## Notes for trainers
 

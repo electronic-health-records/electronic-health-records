@@ -89,6 +89,11 @@ while IFS= read -r path; do
       l_mods=true
       l_cpw=true
       l_service=true ;;
+    # What a published image is checked against (PD-4): a new list or exception scans both images again.
+    governance/known-exploited-cves.txt | governance/container-vuln-exceptions.csv)
+      service=true
+      ui=true
+      l_docs=true ;;
     # Read by the service's tests, or built into the service.
     governance/personal-data-inventory.csv | governance/crypto-inventory.csv)
       rust=true

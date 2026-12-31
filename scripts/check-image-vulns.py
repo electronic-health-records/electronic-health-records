@@ -7,7 +7,11 @@
 Rules:
 - Fails if the report has no Results or zero package coverage (guards against silent empty scans).
 - Blocks any HIGH or CRITICAL finding that has a FixedVersion (fixable).
-- Blocks any KEV finding (listed in the exceptions CSV as kev=yes, or CISA KEV metadata if present).
+- Blocks any finding, of any severity and excepted or not, whose CVE id is in governance/known-exploited-cves.txt (CISA's
+  Known Exploited Vulnerabilities, pinned; refresh with scripts/refresh-known-exploited.py) or that the exceptions CSV
+  marks kev=yes. Trivy says nothing of this itself. A finding under another kind of id only (GHSA) is matched when
+  Trivy also gives the CVE id in VendorIDs.
+- Fails if that list is missing, empty or not the length its header says; says how old it is when over 30 days.
 - Allows unfixed HIGH/CRITICAL findings ONLY if matched by a non-expired row in governance/container-vuln-exceptions.csv
   with non-empty owner, reason, and mitigation.
 """
@@ -20,6 +24,8 @@ import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DEFAULT_EXCEPTIONS = ROOT / "governance" / "container-vuln-exceptions.csv"
+DEFAULT_KEV = ROOT / "governance" / "known-exploited-cves.txt"
+STALE_AFTER_DAYS = 30
 BLOCK_SEVERITIES = {"HIGH", "CRITICAL"}
 REQUIRED_COLS = {"id", "cve", "package", "installed_version", "severity", "fixable", "kev", "image_scope", "reason", "owner", "mitigation", "expiry"}
 
@@ -44,6 +50,27 @@ def load_exceptions(path: pathlib.Path) -> tuple[list[dict], list[str]]:
     return rows, errors
 
 
+def load_known_exploited(path: pathlib.Path) -> tuple[set[str], datetime.date | None, list[str]]:
+    if not path.exists():
+        return set(), None, [f"known exploited list missing: {path}"]
+    header, ids = {}, []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.startswith("#"):
+            key, _, value = line[1:].partition(":")
+            header[key.strip()] = value.strip()
+        elif line.strip():
+            ids.append(line.strip())
+    errors = []
+    if not ids or header.get("count") != str(len(ids)) or not all(i.startswith("CVE-") for i in ids):
+        errors.append(f"{path}: holds {len(ids)} ids and says {header.get('count')}: refresh it")
+    try:
+        fetched = datetime.date.fromisoformat(header.get("fetched", ""))
+    except ValueError:
+        fetched = None
+        errors.append(f"{path}: no '# fetched:' date")
+    return set(ids), fetched, errors
+
+
 def match_exception(vuln: dict, exceptions: list[dict], image_name: str, today: datetime.date) -> tuple[dict | None, str | None]:
     cve = vuln.get("VulnerabilityID", "")
     pkg = vuln.get("PkgName", "")
@@ -60,7 +87,9 @@ def match_exception(vuln: dict, exceptions: list[dict], image_name: str, today: 
     return None, None
 
 
-def evaluate(report: dict, exceptions: list[dict], image_name: str, today: datetime.date) -> tuple[list[str], str]:
+def evaluate(
+    report: dict, exceptions: list[dict], image_name: str, today: datetime.date, known_exploited: set[str]
+) -> tuple[list[str], str]:
     problems = []
     results = report.get("Results") or []
     if not results:
@@ -76,16 +105,16 @@ def evaluate(report: dict, exceptions: list[dict], image_name: str, today: datet
         total_vulns += len(vulns)
         for v in vulns:
             sev = str(v.get("Severity", "")).upper()
-            if sev not in BLOCK_SEVERITIES:
-                continue
             cve = v.get("VulnerabilityID", "unknown")
             pkg = v.get("PkgName", "unknown")
             installed = v.get("InstalledVersion", "")
             fixed = str(v.get("FixedVersion", "")).strip()
             exc, exc_err = match_exception(v, exceptions, image_name, today)
-            is_kev = bool(v.get("KEV")) or (exc is not None and exc.get("kev", "").strip().lower() == "yes")
-            if is_kev:
+            listed = not known_exploited.isdisjoint([cve, *(v.get("VendorIDs") or [])])
+            if listed or (exc is not None and exc.get("kev", "").strip().lower() == "yes"):
                 problems.append(f"KEV {sev} {cve} in {pkg}@{installed}")
+            elif sev not in BLOCK_SEVERITIES:
+                continue
             elif fixed:
                 problems.append(f"fixable {sev} {cve} in {pkg}@{installed} (fixed in {fixed})")
             elif exc is None:
@@ -119,19 +148,35 @@ def self_test() -> int:
         "expiry": "2027-06-25",
     }
     clean = {"Results": [{"Target": "os", "Packages": [{"Name": "libc6"}], "Vulnerabilities": [{"VulnerabilityID": "CVE-2026-1", "PkgName": "libc6", "InstalledVersion": "2.41", "Severity": "HIGH"}]}]}
-    probs, _ = evaluate(clean, [exc_row], "svc", today)
+    probs, _ = evaluate(clean, [exc_row], "svc", today, set())
     assert probs == [], f"expected excepted unfixed HIGH to pass, got {probs}"
 
+    # Known exploited: any severity, excepted or not, by either id.
+    probs, _ = evaluate(clean, [exc_row], "svc", today, {"CVE-2026-1"})
+    assert any(p.startswith("KEV HIGH") for p in probs), f"expected an excepted known exploited HIGH to fail, got {probs}"
+    for severity in ("MEDIUM", "LOW", "UNKNOWN"):
+        minor = {"Results": [{"Target": "os", "Packages": [{"Name": "libc6"}], "Vulnerabilities": [{"VulnerabilityID": "CVE-2026-2", "PkgName": "libc6", "InstalledVersion": "2.41", "Severity": severity}]}]}
+        probs, _ = evaluate(minor, [], "svc", today, {"CVE-2026-2"})
+        assert probs == [f"KEV {severity} CVE-2026-2 in libc6@2.41"], f"expected known exploited {severity} to fail, got {probs}"
+        probs, _ = evaluate(minor, [], "svc", today, {"CVE-2026-3"})
+        assert probs == [], f"expected an unlisted {severity} to pass, got {probs}"
+    other = {"Results": [{"Target": "os", "Packages": [{"Name": "p"}], "Vulnerabilities": [{"VulnerabilityID": "GHSA-x", "VendorIDs": ["CVE-2026-2"], "PkgName": "p", "Severity": "LOW"}]}]}
+    probs, _ = evaluate(other, [], "svc", today, {"CVE-2026-2"})
+    assert any(p.startswith("KEV LOW GHSA-x") for p in probs), f"expected a match by VendorIDs, got {probs}"
+
+    listed, fetched, errs = load_known_exploited(DEFAULT_KEV)
+    assert not errs and fetched and "CVE-2021-44228" in listed, f"the committed list does not load: {errs}"
+
     fixable = {"Results": [{"Target": "os", "Packages": [{"Name": "libc6"}], "Vulnerabilities": [{"VulnerabilityID": "CVE-2026-1", "PkgName": "libc6", "InstalledVersion": "2.41", "FixedVersion": "2.42", "Severity": "HIGH"}]}]}
-    probs, _ = evaluate(fixable, [exc_row], "svc", today)
+    probs, _ = evaluate(fixable, [exc_row], "svc", today, set())
     assert any("fixable" in p for p in probs), f"expected fixable HIGH to fail, got {probs}"
 
     expired = dict(exc_row, expiry="2026-01-01")
-    probs, _ = evaluate(clean, [expired], "svc", today)
+    probs, _ = evaluate(clean, [expired], "svc", today, set())
     assert any("expired" in p for p in probs), f"expected expired exception to fail, got {probs}"
 
     empty = {"Results": [{"Target": "os", "Packages": [], "Vulnerabilities": []}]}
-    probs, _ = evaluate(empty, [], "svc", today)
+    probs, _ = evaluate(empty, [], "svc", today, set())
     assert any("0 packages" in p for p in probs), f"expected zero package coverage to fail, got {probs}"
 
     with tempfile.TemporaryDirectory() as td:
@@ -139,6 +184,11 @@ def self_test() -> int:
         p.write_text("id,cve,package,installed_version,severity,fixable,kev,image_scope,reason,owner,mitigation,expiry\nCV-1,CVE-1,libc6,1,HIGH,no,no,*,r,o,m,not-a-date\n", encoding="utf-8")
         _, errs = load_exceptions(p)
         assert errs, "expected invalid expiry date to fail"
+
+        short = pathlib.Path(td) / "kev.txt"
+        short.write_text("# fetched: 2026-12-26\n# count: 2\nCVE-2026-1\n", encoding="utf-8")
+        assert load_known_exploited(short)[2], "expected a cut-off list to fail"
+        assert load_known_exploited(pathlib.Path(td) / "absent.txt")[2], "expected a missing list to fail"
 
     print("check-image-vulns: self-test passed")
     return 0
@@ -170,12 +220,20 @@ def main(argv: list[str]) -> int:
             return 2
 
     exceptions, exc_errors = load_exceptions(exc_path)
+    known_exploited, fetched, kev_errors = load_known_exploited(DEFAULT_KEV)
+    exc_errors += kev_errors
+    if fetched and (today - fetched).days > STALE_AFTER_DAYS:
+        print(
+            f"check-image-vulns: the known exploited list is {(today - fetched).days} days old; "
+            "run python3 scripts/refresh-known-exploited.py",
+            file=sys.stderr,
+        )
     if exc_errors:
         for e in exc_errors:
             print(f"check-image-vulns: {e}", file=sys.stderr)
         return 1
     report = json.loads(report_path.read_text(encoding="utf-8"))
-    problems, summary = evaluate(report, exceptions, image_name, today)
+    problems, summary = evaluate(report, exceptions, image_name, today, known_exploited)
     print(f"check-image-vulns: {summary}")
     for p in problems:
         print(f"check-image-vulns: BLOCK {p}", file=sys.stderr)
