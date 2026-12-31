@@ -335,7 +335,7 @@ mod tests {
 
 /// The verified roles of the caller (none without a verified token).
 fn roles(auth: Option<&axum::Extension<crate::api::rest::user_auth::RequestAuth>>) -> Vec<String> {
-    auth.map(|a| a.roles()).unwrap_or_default()
+    auth.map_or_else(Vec::new, |a| a.roles())
 }
 
 fn signed_in(headers: &HeaderMap) -> Result<String, Error> {

@@ -83,6 +83,12 @@ and add its link here.
 - The test set `PAS_WORKING_DAYS`, which is not a setting, and checked two of the five names, so three checks could be deleted with it green. It now uses `PAS_NON_WORKING_DAYS` and asserts all five. Deleting the suspicion profile, triage target or calendar check makes it fail.
 - Test only: no behaviour changed.
 
+## 2026-12-31 — Read the code after a test item in the arithmetic gate (audit of 31 December, finding 31)
+
+- Both copies of `check-checked-arithmetic.py` stopped reading a file at its first `#[cfg(test)]`, so whatever followed a test item was never checked. Each now cuts only the test item itself, reading braces in strings and comments as text; [test_check_checked_arithmetic.py](scripts/test_check_checked_arithmetic.py), in `service-checked-arithmetic`, holds both to it (22 failures before).
+- It then found three things, now fixed: a `saturating_add` in the care pathway search (an overflowing page is now an error), an `unwrap_or_default` in patient administration's work queue, and an unreadable request-id header logged as if absent (it is now logged as unreadable).
+- Not done / not verified: `fmt` and `clippy` passed on both crates; their tests were not run. The gate reads text, not Rust's syntax tree. No hazard row changed: nothing a clinician sees differs.
+
 ## 2026-12-31 — Lint the care pathway UI with ESLint (audit of 31 December, finding 33)
 
 - The care pathway UI's `lint` only checked format. It now runs ESLint with the config and versions the other UIs use, and the nine errors that found are fixed, none excepted: five unkeyed `each` blocks, two `Map`s changed after being made, a needless mustache and a rethrown error that dropped its cause.

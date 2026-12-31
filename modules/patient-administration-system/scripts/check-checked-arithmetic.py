@@ -8,7 +8,8 @@
   `// RCA-IN-3: absent only` on its line or the line before, or be listed in `scripts/rca-input-baseline.txt`
   (a ratchet: the count per file may fall, never rise).
 
-Production code is every `.rs` file outside a `tests` directory, up to its first `#[cfg(test)]`.
+Production code is every `.rs` file outside a `tests` directory, less each `#[cfg(test)]` item (that item, not what
+follows it).
 Run from the repository root: `python3 scripts/check-checked-arithmetic.py`; `--write-baseline` rewrites the ratchet.
 """
 import re
@@ -35,14 +36,99 @@ ENF7 = [
 ANNOTATION = "RCA-IN-3: absent only"
 
 
+# What is not code: comments, and string and character literals. A lifetime (`'a`) is not a character literal.
+NOT_CODE = re.compile(
+    r"""//[^\n]*"""
+    r"""|/\*"""
+    r"""|(?<!\w)[bc]?r(?P<hashes>\#*)".*?"(?P=hashes)"""
+    r'''|(?<!\w)[bc]?"(?:\\.|[^"\\])*"'''
+    r"""|(?<!\w)b?'(?:\\(?:u\{[0-9a-fA-F_]+\}|x[0-9a-fA-F]{2}|.)|[^'\\\n])'""",
+    re.S,
+)
+TEST_ATTRIBUTE = re.compile(r"#\[cfg\(test\)\]")
+# An item of these kinds ends with its body (or a `;`), so a comma or an `=` inside its header does not end it.
+WITH_BODY = re.compile(r"\s*(pub(\s*\([^)]*\))?\s+)?((default|async|unsafe|const|extern(\s+\S+)?)\s+)*(fn|mod|impl|trait|struct|enum|union|macro_rules)\b")
+# And these end at their `;`, whatever braces come first.
+TO_SEMICOLON = re.compile(r"\s*(pub(\s*\([^)]*\))?\s+)?(use|static|type|let|const(?!\s+(unsafe\s+)?fn\b))\b")
+
+
+def blank(part):
+    return re.sub(r"[^\n]", " ", part)
+
+
+def code_only(text):
+    """The text with comments and literals blanked, position for position, so that brackets can be counted."""
+    out, at = [], 0
+    while True:
+        m = NOT_CODE.search(text, at)
+        if not m:
+            return "".join(out) + text[at:]
+        end = m.end()
+        if m.group() == "/*":
+            depth = 1
+            for mark in re.finditer(r"/\*|\*/", text[end:]):
+                depth += 1 if mark.group() == "/*" else -1
+                if depth == 0:
+                    end += mark.end()
+                    break
+            else:
+                end = len(text)
+        out += [text[at : m.start()], blank(text[m.start() : end])]
+        at = end
+
+
+def item_end(code, at):
+    """Where the item, field or statement that starts at `at` ends; None when that cannot be told."""
+    while True:  # further attributes
+        m = re.compile(r"\s*#\[").match(code, at)
+        if not m:
+            break
+        depth, at = 1, m.end()
+        while depth and at < len(code):
+            depth += {"[": 1, "]": -1}.get(code[at], 0)
+            at += 1
+    semicolon_only = bool(TO_SEMICOLON.match(code, at))
+    with_body = bool(WITH_BODY.match(code, at))
+    depth = 0
+    for i in range(at, len(code)):
+        c = code[i]
+        if c in "([{":
+            depth += 1
+        elif c in ")]}":
+            depth -= 1
+            if depth < 0:
+                return i  # the last field or arm of the enclosing block
+            if depth == 0 and c == "}" and not semicolon_only:
+                return i + 1
+        elif depth == 0 and (c == ";" or (c == "," and not (semicolon_only or with_body))):
+            return i + 1
+    return None
+
+
+def without_tests(text):
+    """The text with every `#[cfg(test)]` item blanked and every line kept, so that what follows one is still read."""
+    code = code_only(text)
+    if "#![cfg(test)]" in code:
+        return blank(text)
+    at = 0
+    while True:
+        m = TEST_ATTRIBUTE.search(code, at)
+        if not m:
+            return text
+        end = item_end(code, m.end())
+        if end is None:  # unbalanced: read it rather than cut it
+            at = m.end()
+            continue
+        text = text[: m.start()] + blank(text[m.start() : end]) + text[end:]
+        at = end
+
+
 def production_files():
     for path in sorted(ROOT.rglob("*.rs")):
         rel = path.relative_to(ROOT)
         if SKIP_DIRS & set(rel.parts):
             continue
-        text = path.read_text()
-        cut = text.find("#[cfg(test)]")
-        yield rel.as_posix(), text if cut < 0 else text[:cut]
+        yield rel.as_posix(), without_tests(path.read_text())
 
 
 def line_of(text, offset):

@@ -688,7 +688,9 @@ and saturation never are.
   it as a fallback and write `checked_*` plus `unwrap_or(BOUND)` (RCA-NONE-2). Or compare the checked result with the
   bound and refuse or report. Either way the bound is visible, cited and tested. An *input* outside its range is never
   bounded. It is rejected (RCA-IN-2).
-- **RCA-EXC-5. Tests.** Test code MAY use plain operators, `unwrap` and `expect`.
+- **RCA-EXC-5. Tests.** Test code MAY use plain operators, `unwrap` and `expect`. Test code is an item marked
+  `#[cfg(test)]` (or a file that opens `#![cfg(test)]`), and not what follows it: the gate reads the rest of the file
+  (`scripts/test_check_checked_arithmetic.py`, 2026-12-31).
 - **RCA-EXC-6. Recording.** Each exception in production code MUST use `#[expect(lint, reason = "RCA-EXC-n: ...")]`
   rather than `#[allow]`, so that the exception is reported when it is no longer needed. Exceptions MUST NOT be applied
   to a whole module or crate.

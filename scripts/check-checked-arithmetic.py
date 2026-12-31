@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """The review greps of spec/rust-checked-arithmetic (RCA-ENF-5, RCA-ENF-7), as a gate.
 
-Production Rust only: `tests/`, `benches/`, `examples/` and everything from the first `#[cfg(test)]` of a file are skipped
-(RCA-EXC-5). Fails on:
+Production Rust only: `tests/`, `benches/`, `examples/` and each `#[cfg(test)]` item of a file (that item, not what
+follows it) are skipped (RCA-EXC-5). Fails on:
 
 - `saturating_*`, `wrapping_*`, `overflowing_*` (RCA-INT-4, RCA-INT-5);
 - a checked result unwrapped: `checked_*(..).unwrap()`, `.expect`, `.unwrap_unchecked`, `.unwrap_or_default` (RCA-NONE-1);
@@ -54,6 +54,93 @@ KNOWN = {
 OWN_CHECK = {os.path.join(ROOT, "modules", "patient-administration-system")}
 
 
+# What is not code: comments, and string and character literals. A lifetime (`'a`) is not a character literal.
+NOT_CODE = re.compile(
+    r"""//[^\n]*"""
+    r"""|/\*"""
+    r"""|(?<!\w)[bc]?r(?P<hashes>\#*)".*?"(?P=hashes)"""
+    r'''|(?<!\w)[bc]?"(?:\\.|[^"\\])*"'''
+    r"""|(?<!\w)b?'(?:\\(?:u\{[0-9a-fA-F_]+\}|x[0-9a-fA-F]{2}|.)|[^'\\\n])'""",
+    re.S,
+)
+TEST_ATTRIBUTE = re.compile(r"#\[cfg\(test\)\]")
+# An item of these kinds ends with its body (or a `;`), so a comma or an `=` inside its header does not end it.
+WITH_BODY = re.compile(r"\s*(pub(\s*\([^)]*\))?\s+)?((default|async|unsafe|const|extern(\s+\S+)?)\s+)*(fn|mod|impl|trait|struct|enum|union|macro_rules)\b")
+# And these end at their `;`, whatever braces come first.
+TO_SEMICOLON = re.compile(r"\s*(pub(\s*\([^)]*\))?\s+)?(use|static|type|let|const(?!\s+(unsafe\s+)?fn\b))\b")
+
+
+def blank(part):
+    return re.sub(r"[^\n]", " ", part)
+
+
+def code_only(text):
+    """The text with comments and literals blanked, position for position, so that brackets can be counted."""
+    out, at = [], 0
+    while True:
+        m = NOT_CODE.search(text, at)
+        if not m:
+            return "".join(out) + text[at:]
+        end = m.end()
+        if m.group() == "/*":
+            depth = 1
+            for mark in re.finditer(r"/\*|\*/", text[end:]):
+                depth += 1 if mark.group() == "/*" else -1
+                if depth == 0:
+                    end += mark.end()
+                    break
+            else:
+                end = len(text)
+        out += [text[at : m.start()], blank(text[m.start() : end])]
+        at = end
+
+
+def item_end(code, at):
+    """Where the item, field or statement that starts at `at` ends; None when that cannot be told."""
+    while True:  # further attributes
+        m = re.compile(r"\s*#\[").match(code, at)
+        if not m:
+            break
+        depth, at = 1, m.end()
+        while depth and at < len(code):
+            depth += {"[": 1, "]": -1}.get(code[at], 0)
+            at += 1
+    semicolon_only = bool(TO_SEMICOLON.match(code, at))
+    with_body = bool(WITH_BODY.match(code, at))
+    depth = 0
+    for i in range(at, len(code)):
+        c = code[i]
+        if c in "([{":
+            depth += 1
+        elif c in ")]}":
+            depth -= 1
+            if depth < 0:
+                return i  # the last field or arm of the enclosing block
+            if depth == 0 and c == "}" and not semicolon_only:
+                return i + 1
+        elif depth == 0 and (c == ";" or (c == "," and not (semicolon_only or with_body))):
+            return i + 1
+    return None
+
+
+def without_tests(text):
+    """The text with every `#[cfg(test)]` item blanked and every line kept, so that what follows one is still read."""
+    code = code_only(text)
+    if "#![cfg(test)]" in code:
+        return blank(text)
+    at = 0
+    while True:
+        m = TEST_ATTRIBUTE.search(code, at)
+        if not m:
+            return text
+        end = item_end(code, m.end())
+        if end is None:  # unbalanced: read it rather than cut it
+            at = m.end()
+            continue
+        text = text[: m.start()] + blank(text[m.start() : end]) + text[end:]
+        at = end
+
+
 def production_sources():
     for base, dirs, files in os.walk(ROOT):
         dirs[:] = [d for d in dirs if d not in SKIP_DIRS and os.path.join(base, d) not in OWN_CHECK]
@@ -64,9 +151,7 @@ def production_sources():
 
 def production_text(path):
     with open(path, encoding="utf-8") as f:
-        text = f.read()
-    cut = text.find("#[cfg(test)]")
-    return text if cut < 0 else text[:cut]
+        return without_tests(f.read())
 
 
 def lines_of(text, match):

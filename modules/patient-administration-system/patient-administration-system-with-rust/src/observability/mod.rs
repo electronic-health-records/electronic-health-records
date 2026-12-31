@@ -207,8 +207,8 @@ pub fn with_request_telemetry(app: axum::Router) -> axum::Router {
         let request_id = req
             .headers()
             .get(REQUEST_ID_HEADER)
-            .and_then(|v| v.to_str().ok())
-            .unwrap_or("-");
+            // No header and an unreadable one are logged apart (RCA-IN-3).
+            .map_or("-", |v| v.to_str().unwrap_or("(unreadable)"));
         tracing::info_span!(
             "http",
             method = %req.method(),

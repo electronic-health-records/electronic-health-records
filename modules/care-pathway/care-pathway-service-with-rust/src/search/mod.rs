@@ -514,7 +514,9 @@ impl SearchEngine {
         // Ask for the whole prefix up to the page end, then skip: Tantivy
         // has no "start at N" collector. The offset comes only from a signed
         // cursor, so it is never past the hits a caller has already walked.
-        let wanted = offset.saturating_add(limit);
+        let wanted = offset
+            .checked_add(limit)
+            .ok_or_else(|| err("search: the page ends past the largest count"))?;
         let (top, total) = searcher
             .search(
                 query.as_ref(),
