@@ -412,7 +412,9 @@ impl Ratio {
 /// Split a recorded dose or quantity string such as `"0.50 mL"` or `"0.50"` into its exact
 /// [`Decimal`] amount and optional unit text, without passing through `f64`.
 /// Returns `None` when the text does not start with a non-negative plain decimal (for example
-/// `"half a vial"` or `"0.50-1.00 mL"`).
+/// `"half a vial"` or `"0.50-1.00 mL"`), and when what follows the amount is not one word that could be a unit:
+/// a second word, a number, a sign or a range word (`"1 000 IU"`, `"1 of 2"`, `"0.5 - 1.0 mL"`) would otherwise
+/// be read as a smaller, exact and wrong quantity. A unit of two words is refused too; the caller keeps the text.
 #[must_use]
 pub fn parse_quantity_text(text: &str) -> Option<(Decimal, Option<&str>)> {
     let trimmed = text.trim();
@@ -423,6 +425,9 @@ pub fn parse_quantity_text(text: &str) -> Option<(Decimal, Option<&str>)> {
         Some(idx) => {
             let n = trimmed.get(..idx)?;
             let u = trimmed.get(idx..)?.trim();
+            if !u.is_empty() && !is_one_unit(u) {
+                return None;
+            }
             (n, (!u.is_empty()).then_some(u))
         }
         None => (trimmed, None),
@@ -432,6 +437,28 @@ pub fn parse_quantity_text(text: &str) -> Option<(Decimal, Option<&str>)> {
     }
     let amount = Decimal::parse(num_str).ok()?;
     Some((amount, unit))
+}
+
+/// One word that starts like a unit (a letter, `%` or `[`), holds no space, sign or range word, and has a digit only
+/// straight after a letter (`m2`).
+fn is_one_unit(word: &str) -> bool {
+    let mut before = None;
+    for c in word.chars() {
+        let ok = match before {
+            None => c.is_alphabetic() || matches!(c, '%' | '['),
+            Some(b) if c.is_ascii_digit() => char::is_alphabetic(b) || b.is_ascii_digit(),
+            Some(_) => {
+                c.is_alphabetic() || matches!(c, '%' | '/' | '.' | '\u{b7}' | '^' | '*' | '[' | ']')
+            }
+        };
+        if !ok {
+            return false;
+        }
+        before = Some(c);
+    }
+    !["x", "to", "of", "or", "and"]
+        .iter()
+        .any(|w| word.eq_ignore_ascii_case(w))
 }
 
 #[cfg(test)]
@@ -520,5 +547,31 @@ mod tests {
         assert_eq!(parse_quantity_text("half a vial"), None);
         assert_eq!(parse_quantity_text("0.50-1.00 mL"), None);
         assert_eq!(parse_quantity_text("-0.50 mL"), None);
+    }
+
+    #[test]
+    fn parse_quantity_text_refuses_a_unit_that_holds_a_number_a_sign_or_a_range_word() {
+        for text in [
+            "1 000 IU",
+            "0.5 - 1.0 mL",
+            "1 of 2",
+            "1 / 2 vial",
+            "0.5 to 1.0 mL",
+            "0.5 mL-1.0mL",
+            "0.5 mL x2",
+            "1 \u{bd} mL",
+            "2 or",
+            "1 /2",
+            "0.5 mL IM",
+        ] {
+            assert_eq!(parse_quantity_text(text), None, "{text}");
+        }
+        for unit in ["mL", "IU", "mg/m2", "%", "\u{b5}g", "vial", "[IU]"] {
+            assert_eq!(
+                parse_quantity_text(&format!("2 {unit}")).and_then(|q| q.1),
+                Some(unit),
+                "{unit}"
+            );
+        }
     }
 }

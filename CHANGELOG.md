@@ -159,6 +159,12 @@ and add its link here.
 - The interaction check dropped a blank entry from the medication list and did not say so, so a list with an unnamed medicine could come back with nothing found and nothing unchecked. It is now listed in `unchecked`, once, as an empty string, and a blank name in the knowledge base matches no blank medicine.
 - Not done / not verified: nothing calls the crate yet, so no screen shows it; a caller has to word the empty string as "a medicine with no name"; no pharmacist or clinician has reviewed this.
 
+## 2026-12-31 — A free-text dose no longer becomes a wrong FHIR quantity (audit finding 4, H-109)
+
+- `1 000 IU` went out as 1 (unit "000 IU"), and `0.5 - 1.0 mL`, `1 of 2` and `1 / 2 vial` as 0.5 or 1, with nothing in the note. A `doseQuantity` is now given only for one plain amount with at most one word of unit, and the recorded words are always in `note` ([decimal.rs](electronic-health-record-service-with-rust/electronic-health-record-domain/src/decimal.rs), [fhir_immunization.rs](electronic-health-record-service-with-rust/src/interop/fhir_immunization.rs)); R5 is converted from the same resource.
+- Red first: both new tests failed before the change.
+- Not done: a unit of two words (`international units`, `mL IM`) now gives no quantity, only the note; the unit is not checked against UCUM; a system that already received a wrong quantity is not told.
+
 ## 2026-12-31 — The patient's access log no longer shows what they were not told (audit finding 2, H-090, H-054)
 
 - EHDS-4 named the kind of data in every row, so "staff created, outside disclosures" beside an empty disclosure list told a patient or proxy that something was being withheld. The log, in the answer and the CSV, now leaves out what somebody else created or changed about a disclosure not told (or entered in error), and about a suspicion that does not say the patient was told ([audit.rs](electronic-health-record-service-with-rust/src/audit.rs)). The rows appear, at their own times, once the patient is told. The audit trail itself is unchanged.

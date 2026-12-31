@@ -36,9 +36,8 @@ fn note(r: &VaccinationRecord) -> String {
     if r.expired_when_given() == Some(true) {
         note.push_str("; the vial had expired on the day it was given");
     }
-    if let Some(dose) = &r.dose
-        && crate::decimal::parse_quantity_text(dose).is_none()
-    {
+    // The recorded words always go too: `doseQuantity` is a reading of them, and only of the plain ones.
+    if let Some(dose) = &r.dose {
         note.push_str(&format!("; dose: {dose}"));
     }
     note
@@ -212,5 +211,28 @@ mod tests {
                 .unwrap()
                 .contains("dose: half a vial")
         );
+    }
+
+    #[test]
+    fn a_dose_that_is_not_one_amount_and_unit_gives_no_quantity_and_the_note_always_keeps_the_words()
+     {
+        for text in [
+            "1 000 IU",
+            "0.5 - 1.0 mL",
+            "1 of 2",
+            "1 / 2 vial",
+            "0.50 mL",
+        ] {
+            let mut row = dose();
+            row["dose"] = json!(text);
+            let j = to_fhir(&stored(row), "P1").unwrap().unwrap();
+            assert_eq!(
+                j.get("doseQuantity").is_some(),
+                text == "0.50 mL",
+                "{text}: {j}"
+            );
+            let note = j["note"][0]["text"].as_str().unwrap();
+            assert!(note.contains(&format!("dose: {text}")), "{text}: {note}");
+        }
     }
 }
