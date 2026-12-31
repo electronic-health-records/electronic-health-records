@@ -32,6 +32,12 @@ and add its link here.
 - Add [check-doc-claims.py](scripts/check-doc-claims.py) with [its tests](scripts/test_check_doc_claims.py) to the `docs-links` gate ([spec/local-ci.md](spec/local-ci.md)): it failed on both lines before the change.
 - Not done / not verified: nothing was built in the apps or the outbox. The check reads only these two edges; the diagram's other solid lines were not checked by it.
 
+## 2026-12-31 — Stop the "stubbed" browser tests calling whatever listens on port 1241
+
+- The Playwright configuration set no `EHR_API_URL`, so every call a test had not stubbed went through the proxy to `http://localhost:1241`: 4,695 calls over 221 tests in one theme, counted with the port closed. Both preview servers now point at a closed port; unstubbed reads of an empty chart are answered by [default-stubs.ts](electronic-health-record-ui-with-svelte/tests/e2e/default-stubs.ts), and any other unstubbed call fails the test.
+- Nine tests had passed only because a section failed to load (a loose label matched one field while the other forms were missing, or a warning came from a call nobody stubbed). Their selectors and stubs are now explicit; none was removed or loosened.
+- Not done: the calls made by a test's own `request` fixture are not watched (they meet the closed port); the default answers are written by hand and nothing checks them against the service's OpenAPI document; the Keycloak and phone-width configurations were not run.
+
 ## 2026-12-31 — Make the sign-in state test fail when the state check is gone
 
 - The test that "refuses a state mismatch" passed with the check deleted: its stub answered with a wrong nonce, so the later nonce check threw the same error type. The stub now answers with the attempt's own nonce, the test expects "state mismatch" and that no code reaches the provider, and the provider-error case is checked the same way. Shown by deleting each check in turn ([auth.test.ts](electronic-health-record-ui-with-svelte/tests/unit/auth.test.ts)).

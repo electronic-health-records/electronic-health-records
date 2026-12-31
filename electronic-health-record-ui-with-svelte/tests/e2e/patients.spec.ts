@@ -1221,7 +1221,9 @@ test("editing sends the expected version and keeps what the form does not show",
   await expect(page.getByText("Version: 2")).toBeVisible();
   await axe(page);
   await page.getByLabel("Birth date").fill("1980-03-15");
-  await page.getByRole("textbox", { name: "Reason" }).fill("corrected");
+  await page
+    .getByLabel("Reason (kept in the version history)")
+    .fill("corrected");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(
     page.getByRole("status").filter({ hasText: "Saved." }),
@@ -2607,14 +2609,17 @@ test("an allergy entered after a downtime carries when it was found and why it i
     return json(route, 201, stored);
   });
   await page.goto(`/en-001/patients/${ANN.id}`);
-  await page.getByLabel("Substance").fill("Latex");
-  await expect(page.getByLabel("When it happened")).toHaveCount(0);
-  await page
+  const form = page.getByRole("region", {
+    name: "Allergies and intolerances",
+  });
+  await form.getByLabel("Substance").fill("Latex");
+  await expect(form.getByLabel("When it happened")).toHaveCount(0);
+  await form
     .getByLabel(
       "Recorded after it happened (for example, from paper after a downtime)",
     )
     .check();
-  await page.getByLabel("When it happened").fill("2026-12-13T22:15");
+  await form.getByLabel("When it happened").fill("2026-12-13T22:15");
   await axe(page);
   await page.getByRole("button", { name: "Record allergy" }).click();
   await expect(page.getByTestId("late-entry")).toContainText(
@@ -2656,10 +2661,15 @@ test.describe("a time entered late, from a device in another zone", () => {
     await page.goto(`/en-001/patients/${ANN.id}`);
     const add = page.getByRole("button", { name: "Record allergy" });
     await page.getByLabel("Substance").fill("Latex");
-    await page.getByLabel(LATE).check();
+    await page
+      .getByRole("region", { name: "Allergies and intolerances" })
+      .getByLabel(LATE)
+      .check();
     // It happened already: "now" is not offered.
     await expect(page.locator("#al-late-when-now")).toHaveCount(0);
-    const at = page.getByLabel(WHEN);
+    const at = page
+      .getByRole("region", { name: "Allergies and intolerances" })
+      .getByLabel(WHEN);
     await at.fill("2026-03-29T01:30");
     await add.click();
     await expect(page.getByText(/That time did not happen/)).toBeVisible();
@@ -2680,7 +2690,10 @@ test.describe("a time entered late, from a device in another zone", () => {
     // The next one, in summer time, with nothing left over from the last: the form is emptied once the answer is in.
     await expect(page.getByLabel("Substance")).toHaveValue("");
     await page.getByLabel("Substance").fill("Penicillin");
-    await page.getByLabel(LATE).check();
+    await page
+      .getByRole("region", { name: "Allergies and intolerances" })
+      .getByLabel(LATE)
+      .check();
     await expect(at).toHaveValue("");
     await at.fill("2026-07-13T22:15");
     await add.click();
@@ -2837,7 +2850,7 @@ test("a clinician records, ends and retracts an allergy and states none known; t
   await axe(page);
 
   await page.getByLabel("Substance").fill("Penicillin");
-  await page.getByLabel("Risk").selectOption("high");
+  await page.getByLabel("Risk", { exact: true }).selectOption("high");
   await page.getByRole("button", { name: "Record allergy" }).click();
   await expect(line).toHaveText("Allergies: Penicillin (high risk)");
   expect(sent[0].method).toBe("POST");
@@ -3122,6 +3135,10 @@ test("the access page's banner says what the chart's banner says (EAD-22)", asyn
   await page.route("**/api/proxy/api/patients/*/treatment-refusals", (route) =>
     json(route, 403, {}),
   );
+  for (const list of ["death", "adjustments"])
+    await page.route(`**/api/proxy/api/patients/*/${list}`, (route) =>
+      json(route, 502, {}),
+    );
   const banner = page.getByRole("region", { name: "Patient banner" });
   const said: string[] = [];
   for (const at of ["", "/access"]) {
@@ -3146,6 +3163,9 @@ test("a role that may not manage access is told so instead of seeing forms", asy
   );
   await page.route("**/api/proxy/api/patients/*/consents", (r) =>
     json(r, 403, { detail: "forbidden" }),
+  );
+  await page.route(`**/api/proxy/api/patients/${ANN.id}`, (route) =>
+    json(route, 200, ANN),
   );
   await page.goto(`/en-001/patients/${ANN.id}/access`);
   await expect(page.getByRole("status")).toHaveCount(2);
@@ -3554,7 +3574,9 @@ test("a temporary identity says so in the banner and in search, and an edit keep
   await axe(page);
 
   // An edit that leaves the box alone keeps the flag.
-  await expect(page.getByLabel("Temporary identity")).toBeChecked();
+  await expect(
+    page.getByLabel("Temporary identity", { exact: true }),
+  ).toBeChecked();
   await page
     .getByLabel("Reason (kept in the version history)")
     .fill("corrected the sex");
@@ -8803,7 +8825,7 @@ test("a clinician sends a referral and takes a step; the service's list of next 
 
   await page.getByLabel("Sent to (service or clinician)").fill("Cardiology");
   await page.getByLabel("Reason", { exact: true }).fill("Chest pain");
-  await page.getByLabel("Question").fill("Please assess");
+  await page.getByRole("textbox", { name: "Question" }).fill("Please assess");
   await page.getByLabel("Priority").selectOption("urgent");
   await page.getByRole("button", { name: "Send referral" }).click();
   await expect(page.getByText("Referral sent.")).toBeVisible();
@@ -14130,6 +14152,9 @@ test("the purpose chosen before goes with a page's very first requests", async (
     if (pathname.startsWith("/api/proxy/"))
       sent.push([pathname, request.headers()["x-purpose-of-use"]]);
   });
+  await page.route(`**/api/proxy/api/patients/${ANN.id}`, (route) =>
+    json(route, 200, ANN),
+  );
   await page.goto(`/en-001/patients/${ANN.id}`);
   await expect(page.getByLabel("Purpose of use")).toHaveValue("treatment");
   await page.waitForLoadState("networkidle");

@@ -266,6 +266,10 @@ the control offers only passing themes.
 - `--control-border` (light `#767676`, 4.54:1; dark `#858c96`, 5.34:1) is the edge of every input, select and
   textarea; `--border` (1.67:1 and 2.02:1) is left for table cells, fieldsets and the header's rule, which are
   decoration.
+- A browser test answers the API itself. What a test does not stub is answered for an empty chart
+  (`tests/e2e/default-stubs.ts`, reads only), and any other call that reaches `/api/proxy` from the page fails the test
+  (`tests/e2e/fixtures.ts`). Both preview servers set `EHR_API_URL` to a closed port, so no test reaches a service on
+  this machine.
 - Every browser test runs twice, in Playwright projects `chromium` (light) and `chromium-dark`, so axe checks every
   page in both themes; a test checks the page's background really changes with the device's setting.
 - `tests/unit/theme-contrast.test.ts` checks every token pair in both themes (text 4.5:1; control edges, the focus

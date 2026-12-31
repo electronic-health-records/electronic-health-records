@@ -1,9 +1,25 @@
 import { expect, test as base } from "@playwright/test";
+import { defaultAnswer } from "./default-stubs";
 
 // A page that waits for hydration after every navigation. The layout sets `data-hydrated` on <html> once
 // the handlers are attached; a click before that is a native submit that does nothing, which made
 // "an empty search sends nothing and says why" fail about once in forty runs on a loaded machine.
 export const test = base.extend({
+  // A context's routes give way to a page's, so a test's own `page.route` answers first. What no test answers gets the
+  // empty chart's answer, or is noted and fails the test: no call is left to reach a server.
+  context: async ({ context }, use) => {
+    const unstubbed: string[] = [];
+    await context.route("**/api/proxy/**", (route) => {
+      const method = route.request().method();
+      const { pathname, search } = new URL(route.request().url());
+      const answer = defaultAnswer(method, pathname);
+      if (answer) return route.fulfill(answer);
+      unstubbed.push(`${method} ${pathname}${search}`);
+      return route.fulfill({ status: 501, json: { error: "not stubbed" } });
+    });
+    await use(context);
+    expect(unstubbed, "calls that no stub answered").toEqual([]);
+  },
   page: async ({ page }, use) => {
     const hydrated = () =>
       page

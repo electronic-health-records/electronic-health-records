@@ -1,9 +1,12 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// The backend is stubbed per test via `page.route`, so no running Rust service
-// is needed. The production build is served by `vite preview`. Another project's
+// No running Rust service is needed: a test answers the calls it needs with `page.route`, and a call that no test
+// answers fails the test (tests/e2e/fixtures.ts). The servers' own proxy is pointed at a closed port, so that nothing
+// which gets past the browser's stubs reaches a service running on this machine. The production build is served by `vite preview`. Another project's
 // server may already hold 4173 on a shared machine: run with PW_PORT=4183.
 const PORT = Number(process.env.PW_PORT ?? 4173);
+/** The discard port, which `fetch` refuses to open: left unset, the proxy would call a service on port 1241. */
+const NO_API = "http://127.0.0.1:9";
 /** The same build with the theme cookie turned on (CQ-41); the other server has it off, as a deployment does by default. */
 export const THEME_COOKIE_URL = `http://localhost:${PORT + 1}`;
 
@@ -35,14 +38,14 @@ export default defineConfig({
     {
       command: `pnpm run build && pnpm exec vite preview --port ${PORT} --strictPort`,
       url: `http://localhost:${PORT}`,
-      env: { EHR_THEME_COOKIE: "" },
+      env: { EHR_THEME_COOKIE: "", EHR_API_URL: NO_API },
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
     },
     {
       command: `pnpm exec vite preview --port ${PORT + 1} --strictPort --bypass-lock`,
       url: THEME_COOKIE_URL,
-      env: { EHR_THEME_COOKIE: "true" },
+      env: { EHR_THEME_COOKIE: "true", EHR_API_URL: NO_API },
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
     },
