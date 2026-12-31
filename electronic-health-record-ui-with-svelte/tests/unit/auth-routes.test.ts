@@ -1,7 +1,7 @@
 // @vitest-environment node
 // The sign-in and sign-out routes when the session store does not answer (Redis down).
 import { isHttpError, type Cookies } from "@sveltejs/kit";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Auth } from "../../src/lib/auth";
 import { loadOidcConfig } from "../../src/lib/oidc";
 import { MemoryBackend } from "../../src/lib/session-backends";
@@ -13,6 +13,7 @@ vi.mock("#lib/auth-instance.js", async (original) => ({
   getAuth: () => current.auth,
 }));
 import { GET as login } from "../../src/routes/auth/login/+server";
+import { POST as logout } from "../../src/routes/auth/logout/+server";
 
 const ISSUER = "https://id.example/realms/ehr";
 const config = loadOidcConfig({
@@ -87,5 +88,52 @@ describe("a sign-in that cannot be started says which part failed", () => {
     expect(said.status).toBe(503);
     expect(said.message).toContain("session store");
     expect(said.message).not.toContain("identity provider");
+  });
+});
+
+describe("sign-out", () => {
+  // Outside SvelteKit's server build, `redirect` reads the page's origin.
+  beforeEach(() =>
+    vi.stubGlobal("window", {
+      location: { origin: "https://ehr.example" },
+    }),
+  );
+  afterEach(() => vi.unstubAllGlobals());
+
+  const post = (jar: ReturnType<typeof cookies>) =>
+    call(logout, "https://ehr.example/auth/logout", jar, {
+      method: "POST",
+      headers: { origin: "https://ehr.example" },
+    });
+
+  it("removes the cookie and goes to the first page", async () => {
+    current.auth = authWith(() => Response.json(discovery));
+    const jar = cookies();
+    const out = await post(jar);
+    expect(out).toMatchObject({ status: 303 });
+    expect(jar.delete).toHaveBeenCalledOnce();
+  });
+
+  it("removes the cookie when the session store does not answer, and says what may remain", async () => {
+    const backend = new MemoryBackend();
+    backend.deleteSession = async () => {
+      throw new Error("connect ECONNREFUSED");
+    };
+    current.auth = authWith(() => Response.json(discovery), backend);
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const jar = cookies();
+    // Returned, not thrown: SvelteKit sends a cookie change with a returned answer, not with a thrown error.
+    const answer = await post(jar);
+    expect(jar.delete).toHaveBeenCalledOnce();
+    expect(jar.delete.mock.calls[0]).toEqual([
+      expect.stringContaining("ehr_session"),
+      { path: "/", secure: true },
+    ]);
+    expect(answer).toBeInstanceOf(Response);
+    const said = answer as Response;
+    expect(said.status).toBe(503);
+    expect(await said.text()).toContain("may stay open");
+    expect(JSON.stringify(log.mock.calls)).not.toContain("MARKER");
+    log.mockRestore();
   });
 });

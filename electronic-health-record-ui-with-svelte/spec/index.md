@@ -187,6 +187,10 @@ for the new one; only sessions are refused at the cap. Somebody whose attempt wa
 provider is told the sign-in failed and starts again. No limit by address is applied here: a proxy in front can apply one.
 A sign-in that cannot be started says which part failed: `502` for the identity provider, `503` for the session store.
 
+**Sign-out with the session store down (H-025).** The session cookie is removed whatever the store does. If the session
+could not be ended on the server the answer is `503` in words, not the first page: the session may stay open until it
+times out, and so may the sign-in at the identity provider, so the reader is told to close the browser.
+
 **A session changes in one step (AD-13, EAD-2, 2026-12-23).** Requests and replicas that share a session never undo each
 other's writes. A request that counts as activity changes only the time, and a refresh changes only the tokens, each as one
 atomic step that applies only while the record is as it was read, and is otherwise done again on the newer record; a session

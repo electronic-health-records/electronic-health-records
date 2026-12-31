@@ -32,6 +32,12 @@ and add its link here.
 - Add [check-doc-claims.py](scripts/check-doc-claims.py) with [its tests](scripts/test_check_doc_claims.py) to the `docs-links` gate ([spec/local-ci.md](spec/local-ci.md)): it failed on both lines before the change.
 - Not done / not verified: nothing was built in the apps or the outbox. The check reads only these two edges; the diagram's other solid lines were not checked by it.
 
+## 2026-12-31 — Sign-out removes the cookie when the session store is down (H-025)
+
+- If Redis did not answer, sign-out failed with an error and left the session cookie in the browser. The cookie is now removed whatever happens, and the answer says that the session, and the sign-in at the identity provider, may remain.
+- Update the [UI specification](electronic-health-record-ui-with-svelte/spec/index.md) and `H-025` in [hazard-log.csv](governance/clinical-safety/hazard-log.csv).
+- Not done: the session is not ended later when the store comes back; the sentence is English only; tried with a failing store in a unit test only, not with a real Redis or browser.
+
 ## 2026-12-31 — Do not let a flood of sign-ins stop the next one (H-116)
 
 - With sessions in memory, 10,000 unfinished sign-ins, which anyone can start, made every new one fail, saying the identity provider was not reachable. A full list now drops its oldest attempt. A failure of the session store is now said as itself (503) and not as the provider's (502). Sessions are still refused at their cap.
