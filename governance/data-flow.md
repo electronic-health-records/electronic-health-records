@@ -25,7 +25,7 @@
 
 ## Where the data rests
 
-PostgreSQL 19 (clinical record, audit chain, idempotency keys, outbox). Redis is in `compose.yaml`; this note did not check what the service keeps there. Patient photos are stored in the database. Backups: none exist (see the [retention schedule](retention-schedule.md)).
+PostgreSQL 19 (clinical record, audit chain, idempotency keys, outbox). The service keeps nothing in Redis, and `compose.yaml` runs none; the clinician UI keeps sessions in memory unless `EHR_SESSION_REDIS_URL` names a Redis, which then holds them sealed under `EHR_SESSION_ENCRYPTION_KEY`. Patient photos are stored in the database. Backups: none exist (see the [retention schedule](retention-schedule.md)).
 
 ## Threats per flow (STRIDE, QA-10, DRAFT)
 

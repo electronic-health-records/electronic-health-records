@@ -83,6 +83,12 @@ and add its link here.
 - The test set `PAS_WORKING_DAYS`, which is not a setting, and checked two of the five names, so three checks could be deleted with it green. It now uses `PAS_NON_WORKING_DAYS` and asserts all five. Deleting the suspicion profile, triage target or calendar check makes it fail.
 - Test only: no behaviour changed.
 
+## 2026-12-31 — Take the unused Redis and SMTP settings out of compose.yaml (audit of 31 December, finding 36)
+
+- [compose.yaml](compose.yaml) passed four `SMTP_*` settings that nothing reads, ran a Redis that nothing was given the address of, and sent readers to a status page of counts for what is built. All three are gone; its header says how to give the UI a Redis of your own, and names the service specification. The README, FAQ, data-flow note and skill page no longer say the stack has a cache.
+- `check-compose-settings.py` now also fails on a name handed to the service or UI that neither reads, and on a service with no published port that no other service names; it reported the four names and Redis before the change.
+- Not done / not verified: the stack was not built or started after the change (`podman compose config` accepts it). The standalone `scripts/podman-redis.sh`, the test compose file and the example deployment keep their Redis; `compose.test.yaml` says itself that its one can go.
+
 ## 2026-12-31 — Pass the UI's settings through compose.yaml (audit of 31 December, finding 9)
 
 - The `ui` service of [compose.yaml](compose.yaml) listed only `EHR_API_URL`, so sign-in settings in the shell were dropped without a word, and against an API that requires a token the UI could show only public pages. It now passes on every setting of the UI's `src/env.ts` when the shell sets it, and its header says what signing in needs.

@@ -2,11 +2,10 @@
 # Do not deploy this file or copy its settings. operations/example-deployment shows how a deployment is put together.
 #
 # It runs the service as `production` so that the same refusals apply, and then allows what a deployment must not:
-#   - the database and the cache are spoken to in the clear (DB_ALLOW_INSECURE);
+#   - the database is spoken to in the clear (DB_ALLOW_INSECURE);
 #   - with no EHR_INTEGRITY_MAC_KEY the audit rows are not keyed, so whoever can write to the database can forge them
 #     (EHR_ALLOW_UNKEYED_AUDIT);
-#   - POSTGRES_PASSWORD is also the cache's and the Keycloak administrator's unless each is given its own
-#     (EHR_REDIS_PASSWORD, KEYCLOAK_ADMIN_PASSWORD).
+#   - POSTGRES_PASSWORD is also the Keycloak administrator's unless that is given its own (KEYCLOAK_ADMIN_PASSWORD).
 # So every port is published on 127.0.0.1, and no setting changes that.
 #
 #   POSTGRES_PASSWORD=change-me EHR_PASETO_KEYS_URL=https://auth.example.com/.well-known/paseto-keys \
@@ -25,12 +24,16 @@
 #
 # NOT FOR CLINICAL USE. This is a scaffold. Authorization is built beyond "has a valid token": a role gate on every
 # route, record-level decisions with care relationship, purpose and consent, and break-the-glass (service spec/index.md).
-# See spec/14-implementation-status.md and tasks.md for what is built and what is not.
+# Each project's specification says what is built (electronic-health-record-service-with-rust/spec/index.md), and
+# tasks.md what is left.
 #
 # To try the whole system with made-up patients in one command: sh scripts/try-it.sh up (docs/tutorials).
 #
 # Keycloak is the compose profile `keycloak`, development only (operations/keycloak/README.md). The standalone
-# scripts/podman-postgres.sh and scripts/podman-redis.sh run those two services without compose.
+# scripts/podman-postgres.sh runs the database without compose.
+#
+# There is no Redis here: the service has no cache, and the UI keeps sessions in memory unless EHR_SESSION_REDIS_URL
+# names a Redis of your own, with EHR_SESSION_ENCRYPTION_KEY (operations/example-deployment runs one).
 #
 # The UI is the compose profile `ui` (http://localhost:3000):
 #
@@ -92,10 +95,6 @@ x-api-environment: &api-environment
   EHR_TASK_RULES_FILE: ${EHR_TASK_RULES_FILE:-}
   # The deployment's own reasons for a missed appointment (TOML, the shape of missed_reasons.toml); blank is the built-in.
   EHR_MISSED_REASONS_FILE: ${EHR_MISSED_REASONS_FILE:-}
-  SMTP_HOST: ${SMTP_HOST:-localhost}
-  SMTP_PORT: ${SMTP_PORT:-587}
-  SMTP_USER: ${SMTP_USER:-}
-  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
   # Believe X-Forwarded-For only from the UI container (see the network at the end).
   TRUSTED_PROXIES: 10.89.240.250
 
@@ -127,28 +126,6 @@ services:
       timeout: 3s
       retries: 30
       start_period: 5s
-
-  # The cache. Not published on the host. It holds nothing that cannot be rebuilt.
-  redis:
-    image: docker.io/library/redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
-    read_only: true
-    tmpfs:
-      - /data:size=16m
-    cap_drop:
-      - ALL
-    security_opt:
-      - no-new-privileges:true
-    pids_limit: 64
-    mem_limit: 256m
-    cpus: "0.5"
-    command: ["redis-server", "--requirepass", "${EHR_REDIS_PASSWORD:-${POSTGRES_PASSWORD}}", "--save", "", "--appendonly", "no", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
-    healthcheck:
-      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASS\" --no-auth-warning ping | grep -q PONG"]
-      interval: 2s
-      timeout: 3s
-      retries: 30
-    environment:
-      REDIS_PASS: ${EHR_REDIS_PASSWORD:-${POSTGRES_PASSWORD}}
 
   # One-shot: applies the migrations compiled into the binary, then exits.
   # (Production does not migrate at start, on purpose.)

@@ -12,7 +12,10 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+SERVICE_NAMES = ROOT / "electronic-health-record-service-with-rust" / "src" / "setting_names.rs"
 UI_NAMES = ROOT / "electronic-health-record-ui-with-svelte" / "src" / "env.ts"
+# What the web framework reads for the service, which setting_names.rs does not list.
+FRAMEWORK_NAMES = {"APP_ENV", "DB_ALLOW_INSECURE", "DB_URL", "PORT", "TRUSTED_PROXIES"}
 # Names the compose file sets itself or leaves out on purpose, and why.
 NOT_PASSED = {
     "ui": {"EHR_API_URL": "the stack's own API"},
@@ -37,6 +40,43 @@ def mapping(text, *path):
         entry = re.fullmatch(rf" {{{indent + 2}}}([A-Za-z0-9_<]+):(.*)", line)
         if entry:
             found[entry[1]] = entry[2].strip()
+    return found
+
+
+def service_names():
+    listed = re.search(r"pub const READ: &\[&str\] = &\[(.*?)\n\];", SERVICE_NAMES.read_text(encoding="utf-8"), re.S)
+    names = set(re.findall(r'"(EHR_[A-Z0-9_]+)"', listed[1] if listed else ""))
+    if len(names) < 40:
+        raise SystemExit(f"found {len(names)} service settings: the scan is broken")
+    return names
+
+
+def unread(text, ui_names, api_names):
+    """Names handed to the service or the UI that neither reads."""
+    api = mapping(text, "x-api-environment") | mapping(text, "services", "api", "environment")
+    api.pop("<<", None)
+    ui = mapping(text, "services", "ui", "environment")
+    return [f"api: {n} is set and the service does not read it" for n in sorted(set(api) - api_names - FRAMEWORK_NAMES)] + [
+        f"ui: {n} is set and the UI does not read it" for n in sorted(set(ui) - ui_names)
+    ]
+
+
+def unused_services(text):
+    """A service with no published port is used only if another names it as a host, or waits for it to finish."""
+    found = []
+    names = list(mapping(text, "services"))
+    values = list(mapping(text, "x-api-environment").values())
+    for name in names:
+        if "environment" in mapping(text, "services", name):
+            values += mapping(text, "services", name)["environment"].split()  # an alias such as *api-environment
+            values += mapping(text, "services", name, "environment").values()
+    for name in names:
+        if "ports" in mapping(text, "services", name):
+            continue
+        host = any(re.search(rf"[@/]{re.escape(name)}(?=[:/]|$)", value) for value in values)
+        job = re.search(rf"\n +{re.escape(name)}:\n +condition: service_completed_successfully", text)
+        if not host and not job:
+            found.append(f"{name}: publishes no port, and no other service is given its address")
     return found
 
 
@@ -68,6 +108,37 @@ def problems(text, names, not_passed):
 
 
 def self_test():
+    stack = """x-api-environment: &api-environment
+  DB_URL: postgres://u@db:5432/x
+  SMTP_HOST: localhost
+
+services:
+  db:
+    image: x
+  cache:
+    image: docker.io/library/cache:8
+  job:
+    image: x
+  api:
+    environment:
+      <<: *api-environment
+    ports:
+      - "1:1"
+    depends_on:
+      job:
+        condition: service_completed_successfully
+  ui:
+    environment:
+      EHR_B:
+      EHR_OLD: x
+    ports:
+      - "2:2"
+"""
+    assert unused_services(stack) == ["cache: publishes no port, and no other service is given its address"]
+    assert unread(stack, {"EHR_B"}, {"EHR_A"}) == [
+        "api: SMTP_HOST is set and the service does not read it",
+        "ui: EHR_OLD is set and the UI does not read it",
+    ]
     text = """x-api-environment: &api-environment
   EHR_A: ${EHR_A:-}
   EHR_B:
@@ -95,7 +166,9 @@ services:
 def main(argv):
     if argv == ["--self-test"]:
         return self_test()
-    found = problems((ROOT / "compose.yaml").read_text(encoding="utf-8"), read_names(), NOT_PASSED)
+    text = (ROOT / "compose.yaml").read_text(encoding="utf-8")
+    names = read_names()
+    found = problems(text, names, NOT_PASSED) + unread(text, names["ui"], service_names()) + unused_services(text)
     for line in found:
         print(f"check-compose-settings: {line}", file=sys.stderr)
     if not found:
