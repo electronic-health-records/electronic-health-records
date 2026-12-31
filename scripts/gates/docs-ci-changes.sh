@@ -3,3 +3,4 @@
 set -eu
 cd "$(dirname "$0")/../.."
 sh scripts/test_ci_changes.sh
+python3 -B scripts/test_ci_which_jobs.py

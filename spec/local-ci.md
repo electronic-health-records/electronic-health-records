@@ -384,7 +384,9 @@ fewer inputs. A crash fails the run and its input is kept as an artefact. `check
 not in the job. It has no local gate: one minute of luck is not a check before a push.
 
 `ci-ok` waits on `changes` as well as every job, and stays the single required check. A job the `changes` job left out
-is `skipped`, which passes; a failed `changes` job fails `ci-ok`. `ci-ok` passes only on `success` and `skipped`: any
+is `skipped`, which passes; a failed `changes` job fails `ci-ok`. So the step that answers runs under `set -euo pipefail` and
+fails unless all five flags were answered: a failed `git diff` or classifier once read as "nothing to run"
+(`scripts/test_ci_which_jobs.py`, in `docs-ci-changes`; 2026-12-31). `ci-ok` passes only on `success` and `skipped`: any
 other result fails it, such as `abandoned`, GitHub's answer for a job no runner took.
 
 **Known inputs of the docs job (LC-20, 2026-12-10).** A project's own `CHANGELOG.md`, the generators

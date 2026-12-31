@@ -83,6 +83,12 @@ and add its link here.
 - The test set `PAS_WORKING_DAYS`, which is not a setting, and checked two of the five names, so three checks could be deleted with it green. It now uses `PAS_NON_WORKING_DAYS` and asserts all five. Deleting the suspicion profile, triage target or calendar check makes it fail.
 - Test only: no behaviour changed.
 
+## 2026-12-31 — Fail the CI step that picks jobs when it cannot answer (audit of 31 December, finding 32)
+
+- The `changes` step of [ci.yml](.github/workflows/ci.yml) runs under `set -euo pipefail` and fails unless all five flags are `true` or `false`. A failed `git diff` had set every flag to `false`, and a classifier that failed or said nothing left them empty; `ci-ok` accepts the skipped jobs.
+- [test_ci_which_jobs.py](scripts/test_ci_which_jobs.py), in `docs-ci-changes`, runs the step's own script as GitHub does; three of its five cases failed before the change. The step's entry in `check-gates.py` follows its new first line.
+- Not verified: the step has not yet run on GitHub with this change.
+
 ## 2026-12-30 — Name the kind of data accessed in every patient access-log entry (EHDS-4, H-009)
 
 - Add `what_for_resource` and `ALL_WHAT` in [me.rs](electronic-health-record-service-with-rust/src/controllers/me.rs) so `GET /api/me/patients/{id}/access-log` (both JSON and CSV) names the specific kind of data accessed for all 42 `policy::Resource` variants and every audited sub-resource (such as `Patient/photo` -> `"photograph"`, `PatientLink` -> `"record links"`, `AllergyIntolerance` -> `"allergies"`, `DiagnosticReport` -> `"test results"`, `AccessLog` -> `"access log"`), falling back to `"record"` only for unlabelled or unknown rows.

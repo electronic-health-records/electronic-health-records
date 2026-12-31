@@ -55,6 +55,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+      # A diff or a classifier that fails must fail this step: an empty answer reads as "no job to run", and
+      # `ci-ok` accepts a skipped job. The default shell has no pipefail.
       - id: which
         env:
           EVENT: ${{ github.event_name }}
@@ -63,6 +65,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
+          set -euo pipefail
           case "$EVENT" in
             push)
               from="$(gh run list --workflow ci.yml --branch "$BRANCH" --status success --limit 1 \
@@ -73,11 +76,15 @@ jobs:
           esac
           if [ -n "$from" ] && git cat-file -e "$from^{commit}" 2>/dev/null; then
             git diff --name-only "$from" HEAD | tee changed.txt
-            sh scripts/ci-changes.sh < changed.txt | tee -a "$GITHUB_OUTPUT"
+            sh scripts/ci-changes.sh < changed.txt | tee which.txt
           else
             echo "No base commit to compare with ($EVENT): every job runs."
-            printf 'rust=true\nservice=true\nui=true\nswift=true\nkotlin=true\n' | tee -a "$GITHUB_OUTPUT"
+            printf 'rust=true\nservice=true\nui=true\nswift=true\nkotlin=true\n' | tee which.txt
           fi
+          for flag in rust service ui swift kotlin; do
+            grep -qxE "$flag=(true|false)" which.txt || { echo "::error::no answer for '$flag': no job may be skipped on it"; exit 1; }
+          done
+          cat which.txt >> "$GITHUB_OUTPUT"
 
   matcher:
     name: Matcher (fmt, clippy, tests)
