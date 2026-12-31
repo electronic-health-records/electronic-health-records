@@ -786,7 +786,11 @@ default `0.95`) **and** `evidence.strength == proven`
 `contradicted` pairs are queued `pending` at any score. The bulk import
 always queues `pending`. `automerged` is a review disposition, as in the
 sibling registries: nothing in this service merges automatically, and
-the merge itself stays `POST /merge`. A re-scan refreshes `score` and
+the merge itself stays `POST /merge`. It is advice to merge, so the item
+is still undecided: `POST …/review-queue/{id}/decision` accepts a
+`pending` or an `automerged` item (the first verdict stands), the list
+takes `status=undecided` for both, and a screen must not say that the
+pair was merged. A re-scan refreshes `score` and
 `evidence` but never a stored `status`, so a pair first queued
 `pending` stays `pending` until an operator decides it.
 

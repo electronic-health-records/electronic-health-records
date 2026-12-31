@@ -23,7 +23,7 @@ import type {
   ProvidersInsight,
   ReviewQueueItem,
   ReviewQueueListResponse,
-  ReviewQueueStatus,
+  ReviewQueueFilter,
   ScoredRef,
   VariantsInsight,
 } from "./types";
@@ -414,7 +414,7 @@ export class CarePathwayRepository {
    * Even a page with no visible pairs can have a continuation.
    */
   async listReviewQueue(
-    options: { status?: ReviewQueueStatus; limit?: number } = {},
+    options: { status?: ReviewQueueFilter; limit?: number } = {},
     next?: string,
   ): Promise<ReviewQueueListResponse & { next: string | null }> {
     const path = "/api/care-pathways/review-queue";
@@ -432,15 +432,15 @@ export class CarePathwayRepository {
   }
 
   /**
-   * Decide one `pending` review item.
+   * Decide one undecided (`pending` or `automerged`) review item.
    *
    * @param id - The review-item id (not a pathway pid).
    * @param status - The verdict: `confirmed` (ready for merge — the
    *   operator still performs the merge separately, via `merge()`) or
    *   `rejected` (not a duplicate).
    * @returns The decided item.
-   * @throws {ApiError} 404 for an unknown id; 422 when the item is not
-   *   `pending` (first-writer-wins: a concurrent decision may have
+   * @throws {ApiError} 404 for an unknown id; 422 when the item was already
+   *   decided (first-writer-wins: a concurrent decision may have
    *   already resolved it).
    */
   decideReview(

@@ -237,7 +237,8 @@ async fn a_name_only_pair_is_consistent_and_stays_pending() {
     .await;
 }
 
-/// A pair sharing a DOI is `proven` and, at score `1.0`, `automerged`.
+/// A pair sharing a DOI is `proven` and, at score `1.0`, `automerged`. Nothing was merged, so it is still work: the
+/// `undecided` filter lists it and a person can decide it, once.
 #[tokio::test]
 #[serial]
 #[ignore = "requires PostgreSQL (config/test.yaml); run with: cargo test -- --ignored"]
@@ -255,6 +256,45 @@ async fn a_shared_identifier_is_proven_and_automerged() {
         assert_eq!(scanned["status"], "automerged");
         assert_eq!(listed["status"], "automerged");
         assert_eq!(listed["evidence"]["strength"], "proven");
+
+        let item_id = scanned["id"].as_str().expect("id").to_string();
+        let undecided: Value = request
+            .get("/api/care-pathways/review-queue?status=undecided")
+            .await
+            .json();
+        assert!(
+            undecided["items"]
+                .as_array()
+                .expect("items")
+                .iter()
+                .any(|i| i["id"] == item_id.as_str() && i["status"] == "automerged"),
+            "{undecided:?}"
+        );
+        let decision = format!("/api/care-pathways/review-queue/{item_id}/decision");
+        let rejected = request
+            .post(&decision)
+            .json(&json!({"status": "rejected"}))
+            .await;
+        assert_eq!(rejected.status_code(), 200, "{}", rejected.text());
+        assert_eq!(rejected.json::<Value>()["status"], "rejected");
+        // Decided once: the first verdict stands, and it is no longer work.
+        let again = request
+            .post(&decision)
+            .json(&json!({"status": "confirmed"}))
+            .await;
+        assert_eq!(again.status_code(), 422);
+        let after: Value = request
+            .get("/api/care-pathways/review-queue?status=undecided")
+            .await
+            .json();
+        assert!(
+            !after["items"]
+                .as_array()
+                .expect("items")
+                .iter()
+                .any(|i| i["id"] == item_id.as_str()),
+            "{after:?}"
+        );
     })
     .await;
 }

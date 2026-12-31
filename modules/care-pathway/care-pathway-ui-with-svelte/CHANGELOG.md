@@ -9,6 +9,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed — A pair advised for merging is not called merged (H-010)
+
+- The review queue opens on the pairs that need a decision, calls an
+  `automerged` one "Merge advised, not merged" and offers to decide it.
+
 ### Fixed — A save no longer replaces one you did not see (H-007)
 
 - The edit screen sends back the version it loaded. When somebody has saved

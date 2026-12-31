@@ -94,14 +94,14 @@ pub struct NewReviewItem {
 /// Outcome of a decision attempt on one review item.
 #[derive(Debug, Clone)]
 pub enum DecideOutcome {
-    /// The row moved from `pending` to the requested status. Boxed
+    /// The row moved from undecided to the requested status. Boxed
     /// (BLK-5: the `provenance` field pushed `ReviewQueueRow` past
     /// clippy's `large_enum_variant` threshold relative to the other
     /// variants) so `DecideOutcome` itself stays small.
     Decided(Box<ReviewQueueRow>),
     /// No row with that id exists.
     NotFound,
-    /// The row exists but is not `pending`; carries its current status.
+    /// The row exists but was already decided; carries its current status.
     AlreadyDecided(String),
 }
 
@@ -156,7 +156,7 @@ pub async fn upsert(db: impl Into<Db<'_>>, items: &[NewReviewItem]) -> Result<Ve
 }
 
 /// One page of the review queue, newest first, optionally filtered to
-/// one status token: up to `limit` rows after skipping `offset`. The order
+/// one status token, or to `undecided` (`pending` or `automerged`): up to `limit` rows after skipping `offset`. The order
 /// ends in the unique `id`, so a page boundary is stable. The controller
 /// takes `offset` and `limit` from a cursor page it signed, so neither is
 /// bounded here.
@@ -181,7 +181,8 @@ pub async fn list(
                 detection_method, score_breakdown, status, provenance,
                 evidence, reviewed_by, created_at AS \"created_at: _\", reviewed_at AS \"reviewed_at: _\"
          FROM review_queue
-         WHERE ($1::text IS NULL OR status = $1)
+         WHERE ($1::text IS NULL OR status = $1
+                OR ($1 = 'undecided' AND status IN ('pending', 'automerged')))
          ORDER BY created_at DESC, id
          LIMIT $2 OFFSET $3",
         status,
@@ -219,10 +220,12 @@ pub(crate) async fn members(
         .collect())
 }
 
-/// Record an operator decision on one `pending` review item.
+/// Record an operator decision on one undecided review item.
 ///
-/// The transition guard lives in the SQL (`WHERE status = 'pending'`),
-/// so concurrent decisions cannot double-apply: exactly one caller
+/// An item is undecided while it is `pending` or `automerged`: `automerged`
+/// is advice that the pair should be merged, and nothing has merged it. The
+/// transition guard lives in the SQL (`WHERE status IN ('pending',
+/// 'automerged')`), so concurrent decisions cannot double-apply: exactly one caller
 /// wins, the rest observe [`DecideOutcome::AlreadyDecided`].
 ///
 /// # Errors
@@ -239,7 +242,7 @@ pub async fn decide(
         ReviewQueueRow,
         "UPDATE review_queue
          SET status = $2, reviewed_by = $3, reviewed_at = now()
-         WHERE id = $1 AND status = 'pending'
+         WHERE id = $1 AND status IN ('pending', 'automerged')
          RETURNING id, record_id_a, record_id_b, match_score, match_quality,
                    detection_method, score_breakdown, status, provenance,
                    evidence, reviewed_by, created_at AS \"created_at: _\", reviewed_at AS \"reviewed_at: _\"",

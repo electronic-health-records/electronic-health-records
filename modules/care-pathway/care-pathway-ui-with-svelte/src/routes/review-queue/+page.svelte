@@ -21,7 +21,7 @@
   import { CarePathwayRepository } from "#lib/api/care-pathways.js";
   import { ApiError } from "#lib/api/client.js";
   import { t } from "#lib/i18n.svelte.js";
-  import type { ReviewQueueItem, ReviewQueueStatus } from "#lib/api/types.js";
+  import type { ReviewQueueItem, ReviewQueueFilter } from "#lib/api/types.js";
 
   const repo = CarePathwayRepository.withFetch();
 
@@ -32,7 +32,7 @@
   let table = $state<HTMLTableElement>();
   let latestRead = 0;
   let error = $state<string | null>(null);
-  let statusFilter = $state<ReviewQueueStatus | "">("pending");
+  let statusFilter = $state<ReviewQueueFilter | "">("undecided");
 
   /** Per-item decision state: submitting flag + any inline error. */
   let deciding = $state<Record<string, boolean>>({});
@@ -45,6 +45,22 @@
 
   function describe(err: unknown): string {
     return err instanceof Error ? err.message : String(err);
+  }
+
+  /**
+   * Still waiting for a verdict. `automerged` is advice to merge: nothing has
+   * merged the pair, so a person decides it like a pending one.
+   */
+  function undecided(status: string): boolean {
+    return status === "pending" || status === "automerged";
+  }
+
+  /** Whether a row still belongs in the list the filter asked for. */
+  function matchesFilter(status: string): boolean {
+    if (!statusFilter) return true;
+    return statusFilter === "undecided"
+      ? undecided(status)
+      : status === statusFilter;
   }
 
   /** Translated label for a wire status token; unknown tokens pass through. */
@@ -122,9 +138,9 @@
     decideErrors = { ...decideErrors, [item.id]: "" };
     try {
       const decided = await repo.decideReview(item.id, status);
-      if (statusFilter && decided.status !== statusFilter) {
+      if (!matchesFilter(decided.status)) {
         items = items.filter((i) => i.id !== item.id);
-        // The next signed offset now skips a still-pending row. Restart
+        // The next signed offset now skips a still-listed row. Restart
         // once, after any other in-flight decisions have settled.
         if (next) restartPending = true;
       } else {
@@ -167,6 +183,7 @@
       {t("reviewQueue.filterStatus")}
       <select bind:value={statusFilter} onchange={load} disabled={saving}>
         <option value="">{t("bulk.jobs.all")}</option>
+        <option value="undecided">{t("reviewQueue.status.undecided")}</option>
         <option value="pending">{t("reviewQueue.status.pending")}</option>
         <option value="confirmed">{t("reviewQueue.status.confirmed")}</option>
         <option value="rejected">{t("reviewQueue.status.rejected")}</option>
@@ -220,7 +237,7 @@
               <td>{statusLabel(item.status)}</td>
               <td>{new Date(item.created_at).toLocaleString()}</td>
               <td>
-                {#if item.status === "pending"}
+                {#if undecided(item.status)}
                   <div class="actions">
                     <button
                       type="button"

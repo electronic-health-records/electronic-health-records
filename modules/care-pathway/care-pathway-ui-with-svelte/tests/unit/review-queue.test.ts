@@ -106,7 +106,7 @@ describe("CarePathwayRepository review-queue methods", () => {
 });
 
 const path = "/api/care-pathways/review-queue";
-const continuation = `${path}?status=pending&cursor=opaque_2`;
+const continuation = `${path}?status=undecided&cursor=opaque_2`;
 const later = {
   ...sampleItem,
   id: "r2",
@@ -157,9 +157,9 @@ describe("review queue paging", () => {
     expect(view.queryByRole("alert")).toBeNull();
     expect(view.queryByText("Load more")).toBeNull();
     expect(fetch.mock.calls.map(([url]) => new URL(url).search)).toEqual([
-      "?status=pending",
-      "?status=pending&cursor=opaque_2",
-      "?status=pending&cursor=opaque_2",
+      "?status=undecided",
+      "?status=undecided&cursor=opaque_2",
+      "?status=undecided&cursor=opaque_2",
     ]);
   });
 
@@ -240,7 +240,28 @@ describe("review queue paging", () => {
     expect(view.getByText("b1")).toBeTruthy();
   });
 
-  it("waits for overlapping decisions before restarting the pending page once", async () => {
+  it("lists a pair advised for merging by default, as work still to do", async () => {
+    const advised = { ...sampleItem, status: "automerged" as const };
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(pageOf([advised]))
+      .mockResolvedValueOnce(
+        jsonResponse({ ...advised, status: "rejected" as const }),
+      );
+    vi.stubGlobal("fetch", fetch);
+    const view = render(ReviewQueue);
+    const reject = await view.findByText("Reject");
+    expect(new URL(fetch.mock.calls[0]![0]).search).toBe("?status=undecided");
+    expect(view.getByText("Confirm duplicate")).toBeTruthy();
+    const table = view.getByRole("table").textContent;
+    expect(table).toContain("Merge advised, not merged");
+    expect(table).not.toContain("Auto-merged");
+    await fireEvent.click(reject);
+    // Decided, so it is no longer work.
+    await waitFor(() => expect(view.queryByText("a1")).toBeNull());
+  });
+
+  it("waits for overlapping decisions before restarting the undecided page once", async () => {
     const hold = Promise.withResolvers<Response>();
     const fetch = vi
       .fn()
@@ -260,6 +281,6 @@ describe("review queue paging", () => {
       await view.findByText("No candidate pairs match this filter."),
     ).toBeTruthy();
     expect(fetch).toHaveBeenCalledTimes(4);
-    expect(new URL(fetch.mock.calls[3]![0]).search).toBe("?status=pending");
+    expect(new URL(fetch.mock.calls[3]![0]).search).toBe("?status=undecided");
   });
 });

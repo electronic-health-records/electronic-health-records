@@ -306,7 +306,7 @@ fn bulk_paths() -> Value {
                     "summary": "List the stored duplicate-review queue",
                     "description": "Pairs from imports and batch scans, newest first. With sign-in enforced, both pathways must be live and readable. The total counts visible pairs on this page. Follow the next link even after a short or empty page.",
                     "parameters": [
-                        { "name": "status", "in": "query", "required": false, "schema": { "type": "string", "enum": ["pending", "confirmed", "rejected", "automerged"] } },
+                        { "name": "status", "in": "query", "required": false, "schema": { "type": "string", "enum": ["undecided", "pending", "confirmed", "rejected", "automerged"] }, "description": "One stored status, or undecided for the pairs that still need a verdict (pending and automerged)." },
                         { "name": "cursor", "in": "query", "required": false, "schema": { "type": "string" }, "description": "Signed cursor from the next link." },
                         { "name": "limit", "in": "query", "required": false, "schema": { "type": "integer", "default": 100, "maximum": 500 } }
                     ],
@@ -319,10 +319,10 @@ fn bulk_paths() -> Value {
                 "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
                 "post": {
                     "tags": ["bulk"],
-                    "summary": "Decide one pending review item",
-                    "description": "Only a pending item can be decided. The first decision wins. With sign-in enforced, the writer must also be able to read both live pathways.",
+                    "summary": "Decide one undecided review item",
+                    "description": "Only a pending or automerged item can be decided (automerged is advice to merge; nothing has merged it). The first decision wins. With sign-in enforced, the writer must also be able to read both live pathways.",
                     "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "properties": { "status": { "type": "string", "enum": ["confirmed", "rejected"] } } } } } },
-                    "responses": { "200": { "description": "Decided item" }, "404": { "description": "Unknown or unavailable pair" }, "422": { "description": "Item is not pending" } }
+                    "responses": { "200": { "description": "Decided item" }, "404": { "description": "Unknown or unavailable pair" }, "422": { "description": "Item was already decided" } }
                 }
             }
     })

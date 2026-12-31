@@ -131,6 +131,13 @@ and add its link here.
 - [test_ci_which_jobs.py](scripts/test_ci_which_jobs.py), in `docs-ci-changes`, runs the step's own script as GitHub does; three of its five cases failed before the change. The step's entry in `check-gates.py` follows its new first line.
 - Not verified: the step has not yet run on GitHub with this change.
 
+## 2026-12-31 — A care pathway pair that is only advised for merging is not called merged (audit finding 6, care pathway H-010)
+
+- The batch scan stores `automerged` for a pair it advises merging. Nothing merges it, but the screen called it "Auto-merged", left it out of the default list and offered no decision, and the service refused one with `422`.
+- The screen says "Merge advised, not merged", the list opens on the pairs that still need a decision (the new `status=undecided`: `pending` and `automerged`), and `POST …/review-queue/{id}/decision` accepts either. The first decision still stands. The two changed queries have new offline query files.
+- Add care pathway hazard H-010 (`controlled-unreviewed`).
+- Not done / not verified: confirming a pair still does not merge it; no clinician or speaker has reviewed the wording, and every non-English string is machine-written; of the service's database tests only the review queue's were run, and the two offline query files were edited by hand, not regenerated with `cargo sqlx prepare`.
+
 ## 2026-12-31 — A medicine with no name is unchecked, not clear (audit finding 28, pharmacy H-002)
 
 - The interaction check dropped a blank entry from the medication list and did not say so, so a list with an unnamed medicine could come back with nothing found and nothing unchecked. It is now listed in `unchecked`, once, as an empty string, and a blank name in the knowledge base matches no blank medicine.

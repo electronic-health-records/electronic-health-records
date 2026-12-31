@@ -9,6 +9,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed — An `automerged` pair can still be decided (H-010)
+
+- `automerged` is advice to merge. The decision endpoint now accepts it as
+  it does `pending`, and the list takes `status=undecided` for both.
+
 ### Fixed — Enrolment, step and segment `updated_at` moves on a change (AD-53)
 
 - A database trigger moves it. Before, these answers gave the creation time.

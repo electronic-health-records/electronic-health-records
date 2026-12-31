@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE review_queue\n         SET status = $2, reviewed_by = $3, reviewed_at = now()\n         WHERE id = $1 AND status = 'pending'\n         RETURNING id, record_id_a, record_id_b, match_score, match_quality,\n                   detection_method, score_breakdown, status, provenance,\n                   evidence, reviewed_by, created_at AS \"created_at: _\", reviewed_at AS \"reviewed_at: _\"",
+  "query": "SELECT id, record_id_a, record_id_b, match_score, match_quality,\n                detection_method, score_breakdown, status, provenance,\n                evidence, reviewed_by, created_at AS \"created_at: _\", reviewed_at AS \"reviewed_at: _\"\n         FROM review_queue\n         WHERE ($1::text IS NULL OR status = $1\n                OR ($1 = 'undecided' AND status IN ('pending', 'automerged')))\n         ORDER BY created_at DESC, id\n         LIMIT $2 OFFSET $3",
   "describe": {
     "columns": [
       {
@@ -149,9 +149,9 @@
     ],
     "parameters": {
       "Left": [
-        "Uuid",
-        "Varchar",
-        "Varchar"
+        "Text",
+        "Int8",
+        "Int8"
       ]
     },
     "nullable": [
@@ -170,5 +170,5 @@
       true
     ]
   },
-  "hash": "4e7aff3bb94ee8d5d1ef728a76e6546f4ace3b83179867546f6003dda16fb589"
+  "hash": "7fdc9d695c95750e2aa800c62279907dd730f80e69c7b21895f646243ad5e32e"
 }

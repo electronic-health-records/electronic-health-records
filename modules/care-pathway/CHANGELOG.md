@@ -1,5 +1,10 @@
 # Changelog — Care Pathway
 
+## 2026-12-31 — A pair advised for merging is not called merged (H-010)
+
+- **Fixed:** the review screen called an `automerged` pair "Auto-merged" although nothing had merged it, hid it from the default list and let nobody decide it. It now says "Merge advised, not merged", is listed with the pairs still to decide (`status=undecided`, the default), and can be confirmed or rejected.
+- **Not done / not verified:** confirming still does not merge. The non-English words are machine-written and no speaker has reviewed them. No clinician has reviewed this.
+
 ## 2026-12-28 — An enrolment, step or segment says when it last changed (AD-53)
 
 - **Fixed:** nothing advanced their `updated_at`, so the API gave the creation time after a status change, a completed step or a closed segment. A database trigger now moves it. No screen here shows the field.

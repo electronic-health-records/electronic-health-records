@@ -408,12 +408,19 @@ export interface BulkExportRequest {
 
 /**
  * Review disposition of one queued duplicate pair, mirroring the Rust
- * `ReviewStatus` (`src/controllers/review_queue.rs`). `automerged` is
- * present for wire parity with the sibling entities — this service has
- * no auto-merge path, so it never actually appears.
+ * `ReviewStatus` (`src/controllers/review_queue.rs`). The batch scan stores
+ * `automerged` for a pair it advises merging (a high score with proven
+ * evidence). Nothing has merged it: it waits for a verdict like a
+ * `pending` one.
  */
 export type ReviewQueueStatus =
   "pending" | "confirmed" | "rejected" | "automerged";
+
+/**
+ * What the list can be filtered by: one stored status, or `undecided`
+ * (`pending` and `automerged`, the pairs still waiting for a verdict).
+ */
+export type ReviewQueueFilter = ReviewQueueStatus | "undecided";
 
 /**
  * One stored review-queue item, mirroring the Rust `ReviewQueueItem`.

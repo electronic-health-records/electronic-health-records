@@ -227,10 +227,13 @@ Cross-cutting UI rule for every `*-front-end-with-svelte` app:
 17. Duplicate review queue (`/review-queue`, CPFE-T8, landed
     2026-09-13, service spec §13 T-10): lists the stored candidate pairs
     from keyless imports and batch scans. The server filters by status
-    (pending, confirmed, rejected or automerged).
-    Each pathway in a pending pair is a link to its own
+    (pending, confirmed, rejected or automerged), or `undecided` (pending
+    and automerged), which is the list's default. `automerged` is advice to
+    merge, and nothing has merged the pair, so the screen calls it "Merge
+    advised, not merged" and offers the same actions as for a pending one.
+    Each pathway in an undecided pair is a link to its own
     `/[pid]` detail page (so an operator can actually see what is being
-    compared, not just its opaque id); pending rows offer **Confirm
+    compared, not just its opaque id); undecided rows offer **Confirm
     duplicate** / **Reject** actions, first-writer-wins (a `422` from a
     concurrent decision surfaces as an inline per-row message, not a
     page-level error). **Scope decision:** confirming a pair does
@@ -253,7 +256,7 @@ Cross-cutting UI rule for every `*-front-end-with-svelte` app:
     can mean that one pathway is no longer readable. Replace that row's
     links, score and controls with the inline error.
     A filter change or refresh starts over and ignores late responses
-    from the previous view. When a decision removes a pending row and
+    from the previous view. When a decision removes a listed row and
     there are more pages, reload the first page because the signed offset
     has shifted. A decision still never merges records.
 18. Screening & measure instrument picker (`/board` measure form and

@@ -56,7 +56,11 @@ async function stubReviewQueue(page: Page) {
 
     if (path === "/api/care-pathways/review-queue" && method === "GET") {
       const status = url.searchParams.get("status");
-      const items = status ? queue.filter((i) => i.status === status) : queue;
+      const wanted =
+        status === "undecided" ? ["pending", "automerged"] : [status];
+      const items = status
+        ? queue.filter((i) => wanted.includes(i.status))
+        : queue;
       return json({ items, total: items.length });
     }
     if (
@@ -105,7 +109,7 @@ test.describe("duplicate review queue", () => {
 
     await page.getByRole("button", { name: "Confirm duplicate" }).click();
 
-    // Under the default "Pending" filter, a decided row drops out of view
+    // Under the default "Needs a decision" filter, a decided row drops out of view
     // rather than lingering with stale action buttons.
     await expect(
       page.getByText("No candidate pairs match this filter."),
@@ -122,8 +126,8 @@ test.describe("duplicate review queue", () => {
 });
 
 const QUEUE = "/api/care-pathways/review-queue";
-const PENDING = `${QUEUE}?status=pending`;
-const MORE = `${PENDING}&cursor=signed_Ab-3`;
+const UNDECIDED = `${QUEUE}?status=undecided`;
+const MORE = `${UNDECIDED}&cursor=signed_Ab-3`;
 const EMPTY = "No candidate pairs match this filter.";
 const NEXT_PID = "44444444-4444-4444-8444-444444444444";
 const LATER_ITEM = {
@@ -156,10 +160,10 @@ test("an empty review page still leads to the next readable pair", async ({
   await more.press("Enter");
   await expect(page.getByRole("link", { name: NEXT_PID })).toBeFocused();
   await expect(more).toHaveCount(0);
-  expect(reads).toEqual([`/api/proxy${PENDING}`, `/api/proxy${MORE}`]);
+  expect(reads).toEqual([`/api/proxy${UNDECIDED}`, `/api/proxy${MORE}`]);
 });
 
-test("a pending decision restarts paging before the shifted row is skipped", async ({
+test("a decision restarts paging before the shifted row is skipped", async ({
   page,
 }) => {
   let decided = false;

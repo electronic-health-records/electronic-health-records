@@ -50,8 +50,9 @@ enum ReviewStatus {
     Confirmed,
     /// Rejected — not a duplicate.
     Rejected,
-    /// Auto-merge eligible: score at or above the auto-merge threshold
-    /// and evidence `Proven` (see [`initial_status`]).
+    /// Merge advised, not merged: score at or above the auto-merge
+    /// threshold and evidence `Proven` (see [`initial_status`]). Still
+    /// undecided.
     AutoMerged,
 }
 
@@ -421,7 +422,8 @@ async fn deduplicate(
 #[derive(Debug, Deserialize)]
 struct ReviewQueueListQuery {
     /// Optional status-token filter (`pending` / `confirmed` /
-    /// `rejected` / `automerged`).
+    /// `rejected` / `automerged`), or `undecided` for the pairs that
+    /// still need a verdict (`pending` and `automerged`).
     status: Option<String>,
 }
 
@@ -483,7 +485,10 @@ async fn get_review_queue(
     caller: MaybeAuthUser,
 ) -> Result<Response> {
     if let Some(status) = query.status.as_deref()
-        && !matches!(status, "pending" | "confirmed" | "rejected" | "automerged")
+        && !matches!(
+            status,
+            "undecided" | "pending" | "confirmed" | "rejected" | "automerged"
+        )
     {
         return Err(Error::CustomError(
             StatusCode::UNPROCESSABLE_ENTITY,
@@ -521,7 +526,7 @@ async fn get_review_queue(
     Ok(response)
 }
 
-/// One operator verdict for a `pending` review item.
+/// One operator verdict for an undecided review item.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 enum ReviewDecision {
@@ -538,11 +543,11 @@ struct ReviewDecisionRequest {
     status: ReviewDecision,
 }
 
-/// Decide one `pending` review item (`confirmed` or `rejected`).
+/// Decide one undecided review item (`confirmed` or `rejected`).
 ///
 /// `POST /api/care-pathways/review-queue/{id}/decision`. The transition
-/// guard is first-writer-wins in SQL: only a `pending` item can be
-/// decided; an already-decided item is `422`, an unknown id `404`. The
+/// guard is first-writer-wins in SQL: only a `pending` or `automerged`
+/// item can be decided; an already-decided item is `422`, an unknown id `404`. The
 /// reviewer identity is the verified bearer `sub` when present, and each
 /// decision writes a `review_decision` audit row.
 async fn review_decision(
@@ -593,7 +598,9 @@ async fn review_decision(
             StatusCode::UNPROCESSABLE_ENTITY,
             ErrorDetail::new(
                 "unprocessable_entity",
-                format!("item is `{current}`; only `pending` items can be decided"),
+                format!(
+                    "item is `{current}`; only `pending` and `automerged` items can be decided"
+                ),
             ),
         )),
     }
