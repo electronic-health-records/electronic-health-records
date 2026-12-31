@@ -164,6 +164,9 @@ pub struct Config {
     pub kept_answer: KeptAnswer,
     /// TLS, when configured: then the port speaks nothing else (IH-10).
     pub tls: Option<Arc<rustls::ServerConfig>>,
+    /// Whether `tls` was built with a client CA (`EHR_MLLP_TLS_CLIENT_CA_FILE`), so that a sender must present a
+    /// certificate. It is what the log at the start says; the check itself is in `tls`.
+    pub client_ca: bool,
     /// The names a client certificate must be valid for, one of them (`EHR_MLLP_TLS_CLIENT_NAMES`); empty checks none.
     pub client_names: Vec<String>,
     /// The processing id this deployment takes (`EHR_MLLP_PROCESSING_ID`: `P`, `T` or `D`), or any when unset (IH-2).
@@ -261,6 +264,7 @@ impl Config {
             max_frame: MAX_FRAME,
             kept_answer: KeptAnswer::Reject,
             tls: None,
+            client_ca: false,
             client_names: Vec::new(),
             processing_id: None,
             rules: SenderRules::default(),
@@ -272,6 +276,9 @@ impl Config {
     pub fn protection(&self) -> &'static str {
         if self.tls.is_none() {
             "it has no authentication or encryption"
+        } else if self.client_names.is_empty() && self.client_ca {
+            "it speaks TLS only, to a sender with a certificate from EHR_MLLP_TLS_CLIENT_CA_FILE; without \
+             EHR_MLLP_TLS_CLIENT_NAMES any such certificate is taken"
         } else if self.client_names.is_empty() {
             "it speaks TLS only; without EHR_MLLP_TLS_CLIENT_CA_FILE it does not know who is sending"
         } else {
@@ -359,6 +366,20 @@ impl Config {
                 );
             }
         };
+        // A value that names nothing is refused: taken as an empty list it would turn off the check it asks for.
+        for k in [
+            "EHR_MLLP_TLS_CLIENT_NAMES",
+            "EHR_MLLP_SENDING_APPLICATIONS",
+            "EHR_MLLP_VERSIONS",
+            "EHR_MLLP_EVENTS",
+            "EHR_MLLP_PATIENT_ID_TYPES",
+        ] {
+            if set(k).is_some_and(|v| v.split(',').all(|x| x.trim().is_empty())) {
+                return Err(format!(
+                    "{k} is set but names nothing; unset it or give at least one entry"
+                ));
+            }
+        }
         let client_names: Vec<String> =
             set("EHR_MLLP_TLS_CLIENT_NAMES").map_or_else(Vec::new, |v| {
                 v.split(',')
@@ -453,6 +474,7 @@ impl Config {
             agent,
             kept_answer,
             tls,
+            client_ca: set("EHR_MLLP_TLS_CLIENT_CA_FILE").is_some(),
             client_names,
             processing_id,
             rules,
@@ -948,6 +970,18 @@ mod tests {
             let e = Config::from_lookup(env(&all)).unwrap_err();
             assert!(e.contains(names), "{names}: {e}");
         };
+        // A list of only commas is not an empty list: it would turn off the check that the setting asks for.
+        for name in [
+            "EHR_MLLP_TLS_CLIENT_NAMES",
+            "EHR_MLLP_SENDING_APPLICATIONS",
+            "EHR_MLLP_VERSIONS",
+            "EHR_MLLP_EVENTS",
+            "EHR_MLLP_PATIENT_ID_TYPES",
+        ] {
+            for nothing in [",", " , ,"] {
+                refused(&[(name, nothing)], name);
+            }
+        }
         // AD-1: a visit or an account number is never a patient's, and a type is a code.
         for bad in ["VN", "mr,an", "M R", "MR;PI"] {
             refused(

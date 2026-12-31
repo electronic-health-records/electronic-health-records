@@ -2122,6 +2122,20 @@ fn a_tls_setting_that_cannot_be_used_stops_the_start() {
     .unwrap()
     .unwrap();
     assert!(secure.protection().contains("TLS only"));
+    // A client CA without names does check who is sending, and the log does not say the CA is missing.
+    let any_of_the_ca = config(vec![
+        ("EHR_MLLP_TLS_CERT_FILE", &cert),
+        ("EHR_MLLP_TLS_KEY_FILE", &key),
+        ("EHR_MLLP_TLS_CLIENT_CA_FILE", &ca),
+    ])
+    .unwrap()
+    .unwrap();
+    let said = any_of_the_ca.protection();
+    assert!(
+        said.contains("EHR_MLLP_TLS_CLIENT_CA_FILE")
+            && !said.contains("without EHR_MLLP_TLS_CLIENT_CA_FILE"),
+        "{said}"
+    );
     let plain = config(vec![]).unwrap().unwrap();
     assert!(
         plain

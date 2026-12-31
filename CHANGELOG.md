@@ -159,6 +159,12 @@ and add its link here.
 - The interaction check dropped a blank entry from the medication list and did not say so, so a list with an unnamed medicine could come back with nothing found and nothing unchecked. It is now listed in `unchecked`, once, as an empty string, and a blank name in the knowledge base matches no blank medicine.
 - Not done / not verified: nothing calls the crate yet, so no screen shows it; a caller has to word the empty string as "a medicine with no name"; no pharmacist or clinician has reviewed this.
 
+## 2026-12-31 — An HL7 list setting of only commas stops the start, and the log says what a client CA does (audit findings 19 and 21, H-021)
+
+- `EHR_MLLP_TLS_CLIENT_NAMES`, `_SENDING_APPLICATIONS`, `_VERSIONS`, `_EVENTS` or `_PATIENT_ID_TYPES` set to `,` gave an empty list, which turns the check off. Each is now a start error. With a client CA and no names the log said the CA was missing; it now says any certificate from it is taken ([mllp.rs](electronic-health-record-service-with-rust/src/mllp.rs)). `mllp::Config` has a new public field, `client_ca`.
+- Red first: both tests failed before the change.
+- Not done: two tests in `tests/mllp_feed.rs` (the log capture one and the queue one) failed in runs with two test threads and passed alone and with one thread; they were not changed.
+
 ## 2026-12-31 — A FHIR update no longer removes "no middle name" (audit finding 18, H-002)
 
 - FHIR has no place for `no_middle_name`, so a resource sent back as it was read removed it. A FHIR `PUT` now keeps it on a name sent with the same family, given names and called-by name; a changed name does not keep it ([fhir.rs](electronic-health-record-service-with-rust/src/controllers/fhir.rs)).
