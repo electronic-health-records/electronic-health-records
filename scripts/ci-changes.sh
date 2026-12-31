@@ -14,9 +14,9 @@
 #
 # A path it does not know sets everything, so a new kind of file runs everything until it is listed here. Documents set
 # neither in CI, except the ones a project's tests read: those set that project. `scripts/test_ci_changes.sh` scans
-# the tests for files they read outside their own directory and fails if one would set nothing, so this list cannot
-# fall behind a new census test. The docs, secret-scan, toolchain and hazard-log jobs run on every push regardless,
-# and the nightly run (`schedule` in ci.yml) runs everything.
+# every project's code and tests for the files they name (scripts/ci-test-reads.py) and fails if a change to one would
+# not run them. It reads literal paths, so a path put together some other way is not seen. The docs, secret-scan,
+# toolchain and hazard-log jobs run on every push regardless, and the nightly run (`schedule` in ci.yml) runs everything.
 set -eu
 mode="ci"
 case "${1:-}" in
@@ -52,6 +52,32 @@ l_script_docs=false
 while IFS= read -r path; do
   [ -n "$path" ] || continue
   case "$path" in
+    # Documents that a project's tests read, so more than the docs job (scripts/test_ci_changes.sh finds them). They
+    # come first, above the rules that send a document to the docs job alone.
+    spec/features/* | operations/hl7/samples/README.md)
+      rust=true
+      service=true
+      l_service=true
+      l_docs=true ;;
+    modules/patient-administration-system/LICENSE.md | \
+    modules/patient-administration-system/SECURITY.md | \
+    modules/patient-administration-system/spec/figures.md | \
+    modules/patient-administration-system/spec/locales.md | \
+    modules/patient-administration-system/governance/retention-schedule.md | \
+    modules/patient-administration-system/governance/translation-review.md | \
+    modules/patient-administration-system/operations/*.md)
+      rust=true
+      l_pas=true
+      l_docs=true ;;
+    modules/care-pathway/entity-ref-with-rust/README.md)
+      rust=true
+      l_cpw=true
+      l_docs=true ;;
+    # The READMEs of the published crates that the service's crate_pages test reads.
+    modules/vaccinations/vaccination-safety-with-rust/README.md | modules/nutrition/nutrition-safety-with-rust/README.md)
+      rust=true
+      l_mods=true
+      l_docs=true ;;
     # Known inputs of the docs job only (LC-20): a project's changelog, the generators of the generated documents and
     # the docs gates. Named here, above the project directories and the catch-all, so a handoff commit does not
     # compile every project. The docs job runs on every push. A test that came to read one of these would fail

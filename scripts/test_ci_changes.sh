@@ -3,10 +3,9 @@
 #
 # 1. Fixed cases: documents skip the build jobs, changes to the matcher's tests skip service DB/FHIR/container jobs, each
 #    project's files run its jobs, an unknown file runs everything, and --local-projects maps changed paths locally.
-# 2. A census of what the tests read: every file outside a project's own directory that its tests or source name
-#    (a "../path" literal, or a join("dir/...") from the repository root) must run that project's jobs when it
-#    changes (and `service=true` when the reading test file has `#[ignore` DB/FHIR tests). A new test that reads a
-#    document fails here until ci-changes.sh lists the document.
+# 2. A census of what the tests read: every tracked file that a project's code or tests name, in every project
+#    (scripts/ci-test-reads.py), must run that project's jobs when it changes (and `service=true` when the reading
+#    test file has `#[ignore` DB/FHIR tests). A new test that reads a document fails here until ci-changes.sh lists it.
 set -eu
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
@@ -46,6 +45,14 @@ check "nothing changed" "rust=false service=false ui=false swift=false kotlin=fa
 check "documents only" "rust=false service=false ui=false swift=false kotlin=false" tasks.md plan.md spec/16-open-questions.md governance/hazard-log/x.md \
   locales/en-us/communications/github-discussions/general.txt llms.txt
 check "a new list of known exploited vulnerabilities scans both images" "rust=false service=true ui=true swift=false kotlin=false" governance/known-exploited-cves.txt
+check "a feature file, which the service runs (audit 10)" "rust=true service=true ui=false swift=false kotlin=false" spec/features/refused-disclosure.feature
+check_local "a feature file" "service docs" spec/features/refused-disclosure.feature
+check "the HL7 samples page, which the service's test reads" "rust=true service=true ui=false swift=false kotlin=false" operations/hl7/samples/README.md
+check "a care pathway crate's README, which its test reads" "rust=true service=false ui=false swift=false kotlin=false" modules/care-pathway/entity-ref-with-rust/README.md
+for doc in SECURITY.md LICENSE.md spec/figures.md spec/locales.md governance/retention-schedule.md governance/translation-review.md; do
+  check "patient administration's $doc, which its tests read" "rust=true service=false ui=false swift=false kotlin=false" "modules/patient-administration-system/$doc"
+done
+check "a published crate's README, which the service's test reads" "rust=true service=false ui=false swift=false kotlin=false" modules/vaccinations/vaccination-safety-with-rust/README.md modules/nutrition/nutrition-safety-with-rust/README.md
 check "the hazard log alone" "rust=false service=false ui=false swift=false kotlin=false" governance/clinical-safety/hazard-log.csv
 check "the matcher's library runs the service, which builds it by path (MB-1)" "rust=true service=true ui=false swift=false kotlin=false" electronic-health-record-matcher-with-rust/src/lib.rs
 check "the matcher's manifest too" "rust=true service=true ui=false swift=false kotlin=false" electronic-health-record-matcher-with-rust/Cargo.toml
@@ -145,67 +152,51 @@ else
   fails=$((fails + 1))
 fi
 
-# The census: (flag, path read) for every read outside the project's directory.
-# If a service test file holds #[ignore] (DB/FHIR tests), require `service` too, not only `rust`.
-reads="$(python3 - <<'EOF'
-import os, re
-root = os.getcwd()
-projects = {
-    "electronic-health-record-matcher-with-rust": "rust",
-    "electronic-health-record-service-with-rust": "rust",
-    "electronic-health-record-ui-with-svelte": "ui",
-}
-up = re.compile(r'"\.\./([^"]+)"')
-joined = re.compile(r'join\(\s*"([^"]+)"\s*\)')
-found = set()
-for project, flag in projects.items():
-    for base in ("src", "tests"):
-        top = os.path.join(root, project, base)
-        for dirpath, _, files in os.walk(top):
-            for name in files:
-                if not name.endswith((".rs", ".ts")):
-                    continue
-                text = open(os.path.join(dirpath, name), encoding="utf-8").read()
-                flags = [flag]
-                if project == "electronic-health-record-service-with-rust" and "#[ignore" in text:
-                    flags.append("service")
-                for path in up.findall(text):
-                    if not path.startswith("../") and os.path.exists(os.path.join(root, path)):
-                        for f in flags:
-                            found.add((f, path))
-                for path in joined.findall(text):
-                    first = path.split("/")[0]
-                    if (first and os.path.exists(os.path.join(root, first))
-                            and not os.path.exists(os.path.join(root, project, first))
-                            and os.path.exists(os.path.join(root, path))):
-                        for f in flags:
-                            found.add((f, path))
-for flag, path in sorted(found):
-    if os.path.isdir(os.path.join(root, path)):
-        path = path.rstrip("/") + "/any"
-    print(flag, path)
-EOF
-)"
+# The census: what each project's code and tests name (scripts/ci-test-reads.py), in every project.
+reads="$(python3 -B scripts/ci-test-reads.py)"
 count=0
-while read -r flag path; do
+last=
+ci=
+local_names=
+while read -r flag name path; do
   [ -n "$flag" ] || continue
   count=$((count + 1))
-  case " $(classify "$path") " in
+  if [ "$path" != "$last" ]; then
+    last=$path
+    ci=" $(classify "$path") "
+    local_names=" $(local_projects "$path") "
+  fi
+  case "$ci" in
     *" $flag=true "*) ;;
     *)
       echo "FAIL: $path is read by the $flag tests, and a change to it would not run them (list it in scripts/ci-changes.sh)" >&2
       fails=$((fails + 1))
       ;;
   esac
+  [ "$name" = - ] && continue
+  case "$local_names" in
+    *" $name "*) ;;
+    *)
+      echo "FAIL: $path is read by the $name tests, and a local run would not run them (list it in scripts/ci-changes.sh)" >&2
+      fails=$((fails + 1))
+      ;;
+  esac
 done <<EOF
 $reads
 EOF
-if [ "$count" -lt 5 ]; then
-  echo "FAIL: the census found only $count reads outside a project; the scan is broken" >&2
-  fails=$((fails + 1))
-else
-  echo "ok: $count files read across projects each run the projects that read them"
-fi
+# A scan that sees too little passes anything: it must find these, one for each way of naming a file.
+for seen in spec/features/refused-disclosure.feature operations/hl7/samples/README.md \
+  modules/patient-administration-system/spec/locales.md modules/patient-administration-system/SECURITY.md \
+  modules/care-pathway/entity-ref-with-rust/README.md modules/vaccinations/vaccination-safety-with-rust/README.md; do
+  case "$reads" in
+    *" $seen"*) ;;
+    *)
+      echo "FAIL: the census does not see that $seen is read; the scan is broken" >&2
+      fails=$((fails + 1))
+      ;;
+  esac
+done
+echo "census: $count reads checked"
 
 if [ "$fails" -ne 0 ]; then
   echo "$fails check(s) failed" >&2

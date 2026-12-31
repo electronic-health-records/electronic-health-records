@@ -395,10 +395,11 @@ their own that sets nothing, above the project directories and the catch-all. Be
 changelog, `generate-status.sh` and its output) compiled every project and built both containers.
 
 **Keeping it honest.** `scripts/test_ci_changes.sh` (the `docs-ci-changes` gate and a step of CI's docs job) has fixed
-cases, and a census. It finds every file a project's tests or source name outside the project's own directory, as a
-`"../path"` literal or a `join("dir/...")` from the repository root, and fails unless a change to that file runs the
-project that reads it. It found 10 such files, among them one a hand-made list had missed: a UI test reads the
-service's `electronic-health-record-domain/src/adjustments.rs`. Run with `SECURITY.md` dropped from the list, it failed.
+cases, and a census. `scripts/ci-test-reads.py` finds every tracked file that the code and tests of any project name,
+inside the project or outside it, and the test fails unless a change to that file sets the flag of the project that
+reads it, and names that project in a local run (not for a file of another project: the local run defers those censuses
+to CI). Until 2026-12-31 it scanned three projects and only outside each one, so changing a feature file the service
+runs, the HL7 samples page, or a document that a module's tests read started no test job.
 
 **Measured 2026-11-15.** The documents-only push `792d5dc` ran the docs, secret-scan, toolchain and `changes` jobs, two
 CodeQL runners that skipped their steps, and `ci-ok`; the 11 build and test jobs were skipped. It took **0.6
@@ -410,8 +411,8 @@ UI job, pnpm audit and CodeQL for JavaScript) and about 21 on a UI-only push. Th
 average, some 16% of LC-1's median**. The wall time of a code push does not change: the container build still sets
 it. The estimate takes one run's job times as typical and the last 200 commits as the future mix.
 
-**Not done:** the census sees only literal paths; a path built at
-run time would escape it, and the nightly run is then the backstop.
+**Not done:** the census sees only literal paths, joined literals and a directory's own documents; a path built at
+run time, or a test that walks a whole tree, escapes it, and the nightly run is then the backstop.
 
 ## A preflight (LC-12, built 2026-11-15)
 

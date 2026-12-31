@@ -83,6 +83,12 @@ and add its link here.
 - The test set `PAS_WORKING_DAYS`, which is not a setting, and checked two of the five names, so three checks could be deleted with it green. It now uses `PAS_NON_WORKING_DAYS` and asserts all five. Deleting the suspicion profile, triage target or calendar check makes it fail.
 - Test only: no behaviour changed.
 
+## 2026-12-31 — Run the tests that read a document when it changes (audit of 31 December, finding 10)
+
+- A change to a feature file the service executes, the HL7 samples page, or a document a module's tests read was classed as documents only: no test job ran and `ci-ok` was green. [ci-changes.sh](scripts/ci-changes.sh) now runs the reading project for `spec/features/`, the samples page, nine patient administration documents and pages, a care pathway crate's README, and the vaccinations and nutrition READMEs that `crate_pages` reads (the last two, and `operations/`, were not in the report).
+- The census in `test_ci_changes.sh` scanned three projects and only outside each one. It now uses [ci-test-reads.py](scripts/ci-test-reads.py) over every project; with the old rules it failed on each of the files above.
+- Not done / not verified: the census reads literal paths and a named directory's own documents, so a path built at run time or a walk of a whole tree is still left to the nightly run. No run on GitHub.
+
 ## 2026-12-31 — Pass the service's settings through compose.yaml (audit of 31 December, finding 23)
 
 - [compose.yaml](compose.yaml) listed only some of the service's `EHR_*` settings, so the other 44 (the MLLP listener, Keycloak, packs, rate limits, the second factor and the rules files among them) set in the shell were dropped without a word. Each is now passed on when set, and absent otherwise.
