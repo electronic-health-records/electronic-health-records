@@ -7,3 +7,6 @@ python3 scripts/check-ids.py .
 python3 scripts/test_split_changelog.py
 python3 scripts/check-skill-locales.py
 python3 scripts/check-mobile-words.py
+# What the documents claim is built, against the tree (audit of 31 December 2026).
+python3 scripts/test_check_doc_claims.py
+python3 scripts/check-doc-claims.py

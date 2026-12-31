@@ -141,7 +141,7 @@ flowchart LR
   clinician --> apps
   ui -- signs in --> idp
   ui --> api
-  apps --> api
+  apps -. no HTTP client yet .-> api
   sender --> mllp
   api --> policy
   fhir --> policy
@@ -152,7 +152,7 @@ flowchart LR
   fhir --> db
   mllp --> db
   audit --> db
-  db --> outbox
+  db -. nothing enqueues yet .-> outbox
   outbox -. subscriptions and webhooks .-> others
   api -.-> search
   api -.-> terms

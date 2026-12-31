@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-31 — Draw the two unbuilt paths in the README diagram as dashed (audit finding 15)
+
+- The [README](README.md) diagram drew the phone apps calling the API, and the database feeding the outbox, as solid lines, which its own legend reads as built and tested. Neither app has an HTTP client, and nothing calls `outbox::enqueue`. Both lines are now dashed and say why.
+- Add [check-doc-claims.py](scripts/check-doc-claims.py) with [its tests](scripts/test_check_doc_claims.py) to the `docs-links` gate ([spec/local-ci.md](spec/local-ci.md)): it failed on both lines before the change.
+- Not done / not verified: nothing was built in the apps or the outbox. The check reads only these two edges; the diagram's other solid lines were not checked by it.
+
 ## 2026-12-30 — Name the kind of data accessed in every patient access-log entry (EHDS-4, H-009)
 
 - Add `what_for_resource` and `ALL_WHAT` in [me.rs](electronic-health-record-service-with-rust/src/controllers/me.rs) so `GET /api/me/patients/{id}/access-log` (both JSON and CSV) names the specific kind of data accessed for all 42 `policy::Resource` variants and every audited sub-resource (such as `Patient/photo` -> `"photograph"`, `PatientLink` -> `"record links"`, `AllergyIntolerance` -> `"allergies"`, `DiagnosticReport` -> `"test results"`, `AccessLog` -> `"access log"`), falling back to `"record"` only for unlabelled or unknown rows.

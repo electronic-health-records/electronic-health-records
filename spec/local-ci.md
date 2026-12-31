@@ -186,6 +186,11 @@ wordings are read, so a new way of saying "now" is not caught, and history ("sin
 changelogs, task lists, plans, audits, release notes and blog posts. So bumping a crate or the toolchain means editing the
 sentences that name it, and the failure lists them.
 
+`scripts/check-doc-claims.py` (in the `docs-links` gate) compares a few claims about what is built with the tree. In the
+README's diagram a solid line means built, so a solid line from the phone apps needs an HTTP client in them, and a solid
+line into the outbox needs a caller of `outbox::enqueue` in the service. Only what it names is read: it does not show
+that any other sentence is true.
+
 `scripts/check-publish-age-waivers.py` (EH-28, in the `docs-gates` gate) keeps [the register of publish-age
 waivers](../docs/security/publish-age-waivers.md): each `minimumReleaseAgeExclude` entry is named there, and each
 changelog section that uses an override spelling has a row with its date. It reads what was written down; it does not
