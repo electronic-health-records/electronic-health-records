@@ -137,8 +137,9 @@ async fn vaccinations_are_recorded_whole_and_the_schedule_follows_what_is_record
         let polio = standing(&after, "polio");
         assert_eq!((&polio["state"], &polio["counted"]), (&json!("not-yet"), &json!([days_ago(10)])));
         assert_eq!(polio["day"], days_ago(-18), "28 days after the first");
-        // Rotavirus is offered up to fifteen weeks, and none is recorded: due, by what is recorded here.
-        assert_eq!(standing(&after, "rotavirus")["state"], "due");
+        // No dose against rotavirus, and nobody recorded that there was none before: unknown, never due (VX-1).
+        let rotavirus = standing(&after, "rotavirus");
+        assert_eq!((&rotavirus["state"], &rotavirus["why"]), (&json!("unknown"), &json!("nothing-recorded")));
 
         // The day was wrong: a new version, with a reason, and a stale one is a 409.
         let one = format!("{list}/{id}");

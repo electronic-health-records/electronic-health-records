@@ -686,6 +686,15 @@ fn history(standing: &[&VaccinationRecord]) -> rules::History {
     }
 }
 
+/// Whether anybody looked at this disease: a dose of its own, or an entry that there was none before. A dose against
+/// something else says nothing of it, and nor does one that was not given.
+fn looked_at(standing: &[&VaccinationRecord], disease: Disease) -> bool {
+    standing.iter().any(|r| {
+        r.outcome == Outcome::NoneBefore
+            || (r.outcome == Outcome::Given && r.against.contains(&disease))
+    })
+}
+
 /// Why nothing can be told, before any schedule is looked at.
 fn nothing_to_go_on(
     standing: &[&VaccinationRecord],
@@ -746,7 +755,11 @@ pub fn stand(
                 out.state = State::NotCovered;
                 out.why = None;
             } else if nothing.is_none() {
-                one(&mut out, course, &standing, birth, today);
+                if looked_at(&standing, out.against) {
+                    one(&mut out, course, &standing, birth, today);
+                } else {
+                    out.why = Some(Why::NothingRecorded);
+                }
             }
             Some(out)
         })
@@ -1126,6 +1139,41 @@ mod tests {
         assert_eq!(
             why(&[given(&[Disease::Polio], "2025-12-31")], true, born),
             Why::DaysDoNotFit
+        );
+    }
+
+    #[test]
+    fn a_disease_with_no_dose_of_its_own_is_unknown_until_somebody_recorded_none_before() {
+        let born = "2025-01-10";
+        let flu = given(&[Disease::Influenza], "2026-10-01");
+        for disease in [Disease::Polio, Disease::Tetanus, Disease::Measles] {
+            let s = at(std::slice::from_ref(&flu), born, "2026-12-24", disease);
+            assert_eq!(
+                (s.state, s.why),
+                (State::Unknown, Some(Why::NothingRecorded)),
+                "{disease:?}"
+            );
+        }
+        // A dose that was not given is no dose of its own either.
+        let refused = VaccinationRecord {
+            outcome: Outcome::NotGiven,
+            because: Some("w".into()),
+            ..given(&[Disease::Polio], "2026-03-10")
+        };
+        assert_eq!(
+            at(&[flu.clone(), refused], born, "2026-12-24", Disease::Polio).why,
+            Some(Why::NothingRecorded)
+        );
+        // Somebody looked and found none before: now it can be told.
+        assert_eq!(
+            at(
+                &[flu, none_before("2026-09-01")],
+                born,
+                "2026-12-24",
+                Disease::Polio
+            )
+            .state,
+            State::Overdue
         );
     }
 

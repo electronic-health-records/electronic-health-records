@@ -159,6 +159,13 @@ and add its link here.
 - The interaction check dropped a blank entry from the medication list and did not say so, so a list with an unnamed medicine could come back with nothing found and nothing unchecked. It is now listed in `unchecked`, once, as an empty string, and a blank name in the knowledge base matches no blank medicine.
 - Not done / not verified: nothing calls the crate yet, so no screen shows it; a caller has to word the empty string as "a medicine with no name"; no pharmacist or clinician has reviewed this.
 
+## 2026-12-31 — One vaccine no longer turns every other disease from unknown to overdue (audit finding 5, H-109)
+
+- A single influenza dose made seven other diseases, polio among them, "overdue" since the first birthday. A disease with no dose of its own is now `unknown` (`nothing-recorded`) unless somebody recorded `none-before` ([vaccination.rs](electronic-health-record-service-with-rust/electronic-health-record-domain/src/vaccination.rs)).
+- Red first: the new domain test gave `Overdue` before the change. One assertion in `tests/http_vaccinations.rs` expected rotavirus to be `due` with no rotavirus entry and no `none-before`; it now expects `unknown`.
+- **For a clinician:** whether a disease with no entry should stay unknown, and whether a dose only reported should count as somebody having looked (it does).
+- Not done: the schedule rules library in `modules/vaccinations` is unchanged, so another caller of it must make the same choice; the screen says "nothing is recorded" for such a disease, with no new wording; not clinically reviewed.
+
 ## 2026-12-31 — A free-text dose no longer becomes a wrong FHIR quantity (audit finding 4, H-109)
 
 - `1 000 IU` went out as 1 (unit "000 IU"), and `0.5 - 1.0 mL`, `1 of 2` and `1 / 2 vial` as 0.5 or 1, with nothing in the note. A `doseQuantity` is now given only for one plain amount with at most one word of unit, and the recorded words are always in `note` ([decimal.rs](electronic-health-record-service-with-rust/electronic-health-record-domain/src/decimal.rs), [fhir_immunization.rs](electronic-health-record-service-with-rust/src/interop/fhir_immunization.rs)); R5 is converted from the same resource.
