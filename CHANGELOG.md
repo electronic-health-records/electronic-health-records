@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-31 — Stop the API surface page calling served routes "planned" (audit finding 16)
+
+- [spec/09-api-surface.md](spec/09-api-surface.md) marked `/api/patients`, `/api/patients/{id}`, the FHIR R4 types and `Patient/$match` as planned. They are served. The rows now say what `openapi.json` serves, `/fhir/R5/Immunization` is listed, and the paths that need no token name `/_dependencies` and `/metrics` beside the health probes.
+- [check-doc-claims.py](scripts/check-doc-claims.py) now compares that page with `openapi.json`; it failed on all of this before the change.
+- Not done / not verified: the other rows' descriptions were not re-read against the handlers, and `/api` paths that no row names are not looked for (the page lists a selection; `openapi.json` is the full list).
+
 ## 2026-12-31 — Draw the two unbuilt paths in the README diagram as dashed (audit finding 15)
 
 - The [README](README.md) diagram drew the phone apps calling the API, and the database feeding the outbox, as solid lines, which its own legend reads as built and tested. Neither app has an HTTP client, and nothing calls `outbox::enqueue`. Both lines are now dashed and say why.

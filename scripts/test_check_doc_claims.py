@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests for check-doc-claims.py: a made-up tree, one disagreement at a time."""
 
+import json
 import os
 import subprocess
 import sys
@@ -12,11 +13,26 @@ SERVICE = "electronic-health-record-service-with-rust"
 SWIFT = "electronic-health-record-mobile-app-with-swift"
 
 
+def openapi(*paths, public=("/_dependencies", "/_health/live", "/metrics")):
+    body = {p: {"get": {}} for p in paths}
+    body.update({p: {"get": {"x-ehr-public": True}} for p in public})
+    return json.dumps({"paths": body})
+
+
+def surface(*rows, sentence="All routes except the probes, `/_dependencies` and `/metrics` require a valid bearer token (built)."):
+    table = "".join(f"| {name} | GET | {status} |\n" for name, status in rows)
+    return f"## 9. API Surface\n\n| Path | Method | Status |\n|---|---|---|\n{table}\n{sentence}\n"
+
+
 def diagram(*edges):
     return "# Record\n\n```mermaid\nflowchart LR\n" + "".join(f"  {e}\n" for e in edges) + "```\n"
 
 
 TREE = {
+    f"{SERVICE}/openapi.json": openapi("/api/patients", "/fhir/R4/Patient/$match", "/fhir/R5/Immunization"),
+    "spec/09-api-surface.md": surface(("`/api/patients`", "built"),
+                                      ("`/fhir/R4/Patient/$match`, `/fhir/R5/Immunization`", "built"),
+                                      ("`_history`, `$export`", "planned (IO-)")),
     "README.md": diagram("apps -.-> api", "db -. nothing enqueues yet .-> outbox", "ui -- signs in --> idp"),
     f"{SERVICE}/src/outbox.rs": "//! Nothing calls [`enqueue`] yet.\npub async fn enqueue() {}\n",
     f"{SWIFT}/Sources/View.swift": "struct View {}\n",
@@ -59,6 +75,25 @@ class Claims(unittest.TestCase):
 
     def test_a_readme_with_no_diagram_is_not_a_pass(self):
         self.assert_fails("no mermaid diagram", {"README.md": "# Record\n"})
+
+    def test_a_planned_row_names_no_served_path(self):
+        built = ("`/fhir/R4/Patient/$match`, `/fhir/R5/Immunization`", "built")
+        for name in ("`/api/patients`", "`/api/patients`, `/{id}`", "`/fhir/R4/{Type}/$match`", "`Patient/$match`"):
+            with self.subTest(name=name):
+                files = {"spec/09-api-surface.md": surface(("`/api/patients`", "built"), built, (name, "planned"))}
+                if name.startswith("`/api/patients`, "):
+                    files[f"{SERVICE}/openapi.json"] = openapi("/api/patients/{id}", "/fhir/R4/Patient/$match",
+                                                               "/fhir/R5/Immunization")
+                self.assert_fails("is marked planned", files)
+
+    def test_every_served_fhir_path_is_named(self):
+        files = {"spec/09-api-surface.md": surface(("`/fhir/R4/Patient/$match`", "built"))}
+        self.assert_fails("/fhir/R5/Immunization is served and no row names it", files)
+
+    def test_each_public_path_is_named(self):
+        rows = (("`/fhir/R4/Patient/$match`, `/fhir/R5/Immunization`", "built"),)
+        files = {"spec/09-api-surface.md": surface(*rows, sentence="All routes except the three probes require a valid bearer token (built).")}
+        self.assert_fails("/_dependencies needs no token", files)
 
 
 if __name__ == "__main__":
