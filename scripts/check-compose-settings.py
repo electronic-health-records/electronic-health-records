@@ -115,6 +115,15 @@ def problems(text, names, not_passed):
     return found
 
 
+def _made_up(value):
+    """The self-test's own setting names, written ~A so that no scan of this file reads one as a real setting."""
+    if isinstance(value, str):
+        return value.replace("~", "EHR_")
+    if isinstance(value, dict):
+        return {_made_up(k): _made_up(v) for k, v in value.items()}
+    return type(value)(_made_up(v) for v in value)
+
+
 def self_test():
     stack = """x-api-environment: &api-environment
   DB_URL: postgres://u@db:5432/x
@@ -137,20 +146,21 @@ services:
         condition: service_completed_successfully
   ui:
     environment:
-      EHR_B:
-      EHR_OLD: x
+      ~B:
+      ~OLD: x
     ports:
       - "2:2"
 """
+    stack = _made_up(stack)
     assert unused_services(stack) == ["cache: publishes no port, and no other service is given its address"]
-    assert unread(stack, {"EHR_B"}, {"EHR_A"}) == [
+    assert unread(stack, _made_up({"~B"}), _made_up({"~A"})) == _made_up([
         "api: SMTP_HOST is set and the service does not read it",
-        "ui: EHR_OLD is set and the UI does not read it",
-    ]
+        "ui: ~OLD is set and the UI does not read it",
+    ])
     text = """x-api-environment: &api-environment
-  EHR_A: ${EHR_A:-}
-  EHR_B:
-  EHR_C: "fixed"
+  ~A: ${~A:-}
+  ~B:
+  ~C: "fixed"
 
 services:
   api:
@@ -158,17 +168,18 @@ services:
       <<: *api-environment
   ui:
     environment:
-      EHR_B:
-      # EHR_D:
+      ~B:
+      # ~D:
 """
-    names = {"api": {"EHR_A", "EHR_B", "EHR_C"}, "ui": {"EHR_B", "EHR_D"}}
+    text = _made_up(text)
+    names = _made_up({"api": {"~A", "~B", "~C"}, "ui": {"~B", "~D"}})
     got = problems(text, names, {})
-    assert got == [
-        "api: EHR_C is read and compose.yaml does not pass it on",
-        "ui: EHR_D is read and compose.yaml does not pass it on",
-    ], got
-    assert problems(text, names, {"api": {"EHR_C": "why"}, "ui": {"EHR_D": "why"}}) == []
-    stale = problems(text, names, {"api": {"EHR_A": "why", "EHR_C": "why", "EHR_Z": "why"}, "ui": {"EHR_D": "why"}})
+    assert got == _made_up([
+        "api: ~C is read and compose.yaml does not pass it on",
+        "ui: ~D is read and compose.yaml does not pass it on",
+    ]), got
+    assert problems(text, names, _made_up({"api": {"~C": "why"}, "ui": {"~D": "why"}})) == []
+    stale = problems(text, names, _made_up({"api": {"~A": "why", "~C": "why", "~Z": "why"}, "ui": {"~D": "why"}}))
     assert len(stale) == 2, stale
     print("check-compose-settings: self-test passed")
     return 0
