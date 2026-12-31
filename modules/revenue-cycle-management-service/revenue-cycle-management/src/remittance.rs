@@ -88,6 +88,19 @@ pub struct LineBalance {
     pub outstanding: Money,
     /// The last refusal and its day, until a later notice for the line has none.
     pub denial: Option<(Denial, Date)>,
+    /// Every takeback on the line, in the order posted, with the payer's reason.
+    pub taken_back: Vec<LineTakeback>,
+}
+
+/// One takeback as it stays on a line.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct LineTakeback {
+    /// The payer's reference.
+    pub id: String,
+    /// The day.
+    pub on: Date,
+    /// Why, in the payer's words, when given.
+    pub reason: Option<String>,
 }
 
 /// What a contract says a line should bring in, from the payer and the patient together.
@@ -130,6 +143,7 @@ pub struct Account {
     lines: Vec<LineBalance>,
     patient_paid: Money,
     patient_refunded: Money,
+    first_remitted: Option<Date>,
     posted: BTreeSet<String>,
     takebacks: BTreeSet<String>,
     patient_payments: BTreeSet<String>,
@@ -149,6 +163,7 @@ impl Account {
             patient_owes: zero,
             outstanding: line.amount,
             denial: None,
+            taken_back: Vec::new(),
         });
         Self {
             claim_id: claim.id().to_owned(),
@@ -156,6 +171,7 @@ impl Account {
             lines: lines.collect(),
             patient_paid: zero,
             patient_refunded: zero,
+            first_remitted: None,
             posted: BTreeSet::new(),
             takebacks: BTreeSet::new(),
             patient_payments: BTreeSet::new(),
@@ -215,6 +231,10 @@ impl Account {
             line.denial = notice.denial.clone().map(|denial| (denial, remittance.on));
         }
         self.lines = lines;
+        self.first_remitted = Some(
+            self.first_remitted
+                .map_or(remittance.on, |first| first.min(remittance.on)),
+        );
         self.posted.insert(remittance.id.clone());
         Ok(())
     }
@@ -225,8 +245,8 @@ impl Account {
     /// `outstanding` to match, keeping `charged == paid + adjusted + patient_owes + outstanding`.
     ///
     /// # Errors
-    /// [`Error::Invalid`] for a takeback already posted, for another claim, with no lines, for a line the claim does not
-    /// have, a line named twice, a negative amount, a line that takes back nothing, or an amount above what was posted
+    /// [`Error::Invalid`] for a takeback already posted, for another claim, with no lines, dated before the claim's first
+    /// remittance, for a line the claim does not have, a line named twice, a negative amount, a line that takes back nothing, or an amount above what was posted
     /// on that line; [`Error::CurrencyMismatch`]; [`Error::OutOfRange`].
     pub fn post_takeback(&mut self, takeback: &Takeback) -> Result<(), Error> {
         require_id("takeback.id", &takeback.id)?;
@@ -238,6 +258,12 @@ impl Account {
         }
         if takeback.lines.is_empty() {
             return Err(invalid("takeback.lines", "must not be empty"));
+        }
+        if self.first_remitted.is_some_and(|first| takeback.on < first) {
+            return Err(invalid(
+                "takeback.on",
+                "is before the first remittance on the claim",
+            ));
         }
         let mut lines = self.lines.clone();
         let mut seen = BTreeSet::new();
@@ -292,6 +318,11 @@ impl Account {
                 .subtract(line.paid, "line_outstanding")?
                 .subtract(line.adjusted, "line_outstanding")?
                 .subtract(line.patient_owes, "line_outstanding")?;
+            line.taken_back.push(LineTakeback {
+                id: takeback.id.clone(),
+                on: takeback.on,
+                reason: notice.reason.clone(),
+            });
         }
         self.lines = lines;
         self.takebacks.insert(takeback.id.clone());

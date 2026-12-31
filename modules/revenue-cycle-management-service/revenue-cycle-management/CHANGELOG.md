@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- **Fixed:** a takeback dated before the claim's first remittance was accepted, and its reason was neither kept nor
+  returned. It is now refused, and each `LineBalance` has `taken_back` (`LineTakeback`: reference, day, reason).
+- **Breaking:** code that builds a `LineBalance` itself must add `taken_back`.
+- **Not done / not verified:** a takeback still does not make a line `denied`; whether a paid claim reopens as a
+  refusal is for billing review (RV-2). No billing professional has reviewed this.
 - **Added (RV-4):** payer takebacks (`Takeback`, `TakebackLine`, `Account::post_takeback`) and patient refunds
   (`Account::post_patient_refund`, `Account::patient_paid`, `Account::patient_refunded`) as entries of their own,
   each idempotent per reference and atomic, keeping `RCM-30` (`charged == paid + adjusted + patient_owes + outstanding`)

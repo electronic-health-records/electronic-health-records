@@ -46,7 +46,7 @@ As [checked arithmetic](../../../../spec/rust-checked-arithmetic/index.md) asks.
 | RCM-30 | On each line, the charge equals paid, adjusted, patient share and outstanding together. | `payments::each_line_always_adds_up_to_its_charge` |
 | RCM-31 | A notice is posted once, and wholly or not at all. | `payments::a_notice_is_posted_once_and_wholly_or_not_at_all` |
 | RCM-32 | A line with no contract amount is listed as not judged. | `payments::an_underpayment_is_found_and_a_line_without_a_contract_is_not_judged` |
-| RCM-33 | Payer takebacks and patient refunds are posted as entries of their own, once per reference and wholly or not at all; neither takes back more than was paid, and RCM-30 still holds on every line. | `payments::takebacks_and_refunds_keep_every_line_balanced` |
+| RCM-33 | Payer takebacks and patient refunds are posted as entries of their own, once per reference and wholly or not at all; neither takes back more than was paid, and RCM-30 still holds on every line. A takeback dated before the claim's first remittance is refused, and each line keeps every takeback's reference, day and reason. A takeback does not make a line denied: whether a paid line reopens as a refusal is for billing review. | `payments::takebacks_and_refunds_keep_every_line_balanced`, `payments::a_takeback_follows_the_first_notice_and_its_reason_stays_on_the_line` |
 | RCM-40 | Credits are kept apart from debts when balances are aged. | `payments::balances_fall_in_one_band_and_credits_stay_apart` |
 | RCM-41 | Instalments add up to the balance exactly and differ by at most one unit. | `payments::instalments_add_up_to_the_balance` |
 

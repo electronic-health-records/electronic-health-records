@@ -90,6 +90,17 @@ async fn a_claim_goes_from_check_to_payment_with_nothing_kept_between() {
     assert_eq!(status, 200, "{adjusted}");
     assert_eq!(adjusted["outstanding"], gbp(450));
     assert_eq!(adjusted["patient_balance"], gbp(0));
+    let kept = &adjusted["lines"][0]["taken_back"][0];
+    assert_eq!(
+        (&kept["on"], &kept["reason"]),
+        (&json!("2026-04-15"), &json!("recoup"))
+    );
+
+    let mut early = takeback.clone();
+    early["on"] = json!("2026-03-31");
+    let body = json!({"claim": sent["claim"], "remittances": [remittance], "takebacks": [early]});
+    let (status, problem) = post("/api/accounts", body).await;
+    assert_eq!((status, &problem["code"]), (422, &json!("invalid")));
 
     let bad_refund = json!({
         "claim": sent["claim"],

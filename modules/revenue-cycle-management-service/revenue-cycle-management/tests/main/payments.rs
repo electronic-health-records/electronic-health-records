@@ -439,3 +439,41 @@ fn instalments_add_up_to_the_balance() {
         assert!(PaymentPlan::monthly(gbp(minor), count, day("2026-01-31")).is_err());
     }
 }
+
+/// A takeback is of money already paid, so it cannot be older than the first
+/// notice that paid it; and the payer's reason has to be seen by whoever works
+/// the line.
+#[test]
+fn a_takeback_follows_the_first_notice_and_its_reason_stays_on_the_line() {
+    let mut account = account();
+    for (id, on) in [("r2", "2026-05-03"), ("r1", "2026-05-01")] {
+        account
+            .post(&remittance(id, on, vec![notice("1", 100, 0, 0)]))
+            .unwrap();
+    }
+    let takeback = |id: &str, on: &str| Takeback {
+        id: id.into(),
+        claim_id: "claim-1".into(),
+        on: day(on),
+        lines: vec![TakebackLine {
+            line_id: "1".into(),
+            paid: gbp(100),
+            adjusted: gbp(0),
+            patient_owes: gbp(0),
+            reason: Some("not covered".into()),
+        }],
+    };
+    let before = account.clone();
+    let early = account.post_takeback(&takeback("tb0", "2020-01-01"));
+    assert!(
+        early.is_err(),
+        "a takeback from before any payment was posted"
+    );
+    assert_eq!(account, before);
+    account
+        .post_takeback(&takeback("tb1", "2026-05-01"))
+        .unwrap();
+    let line = serde_json::to_string(&account.lines()[0]).unwrap();
+    assert!(line.contains("not covered"), "the reason is lost: {line}");
+    assert!(line.contains("2026-05-01"), "the day is lost: {line}");
+}

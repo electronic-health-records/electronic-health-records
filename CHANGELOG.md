@@ -131,6 +131,11 @@ and add its link here.
 - [test_ci_which_jobs.py](scripts/test_ci_which_jobs.py), in `docs-ci-changes`, runs the step's own script as GitHub does; three of its five cases failed before the change. The step's entry in `check-gates.py` follows its new first line.
 - Not verified: the step has not yet run on GitHub with this change.
 
+## 2026-12-31 — A takeback cannot predate the payment, and keeps its reason (audit finding 29, revenue cycle)
+
+- A takeback dated before the claim's first remittance was accepted, and the payer's reason was dropped, so a line could go back to outstanding with nothing to say why. It is now refused, and each line lists its takebacks with their days and reasons (`taken_back`).
+- Not done / not verified: a takeback still does not make a line denied, which is for billing review (RV-2); the UI shows no takebacks; a new public field is a breaking change for a release of the library, not yet versioned or published; no billing professional has reviewed this.
+
 ## 2026-12-31 — The care pathway comments say the key set is re-fetched (audit finding 35)
 
 - Two comments in `auth.rs` and one spec passage said the PASETO key set is fetched once and that a refresh loop is future work. `spawn_key_refresh` has run since AU-2; they now say so.
