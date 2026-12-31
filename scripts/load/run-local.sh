@@ -80,7 +80,16 @@ until curl -fsS "$base/_health/live" >/dev/null 2>&1; do
 done
 
 # What the busy sessions wait on, by kind; "CPU" is a session running, not waiting.
-if [ "${EHR_LOAD_SAMPLE_WAITS:-1}" = 1 ]; then
+# Skip wait sampling on `--profile idle` so the 5 Hz sampler does not add database transactions (FH-8).
+sample_waits_enabled="${EHR_LOAD_SAMPLE_WAITS:-1}"
+prev=""
+for arg in "$@"; do
+  if [ "$prev" = "--profile" ] && [ "$arg" = "idle" ]; then
+    sample_waits_enabled=0
+  fi
+  prev="$arg"
+done
+if [ "$sample_waits_enabled" = 1 ]; then
   . "$root/scripts/load/waits.sh"
   : >"$logs/waits.tsv"
   : >"$logs/wait-samples.txt"
@@ -95,7 +104,8 @@ fi
 
 status=0
 LOAD_NOTE="${LOAD_NOTE:-release build, container-dev (login off), pool ${DB_MAX_CONNECTIONS}, log ${LOG_LEVEL}, scratch database}" \
-  BASE="$base" node "$root/scripts/load/run.mjs" $mllp_args "$@" || status=$?
+  BASE="$base" IDLE_SERVICE_PID="$pid" IDLE_DB_URL="$DB_URL" IDLE_PSQL="$psql" \
+  node "$root/scripts/load/run.mjs" $mllp_args "$@" || status=$?
 if [ -n "$sampler" ]; then
   kill "$sampler" 2>/dev/null || true
   wait "$sampler" 2>/dev/null || true

@@ -4,14 +4,14 @@
 
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { createServer as createTcpServer } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { checkBudgets, closedLoop, compareRuns, openLoop, quantile, summarise } from "./lib.mjs";
+import { checkBudgets, checkIdleBudget, closedLoop, compareRuns, openLoop, parsePsCpuSeconds, quantile, summarise, summariseIdle } from "./lib.mjs";
 import { combine, parse } from "./run.mjs";
 import { adtMessage, context, hl7Now, nationalNumber, newPatient, SCENARIOS, word } from "./scenarios.mjs";
 
@@ -512,4 +512,120 @@ test("identity gates the chart but a slow adjustment does not block it", async (
   seen.length = 0;
   await SCENARIOS["chart-open"].op({ ...ctx, get: async (path) => { seen.push(path); return { status: 403 }; } });
   assert.equal(seen.length, 4);
+});
+
+test("parsePsCpuSeconds parses POSIX cputime formats and rejects malformed input (FH-8)", () => {
+  assert.equal(parsePsCpuSeconds(" 0:00.00 \n"), 0);
+  assert.equal(parsePsCpuSeconds("01:02.50"), 62.5);
+  assert.equal(parsePsCpuSeconds("01:02:03.25"), 3723.25);
+  assert.equal(parsePsCpuSeconds("2-01:00:05"), 176405);
+  assert.equal(parsePsCpuSeconds(""), null);
+  assert.equal(parsePsCpuSeconds("not-a-time"), null);
+  assert.equal(parsePsCpuSeconds(null), null);
+});
+
+test("summariseIdle and checkIdleBudget enforce CPU and DB tx/s limits and fail closed when unmeasured (FH-8)", () => {
+  const shippedIdle = JSON.parse(readFileSync(join(here, "budgets.json"), "utf8")).idle;
+  assert.equal(typeof shippedIdle.max_cpu_percent, "number");
+  assert.equal(typeof shippedIdle.max_db_tx_per_second, "number");
+
+  const quiet = summariseIdle({ elapsedSeconds: 10, cpuBeforeSeconds: 1.0, cpuAfterSeconds: 1.1, txBefore: 100, txAfter: 105 });
+  assert.deepEqual(quiet, {
+    elapsed_seconds: 10,
+    cpu_seconds: 0.1,
+    cpu_percent: 1,
+    db_transactions: 5,
+    db_tx_per_second: 0.5,
+  });
+  assert.equal(checkIdleBudget(quiet, shippedIdle).passed, true);
+
+  const busyCpu = summariseIdle({ elapsedSeconds: 10, cpuBeforeSeconds: 1.0, cpuAfterSeconds: 2.0, txBefore: 100, txAfter: 101 });
+  const cpuCheck = checkIdleBudget(busyCpu, shippedIdle);
+  assert.equal(cpuCheck.passed, false);
+  assert.equal(cpuCheck.checks.find((c) => c.measure === "cpu_percent").result, "FAIL");
+  assert.equal(cpuCheck.checks.find((c) => c.measure === "db_tx_per_second").result, "pass");
+
+  const busyDb = summariseIdle({ elapsedSeconds: 10, cpuBeforeSeconds: 1.0, cpuAfterSeconds: 1.05, txBefore: 100, txAfter: 150 });
+  const dbCheck = checkIdleBudget(busyDb, shippedIdle);
+  assert.equal(dbCheck.passed, false);
+  assert.equal(dbCheck.checks.find((c) => c.measure === "cpu_percent").result, "pass");
+  assert.equal(dbCheck.checks.find((c) => c.measure === "db_tx_per_second").result, "FAIL");
+
+  // Backwards or missing counters fail closed (ER-7).
+  const backwards = summariseIdle({ elapsedSeconds: 10, cpuBeforeSeconds: 2, cpuAfterSeconds: 1, txBefore: 5, txAfter: 4 });
+  assert.equal(backwards.cpu_percent, null);
+  assert.equal(backwards.db_tx_per_second, null);
+  assert.equal(checkIdleBudget(backwards, shippedIdle).passed, false);
+  assert.equal(checkIdleBudget(quiet, null).passed, false);
+});
+
+test("idle profile passes under budget and fails above CPU, DB tx/s, or when unmeasured (FH-8)", async () => {
+  const srv = createServer((req, res) => {
+    res.writeHead(req.url === "/_health/live" ? 200 : 404);
+    res.end();
+  });
+  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  const base = `http://127.0.0.1:${srv.address().port}`;
+  const dir = mkdtempSync(join(tmpdir(), "ehr-load-idle-"));
+
+  const runIdle = async ({ cpuValues, txValues, passTools = true }) => {
+    const binDir = mkdtempSync(join(dir, "bin-"));
+    const cpuState = join(binDir, "cpu.txt");
+    const txState = join(binDir, "tx.txt");
+    writeFileSync(cpuState, `${cpuValues.join("\n")}\n`);
+    writeFileSync(txState, `${txValues.join("\n")}\n`);
+    const psScript = join(binDir, "ps");
+    const psqlScript = join(binDir, "psql");
+    // Each call pops the first line from its state file.
+    const popper = (stateFile) => `#!/bin/sh
+line="$(head -n 1 "${stateFile}")"
+tail -n +2 "${stateFile}" > "${stateFile}.next" && mv "${stateFile}.next" "${stateFile}"
+printf '%s\\n' "$line"
+`;
+    writeFileSync(psScript, popper(cpuState));
+    writeFileSync(psqlScript, popper(txState));
+    chmodSync(psScript, 0o755);
+    chmodSync(psqlScript, 0o755);
+    const outFile = join(binDir, "out.json");
+    const args = [join(here, "run.mjs"), "--profile", "idle", "--idle-seconds", "0.2", "--warmup", "0", "--out", outFile];
+    if (passTools) args.push("--service-pid", "12345", "--db-url", "postgres://fake/test", "--psql", psqlScript);
+    const env = {
+      ...process.env,
+      BASE: base,
+      PATH: passTools ? `${binDir}:${process.env.PATH}` : process.env.PATH,
+      IDLE_SERVICE_PID: "",
+      IDLE_DB_URL: "",
+    };
+    const res = await new Promise((resolve) => {
+      const child = spawn(process.execPath, args, { env });
+      let out = "";
+      child.stdout.on("data", (d) => (out += d));
+      child.stderr.on("data", (d) => (out += d));
+      child.on("close", (code) => resolve({ code, out }));
+    });
+    return { ...res, report: JSON.parse(readFileSync(outFile, "utf8")) };
+  };
+
+  try {
+    const ok = await runIdle({ cpuValues: ["0:01.00", "0:01.00"], txValues: ["100", "100"] });
+    assert.equal(ok.code, 0, ok.out);
+    assert.equal(ok.report.passed, true);
+    assert.equal(ok.report.idle_budgets.passed, true);
+
+    const highCpu = await runIdle({ cpuValues: ["0:01.00", "0:01.50"], txValues: ["100", "100"] });
+    assert.equal(highCpu.code, 1, highCpu.out);
+    assert.equal(highCpu.report.passed, false);
+    assert.equal(highCpu.report.idle_budgets.checks.find((c) => c.measure === "cpu_percent").result, "FAIL");
+
+    const highDb = await runIdle({ cpuValues: ["0:01.00", "0:01.00"], txValues: ["100", "150"] });
+    assert.equal(highDb.code, 1, highDb.out);
+    assert.equal(highDb.report.passed, false);
+    assert.equal(highDb.report.idle_budgets.checks.find((c) => c.measure === "db_tx_per_second").result, "FAIL");
+
+    const unmeasured = await runIdle({ cpuValues: [], txValues: [], passTools: false });
+    assert.equal(unmeasured.code, 1, unmeasured.out);
+    assert.equal(unmeasured.report.passed, false);
+  } finally {
+    srv.close();
+  }
 });

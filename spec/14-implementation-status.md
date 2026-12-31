@@ -119,7 +119,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | AC | 14 | 2 |
 | RV | 4 | 3 |
 | ER | 11 | 2 |
-| FH | 10 | 8 |
+| FH | 11 | 7 |
 | EHDS | 2 | 10 |
 | AD | 92 | 13 |
 | EAD | 0 | 0 |
@@ -129,6 +129,6 @@ no network, database or compilation; counts are source lines, not test runs):
 | MB | 3 | 0 |
 | GN | 6 | 2 |
 | PD | 5 | 1 |
-| **Total** | **509** | **583** |
+| **Total** | **510** | **582** |
 
 <!-- generated:end -->

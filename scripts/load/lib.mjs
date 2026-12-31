@@ -212,6 +212,71 @@ export function compareRuns(baseline, current, { tolerance = 0.15 } = {}) {
   return { rows, regressed: judged === 0 || rows.some((r) => r.result === "REGRESSED" || r.result === "NOT MEASURED") };
 }
 
+/**
+ * Parse POSIX `ps -o cputime=` output (`[[dd-]hh:]mm:ss[.ff]`) into CPU seconds, or null if malformed.
+ */
+export function parsePsCpuSeconds(text) {
+  if (typeof text !== "string") return null;
+  const trimmed = text.trim();
+  const m = /^(?:(?:(\d+)-)?(\d+):)?(\d+):(\d+(?:\.\d+)?)$/.exec(trimmed);
+  if (!m) return null;
+  const days = m[1] ? Number(m[1]) : 0;
+  const hours = m[2] ? Number(m[2]) : 0;
+  const minutes = Number(m[3]);
+  const seconds = Number(m[4]);
+  if (![days, hours, minutes, seconds].every(Number.isFinite)) return null;
+  return days * 86400 + hours * 3600 + minutes * 60 + seconds;
+}
+
+/**
+ * Idle cost over `elapsedSeconds` with no traffic (FH-8): processor share of one core (percent) and database
+ * transactions a second. Any missing, non-finite or backwards counter yields null so the budget check fails closed.
+ */
+export function summariseIdle({ elapsedSeconds, cpuBeforeSeconds, cpuAfterSeconds, txBefore, txAfter }) {
+  const validElapsed = Number.isFinite(elapsedSeconds) && elapsedSeconds > 0;
+  const cpuDelta =
+    validElapsed && Number.isFinite(cpuBeforeSeconds) && Number.isFinite(cpuAfterSeconds) && cpuAfterSeconds >= cpuBeforeSeconds
+      ? cpuAfterSeconds - cpuBeforeSeconds
+      : null;
+  const txDelta =
+    validElapsed && Number.isFinite(txBefore) && Number.isFinite(txAfter) && txAfter >= txBefore
+      ? txAfter - txBefore
+      : null;
+  return {
+    elapsed_seconds: validElapsed ? round(elapsedSeconds) : null,
+    cpu_seconds: cpuDelta === null ? null : round(cpuDelta),
+    cpu_percent: cpuDelta === null ? null : round((cpuDelta / elapsedSeconds) * 100),
+    db_transactions: txDelta,
+    db_tx_per_second: txDelta === null ? null : round(txDelta / elapsedSeconds),
+  };
+}
+
+/**
+ * Check idle measurements against `budget` (`{ max_cpu_percent, max_db_tx_per_second }`). Missing budget or unmeasured
+ * figures fail closed (FH-8, ER-7).
+ */
+export function checkIdleBudget(idle, budget) {
+  const checks = [];
+  for (const [measure, limitKey] of [
+    ["cpu_percent", "max_cpu_percent"],
+    ["db_tx_per_second", "max_db_tx_per_second"],
+  ]) {
+    const limit = budget?.[limitKey];
+    const value = idle?.[measure] ?? null;
+    const validLimit = typeof limit === "number" && Number.isFinite(limit) && limit >= 0;
+    const ok = validLimit && typeof value === "number" && Number.isFinite(value) && value <= limit;
+    checks.push({
+      scenario: "idle",
+      concurrency: 0,
+      measure,
+      limit: validLimit ? limit : "required",
+      value: value ?? "missing",
+      result: ok ? "pass" : "FAIL",
+    });
+  }
+  return { checks, passed: checks.every((c) => c.result === "pass") };
+}
+
 /** A fixed-width text table of `rows` (objects) with the given columns. */
 export function table(rows, columns) {
   const cell = (v) => (v === null || v === undefined ? "-" : String(v));

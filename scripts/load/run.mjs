@@ -7,10 +7,14 @@
 // registers synthetic patients and writes to them.
 //
 // Options:
-//   --profile NAME        smoke | standard | stress | soak | low-resource (default standard); the other options override it
+//   --profile NAME        smoke | standard | stress | soak | low-resource | idle (default standard); the other options override it
 //   --scenarios a,b       which scenarios (--list shows them); default excludes chart-eight and `mixed`, or `mixed` for stress/soak
 //   --concurrency 1,8,32  closed-loop workers per step
 //   --seconds N           counted seconds per step;  --warmup N  uncounted seconds before each step
+//   --idle-seconds N      measure idle processor share and database transactions/s for N seconds with no traffic (FH-8)
+//   --service-pid PID     service process id for idle CPU sampling (default IDLE_SERVICE_PID)
+//   --db-url URL          PostgreSQL URL for idle transaction sampling (default IDLE_DB_URL)
+//   --psql BIN            psql binary for idle transaction sampling (default IDLE_PSQL or psql)
 //   --repeat N            run each step N times and report the median, with the spread of p95
 //   --rate N              open loop at N requests a second instead of workers (soak uses it)
 //   --minutes N           soak length;  --window N  soak window in seconds (default 30)
@@ -30,7 +34,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { checkBudgets, closedLoop, compareRuns, failureRate, openLoop, table } from "./lib.mjs";
+import { checkBudgets, checkIdleBudget, closedLoop, compareRuns, failureRate, openLoop, parsePsCpuSeconds, summariseIdle, table } from "./lib.mjs";
 import { closeFeed, context, MIX, SCENARIOS, seed } from "./scenarios.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -41,6 +45,7 @@ export const PROFILES = {
   stress: { what: "the mix with workers doubling from 1 to 256, until a budget breaks", concurrency: [1, 2, 4, 8, 16, 32, 64, 128, 256], seconds: 10, warmup: 2, repeat: 1, seedPatients: 200, latencyBudgets: true, scenarios: ["mixed"], stopAtBreak: true },
   "low-resource": { what: "every scenario at 1 and 4 workers: a small site on small hardware (low-resource.sh)", concurrency: [1, 4], seconds: 10, warmup: 2, repeat: 3, seedPatients: 200, latencyBudgets: false },
   soak: { what: "the mix at a fixed rate for a long time, in windows: does it drift", rate: 50, minutes: 10, window: 30, seedPatients: 200, latencyBudgets: false, scenarios: ["mixed"] },
+  idle: { what: "no traffic, measuring idle processor share and database transactions a second (FH-8)", idleSeconds: 15, warmup: 2, seedPatients: 0, latencyBudgets: false, scenarios: [] },
 };
 
 function parse(argv) {
@@ -67,6 +72,15 @@ function parse(argv) {
       case "--concurrency": o.concurrency = value().split(",").map(Number); break;
       case "--seconds": o.seconds = positive(); break;
       case "--warmup": o.warmup = number(); break;
+      case "--idle-seconds": o.idleSeconds = positive(); break;
+      case "--service-pid": {
+        const pid = positive();
+        if (!Number.isSafeInteger(pid)) throw new Error("--service-pid needs a whole number");
+        o.servicePid = pid;
+        break;
+      }
+      case "--db-url": o.dbUrl = value(); break;
+      case "--psql": o.psql = value(); break;
       case "--repeat":
         o.repeat = positive();
         if (!Number.isSafeInteger(o.repeat)) throw new Error("--repeat needs a whole number of 1 or more");
@@ -147,6 +161,54 @@ function meta(settings, base) {
   };
 }
 
+function readProcessCpuSeconds(pid) {
+  if (!pid) return null;
+  try {
+    const out = execFileSync("ps", ["-o", "cputime=", "-p", String(pid)], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+    return parsePsCpuSeconds(out);
+  } catch {
+    return null;
+  }
+}
+
+function readDbTransactions(dbUrl, psqlBin) {
+  if (!dbUrl) return null;
+  try {
+    const out = execFileSync(
+      psqlBin || "psql",
+      [
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-At",
+        "-d",
+        dbUrl,
+        "-c",
+        "SELECT xact_commit + xact_rollback FROM pg_stat_database WHERE datname = current_database()",
+      ],
+      { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
+    ).trim();
+    const n = Number(out);
+    return Number.isSafeInteger(n) && n >= 0 ? n : null;
+  } catch {
+    return null;
+  }
+}
+
+async function measureIdle({ seconds, warmup = 0, pid, dbUrl, psql }) {
+  if (warmup > 0) await new Promise((r) => setTimeout(r, warmup * 1000));
+  const t0 = performance.now();
+  const cpuBeforeSeconds = readProcessCpuSeconds(pid);
+  const txBefore = readDbTransactions(dbUrl, psql);
+  await new Promise((r) => setTimeout(r, seconds * 1000));
+  const cpuAfterSeconds = readProcessCpuSeconds(pid);
+  const txAfter = readDbTransactions(dbUrl, psql);
+  const elapsedSeconds = (performance.now() - t0) / 1000;
+  return summariseIdle({ elapsedSeconds, cpuBeforeSeconds, cpuAfterSeconds, txBefore, txAfter });
+}
+
 async function main() {
   let settings;
   try {
@@ -163,51 +225,77 @@ async function main() {
     return 0;
   }
   const base = process.env.BASE ?? "http://127.0.0.1:1241";
-  const budgets = JSON.parse(readFileSync(settings.budgets ?? join(here, "budgets.json"), "utf8")).budgets;
+  const budgetFile = JSON.parse(readFileSync(settings.budgets ?? join(here, "budgets.json"), "utf8"));
+  const budgets = budgetFile.budgets;
+  const idleBudget = budgetFile.idle;
   const ctx = context(base, { mllp: settings.mllp ?? null });
   try {
     const live = await fetch(`${base}/_health/live`);
     if (!live.ok) throw new Error(`/_health/live answered ${live.status}`);
-    await seed(ctx, settings.seedPatients);
   } catch (e) {
     closeFeed(ctx);
     console.error(`load: the service at ${base} could not be used: ${e.message}`);
     return 3;
+  }
+
+  let idle = null;
+  let idleBudgetsResult = null;
+  if (settings.idleSeconds) {
+    const rawPid = settings.servicePid ?? (process.env.IDLE_SERVICE_PID ? Number(process.env.IDLE_SERVICE_PID) : null);
+    const pid = Number.isSafeInteger(rawPid) && rawPid > 0 ? rawPid : null;
+    const dbUrl = settings.dbUrl ?? process.env.IDLE_DB_URL ?? null;
+    const psql = settings.psql ?? process.env.IDLE_PSQL ?? "psql";
+    console.error(`load: idle for ${settings.idleSeconds}s (warmup ${settings.warmup ?? 0}s) at ${base}`);
+    idle = await measureIdle({ seconds: settings.idleSeconds, warmup: settings.warmup ?? 0, pid, dbUrl, psql });
+    idleBudgetsResult = checkIdleBudget(idle, idleBudget);
+    console.error(`load: idle: cpu ${idle.cpu_percent ?? "missing"}%, db ${idle.db_tx_per_second ?? "missing"} tx/s`);
+  }
+
+  if (settings.scenarios.length > 0 && settings.seedPatients > 0) {
+    try {
+      await seed(ctx, settings.seedPatients);
+    } catch (e) {
+      closeFeed(ctx);
+      console.error(`load: the service at ${base} could not be used: ${e.message}`);
+      return 3;
+    }
   }
   console.error(`load: ${settings.profile}, ${ctx.ids.length} patients seeded at ${base}`);
 
   const evaluate = (steps) => checkBudgets(steps, budgets, { latency: settings.latencyBudgets });
   const steps = [];
   let windows = null;
-  if (settings.rate) {
-    const total = (settings.minutes ?? 0) * 60 || settings.seconds || 10;
-    const window = Math.min(settings.window ?? total, total);
-    windows = [];
-    for (const name of settings.scenarios) {
-      for (let t = 0; t < total; t += window) {
-        const s = await openLoop({ op: () => SCENARIOS[name].op(ctx), rate: settings.rate, seconds: Math.min(window, total - t) });
-        windows.push({ scenario: name, from_s: t, ...s });
-        console.error(`load: ${name} ${t}s +${window}s: p95 ${s.p95_ms} ms, ${s.failures} failed, ${s.dropped} dropped`);
-      }
-      const mine = windows.filter((w) => w.scenario === name);
-      const all = combine(mine);
-      steps.push({ scenario: name, concurrency: `rate ${settings.rate}`, ...all });
-    }
-  } else {
-    for (const name of settings.scenarios) {
-      for (const c of settings.concurrency) {
-        const runs = [];
-        for (let r = 0; r < settings.repeat; r++) {
-          runs.push(await closedLoop({ op: () => SCENARIOS[name].op(ctx), concurrency: c, seconds: settings.seconds, warmupSeconds: settings.warmup }));
+  if (settings.scenarios.length > 0) {
+    if (settings.rate) {
+      const total = (settings.minutes ?? 0) * 60 || settings.seconds || 10;
+      const window = Math.min(settings.window ?? total, total);
+      windows = [];
+      for (const name of settings.scenarios) {
+        for (let t = 0; t < total; t += window) {
+          const s = await openLoop({ op: () => SCENARIOS[name].op(ctx), rate: settings.rate, seconds: Math.min(window, total - t) });
+          windows.push({ scenario: name, from_s: t, ...s });
+          console.error(`load: ${name} ${t}s +${window}s: p95 ${s.p95_ms} ms, ${s.failures} failed, ${s.dropped} dropped`);
         }
-        const step = { scenario: name, concurrency: c, ...combine(runs) };
-        steps.push(step);
-        console.error(`load: ${name} x${c}: ${step.per_second}/s, p95 ${step.p95_ms} ms, ${step.failures} failed`);
-        if (settings.stopAtBreak) {
-          const { passed } = evaluate([step]);
-          if (!passed) {
-            console.error(`load: ${name} broke its budget at ${c} workers; stopping`);
-            break;
+        const mine = windows.filter((w) => w.scenario === name);
+        const all = combine(mine);
+        steps.push({ scenario: name, concurrency: `rate ${settings.rate}`, ...all });
+      }
+    } else {
+      for (const name of settings.scenarios) {
+        for (const c of settings.concurrency) {
+          const runs = [];
+          for (let r = 0; r < settings.repeat; r++) {
+            runs.push(await closedLoop({ op: () => SCENARIOS[name].op(ctx), concurrency: c, seconds: settings.seconds, warmupSeconds: settings.warmup }));
+          }
+          const step = { scenario: name, concurrency: c, ...combine(runs) };
+          steps.push(step);
+          console.error(`load: ${name} x${c}: ${step.per_second}/s, p95 ${step.p95_ms} ms, ${step.failures} failed`);
+          if (settings.stopAtBreak) {
+            const { passed } = evaluate([step]);
+            if (!passed) {
+              console.error(`load: ${name} broke its budget at ${c} workers; stopping`);
+              break;
+            }
           }
         }
       }
@@ -215,9 +303,18 @@ async function main() {
   }
 
   const run = { ...meta(settings, base), seeded: ctx.ids.length, steps, windows };
-  const budgetsResult = evaluate(steps);
-  run.budgets = budgetsResult;
-  let passed = budgetsResult.passed;
+  let passed = true;
+  let budgetsResult = null;
+  if (steps.length > 0 || !idleBudgetsResult) {
+    budgetsResult = evaluate(steps);
+    run.budgets = budgetsResult;
+    passed &&= budgetsResult.passed;
+  }
+  if (idle) {
+    run.idle = idle;
+    run.idle_budgets = idleBudgetsResult;
+    passed &&= idleBudgetsResult.passed;
+  }
 
   // A soak passes when no window failed and the last window's p95 is within 1.5 times the first's.
   if (windows && windows.length > 1) {
@@ -239,9 +336,17 @@ async function main() {
   run.passed = passed;
   closeFeed(ctx);
 
-  const columns = ["scenario", "concurrency", "per_second", "p50_ms", "p95_ms", "p99_ms", "max_ms", "failures", "requests"];
-  console.log(table(steps, columns));
-  const broken = budgetsResult.checks.filter((c) => c.result === "FAIL");
+  if (steps.length > 0) {
+    const columns = ["scenario", "concurrency", "per_second", "p50_ms", "p95_ms", "p99_ms", "max_ms", "failures", "requests"];
+    console.log(table(steps, columns));
+  }
+  if (idle) {
+    console.log(
+      `${steps.length ? "\n" : ""}Idle:\n${table([idle], ["elapsed_seconds", "cpu_seconds", "cpu_percent", "db_transactions", "db_tx_per_second"])}`,
+    );
+  }
+  const allChecks = [...(budgetsResult?.checks ?? []), ...(idleBudgetsResult?.checks ?? [])];
+  const broken = allChecks.filter((c) => c.result === "FAIL");
   console.log(`\nBudgets (${settings.latencyBudgets ? "latency and failures" : "failures only"}): ${broken.length ? `${broken.length} broken` : "all met"}`);
   if (broken.length) console.log(table(broken, ["scenario", "concurrency", "measure", "limit", "value"]));
   if (run.drift) console.log(`\nDrift:\n${table(run.drift, ["scenario", "first_p95_ms", "last_p95_ms", "ratio", "result"])}`);

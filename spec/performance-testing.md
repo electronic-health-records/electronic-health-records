@@ -111,6 +111,7 @@ Invalid settings exit with status 2 before the first health check or registratio
 | `stress` | `mixed` with workers doubling from 1 to 256, stopping at the first level that breaks a budget | Failures and latency |
 | `low-resource` | Every scenario at 1 and 4 workers, 10 s each after 2 s of warm-up, three times, 200 patients | Failures only |
 | `soak` | `mixed` open loop at 50 a second for 10 minutes in 30 s windows | Failures, and drift: the last window's p95 within 1.5 times the first's |
+| `idle` | No traffic for 15 s after 2 s of settle, sampling the service's CPU time (`ps -o cputime=`) and the scratch database's `pg_stat_database` transaction delta (FH-8); `run-local.sh` skips wait sampling on this profile so the sampler does not add transactions | Idle processor share ≤ 5 % of one core and ≤ 2 database transactions a second; unmeasured counters fail closed |
 
 **The low-resource target** (QA-6, the [equity rule](02-scope.md)). `sh scripts/load/low-resource.sh` puts the service's image and PostgreSQL 19 in one
 Podman pod held to one CPU and 2 GiB for the two together, and runs the `low-resource` profile twice, each time on a new database: `near`, with no added
@@ -121,7 +122,9 @@ slow start or TLS. The target fails when a request fails or the kernel kills a p
 
 **Budgets** (`scripts/load/budgets.json`). From NFR-2: `chart-open` p95 ≤ 1 s, `search` and `fhir-search` p95
 ≤ 200 ms, `fhir-read` p50 ≤ 10 ms; `mixed` p95 ≤ 1 s with at most 1 percent failures; every other scenario no
-failures. A budget applies at every concurrency a run uses, since NFR-2 names no load. A failure is a 4xx or 5xx
+failures. Under `idle` (FH-8): processor share ≤ 5 % of one core (`max_cpu_percent`) and database transactions ≤ 2 a
+second (`max_db_tx_per_second`), checked by `--profile idle` (or `--idle-seconds N` before traffic); missing or
+malformed counters fail closed. A budget applies at every concurrency a run uses, since NFR-2 names no load. A failure is a 4xx or 5xx
 answer, or none. For each step, divide total failures by total requests across its repeats or windows,
 without rounding the rate before checking or recording it. A step with no requests or no budget fails.
 `--no-latency-budgets` checks failures only, whatever the profile. Stress stops at the first worker count

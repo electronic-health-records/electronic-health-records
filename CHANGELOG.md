@@ -4,11 +4,16 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-31 — Add idle processor and database transaction budget to load harness (FH-8)
+
+- Add `idle` budget (`max_cpu_percent: 5`, `max_db_tx_per_second: 2`) to [budgets.json](scripts/load/budgets.json), pure idle sampling/evaluation helpers (`parsePsCpuSeconds`, `summariseIdle`, `checkIdleBudget`) in [lib.mjs](scripts/load/lib.mjs), and `--profile idle` (plus `--idle-seconds`, `--service-pid`, `--db-url`, `--psql`) in [run.mjs](scripts/load/run.mjs) failing closed on missing or backwards counters (`ER-7`).
+- Wire [run-local.sh](scripts/load/run-local.sh) to pass the service PID, scratch database URL, and `psql` path to `run.mjs` and skip the 5 Hz wait sampler on `--profile idle` so the sampler does not inflate idle database transactions; document the profile and budgets in [spec/performance-testing.md](spec/performance-testing.md), add unit and end-to-end tests in [test_load.mjs](scripts/load/test_load.mjs), tick `FH-8` in [tasks.md](tasks.md), and regenerate [spec/14-implementation-status.md](spec/14-implementation-status.md).
+- Verified `docs-load-harness.sh` (`test_load.mjs` passing under budget and failing above CPU budget, above DB tx/s budget, and when unmeasured) and docs/status/link gates. Not measured: not yet run live against a compiled release service binary and PostgreSQL 19 scratch database.
+
 ## 2026-12-31 — Take the stubs out of the real-stack browser tests
 
 - The sign-in tests against a real Keycloak and API imported the same `test` as the stubbed browser tests, so from that day's change to the stubs, stubs answered their calls. 19 of them failed in the nightly run, and the tutorial commands after them did not run. The wait for hydration is now in `tests/e2e/hydrated.ts`, which those tests import, and a unit test fails if they import the stubs again.
 - Not done / not verified: the real-stack tests were not run after this change (port 8081 on this machine was in use by another stack), and they run only nightly or by hand, not on a push.
-
 ## 2026-12-31 — Give the Redis script its image again
 
 - Removing the unused Redis from `compose.yaml` (audit finding 36) left `scripts/podman-redis.sh` with no image to read, so the live session tests failed in hosted CI. It now takes the pinned image from the service's `compose.test.yaml`, and `scripts/test_check_image_pins.py` fails when a script asks a compose file for an image it does not name.
