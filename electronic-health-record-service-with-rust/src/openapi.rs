@@ -2827,8 +2827,8 @@ fn me_schemas() -> Value {
                 "by": {"enum": ["you", "staff"]},
                 "roles": {"type": "array", "items": {"type": "string"}, "description": "Empty for `you` and for rows older than role recording."},
                 "organisations": {"type": "array", "items": {"type": "string"}},
-                "did": {"enum": ["was refused access to", "created", "viewed", "changed", "removed", "used"]},
-                "what": {"enum": ["consent choices", "care relationships", "identity record", "record"]},
+                "did": {"enum": ["was refused access to", "printed", "created", "viewed", "changed", "removed", "used"]},
+                "what": {"enum": crate::controllers::me::ALL_WHAT},
                 "refused": {"type": "boolean"},
                 "purpose": {"type": ["string", "null"]},
                 "break_glass": {"type": "boolean"}
@@ -6423,6 +6423,23 @@ mod tests {
                 assert!(
                     words(&schema["AccessLogEntry"]["properties"][name]).contains(&w),
                     "{field} {w} is not in the schema"
+                );
+            }
+        }
+        // EHDS-4: every policy resource and print row emits a `what` and `did` in the OpenAPI schema.
+        for resource in crate::policy::Resource::ALL
+            .iter()
+            .map(|r| r.name())
+            .chain(["Patient/photo", "Patient/print", "AccessLog"])
+        {
+            let mut r = row("them", 0);
+            r.resource = Some(resource.to_string());
+            let e = crate::controllers::me::entry(&r, "me");
+            for (field, name) in [("did", "did"), ("what", "what")] {
+                let w = e[field].as_str().unwrap().to_string();
+                assert!(
+                    words(&schema["AccessLogEntry"]["properties"][name]).contains(&w),
+                    "{resource}: {field} {w} is not in the schema"
                 );
             }
         }

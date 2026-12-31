@@ -175,17 +175,117 @@ fn log_csv(entries: &[serde_json::Value]) -> String {
     out
 }
 
+/// Every patient-facing `what` value the access log can emit, including `"record"` as the fallback
+/// for older or unrecognised audit rows (EHDS-4). Shared with the OpenAPI schema so the two cannot
+/// drift apart.
+pub const ALL_WHAT: &[&str] = &[
+    "identity record",
+    "photograph",
+    "record links",
+    "access log",
+    "consent choices",
+    "declined privacy requests",
+    "care relationships",
+    "allergies",
+    "vital signs and observations",
+    "problems and conditions",
+    "family history",
+    "blood and tissue typing",
+    "treatment refusals",
+    "decision-making assessments",
+    "care discussions",
+    "outside disclosures",
+    "implanted devices",
+    "vaccinations",
+    "nutrition assessments",
+    "fluid balance",
+    "representatives",
+    "test results",
+    "assessments",
+    "medications",
+    "visits and encounters",
+    "clinical notes",
+    "correction requests",
+    "access and communication needs",
+    "death record",
+    "emergency access record",
+    "referrals",
+    "watch list",
+    "care tasks",
+    "incoming messages",
+    "safety register",
+    "system tokens",
+    "summary counts",
+    "shared updates",
+    "repeated request",
+    "record",
+];
+
+/// Patient-readable kind of data for an audit row's `resource_ref` (EHDS-4).
+///
+/// Matches exact resource names and their sub-resource or action suffixes (`Patient/photo`,
+/// `Patient/print`, `AllergyIntolerance/Read`, `AllergyIntolerance/statement`, `Task/<id>`).
+/// Returns `None` for blank or unknown values so a census test fails when a new resource has no
+/// patient-facing name; `entry` falls back to `"record"` only for those.
+#[must_use]
+pub fn what_for_resource(resource: &str) -> Option<&'static str> {
+    if resource == "Patient/photo" || resource.starts_with("Patient/photo/") {
+        return Some("photograph");
+    }
+    let head = resource.split('/').next().unwrap_or("");
+    match head {
+        "Patient" | "PatientIdentity" => Some("identity record"),
+        "PatientLink" => Some("record links"),
+        "AccessLog" | "AuditLog" => Some("access log"),
+        "Consent" => Some("consent choices"),
+        "DeclinedRefusal" => Some("declined privacy requests"),
+        "CareRelationship" => Some("care relationships"),
+        "AllergyIntolerance" => Some("allergies"),
+        "Observation" => Some("vital signs and observations"),
+        "Condition" => Some("problems and conditions"),
+        "RelativeHistory" => Some("family history"),
+        "CompatibilityTyping" => Some("blood and tissue typing"),
+        "TreatmentRefusal" => Some("treatment refusals"),
+        "DecisionAbility" => Some("decision-making assessments"),
+        "AskingNow" => Some("care discussions"),
+        "Disclosure" | "DisclosureReviews" => Some("outside disclosures"),
+        "Implant" => Some("implanted devices"),
+        "Vaccination" => Some("vaccinations"),
+        "Nutrition" => Some("nutrition assessments"),
+        "Fluid" => Some("fluid balance"),
+        "Speakers" => Some("representatives"),
+        "DiagnosticReport" => Some("test results"),
+        "QuestionnaireResponse" => Some("assessments"),
+        "MedicationRequest" => Some("medications"),
+        "Encounter" => Some("visits and encounters"),
+        "Document" => Some("clinical notes"),
+        "Amendment" => Some("correction requests"),
+        "Adjustment" | "OverdueReviews" => Some("access and communication needs"),
+        "DeathAssertion" | "DeathReports" => Some("death record"),
+        "BreakGlass" => Some("emergency access record"),
+        "Referral" | "ReferralWorklist" | "ReferralQueue" | "ReferralMessage" => Some("referrals"),
+        "WatchList" | "OwnWatchList" => Some("watch list"),
+        "Task" | "Tasks" => Some("care tasks"),
+        "FeedQueue" => Some("incoming messages"),
+        "Hazard" => Some("safety register"),
+        "ApiToken" => Some("system tokens"),
+        "Aggregates" => Some("summary counts"),
+        "outbox" => Some("shared updates"),
+        "IdempotentReplay" => Some("repeated request"),
+        _ => None,
+    }
+}
+
 /// One access, in words a patient can read. Who did it is never a staff identifier: `you` is the
 /// caller's own activity, everything else is `staff` with the roles and organisations the token
 /// carried when the row was written (none for older rows).
 pub(crate) fn entry(row: &PatientLogRow, caller: &str) -> serde_json::Value {
     let refused = row.outcome != 0;
-    let what = match row.resource.as_deref().unwrap_or("") {
-        r if r.starts_with("Consent") => "consent choices",
-        r if r.starts_with("CareRelationship") => "care relationships",
-        r if r.starts_with("Patient") => "identity record",
-        _ => "record",
-    };
+    let what = row
+        .resource
+        .as_deref()
+        .and_then(what_for_resource)
+        .unwrap_or("record");
     let printed = row.resource.as_deref() == Some(super::prints::RESOURCE);
     let did = match (refused, row.action.as_str()) {
         (true, _) => "was refused access to",
@@ -427,6 +527,104 @@ mod tests {
         );
         let refused = entry(&row("x", "R", 4, "Patient/print"), "patient-sub");
         assert_eq!(refused["did"], "was refused access to");
+    }
+
+    /// EHDS-4: every `policy::Resource` variant has a specific patient-facing name (never `"record"`),
+    /// both bare and with an action suffix from refusal audit rows, and every name appears in `ALL_WHAT`.
+    #[test]
+    fn every_policy_resource_has_a_specific_access_log_name() {
+        let mut unique = std::collections::BTreeSet::new();
+        for w in ALL_WHAT {
+            assert!(unique.insert(*w), "duplicate ALL_WHAT entry: {w}");
+        }
+        for r in Resource::ALL {
+            let name = r.name();
+            let what = what_for_resource(name)
+                .unwrap_or_else(|| panic!("Resource::{r:?} ({name}) has no access-log name"));
+            assert_ne!(
+                what, "record",
+                "Resource::{r:?} fell back to generic record"
+            );
+            assert!(
+                ALL_WHAT.contains(&what),
+                "{what} for Resource::{r:?} is missing from ALL_WHAT"
+            );
+            assert_eq!(
+                what_for_resource(&format!("{name}/Read")),
+                Some(what),
+                "refusal suffix {name}/Read must map to the same name"
+            );
+            let e = entry(&row("clinician", "R", 0, name), "patient-sub");
+            assert_eq!(e["what"], what);
+        }
+        // Sub-resources and distinct prefixes that must not collide with Patient.
+        assert_eq!(what_for_resource("Patient/photo"), Some("photograph"));
+        assert_eq!(what_for_resource("PatientLink"), Some("record links"));
+        assert_eq!(what_for_resource("Patient/hl7"), Some("identity record"));
+        assert_eq!(
+            what_for_resource("AllergyIntolerance/statement"),
+            Some("allergies")
+        );
+        assert_eq!(what_for_resource("AccessLog"), Some("access log"));
+        assert_eq!(what_for_resource("Task/123"), Some("care tasks"));
+        assert_eq!(what_for_resource("outbox/42"), Some("shared updates"));
+        // Unknown or missing resource returns None and entry() falls back safely to "record".
+        assert_eq!(what_for_resource(""), None);
+        assert_eq!(what_for_resource("UnknownNewResource"), None);
+        let fallback = entry(
+            &row("clinician", "R", 0, "UnknownNewResource"),
+            "patient-sub",
+        );
+        assert_eq!(fallback["what"], "record");
+    }
+
+    /// EHDS-4 source census: every literal audit `resource` string in `src/controllers/` and
+    /// patient-touching stores has a patient-facing name in [`what_for_resource`].
+    #[test]
+    fn every_audited_resource_literal_in_src_has_an_access_log_name() {
+        let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        let mut files = vec![
+            src.join("adt_feed.rs"),
+            src.join("tasks_store.rs"),
+            src.join("outbox.rs"),
+            src.join("idempotency.rs"),
+        ];
+        for entry_res in std::fs::read_dir(src.join("controllers")).expect("read src/controllers") {
+            let path = entry_res.expect("dir entry").path();
+            if path.extension().and_then(|e| e.to_str()) == Some("rs") {
+                files.push(path);
+            }
+        }
+        let mut found = std::collections::BTreeSet::new();
+        for path in files {
+            let text = std::fs::read_to_string(&path).expect("read source file");
+            for line in text.lines() {
+                let trimmed = line.trim();
+                for prefix in ["resource: \"", "const RESOURCE: &str = \""] {
+                    if let Some(rest) = trimmed.split(prefix).nth(1)
+                        && let Some(lit) = rest.split('"').next()
+                    {
+                        found.insert((lit.to_string(), path.display().to_string()));
+                    }
+                }
+                if let Some(rest) = trimmed.split("resource_ref = Some(\"").nth(1)
+                    && let Some(lit) = rest.split('"').next()
+                {
+                    found.insert((lit.to_string(), path.display().to_string()));
+                }
+            }
+        }
+        assert!(
+            found.len() >= 25,
+            "census expected at least 25 audited resource literals, found {}",
+            found.len()
+        );
+        for (lit, where_found) in found {
+            assert!(
+                what_for_resource(&lit).is_some(),
+                "audited resource literal {lit:?} in {where_found} has no patient-facing name in controllers::me::what_for_resource"
+            );
+        }
     }
 }
 

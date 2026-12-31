@@ -1,4 +1,6 @@
 // @vitest-environment node
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe as suite, expect, it, vi } from "vitest";
 import {
   dayStart,
@@ -11,6 +13,7 @@ import {
   whenText,
   type LogEntry,
 } from "../../src/lib/access-log";
+import { STRINGS } from "../../src/lib/strings";
 
 const e = (over: Partial<LogEntry> = {}): LogEntry => ({
   id: 1,
@@ -221,5 +224,36 @@ suite("logCsvQuery (SE-6 file)", () => {
       "?by=you&purpose=audit&format=csv",
     );
     expect(logCsvQuery({ ...NO_FILTER, from: "2026-02-30" })).toBeNull();
+  });
+});
+
+suite("EHDS-4 access-log data kinds", () => {
+  it("names every access-log what value declared in OpenAPI and renders each in a sentence", () => {
+    const doc = JSON.parse(
+      readFileSync(
+        resolve(
+          process.cwd(),
+          "../electronic-health-record-service-with-rust/openapi.json",
+        ),
+        "utf8",
+      ),
+    );
+    const whatEnum: string[] =
+      doc.components.schemas.AccessLogEntry.properties.what.enum;
+    expect(whatEnum.length).toBeGreaterThanOrEqual(30);
+    const table = STRINGS.accessLogWhat as Record<string, string>;
+    for (const kind of whatEnum) {
+      expect(table[kind], `STRINGS.accessLogWhat missing ${kind}`).toBeTruthy();
+      expect(describe(e({ what: kind }))).toContain(table[kind]);
+    }
+    const didEnum: string[] =
+      doc.components.schemas.AccessLogEntry.properties.did.enum;
+    const didTable = STRINGS.accessLogDid as Record<string, string>;
+    for (const verb of didEnum) {
+      expect(
+        didTable[verb],
+        `STRINGS.accessLogDid missing ${verb}`,
+      ).toBeTruthy();
+    }
   });
 });

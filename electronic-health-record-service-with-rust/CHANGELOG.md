@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **EHDS-4, H-009 (breaking for exhaustive `AccessLogEntry` enum callers).** `GET /api/me/patients/{id}/access-log` (JSON and CSV) now emits a specific patient-facing `what` string for every `policy::Resource` (all 42) and audited sub-resource (`what_for_resource` / `ALL_WHAT`) instead of falling back to `"record"`, and `AccessLogEntry.did` now declares `"printed"` (OM-5) in `openapi.json` (`EHR_BLESS=break`). Census tests fail if any `policy::Resource` or audited resource literal has no patient-facing name. No clinician or speaker review of the wording; EHDS priority-category taxonomy and origin remain `NA-12`.
+
 - **AD-52, H-020**. Check patient and proxy links against the current survivor after earlier merges. Test the [query](../operations/data-checks/ad-52-access-after-merge.sql) against the merge warning with synthetic records, including expiry and a reversal. No live data check, clinical review or permission change.
 
 - **CQ-50, H-008, H-020**. Compare the read-only [merge check](../operations/data-checks/cq-50-overlong-merges.sql) with patient lookups on synthetic chains, a short branch, a reversal and a cycle. No automatic reversal, live data check or clinical review.

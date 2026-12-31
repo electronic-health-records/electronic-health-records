@@ -38,7 +38,7 @@ more than the text asks.
 | 6 | Rectification asked for easily, online | Amendment requests; not for a proxy | |
 | 7 | Data goes to another provider "without hindrance from the healthcare provider or from the manufacturers" | Not built | IO-4, IO-8 |
 | 8 | The person restricts access; the restriction "shall not be visible to healthcare providers" | Staff are told how many entries are withheld (OQ-PI5): **conflicts** for shared access | EHDS-5 |
-| 9 | Who accessed, when, which data, for three years, with notifications | Log exists, searches and worklists included since 2026-12-22; no notifications | EHDS-1, EHDS-4, EHDS-8 |
+| 9 | Who accessed, when, which data, for three years, with notifications | Log exists, searches and worklists included since 2026-12-22 (EHDS-1), and every entry names the kind of data accessed since 2026-12-30 (EHDS-4); no notifications | EHDS-1, EHDS-4, EHDS-8 |
 | 11(5) | Emergency override logged, and easy for the person to find | Break-glass, review queue, flag in the log | |
 | 12 | Professionals sign in with recognised electronic identification | PASETO or Keycloak; no European scheme | EHDS-10 |
 | 13 | Each entry names the professional and the provider | Author and time; no provider on the tables checked | NA-12 |
