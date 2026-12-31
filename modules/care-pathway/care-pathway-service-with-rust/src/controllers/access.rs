@@ -16,14 +16,16 @@
 //! does not touch the database then, so default behaviour is unchanged.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::fmt::Write as _;
 
 use authentication_verifier::Action;
 use axa::error::ErrorDetail;
 use axa::prelude::*;
 use axum::http::StatusCode;
+use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
-use crate::auth::{MaybeAuthUser, authorize_record, read_visibility, require_auth};
+use crate::auth::{MaybeAuthUser, authorize_record, policy, read_visibility, require_auth};
 use crate::bulk::MaskingProfile;
 use crate::instruments;
 use crate::models::care_pathways::Model as PathwayModel;
@@ -381,11 +383,24 @@ pub fn authorize_unmasked_export(caller: &MaybeAuthUser) -> Result<(), (StatusCo
     authorize_record(caller, Action::Destructive, &BTreeMap::new()).map(drop)
 }
 
+/// A digest of the ABAC policy in force, kept with an export job: the file is
+/// built under one policy and must not be served under another.
+#[must_use]
+pub fn policy_digest() -> Option<String> {
+    let json = serde_json::to_vec(policy().current().as_ref()).ok()?;
+    let mut hex = String::new();
+    for byte in Sha256::digest(&json) {
+        // Writing to a `String` cannot fail.
+        let _ = write!(hex, "{byte:02x}");
+    }
+    Some(hex)
+}
+
 /// Whether `caller` may see, download or cancel `job`: only the person who
 /// asked for it, and for an export only while their policy-relevant claims
-/// (`sub`, `email`, and `attrs`) still match what the job was submitted
-/// with (and for an unmasked export, while they may still make one)
-/// (AD-53, AD-7). Everybody, with `CARE_PATHWAY_REQUIRE_AUTH` off.
+/// (`sub`, `email`, and `attrs`) and the policy itself still match what the
+/// job was submitted with (and for an unmasked export, while they may still
+/// make one) (AD-53, AD-7). Everybody, with `CARE_PATHWAY_REQUIRE_AUTH` off.
 #[must_use]
 pub fn may_use_job(caller: &MaybeAuthUser, job: &bulk_jobs::Model) -> bool {
     if !require_auth() {
@@ -396,7 +411,7 @@ pub fn may_use_job(caller: &MaybeAuthUser, job: &bulk_jobs::Model) -> bool {
         return false;
     }
     if job.kind == bulk_jobs::kind::EXPORT {
-        if !same_export_permissions(caller, job) {
+        if !same_export_permissions(caller, job) || !same_policy(job) {
             return false;
         }
         if is_unmasked_export(job) && authorize_unmasked_export(caller).is_err() {
@@ -422,6 +437,15 @@ fn same_export_permissions(caller: &MaybeAuthUser, job: &bulk_jobs::Model) -> bo
     now.sub == then.sub
         && now.email == then.email
         && normalized_attrs(&now.attrs) == normalized_attrs(&then.attrs)
+}
+
+/// Whether the policy in force is the one `job` was submitted under. The
+/// policy is reloaded while the service runs, and a new rule may refuse a
+/// record that is already in the file. A job with no digest is refused.
+fn same_policy(job: &bulk_jobs::Model) -> bool {
+    job.params["policy"]
+        .as_str()
+        .is_some_and(|then| policy_digest().as_deref() == Some(then))
 }
 
 fn normalized_attrs(
@@ -528,6 +552,7 @@ mod tests {
         let job = export_job(serde_json::json!({
             "masking_profile": "masked",
             "caller": submitted.for_job(),
+            "policy": super::policy_digest(),
         }));
         let refreshed = MaybeAuthUser(Some(claims(
             "u-1",
@@ -557,6 +582,7 @@ mod tests {
         let job = export_job(serde_json::json!({
             "masking_profile": "masked",
             "caller": submitted.for_job(),
+            "policy": super::policy_digest(),
         }));
 
         let lost_dept = MaybeAuthUser(Some(claims(

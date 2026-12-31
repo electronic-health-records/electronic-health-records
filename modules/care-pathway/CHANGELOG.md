@@ -1,5 +1,11 @@
 # Changelog — Care Pathway
 
+## 2026-12-31 — A change of access policy withdraws earlier exports (H-003)
+
+- **Fixed:** a finished export stayed downloadable after the policy was changed to deny one of its pathways. An export is now served only while the policy is the one it was asked for under.
+- **Before upgrading:** exports asked for before this change are refused; ask again. So is every earlier export after any policy change.
+- **Not done / not verified:** a policy changed and changed back while a file is being built is not noticed. No clinician or information governance lead has reviewed this.
+
 ## 2026-12-31 — A pair advised for merging is not called merged (H-010)
 
 - **Fixed:** the review screen called an `automerged` pair "Auto-merged" although nothing had merged it, hid it from the default list and let nobody decide it. It now says "Merge advised, not merged", is listed with the pairs still to decide (`status=undecided`, the default), and can be confirmed or rejected.

@@ -697,6 +697,7 @@ async fn export_kickoff(
             "_type": "PlanDefinition",
             "_outputFormat": bulk::NDJSON_CONTENT_TYPE,
             "caller": caller.for_job(),
+            "policy": access::policy_digest(),
         }),
         caller.actor(),
         None,

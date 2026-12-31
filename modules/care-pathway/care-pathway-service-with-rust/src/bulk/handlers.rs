@@ -377,6 +377,11 @@ async fn export_pathways(
     );
     // The worker leaves out what this caller may not read (AD-7).
     params.insert("caller".to_string(), caller.for_job());
+    // The file is served only while this policy is in force.
+    params.insert(
+        "policy".to_string(),
+        serde_json::json!(access::policy_digest()),
+    );
 
     let actor = caller.actor();
     let (job, reused) = bulk_jobs::Model::submit_with_ttl(

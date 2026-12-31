@@ -416,3 +416,75 @@ async fn mental_health_codes_make_an_inpatient_pathway_sensitive() {
         std::env::remove_var("CARE_PATHWAY_PASETO_KEYS");
     }
 }
+
+/// A finished export was built under the policy of its day. The policy file is
+/// reloaded while the service runs, so a new rule has to withdraw the file
+/// from the person it now refuses, although their token has not changed.
+#[tokio::test]
+#[serial]
+#[ignore = "requires PostgreSQL (config/test.yaml); run with `cargo test --test masking -- --ignored`"]
+async fn a_policy_change_withdraws_a_finished_export() {
+    let (keys, kid) = keys_and_kid();
+    let writers =
+        json!({ "effect": "allow", "actions": ["write"], "when": { "access": ["write"] } });
+    let before = json!({ "rules": [writers.clone()] });
+    let after = json!({ "rules": [
+        { "effect": "deny", "actions": ["read"], "when": { "resource.sensitive_setting": ["true"] } },
+        writers
+    ] });
+    unsafe {
+        std::env::set_var("CARE_PATHWAY_REQUIRE_AUTH", "1");
+        std::env::set_var("CARE_PATHWAY_PASETO_KEYS", keys.to_string());
+        std::env::set_var("CARE_PATHWAY_ABAC_POLICY", before.to_string());
+        std::env::set_var(
+            "CARE_PATHWAY_SEARCH_INDEX_PATH",
+            std::env::temp_dir().join(format!(
+                "care-pathway-masking-index-export-{}",
+                std::process::id()
+            )),
+        );
+        std::env::set_var("CARE_PATHWAY_SEARCH_BOOT_REINDEX", "0");
+    }
+
+    request::<App, _, _>(|request, _ctx| async move {
+        let (k, v) = auth_header(&mint(&kid, &[("access", &["write"])]));
+        let created = request
+            .post("/api/care-pathways")
+            .add_header(k.clone(), v.clone())
+            .json(&stroke_pathway())
+            .await;
+        assert_eq!(created.status_code(), 200, "{}", created.text());
+        let submitted = request
+            .post("/api/care-pathways/export")
+            .add_header(k.clone(), v.clone())
+            .json(&json!({ "format": "jsonl" }))
+            .await;
+        assert_eq!(submitted.status_code(), 202, "{}", submitted.text());
+        let job = submitted.json::<Value>()["job_id"]
+            .as_str()
+            .expect("job_id")
+            .to_string();
+        let url = format!("/api/care-pathways/export/{job}");
+
+        care_pathway_service::auth::reload_policy().expect("the same policy");
+        let ready = request.get(&url).add_header(k.clone(), v.clone()).await;
+        assert_eq!(ready.status_code(), 200, "{}", ready.text());
+        assert!(
+            ready.json::<Value>()["download_url"].is_string(),
+            "{}",
+            ready.text()
+        );
+
+        unsafe { std::env::set_var("CARE_PATHWAY_ABAC_POLICY", after.to_string()) };
+        care_pathway_service::auth::reload_policy().expect("the new policy");
+        let refused = request.get(&url).add_header(k, v).await;
+        assert_eq!(refused.status_code(), 404, "{}", refused.text());
+    })
+    .await;
+
+    unsafe {
+        std::env::remove_var("CARE_PATHWAY_REQUIRE_AUTH");
+        std::env::remove_var("CARE_PATHWAY_ABAC_POLICY");
+        std::env::remove_var("CARE_PATHWAY_PASETO_KEYS");
+    }
+}

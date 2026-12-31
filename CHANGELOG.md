@@ -131,6 +131,12 @@ and add its link here.
 - [test_ci_which_jobs.py](scripts/test_ci_which_jobs.py), in `docs-ci-changes`, runs the step's own script as GitHub does; three of its five cases failed before the change. The step's entry in `check-gates.py` follows its new first line.
 - Not verified: the step has not yet run on GitHub with this change.
 
+## 2026-12-31 — A change of access policy withdraws exports built before it (audit finding 30, care pathway H-003)
+
+- A finished, masked export was checked against its asker's token only. The access policy is reloaded while the service runs, so a new rule that denied one of its pathways left the file downloadable. Each export job now keeps a digest of the policy in force, and is served only while it matches. This covers the native export and FHIR `$export`.
+- Any policy change withdraws every earlier export, whether or not it touches the file, and so do exports asked for before this change: ask again.
+- Not done / not verified: the digest is taken when the export is asked for, so a policy changed and changed back while the file is built is not noticed; the file itself stays on disk until it expires; a copy already downloaded is out of reach.
+
 ## 2026-12-31 — A takeback cannot predate the payment, and keeps its reason (audit finding 29, revenue cycle)
 
 - A takeback dated before the claim's first remittance was accepted, and the payer's reason was dropped, so a line could go back to outstanding with nothing to say why. It is now refused, and each line lists its takebacks with their days and reasons (`taken_back`).

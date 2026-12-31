@@ -257,7 +257,12 @@ The API DTO is `care_pathway_matcher::CarePathway`: `name`,
    grant is removed or a restriction is added — `may_use_job` refuses
    status, list, download and cancel (`404` / omitted from list), while a
    routine token refresh with unchanged attributes still works (AD-53,
-   AD-7). An `Idempotency-Key` of another's job (or one whose export
+   AD-7). The same holds when the access policy changes: a digest of the
+   policy in force is kept with each export job, and a job whose digest is
+   not the current policy's, or has none, is refused. Any change of a rule
+   does this to every export asked for before it; ask again. The digest is
+   taken at the request, so a policy changed and changed back while the
+   file is being built is not noticed. An `Idempotency-Key` of another's job (or one whose export
    permissions no longer match) is a `409`.
 16. `GET /api/care-pathways/{pid}/masked` — the **masked view**:
    `provider_name` and `provider_id` masked to their last four characters

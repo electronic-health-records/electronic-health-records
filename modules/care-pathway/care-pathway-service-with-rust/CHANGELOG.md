@@ -9,6 +9,12 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed — A change of access policy withdraws earlier exports (H-003)
+
+- Each export job keeps a digest of the ABAC policy. Status, list, download
+  and cancel answer as for somebody else's job once the policy differs, or
+  when the job has none.
+
 ### Fixed — An `automerged` pair can still be decided (H-010)
 
 - `automerged` is advice to merge. The decision endpoint now accepts it as
