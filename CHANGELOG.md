@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-31 — Give the Redis script its image again
+
+- Removing the unused Redis from `compose.yaml` (audit finding 36) left `scripts/podman-redis.sh` with no image to read, so the live session tests failed in hosted CI. It now takes the pinned image from the service's `compose.test.yaml`, and `scripts/test_check_image_pins.py` fails when a script asks a compose file for an image it does not name.
+- Not done / not verified: the local smoke gates do not run the live Redis tests, so this fault passed them. It was run by hand.
+
 ## 2026-12-31 — Correct the smaller documentation claims (audit finding 36)
 
 - "FHIR R4 as both data model and API" is gone from the [README](README.md), `llms.txt`, [RFC.md](RFC.md) and [purpose and vision](spec/01-purpose-and-vision.md): the record is kept in its own tables and part of it is answered as FHIR. The vision still names FHIR as the target for both; [the domain model](spec/05-domain-model.md) says what is built.

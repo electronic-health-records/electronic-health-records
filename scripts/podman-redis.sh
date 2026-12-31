@@ -15,7 +15,7 @@ port=${EHR_REDIS_PORT:-6379}
 case "${1:-}" in
   up)
     : "${EHR_REDIS_PASSWORD:?set EHR_REDIS_PASSWORD (any value for local use)}"
-    image=$(sh "$(dirname "$0")/image.sh" redis)
+    image=$(sh "$(dirname "$0")/image.sh" redis "$(dirname "$0")/../electronic-health-record-service-with-rust/compose.test.yaml")
     podman run -d --name "$name" -e REDIS_PASS="$EHR_REDIS_PASSWORD" -p "127.0.0.1:$port:6379" \
       --health-cmd 'redis-cli -a "$REDIS_PASS" --no-auth-warning ping | grep -q PONG' --health-interval 2s --health-retries 30 \
       "$image" \

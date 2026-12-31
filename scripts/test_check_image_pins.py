@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Tests of check-image-pins.py on small repositories made here."""
 
+import glob
 import importlib.util
 import os
+import re
 import subprocess
 import tempfile
 
@@ -75,4 +77,20 @@ two = f"    image: docker.io/library/postgres:19{D}\n    image: docker.io/librar
 assert image(two + two).stdout == f"docker.io/library/postgres:19{D}\n"
 for wrong in (image(two, "caddy"), image(two + f"    image: docker.io/library/postgres:18{D}\n")):
     assert wrong.returncode == 1 and wrong.stdout == "" and "image.sh" in wrong.stderr, wrong
+# Every script that takes its image from the compose files finds one. Removing an unused service from compose.yaml
+# once left podman-redis.sh with no image, which only the hosted run of the live Redis tests showed.
+ROOT = os.path.dirname(HERE)
+CALL = re.compile(r'image\.sh"? ([a-z]+)(?: "([^"\n]*(?:\$\([^)]*\))?[^"\n]*compose[^"\n]*)")?\)')
+asked = []
+for script in sorted(glob.glob(os.path.join(HERE, "**", "*.sh"), recursive=True)):
+    with open(script, encoding="utf-8") as handle:
+        for name, given in CALL.findall(handle.read()):
+            if given.startswith("$here/"):
+                continue  # a deployment's own file, beside its script
+            relative = given.replace('$(dirname "$0")/../', "").replace("$root/", "")
+            asked.append((os.path.relpath(script, ROOT), name, relative or "compose.yaml"))
+assert any(name == "redis" for _, name, _ in asked) and len(asked) > 5, asked
+for script, name, compose in asked:
+    got = subprocess.run(["sh", os.path.join(HERE, "image.sh"), name, os.path.join(ROOT, compose)], capture_output=True, text=True)
+    assert got.returncode == 0, f"{script} takes {name} from {compose}: {got.stderr}"
 print("check-image-pins: all tests passed")
