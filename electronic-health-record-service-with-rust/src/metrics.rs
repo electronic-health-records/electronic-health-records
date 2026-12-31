@@ -596,6 +596,21 @@ fn render_of(counters: &[(&'static str, &str, &Counter)]) -> Result<String, Over
     Ok(out)
 }
 
+/// Refuse a word for `EHR_METRICS` that says neither yes nor no, so that one meant as yes does not leave the metrics
+/// off with nothing said.
+///
+/// # Errors
+///
+/// A value that is set and is not `1`, `true`, `0`, `false`, `no` or `off`.
+pub fn check_setting(value: Option<&str>) -> Result<(), String> {
+    match value.map(|v| v.trim().to_ascii_lowercase()).as_deref() {
+        None | Some("" | "1" | "true" | "0" | "false" | "no" | "off") => Ok(()),
+        Some(_) => {
+            Err("EHR_METRICS must be 1 or true to serve /metrics, or 0, false or unset".into())
+        }
+    }
+}
+
 /// True when `EHR_METRICS` is `1` or `true`.
 #[must_use]
 pub fn enabled(value: Option<&str>) -> bool {
@@ -801,6 +816,23 @@ mod tests {
         }
         for off in [None, Some(""), Some("0"), Some("yes"), Some("false")] {
             assert!(!enabled(off), "{off:?}");
+        }
+    }
+
+    #[test]
+    fn a_word_that_is_neither_yes_nor_no_is_refused() {
+        for ok in [
+            None,
+            Some(""),
+            Some("1"),
+            Some(" True "),
+            Some("0"),
+            Some("off"),
+        ] {
+            assert_eq!(check_setting(ok), Ok(()), "{ok:?}");
+        }
+        for bad in ["yes", "on", "ture"] {
+            assert!(check_setting(Some(bad)).is_err(), "{bad}");
         }
     }
 

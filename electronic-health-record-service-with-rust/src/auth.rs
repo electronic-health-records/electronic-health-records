@@ -163,6 +163,18 @@ pub fn check_startup(
     Ok(())
 }
 
+/// A key address that no fetch could ever use (not `http` or `https` with a host) is refused at start; one that is
+/// only unreachable is tried again ([`paseto_keys`]).
+fn check_keys_url(url: &str) -> Result<(), String> {
+    let usable = url::Url::parse(url.trim())
+        .is_ok_and(|u| matches!(u.scheme(), "http" | "https") && u.host().is_some());
+    if usable {
+        Ok(())
+    } else {
+        Err("EHR_PASETO_KEYS_URL is not an http or https address; refusing to start".into())
+    }
+}
+
 /// Build a verifier from a key-set JSON value.
 fn build(keys: &serde_json::Value) -> Result<Verifier, String> {
     let issuer = env_or("EHR_TOKEN_ISSUER", DEFAULT_ISSUER);
@@ -195,6 +207,9 @@ pub async fn init(production: bool, config_require_auth: Option<bool>) -> Result
         crate::runtime::setting("EHR_REQUIRE_AUTH").as_deref(),
     )?;
     let url = crate::runtime::setting("EHR_PASETO_KEYS_URL").filter(|s| !s.trim().is_empty());
+    if let Some(url) = &url {
+        check_keys_url(url)?;
+    }
     let inline = inline_keys(crate::runtime::setting("EHR_PASETO_KEYS").as_deref())?;
     let keys = Arc::new(Keys::new(build(&inline)?));
     let source = url.map(|url| Source {

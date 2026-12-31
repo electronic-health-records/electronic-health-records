@@ -294,6 +294,8 @@ impl App {
         )
         .await
         .map_err(Error::Message)?;
+        crate::metrics::check_setting(crate::runtime::setting("EHR_METRICS").as_deref())
+            .map_err(Error::Message)?;
         // The site's time zone, for the age on a banner: a name that is not an IANA zone stops the service.
         // Integration tokens (TL-1) sign in against the database; before this, every one is refused.
         crate::auth::init_tokens(ctx.pool());

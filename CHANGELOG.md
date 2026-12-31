@@ -159,6 +159,12 @@ and add its link here.
 - The interaction check dropped a blank entry from the medication list and did not say so, so a list with an unnamed medicine could come back with nothing found and nothing unchecked. It is now listed in `unchecked`, once, as an empty string, and a blank name in the knowledge base matches no blank medicine.
 - Not done / not verified: nothing calls the crate yet, so no screen shows it; a caller has to word the empty string as "a medicine with no name"; no pharmacist or clinician has reviewed this.
 
+## 2026-12-31 — A key address or `EHR_METRICS` word that can never work stops the start (audit finding 22)
+
+- `EHR_PASETO_KEYS_URL=ftp//typo` started and was retried for ever, and `EHR_METRICS=yes` meant off with nothing said. A key address that is not `http` or `https` with a host, and a metrics word other than `1`, `true`, `0`, `false`, `no`, `off` or blank, are now start errors ([auth.rs](electronic-health-record-service-with-rust/src/auth.rs), [metrics.rs](electronic-health-record-service-with-rust/src/metrics.rs)). A deployment that set another word will no longer start.
+- Red first: the new boot test in `tests/runtime_boot.rs` started for each before the fix for it.
+- Not done: an address that is well formed but wrong is still retried as before; `electronic-health-record check` does not check either setting. No hazard row: neither changes what a clinician sees once the service runs.
+
 ## 2026-12-31 — Refused token and export-job calls leave an audit row (audit finding 20, H-010)
 
 - Revoking or describing a token that is not there (or at a version it has left), and asking for an export job or its file that is not the caller's own, answered 404 or 409 and left no row ([api_tokens.rs](electronic-health-record-service-with-rust/src/controllers/api_tokens.rs), [audit.rs](electronic-health-record-service-with-rust/src/controllers/audit.rs)).

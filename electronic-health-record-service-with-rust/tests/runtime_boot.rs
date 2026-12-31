@@ -7,6 +7,7 @@
 //!   cargo test --test main runtime_boot:: -- --ignored --test-threads=1
 //! ```
 
+use axa::boot::TestApp;
 use axa_test::prelude::request_with;
 use axum::http::StatusCode;
 use electronic_health_record::app::App;
@@ -57,4 +58,28 @@ async fn each_app_reads_the_settings_it_was_given() {
             );
         }),
     );
+}
+
+/// A setting that can never do what it asks stops the start (audit of 2026-12-31, finding 22): a key address that
+/// cannot be fetched from would be retried for ever, and `EHR_METRICS=yes` left the metrics off with nothing said.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn a_setting_that_can_never_work_stops_the_start() {
+    for (name, value) in [
+        ("EHR_METRICS", "yes"),
+        ("EHR_PASETO_KEYS_URL", "ftp//typo"),
+        ("EHR_PASETO_KEYS_URL", "ftp://keys.example.org/keys"),
+    ] {
+        let mut extra = vec![(name, value)];
+        if name == "EHR_PASETO_KEYS_URL" {
+            extra.push(("EHR_REQUIRE_AUTH", "true"));
+        }
+        let pairs: std::collections::BTreeMap<_, _> = with(&extra).into_iter().collect();
+        let lookup: axa::boot::Lookup =
+            std::sync::Arc::new(move |asked: &str| pairs.get(asked).cloned());
+        let Err(refused) = App::boot_test_with(lookup).await else {
+            panic!("{name}={value} started");
+        };
+        assert!(refused.to_string().contains(name), "{name}: {refused}");
+    }
 }
