@@ -37,7 +37,7 @@ An item that needs a person or an outside party stays low however much code surr
 
 | Item | Estimate | Done | Not done |
 |---|---:|---|---|
-| Backups and a restore drill | 70% | A backup, restore and compare drill runs in CI on every push ([`../operations/backup-and-restore.md`](../operations/backup-and-restore.md)) | No live deployment has backups or has run the drill |
+| Backups and a restore drill | 70% | A backup, restore and compare drill exists and is run by hand; no CI here runs it ([`../operations/backup-and-restore.md`](../operations/backup-and-restore.md)) | No live deployment has backups or has run the drill |
 | Alerts on dead-letter events and failed sends | 40% | Prometheus metrics, and the runbook names what to alert on ([`../operations/runbook.md`](../operations/runbook.md)) | No alert is configured anywhere |
 | Availability target, set and measured | 0% | | No target has been set |
 
@@ -61,6 +61,6 @@ An item that needs a person or an outside party stays low however much code surr
 
 | Item | Estimate | Done | Not done |
 |---|---:|---|---|
-| Dependency licences and advisories checked | 100% | `cargo deny check` passes in CI; each exception justified in `deny.toml` | |
-| CI required before a change reaches the main branch | 60% | Full CI runs on every push; a release refuses a commit whose `ci-ok` did not pass, and publishes nothing before its SBOMs exist (`scripts/release-gate.py`, REL-3) | Branch protection is off, so nothing enforces it (QUAL-43) |
+| Dependency licences and advisories checked | 100% | `cargo deny check` runs in the root CI; each exception justified in `deny.toml` | |
+| CI required before a change reaches the main branch | 60% | The root CI runs part of the checks ([what CI runs](../README.md#what-ci-runs)). The module's release workflow, which refuses a commit without `ci-ok` (REL-3), does not run here | Branch protection is off, so nothing enforces it (QUAL-43) |
 | Software bill of materials with each release | 100% | The release workflow makes CycloneDX SBOMs and attaches them (REL-1) | |

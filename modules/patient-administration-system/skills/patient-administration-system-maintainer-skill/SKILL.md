@@ -64,6 +64,8 @@ MSRV is 1.99 (`cargo +1.99 check --workspace --all-targets`). After pushing, che
 
 ## CI and releasing
 
+Inside the Electronic Health Record repository the module's workflows do not run; the root `ci.yml` runs part of
+the checks (`README.md`, "What CI runs").
 Workflows in `.github/workflows/`: `ci.yml` (calls the just recipes), `codeql.yml`, `fuzz.yml`, `mutation.yml`,
 `performance.yml`, `release.yml`. CI asserts `rust-toolchain.toml`'s channel equals `RUST_TOOLCHAIN` in `ci.yml`.
 Release: tag `vX.Y.Z` must agree with the server crate version and a `CHANGELOG.md` entry (the workflow's verify job

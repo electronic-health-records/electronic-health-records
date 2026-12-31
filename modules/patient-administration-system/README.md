@@ -16,8 +16,16 @@ Identity (`Patient`) and workforce (`Practitioner`) are **delegated over HTTP** 
 - **Waiting lists and RTT clocks,** long-wait "still needed?" checks, virtual visits (video or phone, with a phone fallback), transport requests behind a provider interface.
 - **Fairness you can measure.** A privacy-safe analytics feed (small cells hidden, query budget), wording experiments, and a postcode-based deprivation lookup the health board supplies.
 - **An optional no-show score, support only,** off until named people approve it: a transparent weighted sum, shown to staff as a band with reasons, used only to add a phone call, rolled out one clinic at a time after a shadow period. See [`governance/noshow-model.md`](governance/noshow-model.md).
-- **Accessible and multilingual UI.** 66 locales, WCAG 2.2 AA checks in CI, keyboard and 320-pixel reflow tests, sign-in with Keycloak and one-time codes for staff.
+- **Accessible and multilingual UI.** 66 locales, WCAG 2.2 AA, keyboard and 320-pixel reflow browser tests (run by hand; [CI does not run them](#what-ci-runs)), sign-in with Keycloak and one-time codes for staff.
 - **Tested against misuse.** Seeded chaos tests send hostile input to every route, fail the carrier, race the booking, and make the API misbehave under the UI ([`governance/chaos-testing.md`](governance/chaos-testing.md)).
+
+## What CI runs
+
+This module lives inside the Electronic Health Record repository, and GitHub reads workflows only from the root of a repository. The workflows in this directory's `.github/` **do not run**: no CI, CodeQL, fuzz, mutation, performance or release workflow of its own.
+
+The root workflow, [`ci.yml`](../../.github/workflows/ci.yml), runs these for this module: Rust format, Clippy, documentation, checked arithmetic, cryptography inventory, the database-free tests and doctests, the PostgreSQL tests, `cargo deny`, the UI's lint, type check, unit tests and `pnpm audit --prod`, the hazard log check, the two patient apps' tests and builds, a secret scan, and a nightly fuzz of the server's targets.
+
+It does **not** run the UI's browser tests (accessibility and chaos specs included), coverage floors, build or bundle check, the FHIR validator, the restore drill, the demo scripts, the alert rule tests, container builds, mutation or load tests, this module's own documentation checks, or a release (so no SBOMs or provenance are produced here). Run those by hand with the recipes in `justfile` (open task AC-16). Where another page here says "CI" about one of them, this list is the accurate one.
 
 ## Layout
 

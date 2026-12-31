@@ -21,7 +21,7 @@ PAS_CHAOS_SEED=2 ...   # repeat a failure
 CHAOS_SEED=7 npx playwright test chaos
 ```
 
-CI runs the Rust chaos tests with the other database tests (random seed each time, printed on failure) and the UI chaos spec with the browser tests.
+CI runs the Rust chaos tests with the other database tests (random seed each time, printed on failure). No CI here runs the UI chaos spec or the other browser tests; run them by hand.
 
 ## What it has found
 

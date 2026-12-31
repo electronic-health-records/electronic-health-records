@@ -62,6 +62,11 @@ and add its link here.
 - Update the [UI specification](electronic-health-record-ui-with-svelte/spec/index.md), the privacy page's line about `ehr.draft`, `H-025`, and add `H-115` (`open`) in [hazard-log.csv](governance/clinical-safety/hazard-log.csv).
 - Not done / not verified: no run in a real browser or with a live sign-in; no clinician has reviewed it; the new words are machine-written and unreviewed in every language but English.
 
+## 2026-12-31 — Patient administration: say which checks run (audit finding 34)
+
+- The module's README, specification, security policy, conformance evidence and operating pages described a hosted CI of its own, including browser accessibility checks, a FHIR validator run, a restore drill and releases. GitHub ignores workflows in a nested `.github/`, so none of that runs. The README now lists what the root CI runs for the module and what it does not, and the other pages say so or link there.
+- Not done: no missing suite was wired into CI (AC-16), the nested workflow files are left in place, and specification requirements written about them were annotated, not rewritten. Other pages in the module may still say "CI" about a check; the README's list is the accurate one. Documentation only.
+
 ## 2026-12-31 — Patient administration: one unreadable no-show assessment no longer stops the pass (audit finding 26, PAS H-10)
 
 - The daily pass stopped at the first appointment it could not assess, so every later one kept an old score and the call list was not refreshed, every hour. It now logs each failure, assesses the rest, refreshes the call list, and then returns the first error, so the job is still recorded as failed.

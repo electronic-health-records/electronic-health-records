@@ -132,7 +132,9 @@ fixes. A fix is released as a patch version. There is no back-porting to older r
 
 ## 8. How the project keeps the software secure
 
-Each of these runs on every push to `main` and on every pull request unless it says otherwise. Each
+These are what the module's own workflows would run. In this repository those workflows do not run, and
+the root CI runs only some of these checks ([README](README.md#what-ci-runs)): no CodeQL run of the
+module's own, no browser tests, no mutation testing and no release, SBOM or attestation. Each
 is named in `spec/07-non-functional-requirements.md` or in the workflow that runs it.
 
 - **Memory safety.** Production code forbids `unsafe` (`#![forbid(unsafe_code)]`, NFR-8).

@@ -7,6 +7,11 @@ the member crates at a point in time. For per-crate detail, see:
 - [`patient-administration-system-frontend/CHANGELOG.md`](patient-administration-system-frontend/CHANGELOG.md)
 - [`patient-administration-system-ui-with-svelte/CHANGELOG.md`](patient-administration-system-ui-with-svelte/CHANGELOG.md)
 
+## 2026-12-31 — Say which checks run for patient administration (audit finding 34)
+
+- The module's README, specification, security policy, conformance evidence and operating pages described a hosted CI of its own, including browser accessibility checks, a FHIR validator run, a restore drill and releases. GitHub ignores workflows in a nested `.github/`, so none of that runs. The README now lists what the root CI runs for the module and what it does not, and the other pages say so or link there.
+- Not done: no missing suite was wired into CI (AC-16), the nested workflow files are left in place, and specification requirements written about them were annotated, not rewritten. Other pages in the module may still say "CI" about a check; the README's list is the accurate one. Documentation only.
+
 ## 2026-12-31 — One unreadable no-show assessment no longer stops the pass (audit finding 26, PAS H-10)
 
 - The daily pass stopped at the first appointment it could not assess, so every later one kept an old score and the call list was not refreshed, every hour. It now logs each failure, assesses the rest, refreshes the call list, and then returns the first error, so the job is still recorded as failed.

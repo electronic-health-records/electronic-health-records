@@ -30,7 +30,7 @@ Current state is generated, not written: [`spec/14-implementation-status.md`](sp
 | `operations/` | Deployment, runbook, backup. Every switch an operator must know is in `runbook.md` |
 | `podman/` | Postgres 19, Keycloak 26.8, Redis 8 for development; realm in `podman/keycloak/pas-realm.json` |
 | `scripts/` | `generate-status.sh`, `generate-llms.py`, `generate-schema-map.py`, `check-links.py`, `check-crypto-inventory.py` (NFR-39), `check-pg-tls-groups.sh`, `dev-auth.sh`, `chaos-podman.sh`, `ci-local.sh` (smoke, changed, and isolated local gates), `ci-changes.sh` |
-| `justfile`, `.githooks/` | One recipe per CI job, which `.github/workflows/ci.yml` calls (`just ci`, `just smoke`, `just changed`, `just quick`, `just gate`); an opt-in deduplicated pre-push hook (`just hooks`, `PAS_PRE_PUSH_MODE=smoke\|quick\|full\|off`) |
+| `justfile`, `.githooks/` | One recipe per job of the module's own `.github/workflows/ci.yml`, which does not run inside this repository (README, "What CI runs") (`just ci`, `just smoke`, `just changed`, `just quick`, `just gate`); an opt-in deduplicated pre-push hook (`just hooks`, `PAS_PRE_PUSH_MODE=smoke\|quick\|full\|off`) |
 | `llms.txt`, `llms.json` | Generated index for language models (`python3 scripts/generate-llms.py`) |
 
 ## The three-part rule
